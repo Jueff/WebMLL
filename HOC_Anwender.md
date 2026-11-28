@@ -1,9 +1,14 @@
-Datei-Version: 1.156 (2026-11-28) - HOC_Anwender.md
-Stand: Version 5.65
+Datei-Version: 1.157 (2026-11-28) - HOC_Anwender.md
+Stand: Version 5.66
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.66 (2026-11-28)
+
+Neue Funktionen:
+- Beenden: Ist das Programm in mehreren Browserfenstern oder auf mehreren Geräten geöffnet, zeigen die anderen Fenster beim Beenden die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**. Sie versuchen nicht mehr von selbst, sich neu zu verbinden. Das gilt auch, wenn der Raspberry Pi neu startet oder herunterfährt.
 
 ## Version 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine in den Hardware Optionen, Erkennung über detectionRules, Liste der USB Geräte
 

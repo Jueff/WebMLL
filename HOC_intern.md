@@ -1,11 +1,40 @@
-Datei-Version: 1.151 (2026-11-28) - HOC_intern.md
-Stand: Version 5.65
+Datei-Version: 1.152 (2026-11-28) - HOC_intern.md
+Stand: Version 5.66
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.66 (2026-11-28), Beenden: Meldung mit Knopf Neu verbinden an die anderen Browser
+
+**Wunsch:** Wird die Serveranwendung beendet, sollen die verbundenen Browser informiert werden (Dialog wie die Seite nach dem Beenden), das automatische Neuverbinden ist aus, in der Meldung steht ein Knopf Neu verbinden.
+
+**Ursache (Codeanalyse, NiceGUI 4.0.0):** Nur der Browser, an dem Beenden gedrückt wurde, wechselt auf `/beendet` (`quit_program`). Alle anderen Browser (zweites Fenster, Tablet) zeigen nach dem Ende des Servers das NiceGUI-Fenster „Connection lost / Trying to reconnect“, und socket.io versucht endlos, sich neu zu verbinden (`nicegui.js`: `disconnect` blendet `#popup` ein, `reconnection` bleibt an).
+
+**Umsetzung:** Neues Modul `_web/web_shutdown_notice.py`. `broadcast(kind, saved, skip, lang)` schickt allen verbundenen Clients (`Client.instances`, ohne den eigenen und ohne die ohne Socket) per `run_javascript` ein Skript. Das Skript schaltet `window.socket.io.reconnection(false)` ab, blendet die NiceGUI-Hinweisfenster aus und legt einen Dialog über die Seite (gleiche Optik wie `/beendet`): Programm beendet, „Das Fenster kann geschlossen werden.“, „Läuft das Programm wieder, kannst du dich neu verbinden.“, Hinweis zum Speichern, Knopf **Neu verbinden**. Der Knopf fragt `/mll-version` ab: antwortet der Server (auch mit 401, dann kommt die Anmeldung), wird die Seite neu geladen; sonst steht im Dialog „Das Programm ist noch nicht erreichbar. Bitte versuche es gleich noch einmal.“ Kein selbstständiges Nachfragen. Texte nur über `textContent`. Die Sprache kommt vom Aufrufer (`_close_lang`), weil das Programm nach `close_session` Deutsch liefert.
+
+Aufgerufen wird die Meldung in `webmobaledlib.py` über `notify_other_clients` an drei Stellen: `quit_program` (Art `quit`), `power_action` (Raspberry Pi neu starten: `reboot`, mit Knopf; herunterfahren: `poweroff`, ohne Knopf, weil Neu verbinden dort nichts hilft). Nicht betroffen: der Neustart nach einem Update (`restart_program`): dort bleibt das Verhalten wie bisher (NiceGUI verbindet neu und lädt die Seite bei unbekannter Client-Kennung neu; so aus dem Quelltext gelesen, nicht ausprobiert). Drei neue Katalogzeilen in `csv/Web_Languages.csv` (alle sechs Sprachen, Französisch mit „vous“ wie im Katalog).
+
+**Nachtrag Strg+C (web_shutdown_notice 1.01 bis 1.04):** Beim Strg+C schließt Uvicorn (0.34.2) zuerst alle Websockets (Code 1012); die `on_shutdown`-Handler von NiceGUI laufen erst danach, dort kam die Meldung zu spät (im Test zu sehen: nur „Connection lost“). Deshalb hängt `install_exit_hook` die Meldung an `nicegui.server.Server.shutdown` (vor dem Original, 1 s Wartezeit, nur einmal je Programmlauf). Bei Strg+C gibt es keine Speicherzeile und keinen Knopf „Neu verbinden“ (`saved=None`), der Dialog ist wie die Seite /beendet.
+
+**Hinweis:** In `power_action` stand die Sprachnummer für `/heruntergefahren` erst nach `close_session`; für die Meldung wird sie jetzt vorher gemerkt (`_power_lang`). Die bestehende Zeile für `/heruntergefahren` blieb unverändert (möglicherweise liefert sie nach dem Schließen Deutsch, wie es bei `/beendet` der Grund für `_close_lang` war; nicht geprüft).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_shutdown_notice.py` | 1.04 | neu: Meldung und Knopf Neu verbinden, `broadcast`, `install_exit_hook` (Strg+C, Dienst) |
+| `webmobaledlib.py` | 5.66 | `notify_other_clients`, Aufrufe in `quit_program` und `power_action`, VERSION, Verlauf, REQUIRED_FILES |
+| `csv/Web_Languages.csv` | | 3 neue Zeilen |
+| `test_shutdown_notice.py` | 1.04 | neu (17 Tests) |
+| `install/BETATEST_Checkliste.md` | 4.42 | Punkt 452 |
+| `install/ANLEITUNG_Installation.md` | 5.66 | Abschnitt Beenden |
+
+**Tests:** `test_shutdown_notice.py` (12): Texte in allen sieben Sprachen mit dem echten Übersetzer, Skript mit Node gegen ein Ersatz-DOM (Neuverbinden aus, nur eine Meldung bei doppeltem Aufruf, Knopf mit antwortendem und nicht erreichbarem Server, kein Knopf bei `poweroff`), Verteilen an Ersatz-Clients (eigener und getrennter Client ausgelassen, Fehler eines Clients stoppt die anderen nicht). `py_compile`, Import von `webmobaledlib` (`check_file_versions` ohne Abweichung), `test_usb_list.py` (6) und `test_table_sync.py` (24) laufen durch.
+
+**Nicht geprüft:** echte Browser (Aussehen, Tablet, Safari/iPad), der Ablauf beim Beenden mit mehreren geöffneten Fenstern (ob die Meldung vor dem Ende des Sockets ankommt; zwischen Meldung und Ende liegen 2 s), Raspberry Pi. Strg+C (Konsole): Die Meldung kommt über `Server.shutdown` von Uvicorn, bevor die Websockets geschlossen werden (Ursache siehe unten, Nachtrag Strg+C); nicht im Browser geprüft, die Wartezeit von 1 s ist geschätzt. `systemctl stop` (Dienst) läuft über denselben Weg, nicht geprüft.
 
 ---
 
