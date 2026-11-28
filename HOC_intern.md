@@ -1,5 +1,5 @@
-Datei-Version: 1.152 (2026-11-28) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.153 (2026-11-28) - HOC_intern.md
+Stand: Version 5.84
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,34 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 5.84 (2026-11-28), Servo Test: Servo-Nachrichten wie im Excel-Dialog, kein Stau beim Programmieren
+
+**Meldungen (Tester, 5.54 bis 5.65):** Servo-Sound-Platine 512 an ESP32: Regler bewegt den Servo kaum, Programmieren reagiert nicht, die LED auf der Hauptplatine bleibt nach dem Abbrechen minutenlang an, der ESP32 bleibt nach dem Verlassen im Einstellmodus.
+
+**Ursache (Logs der Tester, `webmobaledlib.log` vom 27.11. und 28.11.):**
+* Startmeldung `ESP32 3.6.0 …,81,17,91,27,75,37,1,7,8`: 344 LEDs. `send_to_ARDUINO_servo` wartete nach **jedem Zeichen** `maxLEDcnt × 0,2 ms` = 68,8 ms, also etwa 1,4 s je Nachricht.
+* Regler: 45 Nachrichten zwischen 19:53:31 und 19:53:45; das erste Keep-Alive (nur bei leerer Warteschlange) kam um 19:54:31,8 (60 s / 45 = 1,33 s je Nachricht).
+* Programmieren: ab 19:54:47,9 alle 100 ms eine Nachricht (Zeitgeber ohne Prüfung der Warteschlange), bis zum Abbrechen 19:55:04 165 Nachrichten; 165 × 1,35 s ≈ 223 s → etwa 19:58:30 (Tester: „LED blieb bis 19:58:19 an“). Danach kein Keep-Alive mehr bis zum Programmende.
+* 5.65 (28.11.): Verlassen 12:53:06 (Wert 0 und `#X` hinter etwa 13 Nachrichten), Programmende 12:53:12: der Rest der Warteschlange ging nie hinaus.
+* **Excel 3.6.0** (`UserForm_ServoPos`, aus `Prog_Generator_MobaLedLib.xlsm` entpackt): `SendMLLCommandEx(SelectedComPort, Output_Buffer, False, 0, DEBUG_DCCSEND)` = Pause je Zeichen **0**; `DoTransactMLLCommand` sendet ohne Hardware-Handshake (Plattform-Parameter `UseHardwareHandshake`: Nano false, ESP32/Pico true) die Nachricht **zweimal**; `DynamicSleep` nur beim Nano (`HT_AM328`): `((TotalLeds × 33) + 500) / 1000 + 1` ms nach der Nachricht. Excel sendet blockierend (kein Stau). Die Pause `maxLEDcnt × 0,2 ms` je Zeichen stammt aus der Python-Übersetzung, nicht aus Excel.
+
+**Umsetzung:**
+* `_web/web_serial.py` 1.35: `servo_send_mode()` (Wiederholungen, Pause danach) aus `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)` und `M02a.Get_BoardTyp()`; unlesbar → wie Nano. `send_to_ARDUINO_servo` stellt die Nachricht (beim Nano zweimal hintereinander) mit `wait_override = 0` und `after_pause` in die Warteschlange; `_tx_loop` schreibt sie dann in **einer** Schreiboperation und wartet danach `after_pause`. Neu `clear_tx_queue()` (behält die Ende-Kennung des Sendethreads).
+* `_web/web_servotest.py` 2.16: alle Servo-Nachrichten über `send_to_ARDUINO_servo` (der Weg `fast` aus 5.68 entfällt, der Parameter bleibt ohne Wirkung); `on_timer` beim Konfigurieren und beim Wackeln sendet nur bei leerer Warteschlange (`tx_idle`); `set_min`, `save`, `cancel_config` und `leave` rufen zuerst `clear_queue()`.
+* Andere Wege (Testtasten, Farbtest, Keep-Alive über `send_to_ARDUINO`) unverändert.
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_serial.py` | 1.35 | `servo_send_mode`, `send_to_ARDUINO_servo` wie Excel, `_tx_loop` (ganze Zeile + Pause danach), `clear_tx_queue` |
+| `_web/web_servotest.py` | 2.16 | kein Stau (Konfigurieren, Wackeln), Warteschlange leeren bei Konfigurieren/Speichern/nicht speichern/Verlassen |
+| `webmobaledlib.py` | 5.84 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.04 | 10 neue Tests (`QueueTests`, `SerialServoSendTests`), 2 angepasst |
+| `install/BETATEST_Checkliste.md` | 4.60 | Punkt 467 |
+
+**Tests:** `test_servo_slider.py` (38, bestanden): Konfigurieren sendet bei belegter Warteschlange nichts und danach genau eine Nachricht; Wackeln wartet ohne Schrittverlust; `set_min`/`cancel_config`/`save` leeren die Warteschlange; `leave` leert zuerst, dann Wert 0, dann Ende des Direktmodus; `servo_send_mode`: ESP32 und Pico (1, 0), Nano 344 LEDs (2, 12 ms), Nano 20 LEDs 2 ms, unlesbare Plattform wie Nano; Sendethread: eine Schreiboperation mit zweimal der Zeile, unter 0,5 s; `clear_tx_queue`. Bestanden außerdem `test_single_connection.py` (14), `test_monitor_connect.py` (15), `test_sheet_connection.py` (16), `test_connect_open_error.py` (7), `test_lm_channels.py` (17). Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echte Servo-Platine an Nano, ESP32 und Pico (Checkliste 467). Beim Nano wird ohne Pause je Zeichen gesendet (wie Excel 3.6.0 im Servo-Dialog); ob dabei Zeichen verloren gehen, ist nur durch die doppelte Nachricht abgesichert wie in Excel.
 
 Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test, Sound Test und Verbinden. Im Testordner einzeln entstanden; jede Version hat ihren eigenen Abschnitt.
 

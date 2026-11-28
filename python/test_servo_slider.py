@@ -1,8 +1,8 @@
-# Datei-Version: 1.03 (2026-11-28) - test_servo_slider.py
+# Datei-Version: 1.04 (2026-11-28) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-11-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -11,6 +11,7 @@
 #   1.01  2026-11-28  Anschluss ueber 2 / unter 0 geht zur naechsten / vorigen LED Nummer (web_servotest 2.13)
 #   1.02  2026-11-28  Mit echtem NiceGUI (Client, ui.number): nach dem Weiterschalten geht der neue Anschluss (0 bzw. 2) an den Browser, nicht 3 oder -1 (web_servotest 2.14)
 #   1.03  2026-11-28  Tasten < und > gedrueckt halten: weiterlaufen, Stufen, Endpunkt, Loslassen; Knopf-Ereignisse mit echtem NiceGUI (web_servotest 2.15)
+#   1.04  2026-11-28  Alle Servo-Nachrichten ueber send_to_ARDUINO_servo; kein Stau beim Konfigurieren und Wackeln; Abbrechen/Verlassen leeren die Warteschlange; servo_send_mode und Sendethread von web_serial wie im Excel-Dialog (web_servotest 2.16, web_serial 1.35)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_servo_slider.py
 
@@ -40,6 +41,7 @@ class FakeCtrl:
         self.config = {}
         self.normal, self.servo = [], []
         self.busy = False
+        self.cleared = 0
         self.mobaledlib_version = 2
 
     def getConfigData(self, key):
@@ -63,6 +65,10 @@ class FakeCtrl:
     def send_to_ARDUINO_servo(self, message):
         self.servo.append(message)
 
+    def clear_tx_queue(self):
+        self.cleared += 1
+        return 0
+
     def ARDUINO_begin_direct_mode(self):
         pass
 
@@ -85,20 +91,20 @@ class SliderTests(unittest.TestCase):
     def test_idle_sends_at_once_with_normal_pause(self):
         msg = self.m.set_position(150)
         self.assertIsNotNone(msg)
-        self.assertEqual(self.ctrl.normal, [msg])
-        self.assertEqual(self.ctrl.servo, [])
+        self.assertEqual(self.ctrl.servo, [msg])                  # 1.04: wie im Excel-Dialog ueber send_to_ARDUINO_servo
+        self.assertEqual(self.ctrl.normal, [])
         self.assertEqual(position_of(msg), 150)
 
     def test_busy_only_latest_position(self):
         self.ctrl.busy = True
         for p in range(100, 160, 5):
             self.assertIsNone(self.m.set_position(p))
-        self.assertEqual(self.ctrl.normal, [])
+        self.assertEqual(self.ctrl.servo, [])
         self.assertIsNone(self.m.send_pending_position())        # noch unterwegs: nichts
         self.ctrl.busy = False
         msg = self.m.send_pending_position()
         self.assertEqual(position_of(msg), 155)
-        self.assertEqual(len(self.ctrl.normal), 1)
+        self.assertEqual(len(self.ctrl.servo), 1)
         self.assertIsNone(self.m.send_pending_position())        # schon gesendet: nichts mehr
 
     def test_slider_stops_wiggle(self):
@@ -131,6 +137,144 @@ class SliderTests(unittest.TestCase):
         self.assertEqual(S1.SERVO_RATE, 0.05)
         self.assertEqual(S1.POSITION_TICK, 0.05)
         self.assertEqual(S1.TICK, 0.1)                           # Pfeiltasten und Wackeln unveraendert
+
+
+class QueueTests(unittest.TestCase):
+    """Kein Stau beim Konfigurieren und Wackeln; Abbrechen, Speichern, Konfigurieren und Verlassen leeren die Warteschlange (Tester-Log: Minuten Verzoegerung)"""
+
+    def setUp(self):
+        self.ctrl = FakeCtrl()
+        self.clock = Clock()
+        self.m = S1.ServoModel(self.ctrl, now=self.clock, sleep=self._sleep)
+
+    async def _sleep(self, seconds):
+        return None
+
+    def test_config_timer_waits_for_empty_queue(self):
+        self.m.min_max_active = True
+        self.ctrl.busy = True
+        for _ in range(50):
+            self.assertIsNone(self.m.on_timer())
+        self.assertEqual(self.ctrl.servo, [])
+        self.ctrl.busy = False
+        self.assertIsNotNone(self.m.on_timer())
+        self.assertEqual(len(self.ctrl.servo), 1)
+
+    def test_wiggle_waits_for_empty_queue(self):
+        self.m.start_wig()
+        sent = len(self.ctrl.servo)
+        count = self.m.wig_count
+        self.ctrl.busy = True
+        self.clock.t += 5
+        self.assertIsNone(self.m.on_timer())
+        self.assertEqual((len(self.ctrl.servo), self.m.wig_count), (sent, count))   # nichts gesendet, kein Schritt verloren
+        self.ctrl.busy = False
+        self.m.on_timer()
+        self.assertEqual(len(self.ctrl.servo), sent + 1)
+
+    def test_cancel_and_save_and_set_min_clear_queue(self):
+        import asyncio
+        asyncio.run(self.m.set_min())
+        self.assertEqual(self.ctrl.cleared, 1)
+        asyncio.run(self.m.cancel_config())
+        self.assertEqual(self.ctrl.cleared, 2)
+        asyncio.run(self.m.set_min())
+        asyncio.run(self.m.save())
+        self.assertEqual(self.ctrl.cleared, 4)
+
+    def test_leave_clears_queue_first(self):
+        order = []
+        self.ctrl.clear_tx_queue = lambda: order.append("clear")
+        self.ctrl.send_to_ARDUINO_servo = lambda msg: order.append("servo")
+        self.ctrl.ARDUINO_end_direct_mode = lambda: order.append("end")
+        self.m.tab_selected()
+        order.clear()
+        self.m.leave()
+        self.assertEqual(order, ["clear", "servo", "end"])
+
+
+class SerialServoSendTests(unittest.TestCase):
+    """web_serial: servo_send_mode und Sendethread wie im Excel-Dialog Servo Test (SendMLLCommandEx mit Pause 0, DynamicSleep nur beim Nano)"""
+
+    def _ctl(self, leds=344):
+        from _web import web_serial
+
+        class Ctl(web_serial.SerialMixin):
+            def __init__(self):
+                self._serial_init()
+                self.maxled = leds
+
+            def getConfigData(self, key):
+                return ""
+
+            def setConfigData(self, key, value):
+                pass
+
+            def set_connectstatusmessage(self, text, fg="black"):
+                pass
+
+            def get_maxLEDcnt(self):
+                return self.maxled
+        return Ctl()
+
+    def _mode(self, board, handshake, leds=344):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: handshake), \
+                mock.patch.object(M02a, "Get_BoardTyp", lambda: board):
+            return self._ctl(leds).servo_send_mode()
+
+    def test_esp32_once_without_pause(self):
+        self.assertEqual(self._mode("ESP32", True), (1, 0.0))
+
+    def test_pico_once_without_pause(self):
+        self.assertEqual(self._mode("PICO", True), (1, 0.0))
+
+    def test_nano_twice_with_pause_after(self):
+        repeat, after = self._mode("AM328", False, leds=344)
+        self.assertEqual(repeat, 2)
+        self.assertAlmostEqual(after, 0.012)                      # ((344 * 33) + 500) / 1000 = 11 (ganzzahlig) + 1 ms
+        self.assertAlmostEqual(self._mode("AM328", False, leds=20)[1], 0.002)
+
+    def test_unknown_platform_like_nano(self):
+        import proggen.M30_Tools as M30
+
+        def boom(*a, **k):
+            raise RuntimeError("keine Arbeitsmappe")
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", boom):
+            self.assertEqual(self._ctl(20).servo_send_mode(), (2, 0.002))
+
+    def test_tx_thread_writes_whole_line(self):
+        import time
+
+        class Port:
+            is_open = True
+
+            def __init__(self):
+                self.writes = []
+
+            def write(self, data):
+                self.writes.append(data)
+        ctl = self._ctl()
+        port = Port()
+        ctl.arduino = port
+        with mock.patch.object(type(ctl), "servo_send_mode", lambda self: (2, 0.0)):
+            start = time.time()
+            ctl.send_to_ARDUINO_servo("#L 0001 00 6e 00 01\n")
+            for _ in range(200):
+                if ctl.tx_idle() and port.writes:
+                    break
+                time.sleep(0.005)
+            elapsed = time.time() - start
+        self.assertEqual(port.writes, [b"#L 0001 00 6e 00 01\n#L 0001 00 6e 00 01\n"])   # eine Schreiboperation, zweimal die Zeile (Nano)
+        self.assertLess(elapsed, 0.5)                             # vorher: 21 Zeichen * 68,8 ms = 1,4 s
+
+    def test_clear_tx_queue(self):
+        ctl = self._ctl()
+        for n in range(5):
+            ctl._tx_queue.put(("p", "x%d" % n, False))
+        self.assertEqual(ctl.clear_tx_queue(), 5)
+        self.assertTrue(ctl._tx_queue.empty())
 
 
 class ModuleWrapTests(unittest.TestCase):

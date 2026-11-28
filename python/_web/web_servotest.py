@@ -1,8 +1,8 @@
-# Datei-Version: 2.15 (2026-11-28) - web_servotest.py
+# Datei-Version: 2.16 (2026-11-28) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.15
+# Version:        2.16
 # Last Update:    2026-11-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -24,6 +24,7 @@
 #   2.13  2026-11-28  Version 5.69: Anschluss ueber 2 hinaus (Pfeil hoch bei 2) geht zur naechsten LED Nummer mit Anschluss 0, unter 0 (Pfeil runter bei 0) zur vorigen LED Nummer mit Anschluss 2, soweit die LED Nummer das zulaesst (Feld Anschluss erlaubt dafuer -1 und 3)
 #   2.14  2026-11-28  Version 5.70: Anschluss blieb nach dem Weiterschalten auf 3 oder -1 stehen: NiceGUI (ui.number, LOOPBACK = False) sendet einen im eigenen Aenderungsereignis gesetzten Wert nicht an den Browser; refresh() ruft nach set_value jetzt update() auf
 #   2.15  2026-11-28  Version 5.71: Tasten < und > neben dem Regler gedrueckt halten: die Position laeuft weiter, bis losgelassen wird oder der Endpunkt erreicht ist, und wird stufenweise schneller (HOLD_STAGES); ein kurzer Klick bleibt ein Schritt
+#   2.16  2026-11-28  Version 5.84 (Tester-Log ESP32 344 LEDs: Programmieren und Abbrechen minutenlang verzoegert): alle Servo-Nachrichten gehen wie im Excel-Dialog ueber send_to_ARDUINO_servo (web_serial 1.35, fast entfaellt); Zeitgeber beim Konfigurieren und beim Wackeln sendet nur bei leerer Sendewarteschlange (Excel sendet blockierend); Konfigurieren, Speichern, nicht speichern und Verlassen leeren zuerst die Warteschlange (clear_tx_queue), damit sie sofort wirken
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -328,11 +329,23 @@ class ServoModel:
             message = "#L " + "{:04x}".format(address)
         message += " " + " ".join("{:02x}".format(v) for v in values) + " " + "{:02x}".format(1) + "\n"
         # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12 (entfallen)
-        if fast:  # v2.12: Reglerposition mit der normalen Pause (wie DM Servo)
-            self.ctrl.send_to_ARDUINO(message)  # v2.12
-        else:  # v2.12
-            self.ctrl.send_to_ARDUINO_servo(message)  # v2.12
+        # if fast:  # v2.12: Reglerposition mit der normalen Pause (wie DM Servo)  # v2.16 (entfallen)
+            # self.ctrl.send_to_ARDUINO(message)  # v2.12  # v2.16 (entfallen)
+        # else:  # v2.12  # v2.16 (entfallen)
+            # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12  # v2.16 (entfallen)
+        self.ctrl.send_to_ARDUINO_servo(message)  # v2.16: alle Servo-Nachrichten wie im Excel-Dialog (ohne Pause je Zeichen, web_serial 1.35); fast bleibt als Parameter ohne Wirkung
         return message
+
+    def tx_idle(self):  # v2.16
+        """Ist die Sendewarteschlange leer? (ohne tx_idle am Controller: ja)"""  # v2.16
+        idle = getattr(self.ctrl, "tx_idle", None)  # v2.16
+        return idle is None or bool(idle())  # v2.16
+
+    def clear_queue(self):  # v2.16
+        """Noch nicht gesendete Nachrichten verwerfen, damit ein Abbruch oder ein neuer Schritt sofort wirkt"""  # v2.16
+        clear = getattr(self.ctrl, "clear_tx_queue", None)  # v2.16
+        if clear is not None:  # v2.16
+            clear()  # v2.16
 
     def send_value_to_current(self, value):
         return self.send_value(self.get_current_address(), self.module, value)
@@ -474,7 +487,8 @@ class ServoModel:
         if idle is not None and not idle():  # v2.12: die vorige Nachricht ist noch unterwegs: spaeter (der Zeitgeber fragt wieder)
             return None  # v2.12
         self.position_pending = False  # v2.12
-        return self.send_value(self.get_current_address(), self.module, self.position, fast=True)  # v2.12
+        # return self.send_value(self.get_current_address(), self.module, self.position, fast=True)  # v2.12  # v2.16 (entfallen)
+        return self.send_value(self.get_current_address(), self.module, self.position)  # v2.16
 
     # ---- Pfeiltasten beim Konfigurieren (Minus_Button_MouseDown ... Plus2_Button_MouseUp)
     def arrow_press(self, name):
@@ -500,6 +514,8 @@ class ServoModel:
         if self.busy:
             return None
         if not self.min_max_active:
+            if self.wig_count > 0 and self.now() >= self.wig_time and not self.tx_idle():  # v2.16: Wackeln wartet, bis die vorige Nachricht draussen ist (kein Stau)
+                return None  # v2.16
             if self.wig_count > 0 and self.now() >= self.wig_time:
                 self.wig_count -= 1
                 if self.wig_count == 0:                 # ResetPostition: ohne Wirkung
@@ -508,6 +524,8 @@ class ServoModel:
                 self.wig_time = self.now() + SRV_WIGG_TIME
                 return self.send_value(self.get_current_address(), self.module, value)
             return self.send_keep_alive()
+        if not self.tx_idle():  # v2.16: beim Konfigurieren nur senden, wenn die vorige Nachricht draussen ist (Excel sendet blockierend; vorher Stau von Minuten)
+            return None  # v2.16
         if self.active_button == 0:
             self.min_max_value = SRV_POS_DEFAULT
         else:
@@ -570,6 +588,7 @@ class ServoModel:
             self._enter_step(1, text_min(), "Minimalposition", BUTTON_NEXT)  # v2.06
             self.cancel_text = BUTTON_NO_SAVE
             self.min_max_active = True                  # EnableControl_Buttons True
+            self.clear_queue()                          # v2.16: alte Positionen und Wackeln verwerfen
             self.send_select_current_module()
             await self._pause(epoch)  # v2.03
             await self._send_pause(SRV_MIN_MAX, epoch)  # v2.03
@@ -634,6 +653,7 @@ class ServoModel:
             return False
         try:
             self.pressed = None
+            self.clear_queue()  # v2.16: Speichern wirkt sofort
             await self._save_steps(epoch)  # v2.03
             return True
         except _Aborted:  # v2.03
@@ -671,6 +691,7 @@ class ServoModel:
         try:
             self.pressed = None
             self.reset_buttons()
+            self.clear_queue()  # v2.16: nicht speichern wirkt sofort (vorher hinter Minuten alter Nachrichten)
             self.send_value_to_current(0)
             await self._pause(epoch)  # v2.03
             self.position_changed()
@@ -722,6 +743,7 @@ class ServoModel:
         try:
             newer = mine is not None and any(number > mine for number in ACTIVE_MODELS.values())  # v2.03
             if mine is not None and not newer and not quiet:  # v2.03
+                self.clear_queue()  # v2.16: Wert 0 und Ende des Direktmodus sofort (vorher hinter alten Nachrichten, beim Beenden des Programms verloren)
                 self.send_value_to_current(0)  # v2.03
                 self.ctrl.ARDUINO_end_direct_mode()  # v2.03
         except Exception:                                          # noqa: BLE001

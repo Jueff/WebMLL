@@ -1,8 +1,8 @@
-# Datei-Version: 1.34 (2026-11-28) - web_serial.py
+# Datei-Version: 1.35 (2026-11-28) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.34
+# Version:        1.35
 # Last Update:    2026-11-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -19,6 +19,7 @@
 #   1.09  2026-11-14  Automatisches Verbinden (ohne Anschlussangabe): ist fuer das Blatt eine ESP32-WLAN-Verbindung eingetragen (wifi_target_provider), wird zuerst WLAN versucht, sonst USB; connect(wlan=False) erzwingt USB
 #   1.33  2026-11-28  Version 5.61: Fehlermeldung beim Verbinden unterscheidet: keine Antwort / unlesbare Zeichen (anderes Programm oder falsche Baudrate); Knopfname Zum Arduino schicken; Hinweis Uno wie Nano (neu). Zeilen mit # v1.32
 #   1.34  2026-11-28  Version 5.67: Verbinden scheitert beim Oeffnen: ist der Anschluss am Rechner nicht vorhanden (Geraet nicht angesteckt), oeffnet sich ohne Rueckfrage die Geraeteauswahl (wie bei den Testtasten); ist er vorhanden, aber nicht zu oeffnen, fragt das Programm mit Ja/Nein (statt Ja/Nein/Abbrechen, Nein und Abbrechen wirkten gleich) und nennt als wahrscheinlichen Grund ein anderes Programm. Zeilen mit '# v1.34'
+#   1.35  2026-11-28  Version 5.84: send_to_ARDUINO_servo sendet wie der Excel-Dialog Servo Test (Excel 3.6.0, SendMLLCommandEx mit Pause 0): ganze Zeile ohne Pause je Zeichen, beim Nano zweimal und danach LED-Anzahl * 33 us + 1 ms, beim ESP32 und Pico einmal (servo_send_mode, Plattform-Parameter UseHardwareHandshake); vorher maxLEDcnt * 0,2 ms je Zeichen (Tester-Log: ESP32 mit 344 LEDs 1,4 s je Nachricht, minutenlanger Stau); neu clear_tx_queue. Zeilen mit '# v1.35'
 #   1.32  2026-11-27  port_type: Plattform nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (headless_usb_detect) statt fester Regeln. Zeilen mit '# v1.32'
 #   1.31  2026-11-27  cfg_lines: Zeilen mit ~MLLCFG oder ~MLLERR gehen waehrend einer Konfigurationsuebertragung (Setup uebertragen, schneller Weg) ueber die bestehende Verbindung an die Uebertragung statt in den Serial Monitor (headless_dyn_config.SharedLink). Zeilen mit '# v1.31'
 #   1.30  2026-11-27  Der schnelle Test auf den EFFECT Mode ist hart auf monitor_probe_ms begrenzt (eigener Thread, Schreib-Zeitlimit, kein flush): ein Geraet, das nicht oder nicht wie erwartet antwortet oder das Schreiben blockiert, haelt das Verbinden nicht auf. Zeilen mit '# v1.30'
@@ -485,8 +486,15 @@ class SerialMixin:
                 return
             port, message, slowmode = item[:3]  # v1.01
             wait_override = item[3] if len(item) > 3 else None                       # Servo-Nachrichten: eigene Pause (send_to_ARDUINO_servo)  # v1.01
+            after_pause = item[4] if len(item) > 4 else 0.0                          # v1.35: Pause nach der ganzen Nachricht (Servo-Nachrichten zum Nano)
             self.send_active = True
             try:
+                if wait_override == 0:  # v1.35: Servo-Nachricht wie im Excel-Dialog (PauseBetweenCharsTime 0): ganze Zeile auf einmal, danach after_pause
+                    if port is not None and getattr(port, "is_open", False):  # v1.35
+                        port.write(message.encode())  # v1.35
+                        if after_pause > 0:  # v1.35
+                            time.sleep(after_pause)  # v1.35
+                    continue  # v1.35
                 wait = wait_override if wait_override is not None else max(self.waittime_int, 1) / 1000.0  # v1.01
                 burst = self.ARDUINO_has_readbuffer and not (self.waittime_slowmode or slowmode)
                 if isinstance(port, TcpPort) and not (self.waittime_slowmode or slowmode or wait_override is not None):
@@ -524,17 +532,54 @@ class SerialMixin:
         self.send_active = True
         self._tx_queue.put((port, str(message), slowmode))
 
+    def servo_send_mode(self):  # v1.35
+        """(Wiederholungen, Pause nach der Nachricht in Sekunden) wie im Excel-Dialog Servo Test (UserForm_ServoPos, Excel 3.6.0): SendMLLCommandEx mit PauseBetweenCharsTime 0;
+        DoTransactMLLCommand sendet ohne Hardware-Handshake (Plattform-Parameter UseHardwareHandshake: Nano false, ESP32 und Pico true) die Nachricht zweimal; DynamicSleep wartet
+        nur beim Nano (HT_AM328) danach TotalLeds * 33 us + 1 ms. Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.35
+        try:  # v1.35
+            import proggen.M30_Tools as M30  # v1.35
+            import proggen.M02a_Public as M02a  # v1.35
+            import proggen.M02_Public as M02  # v1.35
+            handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))  # v1.35
+            nano = M02a.Get_BoardTyp() == M02.HT_AM328  # v1.35
+        except Exception:                                          # noqa: BLE001  # v1.35
+            logger.debug("Plattform fuer Servo-Nachrichten nicht lesbar: wie Nano", exc_info=True)  # v1.35
+            handshake, nano = False, True  # v1.35
+        repeat = 1 if handshake else 2  # v1.35
+        after = (int((self.get_maxLEDcnt() * 33 + 500) / 1000) + 1) / 1000.0 if nano else 0.0  # v1.35: sleepTime = ((TotalLeds * 33) + 500) / 1000; Sleep sleepTime + 1
+        return repeat, after  # v1.35
+
     def send_to_ARDUINO_servo(self, message, arduino=None, comport=None):  # v1.01
-        """Wie send_to_ARDUINO_servo im Original (pyMobaLedLib.py): Zeichen fuer Zeichen mit der Pause maxLEDcnt * 0,2 ms (zehnmal laenger als bei Farben, die Servoplatine braucht
-        mehr Zeit). Die Pause von einer Sekunde nach jeder Nachricht entfaellt: Das Original blockierte damit die Oberflaeche, hier sorgt der Sendepuffer fuer die Reihenfolge."""
+        # """Wie send_to_ARDUINO_servo im Original (pyMobaLedLib.py): Zeichen fuer Zeichen mit der Pause maxLEDcnt * 0,2 ms (zehnmal laenger als bei Farben, die Servoplatine braucht  # v1.35 (entfallen)
+        # mehr Zeit). Die Pause von einer Sekunde nach jeder Nachricht entfaellt: Das Original blockierte damit die Oberflaeche, hier sorgt der Sendepuffer fuer die Reihenfolge."""  # v1.35 (entfallen)
+        """Servo-Nachricht wie im Excel-Dialog Servo Test (servo_send_mode): ganze Zeile ohne Pause je Zeichen, beim Nano zweimal und danach LED-Anzahl * 33 us + 1 ms, beim ESP32
+        und Pico einmal ohne Pause. Vorher (bis 1.34) Zeichen fuer Zeichen mit maxLEDcnt * 0,2 ms Pause: bei 344 LEDs 1,4 s je Nachricht, die Warteschlange staute sich minutenlang."""  # v1.35
         port = arduino if arduino is not None else self.arduino  # v1.01
         if not port:  # v1.01
             return  # v1.01
-        wait = max(self.get_maxLEDcnt() * 0.0002, 0.001)  # v1.01
+        # wait = max(self.get_maxLEDcnt() * 0.0002, 0.001)  # v1.01  # v1.35 (entfallen)
+        repeat, after = self.servo_send_mode()  # v1.35
         logger.debug("send_to_ARDUINO_servo: %r", message)  # v1.01
         self._ensure_tx_thread()  # v1.01
         self.send_active = True  # v1.01
-        self._tx_queue.put((port, str(message), True, wait))  # v1.01
+        # self._tx_queue.put((port, str(message), True, wait))  # v1.01  # v1.35 (entfallen)
+        self._tx_queue.put((port, str(message) * repeat, False, 0, after))  # v1.35
+
+    def clear_tx_queue(self):  # v1.35
+        """Noch nicht gesendete Nachrichten verwerfen (Servo Test: Abbrechen und Verlassen sollen sofort wirken, nicht hinter alten Positionen). Rueckgabe: Zahl der verworfenen"""  # v1.35
+        dropped = 0  # v1.35
+        while True:  # v1.35
+            try:  # v1.35
+                item = self._tx_queue.get_nowait()  # v1.35
+            except queue.Empty:  # v1.35
+                break  # v1.35
+            if item is None:  # v1.35: Ende-Kennung des Sendethreads nicht verlieren
+                self._tx_queue.put(None)  # v1.35
+                break  # v1.35
+            dropped += 1  # v1.35
+        if dropped:  # v1.35
+            logger.debug("Sendewarteschlange geleert: %d Nachricht(en) verworfen", dropped)  # v1.35
+        return dropped  # v1.35
 
     def tx_idle(self):  # v1.02
         """Ist nichts mehr zu senden (Warteschlange leer, kein Senden aktiv)? Die Seite Servo Test schickt das Keep-Alive nur dann."""  # v1.02

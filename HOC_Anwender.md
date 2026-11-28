@@ -1,9 +1,14 @@
-Datei-Version: 1.157 (2026-11-28) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.158 (2026-11-28) - HOC_Anwender.md
+Stand: Version 5.84
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.84 (2026-11-28)
+
+Korrekturen:
+- Servo Test: Das Programmieren der Servos reagiert sofort, auch an ESP32 und Pico mit vielen LEDs; Abbrechen, Speichern und Verlassen wirken sofort (vorher teilweise erst nach Minuten).
 
 ## Version 5.71 (2026-11-28)
 

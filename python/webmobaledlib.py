@@ -1,8 +1,8 @@
-# Datei-Version: 5.71 (2026-11-28) - webmobaledlib.py
+# Datei-Version: 5.84 (2026-11-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.71
+# Version:        5.84
 # Last Update:    2026-11-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -92,6 +92,7 @@
 #   5.69  2026-11-28  Jürgen Winkler: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorigen LED Nummer mit Anschluss 2, soweit moeglich (web_servotest 2.13, Web_Languages.csv, test_servo_slider 1.01)
 #   5.70  2026-11-28  Jürgen Winkler: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = False) einen im eigenen Aenderungsereignis gesetzten Wert nicht zurueck, refresh ruft jetzt update() auf (web_servotest 2.14, test_servo_slider 1.02)
 #   5.71  2026-11-28  Jürgen Winkler: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der Endpunkt erreicht ist, stufenweise schneller (ab 0,4 s 20, ab 1,5 s 40, ab 3 s 100 Schritte je Sekunde); kurzer Klick = ein Schritt (web_servotest 2.15, Web_Languages.csv, test_servo_slider 1.03)
+#   5.84  2026-11-28  Jürgen Winkler: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, danach LED-Anzahl * 33 us + 1 ms; ESP32/Pico: einmal), vorher 1,4 s je Nachricht und minutenlanger Stau; Konfigurieren und Wackeln senden nur bei leerer Warteschlange; Abbrechen, Speichern und Verlassen wirken sofort (web_serial 1.35, web_servotest 2.16, test_servo_slider 1.04). Nummer wie im Testordner, 5.72 bis 5.83 sind andere Pull Requests
 #   5.38  2026-11-26  Ohne Lichtmaschine kam die Meldung 'Fehler beim Oeffnen der Verbindung' bei jedem Wechsel auf einen Reiter mit Direktmodus (Farb Test, Servo Test, Sound Test): das automatische Verbinden beim Reiterwechsel scheitert jetzt nur einmal mit Meldung, danach wird nicht mehr versucht, bis eine Verbindung besteht oder der Anwender selbst verbindet (Menue, Testtasten)
 #   5.37  2026-11-26  Farb Test: Knopf 'Farb Test beenden' unten rechts (web_colorcheck 1.13); Set_ColTab oeffnet den Farb Test auch ohne Lichtmaschine, kein Anschluss noetig (M60_CheckColors 1.01); Parameterformular: Flags (OptCtrPar, CtrMode, RandMode) als aufklappbare Hakenliste (web_form_other 1.17, Web_Languages.csv)
 #   5.36  2026-11-26  Startseite: alle Kacheln gleich gross (auch Ohne Zentrale und die letzte Lichtmaschine), Raster statt Zeilenumbruch (web_startpage 1.05)
@@ -759,6 +760,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_servotest.py": "2.13",  # v5.69
     "_web/web_servotest.py": "2.14",  # v5.70
     "_web/web_servotest.py": "2.15",  # v5.71
+    "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16",  # v5.84
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1912,7 +1914,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.68 (2026-11-28)"  # v5.69 (entfallen)
 # VERSION = "5.69 (2026-11-28)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-28)"  # v5.71 (entfallen)
-VERSION = "5.71 (2026-11-28)"  # v5.71
+# VERSION = "5.71 (2026-11-28)"  # v5.84 (entfallen)
+VERSION = "5.84 (2026-11-28)"  # v5.84
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
