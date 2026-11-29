@@ -12,7 +12,7 @@
 # ----------------------------------------------------------------------------------------------
 """Einstellung "Zugriff aus dem Netz erlauben" (Programm Einstellungen) fuer Windows, macOS und Linux-Desktop.
 
-Bisher musste dafuer MLL_HOST=0.0.0.0 von Hand in die Startdatei (start_windows.bat ...) eingetragen werden. Jetzt genuegt der Schalter in der Oberflaeche: Er steht
+Bisher musste dafuer MLL_HOST=0.0.0.0 von Hand in die Startdatei (start_windows.cmd ...) eingetragen werden. Jetzt genuegt der Schalter in der Oberflaeche: Er steht
 in der Datei network.json im Datenordner (siehe userdata.py) und gilt beim naechsten Start des Programms.
 
 Rangfolge der Adresse, auf der der Server lauscht (resolve_host):

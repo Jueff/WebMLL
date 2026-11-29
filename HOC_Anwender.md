@@ -5,6 +5,16 @@ Stand: Version 5.90
 
 Gilt ab Version 1.39. Neueste Version oben.
 
+## Version 5.91 (2026-12-01), Windows-Installer
+
+Neue Funktionen:
+- Windows: Neues Setup-Programm `MobaLedLib_Studio_Setup_V5.88.exe`. Es kopiert das Programm, richtet Python und die nötigen Pakete ein, zeigt den Fortschritt live (Fehler rot, Warnungen gelb, OK grün) und legt Symbole an. Beim Upgrade bleiben Tabellen und Einstellungen erhalten.
+- Ein laufendes MobaLedLib Studio wird vor der Installation erkannt. Der Installer fragt, ob es automatisch beendet werden soll.
+
+Korrekturen:
+- Die Dateien `install_windows.bat`, `start_windows.bat` und `repair_windows.bat` heißen jetzt `install_windows.cmd`, `start_windows.cmd` und `repair_windows.cmd`. Das Desktop-Symbol zeigt nach der nächsten Installation auf die neue Datei.
+
+## Version 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine in den Hardware Optionen, Erkennung über detectionRules, Liste der USB Geräte
 ## Version 5.90 (2026-12-01): Set_LEDNr
 
 Korrekturen:

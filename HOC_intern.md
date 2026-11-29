@@ -9,6 +9,35 @@ Pfade beziehen sich auf den Ordner `python`.
 
 ---
 
+## Windows-Installer (Inno Setup), Setup V5.91 (2026-12-01), Basis main 5.90
+
+**Ziel:** Bisher startet die Installation über `install_windows.bat` in einem schwarzen Fenster. Der neue Installer ist ein Setup-Programm mit Oberfläche: Er kopiert das Programm, richtet die Python-Umgebung ein, zeigt das Protokoll live und legt Symbole an.
+
+**Umsetzung:** `install/windows_setup/MobaLedLib_Studio.iss` (Inno Setup 6) baut `MobaLedLib_Studio_Setup_V<Version>.exe`. Die Version liest `build_setup.cmd` aus der Zeile `# Version:` von `webmobaledlib.py`. Der Installer kopiert den Programmordner ohne venv, Logs und Benutzerdaten. Vor dem Kopieren erkennt er laufende Instanzen aus allen Ordnern (`mll_stop.ps1`: erst Strg+C an das Konsolenfenster, dann hart beenden) und fragt, ob sie beendet werden sollen. Danach startet `run_install.cmd` die Batch-Datei `install_windows.cmd /nopause /yes` ohne Konsolenfenster; ihr Protokoll zeigt `mll_progress.ps1` live und farbig (Fehler rot, Warnungen gelb, OK grün). Beim Upgrade werden Programmdateien ersetzt, vom Programm erzeugte Dateien (Generator-Ergebnisse, Build-Ausgaben, Anwenderkonfiguration) nur bei der Erstinstallation kopiert (`onlyifdoesntexist`, wie `VOLATILE_PATHS` und `MUTABLE_DIRS` in `release_tools.py`). Die Sprache richtet sich nach Windows: Deutsch mit Umlauten, sonst Englisch.
+
+**Skripte:** `install_windows.bat`, `start_windows.bat` und `repair_windows.bat` heißen jetzt `.cmd` (Endung ohne inhaltliche Änderung). `install_windows.cmd` hat die Optionen `/nopause` (ohne Warten am Ende bei Erfolg) und `/yes` (ohne Rückfrage zu Python). Die vorhandene `venv_web` wird geprüft und bei Defekt neu angelegt (zum Beispiel nach Deinstallation des Python). Ein Fehler von winget bei der Python-Installation wird erkannt, mit Fehlercode und Hinweis auf die manuelle Installation.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `install/windows_setup/MobaLedLib_Studio.iss` | 1.11 | neu: Setup (Sprachen, Upgrade, Symbole, Ablauf) |
+| `install/windows_setup/mll_progress.ps1` | 1.01 | neu: Protokollfenster, live und farbig |
+| `install/windows_setup/mll_stop.ps1` | 1.01 | neu: laufende Instanzen beenden |
+| `install/windows_setup/run_install.cmd` | 1.00 | neu: startet install_windows.cmd ohne Fenster |
+| `install/windows_setup/build_setup.cmd` | 1.01 | neu: Version aus webmobaledlib.py, baut die Setup-Datei |
+| `install/install_windows.cmd` | 1.17 | umbenannt aus .bat; /nopause, /yes, venv-Prüfung, Fehler von winget, Meldung „Kein Fehler gefunden“ |
+| `install/start_windows.cmd` | 1.05 | umbenannt aus .bat (Inhalt unverändert) |
+| `install/repair_windows.cmd` | 1.01 | umbenannt aus .bat (Inhalt unverändert) |
+| `webmobaledlib.py` | (Meldung) | Verweis auf `repair_windows.cmd` (Zeile 842) |
+| `csv/Web_Languages.csv` | (Katalog) | dito, Schlüssel und Übersetzung angepasst |
+| `repair.py`, `_web/web_network.py`, `KI_prompt/KI_ENTWICKLUNG_Prompt.md`, `install/ANLEITUNG_*.md`, `install/BETATEST_Checkliste.md`, `START_HIER.txt` (Ordner python), `START_HIER.md` (Wurzel) | | Dateinamen `.cmd` |
+
+**Offen:** `release_manifest.json` nennt noch die `.bat`-Dateien; sie wird mit `release_tools.py make` beim nächsten Release neu erzeugt. Die PDF-Anleitungen und das Wiki (`wiki/`) sind nicht angepasst (Wiki erst mit dem Release). Die Checkliste hat noch keinen Punkt zum Installer.
+
+**Nicht geprüft:** Lauf des Installers und der Skripte auf einem Windows-PC, Upgrade auf einem Rechner mit altem Stand, Anzeige des Protokollfensters (Live-Aktualisierung, Farben), englische Oberfläche, Umlaute im Protokoll. Der Compiler meldet keine Fehler; die Skripte wurden nur statisch geprüft (Sprungziele, Klammern, PowerShell-Syntax).
+
+---
+
+## 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine wählen, detectionRules, Liste der USB Geräte
 ## 5.90 (2026-12-01): Get_LEDNr_from_Set_LEDNrMacro liefert die Zahl ohne Klammer
 
 **Meldung (Tester):** `Get_LEDNr_from_Set_LEDNrMacro(cmd)` gab z. B. `'15)'` statt `'15'` zurück; die Klammer ist zu viel, die LED-Anzahl wurde falsch berechnet.
