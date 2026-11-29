@@ -193,3 +193,6 @@ webmobaledlib_2.77.zip
 webmobaledlib_3.00.zip
 webmobaledlib_3.19.zip
 webmobaledlib_3.42.zip
+
+# Installer-Ausgabe (Setup-EXE, wird im Release-Workflow gebaut)
+python/install/windows_setup/output/
