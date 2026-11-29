@@ -16,7 +16,7 @@
 # ----------------------------------------------------------------------------------------------
 """Reparatur der Installation von webMobaLedLib. Nur Standardbibliothek, braucht das Programm nicht: laeuft auch, wenn webmobaledlib.py nicht mehr startet.
 
-Aufruf (meist ueber install/repair_windows.bat, install/repair_linux.sh oder install/repair_mac.command):
+Aufruf (meist ueber install/repair_windows.cmd, install/repair_linux.sh oder install/repair_mac.command):
   python repair.py [--project <Ordner python>] [--zip <webmobaledlib.zip>] [--offline] [--allow-older] [--all] [--check-only] [--yes]
 
 Was es tut:

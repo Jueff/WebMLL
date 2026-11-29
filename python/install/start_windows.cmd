@@ -1,5 +1,5 @@
 @echo off
-REM Datei-Version: 1.05 (2026-11-24) - start_windows.bat
+REM Datei-Version: 1.05 (2026-11-24) - start_windows.cmd
 REM 1.05: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 REM Startet die Web-Oberflaeche von webMobaLedLib und oeffnet den Browser. Laeuft sie schon, wird nur der Browser geoeffnet.
 setlocal EnableExtensions
@@ -7,7 +7,7 @@ title MobaLedLib Studio
 for %%I in ("%~dp0..") do set "APPDIR=%%~fI"
 cd /d "%APPDIR%"
 if not exist "%APPDIR%\venv_web\Scripts\python.exe" (
-  echo Die Installation fehlt. Bitte zuerst install_windows.bat ausfuehren.
+  echo Die Installation fehlt. Bitte zuerst install_windows.cmd ausfuehren.
   pause
   exit /b 1
 )
