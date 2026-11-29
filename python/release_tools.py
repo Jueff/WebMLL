@@ -1,4 +1,4 @@
-# Datei-Version: 1.09 (2026-11-18) - release_tools.py
+# Datei-Version: 1.10 (2026-11-29) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
@@ -13,6 +13,7 @@
 #   1.03  2026-10-23  Vom Programm erzeugte Dateien (LEDs_AutoProg/LEDs_AutoProg.h und LEDs_AutoProg/*.cmd) gehoeren nicht ins Release und werden nie verglichen (GENERATED_PATHS, is_generated)
 #   1.04  2026-10-23  Korrektur: LEDs_AutoProg/LEDs_AutoProg.h und LEDs_AutoProg/*.cmd gehoeren ins Release und in die Pruefliste (VOLATILE_PATHS, is_volatile); nur Abweichungen sind kein Fehler und werden beim Pruefen der Installation uebersprungen
 #   1.05  2026-10-26  platformio.ini im Ordner python (wird beim Hochladen mit PlatformIO neu geschrieben) zaehlt wie LEDs_AutoProg.h zu den vom Programm geaenderten Dateien (VOLATILE_PATHS)
+#   1.10  2026-11-29  Setup-EXE (install/windows_setup/output) kommt nicht ins Release (SKIP_PATHS)
 #   1.06  2026-10-26  Ordner .pio (PlatformIO, mehrere hundert MB) gehoert nicht ins Release (SKIP_DIRS); Warnung, wenn das ZIP entpackt ungewoehnlich gross ist (BIG_UNPACKED_MB)
 #   1.07  2026-10-26  Neu: Befehl zip (ZIP mit UTF-8-Kennzeichen fuer Umlaute) und Pruefung, dass Dateinamen mit Umlauten das UTF-8-Kennzeichen haben (tar von Windows schreibt es nicht: Pi entpackt falsch)
 #   1.08  2026-11-08  Alte Schreibweisen von Dateinamen (install/legacy_names.txt, Zeilen 'alter Name = neuer Name'): Pruefliste und ZIP enthalten sie als zusaetzliche Eintraege mit dem Inhalt der neuen Datei. Das Update einer aelteren Version (deren Update-Code Dateien in anderer Schreibweise loescht) loescht unter Windows und macOS sonst die neu geschriebenen Symbole und bricht mit 'nach dem Schreiben nicht lesbar' ab
@@ -52,6 +53,9 @@ PROGRAM = "webMobaLedLib"
 # SKIP_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode"}  # v1.06 (entfallen)
 SKIP_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode", ".pio"}                 # .pio: PlatformIO legt es im Ordner python an (mehrere hundert MB)  # v1.06
 BIG_UNPACKED_MB = 100                                                                           # ein Release ist entpackt rund 32 MB gross: viel mehr ist ein Hinweis auf Ueberfluessiges im ZIP  # v1.06
+# Pfade (ab dem Ordner python) mit erzeugten Dateien, die nie ins Release kommen: die Setup-EXE aus dem Installer-Bau
+# (install/windows_setup/output, siehe build_setup.cmd und .github/workflows/windows-installer.yml)  # v1.10
+SKIP_PATHS = ("install/windows_setup/output",)  # v1.10
 SKIP_FILES = ("MobaLedTest_param.json", "MobaLedTest_config.json", "web_password.json", "*.log", "*.log.*", "*.autosave.json", "*.tmp", "*.update.tmp", "temp_workbook*", ".update_*")
 # GENERATED_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")  # v1.04 (entfallen)
 # Dateien im Ordner LEDs_AutoProg, die das Programm spaeter selbst aendert (erzeugt: LEDs_AutoProg.h und die .cmd-Dateien). Sie GEHOEREN ins Release und in die Pruefliste,
@@ -85,6 +89,8 @@ def is_skipped(rel: str) -> bool:
     parts = rel.split("/")
     if any(p in SKIP_DIRS for p in parts):
         return True
+    if any(rel == p or rel.startswith(p + "/") for p in SKIP_PATHS):  # v1.10
+        return True  # v1.10
     return any(fnmatch.fnmatch(parts[-1], pattern) for pattern in SKIP_FILES)
 
 
@@ -125,7 +131,8 @@ def iter_files(root: str):
     """Relative Pfade (mit /) aller Dateien des Release unterhalb von root"""
     out = []
     for folder, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS
+                         and os.path.relpath(os.path.join(folder, d), root).replace(os.sep, "/") not in SKIP_PATHS)  # v1.10
         for name in sorted(files):
             rel = os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/")
             if rel != MANIFEST_NAME and not is_skipped(rel):
