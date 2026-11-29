@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.11 (2026-11-19) - zip_erstellen.bat
+REM Datei-Version: 1.12 (2026-11-29) - zip_erstellen.bat
+REM 1.12: install\windows_setup\output (Setup-EXE) wird nach dem Kopieren aus dem ZIP-Stand entfernt
 REM Erstellt webmobaledlib.zip aus dem Ordner python. Dieses Skript liegt im Ordner NEBEN dem Ordner python
 REM (also im Ordner, der python enthaelt) und wird dort gestartet (Doppelklick). Vorher werden alle
 REM __pycache__-Ordner im Ordner python geloescht. Die ZIP-Datei bekommt denselben Platz wie das Skript;
@@ -59,6 +60,8 @@ echo [2/3] Dateien zusammenstellen (ohne persoenliche Dateien) ...
 echo       Nicht im ZIP: %SKIP_DIRS% %SKIP_FILES%
 if exist "%STAGE%" rd /s /q "%STAGE%"
 robocopy "%SRC%" "%STAGE%\%SRC%" /E /XD %SKIP_DIRS% /XF %SKIP_FILES% /NFL /NDL /NJH /NJS /NP >nul
+REM Seit 1.12: die Setup-EXE aus dem Installer-Bau (install\windows_setup\output) kommt nicht ins ZIP (Pfad, nicht Name)
+if exist "%STAGE%\%SRC%\install\windows_setup\output" rd /s /q "%STAGE%\%SRC%\install\windows_setup\output"
 if errorlevel 8 goto :fehler
 
 echo [2b/3] Pruefliste release_manifest.json erstellen ...
