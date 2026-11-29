@@ -1,5 +1,5 @@
 @echo off
-REM Datei-Version: 1.01 (2026-11-24) - repair_windows.bat
+REM Datei-Version: 1.01 (2026-11-24) - repair_windows.cmd
 REM 1.01: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 REM Prueft die Installation von webMobaLedLib und stellt fehlende oder beschaedigte Dateien aus dem Release wieder her (zum Beispiel nach einem abgebrochenen Update).
 REM Braucht das Programm nicht: laeuft auch, wenn webMobaLedLib nicht mehr startet. Einfach doppelklicken. Persoenliche Daten (Datenordner) bleiben unberuehrt.
@@ -34,7 +34,7 @@ exit /b %RC%
 
 :kein_python
 echo FEHLER: Python wurde nicht gefunden (weder die Umgebung venv_web noch "py" oder "python").
-echo Bitte install_windows.bat ausfuehren oder Python installieren.
+echo Bitte install_windows.cmd ausfuehren oder Python installieren.
 pause
 exit /b 1
 

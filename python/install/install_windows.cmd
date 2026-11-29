@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.14 (2026-12-05) - install_windows.bat
+REM Datei-Version: 1.15 (2026-12-10) - install_windows.cmd
+REM 1.15: Umbenannt von install_windows.bat in .cmd. Option /nopause (vom Installer): am Ende ohne Warten bei Erfolg, Exitcode 0; 2 = fertig, Test meldet Probleme; Fehler warten weiter. Option /yes (vom Installer): keine Rueckfrage (Python per winget). Vorhandene Python-Umgebung (venv_web) wird geprueft und bei Defekt neu angelegt (zum Beispiel nach Deinstallation des Python). Fehler von winget bei der Python-Installation werden erkannt (Fehlercode, Meldung mit Ausweg); Neustart nur noch als letzte Moeglichkeit
 REM 1.14: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 REM 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 REM 1.12: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
@@ -13,8 +14,12 @@ REM   /platformio PlatformIO (Ersatz fuer die ARDUINO IDE) in eine eigene Python
 REM   /nopio     PlatformIO NICHT installieren (zum Beispiel wer nur die ARDUINO IDE benutzt)
 REM   /nogit     git NICHT installieren
 REM   /nocheck   ohne den Test der Installation am Ende
+REM   /nopause   ohne Warten am Ende, wenn alles gut ging (der Installer ruft so auf; bei Fehlern wird trotzdem gewartet)
 setlocal EnableExtensions
 set "NOCHECK=0"
+set "NOPAUSE=0"
+set "ASSUME_YES=0"
+set "CHECKFAIL=0"
 set "WITHIDE=0"
 set "WITHLIBS=0"
 set "WITHPIO=1"
@@ -22,6 +27,8 @@ set "WITHGIT=1"
 set "FASTLED=3.9.12"
 for %%A in (%*) do (
   if /i "%%A"=="/nocheck" set "NOCHECK=1"
+  if /i "%%A"=="/nopause" set "NOPAUSE=1"
+  if /i "%%A"=="/yes" set "ASSUME_YES=1"
   if /i "%%A"=="/libs" set "WITHLIBS=1"
   if /i "%%A"=="/platformio" set "WITHPIO=1"
   if /i "%%A"=="/nopio" set "WITHPIO=0"
@@ -72,28 +79,44 @@ echo Python 3.10 oder neuer wurde nicht gefunden.
 echo.
 where winget >nul 2>&1
 if errorlevel 1 goto :kein_winget
+REM 1.17: /yes (vom Installer): ohne Rueckfrage installieren
+if "%ASSUME_YES%"=="1" goto :winget_python
 choice /c JN /m "Python 3.12 jetzt mit winget installieren"
 if errorlevel 2 goto :kein_winget
+:winget_python
 winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+set "WRC=%ERRORLEVEL%"
 echo.
+if "%WRC%"=="0" goto :python_gesucht
+echo WARNUNG: winget meldet Fehlercode %WRC% bei der Installation von Python 3.12.
+echo Es wird trotzdem nach Python gesucht (manchmal ist es installiert, obwohl eine Meldung kam) ...
+:python_gesucht
 echo Python wird gesucht und die Installation fortgesetzt ...
 set "PYTRIED=1"
 goto :suche_python
 
 :neustart
+REM Python ist nach der Installation nicht zu finden. Ein Neustart ist meist NICHT noetig: der Python-Launcher py.exe liegt in C:\Windows und wird gleich gefunden.
+if not "%WRC%"=="0" goto :python_fehler
 echo.
-echo Python wurde installiert, ist aber in diesem Fenster noch nicht bekannt.
-echo Bitte den PC NEU STARTEN (oder ab- und wieder anmelden) und danach
-echo install_windows.bat noch einmal starten.
-echo Hat die Installation von Python Fehler gemeldet, bitte Python 3.12 von
-echo https://www.python.org/downloads/windows/ installieren (Haken "Add python.exe to PATH").
-pause
-exit /b 0
+echo Python 3.12 wurde installiert, ist aber in diesem Fenster noch nicht zu finden.
+echo Bitte install_windows.cmd noch einmal starten. Hilft das nicht, den PC neu starten
+echo und danach install_windows.cmd erneut starten.
+if not "%NOPAUSE%"=="1" pause
+exit /b 1
+
+:python_fehler
+echo.
+echo FEHLER: Python 3.12 konnte nicht installiert werden (winget-Fehlercode %WRC%).
+echo Ursachen: kein Internet, Installation abgebrochen, Windows-Abfrage (UAC) abgelehnt oder winget fehlt.
+echo Bitte Python 3.12 von https://www.python.org/downloads/windows/ installieren
+echo (Haken "Add python.exe to PATH" und "py launcher" setzen), danach install_windows.cmd erneut starten.
+goto :fehler
 
 :kein_winget
 echo Bitte Python 3.12 von https://www.python.org/downloads/windows/ installieren
 echo (beim Installieren den Haken "Add python.exe to PATH" setzen) und danach
-echo install_windows.bat noch einmal starten.
+echo install_windows.cmd noch einmal starten.
 goto :fehler
 
 :python_ok
@@ -103,6 +126,14 @@ echo.
 
 REM --- 2. Python-Umgebung und Pakete
 echo [1/4] Python-Umgebung anlegen: %VENV%
+REM 1.16: vorhandene Umgebung pruefen. Zeigt sie auf ein Python, das es nicht mehr gibt (zum Beispiel nach einer Deinstallation), startet sie nicht: dann neu anlegen
+if exist "%VENV%\Scripts\python.exe" (
+  "%VENV%\Scripts\python.exe" -c "import sys" >nul 2>&1
+  if errorlevel 1 (
+    echo Die vorhandene Python-Umgebung startet nicht ^(Python fehlt vermutlich^): wird neu angelegt.
+    rmdir /s /q "%VENV%"
+  )
+)
 if not exist "%VENV%\Scripts\python.exe" (
   %PY% -m venv "%VENV%"
   if errorlevel 1 goto :fehler
@@ -120,8 +151,8 @@ if not exist "%~dp0mobaledlib.ico" "%VENV%\Scripts\python.exe" "%~dp0make_icons.
 
 REM --- 4. Verknuepfung auf dem Desktop
 echo [4/4] Verknuepfung auf dem Desktop anlegen
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=[Environment]::GetFolderPath('Desktop'); Remove-Item ($d+'\pyMobaLedLib - Web.lnk') -ErrorAction SilentlyContinue; Remove-Item ($d+'\webMobaLedLib.lnk') -ErrorAction SilentlyContinue; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($d+'\MobaLedLib Studio.lnk'); $s.TargetPath='%~dp0start_windows.bat'; $s.WorkingDirectory='%APPDIR%'; $s.IconLocation='%~dp0mobaledlib.ico'; $s.WindowStyle=7; $s.Description='MobaLedLib Studio (Web-Oberflaeche)'; $s.Save()"
-if errorlevel 1 echo Die Verknuepfung konnte nicht angelegt werden. Starten Sie das Programm mit start_windows.bat.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=[Environment]::GetFolderPath('Desktop'); Remove-Item ($d+'\pyMobaLedLib - Web.lnk') -ErrorAction SilentlyContinue; Remove-Item ($d+'\webMobaLedLib.lnk') -ErrorAction SilentlyContinue; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($d+'\MobaLedLib Studio.lnk'); $s.TargetPath='%~dp0start_windows.cmd'; $s.WorkingDirectory='%APPDIR%'; $s.IconLocation='%~dp0mobaledlib.ico'; $s.WindowStyle=7; $s.Description='MobaLedLib Studio (Web-Oberflaeche)'; $s.Save()"
+if errorlevel 1 echo Die Verknuepfung konnte nicht angelegt werden. Starten Sie das Programm mit start_windows.cmd.
 
 REM --- ARDUINO IDE 1.8.19 (nur mit /ide)
 if "%WITHIDE%"=="0" goto :ide_ende
@@ -166,7 +197,7 @@ goto :nolibs
 :noide
 echo.
 echo Keine ARDUINO IDE gefunden. Bitte die IDE 1.8.19 installieren (arduino.cc, "Legacy IDE 1.8.x", Windows Installer)
-echo und install_windows.bat /libs noch einmal starten (oder gleich install_windows.bat /ide), oder MobaLedLib in der IDE installieren.
+echo und install_windows.cmd /libs noch einmal starten (oder gleich install_windows.cmd /ide), oder MobaLedLib in der IDE installieren.
 
 :nolibs
 REM --- git (Version 1.11): PlatformIO laedt fuer ESP32 und Raspberry Pi Pico Bibliotheken und Plattformen mit git aus GitHub
@@ -221,7 +252,7 @@ goto :nopio
 
 :pio_fehler
 echo FEHLER beim Installieren von PlatformIO (siehe oben). Ursachen: kein Internet oder Python zu alt oder zu neu fuer ein Paket.
-echo Nachholen: install_windows.bat /platformio
+echo Nachholen: install_windows.cmd /platformio
 
 :nopio
 REM --- Test der Installation
@@ -231,23 +262,33 @@ echo Test der Installation (dauert etwa eine Minute) ...
 set "MLL_TK_ROOT=0"
 set "MLL_HEADLESS=1"
 "%VENV%\Scripts\python.exe" "%APPDIR%\pi_check.py"
-if errorlevel 1 echo Der Test meldet Probleme, siehe die Meldungen oben.
+if errorlevel 1 (
+  echo Der Test meldet Probleme, siehe die Meldungen oben.
+  set "CHECKFAIL=1"
+)
+if not "%CHECKFAIL%"=="1" echo Test abgeschlossen: Kein Fehler gefunden.
 
 :fertig
 echo.
 echo ============================================================
 echo  Fertig. Starten: Desktop-Symbol "MobaLedLib Studio"
-echo  oder  %~dp0start_windows.bat
+echo  oder  %~dp0start_windows.cmd
 echo.
 echo  Hinweis: Das Kompilieren und Hochladen laeuft mit PlatformIO (wurde mit
 echo  installiert). Die ARDUINO IDE 1.8.19 (NICHT die IDE 2.x) ist nur noch
-echo  optional: install_windows.bat /ide  (siehe ANLEITUNG_Installation, Kapitel 2.2 und 3).
+echo  optional: install_windows.cmd /ide  (siehe ANLEITUNG_Installation, Kapitel 2.2 und 3).
 echo ============================================================
+REM /nopause (vom Installer aufgerufen): ohne Warten beenden. Exitcode 0 = fertig, 2 = fertig, aber der Test meldet Probleme.
+if "%NOPAUSE%"=="1" (
+  if "%CHECKFAIL%"=="1" exit /b 2
+  exit /b 0
+)
 pause
+if "%CHECKFAIL%"=="1" exit /b 2
 exit /b 0
 
 :fehler
 echo.
 echo Die Installation wurde nicht abgeschlossen.
-pause
+if not "%NOPAUSE%"=="1" pause
 exit /b 1

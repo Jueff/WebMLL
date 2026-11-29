@@ -27,15 +27,15 @@ Der **gesamte Projektordner** (mit `headless_web.py`, `pyMobaLedLib.py` usw.) li
 
 ## 3. Windows
 
-1. Im Ordner `install` **`install_windows.bat` doppelklicken**.
+1. Im Ordner `install` **`install_windows.cmd` doppelklicken**.
    (Meldet Windows „Der Computer wurde durch Windows geschützt“: *Weitere Informationen → Trotzdem ausführen*.)
 2. Das Skript sucht Python 3.10 oder neuer. Fehlt es, bietet es die Installation mit `winget` an. Danach das Fenster schließen und das
    Skript noch einmal starten (der Suchpfad von Python wird erst in einem neuen Fenster bekannt).
 3. Es legt die Python-Umgebung `venv_web` im Projektordner an, installiert die Pakete aus `requirements-web.txt`, erzeugt das
    Programmsymbol und legt auf dem Desktop die Verknüpfung **„pyMobaLedLib - Web“** an.
-4. Am Ende läuft ein Test der Installation (`pi_check.py`, etwa eine Minute). Ohne ihn: `install_windows.bat /nocheck`.
+4. Am Ende läuft ein Test der Installation (`pi_check.py`, etwa eine Minute). Ohne ihn: `install_windows.cmd /nocheck`.
 
-**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.bat`). Es öffnet sich ein (minimiertes)
+**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.cmd`). Es öffnet sich ein (minimiertes)
 Konsolenfenster und nach 20 bis 60 Sekunden der Browser mit der Oberfläche. Das Konsolenfenster nicht schließen.
 **Beenden:** Knopf **„Beenden“** in der Oberfläche, dann schließt sich auch das Konsolenfenster.
 
@@ -65,13 +65,13 @@ MobaLedLib ein. So landet nicht versehentlich die IDE 2.x auf dem Rechner, die d
 
 | | Windows | macOS |
 |---|---|---|
-| Aufruf | `install_windows.bat /ide` | `bash install_mac.command --with-arduino-ide` |
+| Aufruf | `install_windows.cmd /ide` | `bash install_mac.command --with-arduino-ide` |
 | Was passiert | lädt `arduino-1.8.19-windows.exe` (ca. 130 MB) und führt den Installer still aus | lädt `arduino-1.8.19-macosx.zip` (ca. 200 MB) und kopiert `Arduino.app` nach *Programme* (ohne Schreibrecht nach `~/Applications`) |
 | Rückfragen | Windows fragt nach der Erlaubnis (Benutzerkontensteuerung), den USB-Treiber zulassen | Auf Macs mit Apple-Chip fragt macOS beim ersten Start der IDE nach Rosetta: zustimmen |
 
 Das Skript prüft zuerst, ob die IDE 1.8 schon installiert ist, und überspringt dann den Download. Eine vorhandene IDE 2.x bleibt unberührt und
 stört nicht. Danach installiert es **FastLED 3.9.12** und anschließend **MobaLedLib** (die IDE holt Abhängigkeiten sonst immer in der neuesten
-Version, die nicht passt). Zum Nachholen nur der Bibliothek, wenn die IDE schon da ist: Windows `install_windows.bat /libs`, macOS
+Version, die nicht passt). Zum Nachholen nur der Bibliothek, wenn die IDE schon da ist: Windows `install_windows.cmd /libs`, macOS
 `bash install_mac.command --with-arduino-libs`.
 
 **Von Hand (wenn der Download nicht geht):**
@@ -102,7 +102,7 @@ das habe ich nicht geprüft.
 
 Standardmäßig ist die Oberfläche nur auf dem eigenen Rechner erreichbar (`http://localhost:8080`). Für den Zugriff aus dem Netz vor dem
 Start die Umgebungsvariablen `MLL_HOST=0.0.0.0` und ein Passwort `MLL_PASSWORD=...` setzen (Windows: `set MLL_HOST=0.0.0.0` in
-`start_windows.bat`; macOS: `export ...` in der Datei `Contents/MacOS/pyMobaLedLib` der App). Das Passwort wird unverschlüsselt
+`start_windows.cmd`; macOS: `export ...` in der Datei `Contents/MacOS/pyMobaLedLib` der App). Das Passwort wird unverschlüsselt
 übertragen: nur im eigenen Heimnetz benutzen. Weitere Einzelheiten im Abschnitt „Port, Passwort, Netz ändern“ der Pi-Anleitung.
 
 ## 7. Wichtig
@@ -119,9 +119,9 @@ Start die Umgebungsvariablen `MLL_HOST=0.0.0.0` und ein Passwort `MLL_PASSWORD=.
 | Pakete lassen sich nicht installieren | Internetverbindung, Firmenproxy; im Fenster steht die Fehlermeldung von `pip` |
 | Meldung „Port 8080 ist belegt“ | Läuft die Oberfläche schon (andere Instanz)? Doppelklick auf das Symbol öffnet dann nur den Browser. Sonst anderen Port: `--port 8081` |
 | Browser öffnet sich nicht | Adresse von Hand eingeben: `http://localhost:8080` |
-| Fenster geht sofort wieder zu | `start_windows.bat` im Konsolenfenster starten und die Meldung lesen; außerdem `headless.log` |
+| Fenster geht sofort wieder zu | `start_windows.cmd` im Konsolenfenster starten und die Meldung lesen; außerdem `headless.log` |
 | Fehler beim Kompilieren, „Arduino-Entwicklungsumgebung nicht gefunden“ | IDE 1.8.19 installieren (macOS: nach *Programme*), Pfad ggf. in „ARDUINO Einstellungen“ |
-| Verknüpfung fehlt auf dem Desktop (Windows) | Pfad des Projektordners ohne `'` und `&`? Sonst `install\start_windows.bat` per Rechtsklick → *Senden an → Desktop* |
+| Verknüpfung fehlt auf dem Desktop (Windows) | Pfad des Projektordners ohne `'` und `&`? Sonst `install\start_windows.cmd` per Rechtsklick → *Senden an → Desktop* |
 | macOS: „kann nicht geöffnet werden, da es von einem nicht verifizierten Entwickler stammt“ | Rechtsklick auf `pyMobaLedLib` → *Öffnen* → *Öffnen* (nur beim ersten Mal) |
 
 ## 8b. Programmsymbol

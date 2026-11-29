@@ -52,7 +52,7 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 4. **Mehrere Wünsche sammeln.** Bei gesammelten Punkten zuerst **kurz nach Aufwand sortiert antworten** und erst bauen, wenn der Entwickler **„umsetzen“** schreibt. **Blockierende Fehler von Testern** dürfen sofort einzeln behoben werden. Höchstens **eine Rückfrage** auf einmal; erst eine begründete Annahme nennen, wenn möglich.
 5. **Zwei Änderungsdateien führen**, nur ab jetzt: **`HOC\_intern.md`** (ausführlich: Ursache, Umsetzung, Tabelle „Datei, Version, Änderung“, Tests, **was nicht geprüft wurde**) und **`HOC\_Anwender.md`** (je Version „Neue Funktionen:“ und „Korrekturen:“, je Punkt ein kurzer Satz). Neue Einträge **oben**.
 6. **Pakete:** Für jede Änderung ein **kleines** Paket (vorige Version → neue) und ein **kumulatives** seit dem letzten **Release**. Basis der Vergleiche ist das ZIP des letzten Releases. Alte Pakete in einen Ordner `archiv` verschieben. **Symbole gehören nicht in Änderungspakete.** Pfade im ZIP beginnen mit `python/`. Skripte (`.sh`, `.command`) mit ausführbaren Rechten.
-7. **Anwender dürfen nie von Hand in wichtigen Dateien editieren müssen** (zum Beispiel `start\_windows.bat`). Einstellungen gehören **in die Oberfläche** (Programm Einstellungen).
+7. **Anwender dürfen nie von Hand in wichtigen Dateien editieren müssen** (zum Beispiel `start\_windows.cmd`). Einstellungen gehören **in die Oberfläche** (Programm Einstellungen).
 8. **Anleitung und Checkliste** werden bei jeder sichtbaren Änderung mit angepasst (Version im Kopf, Punkt in der Checkliste mit „zu prüfen“-Fragen). Die Checkliste ist für die **Betatester**.
 9. Tonfall in Texten für Anwender: **höflich, einfach**; im **Wiki „du“**, Anfängerniveau.
 10. Behandlung von Umlauten in Dateinamen und Verzeichnisnamen: beachte wie bisher besonders auf der windows plattform mit den Shortnames gearbeitet wird, berücksichtige das Vorhandensein von Leerzeichen/Umlatuen in Dateinamen/Verzeichnisnamen
@@ -109,7 +109,7 @@ Siehe **`RELEASE\_Ablauf.md`**. Kurz: Symbole angleichen und erzeugen, Liste der
 
 * **Zurückgestellt (Redesign):** Dialoge LEDAnim, MultiLEDColorAnim, Mustereditor; „Senden an ein Modul“ (Patterngenerator).
 * **Prüfen:** iPad am Raspberry Pi mit Passwort und Version ≥ 3.05 (Checkliste 157); Firefox auf dem iPad ohne Verbindung (iOS-Berechtigung „Lokales Netzwerk“); Bootloader-Lauf mit vollständiger Hardware (Checkliste 135); Neuinstallation auf allen Systemen (146).
-* **Vorschläge, noch nicht gebaut:** Hinweis auf `repair\_\*` bei einem Startfehler „Datei fehlt“; `uninstall\_windows.bat`; Oberfläche von „ARDUINO“ auf „LichtMaschine“ umstellen; Text „ARDUINO-IDE (Standard)“ im Reiter ENTWICKLUNGSUMGEBUNG anpassen (PlatformIO ist Standard); Rückgängig für Tabellenzeilen; weitere Elementtypen (`ui.toggle`, `ui.radio`) in der Übersetzung; Hilfeknöpfe der Dialoge auf die neuen Wiki-Adressen umstellen.
+* **Vorschläge, noch nicht gebaut:** Hinweis auf `repair\_\*` bei einem Startfehler „Datei fehlt“; `uninstall\_windows.cmd`; Oberfläche von „ARDUINO“ auf „Lichtmaschine“ umstellen; Text „ARDUINO-IDE (Standard)“ im Reiter ENTWICKLUNGSUMGEBUNG anpassen (PlatformIO ist Standard); Rückgängig für Tabellenzeilen; weitere Elementtypen (`ui.toggle`, `ui.radio`) in der Übersetzung; Hilfeknöpfe der Dialoge auf die neuen Wiki-Adressen umstellen.
 * **Entscheidungen des Entwicklers ausstehend:** Welche Makros im Anfänger Modus fehlen (`Makroliste\_Anfaenger\_Auswahl\_v1.00.csv` zum Ausfüllen); Korrekturen der Sprachentabelle (Gruppe 3, italienische und spanische Knöpfe, Dänisch) und der niederländischen Übersetzungen.
 
 ## Verhalten in der Sitzung
@@ -120,4 +120,5 @@ Siehe **`RELEASE\_Ablauf.md`**. Kurz: Symbole angleichen und erzeugen, Liste der
 4. **Nach der Änderung:** Tests ausführen, Dokumente (HOC, Anleitung, Checkliste) aktualisieren, Pakete bauen, die **geänderten Dateien** mit einer **kurzen Liste** nennen, **offen und ehrlich sagen, was nicht geprüft ist**.
 5. **Fehler in deiner eigenen Arbeit** sofort benennen und beheben (zum Beispiel ein Test findet einen Fehler vor der Auslieferung: erwähnen).
 6. Bei **gesammelten Wünschen** erst die kurze, nach Aufwand sortierte Einschätzung geben und auf **„umsetzen“** warten.
+
 
