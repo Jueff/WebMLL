@@ -1,11 +1,11 @@
 Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.72
+Stand: Version 5.73
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
 
-## Version 5.72 (2026-11-30): Doppelklick auf das Makro-Symbol
+## Version 5.73 (2026-11-30): Doppelklick auf das Makro-Symbol
 
 Neue Funktionen:
 - Tabelle: Ein Doppelklick auf das Symbol einer Zeile öffnet gleich den Dialog des vorhandenen Makros, ohne vorher die Makroauswahl zu zeigen. Der einfache Klick öffnet die Makroauswahl wie bisher, jetzt nach einer kurzen Pause von etwa 0,2 Sekunden.

@@ -1,5 +1,5 @@
 Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
-Stand: Version 5.72
+Stand: Version 5.73
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -9,7 +9,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 ---
 
-## 5.72 (2026-11-30): Doppelklick auf das Makro-Symbol öffnet gleich den Dialog des Makros
+## 5.73 (2026-11-30): Doppelklick auf das Makro-Symbol öffnet gleich den Dialog des Makros
 
 **Wunsch (Jürgen):** Wer ein vorhandenes Makro ändern will, doppelklickt in der Tabelle auf das Symbol. Bisher öffnete sich die Makroauswahl mit dem vorgewählten Makro, und erst nach **OK** kam der eigentliche Dialog. Gewünscht: Einfachklick wie bisher, Doppelklick öffnet sofort den Dialog des Makros.
 
@@ -20,7 +20,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `webmobaledlib.py` | 5.72 | `JS_DBLCLICK` (iconCol, quick), `update_dbl`, `ICON_CLICK_DELAY`, Wartezeit in `on_cell_clicked`, `quick_edit_macro`, `on_dblmacro`; VERSION, Verlauf, REQUIRED_FILES |
+| `webmobaledlib.py` | 5.73 | `JS_DBLCLICK` (iconCol, quick), `update_dbl`, `ICON_CLICK_DELAY`, Wartezeit in `on_cell_clicked`, `quick_edit_macro`, `on_dblmacro`; VERSION, Verlauf, REQUIRED_FILES |
 | `_web/web_macro_tree.py` | 1.15 | neue Funktion `macro_result_for_text` |
 | `csv/Web_Languages.csv` | | Hinweistext „Das Makro in dieser Zeile ist nicht bekannt. …“ in sechs Sprachen |
 | `test_symbol_doppelklick.py` | 1.00 | neu: 27 Tests (Suche, Klick und Doppelklick mit Ersatzobjekten, JavaScript mit node, Übersetzung) |

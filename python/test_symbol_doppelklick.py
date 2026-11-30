@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.72, web_macro_tree 1.15)
+#   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.73, web_macro_tree 1.15)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_symbol_doppelklick.py   (ohne Browser; mit dem Python der Anwendung, dort liegt nicegui)
 
