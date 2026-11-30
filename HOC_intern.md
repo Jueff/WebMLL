@@ -27,6 +27,7 @@ Pfade beziehen sich auf den Ordner `python`.
 | `_web/web_servotest.py` | 2.20 | Excel-Schreibweise, Keep-Alive, Wert 0 an die vorige LED, `next_speed_demo_value` (100 und 101), Hilfetexte der Pfeiltasten (`arrow_tip`, `SPEED_TIPS`, `POSITION_TIPS`) |
 | `test_servo_slider.py` | 1.06 | neue Tests: Nachrichtenform, Keep-Alive, Wechsel der LED Nummer, Warteschlangengrenze, Nano Byte für Byte, Pendeln, Hilfetexte der Pfeiltasten |
 | `csv/Web_Languages.csv` | | Hilfetexte der Pfeiltasten und Halten-Hinweise in sechs Sprachen |
+| `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 1.07 | Regel 13 (Serielles Senden): Nano Byte für Byte, Nachrichtenform, Wechsel der LED Nummer, `TX_QUEUE_MAX`, Geschwindigkeit einstellen mit 100 und 101 im Wechsel, Falle `send_to_ARDUINO` berichtigt |
 
 - **Hilfetexte der Pfeiltasten:** Bei Minimal- und Maximalposition „Position stark verringern / verringern / erhöhen / stark erhöhen“, bei der Geschwindigkeit „stark verlangsamen / verlangsamen / beschleunigen / stark beschleunigen“, jeweils mit dem Hinweis, dass beim Halten die Veränderung immer schneller wird. Die Texte wechseln mit dem Schritt.
 
