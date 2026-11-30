@@ -1,4 +1,5 @@
-// Datei-Version: Identify 1.06 (2026-11-27, Jürgen Winkler): Empfang ueber MllAdminReceive() (MLLAdminCommunication.h, alle Zeilen mit '~'), MllIdentUpdate() nach Set_Mainboard_LEDs(),
+// Datei-Version: Identify 1.07 (2026-11-30, Jürgen Winkler): v1.07: Info '#I' fuer alle Boards (Nano ohne '~'-Empfang, MLLAdminCommunication.h 1.01), #define NO_MLLINFO schaltet die Info ab. Zeilen mit '// v1.07'.
+//                Identify 1.06 (2026-11-27, Jürgen Winkler): Empfang ueber MllAdminReceive() (MLLAdminCommunication.h, alle Zeilen mit '~'), MllIdentUpdate() nach Set_Mainboard_LEDs(),
 //                ESP32: Kommentare zu LED1_PIN..LED3_PIN (Status LEDs = erstes Pixel von LED Kanal 7). Zeilen mit '// v1.03'.
 //                ESP32: Mainboard_LED1..3 (Makro) schalten die Status LEDs ueber MllStatusLedSet() wie das Identify Blinken, keine Pins. Zeilen mit '// v1.04'.
 //                v1.06: Mainboard LEDs (ESP32/Pico) kommen als Tabelle (Pin, LED-Nummer, Eingang) aus der Konfigurationsdatei (MllMainboardUpdate). Die alten Zweige
@@ -525,6 +526,10 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
   uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process);
 #endif
 
+#if !defined(MLL_DYNAMIC_CONFIG) && !defined(NO_MLLINFO)                                                      // v1.07: Nano: ~MLLINFO (Empfangsroutine aus MLLAdminCommunication.h, ohne Konfiguration)
+  #include "MLLAdminCommunication.h"                                                                             // v1.07
+#endif                                                                                                          // v1.07
+
 #ifdef MLL_DYNAMIC_CONFIG                                                                                     // Konfiguration liegt im Dateisystem (siehe MLLDynConfig.h)
   #include "MLLDynConfig.h"
 #else
@@ -724,6 +729,11 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 					       {
                            switch (*Buffer)
                              {
+#if !defined(NO_MLLINFO)                                                                                      // v1.07: '#I' Info (webMLL): '#I p=<AM|ESP32|PICO> [t=<U|M>] v=<webMLL-Version>'
+                             case 'I':
+                                       MllInfoShort(port);                                                    // v1.07
+                                       break;                                                                 // v1.07
+#endif                                                                                                        // v1.07
 #ifdef LEDS_PER_CHANNEL
 							 case '?':
 //                       char s[100]; sprintf(s, "#?%s%s", START_MSG,LEDS_PER_CHANNEL); port.println(s);  // Debug

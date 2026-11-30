@@ -1,12 +1,20 @@
-# Datei-Version: 1.57 (2026-11-30) - web_form_comport.py
+# Datei-Version: 1.65 (2026-11-30) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.57
+# Version:        1.65
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.65  2026-11-30  Geraeteauswahl: auch beim Uno wird der Bootloader abgefragt (Hardware-ID-Zusatz). Zeilen mit '# v1.65'
+#   1.64  2026-11-30  Geraeteauswahl: Hardware-ID-Zusatz [alt|neu|Full] bei Uno, Mini, Nano und unbekannt; keine Antwort auf '#I' mit Hardware-ID: 'unbekannt' mit Zusatz. Zeilen mit '# v1.64'
+#   1.63  2026-11-30  Geraeteauswahl: t=AM (ohne t=, p=AM) ist der Nano mit Bootloader-Kuerzel; t=U Uno, t=M Mini, sonst unbekannt. Zeilen mit '# v1.63'
+#   1.62  2026-11-30  Geraeteauswahl: ohne t= (Hardware-ID ermittelt) 'unbekannt [Full|New|Old]', sonst 'unbekannt'. Zeilen mit '# v1.62'
+#   1.61  2026-11-30  Geraeteauswahl: Typ aus '#I': t=U Uno, t=M Mini, ohne t= Nano. Zeilen mit '# v1.61'
+#   1.60  2026-11-30  Geraeteauswahl: Nano und Uno nur mit Antwort auf '#I' (p=AM, p=UN); ohne Antwort 'unbekannt' (die Erkennung ueber den Bootloader entfaellt). Zeilen mit '# v1.60'
+#   1.59  2026-11-30  Geraeteauswahl: Typ (Uno oder Nano) aus der Rueckmeldung auf '#I' (p=UN: Uno, p=AM: Nano); die Uno-Anzeige des Blattes gilt nur ohne Antwort. Zeilen mit '# v1.59'
+#   1.58  2026-11-30  Nano: Plattform (AM) aus '#I' in der Geraeteabfrage anzeigen, Version notfalls aus '#I'. Zeilen mit '# v1.58'
 #   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
 #                     Blattes verweist (devices.detect; zum Beispiel beim Uno nur das Set Uno, bei Classic AM328). Der gespeicherte Anschluss bleibt immer in der Liste.
@@ -727,14 +735,18 @@ def make_class(Base):
                     shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
                     if info_ is not None:
                         if info_.get("kind") == "nano":
-                            shown = "Nano" + self._boot_suffix(dev)  # v1.43: mit Bootloader (alt/neu/Full)
+                            # v1.61: Typ aus '#I': t=U Uno, t=M Mini, ohne t= Nano
+                            if info_.get("platform") == "AM":  # v1.61
+                                shown = {"U": "Uno", "M": "Mini", "AM": "Nano"}.get(info_.get("btype", ""), "unbekannt") + self._boot_suffix(dev)  # v1.64: Hardware-ID-Zusatz immer  # v1.62: ohne t=: Hardware-ID ermittelt -> unbekannt [Full|New|Old]; sonst unbekannt
                         else:
                             shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")
-                if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano
-                    shown = "Nano" + self._boot_suffix(dev)
+                # if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano  # v1.60 (entfallen: ohne Antwort auf '#I' 'unbekannt')
+                #     shown = "Nano" + self._boot_suffix(dev)
+                if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.64: Hardware-ID ermittelt, keine Antwort auf '#I': unbekannt mit Zusatz
+                    shown = "unbekannt" + self._boot_suffix(dev)  # v1.64
                 if typ == "Servo" and ent is not None and ent[1] is not None and ent[1].get("kind") in ("servo", "other"):  # v1.40/v1.41: der type-String des Geraets ist der Typ (bekannte Namen uebersetzt)
                     shown = OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type")) or None
-                if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt"):  # v1.52: Haupttyp Uno: nicht 'Nano'
+                if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt") and not self._boot.get(dev) and not (ent is not None and ent[1] is not None and ent[1].get("kind") == "nano"):  # v1.64  # v1.52: Haupttyp Uno: nicht 'Nano' (v1.59: nicht, wenn '#I' geantwortet hat)
                     shown = "Uno"  # v1.52
                 rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False})
             if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste
@@ -833,7 +845,7 @@ def make_class(Base):
                         self._info_queue.append((dev, board))
                 row_ = next((r for r in rows if r["dev"] == sel), None)    # v1.43: der gewaehlte Nano: Bootloader ermitteln (nach seiner Abfrage von Typ und Version)
                 # if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy:  # v1.52 (entfallen)
-                if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy and not self._sheet_is_uno():  # v1.52: Uno: keine Bootloader-Abfrage
+                if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy:  # v1.65: auch beim Uno den Bootloader abfragen (vorher v1.52: Uno ohne Abfrage)
                     self._boot_busy.add(sel)
                     pos_ = 0
                     for i_, x_ in enumerate(self._info_queue):
@@ -878,7 +890,7 @@ def make_class(Base):
                 logger.debug("Firmware-Abfrage an %s fehlgeschlagen", dev, exc_info=True)
             info = None
             if nano:                                                        # v1.33: Version der MobaLedLib-Bibliothek und Datum aus der Startmeldung
-                info = {"kind": "nano", "ver": nano.get("ver", ""), "board": nano.get("board", ""), "date": nano.get("date", "")}
+                info = {"kind": "nano", "ver": nano.get("ver") or nano.get("fw_ver", ""), "board": nano.get("board", ""), "date": nano.get("date", ""), "platform": nano.get("platform", ""), "btype": nano.get("btype", "")}  # v1.58: Plattform (AM) und Version aus '#I'
             elif fw and fw.get("type") and fw.get("type") != "LICHTMASCHINE" and cfg is None:  # v1.40: jeder andere type: 'Andere MobaLedLib Geraete'                         # v1.19: Servo-Modul (PicoServo-Tiny)
                 info = {"kind": "servo" if fw["type"] == "PICOSERVO" else "other", "type": fw["type"], "ver": fw.get("ver", ""), "platform": fw.get("platform", "")}  # v1.40: unbekannter type-String wird als Typ uebernommen  # v1.49: Plattform fuer die Firmware-Auswahl
             elif cfg is not None or (fw and fw.get("type") == "LICHTMASCHINE"):

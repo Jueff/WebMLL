@@ -1,12 +1,15 @@
-# Datei-Version: 1.30 (2026-11-30) - M07_COM_Port_New.py
+# Datei-Version: 1.33 (2026-11-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.30
+# Version:        1.33
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-11-30  '#I' ohne t=: p=AM gilt als t=AM (Nano). Zeilen mit '# v1.33'
+#   1.32  2026-11-30  '#I': t= (U Uno, M Mini) wird als btype mitgegeben; ohne t= ist es der Nano. Zeilen mit '# v1.32'
+#   1.31  2026-11-30  Info-Abfrage '#I' fuer ESP32, Pico und Nano (Kurzform 'p=<AM|ESP32|PICO> v=...', ohne type = Lichtmaschine, Langform ~MLLINFO nur als Rueckfall): ESP32/Pico im Farbmodus mit '#?' und '#I', danach '#X'. Nano: '#I' nach der Startmeldung. Zeilen mit '# v1.31'
 #   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
@@ -419,6 +422,10 @@ def Parse_Kv(text):  # v1.27
         if k == "type":
             v = v.upper()
         info.setdefault(k, v)
+    if "ver" not in info and "v" in info:  # v1.31: Kurzform 'v=' ist die Version
+        info["ver"] = info["v"]  # v1.31
+    if "platform" not in info and "p" in info:  # v1.31
+        info["platform"] = info["p"]  # v1.31
     return info
 
 
@@ -528,6 +535,37 @@ def _Ask(ser, Cmd, Prefix, Timeout, seen=None):  # v1.11; v1.16: seen sammelt ue
     return None
 
 
+def _Ask_Hash_Info(ser, Timeout):  # v1.31
+    """'#I' (ESP32, Pico, Nano): Die Empfangsschleife der Firmware (Receive_LED_Color_per_RS232) ueberspringt die erste Zeile nach dem Eintritt,
+    darum '#?' vorweg. Antwort '#I p=<AM|ESP32|PICO> v=...' als Dict, sonst None. Danach '#X' (verlaesst den Farbmodus)."""
+    ser.reset_input_buffer()
+    ser.write(b"#?\r\n#I\r\n")
+    ser.flush()
+    fw = None
+    deadline = time.monotonic() + Timeout
+    while not fw and time.monotonic() < deadline:
+        fw = _Kv(ser.readline().decode("ascii", errors="replace"), "#I ")
+    ser.write(b"#X\r\n")
+    ser.flush()
+    if fw:
+        fw.setdefault("type", "LICHTMASCHINE")  # v1.31: die Kurzform '#I' gehoert immer zur Lichtmaschine
+    return fw or None
+
+
+def _Nano_Result(text, fw):  # v1.31
+    """Startmeldung ('#?') und Antwort auf '#I' (Plattform AM) zusammen. Antwortet nur '#I', reicht die Version daraus."""
+    info = _Parse_Nano(text)
+    if not info and not fw:
+        return None
+    if not info:
+        info = {"ver": "", "board": "", "date": "", "text": ""}
+    if fw:
+        info["platform"] = fw.get("platform", "")
+        info["fw_ver"] = fw.get("ver", "")
+        info["btype"] = fw.get("t", "") or fw.get("platform", "")  # v1.32/v1.33: t=U Uno, t=M Mini; ohne t= gilt p= (AM = Nano)
+    return info
+
+
 def Query_Info(Port, Board, Timeout=1.2):  # v1.11
     """Fragt ESP32/Pico/Servo-Modul in EINER Sitzung ab (ein Oeffnen des Anschlusses): '~MLLCFG INFO' und '~MLLINFO'.
     Liefert (cfg, fw): cfg = {'proto','sig','valid','free'} (LichtMaschine mit MLLDynConfig) oder None;
@@ -562,7 +600,9 @@ def Query_Info(Port, Board, Timeout=1.2):  # v1.11
                 cfg_raw = _Ask(ser, "~MLLCFG INFO", "~MLLCFG INFO ", Timeout, seen)
                 marks.append(("CFG", time.monotonic() - t1))
                 t1 = time.monotonic()
-                fw = _Ask(ser, "~MLLINFO", "~MLLINFO ", Timeout if cfg_raw is not None else 0.4, seen)   # blieb die erste Frage ganz ohne Zeile, ist das Geraet vermutlich still
+                fw = _Ask_Hash_Info(ser, Timeout if cfg_raw is not None else 0.6)  # v1.31: '#I' (alle Boards), danach '#X'
+                if not fw:  # v1.31: alte Firmware ohne '#I': ~MLLINFO (nach '#X' im normalen Modus)
+                    fw = _Ask(ser, "~MLLINFO", "~MLLINFO ", 0.4, seen)  # blieb die erste Frage ganz ohne Zeile, ist das Geraet vermutlich still
                 marks.append(("INFO", time.monotonic() - t1))
             except Exception as e:  # noqa: BLE001
                 if _Is_Blocked(e):  # v1.20
@@ -592,9 +632,10 @@ def Query_Nano_Info(Port, Timeout=1.5):  # v1.14
     if not Port or Port in (" ", "999", -1):
         return None
     con, _ser = _Main_Connection(Port)
-    if con is not None:  # v1.18: aktive Verbindung: die beim Verbinden gelesene Startmeldung auswerten, nichts senden
-        return _Parse_Nano(_Main_Nano_Text(con))
+    if con is not None:  # v1.18: aktive Verbindung: die beim Verbinden gelesene Startmeldung auswerten, nichts senden (v1.31: kein '#I')
+        return _Nano_Result(_Main_Nano_Text(con), None)  # v1.31
     text = None
+    fw = None  # v1.31
     with _SERIAL_LOCK:
         con, _ser = _Main_Connection(Port)  # v1.25: das Hauptprogramm kann waehrend des Wartens auf die Sperre verbunden haben
         if con is None:  # v1.25
@@ -622,6 +663,12 @@ def Query_Nano_Info(Port, Timeout=1.5):  # v1.14
                 if text is None and buf:  # v1.21: keine gueltige Antwort: Empfangenes protokollieren
                     bad = any(ord(c) > 126 or (ord(c) < 32 and c not in "\t\r\n") for c in buf)
                     logging.getLogger(__name__).info("Query_Nano_Info %s: keine gueltige Antwort, empfangen: %s%r", Port, "UNGUELTIGE ZEICHEN " if bad else "", buf[:120])
+                if text is not None:  # v1.31: '#I' (Kurzform 'p=AM v=...'); alte Firmware antwortet nicht
+                    ser.write(b"#I\r\n")  # v1.31
+                    ser.flush()  # v1.31
+                    fw_deadline = time.monotonic() + 0.5  # v1.31
+                    while not fw and time.monotonic() < fw_deadline:  # v1.31
+                        fw = _Kv(ser.readline().decode("ascii", errors="replace"), "#I ")  # v1.31
                 ser.write(b"#X\r\n")                                   # Farbmodus beenden (auch ohne Antwort: harmlos)
                 ser.flush()
             except Exception as e:  # noqa: BLE001
@@ -635,8 +682,8 @@ def Query_Nano_Info(Port, Timeout=1.5):  # v1.14
                     except Exception:  # noqa: BLE001
                         pass
     if con is not None:  # v1.25
-        return _Parse_Nano(_Main_Nano_Text(con))  # v1.25
-    return _Parse_Nano(text)
+        return _Nano_Result(_Main_Nano_Text(con), None)  # v1.25, v1.31
+    return _Nano_Result(text, fw)  # v1.31
 
 
 def Query_Nano_Bootloader(Port):  # v1.23

@@ -1,10 +1,17 @@
-// MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (ESP32, Pico und Nano)
+// Version 1.01 (2026-11-30): Info-Abfrage '#I' (alle Boards, Kurzform): "#I p=<AM|ESP32|PICO> [t=<U|M>] v=<webMLL-Version>" (ohne type: immer Lichtmaschine). Die Nano (AM328) hat keine '~'-Befehle mehr,
+//                            nur '#I' (Eingabepuffer und Befehlsbehandlung von Receive_LED_Color_per_RS232). ~MLLINFO bleibt fuer ESP32 und Pico (alte webMLL).
+//                            #define NO_MLLINFO entfernt die Info-Antwort ganz. Zeilen mit '// v1.01'.
 // Version 1.00 (2026-11-23): Neu: gemeinsame Empfangsroutine fuer die Protokolle MLLCFG und MLLIDENT (alle Zeilen beginnen mit '~'), Fehler als '~MLLERR <Grund>'
 // Author: Jürgen Winkler
 //
-// Serielles Protokoll (alle Zeilen beginnen mit '~'):
+// Serielles Protokoll (ESP32 und Pico: Zeilen beginnen mit '~'; Nano: nur '#I'):
 //
-// --- Konfiguration (MLLCFG) -----------------------------------------------------------
+// --- Info (#I, alle Boards; webMLL fragt damit ab) ------------------------------------
+//   #I                                -> #I p=<AM|ESP32|PICO> [t=<U|M>] v=<webMLL-Version>
+//   (Der Nano verarbeitet '#' ueber Receive_LED_Color_per_RS232; die Firmware muss vorher '#?' erhalten haben, sonst ueberspringt sie die erste Zeile.)
+//
+// --- Konfiguration (MLLCFG, ESP32 und Pico) -------------------------------------------
 //   ~MLLCFG INFO                      -> ~MLLCFG INFO proto=2 sig=<Signatur> cfg=<CRC32 der Datei> valid=<0|1> free=<Bytes>
 //   ~MLLCFG BEGIN <Laenge> <CRC32>    -> ~MLLCFG READY                      (CRC32 in Hex, ueber die ganze Datei)
 //   ~MLLCFG DATA <Position> <Hex>     -> ~MLLCFG ACK <neue Position>
@@ -12,24 +19,52 @@
 //   ~MLLCFG ABORT                     -> ~MLLCFG OK
 //   Fehler:                              ~MLLERR <Grund>
 //
-// --- Info (MLLINFO) -------------------------------------------------------------------
+// --- Info, alte Form (ESP32 und Pico) ---------------------------------------------------
 //   ~MLLINFO                          -> ~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>
 //
-// --- Identifikation (MLLIDENT) --------------------------------------------------------
+// --- Identifikation (MLLIDENT, ESP32 und Pico) ----------------------------------------
 //   ~MLLIDENT 1   Blinken starten bzw. verlaengern (der PC schickt die Zeile jede Sekunde)  (keine Antwort)
 //   ~MLLIDENT 0   Blinken beenden                                                         (keine Antwort)
 // Kommt MLL_IDENT_TIMEOUT ms lang keine Zeile mehr (serielle Verbindung getrennt, Dialog geschlossen), endet das Blinken.
 // Ein Neustart beendet es ebenfalls (der Zustand liegt nur im RAM).
 //
 // ---------------------------------------------------------------------------------------
-// Beide Protokolle werden ueber eine gemeinsame Empfangsroutine verarbeitet:
-//   MllAdminReceive(char c, Stream &port)  // fuer jedes empfangene Zeichen aufrufen (USB: Serial, WLAN: mllDeviceClient), Antworten gehen an port
-//   Gibt true zurueck, wenn das Zeichen zu einer '~'-Zeile gehoert und verarbeitet wurde.
+// Die '~'-Zeilen werden ueber MllAdminReceive(char c, Stream &port) verarbeitet (ESP32 und Pico, USB: Serial, WLAN: mllDeviceClient).
+// Gibt true zurueck, wenn das Zeichen zu einer '~'-Zeile gehoert. Der Nano hat keine solche Empfangsroutine (kein '~' im Eingabestrom).
 
 #ifndef __MLL_ADMIN_COMMUNICATION_H__
 #define __MLL_ADMIN_COMMUNICATION_H__
 
-#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)
+#ifndef MLL_FW_VERSION
+  #define MLL_FW_VERSION "unknown"   // wird von webMLL in LEDs_AutoProg.h gesetzt (Version von webMLL, mit der die Firmware gebaut wurde)
+#endif
+
+#if defined(ESP32)
+  #define MLL_PLATFORM "ESP32"
+#elif defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)
+  #define MLL_PLATFORM "PICO"
+#elif defined(__AVR__)                                                             // v1.01: Nano (AM328)
+    #define MLL_PLATFORM "AM"                                                        // v1.01 (AM328: Nano, Uno, Mini)
+#else
+  #define MLL_PLATFORM "unknown"
+#endif
+
+#if !defined(NO_MLLINFO)                                                           // v1.01: #define NO_MLLINFO entfernt die Info-Antwort
+//----------------------------------------
+static void MllInfoShort(Stream &port)
+//----------------------------------------
+// Antwort auf '#I' (alle Boards): "#I p=<AM|ESP32|PICO> [t=<U|M>] v=<webMLL-Version>"   // v1.01
+{
+#if defined(MLL_BOARD_TYPE)                                                        // v1.01: Typ aus der Board-Einstellung (t=U Uno, t=M Mini; Nano ohne t=)
+  port.print(F("#I p=" MLL_PLATFORM " t=" MLL_BOARD_TYPE " v="));
+#else
+  port.print(F("#I p=" MLL_PLATFORM " v="));
+#endif                                // v1.01
+  port.println(F(MLL_FW_VERSION));                                                 // v1.01
+}
+#endif                                                                             // v1.01
+
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)                           // v1.01: nur ESP32 und Pico (~-Befehle)
 
 #ifndef MLL_CFG_LINE_MAX
 #define MLL_CFG_LINE_MAX     260
@@ -43,29 +78,20 @@ static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reaso
 }
 
 #include "MLLDynConfig.h"
+#if defined(MLL_IDENTIFY)
 #include "MLLIdentify.h"
-
-#ifndef MLL_FW_VERSION
-  #define MLL_FW_VERSION "unknown"   // wird von webMLL in LEDs_AutoProg.h gesetzt (Version von webMLL, mit der die Firmware gebaut wurde)
 #endif
 
-#if defined(ESP32)
-  #define MLL_PLATFORM "ESP32"
-#elif defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)
-  #define MLL_PLATFORM "PICO"
-#else
-  #define MLL_PLATFORM "unknown"
-#endif
-
+#if !defined(NO_MLLINFO)                                                           // v1.01
 //----------------------------------------
 static void MllInfoReply(Stream &port)
 //----------------------------------------
-// Antwort auf '~MLLINFO' (Lichtmaschine ESP32/Pico): "~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>".
-// webMLL erkennt damit das Board, die Plattform und die Version, mit der die Firmware gebaut wurde.
+// Antwort auf '~MLLINFO' (ESP32/Pico, alte webMLL): "~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>".
 {
   port.print(F("~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver="));
   port.println(F(MLL_FW_VERSION));
 }
+#endif                                                                             // v1.01
 
 #if !defined(MLL_DYNAMIC_CONFIG)
 // Stub for MllCfgProcessLine when MLL_DYNAMIC_CONFIG is not defined
@@ -102,8 +128,12 @@ bool MllAdminReceive(char c, Stream &port)
   Line[n] = 0;
   if (!Complete || Over)                      MllCommunicationError(port, F("line"));
   else if (strncmp(Line, "MLLCFG ", 7) == 0)  MllCfgProcessLine(port, Line + 7);
+#if defined(MLL_IDENTIFY)                                                          // v1.01
   else if (strncmp(Line, "MLLIDENT ", 9) == 0) MllIdentProcessLine(port, Line + 9);  // MLLIDENT wird in MllIdentProcessLine verarbeitet
-  else if (strcmp(Line, "MLLINFO") == 0)      MllInfoReply(port);                   // ~MLLINFO: Typ und Version der Lichtmaschine
+#endif                                                                             // v1.01
+#if !defined(NO_MLLINFO)                                                           // v1.01
+  else if (strcmp(Line, "MLLINFO") == 0)      MllInfoReply(port);                   // ~MLLINFO: alte Form fuer alte webMLL
+#endif                                                                             // v1.01
   else                                        MllCommunicationError(port, F("cmd"));
   return true;
 }

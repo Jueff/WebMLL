@@ -1,12 +1,14 @@
-# Datei-Version: 1.26 (2026-11-27) - M06_Write_Header.py
+# Datei-Version: 1.28 (2026-11-30) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.26
-# Last Update:    2026-11-27
+# Version:        1.28
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-11-30  Klassische Kopfdatei: MLL_BOARD_TYPE 'U' (Uno) bzw. 'M' (Mini) aus der Lichtmaschine der Hardwaresuche, damit '#I' t=U bzw. t=M meldet; Nano ohne t=. Zeilen mit '# v1.28'
+#   1.27  2026-11-30  Klassische Kopfdatei (Nano): MLL_FW_VERSION wie bei ESP32/Pico, damit '#I' die webMLL-Version nennt. Zeilen mit '# v1.27'
 #   1.26  2026-11-27  Pico: auch hier keine Mainboard_LED Defines in der Kopfdatei (Firmware): Remove_Mainboard_LED_Defines gilt fuer ESP32 und Pico, Write_Pico_Mainboard_LED_Defines (SI_0) entfaellt. Die Pins kommen aus der Tabelle der Konfigurationsdatei, das Blinken (MLLIdentify.h 1.01) setzt die Pins selbst als Ausgang. Zeilen mit '# v1.26'
 #   1.25  2026-11-27  SPI (USE_SPI_COM) entfernt: die Blatteinstellung USE_SPI_Communication wird nicht mehr gelesen, #define USE_SPI_COM und Check_Switch_Lists_for_SPI_Pins entfallen. Zeilen mit '# v1.25'
 #   1.24  2026-11-27  ESP32/Pico mit Konfigurationsdatei: Pico schreibt MLL_P_MB_PIN1..3 (Pins der Mainboard LEDs 13, 12, 11) fuer die Tabelle der Konfigurationsdatei. Die Mainboard_LED Defines stehen auch beim ESP32 im Zweig CONFIG_ONLY (Tabelle .mllmb, headless_dyn_config 1.09), nur nicht mehr im Preprozessor-Teil der Firmware. Zeilen mit '# v1.24'
@@ -1652,6 +1654,13 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         if BoardTyp == M02.HT_ESP32 or BoardTyp == M02.HT_PICO:  # v1.17
             VBFiles.writeText(fp, '#define MLL_IDENTIFY              // Enable MLLIdentify: blink mainboard LEDs during COM port search (~MLLIDENT)', '\n')  # v1.17
         VBFiles.writeText(fp, '', '\n')  # v1.07
+    else:  # v1.27: klassische Kopfdatei (Nano): Version fuer '#I'
+        VBFiles.writeText(fp, '#define MLL_FW_VERSION "' + WebMLL_Version() + '"', '\n')  # v1.27
+        _Dev = (getattr(P01.ActiveSheet, 'esp32_options', None) or {}).get('device')  # v1.28: Lichtmaschine des Blattes (Hardwaresuche)
+        if _Dev == 'Uno':  # v1.28
+            VBFiles.writeText(fp, '#define MLL_BOARD_TYPE "U"', '\n')  # v1.28: '#I' meldet t=U
+        elif _Dev == 'Mini':  # v1.28
+            VBFiles.writeText(fp, '#define MLL_BOARD_TYPE "M"', '\n')  # v1.28: '#I' meldet t=M
     VBFiles.writeText(fp, '#ifndef CONFIG_ONLY', '\n')
     # 04.03.22 Juergen: add Simulator feature
     VBFiles.writeText(fp, '#ifndef ARDUINO_RASPBERRY_PI_PICO', '\n')
