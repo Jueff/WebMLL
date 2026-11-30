@@ -1,9 +1,17 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.72
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.72 (2026-11-30): Pico unter Windows ohne USB-Treiber hochladen
+
+Neue Funktionen:
+- Raspberry Pi Pico unter Windows: Fehlt der USB-Treiber (WinUSB), lädt das Programm den Pico trotzdem hoch. Es versetzt den Pico in den Bootmodus und kopiert das Programm auf das Laufwerk RPI-RP2. Es erscheint keine Meldung. Der Treiber mit Zadig ist nur noch optional.
+- Im Protokoll und im Fenster „Kompilieren und Hochladen“ steht, mit welcher Variante der Pico geladen wird.
+
+---
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 

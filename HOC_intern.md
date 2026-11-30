@@ -1,11 +1,40 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.72
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.72 (2026-11-30): Pico unter Windows ohne USB-Treiber (WinUSB) hochladen
+
+**Meldung (Forum, MoLLi, Software 3.6):** Übersetzen auf dem normalen Weg geht, mit PlatformIO scheitert das Hochladen. **Ursache:** `picotool` (Standard von PlatformIO für den Pico) braucht unter Windows den Treiber WinUSB für „RP2 Boot (Interface 1)“ (`USB\VID_2E8A&PID_0003&MI_01`). Er fehlt auf dem Zielrechner; die Meldung lautet „picotool was unable to connect“. Unter Linux gab es dafür schon die udev-Prüfung (`Pico_Udev_Ok`), unter Windows nichts.
+
+**Umsetzung (der Anwender merkt davon nichts, es gibt keinen Dialog):**
+- `headless_pico.usb_driver_state()` fragt per PowerShell (`Get-PnpDevice`, `DEVPKEY_Device_Service`) den Dienst von Interface 1 ab: `ok` (WinUSB), `missing` (Interface bekannt, anderer oder kein Treiber, zum Beispiel libusb0), `unknown` (der Pico war noch nie im Bootmodus an diesem Rechner). Andere Systeme: `ok`.
+- `M08_ARDUINO.Pico_Driver_State()` merkt das Ergebnis, die **Prüfung läuft nur einmal je Programmlauf**. `Pico_Use_Mbed()` ist wahr unter Windows, wenn der Zustand nicht `ok` ist (oder picotool in diesem Lauf gescheitert ist).
+- **platformio.ini:** In der Umgebung `pico` steht dann `upload_protocol = mbed` (nach `board_build.core`). Die Datei wird bei jedem Hochladen neu geschrieben, die Zeile verschwindet also wieder, sobald WinUSB da ist.
+- **Befehl** (nur Umgebung `pico`, nur mbed): `cd .. && pio run -e pico && python headless_pico.py boot --port COMn && pio run -t upload -e pico`. Erst übersetzen, dann den Pico in den Bootmodus versetzen (`enter_boot_mode`: ist er schon dort, passiert nichts; sonst 1200-Baud-Weckruf wie bei „Firmware installieren“ und Warten auf das Laufwerk RPI-RP2), dann lädt PlatformIO per mbed auf das Laufwerk. Kein `--upload-port`: für mbed ist das ein Laufwerk, PlatformIO sucht es selbst.
+- **Protokoll und Fenster:** Vor dem Hochladen steht „Pico-Upload: Variante picotool …“ oder „Variante mbed über das Laufwerk RPI-RP2, ohne Treiber, Grund: …“ (`Pico_Variant_Text`: Protokoll und `echo` als erste Zeile im Fenster Kompilieren und Hochladen).
+- Scheitert picotool doch mit „unable to connect“, gilt beim nächsten Hochladen mbed (`force_mbed`), ohne Meldung.
+- Die Knöpfe **Firmware installieren** und die Start-Firmware beim Erkennen im Bootmodus benutzen nur `flash_uf2` und `FileCopy` auf das Laufwerk RPI-RP2, kein picotool: ohne Treiber lauffähig, keine Änderung.
+- Installationsanleitung (Abschnitt 2.16): Treiber über Zadig ist optional; Checkliste Punkt 463.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pico.py` | 1.04 | `usb_driver_state`, `parse_driver_state`, `enter_boot_mode`, `main` (Befehlszeile `boot`) |
+| `proggen/M08_ARDUINO.py` | 1.44 | `Pico_Driver_State`, `Pico_Use_Mbed`, `Pico_Variant_Text`, `Pico_Boot_Command`, `Pico_Failed_Unable_To_Connect`, `__Create_PIO_Build_cmd(Mbed=)`, Zeile in der platformio.ini |
+| `install/ANLEITUNG_Installation.md` | 5.72 | Abschnitt 2.16: Treiber optional |
+| `install/BETATEST_Checkliste.md` | | Punkt 463 |
+| `test_pico_driver.py` | 1.00 | neu: 33 Tests |
+| `webmobaledlib.py` | 5.72 | VERSION, Verlauf, REQUIRED_FILES |
+
+**Getestet:** `test_pico_driver.py` (33 Tests: Auswertung der Ausgabe, echter PowerShell-Aufruf unter Windows, Entscheidung, einmalige Prüfung, Befehl für picotool und mbed, Zeile in der platformio.ini, Protokollzeile, Bootmodus mit Ersatz für Laufwerke und Anschlüsse, Befehlszeile), Start des Backends (`start_backend()`), `py_compile`.
+
+**Nicht geprüft:** das Hochladen mit `upload_protocol = mbed` in PlatformIO (ob die Plattform `maxgerhardt/platform-raspberrypi` das Laufwerk RPI-RP2 unter Windows selbst findet und `firmware.uf2` dorthin kopiert, ist nach Forenbeiträgen angenommen); ein echter Pico ohne Treiber; ob der Pico zwischen Übersetzen und Hochladen im Bootmodus bleibt; macOS und Linux (Weg unverändert); der Fall `unknown`.
 
 ---
 
