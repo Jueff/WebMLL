@@ -1,11 +1,24 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.73
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.73 (2026-11-30): Taste F5 überträgt das Setup
+
+**Wunsch (Jürgen):** Hotkey F5 für „Setup übertragen“, wie in Visual Studio. **Umsetzung:** `JS_HOTKEYS` (Tastenkürzel aus Issue 49) fängt F5 ohne Zusatztasten ab und sendet `mll_hotkey` mit `op = transfer`; F5 lädt die Seite dadurch nie neu (Strg+F5 und Umschalt+F5 bleiben dem Browser). Ausgelöst wird nicht in Eingabefeldern und Dialogen und nicht bei gehaltener Taste (`e.repeat`). `on_hotkey` ruft `transfer_setup()` auf (derselbe Weg wie der Knopf, also mit Verbinden danach), aber nur im Reiter Programm Generator (`tabs.value == "pg"`), sonst würde F5 in einem anderen Reiter versehentlich übertragen. Läuft noch ein Vorgang, erscheint die Meldung „Es läuft noch ein Vorgang“ und der Knopf wird nicht doppelt ausgelöst.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.73 | `JS_HOTKEYS`, `on_hotkey`, VERSION, Verlauf |
+| `test_hotkey_f5.py` | 1.00 | neu: führt `JS_HOTKEYS` mit Node.js gegen ein Ersatzobjekt aus (4 Tests) |
+
+**Tests:** `python test_hotkey_f5.py` (F5, Strg+F5, Umschalt+F5, Eingabefeld, Wiederholung, Dialog, Strg+Z unverändert); F5 im Browser im Testordner vom Entwickler bestätigt. **Nicht geprüft:** Safari/iPad.
 
 ---
 

@@ -1,9 +1,14 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.73
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.73 (2026-11-30): Taste F5 für Setup übertragen
+
+Neue Funktionen:
+- **F5** startet „Setup übertragen“ (wie in Visual Studio). Das gilt im Reiter Programm Generator, nicht beim Tippen in einem Feld und nicht in einem offenen Dialog. F5 lädt die Seite nicht mehr neu; dafür gibt es weiter Strg+F5.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 

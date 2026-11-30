@@ -1,8 +1,8 @@
-# Datei-Version: 5.71 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.73 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.71
+# Version:        5.73
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -89,6 +89,7 @@
 #   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
 #   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
+#   5.73  2026-11-30  Wunsch Juergen: Taste F5 loest Setup uebertragen aus (wie Visual Studio), nur im Reiter Programm Generator, nicht in Eingabefeldern und Dialogen; F5 laedt die Seite nicht mehr neu (JS_HOTKEYS, on_hotkey). Nicht im Browser getestet
 #   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
 #   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
 #   5.66  2026-11-30  Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): LM-Ausgang als Auswahl, Geraeteauswahl beim Verbinden, Servo Einstellungen (Regler, Anschluss, Tasten gedrueckt halten), Servo Test sendet wie Excel; Einzelheiten je Version: 5.66: LM-Ausgang in Servo Test, DM Servo Test und Sound Test ist eine Auswahlliste mit den Ausgaengen aus der Startmeldung der Lichtmaschine | 5.67: Verbinden (Knopf Mit Lichtmaschine verbinden, Menue, automatisch beim Reiter Servo/Sound/Farb Test) und der Anschluss fehlt am Rechner | 5.68: Servo Einstellungen: Regler fluessig wie DM Servo: nur die neueste Position wird gesendet, sobald die Sendewarteschlange leer ist (kei | 5.69: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorige | 5.70: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = | 5.71: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der  | 5.84: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, dan
@@ -1414,6 +1415,14 @@ JS_MENU_FIT = """
 JS_HOTKEYS = """
 (function () {
   document.addEventListener('keydown', function (e) {
+    // F5 (wie Visual Studio): Setup uebertragen. Die Taste laedt nie die Seite neu (Strg+F5 und Umschalt+F5 bleiben dem Browser).  // v5.73
+    if (e.key === 'F5' && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {  // v5.73
+      e.preventDefault(); e.stopPropagation();  // v5.73
+      var t5 = e.target, tag5 = t5 && t5.tagName ? t5.tagName.toUpperCase() : '';  // v5.73
+      if (e.repeat || tag5 === 'INPUT' || tag5 === 'TEXTAREA' || tag5 === 'SELECT' || (t5 && t5.isContentEditable) || document.querySelector('.q-dialog')) { return; }  // v5.73
+      if (typeof emitEvent === 'function') { emitEvent('mll_hotkey', {op: 'transfer'}); }  // v5.73
+      return;  // v5.73
+    }  // v5.73
     if (!e.key || !(e.ctrlKey || e.metaKey) || e.altKey) { return; }
     var key = e.key.toLowerCase(), op = null;
     if (key === 'z' && !e.shiftKey) { op = 'undo'; }
@@ -1930,7 +1939,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
 # VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
-VERSION = "5.71 (2026-11-30)"  # v5.71
+# VERSION = "5.71 (2026-11-30)"  # v5.73 (entfallen)
+VERSION = "5.73 (2026-11-30)"  # v5.73
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -6720,6 +6730,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await op_undo_redo(True)
         elif op == "save":
             await permanent_save()
+        elif op == "transfer":  # v5.73: F5 = Knopf Setup uebertragen, nur im Reiter Programm Generator
+            if tabs.value != "pg":  # v5.73
+                return  # v5.73
+            if state["busy"]:  # v5.73
+                ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v5.73
+                return  # v5.73
+            await transfer_setup()  # v5.73
 
     ui.on("mll_hotkey", on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey
 
