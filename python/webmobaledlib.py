@@ -1,8 +1,8 @@
-# Datei-Version: 5.71 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.72 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.71
+# Version:        5.72
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -89,6 +89,7 @@
 #   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
 #   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
+#   5.72  2026-11-30  Issue 94 (Juergen): RGB_Heartbeat_Color und RGB_Heartbeat_Color_Switch zeigten den falschen Farbton (255 - Farbwert, 95 = Gruen wurde Blau): Val0 und Val1 des Farbton-Musters waren gleich, die Bibliothek ersetzt dann Val1 durch ~Val0 (MobaLedLib.h in Bibliothek und LEDs_AutoConfig, Define_substitutes.txt); Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Griff (web_form_other 1.22). Nicht an einer LED getestet
 #   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
 #   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
 #   5.66  2026-11-30  Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): LM-Ausgang als Auswahl, Geraeteauswahl beim Verbinden, Servo Einstellungen (Regler, Anschluss, Tasten gedrueckt halten), Servo Test sendet wie Excel; Einzelheiten je Version: 5.66: LM-Ausgang in Servo Test, DM Servo Test und Sound Test ist eine Auswahlliste mit den Ausgaengen aus der Startmeldung der Lichtmaschine | 5.67: Verbinden (Knopf Mit Lichtmaschine verbinden, Menue, automatisch beim Reiter Servo/Sound/Farb Test) und der Anschluss fehlt am Rechner | 5.68: Servo Einstellungen: Regler fluessig wie DM Servo: nur die neueste Position wird gesendet, sobald die Sendewarteschlange leer ist (kei | 5.69: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorige | 5.70: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = | 5.71: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der  | 5.84: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, dan
@@ -766,6 +767,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_dialogs.py": "1.16",  # v5.69
     "proggen/M18_Save_Load.py": "1.11",  # v5.71
     "_web/web_form_options.py": "1.89",  # v5.69
+    "_web/web_form_other.py": "1.22",  # v5.72
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1930,7 +1932,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
 # VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
-VERSION = "5.71 (2026-11-30)"  # v5.71
+# VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
+VERSION = "5.72 (2026-11-30)"  # v5.72
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

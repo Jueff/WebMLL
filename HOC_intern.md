@@ -1,11 +1,28 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.72
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.72 (2026-11-30): HSV-Farbe von RGB_Heartbeat_Color stimmte nicht (Issue 94)
+
+**Fehler (Jürgen):** `RGB_Heartbeat_Color(#LED, 5, 255, 95, 1 Sek)` zeigt Blau, obwohl der Farbwert 95 im Farbregler Grün ist; Grün und Blau sind vertauscht, auch die Zwischenfarben stimmen nicht, nur Rot passt. **Ursache:** Das Farbton-Muster des Makros hatte `Val0 = Val1 = Color` (`APatternT1(LED,224,SI_1,1,Color,Color,0,PM_HSV,0 ms,1)`). `AnalogPattern.cpp` ersetzt bei `Val0 == Val1` den Wert `Val1` durch `~Val0` (Schutz gegen Division durch 0 bei der Zeitberechnung). Das Muster hat nur einen Zustand mit Bit 1, also zeigte die LED den Farbton `255 - Color` (95 wurde 160, Blau). Die Berechnung `hsv2rgb_rainbow` ist in der Web-Oberfläche, in `PicoFastLED.cpp` und in FastLED 3.9.12 gleich. **Umsetzung:** Das Makro setzt `Val0 = 0` und `Val1 = Color` (beide Makros: `RGB_Heartbeat_Color`, `RGB_Heartbeat_Color_Switch`). Bei `Color = 0` ersetzt die Bibliothek `Val1` durch 255; Farbton 255 ist ebenfalls Rot. Der Farbregler des HSV-Farbwerts hatte einen unsichtbaren Griff (`color=transparent`); er zeigt jetzt einen weißen Griff mit dunklem Rand (Zusatzwunsch aus Issue 94).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/MobaLedLib.h` | – | `Val0 = 0` in den beiden Makros, Kommentar |
+| `LEDs_AutoConfig/include_dir/MobaLedLib.h` | – | `Val0 = 0`, Kommentar |
+| `Define_substitutes.txt` | – | `Val0 = 0` |
+| `_web/web_form_other.py` | 1.22 | weißer Griff im Farbregler |
+| `test_hsv_heartbeat_color.py` | 1.00 | neu: prüft Val0 ≠ Val1 und den Farbton für alle Werte 0 bis 255 |
+| `webmobaledlib.py` | 5.72 | VERSION, Verlauf, REQUIRED_FILES |
+
+**Tests:** `python test_hsv_heartbeat_color.py` (2 Tests); Griff im Browser (NiceGUI-Testseite) gesehen. **Nicht geprüft:** Anzeige an einer echten LED (neu übersetzte Firmware), das vollständige Parameterformular im Programm.
 
 ---
 

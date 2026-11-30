@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-11-27) - web_form_other.py
+# Datei-Version: 1.22 (2026-11-30) - web_form_other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_other.py
 # Path:           _web/web_form_other.py
-# Version:        1.21
-# Last Update:    2026-11-27
-# Author:         Harold Linke
+# Version:        1.22
+# Last Update:    2026-11-30
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-11-30  Version 5.72, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Griff (vorher unsichtbar). Zeilen mit '# v1.22'
 #   1.18  2026-11-26  Parameternamen der Variablen der Tabelle ohne den Kommentar der Makrozelle (Text nach dem §). Zeile mit '# v1.18'
 #   1.19  2026-11-27  Version 5.55: das Zahlenfeld des Makro-Dialogs heisst LM-Ausgang (vorher LED Channel); Voreinstellung kommt aus M09_Select_Macro
 #   1.20  2026-11-27  Version 5.56: Feld LM-Ausgang im Makro-Dialog breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip "Nummer des Lichtmaschinen Ausgangs"
@@ -256,8 +257,12 @@ def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
     try:  # v1.08
-        ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"
-                   " .mll-hue .q-slider__track { background: transparent !important; }" % hue_gradient_css())  # v1.08
+        # ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22 (entfallen)
+        #            " .mll-hue .q-slider__track { background: transparent !important; }" % hue_gradient_css())  # v1.22 (entfallen)
+        ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22
+                   " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.22
+                   " .mll-hue .q-slider__thumb { color: #ffffff !important; }"  # v1.22: weisser Griff mit dunklem Rand zeigt den eingestellten Farbton (Issue 94)
+                   " .mll-hue .q-slider__thumb-shape path { fill: #ffffff !important; stroke: #333333 !important; stroke-width: 3px !important; stroke-opacity: 1 !important; }" % hue_gradient_css())  # v1.22
     except Exception:                                      # noqa: BLE001  # v1.08
         logger.debug("CSS fuer den Farbregler nicht gesetzt", exc_info=True)  # v1.08
     state = {"busy": False}  # v1.08

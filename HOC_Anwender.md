@@ -1,9 +1,15 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.72
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.72 (2026-11-30): Farbe von RGB_Heartbeat_Color
+
+Korrekturen:
+- Makro `RGB_Heartbeat_Color` (und `RGB_Heartbeat_Color_Switch`): Die LED zeigte nicht die eingestellte Farbe (Grün wurde Blau). Das ist behoben. Die Lichtmaschine muss dazu neu programmiert werden.
+- Im Farbregler des HSV-Farbwerts ist der eingestellte Farbton jetzt mit einem Punkt markiert.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 
