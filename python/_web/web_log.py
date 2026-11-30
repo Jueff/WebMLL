@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-11-27) - web_log.py
+# Datei-Version: 1.17 (2026-11-30) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.16
-# Last Update:    2026-11-27
+# Version:        1.17
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-11-30  Fenster Kompilieren und Hochladen: nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (mark_finished); vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster nach 5 s von selbst schloss. Zeilen mit '# v1.17'
 #   1.16  2026-11-27  Farben und Cursor im Log-Fenster: die Ausgabe von PlatformIO (mit PLATFORMIO_FORCE_ANSI) wird im Terminal-Emulator web_ansi ausgewertet (Farben innerhalb einer Zeile, Fortschrittsanzeigen mit CR werden an Ort und Stelle ersetzt). Die Zeilen werden als HTML gezeigt, nicht mehr mit ui.log; das Protokoll erhaelt Klartext. Zeilen mit '# v1.16'
 #   1.15  2026-11-26  Beim Verschieben des Fensters hakte es, wenn gleichzeitig Meldungen kamen: die Zeilen werden gesammelt und alle 0,1 s auf einmal angezeigt; waehrend des Ziehens (Ereignis mll_log_drag) werden sie zurueckgehalten und nach dem Loslassen angezeigt; das Ziehen selbst ist leichter (ein Schritt je Bild, keine Layout-Abfrage je Mausbewegung, Zeiger-Ereignisse am Fenster). Test: test_log_drag.py. Zeilen mit '# v1.15'
 #   1.14  2026-11-26  (Fassung mit Wiederholung, bis der Browser das Fenster aufgebaut hat) Das Fenster Kompilieren und Hochladen schwebt und laesst sich an der Titelzeile verschieben (die Seite dahinter bleibt bedienbar); die Position bleibt beim erneuten Oeffnen erhalten, Doppelklick auf die Titelzeile setzt sie zurueck. Zeilen mit '# v1.14'
@@ -270,6 +271,12 @@ class WebLog:
         self._running = running
         self._apply_running()
 
+    def mark_finished(self):  # v1.17
+        """Der Befehl ist zu Ende (Aufruf nach dem Lauf): die Wartezeit von set_running (3 s nach der letzten Ausgabe und 3 ruhige Abfragen) entfaellt,
+        beim naechsten Aufruf des Zeitgebers (sobald busy zurueckgesetzt ist) wird Vorgang abbrechen gesperrt und Schliessen aktiv. Vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster sich nach 5 s von selbst schloss."""  # v1.17
+        self._last_activity = 0.0  # v1.17
+        self._idle_polls = 3  # v1.17
+
     def _apply_running(self):  # v1.08
         try:
             if self._btn_cancel is not None:
@@ -326,6 +333,7 @@ class WebLog:
     def close_later_if_ok(self, *, on_error=False):
         """Nach einem Befehl: Fenster schliessen, wenn die letzte Ausgabe ein Erfolg war (z. B. Bibliotheken installieren).
         Bei Fehler wird nur dann automatisch geschlossen, wenn in den Einstellungen eine Zeit gesetzt wurde."""
+        self.mark_finished()  # v1.17: der Befehl ist fertig: Schliessen sofort aktiv, nicht erst nach der Wartezeit von set_running
         if self.last_result == "OK":
             self.close_later(self._close_delay_for("SetupCloseOnSuccess", self.close_delay))
         elif on_error:

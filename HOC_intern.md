@@ -1,11 +1,25 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.74
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.74 (2026-11-30): Log-Fenster, Knöpfe nach dem Ende des Vorgangs
+
+**Fehler (Jürgen):** Beim „Setup übertragen“ war „Vorgang abbrechen“ noch aktiv und „Schließen“ gesperrt, obwohl der Vorgang fertig war und sich das Fenster nach der eingestellten Zeit (5 Sekunden) von selbst schloss. **Ursache:** `WebLog.set_running` meldet das Ende erst, wenn seit der letzten Ausgabe 3 Sekunden vergangen sind und 3 ruhige Abfragen (je 0,5 s) folgten (gegen Flackern, Issue 60). Die Knöpfe schalteten deshalb erst etwa 4,5 s nach der letzten Zeile um. **Umsetzung:** Neue Methode `WebLog.mark_finished()` setzt beide Wartezeiten zurück. Sie wird am Anfang von `close_later_if_ok` aufgerufen, also nach jedem Befehl; der nächste Takt der Seite (höchstens 0,5 s später, sobald `busy` zurückgesetzt ist) sperrt „Vorgang abbrechen“ und aktiviert „Schließen“. Ein neuer Lauf wird wie bisher erkannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.17 | `mark_finished`, Aufruf in `close_later_if_ok` |
+| `test_log_finished.py` | 1.00 | neu: 3 Tests mit Ersatzknöpfen |
+| `webmobaledlib.py` | 5.74 | VERSION, Verlauf, REQUIRED_FILES |
+
+**Tests:** `python test_log_finished.py`; im Browser mit „Setup übertragen“ vom Entwickler bestätigt (Testordner). **Nicht geprüft:** Fehlerfall mit Einstellung „Bei Fehler schließen“, ESP32 per WLAN.
 
 ---
 

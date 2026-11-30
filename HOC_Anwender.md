@@ -1,9 +1,14 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.74
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.74 (2026-11-30): Log-Fenster nach „Setup übertragen“
+
+Korrekturen:
+- Nach „Setup übertragen“ ist im Log-Fenster sofort „Schließen“ aktiv und „Vorgang abbrechen“ gesperrt, sobald der Vorgang fertig ist. Vorher blieb „Vorgang abbrechen“ noch einige Sekunden aktiv.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 
