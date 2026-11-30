@@ -1,11 +1,31 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.72
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.72 (2026-11-30): Firmware für den Raspberry Pi Pico auswählen: Doppelklick, Knopf „Pico Firmware installieren“
+
+**Wunsch (Jürgen):** (1) Im Dialog „Firmware für den Raspberry Pi Pico auswählen“ soll ein Doppelklick auf einen Eintrag der Liste OK auslösen (Knopf „Installieren“). (2) Der Knopf „Firmware installieren“ soll „Pico Firmware installieren“ heißen.
+
+**Umsetzung:** (1) `web_form_firmware.firmware_async`: Jede Zeile der Liste bekommt zusätzlich zu `click` ein `dblclick`-Ereignis, das die Zeile wählt und `ok()` aufruft (Rückgabe des UF2-Pfads wie beim Knopf). Vorher baute jeder Klick die ganze Liste neu auf (`render_groups`); zwischen den beiden Klicks eines Doppelklicks wären die Zeilen ersetzt worden. Jetzt bleiben die Zeilen bestehen: `row_refs` merkt Zeile und Symbol je Eintrag, `mark_rows()` setzt nur Hintergrund (`bg-blue-1`) und Symbol (`radio_button_checked`/`_unchecked`). Ein Klick auf die schon gewählte Zeile ändert nichts (die gewählte Version bleibt; vorher wurde auf die höchste Version zurückgesetzt). `user-select: none` verhindert die Textmarkierung beim Doppelklick (wie PR 90). (2) `web_form_options`: Text des Knopfs im Reiter Firmware Installation (`fw_btn`) `tr("Pico Firmware installieren")`; neuer Katalogeintrag in `csv/Web_Languages.csv` (EN, NL, FR, IT, ES, DA). Der Titel des Dialogs, das Menü Werkzeuge → „Firmware installieren …“ und das Fenster „Firmware installieren“ bleiben unverändert (nicht gewünscht).
+
+**Tests:** Testseite `test_firmware_dblclick_page.py` mit dem echten `firmware_async` im Browser (Browser-Pane): Einzelklick markiert nur (Symbol und Hintergrund wechseln, Version und Beschreibung rechts folgen), Doppelklick auf einen anderen Eintrag schließt den Dialog und liefert dessen Pfad (`Beta_2.0.uf2`). Übersetzung mit dem echten Übersetzer (`use_language(0..6)`): Deutsch und alle sechs Sprachen liefern den neuen Text. `py_compile` der drei Python-Dateien.
+
+**Nicht geprüft:** Doppelklick mit Touch (iPad: zwei schnelle Tipps), Firefox/Safari; Ablauf bis zum Schreiben auf einen echten Pico; Anzeige des längeren Knopftexts in den anderen Sprachen im echten Fenster Hardware Optionen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_firmware.py` | 1.07 | Doppelklick = Installieren, Liste ohne Neuaufbau beim Klick |
+| `_web/web_form_options.py` | 1.90 | Knopf „Pico Firmware installieren“ |
+| `csv/Web_Languages.csv` | – | Eintrag „Pico Firmware installieren“ in sechs Sprachen |
+| `test_firmware_dblclick_page.py` | 1.00 | Testseite für den Dialog |
+| `webmobaledlib.py` | 5.72 | VERSION, Verlauf, REQUIRED_FILES |
 
 ---
 

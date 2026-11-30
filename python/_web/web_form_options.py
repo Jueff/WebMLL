@@ -1,12 +1,13 @@
-# Datei-Version: 1.89 (2026-11-30) - web_form_options.py
+# Datei-Version: 1.90 (2026-11-30) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.89
+# Version:        1.90
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.90  2026-11-30  Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (vorher 'Firmware installieren'). Zeilen mit '# v1.90'
 #   1.89  2026-11-30  Optionen Dialog: die Knopfreihe unten bleibt sichtbar (sticky), Hoehe in dvh ueber die Seite (webmobaledlib 5.69, iPad). Zeilen mit '# v1.89'
 #   1.88  2026-11-28  Neu: detect_sets_for_main (Regel-Sets der Lichtmaschinen eines Haupttyps, fuer die Geraeteauswahl, web_form_comport 1.56). Zeilen mit '# v1.88'
 #   1.87  2026-11-28  Reiter Lichtmaschine: der Knopf heisst 'Suchen' (statt 'Erkennen') und steht rechts in der Gerätezeile, buendig mit der Trennlinie. Zeilen mit '# v1.87'
@@ -1367,7 +1368,8 @@ def make_class(Base):
                     "texts": ["Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …"],  # v1.07  # v5.09
                     "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
                 wlan_inst = "WLAN" in buildopt
-                fw_btn = {"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)
+                # fw_btn = {"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90 (entfallen)
+                fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                           "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
                 # tabs.append({"name": M09.Get_Language_Str("Bootloader"), "kind": "list", "buttons": tab_buttons(  # v1.43 (entfallen)
                 tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43

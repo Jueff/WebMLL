@@ -1,9 +1,15 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.72
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.72 (2026-11-30): Pico Firmware installieren
+
+Neue Funktionen:
+- Im Dialog „Firmware für den Raspberry Pi Pico auswählen“ startet ein Doppelklick auf einen Eintrag der Liste die Installation (wie der Knopf „Installieren“).
+- Der Knopf „Firmware installieren“ im Reiter „Firmware Installation“ heißt jetzt „Pico Firmware installieren“.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-26) - web_form_firmware.py
+# Datei-Version: 1.07 (2026-11-30) - web_form_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_firmware.py
 # Path:           _web/web_form_firmware.py
-# Version:        1.06
-# Last Update:    2026-11-26
+# Version:        1.07
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-11-30  Doppelklick auf einen Eintrag der Liste loest Installieren aus (wie OK). Ein Klick baut die Liste nicht mehr neu auf (nur Markierung und Symbol wechseln), sonst gehen die Elemente zwischen den beiden Klicks verloren. Zeilen mit '# v1.07'
 #   1.00  2026-10-28  Neu: Firmware-Dialog fuer den Raspberry Pi Pico (Select_Firmware_Form der Version K)
 #   1.01  2026-11-12  Excel-Programm 3.5.0L3: Knopf Firmware laden (Download aus dem Internet, danach wird die neue Firmware vorgewaehlt); der Dialog oeffnet auch ohne Firmware-Dateien (mit Hinweis, Installieren gesperrt)
 #   1.02  2026-11-12  Knopf: 'Firmware herunterladen' (vorher 'Firmware laden')
@@ -86,13 +87,33 @@ async def firmware_async(groups: list, folder: str, download=None, rescan=None, 
                         detail.set_text(v["detail"])
 
                     def pick_group(i):  # v1.04: Zeile der Liste angeklickt
+                        if int(i) == state["i"]:  # v1.07: dieselbe Zeile (zweiter Klick eines Doppelklicks): nichts aendern, die gewaehlte Version bleibt
+                            return  # v1.07
                         state["i"], state["j"] = int(i), 0                                       # eine andere Firmware: ihre hoechste Version
                         version.set_options({j: v["version"] for j, v in enumerate(groups[state["i"]]["versions"])}, value=0)
                         refresh()
-                        render_groups()
+                        # render_groups()  # v1.07 (entfallen: die Zeilen bleiben bestehen, damit der Doppelklick sie trifft)
+                        mark_rows()  # v1.07
+
+                    def on_dblclick(i):  # v1.07: Doppelklick auf einen Eintrag = Installieren (wie OK)
+                        pick_group(i)  # v1.07
+                        if groups:  # v1.07
+                            ok()  # v1.07
+
+                    row_refs = {}  # v1.07: Zeile und Symbol je Eintrag, fuer die Markierung ohne Neuaufbau
+
+                    def mark_rows():  # v1.07
+                        for n, (r_, ic_) in row_refs.items():  # v1.07
+                            sel = n == state["i"]  # v1.07
+                            if sel:  # v1.07
+                                r_.classes(add="bg-blue-1")  # v1.07
+                            else:  # v1.07
+                                r_.classes(remove="bg-blue-1")  # v1.07
+                            ic_.props("name=" + ("radio_button_checked" if sel else "radio_button_unchecked"))  # v1.07
 
                     def render_groups():  # v1.04: nach Plattform gruppiert
                         list_box.clear()
+                        row_refs.clear()  # v1.07
                         with list_box:
                             last = None
                             for i, g in enumerate(groups):
@@ -101,12 +122,14 @@ async def firmware_async(groups: list, folder: str, download=None, rescan=None, 
                                     last = plat
                                     ui.label(platform_title(plat)).classes("w-full px-2 py-1 text-bold bg-grey-2")  # v1.05
                                 selected = i == state["i"]
-                                row = ui.element("div").classes("w-full px-2 py-1 cursor-pointer" + (" bg-blue-1" if selected else ""))
+                                row = ui.element("div").classes("w-full px-2 py-1 cursor-pointer" + (" bg-blue-1" if selected else "")).style("user-select: none")  # v1.07: Doppelklick markiert keinen Text
                                 row.on("click", lambda i=i: pick_group(i))
+                                row.on("dblclick", lambda i=i: on_dblclick(i))  # v1.07
                                 with row:
                                     with ui.row().classes("items-center no-wrap gap-2"):
-                                        ui.icon("radio_button_checked" if selected else "radio_button_unchecked").classes("text-primary")
+                                        icon = ui.icon("radio_button_checked" if selected else "radio_button_unchecked").classes("text-primary")  # v1.07 (vorher ohne Merken)
                                         ui.label(line(g))
+                                row_refs[i] = (row, icon)  # v1.07
 
                     def pick_version(e):
                         if e.value is None:
