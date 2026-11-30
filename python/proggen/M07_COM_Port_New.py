@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-11-30) - M07_COM_Port_New.py
+# Datei-Version: 1.34 (2026-11-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.33
+# Version:        1.34
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-11-30  Nano: kein '#I' mehr senden (alte und neue Nano-Firmware: Puffer-Rest, 'Unterm. Error' bei '@'); die Startmeldung bleibt. Zeilen mit '# v1.34'
 #   1.33  2026-11-30  '#I' ohne t=: p=AM gilt als t=AM (Nano). Zeilen mit '# v1.33'
 #   1.32  2026-11-30  '#I': t= (U Uno, M Mini) wird als btype mitgegeben; ohne t= ist es der Nano. Zeilen mit '# v1.32'
 #   1.31  2026-11-30  Info-Abfrage '#I' fuer ESP32, Pico und Nano (Kurzform 'p=<AM|ESP32|PICO> v=...', ohne type = Lichtmaschine, Langform ~MLLINFO nur als Rueckfall): ESP32/Pico im Farbmodus mit '#?' und '#I', danach '#X'. Nano: '#I' nach der Startmeldung. Zeilen mit '# v1.31'
@@ -663,12 +664,6 @@ def Query_Nano_Info(Port, Timeout=1.5):  # v1.14
                 if text is None and buf:  # v1.21: keine gueltige Antwort: Empfangenes protokollieren
                     bad = any(ord(c) > 126 or (ord(c) < 32 and c not in "\t\r\n") for c in buf)
                     logging.getLogger(__name__).info("Query_Nano_Info %s: keine gueltige Antwort, empfangen: %s%r", Port, "UNGUELTIGE ZEICHEN " if bad else "", buf[:120])
-                if text is not None:  # v1.31: '#I' (Kurzform 'p=AM v=...'); alte Firmware antwortet nicht
-                    ser.write(b"#I\r\n")  # v1.31
-                    ser.flush()  # v1.31
-                    fw_deadline = time.monotonic() + 0.5  # v1.31
-                    while not fw and time.monotonic() < fw_deadline:  # v1.31
-                        fw = _Kv(ser.readline().decode("ascii", errors="replace"), "#I ")  # v1.31
                 ser.write(b"#X\r\n")                                   # Farbmodus beenden (auch ohne Antwort: harmlos)
                 ser.flush()
             except Exception as e:  # noqa: BLE001
