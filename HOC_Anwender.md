@@ -9,7 +9,7 @@ Gilt ab Version 1.39. Neueste Version oben.
 
 Korrekturen:
 - Makro `RGB_Heartbeat_Color` (und `RGB_Heartbeat_Color_Switch`): Die LED zeigte nicht die eingestellte Farbe (Grün wurde Blau). Das ist behoben. Die Lichtmaschine muss dazu neu programmiert werden.
-- Im Farbregler des HSV-Farbwerts ist der eingestellte Farbton jetzt mit einem Punkt markiert.
+- Im Farbregler des HSV-Farbwerts ist der eingestellte Farbton jetzt mit einem Ring markiert, der auch beim Verschieben zu sehen ist.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 

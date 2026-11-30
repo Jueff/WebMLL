@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.22  2026-11-30  Version 5.72, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Griff (vorher unsichtbar). Zeilen mit '# v1.22'
+#   1.22  2026-11-30  Version 5.72, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Ring, der auch waehrend des Ziehens sichtbar bleibt (vorher unsichtbar). Zeilen mit '# v1.22'
 #   1.18  2026-11-26  Parameternamen der Variablen der Tabelle ohne den Kommentar der Makrozelle (Text nach dem §). Zeile mit '# v1.18'
 #   1.19  2026-11-27  Version 5.55: das Zahlenfeld des Makro-Dialogs heisst LM-Ausgang (vorher LED Channel); Voreinstellung kommt aus M09_Select_Macro
 #   1.20  2026-11-27  Version 5.56: Feld LM-Ausgang im Makro-Dialog breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip "Nummer des Lichtmaschinen Ausgangs"
@@ -262,7 +262,9 @@ def _add_hue_row(ui, p, cur):  # v1.08
         ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22
                    " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.22
                    " .mll-hue .q-slider__thumb { color: #ffffff !important; }"  # v1.22: weisser Griff mit dunklem Rand zeigt den eingestellten Farbton (Issue 94)
-                   " .mll-hue .q-slider__thumb-shape path { fill: #ffffff !important; stroke: #333333 !important; stroke-width: 3px !important; stroke-opacity: 1 !important; }" % hue_gradient_css())  # v1.22
+                   " .mll-hue .q-slider__thumb-shape { display: none !important; }"  # v1.22: Quasar blendet den Griff beim Ziehen aus (Zustand active), deshalb ein eigener Ring, der immer sichtbar bleibt
+                   " .mll-hue .q-slider__thumb::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 999px; background: #ffffff; border: 3px solid #333333; pointer-events: none; }"  # v1.22
+                   " .mll-hue .q-slider__thumb { cursor: grab; } .mll-hue.q-slider--active .q-slider__thumb { cursor: grabbing; }" % hue_gradient_css())  # v1.22
     except Exception:                                      # noqa: BLE001  # v1.08
         logger.debug("CSS fuer den Farbregler nicht gesetzt", exc_info=True)  # v1.08
     state = {"busy": False}  # v1.08

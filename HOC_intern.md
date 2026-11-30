@@ -18,7 +18,7 @@ Pfade beziehen sich auf den Ordner `python`.
 | `libraries/MobaLedLib/src/MobaLedLib.h` | – | `Val0 = 0` in den beiden Makros, Kommentar |
 | `LEDs_AutoConfig/include_dir/MobaLedLib.h` | – | `Val0 = 0`, Kommentar |
 | `Define_substitutes.txt` | – | `Val0 = 0` |
-| `_web/web_form_other.py` | 1.22 | weißer Griff im Farbregler |
+| `_web/web_form_other.py` | 1.22 | weißer Ring im Farbregler, auch beim Ziehen sichtbar (Quasar blendet den Griff im Zustand active aus, deshalb eigener Ring per `::after`) |
 | `test_hsv_heartbeat_color.py` | 1.00 | neu: prüft Val0 ≠ Val1 und den Farbton für alle Werte 0 bis 255 |
 | `webmobaledlib.py` | 5.72 | VERSION, Verlauf, REQUIRED_FILES |
 
