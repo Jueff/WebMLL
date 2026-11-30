@@ -1,8 +1,8 @@
-# Datei-Version: 1.05 (2026-11-30) - test_servo_slider.py
+# Datei-Version: 1.06 (2026-11-30) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -13,6 +13,7 @@
 #   1.03  2026-11-28  Tasten < und > gedrueckt halten: weiterlaufen, Stufen, Endpunkt, Loslassen; Knopf-Ereignisse mit echtem NiceGUI (web_servotest 2.15)
 #   1.04  2026-11-28  Alle Servo-Nachrichten ueber send_to_ARDUINO_servo; kein Stau beim Konfigurieren und Wackeln; Abbrechen/Verlassen leeren die Warteschlange; servo_send_mode und Sendethread von web_serial wie im Excel-Dialog (web_servotest 2.16, web_serial 1.35)
 #   1.05  2026-11-30  Version 5.85: Tests fuer Nachrichtenform (Excel-Schreibweise), Keep-Alive, Wechsel der LED Nummer, Obergrenze der Sendewarteschlange, Nano Byte fuer Byte und das Pendeln bei der Geschwindigkeit (web_servotest 2.19, web_serial 1.37)
+#   1.06  2026-11-30  Version 5.85: Hilfetexte der Pfeiltasten mit Information zum Halten: Geschwindigkeit (stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen) und Position, Uebersetzungen (web_servotest 2.20)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_servo_slider.py
 
@@ -614,6 +615,28 @@ class RealNiceGuiTests(unittest.TestCase):
         out = {label: el._to_dict()["props"].get("model-value") for label, el in sent.items()}
         return pg.model, out
 
+    def test_arrow_tooltips_switch_with_the_step(self):  # 1.06
+        import warnings
+        from nicegui import Client
+        from nicegui.page import page
+        from nicegui.elements.tooltip import Tooltip
+        client = Client(page("/"))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            with client:
+                pg = S1.build(FakeCtrl())
+            texts = lambda: {e.text for e in client.elements.values() if isinstance(e, Tooltip)}
+            names = ("minus2", "minus1", "plus1", "plus2")
+            position = {S1.POSITION_TIPS[n] + ". " + S1.TEXT_HOLD_POSITION for n in names}
+            speed = {S1.SPEED_TIPS[n] + ". " + S1.TEXT_HOLD_SPEED for n in names}
+            self.assertTrue(position <= texts() and not (speed & texts()))
+            pg.model.prog_step = 3
+            pg._refresh()
+            self.assertTrue(speed <= texts() and not (position & texts()))
+            pg.model.prog_step = 1
+            pg._refresh()
+            self.assertTrue(position <= texts() and not (speed & texts()))
+
     def test_hold_buttons_events(self):
         import warnings
         from nicegui import Client
@@ -653,6 +676,32 @@ class RealNiceGuiTests(unittest.TestCase):
         model, out = self._run(19, 2, 3)
         self.assertEqual((model.address, model.module), (19, 2))
         self.assertEqual(out.get("Anschluss"), "2")
+
+
+class SpeedTipsTests(unittest.TestCase):  # 1.06
+    """Pfeiltasten beim Einstellen der Geschwindigkeit: stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen"""
+
+    def test_tips_for_all_arrows(self):
+        self.assertEqual(S1.SPEED_TIPS, {"minus2": "stark verlangsamen", "minus1": "verlangsamen", "plus1": "beschleunigen", "plus2": "stark beschleunigen"})
+        self.assertEqual(set(S1.SPEED_TIPS), set(S1.ARROWS))
+
+    def test_tips_are_translated_in_all_languages(self):
+        import csv
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv", "Web_Languages.csv")
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            rows = {r[0]: r for r in csv.reader(fh, delimiter=";") if r}
+        for text in list(S1.SPEED_TIPS.values()) + list(S1.POSITION_TIPS.values()) + [S1.TEXT_HOLD_SPEED, S1.TEXT_HOLD_POSITION, S1.TEXT_HOLD]:
+            self.assertIn(text, rows)
+            self.assertEqual(len(rows[text]), 7, text)
+            self.assertTrue(all(cell.strip() for cell in rows[text]), text)
+
+    def test_page_creates_position_tooltips_with_hold_info(self):
+        fake = mock.MagicMock()
+        fake.ui.timer.side_effect = lambda interval, fn: mock.Mock(interval=interval, callback=fn, active=True)
+        with mock.patch.dict(sys.modules, {"nicegui": fake}):
+            S1.build(FakeCtrl())
+        texts = [c.args[0] for c in fake.ui.tooltip.call_args_list if c.args]
+        self.assertEqual(texts[:4], [S1.POSITION_TIPS[n] + ". " + S1.TEXT_HOLD_POSITION for n in ("minus2", "minus1", "plus1", "plus2")])
 
 
 class BuildTests(unittest.TestCase):

@@ -24,10 +24,13 @@ Pfade beziehen sich auf den Ordner `python`.
 |---|---|---|
 | `webmobaledlib.py` | 5.85 | VERSION, Verlauf, REQUIRED_FILES |
 | `_web/web_serial.py` | 1.37 | `send_to_ARDUINO` wie Excel, `send_to_ARDUINO_servo` (`extra_pause`, Byte für Byte beim Nano), `_trim_tx_queue`, `TX_QUEUE_MAX`, `_excel_platform` |
-| `_web/web_servotest.py` | 2.19 | Excel-Schreibweise, Keep-Alive, Wert 0 an die vorige LED, `next_speed_demo_value` (100 und 101) |
-| `test_servo_slider.py` | 1.05 | neue Tests: Nachrichtenform, Keep-Alive, Wechsel der LED Nummer, Warteschlangengrenze, Nano Byte für Byte, Pendeln |
+| `_web/web_servotest.py` | 2.20 | Excel-Schreibweise, Keep-Alive, Wert 0 an die vorige LED, `next_speed_demo_value` (100 und 101), Hilfetexte der Pfeiltasten (`arrow_tip`, `SPEED_TIPS`, `POSITION_TIPS`) |
+| `test_servo_slider.py` | 1.06 | neue Tests: Nachrichtenform, Keep-Alive, Wechsel der LED Nummer, Warteschlangengrenze, Nano Byte für Byte, Pendeln, Hilfetexte der Pfeiltasten |
+| `csv/Web_Languages.csv` | | Hilfetexte der Pfeiltasten und Halten-Hinweise in sechs Sprachen |
 
-**Tests:** `python -m unittest test_servo_slider test_lm_channels test_connect_open_error` (78 Tests, ok).
+- **Hilfetexte der Pfeiltasten:** Bei Minimal- und Maximalposition „Position stark verringern / verringern / erhöhen / stark erhöhen“, bei der Geschwindigkeit „stark verlangsamen / verlangsamen / beschleunigen / stark beschleunigen“, jeweils mit dem Hinweis, dass beim Halten die Veränderung immer schneller wird. Die Texte wechseln mit dem Schritt.
+
+**Tests:** `python -m unittest test_servo_slider test_lm_channels test_connect_open_error` (82 Tests, ok).
 
 **Nicht geprüft:** Verhalten am echten Servo (Pendeln bei der Geschwindigkeit, Nano mit Byte-für-Byte-Senden, ESP32 und Pico ohne Pause), die Meldung `#Wrong Cnt` des Nano auf Servo-Nachrichten (Ursache ungeklärt). Dafür ein Punkt in der Checkliste.
 

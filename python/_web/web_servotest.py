@@ -1,8 +1,8 @@
-# Datei-Version: 2.19 (2026-11-30) - web_servotest.py
+# Datei-Version: 2.20 (2026-11-30) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.19
+# Version:        2.20
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -28,6 +28,7 @@
 #   2.15  2026-11-28  Version 5.71: Tasten < und > neben dem Regler gedrueckt halten: die Position laeuft weiter, bis losgelassen wird oder der Endpunkt erreicht ist, und wird stufenweise schneller (HOLD_STAGES); ein kurzer Klick bleibt ein Schritt
 #   2.16  2026-11-28  Version 5.84 (Tester-Log ESP32 344 LEDs: Programmieren und Abbrechen minutenlang verzoegert): alle Servo-Nachrichten gehen wie im Excel-Dialog ueber send_to_ARDUINO_servo (web_serial 1.35, fast entfaellt); Zeitgeber beim Konfigurieren und beim Wackeln sendet nur bei leerer Sendewarteschlange (Excel sendet blockierend); Konfigurieren, Speichern, nicht speichern und Verlassen leeren zuerst die Warteschlange (clear_tx_queue), damit sie sofort wirken
 #   2.19  2026-11-30  Version 5.85: wie im Excel-Dialog 3.6.0: Nachricht in Excel-Schreibweise ('#L1 64 0 0 1' statt '#L 0001 64 00 00 01'); Keep-Alive ueber send_to_ARDUINO_servo; beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED, danach 200 ms Pause (Warteschlange vorher leeren); Geschwindigkeit einstellen ohne Taste: abwechselnd 100 und 101, damit die Firmware (ServoConfigurator readSpeed) den Servo selbst zwischen min und max pendeln laesst (readSpeed laeuft nur bei geaendertem Wert, bei dauernd 100 faehrt er nur einmal). Zeilen mit '# v2.19'
+#   2.20  2026-11-30  Version 5.85: Pfeiltasten beim Einstellen der Geschwindigkeit: Hilfetexte stark verlangsamen (<<), verlangsamen (<), beschleunigen (>), stark beschleunigen (>>), bei Minimal- und Maximalposition Position stark verringern, verringern, erhoehen, stark erhoehen (statt Wert und Schrittweite), jeweils mit der Information zum Halten; die Texte wechseln mit dem Schritt (arrow_tip, SPEED_TIPS); Uebersetzungen in Web_Languages.csv
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -116,6 +117,10 @@ LIMIT_LOW, LIMIT_HIGH = 20, 180       # Begrenzung des Werts beim Konfigurieren
 # gehaltene Pfeiltasten: (Startwert bei MouseDown, Schritt je Zeitgeber)
 ARROWS = {"minus2": (90, -5), "minus1": (96, -1), "plus1": (104, 1), "plus2": (110, 5)}
 ARROW_LABELS = {"minus2": "<<", "minus1": "<", "plus1": ">", "plus2": ">>"}
+SPEED_TIPS = {"minus2": "stark verlangsamen", "minus1": "verlangsamen", "plus1": "beschleunigen", "plus2": "stark beschleunigen"}  # v2.20: Hilfetexte der Pfeiltasten beim Einstellen der Geschwindigkeit
+POSITION_TIPS = {"minus2": "Position stark verringern", "minus1": "Position verringern", "plus1": "Position erhöhen", "plus2": "Position stark erhöhen"}  # v2.20: beim Einstellen von Minimal- und Maximalposition
+TEXT_HOLD_SPEED = "Gedrückt halten: die Veränderung der Geschwindigkeit wird immer schneller."  # v2.20
+TEXT_HOLD_POSITION = "Gedrückt halten: die Veränderung der Position wird immer schneller."  # v2.20: Pfeiltasten (TEXT_HOLD gilt fuer die Tasten neben dem Regler: die Position laeuft weiter)
 # Tastatur (Excel 3.5.0L, UserForm_ServoPos: KeyCode 38/40/33/34): Pfeil hoch = >, Pfeil runter = <, Bild hoch = >>, Bild runter = <<  # v2.08
 KEY_ARROWS = {"ArrowUp": "plus1", "ArrowDown": "minus1", "PageUp": "plus2", "PageDown": "minus2"}  # v2.08
 
@@ -851,7 +856,7 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
     model = ServoModel(ctrl)
     confirm = confirm or _confirm_dialog
     ui.add_head_html("<style>" + CSS + "</style>")
-    refs: dict = {}
+    refs: dict = {"arrow_tips": {}}  # v2.20
 
     def current(key):
         return {"ServoAddress": model.address, "ServoLEDChannel": model.channel, "ServoChannel": model.module}[key]
@@ -886,6 +891,8 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
             refs["guard"] = False
         refs["slider_row"].set_visibility(not model.arrows_visible)
         refs["arrow_row"].set_visibility(model.arrows_visible)
+        for arrow_name, tip in refs["arrow_tips"].items():  # v2.20
+            tip.set_text(arrow_tip(arrow_name))  # v2.20
         refs["slider"].set_value(model.position)
         refs["position"].set_text(str(model.position))
         refs["mode"].set_text(model.control_mode)
@@ -974,10 +981,18 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
         await model.cancel_config()                     # nicht speichern  # v2.02
         refresh()
 
+    def arrow_tip(name):  # v2.20
+        """Hilfetext der Pfeiltaste mit der Information zum Halten: beim Einstellen der Geschwindigkeit (Schritt 3) stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen; bei Minimal- und Maximalposition Position stark verringern, verringern, erhoehen, stark erhoehen"""  # v2.20
+        if model.prog_step == 3:  # v2.20
+            return tr(SPEED_TIPS[name]) + ". " + tr(TEXT_HOLD_SPEED)  # v2.20
+        return tr(POSITION_TIPS[name]) + ". " + tr(TEXT_HOLD_POSITION)  # v2.20
+
     def arrow_button(name):
         button = ui.button(ARROW_LABELS[name]).props("outline no-caps").classes("mll-servo-btn mll-servo-arrow").style("font-size: 20px")
         # button.tooltip(f"Wert {ARROWS[name][0]}, danach {ARROWS[name][1]:+d} je 100 ms")  # v2.05 (entfallen)
-        button.tooltip(tr('Wert {pfeil}, danach {schritt:+d} je 100 ms', pfeil=ARROWS[name][0], schritt=ARROWS[name][1]))  # v2.05
+        # button.tooltip(tr('Wert {pfeil}, danach {schritt:+d} je 100 ms', pfeil=ARROWS[name][0], schritt=ARROWS[name][1]))  # v2.05  # v2.20 (entfallen)
+        with button:  # v2.20: der Hilfetext wechselt mit dem Schritt (Position oder Geschwindigkeit)
+            refs["arrow_tips"][name] = ui.tooltip(arrow_tip(name))  # v2.20
         button.on("pointerdown", lambda e, n=name: model.arrow_press(n))
         for event in ("pointerup", "pointercancel", "pointerleave"):       # auch wenn der Finger abrutscht: immer loslassen
             button.on(event, lambda e, n=name: model.arrow_release(n))
