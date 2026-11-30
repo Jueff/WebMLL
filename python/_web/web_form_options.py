@@ -1,12 +1,13 @@
-# Datei-Version: 1.88 (2026-11-28) - web_form_options.py
+# Datei-Version: 1.89 (2026-11-30) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.88
-# Last Update:    2026-11-28
+# Version:        1.89
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.89  2026-11-30  Optionen Dialog: die Knopfreihe unten bleibt sichtbar (sticky), Hoehe in dvh ueber die Seite (webmobaledlib 5.69, iPad). Zeilen mit '# v1.89'
 #   1.88  2026-11-28  Neu: detect_sets_for_main (Regel-Sets der Lichtmaschinen eines Haupttyps, fuer die Geraeteauswahl, web_form_comport 1.56). Zeilen mit '# v1.88'
 #   1.87  2026-11-28  Reiter Lichtmaschine: der Knopf heisst 'Suchen' (statt 'Erkennen') und steht rechts in der Gerätezeile, buendig mit der Trennlinie. Zeilen mit '# v1.87'
 #   1.86  2026-11-28  Lichtmaschine ohne Protokoll (devices.protocols leer, zum Beispiel Mini): Reiter Lichtmaschine ohne Protokollauswahl, kein Reiter DCC/Selectrix/LNet
@@ -480,6 +481,7 @@ async def _options_async(spec: dict, st: dict):
                    ".mll-opttabs .q-tab__label { white-space: normal; text-align: center; line-height: 1.15; font-size: 0.78rem; overflow-wrap: anywhere; }"  # v1.33
                    ".mll-opttabs .q-tabs__content { flex-wrap: nowrap; }")  # v1.33: lange Beschriftungen zweizeilig, alle Reiter sichtbar (ESP Einstellungen, Erweiterungen)
         ui.add_css(".mll-optcard .mll-hw-panel.q-tab-panel { padding: 8px 4px; }")  # v1.59: Reiter Lichtmaschine kompakter
+        ui.add_css(".mll-optcard > .q-row:last-child, .mll-optcard > .row:last-child { position: sticky; bottom: 0; z-index: 3; background: #fff; padding-top: 4px; }")  # v1.89: die Knoepfe unten bleiben im scrollenden Dialog sichtbar (iPad)
         ui.add_css(".mll-optcard > * { flex-shrink: 0; }")       # die Karte ist eine Spalte (flex): ohne das schrumpfen die Reiter und schneiden die unteren Knoepfe und Texte ab  # v1.14
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-full mll-optcard").style("max-height: 96vh; overflow-y: auto"):    # auf kleinen Bildschirmen (Laptop) scrollen, sonst fehlen die unteren Boards (Pico)  # v1.14
             ui.label(spec["title"]).classes("text-h6")

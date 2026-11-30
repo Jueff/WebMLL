@@ -1,9 +1,9 @@
-# Datei-Version: 5.65 (2026-11-28) - webmobaledlib.py
+# Datei-Version: 5.71 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.65
-# Last Update:    2026-11-28
+# Version:        5.71
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -86,6 +86,12 @@
 #   5.63  2026-11-27  Blattwechsel (sync_connection_to_sheet): hat das Blatt keine eigene Verbindung und gehoert die offene Verbindung zu einer anderen Lichtmaschine (Typ aus der Startmeldung), wird sie getrennt; ist das Geraet des Blatts nicht erreichbar (Anschluss fehlt, WLAN-Ziel antwortet nicht, Hinweis-Anschluss mit anderem Typ), bleibt keine Verbindung zum bisherigen Geraet stehen (Meldung); meldet sich am eingestellten Anschluss ein anderer Typ als im Blatt, kommt eine Warnung. Zeilen mit '# v5.61'
 #   5.64  2026-11-27  Jürgen Winkler: Makrotext direkt bearbeiten: Makros der Extensions (zum Beispiel EX.IRReceiverNEC(23, 0, 2)) wurden als ungueltig abgewiesen (Name mit Punkt); jetzt werden Anzahl und Werte der Argumente wie im Extension-Dialog nach Typ, Min und Max der Metadaten der Extension geprueft (headless_macro_edit 1.02); im Dialog Ungueltiger Makrotext loest Return Aenderung pruefen aus, der Cursor steht beim Oeffnen im Makrotext. Zeilen mit '# v5.61'
 #   5.65  2026-11-28  Pull Request 88 (Jueff, dort V5.61 bis V5.70): 5.61: Hardware Optionen: die Lichtmaschine wird wieder gewaehlt (Menue aus devices der Lichtmaschinen_prop.json, gruppiert nach Plattform, Haupttyp aus board: Classic, Uno, Pro, Pico; die USB-Kennung bestimmt Uno/Nano, Original/Clone nicht sicher); anderer Haupttyp setzt den COM Port zurueck und fragt nach der Suche; die Geraeteauswahl zeigt nur Geraete des eingestellten Typs (web_form_options 1.80, web_form_comport 1.52) | 5.62: Erkennung der Plattform eines Anschlusses aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (neu: headless/headless_usb_detect.py) statt fester Regeln in M07_COM_Port 1.21, web_serial 1.32, web_form_comport 1.52 | 5.63: Hardware Optionen: ohne im Blatt gespeicherte Lichtmaschine zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json 1.09: ATMega Classic, ESP32 Pro, Raspberry Pico Pico Zero; web_form_options 1.81, web_startpage 1.14) | 5.64: Geraeteauswahl bei Lichtmaschine Pico: die Gruppe 'Andere MobaLedLib Geraete' (nicht waehlbar) erscheint wieder (web_form_comport 1.53); Hardware Optionen: 'Gerät:' statt 'Hardware:', 'keine Schnittstelle gewählt' statt 'kein Port gewählt' (web_form_options 1.82) | 5.65: Menue der Lichtmaschine: Reihenfolge nach sortPriority (devices und platforms in csv/Lichtmaschinen_prop.json 1.10; hoechste Zahl zuerst, sonst nach Namen; ESP32 50, Pico 40, ATMega 30; web_form_options 1.83, web_startpage 1.15) | 5.66: Geraeteauswahl bei Lichtmaschine Pico: andere MobaLedLib Geraete sind waehlbar, OK fragt mit einer Sicherheitsabfrage nach (Vorgabe Nein) (web_form_comport 1.54) | 5.67: Hardware Optionen: Bild und Protokolle folgen der gewaehlten Lichtmaschine (devices.image, devices.protocols); feste Bildflaeche, Bild eingepasst, ohne Bild leere Flaeche (web_form_options 1.84) | 5.68: Geraeteauswahl: Bild der Lichtmaschine des Blattes (bei Uno vorher das Bild der Classic), ohne Bild leere Flaeche, Bildflaeche immer gleich gross (web_form_comport 1.55, web_form_options 1.85) | 5.69: Lichtmaschine ohne Protokoll (Mini, devices.protocols leer): keine Protokollauswahl, kein DCC/Selectrix/LNet Arduino; Knopf 'Suchen' (statt 'Erkennen') rechts in der Gerätezeile (web_form_options 1.87, web_startpage 1.16, Lichtmaschinen_prop.json 1.11) | 5.70: devices.detect verweist auf Regel-Sets in detectionRules (headless_usb_detect 1.02; Geraeteauswahl beim Uno mit den Uno-Regeln, web_form_comport 1.56, web_form_options 1.88; Startseite web_startpage 1.17); Menue Werkzeuge: Liste der USB Geraete (neu: _web/web_usb_list.py)
+#   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
+#   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
+#   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
+#   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
+#   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
+#   5.66  2026-11-30  Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): LM-Ausgang als Auswahl, Geraeteauswahl beim Verbinden, Servo Einstellungen (Regler, Anschluss, Tasten gedrueckt halten), Servo Test sendet wie Excel; Einzelheiten je Version: 5.66: LM-Ausgang in Servo Test, DM Servo Test und Sound Test ist eine Auswahlliste mit den Ausgaengen aus der Startmeldung der Lichtmaschine | 5.67: Verbinden (Knopf Mit Lichtmaschine verbinden, Menue, automatisch beim Reiter Servo/Sound/Farb Test) und der Anschluss fehlt am Rechner | 5.68: Servo Einstellungen: Regler fluessig wie DM Servo: nur die neueste Position wird gesendet, sobald die Sendewarteschlange leer ist (kei | 5.69: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorige | 5.70: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = | 5.71: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der  | 5.84: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, dan
 #   5.38  2026-11-26  Ohne Lichtmaschine kam die Meldung 'Fehler beim Oeffnen der Verbindung' bei jedem Wechsel auf einen Reiter mit Direktmodus (Farb Test, Servo Test, Sound Test): das automatische Verbinden beim Reiterwechsel scheitert jetzt nur einmal mit Meldung, danach wird nicht mehr versucht, bis eine Verbindung besteht oder der Anwender selbst verbindet (Menue, Testtasten)
 #   5.37  2026-11-26  Farb Test: Knopf 'Farb Test beenden' unten rechts (web_colorcheck 1.13); Set_ColTab oeffnet den Farb Test auch ohne Lichtmaschine, kein Anschluss noetig (M60_CheckColors 1.01); Parameterformular: Flags (OptCtrPar, CtrMode, RandMode) als aufklappbare Hakenliste (web_form_other 1.17, Web_Languages.csv)
 #   5.36  2026-11-26  Startseite: alle Kacheln gleich gross (auch Ohne Zentrale und die letzte Lichtmaschine), Raster statt Zeilenumbruch (web_startpage 1.05)
@@ -747,6 +753,19 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_form_options.py": "1.87", "_web/web_startpage.py": "1.16",  # v5.65
     "headless/headless_usb_detect.py": "1.02", "_web/web_form_comport.py": "1.56", "_web/web_form_options.py": "1.88", "_web/web_startpage.py": "1.17", "_web/web_usb_list.py": "1.00",  # v5.65
     "_web/web_serial.py": "1.33", "mlpyproggen/Prog_Generator.py": "1.13", "proggen/M06_Write_Header.py": "1.26", "proggen/M06_Write_Header_SW.py": "1.17", "proggen/M08_ARDUINO.py": "1.43", "proggen/M42_Dyn_Config.py": "1.15", "headless/headless_dyn_config.py": "1.09", "headless/headless_macro_edit.py": "1.02",  # v5.65 (Stand nach den Pull Requests 85 bis 88)
+    "_web/web_servotest.py": "2.11", "_web/web_servotest2.py": "1.06", "_web/web_soundtest.py": "1.06",  # v5.66
+    "_web/web_serial.py": "1.34",  # v5.67
+    "_web/web_servotest.py": "2.12",  # v5.68
+    "_web/web_servotest.py": "2.13",  # v5.69
+    "_web/web_servotest.py": "2.14",  # v5.70
+    "_web/web_servotest.py": "2.15",  # v5.71
+    "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16",  # v5.84
+    "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16", "_web/web_servotest2.py": "1.06", "_web/web_soundtest.py": "1.06",  # v5.66 (Stand nach Pull Request 89)
+    "_web/web_macro_tree.py": "1.14",  # v5.67 (PR 90, dort 5.66)
+    "_web/web_shutdown_notice.py": "1.04",  # v5.68 (PR 91, dort 5.66)
+    "_web/web_dialogs.py": "1.16",  # v5.69
+    "proggen/M18_Save_Load.py": "1.11",  # v5.71
+    "_web/web_form_options.py": "1.89",  # v5.69
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1726,6 +1745,12 @@ body.body--dark .q-field__label, body.body--dark .q-field__hint { color: #c4ccd4
 .q-dialog.fullscreen { position: fixed !important; top: 0; left: 0; right: 0; bottom: 0; z-index: 6000; }
 .q-menu, .q-tooltip { position: fixed !important; }
 .nicegui-content { width: 100%; height: 100vh; flex: 1 1 auto; flex-wrap: nowrap; overflow: auto; }
+/* v5.69: iPad/Safari: 100vh ist hoeher als der sichtbare Bereich (Adressleiste), die Knoepfe unten im Dialog waren nicht erreichbar. dvh = sichtbare Hoehe. */
+@supports (height: 100dvh) {
+  .nicegui-content { height: 100dvh; }
+  .q-dialog__inner--minimized > div { max-height: calc(100dvh - 24px) !important; }
+  .q-dialog__inner > .q-card[style*="max-height"] { max-height: calc(100dvh - 24px) !important; }
+}
 .main-tabs { border-bottom: 1px solid #c9c9c9; margin-bottom: 4px; }
 .nicegui-content .mll-header { row-gap: 0 !important; }                 /* v4.19: !important, damit nicht der Standardabstand 16 px von NiceGUI gewinnt */
 html:not(.mll-compact) .mll-header .mll-menu .q-btn { min-height: 28px !important; }   /* v4.19: Menuetasten 36 px -> 28 px hoch */
@@ -1894,7 +1919,18 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.59 (2026-11-27)"  # v5.60 (entfallen)
 # VERSION = "5.60 (2026-11-27)"  # v5.61 (entfallen)
 # VERSION = "5.61 (2026-11-28)"  # v5.65 (entfallen)
-VERSION = "5.65 (2026-11-28)"  # v5.65
+# VERSION = "5.65 (2026-11-28)"  # v5.66 (entfallen)
+# VERSION = "5.66 (2026-11-28)"  # v5.67 (entfallen)
+# VERSION = "5.67 (2026-11-28)"  # v5.68 (entfallen)
+# VERSION = "5.68 (2026-11-28)"  # v5.69 (entfallen)
+# VERSION = "5.69 (2026-11-28)"  # v5.70 (entfallen)
+# VERSION = "5.70 (2026-11-28)"  # v5.71 (entfallen)
+# VERSION = "5.71 (2026-11-28)"  # v5.84 (entfallen)
+# VERSION = "5.66 (2026-11-30)"  # v5.68 (entfallen)
+# VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
+# VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
+# VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
+VERSION = "5.71 (2026-11-30)"  # v5.71
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2914,13 +2950,23 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         web_dialogs.safe_delete(dlg)
         if choice is None:
             return
+        _power_lang = _current_language_number()                                  # v5.66: vor dem Schliessen merken (danach liefert das Programm Deutsch)
         if not close_session(choice == "save"):
             return
         logger.info("Raspberry Pi wird %s (%s)", what, "mit Speichern" if choice == "save" else "ohne Speichern")
         # ui.navigate.to(f"/heruntergefahren?reboot={1 if reboot else 0}")  # v2.46 (entfallen)
         ui.navigate.to(f"/heruntergefahren?reboot={1 if reboot else 0}&lang={_current_language_number()}")  # v2.46
+        notify_other_clients("reboot" if reboot else "poweroff", choice == "save", _power_lang)            # v5.66: die anderen Browser
         await asyncio.sleep(2.5)                                              # Zeit, die Abschlussseite auszuliefern
         subprocess.Popen(["sudo", "-n", systemctl_path(), action])
+
+    def notify_other_clients(kind, saved, lang):  # v5.66
+        """Beenden: Meldung mit Knopf Neu verbinden an alle anderen Browser (der eigene wechselt auf /beendet bzw. /heruntergefahren)"""  # v5.66
+        try:  # v5.66
+            from _web import web_shutdown_notice  # v5.66
+            web_shutdown_notice.broadcast(kind, saved, skip=context.client, lang=lang)  # v5.66
+        except Exception:                                  # noqa: BLE001  eine Meldung darf das Beenden nie verhindern  # v5.66
+            logger.debug("Beenden: andere Browser nicht benachrichtigt", exc_info=True)  # v5.66
 
     async def quit_program():
         with ui.dialog() as dlg, ui.card():
@@ -2947,6 +2993,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         try:
             # ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}")     # Abschlussseite statt Abfrage-Fenster  # v2.46 (entfallen)
             ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}")     # Abschlussseite statt Abfrage-Fenster  # v2.46
+            notify_other_clients("quit", choice == "save", _close_lang)                                      # v5.66: die anderen Browser: Meldung mit Knopf Neu verbinden
             await asyncio.sleep(2.0)                                              # Zeit, die Seite auszuliefern
         except Exception:                                  # noqa: BLE001  (Seite nicht mehr da: trotzdem beenden)
             logger.debug("Abschlussseite nicht gezeigt", exc_info=True)
@@ -6201,14 +6248,31 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         dlg.open()
 
     # ---- Update: neueste Version von GitHub, nur geaenderte Dateien ersetzen (siehe _web/web_update.py)
-    RESTART_JS = ("(function(){var down=false,v0=null;function poll(){fetch('/mll-version',{cache:'no-store'}).then(function(r){return r.text();})"
-                  ".then(function(x){if(v0===null){v0=x;}if(down||x!==v0){location.reload();}}).catch(function(){down=true;});}"
-                  "setInterval(poll,2000);})();")
+    # RESTART_JS = ("(function(){var down=false,v0=null;function poll(){fetch('/mll-version',{cache:'no-store'}).then(function(r){return r.text();})"  # v5.69 (entfallen)
+    #               ".then(function(x){if(v0===null){v0=x;}if(down||x!==v0){location.reload();}}).catch(function(){down=true;});}"  # v5.69 (entfallen)
+    #               "setInterval(poll,2000);})();")  # v5.69 (entfallen)
+    # v5.69: Abfrage mit Zeitlimit (Firefox: haengende Abfrage nach dem Ende des Servers), Hinweisfenster nach 90 s, falls der Neustart nicht klappt
+    RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
+                  "function note(){if(shown){return;}shown=true;var d=document.createElement('div');"
+                  "d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';"
+                  "var b=document.createElement('div');b.style.cssText='background:#fff;color:#000;padding:24px;max-width:520px;border-radius:6px;font-family:sans-serif;font-size:16px';"
+                  "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"
+                  "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"
+                  "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"
+                  "b.appendChild(r);b.appendChild(c);d.appendChild(b);document.body.appendChild(d);}"
+                  "function poll(){var ac=new AbortController();var to=setTimeout(function(){ac.abort();},3000);"
+                  "fetch('/mll-version',{cache:'no-store',signal:ac.signal}).then(function(r){return r.text();})"
+                  ".then(function(x){clearTimeout(to);if(v0===null){v0=x;}if(down||x!==v0){location.reload();}})"
+                  ".catch(function(){clearTimeout(to);down=true;});"
+                  "if(Date.now()-t0>90000){note();}}"
+                  "setInterval(poll,2000);})();")  # v5.69
 
     async def restart_program():
         """Sichern, beenden und neu starten. Dienst auf dem Pi: systemd startet das Programm von selbst neu (Restart=always). Sonst startet
         ein neuer Prozess, der auf das Ende dieses wartet. Der offene Browserreiter laedt sich neu, sobald das Programm wieder antwortet."""
+        logger.info("Neustart: Sitzung wird gesichert (Prozess %s)", os.getpid())  # v5.69
         if not close_session(True):
+            logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
             ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
             return
         service = bool(os.environ.get("INVOCATION_ID"))
@@ -6216,9 +6280,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify("Der Neustart ist fehlgeschlagen. Bitte das Programm von Hand starten.", type="negative", timeout=0, close_button="OK")
             return
         logger.info("Programm wird fuer das Update neu gestartet%s", " (Dienst: durch systemd)" if service else "")
-        ui.run_javascript(RESTART_JS)
+        try:  # v5.69
+            ui.run_javascript(RESTART_JS)
+            logger.info("Neustart: Skript zum Neuladen der Seite gesendet")  # v5.69
+        except Exception:                                  # noqa: BLE001  # v5.69
+            logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69
         await asyncio.sleep(1.0)
         # nicegui_app.shutdown()  # v3.24 (entfallen)
+        logger.info("Neustart: dieses Programm wird jetzt beendet (Prozess %s)", os.getpid())  # v5.69
         safe_shutdown()  # v3.24
 
     # async def update_program():  # v2.59 (entfallen)
@@ -8666,8 +8735,8 @@ def spawn_restart() -> bool:
             kwargs["creationflags"] = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         else:
             kwargs["start_new_session"] = True
-        subprocess.Popen(cmd, **kwargs)
-        logger.info("Neustart vorbereitet: %s", " ".join(cmd))
+        proc = subprocess.Popen(cmd, **kwargs)  # v5.69
+        logger.info("Neustart vorbereitet (neuer Prozess %s): %s", proc.pid, " ".join(cmd))  # v5.69
         return True
     except OSError:
         logger.exception("Neustart: der neue Prozess konnte nicht gestartet werden")
@@ -8709,10 +8778,14 @@ def main():
     from _web import web_network  # v1.77
     args.host, host_source = web_network.resolve_host(args.host)         # Aufruf, MLL_HOST, Einstellung in den Programm Einstellungen, 127.0.0.1  # v1.77
     if args.restart:                                         # nach einem Update: warten, bis die alte Instanz beendet ist (Port frei)
-        for _ in range(120):
+        logger.info("Neustart: warte auf das Ende der alten Instanz (Port %s)", args.port)  # v5.69
+        for _n in range(120):  # v5.69
             if not port_in_use(args.host, args.port):
+                logger.info("Neustart: Port %s ist frei nach %s s", args.port, _n)  # v5.69
                 break
             time.sleep(1.0)
+        else:  # v5.69
+            logger.error("Neustart: die alte Instanz hat den Port %s nach 120 s nicht freigegeben", args.port)  # v5.69
 
     def open_running_instance():
         """Es laeuft schon eine Instanz auf dem Port: nur den Browser auf sie richten (und warnen, wenn es eine andere Version ist)"""
@@ -8851,6 +8924,9 @@ def main():
     from _web import web_soundtest as _sound2_page  # v1.95
     # nicegui_app.on_shutdown(lambda: (_servo_page.stop_all(wait=True), _servo2_page.stop_all(wait=True), _sound2_page.stop_all(wait=True)))           # Programm wird beendet (auch Strg+C, Dienst gestoppt): Servo nicht laufen lassen  # v2.05 (entfallen)
     from _web import web_z21 as _z21b_page  # v2.05
+    from _web import web_shutdown_notice as _shutdown_notice  # v5.66
+    from nicegui import server as _ng_server  # v5.66
+    _shutdown_notice.install_exit_hook(_ng_server.Server)  # v5.66: Strg+C oder Dienst stoppen: die Meldung kommt, bevor Uvicorn die Websockets schliesst
     nicegui_app.on_shutdown(lambda: (_servo_page.stop_all(wait=True), _servo2_page.stop_all(wait=True), _sound2_page.stop_all(wait=True), _z21b_page.stop_all()))           # Programm wird beendet (auch Strg+C, Dienst gestoppt): Servo nicht laufen lassen  # v2.05
     nicegui_app.on_startup(web_logging.attach_loop_diagnostics)      # Blockaden der Ereignisschleife und Fehler in Aufgaben melden
     nicegui_app.on_startup(web_logging.attach_to_uvicorn)           # Fehler des Servers (uvicorn) auch in die Protokolldatei

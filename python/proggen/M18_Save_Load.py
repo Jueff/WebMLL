@@ -1,12 +1,15 @@
-# Datei-Version: 1.08 (2026-11-26) - M18_Save_Load.py
+# Datei-Version: 1.11 (2026-11-30) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.08
-# Last Update:    2026-11-26
+# Version:        1.11
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-11-30  PGF speichern mit mehreren Seiten: Absturz, weil __Create_pgf_File der Parameter AddBoardInfo fehlte (auch im alten Zweig). Zeilen mit '# v1.11'
+#   1.10  2026-11-30  PGF speichern: Seitenliste auch bei anderer Sichtbarkeits-Angabe, Protokoll der Seitenwahl (Fehlersuche: Dialog Seiten waehlen erschien nicht). Zeilen mit '# v1.10'
+#   1.09  2026-11-30  MLL_PGF speichern: Dateiname mit Datum JJJJ-MM-TT (sortierbar) und dem Namen der Seite bei einer einzelnen Seite (Leerzeichen als Unterstrich); im Browser Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen'. Zeilen mit '# v1.09'
 #   1.08  2026-11-26  Import in ein Blatt, das der Anwender oder die Startseite versteckt hat (zum Beispiel Selectrix nach der Wahl einer anderen Zentrale): das Blatt wird wieder eingeblendet, sonst landeten die Daten in einem unsichtbaren Blatt und es sah aus, als wurde nichts importiert. Zeilen mit '# v1.08'
 #   1.07  2026-11-25  Umrechnung der Adressen zwischen Selectrix und DCC/LNet/CAN beim Import wie der Wechsel des Protokolls in den Optionen (headless_protocol_switch): Bitposition 1 bis 8 statt 0 bis 7. Zeilen mit '# v1.07'
 #   1.06  2026-11-24  PGF-Datei mit mehreren Seiten: Frage 'Soll die Seite importiert werden?' hat im Browser den Knopf 'Ja, alle' (alle weiteren Seiten ohne Nachfrage); Strg+Ja wie bisher
@@ -222,15 +225,42 @@ def __Test_Save_SingleSheet_to_pgf():
     #-----------------------------------------
     Debug.Print('Save_SingleSheet_to_pgf: ' + __Save_SingleSheet_to_pgf(M08.GetWorkbookPath() + '/Test.MLL_pgf', P01.ActiveSheet, True))
 
+__Save_Sheet_Names = None  # v1.09: gewaehlte Seiten (Namen) fuer MLL_PGF speichern; None = wie bisher (aktive Seite)
+
+def __Save_Selected_Sheets_to_pgf(Name, Names, AddBoardInfo):  # v1.09
+    Res = True  # v1.09
+    sheets = [Sh for Sh in P01.ActiveWorkbook.sheets if Sh.Name in Names and M28.Is_Data_Sheet(Sh)]  # v1.09: in der Reihenfolge der Mappe
+    if not sheets:  # v1.09
+        return False  # v1.09
+    if len(sheets) == 1:  # v1.09
+        return __Save_SingleSheet_to_pgf(Name, sheets[0], AddBoardInfo)  # v1.09
+    # fp = __Create_pgf_File(Name)  # v1.09  # v1.11 (entfallen)
+    fp = __Create_pgf_File(Name, AddBoardInfo)  # v1.11: der zweite Parameter fehlte (Absturz bei mehreren Seiten)
+    if fp > 0:  # v1.09
+        for Sh in sheets:  # v1.09
+            Res = __Save_Sheet_to_pgf(fp, Sh, AddBoardInfo)  # v1.09
+            if Res == False:  # v1.09
+                break  # v1.09
+        VBFiles.closeFile(fp)  # v1.09
+    else:  # v1.09
+        Res = False  # v1.09
+    return Res  # v1.09
+
 def Save_Sheets_to_pgf(Name, FromAllSheets, AddBoardInfo):
     fn_return_value = None
     Res = Boolean()
     #--------------------------------------------------------------------------------------
+    if __Save_Sheet_Names:  # v1.09: Auswahl aus dem Dialog Seiten waehlen
+        Res = __Save_Selected_Sheets_to_pgf(Name, __Save_Sheet_Names, AddBoardInfo)  # v1.09
+        if Res == False:  # v1.09
+            P01.MsgBox(M09.Get_Language_Str('Fehler beim Schreiben der Programm Generator Konfigurationsdatei:') + vbCr + '  \'' + Name + '\'', vbCritical, M09.Get_Language_Str('Fehler beim Schreiben der Datei'))  # v1.09
+        return Res  # v1.09
     if FromAllSheets == False and P01.ActiveWindow.SelectedSheets["Count"] == 1:
         Res = __Save_SingleSheet_to_pgf(Name, P01.ActiveSheet, AddBoardInfo)
     else:
         Res = True
-        fp = __Create_pgf_File(Name)
+        # fp = __Create_pgf_File(Name)  # v1.11 (entfallen)
+        fp = __Create_pgf_File(Name, AddBoardInfo)  # v1.11: der zweite Parameter fehlte auch hier (Speichern mehrerer Seiten)
         if fp > 0:
             if P01.ActiveWindow.SelectedSheets["Count"] > 1:
                 for Sh in P01.ActiveWorkbook.sheets:
@@ -708,6 +738,7 @@ def __Achtivate_MyExampleDir_if_called_the_first_time():
 
 def Save_Data_to_File():
     global __Save_Data_FileName
+    global __Save_Sheet_Names  # v1.09
     
     ExampleName = String()
 
@@ -715,10 +746,41 @@ def Save_Data_to_File():
     #-----------------------------
     # Is called from the options dialog
     __Achtivate_MyExampleDir_if_called_the_first_time()
-    datestr = P01.Date_str()
-    datestr = datestr.replace(".","_")
-    datestr = datestr.replace("/","_")
-    ExampleName = 'Prog_Gen_Data_' + datestr
+    # datestr = P01.Date_str()  # v1.09 (entfallen)
+    # datestr = datestr.replace(".","_")  # v1.09 (entfallen)
+    # datestr = datestr.replace("/","_")  # v1.09 (entfallen)
+    # ExampleName = 'Prog_Gen_Data_' + datestr  # v1.09 (entfallen)
+    import datetime  # v1.09
+    datestr = datetime.datetime.now().strftime('%Y-%m-%d')  # v1.09: JJJJ-MM-TT, sortiert richtig
+    __Save_Sheet_Names = None  # v1.09
+    names = []  # v1.09
+    if os.environ.get('MLL_HEADLESS') == '1':  # v1.09: im Browser: Seiten waehlen (wie der Dialog in Excel)
+        try:  # v1.09
+            from _web import web_dialogs  # v1.09
+            import logging  # v1.10
+            _log = logging.getLogger('M18_Save_Load')  # v1.10
+            all_sheets = [Sh for Sh in P01.ActiveWorkbook.sheets if M28.Is_Data_Sheet(Sh)]  # v1.10
+            names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1)]  # v1.10: Visible kann auch True/-1 sein
+            if not names:  # v1.10: Sichtbarkeit nicht erkennbar: alle Datenseiten anbieten
+                names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples']  # v1.10
+            _log.info('PGF speichern: Seiten %s', names)  # v1.10
+            active = P01.ActiveSheet.Name  # v1.09
+            if names:  # v1.09
+                chosen = web_dialogs.web_select_sheets(M09.Get_Language_Str('Daten speichern'), names, [active] if active in names else names[:1])  # v1.09
+                _log.info('PGF speichern: Auswahl %s', chosen)  # v1.10
+                if chosen is None:  # v1.09: Abbrechen
+                    return  # v1.09
+                if chosen:  # v1.09: Liste (bei False: kein Browser, bisheriges Verhalten)
+                    __Save_Sheet_Names = list(chosen)  # v1.09
+        except Exception:  # noqa: BLE001  # v1.09
+            import logging  # v1.10
+            logging.getLogger('M18_Save_Load').exception('PGF speichern: Seiten waehlen nicht moeglich')  # v1.10
+            __Save_Sheet_Names = None  # v1.09
+    ExampleName = 'Prog_Gen_Data_' + datestr  # v1.09
+    single = __Save_Sheet_Names[0] if __Save_Sheet_Names and len(__Save_Sheet_Names) == 1 else (P01.ActiveSheet.Name if not __Save_Sheet_Names else '')  # v1.09: Seitenname nur bei einer einzelnen Seite
+    if single:  # v1.09
+        safe = ''.join('_' if (c.isspace() or c in '\\/:*?"<>|') else c for c in str(single))  # v1.09: keine Leerzeichen und Zeichen, die in Dateinamen nicht erlaubt sind
+        ExampleName = ExampleName + '_' + safe  # v1.09
     Res = P01.Application.GetSaveAsFilename(InitialFileName= ExampleName, fileFilter= M09.Get_Language_Str('Program Generator File (*.MLL_pgf), *.MLL_pgf'), Title= M09.Get_Language_Str('Dateiname zum abspeichern der Daten angeben'))
     if Res:
         #*HL if Dir(Res) != '':
@@ -727,7 +789,10 @@ def Save_Data_to_File():
         __Save_Data_FileName = Res
         #*HL M17.Remove_Selections_in_all_Data_Sheets()
         #M30.Import_Hide_Unhide.Start('Save_Data_to_File_CallBack', Import_FromAll=ActiveWindow.SelectedSheets.Count - 1)
-        __Save_Data_to_File_CallBack(True,False) #*HL
+        try:  # v1.09
+            __Save_Data_to_File_CallBack(True,False) #*HL
+        finally:  # v1.09: die Auswahl gilt nur fuer diesen Aufruf (Kopieren von Seite zu Seite nutzt sie nicht)
+            __Save_Sheet_Names = None  # v1.09
 
 def Load_Data_from_File():
     Res = Variant()
@@ -760,6 +825,8 @@ def __Save_Data_from_active_Sheet_to_File_CallBack(Do_Import, Import_FromAllShee
 
 def Copy_from_Sheet_to_Sheet():
     global __Save_Data_FileName
+    global __Save_Sheet_Names  # v1.09
+    __Save_Sheet_Names = None  # v1.09
     #------------------------------------
     # Is called from the options dialog
     if P01.MsgBox(M09.Get_Language_Str('Mit dieser Funktion können ausgewählte Daten aus der ' + 'aktuellen Seite in eine andere Seite kopiert werden.'), vbOKCancel, M09.Get_Language_Str('Kopieren von Daten von dieser Seite in eine andere Seite')) != vbOK:
