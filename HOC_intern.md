@@ -1,11 +1,35 @@
-Datei-Version: 1.171 (2026-11-30) - HOC_intern.md
-Stand: Version 5.84
+Datei-Version: 1.172 (2026-11-30) - HOC_intern.md
+Stand: Version 5.85
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.85 (2026-11-30): Servo Test und Senden an die LichtMaschine wie im Excel-Programm 3.6.0; Servo pendelt bei der Geschwindigkeit
+
+**Anlass:** Beim Servo Test fuhr der Servo bei der Konfiguration der Geschwindigkeit nur einmal zu einer Seite und blieb dann stehen; die Nachrichten waren länger als im Excel-Programm, und die Sendewarteschlange konnte sich füllen. Verglichen wurde mit der Excel-Arbeitsmappe 3.6.0 (`DoTransactMLLCommand`, `SendMLLCommandEx`, `UserForm_ServoPos`) und mit der Firmware `ServoConfigurator.cpp`.
+
+**Umsetzung:**
+- **Nachrichtenform:** `#L1 64 0 0 1` (Hex ohne führende Nullen) statt `#L 0001 64 00 00 01`, wie `SendValue` in Excel (13 statt 19 Zeichen). Firmware-Version 1 behält die alte Form. Das Keep-Alive geht über `send_to_ARDUINO_servo`.
+- **Wechsel der LED Nummer:** Zuerst geht der Wert 0 an die vorige LED, danach 200 ms Pause (`AddressChanged`, `SRV_WAIT_TIME_CMD`). Die Pause läuft im Sendethread (`extra_pause`), die Oberfläche bleibt frei. Ist die Warteschlange nicht leer, wird sie vorher geleert, damit sich Pausen nie stapeln.
+- **Senden wie Excel 3.6.0 (`web_serial`):** Testtasten, DCC und Verbinden: Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen. ESP32 und Pico (`UseHardwareHandshake` = true) einmal ohne Pause (Vorgabe des Anwenders; Excel setzt dort 5 ms). WLAN (`TcpPort`) ganze Zeile wie bisher. Servo-Nachrichten zum Nano gehen Byte für Byte mit `flush` (wie `WriteFile` je Byte in Excel), danach die Pause `LEDs × 33 µs + 1 ms`; ESP32 und Pico ganze Zeile.
+- **Sendewarteschlange:** Warten `TX_QUEUE_MAX` (20) oder mehr Nachrichten, werden die ältesten Werte-Nachrichten (`#L …`) verworfen, sobald eine neue kommt. Befehle werden nie verworfen.
+- **Geschwindigkeit einstellen:** Ohne gedrückte Taste gehen abwechselnd 100 und 101 an den Servo (beides „keine Taste“, die Geschwindigkeit bleibt). Die Firmware (`ServoConfigurator::readSpeed`, „Wipe“) lässt den Servo selbst zwischen den Grenzen pendeln, ruft `readSpeed` aber nur bei geändertem Wert auf (`processModeServo`); bei dauernd 100 fuhr der Servo nur einmal. Eine gehaltene Taste hat Vorrang. Im Min- und Max-Schritt bleibt es bei 100 wie in Excel.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.85 | VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_serial.py` | 1.37 | `send_to_ARDUINO` wie Excel, `send_to_ARDUINO_servo` (`extra_pause`, Byte für Byte beim Nano), `_trim_tx_queue`, `TX_QUEUE_MAX`, `_excel_platform` |
+| `_web/web_servotest.py` | 2.19 | Excel-Schreibweise, Keep-Alive, Wert 0 an die vorige LED, `next_speed_demo_value` (100 und 101) |
+| `test_servo_slider.py` | 1.05 | neue Tests: Nachrichtenform, Keep-Alive, Wechsel der LED Nummer, Warteschlangengrenze, Nano Byte für Byte, Pendeln |
+
+**Tests:** `python -m unittest test_servo_slider test_lm_channels test_connect_open_error` (78 Tests, ok).
+
+**Nicht geprüft:** Verhalten am echten Servo (Pendeln bei der Geschwindigkeit, Nano mit Byte-für-Byte-Senden, ESP32 und Pico ohne Pause), die Meldung `#Wrong Cnt` des Nano auf Servo-Nachrichten (Ursache ungeklärt). Dafür ein Punkt in der Checkliste.
 
 ---
 

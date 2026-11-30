@@ -1,8 +1,8 @@
-# Datei-Version: 5.84 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.85 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.84
+# Version:        5.85
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -99,6 +99,7 @@
 #   5.82  2026-11-30  Pull Request 103 (Jueff, dort 5.73): Wunsch Juergen: Taste F5 loest Setup uebertragen aus (wie Visual Studio), nur im Reiter Programm Generator, nicht in Eingabefeldern und Dialogen; F5 laedt die Seite nicht mehr neu (JS_HOTKEYS, on_hotkey); test_hotkey_f5.py 1.00. Nicht im Browser getestet
 #   5.83  2026-11-30  Pull Request 95 (Jueff, dort 5.72 und 5.73): Firmware fuer den Raspberry Pi Pico auswaehlen: Doppelklick auf einen Eintrag loest Installieren aus (web_form_firmware 1.07); der Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (web_form_options 1.92, dort 1.90); die Knoepfe im Reiter sind gleich breit (dort 1.91); test_firmware_dblclick_page.py 1.00; Web_Languages.csv
 #   5.84  2026-11-30  Pull Request 96 (Jueff, dort 5.73): Tabelle: Doppelklick auf das Makro-Symbol oeffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl (unbekanntes oder leeres Makro: Makroauswahl, bei unbekanntem mit Hinweis); der Einfachklick oeffnet die Makroauswahl erst nach 0,2 s (ICON_CLICK_DELAY); web_macro_tree 1.15 (macro_result_for_text), test_symbol_doppelklick.py 1.00, Web_Languages.csv. Zeilen des Pull Requests mit '# v5.73'
+#   5.85  2026-11-30  Jürgen Winkler: Servo Test und Senden an die LichtMaschine wie im Excel 3.6.0: Servo-Nachrichten in Excel-Schreibweise ('#L1 64 0 0 1'), beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED mit 200 ms Pause; Nano zweimal mit 5 ms je Zeichen (Testtasten, DCC, Verbinden) und Servo-Nachrichten Byte fuer Byte, ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause; Sendewarteschlange hoechstens 20 wartende Nachrichten (aelteste Werte werden verworfen); Geschwindigkeit einstellen: ohne Taste abwechselnd 100 und 101, damit der Servo (Firmware readSpeed) selbst zwischen min und max pendelt (web_serial 1.37, web_servotest 2.19, test_servo_slider 1.05). Nicht am Servo und nicht mit ESP32 oder Pico getestet
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -791,6 +792,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_serial.py": "1.36",  # v5.74
     "_web/web_servotest.py": "2.17",  # v5.74 (entfallen)
     "_web/web_servotest.py": "2.18",  # v5.79
+    "_web/web_serial.py": "1.37", "_web/web_servotest.py": "2.19",  # v5.85
     "_web/web_log.py": "1.17",  # v5.79 (entfallen)
     "_web/web_servotest2.py": "1.07",  # v5.74
     "_web/web_soundtest.py": "1.07",  # v5.74
@@ -1996,7 +1998,8 @@ VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)
 # VERSION = "5.81 (2026-11-30)"  # v5.82 (entfallen)
 # VERSION = "5.82 (2026-11-30)"  # v5.83 (entfallen)
 # VERSION = "5.83 (2026-11-30)"  # v5.84 (entfallen)
-VERSION = "5.84 (2026-11-30)"  # v5.84
+# VERSION = "5.84 (2026-11-30)"  # v5.85 (entfallen)
+VERSION = "5.85 (2026-11-30)"  # v5.85
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

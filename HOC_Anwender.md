@@ -1,9 +1,16 @@
-Datei-Version: 1.176 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.84
+Datei-Version: 1.177 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.85
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.85 (2026-11-30): Servo Test wie im Excel-Programm
+
+Korrekturen:
+- Servo Test, Geschwindigkeit einstellen: Der Servo fährt jetzt von selbst immer wieder zwischen Minimal- und Maximalposition hin und her, auch ohne Tastendruck. So sieht man, wie sich die Geschwindigkeit ändert. Vorher fuhr er nur einmal und blieb stehen.
+- Servo Test: Die Nachrichten an die LichtMaschine sind kürzer und wie im Excel-Programm aufgebaut. Beim Wechsel der LED Nummer wird der bisherige Servo zuerst auf 0 gesetzt.
+- Senden an die LichtMaschine: Beim Nano geht jede Nachricht wie im Excel-Programm zweimal mit kurzer Pause je Zeichen hinaus, beim ESP32 und beim Pico einmal ohne Pause. Die Sendewarteschlange füllt sich nicht mehr unbegrenzt.
 
 ## Version 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol
 

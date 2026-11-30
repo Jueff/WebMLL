@@ -1,8 +1,8 @@
-# Datei-Version: 1.36 (2026-11-30) - web_serial.py
+# Datei-Version: 1.37 (2026-11-30) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -44,6 +44,7 @@
 #   1.20  2026-11-26  Eine Verbindung pro Geraet: PORT_ACCESS_LOCK (Oeffnen und Handshake eines Anschlusses sind exklusiv, auch gegenueber den Abfragen der Geraeteauswahl), Reihenfolge der Sperren _conn_lock vor PORT_ACCESS_LOCK; eine offene Verbindung zum selben Anschluss oder ESP32 wird wiederverwendet (USB, WLAN, connect, connect_esp32, connectIP); connect_if_not_connected wartet auf einen laufenden Verbindungsaufbau; connect_silent (quiet und dtr_override nur unter der Sperre, eine offene Verbindung bleibt); close_arduino_connection_after_write_error unter _conn_lock. Zeilen mit '# v1.20'
 #   1.19  2026-11-26  Startmeldung wird pro Verbindung nur einmal ausgewertet; die zweite Auswertung protokolliert den Aufrufer (Zeilen mit '# v1.19')
 #   1.18  2026-11-25  ARDUINO_startmessage: Startmeldung ('LEDs_AutoProg Ver 3: ...') der aktiven Verbindung, die Geraeteauswahl wertet sie fuer die Versionsanzeige des Nano aus. Zeilen mit '# v1.18'
+#   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -130,6 +131,9 @@ class RxLog:
 
 
 # ------------------------------------------------------------------------------------------ TCP statt telnetlib
+TX_QUEUE_MAX = 20                     # v1.37: hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
+
+
 class TcpPort:
     """Minimaler Ersatz fuer telnetlib.Telnet / serial.Serial bei einer IP-Verbindung (WLAN-Pico)."""
 
@@ -488,11 +492,19 @@ class SerialMixin:
             port, message, slowmode = item[:3]  # v1.01
             wait_override = item[3] if len(item) > 3 else None                       # Servo-Nachrichten: eigene Pause (send_to_ARDUINO_servo)  # v1.01
             after_pause = item[4] if len(item) > 4 else 0.0                          # v1.35: Pause nach der ganzen Nachricht (Servo-Nachrichten zum Nano)
+            bytewise = bool(item[5]) if len(item) > 5 else False                     # v1.37: Nano: Byte fuer Byte schreiben wie Excel
             self.send_active = True
             try:
                 if wait_override == 0:  # v1.35: Servo-Nachricht wie im Excel-Dialog (PauseBetweenCharsTime 0): ganze Zeile auf einmal, danach after_pause
                     if port is not None and getattr(port, "is_open", False):  # v1.35
-                        port.write(message.encode())  # v1.35
+                        if bytewise:  # v1.37: wie Excel (WriteFile je Byte): jedes Byte einzeln, jeweils bis zum Ende der Uebertragung (flush); ein Block von 26 Bytes ginge sonst ohne Luecke hinaus, und der Nano (Interrupts gesperrt beim LED-Update) verliert Zeichen: Wrong Cnt
+                            for byte in message.encode():  # v1.37
+                                port.write(bytes([byte]))  # v1.37
+                                flush = getattr(port, "flush", None)  # v1.37
+                                if flush is not None:  # v1.37
+                                    flush()  # v1.37
+                        else:  # v1.37
+                            port.write(message.encode())  # v1.35
                         if after_pause > 0:  # v1.35
                             time.sleep(after_pause)  # v1.35
                     continue  # v1.35
@@ -531,26 +543,62 @@ class SerialMixin:
         logger.debug("send_to_ARDUINO: %r", message)
         self._ensure_tx_thread()
         self.send_active = True
-        self._tx_queue.put((port, str(message), slowmode))
+        self._trim_tx_queue(message)  # v1.37
+        handshake, nano = self._excel_platform()  # v1.37
+        if isinstance(port, TcpPort):  # v1.37: WLAN hat kein Excel-Vorbild: ganze Zeile wie bisher
+            self._tx_queue.put((port, str(message), slowmode))  # v1.37
+        else:  # v1.37: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand, DEFAULT_TX_PAUSE 5 ms je Zeichen, auf allen Plattformen);
+               # Nano ohne Handshake zweimal, ESP32 und Pico mit Handshake einmal
+            repeat = 1 if handshake else 2  # v1.37
+            if handshake:  # v1.37: UseHardwareHandshake = true: ganze Zeile ohne Pause zwischen den Zeichen
+                self._tx_queue.put((port, str(message), slowmode, 0, 0.0))  # v1.37
+            else:  # v1.37: Nano ohne Handshake: zweimal, 5 ms je Zeichen (wie Excel)
+                self._tx_queue.put((port, str(message) * repeat, slowmode, 0.005, 0.0))  # v1.37
+
+    def _trim_tx_queue(self, message):  # v1.37
+        """Schutz vor einer ueberfuellten Warteschlange: warten schon TX_QUEUE_MAX Nachrichten oder mehr, werden die aeltesten Werte-Nachrichten ('#L ...': Farben, Servo-Positionen)
+        verworfen, denn der zuletzt gesendete Wert gilt. Befehle (@, $, #?, #X ...) werden nie verworfen. Nur wenn die neue Nachricht ein Wert ist. Rueckgabe: Zahl der verworfenen"""  # v1.37
+        if not str(message).lstrip().startswith("#L"):  # v1.37
+            return 0  # v1.37
+        dropped = 0  # v1.37
+        with self._tx_queue.mutex:  # v1.37
+            pending = self._tx_queue.queue  # v1.37
+            while len(pending) >= TX_QUEUE_MAX:  # v1.37
+                for index, item in enumerate(pending):  # v1.37
+                    if item is not None and str(item[1]).lstrip().startswith("#L"):  # v1.37
+                        del pending[index]  # v1.37
+                        dropped += 1  # v1.37
+                        break  # v1.37
+                else:  # v1.37: nur Befehle in der Warteschlange: nichts verwerfen
+                    break  # v1.37
+        if dropped:  # v1.37
+            logger.debug("Sendewarteschlange voll (mehr als %d): %d aelteste Werte verworfen", TX_QUEUE_MAX, dropped)  # v1.37
+        return dropped  # v1.37
+
+    def _excel_platform(self):  # v1.37
+        """(Hardware-Handshake, Nano) der Plattform wie in Excel 3.6.0: UseHardwareHandshake aus Platform_Parameters, Board HT_AM328.
+        Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.37
+        try:  # v1.37
+            import proggen.M30_Tools as M30  # v1.37
+            import proggen.M02a_Public as M02a  # v1.37
+            import proggen.M02_Public as M02  # v1.37
+            handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))  # v1.37
+            nano = M02a.Get_BoardTyp() == M02.HT_AM328  # v1.37
+        except Exception:                                          # noqa: BLE001  # v1.37
+            logger.debug("Plattform nicht lesbar: wie Nano", exc_info=True)  # v1.37
+            handshake, nano = False, True  # v1.37
+        return handshake, nano  # v1.37
 
     def servo_send_mode(self):  # v1.35
         """(Wiederholungen, Pause nach der Nachricht in Sekunden) wie im Excel-Dialog Servo Test (UserForm_ServoPos, Excel 3.6.0): SendMLLCommandEx mit PauseBetweenCharsTime 0;
         DoTransactMLLCommand sendet ohne Hardware-Handshake (Plattform-Parameter UseHardwareHandshake: Nano false, ESP32 und Pico true) die Nachricht zweimal; DynamicSleep wartet
         nur beim Nano (HT_AM328) danach TotalLeds * 33 us + 1 ms. Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.35
-        try:  # v1.35
-            import proggen.M30_Tools as M30  # v1.35
-            import proggen.M02a_Public as M02a  # v1.35
-            import proggen.M02_Public as M02  # v1.35
-            handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))  # v1.35
-            nano = M02a.Get_BoardTyp() == M02.HT_AM328  # v1.35
-        except Exception:                                          # noqa: BLE001  # v1.35
-            logger.debug("Plattform fuer Servo-Nachrichten nicht lesbar: wie Nano", exc_info=True)  # v1.35
-            handshake, nano = False, True  # v1.35
+        handshake, nano = self._excel_platform()  # v1.35, v1.37: Hilfsfunktion
         repeat = 1 if handshake else 2  # v1.35
         after = (int((self.get_maxLEDcnt() * 33 + 500) / 1000) + 1) / 1000.0 if nano else 0.0  # v1.35: sleepTime = ((TotalLeds * 33) + 500) / 1000; Sleep sleepTime + 1
         return repeat, after  # v1.35
 
-    def send_to_ARDUINO_servo(self, message, arduino=None, comport=None):  # v1.01
+    def send_to_ARDUINO_servo(self, message, arduino=None, comport=None, extra_pause=0.0):  # v1.01, v1.37: extra_pause
         # """Wie send_to_ARDUINO_servo im Original (pyMobaLedLib.py): Zeichen fuer Zeichen mit der Pause maxLEDcnt * 0,2 ms (zehnmal laenger als bei Farben, die Servoplatine braucht  # v1.35 (entfallen)
         # mehr Zeit). Die Pause von einer Sekunde nach jeder Nachricht entfaellt: Das Original blockierte damit die Oberflaeche, hier sorgt der Sendepuffer fuer die Reihenfolge."""  # v1.35 (entfallen)
         """Servo-Nachricht wie im Excel-Dialog Servo Test (servo_send_mode): ganze Zeile ohne Pause je Zeichen, beim Nano zweimal und danach LED-Anzahl * 33 us + 1 ms, beim ESP32
@@ -560,11 +608,14 @@ class SerialMixin:
             return  # v1.01
         # wait = max(self.get_maxLEDcnt() * 0.0002, 0.001)  # v1.01  # v1.35 (entfallen)
         repeat, after = self.servo_send_mode()  # v1.35
+        nano_mode = after > 0  # v1.37: nur der Nano hat die Pause nach der Nachricht (DynamicSleep); er bekommt die Bytes einzeln
+        after += max(0.0, float(extra_pause))  # v1.37: Sleep SRV_WAIT_TIME_CMD des Excel-Dialogs nach dieser Nachricht
+        self._trim_tx_queue(message)  # v1.37
         logger.debug("send_to_ARDUINO_servo: %r", message)  # v1.01
         self._ensure_tx_thread()  # v1.01
         self.send_active = True  # v1.01
         # self._tx_queue.put((port, str(message), True, wait))  # v1.01  # v1.35 (entfallen)
-        self._tx_queue.put((port, str(message) * repeat, False, 0, after))  # v1.35
+        self._tx_queue.put((port, str(message) * repeat, False, 0, after, nano_mode and not isinstance(port, TcpPort)))  # v1.35: Excel Servo-Dialog, Pause 0 je Zeichen; v1.37: Nano Byte fuer Byte
 
     def clear_tx_queue(self):  # v1.35
         """Noch nicht gesendete Nachrichten verwerfen (Servo Test: Abbrechen und Verlassen sollen sofort wirken, nicht hinter alten Positionen). Rueckgabe: Zahl der verworfenen"""  # v1.35

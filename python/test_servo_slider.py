@@ -1,9 +1,9 @@
-# Datei-Version: 1.04 (2026-11-28) - test_servo_slider.py
+# Datei-Version: 1.05 (2026-11-30) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.04
-# Last Update:    2026-11-28
+# Version:        1.05
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,7 @@
 #   1.02  2026-11-28  Mit echtem NiceGUI (Client, ui.number): nach dem Weiterschalten geht der neue Anschluss (0 bzw. 2) an den Browser, nicht 3 oder -1 (web_servotest 2.14)
 #   1.03  2026-11-28  Tasten < und > gedrueckt halten: weiterlaufen, Stufen, Endpunkt, Loslassen; Knopf-Ereignisse mit echtem NiceGUI (web_servotest 2.15)
 #   1.04  2026-11-28  Alle Servo-Nachrichten ueber send_to_ARDUINO_servo; kein Stau beim Konfigurieren und Wackeln; Abbrechen/Verlassen leeren die Warteschlange; servo_send_mode und Sendethread von web_serial wie im Excel-Dialog (web_servotest 2.16, web_serial 1.35)
+#   1.05  2026-11-30  Version 5.85: Tests fuer Nachrichtenform (Excel-Schreibweise), Keep-Alive, Wechsel der LED Nummer, Obergrenze der Sendewarteschlange, Nano Byte fuer Byte und das Pendeln bei der Geschwindigkeit (web_servotest 2.19, web_serial 1.37)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_servo_slider.py
 
@@ -40,6 +41,7 @@ class FakeCtrl:
         self.max_ledcnt_list = ["20"]
         self.config = {}
         self.normal, self.servo = [], []
+        self.servo_pauses = []  # 1.05
         self.busy = False
         self.cleared = 0
         self.mobaledlib_version = 2
@@ -62,8 +64,9 @@ class FakeCtrl:
     def send_to_ARDUINO(self, message):
         self.normal.append(message)
 
-    def send_to_ARDUINO_servo(self, message):
+    def send_to_ARDUINO_servo(self, message, extra_pause=0.0):  # 1.05
         self.servo.append(message)
+        self.servo_pauses.append(extra_pause)  # 1.05
 
     def clear_tx_queue(self):
         self.cleared += 1
@@ -80,7 +83,7 @@ class FakeCtrl:
 
 
 def position_of(message):
-    return int(message.split()[2], 16)                    # '#L 0001 7c 00 00 01' -> Anschluss 0
+    return int(message.split()[1], 16)                    # '#L1 7c 0 0 1' (Excel-Schreibweise) -> Anschluss 0
 
 
 class SliderTests(unittest.TestCase):
@@ -277,6 +280,171 @@ class SerialServoSendTests(unittest.TestCase):
         self.assertTrue(ctl._tx_queue.empty())
 
 
+class ExcelDialogTests(unittest.TestCase):  # 1.05
+    """Wie der Excel-Dialog 3.6.0: Nachrichtenform, Keep-Alive, Wert 0 an die vorige LED Nummer beim Wechsel"""
+
+    def setUp(self):
+        self.ctrl = FakeCtrl()
+        self.m = S1.ServoModel(self.ctrl)
+
+    def test_message_format_like_excel(self):
+        self.assertEqual(self.m.send_value(1, 0, 100), "#L1 64 0 0 1\n")
+        self.assertEqual(self.m.send_value(18, 1, 255), "#L12 0 FF 0 1\n")
+        self.assertEqual(self.m.send_value(0x15E, 2, 0xE1), "#L15E 0 0 E1 1\n")
+
+    def test_keep_alive_uses_servo_path(self):
+        self.assertEqual(self.m.send_keep_alive(), "#L 0 0 0 0 0\n")
+        self.assertEqual(self.ctrl.servo, ["#L 0 0 0 0 0\n"])
+        self.assertEqual(self.ctrl.normal, [])
+
+    def test_keep_alive_waits_while_busy(self):
+        self.ctrl.busy = True
+        self.assertIsNone(self.m.send_keep_alive())
+        self.assertEqual(self.ctrl.servo, [])
+
+    def test_address_change_sets_previous_servo_to_zero_with_pause(self):
+        self.m.address_changed(3)                                 # erster Aufruf: keine vorige LED Nummer
+        self.assertEqual(self.ctrl.servo_pauses[:1], [0.0])
+        self.ctrl.servo.clear()
+        self.ctrl.servo_pauses.clear()
+        self.m.address_changed(5)
+        self.assertEqual(self.ctrl.servo[0], "#L3 0 0 0 1\n")        # LED 3, Anschluss 0, Wert 0
+        self.assertEqual(self.ctrl.servo_pauses[0], S1.SRV_WAIT_TIME_CMD)   # Sleep SRV_WAIT_TIME_CMD nach dieser Nachricht
+        self.assertTrue(self.ctrl.servo[1].startswith("#L5 "))     # danach der neue Servo
+        self.assertEqual(self.ctrl.cleared, 0)                    # Warteschlange war leer
+
+    def test_entering_the_page_does_not_clear_start_commands(self):
+        self.m.tab_selected()
+        self.m.leave()
+        self.ctrl.cleared = 0
+        self.ctrl.busy = True                                     # die Startbefehle des Direktmodus warten noch
+        self.m.tab_selected()
+        self.assertEqual(self.ctrl.cleared, 0)                    # beim Betreten wird nichts verworfen
+
+    def test_address_change_clears_stale_queue_first(self):
+        self.m.address_changed(3)
+        self.ctrl.busy = True                                     # es wartet noch etwas
+        self.m.address_changed(4)
+        self.assertEqual(self.ctrl.cleared, 1)                    # vorher geleert: Pausen stapeln sich nie
+
+
+class SpeedDemoTests(unittest.TestCase):  # 1.05
+    """Geschwindigkeit einstellen: ohne Tastendruck pendelt der Servo selbst zwischen min und max"""
+
+    def setUp(self):
+        self.ctrl = FakeCtrl()
+        self.m = S1.ServoModel(self.ctrl)
+        self.m.prog_step = 3
+        self.m.min_max_active = True
+
+    def values(self, n):
+        out = []
+        for _ in range(n):
+            self.m.on_timer()
+            out.append(self.m.min_max_value)
+        return out
+
+    def test_alternates_100_and_101_without_key(self):
+        # die Firmware ruft readSpeed (Wipe) nur bei geaendertem Wert auf; 100 und 101 sind beide "keine Taste"
+        self.assertEqual(self.values(6), [101, 100, 101, 100, 101, 100])
+
+    def test_waits_for_busy_queue(self):
+        self.ctrl.busy = True
+        self.m.on_timer()
+        self.assertEqual(self.ctrl.servo, [])
+
+    def test_key_has_priority(self):
+        self.m.arrow_press("minus1")
+        self.m.on_timer()
+        self.assertLess(self.m.min_max_value, 100)
+        self.assertEqual(self.m.active_button, -1)
+
+    def test_no_sweep_in_min_max_steps(self):
+        self.m.prog_step = 1
+        self.assertEqual(self.values(5), [S1.SRV_POS_DEFAULT] * 5)
+
+
+class ServoQueueLimitTests(unittest.TestCase):  # 1.05
+    """web_serial: die Sendewarteschlange hat eine Obergrenze fuer Werte-Nachrichten"""
+
+    def _ctl(self):
+        return SerialServoSendTests()._ctl(20)
+
+    def test_values_are_trimmed_newest_wins(self):
+        from _web import web_serial
+        ctl = self._ctl()
+        for n in range(web_serial.TX_QUEUE_MAX + 15):
+            ctl._tx_queue.put(("p", "#L%X %X 0 0 1\n" % (1, n), False))
+            ctl._trim_tx_queue("#L1 %X 0 0 1\n" % (n + 1))
+        self.assertLessEqual(ctl._tx_queue.qsize(), web_serial.TX_QUEUE_MAX)
+        newest = [item[1] for item in list(ctl._tx_queue.queue)][-1]
+        self.assertEqual(newest, "#L1 %X 0 0 1\n" % (web_serial.TX_QUEUE_MAX + 14))
+
+    def test_commands_are_never_dropped(self):
+        from _web import web_serial
+        ctl = self._ctl()
+        for n in range(web_serial.TX_QUEUE_MAX + 5):
+            ctl._tx_queue.put(("p", "@%d 1 1\n" % n, False))
+        self.assertEqual(ctl._trim_tx_queue("#L1 64 0 0 1\n"), 0)
+        self.assertEqual(ctl._tx_queue.qsize(), web_serial.TX_QUEUE_MAX + 5)
+
+    def test_no_trim_for_commands(self):
+        from _web import web_serial
+        ctl = self._ctl()
+        for n in range(web_serial.TX_QUEUE_MAX + 5):
+            ctl._tx_queue.put(("p", "#L1 %X 0 0 1\n" % n, False))
+        self.assertEqual(ctl._trim_tx_queue("#X\n"), 0)           # ein Befehl darf nichts verdraengen
+
+    def test_extra_pause_added_to_after(self):
+        ctl = self._ctl()
+        ctl.arduino = object()
+        with mock.patch.object(ctl, "_ensure_tx_thread", lambda: None),                 mock.patch.object(type(ctl), "servo_send_mode", lambda self: (2, 0.002)):
+            ctl.send_to_ARDUINO_servo("#L1 64 0 0 1\n", extra_pause=0.2)
+        item = ctl._tx_queue.get_nowait()
+        self.assertAlmostEqual(item[4], 0.202)
+
+
+class NanoByteWiseTests(unittest.TestCase):  # 1.05
+    """Servo-Nachrichten zum Nano gehen Byte fuer Byte hinaus (wie WriteFile je Byte in Excel), zum ESP32 als ganze Zeile"""
+
+    class Port:
+        is_open = True
+
+        def __init__(self):
+            self.writes, self.flushes = [], 0
+
+        def write(self, data):
+            self.writes.append(data)
+
+        def flush(self):
+            self.flushes += 1
+
+    def _send(self, mode):
+        import time
+        ctl = SerialServoSendTests()._ctl(20)
+        port = self.Port()
+        ctl.arduino = port
+        text = '#L1 64 0 0 1' + chr(10)
+        with mock.patch.object(type(ctl), 'servo_send_mode', lambda self: mode):
+            ctl.send_to_ARDUINO_servo(text)
+            for _ in range(400):
+                if ctl.tx_idle() and port.writes:
+                    break
+                time.sleep(0.005)
+        return port, text
+
+    def test_nano_writes_single_bytes(self):
+        port, text = self._send((2, 0.002))
+        self.assertEqual(len(port.writes), 2 * len(text))          # zweimal, jedes Byte einzeln
+        self.assertTrue(all(len(w) == 1 for w in port.writes))
+        self.assertEqual(b''.join(port.writes), (text * 2).encode())
+        self.assertEqual(port.flushes, 2 * len(text))              # jedes Byte bis zum Ende der Uebertragung
+
+    def test_esp32_writes_whole_line(self):
+        port, text = self._send((1, 0.0))
+        self.assertEqual(port.writes, [text.encode()])
+
+
 class ModuleWrapTests(unittest.TestCase):
     """Anschluss: Pfeil hoch bei 2 -> naechste LED Nummer, Anschluss 0; Pfeil runter bei 0 -> vorige LED Nummer, Anschluss 2 (20 LEDs: 0 bis 19)"""
 
@@ -289,7 +457,7 @@ class ModuleWrapTests(unittest.TestCase):
         self.m.module_changed(3)
         self.assertEqual((self.m.address, self.m.module), (6, 0))
         self.assertEqual((self.ctrl.config["ServoAddress"], self.ctrl.config["ServoChannel"]), (6, 0))
-        self.assertTrue(self.ctrl.servo[0].startswith("#L 0006 "))                # neuer Servo gewaehlt
+        self.assertTrue(self.ctrl.servo[0].startswith("#L6 "))                # neuer Servo gewaehlt
 
     def test_up_at_last_led(self):
         self.m.address, self.m.module = 19, 2

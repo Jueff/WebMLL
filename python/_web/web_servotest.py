@@ -1,8 +1,8 @@
-# Datei-Version: 2.18 (2026-11-30) - web_servotest.py
+# Datei-Version: 2.19 (2026-11-30) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.18
+# Version:        2.19
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -27,6 +27,7 @@
 #   2.14  2026-11-28  Version 5.70: Anschluss blieb nach dem Weiterschalten auf 3 oder -1 stehen: NiceGUI (ui.number, LOOPBACK = False) sendet einen im eigenen Aenderungsereignis gesetzten Wert nicht an den Browser; refresh() ruft nach set_value jetzt update() auf
 #   2.15  2026-11-28  Version 5.71: Tasten < und > neben dem Regler gedrueckt halten: die Position laeuft weiter, bis losgelassen wird oder der Endpunkt erreicht ist, und wird stufenweise schneller (HOLD_STAGES); ein kurzer Klick bleibt ein Schritt
 #   2.16  2026-11-28  Version 5.84 (Tester-Log ESP32 344 LEDs: Programmieren und Abbrechen minutenlang verzoegert): alle Servo-Nachrichten gehen wie im Excel-Dialog ueber send_to_ARDUINO_servo (web_serial 1.35, fast entfaellt); Zeitgeber beim Konfigurieren und beim Wackeln sendet nur bei leerer Sendewarteschlange (Excel sendet blockierend); Konfigurieren, Speichern, nicht speichern und Verlassen leeren zuerst die Warteschlange (clear_tx_queue), damit sie sofort wirken
+#   2.19  2026-11-30  Version 5.85: wie im Excel-Dialog 3.6.0: Nachricht in Excel-Schreibweise ('#L1 64 0 0 1' statt '#L 0001 64 00 00 01'); Keep-Alive ueber send_to_ARDUINO_servo; beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED, danach 200 ms Pause (Warteschlange vorher leeren); Geschwindigkeit einstellen ohne Taste: abwechselnd 100 und 101, damit die Firmware (ServoConfigurator readSpeed) den Servo selbst zwischen min und max pendeln laesst (readSpeed laeuft nur bei geaendertem Wert, bei dauernd 100 faehrt er nur einmal). Zeilen mit '# v2.19'
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -221,6 +222,7 @@ class ServoModel:
         self.last_value = 0
         self.ticks_since_press = 0
         self.release_pending = False
+        self.demo_value = SRV_POS_DEFAULT   # letzter Wert beim Geschwindigkeit einstellen ohne Taste (100 oder 101)  # v2.19
         self.wig_count = 0
         self.wig_time = 0.0
         self.reset_buttons()
@@ -318,7 +320,7 @@ class ServoModel:
     def get_current_address(self):
         return int(self.ctrl.get_lednum_offset_for_channel(self.channel)) + self.address
 
-    def send_value(self, address, module, value, fast=False):  # v2.12: fast
+    def send_value(self, address, module, value, fast=False, pause_after=0.0):  # v2.12: fast, v2.19: pause_after
         """SendValue: Wert an einen der drei Anschluesse (0, 1, 2); sonst nichts.
         fast: mit der normalen Pause je Zeichen (send_to_ARDUINO) statt der zehnfachen Servo-Pause; fuer die Reglerposition"""  # v2.12
         if module not in (0, 1, 2):
@@ -327,15 +329,22 @@ class ServoModel:
         values[module] = value
         if self.ctrl.mobaledlib_version == 1:
             message = "#L" + "{:02x}".format(address)
-        else:
-            message = "#L " + "{:04x}".format(address)
-        message += " " + " ".join("{:02x}".format(v) for v in values) + " " + "{:02x}".format(1) + "\n"
+            message += " " + " ".join("{:02x}".format(v) for v in values) + " " + "{:02x}".format(1) + "\n"
+        else:  # v2.19: Excel 3.6.0 SendValue: "#L" & Hex(address) & " " & Hex(value) ..., ohne fuehrende Nullen (kuerzer: weniger Zeichen auf der Leitung)
+            message = "#L" + "{:X}".format(address) + " " + " ".join("{:X}".format(v) for v in values) + " 1\n"
+        # message = "#L " + "{:04x}".format(address) + ...  # v2.19 (entfallen): '#L 0001 64 00 00 01', 19 Zeichen
         # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12 (entfallen)
         # if fast:  # v2.12: Reglerposition mit der normalen Pause (wie DM Servo)  # v2.16 (entfallen)
             # self.ctrl.send_to_ARDUINO(message)  # v2.12  # v2.16 (entfallen)
         # else:  # v2.12  # v2.16 (entfallen)
             # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12  # v2.16 (entfallen)
-        self.ctrl.send_to_ARDUINO_servo(message)  # v2.16: alle Servo-Nachrichten wie im Excel-Dialog (ohne Pause je Zeichen, web_serial 1.35); fast bleibt als Parameter ohne Wirkung
+        if pause_after > 0:  # v2.19: Sleep SRV_WAIT_TIME_CMD nach dieser Nachricht (als Pause im Sendethread, die Oberflaeche bleibt frei)
+            try:  # v2.19
+                self.ctrl.send_to_ARDUINO_servo(message, extra_pause=pause_after)  # v2.19
+            except TypeError:                                      # noqa: BLE001  # v2.19: Controller ohne extra_pause
+                self.ctrl.send_to_ARDUINO_servo(message)  # v2.19
+        else:
+            self.ctrl.send_to_ARDUINO_servo(message)  # v2.16: alle Servo-Nachrichten wie im Excel-Dialog (ohne Pause je Zeichen, web_serial 1.35); fast bleibt als Parameter ohne Wirkung
         return message
 
     def tx_idle(self):  # v2.16
@@ -361,7 +370,8 @@ class ServoModel:
         if idle is not None and not idle():
             return None
         message = "#L 0 0 0 0 0\n" if self.ctrl.mobaledlib_version != 1 else "#L00 00 00 00 00\n"
-        self.ctrl.send_to_ARDUINO(message)
+        # self.ctrl.send_to_ARDUINO(message)  # v2.19 (entfallen)
+        self.ctrl.send_to_ARDUINO_servo(message)  # v2.19: wie Excel SendKeepAlive: SendMLLCommandEx mit Pause 0, Nano zweimal, danach DynamicSleep
         return message
 
     # ---- Wackeln (StartWig, StopWig)
@@ -386,7 +396,13 @@ class ServoModel:
 
     def address_changed(self, address):
         self.reset_position()
+        previous = getattr(self, "last_address", None)  # v2.19: AddressChanged im Excel-Dialog: zuerst den bisherigen Servo auf 0 setzen, danach 200 ms Pause
+        if previous is not None:  # v2.19
+            if not self.tx_idle():  # v2.19: Excel sendet blockierend; hier vorher aufraeumen, damit sich bei schnellem Wechseln keine Pausen stapeln
+                self.clear_queue()  # v2.19
+            self.send_value(int(self.ctrl.get_lednum_offset_for_channel(self.channel)) + previous, self.module, 0, pause_after=SRV_WAIT_TIME_CMD)  # v2.19
         self.address = max(0, min(self.address_max(), _to_int(address, self.address)))
+        self.last_address = self.address  # v2.19
         self._persist("ServoAddress", self.address)
         self._check_end_settings()
         self.send_select_current_module()
@@ -526,9 +542,12 @@ class ServoModel:
                 self.wig_time = self.now() + SRV_WIGG_TIME
                 return self.send_value(self.get_current_address(), self.module, value)
             return self.send_keep_alive()
-        if not self.tx_idle():  # v2.16: beim Konfigurieren nur senden, wenn die vorige Nachricht draussen ist (Excel sendet blockierend; vorher Stau von Minuten)
+        demo = self.active_button == 0 and self.prog_step == 3  # v2.19
+        if not self.tx_idle():  # v2.16: beim Konfigurieren nur senden, wenn die vorige Nachricht draussen ist (Excel sendet blockierend; vorher Stau von Minuten); v2.19: wieder auch beim Pendeln (die Firmware pendelt selbst, es genuegt eine Aenderung des Werts)
             return None  # v2.16
-        if self.active_button == 0:
+        if demo:  # v2.19: Geschwindigkeit einstellen: ohne Tastendruck pendelt der Servo selbst zwischen min und max
+            self.min_max_value = self.next_speed_demo_value()  # v2.19
+        elif self.active_button == 0:  # v2.19
             self.min_max_value = SRV_POS_DEFAULT
         else:
             self.min_max_value += self.active_button
@@ -547,6 +566,12 @@ class ServoModel:
             self.active_button = 0
             self.release_pending = False
         return message
+
+    def next_speed_demo_value(self):  # v2.19
+        """Geschwindigkeit einstellen ohne gedrueckte Taste: abwechselnd 100 und 101 (beides 'keine Taste', die Geschwindigkeit bleibt). Die Firmware (ServoConfigurator
+        processModeServo) ruft readSpeed, das den Servo zwischen den Grenzen pendeln laesst (Wipe), nur bei einer Aenderung des Werts auf; bei dauernd 100 faehrt er nur einmal."""  # v2.19
+        self.demo_value = SRV_POS_DEFAULT + 1 if self.demo_value == SRV_POS_DEFAULT else SRV_POS_DEFAULT  # v2.19
+        return self.demo_value  # v2.19
 
     # ---- Ablaeufe mit Pausen
     def _begin(self):  # v2.03
@@ -725,6 +750,7 @@ class ServoModel:
         self.reset_buttons()
         if self.address == 0 and (self.leds_per_channel() or [0])[0] > 1:          # die Heartbeat-LED ueberspringen
             self.address = 1
+        self.last_address = None  # v2.19: beim Betreten kein Wert 0 an die vorige LED (leave() hat sie schon auf 0 gesetzt, und die Startbefehle des Direktmodus warten noch in der Warteschlange)
         self.channel_changed(self.channel)
 
     def leave(self, quiet=False):  # v2.03
