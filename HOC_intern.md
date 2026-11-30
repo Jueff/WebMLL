@@ -1,11 +1,24 @@
-Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
-Stand: Version 5.72
+Datei-Version: 1.160 (2026-11-30) - HOC_intern.md
+Stand: Version 5.73
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.73 (2026-11-30): Knöpfe im Reiter Firmware Installation gleich breit
+
+**Wunsch (Jürgen, Bildschirmfoto):** „Pico Firmware installieren“ war schmaler als „Schnellen Bootloader“. **Ursache:** `button_row` setzt `w-64` auf den Knopf in einer Zeile ohne Umbruch (`no-wrap`); der lange Kommentar neben dem ersten Knopf drückte ihn über Flex-Shrink zusammen (im Browser gemessen: 163 und 228 px statt 256). **Umsetzung:** `w-64 shrink-0` am Knopf (`web_form_options` 1.91), gilt für alle Knopflisten (auch Wartung/Update). Gemessen mit einer Testseite derselben Struktur: beide 256 px.
+
+**Nicht geprüft:** das echte Fenster Hardware Optionen in allen Sprachen (sehr lange Beschriftungen laufen jetzt nicht mehr schmaler, sondern brechen im Knopf um).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_options.py` | 1.91 | `shrink-0` am Knopf der Knopfliste |
+| `webmobaledlib.py` | 5.73 | VERSION, Verlauf, REQUIRED_FILES |
 
 ---
 

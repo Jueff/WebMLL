@@ -1,8 +1,8 @@
-# Datei-Version: 5.72 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.73 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.72
+# Version:        5.73
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -88,6 +88,7 @@
 #   5.65  2026-11-28  Pull Request 88 (Jueff, dort V5.61 bis V5.70): 5.61: Hardware Optionen: die Lichtmaschine wird wieder gewaehlt (Menue aus devices der Lichtmaschinen_prop.json, gruppiert nach Plattform, Haupttyp aus board: Classic, Uno, Pro, Pico; die USB-Kennung bestimmt Uno/Nano, Original/Clone nicht sicher); anderer Haupttyp setzt den COM Port zurueck und fragt nach der Suche; die Geraeteauswahl zeigt nur Geraete des eingestellten Typs (web_form_options 1.80, web_form_comport 1.52) | 5.62: Erkennung der Plattform eines Anschlusses aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (neu: headless/headless_usb_detect.py) statt fester Regeln in M07_COM_Port 1.21, web_serial 1.32, web_form_comport 1.52 | 5.63: Hardware Optionen: ohne im Blatt gespeicherte Lichtmaschine zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json 1.09: ATMega Classic, ESP32 Pro, Raspberry Pico Pico Zero; web_form_options 1.81, web_startpage 1.14) | 5.64: Geraeteauswahl bei Lichtmaschine Pico: die Gruppe 'Andere MobaLedLib Geraete' (nicht waehlbar) erscheint wieder (web_form_comport 1.53); Hardware Optionen: 'Gerät:' statt 'Hardware:', 'keine Schnittstelle gewählt' statt 'kein Port gewählt' (web_form_options 1.82) | 5.65: Menue der Lichtmaschine: Reihenfolge nach sortPriority (devices und platforms in csv/Lichtmaschinen_prop.json 1.10; hoechste Zahl zuerst, sonst nach Namen; ESP32 50, Pico 40, ATMega 30; web_form_options 1.83, web_startpage 1.15) | 5.66: Geraeteauswahl bei Lichtmaschine Pico: andere MobaLedLib Geraete sind waehlbar, OK fragt mit einer Sicherheitsabfrage nach (Vorgabe Nein) (web_form_comport 1.54) | 5.67: Hardware Optionen: Bild und Protokolle folgen der gewaehlten Lichtmaschine (devices.image, devices.protocols); feste Bildflaeche, Bild eingepasst, ohne Bild leere Flaeche (web_form_options 1.84) | 5.68: Geraeteauswahl: Bild der Lichtmaschine des Blattes (bei Uno vorher das Bild der Classic), ohne Bild leere Flaeche, Bildflaeche immer gleich gross (web_form_comport 1.55, web_form_options 1.85) | 5.69: Lichtmaschine ohne Protokoll (Mini, devices.protocols leer): keine Protokollauswahl, kein DCC/Selectrix/LNet Arduino; Knopf 'Suchen' (statt 'Erkennen') rechts in der Gerätezeile (web_form_options 1.87, web_startpage 1.16, Lichtmaschinen_prop.json 1.11) | 5.70: devices.detect verweist auf Regel-Sets in detectionRules (headless_usb_detect 1.02; Geraeteauswahl beim Uno mit den Uno-Regeln, web_form_comport 1.56, web_form_options 1.88; Startseite web_startpage 1.17); Menue Werkzeuge: Liste der USB Geraete (neu: _web/web_usb_list.py)
 #   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
 #   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
+#   5.73  2026-11-30  Hardware Optionen, Reiter Firmware Installation: die Knoepfe sind gleich breit (web_form_options 1.91)
 #   5.72  2026-11-30  Firmware fuer den Raspberry Pi Pico auswaehlen: Doppelklick auf einen Eintrag loest Installieren aus (web_form_firmware 1.07); der Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (web_form_options 1.90, Katalog Web_Languages)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
 #   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
@@ -768,6 +769,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M18_Save_Load.py": "1.11",  # v5.71
     "_web/web_form_options.py": "1.89",  # v5.69
     "_web/web_form_firmware.py": "1.07", "_web/web_form_options.py": "1.90",  # v5.72
+    "_web/web_form_options.py": "1.91",  # v5.73
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1933,7 +1935,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
 # VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
-VERSION = "5.72 (2026-11-30)"  # v5.72
+# VERSION = "5.72 (2026-11-30)"  # v5.73 (entfallen)
+VERSION = "5.73 (2026-11-30)"  # v5.73
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

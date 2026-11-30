@@ -1,9 +1,14 @@
-Datei-Version: 1.164 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.72
+Datei-Version: 1.165 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.73
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.73 (2026-11-30): Knopfbreite
+
+Korrekturen:
+- Hardware Optionen, Reiter „Firmware Installation“: Die Knöpfe sind jetzt gleich breit.
 
 ## Version 5.72 (2026-11-30): Pico Firmware installieren
 

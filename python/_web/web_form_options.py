@@ -1,12 +1,13 @@
-# Datei-Version: 1.90 (2026-11-30) - web_form_options.py
+# Datei-Version: 1.91 (2026-11-30) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.90
+# Version:        1.91
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.91  2026-11-30  Reiter Firmware Installation und alle Knopflisten: die Knoepfe sind gleich breit (w-64 mit shrink-0; ein langer Kommentar neben dem Knopf hatte ihn in der Zeile ohne Umbruch schmaler gedrueckt). Zeilen mit '# v1.91'
 #   1.90  2026-11-30  Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (vorher 'Firmware installieren'). Zeilen mit '# v1.90'
 #   1.89  2026-11-30  Optionen Dialog: die Knopfreihe unten bleibt sichtbar (sticky), Hoehe in dvh ueber die Seite (webmobaledlib 5.69, iPad). Zeilen mit '# v1.89'
 #   1.88  2026-11-28  Neu: detect_sets_for_main (Regel-Sets der Lichtmaschinen eines Haupttyps, fuer die Geraeteauswahl, web_form_comport 1.56). Zeilen mit '# v1.88'
@@ -701,7 +702,8 @@ async def _options_async(spec: dict, st: dict):
                             ui.label(b["label"]).classes("text-caption text-grey-7").style("width: 16rem; white-space: pre-line")  # v1.20: so breit wie der Knopf
                 else:  # v1.20
                   with ui.row().classes("items-center w-full no-wrap") as row_el:  # v1.09
-                    btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")
+                    # btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")  # v1.91 (entfallen)
+                    btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64 shrink-0")  # v1.91: schrumpft nicht, alle Knoepfe gleich breit
                     if b.get("disabled"):
                         btn.disable()
                     if b.get("label"):
