@@ -1,16 +1,16 @@
 ====== MobaLedLib Studio – ESP32 per WLAN und OTA ======
-//Seitenstand 1.09 (2026-11-26), gilt für Version 5.49//
+//Seitenstand 1.10 (2026-11-30), gilt für Version 5.74//
 
-Mit einer **Lichtmaschine ESP32** musst du das USB-Kabel nicht mehr dauernd benutzen. Das Programm kann den ESP32 über das **WLAN** verbinden, die **Einstellungen** und die **Firmware** übertragen (**OTA**, //Over the Air//) und die Testseiten (Farb Test, Servo, Sound, Testschalter) ohne Kabel bedienen. Das **erste Mal** brauchst du das USB-Kabel, danach geht alles über das WLAN.
+Mit einer **LichtMaschine ESP32** musst du das USB-Kabel nicht mehr dauernd benutzen. Das Programm kann den ESP32 über das **WLAN** verbinden, die **Einstellungen** und die **Firmware** übertragen (**OTA**, //Over the Air//) und die Testseiten (Farb Test, Servo, Sound, Testschalter) ohne Kabel bedienen. Das **erste Mal** brauchst du das USB-Kabel, danach geht alles über das WLAN.
 
 **Diese Seite gilt nur für die Zentrale ESP32.** Bei Nano und Pico gibt es den Reiter **WLAN (OTA)** nicht.
 
 ===== Was du brauchst =====
 
-  * Eine Lichtmaschine mit **ESP32**. In den **Optionen** (Reiter **Lichtmaschine**) ist als Board **ESP32** gewählt (siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
+  * Eine LichtMaschine mit **ESP32**. In den **Optionen** (Reiter **LichtMaschine**) ist als Board **ESP32** gewählt (siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
   * Das **WLAN deines Heimnetzes** (2,4 GHz) und sein Passwort.
   * Die **neue Firmware** für WLAN und OTA. Die Dateien sind im Programm enthalten. **Die alte Firmware** (mit WiFiManager, im Protokoll erkennst du sie an Zeilen mit ''*wm:'') **kennt das Einrichten des WLAN über USB nicht**. Den ersten Schritt unten erledigt der Knopf **Minimale WLAN Firmware per USB hochladen** für dich.
-  * Ein **OTA-Passwort**: 1 bis 64 Zeichen (Buchstaben, Ziffern, Satzzeichen, **keine** Umlaute und keine Leerzeichen). Es schützt die Lichtmaschine vor fremden Übertragungen und steckt in der Firmware. **Merke es dir**, das Programm speichert es nur auf deinem Rechner.
+  * Ein **OTA-Passwort**: 1 bis 64 Zeichen (Buchstaben, Ziffern, Satzzeichen, **keine** Umlaute und keine Leerzeichen). Es schützt die LichtMaschine vor fremden Übertragungen und steckt in der Firmware. **Merke es dir**, das Programm speichert es nur auf deinem Rechner.
 
 ===== Die Einstellungen: Reiter WLAN (OTA) =====
 
@@ -40,12 +40,12 @@ Bei der Zentrale **ESP32** gibt es in den **Hardware Optionen** den Reiter **ESP
 
   * **OLED-Anzeige:** Modus **0** (aus) bis **5**. Eine animierte Vorschau zeigt Beispieldaten. Modus 1: MLL-Zeit, 2: LDR-Wert, 3: MLL-Zeit und LDR-Wert, 4: WLAN, IP, LDR und Zeit, **5: WLAN, IP-Adresse und Hostname** (Zeile 1 Status, Zeile 2 IP, Zeile 3 Hostname, lange Namen laufen in Zeile 4 weiter).
   * **Fotowiderstand aktivieren** richtet den Sensor beim Übertragen ein, auch ohne Makrozeile (seit 4.06).
-  * **Zustände werden gespeichert:** Die Lichtmaschine merkt sich den Zustand der Effekte über einen Neustart.
+  * **Zustände werden gespeichert:** Die LichtMaschine merkt sich den Zustand der Effekte über einen Neustart.
   * Beim **Setup übertragen** erzeugt das Programm die passenden Einstellungen selbst. Nach einer Änderung das Setup erneut auf den ESP32 übertragen.
 
 ===== Erste Einrichtung (einmal, mit USB-Kabel) =====
 
-  - Stecke den ESP32 mit dem **USB-Kabel** an den Computer und wähle den **Anschluss** (Knopf **Mit Lichtmaschine verbinden** oder Optionen, Reiter **Lichtmaschine**, siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
+  - Stecke den ESP32 mit dem **USB-Kabel** an den Computer und wähle den **Anschluss** (Knopf **Mit LichtMaschine verbinden** oder Optionen, Reiter **LichtMaschine**, siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
   - Öffne den Reiter **WLAN (OTA)**. Setze die Haken **WLAN am ESP32 aktivieren** und **OTA-Updates erlauben**. Gib **Hostname** und **OTA-Passwort** ein.
   - Klicke auf **Minimale WLAN Firmware per USB hochladen**. Das Programm speichert die Einstellungen, übersetzt eine **kleine Firmware** (eine DCC-Adresse und die **Heartbeat LED**, WLAN und OTA sind eingeschaltet) und lädt sie über USB. Das Protokoll zeigt den Fortschritt. Es dauert beim ersten Mal einige Minuten. Am Ende blinkt die Heartbeat LED.
   - Klicke auf **WLAN über USB einrichten**. Wähle den **USB-Port** und klicke auf **WLANs suchen**. Wähle **dein WLAN** in der Liste **Gefundene WLANs**, gib das **WLAN-Passwort** ein und klicke auf **Verbinden**. Der ESP32 verbindet sich, das Programm zeigt seine **IP-Adresse** und trägt sie als **Adresse für WebMLL** ein.
@@ -57,7 +57,7 @@ Der ESP32 merkt sich das WLAN. Du musst diese Schritte nur wiederholen, wenn du 
 
 ===== Danach: Alles über WLAN =====
 
-  * **Verbinden:** Der Knopf **Mit Lichtmaschine verbinden** fragt, ob du per **WLAN** oder **USB** verbinden willst. Die Seiten **Farb Test**, **Servo Einstellungen**, **Sound Test** und die **Testschalter** in der Tabelle verbinden **von selbst**: Ist für das Blatt ein ESP32 mit WLAN und OTA eingetragen (mit **Adresse** und **Passwort**), versuchen sie **zuerst das WLAN**. Antwortet der ESP32 nicht, geht es nach einigen Sekunden mit **USB** weiter.
+  * **Verbinden:** Der Knopf **Mit LichtMaschine verbinden** fragt, ob du per **WLAN** oder **USB** verbinden willst. Die Seiten **Farb Test**, **Servo Einstellungen**, **Sound Test** und die **Testschalter** in der Tabelle verbinden **von selbst**: Ist für das Blatt ein ESP32 mit WLAN und OTA eingetragen (mit **Adresse** und **Passwort**), versuchen sie **zuerst das WLAN**. Antwortet der ESP32 nicht, geht es nach einigen Sekunden mit **USB** weiter.
   * **Setup übertragen:** Der Knopf **Setup übertragen** im Programmgenerator fragt bei einem ESP32 mit OTA, ob die Übertragung per **WLAN (OTA)** oder **USB** geschieht. Beide Wege erzeugen die Firmware aus deiner Tabelle neu.
   * **Fertige Firmware hochladen:** Im Fenster **Optionen** (Knopf **Hardware Optionen**) gibt es auf dem Reiter **WLAN (OTA)** den Knopf **ESP32-Firmware über WLAN hochladen …**. Du gibst die **Adresse**, das **OTA-Passwort** und die fertig übersetzte Anwendungsdatei (''.bin'') an und klickst auf **Über WLAN hochladen**.
 
@@ -77,7 +77,7 @@ Schalte die Firewall nicht ganz aus. Die Regel genügt.
 ===== Wenn es nicht klappt =====
 
 ^ Was passiert ^ Was hilft ^
-| Der Knopf **Minimale WLAN Firmware per USB hochladen** fragt nach dem Passwort oder zeigt **Nur mit der Zentrale ESP32 möglich.** | Gib im Reiter **WLAN (OTA)** ein **OTA-Passwort** ein. Wähle als Board **ESP32** (Optionen, Reiter **Lichtmaschine**). |
+| Der Knopf **Minimale WLAN Firmware per USB hochladen** fragt nach dem Passwort oder zeigt **Nur mit der Zentrale ESP32 möglich.** | Gib im Reiter **WLAN (OTA)** ein **OTA-Passwort** ein. Wähle als Board **ESP32** (Optionen, Reiter **LichtMaschine**). |
 | **Keine Antwort über USB. USB-Port und Firmware mit WLAN-USB-Einrichtung prüfen.** (beim Einrichten des WLAN) | Der ESP32 hat die **alte Firmware** (im Protokoll ''*wm:'') oder der falsche **USB-Port** ist gewählt. Lade zuerst **Minimale WLAN Firmware per USB hochladen**. Steht in der Meldung **Vom ESP32 kam nichts**, prüfe das USB-Kabel (Daten, nicht nur Laden) und ob ein anderes Programm den Anschluss belegt. |
 | **WLANs suchen** findet nichts | Der ESP32 braucht ein **2,4-GHz-WLAN**. Stelle ihn näher an den Router und suche noch einmal. |
 | **No response from device** beim Hochladen über WLAN | Die **Firewall** blockiert die Rückverbindung, siehe oben (Port **32323**). Prüfe außerdem **Adresse** und **Passwort**. |

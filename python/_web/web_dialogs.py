@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-11-30) - web_dialogs.py
+# Datei-Version: 1.17 (2026-11-30) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.16
+# Version:        1.17
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-11-30  Seiten waehlen: Knoepfe Alle auswaehlen / Keine auswaehlen statt des Hakens 'Daten aus allen Seiten uebernehmen' (Wunsch aus dem Forum). Zeilen mit '# v1.17'
 #   1.16  2026-11-30  Neu: web_select_sheets (Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen', fuer MLL_PGF speichern). Zeilen mit '# v1.16'
 #   1.15  2026-11-25  Nach dem Dialog Typ (DCC und Selectrix) bekommt die Tabelle den Tastaturfokus zurueck (refocus_grid), damit man ohne Mausklick weitertippen kann. Zeilen mit '# v1.15'
 #   1.14  2026-11-24  Anzeigename MobaLedLib Studio statt webMobaLedLib in Texten der Oberflaeche. Zeilen mit '# v5.09'
@@ -720,24 +721,18 @@ async def _select_sheets_async(title, names, preselected):  # v1.16
             ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.16
             ui.label("Bitte die Seiten wählen, deren Daten gespeichert werden sollen.").classes("text-grey-8")  # v1.16
             boxes = {}  # v1.16
-            state = {"lock": False}  # v1.16
+            # state = {"lock": False}  # v1.17 (entfallen)
+            # (v1.17 entfallen: Haken 'Daten aus allen Seiten uebernehmen' mit on_all/on_one, ersetzt durch die Knoepfe Alle/Keine auswaehlen)
+            def set_all(val):  # v1.17: setzt nur die Haken, der Anwender kann danach einzelne wieder aendern
+                for b in boxes.values():  # v1.17
+                    b.set_value(val)  # v1.17
 
-            def on_all(e):  # v1.16: 'Daten aus allen Seiten uebernehmen' setzt alle Haken
-                state["lock"] = True  # v1.16
-                for b in boxes.values():  # v1.16
-                    b.set_value(bool(e.value))  # v1.16
-                state["lock"] = False  # v1.16
-
-            def on_one(_e):  # v1.16: einzelner Haken: 'alle' folgt
-                if not state["lock"]:  # v1.16
-                    state["lock"] = True  # v1.16
-                    all_box.set_value(all(b.value for b in boxes.values()))  # v1.16
-                    state["lock"] = False  # v1.16
-
-            all_box = ui.checkbox("Daten aus allen Seiten übernehmen", value=all(n in preselected for n in names), on_change=on_all)  # v1.16
+            with ui.row().classes("gap-2"):  # v1.17
+                ui.button("Alle auswählen", on_click=lambda: set_all(True)).props("outline dense")  # v1.17
+                ui.button("Keine auswählen", on_click=lambda: set_all(False)).props("outline dense")  # v1.17
             with ui.column().classes("w-full gap-0").style("overflow-y: auto; flex: 1 1 auto; min-height: 0; flex-wrap: nowrap; max-height: 50vh"):  # v1.16
                 for n in names:  # v1.16
-                    boxes[n] = ui.checkbox(n, value=n in preselected, on_change=on_one)  # v1.16
+                    boxes[n] = ui.checkbox(n, value=n in preselected)  # v1.17
 
             def ok():  # v1.16
                 chosen = [n for n in names if boxes[n].value]  # v1.16

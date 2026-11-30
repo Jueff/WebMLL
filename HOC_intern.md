@@ -1,11 +1,221 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.171 (2026-11-30) - HOC_intern.md
+Stand: Version 5.84
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol öffnet gleich den Dialog des Makros
+
+**Wunsch (Jürgen):** Wer ein vorhandenes Makro ändern will, doppelklickt in der Tabelle auf das Symbol. Bisher öffnete sich die Makroauswahl mit dem vorgewählten Makro, und erst nach **OK** kam der eigentliche Dialog. Gewünscht: Einfachklick wie bisher, Doppelklick öffnet sofort den Dialog des Makros.
+
+**Umsetzung:**
+- **Schnellbearbeitung:** Der Doppelklick auf die Symbolspalte meldet `mll_dblmacro` mit `quick` (`JS_DBLCLICK`, Capture-Phase vor AG Grid; `update_dbl` schickt dafür die Symbolspalte als `iconCol`). `on_dblmacro` ruft `quick_edit_macro`: Zelle markieren, das Makro der Spalte Config suchen (`web_macro_tree.macro_result_for_text`, dieselbe Suche wie die Vorauswahl der Makroauswahl: Text bis zur Klammer über „Find Name“, Rückfall über den Namen, nur Makros im Baum, `HouseT(` wie `House(`), `force_result("Name,Zeile")`, dann `open_macro_dialog` (wie Umschalt + Doppelklick in der Grafik, 2.43), danach `clear_forced()` im `finally`. Leere Zelle: Makroauswahl ohne Hinweis. Unbekanntes Makro: Makroauswahl mit Hinweis (neuer Text, sechs Sprachen).
+- **Einfachklick:** `on_cell_clicked` öffnet die Makroauswahl erst nach `ICON_CLICK_DELAY` (0,2 s), sonst käme der zweite Klick des Doppelklicks nicht mehr an der Zelle an (die Makroauswahl liegt dann schon darüber). Jeder weitere Klick und der Doppelklick löschen die Marke `state["icon_click"]`. Weil die Handler nebenläufig laufen, merkt sich der Doppelklick zusätzlich `icon_dbl_t`; ein Einfachklick, der vor diesem Zeitpunkt begonnen hat, öffnet nichts mehr (Doppelklick vor dem Ende des Handlers des zweiten Klicks).
+- **Name, Beleuchtung, Typ unverändert:** Umschalt + Doppelklick bearbeitet dort weiter den Text (V5.27); im Symbol zählt Umschalt nicht. Die Schnellbearbeitung gilt unabhängig vom Schalter „Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl“. Grafik und Anlagenansicht unverändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.84 (dort 5.73) | `JS_DBLCLICK` (iconCol, quick), `update_dbl`, `ICON_CLICK_DELAY`, Wartezeit in `on_cell_clicked`, `quick_edit_macro`, `on_dblmacro`; VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_macro_tree.py` | 1.15 | neue Funktion `macro_result_for_text` |
+| `csv/Web_Languages.csv` | | Hinweistext „Das Makro in dieser Zeile ist nicht bekannt. …“ in sechs Sprachen |
+| `test_symbol_doppelklick.py` | 1.00 | neu: 27 Tests (Suche, Klick und Doppelklick mit Ersatzobjekten, JavaScript mit node, Übersetzung) |
+
+**Tests:** `python test_symbol_doppelklick.py` (27 Tests, ok), `test_macro_tree_dblclick.py`, `test_dblclick_setting.py`, `py_compile`. Der Übersetzer wurde in allen sechs Sprachen und in Deutsch geprüft.
+
+**Nicht geprüft:** Verhalten im echten Browser mit AG Grid (Reihenfolge von Klick, Klick und Doppelklick, ob 0,2 s Wartezeit sich gut anfühlt, Umschalt am Symbol), Touch-Geräte (iPad: Doppeltipp), Start des Programms. Dafür ein Punkt in der Checkliste.
+
+---
+
+## 5.83 (2026-11-30): Pull Request 95 (Jueff, dort 5.72 und 5.73): Knöpfe im Reiter Firmware Installation gleich breit
+
+**Wunsch (Jürgen, Bildschirmfoto):** „Pico Firmware installieren“ war schmaler als „Schnellen Bootloader“. **Ursache:** `button_row` setzt `w-64` auf den Knopf in einer Zeile ohne Umbruch (`no-wrap`); der lange Kommentar neben dem ersten Knopf drückte ihn über Flex-Shrink zusammen (im Browser gemessen: 163 und 228 px statt 256). **Umsetzung:** `w-64 shrink-0` am Knopf (`web_form_options` 1.91), gilt für alle Knopflisten (auch Wartung/Update). Gemessen mit einer Testseite derselben Struktur: beide 256 px.
+
+**Nicht geprüft:** das echte Fenster Hardware Optionen in allen Sprachen (sehr lange Beschriftungen laufen jetzt nicht mehr schmaler, sondern brechen im Knopf um).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_options.py` | 1.92 (dort 1.90, 1.91) | `shrink-0` am Knopf der Knopfliste |
+| `webmobaledlib.py` | 5.83 (dort 5.72, 5.73) | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+### dort 5.72: Firmware für den Raspberry Pi Pico auswählen: Doppelklick, Knopf „Pico Firmware installieren“
+
+**Wunsch (Jürgen):** (1) Im Dialog „Firmware für den Raspberry Pi Pico auswählen“ soll ein Doppelklick auf einen Eintrag der Liste OK auslösen (Knopf „Installieren“). (2) Der Knopf „Firmware installieren“ soll „Pico Firmware installieren“ heißen.
+
+**Umsetzung:** (1) `web_form_firmware.firmware_async`: Jede Zeile der Liste bekommt zusätzlich zu `click` ein `dblclick`-Ereignis, das die Zeile wählt und `ok()` aufruft (Rückgabe des UF2-Pfads wie beim Knopf). Vorher baute jeder Klick die ganze Liste neu auf (`render_groups`); zwischen den beiden Klicks eines Doppelklicks wären die Zeilen ersetzt worden. Jetzt bleiben die Zeilen bestehen: `row_refs` merkt Zeile und Symbol je Eintrag, `mark_rows()` setzt nur Hintergrund (`bg-blue-1`) und Symbol (`radio_button_checked`/`_unchecked`). Ein Klick auf die schon gewählte Zeile ändert nichts (die gewählte Version bleibt; vorher wurde auf die höchste Version zurückgesetzt). `user-select: none` verhindert die Textmarkierung beim Doppelklick (wie PR 90). (2) `web_form_options`: Text des Knopfs im Reiter Firmware Installation (`fw_btn`) `tr("Pico Firmware installieren")`; neuer Katalogeintrag in `csv/Web_Languages.csv` (EN, NL, FR, IT, ES, DA). Der Titel des Dialogs, das Menü Werkzeuge → „Firmware installieren …“ und das Fenster „Firmware installieren“ bleiben unverändert (nicht gewünscht).
+
+**Tests:** Testseite `test_firmware_dblclick_page.py` mit dem echten `firmware_async` im Browser (Browser-Pane): Einzelklick markiert nur (Symbol und Hintergrund wechseln, Version und Beschreibung rechts folgen), Doppelklick auf einen anderen Eintrag schließt den Dialog und liefert dessen Pfad (`Beta_2.0.uf2`). Übersetzung mit dem echten Übersetzer (`use_language(0..6)`): Deutsch und alle sechs Sprachen liefern den neuen Text. `py_compile` der drei Python-Dateien.
+
+**Nicht geprüft:** Doppelklick mit Touch (iPad: zwei schnelle Tipps), Firefox/Safari; Ablauf bis zum Schreiben auf einen echten Pico; Anzeige des längeren Knopftexts in den anderen Sprachen im echten Fenster Hardware Optionen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_firmware.py` | 1.07 | Doppelklick = Installieren, Liste ohne Neuaufbau beim Klick |
+| `_web/web_form_options.py` | 1.92 (dort 1.90) | Knopf „Pico Firmware installieren“ |
+| `csv/Web_Languages.csv` | – | Eintrag „Pico Firmware installieren“ in sechs Sprachen |
+| `test_firmware_dblclick_page.py` | 1.00 | Testseite für den Dialog |
+| `webmobaledlib.py` | 5.83 (dort 5.72) | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.82 (2026-11-30): Pull Request 103 (Jueff, dort 5.73): Taste F5 überträgt das Setup
+
+**Wunsch (Jürgen):** Hotkey F5 für „Setup übertragen“, wie in Visual Studio. **Umsetzung:** `JS_HOTKEYS` (Tastenkürzel aus Issue 49) fängt F5 ohne Zusatztasten ab und sendet `mll_hotkey` mit `op = transfer`; F5 lädt die Seite dadurch nie neu (Strg+F5 und Umschalt+F5 bleiben dem Browser). Ausgelöst wird nicht in Eingabefeldern und Dialogen und nicht bei gehaltener Taste (`e.repeat`). `on_hotkey` ruft `transfer_setup()` auf (derselbe Weg wie der Knopf, also mit Verbinden danach), aber nur im Reiter Programm Generator (`tabs.value == "pg"`), sonst würde F5 in einem anderen Reiter versehentlich übertragen. Läuft noch ein Vorgang, erscheint die Meldung „Es läuft noch ein Vorgang“ und der Knopf wird nicht doppelt ausgelöst.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.82 (dort 5.73) | `JS_HOTKEYS`, `on_hotkey`, VERSION, Verlauf |
+| `test_hotkey_f5.py` | 1.00 | neu: führt `JS_HOTKEYS` mit Node.js gegen ein Ersatzobjekt aus (4 Tests) |
+
+**Tests:** `python test_hotkey_f5.py` (F5, Strg+F5, Umschalt+F5, Eingabefeld, Wiederholung, Dialog, Strg+Z unverändert); F5 im Browser im Testordner vom Entwickler bestätigt. **Nicht geprüft:** Safari/iPad.
+
+---
+
+## 5.81 (2026-11-30): Pull Request 102 (Jueff, dort 5.74): Log-Fenster, Knöpfe nach dem Ende des Vorgangs
+
+**Fehler (Jürgen):** Beim „Setup übertragen“ war „Vorgang abbrechen“ noch aktiv und „Schließen“ gesperrt, obwohl der Vorgang fertig war und sich das Fenster nach der eingestellten Zeit (5 Sekunden) von selbst schloss. **Ursache:** `WebLog.set_running` meldet das Ende erst, wenn seit der letzten Ausgabe 3 Sekunden vergangen sind und 3 ruhige Abfragen (je 0,5 s) folgten (gegen Flackern, Issue 60). Die Knöpfe schalteten deshalb erst etwa 4,5 s nach der letzten Zeile um. **Umsetzung:** Neue Methode `WebLog.mark_finished()` setzt beide Wartezeiten zurück. Sie wird am Anfang von `close_later_if_ok` aufgerufen, also nach jedem Befehl; der nächste Takt der Seite (höchstens 0,5 s später, sobald `busy` zurückgesetzt ist) sperrt „Vorgang abbrechen“ und aktiviert „Schließen“. Ein neuer Lauf wird wie bisher erkannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.17 | `mark_finished`, Aufruf in `close_later_if_ok` |
+| `test_log_finished.py` | 1.00 | neu: 3 Tests mit Ersatzknöpfen |
+| `webmobaledlib.py` | 5.81 (dort 5.74) | VERSION, Verlauf, REQUIRED_FILES |
+
+**Tests:** `python test_log_finished.py`; im Browser mit „Setup übertragen“ vom Entwickler bestätigt (Testordner). **Nicht geprüft:** Fehlerfall mit Einstellung „Bei Fehler schließen“, ESP32 per WLAN.
+
+---
+
+## 5.80 (2026-11-30): Pull Request 101 (Jueff, dort 5.72): HSV-Farbe von RGB_Heartbeat_Color stimmte nicht (Issue 94)
+
+**Fehler (Jürgen):** `RGB_Heartbeat_Color(#LED, 5, 255, 95, 1 Sek)` zeigt Blau, obwohl der Farbwert 95 im Farbregler Grün ist; Grün und Blau sind vertauscht, auch die Zwischenfarben stimmen nicht, nur Rot passt. **Ursache:** Das Farbton-Muster des Makros hatte `Val0 = Val1 = Color` (`APatternT1(LED,224,SI_1,1,Color,Color,0,PM_HSV,0 ms,1)`). `AnalogPattern.cpp` ersetzt bei `Val0 == Val1` den Wert `Val1` durch `~Val0` (Schutz gegen Division durch 0 bei der Zeitberechnung). Das Muster hat nur einen Zustand mit Bit 1, also zeigte die LED den Farbton `255 - Color` (95 wurde 160, Blau). Die Berechnung `hsv2rgb_rainbow` ist in der Web-Oberfläche, in `PicoFastLED.cpp` und in FastLED 3.9.12 gleich. **Umsetzung:** Das Makro setzt `Val0 = 0` und `Val1 = Color` (beide Makros: `RGB_Heartbeat_Color`, `RGB_Heartbeat_Color_Switch`). Bei `Color = 0` ersetzt die Bibliothek `Val1` durch 255; Farbton 255 ist ebenfalls Rot. Der Farbregler des HSV-Farbwerts hatte einen unsichtbaren Griff (`color=transparent`); er zeigt jetzt einen weißen Griff mit dunklem Rand (Zusatzwunsch aus Issue 94).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/MobaLedLib.h` | – | `Val0 = 0` in den beiden Makros, Kommentar |
+| `LEDs_AutoConfig/include_dir/MobaLedLib.h` | – | `Val0 = 0`, Kommentar |
+| `Define_substitutes.txt` | – | `Val0 = 0` |
+| `_web/web_form_other.py` | 1.22 | weißer Ring im Farbregler, auch beim Ziehen sichtbar (Quasar blendet den Griff im Zustand active aus, deshalb eigener Ring per `::after`) |
+| `test_hsv_heartbeat_color.py` | 1.00 | neu: prüft Val0 ≠ Val1 und den Farbton für alle Werte 0 bis 255 |
+| `webmobaledlib.py` | 5.80 (dort 5.72) | VERSION, Verlauf, REQUIRED_FILES |
+
+**Tests:** `python test_hsv_heartbeat_color.py` (2 Tests); Griff im Browser (NiceGUI-Testseite) gesehen. **Nicht geprüft:** Anzeige an einer echten LED (neu übersetzte Firmware), das vollständige Parameterformular im Programm.
+
+---
+
+## 5.79 (2026-11-30): Servo Test (Fehlermeldung Ubuntu/Nano), Hilfetexte, Log
+
+**Meldung (Tester, Ubuntu, Nano AM328, Version 5.71 mit Log):** Servo Test reagiert verzögert, Rückfrage „Servo zurücksetzen“ ohne Reaktion, Hilfetexte verdecken Knopfbeschriftungen, Min/Max-Geschwindigkeit nicht sauber einstellbar.
+**Befund aus dem Log:** (1) Die LichtMaschine antwortet auf fast jede Servo-Nachricht mit `#Wrong Cnt:'L 00010 00 01':3`: In der doppelt gesendeten Zeile (Nano: zweimal, wie Excel) fehlen immer dieselben fünf Zeichen. Ursache vermutlich `FastLED.show()` mit gesperrten Interrupts; die zweite Kopie kommt ohne Pause hinter der ersten. Die erste Kopie wird ausgeführt, die Meldung ist Begleitrauschen und kommt auch im Excel-Dialog vor. Ob sie die Verzögerung verursacht, ist offen. (2) Fehler in der Ereignisschleife in `WebLog._sync_view` (`ValueError: list.remove(x)`) nach „Setup übertragen“ (Client gelöscht): behoben. (3) Die Zeitstempel der Klicks fehlen im Log, die Verzögerung ist daher nicht messbar.
+**Umsetzung:** Hilfetexte im Servo Test mit Verzögerung 0,8 s, Position unter dem Element und ohne Mausereignisse; `web_log` fängt ValueError ab.
+**Offen:** Verzögerung der Tasten, Rückfrage Servo zurücksetzen ohne Reaktion (Ja/Nein): ohne Klick-Protokoll nicht reproduzierbar.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_servotest.py` | 2.18 | Hilfetexte: Verzögerung, Position, keine Mausereignisse |
+| `_web/web_log.py` | 1.17 | ValueError beim Löschen der Zeilen abgefangen |
+| `webmobaledlib.py` | 5.79 | Version, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.78 (2026-11-30): Issue 94, Markierung im HSV-Farbregler
+
+**Wunsch (Issue 94, Zusatz):** Im Farbregler soll die eingestellte Farbe markiert sein. **Ursache:** Der Griff des Reglers war über `color=transparent` unsichtbar. **Umsetzung:** `color=white`, CSS für Rand des Griffs. **Offen (Hauptmeldung):** Blau und Grün sind auf der LED vertauscht; der Dialog folgt `hsv2rgb_rainbow` der Bibliothek (96 = Grün, 160 = Blau), Ursache nicht gefunden, Rückfrage an den Melder (LED-Typ, Farbreihenfolge, Bibliotheksfassung).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_other.py` | 1.24 | Griff des Farbreglers sichtbar |
+| `webmobaledlib.py` | 5.78 | Version, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.77 (2026-11-30): Pull Request 100 (Jueff): echte Umlaute und Sonderzeichen in Texten
+
+**Wunsch (Jueff):** Die KI soll in Texten echte Umlaute und Sonderzeichen schreiben, nicht ae, oe, ue. **Umsetzung:** Regel 11 in `KI_prompt/KI_ENTWICKLUNG_Prompt.md`: in deutschen Texten immer ä, ö, ü, ß; in anderen Sprachen die jeweiligen Sonderzeichen; Ausnahme: Texte in Shell-Befehlen (zum Beispiel `echo`). Mit der Änderung aus 5.74 (Schreibweise LichtMaschine) zusammengeführt, ohne Konflikt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 1.06 (dort 1.05) | Regel 11 |
+| `webmobaledlib.py` | 5.77 | VERSION, Verlauf |
+
+---
+
+## 5.76 (2026-11-30): Pull Request 99 (Jueff, dort 5.72): Pico unter Windows ohne USB-Treiber (WinUSB) hochladen
+
+**Meldung (Forum, MoLLi, Software 3.6):** Übersetzen auf dem normalen Weg geht, mit PlatformIO scheitert das Hochladen. **Ursache:** `picotool` (Standard von PlatformIO für den Pico) braucht unter Windows den Treiber WinUSB für „RP2 Boot (Interface 1)“ (`USB\VID_2E8A&PID_0003&MI_01`). Er fehlt auf dem Zielrechner; die Meldung lautet „picotool was unable to connect“. Unter Linux gab es dafür schon die udev-Prüfung (`Pico_Udev_Ok`), unter Windows nichts.
+
+**Umsetzung (der Anwender merkt davon nichts, es gibt keinen Dialog):**
+- `headless_pico.usb_driver_state()` fragt per PowerShell (`Get-PnpDevice`, `DEVPKEY_Device_Service`) den Dienst von Interface 1 ab: `ok` (WinUSB), `missing` (Interface bekannt, anderer oder kein Treiber, zum Beispiel libusb0), `unknown` (der Pico war noch nie im Bootmodus an diesem Rechner). Andere Systeme: `ok`.
+- `M08_ARDUINO.Pico_Driver_State()` merkt das Ergebnis, die **Prüfung läuft nur einmal je Programmlauf**. `Pico_Use_Mbed()` ist wahr unter Windows, wenn der Zustand nicht `ok` ist (oder picotool in diesem Lauf gescheitert ist).
+- **platformio.ini:** In der Umgebung `pico` steht dann `upload_protocol = mbed` (nach `board_build.core`). Die Datei wird bei jedem Hochladen neu geschrieben, die Zeile verschwindet also wieder, sobald WinUSB da ist.
+- **Befehl** (nur Umgebung `pico`, nur mbed): `cd .. && pio run -e pico && python headless_pico.py boot --port COMn && pio run -t upload -e pico`. Erst übersetzen, dann den Pico in den Bootmodus versetzen (`enter_boot_mode`: ist er schon dort, passiert nichts; sonst 1200-Baud-Weckruf wie bei „Firmware installieren“ und Warten auf das Laufwerk RPI-RP2), dann lädt PlatformIO per mbed auf das Laufwerk. Kein `--upload-port`: für mbed ist das ein Laufwerk, PlatformIO sucht es selbst.
+- **Protokoll und Fenster:** Vor dem Hochladen steht „Pico-Upload: Variante picotool …“ oder „Variante mbed über das Laufwerk RPI-RP2, ohne Treiber, Grund: …“ (`Pico_Variant_Text`: Protokoll und `echo` als erste Zeile im Fenster Kompilieren und Hochladen).
+- Scheitert picotool doch mit „unable to connect“, gilt beim nächsten Hochladen mbed (`force_mbed`), ohne Meldung.
+- Die Knöpfe **Firmware installieren** und die Start-Firmware beim Erkennen im Bootmodus benutzen nur `flash_uf2` und `FileCopy` auf das Laufwerk RPI-RP2, kein picotool: ohne Treiber lauffähig, keine Änderung.
+- Installationsanleitung (Abschnitt 2.16): Treiber über Zadig ist optional; Checkliste Punkt 465.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pico.py` | 1.04 | `usb_driver_state`, `parse_driver_state`, `enter_boot_mode`, `main` (Befehlszeile `boot`) |
+| `proggen/M08_ARDUINO.py` | 1.45 (dort 1.44) | `Pico_Driver_State`, `Pico_Use_Mbed`, `Pico_Variant_Text`, `Pico_Boot_Command`, `Pico_Failed_Unable_To_Connect`, `__Create_PIO_Build_cmd(Mbed=)`, Zeile in der platformio.ini |
+| `install/ANLEITUNG_Installation.md` | 5.76 (dort 5.72) | Abschnitt 2.16: Treiber optional |
+| `install/BETATEST_Checkliste.md` | 4.51 | Punkt 465 (dort 463) |
+| `test_pico_driver.py` | 1.00 | neu: 33 Tests |
+| `webmobaledlib.py` | 5.76 (dort 5.72) | VERSION, Verlauf, REQUIRED_FILES |
+
+**Getestet:** `test_pico_driver.py` (33 Tests: Auswertung der Ausgabe, echter PowerShell-Aufruf unter Windows, Entscheidung, einmalige Prüfung, Befehl für picotool und mbed, Zeile in der platformio.ini, Protokollzeile, Bootmodus mit Ersatz für Laufwerke und Anschlüsse, Befehlszeile), Start des Backends (`start_backend()`), `py_compile`.
+
+**Nicht geprüft:** das Hochladen mit `upload_protocol = mbed` in PlatformIO (ob die Plattform `maxgerhardt/platform-raspberrypi` das Laufwerk RPI-RP2 unter Windows selbst findet und `firmware.uf2` dorthin kopiert, ist nach Forenbeiträgen angenommen); ein echter Pico ohne Treiber; ob der Pico zwischen Übersetzen und Hochladen im Bootmodus bleibt; macOS und Linux (Weg unverändert); der Fall `unknown`.
+
+---
+
+## 5.75 (2026-11-30): Issue 97, Makro ohne Parameter (Prio1)
+
+**Fehler:** Im Dialog „Erweiterung DMX512“ erschien unter „LM-Ausgang“ ein leeres Eingabefeld. **Ursache:** `Split("", ",")` liefert in VB ein leeres Array, vb2py in Python aber `[""]`. Für das leere Element wurde ein Parameterfeld angelegt, und `Create_Result` meldete es als fehlenden Parameter. **Behebung:** leeres Element wird in den drei Schleifen übersprungen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_other.py` | 1.23 | Aufbau der Parameterfelder: leeres Element überspringen |
+| `proggen/Userform_Other.py` | 1.05 | gleiche Prüfung im Tk-Dialog und in `Create_Result` |
+| `webmobaledlib.py` | 5.75 | Version, Historie, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 4.50 | Punkt 464 |
+| `install/ANLEITUNG_Installation.md` | 5.75 | Version |
+
+## 5.74 (2026-11-30): Schreibweise LichtMaschine
+
+**Wunsch (Forum):** Das Wort heißt überall „LichtMaschine“ (und „LichtMaschinen“). **Umsetzung (Umfang auf Wunsch von Harold: alles Sichtbare, Gerätenamen ja, alle Sprachspalten):**
+- **Python-Dateien (31):** nur Zeichenketten und Docstrings, **nicht** Kommentare (die Kommentare und die bisherigen Einträge dieser Datei bleiben unverändert); geänderte Zeilen tragen `# v5.74`. Die alten Zeilen blieben hier nicht als Kommentar stehen (reine Schreibweise, sonst doppelt so viele Zeilen); die alte Fassung steht in den vorigen ZIPs. Jede geänderte Datei hat eine neue Version und eine Zeile in der History, `REQUIRED_FILES` hat die neuen Versionen.
+- **`csv/Web_Languages.csv`:** deutsche Schlüssel und alle Sprachspalten (352 Treffer, 1994 Zeilen, 7 Spalten, keine doppelten Schlüssel, BOM unverändert).
+- **`csv/Lichtmaschinen_prop.json` 1.13:** Gerätenamen „LichtMaschine Classic, Mini, Pro, Pico Zero, MoLLi“. Der Dateiname bleibt (auch `Lichtmaschinen_prop` in Texten). Die Namen dienen nur der Anzeige; als Schlüssel dient `key`. `MobaLedTest_macrodef.json`: 3 Texte.
+- **Dokumente und Wiki:** Anleitung, Checkliste, KI-Prompt, README, START_HIER.md, LIESMICH_Wiki_Gesamt und 38 Wiki-Seiten (jede mit neuem Seitenstand, `seiten_update` nachgeführt).
+- **Nicht geändert:** Kleinschreibung in Namen im Code (zum Beispiel `_search_lichtmaschine`), `Lichtmaschinen_prop.json`, die Kopfdatei `MLLAdminCommunication.h`, die alten Release-Hinweise 4.35 und 4.36, die bisherigen HOC-Einträge.
+- **Geprüft:** alle geänderten Dateien kompilieren; `test_usb_detect`, `test_usb_list`, `test_port_labels`, `test_dyn_config` laufen durch; `test_hardware_type`, `test_servo_slider`, `test_connect_open_error` scheitern wie vorher nur an fehlendem `serial`.
+
+## 5.73 (2026-11-30): Seiten wählen mit Knöpfen Alle/Keine auswählen
+
+**Wunsch (Forum):** Der Haken „Daten aus allen Seiten übernehmen“ wählt alle Seiten, danach kann man aber keine mehr abwählen (zum Beispiel Selectrix). **Umsetzung:** zwei Knöpfe „Alle auswählen“ und „Keine auswählen“ setzen nur die Häkchen (`set_all`); die Kopplung des Hakens (`on_all`, `on_one`) entfällt. Vorauswahl bleibt die aktuelle Seite, ohne Häkchen kein OK.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_dialogs.py` | 1.17 | Knöpfe Alle/Keine auswählen |
+| `webmobaledlib.py` | 5.73 | VERSION, Verlauf, REQUIRED_FILES |
+| `wiki/webmobaledlib/pg_speichern.txt` | 1.10 | Beschreibung der Knöpfe |
+
+---
+
+## 5.72 (2026-11-30): Seiten wählen ohne versteckte Tabellen
+
+**Fehler (Harold):** Der Dialog bot versteckte Seiten an. **Ursache:** Studio versteckt Tabellen über das Merkmal `user_hidden` der Tabelle (Reiter, Tabelle verstecken), nicht über `Visible`; mein Filter prüfte nur `Visible`. **Umsetzung:** `M18_Save_Load` 1.12 filtert zusätzlich `not user_hidden`, auch im Rückfall. Offen (Wunsch aus dem Forum, noch nicht umgesetzt): Knöpfe „Alle auswählen“ und „Keine auswählen“ statt des Hakens „Daten aus allen Seiten übernehmen“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M18_Save_Load.py` | 1.12 | `user_hidden` ausgeschlossen |
+| `webmobaledlib.py` | 5.72 | VERSION, Verlauf, REQUIRED_FILES |
 
 ---
 
@@ -220,11 +430,11 @@ Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test,
 
 **Tests:** `test_servo_slider.py` (8 Tests, bestanden) mit dem echten `ServoModel` und einem Ersatz-Controller mit belegter/leerer Warteschlange: leere Warteschlange → sofort, mit `send_to_ARDUINO`; zwölf Bewegungen bei belegter Warteschlange → genau eine Nachricht mit der neuesten Position; Wackeln endet; Wählen und Konfigurieren weiter mit `send_to_ARDUINO_servo`; `leave` und `min_max_active` senden nichts; `build` mit `MagicMock`: zwei Zeitgeber (0,05 und 0,1 s) gemeinsam ein/aus, Throttle 0,05. Bestanden außerdem `test_lm_channels.py` (17). Versionsprüfung: alles passt.
 
-**Nicht geprüft:** echte Servoplatine. **Wichtig:** Die zehnfache Servo-Pause stammt aus dem Original (`send_to_ARDUINO_servo` in pyMobaLedLib.py, Begründung dort: „die Servoplatine braucht mehr Zeit“); ob die Reglerposition mit der normalen Pause bei allen LED-Anzahlen und Lichtmaschinen sicher ankommt, ist nicht geprüft (Checkliste 454). Falls nicht: `fast=True` in `send_pending_position` entfernen, der Rest (kein Stau, 50 ms) bleibt wirksam. Browser, Smartphone.
+**Nicht geprüft:** echte Servoplatine. **Wichtig:** Die zehnfache Servo-Pause stammt aus dem Original (`send_to_ARDUINO_servo` in pyMobaLedLib.py, Begründung dort: „die Servoplatine braucht mehr Zeit“); ob die Reglerposition mit der normalen Pause bei allen LED-Anzahlen und LichtMaschinen sicher ankommt, ist nicht geprüft (Checkliste 454). Falls nicht: `fast=True` in `send_pending_position` entfernen, der Rest (kein Stau, 50 ms) bleibt wirksam. Browser, Smartphone.
 
 ### 5.67 (2026-11-28), Geräteauswahl statt Rückfrage, wenn der Anschluss fehlt
 
-**Wunsch (Jürgen):** Ist die Lichtmaschine nicht angesteckt, öffnet ein Klick auf eine DCC-Testtaste sofort die Geräteauswahl. Beim Servo Test und beim Knopf „Mit Lichtmaschine verbinden“ kam dagegen die Frage „Fehler beim Öffnen der Verbindung“ mit Ja/Nein/Abbrechen; Nein und Abbrechen wirken gleich. Auch dort soll gleich die Geräteauswahl kommen.
+**Wunsch (Jürgen):** Ist die LichtMaschine nicht angesteckt, öffnet ein Klick auf eine DCC-Testtaste sofort die Geräteauswahl. Beim Servo Test und beim Knopf „Mit LichtMaschine verbinden“ kam dagegen die Frage „Fehler beim Öffnen der Verbindung“ mit Ja/Nein/Abbrechen; Nein und Abbrechen wirken gleich. Auch dort soll gleich die Geräteauswahl kommen.
 
 **Ursache:**
 * Testtasten: `M32_DCC` ruft vor dem Senden `M07.Check_USB_Port_with_Dialog`. Bei einem Hinweis im Blatt (`-3`) sucht `Resolve_Port_Hint` den Anschluss am Rechner, findet ihn nicht und öffnet `USB_Port_Dialog`, ohne zu verbinden.
@@ -250,7 +460,7 @@ Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test,
 
 ### 5.66 (2026-11-28), LM-Ausgang nur mit den vorhandenen Ausgängen
 
-**Wunsch (Jürgen):** Auf der Seite Servo Test ließ das Feld LM-Ausgang Ausgänge zu, die die Lichtmaschine gar nicht hat (Startmeldung `#?LEDs_AutoProg Ver 3: AM328 3.6.0 27.11.26 22:34,20`: nur Ausgang 0). Die höchste LED Nummer soll Anzahl - 1 sein (20 LEDs: 0 bis 19).
+**Wunsch (Jürgen):** Auf der Seite Servo Test ließ das Feld LM-Ausgang Ausgänge zu, die die LichtMaschine gar nicht hat (Startmeldung `#?LEDs_AutoProg Ver 3: AM328 3.6.0 27.11.26 22:34,20`: nur Ausgang 0). Die höchste LED Nummer soll Anzahl - 1 sein (20 LEDs: 0 bis 19).
 
 **Ursache:**
 * `web_servotest.build` baute das Feld mit `ui.number(max=hi)`. `hi` kommt aus `PARAM_DEFAULTS` / `MacroParamDef` (0 bis 99). Nur das Modell (`channel_changed` mit `channel_max()`) beachtete die Ausgänge aus `ctrl.max_ledcnt_list` (gesetzt in `web_serial.determine_ARDUINO_Properties_from_Startmessage`). Für den Anwender sah es so aus, als ginge 1 bis 99; das Programm setzte den Wert still auf 0 zurück.
@@ -263,9 +473,9 @@ Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test,
 * `channel_options()`: die Ausgänge aus der Startmeldung (`range(len(max_ledcnt_list))`); ohne Startmeldung 0 bis 3 (`CHANNELS_UNKNOWN = 4`) und der gemerkte Wert, falls größer (der gemerkte Wert geht ohne Verbindung nicht verloren).
 * `address_max()`: `Anzahl - 1` des gewählten Ausgangs; ohne Startmeldung das Maximum aus `MacroParamDef`.
 * `fit_limits()`: LM-Ausgang und LED Nummer / Adresse in die Grenzen bringen, geänderte Werte merken. Aufruf beim Aufbau des Modells, in `tab_selected()` (damit auch nach dem Verbinden: `on_connected` ruft `tab_selected`) und nach einem Wechsel des Ausgangs.
-* Oberfläche: LM-Ausgang ist `ui.select` statt `ui.number`; `refresh()` setzt `set_options(channel_options(), value=...)` und `number.max = address_max()`. Tooltip: der bisherige Hinweis und neu „Zur Auswahl stehen die Ausgänge, die die Lichtmaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3.“ (beide einzeln mit `tr` übersetzt).
+* Oberfläche: LM-Ausgang ist `ui.select` statt `ui.number`; `refresh()` setzt `set_options(channel_options(), value=...)` und `number.max = address_max()`. Tooltip: der bisherige Hinweis und neu „Zur Auswahl stehen die Ausgänge, die die LichtMaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3.“ (beide einzeln mit `tr` übersetzt).
 * Sound Test: die Zeile `values["SoundLEDChannel"] = min(..., channel_max())` im Konstruktor entfällt (ersetzt durch `fit_limits`).
-* Nicht geändert: die Dialoge ServoAnim und LEDColorAnim (LM-Ausgang fest 0 bis 9; dort ist meist keine Lichtmaschine verbunden), Haus-Dialog.
+* Nicht geändert: die Dialoge ServoAnim und LEDColorAnim (LM-Ausgang fest 0 bis 9; dort ist meist keine LichtMaschine verbunden), Haus-Dialog.
 
 | Datei | Version | Änderung |
 |-|-|-|
@@ -279,8 +489,8 @@ Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test,
 
 **Tests:** `test_lm_channels.py` (17 Tests, bestanden): mit den echten Modellen und einem Ersatz-Controller: ein Ausgang mit 20 LEDs (Auswahl `[0]`, LED Nummer höchstens 19, Ausgang 3 wird 0), ohne Startmeldung (0 bis 3, gemerkter Ausgang 5 bleibt), gemerkte zu große Werte werden eingepasst und gemerkt, Wechsel des Ausgangs passt die Adresse an, Startmeldung erst nach dem Aufbau der Seite (`tab_selected`); `build()` mit `MagicMock` statt `nicegui` (Auswahl mit `[0]`, `max=19`, `set_options` in `refresh`); der neue Hinweis mit dem echten Übersetzer in sechs Sprachen und Deutsch unverändert. Syntax aller geänderten Dateien (`py_compile`); Versionsprüfung `check_file_versions`: alles passt. Frühere Tests zu diesen Seiten gibt es nicht.
 
-**Nicht geprüft:** echte Oberfläche im Browser (Aussehen der Auswahl in der Zeile der Felder, Smartphone), echte Lichtmaschine (Classic mit einem Ausgang, Pro mit mehreren), Start des Backends (`start_backend()` nicht ausgeführt; Start-Code nicht geändert).
-## 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine wählen, detectionRules, Liste der USB Geräte
+**Nicht geprüft:** echte Oberfläche im Browser (Aussehen der Auswahl in der Zeile der Felder, Smartphone), echte LichtMaschine (Classic mit einem Ausgang, Pro mit mehreren), Start des Backends (`start_backend()` nicht ausgeführt; Start-Code nicht geändert).
+## 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): LichtMaschine wählen, detectionRules, Liste der USB Geräte
 
 Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5.70 (Stand des Pull Requests); im Studio ist alles zusammen Version 5.65. Die Pull Requests 85 bis 88 sind 5.62 bis 5.65 (die Nummern in den Tabellen und Dateikopfzeilen der Pull Requests bleiben unverändert).
 
@@ -288,16 +498,16 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Planänderung des Entwicklers:** `devices.detect` verweist auf die Regel-Sets in `detectionRules` (Grund: der Uno hat vermutlich andere Regeln als der Nano, der originale Uno eine andere USB-Kennung). **Wunsch 2:** Menü Werkzeuge, neuer Eintrag „Liste der USB Geräte“ mit den für die Filter relevanten Daten; Vorgabe nur serielle USB-Geräte, Kontrollkästchen „Alle Geräte“.
 
-**Umsetzung Erkennung (headless_usb_detect 1.02):** Schlüssel von `detectionRules` = Name eines Regel-Sets (Groß-/Kleinschreibung egal). `rule_sets_for_port` liefert die passenden Sets (bisherige Logik), `devices_for_port` die Lichtmaschinen, deren `detect` darauf verweist, `platforms_for_port` deren Plattformen. Ein Set ohne verweisendes Gerät gilt als Plattform, wenn es AM328, ESP32 oder PICO heißt (eingebaute Regeln, ältere Dateien). Geräteauswahl (web_form_comport 1.56): zusätzlich zur Plattform muss der Anschluss zu einem Set passen, auf das eine Lichtmaschine mit dem Haupttyp des Blattes verweist (Uno: Set des Uno, Classic: AM328); fehlt das Set in der Datei, keine Einschränkung; der gespeicherte Anschluss bleibt immer sichtbar (`web_form_options.detect_sets_for_main`, 1.88). Startseite (web_startpage 1.17): `machine_for_port_type` wählt die Vorgabe der Plattform (`defaultDevice`), weil `detect` nicht mehr den Typ Nano/ESP32/Pico enthält. Lichtmaschinen_prop.json im Branch 1.12: Set `Uno` (2341/2A03 mit PID 0043/0001/0243, „Arduino Uno“, CH340/CH341, schwache Texte; priority 3, AM328 4), Hinweise zu `detect` und `detectionRules` neu.
+**Umsetzung Erkennung (headless_usb_detect 1.02):** Schlüssel von `detectionRules` = Name eines Regel-Sets (Groß-/Kleinschreibung egal). `rule_sets_for_port` liefert die passenden Sets (bisherige Logik), `devices_for_port` die LichtMaschinen, deren `detect` darauf verweist, `platforms_for_port` deren Plattformen. Ein Set ohne verweisendes Gerät gilt als Plattform, wenn es AM328, ESP32 oder PICO heißt (eingebaute Regeln, ältere Dateien). Geräteauswahl (web_form_comport 1.56): zusätzlich zur Plattform muss der Anschluss zu einem Set passen, auf das eine LichtMaschine mit dem Haupttyp des Blattes verweist (Uno: Set des Uno, Classic: AM328); fehlt das Set in der Datei, keine Einschränkung; der gespeicherte Anschluss bleibt immer sichtbar (`web_form_options.detect_sets_for_main`, 1.88). Startseite (web_startpage 1.17): `machine_for_port_type` wählt die Vorgabe der Plattform (`defaultDevice`), weil `detect` nicht mehr den Typ Nano/ESP32/Pico enthält. Lichtmaschinen_prop.json im Branch 1.12: Set `Uno` (2341/2A03 mit PID 0043/0001/0243, „Arduino Uno“, CH340/CH341, schwache Texte; priority 3, AM328 4), Hinweise zu `detect` und `detectionRules` neu.
 
 **Hinweis Testordner:** Die Datei des Entwicklers im Testordner (Stand 00:16) hat wieder Version 1.11 mit den alten Hinweisen, kein Set `Uno` und `"detect": "UNO"` beim Uno; `test_usb_detect.test_every_detect_has_rule_set` meldet das. Ohne Set gibt es beim Uno keine zusätzliche Einschränkung.
 
-**Umsetzung Liste der USB Geräte (neu `_web/web_usb_list.py`):** Tabelle mit Anschluss, VID, PID, Beschreibung, Hersteller, Produkt, Seriennummer, Hardware-Kennung, passenden Regel-Sets („(schwach)“, wenn nur ein schwacher Filter passt) und Lichtmaschinen. Vorgabe: serielle Anschlüsse mit USB-Kennung (pyserial). „Alle Geräte“: zusätzlich serielle Anschlüsse ohne USB (Bluetooth …) und alle USB-Geräte des Systems (Windows: `Get-CimInstance Win32_PnPEntity` mit `USB\VID_…`, Linux: `/sys/bus/usb/devices`, macOS: `system_profiler SPUSBDataType -json`; Abfrage im Hintergrund, Wartesymbol), ohne Doppelte (gleiche VID, PID, Seriennummer). Knöpfe Neu einlesen, Als Text kopieren (Tabulator getrennt, Zwischenablage), Schließen. Menü Werkzeuge (im Anfänger Modus ausgeblendet wie das ganze Menü). 16 neue Texte in 6 Sprachen.
+**Umsetzung Liste der USB Geräte (neu `_web/web_usb_list.py`):** Tabelle mit Anschluss, VID, PID, Beschreibung, Hersteller, Produkt, Seriennummer, Hardware-Kennung, passenden Regel-Sets („(schwach)“, wenn nur ein schwacher Filter passt) und LichtMaschinen. Vorgabe: serielle Anschlüsse mit USB-Kennung (pyserial). „Alle Geräte“: zusätzlich serielle Anschlüsse ohne USB (Bluetooth …) und alle USB-Geräte des Systems (Windows: `Get-CimInstance Win32_PnPEntity` mit `USB\VID_…`, Linux: `/sys/bus/usb/devices`, macOS: `system_profiler SPUSBDataType -json`; Abfrage im Hintergrund, Wartesymbol), ohne Doppelte (gleiche VID, PID, Seriennummer). Knöpfe Neu einlesen, Als Text kopieren (Tabulator getrennt, Zwischenablage), Schließen. Menü Werkzeuge (im Anfänger Modus ausgeblendet wie das ganze Menü). 16 neue Texte in 6 Sprachen.
 
 | Datei | Version | Änderung |
 |---|---|---|
 | `headless/headless_usb_detect.py` | 1.02 | Regel-Sets, `devices_for_port`, `load_links` |
-| `_web/web_form_comport.py` | 1.56 | Regeln der Lichtmaschine des Blattes |
+| `_web/web_form_comport.py` | 1.56 | Regeln der LichtMaschine des Blattes |
 | `_web/web_form_options.py` | 1.88 | `detect_sets_for_main` |
 | `_web/web_startpage.py` | 1.17 | `machine_for_port_type` |
 | `_web/web_usb_list.py` | 1.00 | neu |
@@ -313,9 +523,9 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 ### 5.69 (2026-11-28), Mini ohne Protokoll; Knopf Suchen
 
-**Wünsche des Entwicklers:** (1) Die Lichtmaschine Mini unterstützt gar kein Protokoll und damit auch keinen DCC/Selectrix Arduino; unterstützt eine Lichtmaschine kein Protokoll, die Protokollauswahl in den Einstellungen ausblenden. (2) Der Knopf „Erkennen“ heißt „Suchen“ und steht in der Gerätezeile („Gerät: … an COM3“), rechtsbündig mit der Trennlinie.
+**Wünsche des Entwicklers:** (1) Die LichtMaschine Mini unterstützt gar kein Protokoll und damit auch keinen DCC/Selectrix Arduino; unterstützt eine LichtMaschine kein Protokoll, die Protokollauswahl in den Einstellungen ausblenden. (2) Der Knopf „Erkennen“ heißt „Suchen“ und steht in der Gerätezeile („Gerät: … an COM3“), rechtsbündig mit der Trennlinie.
 
-**Umsetzung:** `csv/Lichtmaschinen_prop.json` 1.11: Mini `"protocols": []` (Hinweis ergänzt: leere Liste = kein Protokoll); ebenso die eingebaute Liste `DEFAULT_MACHINES` (web_startpage 1.16). `_board_summary`: Hat der Eintrag der gewählten Lichtmaschine eine leere Liste, gibt es keine Protokolle und keinen Hinweis; der Reiter zeigt das Auswahlfeld Protokoll nicht. `_web_has_protocol`: der Reiter DCC/Selectrix/LNet Arduino wird dann nicht angezeigt (`protocol_ok`, auch nicht nach `update_dcc_tab`). Das Protokoll des Blattes (Page-ID) bleibt unverändert. Ohne Eintrag in devices (eingebautes „Arduino Uno“) wie bisher die Protokolle der Plattform. Knopf: Text `tr("Suchen")` (vorhandener Katalogeintrag), Zeile `w-full` mit `ui.space()`, der Knopf steht rechts.
+**Umsetzung:** `csv/Lichtmaschinen_prop.json` 1.11: Mini `"protocols": []` (Hinweis ergänzt: leere Liste = kein Protokoll); ebenso die eingebaute Liste `DEFAULT_MACHINES` (web_startpage 1.16). `_board_summary`: Hat der Eintrag der gewählten LichtMaschine eine leere Liste, gibt es keine Protokolle und keinen Hinweis; der Reiter zeigt das Auswahlfeld Protokoll nicht. `_web_has_protocol`: der Reiter DCC/Selectrix/LNet Arduino wird dann nicht angezeigt (`protocol_ok`, auch nicht nach `update_dcc_tab`). Das Protokoll des Blattes (Page-ID) bleibt unverändert. Ohne Eintrag in devices (eingebautes „Arduino Uno“) wie bisher die Protokolle der Plattform. Knopf: Text `tr("Suchen")` (vorhandener Katalogeintrag), Zeile `w-full` mit `ui.space()`, der Knopf steht rechts.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -328,13 +538,13 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Geprüft:** `py_compile`; `test_hardware_type.py` (26), `test_pico_device_dialog.py` (16), `test_hardware_dialog.py` (9), `test_protocol_switch.py` (30), im Branch und im Testordner. **Nicht geprüft:** Anzeige im Browser, die Startseite mit Mini (sie bietet jetzt nur „ohne Zentrale“ an).
 
-### 5.68 (2026-11-28), Geräteauswahl: Bild der Lichtmaschine
+### 5.68 (2026-11-28), Geräteauswahl: Bild der LichtMaschine
 
-**Rückmeldung des Entwicklers (Bildschirmfoto):** Bei der Lichtmaschine Uno zeigte die Geräteauswahl das Bild der Classic.
+**Rückmeldung des Entwicklers (Bildschirmfoto):** Bei der LichtMaschine Uno zeigte die Geräteauswahl das Bild der Classic.
 
 **Ursache:** `_board_view` nahm das Bild nach der Plattform (AM328 → `LED_Image`), und `ShowDialog` fiel ohne Bild auf das Bild des Aufrufers zurück (`Picture`, ebenfalls `LED_Image`).
 
-**Umsetzung:** Die Geräteauswahl zeigt das Bild der Lichtmaschine des Blattes wie die Hardware Optionen (`web_form_options.sheet_device_key` und `device_image`, neu auf Modulebene): gespeicherte Lichtmaschine, sonst Vorgabe der Plattform, sonst erster Eintrag des Haupttyps; Bild aus `devices.image`. Ist ein anderes MobaLedLib Gerät gewählt, das Bild seiner Plattform aus `platforms`. Ohne Bild eine leere Fläche; kein Rückfall auf das Bild des Aufrufers. Die Bildfläche ist immer gleich groß (w-48 × 9 rem), das Bild eingepasst. Pico mit WLAN (alter Dialog) und Firmware-Auswahl unverändert.
+**Umsetzung:** Die Geräteauswahl zeigt das Bild der LichtMaschine des Blattes wie die Hardware Optionen (`web_form_options.sheet_device_key` und `device_image`, neu auf Modulebene): gespeicherte LichtMaschine, sonst Vorgabe der Plattform, sonst erster Eintrag des Haupttyps; Bild aus `devices.image`. Ist ein anderes MobaLedLib Gerät gewählt, das Bild seiner Plattform aus `platforms`. Ohne Bild eine leere Fläche; kein Rückfall auf das Bild des Aufrufers. Die Bildfläche ist immer gleich groß (w-48 × 9 rem), das Bild eingepasst. Pico mit WLAN (alter Dialog) und Firmware-Auswahl unverändert.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -346,13 +556,13 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Geprüft:** `py_compile`; `test_hardware_type.py` (26), `test_pico_device_dialog.py` (16), `test_hardware_dialog.py` (9), im Branch und im Testordner. **Nicht geprüft:** Anzeige im Browser.
 
-### 5.67 (2026-11-27), Hardware Optionen: Bild und Protokolle der gewählten Lichtmaschine
+### 5.67 (2026-11-27), Hardware Optionen: Bild und Protokolle der gewählten LichtMaschine
 
-**Wunsch des Entwicklers:** Wird im Menü eine andere Lichtmaschine gewählt, sollen das Bild und die plattformabhängigen Einstellungen der Seite folgen. Fehlt ein passendes Bild, eine leere Fläche zeigen; die Bildfläche immer gleich groß, Bilder einpassen.
+**Wunsch des Entwicklers:** Wird im Menü eine andere LichtMaschine gewählt, sollen das Bild und die plattformabhängigen Einstellungen der Seite folgen. Fehlt ein passendes Bild, eine leere Fläche zeigen; die Bildfläche immer gleich groß, Bilder einpassen.
 
 **Ursache:** Der Dialog baut sich nach der Auswahl neu auf und liest das Board des Blattes neu (bei anderem Haupttyp änderten sich Einstellungen wie Schnelles Update und Display also schon). Bild und Protokolle hingen aber nur an der Plattform: Pico Zero und MoLLi zeigten dasselbe Bild, Mini bot die Protokolle von Classic an.
 
-**Umsetzung:** `_board_summary` bestimmt die gewählte Lichtmaschine zuerst; Bild aus `devices.image` (über `find_image`, Groß-/Kleinschreibung egal), Protokolle aus `devices.protocols` (Mini, Pico Zero, MoLLi: DCC). Ohne Eintrag in devices (zum Beispiel das eingebaute „Arduino Uno“) gelten wie bisher die Protokolle der Plattform und es gibt kein Bild. Anzeige: feste Fläche 15 × 11,25 rem, Bild mit `fit=contain` eingepasst; ohne Bild eine leere Fläche gleicher Größe (wie die Kacheln der Startseite). Ist das eingestellte Protokoll nicht in der Liste, bleibt es mit dem bisherigen Hinweis sichtbar.
+**Umsetzung:** `_board_summary` bestimmt die gewählte LichtMaschine zuerst; Bild aus `devices.image` (über `find_image`, Groß-/Kleinschreibung egal), Protokolle aus `devices.protocols` (Mini, Pico Zero, MoLLi: DCC). Ohne Eintrag in devices (zum Beispiel das eingebaute „Arduino Uno“) gelten wie bisher die Protokolle der Plattform und es gibt kein Bild. Anzeige: feste Fläche 15 × 11,25 rem, Bild mit `fit=contain` eingepasst; ohne Bild eine leere Fläche gleicher Größe (wie die Kacheln der Startseite). Ist das eingestellte Protokoll nicht in der Liste, bleibt es mit dem bisherigen Hinweis sichtbar.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -365,9 +575,9 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 ### 5.66 (2026-11-27), Geräteauswahl Pico: andere MobaLedLib Geräte wählbar
 
-**Wunsch des Entwicklers:** Bei der Lichtmaschine Pico sollen die anderen MobaLedLib Geräte auch wählbar sein; wählt der Anwender eines und drückt OK, kommt eine Sicherheitsabfrage (Hardware möglicherweise ungeeignet, wirklich verwenden?).
+**Wunsch des Entwicklers:** Bei der LichtMaschine Pico sollen die anderen MobaLedLib Geräte auch wählbar sein; wählt der Anwender eines und drückt OK, kommt eine Sicherheitsabfrage (Hardware möglicherweise ungeeignet, wirklich verwenden?).
 
-**Umsetzung:** `_is_selectable` gilt für die Gruppe `Servo` auch, wenn das Blatt ein Pico ist; `_needs_confirm(row)` (nicht Firmware-Auswahl, Gruppe Servo). `on_ok` ruft dann `confirm_other`: Titel „Anderes MobaLedLib Gerät verwenden?“, Text mit Anschluss und Typ (laut `~MLLINFO`), Hinweis, dass das Programm der Lichtmaschine die Firmware des Geräts überschreiben kann; Knöpfe „Ja, verwenden“ und „Nein“ (Vorgabe Nein: Enter und Esc). Nein lässt die Geräteauswahl offen. Ein anderes MobaLedLib Gerät wird nie von selbst gewählt (neu angesteckt oder Vorauswahl), nur durch Klick oder Pfeiltasten. Die Gruppe heißt nur noch „Andere MobaLedLib Geräte“. Bei Classic und Pro erscheint sie weiter nicht.
+**Umsetzung:** `_is_selectable` gilt für die Gruppe `Servo` auch, wenn das Blatt ein Pico ist; `_needs_confirm(row)` (nicht Firmware-Auswahl, Gruppe Servo). `on_ok` ruft dann `confirm_other`: Titel „Anderes MobaLedLib Gerät verwenden?“, Text mit Anschluss und Typ (laut `~MLLINFO`), Hinweis, dass das Programm der LichtMaschine die Firmware des Geräts überschreiben kann; Knöpfe „Ja, verwenden“ und „Nein“ (Vorgabe Nein: Enter und Esc). Nein lässt die Geräteauswahl offen. Ein anderes MobaLedLib Gerät wird nie von selbst gewählt (neu angesteckt oder Vorauswahl), nur durch Klick oder Pfeiltasten. Die Gruppe heißt nur noch „Andere MobaLedLib Geräte“. Bei Classic und Pro erscheint sie weiter nicht.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -379,11 +589,11 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Geprüft:** `py_compile`; `test_hardware_type.py` (23, mit Übersetzung in allen sechs Sprachen), `test_pico_device_dialog.py` (16), `test_hardware_dialog.py` (9). **Nicht geprüft:** die Sicherheitsabfrage im Browser (Oberfläche), echte Servo-/Sound-Module.
 
-### 5.65 (2026-11-27), Menü der Lichtmaschine: sortPriority
+### 5.65 (2026-11-27), Menü der LichtMaschine: sortPriority
 
-**Wunsch des Entwicklers:** Feld `sortPriority` (Zahl) je Eintrag in `devices` und in `platforms`; die höchste Zahl steht zuerst, bei gleicher Zahl nach Namen. Benutzt im Menü der Lichtmaschine (Hardware Optionen). Plattformen: ESP32 50, Pico 40, ATMega 30.
+**Wunsch des Entwicklers:** Feld `sortPriority` (Zahl) je Eintrag in `devices` und in `platforms`; die höchste Zahl steht zuerst, bei gleicher Zahl nach Namen. Benutzt im Menü der LichtMaschine (Hardware Optionen). Plattformen: ESP32 50, Pico 40, ATMega 30.
 
-**Umsetzung:** `web_startpage.sort_priority` (fehlt oder keine Zahl: 0), `load_machines` und `load_platforms` liefern das Feld; `web_form_options.device_groups` sortiert Gruppen nach der Plattform und Einträge nach der Lichtmaschine, jeweils `(-sortPriority, Name)`. Sortiert wird nach dem angezeigten Namen (`name`, übersetzt), nicht nach dem Feld `text`. Die Kacheln der Startseite behalten ihre Reihenfolge. **Annahme für die Lichtmaschinen** (nicht vorgegeben): Classic 20, Mini 10, Uno 5, Pro 10, Pico Zero 20, MoLLi 10, damit die Vorgaben (`defaultDevice`) oben stehen. Ergebnis: ESP32 (Pro), Raspberry Pico (Pico Zero, MoLLi), ATMega (Classic, Mini, Uno).
+**Umsetzung:** `web_startpage.sort_priority` (fehlt oder keine Zahl: 0), `load_machines` und `load_platforms` liefern das Feld; `web_form_options.device_groups` sortiert Gruppen nach der Plattform und Einträge nach der LichtMaschine, jeweils `(-sortPriority, Name)`. Sortiert wird nach dem angezeigten Namen (`name`, übersetzt), nicht nach dem Feld `text`. Die Kacheln der Startseite behalten ihre Reihenfolge. **Annahme für die LichtMaschinen** (nicht vorgegeben): Classic 20, Mini 10, Uno 5, Pro 10, Pico Zero 20, MoLLi 10, damit die Vorgaben (`defaultDevice`) oben stehen. Ergebnis: ESP32 (Pro), Raspberry Pico (Pico Zero, MoLLi), ATMega (Classic, Mini, Uno).
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -399,11 +609,11 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 ### 5.64 (2026-11-27), Geräteauswahl Pico: Andere MobaLedLib Geräte; Beschriftung Gerät
 
-**Wunsch des Entwicklers:** Bei der Lichtmaschine Pico sollen die anderen MobaLedLib Geräte (Servo-, Sound-Module, S88 Gateway … laut `~MLLINFO`) wieder in einer eigenen Gruppe erscheinen. Seit 5.61 zeigte die Geräteauswahl nur Geräte des Haupttyps.
+**Wunsch des Entwicklers:** Bei der LichtMaschine Pico sollen die anderen MobaLedLib Geräte (Servo-, Sound-Module, S88 Gateway … laut `~MLLINFO`) wieder in einer eigenen Gruppe erscheinen. Seit 5.61 zeigte die Geräteauswahl nur Geräte des Haupttyps.
 
-**Zweiter Wunsch:** Reiter Lichtmaschine der Hardware Optionen: fester Text „Gerät:“ statt „Hardware:“, „(keine Schnittstelle gewählt)“ statt „(kein Port gewählt)“; zwei neue Zeilen in `csv/Web_Languages.csv` (6 Sprachen; Englisch „Device“, „no interface selected“).
+**Zweiter Wunsch:** Reiter LichtMaschine der Hardware Optionen: fester Text „Gerät:“ statt „Hardware:“, „(keine Schnittstelle gewählt)“ statt „(kein Port gewählt)“; zwei neue Zeilen in `csv/Web_Languages.csv` (6 Sprachen; Englisch „Device“, „no interface selected“).
 
-**Umsetzung:** `_compute_new` lässt bei einem Pico-Blatt die Zeilen der Gruppe `Servo` durch. Sie stehen nach den Pico-Geräten unter „Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar“ und bleiben nicht wählbar (`_is_selectable`, Pfeiltasten überspringen sie). Bei Classic und Pro fehlt die Gruppe weiter (diese Geräte sind Pico-Geräte und werden dort nicht abgefragt).
+**Umsetzung:** `_compute_new` lässt bei einem Pico-Blatt die Zeilen der Gruppe `Servo` durch. Sie stehen nach den Pico-Geräten unter „Andere MobaLedLib Geräte - nicht als LichtMaschine wählbar“ und bleiben nicht wählbar (`_is_selectable`, Pfeiltasten überspringen sie). Bei Classic und Pro fehlt die Gruppe weiter (diese Geräte sind Pico-Geräte und werden dort nicht abgefragt).
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -416,11 +626,11 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Geprüft:** `py_compile`; `test_hardware_type.py` (21, Übersetzung der neuen Texte in allen sechs Sprachen), `test_hardware_dialog.py` (9), `test_pico_device_dialog.py` (16). **Nicht geprüft:** Anzeige im Browser, echte Servo-/Sound-Module.
 
-### 5.63 (2026-11-27), Hardware Optionen: Vorgabe der Lichtmaschine je Plattform
+### 5.63 (2026-11-27), Hardware Optionen: Vorgabe der LichtMaschine je Plattform
 
-**Wunsch des Entwicklers:** Ist im Blatt noch keine Lichtmaschine eingetragen (`esp32_options['device']`), soll das Menü für den Pico **Pico Zero** und für ATMega **Classic** zeigen, einstellbar in der Datei. Bisher kam der erste Eintrag nach Namen (beim Pico „Lichtmaschine MoLLi“).
+**Wunsch des Entwicklers:** Ist im Blatt noch keine LichtMaschine eingetragen (`esp32_options['device']`), soll das Menü für den Pico **Pico Zero** und für ATMega **Classic** zeigen, einstellbar in der Datei. Bisher kam der erste Eintrag nach Namen (beim Pico „LichtMaschine MoLLi“).
 
-**Umsetzung:** `platforms` in `csv/Lichtmaschinen_prop.json` hat das Feld `defaultDevice` (key aus `devices`): AM328 → Classic, ESP32 → Pro, PICO → PicoZero. `web_startpage.load_platforms` liefert das Feld, `web_form_options.default_devices` sammelt die Vorgaben, `sheet_device` nimmt sie, wenn im Blatt nichts gespeichert ist und ihr `board` zum Board des Blattes passt (bei einem Uno-Blatt gilt die Vorgabe Classic nicht, dann der erste Eintrag mit board Uno). Gespeichert wird erst, wenn der Anwender eine Lichtmaschine wählt.
+**Umsetzung:** `platforms` in `csv/Lichtmaschinen_prop.json` hat das Feld `defaultDevice` (key aus `devices`): AM328 → Classic, ESP32 → Pro, PICO → PicoZero. `web_startpage.load_platforms` liefert das Feld, `web_form_options.default_devices` sammelt die Vorgaben, `sheet_device` nimmt sie, wenn im Blatt nichts gespeichert ist und ihr `board` zum Board des Blattes passt (bei einem Uno-Blatt gilt die Vorgabe Classic nicht, dann der erste Eintrag mit board Uno). Gespeichert wird erst, wenn der Anwender eine LichtMaschine wählt.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -462,20 +672,20 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 
 **Geprüft:** `py_compile`; `test_usb_detect.py` (14), `test_hardware_type.py` (18), `test_hardware_dialog.py` (9), `test_pico_device_dialog.py` (16), `test_port_hint.py`, `test_port_labels.py`, `test_monitor_connect.py`, `test_single_connection.py`, `test_protocol_switch.py` in Ordnung. **Nicht geprüft:** echte Anschlüsse unter Windows, Linux, macOS (Beschreibungen der Treiber), Windows-WMI-Zweig `EnumComPorts_old` (unverändert, feste Regeln).
 
-### 5.61 (2026-11-27), Hardware Optionen: Lichtmaschine wieder wählen, Geräteauswahl nur passende Geräte
+### 5.61 (2026-11-27), Hardware Optionen: LichtMaschine wieder wählen, Geräteauswahl nur passende Geräte
 
 **Problem (Rückmeldungen der Tester):** Die automatische Erkennung über die USB-Kennung bestimmt die Hardware nicht sicher. Uno und Nano (Original und Clone) haben dieselben USB-Chips (CH340, FTDI, 16U2 mit 2341). In der Geräteauswahl stellte ein Klick auf ein Gerät einer anderen Gruppe (`_apply_group`) den Typ des Blattes um; ein unbekannter Anschluss fragte nach dem Typ.
 
 **Änderung:**
-- Reiter Lichtmaschine: In der Hardware-Zeile steht wieder eine Auswahl der Lichtmaschine (Menü). Die Einträge kommen aus `devices` in `csv/Lichtmaschinen_prop.json`, gruppiert nach Plattform (Name der Gruppe aus `platforms`, Lichtmaschinen_prop.json 1.06 des Entwicklers mit den Einträgen AM328 = ATMega, ESP32, PICO = Raspberry Pico), Gruppen und Einträge nach Namen sortiert. Der Haupttyp folgt aus `board`: Nano = Classic, Uno, ESP32 = Pro, Pico. Gibt es keinen Eintrag mit `board` Uno, kommt „Arduino Uno“ zur Plattform AM328. ESP32-Einträge fehlen ohne PlatformIO und ohne ESP32-Paket der ARDUINO IDE (wie bisher die Boardliste).
+- Reiter LichtMaschine: In der Hardware-Zeile steht wieder eine Auswahl der LichtMaschine (Menü). Die Einträge kommen aus `devices` in `csv/Lichtmaschinen_prop.json`, gruppiert nach Plattform (Name der Gruppe aus `platforms`, Lichtmaschinen_prop.json 1.06 des Entwicklers mit den Einträgen AM328 = ATMega, ESP32, PICO = Raspberry Pico), Gruppen und Einträge nach Namen sortiert. Der Haupttyp folgt aus `board`: Nano = Classic, Uno, ESP32 = Pro, Pico. Gibt es keinen Eintrag mit `board` Uno, kommt „Arduino Uno“ zur Plattform AM328. ESP32-Einträge fehlen ohne PlatformIO und ohne ESP32-Paket der ARDUINO IDE (wie bisher die Boardliste).
 - Startwert: der im Blatt gespeicherte key (`esp32_options['device']`, wird mit dem Blatt gesichert), wenn er zum Haupttyp der Build Optionen passt, sonst der erste Eintrag dieses Haupttyps.
 - Das Auswahlfeld Hardwarevariante entfällt. Nano alt, neu oder voller Speicher bestimmt wie bisher die Bootloader-Abfrage der Geräteauswahl bei OK.
-- Andere Lichtmaschine mit anderem Haupttyp: Build Optionen umstellen (ESP32/Pico ersetzen, Nano/Uno nur den Board-Teil; zurück auf Classic die zuletzt benutzte Nano-Variante), Auswahl des Formulars nachführen (sonst stellte „USB Port erkennen“ das alte Board wieder ein, wie Issue 13), Verbindung trennen, COM Port im Blatt zurücksetzen (auch Classic <-> Uno), dann Rückfrage „Soll jetzt nach der angeschlossenen Lichtmaschine gesucht werden?“; Ja öffnet die Geräteauswahl. Gleicher Haupttyp (zum Beispiel Classic -> Mini): nur der key wird gespeichert, Port bleibt.
-- Geräteauswahl (`_compute_new`): nur Geräte des Haupttyps des Blattes; keine Gruppen anderer Typen, keine Gruppe „Andere MobaLedLib Geräte“, kein Typwechsel per Klick. Mit „Unbekannte Ports anzeigen“ gilt ein unbekanntes Gerät bei OK als Gerät des eingestellten Typs (keine Typabfrage). Uno: Gruppe „Uno“, Typspalte „Uno“, keine Bootloader-Abfrage, `_apply_nano_bootloader` lässt das Blatt auf Uno. Gilt überall, wo die Geräteauswahl der Lichtmaschine aufgeht (Hardware Optionen, Hochladen ohne Port, Start). Die Firmware-Auswahl (`_fw_mode`) bleibt unverändert.
+- Andere LichtMaschine mit anderem Haupttyp: Build Optionen umstellen (ESP32/Pico ersetzen, Nano/Uno nur den Board-Teil; zurück auf Classic die zuletzt benutzte Nano-Variante), Auswahl des Formulars nachführen (sonst stellte „USB Port erkennen“ das alte Board wieder ein, wie Issue 13), Verbindung trennen, COM Port im Blatt zurücksetzen (auch Classic <-> Uno), dann Rückfrage „Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?“; Ja öffnet die Geräteauswahl. Gleicher Haupttyp (zum Beispiel Classic -> Mini): nur der key wird gespeichert, Port bleibt.
+- Geräteauswahl (`_compute_new`): nur Geräte des Haupttyps des Blattes; keine Gruppen anderer Typen, keine Gruppe „Andere MobaLedLib Geräte“, kein Typwechsel per Klick. Mit „Unbekannte Ports anzeigen“ gilt ein unbekanntes Gerät bei OK als Gerät des eingestellten Typs (keine Typabfrage). Uno: Gruppe „Uno“, Typspalte „Uno“, keine Bootloader-Abfrage, `_apply_nano_bootloader` lässt das Blatt auf Uno. Gilt überall, wo die Geräteauswahl der LichtMaschine aufgeht (Hardware Optionen, Hochladen ohne Port, Start). Die Firmware-Auswahl (`_fw_mode`) bleibt unverändert.
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_form_options.py` | 1.80 | Menü der Lichtmaschine (`device_groups`, `sheet_device`, `_web_device`, `_web_change_main_type`, Handler `__Main_Type_Changed`), Hardwarevariante entfällt, Zeile „an COMx“ |
+| `_web/web_form_options.py` | 1.80 | Menü der LichtMaschine (`device_groups`, `sheet_device`, `_web_device`, `_web_change_main_type`, Handler `__Main_Type_Changed`), Hardwarevariante entfällt, Zeile „an COMx“ |
 | `_web/web_form_comport.py` | 1.52 | nur Geräte des Haupttyps, `_sheet_is_uno`, keine Typabfrage, kein Typwechsel per Klick |
 | `csv/Lichtmaschinen_prop.json` | 1.06 | Fassung des Entwicklers (platforms AM328, ESP32, PICO) |
 | `csv/Web_Languages.csv` | | 3 neue Zeilen (6 Sprachen) |
@@ -521,7 +731,7 @@ Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5
 * Der Code für `USE_SPI_COM` ist im Sketch gelöscht. Ist `USE_SPI_COM` gesetzt, bricht der Compiler mit „SPI (USE_SPI_COM) is no longer supported“ ab. Mit entfernt: `DISABLE_SPI_DELAY` und `Send_Disable_Pin_Active` (`digitalWrite(SEND_DISABLE_PIN, ...)` bleibt, es gehört zur RS232-Verbindung).
 * `M06_Write_Header.py` schreibt `USE_SPI_COM` nicht mehr; `Check_Switch_Lists_for_SPI_Pins` (`M06_Write_Header_SW.py`) entfällt; `M08_ARDUINO.py` schreibt für den DCC Arduino immer `#define USE_SPI_SLAVE 0`. Die Einstellung „Verwende SPI Kommunikation“ ist aus `csv/Config.csv` entfernt, in `csv/Named_Ranges.csv` rücken `Use_Excel_Console` (Zeile 35) und `Use_PlatformIO` (Zeile 36) nach; Einträge in `PA_Named_Ranges.csv`, `mlpyproggen/named_ranges.csv` und die Texte in `csv/Languages.csv` (13 Zeilen) gelöscht. `SPI_Pins` (CAN Modul) bleibt.
 
-### Blattwechsel: keine Verbindung zu einer falschen Lichtmaschine
+### Blattwechsel: keine Verbindung zu einer falschen LichtMaschine
 
 `sync_connection_to_sheet` (`webmobaledlib.py`): Blatt ohne eigene Verbindung und offene Verbindung zu einem anderen Typ (Startmeldung): trennen mit Meldung. Gelingt die Verbindung des Blatts nicht (Anschluss fehlt, WLAN-Ziel antwortet nicht, Hinweis-Anschluss mit anderem Typ): die bisherige Verbindung wird getrennt (`_disconnect_locked`), Meldung. Hinweis-Anschluss: `_switch_connection(verify)` prüft den Typ, ein falsches Gerät wird nicht ins Blatt eingetragen. Verbunden, aber anderer Typ als im Blatt: Warnung. Drei neue Meldungen in `csv/Web_Languages.csv`.
 
@@ -757,7 +967,7 @@ Nachfolgend der Text von Jueff (seine Versionsnummern, Arbeitskopie):
 **Wunsch (Jürgen):** Firmware nach Plattform gruppieren und das passende Gerät vorwählen, Plattformen anderer MobaLedLib Geräte in der JSON-Datei, Bestätigung der LNet-Lizenz beim Wechsel, ein Verbindungsknopf im Serial Monitor.
 
 **Umsetzung:**
-* **Lichtmaschinen_prop.json:** `devices` (Lichtmaschinen, Feld `protocols` statt `centrals`) und `platforms` (Plattformen anderer MobaLedLib Geräte: `platform`, `name`, `text`, `image`; Einträge `MLL512V1`, `MLLS88GWV1`). Kacheln: leere Fläche, wenn `image` leer ist oder die Datei fehlt. Die Hardware Optionen bieten die Protokolle aus `devices` an (`protocols_for_platform`).
+* **Lichtmaschinen_prop.json:** `devices` (LichtMaschinen, Feld `protocols` statt `centrals`) und `platforms` (Plattformen anderer MobaLedLib Geräte: `platform`, `name`, `text`, `image`; Einträge `MLL512V1`, `MLLS88GWV1`). Kacheln: leere Fläche, wenn `image` leer ist oder die Datei fehlt. Die Hardware Optionen bieten die Protokolle aus `devices` an (`protocols_for_platform`).
 * **Firmware-Auswahl:** nach Plattform gruppiert (Überschrift = Name aus `platforms`, dann `devices`, sonst die Plattform), Liste höher und breiter; die Geräteauswahl wählt ein Gerät derselben Plattform vor, zeigt das Bild aus `platforms` und „Unbekannte Ports“ ist zunächst aus.
 * **Identitätszeile `~MLLINFO`** wird tolerant gelesen (`Parse_Kv`: unbekannte Schlüssel ignoriert, Groß-/Kleinschreibung, Anführungszeichen, Komma/Semikolon).
 * **LNet:** Wechsel des Protokolls auf LNet zeigt den Lizenzdialog, die Bestätigung gilt je Blatt (`esp32_options['lnet_license']`), steht nicht in der PGF-Datei und wird beim Kopieren eines Blatts nicht übernommen.
@@ -825,7 +1035,7 @@ Nachfolgend der Text von Jueff (seine Versionsnummern, Arbeitskopie):
 
 ## 5.57 (2026-11-27), Makro-Dialog: LM-Ausgang breiter, Tooltip
 
-**Wunsch (Harold):** Beschriftung „LM-Ausgang“ war abgeschnitten; Tooltip „Nummer des Lichtmaschinen Ausgangs“. Das Feld hat jetzt `w-48` statt `w-36` und trägt den Tooltip (Zahlen- und Textfeld, auch Sound Kanal). Offen: Felder „Kanal“ in den Servo-/LED-Animations-Dialogen und die farbigen Knöpfe „LED Kanal Auswahl“ haben noch keinen Tooltip.
+**Wunsch (Harold):** Beschriftung „LM-Ausgang“ war abgeschnitten; Tooltip „Nummer des LichtMaschinen Ausgangs“. Das Feld hat jetzt `w-48` statt `w-36` und trägt den Tooltip (Zahlen- und Textfeld, auch Sound Kanal). Offen: Felder „Kanal“ in den Servo-/LED-Animations-Dialogen und die farbigen Knöpfe „LED Kanal Auswahl“ haben noch keinen Tooltip.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -849,7 +1059,7 @@ Nachfolgend der Text von Jueff (seine Versionsnummern, Arbeitskopie):
 
 ## 5.55 (2026-11-27), Umbenennung LED-Kanal in LM-Ausgang, Voreinstellung bei neuem Makro
 
-**Wunsch (Harold):** LED-Kanal heißt LM-Ausgang (Tooltip „Lichtmaschine Ausgang“), die LED-Kette bleibt. Spalte und Servo-/Soundtest „LM-Anschluss“, Haus-Dialog „LM-Ausgang“, „Anzahl RGB-LEDs“, „Anzahl Räume“. Neues Makro: LM-Ausgang der nächsten Zeile darüber voreingestellt.
+**Wunsch (Harold):** LED-Kanal heißt LM-Ausgang (Tooltip „LichtMaschine Ausgang“), die LED-Kette bleibt. Spalte und Servo-/Soundtest „LM-Anschluss“, Haus-Dialog „LM-Ausgang“, „Anzahl RGB-LEDs“, „Anzahl Räume“. Neues Makro: LM-Ausgang der nächsten Zeile darüber voreingestellt.
 
 **Umsetzung:** Die Spaltenüberschrift wird nur in der Anzeige ersetzt (`M09_Language.Get_Display_Cells`); die Zelle im Blatt bleibt „LED Channel“, damit die Spaltenerkennung nach Text unverändert funktioniert. Die farbigen Knöpfe „LED Kanal Auswahl“ (R/G/B eines WS2811) sind nicht der LM-Ausgang und bleiben. M06-Fehlermeldungen und die Excel/Tk-Tabelle Languages sind nicht umbenannt. Voreinstellung nur, wenn das Makro keinen eigenen Vorgabewert hat (`SM_DefCh_COL` leer oder 0). Neue Texte als Zeilen am Ende von `csv/Web_Languages.csv`, die alten Zeilen bleiben. Offen: nur verfügbare LM-Ausgänge wählbar, Anzeige ab 1 als Spezial-Option.
 
@@ -1012,13 +1222,13 @@ Fehler (Harold, nach 5.46): Beim Übertragen mit leerem Anschluss in der Tabelle
 
 ## 5.46 (2026-11-26), Pull Request 76 (Jürgen Winkler, dort V5.42): Verbindung: Typ und Anschluss in der Statusmeldung, Knopf Trennen, Hinweis für den Auto-Reconnect, eine Verbindung pro Gerät
 
-**Wunsch (Jürgen):** Die Statusmeldung neben dem Knopf „Mit Lichtmaschine verbinden“ soll immer Typ und Anschluss nennen. Der Knopf soll mit Verbindung zu „Trennen“ werden. Nach „Zwischengespeicherter Stand → Wiederherstellen“ können sich Typ und Anschluss ändern; der Autoconnect muss das beachten. Strg+C soll ohne Fehlermeldung beenden. Pro Gerät soll es nur eine Verbindung geben.
+**Wunsch (Jürgen):** Die Statusmeldung neben dem Knopf „Mit LichtMaschine verbinden“ soll immer Typ und Anschluss nennen. Der Knopf soll mit Verbindung zu „Trennen“ werden. Nach „Zwischengespeicherter Stand → Wiederherstellen“ können sich Typ und Anschluss ändern; der Autoconnect muss das beachten. Strg+C soll ohne Fehlermeldung beenden. Pro Gerät soll es nur eine Verbindung geben.
 
 **Umsetzung:**
 * **Statusmeldung:** `connect_device_label` und `translate_connect_status` in `webmobaledlib.py`: „Nicht verbunden - Pro/COM3“, „Verbunden mit Pro/COM3 - EFFECT Mode“. Der Typ (Classic, Pro, Pico) kommt aus dem Blatt, der Anschluss aus der aktiven Verbindung, sonst aus dem Blatt (nicht aus der globalen Einstellung `serportname`, die auf einen alten Anschluss zeigen kann).
-* **Hinweis für den Auto-Reconnect:** Excel setzt beim Hochladen im Anschluss der Lichtmaschine (Zeile 1, Spalte Typ) eine **negative Zahl** (`port_set_busy`, `M08_ARDUINO`). Das Programm liest sie als Hinweis: zuerst dieser Anschluss (`-7` = COM7). Antwortet dort das Gerät mit dem Typ des Blatts (Typ aus der Startmeldung `LEDs_AutoProg Ver 3: PICO …`; `ARDUINO_boardtype` ist immer leer), wird verbunden und bleibt es. Sonst gibt es **keine** Suche über alle Anschlüsse; der Anwender sucht wie bisher über „Erkennen“.
+* **Hinweis für den Auto-Reconnect:** Excel setzt beim Hochladen im Anschluss der LichtMaschine (Zeile 1, Spalte Typ) eine **negative Zahl** (`port_set_busy`, `M08_ARDUINO`). Das Programm liest sie als Hinweis: zuerst dieser Anschluss (`-7` = COM7). Antwortet dort das Gerät mit dem Typ des Blatts (Typ aus der Startmeldung `LEDs_AutoProg Ver 3: PICO …`; `ARDUINO_boardtype` ist immer leer), wird verbunden und bleibt es. Sonst gibt es **keine** Suche über alle Anschlüsse; der Anwender sucht wie bisher über „Erkennen“.
 * **Knopf Trennen:** Mit Verbindung heißt der Knopf „Trennen“ und trennt; ohne Verbindung verbindet er. Im Pfeilmenü heißt der Punkt „Trennen“ (vorher „Verbindung trennen“).
-* **Wiederherstellen:** Nach „Wiederherstellen“ des zwischengespeicherten Stands prüft `connection_after_restore`, ob Typ oder Anschluss im Blatt von der offenen Verbindung abweichen; dann wird getrennt und mit dem Hinweis-Anschluss bzw. der passenden Lichtmaschine neu verbunden (unter einer Sperre, ein Hintergrund-Thread).
+* **Wiederherstellen:** Nach „Wiederherstellen“ des zwischengespeicherten Stands prüft `connection_after_restore`, ob Typ oder Anschluss im Blatt von der offenen Verbindung abweichen; dann wird getrennt und mit dem Hinweis-Anschluss bzw. der passenden LichtMaschine neu verbunden (unter einer Sperre, ein Hintergrund-Thread).
 * **Strg+C:** `ui.run()` löst einen `KeyboardInterrupt` aus; er wird abgefangen und protokolliert (vorher Traceback von uvicorn und asyncio).
 * **Doppelte Startmeldung im Protokoll:** Der Handshake legt die Meldung in `self.queue` (`RxLog.on_line` → `_on_rx_line` wertet sie schon aus, weil `SerialIF_teststring3` = `LEDs_AutoProg` ist) und ruft danach selbst auf. Die zweite Auswertung entfällt (`_evaluated_startmsg`, je Verbindung).
 * **Eine Verbindung pro Gerät:** `web_serial.PORT_ACCESS_LOCK` (RLock) macht Öffnen und Handshake eines Anschlusses exklusiv, auch gegenüber den Abfragen der Geräteauswahl (Typ, Version, `~MLLIDENT`, Bootloader: `M07_COM_Port_New._SERIAL_LOCK` ist dieselbe Sperre) und der Erkennung (`DetectArduino`, `Get_Arduino_Baudrate`). **Reihenfolge der Sperren immer:** `_conn_lock` → `PORT_ACCESS_LOCK` → `_DETECT_LOCK`. Die Fehlerdialoge beim Öffnen laufen außerhalb der Sperre (sonst blockiert sie die Geräteauswahl). Eine offene Verbindung zum selben Anschluss oder zur selben WLAN-Adresse wird wiederverwendet (`connect`, `connect_esp32`, `connectIP`, `IP:`-Port). `connect_if_not_connected` wartet auf einen laufenden Verbindungsaufbau. `connect_silent` setzt `quiet` und `dtr_override` unter der Sperre und lässt eine offene Verbindung unberührt; Wechsel (Blattwechsel, Wiederherstellen) trennen und verbinden unter derselben Sperre. Die Abfragen der Geräteauswahl prüfen nach dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal öffnen, kein falsches „blockiert“). `close_arduino_connection_after_write_error` läuft unter `_conn_lock` (mit Timeout).
@@ -1065,7 +1275,7 @@ Jürgen hat den Pull Request am 26.11. gegen 09:15 neu gepusht; gegenüber dem b
 
 **Nicht im Browser und nicht mit einem Pico geprüft.**
 
-## 5.43 (2026-11-26), Startseite: Bilder für Lichtmaschine Mini und MoLLi
+## 5.43 (2026-11-26), Startseite: Bilder für LichtMaschine Mini und MoLLi
 
 Harold hat die Bilder geliefert (Mini: Gehäuse gelb mit drei Tasten, MoLLi: schwarzes Gehäuse). Das Bild der Mini war ein JPG mit 1280×960; es wurde auf 300×225 verkleinert und als PNG abgelegt (wie die anderen Bilder der Startseite, rund 300 Pixel breit). Das Bild der MoLLi (188×216, PNG) ist unverändert. Damit ist der offene Punkt aus 5.42 erledigt.
 
@@ -1082,11 +1292,11 @@ Harold hat die Bilder geliefert (Mini: Gehäuse gelb mit drei Tasten, MoLLi: sch
 
 ## 5.42 (2026-11-26), Startseite: Pico Zero nur mit DCC; Bilder offen
 
-**Meldung (Harold):** Auf der Startseite bot der Pico Zero die Zentralen DCC, Selectrix, LNet und CAN an; die letzten drei sind auf der Lichtmaschine nicht vorhanden.
+**Meldung (Harold):** Auf der Startseite bot der Pico Zero die Zentralen DCC, Selectrix, LNet und CAN an; die letzten drei sind auf der LichtMaschine nicht vorhanden.
 
 * **Änderung:** Pico Zero hat jetzt `centrals: ["DCC"]` in `csv/Lichtmaschinen_prop.json` (1.02) und in der eingebauten Liste `DEFAULT_MACHINES` (`web_startpage` 1.06). Damit zeigt die Seite nach der Wahl nur DCC. Das frühere „Pico Zero: alle Zentralen“ vom 26.11. (5.35) war nach dieser Rückmeldung falsch.
 * **Nicht geändert:** `Platform_Parameters.csv` (PICO: `SupportsSelectrix`, `SupportsCAN` = true) und damit die Hardware Optionen; sie beschreiben, was die Software für Pico kann. Bei Bedarf mit Jürgen klären (zweite Quelle, siehe 5.34).
-* **Bilder Lichtmaschine Mini und MoLLi:** Die Bilder sind noch die Platzhalter (`LED_image.png`, `PICO_image.png`). Die beiden Bilder aus dem Wiki konnte ich nicht laden (kein Zugriff auf wiki.mobaledlib.de aus der Arbeitsumgebung). Sobald die Dateien vorliegen (von Harold oder Michael), trage ich sie im Feld `image` der json ein und lege sie in `images` ab.
+* **Bilder LichtMaschine Mini und MoLLi:** Die Bilder sind noch die Platzhalter (`LED_image.png`, `PICO_image.png`). Die beiden Bilder aus dem Wiki konnte ich nicht laden (kein Zugriff auf wiki.mobaledlib.de aus der Arbeitsumgebung). Sobald die Dateien vorliegen (von Harold oder Michael), trage ich sie im Feld `image` der json ein und lege sie in `images` ab.
 
 | Datei | Version | Änderung |
 |-|-|-|
@@ -1159,9 +1369,9 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 
 ## 5.38 (2026-11-26), Meldung „Fehler beim Öffnen der Verbindung“ nur einmal
 
-**Rückmeldung (Harold, mit Bildschirmfoto):** Ohne angeschlossene Lichtmaschine erscheint bei jedem Reiterwechsel die Meldung „Fehler beim Öffnen der Verbindung“ (Text `msg_connect_open_error` aus MobaLedTest_macrodef.json). Sie soll nur einmal kommen; erst ein Klick auf eine Testtaste soll wieder einen Verbindungsversuch mit Meldung auslösen.
+**Rückmeldung (Harold, mit Bildschirmfoto):** Ohne angeschlossene LichtMaschine erscheint bei jedem Reiterwechsel die Meldung „Fehler beim Öffnen der Verbindung“ (Text `msg_connect_open_error` aus MobaLedTest_macrodef.json). Sie soll nur einmal kommen; erst ein Klick auf eine Testtaste soll wieder einen Verbindungsversuch mit Meldung auslösen.
 
-* **Ursache (im Code gefunden):** Beim Wechsel auf einen Reiter mit Direktmodus (Farb Test, Servo Test 1 und 2, Sound Test) verbindet `on_tab` selbst (v3.25, `_connect_command`). Ohne Lichtmaschine scheiterte das jedes Mal mit der Meldung. Einen anderen automatischen Verbindungsversuch beim Wechsel **zum Programm Generator** habe ich nicht gefunden; die Meldung erscheint also vermutlich beim Wechsel auf einen dieser Reiter.
+* **Ursache (im Code gefunden):** Beim Wechsel auf einen Reiter mit Direktmodus (Farb Test, Servo Test 1 und 2, Sound Test) verbindet `on_tab` selbst (v3.25, `_connect_command`). Ohne LichtMaschine scheiterte das jedes Mal mit der Meldung. Einen anderen automatischen Verbindungsversuch beim Wechsel **zum Programm Generator** habe ich nicht gefunden; die Meldung erscheint also vermutlich beim Wechsel auf einen dieser Reiter.
 * **Änderung (`webmobaledlib.py`):** Merker `state["auto_connect_failed"]`. Scheitert der automatische Versuch, kommt die Meldung einmal und weitere Reiterwechsel versuchen es nicht mehr (Protokollzeile „Automatisches Verbinden … übersprungen“). Der Merker wird gelöscht, sobald eine Verbindung besteht oder der Anwender selbst verbindet (Menü Verbinden, Knopf in Servo/Sound Test). Testtasten und DCC-Tastatur rufen `connect_if_not_connected` unverändert auf: Versuch und Meldung bei jedem Klick.
 * Der Merker gilt je geöffneter Browserseite; nach dem Neuladen der Seite gibt es wieder einen Versuch.
 
@@ -1172,12 +1382,12 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 
 **Nicht im Browser geprüft. Falls die Meldung auch beim Wechsel zum Programm Generator weiter kommt:** Protokolldatei an der Stelle prüfen, welcher Befehl davor steht (Zeile „connect …“).
 
-## 5.37 (2026-11-26), Farb Test beenden, Set_ColTab ohne Lichtmaschine, Flags anklicken
+## 5.37 (2026-11-26), Farb Test beenden, Set_ColTab ohne LichtMaschine, Flags anklicken
 
-**Wünsche (Harold):** (1) Knopf unten rechts, um den Farb Test zu beenden. (2) Set_ColTab am Arbeitsplatz ohne Lichtmaschine: das Programm verlangte einen aktiven Port. Die Vorschau bleibt unverändert. (3) Optionale Parameter (Flags) im Eingabefenster der Taster-Makros zum Anklicken statt Abschreiben; es gibt weitere Makros mit Flags.
+**Wünsche (Harold):** (1) Knopf unten rechts, um den Farb Test zu beenden. (2) Set_ColTab am Arbeitsplatz ohne LichtMaschine: das Programm verlangte einen aktiven Port. Die Vorschau bleibt unverändert. (3) Optionale Parameter (Flags) im Eingabefenster der Taster-Makros zum Anklicken statt Abschreiben; es gibt weitere Makros mit Flags.
 
 * **Knopf „Farb Test beenden“** (`web_colorcheck.build`): immer sichtbar, unten rechts in der Karte, ruft `goto_generator` auf. Beim Verlassen des Reiters wird der Rückruf von Set_ColTab ohnehin gelöscht (bestehende Logik in `webmobaledlib.py`), es wird also nichts übergeben.
-* **Set_ColTab ohne Lichtmaschine** (`M60_CheckColors.Open_MobaLedCheckColors`): `Check_USB_Port_with_Dialog` wird nur noch aufgerufen, wenn **kein** Rückruf (Callback) vorliegt. Aus dem Makro Set_ColTab (Callback gesetzt) entfällt die Anschlussprüfung samt Dialog; die Palette lässt sich ohne Hardware bearbeiten. `__Change_Comport_in_ConfigFile` tut ohnehin nichts (sofortiges `return True`).
+* **Set_ColTab ohne LichtMaschine** (`M60_CheckColors.Open_MobaLedCheckColors`): `Check_USB_Port_with_Dialog` wird nur noch aufgerufen, wenn **kein** Rückruf (Callback) vorliegt. Aus dem Makro Set_ColTab (Callback gesetzt) entfällt die Anschlussprüfung samt Dialog; die Palette lässt sich ohne Hardware bearbeiten. `__Change_Comport_in_ConfigFile` tut ohnehin nichts (sofortiges `return True`).
 * **Flags** (`web_form_other`): Parameter vom Typ **Mode** (`OptCtrPar`, `CtrMode`, `RandMode` in Par_Description) bekommen unter dem Textfeld die aufklappbare Gruppe „Flags auswählen“ mit einem Haken je Flag. Die Flagnamen werden aus dem **Hinweistext** des Parameters gelesen (`flags_in_hint`, Namen mit Muster `XX_NAME`; `*_NORMAL` ist der Normalwert), neue Flags erscheinen also, wenn sie im Hinweistext stehen. Haken und Text gleichen sich in beide Richtungen ab. Unbekannte Teile des Texts (zum Beispiel eine Zahl bei OptCtrPar) bleiben erhalten; ohne Haken steht der Normalwert (`0` oder `CM_NORMAL`) im Feld. Erklärungen zu den einzelnen Flags gibt es noch nicht (nur die Namen).
 
 | Datei | Version | Änderung |
@@ -1194,9 +1404,9 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 
 ## 5.36 (2026-11-26), Startseite: gleich große Kacheln
 
-**Rückmeldung (Harold, mit Bildschirmfoto):** Die fünfte Lichtmaschine (MoLLi) und „Ohne Zentrale“ standen allein in einer zweiten Zeile und füllten die ganze Breite; die Kachel „Pico Zero“ war wegen des Zeilenumbruchs im Namen höher.
+**Rückmeldung (Harold, mit Bildschirmfoto):** Die fünfte LichtMaschine (MoLLi) und „Ohne Zentrale“ standen allein in einer zweiten Zeile und füllten die ganze Breite; die Kachel „Pico Zero“ war wegen des Zeilenumbruchs im Namen höher.
 
-* Die Kacheln liegen jetzt in einem CSS-Raster (`GRID_STYLE`: `repeat(auto-fill, minmax(210px, 1fr))`, `align-items: stretch`) statt in einer Zeile mit Umbruch: gleiche Breite in jeder Zeile (auch die letzte), gleiche Höhe je Zeile. Gilt für Lichtmaschinen und Zentralen.
+* Die Kacheln liegen jetzt in einem CSS-Raster (`GRID_STYLE`: `repeat(auto-fill, minmax(210px, 1fr))`, `align-items: stretch`) statt in einer Zeile mit Umbruch: gleiche Breite in jeder Zeile (auch die letzte), gleiche Höhe je Zeile. Gilt für LichtMaschinen und Zentralen.
 
 | Datei | Version | Änderung |
 |-|-|-|
@@ -1206,7 +1416,7 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 
 **Nicht im Browser geprüft.**
 
-## 5.35 (2026-11-26), Lichtmaschinen-Liste berichtigt
+## 5.35 (2026-11-26), LichtMaschinen-Liste berichtigt
 
 **Rückmeldung (Harold):** Classic: Nano, alle vier Zentralen. Mini: Nano, nur DCC. Pro: ESP32, alle vier. Pico Zero: Pico, alle Zentralen. MoLLi: Pico, nur DCC. (Die Angaben zu Mini und Pico/MoLLi in 5.34 waren falsch.)
 
@@ -1222,13 +1432,13 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 | `csv/Web_Languages.csv` | – | Zeilen Pico Zero, MoLLi |
 | Wiki `startseite.txt` | 1.03, `Startprogramme/README.txt` | Tabelle, Namen |
 
-## 5.34 (2026-11-26), Startseite: erst die Lichtmaschine, Zentralen nach Produkt, Anrede Du
+## 5.34 (2026-11-26), Startseite: erst die LichtMaschine, Zentralen nach Produkt, Anrede Du
 
-**Wünsche (Harold):** (1) Anrede Du statt Sie. (2) Auf der Startseite ließen sich für Pico und MoLLi die Zentralen Selectrix, LNet und CAN wählen, die diese Hardware nicht kann (nur DCC). Dazu eine Liste der Lichtmaschinen-Produkte; erst nach der Lichtmaschine fragen, dann nur die unterstützten Zentralen zeigen; jedes Produkt der Liste als eigene Kachel, ein neues Produkt nur durch Ergänzen der Liste.
+**Wünsche (Harold):** (1) Anrede Du statt Sie. (2) Auf der Startseite ließen sich für Pico und MoLLi die Zentralen Selectrix, LNet und CAN wählen, die diese Hardware nicht kann (nur DCC). Dazu eine Liste der LichtMaschinen-Produkte; erst nach der LichtMaschine fragen, dann nur die unterstützten Zentralen zeigen; jedes Produkt der Liste als eigene Kachel, ein neues Produkt nur durch Ergänzen der Liste.
 
 * **Neue Datei `csv/Lichtmaschinen_prop.json`:** je Produkt `key`, `name`, `platform`, `board` (Nano, ESP32, Pico), `centrals`, `text`, `program` (Name des Startprogramms), `image`, `detect` (Typ der Anschlusserkennung, leer = nicht erkennbar). Einträge: Classic (AM328, Nano; DCC, Selectrix, CAN, LNet), **Mini** (Pico; nur DCC; eigene Kachel, Programm `Pico_Zero_MoLLi`, nicht automatisch erkennbar), Pro (ESP32; alle), Pico Zero / MoLLi (Pico; nur DCC). Fehlt die Datei oder ist sie fehlerhaft, gilt die gleiche Liste fest im Modul (`DEFAULT_MACHINES`).
-* **Reihenfolge:** Schritt 1 Lichtmaschine (mit „Automatisch erkennen“), Schritt 2 Zentrale mit nur den unterstützten Kacheln (`supported_centrals`; „Ohne Zentrale“ immer), Schritt 3 Anleitung. Ohne gewählte Lichtmaschine steht in Schritt 2 ein Hinweis. Wechselt der Anwender die Lichtmaschine auf eine, die die schon gewählte Zentrale nicht kann, wird DCC eingestellt und das gemeldet.
-* **Board** beim Knopf Anfangen kommt aus dem Feld `board` (`SP.board_of`), nicht mehr aus dem Schlüssel der Lichtmaschine.
+* **Reihenfolge:** Schritt 1 LichtMaschine (mit „Automatisch erkennen“), Schritt 2 Zentrale mit nur den unterstützten Kacheln (`supported_centrals`; „Ohne Zentrale“ immer), Schritt 3 Anleitung. Ohne gewählte LichtMaschine steht in Schritt 2 ein Hinweis. Wechselt der Anwender die LichtMaschine auf eine, die die schon gewählte Zentrale nicht kann, wird DCC eingestellt und das gemeldet.
+* **Board** beim Knopf Anfangen kommt aus dem Feld `board` (`SP.board_of`), nicht mehr aus dem Schlüssel der LichtMaschine.
 * **Anrede Du** in allen Texten der Startseite (Web_Languages.csv: Schlüssel geändert, Übersetzungen der Zeilen unverändert übernommen, die Texte sind überwiegend ohnehin nur Deutsch; 1. und 2. Überschrift tauschen die Nummer).
 * **Startprogramme:** `Classic_Mini` heißt jetzt `Classic`; Mini benutzt `Pico_Zero_MoLLi`. Es liegen noch keine Dateien (README angepasst).
 * **Nicht geändert:** Die Hardware Optionen (Jürgen) benutzen weiter `SupportsSelectrix` in `Platform_Parameters.csv`; beide Quellen sollten später zusammengeführt werden (mit Jürgen abstimmen).
@@ -1309,19 +1519,19 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 
 **Nicht geprüft:** Fokus nach Strg+X, V, D, Z, Y und bei mehreren markierten Zellen; Safari, Firefox, Tablet (Pfeiltasten), Windows, macOS, Linux, Raspberry Pi; ganz schnelles Tippen mit Pfeiltaste innerhalb weniger Millisekunden nach dem ersten Zeichen (der Haken am Eingabefeld wird erst danach angelegt). Die Übersetzungen außer Englisch sollten Muttersprachler prüfen.
 
-## 5.30 (2026-11-26), Hardware Optionen: Reiter Lichtmaschine, Geräteauswahl, Einstellungen des Blattes (Jürgen Winkler, Pull Request 72)
+## 5.30 (2026-11-26), Hardware Optionen: Reiter LichtMaschine, Geräteauswahl, Einstellungen des Blattes (Jürgen Winkler, Pull Request 72)
 
 *Jürgen führt diese Änderung in seinem Zweig als Version 5.26 (Basis 5.25); die Zeilen im Code tragen `# v5.26`. Eingearbeitet mit den Versionen 5.26 bis 5.29 (Logic-Baukasten) als 5.30. Zusammengeführt wurden nur die Dateien `webmobaledlib.py`, `Web_Languages.csv`, HOC und Checkliste (Punkte 371 bis 381 von Jürgen, die Logic-Punkte stehen jetzt als 382 bis 385); alle anderen Dateien der Pull Request sind unverändert übernommen.*
 
 **Wunsch:** Bisher wählte der Anwender zuerst das Board (Radioknöpfe) und suchte danach den Port. Ziel: wenige Klicks, alles möglichst automatisch, gut strukturiert und leicht verständlich. Entwickelt auf Stand 5.12 und auf 5.25 übertragen.
 
 * **Geräteauswahl** (Knopf **Erkennen**, vorher „USB Port erkennen“): Liste aller gefundenen Geräte, gruppiert nach Classic / Pro / Pico, mit Typ, Port und Name des Anschlusses. Das im Blatt gespeicherte Gerät steht immer in der Liste (Vermerk „offline“, wenn es nicht am USB hängt). „Unbekannte Ports anzeigen“ ist zunächst aus; eingeschaltet erscheint die Gruppe „unbekannt“, beim OK fragt das Programm nach dem Typ (OK links, Abbrechen rechts). Das Bild rechts folgt der Auswahl, neu angesteckte Geräte werden gewählt, Abbrechen stellt den alten Typ wieder her. Über der Liste nur noch der Hinweis für Classic, keine Statuszeile; Liste 520 px hoch. Die anderen Dialoge (rechter Arduino, ISP, WLAN/mDNS) bleiben.
-* **Reiter Lichtmaschine:** keine Radioknöpfe mehr, nur **Hardware:** (fett) mit Gerät und Port, Bild (50 % größer), Knopf **Erkennen**. Darunter **Einstellungen**: Protokoll (DCC/LNet/CAN nach der Tabelle Platform_Parameters, Zeilen SupportsDCC/SupportsLNet/SupportsCAN je Plattform; ein nicht unterstütztes Protokoll bleibt mit Hinweis sichtbar; Selectrix-Blatt gesperrt), Hardwarevariante (nur Classic: Nano alter Bootloader / neue Version / maximaler Speicher, Uno), Schnelles Update (ESP32/Pico), Lichtsensor aktivieren, Schaltzustände speichern, Anzeige auf dem Display mit Vorschau (nur ESP32; „WLAN, IP, LDR und Zeit“ und „WLAN, IP und Hostname“ nur bei eingeschaltetem WLAN, folgt dem Haken im Reiter WLAN (OTA); der Reiter „ESP Einstellungen“ entfällt). Reiter links ausgerichtet und schmaler, Dialog kompakter.
+* **Reiter LichtMaschine:** keine Radioknöpfe mehr, nur **Hardware:** (fett) mit Gerät und Port, Bild (50 % größer), Knopf **Erkennen**. Darunter **Einstellungen**: Protokoll (DCC/LNet/CAN nach der Tabelle Platform_Parameters, Zeilen SupportsDCC/SupportsLNet/SupportsCAN je Plattform; ein nicht unterstütztes Protokoll bleibt mit Hinweis sichtbar; Selectrix-Blatt gesperrt), Hardwarevariante (nur Classic: Nano alter Bootloader / neue Version / maximaler Speicher, Uno), Schnelles Update (ESP32/Pico), Lichtsensor aktivieren, Schaltzustände speichern, Anzeige auf dem Display mit Vorschau (nur ESP32; „WLAN, IP, LDR und Zeit“ und „WLAN, IP und Hostname“ nur bei eingeschaltetem WLAN, folgt dem Haken im Reiter WLAN (OTA); der Reiter „ESP Einstellungen“ entfällt). Reiter links ausgerichtet und schmaler, Dialog kompakter.
 * **Reiter DCC/LNet Arduino** folgt dem Protokoll sofort (Beschriftung; bei CAN ausgeblendet).
 * **Speicherung im Blatt:** Protokoll (Page-ID) und Variante (Build-Optionen) wie bisher; Display in `esp32_options`; **Schnelles Update je Blatt** (`esp32_options["serial_cfg"]`, die globale Einstellung ist nur noch Vorgabe); **Lichtsensor und Schaltzustände als Makrozeilen** `#define READ_LDR` und `#define ENABLE_STORE_STATUS()` (setzen = Zeile einfügen oder vorhandene ausgeschaltete einschalten, entfernen = alle Zeilen mit dem Makro löschen). Frühere Einträge `ldr`/`store_status` in `esp32_options` werden beim Schließen der Optionen in Makrozeilen übernommen.
 * **Code-Generator:** `READ_LDR` und `ENABLE_STORE_STATUS()` für alle Plattformen (vorher nur innerhalb `#ifdef ESP32`).
-* **Texte:** Gerät bzw. Lichtmaschine statt Arduino/Board: Fenster „Geräteauswahl“, „Gefundene Geräte“, „Kein Gerät gefunden …“, „OK, wenn die LEDs am richtigen Gerät …“, „Bitte Gerät an einen USB Anschluss …“, „Achtung: Das Gerät wird von einem anderen Programm benutzt.“, Menüpunkt „Gerät wechseln …“, „Fehler beim Öffnen der Verbindung“, Verbindungsstatus und -fehler, Z21, Test ohne Verbindung, Pico-WLAN-Prüfung, Patterngenerator (auch `PA_Languages.csv`), Makro-Parameter, „gleich zur Lichtmaschine schicken“, Entwicklungsumgebung, Erweiterungen, Meldungen in `MobaLedTest_macrodef.json` („Verbindung mit dem Gerät“, Anzeigename „Geräteschnittstelle“). Der rote Hinweis „Tipp: Der ausgewählte Arduino blinkt schnell“ entfällt. Protokoll „LNet“ ohne den Begriff LocoNet (wie 5.25).
-* **Geräteauswahl, Abfrage im Hintergrund:** Der Dialog öffnet sofort nach der USB-Erkennung (Gruppen nach USB-Kennung, Typ „unbekannt“). Danach werden ESP32, Pico, Nano und andere MobaLedLib-Geräte nacheinander im Hintergrund abgefragt (die gewählte Zeile zuerst, bei jedem Öffnen neu). ESP32/Pico: `~MLLCFG INFO` und `~MLLINFO` in einer Sitzung (DTR/RTS vor `open()` aus, nur der Pico mit DTR an: kein Reset); Nano: `#?` (LEDs_AutoProg.ino) und danach `#X`. Spalten Typ, Port, Version, USB Kennung. Der Typ wird nur bei positiver Antwort gesetzt, „blockiert“ bei einem von einem anderen Programm belegten Port (beim Auswählen der vorhandene Hinweistext). `type` in `~MLLINFO`: `LICHTMASCHINE` (Plattform ESP32/PICO, Version = webMLL-Version der Firmware), `PICOSERVO` = „Servo“, `PICOSOUND` = „Sound“, `PICO2X3` = „2x3“, jeder andere Wert wird als Typ angezeigt (Gruppe „Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar“). Ein mit dem Hauptprogramm verbundener Anschluss wird nicht getrennt (Abfrage und `~MLLIDENT` laufen über diese Verbindung). Jede Abfrage steht mit Ergebnis und Dauer im Protokoll. Pfeil rauf/runter wählt das Gerät.
+* **Texte:** Gerät bzw. LichtMaschine statt Arduino/Board: Fenster „Geräteauswahl“, „Gefundene Geräte“, „Kein Gerät gefunden …“, „OK, wenn die LEDs am richtigen Gerät …“, „Bitte Gerät an einen USB Anschluss …“, „Achtung: Das Gerät wird von einem anderen Programm benutzt.“, Menüpunkt „Gerät wechseln …“, „Fehler beim Öffnen der Verbindung“, Verbindungsstatus und -fehler, Z21, Test ohne Verbindung, Pico-WLAN-Prüfung, Patterngenerator (auch `PA_Languages.csv`), Makro-Parameter, „gleich zur LichtMaschine schicken“, Entwicklungsumgebung, Erweiterungen, Meldungen in `MobaLedTest_macrodef.json` („Verbindung mit dem Gerät“, Anzeigename „Geräteschnittstelle“). Der rote Hinweis „Tipp: Der ausgewählte Arduino blinkt schnell“ entfällt. Protokoll „LNet“ ohne den Begriff LocoNet (wie 5.25).
+* **Geräteauswahl, Abfrage im Hintergrund:** Der Dialog öffnet sofort nach der USB-Erkennung (Gruppen nach USB-Kennung, Typ „unbekannt“). Danach werden ESP32, Pico, Nano und andere MobaLedLib-Geräte nacheinander im Hintergrund abgefragt (die gewählte Zeile zuerst, bei jedem Öffnen neu). ESP32/Pico: `~MLLCFG INFO` und `~MLLINFO` in einer Sitzung (DTR/RTS vor `open()` aus, nur der Pico mit DTR an: kein Reset); Nano: `#?` (LEDs_AutoProg.ino) und danach `#X`. Spalten Typ, Port, Version, USB Kennung. Der Typ wird nur bei positiver Antwort gesetzt, „blockiert“ bei einem von einem anderen Programm belegten Port (beim Auswählen der vorhandene Hinweistext). `type` in `~MLLINFO`: `LICHTMASCHINE` (Plattform ESP32/PICO, Version = webMLL-Version der Firmware), `PICOSERVO` = „Servo“, `PICOSOUND` = „Sound“, `PICO2X3` = „2x3“, jeder andere Wert wird als Typ angezeigt (Gruppe „Andere MobaLedLib Geräte - nicht als LichtMaschine wählbar“). Ein mit dem Hauptprogramm verbundener Anschluss wird nicht getrennt (Abfrage und `~MLLIDENT` laufen über diese Verbindung). Jede Abfrage steht mit Ergebnis und Dauer im Protokoll. Pfeil rauf/runter wählt das Gerät.
 * **Firmware:** `~MLLINFO` in `MLLAdminCommunication.h` (`type=LICHTMASCHINE platform=… ver=<webMLL-Version>`, Makro `MLL_FW_VERSION` kommt vom Code-Generator).
 * **Nano, Bootloader:** Der Bootloader (alt/neu/Full) des gewählten Nano wird im Hintergrund ermittelt (STK500 wie „Board und USB Port erkennen“), steht im Typ und wird bei OK in die Build-Optionen eingetragen; die Prüfung nach OK nutzt das Ergebnis 90 s lang (`BOOTLOADER_CACHE`).
 * **ESP32, Displaytyp:** Auswahlfeld „Displaytyp“ (`OLED_TYP` 1 = 1,3", 2 = 0,96", Standard 2) in `esp32_options["oled_typ"]`; der Code-Generator schreibt `#define OLED_TYP`.
@@ -1331,7 +1541,7 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 | Datei | Version | Änderung |
 |---|---|---|
 | `_web/web_form_comport.py` | 1.43 | Geräteauswahl (Liste, Gruppen, offline, unbekannte Ports, Typabfrage), Texte, kompakter; Abfrage von Typ und Version im Hintergrund, blockierte Ports, Bootloader des Nano, Pfeiltasten |
-| `_web/web_form_options.py` | 1.74 | Displaytyp, Autoconnect nach Portwechsel, Reiter Lichtmaschine, Einstellungen, Protokolle nach Platform_Parameters, Reiter DCC/LNet folgt dem Protokoll, Display-Anzeige nur mit WLAN, Hardwarevariante, Bild größer |
+| `_web/web_form_options.py` | 1.74 | Displaytyp, Autoconnect nach Portwechsel, Reiter LichtMaschine, Einstellungen, Protokolle nach Platform_Parameters, Reiter DCC/LNet folgt dem Protokoll, Display-Anzeige nur mit WLAN, Hardwarevariante, Bild größer |
 | `headless/headless_sheet_settings.py` | 1.00 | neu: Einstellungen als Makrozeilen setzen/entfernen, Übernahme alter Einträge |
 | `proggen/M42_Dyn_Config.py` | 1.12 | Schnelles Update je Blatt (`Set_Sheet_Option`) |
 | `proggen/M06_Write_Header.py` | 1.20 | READ\_LDR / ENABLE\_STORE\_STATUS für alle Plattformen; `OLED_TYP` |
@@ -1341,9 +1551,9 @@ Das Paket `Ver_3.6.0.zip` (Excel-Programm, Pattern Configurator, Symbole, Beispi
 | `LEDs_AutoProg/MLLAdminCommunication.h` | – | `~MLLINFO` (Typ, Plattform, webMLL-Version der Firmware) |
 | `_web/web_serial.py` | 1.18 | „Fehler beim Öffnen der Verbindung“ (übersetzt), Texte Gerät; stilles Verbinden ruht bei offener Geräteauswahl, Startmeldung gemerkt |
 | `_web/web_esp32_ota.py` | 1.10 | `settings_panel()` gibt den Haken WLAN zurück |
-| `_web/web_z21.py`, `web_form_ledcoloranim.py`, `web_form_servoanim.py`, `web_form_exchange.py` | 1.06, 1.01, 1.06, 1.04 | Texte Gerät/Lichtmaschine |
+| `_web/web_z21.py`, `web_form_ledcoloranim.py`, `web_form_servoanim.py`, `web_form_exchange.py` | 1.06, 1.01, 1.06, 1.04 | Texte Gerät/LichtMaschine |
 | `proggen/M06_Write_MLLConfig.py`, `pattgen/M55_PWM_Data_Send.py` | 1.01 | Texte Gerät (Versionskopf neu) |
-| `MobaLedTest_macrodef.json`, `MobaLedTest_macroparamdef.json`, `csv/PA_Languages.csv` | | Texte Gerät/Lichtmaschine |
+| `MobaLedTest_macrodef.json`, `MobaLedTest_macroparamdef.json`, `csv/PA_Languages.csv` | | Texte Gerät/LichtMaschine |
 | `csv/Web_Languages.csv` | | neue und umbenannte Texte in allen Sprachen |
 | `webmobaledlib.py` | 5.26 | VERSION, REQUIRED\_FILES, Menüpunkt „Gerät wechseln …“ |
 | `install/BETATEST_Checkliste.md` | 4.06 | Punkte 371 bis 381 |
@@ -1368,14 +1578,14 @@ Bewusst **nicht** geändert: Lizenztext und Link zu Digitrax (nennt die „LocoN
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_startpage.py` | 1.01 | Schrittnummern der Anleitung (Schritt 3): `50%` im %-Format-String → `ValueError: unsupported format character`; die Seite brach nach der Wahl von Zentrale und Lichtmaschine ab. Jetzt `50%%` |
+| `_web/web_startpage.py` | 1.01 | Schrittnummern der Anleitung (Schritt 3): `50%` im %-Format-String → `ValueError: unsupported format character`; die Seite brach nach der Wahl von Zentrale und LichtMaschine ab. Jetzt `50%%` |
 | `webmobaledlib.py` | 5.24 | VERSION, REQUIRED_FILES `web_startpage` 1.01 |
 
 ## 5.23 (2026-11-25), Startseite für Einsteiger
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_startpage.py` | 1.00 | neu: Dialog „Startseite“ (Zentrale, Lichtmaschine, Automatisch erkennen, Anleitung, Anfangen/Überspringen, Haken „nicht mehr anzeigen“, Hinweis Anfänger-Modus); Regeln als reine Funktionen: `plan_sheets` (Tabellen anderer Zentralen verbergen), `program_file` (Startprogramm `<Lichtmaschine>[_<Zentrale>].MLL_pgf`), `machine_for_port_type`, `is_enabled`, `save_hide` |
+| `_web/web_startpage.py` | 1.00 | neu: Dialog „Startseite“ (Zentrale, LichtMaschine, Automatisch erkennen, Anleitung, Anfangen/Überspringen, Haken „nicht mehr anzeigen“, Hinweis Anfänger-Modus); Regeln als reine Funktionen: `plan_sheets` (Tabellen anderer Zentralen verbergen), `program_file` (Startprogramm `<LichtMaschine>[_<Zentrale>].MLL_pgf`), `machine_for_port_type`, `is_enabled`, `save_hide` |
 | `_web/web_tabs.py` | 1.37 | neue Einstellung `ShowStartPage` (Allgemeine Einstellungen), Vorgabe an |
 | `webmobaledlib.py` | 5.23 | `startup_startpage` (Timer 1 s nach dem Aufbau, einmal je Programmlauf), `start_with_choice` (Tabellen verbergen = `user_hidden`, Tabelle öffnen, `M18.Read_PGF(Datei, True)`, `M28.Change_Board_Typ`), Erkennen über `_search_lichtmaschine`; die Frage nach den Erweiterungen wartet, solange die Startseite offen ist |
 | `csv/Web_Languages.csv` | | 42 neue Zeilen nur mit dem deutschen Text (Spalten der anderen Sprachen leer, Übersetzung folgt nach dem Feedback der Anwender; bis dahin gilt der deutsche Text) |
@@ -1425,7 +1635,7 @@ Wiki zur Startseite (nur Dokumentation, keine Programmänderung):
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_form_other.py` | 1.11 | Bezeichnung: ein Makro mit `DstVar1` ohne `DstVar2`/`DstVarN` zeigt „Zielvariable“ statt „Zielvariable 1“ (`single_target_title`). Parameter mit Bereich 0 bis 1 (Rotate, Use0, ResetLong …) als Ein/Aus-Schalter mit angezeigtem Wert 0/1 (`_add_flag_row`). RGB und RGB2 (Col0 bis Col5): Textfeld nur so breit wie nötig (Experten ändern die Zahlen von Hand), Taste „Farbe wählen“ ruft den Mini-Farbtest (passiv: es wird nichts an die Lichtmaschine gesendet), dahinter ein Farbfeld je Farbe (`_add_rgb_row`) |
+| `_web/web_form_other.py` | 1.11 | Bezeichnung: ein Makro mit `DstVar1` ohne `DstVar2`/`DstVarN` zeigt „Zielvariable“ statt „Zielvariable 1“ (`single_target_title`). Parameter mit Bereich 0 bis 1 (Rotate, Use0, ResetLong …) als Ein/Aus-Schalter mit angezeigtem Wert 0/1 (`_add_flag_row`). RGB und RGB2 (Col0 bis Col5): Textfeld nur so breit wie nötig (Experten ändern die Zahlen von Hand), Taste „Farbe wählen“ ruft den Mini-Farbtest (passiv: es wird nichts an die LichtMaschine gesendet), dahinter ein Farbfeld je Farbe (`_add_rgb_row`) |
 | `csv/Web_Languages.csv` | | 4 neue Zeilen: „Farbe wählen“, „Farbe (R, G, B)“, „Farbe 1 (R1, G1, B1)“, „Farbe 2 (R2, G2, B2)“ (7 Sprachen) |
 | `webmobaledlib.py` | 5.19 | Version, Prüfliste (`web_form_other` 1.11) |
 
@@ -1435,7 +1645,7 @@ Hinweise: Der Mini-Farbtest im Formular kennt die LED der Zeile nicht, deshalb k
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_form_options.py` | 1.50 | Hinweis zum Knopf „Board und USB Port erkennen“: linke Seite (Lichtmaschine) `light_machine_hint`, rechte Seite `detect_hint` (neue Texte, nennen die Auswahl bei mehreren Modellen) |
+| `_web/web_form_options.py` | 1.50 | Hinweis zum Knopf „Board und USB Port erkennen“: linke Seite (LichtMaschine) `light_machine_hint`, rechte Seite `detect_hint` (neue Texte, nennen die Auswahl bei mehreren Modellen) |
 | `csv/Web_Languages.csv` | | zwei neue Zeilen für diese Texte (7 Sprachen, aus dem PR übernommen) |
 
 Nicht übernommen (Entscheidung Harold): Umbau der Boardliste im Optionen-Dialog aus PR 39 (`board_options`). Der Dialog wird von Jürgen neu gestaltet. Die übrigen Teile von PR 39 (Auswahldialog bei mehreren Modellen) sind seit 5.02 enthalten. Abgleich der offenen PRs (39, 54, 55, 57, 71): 54, 55, 57 vollständig, 71 seit 5.17, 39 wie beschrieben.
@@ -1824,9 +2034,9 @@ Befund: (1) Beim Reiterwechsel blieb die Verbindung bestehen. (2) „Verbindung 
 
 **Issue 60 (Knöpfe flackern):** `run_in_worker` setzte `state["busy"]` am Ende jedes Befehls auf False. Lief neben dem Kompilieren ein zweiter, kurzer Befehl (zum Beispiel stilles Verbinden), schaltete dessen Ende `busy` ab, solange der erste noch lief; der Zeitgeber (0,5 s) schaltete die Knöpfe um. Jetzt Zähler `busy_n`: `busy` wird erst False, wenn kein Befehl mehr läuft. Zusätzlich meldet `WebLog.set_running` das Ende erst nach 3 Abfragen (1,5 s) hintereinander (web_log 1.12). Ursache nicht im Browser nachgestellt.
 
-**Issue 59 (falsche automatische Verbindung):** `_stored_ports` nahm die globale Einstellung `serportname` vor dem Anschluss des aktiven Blatts. Jetzt hat das Blatt Vorrang. Die Suche nach einer einzelnen Lichtmaschine (`_search_lichtmaschine`) berücksichtigt den Typ laut Build Optionen des Blatts (ESP32, Pico, Nano), damit ein Nano nicht verbunden wird, wenn das Blatt einen ESP32 meint. Neu: `sync_connection_to_sheet` beim Blattwechsel (`activate`): hat das neue Blatt einen eigenen, anderen USB-Anschluss als die offene Verbindung, wird getrennt und mit dem Anschluss des Blatts neu verbunden. Ohne Anschluss im Blatt, bei WLAN-Verbindung oder abgeschalteter automatischer Verbindung geschieht nichts. Nur wenn der Anschluss im Rechner vorhanden ist.
+**Issue 59 (falsche automatische Verbindung):** `_stored_ports` nahm die globale Einstellung `serportname` vor dem Anschluss des aktiven Blatts. Jetzt hat das Blatt Vorrang. Die Suche nach einer einzelnen LichtMaschine (`_search_lichtmaschine`) berücksichtigt den Typ laut Build Optionen des Blatts (ESP32, Pico, Nano), damit ein Nano nicht verbunden wird, wenn das Blatt einen ESP32 meint. Neu: `sync_connection_to_sheet` beim Blattwechsel (`activate`): hat das neue Blatt einen eigenen, anderen USB-Anschluss als die offene Verbindung, wird getrennt und mit dem Anschluss des Blatts neu verbunden. Ohne Anschluss im Blatt, bei WLAN-Verbindung oder abgeschalteter automatischer Verbindung geschieht nichts. Nur wenn der Anschluss im Rechner vorhanden ist.
 
-**Issue 58 (Pico Firmware):** `_web_pico_firmware` fragt den Pico-Anschluss selbst (Auswahl unter den Pico-Anschlüssen, `_FW_PORT` beim Start ungültig, zuletzt gewählter vorbelegt, die verbundene Lichtmaschine ist markiert und wird vor dem Schreiben getrennt, falls gewählt). Ein Pico im Bootmodus (Laufwerk RPI-RP2) braucht keine Auswahl. Der Anschluss des Blatts wird nie benutzt. Der Knopf „Firmware installieren“ steht im Reiter Firmware Installation für jedes Board; im Anfänger Modus ist der ganze Reiter ausgeblendet (v1.44, Wunsch von Harold), das ist unverändert.
+**Issue 58 (Pico Firmware):** `_web_pico_firmware` fragt den Pico-Anschluss selbst (Auswahl unter den Pico-Anschlüssen, `_FW_PORT` beim Start ungültig, zuletzt gewählter vorbelegt, die verbundene LichtMaschine ist markiert und wird vor dem Schreiben getrennt, falls gewählt). Ein Pico im Bootmodus (Laufwerk RPI-RP2) braucht keine Auswahl. Der Anschluss des Blatts wird nie benutzt. Der Knopf „Firmware installieren“ steht im Reiter Firmware Installation für jedes Board; im Anfänger Modus ist der ganze Reiter ausgeblendet (v1.44, Wunsch von Harold), das ist unverändert.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -1995,7 +2205,7 @@ Issue 34: Ursache nicht gefunden (keine CSS-Regel von uns ändert `.q-dialog` od
 
 ## 4.76 (2026-11-22), Issue 37: Boardwechsel in der Port-Auswahl
 
-Ursache: Bild, Beschreibungstext und roter Hinweis wurden nur beim Öffnen des Dialogs gesetzt (aus den Argumenten von `ShowDialog`); der Wechsel über „Andere Typen“ änderte nur Port-Liste und Build-Optionen. Jetzt legt `_comport_async` Text, roten Hinweis und Bild immer an, und nach dem Wechsel setzt `_board_view()` sie neu (gleiche Regeln wie `M07_COM_Port_New.Show_USB_Port_Dialog`: ESP32, Pico, Pico-WLAN, sonst LED/Nano; blinkender Hinweis nur beim Nano). Gilt nur für den Dialog der Lichtmaschine (`main_col`), nicht für DCC- und Tiny-Anschlüsse. Der Boardname im Text kommt aus `M08.GetArduName()`.
+Ursache: Bild, Beschreibungstext und roter Hinweis wurden nur beim Öffnen des Dialogs gesetzt (aus den Argumenten von `ShowDialog`); der Wechsel über „Andere Typen“ änderte nur Port-Liste und Build-Optionen. Jetzt legt `_comport_async` Text, roten Hinweis und Bild immer an, und nach dem Wechsel setzt `_board_view()` sie neu (gleiche Regeln wie `M07_COM_Port_New.Show_USB_Port_Dialog`: ESP32, Pico, Pico-WLAN, sonst LED/Nano; blinkender Hinweis nur beim Nano). Gilt nur für den Dialog der LichtMaschine (`main_col`), nicht für DCC- und Tiny-Anschlüsse. Der Boardname im Text kommt aus `M08.GetArduName()`.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2078,7 +2288,7 @@ Eintrag aus `TAB_URLS` (`_web/web_tabs.py` 1.35) auskommentiert; die Übersichts
 
 ## 4.68 (2026-11-22), Menü-Umstellung Teil 2, Rest
 
-Dialog Hardware Optionen (`_web/web_form_options.py` 1.44): Titel `tr("Hardware Optionen")`; im Anfänger Modus (`web_tabs.is_beginner_mode`) werden die Reiter Entwicklungsumgebung und Firmware Installation nicht aufgebaut; Boardnamen links über `_radios` (nur Web, die Tk-Datei `UserForm_Options.py` bleibt): Lichtmaschine Classic, Mini (Nano (neue Version)) / Lichtmaschine Pro (ESP32) / Lichtmaschine Pico Zero, MoLLi (Raspberry Pico); Entwicklungsumgebung: Radio mit PlatformIO (Standard) zuerst, ARDUINO-IDE (nur Kompatibilität - nicht mehr nutzen); Knopf ARDUINO-IDE Einstellungen nur sichtbar bei ARDUINO-IDE (beim Umschalten sofort); die Reiter ESP Einstellungen und WLAN (OTA) hingen schon an der Auswahl ESP32 (unverändert); WLAN (OTA): roter Hinweistext oben. Der Hinweis nennt die Einstellung „Schnelles Update“, wie sie in der Oberfläche heißt (im Wunsch stand „Schnelles Hochladen“). Nicht im Browser getestet. Ob WLAN das Schnelle Update tatsächlich ignoriert, wurde im Code nicht geändert oder geprüft.
+Dialog Hardware Optionen (`_web/web_form_options.py` 1.44): Titel `tr("Hardware Optionen")`; im Anfänger Modus (`web_tabs.is_beginner_mode`) werden die Reiter Entwicklungsumgebung und Firmware Installation nicht aufgebaut; Boardnamen links über `_radios` (nur Web, die Tk-Datei `UserForm_Options.py` bleibt): LichtMaschine Classic, Mini (Nano (neue Version)) / LichtMaschine Pro (ESP32) / LichtMaschine Pico Zero, MoLLi (Raspberry Pico); Entwicklungsumgebung: Radio mit PlatformIO (Standard) zuerst, ARDUINO-IDE (nur Kompatibilität - nicht mehr nutzen); Knopf ARDUINO-IDE Einstellungen nur sichtbar bei ARDUINO-IDE (beim Umschalten sofort); die Reiter ESP Einstellungen und WLAN (OTA) hingen schon an der Auswahl ESP32 (unverändert); WLAN (OTA): roter Hinweistext oben. Der Hinweis nennt die Einstellung „Schnelles Update“, wie sie in der Oberfläche heißt (im Wunsch stand „Schnelles Hochladen“). Nicht im Browser getestet. Ob WLAN das Schnelle Update tatsächlich ignoriert, wurde im Code nicht geändert oder geprüft.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2089,7 +2299,7 @@ Dialog Hardware Optionen (`_web/web_form_options.py` 1.44): Titel `tr("Hardware 
 
 ## 4.67 (2026-11-21), Menü-Umstellung Teil 2
 
-Werkzeugleiste: Knopf „Optionen Werkzeuge“ → „Hardware Optionen“ (Tooltip unverändert). Fenster Hardware Optionen: Reiter „Bootloader“ → „Firmware Installation“; der Knopf „Firmware installieren“ samt Beschreibungstext ist vom Reiter Lichtmaschine in diesen Reiter umgezogen (steht dort vor dem Bootloader-Knopf; Handler `__Boot_Firmware_Button_Click` unverändert). Hinweistexte, Anleitung, Checkliste und Wiki nennen jetzt „Hardware Optionen“; die deutschen Schlüssel in `Web_Languages.csv` wurden entsprechend geändert, neue Zeile „Firmware Installation“. Nicht im Browser getestet. Offen aus Teil 2: restliche versteckte Reiter und die URL /ARDUINOEinstellungen aufräumen.
+Werkzeugleiste: Knopf „Optionen Werkzeuge“ → „Hardware Optionen“ (Tooltip unverändert). Fenster Hardware Optionen: Reiter „Bootloader“ → „Firmware Installation“; der Knopf „Firmware installieren“ samt Beschreibungstext ist vom Reiter LichtMaschine in diesen Reiter umgezogen (steht dort vor dem Bootloader-Knopf; Handler `__Boot_Firmware_Button_Click` unverändert). Hinweistexte, Anleitung, Checkliste und Wiki nennen jetzt „Hardware Optionen“; die deutschen Schlüssel in `Web_Languages.csv` wurden entsprechend geändert, neue Zeile „Firmware Installation“. Nicht im Browser getestet. Offen aus Teil 2: restliche versteckte Reiter und die URL /ARDUINOEinstellungen aufräumen.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2240,7 +2450,7 @@ Neuer Menüpunkt Datei, „Importieren v. altem Programm …“ (ruft `_web_impo
 
 ## 4.53 (2026-11-21), Fenster Erweiterungen
 
-Rückmeldung Harold: „Einstellungen, Erweiterungen …“ öffnete die Optionen auf dem Reiter Lichtmaschine (der Startreiter wurde nur unter den Standard-Reitern gesucht). Jetzt eigenes Fenster `open_extensions_window` (Inhalt `ext_panel`, vom Reiter auf Modulebene verschoben; Haken sofort wirksam, nur Schließen; danach `M38.Load_Extensions` bei Änderung). Der Reiter Erweiterungen in den Optionen entfällt. Zusätzlich: Kopfdatum von web_form_options 1.40 korrigiert.
+Rückmeldung Harold: „Einstellungen, Erweiterungen …“ öffnete die Optionen auf dem Reiter LichtMaschine (der Startreiter wurde nur unter den Standard-Reitern gesucht). Jetzt eigenes Fenster `open_extensions_window` (Inhalt `ext_panel`, vom Reiter auf Modulebene verschoben; Haken sofort wirksam, nur Schließen; danach `M38.Load_Extensions` bei Änderung). Der Reiter Erweiterungen in den Optionen entfällt. Zusätzlich: Kopfdatum von web_form_options 1.40 korrigiert.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2267,14 +2477,14 @@ Rückmeldung Harold: „Einstellungen, Erweiterungen …“ öffnete die Optione
 
 ## 4.51 (2026-11-21), Menüs neu geordnet (Schritt 1, Vorschlag Michael)
 
-Menü **Einstellungen** (zwischen Tabelle und Hilfe): Allgemein, Programm Generator, Farb Test, Simulator (nur Experten Modus), Netzzugriff, Spezial (springen zur Gruppe der Seite Programm Einstellungen über `data-group` und `open_settings`), Erweiterungen … (öffnet bis Schritt 2 das Optionenfenster auf dem Reiter Erweiterungen), Einstellungen sichern / übernehmen (aus dem Menü Datei). Die Reiter Programm Einstellungen, Tabelle Färben und ARDUINO Einstellungen haben keinen Reiterkopf mehr (`set_visibility(False)`); die Seiten bleiben als Container und werden mit `tabs.set_value` geöffnet, die Rückfrage bei ungesicherten Änderungen (`on_tab`) bleibt. Menü **Tabelle**: neuer Eintrag Tabelle färben … (öffnet die Regelseite, im Anfänger Modus ausgeblendet, `menu_elems`). Menü **Lichtmaschine** entfällt: der Pfeil neben dem grünen Knopf enthält jetzt Verbinden, Verbindung trennen, Neu verbinden, Board wechseln …, Alle LED aus, ESP32-Firmware über WLAN hochladen …. Der Knopf **Zeilen Färben** und die Option HideColorButton entfallen. Schritt 2 (Hardware Optionen, ARDUINO Einstellungen, Menü Datei) folgt nach dem Test.
+Menü **Einstellungen** (zwischen Tabelle und Hilfe): Allgemein, Programm Generator, Farb Test, Simulator (nur Experten Modus), Netzzugriff, Spezial (springen zur Gruppe der Seite Programm Einstellungen über `data-group` und `open_settings`), Erweiterungen … (öffnet bis Schritt 2 das Optionenfenster auf dem Reiter Erweiterungen), Einstellungen sichern / übernehmen (aus dem Menü Datei). Die Reiter Programm Einstellungen, Tabelle Färben und ARDUINO Einstellungen haben keinen Reiterkopf mehr (`set_visibility(False)`); die Seiten bleiben als Container und werden mit `tabs.set_value` geöffnet, die Rückfrage bei ungesicherten Änderungen (`on_tab`) bleibt. Menü **Tabelle**: neuer Eintrag Tabelle färben … (öffnet die Regelseite, im Anfänger Modus ausgeblendet, `menu_elems`). Menü **LichtMaschine** entfällt: der Pfeil neben dem grünen Knopf enthält jetzt Verbinden, Verbindung trennen, Neu verbinden, Board wechseln …, Alle LED aus, ESP32-Firmware über WLAN hochladen …. Der Knopf **Zeilen Färben** und die Option HideColorButton entfallen. Schritt 2 (Hardware Optionen, ARDUINO Einstellungen, Menü Datei) folgt nach dem Test.
 
 | Datei | Version | Änderung |
 |---|---|---|
 | `webmobaledlib.py` | 4.51 | Menü Einstellungen, Tabelle färben, Pfeilmenü, Reiterköpfe versteckt, Knopf Zeilen Färben entfernt |
 | `_web/web_tabs.py` | 1.33 | HideColorButton entfällt, Hinweis AutoColorRows |
 | `_web/web_params.py` | 1.15 | `data-group` an jeder Gruppe |
-| `_web/web_dcckeyboard.py` | 1.05 | Meldung ohne Menü Lichtmaschine |
+| `_web/web_dcckeyboard.py` | 1.05 | Meldung ohne Menü LichtMaschine |
 | `csv/Web_Languages.csv` | - | neue Texte (6 Sprachen) |
 | `install/ANLEITUNG_Installation.md` | 4.51 | Kurzfassung |
 | `install/BETATEST_Checkliste.md` | 3.33 | Punkte 297 bis 301 |
@@ -2384,7 +2594,7 @@ Die Korrektur aus 4.42 wirkte nur im normalen Weg. Die Meldung „zuerst einen E
 
 ## 4.42 (2026-11-20), Issue 50 „Kein ESP-Port gewählt“
 
-Hochladen schlug mit „Kein ESP-Port gewählt“ fehl, wenn die Lichtmaschine verbunden war, in der Tabelle aber kein Anschluss stand. Jetzt ruft `Check_USB_Port_with_Dialog` vor dem Dialog `Fill_Port_From_Active_Connection` auf: Ist die Verbindung der Lichtmaschine aktiv (nicht WLAN), wird deren Anschluss in die Tabelle eingetragen (bei ESP32/Pico, wenn noch kein Board eingetragen ist, auch das Board; der Typ kommt aus `Classify_Port`). Regeln nach Vorgabe Harold: Ist ein Board eingetragen, wird nur eingetragen, wenn sein Typ zur aktiven Verbindung passt; sind Board und Anschluss eingetragen, ändert sich nichts. Mehrere Boards (Anzahl erkannter Anschlüsse > 1): neue Einstellung `UploadPortMode` (Allgemeine Einstellungen): „Aktive Verbindung verwenden“ (Vorgabe) oder „Erkennen-Fenster öffnen“ (bisheriger Dialog). Texte in 6 Sprachen. Nicht auf Hardware getestet.
+Hochladen schlug mit „Kein ESP-Port gewählt“ fehl, wenn die LichtMaschine verbunden war, in der Tabelle aber kein Anschluss stand. Jetzt ruft `Check_USB_Port_with_Dialog` vor dem Dialog `Fill_Port_From_Active_Connection` auf: Ist die Verbindung der LichtMaschine aktiv (nicht WLAN), wird deren Anschluss in die Tabelle eingetragen (bei ESP32/Pico, wenn noch kein Board eingetragen ist, auch das Board; der Typ kommt aus `Classify_Port`). Regeln nach Vorgabe Harold: Ist ein Board eingetragen, wird nur eingetragen, wenn sein Typ zur aktiven Verbindung passt; sind Board und Anschluss eingetragen, ändert sich nichts. Mehrere Boards (Anzahl erkannter Anschlüsse > 1): neue Einstellung `UploadPortMode` (Allgemeine Einstellungen): „Aktive Verbindung verwenden“ (Vorgabe) oder „Erkennen-Fenster öffnen“ (bisheriger Dialog). Texte in 6 Sprachen. Nicht auf Hardware getestet.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2653,12 +2863,12 @@ Rückmeldung Harold (Issue 22, Screenshot mit 4.18): Der Abstand im Kopfbereich 
 
 ## 4.18 (2026-11-19)
 
-Rückmeldung Harold: Im Tooltip des Knopfs „Mit Lichtmaschine verbinden“ stand noch „ARDUINO → Verbinden“ und „Menü ARDUINO → Trennen“; das Menü heißt seit 3.83 Lichtmaschine. Text korrigiert. Im Wiki hieß es in ota.txt noch „Menü ARDUINO“. Zum Abstand der Kopfzeilen (Issue 22): Der Screenshot zeigt Version 4.15, die Änderung steckt erst ab 4.16.
+Rückmeldung Harold: Im Tooltip des Knopfs „Mit LichtMaschine verbinden“ stand noch „ARDUINO → Verbinden“ und „Menü ARDUINO → Trennen“; das Menü heißt seit 3.83 LichtMaschine. Text korrigiert. Im Wiki hieß es in ota.txt noch „Menü ARDUINO“. Zum Abstand der Kopfzeilen (Issue 22): Der Screenshot zeigt Version 4.15, die Änderung steckt erst ab 4.16.
 
 | Datei | Version | Änderung |
 |---|---|---|
 | `webmobaledlib.py` | 4.18 | Tooltip des Verbinden-Knopfs |
-| `wiki/webmobaledlib/ota.txt` | 1.04 | Menü Lichtmaschine statt ARDUINO |
+| `wiki/webmobaledlib/ota.txt` | 1.04 | Menü LichtMaschine statt ARDUINO |
 
 ## 4.17 (2026-11-19)
 
@@ -2697,23 +2907,23 @@ Issue 21 (Harold): Inkrementelles Speichern. Nur kompiliert, im Browser nicht au
 
 ## 4.14 (2026-11-19)
 
-Issue 20 (Harold, Wunsch aus dem Forum): Verbinden mit der Lichtmaschine für Anfänger logischer machen. Alle Punkte bis auf den Test mit echter Hardware sind umgesetzt; geprüft wurde nur, dass alles kompiliert und `quiet` bei `_msg` greift.
+Issue 20 (Harold, Wunsch aus dem Forum): Verbinden mit der LichtMaschine für Anfänger logischer machen. Alle Punkte bis auf den Test mit echter Hardware sind umgesetzt; geprüft wurde nur, dass alles kompiliert und `quiet` bei `_msg` greift.
 
 - **Start (Punkt 1 und 2):** Timer 2 s nach dem Seitenaufbau, einmal je Programmlauf (`_AUTOCONNECT`), Verbindung in `run.io_bound` (eigener Thread, die Tabellen werden parallel geladen; es wird höchstens 5 s auf einen laufenden Befehl gewartet). Merker `LastConnected` (Konfiguration): wird in `refresh_status` beim Übergang zu „verbunden“ auf 1 gesetzt, beim Trennen über Knopf-Pfeil oder Menü auf 0 (Beenden ändert ihn nicht). War die letzte Verbindung aktiv und gibt es WLAN-Ziel oder den Anschluss, wird verbunden (mit WLAN-Ziel zuerst WLAN, dann USB). Sonst (oder wenn das scheitert) Suche über `Classify_Port` (Nano, ESP32, Pico): der gespeicherte eigene Anschluss hat Vorrang, der Anschluss der Seite LNet/DCC wird ausgelassen, bei mehreren Treffern wird nicht geraten. Gefundener Pico bekommt DTR (`dtr_override`). Bei Erfolg wird der Anschluss in `serportname` gemerkt. Alles ohne Dialog (`quiet` in `web_serial`), ein belegter Anschluss führt nur zu einem Protokolleintrag.
 - **Nach dem Hochladen (Punkt 3):** `M08.Last_Upload` {ok, host} wird bei Nano/Pico-Upload (nur echter Upload, nicht `CreateFilesOnly`) und beim ESP32-Setup (USB: host leer, WLAN: Adresse) gesetzt. `transfer_setup` ruft danach `connect_after_upload`: WLAN: 6 s warten, bis zu 5 Versuche im Abstand von 3 s; USB: 2 s warten, 2 Versuche. Meldung bei Erfolg und Hinweis bei Misserfolg.
 - **Einstellung:** `AutoConnect` (Allgemeine Einstellungen, Vorgabe an) schaltet Start-Verbindung und Verbinden nach dem Hochladen ab; der Knopf bleibt.
-- **Bedienung:** Der Knopf „Mit Lichtmaschine verbinden“ hat einen Pfeil mit Menü (Verbindung trennen, Neu verbinden, Board wechseln …). Dieselben Punkte stehen im Menü Lichtmaschine (Trennen, Neu verbinden, Board wechseln …).
+- **Bedienung:** Der Knopf „Mit LichtMaschine verbinden“ hat einen Pfeil mit Menü (Verbindung trennen, Neu verbinden, Board wechseln …). Dieselben Punkte stehen im Menü LichtMaschine (Trennen, Neu verbinden, Board wechseln …).
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `webmobaledlib.py` | 4.14 | `startup_autoconnect`, `connect_after_upload`, `_silent_connect`, `_search_lichtmaschine`, Pfeilmenü, Menü Lichtmaschine |
+| `webmobaledlib.py` | 4.14 | `startup_autoconnect`, `connect_after_upload`, `_silent_connect`, `_search_lichtmaschine`, Pfeilmenü, Menü LichtMaschine |
 | `_web/web_serial.py` | 1.12 | `quiet`, `dtr_override` |
 | `_web/web_tabs.py` | 1.24 | Einstellung `AutoConnect`, `is_auto_connect` |
 | `_web/web_params.py` | 1.11 | `AutoConnect` in den Allgemeinen Einstellungen |
 | `proggen/M08_ARDUINO.py` | 1.24 | `Last_Upload` |
 | `csv/Web_Languages.csv` | – | neue Texte (7 Sprachen, nicht gegengelesen) |
-| `wiki/webmobaledlib/pg_arduino.txt` | 1.14 | Abschnitt Automatisch verbinden, Pfeilmenü, Menü Lichtmaschine |
-| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.13 | Einstellung Automatisch mit der Lichtmaschine verbinden |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.14 | Abschnitt Automatisch verbinden, Pfeilmenü, Menü LichtMaschine |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.13 | Einstellung Automatisch mit der LichtMaschine verbinden |
 | `wiki/webmobaledlib/erstes_programm.txt` | 1.12 | Hinweis auf automatisches Verbinden |
 
 ## 4.13 (2026-11-19)
@@ -2819,10 +3029,10 @@ Nebenpunkte aus der Rückmeldung: „keine Aufforderung zum Speichern oder Neust
 
 ## 4.04 (2026-11-18)
 
-Rückmeldung eines Testers: Beim Start rot „Mit Lichtmaschine verbinden“, obwohl der Arduino angeschlossen ist. Klick: Hinweis, Optionen/Werkzeuge zu öffnen. Nach „USB Port erkennen“ besteht weiterhin keine Verbindung, die Schaltfläche bleibt rot. Wunsch: Dialog gleich öffnen, danach automatisch verbinden.
+Rückmeldung eines Testers: Beim Start rot „Mit LichtMaschine verbinden“, obwohl der Arduino angeschlossen ist. Klick: Hinweis, Optionen/Werkzeuge zu öffnen. Nach „USB Port erkennen“ besteht weiterhin keine Verbindung, die Schaltfläche bleibt rot. Wunsch: Dialog gleich öffnen, danach automatisch verbinden.
 
-1. `connect_arduino` (webmobaledlib.py): ist `serportname` leer/„NO DEVICE“/„COM?“ und kein ESP32-WLAN-Ziel eingetragen, kommt ein Hinweis und `M20.Option_Dialog()` wird geöffnet (Reiter Lichtmaschine ist der erste Reiter) statt der Meldung „Es ist kein Port ausgewählt“.
-2. `WebOptions._web_detect_board(left=True)` (web_form_options 1.36) merkt sich, dass ein Anschluss eingetragen wurde (`serportname` gesetzt); `Show()` startet nach dem Schließen den Hook `wd._bridge["auto_connect"]` (ohne zu warten, denn der Befehl Optionen ist noch busy). Der Hook `auto_connect_after_detect` wartet bis zu 20 s auf „nicht busy“ und verbindet per USB (`_connect_usb_command`), dann `after_connect()`. Nur für die Seite Lichtmaschine, nicht für LNet/DCC; kein automatisches Verbinden beim Programmstart (Arduino-Reset, belegte Anschlüsse).
+1. `connect_arduino` (webmobaledlib.py): ist `serportname` leer/„NO DEVICE“/„COM?“ und kein ESP32-WLAN-Ziel eingetragen, kommt ein Hinweis und `M20.Option_Dialog()` wird geöffnet (Reiter LichtMaschine ist der erste Reiter) statt der Meldung „Es ist kein Port ausgewählt“.
+2. `WebOptions._web_detect_board(left=True)` (web_form_options 1.36) merkt sich, dass ein Anschluss eingetragen wurde (`serportname` gesetzt); `Show()` startet nach dem Schließen den Hook `wd._bridge["auto_connect"]` (ohne zu warten, denn der Befehl Optionen ist noch busy). Der Hook `auto_connect_after_detect` wartet bis zu 20 s auf „nicht busy“ und verbindet per USB (`_connect_usb_command`), dann `after_connect()`. Nur für die Seite LichtMaschine, nicht für LNet/DCC; kein automatisches Verbinden beim Programmstart (Arduino-Reset, belegte Anschlüsse).
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -2859,14 +3069,14 @@ Rückmeldung Jan (3.93): Es fehlt Rückgängig; nach „Beenden ohne Speichern�
 
 Issue 13, Auswertung des Protokolls von Theo (Linux, nur ein FT232-Nano `/dev/ttyUSB0` angeschlossen): Die Ursache aus 4.00 (falscher Anschluss bei zwei Arduinos) war nicht die Ursache.
 - Ablauf im Protokoll: Erkennen auf der Seite des LNet-Arduinos meldet „Bootloader antwortet mit 115200 Baud“, setzt das Board auf Nano neu (`Change_Board_Typ`), ruft dann `__Detect_Right_Port_Button_Click` auf. Dieser liest die Auswahl aus `rb_res["_R"]` (alte Auswahl aus dem Formular, Nano alt) und schreibt sie mit `Change_Board` zurück. Ergebnis: rechts bleibt „alt“ (`R=1`), der Upload der LNet-Firmware lief mit `-e nano_old` und scheiterte mit „not in sync“. Erst nach Umstellen von Hand (`R=2`) klappte es.
-- Zweiter Befund: Nach dem Erkennen öffnet das Fenster wieder auf dem ersten Reiter (Lichtmaschine, dort `L=2` = neu). Das wirkt wie ein Sprung zur anderen Seite.
+- Zweiter Befund: Nach dem Erkennen öffnet das Fenster wieder auf dem ersten Reiter (LichtMaschine, dort `L=2` = neu). Das wirkt wie ein Sprung zur anderen Seite.
 - Korrektur `web_form_options` 1.35: `_web_detect_board` setzt zusätzlich `rb_res` (`boardlist.index(new_board)`); `_TAB` merkt den zuletzt gewählten Reiter, `keep` stellt ihn nach dem Erkennen wieder ein.
 - Die Änderung aus 4.00 (Anschluss der anderen Seite auslassen) bleibt; sie hilft bei zwei gleichzeitig angeschlossenen Arduinos.
 
 ## 4.00 (2026-11-18)
 
-Issue 13 (Theo): LNet-Arduino (alter Bootloader) wird mit „Board und USB Port erkennen“ nicht richtig erkannt, die Anzeige springt auf die Lichtmaschine (neuer Bootloader).
-- Ursache (aus dem Code abgeleitet, das Protokoll aus dem Issue war hier nicht abrufbar): `_web_detect_board(left)` nahm immer `cands[0]`, den ersten gefundenen Anschluss, unabhängig von der Seite. Bei zwei Nanos war das oft der Anschluss der Lichtmaschine. Dessen Bootloader (115200, neu) wurde dann für die LNet-Seite eingestellt, und „USB Port erkennen“ blieb bei diesem Board.
+Issue 13 (Theo): LNet-Arduino (alter Bootloader) wird mit „Board und USB Port erkennen“ nicht richtig erkannt, die Anzeige springt auf die LichtMaschine (neuer Bootloader).
+- Ursache (aus dem Code abgeleitet, das Protokoll aus dem Issue war hier nicht abrufbar): `_web_detect_board(left)` nahm immer `cands[0]`, den ersten gefundenen Anschluss, unabhängig von der Seite. Bei zwei Nanos war das oft der Anschluss der LichtMaschine. Dessen Bootloader (115200, neu) wurde dann für die LNet-Seite eingestellt, und „USB Port erkennen“ blieb bei diesem Board.
 - Korrektur `web_form_options` 1.34: gespeicherte Anschlüsse beider Seiten lesen (`COMPort_COL`, `COMPrtR_COL`), den der anderen Seite auslassen, den eigenen gespeicherten bevorzugen. Das Protokoll nennt Seite, beide Anschlüsse und die Kandidatenliste (`Erkennen: Seite …`).
 - Offen: Ist für die andere Seite noch kein Anschluss gespeichert und sind zwei Nanos angeschlossen, wird weiter der erste (niedrigste Nummer) genommen; das Formular zeigt die anderen gefundenen Boards.
 
@@ -3045,7 +3255,7 @@ Bild der ESP32-Zentrale ersetzt. Die neue Vorlage war ein animiertes GIF (12 Bil
 
 ## 3.84 (2026-11-17)
 
-Das Menü „ARDUINO“ heißt „Lichtmaschine“ (Schlüssel in `MENU` geändert, Titel über `tr`). Angepasst: Hinweistext des Verbinden-Knopfs, Meldung im DCC-Keyboard (`web_dcckeyboard`), Texte in `Web_Languages.csv`, Anleitung und Checkliste.
+Das Menü „ARDUINO“ heißt „LichtMaschine“ (Schlüssel in `MENU` geändert, Titel über `tr`). Angepasst: Hinweistext des Verbinden-Knopfs, Meldung im DCC-Keyboard (`web_dcckeyboard`), Texte in `Web_Languages.csv`, Anleitung und Checkliste.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -3057,12 +3267,12 @@ Das Menü „ARDUINO“ heißt „Lichtmaschine“ (Schlüssel in `MENU` geände
 
 ## 3.83 (2026-11-17)
 
-Wünsche des Entwicklers: Der Knopf „Board und USB Port erkennen“ steht im Reiter über „USB Port erkennen“ (Knopf aus `board_group` in die linke Spalte des Reiters verlegt). Der Reiter „LED Arduino“ heißt „Lichtmaschine“, der Reiter „OTA“ heißt „WLAN (OTA)“ (beide über `tr`, in allen Sprachen gleich; Lichtmaschine bleibt wie in den übrigen Texten unübersetzt). Der Knopf der Kopfzeile „Mit ARDUINO verbinden“ heißt „Mit Lichtmaschine verbinden“ bzw. „Mit Lichtmaschine verbunden“ (Text jetzt über `tr`), ebenso sein Hinweistext und die Meldung in `web_z21`. In `Web_Languages.csv` heißt es in allen Hinweisen „Reiter Lichtmaschine“; der Verweis auf den Reiter OTA wurde angepasst. Anleitung und Checkliste folgen.
+Wünsche des Entwicklers: Der Knopf „Board und USB Port erkennen“ steht im Reiter über „USB Port erkennen“ (Knopf aus `board_group` in die linke Spalte des Reiters verlegt). Der Reiter „LED Arduino“ heißt „LichtMaschine“, der Reiter „OTA“ heißt „WLAN (OTA)“ (beide über `tr`, in allen Sprachen gleich; LichtMaschine bleibt wie in den übrigen Texten unübersetzt). Der Knopf der Kopfzeile „Mit ARDUINO verbinden“ heißt „Mit LichtMaschine verbinden“ bzw. „Mit LichtMaschine verbunden“ (Text jetzt über `tr`), ebenso sein Hinweistext und die Meldung in `web_z21`. In `Web_Languages.csv` heißt es in allen Hinweisen „Reiter LichtMaschine“; der Verweis auf den Reiter OTA wurde angepasst. Anleitung und Checkliste folgen.
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `_web/web_form_options.py` | 1.28 | Knopfreihenfolge, Reiternamen Lichtmaschine und WLAN (OTA) |
-| `_web/web_z21.py` | 1.04 | Hinweistext Mit Lichtmaschine verbinden |
+| `_web/web_form_options.py` | 1.28 | Knopfreihenfolge, Reiternamen LichtMaschine und WLAN (OTA) |
+| `_web/web_z21.py` | 1.04 | Hinweistext Mit LichtMaschine verbinden |
 | `webmobaledlib.py` | 3.83 | Version, `REQUIRED_FILES`, Knopf der Kopfzeile |
 | `csv/Web_Languages.csv` | – | neue Namen, angepasste Meldungen |
 | `install/ANLEITUNG_Installation.md` | 3.90 | Namen |
@@ -3211,7 +3421,7 @@ Meldung: Nach „Verwerfen“ im Dialog „Zwischengespeicherter Stand gefunden�
 
 ## 3.69 (2026-11-16)
 
-Meldung eines Anwenders: Der Farbtest steuert nur LEDs bis Nummer 19 an. Die Grenze kommt aus `get_maxLEDcnt()`: Summe der LEDs je Kanal aus der Startmeldung der Lichtmaschine; ohne auswertbare Startmeldung gilt der gespeicherte Wert `maxLEDcount` oder 20 (also höchste Nummer 19). Im Protokoll fehlten die Antworten der Lichtmaschine; die Ursache ließ sich daher nicht klären. Jetzt protokolliert das Programm die empfangenen Zeilen und die Auswertung der Startmeldung.
+Meldung eines Anwenders: Der Farbtest steuert nur LEDs bis Nummer 19 an. Die Grenze kommt aus `get_maxLEDcnt()`: Summe der LEDs je Kanal aus der Startmeldung der LichtMaschine; ohne auswertbare Startmeldung gilt der gespeicherte Wert `maxLEDcount` oder 20 (also höchste Nummer 19). Im Protokoll fehlten die Antworten der LichtMaschine; die Ursache ließ sich daher nicht klären. Jetzt protokolliert das Programm die empfangenen Zeilen und die Auswertung der Startmeldung.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -3325,7 +3535,7 @@ Auf Vorschlag aus dem Forum: Die Auswahl Kein/Nur/Mit Simulator war zu groß. St
 | `install/BETATEST_Checkliste.md` (und PDF) | 2.68 | Punkte 211–214 |
 | Wiki | – | `simulator` 1.01, `pg_arduino` 1.12, `wz_programm_einstellungen` 1.11, `seiten_update` |
 
-Folgen: Der Simulator öffnet sich nicht mehr beim Programmstart (`Sim_Autostart` liefert ohne gespeicherte Auswahl False). Die Umschalttaste kehrt weiter die Betriebsart um (Shift beim Klick auf Setup simulieren = zur Lichtmaschine).
+Folgen: Der Simulator öffnet sich nicht mehr beim Programmstart (`Sim_Autostart` liefert ohne gespeicherte Auswahl False). Die Umschalttaste kehrt weiter die Betriebsart um (Shift beim Klick auf Setup simulieren = zur LichtMaschine).
 
 ## 3.58 (2026-11-16)
 
@@ -4121,7 +4331,7 @@ Suchfeld: Das Löschkreuz saß im normalen Layout zu tief (Marginal-Bereich ohne
 
 **Analyse des Protokolls:** Das Übersetzen gelingt (Sketch 72 % des Programmspeichers, 28 % des Arbeitsspeichers). Nach „Hochladen…“ meldet die IDE nur `avrdude: stk500_paged_load(): (a) protocol error, expect=0x10, resp=0x4c`, `stk500_cmd(): programmer is out of sync`, `avr_read(): error reading address 0x0000`, `read operation not supported for memory "flash"` und `failed to read all of flash memory`. Das ist das **Zurücklesen des Speichers** (avrdude vergleicht nach dem Schreiben); **kein** `stk500_paged_write` (Schreiben) und kein `stk500_getsync` (Verbinden). Das Programm ist also geschrieben. **Mögliche Ursachen (nicht bestätigt):** ein Nano-Nachbau mit **altem Bootloader** (57600 Baud) bei gewähltem „Nano (neue Version)“ (115200 Baud): das Standardrezept lautet „Nano Normal (old Bootloader)“; ein schlechtes USB-Kabel oder ein wackelnder Anschluss; zu schwache Stromversorgung am Computer (LEDs am USB-Anschluss); ein Nachbau-USB-Chip. Ein Lauf mit „old Bootloader“ steht beim Tester aus.
 
-**Umsetzung (`proggen/M08_ARDUINO.py` 1.13):** `Upload_Failed_Only_in_Verify(Lines)` erkennt, dass die Ausgabe des Laufs **nur** Lesefehler enthält (`stk500_paged_load`, `failed to read all of flash memory`, `read operation not supported for memory "flash"`) und **keine** Fehler vor oder beim Schreiben (`stk500_getsync`, `stk500_paged_write`, `can't open device`, `programmer is not responding`, `ser_open()`). Im Fehlerzweig von `Compile_and_Upload_Prog_to_Arduino` liest sie `ARDUINOMonitorPage.lines` (die Ausgabe des Laufs; `WebLog.lines`, bei Tk leer) und zeigt dann die neue Meldung **„Hochladen: Prüfung fehlgeschlagen“** („Das Programm wurde auf die Lichtmaschine geschrieben, aber die anschließende Prüfung … fehlgeschlagen. … Blinkt die Heartbeat LED? … Hilfen: Nano Normal (old Bootloader); anderes USB-Kabel und anderer Anschluss; LEDs nicht über den USB-Anschluss versorgen. …“) und schreibt eine Warnung ins Protokoll (`webmobaledlib.arduino`). **Alle anderen Fehler** bleiben bei der bisherigen Meldung (die alte Zeile steht unverändert im `else`-Zweig). Der Rückgabewert (`False`, `M30.EndProg()`) ist unverändert. Katalog 1198 Einträge (2 neu: Titel und Meldung in sechs Sprachen). Anleitung 3.56 (Abschnitt 9.1, neue Zeile), Checkliste 2.34 (Punkt 161), Wiki `fehlersuche` 1.01 und `pg_arduino` 1.07 (je eine Zeile).
+**Umsetzung (`proggen/M08_ARDUINO.py` 1.13):** `Upload_Failed_Only_in_Verify(Lines)` erkennt, dass die Ausgabe des Laufs **nur** Lesefehler enthält (`stk500_paged_load`, `failed to read all of flash memory`, `read operation not supported for memory "flash"`) und **keine** Fehler vor oder beim Schreiben (`stk500_getsync`, `stk500_paged_write`, `can't open device`, `programmer is not responding`, `ser_open()`). Im Fehlerzweig von `Compile_and_Upload_Prog_to_Arduino` liest sie `ARDUINOMonitorPage.lines` (die Ausgabe des Laufs; `WebLog.lines`, bei Tk leer) und zeigt dann die neue Meldung **„Hochladen: Prüfung fehlgeschlagen“** („Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung … fehlgeschlagen. … Blinkt die Heartbeat LED? … Hilfen: Nano Normal (old Bootloader); anderes USB-Kabel und anderer Anschluss; LEDs nicht über den USB-Anschluss versorgen. …“) und schreibt eine Warnung ins Protokoll (`webmobaledlib.arduino`). **Alle anderen Fehler** bleiben bei der bisherigen Meldung (die alte Zeile steht unverändert im `else`-Zweig). Der Rückgabewert (`False`, `M30.EndProg()`) ist unverändert. Katalog 1198 Einträge (2 neu: Titel und Meldung in sechs Sprachen). Anleitung 3.56 (Abschnitt 9.1, neue Zeile), Checkliste 2.34 (Punkt 161), Wiki `fehlersuche` 1.01 und `pg_arduino` 1.07 (je eine Zeile).
 
 **Nicht umgesetzt (Vorschlag bleibt offen):** die Option „Nach dem Hochladen prüfen“ (`--pref upload.verify=false` für die IDE): nicht ausprobiert und nimmt eine Sicherheit weg; erst bauen, wenn der Test mit „old Bootloader“ nicht hilft.
 
@@ -4137,9 +4347,9 @@ Suchfeld: Das Löschkreuz saß im normalen Layout zu tief (Marginal-Bereich ohne
 
 ## 3.08 (2026-11-10)
 
-**Tooltips der Symbolleiste** (Hinweise eines Testers zu den Mouseover-Texten der Programmgenerator-Knöpfe): (1) „ARDUINO aufrufen“ → „Konfiguration zur Lichtmaschine übertragen“ (Knopf **Setup übertragen**); (2) „Zeileeinfügen“: fehlendes Leerzeichen; (3) **Tabelle löschen**: Warnung „ACHTUNG: Gesamte Tabelle wird gelöscht!“.
+**Tooltips der Symbolleiste** (Hinweise eines Testers zu den Mouseover-Texten der Programmgenerator-Knöpfe): (1) „ARDUINO aufrufen“ → „Konfiguration zur LichtMaschine übertragen“ (Knopf **Setup übertragen**); (2) „Zeileeinfügen“: fehlendes Leerzeichen; (3) **Tabelle löschen**: Warnung „ACHTUNG: Gesamte Tabelle wird gelöscht!“.
 
-**Ursachen und Umsetzung (`webmobaledlib.py` 3.08, `toolbar_buttons()`):** (1) Der Tooltip von `Btn_Send_to_ARDUINO.png` stammte noch aus der Tk-Fassung („ARDUINO aufrufen“) und beschrieb den Knopf nicht; jetzt **„Konfiguration zur Lichtmaschine übertragen“** (der Tester schrieb „LichtMaschine“; im Projekt heißt das Produkt **Lichtmaschine**). (2) Der Tooltip von `Btn_Insert_Row.png` war derselbe Text wie die Knopfbeschriftung mit **Zeilenumbruch** (`"Zeile\neinfügen"`); der Browser fasst den Umbruch in einem Tooltip nicht als Leerzeichen zusammen: Es erschien „Zeileeinfügen“. Jetzt **„Zeile einfügen“**; der Test prüft, dass **kein** Tooltip der Leiste einen Zeilenumbruch enthält. (3) Der Tooltip von `Btn_Delete_Table.png` lautet jetzt **„Tabelle löschen. ACHTUNG: Gesamte Tabelle wird gelöscht!“** (ein Satz in einer Zeile, damit er im Tooltip lesbar bleibt; das Programm fragt weiterhin vor dem Löschen nach). Katalog 1196 Einträge (2 neu, 6 Sprachen; „Zeile einfügen“ war seit 3.03 da). Wiki `pg_werkzeugleiste` 1.05: Zeile **Tabelle löschen** nennt die Warnung.
+**Ursachen und Umsetzung (`webmobaledlib.py` 3.08, `toolbar_buttons()`):** (1) Der Tooltip von `Btn_Send_to_ARDUINO.png` stammte noch aus der Tk-Fassung („ARDUINO aufrufen“) und beschrieb den Knopf nicht; jetzt **„Konfiguration zur LichtMaschine übertragen“** (der Tester schrieb „LichtMaschine“; im Projekt heißt das Produkt **LichtMaschine**). (2) Der Tooltip von `Btn_Insert_Row.png` war derselbe Text wie die Knopfbeschriftung mit **Zeilenumbruch** (`"Zeile\neinfügen"`); der Browser fasst den Umbruch in einem Tooltip nicht als Leerzeichen zusammen: Es erschien „Zeileeinfügen“. Jetzt **„Zeile einfügen“**; der Test prüft, dass **kein** Tooltip der Leiste einen Zeilenumbruch enthält. (3) Der Tooltip von `Btn_Delete_Table.png` lautet jetzt **„Tabelle löschen. ACHTUNG: Gesamte Tabelle wird gelöscht!“** (ein Satz in einer Zeile, damit er im Tooltip lesbar bleibt; das Programm fragt weiterhin vor dem Löschen nach). Katalog 1196 Einträge (2 neu, 6 Sprachen; „Zeile einfügen“ war seit 3.03 da). Wiki `pg_werkzeugleiste` 1.05: Zeile **Tabelle löschen** nennt die Warnung.
 
 | Datei | Version | Änderung |
 |---|---|---|

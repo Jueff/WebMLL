@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-11-30) - M18_Save_Load.py
+# Datei-Version: 1.12 (2026-11-30) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.11
+# Version:        1.12
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-11-30  PGF speichern, Seiten waehlen: versteckte Tabellen (user_hidden, Reiter Tabelle verstecken) werden nicht mehr angeboten. Zeilen mit '# v1.12'
 #   1.11  2026-11-30  PGF speichern mit mehreren Seiten: Absturz, weil __Create_pgf_File der Parameter AddBoardInfo fehlte (auch im alten Zweig). Zeilen mit '# v1.11'
 #   1.10  2026-11-30  PGF speichern: Seitenliste auch bei anderer Sichtbarkeits-Angabe, Protokoll der Seitenwahl (Fehlersuche: Dialog Seiten waehlen erschien nicht). Zeilen mit '# v1.10'
 #   1.09  2026-11-30  MLL_PGF speichern: Dateiname mit Datum JJJJ-MM-TT (sortierbar) und dem Namen der Seite bei einer einzelnen Seite (Leerzeichen als Unterstrich); im Browser Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen'. Zeilen mit '# v1.09'
@@ -760,9 +761,10 @@ def Save_Data_to_File():
             import logging  # v1.10
             _log = logging.getLogger('M18_Save_Load')  # v1.10
             all_sheets = [Sh for Sh in P01.ActiveWorkbook.sheets if M28.Is_Data_Sheet(Sh)]  # v1.10
-            names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1)]  # v1.10: Visible kann auch True/-1 sein
+            # names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1)]  # v1.10: Visible kann auch True/-1 sein  # v1.12 (entfallen)
+            names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1) and not getattr(Sh, 'user_hidden', False)]  # v1.12: versteckte Tabellen (Reiter: Tabelle verstecken) nicht anbieten
             if not names:  # v1.10: Sichtbarkeit nicht erkennbar: alle Datenseiten anbieten
-                names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples']  # v1.10
+                names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and not getattr(Sh, 'user_hidden', False)]  # v1.12
             _log.info('PGF speichern: Seiten %s', names)  # v1.10
             active = P01.ActiveSheet.Name  # v1.09
             if names:  # v1.09

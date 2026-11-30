@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation auf dem Mac ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
 Diese Seite gilt für **macOS ab Version 10.13**, auch für Macs mit Apple-Chip (M1 und neuer). Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt.
 
@@ -68,9 +68,9 @@ Am Ende steht im Fenster **„Fertig. Starten: Programm MobaLedLib Studio auf de
 
 **Beenden:** Klicke oben rechts auf den Knopf **Beenden**.
 
-===== Schritt 6: Die Lichtmaschine anschließen =====
+===== Schritt 6: Die LichtMaschine anschließen =====
 
-Stecke die Lichtmaschine mit dem USB-Kabel an den Mac. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]]. (Hat dein Mac nur USB-C-Anschlüsse, brauchst du einen Adapter oder ein passendes Kabel.)
+Stecke die LichtMaschine mit dem USB-Kabel an den Mac. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]]. (Hat dein Mac nur USB-C-Anschlüsse, brauchst du einen Adapter oder ein passendes Kabel.)
 
 ===== Das Programm aktualisieren =====
 
@@ -86,7 +86,7 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 | Beim Update steht „CERTIFICATE_VERIFY_FAILED“ | Mache im Ordner **Programme → Python 3.x** einen Doppelklick auf **Install Certificates.command**. |
 | Das Programm macht nichts | Ziehe im Terminal die Datei **start_mac.command** (Ordner //install//) hinter ''bash '' und drücke Enter. Dann bleiben die Meldungen stehen. |
 | Der Browser öffnet sich nicht | Tippe ''localhost:8080'' in die Adresszeile ein. |
-| Der Mac erkennt die Lichtmaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). |
+| Der Mac erkennt die LichtMaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). |
 
 Mehr zu Problemen allgemein: [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]].
 

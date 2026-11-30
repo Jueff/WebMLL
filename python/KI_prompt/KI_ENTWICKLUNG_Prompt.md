@@ -1,4 +1,4 @@
-Datei-Version: 1.04 (2026-11-29) - KI\_ENTWICKLUNG\_Prompt.md
+Datei-Version: 1.06 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
 Gilt für Version 3.07
 
 # KI-Prompt für die Weiterentwicklung von MobaLedLib Studio
@@ -20,7 +20,7 @@ Du hilfst einem Entwickler, das Programm **MobaLedLib Studio** weiterzuentwickel
 
 ## Das Projekt
 
-* **Was:** MobaLedLib Studio ist die **Web-Version** des **Programmgenerators** der **MobaLedLib** (Steuerung von LEDs, Servos und Sound für Modellbahnanlagen). Man pflegt in einer **Tabelle** (DCC, Selectrix, CAN, LNet) Zeilen mit Makros, das Programm erzeugt daraus ein Programm für die **Lichtmaschine** und lädt es per USB hoch. Es gibt vier Lichtmaschinen: **Classic** (ARDUINO Nano), **Pro** (ESP32), **Pico Zero** und **Molli** (beide Raspberry Pico).
+* **Was:** MobaLedLib Studio ist die **Web-Version** des **Programmgenerators** der **MobaLedLib** (Steuerung von LEDs, Servos und Sound für Modellbahnanlagen). Man pflegt in einer **Tabelle** (DCC, Selectrix, CAN, LNet) Zeilen mit Makros, das Programm erzeugt daraus ein Programm für die **LichtMaschine** und lädt es per USB hoch. Es gibt vier LichtMaschinen: **Classic** (ARDUINO Nano), **Pro** (ESP32), **Pico Zero** und **Molli** (beide Raspberry Pico).
 * **Herkunft:** Das Original war ein **Excel-Programm** (VBA). Es wurde nach **Python (Tkinter)** übersetzt (pyMobaLedLib, Ordner `proggen`, `pattgen`, `mlpyproggen`, `ExcelAPI`) und läuft jetzt **im Browser** (NiceGUI, Ordner `\_web`). Der Tk-Code ist weiter vorhanden; die Web-Oberfläche ersetzt die Tk-Fenster durch eigene Module (`web\_\*.py`).
 * **Autor und Lizenz:** Harold Linke, LGPL V2.1. Quelle und Releases: GitHub `haroldlinke/WebMLL`.
 * **Plattformen:** Windows, macOS, Linux und **Raspberry Pi** (als Dienst `mobaledlib-web`). Bedienung im Browser, auch vom Tablet.
@@ -56,6 +56,7 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 8. **Anleitung und Checkliste** werden bei jeder sichtbaren Änderung mit angepasst (Version im Kopf, Punkt in der Checkliste mit „zu prüfen“-Fragen). Die Checkliste ist für die **Betatester**.
 9. Tonfall in Texten für Anwender: **höflich, einfach**; im **Wiki „du“**, Anfängerniveau.
 10. Behandlung von Umlauten in Dateinamen und Verzeichnisnamen: beachte wie bisher besonders auf der windows plattform mit den Shortnames gearbeitet wird, berücksichtige das Vorhandensein von Leerzeichen/Umlatuen in Dateinamen/Verzeichnisnamen
+11. **Sonderzeichen in Texten:** In **deutschen** Texten (Oberfläche, Meldungen, Anleitung, Checkliste, HOC, PR- und Commit-Texte, Kommentare) **immer echte Umlaute und ß** verwenden (ä, ö, ü, Ä, Ö, Ü, ß), **nie** ae, oe, ue, ss als Ersatz. In **anderen Sprachen** die jeweiligen Sonderzeichen verwenden (zum Beispiel é, è, ç, à in FR; ñ, á, í in ES; æ, ø, å in DA; ì, ò in IT; ë, ï in NL). **Ausnahme:** Texte, die über die Shell oder in Befehle gehen (zum Beispiel `echo` in Befehlsketten) und Dateinamen bleiben ASCII, wo die Plattform es verlangt; dort ist das im Code zu kommentieren. Dateien immer als UTF-8 speichern.
 
 ## Übersetzungen (sechs Sprachen)
 
@@ -73,13 +74,13 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 4. **Erster Start einer Neuinstallation:** Voreinstellungen (PlatformIO, Anfänger Modus) setzt `new\_install\_defaults` über `first\_start\_hook` **in `Workbook\_Open`**, **vor** der Prüfung der ARDUINO IDE. Wer die Reihenfolge ändert, bekommt wieder die Meldung „ARDUINO IDE nicht gefunden“.
 5. **Entwicklungsumgebung:** Seit 2.92 ist **PlatformIO** der Standard (`Use\_PlatformIO`); die ARDUINO IDE ist optional. Meldungen zur IDE dürfen mit PlatformIO nicht kommen (Skripte, `pi\_check.py`, Protokoll).
 6. **Anmeldung am Raspberry Pi:** HTTP Basic (`web\_auth.py`). **WebKit (iPad, iPhone, alle Browser dort)** sendet die Anmeldung nicht beim Aufbau der WebSocket-Verbindung mit; deshalb gibt es ein **Sitzungs-Cookie** (seit 3.05; auf dem iPad noch nicht bestätigt). Plan B: eigene Anmeldeseite mit Cookie.
-7. **Verbindungsarten zur Lichtmaschine:** (1) Programmieren und Hochladen (nur PlatformIO oder IDE; MobaLedLib Studio gibt ihre Verbindung frei), (2) **Effektmodus** (Testtasten, wie auf der Anlage), (3) **Direktmodus** (Farb Test, Servo Einstellungen, Sound Test, Makros ServoAnim und LEDColorAnim). Die Verbindung wird **erst aufgebaut, wenn ein Werkzeug sie braucht**; das Programm schaltet die Modi selbst um. **„Mit ARDUINO verbinden“ geht nur, wenn auf der Lichtmaschine schon ein MobaLedLib-Programm läuft.**
+7. **Verbindungsarten zur LichtMaschine:** (1) Programmieren und Hochladen (nur PlatformIO oder IDE; MobaLedLib Studio gibt ihre Verbindung frei), (2) **Effektmodus** (Testtasten, wie auf der Anlage), (3) **Direktmodus** (Farb Test, Servo Einstellungen, Sound Test, Makros ServoAnim und LEDColorAnim). Die Verbindung wird **erst aufgebaut, wenn ein Werkzeug sie braucht**; das Programm schaltet die Modi selbst um. **„Mit ARDUINO verbinden“ geht nur, wenn auf der LichtMaschine schon ein MobaLedLib-Programm läuft.**
 8. **Namenskollisionen:** Beim Einführen neuer Konstanten und Funktionen **prüfen, ob der Name schon vergeben ist** (zum Beispiel wurde eine vorhandene Liste `LANGUAGE\_NAMES` überschrieben und hätte die Sprachen 3 bis 6 zerstört).
 9. **Anfänger Modus:** Einstellung `BeginnerMode` (neue Installation: an; bestehende: aus). Er blendet Reiter und den Knopf Zeilen Färben aus; Makros stehen in `csv/Beginner\_Hidden\_Macros.csv` (noch leer). Die gemeinsame Quelle ist `web\_macro\_tree.collect\_macro\_rows()`.
 10. **Zeilen aktivieren:** Die Spalte **Aktiv** enthält `\*` (angezeigt als Haken). Schreiben mehrerer Zellen ohne Ereignisse (`EnableEvents = False`) und **eine** Neuberechnung (`Update\_Start\_LedNr`).
 11. **Pfade und Datei-Endungen:** `.MLL\_pgf` (Tabelle), unter Windows und macOS ist die Schreibweise von Dateinamen egal, unter Linux nicht. **Zeilenenden:** Das Projekt hat Dateien mit CRLF und LF; beim Ändern **das vorhandene Zeilenende behalten**.
 12. **Tippfehler im deutschen Ausgangstext** (zum Beispiel „Dieses Spalte“) stehen in den Arbeitsblättern; Übersetzung und Schlüssel müssen zusammen geändert werden.
-13. **Serielles Senden an die Lichtmaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der Lichtmaschine.
+13. **Serielles Senden an die LichtMaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der LichtMaschine.
     * **Allgemein** (Testtasten, DCC): Nano Zeichen für Zeichen mit 5 ms Pause (`DEFAULT_TX_PAUSE`), die Nachricht zweimal; ESP32 und Pico ohne Pause, einmal.
     * **Servo Test:** keine Pause je Zeichen; Nano zweimal und danach `((LEDs × 33) + 500) / 1000 + 1` ms; ESP32 und Pico einmal ohne Pause (`send_to_ARDUINO_servo`, `_web/web_serial.py` ab 1.35).
     * **Warteschlange:** Excel sendet blockierend, webMLL über eine Warteschlange. Zeitgeber senden nur bei `tx_idle()`; Abbrechen und Verlassen rufen vorher `clear_tx_queue()`. Nie jede Bewegung oder jeden Zeitgeber-Takt ungeprüft anstellen (Tester-Log 5.65: ESP32 mit 344 LEDs, 1,4 s je Servo-Nachricht, Minuten Stau).
@@ -106,7 +107,7 @@ Siehe **`RELEASE\_Ablauf.md`**. Kurz: Symbole angleichen und erzeugen, Liste der
 
 * **Zurückgestellt (Redesign):** Dialoge LEDAnim, MultiLEDColorAnim, Mustereditor; „Senden an ein Modul“ (Patterngenerator).
 * **Prüfen:** iPad am Raspberry Pi mit Passwort und Version ≥ 3.05 (Checkliste 157); Firefox auf dem iPad ohne Verbindung (iOS-Berechtigung „Lokales Netzwerk“); Bootloader-Lauf mit vollständiger Hardware (Checkliste 135); Neuinstallation auf allen Systemen (146).
-* **Vorschläge, noch nicht gebaut:** Hinweis auf `repair\_\*` bei einem Startfehler „Datei fehlt“; `uninstall\_windows.bat`; Oberfläche von „ARDUINO“ auf „Lichtmaschine“ umstellen; Text „ARDUINO-IDE (Standard)“ im Reiter ENTWICKLUNGSUMGEBUNG anpassen (PlatformIO ist Standard); Rückgängig für Tabellenzeilen; weitere Elementtypen (`ui.toggle`, `ui.radio`) in der Übersetzung; Hilfeknöpfe der Dialoge auf die neuen Wiki-Adressen umstellen.
+* **Vorschläge, noch nicht gebaut:** Hinweis auf `repair\_\*` bei einem Startfehler „Datei fehlt“; `uninstall\_windows.bat`; Oberfläche von „ARDUINO“ auf „LichtMaschine“ umstellen; Text „ARDUINO-IDE (Standard)“ im Reiter ENTWICKLUNGSUMGEBUNG anpassen (PlatformIO ist Standard); Rückgängig für Tabellenzeilen; weitere Elementtypen (`ui.toggle`, `ui.radio`) in der Übersetzung; Hilfeknöpfe der Dialoge auf die neuen Wiki-Adressen umstellen.
 * **Entscheidungen des Entwicklers ausstehend:** Welche Makros im Anfänger Modus fehlen (`Makroliste\_Anfaenger\_Auswahl\_v1.00.csv` zum Ausfüllen); Korrekturen der Sprachentabelle (Gruppe 3, italienische und spanische Knöpfe, Dänisch) und der niederländischen Übersetzungen.
 
 ## Verhalten in der Sitzung

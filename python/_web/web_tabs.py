@@ -1,12 +1,13 @@
-# Datei-Version: 1.41 (2026-11-27) - web_tabs.py
+# Datei-Version: 1.42 (2026-11-30) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.41
-# Last Update:    2026-11-27
+# Version:        1.42
+# Last Update:    2026-11-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.42  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-20  Neu: Adressen der Reiter (/Farbtest, ...) mit dem Zusatz ?vollbild=1, Umleitung bei anderer Schreibweise, Seite mit den gueltigen Adressen bei einem unbekannten Namen
 #   1.01  2026-10-20  Adresse /ServoTest1 fuer den Reiter Servo Test 1
 #   1.02  2026-10-20  Adresse /ServoTest2 fuer den Reiter Servo Test 2
@@ -166,19 +167,19 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "ShowSimulator": ({"ParName": "ShowSimulator", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowSimulator", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.18
                                     "Input Text": "Simulator anzeigen",  # v1.18
                                     # "Hint": "Mit Haken erscheint über der Tabelle die Auswahl Kein Simulator, Nur Simulator, Mit Simulator. Sie gilt statt der Option Simulator der Konfigurationsseite (die dann nicht mehr beachtet wird)."},  # v1.18  # v1.19 (entfallen)
-                                    "Hint": "Mit Haken erscheint neben Setup übertragen der Knopf Setup simulieren (nur Simulator, ohne Lichtmaschine). Die Option Simulator der Konfigurationsseite wird dann nicht mehr beachtet."},  # v1.19
+                                    "Hint": "Mit Haken erscheint neben Setup übertragen der Knopf Setup simulieren (nur Simulator, ohne LichtMaschine). Die Option Simulator der Konfigurationsseite wird dann nicht mehr beachtet."},  # v1.19  # v5.74
                                    "NanoBootloaderDetection"),  # v1.18
                  "BeginnerMode": ({"ParName": "BeginnerMode", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "BeginnerMode", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.12
                                    "Input Text": "Anfänger Modus",  # v1.12
                                    "Hint": "Mit Haken (Anfänger Modus) werden Funktionen ausgeblendet, die für den Einstieg nicht nötig sind: die Reiter Timeline Editor, Z21 Simulator, ProgGenerator Einstellungen, Servo Einstellungen, Sound Test, DCC Keyboard, Serieller Monitor und ARDUINO Einstellungen, der Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl, der Knopf Zeilen Färben und einige Makros in der Makroauswahl. Ohne Haken (Experten Modus) ist alles sichtbar. Eine neue Installation startet im Anfänger Modus."},  # v1.12
                                   "Language"),  # v1.12  # v1.24
                  "AutoConnect": ({"ParName": "AutoConnect", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AutoConnect", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.24
-                                  "Input Text": "Automatisch mit der Lichtmaschine verbinden",  # v1.24
-                                  "Hint": "Mit Haken (Vorgabe) stellt das Programm beim Start die Verbindung wieder her, die beim letzten Beenden aktiv war. War keine aktiv, sucht es eine angeschlossene Lichtmaschine (Nano, ESP32 oder Pico) und verbindet, wenn es genau eine findet. Nach „Setup übertragen“ verbindet es mit der Lichtmaschine, auf die gerade übertragen wurde (bei WLAN über WLAN). Ohne Haken verbindet nur der Knopf Mit Lichtmaschine verbinden."},  # v1.24
+                                  "Input Text": "Automatisch mit der LichtMaschine verbinden",  # v1.24  # v5.74
+                                  "Hint": "Mit Haken (Vorgabe) stellt das Programm beim Start die Verbindung wieder her, die beim letzten Beenden aktiv war. War keine aktiv, sucht es eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) und verbindet, wenn es genau eine findet. Nach „Setup übertragen“ verbindet es mit der LichtMaschine, auf die gerade übertragen wurde (bei WLAN über WLAN). Ohne Haken verbindet nur der Knopf Mit LichtMaschine verbinden."},  # v1.24  # v5.74
                                  "BeginnerMode"),  # v1.24  # v1.25
                  "ShowStartPage": ({"ParName": "ShowStartPage", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowStartPage", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.37
                                     "Input Text": "Startseite beim Programmstart anzeigen",  # v1.37
-                                    "Hint": "Mit Haken (Vorgabe) zeigt das Programm beim Start die Startseite für Einsteiger: Auswahl der Modellbahnzentrale und der Lichtmaschine, Anleitung für das erste Programm und der Knopf Anfangen. Auf der Startseite kann man sie mit dem Haken „Diese Startseite nicht mehr anzeigen“ ausschalten; hier schaltet man sie wieder ein."},  # v1.37
+                                    "Hint": "Mit Haken (Vorgabe) zeigt das Programm beim Start die Startseite für Einsteiger: Auswahl der Modellbahnzentrale und der LichtMaschine, Anleitung für das erste Programm und der Knopf Anfangen. Auf der Startseite kann man sie mit dem Haken „Diese Startseite nicht mehr anzeigen“ ausschalten; hier schaltet man sie wieder ein."},  # v1.37  # v5.74
                                    "AutoConnect"),  # v1.37
                  "LedChannelEditable": ({"ParName": "LedChannelEditable", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "LedChannelEditable", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "0",  # v1.38
                                          # "Input Text": "Spalte LED/Sound Kanal in der Tabelle änderbar",  # v1.38 (entfallen)
@@ -189,7 +190,7 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                         "ShowHiddentables"),  # v1.38
                  "LedOffOnDisconnect": ({"ParName": "LedOffOnDisconnect", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "LedOffOnDisconnect", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "0",  # v1.32
                                          "Input Text": "Beim Trennen alle LEDs ausschalten",  # v1.32
-                                         "Hint": "Mit Haken sendet das Programm beim Trennen der Verbindung den Befehl Alle LEDs aus. Ohne Haken (Vorgabe) bleibt die Anlage beim Trennen unverändert: Die Lichtmaschine behält ihren Zustand, zum Beispiel die schwach leuchtenden LEDs der Pushbutton-Kanäle."},  # v1.32
+                                         "Hint": "Mit Haken sendet das Programm beim Trennen der Verbindung den Befehl Alle LEDs aus. Ohne Haken (Vorgabe) bleibt die Anlage beim Trennen unverändert: Die LichtMaschine behält ihren Zustand, zum Beispiel die schwach leuchtenden LEDs der Pushbutton-Kanäle."},  # v1.32  # v5.74
                                         "AutoConnect"),  # v1.32
                  "IncrSaveKey": ({"ParName": "IncrSaveKey", "Cnt": "1", "Type": "String", "ConfigName": "IncrSaveKey", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "Strg+Umschalt+S",  # v1.25
                                   "Input Text": "Tastenkombination: Inkrementell speichern",  # v1.25
@@ -205,7 +206,7 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                       "SetupCloseOnSuccess"),  # v1.26  # v1.27
                  "UploadPortMode": ({"ParName": "UploadPortMode", "Cnt": "1", "Type": "Combo", "Values": ["Aktive Verbindung verwenden", "Erkennen-Fenster öffnen"], "ValuesText": ["Aktive Verbindung verwenden", "Erkennen-Fenster öffnen"], "ConfigName": ["UploadPortMode", "UploadPortModeIdx"], "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "Aktive Verbindung verwenden",  # v1.27
                                      "Input Text": "Kein Anschluss in der Tabelle: bei mehreren Boards",  # v1.27
-                                     "Hint": "Ist beim Hochladen kein USB-Anschluss in der Tabelle eingetragen, aber die Lichtmaschine verbunden, trägt das Programm deren Anschluss ein (bei ESP32 und Pico auch das Board) und lädt dorthin hoch. Sind mehrere Boards angeschlossen, legt diese Einstellung fest: 'Aktive Verbindung verwenden' (Vorgabe) nimmt die aktive Verbindung, 'Erkennen-Fenster öffnen' zeigt das Fenster Board und USB Port erkennen. Ist ein Board eingetragen, das nicht zur Verbindung passt, oder sind Board und Anschluss eingetragen, ändert das Programm nichts."},  # v1.27
+                                     "Hint": "Ist beim Hochladen kein USB-Anschluss in der Tabelle eingetragen, aber die LichtMaschine verbunden, trägt das Programm deren Anschluss ein (bei ESP32 und Pico auch das Board) und lädt dorthin hoch. Sind mehrere Boards angeschlossen, legt diese Einstellung fest: 'Aktive Verbindung verwenden' (Vorgabe) nimmt die aktive Verbindung, 'Erkennen-Fenster öffnen' zeigt das Fenster Board und USB Port erkennen. Ist ein Board eingetragen, das nicht zur Verbindung passt, oder sind Board und Anschluss eingetragen, ändert das Programm nichts."},  # v1.27  # v5.74
                                     "SetupCloseOnError"),  # v1.27  # v1.28
                  "ThemeMode": ({"ParName": "ThemeMode", "Cnt": "1", "Type": "Combo", "Values": ["Hell", "Hell mit Kontrast", "Dunkel", "Dunkel mit Tabelle", "Wie System"], "ValuesText": ["Hell", "Hell mit Kontrast", "Dunkel", "Dunkel mit Tabelle", "Wie System"], "ConfigName": ["ThemeMode", "ThemeModeIdx"], "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "Hell",  # v1.28
                                 "Input Text": "Darstellung der Oberfläche",  # v1.28

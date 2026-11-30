@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-11-27) - web_form_servoanim.py
+# Datei-Version: 1.08 (2026-11-30) - web_form_servoanim.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_servoanim.py
 # Path:           _web/web_form_servoanim.py
-# Version:        1.07
-# Last Update:    2026-11-27
+# Version:        1.08
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-04  Ereignisse der Grafik per globalem Ereignis mll_servo (ui.on + emitEvent) statt $emit am Element ('getElement(...).$emit is not a function')
 #   1.00  2026-11-04  Neu: Dialog "Servo Animation" (Makros ServoAnim und ServoAnim2B) im Browser. Ersetzt proggen/Userform_ServoAnim.py (Tk); Rechnung in headless_servoanim.py,
 #                     Grafik in mll_servocurve.js
@@ -190,7 +191,7 @@ async def _servoanim_async(spec: dict):
                         with ui.row().classes("w-full").style("gap: 6px"):  # v1.01
                             num("Adresse", T("Anim_Address_Label"), 0, 9999)
                             # num("Kanal", T("Anim_Address_Kanal_Label"), 0, 9)  # v1.07 (entfallen)
-                            num("Kanal", _translate("LM-Ausgang"), 0, 9).tooltip(_translate("Nummer des Lichtmaschinen Ausgangs"))  # v1.07
+                            num("Kanal", _translate("LM-Ausgang"), 0, 9).tooltip(_translate("Nummer des LichtMaschinen Ausgangs"))  # v1.07  # v5.74
                     with box(T("FrameL1")):
                         sel("ServoType", "Anim_Type_ListBox", T("ServoType_Label"))
                     with box(T("FrameL1d")):

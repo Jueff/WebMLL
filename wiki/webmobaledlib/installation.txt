@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation ======
-//Seitenstand 1.05 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.06 (2026-11-30), gilt für Version 5.74//
 
 ===== Welche Seite brauchst du? =====
 
@@ -22,13 +22,13 @@ Auf allen Systemen sind es dieselben Schritte:
 
 Das Skript prüft auch, ob **Python** (ein Hilfsprogramm, Version 3.10 oder neuer) vorhanden ist, und kümmert sich darum: Unter **Windows** installiert es Python nach einer Rückfrage („J“ tippen), unter **Linux** und auf dem **Raspberry Pi** installiert es Python mit den anderen nötigen Paketen selbst, auf dem **Mac** nur nach einer Rückfrage mit Homebrew (sonst installierst du Python vorher von python.org, siehe die Seite für den Mac).
 
-Das Installationsskript installiert auch **PlatformIO**. Das ist das Hilfsprogramm, das aus deiner Tabelle das Programm für die Lichtmaschine übersetzt und auf ihn lädt. Du musst dich darum nicht kümmern. Die frühere Methode mit der **Arduino IDE** brauchst du nicht mehr. Wer sie trotzdem möchte, findet sie auf der Seite [[anleitungen:mobaledlibstudio:arduino_ide|Zusätzlich: Arduino IDE]].
+Das Installationsskript installiert auch **PlatformIO**. Das ist das Hilfsprogramm, das aus deiner Tabelle das Programm für die LichtMaschine übersetzt und auf ihn lädt. Du musst dich darum nicht kümmern. Die frühere Methode mit der **Arduino IDE** brauchst du nicht mehr. Wer sie trotzdem möchte, findet sie auf der Seite [[anleitungen:mobaledlibstudio:arduino_ide|Zusätzlich: Arduino IDE]].
 
 ===== Wie lange dauert es, und was brauche ich? =====
 
   * Die Installation dauert **5 bis 15 Minuten**, je nach Internetverbindung. Lass das Fenster in dieser Zeit offen.
   * Du brauchst etwa **2 GB freien Platz** auf der Festplatte.
-  * Das **erste Übertragen** zur Lichtmaschine dauert länger (etwa 5 bis 10 Minuten). PlatformIO lädt dabei noch Werkzeuge nach. Danach geht es schnell.
+  * Das **erste Übertragen** zur LichtMaschine dauert länger (etwa 5 bis 10 Minuten). PlatformIO lädt dabei noch Werkzeuge nach. Danach geht es schnell.
 
 ===== Wenn etwas nicht klappt =====
 

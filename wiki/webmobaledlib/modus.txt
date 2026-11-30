@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Anfänger Modus und Experten Modus ======
-//Seitenstand 1.07 (2026-11-26), gilt für Version 5.49//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
 MobaLedLib Studio hat viele Funktionen. Für den Einstieg brauchst du nur einen Teil davon. Deshalb gibt es zwei Modi.
 
@@ -12,7 +12,7 @@ Eine **neue Installation startet im Anfänger Modus**. Er zeigt nur, was du zum 
   * den Menüeintrag **Tabelle, Tabelle färben …** und die Gruppe **Simulator** im Menü **Einstellungen**,
   * einige **Makros** in der **Makroauswahl**, in der Suche und in der grafischen Ansicht (welche, wird noch festgelegt).
 
-Alles andere funktioniert wie sonst, auch das Übertragen auf die Lichtmaschine.
+Alles andere funktioniert wie sonst, auch das Übertragen auf die LichtMaschine.
 
 ===== Der Hinweis auf der Startseite =====
 

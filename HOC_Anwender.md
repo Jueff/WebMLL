@@ -1,9 +1,91 @@
-Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.71
+Datei-Version: 1.176 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.84
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol
+
+Neue Funktionen:
+- Tabelle: Ein Doppelklick auf das Symbol einer Zeile öffnet gleich den Dialog des vorhandenen Makros, ohne vorher die Makroauswahl zu zeigen. Der einfache Klick öffnet die Makroauswahl wie bisher, jetzt nach einer kurzen Pause von etwa 0,2 Sekunden.
+
+## Version 5.83 (2026-11-30): Pull Request 95 (Jueff, dort 5.72 und 5.73): Knopfbreite
+
+Korrekturen:
+- Hardware Optionen, Reiter „Firmware Installation“: Die Knöpfe sind jetzt gleich breit.
+
+### Aus Version 5.72: Pico Firmware installieren
+
+Neue Funktionen:
+- Im Dialog „Firmware für den Raspberry Pi Pico auswählen“ startet ein Doppelklick auf einen Eintrag der Liste die Installation (wie der Knopf „Installieren“).
+- Der Knopf „Firmware installieren“ im Reiter „Firmware Installation“ heißt jetzt „Pico Firmware installieren“.
+
+## Version 5.82 (2026-11-30): Pull Request 103 (Jueff, dort 5.73): Taste F5 für Setup übertragen
+
+Neue Funktionen:
+- **F5** startet „Setup übertragen“ (wie in Visual Studio). Das gilt im Reiter Programm Generator, nicht beim Tippen in einem Feld und nicht in einem offenen Dialog. F5 lädt die Seite nicht mehr neu; dafür gibt es weiter Strg+F5.
+
+## Version 5.81 (2026-11-30): Pull Request 102 (Jueff, dort 5.74): Log-Fenster nach „Setup übertragen“
+
+Korrekturen:
+- Nach „Setup übertragen“ ist im Log-Fenster sofort „Schließen“ aktiv und „Vorgang abbrechen“ gesperrt, sobald der Vorgang fertig ist. Vorher blieb „Vorgang abbrechen“ noch einige Sekunden aktiv.
+
+## Version 5.80 (2026-11-30): Pull Request 101 (Jueff, dort 5.72): Farbe von RGB_Heartbeat_Color
+
+Korrekturen:
+- Makro `RGB_Heartbeat_Color` (und `RGB_Heartbeat_Color_Switch`): Die LED zeigte nicht die eingestellte Farbe (Grün wurde Blau). Das ist behoben. Die LichtMaschine muss dazu neu programmiert werden.
+- Im Farbregler des HSV-Farbwerts ist der eingestellte Farbton jetzt mit einem Ring markiert, der auch beim Verschieben zu sehen ist.
+
+## Version 5.79 (2026-11-30): Servo Test, Hilfetexte
+
+Korrekturen:
+- Servo Test: Die Hilfetexte (Mouse-Over) erscheinen erst nach kurzer Zeit, stehen unter dem Element und verdecken die Beschriftung der Knöpfe daneben nicht mehr.
+- Das Log-Fenster meldet nach dem Neuladen der Seite keinen internen Fehler mehr.
+
+---
+
+## Version 5.78 (2026-11-30): Farbregler mit Markierung
+
+Neue Funktionen:
+- Der Farbregler beim HSV-Farbwert (zum Beispiel „RGB Heartbeat Color“) zeigt die eingestellte Farbe jetzt mit einem gut sichtbaren Griff an (Issue 94). Das hilft beim erneuten Öffnen des Makros.
+
+---
+
+## Version 5.77 (2026-11-30): Pull Request 100 (Jueff): Umlaute in der KI-Anweisung
+
+Neue Funktionen:
+- Die KI-Anweisung für die Weiterentwicklung (KI_ENTWICKLUNG_Prompt.md) verlangt jetzt echte Umlaute und Sonderzeichen in Texten (zum Beispiel ä, ö, ü, ß, é, ñ). Das Programm selbst ändert sich nicht.
+
+---
+
+## Version 5.76 (2026-11-30): Pull Request 99 (Jueff, dort 5.72): Pico unter Windows ohne USB-Treiber hochladen
+
+Neue Funktionen:
+- Raspberry Pi Pico unter Windows: Fehlt der USB-Treiber (WinUSB), lädt das Programm den Pico trotzdem hoch. Es versetzt den Pico in den Bootmodus und kopiert das Programm auf das Laufwerk RPI-RP2. Es erscheint keine Meldung. Der Treiber mit Zadig ist nur noch optional.
+- Im Protokoll und im Fenster „Kompilieren und Hochladen“ steht, mit welcher Variante der Pico geladen wird.
+
+---
+
+## Version 5.75 (2026-11-30): Makros ohne Parameter
+
+Korrekturen:
+- Makros ohne Parameter, zum Beispiel „Erweiterung DMX512“, zeigen im Dialog kein überflüssiges leeres Eingabefeld mehr (Issue 97). Das Makro lässt sich wieder ohne Fehlermeldung einfügen.
+
+## Version 5.74 (2026-11-30): Schreibweise LichtMaschine
+
+Korrekturen:
+- Die Schreibweise „LichtMaschine“ gilt jetzt in allen Texten: Oberfläche, Meldungen, Gerätenamen (zum Beispiel „LichtMaschine Pro“), Wiki, Anleitung und Checkliste.
+
+## Version 5.73 (2026-11-30): Seiten wählen mit Alle/Keine
+
+Neue Funktionen:
+- MLL_PGF speichern: Im Dialog „Seiten wählen“ gibt es die Knöpfe „Alle auswählen“ und „Keine auswählen“ (Wunsch aus dem Forum). Sie setzen nur die Häkchen; danach lassen sich einzelne Seiten wieder abwählen. Der Haken „Daten aus allen Seiten übernehmen“ entfällt.
+
+## Version 5.72 (2026-11-30): MLL_PGF speichern, versteckte Seiten
+
+Korrekturen:
+- MLL_PGF speichern: Im Dialog „Seiten wählen“ erscheinen versteckte Tabellen nicht mehr.
 
 ## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
 
@@ -59,72 +141,72 @@ Korrekturen:
 ### Version 5.67 (2026-11-28)
 
 Korrekturen:
-- Ist die Lichtmaschine nicht angesteckt, öffnet „Mit Lichtmaschine verbinden“ (und der Servo Test, Sound Test, Farb Test) gleich die Geräteauswahl, wie die Testtasten.
+- Ist die LichtMaschine nicht angesteckt, öffnet „Mit LichtMaschine verbinden“ (und der Servo Test, Sound Test, Farb Test) gleich die Geräteauswahl, wie die Testtasten.
 - Ist der Anschluss von einem anderen Programm belegt, fragt das Programm nur noch mit Ja oder Nein und nennt den wahrscheinlichen Grund.
 
 ### Version 5.66 (2026-11-28)
 
 Korrekturen:
-- Servo Test, DM Servo Test und Sound Test: Der LM-Ausgang ist eine Auswahlliste mit den Ausgängen, die die Lichtmaschine meldet (ohne Verbindung 0 bis 3).
+- Servo Test, DM Servo Test und Sound Test: Der LM-Ausgang ist eine Auswahlliste mit den Ausgängen, die die LichtMaschine meldet (ohne Verbindung 0 bis 3).
 - Die LED Nummer (Adresse) lässt sich höchstens bis zur letzten LED des Ausgangs einstellen (bei 20 LEDs: 0 bis 19).
-## Version 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine in den Hardware Optionen, Erkennung über detectionRules, Liste der USB Geräte
+## Version 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): LichtMaschine in den Hardware Optionen, Erkennung über detectionRules, Liste der USB Geräte
 
 ### Version 5.70 (2026-11-28)
 
 Neue Funktionen:
-- Menü Werkzeuge, **Liste der USB Geräte**: zeigt die seriellen USB-Geräte mit USB-Kennung, Bezeichnungen und welche Lichtmaschine dazu passt; mit „Alle Geräte“ alle USB-Geräte. Die Liste lässt sich als Text kopieren, zum Beispiel für eine Fehlermeldung.
-- Für jede Lichtmaschine kann in `csv/Lichtmaschinen_prop.json` eine eigene Erkennungsregel stehen (zum Beispiel für den Uno). Die Geräteauswahl zeigt dann nur die passenden Geräte.
+- Menü Werkzeuge, **Liste der USB Geräte**: zeigt die seriellen USB-Geräte mit USB-Kennung, Bezeichnungen und welche LichtMaschine dazu passt; mit „Alle Geräte“ alle USB-Geräte. Die Liste lässt sich als Text kopieren, zum Beispiel für eine Fehlermeldung.
+- Für jede LichtMaschine kann in `csv/Lichtmaschinen_prop.json` eine eigene Erkennungsregel stehen (zum Beispiel für den Uno). Die Geräteauswahl zeigt dann nur die passenden Geräte.
 
 ### Version 5.69 (2026-11-28)
 
 Korrekturen:
-- Hardware Optionen mit der Lichtmaschine Mini: Die Auswahl des Protokolls und der Reiter DCC Arduino entfallen, weil die Mini kein Protokoll unterstützt.
-- Der Knopf zum Suchen der Lichtmaschine heißt jetzt „Suchen“ und steht rechts in der Zeile „Gerät:“.
+- Hardware Optionen mit der LichtMaschine Mini: Die Auswahl des Protokolls und der Reiter DCC Arduino entfallen, weil die Mini kein Protokoll unterstützt.
+- Der Knopf zum Suchen der LichtMaschine heißt jetzt „Suchen“ und steht rechts in der Zeile „Gerät:“.
 
 ### Version 5.68 (2026-11-28)
 
 Korrekturen:
-- Geräteauswahl: Das Bild passt zur eingestellten Lichtmaschine. Beim Uno erschien vorher das Bild der Lichtmaschine Classic; gibt es kein Bild, bleibt die Fläche leer. Alle Bilder erscheinen gleich groß.
+- Geräteauswahl: Das Bild passt zur eingestellten LichtMaschine. Beim Uno erschien vorher das Bild der LichtMaschine Classic; gibt es kein Bild, bleibt die Fläche leer. Alle Bilder erscheinen gleich groß.
 
 ### Version 5.67 (2026-11-27)
 
 Korrekturen:
-- Hardware Optionen: Nach der Wahl einer anderen Lichtmaschine passen Bild und Protokolle zur gewählten Lichtmaschine (zum Beispiel MoLLi statt Pico Zero, Mini nur DCC). Fehlt ein Bild, bleibt die Fläche leer; alle Bilder erscheinen gleich groß.
+- Hardware Optionen: Nach der Wahl einer anderen LichtMaschine passen Bild und Protokolle zur gewählten LichtMaschine (zum Beispiel MoLLi statt Pico Zero, Mini nur DCC). Fehlt ein Bild, bleibt die Fläche leer; alle Bilder erscheinen gleich groß.
 
 ### Version 5.66 (2026-11-27)
 
 Neue Funktionen:
-- Geräteauswahl bei der Lichtmaschine Pico: Andere MobaLedLib Geräte (zum Beispiel ein Servo-Modul) lassen sich jetzt auswählen. Bei OK fragt das Programm nach, ob du dieses Gerät wirklich als Lichtmaschine verwenden willst, weil die Hardware möglicherweise nicht geeignet ist.
+- Geräteauswahl bei der LichtMaschine Pico: Andere MobaLedLib Geräte (zum Beispiel ein Servo-Modul) lassen sich jetzt auswählen. Bei OK fragt das Programm nach, ob du dieses Gerät wirklich als LichtMaschine verwenden willst, weil die Hardware möglicherweise nicht geeignet ist.
 
 ### Version 5.65 (2026-11-27)
 
 Neue Funktionen:
-- Hardware Optionen: Die Reihenfolge im Menü der Lichtmaschine (ESP32, Raspberry Pico, ATMega und die Geräte darin) lässt sich in `csv/Lichtmaschinen_prop.json` mit sortPriority einstellen.
+- Hardware Optionen: Die Reihenfolge im Menü der LichtMaschine (ESP32, Raspberry Pico, ATMega und die Geräte darin) lässt sich in `csv/Lichtmaschinen_prop.json` mit sortPriority einstellen.
 
 ### Version 5.64 (2026-11-27)
 
 Korrekturen:
-- Geräteauswahl bei der Lichtmaschine Pico: Andere MobaLedLib Geräte (zum Beispiel Servo- oder Sound-Module) stehen wieder in einer eigenen Gruppe. Als Lichtmaschine wählen lassen sie sich nicht.
+- Geräteauswahl bei der LichtMaschine Pico: Andere MobaLedLib Geräte (zum Beispiel Servo- oder Sound-Module) stehen wieder in einer eigenen Gruppe. Als LichtMaschine wählen lassen sie sich nicht.
 - Hardware Optionen: Dort steht jetzt „Gerät:“ statt „Hardware:“ und „keine Schnittstelle gewählt“ statt „kein Port gewählt“.
 
 ### Version 5.63 (2026-11-27)
 
 Neue Funktionen:
-- Hardware Optionen: Ist für das Blatt noch keine Lichtmaschine gewählt, steht dort beim Pico „Lichtmaschine Pico Zero“ und beim Nano „Lichtmaschine Classic“. Die Vorgabe steht in `csv/Lichtmaschinen_prop.json` (defaultDevice).
+- Hardware Optionen: Ist für das Blatt noch keine LichtMaschine gewählt, steht dort beim Pico „LichtMaschine Pico Zero“ und beim Nano „LichtMaschine Classic“. Die Vorgabe steht in `csv/Lichtmaschinen_prop.json` (defaultDevice).
 
 ### Version 5.62 (2026-11-27)
 
 Neue Funktionen:
-- Nach welchen USB-Kennungen eine Lichtmaschine erkannt wird (Nano/Uno, ESP32, Pico), steht jetzt in der Datei `csv/Lichtmaschinen_prop.json` (Abschnitt detectionRules) und lässt sich dort ergänzen. Die Erkennung selbst ist unverändert.
+- Nach welchen USB-Kennungen eine LichtMaschine erkannt wird (Nano/Uno, ESP32, Pico), steht jetzt in der Datei `csv/Lichtmaschinen_prop.json` (Abschnitt detectionRules) und lässt sich dort ergänzen. Die Erkennung selbst ist unverändert.
 
 ### Version 5.61 (2026-11-27)
 
 Neue Funktionen:
-- Hardware Optionen, Reiter Lichtmaschine: Die Lichtmaschine wird wieder ausgewählt (Classic, Mini, Pro, Pico Zero, MoLLi, Uno), gruppiert nach Plattform. Die automatische Erkennung über USB konnte zum Beispiel Uno und Nano nicht sicher unterscheiden.
-- Nach dem Wechsel auf einen anderen Typ wird der COM Port zurückgesetzt und gefragt, ob nach der Lichtmaschine gesucht werden soll.
+- Hardware Optionen, Reiter LichtMaschine: Die LichtMaschine wird wieder ausgewählt (Classic, Mini, Pro, Pico Zero, MoLLi, Uno), gruppiert nach Plattform. Die automatische Erkennung über USB konnte zum Beispiel Uno und Nano nicht sicher unterscheiden.
+- Nach dem Wechsel auf einen anderen Typ wird der COM Port zurückgesetzt und gefragt, ob nach der LichtMaschine gesucht werden soll.
 
 Korrekturen:
-- Die Geräteauswahl zeigt nur noch Geräte, die zur eingestellten Lichtmaschine passen. Ein Klick auf ein Gerät stellt den Typ nicht mehr um.
+- Die Geräteauswahl zeigt nur noch Geräte, die zur eingestellten LichtMaschine passen. Ein Klick auf ein Gerät stellt den Typ nicht mehr um.
 - Das Feld „Hardwarevariante“ entfällt; ob ein Nano den alten oder neuen Bootloader hat, erkennt die Geräteauswahl selbst.
 
 ## Version 5.64 (2026-11-27), Pull Request 87 (Jueff): Makrotext von Erweiterungen prüfen, Return im Fehlerdialog
@@ -141,7 +223,7 @@ Neue Funktionen:
 - SPI wird nicht mehr unterstützt: Die Einstellung „Verwende SPI Kommunikation“ ist entfernt.
 
 Korrekturen:
-- Blattwechsel: Gehört das neue Blatt zu einer anderen Lichtmaschine (anderer Typ) und hat keinen eigenen Anschluss, wird die Verbindung getrennt. Ist das Gerät des Blatts nicht erreichbar, bleibt keine Verbindung zum bisherigen Gerät stehen; eine Meldung weist darauf hin. Meldet sich am eingestellten Anschluss ein anderer Typ als im Blatt, erscheint eine Warnung.
+- Blattwechsel: Gehört das neue Blatt zu einer anderen LichtMaschine (anderer Typ) und hat keinen eigenen Anschluss, wird die Verbindung getrennt. Ist das Gerät des Blatts nicht erreichbar, bleibt keine Verbindung zum bisherigen Gerät stehen; eine Meldung weist darauf hin. Meldet sich am eingestellten Anschluss ein anderer Typ als im Blatt, erscheint eine Warnung.
 - Setup übertragen: Die Meldung „Preparation of Program Started“ am Anfang des Protokollfensters ist übersetzt und bleibt beim schnellen Upload stehen. Muss doch das ganze Programm hochgeladen werden, bleibt der Grund im Protokollfenster sichtbar.
 - ESP32: Der Workaround für das Blockieren der LED-Ausgabe (FastLED.show) ist entfernt.
 ## Version 5.62 (2026-11-27), Pull Request 85 (Jueff): Farben und Cursor im Log-Fenster
@@ -151,7 +233,7 @@ Neue Funktionen:
 - Fortschrittsanzeigen (zum Beispiel beim Laden der Pakete) werden an derselben Stelle aktualisiert und nicht untereinander geschrieben.
 ## Version 5.61 (2026-11-28), Verbinden: genauere Fehlermeldung
 - Wenn sich ein Gerät nicht verbinden lässt, sagt die Meldung jetzt, ob es gar nicht antwortet, unlesbare Zeichen sendet (anderes Programm oder falsche Baudrate) oder anders antwortet als erwartet. Der Knopf heißt dort richtig „Zum Arduino schicken“.
-- Neuer Hinweis: Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss in den Optionen (Reiter Lichtmaschine) das Board Uno eingestellt sein, bevor das Programm geladen wird.
+- Neuer Hinweis: Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss in den Optionen (Reiter LichtMaschine) das Board Uno eingestellt sein, bevor das Programm geladen wird.
 ## Version 5.60 (2026-11-27), Pull Request 83 (Jueff)
 
 Korrekturen:
@@ -262,7 +344,7 @@ Neue Funktionen:
 ## Version 5.57 (2026-11-27)
 
 Korrekturen:
-- Makro-Dialog: Das Feld **LM-Ausgang** ist breiter (die Beschriftung wird nicht mehr abgeschnitten) und hat den Tooltip „Nummer des Lichtmaschinen Ausgangs“.
+- Makro-Dialog: Das Feld **LM-Ausgang** ist breiter (die Beschriftung wird nicht mehr abgeschnitten) und hat den Tooltip „Nummer des LichtMaschinen Ausgangs“.
 
 ## Version 5.56 (2026-11-27)
 
@@ -272,7 +354,7 @@ Korrekturen:
 ## Version 5.55 (2026-11-27)
 
 Neue Funktionen:
-- Der „LED Kanal“ heißt jetzt **LM-Ausgang** (Lichtmaschine Ausgang). Tabellenspalte, Servotest und Soundtest heißen **LM-Anschluss**; im Raum-Dialog heißen „RGB-LED Kanäle“ jetzt **Anzahl RGB-LEDs** und „Anzahl“ **Anzahl Räume**. Die LED-Kette bleibt unverändert.
+- Der „LED Kanal“ heißt jetzt **LM-Ausgang** (LichtMaschine Ausgang). Tabellenspalte, Servotest und Soundtest heißen **LM-Anschluss**; im Raum-Dialog heißen „RGB-LED Kanäle“ jetzt **Anzahl RGB-LEDs** und „Anzahl“ **Anzahl Räume**. Die LED-Kette bleibt unverändert.
 - Ein neues Makro übernimmt den LM-Ausgang der nächsten Zeile darüber (Makros mit eigenem Vorgabewert, zum Beispiel Taster, behalten ihn).
 
 Nicht im Browser geprüft; die Übersetzungen sind Vorschläge.
@@ -335,9 +417,9 @@ Korrekturen:
 ## Version 5.46 (2026-11-26)
 
 Neue Funktionen:
-- Neben dem Knopf „Mit Lichtmaschine verbinden“ steht immer Typ und Anschluss der Lichtmaschine, zum Beispiel „Verbunden mit Pro/COM3 - EFFECT Mode“.
+- Neben dem Knopf „Mit LichtMaschine verbinden“ steht immer Typ und Anschluss der LichtMaschine, zum Beispiel „Verbunden mit Pro/COM3 - EFFECT Mode“.
 - Mit Verbindung heißt der Knopf „Trennen“ (auch im Pfeilmenü).
-- Eine negative Zahl im Anschluss der Lichtmaschine im Blatt (von Excel gesetzt, zum Beispiel -7) ist ein Hinweis: Das Programm verbindet beim Start zuerst mit COM7 und sucht sonst nicht weiter.
+- Eine negative Zahl im Anschluss der LichtMaschine im Blatt (von Excel gesetzt, zum Beispiel -7) ist ein Hinweis: Das Programm verbindet beim Start zuerst mit COM7 und sucht sonst nicht weiter.
 - Nach dem Wiederherstellen eines zwischengespeicherten Stands passt sich die Verbindung an Typ und Anschluss im Blatt an.
 
 Korrekturen:
@@ -359,12 +441,12 @@ Neue Funktionen:
 ## Version 5.43 (2026-11-26)
 
 Korrekturen:
-- Startseite: Lichtmaschine Mini und MoLLi zeigen jetzt ihr eigenes Bild.
+- Startseite: LichtMaschine Mini und MoLLi zeigen jetzt ihr eigenes Bild.
 
 ## Version 5.42 (2026-11-26)
 
 Korrekturen:
-- Startseite: Beim Pico Zero wird nur noch DCC angeboten (Selectrix, LNet und CAN gibt es auf dieser Lichtmaschine nicht).
+- Startseite: Beim Pico Zero wird nur noch DCC angeboten (Selectrix, LNet und CAN gibt es auf dieser LichtMaschine nicht).
 
 ## Version 5.41 (2026-11-26)
 
@@ -385,7 +467,7 @@ Korrekturen:
 ## Version 5.38 (2026-11-26)
 
 Korrekturen:
-- Ohne angeschlossene Lichtmaschine erscheint die Meldung „Fehler beim Öffnen der Verbindung“ beim Reiterwechsel nur noch einmal. Ein Klick auf eine Testtaste versucht wieder zu verbinden.
+- Ohne angeschlossene LichtMaschine erscheint die Meldung „Fehler beim Öffnen der Verbindung“ beim Reiterwechsel nur noch einmal. Ein Klick auf eine Testtaste versucht wieder zu verbinden.
 
 ## Version 5.37 (2026-11-26)
 
@@ -394,23 +476,23 @@ Neue Funktionen:
 - Eingabefenster der Makros: Flags (zum Beispiel „Optionale Zähler Parameter“ und Mode) wählst du in einer aufklappbaren Liste mit Haken aus, statt sie abzuschreiben.
 
 Korrekturen:
-- Das Makro Set_ColTab öffnet den Farb Test jetzt auch ohne angeschlossene Lichtmaschine.
+- Das Makro Set_ColTab öffnet den Farb Test jetzt auch ohne angeschlossene LichtMaschine.
 
 ## Version 5.36 (2026-11-26)
 
 Korrekturen:
-- Startseite: Alle Kacheln (Lichtmaschinen und Zentralen, auch „Ohne Zentrale“) sind gleich groß.
+- Startseite: Alle Kacheln (LichtMaschinen und Zentralen, auch „Ohne Zentrale“) sind gleich groß.
 
 ## Version 5.35 (2026-11-26)
 
 Korrekturen:
-- Startseite: Die Lichtmaschinen sind berichtigt. Mini (Nano) und MoLLi unterstützen nur DCC, Pico Zero alle Zentralen. Pico Zero und MoLLi haben je eine eigene Kachel.
+- Startseite: Die LichtMaschinen sind berichtigt. Mini (Nano) und MoLLi unterstützen nur DCC, Pico Zero alle Zentralen. Pico Zero und MoLLi haben je eine eigene Kachel.
 
 ## Version 5.34 (2026-11-26)
 
 Neue Funktionen:
-- Startseite: Zuerst wählst du die Lichtmaschine, dann zeigt das Programm nur die Zentralen, die sie unterstützt (Pico, Mini und MoLLi: nur DCC).
-- Neue Kachel „Lichtmaschine Mini“. Die Lichtmaschinen stehen in einer Liste (csv/Lichtmaschinen_prop.json), ein neues Produkt wird nur dort ergänzt.
+- Startseite: Zuerst wählst du die LichtMaschine, dann zeigt das Programm nur die Zentralen, die sie unterstützt (Pico, Mini und MoLLi: nur DCC).
+- Neue Kachel „LichtMaschine Mini“. Die LichtMaschinen stehen in einer Liste (csv/Lichtmaschinen_prop.json), ein neues Produkt wird nur dort ergänzt.
 - Die Startseite spricht dich jetzt mit Du an.
 
 ## Version 5.33 (2026-11-26)
@@ -446,18 +528,18 @@ Korrekturen:
 (Jürgen Winkler, Pull Request 72; dort als 5.26)
 
 Neue Funktionen:
-- Hardware Optionen: Der Reiter Lichtmaschine zeigt die eingestellte Hardware mit Port und Bild. Der Knopf „Erkennen“ öffnet die Geräteauswahl: alle angeschlossenen Lichtmaschinen (Classic, Pro, Pico) in einer Liste, das Gerät des Blattes auch offline. Unbekannte Anschlüsse lassen sich einblenden; beim Übernehmen fragt das Programm nach dem Typ.
-- Geräteauswahl: Der Dialog öffnet sofort, Typ und Version der Geräte erscheinen kurz danach (Spalten Typ, Port, Version, USB Kennung). Erkannt werden Lichtmaschinen (Classic, Pro, Pico) und andere MobaLedLib-Geräte (zum Beispiel Servo, Sound, 2x3); diese sind nicht als Lichtmaschine wählbar. Belegt ein anderes Programm einen Anschluss, steht „blockiert“, und beim Auswählen erscheint ein Hinweis. Mit den Pfeiltasten rauf und runter wählt man das Gerät.
+- Hardware Optionen: Der Reiter LichtMaschine zeigt die eingestellte Hardware mit Port und Bild. Der Knopf „Erkennen“ öffnet die Geräteauswahl: alle angeschlossenen LichtMaschinen (Classic, Pro, Pico) in einer Liste, das Gerät des Blattes auch offline. Unbekannte Anschlüsse lassen sich einblenden; beim Übernehmen fragt das Programm nach dem Typ.
+- Geräteauswahl: Der Dialog öffnet sofort, Typ und Version der Geräte erscheinen kurz danach (Spalten Typ, Port, Version, USB Kennung). Erkannt werden LichtMaschinen (Classic, Pro, Pico) und andere MobaLedLib-Geräte (zum Beispiel Servo, Sound, 2x3); diese sind nicht als LichtMaschine wählbar. Belegt ein anderes Programm einen Anschluss, steht „blockiert“, und beim Auswählen erscheint ein Hinweis. Mit den Pfeiltasten rauf und runter wählt man das Gerät.
 - Classic (Nano): Der Bootloader (alt, neu, Full) wird erkannt und beim Schließen mit OK in den Optionen eingetragen.
 - Pro (ESP32): Auswahlfeld „Displaytyp“ (0,96" oder 1,3").
 - Wurde der COM Port in den Hardware Optionen geändert, verbindet das Programm nach dem Schließen automatisch (Einstellung AutoConnect).
 - Unter „Einstellungen“ stehen Protokoll (nur die Protokolle, die die Hardware laut Plattform Parametern kann), Hardwarevariante, Schnelles Update, Lichtsensor, Schaltzustände speichern und (Pro) die Anzeige auf dem Display. Alles wird im Blatt gespeichert.
-- Lichtsensor und Schaltzustände speichern gibt es jetzt auf allen Lichtmaschinen; sie erscheinen als Zeile im Blatt.
+- Lichtsensor und Schaltzustände speichern gibt es jetzt auf allen LichtMaschinen; sie erscheinen als Zeile im Blatt.
 
 Korrekturen:
 - Der Reiter DCC/LNet Arduino heißt sofort wie das gewählte Protokoll und verschwindet bei CAN.
 - Anzeige auf dem Display: die Anzeigen mit WLAN gibt es nur bei eingeschaltetem WLAN.
-- Die Oberfläche spricht von Gerät und Lichtmaschine statt von Arduino und Board.
+- Die Oberfläche spricht von Gerät und LichtMaschine statt von Arduino und Board.
 - Eine negative Portnummer im Blatt (belegter Port) wurde als „an -3 (offline)“ angezeigt; jetzt gilt sie als „kein Port gewählt“.
 
 ## Version 5.29 (2026-11-25)
@@ -488,12 +570,12 @@ Korrekturen:
 ## Version 5.24 (2026-11-25)
 
 Korrekturen:
-- Startseite: Nach der Wahl von Zentrale und Lichtmaschine erschien die Anleitung nicht, die Seite brach mit einem Fehler ab. Das ist behoben.
+- Startseite: Nach der Wahl von Zentrale und LichtMaschine erschien die Anleitung nicht, die Seite brach mit einem Fehler ab. Das ist behoben.
 
 ## Version 5.23 (2026-11-25)
 
 Neue Funktionen:
-- Startseite für Einsteiger: Zentrale und Lichtmaschine wählen (auch „Automatisch erkennen“), kurze Anleitung zum ersten Programm, der Knopf „Anfangen“ öffnet die passende Tabelle. Ausschalten mit dem Haken auf der Seite oder unter Einstellungen → Allgemein. Beschreibung im Wiki: Seite „startseite“.
+- Startseite für Einsteiger: Zentrale und LichtMaschine wählen (auch „Automatisch erkennen“), kurze Anleitung zum ersten Programm, der Knopf „Anfangen“ öffnet die passende Tabelle. Ausschalten mit dem Haken auf der Seite oder unter Einstellungen → Allgemein. Beschreibung im Wiki: Seite „startseite“.
 
 ## Version 5.22 (2026-11-25)
 
@@ -606,12 +688,12 @@ Neue Funktionen:
 ## Version 5.03 (2026-11-24)
 
 Korrekturen:
-- ESP32 und Pico mit schnellem Konfigurationstransfer: Nach jedem Update des Programms wird beim ersten „Setup übertragen“ einmal die ganze Firmware übertragen, damit geänderter Firmware-Code sicher auf der Lichtmaschine ist (Beitrag von Jürgen, Pull Request 66, Issue 64). Danach gehen Änderungen der Konfiguration wieder schnell.
+- ESP32 und Pico mit schnellem Konfigurationstransfer: Nach jedem Update des Programms wird beim ersten „Setup übertragen“ einmal die ganze Firmware übertragen, damit geänderter Firmware-Code sicher auf der LichtMaschine ist (Beitrag von Jürgen, Pull Request 66, Issue 64). Danach gehen Änderungen der Konfiguration wieder schnell.
 
 ## Version 5.02 (2026-11-24)
 
 Neue Funktionen:
-- „Board und USB Port erkennen“: Findet die Erkennung mehrere verschiedene Lichtmaschinen (Nano, ESP32, Pico), kann man vorher das gewünschte Modell auswählen (Beitrag von Jürgen, Pull Request 39, Issue 35).
+- „Board und USB Port erkennen“: Findet die Erkennung mehrere verschiedene LichtMaschinen (Nano, ESP32, Pico), kann man vorher das gewünschte Modell auswählen (Beitrag von Jürgen, Pull Request 39, Issue 35).
 
 ## Version 5.01 (2026-11-24)
 
@@ -640,7 +722,7 @@ Verbesserungen:
 ## Version 4.97 (2026-11-24)
 
 Korrekturen:
-- ESP32: Startet die Lichtmaschine nach dem Hochladen endlos neu (Meldung „lfs_fs_grow_ assert failed“, die Platine blinkt dauernd), weil im Flash noch ein altes Dateisystem liegt, löscht das Programm nach dem Hochladen per USB jetzt das Dateisystem des ESP32. WLAN-Zugangsdaten bleiben erhalten, die Konfiguration wird danach neu übertragen.
+- ESP32: Startet die LichtMaschine nach dem Hochladen endlos neu (Meldung „lfs_fs_grow_ assert failed“, die Platine blinkt dauernd), weil im Flash noch ein altes Dateisystem liegt, löscht das Programm nach dem Hochladen per USB jetzt das Dateisystem des ESP32. WLAN-Zugangsdaten bleiben erhalten, die Konfiguration wird danach neu übertragen.
 
 ## Version 4.96 (2026-11-24)
 
@@ -680,8 +762,8 @@ Korrekturen:
 
 Korrekturen:
 - Kompilieren und Hochladen: Die Knöpfe „Vorgang abbrechen“ und „Schließen“ flackern nicht mehr (Issue 60).
-- Automatische Verbindung mit der Lichtmaschine: Es gilt der Anschluss und der Typ (ESP32, Pico, Nano) des aktiven Blatts. Beim Blattwechsel wird die Verbindung bei einem anderen Anschluss geschlossen und neu aufgebaut (Issue 59).
-- Pico Firmware installieren: Der Anschluss des Pico wird gesondert gewählt, nicht der Anschluss der Lichtmaschine des Blatts (Issue 58).
+- Automatische Verbindung mit der LichtMaschine: Es gilt der Anschluss und der Typ (ESP32, Pico, Nano) des aktiven Blatts. Beim Blattwechsel wird die Verbindung bei einem anderen Anschluss geschlossen und neu aufgebaut (Issue 59).
+- Pico Firmware installieren: Der Anschluss des Pico wird gesondert gewählt, nicht der Anschluss der LichtMaschine des Blatts (Issue 58).
 
 ## Version 4.89 (2026-11-23)
 
@@ -721,7 +803,7 @@ Neue Funktionen:
 ## Version 4.82 (2026-11-23)
 
 Korrekturen:
-- Mini-Farbtest (F3) in Zeilen ohne ConstRGB: Beim Öffnen wird nichts an die Lichtmaschine gesendet. Erst „Blinken Ein/Aus“ oder eine Änderung der Farbe gibt das Senden frei. Das Ändern von LED-Adresse, Kanal oder Anzahl sendet nichts. So kann beim bloßen Öffnen kein Befehl an ein Gerät wie einen Servo gehen.
+- Mini-Farbtest (F3) in Zeilen ohne ConstRGB: Beim Öffnen wird nichts an die LichtMaschine gesendet. Erst „Blinken Ein/Aus“ oder eine Änderung der Farbe gibt das Senden frei. Das Ändern von LED-Adresse, Kanal oder Anzahl sendet nichts. So kann beim bloßen Öffnen kein Befehl an ein Gerät wie einen Servo gehen.
 
 ## Version 4.81 (2026-11-23)
 
@@ -747,7 +829,7 @@ Korrekturen:
 ## Version 4.77 (2026-11-22)
 
 Korrekturen:
-- Startmeldung der Lichtmaschine: Das Datum steht wieder als TT.MM.JJ (zum Beispiel 19.11.26 16:09), unabhängig von der Spracheinstellung des Rechners (vorher US-Format 11.19.26; Issue 30).
+- Startmeldung der LichtMaschine: Das Datum steht wieder als TT.MM.JJ (zum Beispiel 19.11.26 16:09), unabhängig von der Spracheinstellung des Rechners (vorher US-Format 11.19.26; Issue 30).
 - Dialoge und Menüs liegen fest über der Seite. Beim Anwender mit Mac erschienen sie unterhalb der Tabelle (Issue 34, Ursache noch nicht sicher geklärt; Rückmeldung des Anwenders steht aus).
 
 ## Version 4.76 (2026-11-22)
@@ -763,7 +845,7 @@ Neue Funktionen:
 ## Version 4.74 (2026-11-22)
 
 Korrekturen:
-- Der Verbindungsstatus („Verbunden mit …“, „Nicht verbunden“) steht wieder direkt neben dem Knopf „Mit Lichtmaschine verbinden“. Die Meldung des Programms steht in der Menüzeile neben „Zwischengespeichert“. Die Knöpfe oben rechts bleiben an ihrem Platz, eine eigene Zeile entfällt.
+- Der Verbindungsstatus („Verbunden mit …“, „Nicht verbunden“) steht wieder direkt neben dem Knopf „Mit LichtMaschine verbinden“. Die Meldung des Programms steht in der Menüzeile neben „Zwischengespeichert“. Die Knöpfe oben rechts bleiben an ihrem Platz, eine eigene Zeile entfällt.
 
 ## Version 4.73 (2026-11-22)
 
@@ -800,12 +882,12 @@ Korrekturen:
 ## Version 4.68 (2026-11-22)
 
 Neue Funktionen:
-- Hardware Optionen: Im Anfänger Modus fehlen die Reiter Entwicklungsumgebung und Firmware Installation. Die Boards heißen „Lichtmaschine Classic, Mini (Nano (neue Version))“, „Lichtmaschine Pro (ESP32)“ und „Lichtmaschine Pico Zero, MoLLi (Raspberry Pico)“. PlatformIO (Standard) steht in der Entwicklungsumgebung oben, „ARDUINO-IDE Einstellungen“ erscheint nur mit der ARDUINO-IDE, und der Reiter WLAN (OTA) warnt vor der Kombination mit „Schnelles Update“.
+- Hardware Optionen: Im Anfänger Modus fehlen die Reiter Entwicklungsumgebung und Firmware Installation. Die Boards heißen „LichtMaschine Classic, Mini (Nano (neue Version))“, „LichtMaschine Pro (ESP32)“ und „LichtMaschine Pico Zero, MoLLi (Raspberry Pico)“. PlatformIO (Standard) steht in der Entwicklungsumgebung oben, „ARDUINO-IDE Einstellungen“ erscheint nur mit der ARDUINO-IDE, und der Reiter WLAN (OTA) warnt vor der Kombination mit „Schnelles Update“.
 
 ## Version 4.67 (2026-11-21)
 
 Neue Funktionen:
-- Die Werkzeugleiste: Der Knopf „Optionen Werkzeuge“ heißt jetzt „Hardware Optionen“. Der Reiter „Bootloader“ heißt „Firmware Installation“ und enthält auch den Knopf „Firmware installieren“ (vorher im Reiter Lichtmaschine).
+- Die Werkzeugleiste: Der Knopf „Optionen Werkzeuge“ heißt jetzt „Hardware Optionen“. Der Reiter „Bootloader“ heißt „Firmware Installation“ und enthält auch den Knopf „Firmware installieren“ (vorher im Reiter LichtMaschine).
 
 ## Version 4.66 (2026-11-21)
 
@@ -890,7 +972,7 @@ Korrekturen:
 Neue Funktionen:
 - Neues Menü „Einstellungen“ (Allgemein, Programm Generator, Farb Test, Simulator, Netzzugriff, Spezial, Erweiterungen, Einstellungen sichern, Einstellungen übernehmen). „Programm Einstellungen“ ist kein Reiter mehr.
 - Menü „Tabelle“, „Tabelle färben …“ öffnet die Seite mit den Bedingungen für die Zeilenfarben (früher der Reiter „Tabelle Färben“).
-- Alle Aktionen der Lichtmaschine stehen im Pfeil neben dem Knopf „Mit Lichtmaschine verbinden“: Verbinden, Verbindung trennen, Neu verbinden, Board wechseln, Alle LED aus, ESP32-Firmware über WLAN hochladen. Das Menü „Lichtmaschine“ entfällt.
+- Alle Aktionen der LichtMaschine stehen im Pfeil neben dem Knopf „Mit LichtMaschine verbinden“: Verbinden, Verbindung trennen, Neu verbinden, Board wechseln, Alle LED aus, ESP32-Firmware über WLAN hochladen. Das Menü „LichtMaschine“ entfällt.
 
 Korrekturen:
 - Der Knopf „Zeilen Färben“ und die Option „Zeilen Färben Button verstecken“ entfallen (Färben: Menü Tabelle oder automatisch).
@@ -948,7 +1030,7 @@ Korrekturen:
 ## Version 4.42 (2026-11-20)
 
 Korrekturen:
-- „Kein ESP-Port gewählt“ beim Hochladen (Issue 50): Ist die Lichtmaschine verbunden, aber in der Tabelle kein Anschluss eingetragen, nimmt das Programm den Anschluss der aktiven Verbindung (bei ESP32 und Pico auch das Board) und lädt dorthin hoch. Bereits eingetragene Board- und Anschlusswerte bleiben unverändert. Bei mehreren angeschlossenen Boards legt die neue Einstellung „Kein Anschluss in der Tabelle: bei mehreren Boards“ (Allgemeine Einstellungen) fest, ob die aktive Verbindung genommen oder das Fenster „Board und USB Port erkennen“ geöffnet wird.
+- „Kein ESP-Port gewählt“ beim Hochladen (Issue 50): Ist die LichtMaschine verbunden, aber in der Tabelle kein Anschluss eingetragen, nimmt das Programm den Anschluss der aktiven Verbindung (bei ESP32 und Pico auch das Board) und lädt dorthin hoch. Bereits eingetragene Board- und Anschlusswerte bleiben unverändert. Bei mehreren angeschlossenen Boards legt die neue Einstellung „Kein Anschluss in der Tabelle: bei mehreren Boards“ (Allgemeine Einstellungen) fest, ob die aktive Verbindung genommen oder das Fenster „Board und USB Port erkennen“ geöffnet wird.
 
 ## Version 4.41 (2026-11-20)
 
@@ -979,7 +1061,7 @@ Neue Funktionen:
 ## Version 4.36 (2026-11-19)
 
 Neue Funktionen:
-- Schnelles Update für ESP32 und Pico (Beitrag von Jürgen, Issue 31): Mit dem Haken im Reiter Entwicklungsumgebung wird das Programm nur noch hochgeladen, wenn es nötig ist; sonst geht nur die Konfiguration in wenigen Sekunden zur Lichtmaschine. Bei jeder Unsicherheit wird komplett hochgeladen. Nano und Uno ändern sich nicht. Erweitert: Auch die Zahl der LEDs (gesamt und je LED-Kanal), der Starttext und die Send-Inputs (nach `ENABLE_SEND_INPUT`) gehören jetzt zur Konfiguration. Das Hinzufügen oder Abschalten einer Makrozeile, die nur diese Werte ändert, löst keinen kompletten Upload mehr aus. Einmalig ist nach der Aktualisierung noch ein kompletter Upload je Gerät nötig. Ein neuer oder entfallener LED-Kanal und andere Pins ändern weiterhin die Firmware.
+- Schnelles Update für ESP32 und Pico (Beitrag von Jürgen, Issue 31): Mit dem Haken im Reiter Entwicklungsumgebung wird das Programm nur noch hochgeladen, wenn es nötig ist; sonst geht nur die Konfiguration in wenigen Sekunden zur LichtMaschine. Bei jeder Unsicherheit wird komplett hochgeladen. Nano und Uno ändern sich nicht. Erweitert: Auch die Zahl der LEDs (gesamt und je LED-Kanal), der Starttext und die Send-Inputs (nach `ENABLE_SEND_INPUT`) gehören jetzt zur Konfiguration. Das Hinzufügen oder Abschalten einer Makrozeile, die nur diese Werte ändert, löst keinen kompletten Upload mehr aus. Einmalig ist nach der Aktualisierung noch ein kompletter Upload je Gerät nötig. Ein neuer oder entfallener LED-Kanal und andere Pins ändern weiterhin die Firmware.
 
 ## Version 4.35 (2026-11-19)
 
@@ -1070,7 +1152,7 @@ Korrekturen:
 ## Version 4.18 (2026-11-19)
 
 Korrekturen:
-- Der Tooltip von „Mit Lichtmaschine verbinden“ nennt jetzt das Menü Lichtmaschine statt ARDUINO.
+- Der Tooltip von „Mit LichtMaschine verbinden“ nennt jetzt das Menü LichtMaschine statt ARDUINO.
 
 ## Version 4.17 (2026-11-19)
 
@@ -1091,9 +1173,9 @@ Neue Funktionen:
 ## Version 4.14 (2026-11-19)
 
 Neue Funktionen:
-- Beim Start verbindet sich das Programm wieder mit der Lichtmaschine, die beim letzten Beenden verbunden war. War keine verbunden, sucht es eine angeschlossene Lichtmaschine (Nano, ESP32 oder Pico) und verbindet, wenn es genau eine findet. Das läuft im Hintergrund und verzögert den Start nicht.
-- Nach „Setup übertragen“ verbindet das Programm mit der Lichtmaschine, auf die gerade übertragen wurde (bei einer WLAN-Übertragung über WLAN).
-- Neben dem Knopf „Mit Lichtmaschine verbinden“ gibt es einen Pfeil: Verbindung trennen, Neu verbinden, Board wechseln. Dieselben Einträge stehen im Menü Lichtmaschine.
+- Beim Start verbindet sich das Programm wieder mit der LichtMaschine, die beim letzten Beenden verbunden war. War keine verbunden, sucht es eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) und verbindet, wenn es genau eine findet. Das läuft im Hintergrund und verzögert den Start nicht.
+- Nach „Setup übertragen“ verbindet das Programm mit der LichtMaschine, auf die gerade übertragen wurde (bei einer WLAN-Übertragung über WLAN).
+- Neben dem Knopf „Mit LichtMaschine verbinden“ gibt es einen Pfeil: Verbindung trennen, Neu verbinden, Board wechseln. Dieselben Einträge stehen im Menü LichtMaschine.
 - In den Programm Einstellungen (Allgemeine Einstellungen) lässt sich das automatische Verbinden abschalten.
 
 ## Version 4.13 (2026-11-19)
@@ -1145,7 +1227,7 @@ Korrekturen:
 ## Version 4.04 (2026-11-18)
 
 Neu:
-- Verbinden einfacher: Klickt man auf „Mit Lichtmaschine verbinden“, obwohl noch kein USB-Anschluss eingestellt ist, öffnet sich gleich das Fenster Optionen mit „Board und USB Port erkennen“.
+- Verbinden einfacher: Klickt man auf „Mit LichtMaschine verbinden“, obwohl noch kein USB-Anschluss eingestellt ist, öffnet sich gleich das Fenster Optionen mit „Board und USB Port erkennen“.
 - Nach „Board und USB Port erkennen“ verbindet das Programm automatisch, sobald das Fenster geschlossen ist. Die Schaltfläche wird dann grün.
 
 ## Version 4.03 (2026-11-18)
@@ -1163,12 +1245,12 @@ Neu:
 
 Korrekturen:
 - Board und USB Port erkennen (Issue 13): Das erkannte Board (zum Beispiel „Nano neue Version“ beim LNet-Arduino) wurde sofort wieder durch die alte Auswahl ersetzt. Beim Hochladen galt dann der falsche Bootloader. Jetzt bleibt das erkannte Board eingestellt.
-- Nach „Board und USB Port erkennen“ öffnet das Fenster wieder auf dem Reiter der Seite, nicht auf „Lichtmaschine“.
+- Nach „Board und USB Port erkennen“ öffnet das Fenster wieder auf dem Reiter der Seite, nicht auf „LichtMaschine“.
 
 ## Version 4.00 (2026-11-18)
 
 Korrekturen:
-- Board und USB Port erkennen: Sind eine Lichtmaschine und ein LNet-Arduino (oder DCC-Arduino) angeschlossen, nahm das Programm den falschen Anschluss und stellte das Board der anderen Seite ein (Issue 13). Jetzt wird der Anschluss der anderen Seite ausgelassen.
+- Board und USB Port erkennen: Sind eine LichtMaschine und ein LNet-Arduino (oder DCC-Arduino) angeschlossen, nahm das Programm den falschen Anschluss und stellte das Board der anderen Seite ein (Issue 13). Jetzt wird der Anschluss der anderen Seite ausgelassen.
 
 ## Version 3.99 (2026-11-18)
 
@@ -1269,14 +1351,14 @@ Neue Funktionen:
 ## Version 3.84 (2026-11-17)
 
 Neue Funktionen:
-- Das Menü „ARDUINO“ heißt jetzt „Lichtmaschine“.
+- Das Menü „ARDUINO“ heißt jetzt „LichtMaschine“.
 
 ## Version 3.83 (2026-11-17)
 
 Neue Funktionen:
 - Optionen Werkzeuge: „Board und USB Port erkennen“ steht jetzt über „USB Port erkennen“.
-- Der Reiter „LED ARDUINO“ heißt „Lichtmaschine“, der Reiter „OTA“ heißt „WLAN (OTA)“.
-- Der Knopf „Mit ARDUINO verbinden“ heißt „Mit Lichtmaschine verbinden“; die zugehörigen Meldungen wurden angepasst.
+- Der Reiter „LED ARDUINO“ heißt „LichtMaschine“, der Reiter „OTA“ heißt „WLAN (OTA)“.
+- Der Knopf „Mit ARDUINO verbinden“ heißt „Mit LichtMaschine verbinden“; die zugehörigen Meldungen wurden angepasst.
 
 ## Version 3.82 (2026-11-17)
 
@@ -1360,7 +1442,7 @@ Korrekturen:
 ## Version 3.69 (2026-11-16)
 
 Neue Funktionen:
-- Das Protokoll enthält jetzt die Antworten der Lichtmaschine und die Startmeldung mit der Zahl der LEDs je Kanal. Das hilft bei Problemen mit dem Farbtest und der Verbindung.
+- Das Protokoll enthält jetzt die Antworten der LichtMaschine und die Startmeldung mit der Zahl der LEDs je Kanal. Das hilft bei Problemen mit dem Farbtest und der Verbindung.
 
 ## Version 3.68 (2026-11-16)
 
@@ -1411,7 +1493,7 @@ Korrekturen:
 ## Version 3.59 (2026-11-16)
 
 Neue Funktionen:
-- Neuer Knopf **Setup simulieren** neben „Setup übertragen“ (sichtbar mit der Option „Simulator anzeigen“): schickt das Setup nur an den Simulator, ohne Lichtmaschine. Die Auswahl „Kein / Nur / Mit Simulator“ über der Tabelle entfällt.
+- Neuer Knopf **Setup simulieren** neben „Setup übertragen“ (sichtbar mit der Option „Simulator anzeigen“): schickt das Setup nur an den Simulator, ohne LichtMaschine. Die Auswahl „Kein / Nur / Mit Simulator“ über der Tabelle entfällt.
 - Neue Symbole für „Setup übertragen“ (Haus mit Pfeil) und „Setup simulieren“ (Würfel mit Pfeil).
 
 ## Version 3.58 (2026-11-16)
@@ -1716,7 +1798,7 @@ Korrekturen:
 ## Version 3.08 (2026-11-10)
 
 Korrekturen:
-- Symbolleiste: Der Hinweistext von „Setup übertragen“ lautet „Konfiguration zur Lichtmaschine übertragen“, bei „Zeile einfügen“ fehlte ein Leerzeichen, und „Tabelle löschen“ warnt jetzt: „ACHTUNG: Gesamte Tabelle wird gelöscht!“.
+- Symbolleiste: Der Hinweistext von „Setup übertragen“ lautet „Konfiguration zur LichtMaschine übertragen“, bei „Zeile einfügen“ fehlte ein Leerzeichen, und „Tabelle löschen“ warnt jetzt: „ACHTUNG: Gesamte Tabelle wird gelöscht!“.
 
 ## Version 3.07 (2026-11-10)
 

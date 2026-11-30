@@ -1,13 +1,13 @@
 ====== MobaLedLib Studio – LED Simulator ======
-//Seitenstand 1.04 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
 
-Der **LED Simulator** zeigt auf dem Bildschirm, **wie deine LEDs leuchten würden**, ohne dass eine Lichtmaschine angeschlossen ist. Du siehst Effekte, Farben und Blinkmuster **sofort** und kannst die **Testtasten** der Tabelle benutzen, als wäre die Anlage da.
+Der **LED Simulator** zeigt auf dem Bildschirm, **wie deine LEDs leuchten würden**, ohne dass eine LichtMaschine angeschlossen ist. Du siehst Effekte, Farben und Blinkmuster **sofort** und kannst die **Testtasten** der Tabelle benutzen, als wäre die Anlage da.
 
-**Nicht verwechseln:** Der [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] ist etwas ganz anderes. Er steuert die Lichtmaschine aus einem Modellbahnprogramm. Der **LED Simulator** auf dieser Seite ersetzt die Lichtmaschine.
+**Nicht verwechseln:** Der [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] ist etwas ganz anderes. Er steuert die LichtMaschine aus einem Modellbahnprogramm. Der **LED Simulator** auf dieser Seite ersetzt die LichtMaschine.
 
 ===== Wie funktioniert er? =====
 
-Der Simulator führt **dasselbe Programm** aus wie die Lichtmaschine. Dazu übersetzt das Programm deine Tabelle, wie beim Übertragen, aber **ohne** sie auf eine Lichtmaschine zu laden. Die Konfiguration geht stattdessen an die Simulator-Bibliothek, die auf dem Computer rechnet. Die Farben der LEDs erscheinen als runde Punkte.
+Der Simulator führt **dasselbe Programm** aus wie die LichtMaschine. Dazu übersetzt das Programm deine Tabelle, wie beim Übertragen, aber **ohne** sie auf eine LichtMaschine zu laden. Die Konfiguration geht stattdessen an die Simulator-Bibliothek, die auf dem Computer rechnet. Die Farben der LEDs erscheinen als runde Punkte.
 
 Der Simulator zeigt **nur die LEDs**. Servos und Sound gibt es dort nicht.
 
@@ -28,10 +28,10 @@ Der Knopf zum Simulieren ist normalerweise **ausgeblendet**:
   - In der Werkzeugleiste erscheint **neben „Setup übertragen“** der Knopf **Setup simulieren**.
 
 ^ Knopf ^ Wirkung ^
-| **Setup übertragen** | Wie immer: die Konfiguration geht an die Lichtmaschine. |
-| **Setup simulieren** | Die Konfiguration geht **nur an den Simulator**. Es wird **keine Lichtmaschine** gebraucht und nichts übertragen. Zum Ausprobieren ohne Hardware. |
+| **Setup übertragen** | Wie immer: die Konfiguration geht an die LichtMaschine. |
+| **Setup simulieren** | Die Konfiguration geht **nur an den Simulator**. Es wird **keine LichtMaschine** gebraucht und nichts übertragen. Zum Ausprobieren ohne Hardware. |
 
-Der Knopf ändert **keine Einstellung**: Das nächste **Setup übertragen** geht wieder normal an die Lichtmaschine. Die frühere Simulator-Option der Konfigurationsseite des Excel-Programms wird mit dem Haken **nicht mehr beachtet**.
+Der Knopf ändert **keine Einstellung**: Das nächste **Setup übertragen** geht wieder normal an die LichtMaschine. Die frühere Simulator-Option der Konfigurationsseite des Excel-Programms wird mit dem Haken **nicht mehr beachtet**.
 
 **Die Umschalttaste (Shift)** brauchst du nicht.
 
@@ -50,9 +50,9 @@ Der Knopf ändert **keine Einstellung**: Das nächste **Setup übertragen** geht
 
 Die Voreinstellung sind **8 × 8 LEDs**, die Punktgröße **24**, und die Anzeige beginnt bei **LED 1** (Versatz 1).
 
-===== Testtasten ohne Lichtmaschine =====
+===== Testtasten ohne LichtMaschine =====
 
-Ist der Simulator offen und **keine Lichtmaschine verbunden**, schalten die Testtasten **nur den Simulator**. Das Programm fragt höchstens **einmal**, ob es sich mit der Lichtmaschine verbinden soll. Lehnst du ab oder gelingt es nicht, bleibt es dabei, **bis eine Verbindung besteht** oder du einen anderen Anschluss einträgst. Ist eine Lichtmaschine verbunden, gehen die Testtasten **an die Lichtmaschine und an den Simulator**.
+Ist der Simulator offen und **keine LichtMaschine verbunden**, schalten die Testtasten **nur den Simulator**. Das Programm fragt höchstens **einmal**, ob es sich mit der LichtMaschine verbinden soll. Lehnst du ab oder gelingt es nicht, bleibt es dabei, **bis eine Verbindung besteht** oder du einen anderen Anschluss einträgst. Ist eine LichtMaschine verbunden, gehen die Testtasten **an die LichtMaschine und an den Simulator**.
 
 ===== Wenn etwas nicht klappt =====
 
@@ -60,5 +60,5 @@ Ist der Simulator offen und **keine Lichtmaschine verbunden**, schalten die Test
 | Der Knopf **Setup simulieren** fehlt | Setze im Menü **Einstellungen, Spezial** den Haken **Simulator anzeigen** und sichere. |
 | Nichts geht auf, nur eine Meldung zum Übersetzen | Die **Werkzeuge** fehlen. Auf Linux brauchst du PlatformIO mit den AVR-Paketen oder die ARDUINO IDE. Die Meldung zeigt die letzten Zeilen der Ausgabe. Eigene Orte kannst du mit den Umgebungsvariablen ''MLL_AVR_BIN'' (Ordner mit ''avr-g++'') und ''MLL_AVR_PLATFORM'' (Ordner //framework-arduino-avr//) angeben. |
 | Auf Linux: kein Simulator, keine Meldung | Die Bibliothek fehlt für deinen Prozessor und es gibt keinen C++-Übersetzer. Installiere ''build-essential'' und starte das Programm neu. |
-| Die Testtasten fragen nach der Verbindung | Die Frage kommt höchstens einmal. Ohne Lichtmaschine lehnst du sie ab, dann schalten die Testtasten nur den Simulator. |
+| Die Testtasten fragen nach der Verbindung | Die Frage kommt höchstens einmal. Ohne LichtMaschine lehnst du sie ab, dann schalten die Testtasten nur den Simulator. |
 | Die LEDs reagieren nicht auf die Testtasten | Klicke noch einmal auf **Setup simulieren**. Die Adresse der Taste muss zur Konfiguration passen. |

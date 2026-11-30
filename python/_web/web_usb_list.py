@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-28) - web_usb_list.py
+# Datei-Version: 1.01 (2026-11-30) - web_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_usb_list.py
 # Path:           _web/web_usb_list.py
-# Version:        1.00
-# Last Update:    2026-11-28
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-28  Neu: Menue Werkzeuge, Liste der USB Geraete: die seriellen USB-Anschluesse mit den Daten, nach denen detectionRules (csv/Lichtmaschinen_prop.json)
 #                     filtert (VID, PID, Beschreibung, Hersteller, Produkt, Hardware-Kennung), Seriennummer, den passenden Regel-Sets und Lichtmaschinen
 #                     (headless_usb_detect). Kontrollkaestchen 'Alle Geräte': zusaetzlich alle USB-Geraete des Systems (Windows: CIM Win32_PnPEntity, Linux:
@@ -14,7 +15,7 @@
 # ----------------------------------------------------------------------------------------------
 """Fenster 'Liste der USB Geraete' (Menue Werkzeuge).
 
-Hilft beim Schreiben der Regeln detectionRules: zeigt je Geraet die Felder, nach denen die Filter pruefen, und welche Regel-Sets und Lichtmaschinen (devices.detect)
+Hilft beim Schreiben der Regeln detectionRules: zeigt je Geraet die Felder, nach denen die Filter pruefen, und welche Regel-Sets und LichtMaschinen (devices.detect)
 dazu passen. Vorgabe: nur serielle USB-Anschluesse (pyserial). Mit 'Alle Geräte' auch USB-Geraete ohne seriellen Anschluss (Spalte Anschluss leer).
 
 Aufbau:
@@ -155,7 +156,7 @@ def collect_rows(ports=None, all_devices=False, usb_devices_=None):
     """Zeilen der Liste. Vorgabe: die seriellen USB-Anschluesse (ports, sonst pyserial; nur mit USB-Kennung; Linux-Platzhalter ttyS ohne Geraet fehlen), sortiert nach dem
     Namen des Anschlusses. all_devices=True: auch serielle Anschluesse ohne USB-Kennung (Bluetooth ...), danach alle weiteren USB-Geraete (usb_devices_, sonst usb_devices()) ohne seriellen Anschluss, nach VID und PID; ein Geraet, das schon als serieller
     Anschluss in der Liste steht (gleiche VID, PID und Seriennummer), fehlt dort. rule_sets: passende Regel-Sets ('(schwach)', wenn nur ein schwacher Filter passt);
-    devices: Lichtmaschinen, deren detect auf ein passendes Set verweist."""
+    devices: LichtMaschinen, deren detect auf ein passendes Set verweist."""
     rows = []
     for cp in (ports if ports is not None else _ports()):
         dev = str(getattr(cp, "device", "") or "")
@@ -186,7 +187,7 @@ def collect_rows(ports=None, all_devices=False, usb_devices_=None):
 
 def column_titles():
     return {"device": tr("Anschluss"), "vid": "VID", "pid": "PID", "description": tr("Beschreibung"), "manufacturer": tr("Hersteller"), "product": tr("Produkt"),
-            "serial_number": tr("Seriennummer"), "hwid": tr("Hardware-Kennung"), "rule_sets": tr("Regel-Sets"), "devices": tr("Lichtmaschinen")}
+            "serial_number": tr("Seriennummer"), "hwid": tr("Hardware-Kennung"), "rule_sets": tr("Regel-Sets"), "devices": tr("LichtMaschinen")}  # v5.74
 
 
 def rows_as_text(rows):
@@ -206,7 +207,7 @@ async def open_dialog():
     state = {"rows": collect_rows(), "all": False}
     with ui.dialog() as dlg, ui.card().classes("w-[1200px] max-w-[96vw]").style("max-height: 90vh"):
         ui.label(tr("Liste der USB Geräte")).classes("text-h6")
-        ui.label(tr("Serielle USB-Anschlüsse mit den Daten, nach denen die Regeln detectionRules in csv/Lichtmaschinen_prop.json filtern (vid, pid, text = Beschreibung, Hersteller oder Produkt, hwid = Hardware-Kennung), und die passenden Regel-Sets und Lichtmaschinen.")).classes(
+        ui.label(tr("Serielle USB-Anschlüsse mit den Daten, nach denen die Regeln detectionRules in csv/Lichtmaschinen_prop.json filtern (vid, pid, text = Beschreibung, Hersteller oder Produkt, hwid = Hardware-Kennung), und die passenden Regel-Sets und LichtMaschinen.")).classes(  # v5.74
             "text-caption text-grey-8").style("white-space: pre-line")
         empty = ui.label(tr("Keine seriellen USB-Geräte gefunden.")).classes("text-grey-7")
         busy = ui.spinner(size="lg")

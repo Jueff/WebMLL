@@ -1,16 +1,16 @@
 ====== MobaLedLib Studio – Serial Monitor ======
-//Seitenstand 1.08 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.09 (2026-11-30), gilt für Version 5.74//
 
-Der **Serial Monitor** zeigt, was die **Lichtmaschine** über das USB-Kabel **meldet**, und schickt ihm **Befehle**. Er ist ein Werkzeug für **Fortgeschrittene** und für die **Fehlersuche**. Für den normalen Betrieb brauchst du ihn nicht.
+Der **Serial Monitor** zeigt, was die **LichtMaschine** über das USB-Kabel **meldet**, und schickt ihm **Befehle**. Er ist ein Werkzeug für **Fortgeschrittene** und für die **Fehlersuche**. Für den normalen Betrieb brauchst du ihn nicht.
 
 {{:bilder:anleitungen:mobaledlibstudio:wz_05_monitor.png?600|Der Reiter Serial Monitor}}
 
 ===== So benutzt du ihn =====
 
-  - Wähle den **Anschluss** der Lichtmaschine. **Portliste aktualisieren** liest die Liste neu, wenn du die Lichtmaschine gerade angesteckt hast.
+  - Wähle den **Anschluss** der LichtMaschine. **Portliste aktualisieren** liest die Liste neu, wenn du die LichtMaschine gerade angesteckt hast.
   - Klicke auf **Verbinden**. **Trennen** löst die Verbindung wieder.
-  - Im großen Feld erscheinen die **Meldungen der Lichtmaschine**, jede mit der **Uhrzeit**.
-  - Zum **Senden** tippst du in das Feld **Eingabe** einen Befehl für die Lichtmaschine und klickst auf **Senden**.
+  - Im großen Feld erscheinen die **Meldungen der LichtMaschine**, jede mit der **Uhrzeit**.
+  - Zum **Senden** tippst du in das Feld **Eingabe** einen Befehl für die LichtMaschine und klickst auf **Senden**.
   - **Anzeige leeren** löscht die Meldungen im Fenster.
 
 ===== Verbindungsart und Verbindungsverlust (seit 5.57) =====
@@ -21,5 +21,5 @@ Der **Serial Monitor** zeigt, was die **Lichtmaschine** über das USB-Kabel **me
 
 ===== Gut zu wissen =====
 
-  * Der Monitor benutzt **dieselbe Verbindung wie die anderen Werkzeuge** und **verbindet sich bei Bedarf selbst**. **Verbinde nur an einer Stelle.** Voraussetzung: Auf der Lichtmaschine läuft **schon ein MobaLedLib-Programm**. Er arbeitet im **Effektmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
-  * Beim **Hochladen** muss die Lichtmaschine frei sein. Trenne vorher die Verbindung, wenn das Hochladen mit einer Meldung zum Anschluss abbricht.
+  * Der Monitor benutzt **dieselbe Verbindung wie die anderen Werkzeuge** und **verbindet sich bei Bedarf selbst**. **Verbinde nur an einer Stelle.** Voraussetzung: Auf der LichtMaschine läuft **schon ein MobaLedLib-Programm**. Er arbeitet im **Effektmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
+  * Beim **Hochladen** muss die LichtMaschine frei sein. Trenne vorher die Verbindung, wenn das Hochladen mit einer Meldung zum Anschluss abbricht.

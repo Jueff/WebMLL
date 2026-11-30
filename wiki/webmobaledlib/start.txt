@@ -1,19 +1,19 @@
 ====== MobaLedLib Studio – Einführung ======
-//Seitenstand 1.10 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.11 (2026-11-30), gilt für Version 5.74//
 
 ===== Was ist MobaLedLib Studio? =====
 
-Mit der MobaLedLib bringst du Leben auf deine Modellbahn: ein belebtes Haus, Straßenlaternen, Signale, Blaulicht, bewegte Servos und Sound. Die Steuerung übernimmt die **Lichtmaschine**, ein kleiner Computer auf einer Platine. Sie braucht dafür ein Programm.
+Mit der MobaLedLib bringst du Leben auf deine Modellbahn: ein belebtes Haus, Straßenlaternen, Signale, Blaulicht, bewegte Servos und Sound. Die Steuerung übernimmt die **LichtMaschine**, ein kleiner Computer auf einer Platine. Sie braucht dafür ein Programm.
 
-**MobaLedLib Studio** ist das Programm für deinen Computer, mit dem du dieses Programm **ohne Programmierkenntnisse** erstellst. Du klickst aus einer Liste aus, was passieren soll. MobaLedLib Studio macht daraus das Programm für die Lichtmaschine und schickt es per USB-Kabel zur Lichtmaschine.
+**MobaLedLib Studio** ist das Programm für deinen Computer, mit dem du dieses Programm **ohne Programmierkenntnisse** erstellst. Du klickst aus einer Liste aus, was passieren soll. MobaLedLib Studio macht daraus das Programm für die LichtMaschine und schickt es per USB-Kabel zur LichtMaschine.
 
 {{:bilder:anleitungen:mobaledlibstudio:start_01_oberflaeche.png?600|MobaLedLib Studio im Browser}}
 
 ===== So funktioniert es: drei Schritte =====
 
   - **Auswählen:** In einer Tabelle wählst du die Effekte aus, zum Beispiel „Belebtes Haus“ oder ein Signal.
-  - **Übertragen:** Du klickst auf **Setup übertragen**. Das Programm wird erzeugt und auf die Lichtmaschine geladen.
-  - **Fertig:** Die Lichtmaschine steuert deine Beleuchtung von jetzt an allein. Der Computer wird dafür nicht mehr gebraucht.
+  - **Übertragen:** Du klickst auf **Setup übertragen**. Das Programm wird erzeugt und auf die LichtMaschine geladen.
+  - **Fertig:** Die LichtMaschine steuert deine Beleuchtung von jetzt an allein. Der Computer wird dafür nicht mehr gebraucht.
 
 ===== Was bedeutet „web“? =====
 
@@ -29,10 +29,10 @@ Früher gab es den //ProgrammGenerator// als Excel-Datei (nur für Windows) und 
 
   * **Einen Computer** mit Windows 10 oder 11, macOS (ab 10.13), Linux oder einen Raspberry Pi 4 oder 5.
   * **Internet** für die Installation.
-  * **Eine Lichtmaschine.** Es gibt vier: die **Lichtmaschine Classic** (mit ARDUINO Nano), die **Lichtmaschine Pro** (mit ESP32), die **Lichtmaschine Pico Zero** (mit Raspberry Pico) und die **Lichtmaschine Molli** (mit Raspberry Pico). Dazu ein **USB-Kabel**, das Daten übertragen kann. Reine Ladekabel funktionieren nicht.
+  * **Eine LichtMaschine.** Es gibt vier: die **LichtMaschine Classic** (mit ARDUINO Nano), die **LichtMaschine Pro** (mit ESP32), die **LichtMaschine Pico Zero** (mit Raspberry Pico) und die **LichtMaschine Molli** (mit Raspberry Pico). Dazu ein **USB-Kabel**, das Daten übertragen kann. Reine Ladekabel funktionieren nicht.
   * **LEDs**, die an der Platine angeschlossen sind. Wie das geht, steht unter [[anleitungen:quickstart|Schnellstart & Installation]] und im [[anleitungen:ueberblick_platinen|Platinen-Überblick]].
 
-Du kannst das Programm aber auch **ohne Lichtmaschine** ausprobieren und die Tabelle ausfüllen.
+Du kannst das Programm aber auch **ohne LichtMaschine** ausprobieren und die Tabelle ausfüllen.
 
 Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt einzeln, und unbekannte Wörter erklärt die Seite [[anleitungen:mobaledlibstudio:begriffe|Begriffe]].
 
@@ -43,12 +43,12 @@ Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt ei
   - [[anleitungen:mobaledlibstudio:programmgenerator|Der Programmgenerator]]: So bedienst du die Tabelle.
   - [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]]: Warum fehlen manche Reiter und Makros?
   - [[anleitungen:mobaledlibstudio:patterngenerator|Der Timeline Editor]]: Eigene Lichtmuster entwerfen und mit **Test Pattern** ansehen.
-  - [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]: Die LEDs ansehen, ohne Lichtmaschine.
+  - [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]: Die LEDs ansehen, ohne LichtMaschine.
   - [[anleitungen:mobaledlibstudio:aktualisieren|Das Programm aktualisieren]]: Neue Version einspielen.
   - [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]: Wenn etwas nicht klappt.
   - [[anleitungen:mobaledlibstudio:fehler_melden|Fehler melden und Wünsche eintragen]]: So schreibst du einen Fehler oder eine Idee in den Issue Tracker auf GitHub.
   - [[anleitungen:mobaledlibstudio:mitentwickeln|Mitentwickeln]]: Selbst helfen, mit Pull Request, KI-Prompt und Hinweisen, wie deine Änderung ins Programm kommt.
-  - [[anleitungen:mobaledlibstudio:begriffe|Begriffe]]: Was bedeutet Lichtmaschine, Makro, Upload?
+  - [[anleitungen:mobaledlibstudio:begriffe|Begriffe]]: Was bedeutet LichtMaschine, Makro, Upload?
 
 ===== Was gibt es noch nicht? =====
 

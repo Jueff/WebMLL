@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Servo Einstellungen ======
-//Seitenstand 1.13 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.14 (2026-11-30), gilt für Version 5.74//
 
 Mit dem Reiter **Servo Einstellungen** testest und stellst du **Servos der MobaLedLib-Servoplatine** ein. Das ist die Platine, an der Servos über **LED-Befehle** angeschlossen sind. Du stellst für jeden Servo die **kleinste und größte Stellung** und die **Geschwindigkeit** ein, damit er nirgends anstößt.
 
@@ -11,7 +11,7 @@ Die Seite ist für das **Smartphone** gebaut (eine Spalte, große Tasten). Mit *
 
 ===== So stellst du einen Servo ein =====
 
-  - **Voraussetzung:** Auf der Lichtmaschine läuft **schon ein MobaLedLib-Programm** (bei einer **neuen** Lichtmaschine zuerst [[anleitungen:mobaledlibstudio:pg_arduino|übertragen]]). Du musst nicht vorher auf **Mit Lichtmaschine verbinden** klicken: Das Werkzeug **verbindet sich bei Bedarf selbst**. Es arbeitet im **Direktmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
+  - **Voraussetzung:** Auf der LichtMaschine läuft **schon ein MobaLedLib-Programm** (bei einer **neuen** LichtMaschine zuerst [[anleitungen:mobaledlibstudio:pg_arduino|übertragen]]). Du musst nicht vorher auf **Mit LichtMaschine verbinden** klicken: Das Werkzeug **verbindet sich bei Bedarf selbst**. Es arbeitet im **Direktmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
   - Wähle in der Zeile **Servo Modul Auswahl** den Servo: die **LED Nummer** der Servoplatine, den **Anschluss** (0 bis 2) und den **LM-Ausgang**. Nach jeder Änderung wählt das Programm den Servo und lässt ihn **kurz wackeln**, damit du ihn erkennst.
   - Mit dem **Regler Position** (Werte 10 bis 210) und den Pfeilen daneben bewegst du den Servo und siehst den Wert.
   - Klicke auf **Servo Konfigurieren**. Das Programm führt dich in **drei Schritten** durch **Minimalposition**, **Maximalposition** und **Geschwindigkeit**.
@@ -27,7 +27,7 @@ Die Seite ist für das **Smartphone** gebaut (eine Spalte, große Tasten). Mit *
 
   * Wenn du den Reiter wechselst, die Seite schließt oder das Programm beendest, bekommt der Servo den **Wert 0**, und ein laufender Ablauf wird abgebrochen. So bleibt kein Servo in Bewegung.
   * Die Werte (**LED Nummer**, **Anschluss**, **LM-Ausgang**) werden gemerkt.
-  * Der **LM-Ausgang** ist eine **Auswahlliste** mit den Ausgängen, die die Lichtmaschine meldet (ohne Verbindung 0 bis 3). Die **LED Nummer** lässt sich höchstens bis zur **letzten LED des Ausgangs** einstellen (bei 20 LEDs: 0 bis 19). Das gilt auch für DM Servo Einstellungen und Sound Test (seit 5.66).
+  * Der **LM-Ausgang** ist eine **Auswahlliste** mit den Ausgängen, die die LichtMaschine meldet (ohne Verbindung 0 bis 3). Die **LED Nummer** lässt sich höchstens bis zur **letzten LED des Ausgangs** einstellen (bei 20 LEDs: 0 bis 19). Das gilt auch für DM Servo Einstellungen und Sound Test (seit 5.66).
   * Der **Servo folgt dem Regler flüssig** und ohne Nachlaufen (seit 5.66). Die Tasten **<** und **>** neben dem Regler lassen sich **gedrückt halten**: Die Position läuft dann weiter und wird immer schneller, bis du loslässt oder das Ende erreicht ist.
   * Im Feld **Anschluss** geht **Pfeil hoch** bei Anschluss 2 zur **nächsten LED Nummer** (Anschluss 0), **Pfeil runter** bei Anschluss 0 zur **vorigen LED Nummer** (Anschluss 2).
   * **Programmieren** und **Speichern** reagieren sofort, auch an **ESP32 und Pico mit vielen LEDs**.

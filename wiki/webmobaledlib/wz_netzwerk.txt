@@ -1,9 +1,9 @@
 ====== MobaLedLib Studio – Zugriff aus dem Netz ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
 Normalerweise bedienst du MobaLedLib Studio auf dem Rechner, auf dem sie läuft. Du kannst sie aber auch von einem **anderen Gerät im Heimnetz** aus bedienen: vom **Laptop**, **Tablet** oder **Smartphone**, zum Beispiel direkt an der Modellbahn. Das ist besonders praktisch mit dem **Raspberry Pi**, der ohne Bildschirm an der Anlage bleibt.
 
-**Wichtig:** Wer Zugriff hat, kann **Programme auf deine Lichtmaschine laden**. Schütze den Zugriff deshalb mit einem **Passwort**, und mach das Programm nie ohne Schutz aus dem **Internet** erreichbar. Es ist nur für dein **Heimnetz** gedacht.
+**Wichtig:** Wer Zugriff hat, kann **Programme auf deine LichtMaschine laden**. Schütze den Zugriff deshalb mit einem **Passwort**, und mach das Programm nie ohne Schutz aus dem **Internet** erreichbar. Es ist nur für dein **Heimnetz** gedacht.
 
 ===== Wie ist es voreingestellt? =====
 

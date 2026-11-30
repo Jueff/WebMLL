@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-11-26) - headless_pico.py
+# Datei-Version: 1.04 (2026-11-30) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.03
-# Last Update:    2026-11-26
+# Version:        1.04
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
 #   1.00  2026-10-28  Neu: Pico-Firmware suchen, Pico im Bootmodus finden (Linux, macOS, Windows), UF2-Datei schreiben
 #   1.01  2026-10-28  Einhaengen mit udisksctl nach einem Fehlschlag erst nach 30 Sekunden noch einmal versuchen
 #   1.03  2026-11-26  scan_firmware liest das Feld platform der Beschreibung (je Version und je Gruppe) und sortiert die Gruppen nach Plattform, dann nach Name (ohne Plattform zuletzt). Zeilen mit '# v1.03'
@@ -416,3 +417,90 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
     say("Firmware wird geschrieben: " + os.path.basename(uf2_path) + " -> " + drive)
     copy_to_drive(uf2_path, drive)
     return drive
+
+
+# ---------------------------------------------------------------- Windows: USB-Treiber (WinUSB) fuer den Pico im Bootmodus  # v1.04
+# PlatformIO laedt mit picotool hoch. picotool braucht unter Windows den Treiber WinUSB fuer 'RP2 Boot (Interface 1)' (USB\\VID_2E8A&PID_0003&MI_01).
+# Ohne ihn meldet das Hochladen: picotool was unable to connect. Mit upload_protocol = mbed kopiert PlatformIO die Datei auf das Laufwerk RPI-RP2, das braucht keinen Treiber.
+PS_DRIVER = ("Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match '^USB\\\\VID_2E8A&PID_(0003|000F)&MI_01' } | "  # v1.04
+             "ForEach-Object { $s = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName 'DEVPKEY_Device_Service' -ErrorAction SilentlyContinue).Data; $_.InstanceId + '|' + $s }")  # v1.04
+
+
+def parse_driver_state(text: str) -> str:  # v1.04
+    """Ausgabe von PS_DRIVER (je Zeile 'Instanz|Dienst') -> 'ok' (WinUSB ist der Treiber von Interface 1), 'missing' (Interface 1 bekannt, aber anderer oder kein Treiber), 'unknown' (kein Eintrag)"""  # v1.04
+    entries = [line.split("|", 1) for line in str(text or "").splitlines() if "MI_01" in line.upper()]  # v1.04
+    if not entries:  # v1.04
+        return "unknown"  # v1.04
+    if any(len(e) > 1 and e[1].strip().lower() == "winusb" for e in entries):  # v1.04
+        return "ok"  # v1.04
+    return "missing"  # v1.04
+
+
+def usb_driver_state() -> str:  # v1.04
+    """Ist der Treiber fuer picotool da? Nur unter Windows gefragt, sonst 'ok'. 'unknown': Der Pico war noch nie im Bootmodus angeschlossen oder die Abfrage ging nicht."""  # v1.04
+    if HOOKS["system"]() != "Windows":  # v1.04
+        return "ok"  # v1.04
+    try:  # v1.04
+        res = HOOKS["run"](["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_DRIVER], capture_output=True, text=True, timeout=30,  # v1.04
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # v1.04
+    except Exception:                                                  # noqa: BLE001  # v1.04
+        return "unknown"  # v1.04
+    return parse_driver_state(getattr(res, "stdout", "") or "")  # v1.04
+
+
+def enter_boot_mode(serial_port=None, wait_s: float = 20.0, log=None) -> str:  # v1.04
+    """Sorgt dafuer, dass ein Pico im Bootmodus ist (Laufwerk RPI-RP2). Ist keiner da, wird er (serial_port oder der erste Pico-Anschluss) ueber 1200 Baud in den Bootmodus versetzt und
+    gewartet. Rueckgabe: das Laufwerk. RuntimeError mit einer Meldung fuer den Anwender, wenn es nicht gelingt."""  # v1.04
+    say = log or (lambda text: logger.info("%s", text))  # v1.04
+    drives = find_boot_drives()  # v1.04
+    if drives:  # v1.04
+        say("Pico ist schon im Bootmodus (Laufwerk " + str(drives[0]) + "), kein Neustart ueber den Anschluss noetig")  # v1.04
+        return drives[0]  # v1.04
+    ports = [serial_port] if serial_port else find_pico_serial_ports()  # v1.04
+    if not ports:  # v1.04
+        raise RuntimeError("Es wurde kein Raspberry Pi Pico gefunden. Bitte den Pico anschließen (oder mit gedrückter Taste BOOTSEL einstecken) und noch einmal versuchen.")  # v1.04
+    say("Pico wird in den Bootmodus versetzt: " + str(ports[0]))  # v1.04
+    touch_error = None  # v1.04
+    try:  # v1.04
+        _touch_1200(ports[0])  # v1.04
+    except Exception as ex:                                            # noqa: BLE001  # v1.04
+        if _is_permission_error(ex):  # v1.04
+            raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.04
+        touch_error = ex                                               # der Pico startet beim Oeffnen neu, das Geraet verschwindet (siehe flash_uf2)  # v1.04
+        say("Anschluss " + str(ports[0]) + ": " + str(ex) + " (der Pico startet vermutlich gerade neu, es wird auf das Laufwerk gewartet)")  # v1.04
+    waited = 0.0  # v1.04
+    while not drives and waited < wait_s:  # v1.04
+        HOOKS["sleep"](0.5)  # v1.04
+        waited += 0.5  # v1.04
+        drives = find_boot_drives(automount=True)  # v1.04
+    if not drives:  # v1.04
+        detail = (" (Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(touch_error) + ")") if touch_error else ""  # v1.04
+        raise RuntimeError("Der Pico meldet sich nicht im Bootmodus (Laufwerk RPI-RP2). Bitte den Pico mit gedrückter Taste BOOTSEL einstecken und noch einmal versuchen." + detail)  # v1.04
+    return drives[0]  # v1.04
+
+
+# ---------------------------------------------------------------- Aufruf von der Befehlszeile (Befehl des Hochladens unter Windows)  # v1.04
+def main(argv=None) -> int:  # v1.04
+    """python headless_pico.py boot [--port COM5]: versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist (Rueckgabe 0 ok, 1 Fehler). Die Ausgabe ist UTF-8 (das Log-Fenster liest UTF-8)."""  # v1.04
+    import argparse  # v1.04
+    import sys  # v1.04
+    try:  # v1.04
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # v1.04
+    except Exception:                                                  # noqa: BLE001  # v1.04
+        pass  # v1.04
+    parser = argparse.ArgumentParser(prog="headless_pico")  # v1.04
+    parser.add_argument("command", choices=["boot"])  # v1.04
+    parser.add_argument("--port", default="")  # v1.04
+    args = parser.parse_args(argv)  # v1.04
+    try:  # v1.04
+        drive = enter_boot_mode(serial_port=(args.port or None), log=lambda text: print(text, flush=True))  # v1.04
+    except RuntimeError as ex:  # v1.04
+        print("Fehler: " + str(ex), flush=True)  # v1.04
+        return 1  # v1.04
+    print("Der Pico ist im Bootmodus (Laufwerk " + str(drive) + ").", flush=True)  # v1.04
+    return 0  # v1.04
+
+
+if __name__ == "__main__":  # v1.04
+    import sys as _sys  # v1.04
+    _sys.exit(main())  # v1.04

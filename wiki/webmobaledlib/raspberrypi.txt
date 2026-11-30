@@ -1,7 +1,7 @@
 ====== MobaLedLib Studio – Installation auf dem Raspberry Pi ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
-Auf dem Raspberry Pi läuft MobaLedLib Studio als **Dauerdienst**: Sie startet beim Hochfahren des Pi von selbst. Du kannst sie am Pi selbst bedienen oder von jedem anderen Computer, Tablet oder Smartphone im Heimnetz aus, auch ohne Bildschirm am Pi. Das ist ideal, wenn der Pi mit der Lichtmaschine fest an der Modellbahn bleibt.
+Auf dem Raspberry Pi läuft MobaLedLib Studio als **Dauerdienst**: Sie startet beim Hochfahren des Pi von selbst. Du kannst sie am Pi selbst bedienen oder von jedem anderen Computer, Tablet oder Smartphone im Heimnetz aus, auch ohne Bildschirm am Pi. Das ist ideal, wenn der Pi mit der LichtMaschine fest an der Modellbahn bleibt.
 
 Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt.
 
@@ -11,7 +11,7 @@ Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür s
   * Eine **SD-Karte** (mindestens 16 GB) mit dem Betriebssystem **Raspberry Pi OS, 64 Bit, mit Desktop** (Version „Trixie“ oder „Bookworm“).
   * Ein **gutes Netzteil** (für den Pi 4 und 5 das offizielle). Ein zu schwaches Netzteil lässt den Pi hängen.
   * **Internet** (WLAN oder Kabel).
-  * Die Lichtmaschine mit **USB-Kabel**.
+  * Die LichtMaschine mit **USB-Kabel**.
 
 ===== Schritt 1: Das Betriebssystem auf die SD-Karte schreiben =====
 
@@ -72,9 +72,9 @@ http://raspberrypi.local:8080
 
 {{:bilder:anleitungen:mobaledlibstudio:pi_02_programm.png?600|MobaLedLib Studio auf dem Raspberry Pi}}
 
-===== Schritt 6: Die Lichtmaschine anschließen =====
+===== Schritt 6: Die LichtMaschine anschließen =====
 
-Stecke die Lichtmaschine mit dem USB-Kabel an den Pi. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
+Stecke die LichtMaschine mit dem USB-Kabel an den Pi. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
 
 ===== https einrichten (optional) =====
 
@@ -120,7 +120,7 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 | ''raspberrypi.local'' wird nicht gefunden | Das geht nicht in jedem Netz (Gastnetz, manche Router, Android). Nimm statt des Namens die **IP-Adresse** des Pi (steht in deinem Router) und hänge ''**:8080**'' an. |
 | Das Anmeldefenster nimmt das Passwort nicht | Benutzer **mobaledlib**, Passwort **mobaledlib**, außer du hast es geändert. |
 | Der Pi hängt sich auf oder startet neu | Meist ist das **Netzteil zu schwach**. Nimm das offizielle Netzteil. Schließe nicht zu viele Verbraucher am Pi an. |
-| Kein Anschluss zur Auswahl | Prüfe das USB-Kabel (Daten, nicht nur Laden) und stecke die Lichtmaschine neu an. |
+| Kein Anschluss zur Auswahl | Prüfe das USB-Kabel (Daten, nicht nur Laden) und stecke die LichtMaschine neu an. |
 
 Mehr zu Problemen allgemein: [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]].
 

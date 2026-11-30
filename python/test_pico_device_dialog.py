@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-27) - test_pico_device_dialog.py
+# Datei-Version: 1.02 (2026-11-30) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.01
-# Last Update:    2026-11-27
+# Version:        1.02
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Normaler Modus (web_form_comport 1.52): nur Geraete des Typs des Blattes; platforms der Lichtmaschinen_prop.json 1.06 enthaelt auch AM328, ESP32, PICO;
 #                     load_platforms liefert auch defaultDevice (web_startpage 1.14). Zeilen mit '# v1.01'
 #   1.00  2026-11-26  Neu: Geraeteauswahl fuer die Firmware-Installation des Pico (web_form_comport 1.45, _fw_mode): nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete
@@ -182,14 +183,14 @@ class FirmwareDeviceTests(unittest.TestCase):
             os.makedirs(os.path.join(base, "csv"))
             os.makedirs(os.path.join(base, "images"))
             open(os.path.join(base, "images", "mit.png"), "wb").write(b"x")
-            data = {"devices": [{"key": "A", "name": "Lichtmaschine A", "platform": "PICO", "board": "Pico", "protocols": ["DCC"]}],
+            data = {"devices": [{"key": "A", "name": "LichtMaschine A", "platform": "PICO", "board": "Pico", "protocols": ["DCC"]}],  # v5.74
                     "platforms": [{"platform": "P1", "name": "Mit Bild", "image": "mit.png"}, {"platform": "P2", "name": "Ohne Bild", "image": ""},
                                   {"platform": "P3", "name": "Datei fehlt", "image": "fehlt.png"}]}
             with open(os.path.join(base, "csv", "Lichtmaschinen_prop.json"), "w", encoding="utf-8") as fh:
                 json.dump(data, fh)
             self.assertEqual(SP.platform_name("P1", base), "Mit Bild")
             self.assertEqual(SP.platform_name("p2", base), "Ohne Bild")                  # Gross-/Kleinschreibung egal
-            self.assertEqual(SP.platform_name("PICO", base), "Lichtmaschine A")          # nicht in platforms: die devices
+            self.assertEqual(SP.platform_name("PICO", base), "LichtMaschine A")          # nicht in platforms: die devices  # v5.74
             self.assertIsNone(SP.platform_name("UNBEKANNT", base))
             self.assertEqual(SP.platform_image("P1", base), "mit.png")
             self.assertIsNone(SP.platform_image("P2", base))                             # kein Bild eingetragen

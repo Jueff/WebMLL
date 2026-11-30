@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-28) - web_servotest2.py
+# Datei-Version: 1.07 (2026-11-30) - web_servotest2.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest2.py
 # Path:           _web/web_servotest2.py
-# Version:        1.06
-# Last Update:    2026-11-28
+# Version:        1.07
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-20  Neu: Seite Servo Test 2 (ServoTestPage2.py ohne Tk), Teil A: direkte Steuerung von Direct Mode Servos (Betriebsarten 1 bis 10, ENTER, Regler 0 bis 255, Zeitgeber mit CRC4). Ohne Programmieren des ATtiny (Teil B und C)
 #   1.01  2026-10-21  Neu Servo2Page.on_connected: nach dem Verbinden (Taste Mit ARDUINO verbinden in der Kopfzeile oder Menue) den Direktmodus neu starten
 #   1.02  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text; zugeklappt steht die erste Zeile der uebersetzten Beschreibung)
@@ -87,7 +88,7 @@ PARAM_DEFAULTS = {                    # (Text, Min, Max, Vorgabe, Hinweis) falls
     "ServoCRCold": ("Fast Refresh (40 ms)", 0, 1, 0, "Refresh auf 40ms setzen (nur für Experten)"),
 }
 CHANNELS_UNKNOWN = 4                  # Zahl der LM-Ausgaenge in der Auswahl, solange die Startmeldung der Lichtmaschine fehlt (0 bis 3)  # v1.06
-TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die Lichtmaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v1.06
+TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die LichtMaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v1.06  # v5.74
 CONFIG_KEYS = {"ServoAddress": "Servo2Address", "ServoLEDChannel": "Servo2LEDChannel", "ServoCRCold": "Servo2FastRefresh"}     # eigene Werte dieser Seite
 
 TEXT_FALLBACK = "Testen und Konfigurieren von Servos basierend auf der Direct Mode Variante von Eckhart"
@@ -200,7 +201,7 @@ class Servo2Model:
         return max(0, leds[channel] - 1) if leds and 0 <= channel < len(leds) else self.definition("ServoAddress")[2]  # v1.06
 
     def fit_limits(self):  # v1.06
-        """LM-Ausgang und Adresse in die Grenzen der verbundenen Lichtmaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v1.06
+        """LM-Ausgang und Adresse in die Grenzen der verbundenen LichtMaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v1.06  # v5.74
         channel = max(0, min(self.channel_max(), self.channel))  # v1.06
         address = max(0, min(self.address_max(channel), self.address))  # v1.06
         changed = (channel, address) != (self.channel, self.address)  # v1.06

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-27) - test_sheet_connection.py
+# Datei-Version: 1.01 (2026-11-30) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.00
-# Last Update:    2026-11-27
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Blattwechsel baut die Verbindung des Blatts auf (webmobaledlib 5.70, sync_connection_to_sheet): anderer Anschluss, gleicher Anschluss, Anschluss fehlt,
 #                     Blatt ohne eigene Verbindung und anderer Typ, Hinweis-Anschluss (negative Zahl), Warnung bei anderem Typ, beschaeftigt, WLAN
 # ----------------------------------------------------------------------------------------------
@@ -34,9 +35,9 @@ SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
 NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",
          "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet")
 
-T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere Lichtmaschine ({want}) gilt als die verbundene ({have})."
-T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit Lichtmaschine verbinden“ drücken."
-T_WARN_TYPE = "Achtung: Am Anschluss {port} meldet sich eine andere Lichtmaschine ({have}) als im Blatt eingestellt ({want})."
+T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have})."  # v5.74
+T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken."  # v5.74
+T_WARN_TYPE = "Achtung: Am Anschluss {port} meldet sich eine andere LichtMaschine ({have}) als im Blatt eingestellt ({want})."  # v5.74
 
 MSG = {"ESP32": "LEDs_AutoProg Ver 3: ESP32 3.6.0 27.11.26 18:34", "Pico": "LEDs_AutoProg Ver 3: PICO 3.6.0 27.11.26 18:13", "Nano": "LEDs_AutoProg Ver 3: NANO 3.6.0 27.11.26 18:13"}
 
@@ -60,7 +61,7 @@ class Cell(str):
 
 
 class Sheet:
-    """Blatt mit den Zellen der Variablenzeile: Anschluss der Lichtmaschine, Build Optionen (Typ), Anschluss LNet/DCC"""
+    """Blatt mit den Zellen der Variablenzeile: Anschluss der LichtMaschine, Build Optionen (Typ), Anschluss LNet/DCC"""  # v5.74
     ROW, COL_PORT, COL_PORTR, COL_OPTS = 3, 2, 4, 8
 
     def __init__(self, name, port="", opts=""):
@@ -165,7 +166,7 @@ class SheetConnectionTests(unittest.TestCase):
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ctrl.log, ["disconnect", "connect COM7"])
-        self.assertIn(("positive", "Mit der Lichtmaschine verbunden (COM7)."), ui.messages)
+        self.assertIn(("positive", "Mit der LichtMaschine verbunden (COM7)."), ui.messages)  # v5.74
         self.assertEqual(calls, ["after_connect"])
         self.assertEqual(len(ui.messages), 1, ui.messages)
 

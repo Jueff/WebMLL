@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.09 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.10 (2026-11-30), gilt für Version 5.73//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -50,7 +50,7 @@ Zum **Zurückholen** wählst du //Datei → Sicherungsdatei öffnen …//. Das P
 Nach **ProgrammGenerator: PGF-Datei speichern** erscheint das Fenster **Seiten wählen**, wie im Excel-Programm:
 
   * Für **jede sichtbare Datenseite** gibt es einen **Haken**. **Vorgewählt ist die aktuelle Seite.**
-  * Der Haken **Daten aus allen Seiten übernehmen** setzt alle Haken auf einmal.
+  * Die Knöpfe **Alle auswählen** und **Keine auswählen** setzen alle Haken auf einmal. Danach kannst du **einzelne Seiten wieder abwählen** (oder wählen), zum Beispiel eine Seite, die du nicht brauchst (seit 5.73). **Versteckte** Tabellen werden nicht angeboten.
   * Mit **OK** schreibt das Programm genau die gewählten Seiten in **eine** Datei, in der Reihenfolge der Arbeitsmappe. Ohne Haken lässt sich nicht bestätigen.
 
 **Der Dateiname** beginnt mit dem **Datum als JJJJ-MM-TT**, zum Beispiel ''Prog_Gen_Data_2026-11-30'', damit die Dateien **richtig sortiert** werden. Wählst du **genau eine Seite**, steht ihr **Name** dahinter, zum Beispiel ''Prog_Gen_Data_2026-11-30_Bahnhof'' (**Leerzeichen** werden zu **Unterstrichen**). Bei mehreren oder allen Seiten steht kein Seitenname im Dateinamen.

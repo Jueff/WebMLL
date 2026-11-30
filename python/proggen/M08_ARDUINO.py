@@ -1,12 +1,14 @@
-# Datei-Version: 1.43 (2026-11-27) - M08_ARDUINO.py
+# Datei-Version: 1.45 (2026-11-30) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.43
-# Last Update:    2026-11-27
+# Version:        1.45
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
+#   1.44  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.43  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: das Fenster wird dabei nicht mehr geleert und neu beschrieben (es war kurz leer), der Grund bleibt stehen; geleert wird nur, wenn der schnelle Weg nicht versucht wurde (M42.Fallback_Text leer). Zeilen mit '# v1.43'
 #   1.42  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: der Grund (M42.Fallback_Text) wird an start_ARDUINO_program_cmd (preface) uebergeben und bleibt im Fenster sichtbar, auch wenn es geleert wird. Zeilen mit '# v1.42'
 #   1.41  2026-11-27  Die Datei fuer den DCC Arduino enthaelt immer #define USE_SPI_SLAVE 0 (SPI wird nicht mehr unterstuetzt, Blatteinstellung USE_SPI_Communication entfaellt). Zeilen mit '# v1.41'
@@ -476,7 +478,11 @@ def Create_PIO_Build_cmd(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDi
             return ''  # v1.03
     if __Environment in ('pico', 'esp32') and not Ensure_Git(__Environment):  # v1.33: PlatformIO braucht git fuer diese Platinen
         return ''  # v1.33
-    cmd = __Create_PIO_Build_cmd(__Environment, ResultName, ComPort, SrcDir)
+    # cmd = __Create_PIO_Build_cmd(__Environment, ResultName, ComPort, SrcDir)  # v1.44 (entfallen)
+    Mbed = (__Environment == 'pico' and Pico_Use_Mbed())  # v1.44
+    cmd = __Create_PIO_Build_cmd(__Environment, ResultName, ComPort, SrcDir, Mbed=Mbed)  # v1.44
+    if cmd != '' and __Environment == 'pico':                                              # das Fenster Kompilieren und Hochladen zeigt zuerst, mit welcher Variante hochgeladen wird  # v1.44
+        cmd = 'echo ' + Pico_Variant_Text(Mbed) + ' && ' + cmd  # v1.44
     return cmd
     
 
@@ -726,7 +732,65 @@ def Setup_Pico_Udev():  # v1.03
     return res.returncode == 0, text  # v1.03
 
 
-def __Create_PIO_Build_cmd(Environment, ResultName, ComPort, SrcDir):
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# Windows: USB-Treiber fuer den Pico. picotool (PlatformIO) braucht WinUSB fuer 'RP2 Boot (Interface 1)'. Fehlt er (oder ist er nicht sicher da), steht in der platformio.ini
+# 'upload_protocol = mbed': PlatformIO kopiert dann die Datei auf das Laufwerk RPI-RP2, das braucht keinen Treiber. Der Anwender merkt davon nichts, nur das Protokoll nennt die Variante.  # v1.44
+_PICO_DRIVER = {"state": None, "force_mbed": False}  # v1.44: state = Ergebnis der Pruefung (einmal je Programmlauf), force_mbed = picotool ist gescheitert
+PICO_UNABLE_MARKERS = ('unable to connect', 'unable to find pico')  # v1.44: Meldung von picotool ohne Treiber (WinUSB) bzw. ohne Zugriff
+
+
+def Pico_Driver_State():  # v1.44
+    # 'ok' (WinUSB ist da, oder nicht Windows), 'missing' (der Pico war schon im Bootmodus, aber ohne WinUSB) oder 'unknown' (noch nie im Bootmodus angeschlossen). Die Pruefung laeuft nur einmal je Programmlauf.
+    if _PICO_DRIVER["state"] is None:  # v1.44
+        try:  # v1.44
+            import headless.headless_pico as HP  # v1.44
+            _PICO_DRIVER["state"] = HP.usb_driver_state() if sys.platform.startswith('win') else 'ok'  # v1.44
+        except Exception:                                  # noqa: BLE001  # v1.44
+            _PICO_DRIVER["state"] = 'unknown'  # v1.44
+        logging.info("Pico: USB-Treiber fuer picotool (WinUSB): %s", _PICO_DRIVER["state"])  # v1.44
+    return _PICO_DRIVER["state"]  # v1.44
+
+
+def Pico_Use_Mbed():  # v1.44
+    # Windows: Hochladen mit upload_protocol = mbed (Laufwerk RPI-RP2, ohne Treiber), wenn WinUSB nicht sicher da ist oder picotool gescheitert ist. Mit gesichertem WinUSB bleibt es bei picotool.
+    if not sys.platform.startswith('win'):  # v1.44
+        return False  # v1.44
+    return _PICO_DRIVER["force_mbed"] or Pico_Driver_State() != 'ok'  # v1.44
+
+
+def Pico_Variant_Text(Mbed):  # v1.44
+    # Zeile fuers Protokoll und fuer das Fenster Kompilieren und Hochladen: mit welcher Variante der Pico geladen wird. Nur ASCII ohne & | < > ( ) ^ %, sie steht in einem echo-Befehl.
+    if not Mbed:  # v1.44
+        text = 'Pico-Upload: Variante picotool mit PlatformIO' + (', USB-Treiber WinUSB vorhanden' if sys.platform.startswith('win') else '')  # v1.44
+    else:  # v1.44
+        reasons = {'missing': 'USB-Treiber WinUSB fehlt', 'unknown': 'USB-Treiber WinUSB nicht feststellbar'}  # v1.44
+        reason = 'picotool war beim letzten Hochladen gescheitert' if _PICO_DRIVER['force_mbed'] else reasons.get(_PICO_DRIVER['state'], str(_PICO_DRIVER['state']))  # v1.44
+        text = 'Pico-Upload: Variante mbed ueber das Laufwerk RPI-RP2, ohne Treiber, Grund: ' + reason  # v1.44
+    upload_logger.info('%s', text)  # v1.44
+    return text  # v1.44
+
+
+def Pico_Failed_Unable_To_Connect(Lines):  # v1.44
+    # True, wenn die Ausgabe des Hochladens zeigt, dass picotool den Pico nicht ansprechen konnte (unter Windows fehlt dann meist der Treiber WinUSB)
+    text = '\n'.join(str(l[0] if isinstance(l, (tuple, list)) else l) for l in (Lines or [])).lower()  # v1.44
+    return any(m in text for m in PICO_UNABLE_MARKERS)  # v1.44
+
+
+def Pico_Boot_Command(ComPort):  # v1.44
+    # Befehl: versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist (headless_pico.py boot). Er steht zwischen dem Uebersetzen und dem Hochladen: der Pico laeuft so lange wie moeglich.
+    script = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'headless', 'headless_pico.py'))  # v1.44
+    python = sys.executable  # v1.44
+    if os.name == 'nt':  # v1.44: Kurznamen wegen Umlauten und Leerzeichen in Pfaden
+        script = GetShortPath(script)  # v1.44
+        python = GetShortPath(python)  # v1.44
+    cmd = '"' + python + '" "' + script + '" boot'  # v1.44
+    if str(ComPort).strip() != '':  # v1.44
+        cmd += ' --port ' + str(ComPort).strip()  # v1.44
+    return cmd  # v1.44
+
+
+# def __Create_PIO_Build_cmd(Environment, ResultName, ComPort, SrcDir):  # v1.44 (entfallen)
+def __Create_PIO_Build_cmd(Environment, ResultName, ComPort, SrcDir, Mbed=False):  # v1.44
     # new_dir = Path(GetShortPath(Environ(M02.Env_USERPROFILE)) + '/.platformio/penv/Scripts')  # v1.02 (entfallen)
     # os.environ["PATH"] += os.pathsep + str(new_dir)  # v1.02 (entfallen)
     # os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.02 (entfallen)
@@ -741,6 +805,8 @@ def __Create_PIO_Build_cmd(Environment, ResultName, ComPort, SrcDir):
         os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.02
     if not __Create_PIO_Build(None, Environment, ResultName, ComPort, SrcDir):               # die Datei platformio.ini mit den aktuellen Einstellungen schreiben  # v1.02
         return ''  # v1.02
+    if Mbed:                                                                                 # Pico ohne Treiber: uebersetzen, in den Bootmodus versetzen, dann auf das Laufwerk RPI-RP2 kopieren (der Anschluss COMn gilt nicht fuer mbed: PlatformIO sucht das Laufwerk selbst)  # v1.44
+        return 'cd .. && pio run -e ' + Environment + ' && ' + Pico_Boot_Command(ComPort) + ' && pio run -t upload -e ' + Environment  # v1.44
     cmd = 'cd .. && pio run -t upload -e ' + Environment + ' --upload-port ' + ComPort
     return cmd
     
@@ -885,6 +951,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, "Board = pico", '\n')
     VBFiles.writeText(fp2, "framework = arduino", '\n')
     VBFiles.writeText(fp2, "board_build.core = earlephilhower", '\n')
+    if Pico_Use_Mbed():                                                                      # Windows ohne Treiber WinUSB: PlatformIO kopiert die Datei auf das Laufwerk RPI-RP2  # v1.44
+        VBFiles.writeText(fp2, "upload_protocol = mbed", '\n')  # v1.44
     if M42.Active():  # v1.25: Platz im Flash fuer die Konfigurationsdatei (LittleFS)
         VBFiles.writeText(fp2, "board_build.filesystem = littlefs", '\n')  # v1.25
         VBFiles.writeText(fp2, "board_build.filesystem_size = 0.5m", '\n')  # v1.25
@@ -2600,12 +2668,15 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     
     if Failed:
         _lines = getattr(PG.global_controller.getFramebyName("ARDUINOMonitorPage"), 'lines', [])  # v1.13: Ausgabe dieses Laufs (Web); sonst leer
+        if sys.platform.startswith('win') and M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Failed_Unable_To_Connect(_lines):  # v1.44: picotool findet den Pico nicht (Treiber WinUSB): beim naechsten Hochladen mbed, ohne Meldung
+            _PICO_DRIVER["force_mbed"] = True  # v1.44
+            upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
         if Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
             upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Nano Normal (old Bootloader) probieren), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
-            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die Lichtmaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie Lichtmaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Probiere beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“ (Hardware Optionen, Reiter LED ARDUINO).\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67
+            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Probiere beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“ (Hardware Optionen, Reiter LED ARDUINO).\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
         elif Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
             upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falsche Bootloader-Einstellung (old oder neue Version), USB-Kabel oder Anschluss.')  # v1.14
-            P01.MsgBox(M09.Get_Language_Str('Die Lichtmaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LED ARDUINO, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67
+            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LED ARDUINO, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
         else:  # v1.13
             P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)
         M30.EndProg()
@@ -2614,14 +2685,14 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         Stop_Compile_Time_Display()
         Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
         if DynDone:  # v1.25
-            M30.Show_Status_for_a_while(M09.Get_Language_Str('Nur die Konfiguration wurde übertragen. Das Programm in der Lichtmaschine ist unverändert. Dauer ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.25
+            M30.Show_Status_for_a_while(M09.Get_Language_Str('Nur die Konfiguration wurde übertragen. Das Programm in der LichtMaschine ist unverändert. Dauer ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.25  # v5.74
         else:  # v1.25
             # if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34 (entfallen)
             if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
                 __Erase_ESP32_Filesystem(ComPort)  # v1.32
             M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
             if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34
-                P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie Lichtmaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.25
+                P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie LichtMaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.25  # v5.74
             __Write_Back_New_ComPort(ComPortColumn, ComPort)  # v1.36: Pico meldet sich nach dem Neustart evtl. an einem anderen COM Port
             M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')
         PG.global_controller.showFramebyName("ProgGeneratorPage")

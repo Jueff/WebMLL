@@ -1,12 +1,16 @@
-# Datei-Version: 1.21 (2026-11-27) - web_form_other.py
+# Datei-Version: 1.25 (2026-11-30) - web_form_other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_other.py
 # Path:           _web/web_form_other.py
-# Version:        1.21
-# Last Update:    2026-11-27
-# Author:         Harold Linke
+# Version:        1.25
+# Last Update:    2026-11-30
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-11-30  Pull Request 101 (Jueff, dort 1.22), Version 5.80, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Ring, der auch waehrend des Ziehens sichtbar bleibt (vorher unsichtbar). Zeilen mit '# v1.22'
+#   1.24  2026-11-30  Issue 94 (Zusatzwunsch): Farbregler HSV-Farbwert zeigt eine deutlich sichtbare Markierung (weißer Griff mit dunklem Rand) an der eingestellten Farbe, auch beim Wiederöffnen des Makros. Zeilen mit '# v5.78'
+#   1.23  2026-11-30  Issue 97 (Prio1): Makro ohne Parameter (zum Beispiel Use_DMX512) zeigte ein leeres Parameterfeld, weil Split("") in Python eine leere Zeichenkette liefert (in VB keine Elemente). Leere Eintraege der Parameterliste werden uebersprungen. Zeilen mit '# v5.75'
+#   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.18  2026-11-26  Parameternamen der Variablen der Tabelle ohne den Kommentar der Makrozelle (Text nach dem §). Zeile mit '# v1.18'
 #   1.19  2026-11-27  Version 5.55: das Zahlenfeld des Makro-Dialogs heisst LM-Ausgang (vorher LED Channel); Voreinstellung kommt aus M09_Select_Macro
 #   1.20  2026-11-27  Version 5.56: Feld LM-Ausgang im Makro-Dialog breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip "Nummer des Lichtmaschinen Ausgangs"
@@ -256,14 +260,24 @@ def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
     try:  # v1.08
-        ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"
-                   " .mll-hue .q-slider__track { background: transparent !important; }" % hue_gradient_css())  # v1.08
+        # ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.25 (entfallen)
+        # " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.25 (entfallen)
+        # " .mll-hue .q-slider__thumb-shape path { stroke: #222 !important; stroke-width: 3px !important; fill: #fff !important; }"  # v1.25 (entfallen)
+        # " .mll-hue .q-slider__thumb { color: #fff !important; }" % hue_gradient_css())  # v1.25 (entfallen)
+        # ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22 (entfallen)
+        #            " .mll-hue .q-slider__track { background: transparent !important; }" % hue_gradient_css())  # v1.22 (entfallen)
+        ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22
+                   " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.22
+                   " .mll-hue .q-slider__thumb { color: #ffffff !important; }"  # v1.22: weisser Griff mit dunklem Rand zeigt den eingestellten Farbton (Issue 94)
+                   " .mll-hue .q-slider__thumb-shape { display: none !important; }"  # v1.22: Quasar blendet den Griff beim Ziehen aus (Zustand active), deshalb ein eigener Ring, der immer sichtbar bleibt
+                   " .mll-hue .q-slider__thumb::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 999px; background: #ffffff; border: 3px solid #333333; pointer-events: none; }"  # v1.22
+                   " .mll-hue .q-slider__thumb { cursor: grab; } .mll-hue.q-slider--active .q-slider__thumb { cursor: grabbing; }" % hue_gradient_css())  # v1.22
     except Exception:                                      # noqa: BLE001  # v1.08
         logger.debug("CSS fuer den Farbregler nicht gesetzt", exc_info=True)  # v1.08
     state = {"busy": False}  # v1.08
     with ui.row().classes("w-full items-center no-wrap gap-3"):  # v1.08
         ui.label(p["title"]).classes("w-48 shrink-0")  # v1.08
-        slider = ui.slider(min=0, max=255, step=1, value=val).props("label color=transparent track-color=transparent selection-color=transparent inner-track-color=transparent").classes("grow mll-hue")  # v1.08
+        slider = ui.slider(min=0, max=255, step=1, value=val).props("label color=white label-color=grey-9 track-color=transparent selection-color=transparent inner-track-color=transparent").classes("grow mll-hue")  # v5.78
         num = _stepper(ui, val, 0, 255)  # v1.08
         _wheel(ui, slider, num, 0, 255, 1)  # v1.09
         swatch = ui.element("div").style("width: 44px; height: 32px; border: 1px solid #888; border-radius: 4px; background: %s" % hue_hex(val))  # v1.08
@@ -724,9 +738,9 @@ def make_class(Base):
                     from _web.web_i18n import tr as _tr_lm  # v1.19
                 except ImportError:  # v1.19
                     _tr_lm = lambda t: t  # v1.19
-                channel = {"label": _tr_lm("LM-Ausgang"), "value": "1", "tooltip": _tr_lm("Nummer des Lichtmaschinen Ausgangs")}  # v1.19: Lichtmaschine Ausgang; v1.20 Tooltip
+                channel = {"label": _tr_lm("LM-Ausgang"), "value": "1", "tooltip": _tr_lm("Nummer des LichtMaschinen Ausgangs")}  # v1.19: Lichtmaschine Ausgang; v1.20 Tooltip  # v5.74
                 if Show_Channel == M10.CHAN_TYPE_SERIAL:
-                    channel = {"label": M09.Get_Language_Str("Sound Kanal"), "value": str(LED_Channel), "tooltip": _tr_lm("Nummer des Lichtmaschinen Ausgangs")}  # v1.20: Tooltip
+                    channel = {"label": M09.Get_Language_Str("Sound Kanal"), "value": str(LED_Channel), "tooltip": _tr_lm("Nummer des LichtMaschinen Ausgangs")}  # v1.20: Tooltip  # v5.74
                 elif Show_Channel == M10.CHAN_TYPE_LED:
                     channel["value"] = str(LED_Channel if UseOldParams else Def_Channel)
 
@@ -736,6 +750,8 @@ def make_class(Base):
             UsedParNr = 0
             for p in self.ParList:
                 p = Trim(p)
+                if p == "":  # v5.75: Makro ohne Parameter (Use_DMX512): Split("") liefert in Python ein leeres Element, das kein Eingabefeld bekommen darf (Issue 97)
+                    continue  # v5.75
                 if Left(p, 1) != "#" and InStr(" Cx B_LED_Cx ", " " + p + " ") == 0:
                     if UsedParNr >= self.MAX_PAR_CNT:
                         P01.MsgBox("Internal error: The number of parameters is to large in Show_UserForm_Other()",

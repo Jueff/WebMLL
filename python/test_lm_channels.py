@@ -1,23 +1,24 @@
-# Datei-Version: 1.00 (2026-11-28) - test_lm_channels.py
+# Datei-Version: 1.01 (2026-11-30) - test_lm_channels.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_lm_channels.py
 # Path:           test_lm_channels.py
-# Version:        1.00
-# Last Update:    2026-11-28
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-28  Neu: LM-Ausgang als Auswahl der Ausgaenge aus der Startmeldung, hoechste LED Nummer = Anzahl - 1 (web_servotest 2.11, web_servotest2 1.06, web_soundtest 1.06)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_lm_channels.py
 
 Prueft mit den echten Modellen der Seiten Servo Test 1, Servo Test 2 und Sound Test, dass
-  * der LM-Ausgang nur die Ausgaenge anbietet, die die Lichtmaschine in der Startmeldung meldet (ohne Startmeldung 0 bis 3),
+  * der LM-Ausgang nur die Ausgaenge anbietet, die die LichtMaschine in der Startmeldung meldet (ohne Startmeldung 0 bis 3),
   * die LED Nummer (Adresse) hoechstens Anzahl der LEDs des Ausgangs - 1 ist (20 LEDs: 0 bis 19),
   * gespeicherte, zu grosse Werte beim Betreten der Seite eingepasst und gemerkt werden,
   * die Oberflaeche eine Auswahlliste baut und Liste und Maximum bei refresh neu setzt (nicegui.ui durch MagicMock ersetzt),
   * der neue Hinweistext in allen sechs Sprachen uebersetzt ist (echter Uebersetzer).
-Die Lichtmaschine wird durch ein Ersatzobjekt ersetzt."""
+Die LichtMaschine wird durch ein Ersatzobjekt ersetzt."""
 import os
 import sys
 import unittest

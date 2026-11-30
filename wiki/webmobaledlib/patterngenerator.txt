@@ -1,7 +1,7 @@
 ====== MobaLedLib Studio – Der Timeline Editor ======
-//Seitenstand 1.04 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
 
-Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die Lichtmaschine.
+Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die LichtMaschine.
 
 Im **Anfänger Modus** fehlt der Reiter **Timeline Editor** (siehe [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]]). Schalte ihn in den Programm Einstellungen auf **Experten Modus**, wenn du ihn brauchst.
 
@@ -55,7 +55,7 @@ Am schnellsten lernst du an einem fertigen Beispiel:
 
 ===== Das Muster ansehen: Test Pattern =====
 
-Der Knopf **Test Pattern** öffnet ein Fenster, in dem das Muster **auf dem Bildschirm abläuft**, **ohne Lichtmaschine**. Es wird **nichts an eine Lichtmaschine gesendet**.
+Der Knopf **Test Pattern** öffnet ein Fenster, in dem das Muster **auf dem Bildschirm abläuft**, **ohne LichtMaschine**. Es wird **nichts an eine LichtMaschine gesendet**.
 
   * Für **jede LED** gibt es einen **Kreis** mit dem Namen der LED (bei einer **RGB LED** je drei Kanäle ein Kreis). Er wechselt die Farbe nach den **Zeiten des Musters** (Zeile **Dauer**, die Zeiten werden der Reihe nach wiederholt).
   * Die **Farbe** ist die Farbe der LED aus der LED-Tabelle (Spalte E), multipliziert mit der **Helligkeit** des Musters.

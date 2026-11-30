@@ -1,12 +1,13 @@
-# Datei-Version: 1.35 (2026-11-28) - web_serial.py
+# Datei-Version: 1.36 (2026-11-30) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.35
-# Last Update:    2026-11-28
+# Version:        1.36
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.36  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-12  Serielle Verbindung ohne Tk (Original, nicht erfasst)
 #   1.01  2026-10-20  send_to_ARDUINO_servo (Seite Servo Test 1): eigene Pause je Zeichen, Sendeschleife kennt eine Pause je Nachricht
 #   1.02  2026-10-20  tx_idle (Keep-Alive der Seite Servo Test nur bei leerer Sendewarteschlange)
@@ -336,7 +337,7 @@ class SerialMixin:
                 text = data.decode("utf-8")
             except UnicodeDecodeError:
                 text = str(bytes(data))
-            logger.debug("Lichtmaschine: %r", text)  # v1.11
+            logger.debug("LichtMaschine: %r", text)  # v1.11  # v5.74
             cfg = self.cfg_lines  # v1.31
             if cfg is not None and ("~MLLCFG" in text or "~MLLERR" in text):  # v1.31
                 cfg.put(text)  # v1.31
@@ -386,7 +387,7 @@ class SerialMixin:
                 except UnicodeDecodeError:
                     text = str(bytes(buf))
                 buf.clear()
-                logger.debug("Lichtmaschine: %r", text)  # v1.11
+                logger.debug("LichtMaschine: %r", text)  # v1.11  # v5.74
                 cfg = self.cfg_lines  # v1.31
                 if cfg is not None and ("~MLLCFG" in text or "~MLLERR" in text):  # v1.31: Antwort der Konfigurationsuebertragung
                     cfg.put(text)  # v1.31
@@ -644,7 +645,7 @@ class SerialMixin:
             except ValueError:
                 total = 20
         self.set_maxLEDcnt(total)
-        logger.info("Startmeldung der Lichtmaschine: %r -> Version %s, LEDs je Kanal %s, Summe %s (hoechste LED-Nummer %s)",  # v1.11
+        logger.info("Startmeldung der LichtMaschine: %r -> Version %s, LEDs je Kanal %s, Summe %s (hoechste LED-Nummer %s)",  # v1.11  # v5.74
                     startmessage.strip(), self.ARDUINO_version, self.max_ledcnt_list, total, total - 1)  # v1.11
         self.waittime_int = -1                            # Pause zwischen den Bytes haengt von der LED-Anzahl ab
 
@@ -892,7 +893,7 @@ class SerialMixin:
         self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33
                   + tr("Prüfe, ob das richtige MobaLedLib-Programm auf das Gerät geladen ist. Es muss mit dem Compilerschalter") + "\n  #define RECEIVE_LED_COLOR_PER_RS232\n"  # v1.33
                   + tr("übersetzt sein. Das Programm kann mit dem Knopf 'Zum Arduino schicken' geladen werden.") + "\n\n"  # v1.33
-                  + tr("Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss im Reiter Lichtmaschine der Optionen das Board Uno eingestellt sein, bevor das Programm geladen wird."),  # v1.33
+                  + tr("Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss im Reiter LichtMaschine der Optionen das Board Uno eingestellt sein, bevor das Programm geladen wird."),  # v1.33  # v5.74
                   tr("Fehler beim Lesen der Antwort des Geräts"))  # v1.33
         return False  # v1.20
 

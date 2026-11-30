@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-11-28) - web_startpage.py
+# Datei-Version: 1.18 (2026-11-30) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.17
-# Last Update:    2026-11-28
+# Version:        1.18
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.17  2026-11-28  machine_for_port_type: devices.detect verweist jetzt auf ein Regel-Set (csv/Lichtmaschinen_prop.json 1.12); der erkannte Typ (Nano, ESP32, Pico) waehlt die
 #                     Vorgabe der Plattform (platforms.defaultDevice), sonst die erste erkennbare Lichtmaschine der Plattform. Zeilen mit '# v1.17'
 #   1.16  2026-11-28  Eingebaute Liste DEFAULT_MACHINES: Mini ohne Protokoll (protocols leer, wie csv/Lichtmaschinen_prop.json 1.11). Zeilen mit '# v1.16'
@@ -57,15 +58,15 @@ CENTRALS = (
 # Lichtmaschinen: kommen aus csv/Lichtmaschinen_prop.json (load_machines). Jeder Eintrag ist ein Dictionary mit key, name, platform, board, protocols, text, program, image, detect.
 # Diese Liste gilt, wenn die Datei fehlt oder fehlerhaft ist.
 DEFAULT_MACHINES = (
-    {"key": "Classic", "name": "Lichtmaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "Nano"},
+    {"key": "Classic", "name": "LichtMaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "Nano"},  # v5.74
     # {"key": "Mini", "name": "Lichtmaschine Mini", "platform": "AM328", "board": "Nano", "protocols": ["DCC"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": ""},  # v1.07 (entfallen)
     # {"key": "Mini", "name": "Lichtmaschine Mini", "platform": "AM328", "board": "Nano", "protocols": ["DCC"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": ""},  # v1.07  # v1.16 (entfallen)
-    {"key": "Mini", "name": "Lichtmaschine Mini", "platform": "AM328", "board": "Nano", "protocols": [], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": ""},  # v1.07  # v1.16: Mini unterstuetzt kein Protokoll (wie csv/Lichtmaschinen_prop.json 1.11)
-    {"key": "Pro", "name": "Lichtmaschine Pro", "platform": "ESP32", "board": "ESP32", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "ESP32", "program": "Pro", "image": "ESP32_image.png", "detect": "ESP32"},
+    {"key": "Mini", "name": "LichtMaschine Mini", "platform": "AM328", "board": "Nano", "protocols": [], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": ""},  # v1.07  # v1.16: Mini unterstuetzt kein Protokoll (wie csv/Lichtmaschinen_prop.json 1.11)  # v5.74
+    {"key": "Pro", "name": "LichtMaschine Pro", "platform": "ESP32", "board": "ESP32", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "ESP32", "program": "Pro", "image": "ESP32_image.png", "detect": "ESP32"},  # v5.74
     # {"key": "PicoZero", "name": "Lichtmaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico"},  # v1.06 (entfallen)
-    {"key": "PicoZero", "name": "Lichtmaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico"},  # v1.06
+    {"key": "PicoZero", "name": "LichtMaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico"},  # v1.06  # v5.74
     # {"key": "MoLLi", "name": "Lichtmaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": ""},  # v1.07 (entfallen)
-    {"key": "MoLLi", "name": "Lichtmaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "MoLLi_image.png", "detect": ""},  # v1.07
+    {"key": "MoLLi", "name": "LichtMaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "MoLLi_image.png", "detect": ""},  # v1.07  # v5.74
 )
 MACHINES_FILE = os.path.join("csv", "Lichtmaschinen_prop.json")
 MACHINES = [dict(m) for m in DEFAULT_MACHINES]        # v1.03
@@ -87,7 +88,7 @@ def load_machines(base_dir) -> list:
         import json
         with open(os.path.join(base_dir, MACHINES_FILE), "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        for m in data.get("devices", data.get("Lichtmaschinen", [])):  # v1.10
+        for m in data.get("devices", data.get("LichtMaschinen", [])):  # v1.10  # v5.74
             if not isinstance(m, dict) or not m.get("key") or not m.get("name"):
                 continue
             item = {"key": str(m["key"]), "name": str(m["name"]), "platform": str(m.get("platform", "")), "board": str(m.get("board", "")),
@@ -104,8 +105,8 @@ def load_machines(base_dir) -> list:
 
 
 def supported_protocols(machine_key) -> list:
-    """Zentralen (Schluessel aus CENTRALS), die die Lichtmaschine unterstuetzt, in der Reihenfolge von CENTRALS. 'Ohne Zentrale' (None) ist immer dabei.
-    Ohne Lichtmaschine: leere Liste."""
+    """Zentralen (Schluessel aus CENTRALS), die die LichtMaschine unterstuetzt, in der Reihenfolge von CENTRALS. 'Ohne Zentrale' (None) ist immer dabei.
+    Ohne LichtMaschine: leere Liste."""
     m = machine_by_key(machine_key)
     if not m:
         return []
@@ -114,7 +115,7 @@ def supported_protocols(machine_key) -> list:
 
 
 def protocols_for_platform(platform):  # v1.09
-    """Protokolle (Schluessel aus CENTRALS, Reihenfolge DCC, LNet, CAN, Selectrix), die die Lichtmaschinen (devices) der Plattform (AM328, ESP32, PICO) unterstuetzen: die
+    """Protokolle (Schluessel aus CENTRALS, Reihenfolge DCC, LNet, CAN, Selectrix), die die LichtMaschinen (devices) der Plattform (AM328, ESP32, PICO) unterstuetzen: die
     Vereinigung der Einstellung protocols aller ihrer Eintraege in csv/Lichtmaschinen_prop.json. None, wenn die Plattform dort nicht steht (der Aufrufer entscheidet dann anders)."""
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     wanted = set()
@@ -198,7 +199,7 @@ def image_exists(base_dir, name) -> bool:  # v1.11
 
 
 def board_of(machine_key) -> str:
-    """Board der Lichtmaschine: Nano, ESP32 oder Pico ('' wenn unbekannt)"""
+    """Board der LichtMaschine: Nano, ESP32 oder Pico ('' wenn unbekannt)"""  # v5.74
     m = machine_by_key(machine_key)
     return m["board"] if m else ""
 
@@ -224,7 +225,7 @@ def machine_by_key(key):
 
 
 def machine_for_port_type(port_type):
-    """Typ aus der Anschlusserkennung (Nano, ESP32, Pico) -> Schluessel der Lichtmaschine; None, wenn unbekannt"""
+    """Typ aus der Anschlusserkennung (Nano, ESP32, Pico) -> Schluessel der LichtMaschine; None, wenn unbekannt"""  # v5.74
     # for m in MACHINES:  # v1.17 (entfallen: detect verweist jetzt auf ein Regel-Set in detectionRules, nicht mehr auf den Typ)
     #     if m["detect"] and m["detect"] == port_type:  # v1.13  # v1.17 (entfallen)
     #         return m["key"]  # v1.17 (entfallen)
@@ -246,7 +247,7 @@ def page_id_for(central_key) -> str:
 
 
 def program_candidates(machine_key, central_key) -> list:
-    """Dateinamen des Startprogramms in der Reihenfolge der Suche: erst fuer die Kombination, dann fuer die Lichtmaschine"""
+    """Dateinamen des Startprogramms in der Reihenfolge der Suche: erst fuer die Kombination, dann fuer die LichtMaschine"""  # v5.74
     m = machine_by_key(machine_key)
     if not m:
         return []
@@ -292,7 +293,7 @@ def save_hide(ctrl) -> None:
 
 # ------------------------------------------------------------------ Seite
 async def show_start_page(base_dir, tr, *, detect, beginner=False):
-    """Zeigt die Startseite. detect: async Funktion ohne Argumente, liefert (Schluessel der Lichtmaschine oder None, Anschluss oder '').
+    """Zeigt die Startseite. detect: async Funktion ohne Argumente, liefert (Schluessel der LichtMaschine oder None, Anschluss oder '').
     Rueckgabe: None (Seite uebersprungen) oder {"central": Schluessel, "machine": Schluessel, "program": Pfad oder None}.
     Der Haken 'nicht mehr anzeigen' wird hier ausgewertet (Rueckgabe-Schluessel "hide")."""
     from nicegui import ui
@@ -354,7 +355,7 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         try:
             key, port = await detect()
         except Exception:                              # noqa: BLE001
-            logger.exception("Erkennen der Lichtmaschine fehlgeschlagen")
+            logger.exception("Erkennen der LichtMaschine fehlgeschlagen")  # v5.74
             key, port = None, ""
         if key and machine_by_key(key):
             st["machine"], st["detect"], st["port"] = key, "found", port or ""
@@ -397,12 +398,12 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         cen, mac = central_by_key(st["central"]), machine_by_key(st["machine"])
         ready = bool(cen and mac)
         with ui.row().classes("items-center").style("gap:12px 28px"):
-            badge(1, bool(mac), "Lichtmaschine")
+            badge(1, bool(mac), "LichtMaschine")  # v5.74
             badge(2, bool(cen), "Modellbahnzentrale")
             badge(3, ready, "So geht es los")
         # Schritt 1: Lichtmaschine  # v1.03 (bisher Schritt 2)
         with ui.column().classes("w-full").style("gap:12px"):
-            ui.label(tr("1. Welche Lichtmaschine hast du?")).style("font-size:22px;font-weight:700")
+            ui.label(tr("1. Welche LichtMaschine hast du?")).style("font-size:22px;font-weight:700")  # v5.74
             with ui.element("div").classes("w-full").style(GRID_STYLE):  # v1.05: gleich grosse Kacheln, auch in der letzten Zeile
                 for m in MACHINES:  # v1.13
                     tile(m["name"], m["text"], st["machine"] == m["key"], lambda _e=None, k=m["key"]: pick_machine(k), image=m["image"])
@@ -413,15 +414,15 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                 elif st["detect"] == "found":
                     text = tr("Gefunden: {name} am Anschluss {port}. Die Auswahl ist gesetzt.", name=tr(mac["name"]) if mac else "", port=st["port"])
                 elif st["detect"] == "none":
-                    text = tr("Keine Lichtmaschine gefunden. Bitte per USB anschließen und noch einmal versuchen oder oben selbst auswählen.")
+                    text = tr("Keine LichtMaschine gefunden. Bitte per USB anschließen und noch einmal versuchen oder oben selbst auswählen.")  # v5.74
                 else:
-                    text = tr("Lichtmaschine anschließen und auf „Automatisch erkennen“ klicken, dann wird sie für dich ausgewählt.")
+                    text = tr("LichtMaschine anschließen und auf „Automatisch erkennen“ klicken, dann wird sie für dich ausgewählt.")  # v5.74
                 ui.label(text).style("flex:1 1 320px;font-size:15px").props('role=status')
         # Schritt 2: Zentrale, nur die von der Lichtmaschine unterstuetzten  # v1.03 (bisher Schritt 1)
         with ui.column().classes("w-full").style("gap:12px"):
             ui.label(tr("2. Welche Modellbahnzentrale hast du?")).style("font-size:22px;font-weight:700")
             if not mac:
-                ui.label(tr("Wähle zuerst die Lichtmaschine. Dann siehst du, welche Zentralen möglich sind.")).style(
+                ui.label(tr("Wähle zuerst die LichtMaschine. Dann siehst du, welche Zentralen möglich sind.")).style(  # v5.74
                     "padding:16px 18px;border:1px dashed rgba(128,128,128,.7);border-radius:12px;font-size:15px;opacity:.85")
             else:
                 ui.label(tr("Alle Tabellen, die du nicht brauchst, werden ausgeblendet. Du siehst später nur die Seite deiner Zentrale.")).style("font-size:15px;opacity:.85")
@@ -433,9 +434,9 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                             tile(name, sub, st["central"] == key, lambda _e=None, k=key: pick_central(k))
         # Schritt 3
         with ui.column().classes("w-full").style("gap:12px"):
-            ui.label(tr("3. So schickst du dein erstes Programm zur Lichtmaschine")).style("font-size:22px;font-weight:700")
+            ui.label(tr("3. So schickst du dein erstes Programm zur LichtMaschine")).style("font-size:22px;font-weight:700")  # v5.74
             if not ready:
-                ui.label(tr("Wähle zuerst Lichtmaschine und Zentrale. Dann steht hier die Anleitung für deine Kombination.")).style(
+                ui.label(tr("Wähle zuerst LichtMaschine und Zentrale. Dann steht hier die Anleitung für deine Kombination.")).style(  # v5.74
                     "padding:16px 18px;border:1px dashed rgba(128,128,128,.7);border-radius:12px;font-size:15px;opacity:.85")
             else:
                 program = program_file(base_dir, mac["key"], cen[0])
@@ -446,9 +447,9 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                                     tabelle=table, lichtmaschine=tr(mac["name"]))).style("font-size:16px;line-height:1.5")
                     else:
                         ui.label(tr("Für diese Auswahl gibt es noch kein Startprogramm. Es wird die leere Tabelle „{tabelle}“ geöffnet.", tabelle=table)).style("font-size:16px;line-height:1.5")
-                    step_row(1, tr("Verbinde die Lichtmaschine per USB mit dem Computer."))
+                    step_row(1, tr("Verbinde die LichtMaschine per USB mit dem Computer."))  # v5.74
                     step_row(2, tr("Klicke in der Tabelle auf den Knopf"), lambda: step_button("Btn_Send_to_ARDUINO.png", "Setup", "übertragen"),
-                             tr("Das Programm wird zur Lichtmaschine übertragen. Die Heartbeat-LED blinkt, wenn es geklappt hat."))
+                             tr("Das Programm wird zur LichtMaschine übertragen. Die Heartbeat-LED blinkt, wenn es geklappt hat."))  # v5.74
                     step_row(3, tr("Für eigene Beleuchtungen klickst du oben links auf"), lambda: step_button("Btn_Dialog.png", "Dialog", "Wizard"),
                              tr("Das Programm fragt Schritt für Schritt alles ab. Danach überträgst du wieder mit „Setup übertragen“."))
                     if program:
@@ -477,7 +478,7 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                 with ui.column().style("gap:10px;flex:1 1 520px;min-width:0"):
                     ui.label("MobaLedLib Studio").style("font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:%s" % blue)
                     ui.label(tr("Willkommen! In drei Schritten zur ersten Beleuchtung")).style("font-size:36px;line-height:1.15;font-weight:700")
-                    ui.label(tr("Sag uns kurz, welche Lichtmaschine und welche Zentrale du hast. Danach öffnen wir die passende Tabelle mit einem fertigen Startprogramm. Du musst es nur noch zur Lichtmaschine schicken.")).style(
+                    ui.label(tr("Sag uns kurz, welche LichtMaschine und welche Zentrale du hast. Danach öffnen wir die passende Tabelle mit einem fertigen Startprogramm. Du musst es nur noch zur LichtMaschine schicken.")).style(  # v5.74
                         "font-size:18px;line-height:1.5;opacity:.9")
                 ui.image("/mll_images/" + HERO_IMAGE).props("fit=contain").style("width:210px;height:159px;flex:none")
             body()

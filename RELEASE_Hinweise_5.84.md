@@ -1,9 +1,9 @@
-Datei-Version: 1.22 (2026-11-30) - RELEASE_Hinweise_5.71.md
-Gilt für MobaLedLib Studio 5.71
+Datei-Version: 1.23 (2026-11-30) - RELEASE_Hinweise_5.84.md
+Gilt für MobaLedLib Studio 5.84
 
-# MobaLedLib Studio 5.71
+# MobaLedLib Studio 5.84
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.71) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.46).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.84) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.59).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,22 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 5.71)
+## Neu seit Version 3.93 (3.94 bis 5.84)
+
+**Neu seit 5.71 (5.72 bis 5.84):**
+- **MLL_PGF speichern (5.72, 5.73, Wünsche von Testern):** Versteckte Seiten werden im Dialog „Seiten wählen“ nicht mehr angeboten; zwei Knöpfe „Alle auswählen“ und „Keine auswählen“ setzen die Häkchen, danach lässt sich noch einzeln ändern.
+- **Schreibweise „LichtMaschine“ (5.74, Anmerkung im Forum):** In allen sichtbaren Texten, Meldungen, Geräte-Namen, Sprachen, Anleitung, Checkliste, Wiki und Änderungslisten heißt es jetzt „LichtMaschine“.
+- **Makros ohne Parameter (5.75, Issue 97, Prio 1):** Der Dialog „Erweiterung DMX512“ zeigte unter „LM-Ausgang“ ein leeres Eingabefeld und meldete beim Bestätigen einen Fehler. Das ist behoben, auch für alle anderen Makros ohne Parameter.
+- **Pico unter Windows ohne WinUSB-Treiber (5.76, Pull Request 99 von Jürgen):** Fehlt der Treiber, lädt das Programm per UF2 hoch (der Pico wird in den Bootmodus versetzt, PlatformIO kopiert auf das Laufwerk RPI-RP2).
+- **KI-Anweisung (5.77, Pull Request 100 von Jürgen):** In deutschen Texten gelten echte Umlaute und ß (nur Dokument, kein Programmcode).
+- **RGB_Heartbeat_Color zeigte die falsche Farbe (5.78 bis 5.80, Issue 94, Pull Request 101 von Jürgen):** Grün und Blau waren vertauscht, weil Anfangs- und Endwert des Farbton-Musters gleich waren und die Bibliothek den Endwert ersetzt. Behoben in der Bibliothek; **die LichtMaschine muss neu programmiert werden.** Der Farbregler zeigt die eingestellte Farbe mit einem weißen Ring, auch beim Ziehen.
+- **Servo Test (5.79):** Die Hilfetexte erscheinen erst nach kurzer Zeit und verdecken die Knöpfe daneben nicht mehr. Das Log-Fenster meldet nach dem Neuladen der Seite keinen internen Fehler mehr.
+- **Log-Fenster (5.81, Pull Request 102 von Jürgen):** Nach dem Ende des Vorgangs ist „Schließen“ sofort aktiv und „Vorgang abbrechen“ gesperrt.
+- **Taste F5 (5.82, Pull Request 103 von Jürgen):** F5 überträgt das Setup (Reiter Programm Generator, nicht in Eingabefeldern und Dialogen); die Seite wird dadurch nicht mehr neu geladen.
+- **Pico Firmware auswählen (5.83, Pull Request 95 von Jürgen):** Doppelklick auf einen Eintrag installiert; der Knopf heißt „Pico Firmware installieren“; die Knöpfe im Reiter sind gleich breit.
+- **Doppelklick auf das Makro-Symbol (5.84, Pull Request 96 von Jürgen):** Öffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl; der Einfachklick öffnet die Makroauswahl nach 0,2 Sekunden.
+- **Offen:** Servo Test auf dem Nano (Ubuntu): Verzögerung der Tasten und eine Rückfrage „Servo zurücksetzen“ ohne Reaktion (Fehlermeldung eines Testers); die Ursache ist noch nicht gefunden.
+- **Zu prüfen:** Ohne Browser und ohne Hardware geprüft; getestet von Harold: die Pull Requests 95 bis 103. Bitte vor allem Heartbeat-Farben nach dem Neuprogrammieren, Pico-Upload unter Windows, Servo Test und den Update-Neustart testen (Checkliste Punkte 463 bis 469).
 
 **Neu seit 5.65 (5.66 bis 5.71):**
 - **Servo Einstellungen, LM-Ausgang, Geräteauswahl beim Verbinden (5.66, Pull Request 89 von Jürgen):** Der LM-Ausgang ist eine Auswahlliste, die LED Nummer ist auf die letzte LED des Ausgangs begrenzt, der Servo folgt dem Regler flüssig, die Tasten < und > lassen sich gedrückt halten, Pfeil hoch/runter im Feld Anschluss wechselt die LED Nummer, das Programmieren der Servos reagiert sofort. Ist die Lichtmaschine nicht angesteckt, öffnet Verbinden gleich die Geräteauswahl; bei belegtem Anschluss fragt das Programm nur mit Ja oder Nein.

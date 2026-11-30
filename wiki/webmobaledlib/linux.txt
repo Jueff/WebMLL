@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation unter Linux ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
 Diese Seite gilt für **Linux mit Desktop**, zum Beispiel Linux Mint, Ubuntu, Debian, Fedora, Arch und openSUSE. Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt.
 
@@ -46,7 +46,7 @@ Es erscheint viel Text, das ist normal. Es dauert **5 bis 15 Minuten**. Lass das
 
 {{:bilder:anleitungen:mobaledlibstudio:linux_02_terminal.png?500|Das Terminal mit dem Befehl bash install_linux.sh}}
 
-Am Ende steht im Fenster, dass die Installation fertig ist. **Melde dich jetzt einmal ab und wieder an** (oder starte den Computer neu). Erst danach darf dein Benutzer auf den USB-Anschluss der Lichtmaschine zugreifen.
+Am Ende steht im Fenster, dass die Installation fertig ist. **Melde dich jetzt einmal ab und wieder an** (oder starte den Computer neu). Erst danach darf dein Benutzer auf den USB-Anschluss der LichtMaschine zugreifen.
 
 ===== Schritt 4: Das Programm starten =====
 
@@ -56,9 +56,9 @@ Am Ende steht im Fenster, dass die Installation fertig ist. **Melde dich jetzt e
 
 **Beenden:** Klicke oben rechts auf den Knopf **Beenden**.
 
-===== Schritt 5: Die Lichtmaschine anschließen =====
+===== Schritt 5: Die LichtMaschine anschließen =====
 
-Stecke die Lichtmaschine mit dem USB-Kabel an. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
+Stecke die LichtMaschine mit dem USB-Kabel an. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
 
 ===== Linux-Server ohne Bildschirm =====
 
@@ -85,7 +85,7 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 | „Python 3.10 oder neuer wurde nicht gefunden“ | Dein Linux ist zu alt (zum Beispiel Mint 20). Aktualisiere das System auf eine neuere Version. |
 | „venv fehlgeschlagen“ oder „ensurepip is not available“ | Im Terminal eingeben: ''sudo apt install python3-venv python3-pip'' und die Installation noch einmal starten. |
 | Das Symbol startet nichts | Öffne im Ordner **install** ein Terminal und gib ''bash start_linux.sh'' ein. Dann bleiben die Meldungen stehen. |
-| „permission denied“ bei der Lichtmaschine oder in der Auswahl fehlt der Anschluss | Du musst in der Gruppe **dialout** sein. Melde dich einmal ab und wieder an. Sonst im Terminal: ''sudo usermod -aG dialout $USER'', dann ab- und anmelden. |
+| „permission denied“ bei der LichtMaschine oder in der Auswahl fehlt der Anschluss | Du musst in der Gruppe **dialout** sein. Melde dich einmal ab und wieder an. Sonst im Terminal: ''sudo usermod -aG dialout $USER'', dann ab- und anmelden. |
 | Der Browser öffnet sich nicht | Tippe ''localhost:8080'' in die Adresszeile ein. |
 | Die Tabelle baut sich langsam auf, der Bildschirm ruckelt | Meist rechnet der Browser ohne Grafikkarten-Beschleunigung. Probiere einen anderen Browser. |
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-11-27) - M07_COM_Port.py
+# Datei-Version: 1.22 (2026-11-30) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.21
-# Last Update:    2026-11-27
+# Version:        1.22
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.21  2026-11-27  Erkennung der Plattform aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (headless_usb_detect) statt fester Regeln: Classify_Port, EnumComPorts (Liste der Anschluesse; schwache Regeln wie 'USB Serial Port' und 'tty' nur, wenn keine andere Plattform passt), Find_Nano_Like_Device. Zeilen mit '# v1.21'
 #   1.20  2026-11-26  Negative Zahl im Anschluss (-3: Hinweis fuer den Auto-Reconnect) beim Hochladen und beim Setup uebertragen: Resolve_Port_Hint prueft, ob COM3 am Rechner vorhanden ist und zum Typ des Blatts passt, und traegt dann COM3 ins Blatt ein; sonst bleibt der Anschluss ungueltig und der Dialog Board und USB Port erkennen oeffnet sich (Check_USB_Port_with_Dialog), Ensure_Existing_USB_Port sucht dann kein anderes Board. Zeilen mit '# v1.20'
 #   1.19  2026-11-26  Fill_Port_From_Active_Connection: Anschluss der aktiven Verbindung (ARDUINO_current_portname) hat Vorrang vor der Einstellung serportname (Upload mit -7 in der Tabelle: Fehler 'kein PICO an COM-7')
@@ -310,7 +311,7 @@ def ComPortPage():
     return fn_return_value
 
 def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
-    """Kein Anschluss in der Tabelle, aber eine aktive Verbindung zur Lichtmaschine: deren Anschluss (bei ESP32 und Pico auch das Board) eintragen.
+    """Kein Anschluss in der Tabelle, aber eine aktive Verbindung zur LichtMaschine: deren Anschluss (bei ESP32 und Pico auch das Board) eintragen.
     Gibt True zurueck, wenn ein Anschluss eingetragen wurde. Regeln:
     - Anschluss und Board stehen schon in der Tabelle: nichts aendern (der Aufrufer ruft diese Routine nur ohne Anschluss auf).
     - Board steht in der Tabelle, aber kein Anschluss: nur eintragen, wenn der Typ der aktiven Verbindung zum Board passt.
@@ -365,7 +366,7 @@ def Port_Hint_Number(ComPortColumn):  # v1.20
 
 def Resolve_Port_Hint(ComPortColumn):  # v1.20
     """Der Anschluss in der Tabelle ist eine negative Zahl (-3): COM3 ist der Hinweis, an welchem Anschluss das Geraet zuletzt war.
-    Ist COM3 am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (Lichtmaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird COM3 in die Tabelle
+    Ist COM3 am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird COM3 in die Tabelle
     eingetragen: Rueckgabe True. Sonst False (der Aufrufer laesst den Anwender das Geraet erkennen). Nur unter Windows (dort steht die Zahl fuer COM<n>)."""  # v1.20
     number = Port_Hint_Number(ComPortColumn)  # v1.20
     if number <= 0 or os.name != 'nt':  # v1.20

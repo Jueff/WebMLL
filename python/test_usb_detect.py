@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-28) - test_usb_detect.py
+# Datei-Version: 1.03 (2026-11-30) - test_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_detect.py
 # Path:           test_usb_detect.py
-# Version:        1.02
-# Last Update:    2026-11-28
+# Version:        1.03
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  devices.detect verweist auf Regel-Sets (headless_usb_detect 1.02): Verweise, Geraete und Plattformen; die Datei enthaelt die eingebauten Sets
 #   1.01  2026-11-27  Vergleich mit der Erkennung des Excel-Programms (EnumComPorts, Ver_3.5.0/Source/M07_COM_Port.bas) an Windows-Bezeichnungen; schwache Regel
 #                     'Serielles USB-Gerät' / 'USB Serial Device' (headless_usb_detect 1.01)
@@ -35,7 +36,7 @@ def port(vid=None, pid=None, desc="", hwid="", manufacturer="", product="", devi
 
 
 def uno_set_exists():
-    """Gibt es in der echten Datei ein Regel-Set, auf das eine Lichtmaschine mit board Uno verweist?"""
+    """Gibt es in der echten Datei ein Regel-Set, auf das eine LichtMaschine mit board Uno verweist?"""  # v5.74
     with open(os.path.join(ROOT, UD.RULES_FILE), encoding="utf-8") as fh:
         data = json.load(fh)
     names = {k.lower() for k in UD.normalize_rules(data.get("detectionRules"))}
@@ -168,7 +169,7 @@ def win(caption, vid, pid):
 
 
 class ExcelComparisonTests(unittest.TestCase):
-    """Gleiches Ergebnis wie das Excel-Programm (mit schwachen Regeln, wie in der Liste der Anschluesse einer Lichtmaschine); bekannte, gewollte Abweichungen einzeln"""
+    """Gleiches Ergebnis wie das Excel-Programm (mit schwachen Regeln, wie in der Liste der Anschluesse einer LichtMaschine); bekannte, gewollte Abweichungen einzeln"""  # v5.74
     SAME = [win("USB-SERIAL CH340 (COM3)", 0x1A86, 0x7523), win("USB Serial Port (COM4)", 0x0403, 0x6001),
             win("Arduino Uno (COM5)", 0x2341, 0x0043), win("Serielles USB-Gerät (COM5)", 0x2341, 0x0043),
             win("Serielles USB-Gerät (COM5)", 0x2A03, 0x0043), win("Silicon Labs CP210x USB to UART Bridge (COM7)", 0x10C4, 0xEA60),

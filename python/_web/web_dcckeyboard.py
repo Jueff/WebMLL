@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-21) - web_dcckeyboard.py
+# Datei-Version: 1.06 (2026-11-30) - web_dcckeyboard.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dcckeyboard.py
 # Path:           _web/web_dcckeyboard.py
-# Version:        1.05
-# Last Update:    2026-11-21
+# Version:        1.06
+# Last Update:    2026-11-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter DCC Keyboard (mlpyproggen/DCC_KeyboardPage.py ohne Tk): 32 Schalter mit rotem und gruenem Knopf, Basisadresse, Kommando @ AAA CC 01
 #   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
 #   1.02  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text)
@@ -187,7 +188,7 @@ def build(ctrl, is_active=None):
             if not ok:
                 # ui.notify("Nicht mit dem ARDUINO verbunden (ARDUINO → Verbinden).", type="warning")  # v1.03 (entfallen)
                 # ui.notify("Nicht mit der Lichtmaschine verbunden (Lichtmaschine → Verbinden).", type="warning")  # v1.03  # v1.05 (entfallen)
-                ui.notify("Nicht mit der Lichtmaschine verbunden (Knopf Mit Lichtmaschine verbinden).", type="warning")  # v1.05
+                ui.notify("Nicht mit der LichtMaschine verbunden (Knopf Mit LichtMaschine verbinden).", type="warning")  # v1.05  # v5.74
                 return
         model.send(index, channel)
 

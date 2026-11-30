@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Programm Einstellungen ======
-//Seitenstand 1.23 (2026-11-27), gilt für Version 5.56//
+//Seitenstand 1.24 (2026-11-30), gilt für Version 5.74//
 
 Im Menü **Einstellungen** (seit 4.51, vorher der Reiter **Programm Einstellungen**) passt du das Programm an dich an: die **Sprache**, die **Schriftgröße**, die **Darstellung** und einiges mehr. Die Einstellungen werden **gespeichert**, wenn du auf **Geänderte Einstellungen übernehmen** (bzw. **Speichern**) klickst, und gelten danach für das Programm auf diesem Rechner. Einige wirken **sofort**, andere erst nach einem **Neustart** des Programms. Das steht bei der jeweiligen Einstellung als Hinweis, wenn du mit der Maus darauf zeigst.
 
@@ -25,7 +25,7 @@ Das Menü **Einstellungen** steht zwischen **Tabelle** und **Hilfe**. Jeder Eint
 
 Unter **Sprache** wählst du **Auto** (die Sprache deines Rechners), **Deutsch**, **English**, **Nederlands**, **French**, **Italian**, **Spanish** oder **Denmark**. Nach dem **Speichern** gilt die Auswahl **sofort**: Die Seite lädt sich in allen Browsern neu, und alle Texte erscheinen in der neuen Sprache. Ein Neustart ist nicht nötig.
 
-Deine **Daten ändern sich dabei nicht**. In Dateien und im erzeugten Programm für die Lichtmaschine stehen immer die deutschen Begriffe. Du kannst Dateien in jeder Sprache lesen und weitergeben.
+Deine **Daten ändern sich dabei nicht**. In Dateien und im erzeugten Programm für die LichtMaschine stehen immer die deutschen Begriffe. Du kannst Dateien in jeder Sprache lesen und weitergeben.
 
 Nicht alles ist in allen Sprachen übersetzt: Fehlt ein Text, erscheint der englische, und fehlt auch der, der deutsche. Die Übersetzungen sind Entwürfe. Verbesserungen sind willkommen.
 
@@ -37,10 +37,10 @@ Die Einstellungen stehen in **fünf Gruppen**, jede mit einer Überschrift. So f
 
 ^ Einstellung ^ Bedeutung ^
 | **Anfänger Modus** | Der Haken schaltet zwischen **Anfänger Modus** (mit Haken, Voreinstellung bei einer neuen Installation) und **Experten Modus** um. Siehe [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]]. |
-| **Automatisch mit der Lichtmaschine verbinden** | Mit Haken (Voreinstellung) verbindet das Programm beim Start mit der Lichtmaschine, die beim letzten Beenden verbunden war, oder sucht eine angeschlossene Lichtmaschine. Nach **Setup übertragen** verbindet es mit der Lichtmaschine, auf die übertragen wurde (bei WLAN über WLAN). Ohne Haken verbindet nur der Knopf **Mit Lichtmaschine verbinden**. Siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]. |
-| **Startseite beim Programmstart anzeigen** (seit 5.23) | Mit Haken (Vorgabe) zeigt das Programm beim Start die [[anleitungen:mobaledlibstudio:startseite|Startseite für Einsteiger]]: Auswahl der Zentrale und der Lichtmaschine, Anleitung für das erste Programm und der Knopf **Anfangen**. Auf der Startseite schaltest du sie mit **Diese Startseite nicht mehr anzeigen** ab; hier schaltest du sie wieder ein. |
+| **Automatisch mit der LichtMaschine verbinden** | Mit Haken (Voreinstellung) verbindet das Programm beim Start mit der LichtMaschine, die beim letzten Beenden verbunden war, oder sucht eine angeschlossene LichtMaschine. Nach **Setup übertragen** verbindet es mit der LichtMaschine, auf die übertragen wurde (bei WLAN über WLAN). Ohne Haken verbindet nur der Knopf **Mit LichtMaschine verbinden**. Siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]. |
+| **Startseite beim Programmstart anzeigen** (seit 5.23) | Mit Haken (Vorgabe) zeigt das Programm beim Start die [[anleitungen:mobaledlibstudio:startseite|Startseite für Einsteiger]]: Auswahl der Zentrale und der LichtMaschine, Anleitung für das erste Programm und der Knopf **Anfangen**. Auf der Startseite schaltest du sie mit **Diese Startseite nicht mehr anzeigen** ab; hier schaltest du sie wieder ein. |
 | **Beim Trennen alle LEDs ausschalten** (seit 4.50) | Mit Haken sendet das Programm beim Trennen den Befehl **Alle LEDs aus**. Ohne Haken (Vorgabe) bleibt die Anlage unverändert, zum Beispiel leuchten die schwach leuchtenden LEDs der Pushbutton-Kanäle weiter. |
-| **Kein Anschluss in der Tabelle: bei mehreren Boards** (seit 4.42) | Ist beim Hochladen kein USB-Anschluss eingetragen, aber die Lichtmaschine verbunden, nimmt das Programm deren Anschluss. Bei mehreren Boards entscheidet diese Einstellung: **Aktive Verbindung verwenden** (Vorgabe) oder **Erkennen-Fenster öffnen**. |
+| **Kein Anschluss in der Tabelle: bei mehreren Boards** (seit 4.42) | Ist beim Hochladen kein USB-Anschluss eingetragen, aber die LichtMaschine verbunden, nimmt das Programm deren Anschluss. Bei mehreren Boards entscheidet diese Einstellung: **Aktive Verbindung verwenden** (Vorgabe) oder **Erkennen-Fenster öffnen**. |
 | **Tastenkombination: Inkrementell speichern** | Die Tastenkombination für //Datei → Inkrementell speichern//. Vorgabe: **Strg+Umschalt+S**. Sie muss **Strg** oder **Alt** oder eine **F-Taste** enthalten, zum Beispiel **Strg+Alt+S** oder **Strg+F9**. Ist die Vorgabe schon belegt (zum Beispiel von einem Screenshot-Programm), stelle hier eine andere ein. Siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]]. |
 | **Fenster nach Erfolg automatisch schließen**, **Fenster nach Fehler automatisch schließen** (seit 4.40) | Wann sich das Fenster beim Übertragen schließt: sofort, nach 5, 10 oder 30 Sekunden oder nie. Vorgabe: 5 Sekunden nach Erfolg, 30 Sekunden nach Fehler. |
 | **Sprache** | Die Sprache der Oberfläche (siehe oben). |
@@ -80,9 +80,9 @@ Hier steht alles andere. Normalerweise brauchst du nichts davon.
 ^ Einstellung ^ Bedeutung ^
 | **DM Servo Einstellungen anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_dmservo|DM Servo Einstellungen]]. |
 | **Z21 Simulator anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]]. |
-| **Simulator anzeigen** (seit 3.56, Knopf seit 3.59) | Zeigt neben **Setup übertragen** den Knopf **Setup simulieren** (nur Simulator, ohne Lichtmaschine). Die Simulator-Option des Excel-Programms wird dann nicht mehr beachtet. Siehe [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]. |
+| **Simulator anzeigen** (seit 3.56, Knopf seit 3.59) | Zeigt neben **Setup übertragen** den Knopf **Setup simulieren** (nur Simulator, ohne LichtMaschine). Die Simulator-Option des Excel-Programms wird dann nicht mehr beachtet. Siehe [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]. |
 | **IP Upload Timeout** | Wie lange das Programm beim Hochladen über das Netz (WLAN-Pico) wartet, in Sekunden. |
-| **RMBUS-Interval (x 100ms)** | Wie oft der [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] die Lichtmaschine nach Tastern fragt (1 = alle 100 ms). Normalerweise nicht ändern. |
+| **RMBUS-Interval (x 100ms)** | Wie oft der [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] die LichtMaschine nach Tastern fragt (1 = alle 100 ms). Normalerweise nicht ändern. |
 | **Dateien für das Excel-Programm speichern** | Gespeicherte Dateien (**.MLL_pcf** und **.MLL_pgf**) werden im Windows-Zeichensatz geschrieben, damit das Excel-Programm sie lesen kann. |
 | **Bootloader des Nano beim Prüfen erkennen** (seit 3.10, **seit 3.13 Vorgabe an**) | **An (Vorgabe):** Beim Prüfen des angeschlossenen Nano (Hardware Optionen, Knopf **Board und USB Port erkennen** und **USB Port erkennen**) spricht das Programm den Bootloader des Nano an (57600 und 115200 Baud) und erkennt **alt und neu**. Das Board stellt der Knopf **Board und USB Port erkennen** passend ein (seit 3.82; den Haken „Automatisch erkennen“ gibt es nicht mehr). **Aus (nur auf ausdrücklichen Wunsch):** Die Prüfung öffnet nur den Anschluss, deine Wahl **Nano Normal (old Bootloader)** oder **Nano (neue Version)** bleibt unverändert. **ESP32** bleibt wie bisher. Der **Nano Every** wird seit 3.14 nicht mehr unterstützt (wie im Excel-Programm 3.5.0L3). Antwortet der Nano nicht, kommt nach etwa 6 Sekunden „nicht als LED Arduino erkannt“; mit **Nein** geht es mit deiner Wahl weiter. |
 

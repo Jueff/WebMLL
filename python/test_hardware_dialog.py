@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-27) - test_hardware_dialog.py
+# Datei-Version: 1.02 (2026-11-30) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.01
-# Last Update:    2026-11-27
+# Version:        1.02
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Port-Tests an web_form_comport 1.52 angepasst (nur Geraete des Typs des Blattes); Ersatzwerte fuer die Firmware-Info (_info, _boot), die seit 1.18/1.43 fehlten
 #                     (die Port-Tests brachen vorher mit AttributeError ab). Zeilen mit '# v1.01'
 #   1.00  2026-11-25  Neu: Tests fuer den neuen Dialog der Lichtmaschine (web_form_comport 1.13: Liste der Boards, offline, unbekannte Ports) und die Einstellungen des
@@ -15,7 +16,7 @@
 """Aufruf: python test_hardware_dialog.py
 
 Benutzt die echten Funktionen von _web/web_form_comport.py (WebSelectComPort._compute_new) und headless/headless_sheet_settings.py. Ersetzt werden nur die serielle
-Schnittstelle (Liste der Anschluesse), das Blatt (Zellen, Zeilen) und die Ident-Befehle an die Lichtmaschine.
+Schnittstelle (Liste der Anschluesse), das Blatt (Zellen, Zeilen) und die Ident-Befehle an die LichtMaschine.
 Nicht geprueft: Oberflaeche (NiceGUI), echte Arbeitsmappe, Hardware."""
 import os
 import sys

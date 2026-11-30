@@ -1,12 +1,14 @@
-# Datei-Version: 1.89 (2026-11-30) - web_form_options.py
+# Datei-Version: 1.92 (2026-11-30) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.89
+# Version:        1.92
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.92  2026-11-30  Pull Request 95 (Jueff, dort 1.90 und 1.91), Version 5.83: Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (Zeilen mit '# v1.90'); die Knoepfe aller Knopflisten sind gleich breit (w-64 mit shrink-0, Zeilen mit '# v1.91')
+#   1.90  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.89  2026-11-30  Optionen Dialog: die Knopfreihe unten bleibt sichtbar (sticky), Hoehe in dvh ueber die Seite (webmobaledlib 5.69, iPad). Zeilen mit '# v1.89'
 #   1.88  2026-11-28  Neu: detect_sets_for_main (Regel-Sets der Lichtmaschinen eines Haupttyps, fuer die Geraeteauswahl, web_form_comport 1.56). Zeilen mit '# v1.88'
 #   1.87  2026-11-28  Reiter Lichtmaschine: der Knopf heisst 'Suchen' (statt 'Erkennen') und steht rechts in der Gerätezeile, buendig mit der Trennlinie. Zeilen mit '# v1.87'
@@ -200,7 +202,7 @@ def _choose_detected_board_type(cands, *, light_machine):  # v1.48 (Pull Request
         from nicegui import ui  # v1.48
         with wd._bridge["client"]:  # v1.48
             with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):  # v1.48
-                title = tr("Unterschiedliche Lichtmaschinen-Modelle gefunden") if light_machine else tr("Mehrere Board-Typen gefunden")  # v1.48
+                title = tr("Unterschiedliche LichtMaschinen-Modelle gefunden") if light_machine else tr("Mehrere Board-Typen gefunden")  # v1.48  # v5.74
                 prompt = tr("Bitte wählen Sie das gewünschte Modell aus:") if light_machine else tr("Bitte wählen Sie den gewünschten Board-Typ aus:")  # v1.48
                 ui.label(title).classes("text-h6")  # v1.48
                 ui.label(prompt)  # v1.48
@@ -287,21 +289,21 @@ def sheet_device(groups, main_type, stored_key, defaults=()):  # v1.80  # v1.81:
 
 
 def detect_sets_for_main(main_type, base_dir=None):  # v1.88
-    """Regel-Sets (devices.detect, klein) der Lichtmaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine einen Verweis hat"""  # v1.88
+    """Regel-Sets (devices.detect, klein) der LichtMaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine einen Verweis hat"""  # v1.88  # v5.74
     from _web import web_startpage as SP  # v1.88
     return {str(m.get("detect", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88
             if str(m.get("detect", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88
 
 
 def sheet_device_key(board_typ, buildopt, stored_key, M02):  # v1.85
-    """key der Lichtmaschine, die das Menue fuer ein Blatt zeigt (gespeichert, sonst Vorgabe der Plattform, sonst erster Eintrag des Haupttyps); '' wenn keine passt"""  # v1.85
+    """key der LichtMaschine, die das Menue fuer ein Blatt zeigt (gespeichert, sonst Vorgabe der Plattform, sonst erster Eintrag des Haupttyps); '' wenn keine passt"""  # v1.85  # v5.74
     groups = device_groups()  # v1.85
     ent = sheet_device(groups, main_type_of(board_typ, buildopt, M02), stored_key, default_devices())  # v1.85
     return ent[0] if ent else ""  # v1.85
 
 
 def device_image(key):  # v1.85
-    """Web-Pfad des Bildes einer Lichtmaschine (devices.image, Gross-/Kleinschreibung egal); '' wenn es keinen Eintrag, kein Bild oder die Datei nicht gibt (dann leere Flaeche)"""  # v1.85
+    """Web-Pfad des Bildes einer LichtMaschine (devices.image, Gross-/Kleinschreibung egal); '' wenn es keinen Eintrag, kein Bild oder die Datei nicht gibt (dann leere Flaeche)"""  # v1.85  # v5.74
     from _web import web_startpage as SP  # v1.85
     from _web import web_form_comport as wfc_  # v1.85
     m = SP.machine_by_key(key) if key else None  # v1.85
@@ -324,7 +326,7 @@ _FW_PORT = {"port": ""}  # v1.47 (Issue 58): Anschluss fuer die Firmware-Install
 
 
 async def _pick_fw_port_async(ports, connected, stored, title, texts):  # v1.47 (Issue 58)
-    """Auswahl des Pico-Anschlusses fuer die Firmware: ports = Liste der Pico-Anschluesse, connected = Anschluss der verbundenen Lichtmaschine (oder ''), stored = zuletzt gewaehlter. Rueckgabe: Anschluss oder None (Abbrechen)."""  # v1.47
+    """Auswahl des Pico-Anschlusses fuer die Firmware: ports = Liste der Pico-Anschluesse, connected = Anschluss der verbundenen LichtMaschine (oder ''), stored = zuletzt gewaehlter. Rueckgabe: Anschluss oder None (Abbrechen)."""  # v1.47  # v5.74
     from nicegui import ui  # v1.47
     client = wd._bridge["client"]  # v1.47
     options = {p: (p + (" " + texts["connected"] if connected and p.upper() == connected.upper() else "")) for p in ports}  # v1.47
@@ -363,7 +365,7 @@ def ext_panel(vals):  # v1.41 (vorher in _options_async, Reiter Erweiterungen)  
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):  # v1.32
             ui.label(tr("Fremden Code einbinden?")).classes("text-h6")  # v1.32
             # ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf dem Arduino ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.66 (entfallen)
-            ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf der Lichtmaschine ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.66: Lichtmaschine statt Arduino
+            ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf der LichtMaschine ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.66: Lichtmaschine statt Arduino  # v5.74
             with ui.row().classes("justify-end w-full"):  # v1.32
                 ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(False)).props("flat")  # v1.32
                 ui.button(tr("Hinzufügen"), on_click=lambda: dlg.submit(True)).props("color=primary")  # v1.32
@@ -700,7 +702,8 @@ async def _options_async(spec: dict, st: dict):
                             ui.label(b["label"]).classes("text-caption text-grey-7").style("width: 16rem; white-space: pre-line")  # v1.20: so breit wie der Knopf
                 else:  # v1.20
                   with ui.row().classes("items-center w-full no-wrap") as row_el:  # v1.09
-                    btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")
+                    # btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")  # v1.91 (entfallen)
+                    btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64 shrink-0")  # v1.91: schrumpft nicht, alle Knoepfe gleich breit
                     if b.get("disabled"):
                         btn.disable()
                     if b.get("label"):
@@ -1078,12 +1081,12 @@ def make_class(Base):
                 m = SP.machine_by_key(self._web_device()[0])  # v1.86
                 return m is None or bool(m.get("protocols"))  # v1.86
             except Exception:                                      # noqa: BLE001  # v1.86
-                logger.debug("Protokolle der Lichtmaschine nicht lesbar", exc_info=True)  # v1.86
+                logger.debug("Protokolle der LichtMaschine nicht lesbar", exc_info=True)  # v1.86  # v5.74
                 return True  # v1.86
 
         def _web_change_main_type(self, new_key):  # v1.80
-            """Andere Lichtmaschine im Reiter Lichtmaschine (key aus devices). Der key wird im Blatt gespeichert. Hat sie einen anderen Haupttyp (board): Build Optionen umstellen,
-            Verbindung trennen, COM Port im Blatt zuruecksetzen (auch Classic <-> Uno), danach fragen, ob nach der Lichtmaschine gesucht werden soll (Ja: Geraeteauswahl, sie zeigt
+            """Andere LichtMaschine im Reiter LichtMaschine (key aus devices). Der key wird im Blatt gespeichert. Hat sie einen anderen Haupttyp (board): Build Optionen umstellen,
+            Verbindung trennen, COM Port im Blatt zuruecksetzen (auch Classic <-> Uno), danach fragen, ob nach der LichtMaschine gesucht werden soll (Ja: Geraeteauswahl, sie zeigt
             nur Geraete des neuen Typs). True: Haupttyp gewechselt."""  # v1.80
             ent = device_entry(device_groups(), new_key)  # v1.80
             if ent is None:  # v1.80
@@ -1111,8 +1114,8 @@ def make_class(Base):
                 logger.warning("Haupttyp: Board %s steht nicht in der Boardliste", board)  # v1.80
             self._web_board_changed(True)  # v1.80: Verbindung trennen, COM Port im Blatt zuruecksetzen
             logger.info("Optionen: Haupttyp %s -> %s (Build Optionen %r)", old_main, new_main, P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value)  # v1.80
-            if P01.MsgBox(tr("Die Lichtmaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt.", typ=name) + "\n\n" +  # v1.80
-                          tr("Soll jetzt nach der angeschlossenen Lichtmaschine gesucht werden?"), vbQuestion + vbYesNo, tr("Hardware Optionen")) == vbYes:  # v1.80
+            if P01.MsgBox(tr("Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt.", typ=name) + "\n\n" +  # v1.80  # v5.74
+                          tr("Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?"), vbQuestion + vbYesNo, tr("Hardware Optionen")) == vbYes:  # v1.80  # v5.74
                 getattr(self, PFX + "__Detect_LED_Port_Button_Click")()  # v1.80: Geraeteauswahl (zeigt nur Geraete des neuen Typs)
             return True  # v1.80
 
@@ -1137,8 +1140,8 @@ def make_class(Base):
                 # items.append((d["value"], d["text"]))  # v1.08 (entfallen)
                 text_ = d["text"]  # v1.44
                 if side == "_L":  # v1.44: Namen der Lichtmaschinen
-                    text_ = {"Nano_New_L": tr("Lichtmaschine Classic, Mini (Nano (neue Version))"), "ESP32_L": tr("Lichtmaschine Pro (ESP32)"),  # v1.44
-                             "PICO_L": tr("Lichtmaschine Pico Zero, MoLLi (Raspberry Pico)")}.get(rb, text_)  # v1.44
+                    text_ = {"Nano_New_L": tr("LichtMaschine Classic, Mini (Nano (neue Version))"), "ESP32_L": tr("LichtMaschine Pro (ESP32)"),  # v1.44  # v5.74
+                             "PICO_L": tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)")}.get(rb, text_)  # v1.44  # v5.74
                 # items.append((d["value"], d["text"]))  # v1.44 (entfallen)
                 items.append((d["value"], text_))  # v1.44 (Kommentar v1.08: ESP32 immer: ob er angezeigt wird, entscheidet der Dialog live)
             return sorted(items)
@@ -1148,15 +1151,15 @@ def make_class(Base):
             bt = M02a.Get_BoardTyp()
             buildopt = str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL) or "")
             if bt == M02.HT_ESP32:
-                board, picture = tr("Lichtmaschine Pro (ESP32)"), "ESP32_Image"
+                board, picture = tr("LichtMaschine Pro (ESP32)"), "ESP32_Image"  # v5.74
             elif bt == M02.HT_PICO:
-                board, picture = tr("Lichtmaschine Pico Zero, MoLLi (Raspberry Pico)"), "PICO_Image"
+                board, picture = tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)"), "PICO_Image"  # v5.74
             else:
                 picture = "LED_Image"
                 # names = [(M02.BOARD_NANO_OLD, "Nano Normal (old Bootloader)"), (M02.BOARD_NANO_FULL, "Nano (Full memory)"),  # v1.60 (entfallen)
                 #          (M02.BOARD_NANO_NEW, "Lichtmaschine Classic, Mini (Nano (neue Version))"), (M02.BOARD_UNO_NORM, "Uno")]  # v1.60 (entfallen)
                 # board = next((tr(t_) for b_, t_ in names if b_ in buildopt), tr("Lichtmaschine Classic, Mini (Nano (neue Version))"))  # v1.60 (entfallen)
-                board = tr("Lichtmaschine Classic, Mini")  # v1.60: nur der Haupttyp, die Variante steht im Feld Board-Variante
+                board = tr("LichtMaschine Classic, Mini")  # v1.60: nur der Haupttyp, die Variante steht im Feld Board-Variante  # v5.74
             raw = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL) or "").strip().lstrip("*").strip()
             port = "" if raw.upper() in ("", "999", "COM?", "NO DEVICE") or (raw.startswith("-") and raw[1:].isdigit()) else (("COM" + raw) if raw.isdigit() and os.name == "nt" else raw)  # v1.71: negative Zahl (Excel-Kennzeichen fuer einen belegten Port) ist kein Port
             offline = False
@@ -1292,8 +1295,8 @@ def make_class(Base):
             detect_text = tr("Board und USB Port erkennen")  # v1.25
             # detect_hint = tr("Sucht den angeschlossenen Arduino (Nano alt oder neu, ESP32, Pico) an allen USB Anschlüssen, stellt das erste gefundene Board ein und zeigt es mit dem USB Port an. Dort kann es übernommen oder ein anderer Typ gewählt werden.")  # v1.25  # v5.18 (entfallen)
             detect_hint = tr("Sucht an allen USB-Anschlüssen nach Nano, ESP32 und Pico. Werden mehrere Board-Typen gefunden, können Sie den gewünschten Typ auswählen. Anschließend wird der passende USB-Port angezeigt.")
-            light_machine_hint = tr("Sucht an allen USB-Anschlüssen nach Lichtmaschinen (Nano, ESP32, Pico). Werden unterschiedliche Typen gefunden, können Sie die gewünschte Lichtmaschine auswählen. Anschließend wird der passende USB-Port angezeigt.")  # v5.18 (Pull Request 39, Juergen)  # v1.25  # v5.18
-            tabs = [{"name": tr("Lichtmaschine"), "kind": "arduino", "side": "left", "buttons": left}]
+            light_machine_hint = tr("Sucht an allen USB-Anschlüssen nach LichtMaschinen (Nano, ESP32, Pico). Werden unterschiedliche Typen gefunden, können Sie die gewünschte LichtMaschine auswählen. Anschließend wird der passende USB-Port angezeigt.")  # v5.18 (Pull Request 39, Juergen)  # v1.25  # v5.18  # v5.74
+            tabs = [{"name": tr("LichtMaschine"), "kind": "arduino", "side": "left", "buttons": left}]  # v5.74
             # pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text}}  # v1.08 (entfallen)
             esp32_value = next((d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("ESP32") and rb.endswith("_L")), None)  # v1.08
             # pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": detect_hint,  # v1.08  # v1.25  # v5.18 (entfallen)
@@ -1335,7 +1338,7 @@ def make_class(Base):
                 pio = M08.Find_PIO()  # v1.04
                 tabs.append({"name": tr("Entwicklungsumgebung"), "kind": "ide",  # v1.04
                              # "intro": tr("Womit sollen die Programme übersetzt und auf den Arduino geladen werden?"),  # v1.04  # v1.66 (entfallen)
-                             "intro": tr("Womit sollen die Programme übersetzt und auf die Lichtmaschine geladen werden?"),  # v1.04  # v1.66: Lichtmaschine statt Arduino
+                             "intro": tr("Womit sollen die Programme übersetzt und auf die LichtMaschine geladen werden?"),  # v1.04  # v1.66: Lichtmaschine statt Arduino  # v5.74
                              # "texts": [tr("Das Programm webMobaLedLib selbst aktualisieren: Menü Hilfe → Update webMobaLedLib …")],  # v1.07  # v5.09 (entfallen)
                              "texts": [tr("Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …")],  # v1.07  # v5.09
                              "arduino_text": tr("ARDUINO-IDE (nur Kompatibilität - nicht mehr nutzen)"), "pio_text": tr("PlatformIO (Standard)"),  # v1.04  # v1.44
@@ -1367,7 +1370,8 @@ def make_class(Base):
                     "texts": ["Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …"],  # v1.07  # v5.09
                     "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
                 wlan_inst = "WLAN" in buildopt
-                fw_btn = {"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)
+                # fw_btn = {"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90 (entfallen)
+                fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                           "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
                 # tabs.append({"name": M09.Get_Language_Str("Bootloader"), "kind": "list", "buttons": tab_buttons(  # v1.43 (entfallen)
                 tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
@@ -1564,7 +1568,7 @@ def make_class(Base):
                 return raw if raw.upper() not in ("COM?", "NO DEVICE") and not raw.upper().startswith("IP:") else ""  # v1.34
             own_port = _stored_port(M25.COMPort_COL if left else M25.COMPrtR_COL)  # v1.34
             other_port = _stored_port(M25.COMPrtR_COL if left else M25.COMPort_COL)  # v1.34
-            logger.info("Erkennen: Seite %s, eigener Anschluss '%s', Anschluss der anderen Seite '%s', gefunden %s", "Lichtmaschine" if left else "LNet/DCC", own_port, other_port, cands)  # v1.34
+            logger.info("Erkennen: Seite %s, eigener Anschluss '%s', Anschluss der anderen Seite '%s', gefunden %s", "LichtMaschine" if left else "LNet/DCC", own_port, other_port, cands)  # v1.34  # v5.74
             rest = [c for c in cands if not (other_port and c[0].upper() == other_port.upper())]  # v1.34: den Anschluss der anderen Seite auslassen
             if rest:  # v1.34
                 cands = rest  # v1.34

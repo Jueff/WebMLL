@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-28) - test_usb_list.py
+# Datei-Version: 1.01 (2026-11-30) - test_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_list.py
 # Path:           test_usb_list.py
-# Version:        1.00
-# Last Update:    2026-11-28
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-28  Neu: Liste der USB Geraete (_web/web_usb_list.py): Zeilen, Vorgabe nur serielle USB-Anschluesse, 'Alle Geräte' ohne Doppelte, Linux-Einlesen,
 #                     Text fuer die Zwischenablage, Uebersetzungen
 # ----------------------------------------------------------------------------------------------
@@ -98,9 +99,9 @@ class LinuxTests(unittest.TestCase):
 
 class TranslationTests(unittest.TestCase):
     TEXTS = ["Liste der USB Geräte …", "Liste der USB Geräte", "Keine seriellen USB-Geräte gefunden.", "Neu einlesen", "Als Text kopieren", "Alle Geräte",
-             "In die Zwischenablage kopiert", "Hersteller", "Produkt", "Seriennummer", "Hardware-Kennung", "Regel-Sets", "Lichtmaschinen", "(schwach)",
+             "In die Zwischenablage kopiert", "Hersteller", "Produkt", "Seriennummer", "Hardware-Kennung", "Regel-Sets", "LichtMaschinen", "(schwach)",  # v5.74
              "Auch USB-Geräte ohne seriellen Anschluss anzeigen (Spalte Anschluss leer)",
-             "Serielle USB-Anschlüsse mit den Daten, nach denen die Regeln detectionRules in csv/Lichtmaschinen_prop.json filtern (vid, pid, text = Beschreibung, Hersteller oder Produkt, hwid = Hardware-Kennung), und die passenden Regel-Sets und Lichtmaschinen."]
+             "Serielle USB-Anschlüsse mit den Daten, nach denen die Regeln detectionRules in csv/Lichtmaschinen_prop.json filtern (vid, pid, text = Beschreibung, Hersteller oder Produkt, hwid = Hardware-Kennung), und die passenden Regel-Sets und LichtMaschinen."]  # v5.74
 
     def test_all_languages(self):
         from _web import web_i18n as I

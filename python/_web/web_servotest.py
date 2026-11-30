@@ -1,12 +1,14 @@
-# Datei-Version: 2.16 (2026-11-28) - web_servotest.py
+# Datei-Version: 2.18 (2026-11-30) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.16
-# Last Update:    2026-11-28
+# Version:        2.18
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   2.18  2026-11-30  Servo Test: Hilfetexte (Mouse-Over) erscheinen erst nach 0,8 s, unter dem Element mit Abstand und fangen keine Mausklicks ab (Tester: Texte verdeckten die Beschriftung der Knoepfe). Zeilen mit '# v2.18'
+#   2.17  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-20  Neu: Seite Servo Test 1 nach ServoTestPage.py (Tk): Regler, Servo STOP, Dec/Inc mit Halten, Programmieren in vier Schritten
 #   2.00  2026-10-20  Umbau nach dem Excel-Dialog Servo Test und Einstellung (UserForm): Auswahl LED Nummer, Anschluss, LED Kanal; Regler mit Wackeln und Keep-Alive; Konfigurieren in drei Schritten mit gehaltenen Pfeiltasten (Zeitgeber 100 ms); Servo zuruecksetzen; Schliessen
 #   2.01  2026-10-20  Layout fuer das Smartphone: Beschreibung eine Zeile und aufklappbar, Servo Modul Auswahl in der Zeile der Felder, die drei Tasten in einer Zeile (auch beim Konfigurieren)
@@ -143,7 +145,7 @@ PARAM_DEFAULTS = {                    # (Text im Excel-Dialog, Min, Max, Vorgabe
     "ServoChannel": ("Anschluss", 0, 2, 0, "Anschluss des Servos (RGB-Nummer des Anschlusses)"),
 }
 CHANNELS_UNKNOWN = 4                  # Zahl der LM-Ausgaenge in der Auswahl, solange die Startmeldung der Lichtmaschine fehlt (0 bis 3)  # v2.11
-TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die Lichtmaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v2.11
+TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die LichtMaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v2.11  # v5.74
 TEXT_HOLD = "Gedrückt halten: die Position läuft weiter und wird immer schneller."  # v2.15
 TEXT_MODULE_WRAP = "Pfeil hoch bei Anschluss 2: nächste LED Nummer mit Anschluss 0. Pfeil runter bei Anschluss 0: vorige LED Nummer mit Anschluss 2."  # v2.13
 
@@ -270,7 +272,7 @@ class ServoModel:
         return max(0, leds[channel] - 1) if leds and 0 <= channel < len(leds) else self.definition("ServoAddress")[2]  # v2.11: hoechste LED Nummer = Anzahl - 1 (20 LEDs: 0 bis 19)
 
     def fit_limits(self):  # v2.11
-        """LM-Ausgang und LED Nummer in die Grenzen der verbundenen Lichtmaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v2.11
+        """LM-Ausgang und LED Nummer in die Grenzen der verbundenen LichtMaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v2.11  # v5.74
         channel = max(0, min(self.channel_max(), self.channel))  # v2.11
         address = max(0, min(self.address_max(channel), self.address))  # v2.11
         changed = (channel, address) != (self.channel, self.address)  # v2.11
@@ -955,7 +957,7 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
             button.on(event, lambda e, n=name: model.arrow_release(n))
         return button
 
-    with ui.column().classes("w-full items-stretch gap-3 mll-servo"):
+    with ui.column().classes("w-full items-stretch gap-3 mll-servo") as servo_root:  # v2.18
         ui.label("Servo Test und Einstellung").classes("text-h6")
         with ui.row().classes("w-full items-center no-wrap gap-1 mll-servo-desc"):  # v2.01
             refs["description"] = ui.label(model.description).classes("grow").tooltip("Antippen zum Auf- und Zuklappen")  # v2.01
@@ -1023,5 +1025,8 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
     timer.active = False
     position_timer = ui.timer(POSITION_TICK, position_tick)  # v2.12: sendet die wartende Reglerposition, sobald die Sendewarteschlange leer ist
     position_timer.active = False  # v2.12
+    for _el in servo_root.descendants():  # v2.18: Hilfetexte erst nach 0,8 s und unter dem Element mit Abstand: sie verdeckten die Beschriftung der Knoepfe daneben und fingen Mausklicks ab
+        if isinstance(_el, ui.tooltip):  # v2.18
+            _el.props("delay=800 anchor='bottom middle' self='top middle' :offset='[0, 14]'").style("pointer-events: none")  # v2.18
     refresh()
     return ServoPage(model, refresh, _Timers(timer, position_timer))  # v2.12

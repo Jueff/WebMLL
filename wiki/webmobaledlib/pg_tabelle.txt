@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Tabelle bedienen ======
-//Seitenstand 1.21 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.22 (2026-11-30), gilt für Version 5.74//
 
 In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] steht jede Zeile für einen Effekt oder ein Gerät. Auf dieser Seite steht, wie du die Tabelle bedienst.
 
@@ -18,7 +18,7 @@ In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel 
 ===== Zellen ändern =====
 
   * **F2** oder **Enter** auf der markierten Zelle, oder ein **Doppelklick**, öffnet die Zelle zum Bearbeiten. Das geht schneller als der Dialog, wenn du nur einen Wert ändern willst, zum Beispiel in der Spalte //Beleuchtung, Sound, oder andere Effekte//.
-  * **Aktiv:** Klicke in das Kästchen der Spalte **Aktiv**, um den **Haken** zu setzen oder zu entfernen. Nur Zeilen **mit Haken** kommen ins Programm für die Lichtmaschine.
+  * **Aktiv:** Klicke in das Kästchen der Spalte **Aktiv**, um den **Haken** zu setzen oder zu entfernen. Nur Zeilen **mit Haken** kommen ins Programm für die LichtMaschine.
   * Der **Doppelklick** bearbeitet standardmäßig die Zelle. Wenn er stattdessen die **Makroauswahl** öffnen soll (wie im Excel-Programm), schalte das im Menü **Einstellungen, Allgemein** ein: Karte **Bedienung der Tabelle**, Haken **„Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl“**, dann **Speichern**.
 
 ===== Rückgängig und Wiederholen =====
@@ -27,7 +27,7 @@ In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel 
 
 ===== LM-Ausgang einstellen =====
 
-In allen Dialogen von Makros **mit LEDs** steht der **LM-Ausgang** (Lichtmaschine Ausgang; bis 5.54 „LED Kanal“) **oben** (ab 5.51; im Raum-Dialog direkt unter der Beschreibung). Bei Makros ohne LEDs fehlt er. Dort stellst du den Kanal ein, weil die Spalte **LM-Ausgang** in der Tabelle gesperrt ist. Wer sie trotzdem in der Tabelle ändern will, schaltet in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Generator Einstellungen]] **Spalte LM-Ausgang in der Tabelle änderbar** ein (Vorgabe aus); die Start LedNr werden danach neu berechnet. Beim Einfügen eines **neuen Makros** ist der LM-Ausgang mit dem der nächsten Zeile darüber voreingestellt (ab 5.55); Makros mit eigenem Vorgabewert, zum Beispiel Taster, behalten ihn.
+In allen Dialogen von Makros **mit LEDs** steht der **LM-Ausgang** (LichtMaschine Ausgang; bis 5.54 „LED Kanal“) **oben** (ab 5.51; im Raum-Dialog direkt unter der Beschreibung). Bei Makros ohne LEDs fehlt er. Dort stellst du den Kanal ein, weil die Spalte **LM-Ausgang** in der Tabelle gesperrt ist. Wer sie trotzdem in der Tabelle ändern will, schaltet in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Generator Einstellungen]] **Spalte LM-Ausgang in der Tabelle änderbar** ein (Vorgabe aus); die Start LedNr werden danach neu berechnet. Beim Einfügen eines **neuen Makros** ist der LM-Ausgang mit dem der nächsten Zeile darüber voreingestellt (ab 5.55); Makros mit eigenem Vorgabewert, zum Beispiel Taster, behalten ihn.
 
 Im **Raum-Dialog** (House) steht der Haken **Individuelle Zeiten** über den Reglern für die Zeiten (ab 5.51); ohne Haken sind die Regler gesperrt.
 
@@ -53,7 +53,7 @@ Mit der **rechten Maustaste** (auf dem Tablet: lange drücken) auf eine Zelle er
 | Nach unten ausfüllen (Strg + D) | Kopiert die oberste markierte Zelle in die markierten Zeilen darunter; bei einer Zelle die Zelle darüber |
 | Reihe fortsetzen | Wie Nach unten ausfüllen, aber die Zahl am Ende zählt weiter (1, 2, 3 oder V1, V2, V3) |
 | Farbe setzen, Farbe entfernen | Färbt die Zelle ein oder entfernt die Farbe. Von Hand gesetzte Farben bleiben bei „Tabelle färben“ und „Automatisch einfärben“ erhalten und werden mit der Tabelle gespeichert. Strg + Z nimmt sie zurück |
-| Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern … (**F3**) | Für **jede Zeile mit einer LED-Nummer**: Zelle der Zeile anklicken. Der Mini-Farbtest nimmt die LED der Zeile (Start LedNr, LEDs, LED Channel) und zeigt die Farbe live an der LED. Mit **Blinken Ein/Aus** findest du eine LED auf der Anlage. Es wird **nichts gespeichert**, und **beim Öffnen wird nichts an die Lichtmaschine gesendet**: Erst **Blinken Ein/Aus** oder eine Änderung der Farbe schickt Befehle an die LED (LED-Adresse, Kanal und Anzahl ändern sendet nichts). So geht beim bloßen Öffnen kein Befehl an ein Gerät in der Zeile, zum Beispiel einen Servo. Beim Makro **ConstRGB** (feste Zahlen) startet er zusätzlich mit der Farbe bei Ein (R1, G1, B1), mit dem Umschalter wählst du die Farbe bei Aus (R0, G0, B0), und **OK** ersetzt die Zahlen im Makrotext (rückgängig möglich). |
+| Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern … (**F3**) | Für **jede Zeile mit einer LED-Nummer**: Zelle der Zeile anklicken. Der Mini-Farbtest nimmt die LED der Zeile (Start LedNr, LEDs, LED Channel) und zeigt die Farbe live an der LED. Mit **Blinken Ein/Aus** findest du eine LED auf der Anlage. Es wird **nichts gespeichert**, und **beim Öffnen wird nichts an die LichtMaschine gesendet**: Erst **Blinken Ein/Aus** oder eine Änderung der Farbe schickt Befehle an die LED (LED-Adresse, Kanal und Anzahl ändern sendet nichts). So geht beim bloßen Öffnen kein Befehl an ein Gerät in der Zeile, zum Beispiel einen Servo. Beim Makro **ConstRGB** (feste Zahlen) startet er zusätzlich mit der Farbe bei Ein (R1, G1, B1), mit dem Umschalter wählst du die Farbe bei Aus (R0, G0, B0), und **OK** ersetzt die Zahlen im Makrotext (rückgängig möglich). |
 
 ===== Mehrere Zeilen auf einmal =====
 
@@ -85,7 +85,7 @@ Manche Makros haben ein Feld für **Flags** (Optionen, die mit ''|'' getrennt hi
 
 ===== Zeilen aktivieren und deaktivieren =====
 
-Nur Zeilen mit einem **Haken** in der Spalte **Aktiv** kommen ins Programm für die Lichtmaschine. So schaltest du **ein ganzes Haus** für Wartungsarbeiten oder eine Erweiterung vorübergehend ab, ohne die Zeilen zu löschen:
+Nur Zeilen mit einem **Haken** in der Spalte **Aktiv** kommen ins Programm für die LichtMaschine. So schaltest du **ein ganzes Haus** für Wartungsarbeiten oder eine Erweiterung vorübergehend ab, ohne die Zeilen zu löschen:
 
   - Markiere die Zeilen (über die **Zeilennummern**, mit der **Umschalttaste** einen Bereich).
   - Drücke die **Leertaste**. Alternativ: **Rechtsklick → Zeilen aktivieren/deaktivieren** (praktisch auf Tablet und Smartphone, wo es keine Leertaste gibt).
@@ -97,7 +97,7 @@ Die Leertaste wirkt nur, wenn du **keine Zelle bearbeitest** und kein Fenster of
 
 ===== Die Testtasten =====
 
-In der Zeile eines Schalters siehst du **farbige Tasten**. Das sind die **Testtasten**: Mit ihnen schaltest du den Effekt direkt an der verbundenen Lichtmaschine (im **Effektmodus**, siehe [[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]) ein und aus, ohne dass eine Zentrale oder ein echter Schalter nötig ist. Dafür muss die Lichtmaschine **verbunden** sein (siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
+In der Zeile eines Schalters siehst du **farbige Tasten**. Das sind die **Testtasten**: Mit ihnen schaltest du den Effekt direkt an der verbundenen LichtMaschine (im **Effektmodus**, siehe [[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]) ein und aus, ohne dass eine Zentrale oder ein echter Schalter nötig ist. Dafür muss die LichtMaschine **verbunden** sein (siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]).
 
 ===== Die Blattreiter =====
 

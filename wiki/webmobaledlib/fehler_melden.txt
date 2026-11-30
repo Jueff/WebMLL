@@ -1,5 +1,5 @@
 ====== Fehler melden und Wünsche eintragen ======
-//Seitenstand 1.03 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.04 (2026-11-30), gilt für Version 5.74//
 
 Etwas funktioniert nicht, oder dir fehlt eine Funktion? Dann schreib es bitte auf! Nur so erfährt der Entwickler davon, und andere Anwender profitieren mit. Der beste Ort dafür ist der **Issue Tracker** (die Fehlerliste) auf GitHub. Eine Meldung dort heißt **Issue**.
 
@@ -29,7 +29,7 @@ Je genauer die Meldung, desto schneller kann jemand helfen. Kopiere diese Vorlag
 
 <code>
 **Was wollte ich tun?**
-(zum Beispiel: Ein Programm auf die Lichtmaschine übertragen)
+(zum Beispiel: Ein Programm auf die LichtMaschine übertragen)
 
 **Was ist passiert?**
 (genaue Meldung, wenn es eine gab; bitte abschreiben oder Bildschirmfoto)
@@ -47,7 +47,7 @@ Je genauer die Meldung, desto schneller kann jemand helfen. Kopiere diese Vorlag
 - Programmversion: (Menü Hilfe → Über ...)
 - Betriebssystem: Windows 11 / macOS 14 / Linux ... / Raspberry Pi 5
 - Browser: Chrome / Edge / Firefox / Safari (Version)
-- Lichtmaschine: Classic (Nano) / Pro (ESP32) / Pico Zero / Molli
+- LichtMaschine: Classic (Nano) / Pro (ESP32) / Pico Zero / Molli
 - Entwicklungsumgebung: PlatformIO / ARDUINO IDE
 </code>
 

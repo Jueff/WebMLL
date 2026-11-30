@@ -1,1 +1,1 @@
-Version = "MobaLedLib V3.5.0L3"
+Version = "MobaLedLib V3.6.0"

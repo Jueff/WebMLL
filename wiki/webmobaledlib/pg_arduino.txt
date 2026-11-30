@@ -1,63 +1,63 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.21 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.22 (2026-11-30), gilt für Version 5.74//
 
-Wenn deine Tabelle fertig ist, überträgst du sie auf die **Lichtmaschine**. Auf dieser Seite steht, wie du die Lichtmaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
+Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
-===== Die Lichtmaschine einstellen: Gerät und USB-Anschluss =====
+===== Die LichtMaschine einstellen: Gerät und USB-Anschluss =====
 
-Das Programm muss wissen, **welche Lichtmaschine** du hast und **an welchem USB-Anschluss** sie steckt. Das stellst du **für jedes Tabellenblatt** in den **Hardware Optionen** ein. Bei einer **neuen** Lichtmaschine ist das der erste Schritt (siehe unten, **Mit Lichtmaschine verbinden** geht dann noch nicht).
+Das Programm muss wissen, **welche LichtMaschine** du hast und **an welchem USB-Anschluss** sie steckt. Das stellst du **für jedes Tabellenblatt** in den **Hardware Optionen** ein. Bei einer **neuen** LichtMaschine ist das der erste Schritt (siehe unten, **Mit LichtMaschine verbinden** geht dann noch nicht).
 
-  - Stecke die Lichtmaschine mit einem **USB-Kabel** an den Computer. Es muss ein Kabel sein, das **Daten** überträgt, kein reines Ladekabel.
-  - Klicke in der Werkzeugleiste auf **Hardware Optionen** und öffne den Reiter **Lichtmaschine**.
-  - Wähle in der Zeile **Gerät:** deine **Lichtmaschine** aus dem Menü (seit 5.61). Das Menü ist nach **Plattform** gruppiert (ESP32, Raspberry Pico, ATMega) und enthält zum Beispiel **Classic**, **Mini**, **Pro**, **Pico Zero**, **MoLLi** und **Uno**. Das **Bild** zeigt die gewählte Lichtmaschine. Ist für das Blatt noch nichts gewählt, schlägt das Programm **Pico Zero** (Pico) oder **Classic** (Nano) vor.
-  - Mit dem Knopf **Suchen** rechts in der Zeile **Gerät:** sucht das Programm an **allen USB-Anschlüssen** nach der Lichtmaschine. Die **Geräteauswahl** zeigt nur Geräte, die zur eingestellten Lichtmaschine passen. Ein Klick auf ein Gerät **stellt den Typ nicht um**: Die Lichtmaschine wählst du im Menü. Steht noch kein Anschluss in der Tabelle, steht dort **keine Schnittstelle gewählt**.
-  - **Wechselst du auf einen anderen Typ**, setzt das Programm den **COM Port zurück** und fragt, ob es nach der Lichtmaschine **suchen** soll.
+  - Stecke die LichtMaschine mit einem **USB-Kabel** an den Computer. Es muss ein Kabel sein, das **Daten** überträgt, kein reines Ladekabel.
+  - Klicke in der Werkzeugleiste auf **Hardware Optionen** und öffne den Reiter **LichtMaschine**.
+  - Wähle in der Zeile **Gerät:** deine **LichtMaschine** aus dem Menü (seit 5.61). Das Menü ist nach **Plattform** gruppiert (ESP32, Raspberry Pico, ATMega) und enthält zum Beispiel **Classic**, **Mini**, **Pro**, **Pico Zero**, **MoLLi** und **Uno**. Das **Bild** zeigt die gewählte LichtMaschine. Ist für das Blatt noch nichts gewählt, schlägt das Programm **Pico Zero** (Pico) oder **Classic** (Nano) vor.
+  - Mit dem Knopf **Suchen** rechts in der Zeile **Gerät:** sucht das Programm an **allen USB-Anschlüssen** nach der LichtMaschine. Die **Geräteauswahl** zeigt nur Geräte, die zur eingestellten LichtMaschine passen. Ein Klick auf ein Gerät **stellt den Typ nicht um**: Die LichtMaschine wählst du im Menü. Steht noch kein Anschluss in der Tabelle, steht dort **keine Schnittstelle gewählt**.
+  - **Wechselst du auf einen anderen Typ**, setzt das Programm den **COM Port zurück** und fragt, ob es nach der LichtMaschine **suchen** soll.
   - Findet das Programm kein Gerät, kommt ein Hinweis (USB-Kabel prüfen, noch einmal klicken).
-  - Bei der **Lichtmaschine Pico** lassen sich in der Geräteauswahl auch **andere MobaLedLib Geräte** (zum Beispiel ein Servo-Modul) wählen. Bei **OK** fragt das Programm nach, ob du dieses Gerät **wirklich als Lichtmaschine** verwenden willst, weil die Hardware dafür vielleicht nicht geeignet ist.
+  - Bei der **LichtMaschine Pico** lassen sich in der Geräteauswahl auch **andere MobaLedLib Geräte** (zum Beispiel ein Servo-Modul) wählen. Bei **OK** fragt das Programm nach, ob du dieses Gerät **wirklich als LichtMaschine** verwenden willst, weil die Hardware dafür vielleicht nicht geeignet ist.
   - Die **Mini** unterstützt **kein Protokoll**: Bei ihr entfallen die Auswahl des Protokolls und der Reiter **DCC Arduino** (seit 5.69).
   - **Nano oder Uno?** Ein **Uno** lässt sich von einem **Nano mit neuem Bootloader** nicht unterscheiden. Stelle bei einem Uno **vor dem Laden des Programms** im Menü **Uno** ein. Ein Nano mit **altem oder neuem Bootloader** erkennt die Geräteauswahl selbst; das Feld „Hardwarevariante“ gibt es nicht mehr.
-  - **Zur Erkennung:** Welche USB-Kennungen zu welcher Lichtmaschine gehören (Nano und Uno, ESP32, Pico), steht in der Datei ''csv/Lichtmaschinen_prop.json'' im Abschnitt **detectionRules** und lässt sich dort ergänzen (seit 5.62). Auch die Reihenfolge im Menü (**sortPriority**) und die Vorgabe (**defaultDevice**) stehen dort. Wer die Abfrage des Bootloaders eines Nano **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
-  - **Weißt du nicht, was angeschlossen ist?** Das Menü **Werkzeuge → Liste der USB Geräte …** zeigt alle seriellen USB-Geräte mit Kennung und passender Lichtmaschine, siehe [[anleitungen:mobaledlibstudio:werkzeuge|Die Werkzeug-Reiter]].
+  - **Zur Erkennung:** Welche USB-Kennungen zu welcher LichtMaschine gehören (Nano und Uno, ESP32, Pico), steht in der Datei ''csv/Lichtmaschinen_prop.json'' im Abschnitt **detectionRules** und lässt sich dort ergänzen (seit 5.62). Auch die Reihenfolge im Menü (**sortPriority**) und die Vorgabe (**defaultDevice**) stehen dort. Wer die Abfrage des Bootloaders eines Nano **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
+  - **Weißt du nicht, was angeschlossen ist?** Das Menü **Werkzeuge → Liste der USB Geräte …** zeigt alle seriellen USB-Geräte mit Kennung und passender LichtMaschine, siehe [[anleitungen:mobaledlibstudio:werkzeuge|Die Werkzeug-Reiter]].
   - Schließe das Fenster mit **Schließen**.
 
 Das Fenster **ARDUINO-IDE Einstellungen** (Werkzeuge → Wartung) hat damit **nichts** zu tun. Es ist nur für die **ARDUINO IDE** (siehe [[anleitungen:mobaledlibstudio:wz_arduino_einstellungen|ARDUINO Einstellungen]]).
 
-===== Die Lichtmaschine verbinden =====
+===== Die LichtMaschine verbinden =====
 
-**Wichtig:** **Mit Lichtmaschine verbinden** funktioniert **nur**, wenn auf der Lichtmaschine **schon ein MobaLedLib-Programm** läuft. Bei **neuen** Boards klappt das **nicht**: Stelle erst Board und Anschluss ein (siehe oben) und **übertrage** das Programm (siehe unten). Danach lässt sich die Lichtmaschine verbinden.
+**Wichtig:** **Mit LichtMaschine verbinden** funktioniert **nur**, wenn auf der LichtMaschine **schon ein MobaLedLib-Programm** läuft. Bei **neuen** Boards klappt das **nicht**: Stelle erst Board und Anschluss ein (siehe oben) und **übertrage** das Programm (siehe unten). Danach lässt sich die LichtMaschine verbinden.
 
-  - Klicke oben rechts auf **Mit Lichtmaschine verbinden**. Der Pfeil neben dem Knopf enthält auch den Eintrag **Verbinden**.
-  - Das Programm sucht die Lichtmaschine. Der Knopf wird **grün** und heißt **Mit Lichtmaschine verbunden**. Direkt daneben steht der **Verbindungsstatus** mit dem Anschluss (zum Beispiel //COM5// unter Windows oder //ttyUSB0// unter Linux). Meldungen des Programms stehen seit 4.74 in der Menüzeile neben „Zwischengespeichert“; die Knöpfe oben rechts springen dabei nicht mehr.
+  - Klicke oben rechts auf **Mit LichtMaschine verbinden**. Der Pfeil neben dem Knopf enthält auch den Eintrag **Verbinden**.
+  - Das Programm sucht die LichtMaschine. Der Knopf wird **grün** und heißt **Mit LichtMaschine verbunden**. Direkt daneben steht der **Verbindungsstatus** mit dem Anschluss (zum Beispiel //COM5// unter Windows oder //ttyUSB0// unter Linux). Meldungen des Programms stehen seit 4.74 in der Menüzeile neben „Zwischengespeichert“; die Knöpfe oben rechts springen dabei nicht mehr.
 
-{{:bilder:anleitungen:mobaledlibstudio:pg_09_verbinden.png?500|Oben rechts: der Status und der Knopf Mit Lichtmaschine verbinden}}
+{{:bilder:anleitungen:mobaledlibstudio:pg_09_verbinden.png?500|Oben rechts: der Status und der Knopf Mit LichtMaschine verbinden}}
 
-Der Pfeil neben dem Knopf hat außerdem **Verbindung trennen** (löst die Verbindung), **Neu verbinden**, **Board wechseln …** (öffnet die Optionen) und **Alle LED aus** (schaltet alle LEDs der Kette aus). Beim **Trennen** bleibt die Anlage unverändert (die LEDs leuchten weiter, wie die Lichtmaschine sie zuletzt gesetzt hat). Willst du, dass beim Trennen alle LEDs ausgehen, setze im Menü **Einstellungen, Allgemein** den Haken **Beim Trennen alle LEDs ausschalten** (seit 4.50). Ein Menü **Lichtmaschine** gibt es seit Version 4.51 nicht mehr.
+Der Pfeil neben dem Knopf hat außerdem **Verbindung trennen** (löst die Verbindung), **Neu verbinden**, **Board wechseln …** (öffnet die Optionen) und **Alle LED aus** (schaltet alle LEDs der Kette aus). Beim **Trennen** bleibt die Anlage unverändert (die LEDs leuchten weiter, wie die LichtMaschine sie zuletzt gesetzt hat). Willst du, dass beim Trennen alle LEDs ausgehen, setze im Menü **Einstellungen, Allgemein** den Haken **Beim Trennen alle LEDs ausschalten** (seit 4.50). Ein Menü **LichtMaschine** gibt es seit Version 4.51 nicht mehr.
 
-Neben dem Knopf **Mit Lichtmaschine verbinden** steht ein **Pfeil**. Er öffnet ein kleines Menü mit **Verbinden**, **Verbindung trennen**, **Neu verbinden**, **Board wechseln …** und **Alle LED aus**.
+Neben dem Knopf **Mit LichtMaschine verbinden** steht ein **Pfeil**. Er öffnet ein kleines Menü mit **Verbinden**, **Verbindung trennen**, **Neu verbinden**, **Board wechseln …** und **Alle LED aus**.
 
 ==== Automatisch verbinden (seit 4.14) ====
 
 Du musst den Knopf meistens nicht mehr drücken. Das Programm verbindet sich **selbst**:
 
   * **Beim Start:** Das Programm stellt die Verbindung wieder her, die beim **letzten Beenden** aktiv war. Das läuft im **Hintergrund**, der Start dauert nicht länger. Hast du die Verbindung vorher mit **Verbindung trennen** gelöst, bleibt sie beim nächsten Start getrennt.
-  * **Ohne frühere Verbindung:** Das Programm **sucht** eine angeschlossene Lichtmaschine (Nano, ESP32 oder Pico). Findet es **genau eine**, verbindet es sich. Stecken mehrere Geräte am Rechner, **rät** das Programm nicht. Eine zweite Lichtmaschine für LNet/DCC wird ausgelassen. Dann drückst du den Knopf selbst.
-  * **Nach dem Übertragen:** Nach **Setup übertragen** verbindet das Programm mit der Lichtmaschine, auf die du **gerade übertragen** hast. Hast du einen **ESP32 per WLAN** übertragen, verbindet es auch **per WLAN**. Der ESP32 startet nach dem Update neu, darum dauert das einige Sekunden.
+  * **Ohne frühere Verbindung:** Das Programm **sucht** eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico). Findet es **genau eine**, verbindet es sich. Stecken mehrere Geräte am Rechner, **rät** das Programm nicht. Eine zweite LichtMaschine für LNet/DCC wird ausgelassen. Dann drückst du den Knopf selbst.
+  * **Nach dem Übertragen:** Nach **Setup übertragen** verbindet das Programm mit der LichtMaschine, auf die du **gerade übertragen** hast. Hast du einen **ESP32 per WLAN** übertragen, verbindet es auch **per WLAN**. Der ESP32 startet nach dem Update neu, darum dauert das einige Sekunden.
 
-  * **Beim Blattwechsel (seit 4.90 bis 4.92):** Hat ein Tabellenblatt eine **eigene Lichtmaschine** (eigener USB-Anschluss oder eigene WLAN-Adresse in der Tabelle), wechselt die Verbindung mit dem Blatt: Das Programm trennt die alte und verbindet die des neuen Blattes, auch per **WLAN**. **Verbindung trennen**, **Neu verbinden** und **Board wechseln …** gelten für das Blatt, das gerade offen ist.
+  * **Beim Blattwechsel (seit 4.90 bis 4.92):** Hat ein Tabellenblatt eine **eigene LichtMaschine** (eigener USB-Anschluss oder eigene WLAN-Adresse in der Tabelle), wechselt die Verbindung mit dem Blatt: Das Programm trennt die alte und verbindet die des neuen Blattes, auch per **WLAN**. **Verbindung trennen**, **Neu verbinden** und **Board wechseln …** gelten für das Blatt, das gerade offen ist.
 
 Das geschieht **ohne Dialoge**. Klappt es nicht, zum Beispiel weil der Anschluss von einem anderen Programm (etwa der ARDUINO IDE) benutzt wird, bleibt der Knopf **rot**, und du verbindest von Hand.
 
-Wer das nicht möchte, schaltet es in den **Programm Einstellungen** unter **Allgemeine Einstellungen** aus (**Automatisch mit der Lichtmaschine verbinden**, siehe [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]]). Der Knopf funktioniert dann wie vorher.
+Wer das nicht möchte, schaltet es in den **Programm Einstellungen** unter **Allgemeine Einstellungen** aus (**Automatisch mit der LichtMaschine verbinden**, siehe [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]]). Der Knopf funktioniert dann wie vorher.
 
-Solange die Lichtmaschine **verbunden** ist, funktionieren die **Testtasten** der Tabelle: Mit ihnen schaltest du Effekte direkt an der Anlage ein und aus. Das geht ohne Zentrale und ohne ein neues Programm auf der Lichtmaschine.
+Solange die LichtMaschine **verbunden** ist, funktionieren die **Testtasten** der Tabelle: Mit ihnen schaltest du Effekte direkt an der Anlage ein und aus. Das geht ohne Zentrale und ohne ein neues Programm auf der LichtMaschine.
 
 ===== Die drei Arten der Verbindung =====
 
-Das Programm spricht auf **drei Arten** mit der Lichtmaschine. Bei einer bestehenden Verbindung steht oben rechts hinter dem Anschluss, welche Art gerade gilt, zum Beispiel **Verbunden COM5 - EFFECT Mode** oder **Verbunden COM5 - DIRECT Mode**.
+Das Programm spricht auf **drei Arten** mit der LichtMaschine. Bei einer bestehenden Verbindung steht oben rechts hinter dem Anschluss, welche Art gerade gilt, zum Beispiel **Verbunden COM5 - EFFECT Mode** oder **Verbunden COM5 - DIRECT Mode**.
 
 ^ Art ^ Wofür ^
-| **1. Programmieren und Hochladen** | Das Programm wird auf die Lichtmaschine übertragen (**Setup übertragen**). Diese Verbindung benutzen **nur PlatformIO oder die ARDUINO IDE**. Dazu muss MobaLedLib Studio ihre **eventuell bestehende Verbindung unterbrechen und freigeben**, damit PlatformIO oder die ARDUINO IDE auf die Lichtmaschine zugreifen können. |
-| **2. Effektmodus** (EFFECT Mode) | Die Lichtmaschine arbeitet **genauso wie auf der Anlage**: **Alle Effekte und Makros werden ausgeführt**. Diese Verbindung brauchst du für die **Testtasten** in der Tabelle, mit denen du Effekte **ein- und ausschaltest**. Der Effektmodus gilt für **alles, was nicht im Direktmodus arbeitet**, also auch für **DM Servo Einstellungen**, **DCC Keyboard**, **Z21 Simulator** und **Serial Monitor**. |
+| **1. Programmieren und Hochladen** | Das Programm wird auf die LichtMaschine übertragen (**Setup übertragen**). Diese Verbindung benutzen **nur PlatformIO oder die ARDUINO IDE**. Dazu muss MobaLedLib Studio ihre **eventuell bestehende Verbindung unterbrechen und freigeben**, damit PlatformIO oder die ARDUINO IDE auf die LichtMaschine zugreifen können. |
+| **2. Effektmodus** (EFFECT Mode) | Die LichtMaschine arbeitet **genauso wie auf der Anlage**: **Alle Effekte und Makros werden ausgeführt**. Diese Verbindung brauchst du für die **Testtasten** in der Tabelle, mit denen du Effekte **ein- und ausschaltest**. Der Effektmodus gilt für **alles, was nicht im Direktmodus arbeitet**, also auch für **DM Servo Einstellungen**, **DCC Keyboard**, **Z21 Simulator** und **Serial Monitor**. |
 | **3. Direktmodus** (DIRECT Mode) | Das Programm steuert **einzelne LEDs direkt** an und **ändert ihre Farbe**. Das benutzen der **Farb Test**, die **Servo Einstellungen**, der **Sound Test** und die beiden Makros **Servo Animation** und **LED Farb-Animation**. |
 
 Die **Umschaltung** zwischen Effekt- und Direktmodus erfolgt **automatisch**: Du musst nichts einstellen. Die Verbindung wird außerdem **erst hergestellt, wenn ein Werkzeug sie braucht**. Klickst du zum Beispiel nach dem Hochladen eine **Testtaste** an, baut das Programm **zuerst die Verbindung auf** und sendet dann den Befehl der Taste.
@@ -66,15 +66,15 @@ Die **Umschaltung** zwischen Effekt- und Direktmodus erfolgt **automatisch**: Du
 
 Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **USB-Kabel abgezogen** wurde: Die Knöpfe werden **rot**, der Status zeigt **Verbindung verloren** mit Gerät und Anschluss (zum Beispiel //Verbindung verloren - Pro/COM3//), und im Seriellen Monitor steht eine Zeile dazu. Sobald der Anschluss **wieder da** ist, **verbindet das Programm automatisch neu** (seit 5.59). Trennst du selbst mit dem Knopf **Verbindung trennen**, bleibt es getrennt.
 
-**Wenn sich ein Gerät nicht verbinden lässt**, sagt die Meldung, ob es **gar nicht antwortet**, **unlesbare Zeichen** sendet (anderes Programm oder falsche Baudrate) oder **anders antwortet als erwartet** (seit 5.61). Ist die Lichtmaschine nicht angesteckt, öffnet **Mit Lichtmaschine verbinden** (und Servo Test, Sound Test, Farb Test) gleich die **Geräteauswahl**. Ist der Anschluss von einem **anderen Programm belegt**, fragt das Programm nur mit **Ja** oder **Nein** und nennt den wahrscheinlichen Grund (seit 5.67).
+**Wenn sich ein Gerät nicht verbinden lässt**, sagt die Meldung, ob es **gar nicht antwortet**, **unlesbare Zeichen** sendet (anderes Programm oder falsche Baudrate) oder **anders antwortet als erwartet** (seit 5.61). Ist die LichtMaschine nicht angesteckt, öffnet **Mit LichtMaschine verbinden** (und Servo Test, Sound Test, Farb Test) gleich die **Geräteauswahl**. Ist der Anschluss von einem **anderen Programm belegt**, fragt das Programm nur mit **Ja** oder **Nein** und nennt den wahrscheinlichen Grund (seit 5.67).
 
 ===== Das Programm übertragen =====
 
   - Prüfe die Tabelle: Alle Zeilen, die benutzt werden sollen, haben einen **Haken** in der Spalte **Aktiv**.
   - Klicke auf **Setup übertragen**.
-  - Es öffnet sich ein Fenster, in dem das Programm erzeugt, übersetzt und auf die Lichtmaschine geladen wird. Dazu gibt MobaLedLib Studio ihre eigene Verbindung zur Lichtmaschine frei (siehe oben, Art 1). **Lass das Fenster offen**, bis es fertig ist.
+  - Es öffnet sich ein Fenster, in dem das Programm erzeugt, übersetzt und auf die LichtMaschine geladen wird. Dazu gibt MobaLedLib Studio ihre eigene Verbindung zur LichtMaschine frei (siehe oben, Art 1). **Lass das Fenster offen**, bis es fertig ist.
   - Das **erste Mal dauert es 5 bis 10 Minuten**, weil PlatformIO noch Werkzeuge nachlädt. Danach geht es in etwa einer Minute.
-  - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die Lichtmaschine startet neu und führt dein Programm aus.
+  - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die LichtMaschine startet neu und führt dein Programm aus.
 
   * Die Meldungen von PlatformIO erscheinen mit **Farben** (zum Beispiel Fehler in **Rot**), Fortschrittsanzeigen werden **an derselben Stelle aktualisiert** (seit 5.62).
   * Das Fenster zeigt die Ausgabe des Übersetzens **sofort** (seit 4.33). **Vorgang abbrechen** beendet das Übersetzen oder Hochladen, **Schließen** gibt es erst nach dem Ende (seit 4.25). Das Fenster schließt sich nach Erfolg und nach einem Fehler **von selbst** (Vorgabe 5 und 30 Sekunden, einstellbar in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]], seit 4.40).
@@ -82,18 +82,18 @@ Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **
   * Steht im Anschluss der Tabelle eine **negative Zahl** (zum Beispiel ''-3''), gilt sie als **Hinweis**: Das Gerät war an COM3. Beim Hochladen und bei **Setup übertragen** nimmt das Programm COM3, wenn dort ein **passendes Gerät** hängt, und trägt es in die Tabelle ein; sonst öffnet sich die **Geräteauswahl**. Es wird kein anderes Board stillschweigend eingetragen (ab 5.54, Beitrag von Jürgen).
   * In der **Geräteauswahl** steht ''COM?'' nicht mehr in der Liste, **OK** ohne Auswahl ändert die Tabelle nicht, und **Abbrechen** schließt auch das Fenster zum Übertragen (ab 5.54).
   * **Firmware installieren (Pico):** Die Auswahl zeigt nur **Pico-Geräte**; auch unbekannte und **Andere MobaLedLib Geräte** sind wählbar. Im Dialog **Firmware herunterladen** lässt sich auch eine **lokale ZIP-Datei** mit mindestens einer ''*.uf2'' installieren (ab 5.54).
-  * Ist in der Tabelle noch **kein USB-Anschluss** eingetragen, aber die Lichtmaschine verbunden, nimmt das Programm den Anschluss der aktiven Verbindung (seit 4.42).
-  * Ist **mehr als ein Raspberry Pico** angeschlossen, fragt das Programm beim Installieren der Firmware, **welcher Pico** bespielt werden soll (die mit der Lichtmaschine verbundene ist gekennzeichnet) (seit 4.90, Issue 58).
+  * Ist in der Tabelle noch **kein USB-Anschluss** eingetragen, aber die LichtMaschine verbunden, nimmt das Programm den Anschluss der aktiven Verbindung (seit 4.42).
+  * Ist **mehr als ein Raspberry Pico** angeschlossen, fragt das Programm beim Installieren der Firmware, **welcher Pico** bespielt werden soll (die mit der LichtMaschine verbundene ist gekennzeichnet) (seit 4.90, Issue 58).
   * Während des Übersetzens und Hochladens flackern die Knöpfe nicht mehr (seit 4.90, Issue 60).
-  * Das **Datum der Startmeldung** der Lichtmaschine (Serial Monitor) steht als TT.MM.JJ (seit 4.77, dazu das Setup neu übertragen).
+  * Das **Datum der Startmeldung** der LichtMaschine (Serial Monitor) steht als TT.MM.JJ (seit 4.77, dazu das Setup neu übertragen).
 
-Die Lichtmaschine **behält** das Programm, auch wenn du ihn vom Computer trennst oder ausschaltest. Nach dem Übertragen verbindet sich das Programm **von selbst** mit dieser Lichtmaschine (siehe **Automatisch verbinden**). Ist das in den Programm Einstellungen ausgeschaltet, ist **keine Verbindung** offen: Das Programm verbindet sich dann **erst wieder, wenn ein Werkzeug sie braucht** (zum Beispiel eine Testtaste, siehe oben).
+Die LichtMaschine **behält** das Programm, auch wenn du ihn vom Computer trennst oder ausschaltest. Nach dem Übertragen verbindet sich das Programm **von selbst** mit dieser LichtMaschine (siehe **Automatisch verbinden**). Ist das in den Programm Einstellungen ausgeschaltet, ist **keine Verbindung** offen: Das Programm verbindet sich dann **erst wieder, wenn ein Werkzeug sie braucht** (zum Beispiel eine Testtaste, siehe oben).
 
 ===== Schnelles Update: nur die Konfiguration übertragen =====
 
-Bei einer **ESP32**- oder **Pico**-Lichtmaschine kann das Programm die **Firmware** (den festen Teil) und die **Konfiguration** (deine Tabelle: Makros, LEDs, Adressen) getrennt behandeln (seit 4.36). Schalte dazu in **Hardware Optionen**, Reiter **Entwicklungsumgebung**, **PlatformIO** und den Haken **Schnelles Update: nur geänderte Konfiguration übertragen** ein.
+Bei einer **ESP32**- oder **Pico**-LichtMaschine kann das Programm die **Firmware** (den festen Teil) und die **Konfiguration** (deine Tabelle: Makros, LEDs, Adressen) getrennt behandeln (seit 4.36). Schalte dazu in **Hardware Optionen**, Reiter **Entwicklungsumgebung**, **PlatformIO** und den Haken **Schnelles Update: nur geänderte Konfiguration übertragen** ein.
 
-  * Das Programm lädt die Firmware **nur hoch, wenn sie sich geändert hat**. Sonst geht nur die Konfiguration zur Lichtmaschine, das dauert wenige Sekunden. Ändert sich nichts, wird nichts übertragen.
+  * Das Programm lädt die Firmware **nur hoch, wenn sie sich geändert hat**. Sonst geht nur die Konfiguration zur LichtMaschine, das dauert wenige Sekunden. Ändert sich nichts, wird nichts übertragen.
   * Auch die Zahl der LEDs, die Zuordnung der LED-Pins und LED-Gruppen, der Starttext und die Send-Inputs gehören zur Konfiguration (4.36, 4.37). Das Hinzufügen oder Abschalten einer Makrozeile löst deshalb keinen vollständigen Upload mehr aus. Ein **neuer oder entfallener LED-Kanal** und andere **Pins** ändern weiterhin die Firmware.
   * **ESP32 über WLAN** (seit 4.71, Beitrag von moosbewohner): Das Programm prüft bei jeder Übertragung die Firmware im Gerät. Passt sie, wird nur die Konfiguration gesendet und der ESP32 startet neu. Bei einem Übertragungsfehler gibt es bis zu drei Versuche, danach wird das ganze Programm hochgeladen. Ändern sich **Hostname, OTA-Passwort, OTA-Schalter oder die Netzwerkeinstellungen (feste IP)**, wird die Firmware ebenfalls neu übertragen. Einmalig muss die Firmware mit der Empfangsfunktion auf den ESP32 (USB oder WLAN).
   * Bei **Unsicherheit** lädt das Programm immer **alles** hoch. **Nano** und **Uno** ändern sich nicht.
@@ -102,21 +102,21 @@ Bei einer **ESP32**- oder **Pico**-Lichtmaschine kann das Programm die **Firmwar
 
 Zum Übersetzen und Hochladen benutzt das Programm **PlatformIO**. Es wird bei der Installation automatisch mitinstalliert. Die ältere **Arduino IDE** ist nur noch eine Zusatzmöglichkeit (siehe [[anleitungen:mobaledlibstudio:arduino_ide|Zusätzlich: Arduino IDE]]). Die Entwicklungsumgebung wählst du in **Hardware Optionen** im Reiter **Entwicklungsumgebung**.
 
-===== Ohne Lichtmaschine ausprobieren: der LED Simulator =====
+===== Ohne LichtMaschine ausprobieren: der LED Simulator =====
 
-Du kannst das Setup auch **ohne Lichtmaschine** ansehen: Der [[anleitungen:mobaledlibstudio:simulator|LED Simulator]] zeigt die LEDs auf dem Bildschirm. Der Knopf **Setup simulieren** neben **Setup übertragen** (sichtbar mit dem Haken **Simulator anzeigen** in den Programm Einstellungen) schickt das Setup nur an den Simulator, ohne Lichtmaschine.
+Du kannst das Setup auch **ohne LichtMaschine** ansehen: Der [[anleitungen:mobaledlibstudio:simulator|LED Simulator]] zeigt die LEDs auf dem Bildschirm. Der Knopf **Setup simulieren** neben **Setup übertragen** (sichtbar mit dem Haken **Simulator anzeigen** in den Programm Einstellungen) schickt das Setup nur an den Simulator, ohne LichtMaschine.
 
-===== Die Lichtmaschine ESP32 über WLAN =====
+===== Die LichtMaschine ESP32 über WLAN =====
 
-Mit einer **Lichtmaschine ESP32** kannst du nach einer ersten Einrichtung ohne USB-Kabel arbeiten: verbinden, Setup übertragen und Firmware hochladen geschehen über das **WLAN**. Das steht auf der Seite [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
+Mit einer **LichtMaschine ESP32** kannst du nach einer ersten Einrichtung ohne USB-Kabel arbeiten: verbinden, Setup übertragen und Firmware hochladen geschehen über das **WLAN**. Das steht auf der Seite [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
 
 ===== Wenn etwas nicht klappt =====
 
 ^ Was passiert ^ Was hilft ^
-| Oben rechts steht **Nicht verbunden** | Bei einer **neuen** Lichtmaschine ist das normal: Es läuft noch kein MobaLedLib-Programm (siehe oben). Sonst: Prüfe das USB-Kabel (Daten, nicht nur Laden) und stecke die Lichtmaschine neu an. Dann noch einmal **Mit Lichtmaschine verbinden**. Unter Windows kann bei Nachbauten ein [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]] fehlen. Unter Linux musst du in der Gruppe //dialout// sein. |
-| Meldung **„Hochladen: Prüfung fehlgeschlagen“** (im Protokoll ''stk500_paged_load'' … ''failed to read all of flash memory'') | Das Programm wurde **geschrieben**, nur die anschließende **Prüfung** (Rücklesen des Speichers) ist gescheitert. Prüfe zuerst, ob die **Heartbeat LED** blinkt: Dann läuft die Lichtmaschine mit dem neuen Programm. Hilfen: Probiere **beide** Einstellungen **Nano Normal (old Bootloader)** und **Nano (neue Version)** (Hardware Optionen → Lichtmaschine) und übertrage noch einmal. Probiere ein anderes **USB-Kabel** und einen anderen **USB-Anschluss**. Versorge die **LEDs nicht über den USB-Anschluss** des Computers (auf dem Raspberry Pi besonders wichtig). |
+| Oben rechts steht **Nicht verbunden** | Bei einer **neuen** LichtMaschine ist das normal: Es läuft noch kein MobaLedLib-Programm (siehe oben). Sonst: Prüfe das USB-Kabel (Daten, nicht nur Laden) und stecke die LichtMaschine neu an. Dann noch einmal **Mit LichtMaschine verbinden**. Unter Windows kann bei Nachbauten ein [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]] fehlen. Unter Linux musst du in der Gruppe //dialout// sein. |
+| Meldung **„Hochladen: Prüfung fehlgeschlagen“** (im Protokoll ''stk500_paged_load'' … ''failed to read all of flash memory'') | Das Programm wurde **geschrieben**, nur die anschließende **Prüfung** (Rücklesen des Speichers) ist gescheitert. Prüfe zuerst, ob die **Heartbeat LED** blinkt: Dann läuft die LichtMaschine mit dem neuen Programm. Hilfen: Probiere **beide** Einstellungen **Nano Normal (old Bootloader)** und **Nano (neue Version)** (Hardware Optionen → LichtMaschine) und übertrage noch einmal. Probiere ein anderes **USB-Kabel** und einen anderen **USB-Anschluss**. Versorge die **LEDs nicht über den USB-Anschluss** des Computers (auf dem Raspberry Pi besonders wichtig). |
 | Meldung **„Hochladen: Keine Antwort“** (im Protokoll ''stk500_getsync … not in sync'', ''programmer is not responding''; seit 3.10) | Der Nano antwortet dem Bootloader-Programm nicht. Meist passt die Einstellung **Nano Normal (old Bootloader)** / **Nano (neue Version)** nicht zum Bootloader des Nano (alt: 57600 Baud, neu: 115200 Baud): **Probiere beide.** Sonst: USB-Kabel (es muss Daten übertragen), anderer Anschluss, und der Anschluss darf von keinem anderen Programm benutzt werden (zum Beispiel dem Seriellen Monitor). Ohne Antwort versucht es avrdude zehnmal, das dauert fast eine Minute. |
-| Bei **USB Port erkennen** erscheint kein Anschluss | Prüfe das USB-Kabel und stecke die Lichtmaschine neu an. Seit 3.10 erkennt die Liste **CH340, FTDI und Arduino** an der Hersteller-Kennung, auch wenn der Anschluss „USB Serial“ heißt. Erscheint er trotzdem nicht, setze den Haken **Unbekannte Ports anzeigen**. Unter Windows kann bei Nachbauten ein CH340-Treiber fehlen, unter Linux musst du in der Gruppe //dialout// sein. |
+| Bei **USB Port erkennen** erscheint kein Anschluss | Prüfe das USB-Kabel und stecke die LichtMaschine neu an. Seit 3.10 erkennt die Liste **CH340, FTDI und Arduino** an der Hersteller-Kennung, auch wenn der Anschluss „USB Serial“ heißt. Erscheint er trotzdem nicht, setze den Haken **Unbekannte Ports anzeigen**. Unter Windows kann bei Nachbauten ein CH340-Treiber fehlen, unter Linux musst du in der Gruppe //dialout// sein. |
 | Das Hochladen bricht mit einer Fehlermeldung ab | Prüfe das **Board** (siehe oben). Bei Nano-Nachbauten hilft **Nano Normal (old Bootloader)**. |
 | Eine Meldung nennt **PlatformIO nicht gefunden** | Die Installation wurde nicht ganz beendet. Starte das Installationsskript noch einmal ([[anleitungen:mobaledlibstudio:installation|Installation]]). |
 | Es dauert sehr lange | Beim ersten Mal ist das normal. Prüfe die Internetverbindung. |

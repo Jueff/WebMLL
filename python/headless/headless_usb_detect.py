@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-28) - headless_usb_detect.py
+# Datei-Version: 1.03 (2026-11-30) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.02
-# Last Update:    2026-11-28
+# Version:        1.03
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  Planaenderung des Entwicklers: die Schluessel von detectionRules sind Namen von Regel-Sets, auf die devices.detect verweist (zum Beispiel AM328, Uno,
 #                     ESP32, Pico; Gross-/Kleinschreibung egal). rule_sets_for_port liefert die passenden Sets, devices_for_port die Lichtmaschinen, platforms_for_port deren
 #                     Plattformen. Ein Set ohne verweisendes Geraet gilt weiter als Plattform, wenn es so heisst (AM328, ESP32, PICO; eingebaute Regeln, aeltere Dateien).
@@ -32,7 +33,7 @@ Ein Filter ohne bekanntes Feld oder mit einem unbekannten Feld passt nie.
 
 Aufbau:
   rule_sets_for_port(port, weak=False)   passende Regel-Sets, nach priority sortiert (v1.02)
-  devices_for_port(port, weak=False)     Lichtmaschinen (devices.key), deren detect auf ein passendes Set verweist (v1.02)
+  devices_for_port(port, weak=False)     LichtMaschinen (devices.key), deren detect auf ein passendes Set verweist (v1.02)
   platforms_for_port(port, weak=False)   passende Plattformen, nach priority sortiert ([] wenn keine)
   platform_for_port(port, weak=False)    erste passende Plattform oder ''
   legacy_type(platform)                  bisheriger Typname: 'Nano' (AM328), 'ESP32', 'Pico'
@@ -181,7 +182,7 @@ def rule_sets_for_port(port, weak=False, rules=None, base_dir=None):  # v1.02 (I
 
 
 def devices_for_port(port, weak=False, rules=None, base_dir=None, links=None):  # v1.02
-    """Lichtmaschinen (devices.key), deren detect auf ein passendes Regel-Set verweist; Reihenfolge nach priority der Sets"""  # v1.02
+    """LichtMaschinen (devices.key), deren detect auf ein passendes Regel-Set verweist; Reihenfolge nach priority der Sets"""  # v1.02  # v5.74
     links = links if links is not None else load_links(base_dir)  # v1.02
     out = []  # v1.02
     for s in rule_sets_for_port(port, weak=weak, rules=rules, base_dir=base_dir):  # v1.02
@@ -192,7 +193,7 @@ def devices_for_port(port, weak=False, rules=None, base_dir=None, links=None):  
 
 
 def platforms_for_port(port, weak=False, rules=None, base_dir=None, links=None):  # v1.02: ueber devices.detect
-    """Plattformen der passenden Regel-Sets, nach priority sortiert: die Plattformen der Lichtmaschinen, deren detect auf das Set verweist; ein Set ohne Verweis gilt als
+    """Plattformen der passenden Regel-Sets, nach priority sortiert: die Plattformen der LichtMaschinen, deren detect auf das Set verweist; ein Set ohne Verweis gilt als
     Plattform, wenn es so heisst (AM328, ESP32, PICO). weak=True: ohne normalen Treffer zaehlen auch schwache Filter."""  # v1.02
     links = links if links is not None else load_links(base_dir)  # v1.02
     out = []  # v1.02

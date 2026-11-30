@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Farb Test ======
-//Seitenstand 1.09 (2026-11-26), gilt für Version 5.37//
+//Seitenstand 1.10 (2026-11-30), gilt für Version 5.74//
 
 Mit dem **Farb Test** suchst du **Farben** aus und siehst sie sofort an einer LED an deiner Anlage. Das ist wichtig, weil LEDs Farben anders zeigen als der Bildschirm. Gefundene Farben kannst du in einer **Palette** sammeln.
 
@@ -7,7 +7,7 @@ Mit dem **Farb Test** suchst du **Farben** aus und siehst sie sofort an einer LE
 
 ===== So benutzt du ihn =====
 
-  - **Voraussetzung:** Auf der Lichtmaschine läuft **schon ein MobaLedLib-Programm** (bei einer **neuen** Lichtmaschine zuerst [[anleitungen:mobaledlibstudio:pg_arduino|übertragen]]). Du musst nicht vorher auf **Mit Lichtmaschine verbinden** klicken: Das Werkzeug **verbindet sich bei Bedarf selbst**. Es arbeitet im **Direktmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
+  - **Voraussetzung:** Auf der LichtMaschine läuft **schon ein MobaLedLib-Programm** (bei einer **neuen** LichtMaschine zuerst [[anleitungen:mobaledlibstudio:pg_arduino|übertragen]]). Du musst nicht vorher auf **Mit LichtMaschine verbinden** klicken: Das Werkzeug **verbindet sich bei Bedarf selbst**. Es arbeitet im **Direktmodus** ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
   - Trage bei **LED Adresse** die **Nummer der LED** ein, die leuchten soll, bei **Led Kanal** den Kanal (die LED-Kette) und bei **Anzahl** die Zahl der LEDs.
   - Wähle eine Farbe: **Klicke auf das Farbrad**. Die **Leiste** daneben stellt die Helligkeit ein. Die LED zeigt die Farbe sofort an.
   - Du kannst die Farbe auch **genau eintippen**: als **RGB**-Werte (Rot, Grün, Blau), als **HSV**-Werte (Farbton, Sättigung, Helligkeit), als **Hexa**-Wert oder als **Farbtemperatur**. Alle Felder gehören zusammen: Ändert sich eines, ändern sich die anderen.
@@ -29,7 +29,7 @@ Die **Palette** besteht aus **Farbfeldern**. Du kannst Farben aus der Palette ho
 
 Wenn du den Farb Test **aus einem Makro** heraus öffnest (zum Beispiel beim Makro **Set_ColTab**, das die Farbtabelle festlegt), erscheint oben ein Knopf **Palette übergeben**. Er gibt die Palette an das Makro zurück und beendet den Farb Test. Öffnest du den Reiter direkt, gibt es diesen Knopf nicht, und die Palette bleibt nur im Test.
 
-**Ohne Lichtmaschine:** Das Makro **Set_ColTab** öffnet den Farb Test **auch am Arbeitsplatz ohne angeschlossene Lichtmaschine**. Du musst keinen Anschluss wählen. Die Farben bearbeitest du am Bildschirm, die Vorschau zeigt sie dir. Nur das Leuchten an einer LED gibt es dann natürlich nicht.
+**Ohne LichtMaschine:** Das Makro **Set_ColTab** öffnet den Farb Test **auch am Arbeitsplatz ohne angeschlossene LichtMaschine**. Du musst keinen Anschluss wählen. Die Farben bearbeitest du am Bildschirm, die Vorschau zeigt sie dir. Nur das Leuchten an einer LED gibt es dann natürlich nicht.
 
 ===== Den Farb Test beenden =====
 

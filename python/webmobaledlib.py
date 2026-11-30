@@ -1,8 +1,8 @@
-# Datei-Version: 5.71 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.84 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.71
+# Version:        5.84
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -88,6 +88,19 @@
 #   5.65  2026-11-28  Pull Request 88 (Jueff, dort V5.61 bis V5.70): 5.61: Hardware Optionen: die Lichtmaschine wird wieder gewaehlt (Menue aus devices der Lichtmaschinen_prop.json, gruppiert nach Plattform, Haupttyp aus board: Classic, Uno, Pro, Pico; die USB-Kennung bestimmt Uno/Nano, Original/Clone nicht sicher); anderer Haupttyp setzt den COM Port zurueck und fragt nach der Suche; die Geraeteauswahl zeigt nur Geraete des eingestellten Typs (web_form_options 1.80, web_form_comport 1.52) | 5.62: Erkennung der Plattform eines Anschlusses aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (neu: headless/headless_usb_detect.py) statt fester Regeln in M07_COM_Port 1.21, web_serial 1.32, web_form_comport 1.52 | 5.63: Hardware Optionen: ohne im Blatt gespeicherte Lichtmaschine zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json 1.09: ATMega Classic, ESP32 Pro, Raspberry Pico Pico Zero; web_form_options 1.81, web_startpage 1.14) | 5.64: Geraeteauswahl bei Lichtmaschine Pico: die Gruppe 'Andere MobaLedLib Geraete' (nicht waehlbar) erscheint wieder (web_form_comport 1.53); Hardware Optionen: 'Gerät:' statt 'Hardware:', 'keine Schnittstelle gewählt' statt 'kein Port gewählt' (web_form_options 1.82) | 5.65: Menue der Lichtmaschine: Reihenfolge nach sortPriority (devices und platforms in csv/Lichtmaschinen_prop.json 1.10; hoechste Zahl zuerst, sonst nach Namen; ESP32 50, Pico 40, ATMega 30; web_form_options 1.83, web_startpage 1.15) | 5.66: Geraeteauswahl bei Lichtmaschine Pico: andere MobaLedLib Geraete sind waehlbar, OK fragt mit einer Sicherheitsabfrage nach (Vorgabe Nein) (web_form_comport 1.54) | 5.67: Hardware Optionen: Bild und Protokolle folgen der gewaehlten Lichtmaschine (devices.image, devices.protocols); feste Bildflaeche, Bild eingepasst, ohne Bild leere Flaeche (web_form_options 1.84) | 5.68: Geraeteauswahl: Bild der Lichtmaschine des Blattes (bei Uno vorher das Bild der Classic), ohne Bild leere Flaeche, Bildflaeche immer gleich gross (web_form_comport 1.55, web_form_options 1.85) | 5.69: Lichtmaschine ohne Protokoll (Mini, devices.protocols leer): keine Protokollauswahl, kein DCC/Selectrix/LNet Arduino; Knopf 'Suchen' (statt 'Erkennen') rechts in der Gerätezeile (web_form_options 1.87, web_startpage 1.16, Lichtmaschinen_prop.json 1.11) | 5.70: devices.detect verweist auf Regel-Sets in detectionRules (headless_usb_detect 1.02; Geraeteauswahl beim Uno mit den Uno-Regeln, web_form_comport 1.56, web_form_options 1.88; Startseite web_startpage 1.17); Menue Werkzeuge: Liste der USB Geraete (neu: _web/web_usb_list.py)
 #   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
 #   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
+#   5.74  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben, Oberflaeche, Wiki und Dokumenten; Geraetenamen in csv/Lichtmaschinen_prop.json ('LichtMaschine Pro' usw.), alte Namen bleiben beim Laden gueltig
+#   5.75  2026-11-30  Issue 97 (Prio1): Makros ohne Parameter (zum Beispiel Use_DMX512) zeigen kein leeres Eingabefeld mehr; Parameterliste ohne Parameter wird uebersprungen (web_form_other.py 1.23, Userform_Other.py 1.05)
+#   5.76  2026-11-30  Pull Request 99 (Jueff, dort 5.72): Raspberry Pi Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung einmal je Programmlauf; fehlt der Treiber, steht in der platformio.ini upload_protocol = mbed und der Pico wird vor dem Hochladen in den Bootmodus versetzt (PlatformIO kopiert auf das Laufwerk RPI-RP2); das Protokoll nennt die Variante (headless_pico 1.04, M08_ARDUINO 1.45, test_pico_driver.py 1.00)
+#   5.77  2026-11-30  Pull Request 100 (Jueff, dort ohne Studio-Version): KI_ENTWICKLUNG_Prompt.md 1.06 (dort 1.05): neue Regel 11, in deutschen Texten echte Umlaute und ß, in anderen Sprachen die jeweiligen Sonderzeichen (Ausnahme: Texte in Shell-Befehlen); nur Dokument, kein Programmcode
+#   5.78  2026-11-30  Issue 94 (Zusatzwunsch): Farbregler beim HSV Farbwert zeigt eine sichtbare Markierung an der eingestellten Farbe (web_form_other 1.24)
+#   5.79  2026-11-30  Fehlermeldung eines Testers (Ubuntu, Nano, 5.71): Servo Test: Hilfetexte verdecken keine Knoepfe mehr (web_servotest 2.18); Log-Fenster: kein ValueError mehr nach dem Neuladen der Seite (web_log 1.17)
+#   5.80  2026-11-30  Pull Request 101 (Jueff, dort 5.72): RGB_Heartbeat_Color und RGB_Heartbeat_Color_Switch zeigten den falschen Farbton (255 - Farbwert, 95 = Gruen wurde Blau; Issue 94): Val0 und Val1 des Farbton-Musters waren beide Color, die Bibliothek ersetzt dann Val1 durch ~Val0; jetzt Val0 = 0 (MobaLedLib.h in Bibliothek und LEDs_AutoConfig, Define_substitutes.txt); Farbregler mit weissem Ring, auch beim Ziehen sichtbar (web_form_other 1.25, dort 1.22); test_hsv_heartbeat_color.py 1.00. Damit ist die Hauptmeldung von Issue 94 (Gruen und Blau vertauscht) geklaert; Firmware muss neu uebersetzt werden
+#   5.81  2026-11-30  Pull Request 102 (Jueff, dort 5.74): Log-Fenster (Kompilieren und Hochladen): nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (vorher bis zu 4,5 s spaeter); web_log 1.18 (dort 1.17) mit mark_finished, test_log_finished.py 1.00
+#   5.82  2026-11-30  Pull Request 103 (Jueff, dort 5.73): Wunsch Juergen: Taste F5 loest Setup uebertragen aus (wie Visual Studio), nur im Reiter Programm Generator, nicht in Eingabefeldern und Dialogen; F5 laedt die Seite nicht mehr neu (JS_HOTKEYS, on_hotkey); test_hotkey_f5.py 1.00. Nicht im Browser getestet
+#   5.83  2026-11-30  Pull Request 95 (Jueff, dort 5.72 und 5.73): Firmware fuer den Raspberry Pi Pico auswaehlen: Doppelklick auf einen Eintrag loest Installieren aus (web_form_firmware 1.07); der Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (web_form_options 1.92, dort 1.90); die Knoepfe im Reiter sind gleich breit (dort 1.91); test_firmware_dblclick_page.py 1.00; Web_Languages.csv
+#   5.84  2026-11-30  Pull Request 96 (Jueff, dort 5.73): Tabelle: Doppelklick auf das Makro-Symbol oeffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl (unbekanntes oder leeres Makro: Makroauswahl, bei unbekanntem mit Hinweis); der Einfachklick oeffnet die Makroauswahl erst nach 0,2 s (ICON_CLICK_DELAY); web_macro_tree 1.15 (macro_result_for_text), test_symbol_doppelklick.py 1.00, Web_Languages.csv. Zeilen des Pull Requests mit '# v5.73'
+#   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
+#   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
 #   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
 #   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
@@ -763,9 +776,41 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16", "_web/web_servotest2.py": "1.06", "_web/web_soundtest.py": "1.06",  # v5.66 (Stand nach Pull Request 89)
     "_web/web_macro_tree.py": "1.14",  # v5.67 (PR 90, dort 5.66)
     "_web/web_shutdown_notice.py": "1.04",  # v5.68 (PR 91, dort 5.66)
-    "_web/web_dialogs.py": "1.16",  # v5.69
-    "proggen/M18_Save_Load.py": "1.11",  # v5.71
+    "_web/web_dialogs.py": "1.17",  # v5.73
+    "proggen/M18_Save_Load.py": "1.12",  # v5.72
     "_web/web_form_options.py": "1.89",  # v5.69
+    "_web/web_colorcheck.py": "1.14",  # v5.74
+    "_web/web_dcckeyboard.py": "1.06",  # v5.74
+    "_web/web_form_comport.py": "1.57",  # v5.74
+    "_web/web_form_exchange.py": "1.05",  # v5.74
+    "_web/web_form_ledcoloranim.py": "1.03",  # v5.74
+    "_web/web_form_options.py": "1.90",  # v5.74 (entfallen)
+    "_web/web_form_other.py": "1.22",  # v5.74 (entfallen)
+    "_web/web_form_servoanim.py": "1.08",  # v5.74
+    "_web/web_house_tips.py": "1.02",  # v5.74
+    "_web/web_serial.py": "1.36",  # v5.74
+    "_web/web_servotest.py": "2.17",  # v5.74 (entfallen)
+    "_web/web_servotest.py": "2.18",  # v5.79
+    "_web/web_log.py": "1.17",  # v5.79 (entfallen)
+    "_web/web_servotest2.py": "1.07",  # v5.74
+    "_web/web_soundtest.py": "1.07",  # v5.74
+    "_web/web_startpage.py": "1.18",  # v5.74
+    "_web/web_tabs.py": "1.42",  # v5.74
+    "_web/web_usb_list.py": "1.01",  # v5.74
+    "_web/web_z21.py": "1.07",  # v5.74
+    "headless/headless_usb_detect.py": "1.03",  # v5.74
+    "proggen/M07_COM_Port.py": "1.22",  # v5.74
+    "proggen/M07_COM_Port_New.py": "1.30",  # v5.74
+    "proggen/M08_ARDUINO.py": "1.44",  # v5.74
+    "proggen/M09_Language.py": "1.10",  # v5.74
+    "_web/web_form_other.py": "1.23",  # v5.75 (entfallen)
+    "_web/web_form_other.py": "1.24",  # v5.78 (entfallen)
+    "proggen/Userform_Other.py": "1.05",  # v5.75
+    "proggen/M08_ARDUINO.py": "1.45", "headless/headless_pico.py": "1.04",  # v5.76 (Pull Request 99)
+    "_web/web_form_other.py": "1.25",  # v5.80
+    "_web/web_log.py": "1.18",  # v5.81
+    "_web/web_form_firmware.py": "1.07", "_web/web_form_options.py": "1.92",  # v5.83 (Pull Request 95)
+    "_web/web_macro_tree.py": "1.15",  # v5.84 (Pull Request 96)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -862,7 +907,7 @@ except Exception:                                     # noqa: BLE001  # v2.79
 
 
 def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
-    """Typ und Anschluss der Lichtmaschine fuer die Verbindungsmeldung, z. B. 'Pro/COM3'. Verbunden: der aktive Anschluss, sonst der des Blatts (sheet_port)."""
+    """Typ und Anschluss der LichtMaschine fuer die Verbindungsmeldung, z. B. 'Pro/COM3'. Verbunden: der aktive Anschluss, sonst der des Blatts (sheet_port)."""  # v5.74
     port = str(getattr(ctrl, "ARDUINO_current_portname", "") or "").strip() if connected else ""  # v5.42
     if not connected and str(getattr(ctrl, "connectstatus_text", "")).strip() in ("Verbindung verloren", tr("Verbindung verloren")):  # v5.58: nach einem Verbindungsverlust der verlorene Anschluss
         port = str(getattr(ctrl, "lost_port", "") or "").strip()  # v5.58
@@ -878,7 +923,7 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
         bt = _M02a.Get_BoardTyp()  # v5.42
         typ = "Pro" if bt == _M02.HT_ESP32 else ("Pico" if bt == _M02.HT_PICO else "Classic")  # v5.42
     except Exception:                                                      # noqa: BLE001  # v5.42
-        logger.debug("Typ der Lichtmaschine fuer die Verbindungsmeldung nicht lesbar", exc_info=True)  # v5.42
+        logger.debug("Typ der LichtMaschine fuer die Verbindungsmeldung nicht lesbar", exc_info=True)  # v5.42  # v5.74
         typ = ""  # v5.42
     return "/".join(x for x in (typ, port) if x)  # v5.42
 
@@ -1310,9 +1355,9 @@ def toolbar_buttons():
         ("Btn_Dialog.png", "Dialog\nWizard", "Dialog aufrufen", F00.Dialog_Button_Click),  # v2.76
         # ("Btn_Send_to_ARDUINO.png", "Setup\nübertragen", "ARDUINO aufrufen",  # v3.08 (entfallen)
         #  lambda: page.upload_to_ARDUINO_Button_click()),  # v3.08 (entfallen)
-        ("Btn_Send_to_ARDUINO.png", "Setup\nübertragen", "Konfiguration zur Lichtmaschine übertragen",  # v3.08
+        ("Btn_Send_to_ARDUINO.png", "Setup\nübertragen", "Konfiguration zur LichtMaschine übertragen",  # v3.08  # v5.74
          lambda: page.upload_to_ARDUINO_Button_click()),
-        ("Btn_Simulate.png", "Setup\nsimulieren", "Konfiguration im Simulator anzeigen (nur Simulator, ohne Lichtmaschine)",  # v3.58
+        ("Btn_Simulate.png", "Setup\nsimulieren", "Konfiguration im Simulator anzeigen (nur Simulator, ohne LichtMaschine)",  # v3.58  # v5.74
          lambda: None),
         # ("Btn_Insert_Row.png", "Zeile\neinfügen", "Zeile\neinfügen", F00.Insert_Button_Click),  # v3.08 (entfallen: der Zeilenumbruch im Tooltip ergab 'Zeileeinfügen')
         ("Btn_Insert_Row.png", "Zeile\neinfügen", "Zeile einfügen", F00.Insert_Button_Click),  # v3.08
@@ -1414,6 +1459,14 @@ JS_MENU_FIT = """
 JS_HOTKEYS = """
 (function () {
   document.addEventListener('keydown', function (e) {
+    // F5 (wie Visual Studio): Setup uebertragen. Die Taste laedt nie die Seite neu (Strg+F5 und Umschalt+F5 bleiben dem Browser).  // v5.73
+    if (e.key === 'F5' && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {  // v5.73
+      e.preventDefault(); e.stopPropagation();  // v5.73
+      var t5 = e.target, tag5 = t5 && t5.tagName ? t5.tagName.toUpperCase() : '';  // v5.73
+      if (e.repeat || tag5 === 'INPUT' || tag5 === 'TEXTAREA' || tag5 === 'SELECT' || (t5 && t5.isContentEditable) || document.querySelector('.q-dialog')) { return; }  // v5.73
+      if (typeof emitEvent === 'function') { emitEvent('mll_hotkey', {op: 'transfer'}); }  // v5.73
+      return;  // v5.73
+    }  // v5.73
     if (!e.key || !(e.ctrlKey || e.metaKey) || e.altKey) { return; }
     var key = e.key.toLowerCase(), op = null;
     if (key === 'z' && !e.shiftKey) { op = 'undo'; }
@@ -1930,7 +1983,20 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
 # VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
-VERSION = "5.71 (2026-11-30)"  # v5.71
+# VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
+# VERSION = "5.72 (2026-11-30)"  # v5.73 (entfallen)
+# VERSION = "5.73 (2026-11-30)"  # v5.74 (entfallen)
+VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)
+# VERSION = "5.75 (2026-11-30)"  # v5.76 (entfallen)
+# VERSION = "5.76 (2026-11-30)"  # v5.77 (entfallen)
+# VERSION = "5.77 (2026-11-30)"  # v5.78 (entfallen)
+# VERSION = "5.78 (2026-11-30)"  # v5.79 (entfallen)
+# VERSION = "5.79 (2026-11-30)"  # v5.80 (entfallen)
+# VERSION = "5.80 (2026-11-30)"  # v5.81 (entfallen)
+# VERSION = "5.81 (2026-11-30)"  # v5.82 (entfallen)
+# VERSION = "5.82 (2026-11-30)"  # v5.83 (entfallen)
+# VERSION = "5.83 (2026-11-30)"  # v5.84 (entfallen)
+VERSION = "5.84 (2026-11-30)"  # v5.84
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2450,24 +2516,31 @@ def font_css(ctrl) -> str:
 JS_ROW_HEIGHT = ("params => Math.round((params.node.rowPinned ? "  # v3.71: eine Zeile je Datenzeile (kein Zeilenumbruch mehr)
                  "(params.data && params.data._r === 0 ? 18 : 46) : 22) * (window.mllGridScale || 1))")  # v3.71
 
+ICON_CLICK_DELAY = 0.2                                    # Sekunden: so lange wartet der Einfachklick auf das Makro-Symbol auf einen zweiten Klick (Doppelklick = gleich der Dialog des Makros)  # v5.73
+
 JS_DBLCLICK = """
 <script>
 // Doppelklick auf Name und Beleuchtung (Spalten und erste Datenzeile setzt der Server in window.mllDbl): Makroauswahl statt Bearbeiten. Mit Umschalt: Bearbeiten.
 // Schalter in den Programm Einstellungen (Standard an seit 5.27). Die Capture-Phase faengt das Ereignis vor AG Grid ab, sonst startet das Bearbeiten.
-window.mllDbl = {on: false, cols: [], typeCol: null, first: 0};  // v3.71
+// window.mllDbl = {on: false, cols: [], typeCol: null, first: 0};  // v3.71 (entfallen)
+window.mllDbl = {on: false, cols: [], typeCol: null, iconCol: null, first: 0};  // v5.73
 document.addEventListener('dblclick', function (e) {
   const d = window.mllDbl;
   if (!d) return;   // v3.71
-  if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)
+  // if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73 (entfallen: steht hinter der Spalte, im Symbol zaehlt Umschalt nicht)
   const cell = e.target && e.target.closest ? e.target.closest('.ag-cell') : null;
   if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen
   const col = cell.getAttribute('col-id');
-  if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl
+  // if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73 (entfallen)
+  const isIcon = !!col && col === d.iconCol;   // v5.73: Doppelklick auf das Makro-Symbol: gleich der Dialog des Makros (immer, auch mit Umschalt)
+  if (e.shiftKey && !isIcon) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73
+  if (!col || (!isIcon && col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73
   const row = cell.closest('.ag-row');
   const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
   if (isNaN(r) || r < d.first) return;
   e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
-  emitEvent('mll_dblmacro', {r: r, col: col});
+  // emitEvent('mll_dblmacro', {r: r, col: col});  // v5.73 (entfallen)
+  emitEvent('mll_dblmacro', {r: r, col: col, quick: isIcon});  // v5.73
 }, true);
 </script>
 """
@@ -3012,7 +3085,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # connect_btn = ui.button("Mit ARDUINO verbinden", on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")      # fuer alle Reiter: rot ohne, gruen mit Verbindung zum Arduino  # v2.01  # v3.83 (entfallen)
         # connect_btn = ui.button(tr("Mit Lichtmaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14 (entfallen: jetzt mit Pfeil und Menue)
         with ui.button_group().props("unelevated"):  # v4.14: Knopf mit Pfeil: Verbindung trennen, neu verbinden, Board wechseln
-            connect_btn = ui.button(tr("Mit Lichtmaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14
+            connect_btn = ui.button(tr("Mit LichtMaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14  # v5.74
             connect_arrow = ui.button(icon="arrow_drop_down").props("unelevated dense color=negative")  # v4.14
             with connect_arrow:  # v4.14
                 with ui.menu():  # v4.14
@@ -3031,7 +3104,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # connect_btn.tooltip("Verbindung zum Arduino herstellen (wie Lichtmaschine → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Menü Lichtmaschine → Trennen")  # v2.01  # v3.83  # v3.84 (entfallen)
         # connect_btn.tooltip("Verbindung zur Lichtmaschine herstellen (wie ARDUINO → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Pfeil neben dem Knopf oder Menü ARDUINO → Trennen")  # v2.01  # v3.83  # v4.14  # v4.18 (entfallen)
         # connect_btn.tooltip("Verbindung zur Lichtmaschine herstellen (wie Lichtmaschine → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Pfeil neben dem Knopf oder Menü Lichtmaschine → Trennen")  # v4.18  # v4.51 (entfallen)
-        connect_btn.tooltip(tr("Ohne Verbindung: mit der Lichtmaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42
+        connect_btn.tooltip(tr("Ohne Verbindung: mit der LichtMaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42  # v5.74
         web_fullscreen.button()                                       # Vollbild ein und aus: neben Beenden, in jedem Reiter erreichbar und auch im Vollbild sichtbar  # v1.81
         # ui.button("Beenden", on_click=quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78 (entfallen)
         with ui.column().classes("items-end gap-0 mll-quitcol"):  # v3.78: unter dem Knopf Beenden die Version der MobaLedLib (nur mit der ARDUINO IDE)
@@ -3101,7 +3174,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if state.get("connected_shown") != connected:                   # Knopf Mit ARDUINO verbinden: rot ohne Verbindung, gruen mit Verbindung  # v2.01
             state["connected_shown"] = connected  # v2.01
             # connect_btn.set_text("Mit ARDUINO verbunden" if connected else "Mit ARDUINO verbinden")  # v2.01  # v3.83 (entfallen)
-            connect_btn.set_text(tr("Trennen") if connected else tr("Mit Lichtmaschine verbinden"))  # v3.83, v5.42: mit Verbindung heisst der Knopf Trennen
+            connect_btn.set_text(tr("Trennen") if connected else tr("Mit LichtMaschine verbinden"))  # v3.83, v5.42: mit Verbindung heisst der Knopf Trennen  # v5.74
             connect_btn.props("color=positive" if connected else "color=negative")  # v2.01
             connect_arrow.props("color=positive" if connected else "color=negative")  # v4.14
             if connected:  # v4.14: die Verbindung merken: beim naechsten Start wird sie wiederhergestellt
@@ -3898,20 +3971,25 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def update_dbl(ws, force=False):
         """Dem Browser sagen, ob und in welchen Spalten ein Doppelklick die Makroauswahl oeffnet (nur Datenblaetter, Schalter in den Einstellungen)."""
         # cols, first = [], 0  # v3.71 (entfallen)
-        cols, type_col, first = [], None, 0  # v3.71
+        # cols, type_col, first = [], None, 0  # v3.71 (entfallen)
+        cols, type_col, icon_col, first = [], None, None, 0  # v5.73
         try:
             if M28.Is_Data_Sheet(ws):
                 M25.Make_sure_that_Col_Variables_match(ws)
                 cols = [f"c{int(M25.LanName_Col) - 1}", f"c{int(M25.Config__Col) - 1}"]
                 type_col = f"c{int(M25.Inp_Typ_Col) - 1}"  # v3.71
+                ic_ = icon_column(ws)  # v5.73
+                icon_col = f"c{ic_}" if ic_ is not None else None  # v5.73
                 first = int(M02.FirstDat_Row) - 1
         except Exception:                                    # noqa: BLE001
             logger.debug("Spalten fuer den Doppelklick nicht ermittelbar", exc_info=True)
         on = bool(cols) and web_layout.get_dblclick(ctrl)
-        key = (on, tuple(cols), type_col, first)  # v3.71
+        # key = (on, tuple(cols), type_col, first)  # v3.71 (entfallen)
+        key = (on, tuple(cols), type_col, icon_col, first)  # v5.73
         if key != dbl_sent["key"] or force:
             dbl_sent["key"] = key
-            ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "first": first}))  # v3.71
+            # ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "first": first}))  # v3.71 (entfallen)
+            ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "iconCol": icon_col, "first": first}))  # v5.73
 
     def is_libraries_sheet(ws) -> bool:
         return ws.Name == M02.LIBRARYS__SH
@@ -4848,6 +4926,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.info("cellClicked Argumente: %s -> Spalte '%s'", sorted(a.keys()), col_id)
         if "_r" not in data:
             return
+        state["icon_click"] = None  # v5.73: ein neuer Klick bricht den wartenden Einfachklick auf das Symbol ab
+        click_t = time.monotonic()  # v5.73: Zeitpunkt dieses Klicks (ein Doppelklick danach bricht den Einfachklick ab, auch wenn dieser seine Marke erst nach dem Doppelklick setzt)
         r = int(data["_r"])
         if col_id == "_rn":                     # Klick auf die Zeilennummer: ganze Zeile
             # Wie in Excel ist die aktive Zelle einer markierten Zeile ihre erste Zelle; die Makros
@@ -4876,8 +4956,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return  # v3.72: zweiter Klick des Doppelklicks
         await fire_selection_event(state["ws"])
         ws_ = state["ws"]
-        if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:
-            await open_macro_dialog(ws_)
+        # if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.73 (entfallen)
+            # await open_macro_dialog(ws_)  # v5.73 (entfallen)
+        if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.73
+            token = object()  # v5.73
+            state["icon_click"] = token  # v5.73: wartet auf einen zweiten Klick; der Doppelklick (on_dblmacro, quick) und jeder weitere Klick loeschen die Marke
+            await asyncio.sleep(ICON_CLICK_DELAY)  # v5.73
+            if state.get("icon_click") is not token or state.get("icon_dbl_t", 0) >= click_t or state["busy"]:  # v5.73
+                return  # v5.73
+            state["icon_click"] = None  # v5.73
+            await open_macro_dialog(ws_)  # v5.73
 
     async def on_selection_changed(e):
         rows = await grid.get_selected_rows()
@@ -5889,10 +5977,43 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 # menu_row("Farbe mit Mini-Farbtest ändern …", "F3")  # v4.58  # v4.81 (entfallen)
                 menu_row("Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern …", "F3")  # v4.81
 
+    async def quick_edit_macro(ws_, r, c):  # v5.73
+        """Doppelklick auf das Makro-Symbol: der Dialog des vorhandenen Makros mit seinen Werten, ohne Makroauswahl (wie Umschalt + Doppelklick in der Grafik). Das Makro der Zeile wird mit der Suche der Makroauswahl
+        ermittelt; ist die Zelle leer, oeffnet die Makroauswahl; ist das Makro unbekannt, oeffnet sie mit einem Hinweis."""  # v5.73
+        from _web import web_macro_tree  # v5.73
+        ws_.tksheet.set_selection(cells={(r, c)}, current=(r, c))  # v5.73
+        await fire_selection_event(ws_)  # v5.73
+
+        def lookup():  # v5.73
+            ws_.Activate()  # v5.73
+            M25.Make_sure_that_Col_Variables_match(ws_)  # v5.73
+            text = str(ws_.tksheet.get_cell_data(r, int(M25.Config__Col) - 1) or "").strip()  # v5.73
+            return text, web_macro_tree.macro_result_for_text(text)  # v5.73
+        try:  # v5.73
+            text, found = await run_in_worker(lookup)  # v5.73
+        except Exception:                                  # noqa: BLE001  # v5.73
+            logger.debug("Makro der Zeile nicht ermittelt", exc_info=True)  # v5.73
+            text, found = "", ""  # v5.73
+        if found:  # v5.73
+            web_macro_tree.force_result(found)  # v5.73
+        elif text:  # v5.73
+            ui.notify(tr("Das Makro in dieser Zeile ist nicht bekannt. Die Makroauswahl wird geöffnet."), type="warning")  # v5.73
+        try:  # v5.73
+            await open_macro_dialog(ws_)  # v5.73
+        finally:  # v5.73
+            web_macro_tree.clear_forced()  # v5.73
+
     async def on_dblmacro(e):
         # """Doppelklick auf Name oder Beleuchtung (nur mit dem Schalter in den Programm Einstellungen): wie in Excel die Makroauswahl"""  # v3.71 (entfallen)
         """Doppelklick auf Typ, Name oder Beleuchtung."""  # v3.71
         a = e.args or {}
+        if a.get("quick"):  # v5.73: Doppelklick auf das Makro-Symbol: den wartenden Einfachklick abbrechen und warten, bis die Klicks davor fertig sind (wie in on_graph_hit)
+            state["icon_click"] = None  # v5.73
+            state["icon_dbl_t"] = time.monotonic()  # v5.73
+            for _ in range(30):  # v5.73
+                if not state["busy"]:  # v5.73
+                    break  # v5.73
+                await asyncio.sleep(0.1)  # v5.73
         # if state["busy"] or not web_layout.get_dblclick(ctrl):  # v3.71 (entfallen)
         if state["busy"]:  # v3.71
             return
@@ -5904,6 +6025,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not M28.Is_Data_Sheet(ws_) or r + 1 < M02.FirstDat_Row:  # v3.71
             return  # v3.71
         M25.Make_sure_that_Col_Variables_match(ws_)  # v3.71
+        if a.get("quick") and c + 1 == M25.MacIcon_Col:  # v5.73: Doppelklick auf das Makro-Symbol
+            state["icon_click"] = None  # v5.73
+            await quick_edit_macro(ws_, r, c)  # v5.73
+            return  # v5.73
         if c + 1 == M25.Inp_Typ_Col:  # v3.71: Doppelklick auf Typ: Typauswahl (Beitrag moosbewohner, PR 5)
             def choose_type():  # v3.71
                 ws_.Activate()  # v3.71
@@ -6720,6 +6845,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await op_undo_redo(True)
         elif op == "save":
             await permanent_save()
+        elif op == "transfer":  # v5.73: F5 = Knopf Setup uebertragen, nur im Reiter Programm Generator
+            if tabs.value != "pg":  # v5.73
+                return  # v5.73
+            if state["busy"]:  # v5.73
+                ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v5.73
+                return  # v5.73
+            await transfer_setup()  # v5.73
 
     ui.on("mll_hotkey", on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey
 
@@ -7053,7 +7185,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         return port == "" or port.upper() in ("NO DEVICE", "COM?")
 
     async def auto_connect_after_detect(client=None):  # v4.04  # v4.26: client = Seite des Befehls
-        """Nach 'Board und USB Port erkennen' (Lichtmaschine): gleich per USB verbinden. Wird gestartet, wenn das Optionsfenster geschlossen ist."""
+        """Nach 'Board und USB Port erkennen' (LichtMaschine): gleich per USB verbinden. Wird gestartet, wenn das Optionsfenster geschlossen ist."""  # v5.74
         for _ in range(200):                           # der Befehl Optionen laeuft noch kurz weiter (busy): bis 20 s warten
             if not state["busy"]:
                 break
@@ -7094,7 +7226,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         after_connect()  # v2.01
 
     async def connect_from_header():  # v2.01
-        """Knopf Mit Lichtmaschine verbinden: ohne Verbindung verbinden; mit Verbindung trennen (v5.42)"""  # v2.01
+        """Knopf Mit LichtMaschine verbinden: ohne Verbindung verbinden; mit Verbindung trennen (v5.42)"""  # v2.01  # v5.74
         try:  # v2.01
             if ctrl.is_connection_open():  # v2.01
                 await disconnect_arduino()  # v5.42: der Knopf heisst dann Trennen
@@ -7117,7 +7249,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         await connect_arduino()  # v4.14
 
     async def change_board():  # v4.14
-        """Board wechseln: Fenster Optionen mit Board und USB Port erkennen (Reiter Lichtmaschine)"""  # v4.14
+        """Board wechseln: Fenster Optionen mit Board und USB Port erkennen (Reiter LichtMaschine)"""  # v4.14  # v5.74
         await run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.14
 
     def _port_present(port) -> bool:  # v4.14
@@ -7154,7 +7286,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def _search_lichtmaschine(own_port, other_port, want_type=""):  # v4.14  # v4.90: want_type = Typ laut Blatt
 
-        """Genau eine angeschlossene Lichtmaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14
+        """Genau eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14  # v5.74
         import proggen.M07_COM_Port as _M07  # v4.14
         cands = []  # v4.14
         try:  # v4.14
@@ -7178,7 +7310,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         return cands[0] if len(cands) == 1 else None  # v4.14: bei mehreren Geraeten nicht raten
 
     def _stored_ports():  # v4.14
-        """(Anschluss der Lichtmaschine, Anschluss LNet/DCC) aus der Konfiguration bzw. dem Blatt, sonst ''"""  # v4.14
+        """(Anschluss der LichtMaschine, Anschluss LNet/DCC) aus der Konfiguration bzw. dem Blatt, sonst ''"""  # v4.14  # v5.74
         def one(col):  # v4.14
             try:  # v4.14
                 raw = str(state["ws"].Cells(M02.SH_VARS_ROW, col)).strip().lstrip("*").strip()  # v4.14
@@ -7229,7 +7361,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     async def startup_autoconnect():  # v4.14
         """Beim Start (parallel zum Laden der Tabellen, im eigenen Thread): 1. die Verbindung wiederherstellen, die beim letzten Beenden aktiv war;
-        2. sonst eine angeschlossene Lichtmaschine (Nano, ESP32, Pico) suchen und, wenn es genau eine gibt, verbinden. Ohne Dialoge; abschaltbar in den Programm Einstellungen."""  # v4.14
+        2. sonst eine angeschlossene LichtMaschine (Nano, ESP32, Pico) suchen und, wenn es genau eine gibt, verbinden. Ohne Dialoge; abschaltbar in den Programm Einstellungen."""  # v4.14
         if not _web_tabs.is_auto_connect(ctrl) or ctrl.is_connection_open():  # v4.14
             return  # v4.14
         for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14
@@ -7265,14 +7397,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if ok:  # v4.14
             if hint:  # v5.50
                 _store_hint_port(what)  # v5.50
-            ui.notify(tr("Mit der Lichtmaschine verbunden ({port}).", port=what), type="positive")  # v4.14
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.14  # v5.74
             after_connect()  # v4.14
         else:  # v4.14
             logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14
 
     async def connection_after_restore():  # v5.42
         """Nach 'Zwischengespeicherter Stand' wiederherstellen: Typ (Nano, ESP32, Pico) oder Anschluss im Blatt koennen andere sein als die offene Verbindung.
-        Dann die Verbindung trennen und die Lichtmaschine des Blatts suchen und verbinden (Autoconnect). Ohne offene Verbindung geschieht nichts."""
+        Dann die Verbindung trennen und die LichtMaschine des Blatts suchen und verbinden (Autoconnect). Ohne offene Verbindung geschieht nichts."""
         try:  # v5.42
             if not ctrl.is_connection_open() or state["ws"] is None:  # v5.42
                 return  # v5.42
@@ -7310,11 +7442,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ctrl.setConfigData("serportname", what)  # v5.42
                 except Exception:                      # noqa: BLE001  # v5.42
                     logger.debug("Anschluss nicht gespeichert", exc_info=True)  # v5.42
-                ui.notify(tr("Mit der Lichtmaschine verbunden ({port}).", port=what), type="positive")  # v5.42
+                ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v5.42  # v5.74
                 after_connect()  # v5.42
             else:  # v5.42
-                logger.info("Wiederhergestellt: keine passende Lichtmaschine gefunden")  # v5.42
-                ui.notify(tr("Die Verbindung wurde getrennt, weil Typ oder Anschluss im wiederhergestellten Stand anders sind. Bitte „Mit Lichtmaschine verbinden“ drücken."), type="warning")  # v5.42
+                logger.info("Wiederhergestellt: keine passende LichtMaschine gefunden")  # v5.42  # v5.74
+                ui.notify(tr("Die Verbindung wurde getrennt, weil Typ oder Anschluss im wiederhergestellten Stand anders sind. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v5.42  # v5.74
         except Exception:                                  # noqa: BLE001  # v5.42
             logger.debug("Verbindung nach dem Wiederherstellen nicht angepasst", exc_info=True)  # v5.42
 
@@ -7342,7 +7474,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if want and _connected_type_known() and have != want and not force and not state["busy"]:  # v5.61
                     logger.info("Blattwechsel %s: Blatt ohne eigene Verbindung, Blatt-Typ '%s', verbunden '%s': Verbindung getrennt", ws.Name, want, have)  # v5.61
                     await run.io_bound(_disconnect_locked)  # v5.61
-                    ui.notify(tr("Die Verbindung wurde getrennt, weil das Blatt für eine andere Lichtmaschine ({want}) gilt als die verbundene ({have}).", want=want, have=have), type="warning")  # v5.61
+                    ui.notify(tr("Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have}).", want=want, have=have), type="warning")  # v5.61  # v5.74
                 return  # v4.92
             logger.info("Blattwechsel %s: USB-Anschluss '%s', WLAN-Ziel %s, offene Verbindung '%s' (WLAN: %s)", ws.Name, sheet_port if has_usb else "-", target[0] if target else "-", current, via_ip)  # v4.91  # v4.92
             if target is not None:  # v4.92
@@ -7374,15 +7506,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     except Exception:                      # noqa: BLE001  # v4.90
                         logger.debug("Anschluss nicht gespeichert", exc_info=True)  # v4.90
             if ok:  # v4.92
-                ui.notify(tr("Mit der Lichtmaschine verbunden ({port}).", port=what), type="positive")  # v4.90
+                ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.90  # v5.74
                 if _connected_type_known() and not _connected_type_ok():  # v5.61: am eingestellten Anschluss meldet sich ein anderer Typ als im Blatt: warnen (der Anschluss bleibt, der Anwender hat ihn eingestellt)
-                    ui.notify(tr("Achtung: Am Anschluss {port} meldet sich eine andere Lichtmaschine ({have}) als im Blatt eingestellt ({want}).", port=what, have=_connected_type(), want=_sheet_board_type()), type="warning")  # v5.61
+                    ui.notify(tr("Achtung: Am Anschluss {port} meldet sich eine andere LichtMaschine ({have}) als im Blatt eingestellt ({want}).", port=what, have=_connected_type(), want=_sheet_board_type()), type="warning")  # v5.61  # v5.74
                 if restart:  # v5.62: beim Reiterwechsel startet der Reiter den Direktmodus danach selbst
                     after_connect()  # v4.90
             else:  # v4.92
                 logger.info("Blattwechsel: keine Verbindung hergestellt")  # v4.92
                 await run.io_bound(_disconnect_locked)  # v5.61: keine Verbindung zu einer anderen Lichtmaschine stehen lassen (der Anschluss des Blatts fehlt oder meldet sich nicht)
-                ui.notify(tr("Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit Lichtmaschine verbinden“ drücken.", port=(target[0] if target else sheet_port)), type="warning")  # v5.61
+                ui.notify(tr("Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken.", port=(target[0] if target else sheet_port)), type="warning")  # v5.61  # v5.74
         except Exception:                                  # noqa: BLE001  # v4.90
             logger.debug("Verbindung nicht an das Blatt angepasst", exc_info=True)  # v4.90
 
@@ -7419,7 +7551,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ctrl.sheet_port_provider = lambda: (_stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts
 
     async def connect_after_upload():  # v4.14
-        """Nach dem Hochladen zur Lichtmaschine: mit dieser Lichtmaschine verbinden (nach einer WLAN-Uebertragung ueber WLAN)."""  # v4.14
+        """Nach dem Hochladen zur LichtMaschine: mit dieser LichtMaschine verbinden (nach einer WLAN-Uebertragung ueber WLAN)."""  # v4.14  # v5.74
         info = dict(ota_arduino.Last_Upload)  # v4.14
         ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
         if not info.get("ok") or not _web_tabs.is_auto_connect(ctrl):  # v4.14
@@ -7446,10 +7578,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     break  # v4.14
                 await asyncio.sleep(2)  # v4.14
         if ok:  # v4.14
-            ui.notify(tr("Mit der Lichtmaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14  # v5.74
             after_connect()  # v4.14
         else:  # v4.14
-            ui.notify(tr("Nach dem Hochladen konnte nicht mit der Lichtmaschine verbunden werden. Bitte „Mit Lichtmaschine verbinden“ drücken."), type="warning")  # v4.14
+            ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v4.14  # v5.74
 
     from _web import web_esp32_ota
     import proggen.M02a_Public as ota_boards
@@ -7464,7 +7596,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         return match.group(0) if match else ""
 
     async def simulate_setup():  # v3.58
-        """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die Lichtmaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58
+        """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
         M39.Set_Sim_Override(3)  # v3.58
         try:  # v3.58
             await run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren")()  # v3.58
@@ -7472,7 +7604,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             M39.Set_Sim_Override(None)  # v3.58
 
     async def transfer_setup():  # v4.14
-        """Setup uebertragen und danach mit der Lichtmaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14
+        """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
         ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
         await _transfer_setup()  # v4.14
         await connect_after_upload()  # v4.14
@@ -8460,7 +8592,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             show(state["ws"])  # v3.98
 
     async def start_with_choice(central, machine):  # v5.23: Knopf Anfangen der Startseite
-        """Tabellen anderer Zentralen verbergen, die Tabelle der Zentrale oeffnen, Startprogramm der Lichtmaschine laden, Board einstellen"""  # v5.23
+        """Tabellen anderer Zentralen verbergen, die Tabelle der Zentrale oeffnen, Startprogramm der LichtMaschine laden, Board einstellen"""  # v5.23  # v5.74
         from _web import web_startpage as SP  # v5.23
         page_ids = {}  # v5.23
         for w_ in wb.sheets:  # v5.23
@@ -8485,7 +8617,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         activate(target_ws)  # v5.23
         rebuild_sheet_tabs()  # v5.23
         program = SP.program_file(here, machine, central)  # v5.23
-        logger.info("Startseite: Zentrale %s, Lichtmaschine %s, Tabelle %s, Startprogramm %s", central, machine, target, program or "-")  # v5.23
+        logger.info("Startseite: Zentrale %s, LichtMaschine %s, Tabelle %s, Startprogramm %s", central, machine, target, program or "-")  # v5.23  # v5.74
 
         def work():  # v5.23
             import proggen.M28_Diverse as _M28  # v5.23

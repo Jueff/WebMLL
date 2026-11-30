@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-11-26) - M07_COM_Port_New.py
+# Datei-Version: 1.30 (2026-11-30) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.29
-# Last Update:    2026-11-26
+# Version:        1.30
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
 #   1.27  2026-11-26  Toleranteres Lesen der Antwort auf ~MLLINFO und ~MLLCFG INFO (Parse_Kv): unbekannte Schluessel werden uebergangen, Schluessel in Gross-/Kleinschreibung, Werte in Anfuehrungszeichen, Trenner Leerzeichen, Komma oder Semikolon, Zeichen vor der Kennung, Eintraege ohne =; type immer in Grossbuchstaben. Zeilen mit '# v1.27'
@@ -384,7 +385,7 @@ def _Is_Blocked(e):  # v1.20
 
 
 def _Main_Connection(Port):  # v1.18
-    """Aktive Verbindung des Hauptprogramms (zum Beispiel Autoconnect der Lichtmaschine) an diesem Anschluss: (Controller, Port-Objekt), sonst (None, None).
+    """Aktive Verbindung des Hauptprogramms (zum Beispiel Autoconnect der LichtMaschine) an diesem Anschluss: (Controller, Port-Objekt), sonst (None, None).
     Ein verbundener Anschluss wird nicht getrennt, sondern ueber diese Verbindung abgefragt und angesprochen."""
     try:
         con = PG.global_controller
@@ -529,9 +530,9 @@ def _Ask(ser, Cmd, Prefix, Timeout, seen=None):  # v1.11; v1.16: seen sammelt ue
 
 def Query_Info(Port, Board, Timeout=1.2):  # v1.11
     """Fragt ESP32/Pico/Servo-Modul in EINER Sitzung ab (ein Oeffnen des Anschlusses): '~MLLCFG INFO' und '~MLLINFO'.
-    Liefert (cfg, fw): cfg = {'proto','sig','valid','free'} (Lichtmaschine mit MLLDynConfig) oder None;
+    Liefert (cfg, fw): cfg = {'proto','sig','valid','free'} (LichtMaschine mit MLLDynConfig) oder None;
     fw = {'type','platform','ver'} (type=LICHTMASCHINE oder PICOSERVO) oder None.
-    Ein Servo-Modul wird in M07.SERVO_PORTS eingetragen: es ist dann nicht als Lichtmaschine waehlbar.
+    Ein Servo-Modul wird in M07.SERVO_PORTS eingetragen: es ist dann nicht als LichtMaschine waehlbar.
     v1.16: Die Zeiten der einzelnen Schritte (Sperre, Hauptverbindung trennen, Oeffnen, Antworten) stehen im Protokoll; Bootmeldungen, die nach dem Oeffnen kommen
     (ESP32: 'rst:', 'ets ', 'ESP-ROM'), zeigen einen Reset durch das Oeffnen."""
     cfg_raw = None

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation unter Windows ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
 
 Diese Seite gilt für **Windows 10 und Windows 11**. Du brauchst keine Eingabeaufforderung: Die Installation startest du mit einem Doppelklick.
 
@@ -59,9 +59,9 @@ Am Ende steht im Fenster **„Fertig. Starten: Desktop-Symbol MobaLedLib Studio�
 
 **Beenden:** Klicke oben rechts auf den Knopf **Beenden**. Das schwarze Fenster schließt sich dabei von selbst.
 
-===== Schritt 5: Die Lichtmaschine anschließen =====
+===== Schritt 5: Die LichtMaschine anschließen =====
 
-Stecke die Lichtmaschine mit dem USB-Kabel an den Computer. Windows richtet ihn selbst ein. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
+Stecke die LichtMaschine mit dem USB-Kabel an den Computer. Windows richtet ihn selbst ein. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
 
 ===== Das Programm aktualisieren =====
 
@@ -78,7 +78,7 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 | Der Browser öffnet sich nicht | Tippe in die Adresszeile eines Browsers ''localhost:8080'' ein. |
 | „Port 8080 ist belegt“ | Das Programm läuft schon. Mache einen Doppelklick auf das Symbol: Es öffnet nur den Browser. |
 | Das schwarze Fenster geht sofort wieder zu | Öffne im Ordner **install** eine Eingabeaufforderung (in die Adressleiste des Explorers **cmd** tippen, Enter) und gib ''start_windows.bat'' ein. Dann bleibt die Fehlermeldung stehen. |
-| Windows erkennt die Lichtmaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). Bei Nachbauten mit dem Chip **CH340** hilft der [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]]. |
+| Windows erkennt die LichtMaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). Bei Nachbauten mit dem Chip **CH340** hilft der [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]]. |
 | Bei der Installation erscheint ein Fehler mit //pip// | Prüfe die Internetverbindung und starte **install_windows.bat** noch einmal. |
 
 Mehr zu Problemen allgemein: [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]].

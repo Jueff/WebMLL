@@ -1,17 +1,18 @@
-# Datei-Version: 1.00 (2026-11-26) - test_port_hint.py
+# Datei-Version: 1.01 (2026-11-30) - test_port_hint.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_hint.py
 # Path:           test_port_hint.py
-# Version:        1.00
-# Last Update:    2026-11-26
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-26  Neu: negative Zahl im Anschluss (-3 = Hinweis COM3) beim Hochladen und beim Setup uebertragen (M07_COM_Port 1.20: Resolve_Port_Hint)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_port_hint.py
 
-Startet die echte Arbeitsmappe ohne Oberflaeche (wie test_protocol_switch.py) und prueft, dass eine negative Zahl im Anschluss der Lichtmaschine als Hinweis dient:
+Startet die echte Arbeitsmappe ohne Oberflaeche (wie test_protocol_switch.py) und prueft, dass eine negative Zahl im Anschluss der LichtMaschine als Hinweis dient:
 Ist COM<n> am Rechner vorhanden und passt der Typ des Geraets zum Blatt, wird COM<n> ins Blatt eingetragen; sonst bleibt der Anschluss ungueltig und der Anwender
 muss das Geraet erkennen lassen (Dialog). Die Anschlussliste des Rechners wird ersetzt. Nur unter Windows (dort steht die Zahl fuer COM<n>)."""
 import os

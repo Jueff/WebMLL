@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-25) - web_z21.py
+# Datei-Version: 1.07 (2026-11-30) - web_z21.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_z21.py
 # Path:           _web/web_z21.py
-# Version:        1.06
-# Last Update:    2026-11-25
+# Version:        1.07
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter Z21 Simulator (mlpyproggen/Z21MonitorPage.py ohne Tk), Phase 1: Z21-Protokoll ueber UDP 21105 mit einem Arduino (Start, Stop, Taster-Adressen, Protokollfenster)
 #   1.01  2026-10-21  Phase 2: Rueckmeldung (RMBUS) vom Arduino an die Z21-Clients (Zuhoerer fuer die Zeilen JSON:{RMBUS}, zyklische Abfrage ?*, notifyZ21_RMBUS_DATA), LAN_RMBUS_GETDATA antwortet dem Anfragenden, Status mit der Zahl der Clients
 #   1.02  2026-10-26  Zusammengesetzte Meldungen (Verkettungen und f-Strings) mit tr(...) uebersetzbar gemacht
@@ -526,7 +527,7 @@ class Z21Simulator:
             connected = False
         if not connected:
             # self.emit("Hinweis: keine Verbindung zum ARDUINO. Die Befehle werden erst gesendet, wenn „Mit ARDUINO verbinden“ (Kopfzeile) gelungen ist.")  # v3.83 (entfallen)
-            self.emit("Hinweis: keine Verbindung zur Lichtmaschine. Die Befehle werden erst gesendet, wenn „Mit Lichtmaschine verbinden“ (Kopfzeile) gelungen ist.")  # v3.83
+            self.emit("Hinweis: keine Verbindung zur LichtMaschine. Die Befehle werden erst gesendet, wenn „Mit LichtMaschine verbinden“ (Kopfzeile) gelungen ist.")  # v3.83  # v5.74
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self._loop, args=(sock, self.stop_event), daemon=True, name="Z21Simulator")
         self.thread.start()

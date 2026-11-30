@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-28) - web_soundtest.py
+# Datei-Version: 1.07 (2026-11-30) - web_soundtest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_soundtest.py
 # Path:           _web/web_soundtest.py
-# Version:        1.06
-# Last Update:    2026-11-28
+# Version:        1.07
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter Sound Test (mlpyproggen/SoundCheckPage.py ohne Tk): Adresse, LED Kanal, Impulslaenge, R/G/B, Senden mit Impuls, Direktmodus
 #   1.01  2026-10-21  Die Taste Verbinden entfaellt: verbunden wird mit der Taste Mit ARDUINO verbinden in der Kopfzeile fuer alle Reiter; neu SoundPage.on_connected (Direktmodus nach dem Verbinden)
 #   1.02  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text)
@@ -66,7 +67,7 @@ DEFAULTS = {                           # (Text, Min, Max, Vorgabe, Hinweis) fall
     "Sound_BLUE": ("Sound Anschluss B", 0, 255, 0, "Sound Anschluss B"),
 }
 CHANNELS_UNKNOWN = 4                  # Zahl der LM-Ausgaenge in der Auswahl, solange die Startmeldung der Lichtmaschine fehlt (0 bis 3)  # v1.06
-TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die Lichtmaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v1.06
+TEXT_CHANNEL_HINT = "Zur Auswahl stehen die Ausgänge, die die LichtMaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3."  # v1.06  # v5.74
 SEND_ON_CHANGE = ("Sound_Address", "Sound_ImpulsLength", "Sound_RED", "Sound_GREEN", "Sound_BLUE")          # ValueChangeEvent im Original
 
 CSS = """
@@ -156,7 +157,7 @@ class SoundModel:
         return max(0, leds[channel] - 1) if leds and 0 <= channel < len(leds) else self.definition("Sound_Address")[2]  # v1.06
 
     def fit_limits(self):  # v1.06
-        """LM-Ausgang und Adresse in die Grenzen der verbundenen Lichtmaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v1.06
+        """LM-Ausgang und Adresse in die Grenzen der verbundenen LichtMaschine bringen; geaenderte Werte werden gemerkt. Rueckgabe: True, wenn sich etwas geaendert hat"""  # v1.06  # v5.74
         channel = max(0, min(self.channel_max(), self.values["SoundLEDChannel"]))  # v1.06
         address = max(0, min(self.address_max(channel), self.values["Sound_Address"]))  # v1.06
         changed = False  # v1.06

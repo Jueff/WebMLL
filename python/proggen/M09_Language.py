@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-11-27) - M09_Language.py
+# Datei-Version: 1.10 (2026-11-30) - M09_Language.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Language.py
 # Path:           proggen/M09_Language.py
-# Version:        1.09
-# Last Update:    2026-11-27
+# Version:        1.10
+# Last Update:    2026-11-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Get_Language_Identifier (Sprachnummer -> DE, EN, NL, FR, IT, ES; Version K des Excel-Programms)
 #   1.02  2026-10-23  Language_Changed (Zwischenspeicher nach einem Sprachwechsel leeren); Probe neutrale Tokens: CANONICAL_TOKENS (Standard aus), Token_Display, Token_Canonical
@@ -952,7 +953,7 @@ def __Display_Name(Config, Lang):  # v1.03
 # LM_COLUMN_LABEL = 'LM-Anschluss'  # v1.08: neuer Name der Spalte LED/ Sound Kanal (Anzeige)  # v1.09 (entfallen)
 LM_COLUMN_LABEL = 'LM-Ausgang'  # v1.08: neuer Name der Spalte LED/ Sound Kanal (Anzeige)  # v1.09
 # LM_COLUMN_TIP = 'Benutzter LM-Ausgang (Lichtmaschine Ausgang). 0 = Standard, 1 = Taster. Wird automatisch vom Programm geschrieben. Achtung: Nur ändern, wenn die Einstellung „Spalte LM-Anschluss in der Tabelle änderbar“ eingeschaltet ist.'  # v1.08  # v1.09 (entfallen)
-LM_COLUMN_TIP = 'Benutzter LM-Ausgang (Lichtmaschine Ausgang). 0 = Standard, 1 = Taster. Wird automatisch vom Programm geschrieben. Achtung: Nur ändern, wenn die Einstellung „Spalte LM-Ausgang in der Tabelle änderbar“ eingeschaltet ist.'  # v1.09
+LM_COLUMN_TIP = 'Benutzter LM-Ausgang (LichtMaschine Ausgang). 0 = Standard, 1 = Taster. Wird automatisch vom Programm geschrieben. Achtung: Nur ändern, wenn die Einstellung „Spalte LM-Ausgang in der Tabelle änderbar“ eingeschaltet ist.'  # v1.09  # v5.74
 
 
 def Get_Display_Cells(Sh):  # v1.03

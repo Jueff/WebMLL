@@ -1,7 +1,7 @@
 ====== MobaLedLib Studio – LED Farb-Animation ======
-//Seitenstand 1.05 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.06 (2026-11-30), gilt für Version 5.74//
 
-Mit der **LED Farb-Animation** lässt du die **Farbe einer RGB-LED** sich langsam verändern: ein sanfter Wechsel von Rot nach Blau, ein Sonnenaufgang, ein Flackern oder ein Farbwechsel für ein Aquarium oder eine Disco. Du **zeichnest den Verlauf als Kurven**, und das Programm macht daraus die Einträge für die Lichtmaschine.
+Mit der **LED Farb-Animation** lässt du die **Farbe einer RGB-LED** sich langsam verändern: ein sanfter Wechsel von Rot nach Blau, ein Sonnenaufgang, ein Flackern oder ein Farbwechsel für ein Aquarium oder eine Disco. Du **zeichnest den Verlauf als Kurven**, und das Programm macht daraus die Einträge für die LichtMaschine.
 
 Zum Ausprobieren steuert das Programm die LED **direkt** an (**Direktmodus**, siehe [[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]).
 
@@ -13,7 +13,7 @@ Der Dialog arbeitet **fast genauso wie die [[anleitungen:mobaledlibstudio:servo_
 
   * Eine **RGB-LED** (WS2812 oder WS2811) an der MobaLedLib.
   * MobaLedLib Studio mit einer **Tabellenzeile** für die LED (siehe [[anleitungen:mobaledlibstudio:pg_tabelle|Die Tabelle bedienen]]).
-  * Zum **Ausprobieren** eine **verbundene Lichtmaschine** ([[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]). Ohne Lichtmaschine kannst du die Animation trotzdem planen.
+  * Zum **Ausprobieren** eine **verbundene LichtMaschine** ([[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]). Ohne LichtMaschine kannst du die Animation trotzdem planen.
 
 ===== Den Dialog öffnen =====
 
@@ -26,21 +26,21 @@ Das **Fenster** lässt sich **verschieben** (am Titel ziehen) und in der **Grö�
 ===== Die Einstellungen =====
 
 ^ Einstellung ^ Bedeutung ^
-| **LED Adresse** | Die Adresse (Nummer) der LED, **nur für den Test** an der Lichtmaschine. |
+| **LED Adresse** | Die Adresse (Nummer) der LED, **nur für den Test** an der LichtMaschine. |
 | **Anschluss-Kanal** | Der Kanal, an dem die LED angeschlossen ist. |
 | **Ausführung** | **Wiederholen**: Die EIN- und die AUS-Sequenz laufen immer wieder. **PingPong**: Die EIN-Sequenz läuft vorwärts und rückwärts. **Ein/Aus**: Beim Einschalten läuft die EIN-Sequenz, beim Ausschalten die AUS-Sequenz, jeweils **einmal**. **HSV**: Statt Rot, Grün und Blau stellst du **Farbton (H)**, **Sättigung (S)** und **Helligkeit (V)** ein (siehe unten). |
 | **EIN** | Der Ablauf beim **Einschalten**: **Start (ms)** (Wartezeit, bevor es beginnt), **Dauer (ms)** (so lange dauert der Farbverlauf), **Ende (ms)** (Wartezeit am Ende). Alles in Millisekunden (1000 ms = 1 Sekunde). |
 | **AUS** | Dasselbe für das **Ausschalten**. |
 | **Farbverlauf** | Wie sich die Farbe verändert: **Linear** (gleichmäßig), **Beschleunigung** (langsam anfangen, dann schneller werden) oder **Individuell** (du zeichnest die Kurven selbst, siehe unten). |
 | **Start / Ende: Rot, Grün, Blau** (je 0 bis 255) | Die Farbe am **Anfang** und am **Ende** des Verlaufs. 0 heißt „aus“, 255 „volle Helligkeit“. Beispiel: Rot 255, Grün 0, Blau 0 ist reines Rot. |
-| **ARDUINO Überblendung AUS** | Schaltet die Überblendung zwischen den Werten in der Lichtmaschine aus. Nur zum **Testen**. |
+| **ARDUINO Überblendung AUS** | Schaltet die Überblendung zwischen den Werten in der LichtMaschine aus. Nur zum **Testen**. |
 | **Zeitstufen** | Wie die Zwischenschritte bestimmt werden: **Automatisch**, **Fester Wert** (dann gibst du den **Stufenabstand** in ms an) oder **Individuell** (du legst die Zeit jedes Punktes selbst fest). |
 
 ===== Die Kurven =====
 
 Rechts zeigt die Grafik die drei **Kurven**: **waagerecht die Zeit** in Millisekunden, **senkrecht der Wert** (die Helligkeit des jeweiligen Farbanteils). Die **gestrichelte Linie** ist das Ende der Einschaltzeit. Jede Änderung zeichnet die Kurven **sofort neu**. **Update Grafik** rechnet noch einmal und beendet einen laufenden Test.
 
-Die **Farbfläche** neben **Aktiv** zeigt die Farbe, die die LED an der gewählten Stelle bekommt. So siehst du die Farbe auch ohne Lichtmaschine.
+Die **Farbfläche** neben **Aktiv** zeigt die Farbe, die die LED an der gewählten Stelle bekommt. So siehst du die Farbe auch ohne LichtMaschine.
 
 ===== Mit HSV statt RGB =====
 
@@ -66,16 +66,16 @@ Beim **Farbverlauf Individuell** erscheinen **Punkte** auf den Kurven. Du bearbe
 
 ===== Ausprobieren =====
 
-Ist eine **Lichtmaschine verbunden**, zeigt die **LED** die Farbe, sobald du einen Punkt **anklickst oder ziehst** oder einen **Start- oder Endwert** änderst. Dabei bekommt die LED **die Farbe aller drei Kurven an dieser Stelle**.
+Ist eine **LichtMaschine verbunden**, zeigt die **LED** die Farbe, sobald du einen Punkt **anklickst oder ziehst** oder einen **Start- oder Endwert** änderst. Dabei bekommt die LED **die Farbe aller drei Kurven an dieser Stelle**.
 
   * **Starte Test** spielt den Farbverlauf in Schritten von 40 ms **immer wieder** ab. **Stop Test** hält ihn an.
-  * Ohne verbundene Lichtmaschine meldet das Programm das. Antwortest du auf die Frage, ob die Lichtmaschine angeschlossen werden soll, mit **Abbrechen**, fragt das Programm bis zum Neustart nicht mehr von selbst. Nur **Starte Test** fragt wieder.
+  * Ohne verbundene LichtMaschine meldet das Programm das. Antwortest du auf die Frage, ob die LichtMaschine angeschlossen werden soll, mit **Abbrechen**, fragt das Programm bis zum Neustart nicht mehr von selbst. Nur **Starte Test** fragt wieder.
 
 ===== Fertig: OK =====
 
 Mit **OK** trägt das Programm das Ergebnis in die Zeile der Tabelle ein: das Makro **PatternT…** mit den Farbwerten und eine **Kommentarzeile** ''#LEDColorAnim(…)'' mit deinen Einstellungen. Mit **Abbrechen** bleibt alles, wie es war.
 
-Du kannst die Zeile **später wieder öffnen** und ändern. Das Programm liest die Einstellungen aus der Zeile ein, bei **Individuell** auch alle drei Kurven. Danach überträgst du das Programm mit **Setup übertragen** auf die Lichtmaschine.
+Du kannst die Zeile **später wieder öffnen** und ändern. Das Programm liest die Einstellungen aus der Zeile ein, bei **Individuell** auch alle drei Kurven. Danach überträgst du das Programm mit **Setup übertragen** auf die LichtMaschine.
 
 ===== Ein Beispiel: sanfter Wechsel von Rot nach Blau =====
 
@@ -90,7 +90,7 @@ Du kannst die Zeile **später wieder öffnen** und ändern. Das Programm liest d
 ===== Wenn etwas nicht klappt =====
 
 ^ Was passiert ^ Was hilft ^
-| Die LED leuchtet beim Ausprobieren nicht | Ist die **Lichtmaschine verbunden**? Stimmen **LED Adresse** und **Anschluss-Kanal**? Prüfe die Kabel ([[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]). |
+| Die LED leuchtet beim Ausprobieren nicht | Ist die **LichtMaschine verbunden**? Stimmen **LED Adresse** und **Anschluss-Kanal**? Prüfe die Kabel ([[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]). |
 | Die Farben auf der LED sehen anders aus als auf dem Bildschirm | LEDs zeigen Farben anders als Bildschirme. Teste Farben im [[anleitungen:mobaledlibstudio:wz_farbtest|Farb Test]] an der LED und stelle bei Bedarf die **LED-Farbkorrektur** ein. |
 | Ein Punkt lässt sich in der Zeit nicht ziehen | Stelle die **Zeitstufen** auf **Individuell**. |
 | Die Kurven sind beim erneuten Öffnen leer | Nur bei **Individuell** liest das Programm die Punkte aus der Zeile **PatternT…**. Hast du diese Zeile von Hand geändert, kann das fehlen. Zeichne die Kurven neu. |

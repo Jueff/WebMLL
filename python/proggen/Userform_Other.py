@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-11-25) - Userform_Other.py
+# Datei-Version: 1.05 (2026-11-30) - Userform_Other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Userform_Other.py
 # Path:           proggen/Userform_Other.py
-# Version:        1.04
-# Last Update:    2026-11-25
+# Version:        1.05
+# Last Update:    2026-11-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-11-30  Issue 97: leeres Element der Parameterliste (Makro ohne Parameter) wird uebersprungen. Zeilen mit '# v5.75'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Version K des Excel-Programms: Parametertypen LED#OrName und LEDName (Check_Variable_Name), Option pf=<Praefix> (ValToParVal, ParValToVal, Prefix)
 #   1.02  2026-11-05  Check_Par_with_ErrMsg: Parametertyp RGB und RGB2 liefert den geprueften Farbwert zurueck (vorher True/False: im Makro stand 'True, True, True, True' statt der Farben); bei Fehler None (Korrektur des Entwicklers, im Programm 2.95); Check_RGB_List: die Fehlermeldung bei ungueltigen Farbwerten nennt jetzt den Parameter (vorher Abbruch mit NameError: Controls)
@@ -1059,6 +1060,8 @@ class UserForm_Other():
 
         for p in self.ParList:
             p = Trim(p)
+            if p == '':  # v5.75: Makro ohne Parameter: kein Eingabefeld (Issue 97)
+                continue  # v5.75
             if Left(p, 1) != '#' and InStr(' Cx B_LED_Cx ', ' ' + p + ' ') == 0:
                 if UsedParNr >= self.MAX_PAR_CNT:
                     P01.MsgBox('Internal error: The number of parameters is to large in Show_UserForm_Other()',vbCritical,"Internal Error")
@@ -1348,6 +1351,8 @@ class UserForm_Other():
         for p in self.ParList:
             val = 'Not Found'
             p = Trim(p)
+            if p == '':  # v5.75: Makro ohne Parameter (Issue 97): leeres Element der Parameterliste ueberspringen, nicht als fehlenden Parameter melden
+                continue  # v5.75
             if Left(p, 1) == '#':
                 val = p
             else:

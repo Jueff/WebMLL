@@ -398,14 +398,15 @@
              APatternT2(LED,192,SI_1,1,0,255,0,PM_HSV,60 Sek,0 ms,1)  \
              APatternT1(LED, 194,SI_1,1,MinBrightness,MaxBrightness,0,PM_HSV|PF_EASEINOUT,1 Sek,1)            // 18.01.19:
                                                                                                               // 14.12.21: add additional heartbeat macro
+// v5.72: Val0 und Val1 des Farbton-Musters waren beide Color. Die Bibliothek ersetzt dann Val1 durch ~Val0 (AnalogPattern.cpp, Schutz gegen Division durch 0), die LED zeigte 255-Color statt Color. Val0 ist jetzt 0 (bei Color 0 zeigt die LED Farbton 255, ebenfalls Rot)
 #define  RGB_Heartbeat_Color(LED, MinBrightness, MaxBrightness, Color, Duration) \
              New_HSV_Group()                                          \
-             APatternT1(LED,224,SI_1,1,Color,Color,0,PM_HSV,0 ms,1)  \
+             APatternT1(LED,224,SI_1,1,0,Color,0,PM_HSV,0 ms,1)  \
              APatternT1(LED, 194,SI_1,1,MinBrightness,MaxBrightness,0,PM_HSV|PF_EASEINOUT,Duration,1)
 
 #define  RGB_Heartbeat_Color_Switch(LED, InCh, MinBrightness, MaxBrightness, Color, Duration) \
              New_HSV_Group()                                          \
-             APatternT1(LED,224,InCh,1,Color,Color,0,PM_HSV,0 ms,1)  \
+             APatternT1(LED,224,InCh,1,0,Color,0,PM_HSV,0 ms,1)  \
              APatternT1(LED, 194,InCh,1,MinBrightness,MaxBrightness,0,PM_HSV|PF_EASEINOUT,Duration,1)
 
 #define  RGB_Ring(LED, InCh, Brightness, Duration) \

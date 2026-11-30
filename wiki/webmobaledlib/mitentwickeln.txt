@@ -1,5 +1,5 @@
 ====== Mitentwickeln ======
-//Seitenstand 1.03 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.04 (2026-11-30), gilt für Version 5.74//
 
 MobaLedLib Studio lebt von der Mitarbeit vieler. Du kannst Fehler beheben, Funktionen ergänzen, Übersetzungen verbessern, Anleitungen schreiben oder neue Versionen testen. Diese Seite erklärt, **wie du mithilfst**, **was du beachten musst**, wie dir eine **KI** dabei helfen kann und **wie deine Arbeit in das Programm kommt**.
 
@@ -8,7 +8,7 @@ Du möchtest nur einen Fehler melden? Dann lies [[anleitungen:mobaledlibstudio:f
 ===== Wie kannst du helfen? =====
 
 ^ Aufgabe ^ Was du brauchst ^
-| **Neue Versionen testen** | Nur die Betatest-Checkliste (''install/BETATEST_Checkliste.md'') und eine Lichtmaschine. Besonders gebraucht: Hardwaretests, Windows, macOS, Linux, Raspberry Pi, iPad. |
+| **Neue Versionen testen** | Nur die Betatest-Checkliste (''install/BETATEST_Checkliste.md'') und eine LichtMaschine. Besonders gebraucht: Hardwaretests, Windows, macOS, Linux, Raspberry Pi, iPad. |
 | **Übersetzen** | Die Datei ''csv/Web_Languages.csv'' enthält alle Texte in sieben Sprachen. Du kannst Texte prüfen und verbessern, ohne zu programmieren. |
 | **Wiki und Anleitungen** | Ergänzungen und Korrekturen an den Wiki-Seiten. Schick Vorschläge als Issue. |
 | **Fehler beheben, Funktionen bauen** | Python-Kenntnisse (oder eine KI, siehe unten) und ein GitHub-Konto. |
@@ -45,7 +45,7 @@ Beim **Testen** und **Übersetzen** kommst du ohne Programmierung aus. Schreibe 
   * **Jede geänderte Zeile bekommt einen Kommentar mit der neuen Version**, zum Beispiel ''# v1.15''. **Gelöschte Zeilen bleiben als Kommentar stehen** und bekommen ebenfalls die Version. So sieht man jede Änderung im Code, ohne Vergleichsprogramm.
   * **Zeilenenden** nicht ändern: Das Projekt hat Dateien mit CRLF und mit LF. Der Editor muss das vorhandene Zeilenende behalten.
   * **Texte für Anwender** sind **deutsch** und stehen in ''tr("...")''. Der deutsche Text ist der Schlüssel in ''csv/Web_Languages.csv''. Trage neue Texte dort ein (sieben Spalten: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch). Fehlt eine Sprache, gilt Englisch. Schreibe nur die Sprachen, die du sicher kannst, und sag es im PR.
-  * **Namen aus der Oberfläche** (Knöpfe, Reiter, Menüs) im Text immer **genau so** schreiben, wie sie im Programm heißen. Beispiel: **Lichtmaschine**, **Mit Lichtmaschine verbinden**, **WLAN (OTA)**.
+  * **Namen aus der Oberfläche** (Knöpfe, Reiter, Menüs) im Text immer **genau so** schreiben, wie sie im Programm heißen. Beispiel: **LichtMaschine**, **Mit LichtMaschine verbinden**, **WLAN (OTA)**.
   * **Anwender sollen nie von Hand in wichtigen Dateien editieren müssen** (zum Beispiel ''start_windows.bat''). Einstellungen gehören als Option in die Oberfläche (**Programm Einstellungen**).
   * **Symbole** (Ordner ''icons'' und ''icons_gross'') gehören nicht in einen PR. Die Dateinamen müssen exakt wie in der Makrotabelle geschrieben sein.
 
@@ -128,7 +128,7 @@ Nenne Unsicheres als unsicher. Stelle höchstens eine Rückfrage auf einmal.
 MobaLedLib Studio ist die Web-Version des Programmgenerators der MobaLedLib
 (LEDs, Servos und Sound für Modellbahnen). Man pflegt in einer Tabelle
 Zeilen mit Makros, das Programm erzeugt daraus ein Programm für die
-Lichtmaschine (ARDUINO Nano, ESP32 oder Raspberry Pico) und lädt es per USB
+LichtMaschine (ARDUINO Nano, ESP32 oder Raspberry Pico) und lädt es per USB
 hoch. Die Oberfläche läuft im Browser (NiceGUI, Ordner _web). Die Fachlogik
 stammt aus dem Excel-Original (VBA) und wurde nach Python übersetzt
 (Ordner proggen, pattgen, mlpyproggen, ExcelAPI; headless ersetzt die

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Datenübertragung zwischen Rechnern ======
-//Seitenstand 1.05 (2026-11-27), gilt für Version 5.55//
+//Seitenstand 1.06 (2026-11-30), gilt für Version 5.74//
 
 Mit der **Datenübertragung** holst du Tabellen oder einzelne Zeilen von **einem anderen Rechner** im Heimnetz auf deinen Rechner. Das ist nützlich, wenn du zum Beispiel am Schreibtisch planst und die Tabellen an der Anlage (etwa auf dem Raspberry Pi) brauchst. Du brauchst dafür **kein Konto** und **kein Internet**. Beide Rechner arbeiten weiter mit ihren **eigenen** Daten, nichts wird automatisch abgeglichen.
 
@@ -35,7 +35,7 @@ Du findest die Funktion im Menü //Werkzeuge → Datenübertragung//. Sie hat zw
 
 ===== Was bleibt auf dem Ziel-Rechner? =====
 
-**Nicht übernommen** werden die Programm Einstellungen, WLAN-Zugangsdaten und ESP-Einstellungen. Der **USB-Anschluss** und die **WLAN-Adresse** der Lichtmaschine bleiben auf dem Ziel-Rechner, wie sie sind. Andere Tabellen bleiben unverändert; das Programm rechnet danach neu, dadurch können sich abhängige Werte ändern.
+**Nicht übernommen** werden die Programm Einstellungen, WLAN-Zugangsdaten und ESP-Einstellungen. Der **USB-Anschluss** und die **WLAN-Adresse** der LichtMaschine bleiben auf dem Ziel-Rechner, wie sie sind. Andere Tabellen bleiben unverändert; das Programm rechnet danach neu, dadurch können sich abhängige Werte ändern.
 
 ===== Sicherung und Rückgängig =====
 

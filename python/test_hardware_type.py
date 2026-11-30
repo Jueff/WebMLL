@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-27) - test_hardware_type.py
+# Datei-Version: 1.01 (2026-11-30) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.00
-# Last Update:    2026-11-27
+# Version:        1.01
+# Last Update:    2026-11-30
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Haupttyp der Lichtmaschine in den Hardware Optionen (web_form_options 1.80) und Geraeteauswahl nur mit Geraeten des eingestellten Typs (web_form_comport 1.52)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_hardware_type.py
@@ -288,16 +289,16 @@ class MainTypeTests(Base):
         self.assertEqual([k for k, _n, _m in dict(groups)["ATMega"]], ["B", "C", "A"])     # 20 Beta, 20 Gamma (Name), 0 Alpha
 
     def test_sheet_device(self):
-        groups = [("ATMega", [("Classic", "Lichtmaschine Classic", "Classic"), ("Mini", "Lichtmaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),
-                  ("ESP32", [("Pro", "Lichtmaschine Pro", "Pro")])]
+        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v5.74
+                  ("ESP32", [("Pro", "LichtMaschine Pro", "Pro")])]  # v5.74
         self.assertEqual(self.WO.sheet_device(groups, "Classic", None)[0], "Classic")
         self.assertEqual(self.WO.sheet_device(groups, "Classic", "Mini")[0], "Mini")  # gespeicherter key passt zum Haupttyp
         self.assertEqual(self.WO.sheet_device(groups, "Pro", "Mini")[0], "Pro")       # passt nicht: erster Eintrag des Haupttyps
         self.assertIsNone(self.WO.sheet_device(groups, "Pico", None))
 
     def test_default_device_per_platform(self):
-        groups = [("ATMega", [("Classic", "Lichtmaschine Classic", "Classic"), ("Mini", "Lichtmaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),
-                  ("Raspberry Pico", [("MoLLi", "Lichtmaschine MoLLi", "Pico"), ("PicoZero", "Lichtmaschine Pico Zero", "Pico")])]
+        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v5.74
+                  ("Raspberry Pico", [("MoLLi", "LichtMaschine MoLLi", "Pico"), ("PicoZero", "LichtMaschine Pico Zero", "Pico")])]  # v5.74
         defaults = ["Classic", "PicoZero"]
         self.assertEqual(self.WO.sheet_device(groups, "Pico", None)[0], "MoLLi")             # ohne Vorgabe: erster Eintrag
         self.assertEqual(self.WO.sheet_device(groups, "Pico", None, defaults)[0], "PicoZero")  # Vorgabe der Plattform
@@ -334,7 +335,7 @@ class MainTypeTests(Base):
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)
         self.assertEqual(self.port_cell(), "")                                        # COM Port zurueckgesetzt
         self.assertEqual(len(self.questions), 1)                                      # Rueckfrage zur Suche
-        self.assertIn("Lichtmaschine Pro", self.questions[0])                          # Name aus devices
+        self.assertIn("LichtMaschine Pro", self.questions[0])                          # Name aus devices  # v5.74
         self.assertEqual(self.detects, [])                                            # Nein: keine Suche
         self.assertEqual(self.opt.boardlist[self.opt.rb_res["_L"].get()], self.M02.BOARD_ESP32)  # Auswahl des Formulars folgt
         self.assertEqual(self.P01.ActiveSheet.esp32_options.get("device"), "Pro")    # key im Blatt
@@ -417,9 +418,9 @@ class MainTypeTests(Base):
 
 class TranslationTests(unittest.TestCase):
     TEXTS = ["Anderes MobaLedLib Gerät verwenden?", "Ja, verwenden",
-             "An %1 ist keine Lichtmaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die Lichtmaschine möglicherweise ungeeignet. Das Programm der Lichtmaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als Lichtmaschine verwendet werden?",
-             "Gerät", "keine Schnittstelle gewählt", "an {port}", "Soll jetzt nach der angeschlossenen Lichtmaschine gesucht werden?",
-             "Die Lichtmaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt."]
+             "An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?",  # v5.74
+             "Gerät", "keine Schnittstelle gewählt", "an {port}", "Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?",  # v5.74
+             "Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt."]  # v5.74
 
     def test_all_languages(self):
         from _web import web_i18n as I

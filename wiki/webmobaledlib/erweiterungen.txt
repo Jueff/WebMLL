@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Erweiterungen (MLX) ======
-//Seitenstand 1.04 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
 
 **Erweiterungen** (englisch //MobaLedLib Extensions//, kurz **MLX**) bringen **zusätzliche Makros** in die Makroauswahl, zum Beispiel einen **Zeitplan**, ein **Kaminfeuer** oder den Empfang von **Infrarot-Fernbedienungen**. Sie gehören nicht zum Kern der MobaLedLib, sondern sind kleine Programmpakete, die jemand zusätzlich geschrieben hat. Du schaltest sie im Fenster **Erweiterungen** (Menü **Einstellungen, Erweiterungen …**) im Reiter **Erweiterungen** ein und aus.
 
@@ -63,7 +63,7 @@ Mit **Entfernen** nimmst du sie wieder aus der Liste und löschst die geladene K
 
 ===== Wichtig: fremder Code =====
 
-Eine Erweiterung ist **Programmcode**. Er wird beim Übersetzen in **dein Programm** eingebunden und läuft auf der Lichtmaschine. Füge deshalb nur Erweiterungen aus **Quellen** hinzu, **denen du vertraust**, zum Beispiel die bekannten aus der Liste oder die eines Entwicklers, den du kennst. Das Programm erinnert dich beim ersten Hinzufügen einer Adresse daran.
+Eine Erweiterung ist **Programmcode**. Er wird beim Übersetzen in **dein Programm** eingebunden und läuft auf der LichtMaschine. Füge deshalb nur Erweiterungen aus **Quellen** hinzu, **denen du vertraust**, zum Beispiel die bekannten aus der Liste oder die eines Entwicklers, den du kennst. Das Programm erinnert dich beim ersten Hinzufügen einer Adresse daran.
 
 ===== Wenn eine Datei eine ausgeschaltete Erweiterung benutzt =====
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-11-25) - web_form_exchange.py
+# Datei-Version: 1.05 (2026-11-30) - web_form_exchange.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_exchange.py
 # Path:           _web/web_form_exchange.py
-# Version:        1.04
-# Last Update:    2026-11-25
+# Version:        1.05
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-17  Neu: Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen als Hinweisband im Reiter Programm Generator
 #   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
 #   1.02  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
@@ -139,7 +140,7 @@ class ExchangeBanner:
             self.text = ui.label("").style("white-space: pre-line")
             with ui.row().classes("items-center gap-4"):
                 # self.chk_arduino = ui.checkbox("gleich zum Arduino schicken")  # v1.04 (entfallen)
-                self.chk_arduino = ui.checkbox(tr("gleich zur Lichtmaschine schicken"))  # v1.04: Lichtmaschine statt Arduino, uebersetzt
+                self.chk_arduino = ui.checkbox(tr("gleich zur LichtMaschine schicken"))  # v1.04: Lichtmaschine statt Arduino, uebersetzt  # v5.74
                 self.chk_back = ui.checkbox("Anschließend zurück zum Timeline Editor", value=True)  # v1.02
                 ui.button("OK", on_click=self.on_ok).props("dense no-caps color=primary").classes("px-4")
                 ui.button("Abbrechen", on_click=self.on_abort).props("dense no-caps outline").classes("px-2")

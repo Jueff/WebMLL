@@ -1,12 +1,13 @@
-# Datei-Version: 1.56 (2026-11-28) - web_form_comport.py
+# Datei-Version: 1.57 (2026-11-30) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.56
-# Last Update:    2026-11-28
+# Version:        1.57
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
 #                     Blattes verweist (devices.detect; zum Beispiel beim Uno nur das Set Uno, bei Classic AM328). Der gespeicherte Anschluss bleibt immer in der Liste.
 #                     Neu: _port_sets, _detect_sets. Zeilen mit '# v1.56'
@@ -556,7 +557,7 @@ def make_class(Base):
                 key = WO.sheet_device_key(M02a.Get_BoardTyp(), self._read_buildopt(), stored, M02)  # v1.55
                 return WO.device_image(key)  # v1.55
             except Exception:                                      # noqa: BLE001  # v1.55
-                logger.debug("Bild der Lichtmaschine nicht ermittelt", exc_info=True)  # v1.55
+                logger.debug("Bild der LichtMaschine nicht ermittelt", exc_info=True)  # v1.55  # v5.74
                 return ""  # v1.55
 
         def _switch_type(self, typ):  # v1.07
@@ -889,7 +890,7 @@ def make_class(Base):
             if info is None:                                                 # v1.36: jede Abfrage mit Ergebnis und Dauer ins Protokoll
                 what = "keine Antwort"
             else:
-                what = (info.get("type") or info.get("kind") or "Lichtmaschine") + " V" + str(info.get("ver", ""))
+                what = (info.get("type") or info.get("kind") or "LichtMaschine") + " V" + str(info.get("ver", ""))  # v5.74
                 if info.get("platform"):
                     what += " " + str(info["platform"])
             logger.info("Geraeteabfrage %s (%s): %s, %.0f ms%s", dev, board, what, dt_ms, " (langsam)" if dt_ms > 100 else "")
@@ -1124,7 +1125,7 @@ def make_class(Base):
 
         # ------------------------------------------------------------ Dialog
         def SelectPicoDevice(self, Title, stored="", platform=""):  # v1.45  # v1.49: platform der gewaehlten Firmware
-            """Geraeteauswahl fuer die Firmware-Installation des Pico: dieselbe Auswahl wie fuer die Lichtmaschine (Liste, Blinken zur Identifikation, Typ und Version), aber mit anderen Regeln:
+            """Geraeteauswahl fuer die Firmware-Installation des Pico: dieselbe Auswahl wie fuer die LichtMaschine (Liste, Blinken zur Identifikation, Typ und Version), aber mit anderen Regeln:
             nur Pico-Geraete (USB-Kennung 2E8A) werden gefunden; Geraete mit unbekannter Firmware und andere MobaLedLib Geraete (Servo-Module) sind waehlbar; das Blatt bleibt unveraendert.
             Rueckgabe: der gewaehlte Anschluss oder '' (Abbruch oder kein Geraet)."""  # v1.45
             import proggen.M07_COM_Port_New as M07New  # v1.45
@@ -1217,7 +1218,7 @@ def make_class(Base):
                         # "groups": {"Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte") if self._fw_mode else tr("Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar"),"unbekannt": tr("Unbekannt")},  # v1.45  # v1.52: Uno ist ein eigener Haupttyp  # v1.54 (entfallen)
                         "groups": {"Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
                         "confirm_title": _wtr("Anderes MobaLedLib Gerät verwenden?"),  # v1.54
-                        "confirm_text": _wtr("An %1 ist keine Lichtmaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die Lichtmaschine möglicherweise ungeeignet. Das Programm der Lichtmaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als Lichtmaschine verwendet werden?"),  # v1.54
+                        "confirm_text": _wtr("An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?"),  # v1.54  # v5.74
                         "yes_text": _wtr("Ja, verwenden"), "no_text_confirm": _wtr("Nein"),  # v1.54
                         "fw_mode": self._fw_mode,  # v1.45
                         "types": {"unbekannt": tr("unbekannt"), "Servo": tr("Servo")},
