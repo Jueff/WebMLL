@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-11-28) - web_macro_tree.py
+# Datei-Version: 1.15 (2026-11-30) - web_macro_tree.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_macro_tree.py
 # Path:           _web/web_macro_tree.py
-# Version:        1.14
-# Last Update:    2026-11-28
+# Version:        1.15
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-11-30  Neue Funktion macro_result_for_text: das Makro einer Zelle (Spalte Config) mit der Suche der Makroauswahl als 'Name,Zeile' oder '' (Doppelklick auf das Makro-Symbol: Dialog des vorhandenen Makros ohne Makroauswahl). Zeilen mit '# v1.15'
 #   1.14  2026-11-28  Doppelklick auf ein Makro loest Ok aus: der zweite Klick des Doppelklicks waehlte den schon gewaehlten Knoten wieder ab (Quasar sendet dann update:selected mit null), Ok meldete 'Bitte ein Makro auswaehlen.'; Eigenschaft no-selection-unset am Baum. Der Doppelklick meldet selbst den Knoten unter dem Mauszeiger (data-node-id, on_dblclick), er wirkt auch auf noch nicht gewaehlte Knoten; der Doppelklick markiert keinen Text mehr (user-select: none im Baum); feste Hoehe von Beschreibung und Makrotext, damit der Dialog bei der Auswahl nicht waechst und die Zeilen zwischen den beiden Klicks eines Doppelklicks nicht verrutschen (gemessen: 70 Pixel bei 11 Zeilen Beschreibung). Zeile mit '# v1.14'
 #   1.13  2026-11-26  Makrotext in der Makroauswahl ohne den Kommentar der Zelle (Text nach dem §). Zeile mit '# v1.13'
 #   1.12  2026-11-05  Anfaenger Modus: Makros aus csv/Beginner_Hidden_Macros.csv (Makro oder Gruppe) werden im Anfaenger Modus nicht angezeigt (Makrobaum, Suche, Grafik); set_beginner_check, load_hidden_rules, filter_beginner (fruehere Versionen ohne Eintrag)
@@ -449,6 +450,25 @@ def find_row_by_name(text: str, items: list, leaf_rows=None) -> int:  # v1.09
             if int(it["row"]) in leaf_rows:  # v1.09
                 best = int(it["row"])                                        # bei doppelten Zeilen gilt die, die im Baum steht (die letzte)  # v1.09
     return best  # v1.09
+
+
+def macro_result_for_text(text) -> str:  # v1.15
+    """Das Makro, das im Text einer Zelle (Spalte Config) steht, als Ergebnis der Makroauswahl 'Name,Zeile in Lib_Macros'; '' bei leerem Text oder unbekanntem Makro. Gleiche Suche wie
+    web_select_macro_treeview (Text bis zur Klammer ueber 'Find Name', danach ueber den Namen; nur Makros, die im Baum stehen), damit die Schnellbearbeitung dasselbe Makro findet wie die Vorauswahl."""  # v1.15
+    import proggen.M09_Select_Macro as M09SM  # v1.15
+    name = str(text or "").strip().replace("HouseT(", "House(")  # v1.15: wie M09_Select_Macro.__SelectMacros_Sub
+    if name == "":  # v1.15
+        return ""  # v1.15
+    if "(" in name:  # v1.15
+        name = name.split("(")[0] + "("  # v1.15
+    items, info = collect_macro_rows()  # v1.15
+    shown = leaf_rows_of(items)  # v1.15
+    row = int(M09SM.Find_Macro_in_Lib_Macros_Sheet(name) or 0)  # v1.15
+    if not row or row not in shown:  # v1.15
+        row = find_row_by_name(name, items, shown)  # v1.15
+    if not row or row not in info:  # v1.15
+        return ""  # v1.15
+    return f"{info[row]['name_cell']},{row}"  # v1.15
 
 
 def web_select_macro_treeview(SelectName):

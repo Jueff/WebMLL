@@ -1,8 +1,8 @@
-# Datei-Version: 5.71 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.72 (2026-11-30) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.71
+# Version:        5.72
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -89,6 +89,7 @@
 #   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
 #   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
+#   5.72  2026-11-30  Tabelle: Doppelklick auf das Makro-Symbol oeffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl (unbekanntes oder leeres Makro: Makroauswahl, bei unbekanntem mit Hinweis). Der Einfachklick oeffnet die Makroauswahl erst nach 0,2 s, ein zweiter Klick bricht das ab (web_macro_tree 1.15, Web_Languages.csv)
 #   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
 #   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
 #   5.66  2026-11-30  Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): LM-Ausgang als Auswahl, Geraeteauswahl beim Verbinden, Servo Einstellungen (Regler, Anschluss, Tasten gedrueckt halten), Servo Test sendet wie Excel; Einzelheiten je Version: 5.66: LM-Ausgang in Servo Test, DM Servo Test und Sound Test ist eine Auswahlliste mit den Ausgaengen aus der Startmeldung der Lichtmaschine | 5.67: Verbinden (Knopf Mit Lichtmaschine verbinden, Menue, automatisch beim Reiter Servo/Sound/Farb Test) und der Anschluss fehlt am Rechner | 5.68: Servo Einstellungen: Regler fluessig wie DM Servo: nur die neueste Position wird gesendet, sobald die Sendewarteschlange leer ist (kei | 5.69: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorige | 5.70: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = | 5.71: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der  | 5.84: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, dan
@@ -759,6 +760,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_servotest.py": "2.13",  # v5.69
     "_web/web_servotest.py": "2.14",  # v5.70
     "_web/web_servotest.py": "2.15",  # v5.71
+    "_web/web_macro_tree.py": "1.15",  # v5.72
     "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16",  # v5.84
     "_web/web_serial.py": "1.35", "_web/web_servotest.py": "2.16", "_web/web_servotest2.py": "1.06", "_web/web_soundtest.py": "1.06",  # v5.66 (Stand nach Pull Request 89)
     "_web/web_macro_tree.py": "1.14",  # v5.67 (PR 90, dort 5.66)
@@ -1930,7 +1932,9 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
 # VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
 # VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
-VERSION = "5.71 (2026-11-30)"  # v5.71
+# VERSION = "5.71 (2026-11-30)"  # v5.71 (entfallen)
+# VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
+VERSION = "5.72 (2026-11-30)"  # v5.72
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2450,24 +2454,31 @@ def font_css(ctrl) -> str:
 JS_ROW_HEIGHT = ("params => Math.round((params.node.rowPinned ? "  # v3.71: eine Zeile je Datenzeile (kein Zeilenumbruch mehr)
                  "(params.data && params.data._r === 0 ? 18 : 46) : 22) * (window.mllGridScale || 1))")  # v3.71
 
+ICON_CLICK_DELAY = 0.2                                    # Sekunden: so lange wartet der Einfachklick auf das Makro-Symbol auf einen zweiten Klick (Doppelklick = gleich der Dialog des Makros)  # v5.72
+
 JS_DBLCLICK = """
 <script>
 // Doppelklick auf Name und Beleuchtung (Spalten und erste Datenzeile setzt der Server in window.mllDbl): Makroauswahl statt Bearbeiten. Mit Umschalt: Bearbeiten.
 // Schalter in den Programm Einstellungen (Standard an seit 5.27). Die Capture-Phase faengt das Ereignis vor AG Grid ab, sonst startet das Bearbeiten.
-window.mllDbl = {on: false, cols: [], typeCol: null, first: 0};  // v3.71
+// window.mllDbl = {on: false, cols: [], typeCol: null, first: 0};  // v3.71 (entfallen)
+window.mllDbl = {on: false, cols: [], typeCol: null, iconCol: null, first: 0};  // v5.72
 document.addEventListener('dblclick', function (e) {
   const d = window.mllDbl;
   if (!d) return;   // v3.71
-  if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)
+  // if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.72 (entfallen: steht hinter der Spalte, im Symbol zaehlt Umschalt nicht)
   const cell = e.target && e.target.closest ? e.target.closest('.ag-cell') : null;
   if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen
   const col = cell.getAttribute('col-id');
-  if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl
+  // if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.72 (entfallen)
+  const isIcon = !!col && col === d.iconCol;   // v5.72: Doppelklick auf das Makro-Symbol: gleich der Dialog des Makros (immer, auch mit Umschalt)
+  if (e.shiftKey && !isIcon) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.72
+  if (!col || (!isIcon && col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.72
   const row = cell.closest('.ag-row');
   const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
   if (isNaN(r) || r < d.first) return;
   e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
-  emitEvent('mll_dblmacro', {r: r, col: col});
+  // emitEvent('mll_dblmacro', {r: r, col: col});  // v5.72 (entfallen)
+  emitEvent('mll_dblmacro', {r: r, col: col, quick: isIcon});  // v5.72
 }, true);
 </script>
 """
@@ -3898,20 +3909,25 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def update_dbl(ws, force=False):
         """Dem Browser sagen, ob und in welchen Spalten ein Doppelklick die Makroauswahl oeffnet (nur Datenblaetter, Schalter in den Einstellungen)."""
         # cols, first = [], 0  # v3.71 (entfallen)
-        cols, type_col, first = [], None, 0  # v3.71
+        # cols, type_col, first = [], None, 0  # v3.71 (entfallen)
+        cols, type_col, icon_col, first = [], None, None, 0  # v5.72
         try:
             if M28.Is_Data_Sheet(ws):
                 M25.Make_sure_that_Col_Variables_match(ws)
                 cols = [f"c{int(M25.LanName_Col) - 1}", f"c{int(M25.Config__Col) - 1}"]
                 type_col = f"c{int(M25.Inp_Typ_Col) - 1}"  # v3.71
+                ic_ = icon_column(ws)  # v5.72
+                icon_col = f"c{ic_}" if ic_ is not None else None  # v5.72
                 first = int(M02.FirstDat_Row) - 1
         except Exception:                                    # noqa: BLE001
             logger.debug("Spalten fuer den Doppelklick nicht ermittelbar", exc_info=True)
         on = bool(cols) and web_layout.get_dblclick(ctrl)
-        key = (on, tuple(cols), type_col, first)  # v3.71
+        # key = (on, tuple(cols), type_col, first)  # v3.71 (entfallen)
+        key = (on, tuple(cols), type_col, icon_col, first)  # v5.72
         if key != dbl_sent["key"] or force:
             dbl_sent["key"] = key
-            ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "first": first}))  # v3.71
+            # ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "first": first}))  # v3.71 (entfallen)
+            ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "iconCol": icon_col, "first": first}))  # v5.72
 
     def is_libraries_sheet(ws) -> bool:
         return ws.Name == M02.LIBRARYS__SH
@@ -4848,6 +4864,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.info("cellClicked Argumente: %s -> Spalte '%s'", sorted(a.keys()), col_id)
         if "_r" not in data:
             return
+        state["icon_click"] = None  # v5.72: ein neuer Klick bricht den wartenden Einfachklick auf das Symbol ab
+        click_t = time.monotonic()  # v5.72: Zeitpunkt dieses Klicks (ein Doppelklick danach bricht den Einfachklick ab, auch wenn dieser seine Marke erst nach dem Doppelklick setzt)
         r = int(data["_r"])
         if col_id == "_rn":                     # Klick auf die Zeilennummer: ganze Zeile
             # Wie in Excel ist die aktive Zelle einer markierten Zeile ihre erste Zelle; die Makros
@@ -4876,8 +4894,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return  # v3.72: zweiter Klick des Doppelklicks
         await fire_selection_event(state["ws"])
         ws_ = state["ws"]
-        if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:
-            await open_macro_dialog(ws_)
+        # if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.72 (entfallen)
+            # await open_macro_dialog(ws_)  # v5.72 (entfallen)
+        if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.72
+            token = object()  # v5.72
+            state["icon_click"] = token  # v5.72: wartet auf einen zweiten Klick; der Doppelklick (on_dblmacro, quick) und jeder weitere Klick loeschen die Marke
+            await asyncio.sleep(ICON_CLICK_DELAY)  # v5.72
+            if state.get("icon_click") is not token or state.get("icon_dbl_t", 0) >= click_t or state["busy"]:  # v5.72
+                return  # v5.72
+            state["icon_click"] = None  # v5.72
+            await open_macro_dialog(ws_)  # v5.72
 
     async def on_selection_changed(e):
         rows = await grid.get_selected_rows()
@@ -5889,10 +5915,43 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 # menu_row("Farbe mit Mini-Farbtest ändern …", "F3")  # v4.58  # v4.81 (entfallen)
                 menu_row("Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern …", "F3")  # v4.81
 
+    async def quick_edit_macro(ws_, r, c):  # v5.72
+        """Doppelklick auf das Makro-Symbol: der Dialog des vorhandenen Makros mit seinen Werten, ohne Makroauswahl (wie Umschalt + Doppelklick in der Grafik). Das Makro der Zeile wird mit der Suche der Makroauswahl
+        ermittelt; ist die Zelle leer, oeffnet die Makroauswahl; ist das Makro unbekannt, oeffnet sie mit einem Hinweis."""  # v5.72
+        from _web import web_macro_tree  # v5.72
+        ws_.tksheet.set_selection(cells={(r, c)}, current=(r, c))  # v5.72
+        await fire_selection_event(ws_)  # v5.72
+
+        def lookup():  # v5.72
+            ws_.Activate()  # v5.72
+            M25.Make_sure_that_Col_Variables_match(ws_)  # v5.72
+            text = str(ws_.tksheet.get_cell_data(r, int(M25.Config__Col) - 1) or "").strip()  # v5.72
+            return text, web_macro_tree.macro_result_for_text(text)  # v5.72
+        try:  # v5.72
+            text, found = await run_in_worker(lookup)  # v5.72
+        except Exception:                                  # noqa: BLE001  # v5.72
+            logger.debug("Makro der Zeile nicht ermittelt", exc_info=True)  # v5.72
+            text, found = "", ""  # v5.72
+        if found:  # v5.72
+            web_macro_tree.force_result(found)  # v5.72
+        elif text:  # v5.72
+            ui.notify(tr("Das Makro in dieser Zeile ist nicht bekannt. Die Makroauswahl wird geöffnet."), type="warning")  # v5.72
+        try:  # v5.72
+            await open_macro_dialog(ws_)  # v5.72
+        finally:  # v5.72
+            web_macro_tree.clear_forced()  # v5.72
+
     async def on_dblmacro(e):
         # """Doppelklick auf Name oder Beleuchtung (nur mit dem Schalter in den Programm Einstellungen): wie in Excel die Makroauswahl"""  # v3.71 (entfallen)
         """Doppelklick auf Typ, Name oder Beleuchtung."""  # v3.71
         a = e.args or {}
+        if a.get("quick"):  # v5.72: Doppelklick auf das Makro-Symbol: den wartenden Einfachklick abbrechen und warten, bis die Klicks davor fertig sind (wie in on_graph_hit)
+            state["icon_click"] = None  # v5.72
+            state["icon_dbl_t"] = time.monotonic()  # v5.72
+            for _ in range(30):  # v5.72
+                if not state["busy"]:  # v5.72
+                    break  # v5.72
+                await asyncio.sleep(0.1)  # v5.72
         # if state["busy"] or not web_layout.get_dblclick(ctrl):  # v3.71 (entfallen)
         if state["busy"]:  # v3.71
             return
@@ -5904,6 +5963,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not M28.Is_Data_Sheet(ws_) or r + 1 < M02.FirstDat_Row:  # v3.71
             return  # v3.71
         M25.Make_sure_that_Col_Variables_match(ws_)  # v3.71
+        if a.get("quick") and c + 1 == M25.MacIcon_Col:  # v5.72: Doppelklick auf das Makro-Symbol
+            state["icon_click"] = None  # v5.72
+            await quick_edit_macro(ws_, r, c)  # v5.72
+            return  # v5.72
         if c + 1 == M25.Inp_Typ_Col:  # v3.71: Doppelklick auf Typ: Typauswahl (Beitrag moosbewohner, PR 5)
             def choose_type():  # v3.71
                 ws_.Activate()  # v3.71

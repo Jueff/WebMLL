@@ -1,11 +1,33 @@
-Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
-Stand: Version 5.71
+Datei-Version: 1.159 (2026-11-30) - HOC_intern.md
+Stand: Version 5.72
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.72 (2026-11-30): Doppelklick auf das Makro-Symbol öffnet gleich den Dialog des Makros
+
+**Wunsch (Jürgen):** Wer ein vorhandenes Makro ändern will, doppelklickt in der Tabelle auf das Symbol. Bisher öffnete sich die Makroauswahl mit dem vorgewählten Makro, und erst nach **OK** kam der eigentliche Dialog. Gewünscht: Einfachklick wie bisher, Doppelklick öffnet sofort den Dialog des Makros.
+
+**Umsetzung:**
+- **Schnellbearbeitung:** Der Doppelklick auf die Symbolspalte meldet `mll_dblmacro` mit `quick` (`JS_DBLCLICK`, Capture-Phase vor AG Grid; `update_dbl` schickt dafür die Symbolspalte als `iconCol`). `on_dblmacro` ruft `quick_edit_macro`: Zelle markieren, das Makro der Spalte Config suchen (`web_macro_tree.macro_result_for_text`, dieselbe Suche wie die Vorauswahl der Makroauswahl: Text bis zur Klammer über „Find Name“, Rückfall über den Namen, nur Makros im Baum, `HouseT(` wie `House(`), `force_result("Name,Zeile")`, dann `open_macro_dialog` (wie Umschalt + Doppelklick in der Grafik, 2.43), danach `clear_forced()` im `finally`. Leere Zelle: Makroauswahl ohne Hinweis. Unbekanntes Makro: Makroauswahl mit Hinweis (neuer Text, sechs Sprachen).
+- **Einfachklick:** `on_cell_clicked` öffnet die Makroauswahl erst nach `ICON_CLICK_DELAY` (0,2 s), sonst käme der zweite Klick des Doppelklicks nicht mehr an der Zelle an (die Makroauswahl liegt dann schon darüber). Jeder weitere Klick und der Doppelklick löschen die Marke `state["icon_click"]`. Weil die Handler nebenläufig laufen, merkt sich der Doppelklick zusätzlich `icon_dbl_t`; ein Einfachklick, der vor diesem Zeitpunkt begonnen hat, öffnet nichts mehr (Doppelklick vor dem Ende des Handlers des zweiten Klicks).
+- **Name, Beleuchtung, Typ unverändert:** Umschalt + Doppelklick bearbeitet dort weiter den Text (V5.27); im Symbol zählt Umschalt nicht. Die Schnellbearbeitung gilt unabhängig vom Schalter „Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl“. Grafik und Anlagenansicht unverändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.72 | `JS_DBLCLICK` (iconCol, quick), `update_dbl`, `ICON_CLICK_DELAY`, Wartezeit in `on_cell_clicked`, `quick_edit_macro`, `on_dblmacro`; VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_macro_tree.py` | 1.15 | neue Funktion `macro_result_for_text` |
+| `csv/Web_Languages.csv` | | Hinweistext „Das Makro in dieser Zeile ist nicht bekannt. …“ in sechs Sprachen |
+| `test_symbol_doppelklick.py` | 1.00 | neu: 27 Tests (Suche, Klick und Doppelklick mit Ersatzobjekten, JavaScript mit node, Übersetzung) |
+
+**Tests:** `python test_symbol_doppelklick.py` (27 Tests, ok), `test_macro_tree_dblclick.py`, `test_dblclick_setting.py`, `py_compile`. Der Übersetzer wurde in allen sechs Sprachen und in Deutsch geprüft.
+
+**Nicht geprüft:** Verhalten im echten Browser mit AG Grid (Reihenfolge von Klick, Klick und Doppelklick, ob 0,2 s Wartezeit sich gut anfühlt, Umschalt am Symbol), Touch-Geräte (iPad: Doppeltipp), Start des Programms. Dafür ein Punkt in der Checkliste.
 
 ---
 
