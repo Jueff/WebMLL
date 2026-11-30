@@ -1,11 +1,33 @@
-Datei-Version: 1.171 (2026-11-30) - HOC_intern.md
-Stand: Version 5.84
+Datei-Version: 1.172 (2026-11-30) - HOC_intern.md
+Stand: Version 5.85
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 5.85 (2026-11-30): ESP32 per USB: „esptool.py fehlt im PlatformIO-ESP32-Paket.“, obwohl es installiert ist
+
+**Fehler (Jürgen):** Beim Hochladen auf den ESP32 per USB (PlatformIO) kam „esptool.py fehlt im PlatformIO-ESP32-Paket.“, obwohl PlatformIO das Paket `tool-esptoolpy` installiert hatte.
+
+**Ursache:** PlatformIO legt seinen Kernordner unter Windows nach `C:\.platformio`, sobald es diesen Ordner gibt (`get_default_core_dir` in `platformio/project/options.py`: `os.path.splitdrive(path)[0] + "\\.platformio"`, wenn `os.path.isdir`). Das geschieht zum Beispiel, wenn der Benutzername Umlaute enthält. Das Programm suchte die Pakete nur in `PLATFORMIO_CORE_DIR` oder `~/.platformio`; dort lag nur `penv`, kein `packages`. Dieselbe Annahme hatten `headless_pio_cache.core_dir` (Cache löschen, avrdude für ISP über `headless_isp`) und `headless_dyn_config.find_avr_tools` (AVR-Werkzeuge für die Konfigurationsdatei).
+
+**Umsetzung:** `headless_pio_cache.core_dir` folgt der Reihenfolge von PlatformIO: `PLATFORMIO_CORE_DIR`, unter Windows `<Laufwerk>:\.platformio`, wenn vorhanden, sonst `~/.platformio`. `platformio_packages` (`headless_esp32_ota`) und `find_avr_tools` (`headless_dyn_config`) rufen jetzt `core_dir` auf. `M39_Simulator.__Create_Compile_Script_Linux` bleibt unverändert (nur Linux).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio_cache.py` | 1.01 | `core_dir`: Windows-Ordner `<Laufwerk>:\.platformio` wie in PlatformIO (Parameter `windows`, `isdir` für Tests) |
+| `headless/headless_esp32_ota.py` | 1.16 | `platformio_packages` über `core_dir` |
+| `headless/headless_dyn_config.py` | 1.10 | `find_avr_tools` über `core_dir` |
+| `webmobaledlib.py` | 5.85 | VERSION, Verlauf, REQUIRED_FILES |
+| `test_pio_core_dir.py` | 1.00 | neu: 8 Tests (Reihenfolge der Ordner, `platformio_packages`, `_esptool_tools`, `find_avr_tools`) |
+
+**Tests:** `python test_pio_core_dir.py` (8 Tests, ok), `test_esp32_build_directory.py` (3, ok), `test_dyn_config.py` (201 Prüfungen, 0 Fehler), `py_compile`. Auf dem Rechner des Entwicklers (Windows, Umlaut im Benutzernamen, `C:\.platformio`) liefert `_esptool_tools(pio=...)` jetzt `C:\.platformio\packages\tool-esptoolpy\esptool.py`.
+
+**Nicht geprüft:** Der ganze USB-Upload auf einen echten ESP32, macOS, Linux, Raspberry Pi, Start des Programms. Dafür ein Punkt in der Checkliste.
 
 ---
 

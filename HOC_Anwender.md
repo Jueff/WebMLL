@@ -1,9 +1,14 @@
-Datei-Version: 1.176 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.84
+Datei-Version: 1.177 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.85
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.85 (2026-11-30): ESP32 per USB hochladen
+
+Korrekturen:
+- ESP32 per USB: Die Meldung „esptool.py fehlt im PlatformIO-ESP32-Paket.“ kommt nicht mehr, wenn PlatformIO unter Windows im Ordner `C:\.platformio` installiert ist (zum Beispiel bei Umlauten im Benutzernamen).
 
 ## Version 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol
 

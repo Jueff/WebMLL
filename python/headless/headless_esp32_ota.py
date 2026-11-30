@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-11-27) - headless_esp32_ota.py
+# Datei-Version: 1.16 (2026-11-30) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.15
-# Last Update:    2026-11-27
+# Version:        1.16
+# Last Update:    2026-11-30
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-11-30  platformio_packages: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden); vorher Meldung 'esptool.py fehlt im PlatformIO-ESP32-Paket.', obwohl es installiert war. Zeilen mit '# v1.16'
 #   1.15  2026-11-27  run_streaming liest blockweise (read1, UTF-8) statt zeilenweise: Fortschrittsanzeigen mit CR kommen sofort und bleiben als Text erhalten (das Log-Fenster wertet sie aus, _web/web_ansi.py). Zeilen mit '# v1.15'
 #   1.14  2026-11-24  erase_filesystem: Dateisystem-Partition (LittleFS) des ESP32 nach vollstaendigem USB-Upload loeschen (Absturzschleife 'lfs_fs_grow_ assert failed', wenn dort ein altes Dateisystem anderer Groesse liegt); esptool-Suche als _esptool_tools
 #   1.13 2026-11-23 ESP32-Firmware aus dem von PlatformIO berechneten Build-Verzeichnis lesen, auch externe Pfade.
@@ -152,7 +153,9 @@ def find_uploader():
 
 
 def platformio_packages():
-    return Path(os.environ.get("PLATFORMIO_CORE_DIR") or Path.home() / ".platformio") / "packages"
+    # return Path(os.environ.get("PLATFORMIO_CORE_DIR") or Path.home() / ".platformio") / "packages"  # v1.16 (entfallen)
+    import headless.headless_pio_cache as HC  # v1.16
+    return Path(HC.core_dir()) / "packages"  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
 
 
 # Minimale Konfiguration fuer die Erst-Firmware: eine DCC-Adresse (100) und die Heartbeat-LED des Mainboards (WS2812 an Pin 27)  # v1.07
