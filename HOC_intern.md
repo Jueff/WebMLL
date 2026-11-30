@@ -1,5 +1,5 @@
-Datei-Version: 1.152 (2026-11-28) - HOC_intern.md
-Stand: Version 5.66
+Datei-Version: 1.158 (2026-11-30) - HOC_intern.md
+Stand: Version 5.71
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -9,7 +9,77 @@ Pfade beziehen sich auf den Ordner `python`.
 
 ---
 
-## 5.66 (2026-11-28), Doppelklick in der Makroauswahl übernimmt das Makro (Jürgen Winkler)
+## 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten, Absturz
+
+**Fehler (Harold):** Nach OK im Dialog Seiten wählen Absturz in `__Save_Selected_Sheets_to_pgf`. **Ursache:** `__Create_pgf_File(Name, AddBoardInfo)` braucht zwei Parameter; der Aufruf mit mehreren Seiten (neu in 5.69 und derselbe Fehler im alten Zweig von `Save_Sheets_to_pgf`) übergab nur `Name`. **Umsetzung:** zweiter Parameter an beiden Stellen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M18_Save_Load.py` | 1.11 | `AddBoardInfo` an `__Create_pgf_File` |
+| `webmobaledlib.py` | 5.71 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.70 (2026-11-30): MLL_PGF speichern, Dialog Seiten wählen erschien nicht
+
+**Fehler (Tester):** Datei, ProgrammGenerator: PGF-Datei speichern zeigte keinen Dialog Seiten wählen. **Ursache:** nicht belegt; Verdacht: die Seitenliste war leer (Filter auf `Visible == xlSheetVisible`) oder die Auswahl warf einen Fehler, der still verschluckt wurde (`Debug.Print`). **Umsetzung:** Seitenliste ohne harten Sichtbarkeitsfilter als Rückfall, Sichtbarkeit auch als `True` oder `-1` erkannt, Fehler und Auswahl im Protokoll (`M18_Save_Load`: „PGF speichern: Seiten …“, „Auswahl …“). Bei erneutem Ausbleiben das Protokoll auswerten.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M18_Save_Load.py` | 1.10 | Seitenliste robuster, Protokoll |
+| `webmobaledlib.py` | 5.70 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.69 (2026-11-30): Update-Neustart abgesichert, iPad Dialoge (dvh), MLL_PGF speichern mit Seitenwahl
+
+**Fehler 1 (Tester, Ubuntu mit Firefox):** Das Update läuft durch, das letzte Fenster („wird neu gestartet“) schließt sich nicht, kein Neustart; von Hand schließen und starten, dann ist das Update da. Das übergebene Log (`webmobaledlib__48_.log`) enthält den Lauf nicht, die Ursache ist daher nicht belegt. Mögliche Stellen: der alte Prozess beendet sich nicht (der neue wartet bis zu 120 s auf den Port), oder das Neuladen-Skript der Seite läuft in Firefox nicht weiter. **Umsetzung (Absicherung):** `RESTART_JS` fragt `/mll-version` mit Zeitlimit (AbortController, 3 s) ab; nach 90 s ohne Neustart erscheint ein Hinweisfenster („Der automatische Neustart hat nicht geklappt … von Hand neu starten“) mit „Seite neu laden“ und „Schliessen“. Das Protokoll nennt jetzt jeden Schritt: Sitzung sichern, Prozess-Nummer des neuen Prozesses (`spawn_restart`), Skript gesendet, „dieses Programm wird jetzt beendet“, im neuen Prozess „warte auf das Ende der alten Instanz“, „Port frei nach n s“ oder Fehler nach 120 s. Für die Fehlersuche beim nächsten Auftreten: Protokoll und `webmobaledlib-console.log` im Datenordner.
+
+**Fehler 2 (iPad, Raspi-Update):** Einstellungen, Allgemein: „Speichern“ und „Abbrechen“ nicht erreichbar. **Ursache (Annahme):** `max-height: 96vh` der Dialogkarten ist auf iPad/Safari höher als der sichtbare Bereich (Adressleiste), und Quasar begrenzt die Karte mit `calc(100vh - 48px)`. **Umsetzung:** globale Regel in `CSS_GRID` (`@supports (height: 100dvh)`): Dialogkarten mit `max-height` und `.q-dialog__inner--minimized > div` bekommen `calc(100dvh - 24px)`, `.nicegui-content` `100dvh`. Dialog Optionen: die Knopfreihe unten ist `position: sticky; bottom: 0`. Alle Dialoge mit eingestellter `max-height` (96vh, 94vh, 90vh) sind damit erfasst. **Nicht umgesetzt:** Größe der Symbole und Umbruch der Suchleiste (eigener Punkt, falls gewünscht).
+
+**MLL_PGF speichern (Wunsch Tester):** Dateiname `Prog_Gen_Data_JJJJ-MM-TT` (vorher Datum nach Ländereinstellung mit Unterstrichen), bei genau einer gewählten Seite `_<Seitenname>` (Leerzeichen und `\ / : * ? " < > |` als Unterstrich). Neuer Dialog „Seiten wählen“ (`web_dialogs.web_select_sheets`): Haken je sichtbarer Datenseite (ohne Examples), Haken „Daten aus allen Seiten übernehmen“, vorgewählt die aktuelle Seite; ohne Auswahl kein OK. Auswahl in `M18_Save_Load.__Save_Sheet_Names`, `Save_Sheets_to_pgf` schreibt die gewählten Seiten in der Reihenfolge der Mappe. `Copy_from_Sheet_to_Sheet` setzt die Auswahl zurück und bleibt unverändert. Zeilenauswahl nur auf ausdrücklichen Wunsch (nicht umgesetzt).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.69 | `RESTART_JS` mit Zeitlimit und Hinweisfenster, Protokoll in `restart_program`/`spawn_restart`/`--restart`, dvh-Regeln in `CSS_GRID`, VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_form_options.py` | 1.89 | Knopfreihe im Dialog Optionen sticky |
+| `_web/web_dialogs.py` | 1.16 | neu: `web_select_sheets` (Dialog Seiten wählen) |
+| `proggen/M18_Save_Load.py` | 1.09 | Dateiname JJJJ-MM-TT und Seitenname, Seitenwahl, `__Save_Selected_Sheets_to_pgf` |
+| `python/install/BETATEST_Checkliste.md` | 4.44 | Punkte 460 bis 462 |
+| `python/install/ANLEITUNG_Installation.md` | 5.69 | Version |
+
+---
+
+## 5.68 (2026-11-30), Pull Request 91 (Jueff, dort 5.66): Beenden, Meldung mit Knopf Neu verbinden an die anderen Browser
+
+**Wunsch:** Wird die Serveranwendung beendet, sollen die verbundenen Browser informiert werden (Dialog wie die Seite nach dem Beenden), das automatische Neuverbinden ist aus, in der Meldung steht ein Knopf Neu verbinden.
+
+**Ursache (Codeanalyse, NiceGUI 4.0.0):** Nur der Browser, an dem Beenden gedrückt wurde, wechselt auf `/beendet` (`quit_program`). Alle anderen Browser (zweites Fenster, Tablet) zeigen nach dem Ende des Servers das NiceGUI-Fenster „Connection lost / Trying to reconnect“, und socket.io versucht endlos, sich neu zu verbinden (`nicegui.js`: `disconnect` blendet `#popup` ein, `reconnection` bleibt an).
+
+**Umsetzung:** Neues Modul `_web/web_shutdown_notice.py`. `broadcast(kind, saved, skip, lang)` schickt allen verbundenen Clients (`Client.instances`, ohne den eigenen und ohne die ohne Socket) per `run_javascript` ein Skript. Das Skript schaltet `window.socket.io.reconnection(false)` ab, blendet die NiceGUI-Hinweisfenster aus und legt einen Dialog über die Seite (gleiche Optik wie `/beendet`): Programm beendet, „Das Fenster kann geschlossen werden.“, „Läuft das Programm wieder, kannst du dich neu verbinden.“, Hinweis zum Speichern, Knopf **Neu verbinden**. Der Knopf fragt `/mll-version` ab: antwortet der Server (auch mit 401, dann kommt die Anmeldung), wird die Seite neu geladen; sonst steht im Dialog „Das Programm ist noch nicht erreichbar. Bitte versuche es gleich noch einmal.“ Kein selbstständiges Nachfragen. Texte nur über `textContent`. Die Sprache kommt vom Aufrufer (`_close_lang`), weil das Programm nach `close_session` Deutsch liefert.
+
+Aufgerufen wird die Meldung in `webmobaledlib.py` über `notify_other_clients` an drei Stellen: `quit_program` (Art `quit`), `power_action` (Raspberry Pi neu starten: `reboot`, mit Knopf; herunterfahren: `poweroff`, ohne Knopf, weil Neu verbinden dort nichts hilft). Nicht betroffen: der Neustart nach einem Update (`restart_program`): dort bleibt das Verhalten wie bisher (NiceGUI verbindet neu und lädt die Seite bei unbekannter Client-Kennung neu; so aus dem Quelltext gelesen, nicht ausprobiert). Drei neue Katalogzeilen in `csv/Web_Languages.csv` (alle sechs Sprachen, Französisch mit „vous“ wie im Katalog).
+
+**Nachtrag Strg+C (web_shutdown_notice 1.01 bis 1.04):** Beim Strg+C schließt Uvicorn (0.34.2) zuerst alle Websockets (Code 1012); die `on_shutdown`-Handler von NiceGUI laufen erst danach, dort kam die Meldung zu spät (im Test zu sehen: nur „Connection lost“). Deshalb hängt `install_exit_hook` die Meldung an `nicegui.server.Server.shutdown` (vor dem Original, 1 s Wartezeit, nur einmal je Programmlauf). Bei Strg+C gibt es keine Speicherzeile und keinen Knopf „Neu verbinden“ (`saved=None`), der Dialog ist wie die Seite /beendet.
+
+**Hinweis:** In `power_action` stand die Sprachnummer für `/heruntergefahren` erst nach `close_session`; für die Meldung wird sie jetzt vorher gemerkt (`_power_lang`). Die bestehende Zeile für `/heruntergefahren` blieb unverändert (möglicherweise liefert sie nach dem Schließen Deutsch, wie es bei `/beendet` der Grund für `_close_lang` war; nicht geprüft).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_shutdown_notice.py` | 1.04 | neu: Meldung und Knopf Neu verbinden, `broadcast`, `install_exit_hook` (Strg+C, Dienst) |
+| `webmobaledlib.py` | 5.66 | `notify_other_clients`, Aufrufe in `quit_program` und `power_action`, VERSION, Verlauf, REQUIRED_FILES |
+| `csv/Web_Languages.csv` | | 3 neue Zeilen |
+| `test_shutdown_notice.py` | 1.04 | neu (17 Tests) |
+| `install/BETATEST_Checkliste.md` | 4.43 (im Pull Request 4.42) | Punkt 459 (im Pull Request 452) |
+| `install/ANLEITUNG_Installation.md` | 5.66 | Abschnitt Beenden |
+
+**Tests:** `test_shutdown_notice.py` (12): Texte in allen sieben Sprachen mit dem echten Übersetzer, Skript mit Node gegen ein Ersatz-DOM (Neuverbinden aus, nur eine Meldung bei doppeltem Aufruf, Knopf mit antwortendem und nicht erreichbarem Server, kein Knopf bei `poweroff`), Verteilen an Ersatz-Clients (eigener und getrennter Client ausgelassen, Fehler eines Clients stoppt die anderen nicht). `py_compile`, Import von `webmobaledlib` (`check_file_versions` ohne Abweichung), `test_usb_list.py` (6) und `test_table_sync.py` (24) laufen durch.
+
+**Nicht geprüft:** echte Browser (Aussehen, Tablet, Safari/iPad), der Ablauf beim Beenden mit mehreren geöffneten Fenstern (ob die Meldung vor dem Ende des Sockets ankommt; zwischen Meldung und Ende liegen 2 s), Raspberry Pi. Strg+C (Konsole): Die Meldung kommt über `Server.shutdown` von Uvicorn, bevor die Websockets geschlossen werden (Ursache siehe unten, Nachtrag Strg+C); nicht im Browser geprüft, die Wartezeit von 1 s ist geschätzt. `systemctl stop` (Dienst) läuft über denselben Weg, nicht geprüft.
+
+---
+
+## 5.67 (2026-11-30), Pull Request 90 (Jueff, dort 5.66): Doppelklick in der Makroauswahl übernimmt das Makro
 
 **Wunsch:** In der Makroauswahl soll ein Doppelklick auf ein Makro **Ok** auslösen.
 
@@ -25,12 +95,191 @@ Nebenwirkung: Die Auswahl lässt sich per Klick nicht mehr aufheben, das ist ohn
 | `webmobaledlib.py` | 5.66 | Programmversion, Verlauf, `REQUIRED_FILES` |
 | `test_macro_tree_dblclick.py` | 1.04 | neu |
 | `install/ANLEITUNG_Installation.md` | 5.66 | Abschnitt 2.9: Doppelklick in der Makroauswahl |
-| `install/BETATEST_Checkliste.md` | 4.42 | Punkt 452 |
+| `install/BETATEST_Checkliste.md` | 4.43 (im Pull Request 4.42) | Punkt 458 (im Pull Request 452) |
 
 **Tests:** `py_compile`, `test_macro_tree_dblclick.py` 1.04 (11 Tests; Quelltext: Eigenschaft gesetzt, vor dem Ereignis, Doppelklick ruft `do_ok`; Quasar kennt `noSelectionUnset`; Funktionstest von `do_ok` und `on_dblclick`, mit `ast` aus dem Quelltext geholt (nicht gewählter Knoten wird gewählt und übernommen): Makro wird mit seiner Zeile übernommen, eine Gruppe wird auf- oder zugeklappt, ohne Auswahl kommt der Hinweis). Gewünschtes Verhalten (Jürgen): ein zweiter Einzelklick auf das gewählte Makro ändert nichts, ein Doppelklick auf einen Knoten klappt die Untergruppen auf oder zu. **Im Browser geprüft (Chromium im Browser-Fenster der Entwicklungsumgebung, NiceGUI 4.0.0, echter Dialogcode `_tree_async` in einer kleinen NiceGUI-Seite mit nachgebauten Makrodaten und Beschreibungen mit 1 bis 11 Zeilen, echte Mausklicks):** Doppelklick auf ein nicht gewähltes Makro übernimmt es (Zeile stimmt), auch mit einem anderen gewählten Makro und nach einer Pause; Doppelklick auf das vorgewählte und auf ein anderes Makro bei Vorauswahl (immer die Zeile unter dem Mauszeiger); Doppelklick in die Lücke zwischen zwei Zeilen wählt die nächste Zeile; Gruppe nicht gewählt: aufklappen, nochmal: zuklappen, Dialog bleibt offen; Filter („Sub2“) und Doppelklick auf den Treffer (Zeile 34); keine Textmarkierung (`getSelection()` leer); Zeilen verrutschen bei der Auswahl nicht mehr; `no-selection-unset` und `data-node-id` wirken in NiceGUI 4. **Nicht geprüft:** das echte Programm (nur die Testseite mit nachgebauten Daten, nicht mit den Makros aus `Lib_Macros` und nicht im Worker-Thread-Ablauf), Touch und iPad, Firefox und Safari, langsame Verbindung (die Verschiebung wurde gemessen und beseitigt, ein Doppelklick mit absichtlich verzögerter Serverantwort wurde nicht ausgeführt); der Start des Backends (`start_backend()`); Windows, macOS, Raspberry Pi. Punkt 452 der Checkliste.
+## 5.66 (2026-11-30), Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): Servo Einstellungen, LM-Ausgang, Geräteauswahl beim Verbinden, Servo-Senden wie Excel
 
----
+Der Pull Request trägt in seinen Abschnitten und Tabellen die Nummern 5.66 bis 5.71 und 5.84 (die Nummern 5.72 bis 5.83 gehören laut Pull Request zu anderen, noch nicht eingereichten Änderungen); im Studio ist alles zusammen Version 5.66. Die Nummern in den Tabellen und Dateikopfzeilen des Pull Requests bleiben unverändert.
 
+### 5.84 (2026-11-28), Servo Test: Servo-Nachrichten wie im Excel-Dialog, kein Stau beim Programmieren
+
+**Meldungen (Tester, 5.54 bis 5.65):** Servo-Sound-Platine 512 an ESP32: Regler bewegt den Servo kaum, Programmieren reagiert nicht, die LED auf der Hauptplatine bleibt nach dem Abbrechen minutenlang an, der ESP32 bleibt nach dem Verlassen im Einstellmodus.
+
+**Ursache (Logs der Tester, `webmobaledlib.log` vom 27.11. und 28.11.):**
+* Startmeldung `ESP32 3.6.0 …,81,17,91,27,75,37,1,7,8`: 344 LEDs. `send_to_ARDUINO_servo` wartete nach **jedem Zeichen** `maxLEDcnt × 0,2 ms` = 68,8 ms, also etwa 1,4 s je Nachricht.
+* Regler: 45 Nachrichten zwischen 19:53:31 und 19:53:45; das erste Keep-Alive (nur bei leerer Warteschlange) kam um 19:54:31,8 (60 s / 45 = 1,33 s je Nachricht).
+* Programmieren: ab 19:54:47,9 alle 100 ms eine Nachricht (Zeitgeber ohne Prüfung der Warteschlange), bis zum Abbrechen 19:55:04 165 Nachrichten; 165 × 1,35 s ≈ 223 s → etwa 19:58:30 (Tester: „LED blieb bis 19:58:19 an“). Danach kein Keep-Alive mehr bis zum Programmende.
+* 5.65 (28.11.): Verlassen 12:53:06 (Wert 0 und `#X` hinter etwa 13 Nachrichten), Programmende 12:53:12: der Rest der Warteschlange ging nie hinaus.
+* **Excel 3.6.0** (`UserForm_ServoPos`, aus `Prog_Generator_MobaLedLib.xlsm` entpackt): `SendMLLCommandEx(SelectedComPort, Output_Buffer, False, 0, DEBUG_DCCSEND)` = Pause je Zeichen **0**; `DoTransactMLLCommand` sendet ohne Hardware-Handshake (Plattform-Parameter `UseHardwareHandshake`: Nano false, ESP32/Pico true) die Nachricht **zweimal**; `DynamicSleep` nur beim Nano (`HT_AM328`): `((TotalLeds × 33) + 500) / 1000 + 1` ms nach der Nachricht. Excel sendet blockierend (kein Stau). Die Pause `maxLEDcnt × 0,2 ms` je Zeichen stammt aus der Python-Übersetzung, nicht aus Excel.
+
+**Umsetzung:**
+* `_web/web_serial.py` 1.35: `servo_send_mode()` (Wiederholungen, Pause danach) aus `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)` und `M02a.Get_BoardTyp()`; unlesbar → wie Nano. `send_to_ARDUINO_servo` stellt die Nachricht (beim Nano zweimal hintereinander) mit `wait_override = 0` und `after_pause` in die Warteschlange; `_tx_loop` schreibt sie dann in **einer** Schreiboperation und wartet danach `after_pause`. Neu `clear_tx_queue()` (behält die Ende-Kennung des Sendethreads).
+* `_web/web_servotest.py` 2.16: alle Servo-Nachrichten über `send_to_ARDUINO_servo` (der Weg `fast` aus 5.68 entfällt, der Parameter bleibt ohne Wirkung); `on_timer` beim Konfigurieren und beim Wackeln sendet nur bei leerer Warteschlange (`tx_idle`); `set_min`, `save`, `cancel_config` und `leave` rufen zuerst `clear_queue()`.
+* Andere Wege (Testtasten, Farbtest, Keep-Alive über `send_to_ARDUINO`) unverändert.
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_serial.py` | 1.35 | `servo_send_mode`, `send_to_ARDUINO_servo` wie Excel, `_tx_loop` (ganze Zeile + Pause danach), `clear_tx_queue` |
+| `_web/web_servotest.py` | 2.16 | kein Stau (Konfigurieren, Wackeln), Warteschlange leeren bei Konfigurieren/Speichern/nicht speichern/Verlassen |
+| `webmobaledlib.py` | 5.84 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.04 | 10 neue Tests (`QueueTests`, `SerialServoSendTests`), 2 angepasst |
+| `install/BETATEST_Checkliste.md` | 4.42 (im Pull Request 4.60) | Punkte 452 bis 457 (im Pull Request 452 bis 456 und 467) |
+
+**Tests:** `test_servo_slider.py` (38, bestanden): Konfigurieren sendet bei belegter Warteschlange nichts und danach genau eine Nachricht; Wackeln wartet ohne Schrittverlust; `set_min`/`cancel_config`/`save` leeren die Warteschlange; `leave` leert zuerst, dann Wert 0, dann Ende des Direktmodus; `servo_send_mode`: ESP32 und Pico (1, 0), Nano 344 LEDs (2, 12 ms), Nano 20 LEDs 2 ms, unlesbare Plattform wie Nano; Sendethread: eine Schreiboperation mit zweimal der Zeile, unter 0,5 s; `clear_tx_queue`. Bestanden außerdem `test_single_connection.py` (14), `test_monitor_connect.py` (15), `test_sheet_connection.py` (16), `test_connect_open_error.py` (7), `test_lm_channels.py` (17). Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echte Servo-Platine an Nano, ESP32 und Pico (Checkliste Punkt 457, im Pull Request 467). Beim Nano wird ohne Pause je Zeichen gesendet (wie Excel 3.6.0 im Servo-Dialog); ob dabei Zeichen verloren gehen, ist nur durch die doppelte Nachricht abgesichert wie in Excel.
+
+Pull Request (Jueff): Version 5.66 bis 5.71, Servo Einstellungen, DM Servo Test, Sound Test und Verbinden. Im Testordner einzeln entstanden; jede Version hat ihren eigenen Abschnitt.
+
+### 5.71 (2026-11-28), Servo Einstellungen: Tasten neben dem Regler gedrückt halten
+
+**Wunsch (Jürgen):** Die Tasten neben dem Regler sollen beim Halten die Position weiter verändern, bis losgelassen wird oder der Endpunkt erreicht ist, und beim längeren Halten schneller werden (wie im Excel-Programm). Nur Servo Einstellungen, nicht DM Servo.
+
+**Vorlage:** In `Ver_3.5.0/UserForm_ServoPos.frm` gibt es dafür keinen eigenen Code: die Pfeile gehören zum MSForms-Steuerelement `ScrollBarPosition`, das Wiederholen beim Halten macht Excel selbst (Werte wie `Delay` stehen in der `.frx` und sind nicht lesbar). Die Stufen hier sind deshalb ein Nachbau, keine Kopie.
+
+**Umsetzung (`_web/web_servotest.py` 2.15):**
+* `hold_press(±1)`: sofort ein Schritt, merkt Richtung und Zeitpunkt; `hold_release(richtung)`: beendet (nur die eigene Taste); `hold_tick()` im 50-ms-Zeitgeber der Reglerposition (aus 5.68): Schritte je Takt nach `HOLD_STAGES = ((0.4, 1), (1.5, 2), (3.0, 5))` (20, 40, 100 Schritte je Sekunde); am Endpunkt (10 bzw. 210) Halt. Gesendet wird über `set_position` / `send_pending_position` (nur die neueste Position, kein Stau).
+* Knöpfe: `pointerdown` drückt, `pointerup`, `pointercancel`, `pointerleave` lassen los (wie die Pfeiltasten beim Konfigurieren); kein `on_click` mehr (sonst doppelter Schritt). CSS `mll-servo-hold` (kein Markieren/Kontextmenü auf Touch-Geräten). Tooltip: bisheriger Text und `TEXT_HOLD` (neu, sechs Sprachen).
+* Beim Konfigurieren (`min_max_active`), während eines Ablaufs (`busy`) und beim Verlassen (`leave`) wird nicht weitergelaufen. `step_slider` wird nicht mehr benutzt (bleibt stehen).
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_servotest.py` | 2.15 | `hold_press`, `hold_release`, `hold_tick`, `HOLD_STAGES`, Knöpfe mit Pointer-Ereignissen |
+| `csv/Web_Languages.csv` | - | neue Zeile (sechs Sprachen) |
+| `webmobaledlib.py` | 5.71 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.03 | 10 neue Tests |
+| `install/BETATEST_Checkliste.md` | 4.47 | Punkt 456 |
+
+**Tests:** `test_servo_slider.py` (28, bestanden): mit Ersatz-Uhr: kurzer Klick = 1 Schritt, erste Pause, Stufen 1/2/5, Weiterlaufen und Halt beim Loslassen, Halt an beiden Endpunkten, Loslassen der anderen Taste ohne Wirkung, nicht beim Konfigurieren, `leave` stoppt, nur die neueste Position wird gesendet, Übersetzung; mit echtem NiceGUI: die Knöpfe haben genau `pointerdown/up/cancel/leave` (kein `click`), `pointerdown` macht einen Schritt, `pointerleave` stoppt. `test_lm_channels.py` (17) bestanden. Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echter Browser und Touch-Geräte (ob `pointerleave`/`pointercancel` zuverlässig kommen), ob die Stufen angenehm sind, echter Servo.
+
+### 5.70 (2026-11-28), Servo Einstellungen: Anschluss blieb auf 3 oder -1 stehen
+
+**Rückmeldung (Jürgen):** Mit 5.69 stand nach Pfeil hoch/runter im Feld Anschluss 3 oder -1.
+
+**Ursache:** `ui.number` hat in NiceGUI `LOOPBACK = False`. Während das Änderungsereignis des Felds läuft (`handle_change` in `mixins/value_element.py`), ist `_send_update_on_value_change` aus; `refresh()` wird im `on_change` aufgerufen, das `set_value(0)` für dasselbe Feld wurde deshalb nicht an den Browser geschickt. Das Modell stand richtig (LED Nummer 6, Anschluss 0), nur die Anzeige nicht. Mein Test für 5.69 lief mit `MagicMock` statt NiceGUI und konnte das nicht finden.
+
+**Umsetzung:** `refresh()` ruft nach `field.set_value(...)` ausdrücklich `field.update()` (`_web/web_servotest.py` 2.14). Nachgestellt mit einem echten Feld: ohne `update()` keine Aktualisierung, mit `update()` geht `model-value: '0'` hinaus (kein `preserved_props`, weil der Wert vom Browser (3) abweicht).
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_servotest.py` | 2.14 | `refresh`: `update()` nach `set_value` |
+| `webmobaledlib.py` | 5.70 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.02 | 3 Tests mit echtem NiceGUI (`Client`, ganze Seite gebaut, Ereignis des Browsers eingespielt) |
+| `install/BETATEST_Checkliste.md` | 4.46 | Punkt 455 „berichtigt in 5.70“ |
+
+**Tests:** `test_servo_slider.py` (18, bestanden); die 3 neuen scheitern ohne die Korrektur (geprüft). `test_lm_channels.py` (17) bestanden. Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echter Browser. **Hinweis:** dieselbe Ursache kann bei anderen Feldern auftreten, die im eigenen Änderungsereignis begrenzt werden (zum Beispiel Adresse in DM Servo Test und Sound Test über dem Maximum: steht bis zum Verlassen des Felds, dann begrenzt NiceGUI selbst beim `blur`).
+
+### 5.69 (2026-11-28), Servo Einstellungen: Anschluss schaltet zur nächsten LED Nummer weiter
+
+**Wunsch (Jürgen):** Steht Anschluss auf 2 und wird Pfeil hoch gedrückt, soll die LED Nummer erhöht werden (wenn möglich) und Anschluss auf 0 gehen. Pfeil runter bei Anschluss 0: LED Nummer verringern (wenn möglich), Anschluss 2.
+
+**Umsetzung (`_web/web_servotest.py` 2.13):**
+* Feld Anschluss erlaubt -1 bis 3 (`ui.number` min/max aus `definition("ServoChannel")` ± 1), damit Pfeil hoch bei 2 und Pfeil runter bei 0 überhaupt einen Wert liefern.
+* `module_changed`: Wert > 2 und `address < address_max()` → `address + 1`, Anschluss 0; Wert < 0 und `address > 0` → `address - 1`, Anschluss 2; sonst begrenzt auf 0 bis 2 (an der letzten LED bleibt 2, bei LED 0 bleibt 0). Die LED Nummer wird gemerkt; danach wie bisher Servo wählen und wackeln (an der neuen Adresse). `refresh()` setzt beide Felder.
+* Tooltip des Felds: bisheriger Hinweis und `TEXT_MODULE_WRAP` (neu, sechs Sprachen; „Anschluss“ wie im Katalog: Port, Poort, Port, Porta, Puerto, Port).
+* Eingetippte 3 oder -1 wirken wie die Pfeile; andere Werte außerhalb 0 bis 2 werden wie bisher begrenzt (auch 5 wirkt wie 3).
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_servotest.py` | 2.13 | `module_changed` schaltet weiter, Feld Anschluss -1 bis 3, Tooltip |
+| `csv/Web_Languages.csv` | - | neue Zeile (sechs Sprachen) |
+| `webmobaledlib.py` | 5.69 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.01 | 7 neue Tests (`ModuleWrapTests`) |
+| `install/BETATEST_Checkliste.md` | 4.45 | Punkt 455 |
+
+**Tests:** `test_servo_slider.py` (15 Tests, bestanden): 2 → 3 ergibt LED+1 / Anschluss 0 (gemerkt, Servo an der neuen Adresse gewählt), an LED 19 bleibt Anschluss 2, 0 → -1 ergibt LED-1 / Anschluss 2, an LED 0 bleibt Anschluss 0, normaler Schritt unverändert, Feld mit min -1 und max 3 (`build` mit `MagicMock`), Übersetzung in sechs Sprachen. Bestanden außerdem `test_lm_channels.py` (17). Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echtes Verhalten des Zahlenfelds im Browser (Pfeiltasten der Tastatur und Pfeile am Feld, kurzes Aufblitzen von -1/3), Smartphone, echter Servo.
+
+### 5.68 (2026-11-28), Servo Einstellungen: Regler flüssig wie DM Servo
+
+**Wunsch (Jürgen):** Auf DM Servo folgen die Servos dem Regler viel flüssiger als auf Servo Einstellungen.
+
+**Ursache:**
+* DM Servo (`web_servotest2`): Der Regler merkt nur die Position (höchstens alle 50 ms); ein Zeitgeber (50 ms) sendet nur den neuesten Wert und nur bei leerer Sendewarteschlange (`tx_idle`), mit `send_to_ARDUINO` (Pause `waittime_int`, mindestens 1 ms je Zeichen, etwa 21 ms je Nachricht).
+* Servo Einstellungen (`web_servotest`): Jede Reglerbewegung (höchstens alle 100 ms) ging über `set_position` → `position_changed` → `send_value` sofort in die Warteschlange, mit `send_to_ARDUINO_servo` (LED-Anzahl × 0,2 ms je Zeichen: bei 20 LEDs 4 ms, etwa 84 ms je Nachricht; bei 200 LEDs etwa 0,8 s). Beim Ziehen kamen Nachrichten schneller als sie hinausgingen; der Servo lief den alten Positionen hinterher.
+
+**Umsetzung (`_web/web_servotest.py` 2.12):**
+* `set_position` merkt die Position (`position_pending`), beendet das Wackeln und ruft `send_pending_position()`: gesendet wird nur bei leerer Warteschlange, sonst später. Ein zweiter Zeitgeber (`POSITION_TICK` 50 ms) ruft `send_pending_position()`; beide Zeitgeber schaltet `_Timers` gemeinsam (ServoPage setzt nur `active`).
+* `SERVO_RATE` (Throttle des Reglers) 0,1 → 0,05 s.
+* `send_value(..., fast=True)` sendet mit `send_to_ARDUINO` (normale Pause). Nur die Reglerposition nutzt `fast`; Servo wählen (225/230/235), Konfigurieren (240, 245, 250, 254 …), Wackeln und `position_changed` (nach dem Wählen und beim Konfigurieren) bleiben bei `send_to_ARDUINO_servo`.
+* Beim Konfigurieren (`min_max_active`) und während eines Ablaufs (`busy`) wird keine Reglerposition gesendet; `leave()` verwirft eine wartende Position.
+* `TICK` (100 ms: Pfeiltasten, Wackeln, Keep-Alive) unverändert.
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_servotest.py` | 2.12 | `position_pending`, `send_pending_position`, `send_value(fast)`, `_Timers`, `SERVO_RATE` 0,05, `POSITION_TICK` |
+| `webmobaledlib.py` | 5.68 | VERSION, History, REQUIRED\_FILES |
+| `test_servo_slider.py` | 1.00 | neu: 8 Tests |
+| `install/BETATEST_Checkliste.md` | 4.44 | Punkt 454 |
+
+**Tests:** `test_servo_slider.py` (8 Tests, bestanden) mit dem echten `ServoModel` und einem Ersatz-Controller mit belegter/leerer Warteschlange: leere Warteschlange → sofort, mit `send_to_ARDUINO`; zwölf Bewegungen bei belegter Warteschlange → genau eine Nachricht mit der neuesten Position; Wackeln endet; Wählen und Konfigurieren weiter mit `send_to_ARDUINO_servo`; `leave` und `min_max_active` senden nichts; `build` mit `MagicMock`: zwei Zeitgeber (0,05 und 0,1 s) gemeinsam ein/aus, Throttle 0,05. Bestanden außerdem `test_lm_channels.py` (17). Versionsprüfung: alles passt.
+
+**Nicht geprüft:** echte Servoplatine. **Wichtig:** Die zehnfache Servo-Pause stammt aus dem Original (`send_to_ARDUINO_servo` in pyMobaLedLib.py, Begründung dort: „die Servoplatine braucht mehr Zeit“); ob die Reglerposition mit der normalen Pause bei allen LED-Anzahlen und Lichtmaschinen sicher ankommt, ist nicht geprüft (Checkliste 454). Falls nicht: `fast=True` in `send_pending_position` entfernen, der Rest (kein Stau, 50 ms) bleibt wirksam. Browser, Smartphone.
+
+### 5.67 (2026-11-28), Geräteauswahl statt Rückfrage, wenn der Anschluss fehlt
+
+**Wunsch (Jürgen):** Ist die Lichtmaschine nicht angesteckt, öffnet ein Klick auf eine DCC-Testtaste sofort die Geräteauswahl. Beim Servo Test und beim Knopf „Mit Lichtmaschine verbinden“ kam dagegen die Frage „Fehler beim Öffnen der Verbindung“ mit Ja/Nein/Abbrechen; Nein und Abbrechen wirken gleich. Auch dort soll gleich die Geräteauswahl kommen.
+
+**Ursache:**
+* Testtasten: `M32_DCC` ruft vor dem Senden `M07.Check_USB_Port_with_Dialog`. Bei einem Hinweis im Blatt (`-3`) sucht `Resolve_Port_Hint` den Anschluss am Rechner, findet ihn nicht und öffnet `USB_Port_Dialog`, ohne zu verbinden.
+* Knopf, Menü und automatisches Verbinden beim Reiterwechsel gehen über `connect()` → `_connect()`. `_stored_ports()` (webmobaledlib) macht aus `-3` den Anschluss `COM3`; das Öffnen scheitert (`open_error`), und `_connect` fragt mit `3 + 32` (vbYesNoCancel). Nur `answer == 6` öffnet die Geräteauswahl.
+
+**Umsetzung (`_web/web_serial.py` 1.34, Zweig `open_error` in `_connect`):**
+* Anschluss am Rechner **nicht vorhanden** (`_port_present`, aus 1.27, `list_ports.comports()`, Schreibweise egal): ohne Meldung gleich `Show_USB_Port_Dialog` wie bisher bei „Ja“ (danach `_connect(new_port)`). Beim stillen Verbinden (`quiet`) weder Meldung noch Dialog.
+* Anschluss **vorhanden**, aber nicht zu öffnen (meist belegt): Frage mit `4 + 32` (vbYesNo) und neuem Satz „Der Port ist vorhanden, lässt sich aber nicht öffnen. Wahrscheinlich benutzt ihn gerade ein anderes Programm …“ unter dem bisherigen Text aus `MobaLedTest_macrodef.json` (`msg_connect_open_error`). Ja öffnet die Geräteauswahl.
+* Die Sperre „nur einmal beim Reiterwechsel“ (5.38, `state["auto_connect_failed"]` in webmobaledlib) bleibt unverändert: auch die Geräteauswahl kommt beim Reiterwechsel nur einmal.
+* Nicht geändert: Der Weg nach der Auswahl (`_connect(new_port)`) trägt den gewählten Anschluss wie bisher nicht selbst ins Blatt ein (die Testtasten tun das über `USB_Port_Dialog`). Ob die Geräteauswahl ihn speichert, habe ich nicht geprüft. `connect_monitor` (Serial Monitor) unverändert.
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_serial.py` | 1.34 | `open_error`: fehlender Anschluss → Geräteauswahl ohne Frage; vorhandener Anschluss → Ja/Nein mit Grund |
+| `csv/Web_Languages.csv` | - | neue Zeile (sechs Sprachen) |
+| `webmobaledlib.py` | 5.67 | VERSION, History, REQUIRED\_FILES |
+| `test_connect_open_error.py` | 1.00 | neu: 7 Tests |
+| `install/BETATEST_Checkliste.md` | 4.43 | Punkt 453 |
+
+**Tests:** `test_connect_open_error.py` (7 Tests, bestanden) mit dem echten `SerialMixin._connect`, ersetzt: Öffnen (scheitert immer), Anschlussliste, `_msg`, Module der Geräteauswahl: fehlender Anschluss → keine Meldung, Geräteauswahl; Auswahl COM5 → neuer Versuch mit COM5; `quiet` → nichts; vorhandener Anschluss → eine Meldung mit `4 + 32` und dem Grund, Nein ohne Dialog, Ja mit Dialog; Zustand nach dem Fehler zurückgesetzt; der neue Satz mit dem echten Übersetzer in sechs Sprachen. Bestanden außerdem: `test_single_connection.py` (14), `test_monitor_connect.py`, `test_sheet_connection.py` (16), `test_lm_channels.py` (17). Versionsprüfung `check_file_versions`: alles passt.
+
+**Nicht geprüft:** echte Oberfläche (Geräteauswahl aus dem Knopf der Kopfzeile und beim Reiter Servo Test), echtes Gerät (abgesteckt, belegt durch ein anderes Programm), Linux/macOS (Anschlussnamen `/dev/tty…`), Raspberry Pi.
+
+### 5.66 (2026-11-28), LM-Ausgang nur mit den vorhandenen Ausgängen
+
+**Wunsch (Jürgen):** Auf der Seite Servo Test ließ das Feld LM-Ausgang Ausgänge zu, die die Lichtmaschine gar nicht hat (Startmeldung `#?LEDs_AutoProg Ver 3: AM328 3.6.0 27.11.26 22:34,20`: nur Ausgang 0). Die höchste LED Nummer soll Anzahl - 1 sein (20 LEDs: 0 bis 19).
+
+**Ursache:**
+* `web_servotest.build` baute das Feld mit `ui.number(max=hi)`. `hi` kommt aus `PARAM_DEFAULTS` / `MacroParamDef` (0 bis 99). Nur das Modell (`channel_changed` mit `channel_max()`) beachtete die Ausgänge aus `ctrl.max_ledcnt_list` (gesetzt in `web_serial.determine_ARDUINO_Properties_from_Startmessage`). Für den Anwender sah es so aus, als ginge 1 bis 99; das Programm setzte den Wert still auf 0 zurück.
+* Beim Öffnen wurde der gemerkte Wert nur auf 0 bis 99 begrenzt. Ein gemerkter Ausgang 2 bei einer Classic wurde als „2“ angezeigt, `get_lednum_offset_for_channel` rechnete aber mit Versatz 0.
+* Die Grenzen wurden nach einem späteren Verbinden nicht neu gesetzt.
+* `address_max()` gab die **Anzahl** der LEDs des Ausgangs zurück (20), nicht die höchste Nummer (19).
+* Servo Test 2 (fest 0 bis 99, Adresse ohne Grenze je Ausgang) und Sound Test (Maximum nur beim Aufbau der Seite) hatten dieselbe Bauart.
+
+**Umsetzung (je Seite gleich):**
+* `channel_options()`: die Ausgänge aus der Startmeldung (`range(len(max_ledcnt_list))`); ohne Startmeldung 0 bis 3 (`CHANNELS_UNKNOWN = 4`) und der gemerkte Wert, falls größer (der gemerkte Wert geht ohne Verbindung nicht verloren).
+* `address_max()`: `Anzahl - 1` des gewählten Ausgangs; ohne Startmeldung das Maximum aus `MacroParamDef`.
+* `fit_limits()`: LM-Ausgang und LED Nummer / Adresse in die Grenzen bringen, geänderte Werte merken. Aufruf beim Aufbau des Modells, in `tab_selected()` (damit auch nach dem Verbinden: `on_connected` ruft `tab_selected`) und nach einem Wechsel des Ausgangs.
+* Oberfläche: LM-Ausgang ist `ui.select` statt `ui.number`; `refresh()` setzt `set_options(channel_options(), value=...)` und `number.max = address_max()`. Tooltip: der bisherige Hinweis und neu „Zur Auswahl stehen die Ausgänge, die die Lichtmaschine beim Verbinden meldet. Ohne Verbindung: 0 bis 3.“ (beide einzeln mit `tr` übersetzt).
+* Sound Test: die Zeile `values["SoundLEDChannel"] = min(..., channel_max())` im Konstruktor entfällt (ersetzt durch `fit_limits`).
+* Nicht geändert: die Dialoge ServoAnim und LEDColorAnim (LM-Ausgang fest 0 bis 9; dort ist meist keine Lichtmaschine verbunden), Haus-Dialog.
+
+| Datei | Version | Änderung |
+|-|-|-|
+| `_web/web_servotest.py` | 2.11 | Auswahl LM-Ausgang, `channel_options`, `fit_limits`, `address_max` = Anzahl - 1 |
+| `_web/web_servotest2.py` | 1.06 | dasselbe; `set_address` begrenzt auf den Ausgang; `tr` importiert |
+| `_web/web_soundtest.py` | 1.06 | dasselbe für Soundmodul-Adresse; `tr` importiert |
+| `csv/Web_Languages.csv` | - | neue Zeile (sechs Sprachen) |
+| `webmobaledlib.py` | 5.66 | VERSION, History, REQUIRED\_FILES |
+| `test_lm_channels.py` | 1.00 | neu: 17 Tests |
+| `install/BETATEST_Checkliste.md` | 4.42 | Punkt 452 |
+
+**Tests:** `test_lm_channels.py` (17 Tests, bestanden): mit den echten Modellen und einem Ersatz-Controller: ein Ausgang mit 20 LEDs (Auswahl `[0]`, LED Nummer höchstens 19, Ausgang 3 wird 0), ohne Startmeldung (0 bis 3, gemerkter Ausgang 5 bleibt), gemerkte zu große Werte werden eingepasst und gemerkt, Wechsel des Ausgangs passt die Adresse an, Startmeldung erst nach dem Aufbau der Seite (`tab_selected`); `build()` mit `MagicMock` statt `nicegui` (Auswahl mit `[0]`, `max=19`, `set_options` in `refresh`); der neue Hinweis mit dem echten Übersetzer in sechs Sprachen und Deutsch unverändert. Syntax aller geänderten Dateien (`py_compile`); Versionsprüfung `check_file_versions`: alles passt. Frühere Tests zu diesen Seiten gibt es nicht.
+
+**Nicht geprüft:** echte Oberfläche im Browser (Aussehen der Auswahl in der Zeile der Felder, Smartphone), echte Lichtmaschine (Classic mit einem Ausgang, Pro mit mehreren), Start des Backends (`start_backend()` nicht ausgeführt; Start-Code nicht geändert).
 ## 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine wählen, detectionRules, Liste der USB Geräte
 
 Pull Request 88 trägt in seinen Abschnitten und Tabellen die Nummern 5.61 bis 5.70 (Stand des Pull Requests); im Studio ist alles zusammen Version 5.65. Die Pull Requests 85 bis 88 sind 5.62 bis 5.65 (die Nummern in den Tabellen und Dateikopfzeilen der Pull Requests bleiben unverändert).

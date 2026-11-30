@@ -1,0 +1,11 @@
+[b]Änderungen seit V5.65 (5.66 bis 5.71)[/b]
+
+[list][*]Servo Einstellungen: LM-Ausgang als Auswahlliste, flüssigerer Regler, Tasten < und > gedrückt halten, schnelleres Programmieren; Geräteauswahl beim Verbinden ohne angesteckte Lichtmaschine (Jürgen, PR 89).
+[*]Makroauswahl: Doppelklick übernimmt das Makro (Jürgen, PR 90).
+[*]Beenden: Meldung an die anderen verbundenen Browser (Jürgen, PR 91).
+[*]Update: Neustart abgesichert, mit Hinweis nach 90 Sekunden und Protokoll jedes Schritts (Ubuntu/Firefox).
+[*]iPad: Knöpfe in den Einstellungen sind wieder erreichbar.
+[*]MLL_PGF speichern: Dialog Seiten wählen, Dateiname mit Datum JJJJ-MM-TT und Seitenname.
+[*]Wiki-Seiten angepasst.[/list]
+
+Nur mit Tests ohne Oberfläche und von Hand am PC geprüft, nicht an Hardware. Bitte vor allem Update-Neustart, iPad und die Dialoge aus 5.65 testen (Checkliste Punkte 434 bis 462).

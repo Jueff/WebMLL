@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Das Programm aktualisieren ======
-//Seitenstand 1.05 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.06 (2026-11-30), gilt für Version 5.71//
 
 Neue Versionen bringen neue Funktionen und beheben Fehler. Das Programm **aktualisiert sich selbst**: Du musst nichts von Hand kopieren. **Deine Tabellen und Einstellungen bleiben erhalten**, weil sie nicht im Programmordner liegen, sondern im **Datenordner** (siehe unten).
 
@@ -10,6 +10,8 @@ Neue Versionen bringen neue Funktionen und beheben Fehler. Das Programm **aktual
   - Klicke danach auf **Neu starten** und lade die Seite im Browser mit **Strg + F5** neu.
 
 Beende das Programm dafür **nicht** von Hand: Du aktualisierst im laufenden Programm.
+
+**Wenn der Neustart nicht klappt (seit 5.69):** Nach **Neu starten** lädt sich die Seite normalerweise **von selbst** neu. Klappt das innerhalb von **90 Sekunden** nicht, erscheint der Hinweis **„Der automatische Neustart hat nicht geklappt“**. Das Update ist dann trotzdem **installiert**: Beende das Programm von Hand, starte es neu und lade die Seite mit **Strg + F5** neu. Der Knopf **Seite neu laden** im Hinweis tut das letzte für dich. Tritt das öfter auf, schicke das **Protokoll** (**Hilfe → Logfile anzeigen**) und die Datei ''webmobaledlib-console.log'' aus dem Datenordner an die Entwickler.
 
 ===== Schritt für Schritt =====
 

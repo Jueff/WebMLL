@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Werkzeug-Reiter ======
-//Seitenstand 1.14 (2026-11-26), gilt für Version 5.49//
+//Seitenstand 1.15 (2026-11-30), gilt für Version 5.71//
 
 Neben dem [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] hat MobaLedLib Studio weitere **Reiter** mit Werkzeugen. Mit ihnen **testest du Farben, Servos und Sound**, stellst Geräte ein und siehst, was die Lichtmaschine sendet. Du brauchst sie nicht für ein erstes Programm. Sie helfen aber, wenn du Farben aussuchen oder ein Gerät in Betrieb nehmen willst.
 
@@ -21,6 +21,10 @@ Tabellen von einem anderen Rechner holen (Menü **Werkzeuge → Datenübertragun
 Die Seiten [[anleitungen:mobaledlibstudio:patterngenerator|Timeline Editor]] und [[anleitungen:mobaledlibstudio:programmgenerator|Programm Generator]] haben eigene Beschreibungen.
 
 **Im Anfänger Modus** fehlen die Reiter **Timeline Editor** und **Z21 Simulator**, der Menüpunkt **Tabelle färben …** und die Gruppe **Simulator** im Menü **Einstellungen**. Siehe [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]].
+
+===== Liste der USB Geräte (seit 5.65) =====
+
+Das Menü **Werkzeuge → Liste der USB Geräte …** zeigt die **seriellen USB-Geräte**, die am Rechner hängen, mit **USB-Kennung**, **Bezeichnungen** und der **Lichtmaschine, die dazu passt**. Mit **Alle Geräte** erscheinen **alle** USB-Geräte. Die Liste lässt sich **als Text kopieren**, zum Beispiel für eine **Fehlermeldung** im Forum. Sie hilft, wenn das Programm die Lichtmaschine **nicht findet**: Siehst du dein Gerät hier nicht, liegt es am Kabel, am Anschluss oder am Treiber.
 
 ===== Gemeinsam für alle Werkzeuge =====
 

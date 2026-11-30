@@ -1,9 +1,9 @@
-Datei-Version: 1.21 (2026-11-28) - RELEASE_Hinweise_5.65.md
-Gilt für MobaLedLib Studio 5.65
+Datei-Version: 1.22 (2026-11-30) - RELEASE_Hinweise_5.71.md
+Gilt für MobaLedLib Studio 5.71
 
-# MobaLedLib Studio 5.65
+# MobaLedLib Studio 5.71
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.65) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.41).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.71) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.46).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,17 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 5.65)
+## Neu seit Version 3.93 (3.94 bis 5.71)
+
+**Neu seit 5.65 (5.66 bis 5.71):**
+- **Servo Einstellungen, LM-Ausgang, Geräteauswahl beim Verbinden (5.66, Pull Request 89 von Jürgen):** Der LM-Ausgang ist eine Auswahlliste, die LED Nummer ist auf die letzte LED des Ausgangs begrenzt, der Servo folgt dem Regler flüssig, die Tasten < und > lassen sich gedrückt halten, Pfeil hoch/runter im Feld Anschluss wechselt die LED Nummer, das Programmieren der Servos reagiert sofort. Ist die Lichtmaschine nicht angesteckt, öffnet Verbinden gleich die Geräteauswahl; bei belegtem Anschluss fragt das Programm nur mit Ja oder Nein.
+- **Doppelklick in der Makroauswahl (5.67, Pull Request 90 von Jürgen):** Ein Doppelklick übernimmt das Makro wie OK.
+- **Beenden mit Meldung an die anderen Browser (5.68, Pull Request 91 von Jürgen):** Andere offene Browserfenster zeigen beim Beenden die Meldung „Programm beendet“ mit dem Knopf Neu verbinden.
+- **Update: Neustart abgesichert (5.69, Fehler eines Testers unter Ubuntu mit Firefox):** Das Fenster „wird neu gestartet“ blieb offen. Die Seite fragt jetzt mit Zeitlimit nach; klappt der Neustart nicht in 90 Sekunden, erscheint der Hinweis, das Programm von Hand neu zu starten. Jeder Schritt steht im Protokoll. Die eigentliche Ursache ist noch nicht belegt.
+- **iPad: Einstellungen erreichbar (5.69, Fehler eines Testers):** Dialoge richten sich nach der sichtbaren Höhe (dvh); im Dialog Optionen bleibt die Knopfreihe unten sichtbar.
+- **MLL_PGF speichern (5.69 bis 5.71, Wunsch von Testern):** Dialog „Seiten wählen“ mit „Daten aus allen Seiten übernehmen“; der Dateiname beginnt mit dem Datum JJJJ-MM-TT und enthält bei einer einzelnen Seite deren Namen (Leerzeichen als Unterstrich). In 5.70 und 5.71 wurden zwei Fehler dazu behoben (Dialog erschien nicht, Absturz bei mehreren Seiten).
+- **Wiki:** Seiten Verbinden und Übertragen, Serial Monitor, Werkzeug-Reiter (Liste der USB Geräte), Speichern und Laden, Aktualisieren, Fehlersuche, Tabelle bedienen und Servo Einstellungen sind angepasst.
+- **Zu prüfen:** Ohne Browser und ohne Hardware geprüft; getestet von Harold: PGF speichern. Bitte vor allem Update-Neustart (Ubuntu/Firefox), iPad und die Dialoge aus 5.65 testen (Checkliste Punkte 434 bis 462).
 
 **Neu seit 5.60 (5.61 bis 5.65):**
 - **Hardware Optionen: Lichtmaschine wählen (Pull Request 88 von Jürgen, dort 5.61 bis 5.70):** Im Reiter Lichtmaschine wird die Lichtmaschine wieder ausgewählt (Classic, Mini, Pro, Pico Zero, MoLLi, Uno), gruppiert nach Plattform. Bild und Protokolle folgen der Wahl (Mini ohne Protokoll, ohne DCC Arduino), ohne gespeicherte Wahl gilt die Vorgabe der Plattform. Ein Wechsel auf einen anderen Typ setzt den COM Port zurück und fragt nach der Suche; die Geräteauswahl zeigt nur passende Geräte, beim Pico sind andere MobaLedLib Geräte nach Rückfrage wählbar. Der Knopf heißt „Suchen“.
@@ -22,7 +32,6 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Makrotext von Erweiterungen (5.64, Pull Request 87 von Jürgen):** Makros von Erweiterungen (zum Beispiel `EX.IRReceiverNEC(23, 0, 2)`) werden beim direkten Bearbeiten nicht mehr als ungültig abgewiesen; im Fehlerdialog löst Return „Änderung prüfen“ aus.
 - **Verbinden mit besserer Fehlermeldung (5.61, Meldung eines Testers mit Uno):** Die Meldung unterscheidet, ob das Gerät nicht antwortet, unlesbare Zeichen sendet oder anders antwortet, und nennt den Knopf „Zum Arduino schicken“. Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden; bei einem Uno muss in den Optionen das Board Uno eingestellt sein, bevor das Programm geladen wird.
 - **Zu prüfen:** Ohne Browser und ohne Hardware geprüft (Syntax und Tests ohne Oberfläche). Die neuen Dialoge (Hardware Optionen, Geräteauswahl, Liste der USB Geräte, Log-Fenster) bitte am besten mit echten Geräten testen; die Punkte 434 bis 451 der Checkliste beschreiben, was zu prüfen ist.
-- **Nicht enthalten:** Pull Request 81 (gemeinsamer Uploadweg M08, moosbewohner): wird als Nächstes geprüft.
 
 **Neu seit 5.54 (5.55 bis 5.60):**
 - **LM-Ausgang (5.55 bis 5.58, Wunsch von Harold):** Der „LED Kanal“ heißt jetzt **LM-Ausgang** (Lichtmaschine Ausgang; ein Tooltip erklärt ihn). Die LED-Kette bleibt unverändert. Die Tabellenspalte heißt **LM-Ausgang**, ebenso das Feld im Servo-, DM-Servo- und Soundtest, im Raum-Dialog (dort auch „Anzahl RGB-LEDs“ statt „RGB-LED Kanäle“ und „Anzahl Räume“ statt „Anzahl“), im Parameterformular, im Servo- und im LED-Farb-Animations-Dialog (vorher „Anschluss-Kanal“). Die Einstellung heißt „Spalte LM-Ausgang in der Tabelle änderbar“. Die farbigen Knöpfe heißen **LED RGB-Anschluss Auswahl** (vorher „LED Kanal Auswahl“; sie wählen R, G oder B eines WS2811-Moduls und haben mit dem LM-Ausgang nichts zu tun). Die Felder haben Tooltips („Nummer des Lichtmaschinen Ausgangs“); die Wiki-Seite Begriffe erklärt **LM-Ausgang** und **LED RGB-Anschluss**.

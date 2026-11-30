@@ -1,6 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 5.66 (2026-11-28), gilt für Version 5.66*
-
+*Datei-Version: 5.71 (2026-11-30), gilt für Version 5.71*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -172,7 +171,7 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 - Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`. Der Start dauert 20 bis 60 Sekunden. Ist sie schon gestartet, öffnet ein weiterer
   Doppelklick auf das Symbol nur den Browser.
-- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows schließt sich dabei das Konsolenfenster. Auf dem Pi startet der Dienst danach
+- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows schließt sich dabei das Konsolenfenster. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
   von selbst neu.
 - Es sollte immer nur **ein Browser** gleichzeitig mit der Oberfläche arbeiten.
 - **Beenden und serielle Schnittstelle (3.24):** Beim Beenden schließt das Programm alle seriellen Verbindungen und beendet sich nach spätestens 8 Sekunden hart, falls

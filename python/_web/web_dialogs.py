@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-11-25) - web_dialogs.py
+# Datei-Version: 1.16 (2026-11-30) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.15
-# Last Update:    2026-11-25
+# Version:        1.16
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-11-30  Neu: web_select_sheets (Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen', fuer MLL_PGF speichern). Zeilen mit '# v1.16'
 #   1.15  2026-11-25  Nach dem Dialog Typ (DCC und Selectrix) bekommt die Tabelle den Tastaturfokus zurueck (refocus_grid), damit man ohne Mausklick weitertippen kann. Zeilen mit '# v1.15'
 #   1.14  2026-11-24  Anzeigename MobaLedLib Studio statt webMobaLedLib in Texten der Oberflaeche. Zeilen mit '# v5.09'
 #   1.13  2026-11-24  web_msgbox_labelled(..., extra={Rueckgabewert: Text}): zusaetzlicher Knopf direkt nach dem ersten (Ja, alle beim Laden einer PGF-Datei mit mehreren Seiten)
@@ -709,6 +710,54 @@ async def _upload_async(title, accept):
         res = await dlg
         safe_delete(dlg)
     return res
+
+
+# v1.16: Seiten waehlen (MLL_PGF speichern): wie der Excel Dialog. Rueckgabe: Liste der gewaehlten Seitennamen oder None (Abbrechen)
+async def _select_sheets_async(title, names, preselected):  # v1.16
+    from nicegui import ui  # v1.16
+    with _bridge["client"]:  # v1.16
+        with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]").style("max-height: 96vh; display: flex; flex-direction: column; flex-wrap: nowrap"):  # v1.16
+            ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.16
+            ui.label("Bitte die Seiten wählen, deren Daten gespeichert werden sollen.").classes("text-grey-8")  # v1.16
+            boxes = {}  # v1.16
+            state = {"lock": False}  # v1.16
+
+            def on_all(e):  # v1.16: 'Daten aus allen Seiten uebernehmen' setzt alle Haken
+                state["lock"] = True  # v1.16
+                for b in boxes.values():  # v1.16
+                    b.set_value(bool(e.value))  # v1.16
+                state["lock"] = False  # v1.16
+
+            def on_one(_e):  # v1.16: einzelner Haken: 'alle' folgt
+                if not state["lock"]:  # v1.16
+                    state["lock"] = True  # v1.16
+                    all_box.set_value(all(b.value for b in boxes.values()))  # v1.16
+                    state["lock"] = False  # v1.16
+
+            all_box = ui.checkbox("Daten aus allen Seiten übernehmen", value=all(n in preselected for n in names), on_change=on_all)  # v1.16
+            with ui.column().classes("w-full gap-0").style("overflow-y: auto; flex: 1 1 auto; min-height: 0; flex-wrap: nowrap; max-height: 50vh"):  # v1.16
+                for n in names:  # v1.16
+                    boxes[n] = ui.checkbox(n, value=n in preselected, on_change=on_one)  # v1.16
+
+            def ok():  # v1.16
+                chosen = [n for n in names if boxes[n].value]  # v1.16
+                if not chosen:  # v1.16
+                    ui.notify("Bitte mindestens eine Seite wählen.", type="warning")  # v1.16
+                    return  # v1.16
+                dlg.submit(chosen)  # v1.16
+            with ui.row().classes("justify-end w-full").style("flex: 0 0 auto"):  # v1.16
+                ui.button("OK", on_click=ok).classes("mll-default")  # v1.16
+                ui.button("Abbrechen", on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")  # v1.16
+        res = await dlg  # v1.16
+        safe_delete(dlg)  # v1.16
+    return res  # v1.16
+
+
+def web_select_sheets(title, names, preselected):  # v1.16
+    """Nur aus dem Worker-Thread. Rueckgabe: Liste der Seitennamen, None (Abbrechen) oder False, wenn kein Browser da ist (dann gilt die bisherige Auswahl)."""  # v1.16
+    if not bridge_usable():  # v1.16
+        return False  # v1.16
+    return call_in_loop(_select_sheets_async, title, list(names), list(preselected), default=None)  # v1.16
 
 
 def web_askopenfilename(*args, **kwargs):

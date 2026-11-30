@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Serial Monitor ======
-//Seitenstand 1.07 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.08 (2026-11-30), gilt für Version 5.71//
 
 Der **Serial Monitor** zeigt, was die **Lichtmaschine** über das USB-Kabel **meldet**, und schickt ihm **Befehle**. Er ist ein Werkzeug für **Fortgeschrittene** und für die **Fehlersuche**. Für den normalen Betrieb brauchst du ihn nicht.
 
@@ -12,6 +12,12 @@ Der **Serial Monitor** zeigt, was die **Lichtmaschine** über das USB-Kabel **me
   - Im großen Feld erscheinen die **Meldungen der Lichtmaschine**, jede mit der **Uhrzeit**.
   - Zum **Senden** tippst du in das Feld **Eingabe** einen Befehl für die Lichtmaschine und klickst auf **Senden**.
   - **Anzeige leeren** löscht die Meldungen im Fenster.
+
+===== Verbindungsart und Verbindungsverlust (seit 5.57) =====
+
+  * Der Monitor versucht zuerst im **EFFECT Mode** zu verbinden (ein schneller Test, höchstens **250 Millisekunden**). Antwortet das Gerät nicht, **liest er nur mit** (**DIRECT Mode**). Oben steht dann zum Beispiel //Verbunden mit COM5 - DIRECT Mode//. So hängt der Monitor auch bei **unbekannten Geräten** nicht.
+  * Eine **bestehende Verbindung im EFFECT Mode** bleibt beim Wechsel in den Monitor **unverändert**. Beim Wechsel **zurück** in den Programm Generator oder in Farb Test, Servo Test, Sound Test, DCC Keyboard oder Timeline Editor baut das Programm die Verbindung mit dem **Anschluss des Blatts** wieder auf, außer sie ist schon richtig.
+  * **Bricht die Verbindung ab** (zum Beispiel USB abgezogen), werden die Knöpfe **rot**, der Status zeigt **Verbindung verloren**, und im Monitor steht eine Zeile dazu. Sobald der Anschluss wieder da ist, **verbindet das Programm automatisch neu**. Trennst du selbst mit **Trennen**, bleibt es getrennt.
 
 ===== Gut zu wissen =====
 

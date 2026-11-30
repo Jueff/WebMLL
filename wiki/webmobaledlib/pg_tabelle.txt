@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Tabelle bedienen ======
-//Seitenstand 1.20 (2026-11-27), gilt für Version 5.56//
+//Seitenstand 1.21 (2026-11-30), gilt für Version 5.71//
 
 In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] steht jede Zeile für einen Effekt oder ein Gerät. Auf dieser Seite steht, wie du die Tabelle bedienst.
 
@@ -13,7 +13,7 @@ Du kannst auch **direkt auf das Symbol** in der Spalte **Icon** einer Zeile klic
 
 {{:bilder:anleitungen:mobaledlibstudio:pg_02_makroauswahl.png?600|Die Makroauswahl mit der Liste der Makros}}
 
-In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel //Licht//, //Signale//, //Servo//). Zu jedem gibt es eine Beschreibung. Wähle ein Makro aus und bestätige mit **OK**. Danach fragt das Programm die Werte des Makros ab, zum Beispiel Farbe, Helligkeit oder Zeiten. Für manche Makros gibt es einen eigenen Dialog, zum Beispiel für die [[anleitungen:mobaledlibstudio:servo_animation|Servo Animation]].
+In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel //Licht//, //Signale//, //Servo//). Zu jedem gibt es eine Beschreibung. Wähle ein Makro aus und bestätige mit **OK**. Ein **Doppelklick** auf ein Makro übernimmt es wie **OK**, auch wenn es vorher nicht ausgewählt war (seit 5.67). Bei **Makros von Erweiterungen** prüft das Programm beim direkten Bearbeiten des Makrotexts Anzahl und Werte der Parameter wie im Dialog der Erweiterung (seit 5.64).Danach fragt das Programm die Werte des Makros ab, zum Beispiel Farbe, Helligkeit oder Zeiten. Für manche Makros gibt es einen eigenen Dialog, zum Beispiel für die [[anleitungen:mobaledlibstudio:servo_animation|Servo Animation]].
 
 ===== Zellen ändern =====
 

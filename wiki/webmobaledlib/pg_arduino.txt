@@ -1,23 +1,23 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.20 (2026-11-26), gilt für Version 5.54//
+//Seitenstand 1.21 (2026-11-30), gilt für Version 5.71//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **Lichtmaschine**. Auf dieser Seite steht, wie du die Lichtmaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
-===== Die Lichtmaschine einstellen: Board und USB-Anschluss =====
+===== Die Lichtmaschine einstellen: Gerät und USB-Anschluss =====
 
-Das Programm muss wissen, **welche Lichtmaschine** du hast und **an welchem USB-Anschluss** sie steckt. Das stellst du in den **Optionen** ein. Bei einer **neuen** Lichtmaschine ist das der erste Schritt (siehe unten, **Mit Lichtmaschine verbinden** geht dann noch nicht).
+Das Programm muss wissen, **welche Lichtmaschine** du hast und **an welchem USB-Anschluss** sie steckt. Das stellst du **für jedes Tabellenblatt** in den **Hardware Optionen** ein. Bei einer **neuen** Lichtmaschine ist das der erste Schritt (siehe unten, **Mit Lichtmaschine verbinden** geht dann noch nicht).
 
   - Stecke die Lichtmaschine mit einem **USB-Kabel** an den Computer. Es muss ein Kabel sein, das **Daten** überträgt, kein reines Ladekabel.
-  - Klicke in der Werkzeugleiste auf **Hardware Optionen**. Es öffnet sich das Fenster **Optionen und spezielle Funktionen**.
-  - Öffne den Reiter **Lichtmaschine**.
-  - Klicke auf **Board und USB Port erkennen** (der Knopf steht über **USB Port erkennen**). Das Programm sucht an **allen USB-Anschlüssen** nach einer Lichtmaschine (Nano, ESP32, Raspberry Pico) und stellt das **erste gefundene Board** ein. Es muss vorher **weder ein Board noch ein Anschluss** eingestellt sein.
-  - Danach öffnet sich das Fenster **USB Port erkennen**. Es zeigt das **gefundene Board mit seinem Anschluss** und, wie bisher, die **anderen gefundenen Boards**. **Übernimm** das gefundene Board mit dem Anschluss oder wähle einen **anderen Typ**.
-  - Findet das Programm kein Board, kommt ein Hinweis (USB-Kabel prüfen, noch einmal klicken).
-  - **Von Hand** geht es auch: Wähle das **Board** deiner Lichtmaschine und klicke auf **USB Port erkennen**:
-    * **Lichtmaschine Classic** (mit ARDUINO Nano): **Lichtmaschine Classic, Mini (Nano (neue Version))** (Nano mit neuem Bootloader). Bei vielen **Nachbauten** (China-Nano) und wenn das Hochladen mit einer Fehlermeldung abbricht, hilft **Nano Normal (old Bootloader)**. **Nano (Full memory)** und **Uno** gibt es für andere Platinen (im Fenster unter „Für andere Hauptplatine“).
-    * **Lichtmaschine Pro** (mit ESP32): **Lichtmaschine Pro (ESP32)** (bis 4.67 „ESP32 Wroom“).
-    * **Lichtmaschine Pico Zero** und **Lichtmaschine Molli** (mit Raspberry Pico): **Lichtmaschine Pico Zero, MoLLi (Raspberry Pico)** (bis 4.67 „Raspberry Pico“).
-  - **Zur Erkennung:** Der Knopf **Board und USB Port erkennen** ersetzt seit **3.82** den Haken **Automatisch erkennen**. Er sucht selbst an **allen USB-Anschlüssen** (es muss vorher weder ein Board noch ein Anschluss eingestellt sein) und erkennt **Nano**, **ESP32** und **Raspberry Pico**. Bei einem Nano spricht das Programm den **Bootloader** an und erkennt **alt (57600 Baud)** und **neu (115200 Baud)**; es stellt **Nano Normal (old Bootloader)** oder **Nano (neue Version)** passend ein. Findet es mehrere Boards, nimmt es das **erste** und zeigt die anderen im Fenster von **USB Port erkennen** mit an. Das Fenster sagt dir also, was gefunden wurde; du kannst es übernehmen oder einen anderen Typ wählen. Eine Datei, in der noch das alte Merkmal „AutoDet“ gespeichert ist, stellt das Board beim Hochladen **nicht mehr** selbst um. Wer die Abfrage des Bootloaders **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
+  - Klicke in der Werkzeugleiste auf **Hardware Optionen** und öffne den Reiter **Lichtmaschine**.
+  - Wähle in der Zeile **Gerät:** deine **Lichtmaschine** aus dem Menü (seit 5.61). Das Menü ist nach **Plattform** gruppiert (ESP32, Raspberry Pico, ATMega) und enthält zum Beispiel **Classic**, **Mini**, **Pro**, **Pico Zero**, **MoLLi** und **Uno**. Das **Bild** zeigt die gewählte Lichtmaschine. Ist für das Blatt noch nichts gewählt, schlägt das Programm **Pico Zero** (Pico) oder **Classic** (Nano) vor.
+  - Mit dem Knopf **Suchen** rechts in der Zeile **Gerät:** sucht das Programm an **allen USB-Anschlüssen** nach der Lichtmaschine. Die **Geräteauswahl** zeigt nur Geräte, die zur eingestellten Lichtmaschine passen. Ein Klick auf ein Gerät **stellt den Typ nicht um**: Die Lichtmaschine wählst du im Menü. Steht noch kein Anschluss in der Tabelle, steht dort **keine Schnittstelle gewählt**.
+  - **Wechselst du auf einen anderen Typ**, setzt das Programm den **COM Port zurück** und fragt, ob es nach der Lichtmaschine **suchen** soll.
+  - Findet das Programm kein Gerät, kommt ein Hinweis (USB-Kabel prüfen, noch einmal klicken).
+  - Bei der **Lichtmaschine Pico** lassen sich in der Geräteauswahl auch **andere MobaLedLib Geräte** (zum Beispiel ein Servo-Modul) wählen. Bei **OK** fragt das Programm nach, ob du dieses Gerät **wirklich als Lichtmaschine** verwenden willst, weil die Hardware dafür vielleicht nicht geeignet ist.
+  - Die **Mini** unterstützt **kein Protokoll**: Bei ihr entfallen die Auswahl des Protokolls und der Reiter **DCC Arduino** (seit 5.69).
+  - **Nano oder Uno?** Ein **Uno** lässt sich von einem **Nano mit neuem Bootloader** nicht unterscheiden. Stelle bei einem Uno **vor dem Laden des Programms** im Menü **Uno** ein. Ein Nano mit **altem oder neuem Bootloader** erkennt die Geräteauswahl selbst; das Feld „Hardwarevariante“ gibt es nicht mehr.
+  - **Zur Erkennung:** Welche USB-Kennungen zu welcher Lichtmaschine gehören (Nano und Uno, ESP32, Pico), steht in der Datei ''csv/Lichtmaschinen_prop.json'' im Abschnitt **detectionRules** und lässt sich dort ergänzen (seit 5.62). Auch die Reihenfolge im Menü (**sortPriority**) und die Vorgabe (**defaultDevice**) stehen dort. Wer die Abfrage des Bootloaders eines Nano **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
+  - **Weißt du nicht, was angeschlossen ist?** Das Menü **Werkzeuge → Liste der USB Geräte …** zeigt alle seriellen USB-Geräte mit Kennung und passender Lichtmaschine, siehe [[anleitungen:mobaledlibstudio:werkzeuge|Die Werkzeug-Reiter]].
   - Schließe das Fenster mit **Schließen**.
 
 Das Fenster **ARDUINO-IDE Einstellungen** (Werkzeuge → Wartung) hat damit **nichts** zu tun. Es ist nur für die **ARDUINO IDE** (siehe [[anleitungen:mobaledlibstudio:wz_arduino_einstellungen|ARDUINO Einstellungen]]).
@@ -62,6 +62,12 @@ Das Programm spricht auf **drei Arten** mit der Lichtmaschine. Bei einer bestehe
 
 Die **Umschaltung** zwischen Effekt- und Direktmodus erfolgt **automatisch**: Du musst nichts einstellen. Die Verbindung wird außerdem **erst hergestellt, wenn ein Werkzeug sie braucht**. Klickst du zum Beispiel nach dem Hochladen eine **Testtaste** an, baut das Programm **zuerst die Verbindung auf** und sendet dann den Befehl der Taste.
 
+===== Wenn die Verbindung abbricht (seit 5.57) =====
+
+Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **USB-Kabel abgezogen** wurde: Die Knöpfe werden **rot**, der Status zeigt **Verbindung verloren** mit Gerät und Anschluss (zum Beispiel //Verbindung verloren - Pro/COM3//), und im Seriellen Monitor steht eine Zeile dazu. Sobald der Anschluss **wieder da** ist, **verbindet das Programm automatisch neu** (seit 5.59). Trennst du selbst mit dem Knopf **Verbindung trennen**, bleibt es getrennt.
+
+**Wenn sich ein Gerät nicht verbinden lässt**, sagt die Meldung, ob es **gar nicht antwortet**, **unlesbare Zeichen** sendet (anderes Programm oder falsche Baudrate) oder **anders antwortet als erwartet** (seit 5.61). Ist die Lichtmaschine nicht angesteckt, öffnet **Mit Lichtmaschine verbinden** (und Servo Test, Sound Test, Farb Test) gleich die **Geräteauswahl**. Ist der Anschluss von einem **anderen Programm belegt**, fragt das Programm nur mit **Ja** oder **Nein** und nennt den wahrscheinlichen Grund (seit 5.67).
+
 ===== Das Programm übertragen =====
 
   - Prüfe die Tabelle: Alle Zeilen, die benutzt werden sollen, haben einen **Haken** in der Spalte **Aktiv**.
@@ -70,6 +76,7 @@ Die **Umschaltung** zwischen Effekt- und Direktmodus erfolgt **automatisch**: Du
   - Das **erste Mal dauert es 5 bis 10 Minuten**, weil PlatformIO noch Werkzeuge nachlädt. Danach geht es in etwa einer Minute.
   - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die Lichtmaschine startet neu und führt dein Programm aus.
 
+  * Die Meldungen von PlatformIO erscheinen mit **Farben** (zum Beispiel Fehler in **Rot**), Fortschrittsanzeigen werden **an derselben Stelle aktualisiert** (seit 5.62).
   * Das Fenster zeigt die Ausgabe des Übersetzens **sofort** (seit 4.33). **Vorgang abbrechen** beendet das Übersetzen oder Hochladen, **Schließen** gibt es erst nach dem Ende (seit 4.25). Das Fenster schließt sich nach Erfolg und nach einem Fehler **von selbst** (Vorgabe 5 und 30 Sekunden, einstellbar in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]], seit 4.40).
   * Das Fenster lässt sich an der **Titelzeile verschieben**; die Position bleibt erhalten, ein **Doppelklick** setzt sie zurück (ab 5.54).
   * Steht im Anschluss der Tabelle eine **negative Zahl** (zum Beispiel ''-3''), gilt sie als **Hinweis**: Das Gerät war an COM3. Beim Hochladen und bei **Setup übertragen** nimmt das Programm COM3, wenn dort ein **passendes Gerät** hängt, und trägt es in die Tabelle ein; sonst öffnet sich die **Geräteauswahl**. Es wird kein anderes Board stillschweigend eingetragen (ab 5.54, Beitrag von Jürgen).

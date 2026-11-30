@@ -1,15 +1,72 @@
-Datei-Version: 1.157 (2026-11-28) - HOC_Anwender.md
-Stand: Version 5.66
+Datei-Version: 1.163 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.71
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
 
-## Version 5.66 (2026-11-28)
+## Version 5.71 (2026-11-30): MLL_PGF speichern mehrerer Seiten
+
+Korrekturen:
+- MLL_PGF speichern: Werden mehrere Seiten gewählt, stürzte das Speichern nach „OK“ ab. Das ist behoben.
+
+## Version 5.70 (2026-11-30): MLL_PGF speichern, Seitenwahl
+
+Korrekturen:
+- MLL_PGF speichern: Der Dialog „Seiten wählen“ erschien nicht. Die Seitenliste wird jetzt auch bei anderer Sichtbarkeits-Angabe gefunden, und die Seitenwahl steht im Protokoll.
+
+## Version 5.69 (2026-11-30): Update-Neustart, Einstellungen am iPad, MLL_PGF speichern
+
+Neue Funktionen:
+- Daten als MLL_PGF speichern: Es erscheint der Dialog „Seiten wählen“ wie in Excel, mit dem Haken „Daten aus allen Seiten übernehmen“. Vorgewählt ist die aktuelle Seite.
+- Der Dateiname beginnt mit dem Datum als JJJJ-MM-TT (zum Beispiel Prog_Gen_Data_2026-11-30), das sortiert richtig. Wird nur eine Seite gespeichert, steht ihr Name dahinter, Leerzeichen sind Unterstriche.
+
+Korrekturen:
+- Update unter Ubuntu mit Firefox: Das Fenster „wird neu gestartet“ blieb offen. Die Seite fragt jetzt mit Zeitlimit nach. Klappt der Neustart nicht innerhalb von 90 Sekunden, erscheint der Hinweis, das Programm von Hand neu zu starten, mit den Knöpfen „Seite neu laden“ und „Schliessen“. Jeder Schritt steht im Protokoll.
+- iPad (Safari): In den Einstellungen waren die Knöpfe „Speichern“ und „Abbrechen“ nicht erreichbar, wenn die Adressleiste Platz brauchte. Die Dialoge passen sich jetzt der sichtbaren Höhe an, im Dialog Optionen bleiben die Knöpfe unten sichtbar.
+
+## Version 5.68 (2026-11-30), Pull Request 91 (Jueff, dort 5.66): Beenden mit Meldung an die anderen Browser
+
+Neue Funktionen:
+- Beenden: Ist das Programm in mehreren Browserfenstern oder auf mehreren Geräten geöffnet, zeigen die anderen Fenster beim Beenden die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**. Sie versuchen nicht mehr von selbst, sich neu zu verbinden. Das gilt auch, wenn der Raspberry Pi neu startet oder herunterfährt.
+
+## Version 5.67 (2026-11-30), Pull Request 90 (Jueff, dort 5.66): Doppelklick in der Makroauswahl
 
 Korrekturen:
 - Makroauswahl: Ein Doppelklick auf ein Makro übernimmt es jetzt wie der Knopf „Ok“, auch wenn es vorher nicht ausgewählt war. Vorher kam oft die Meldung „Bitte ein Makro auswählen.“. Ein Doppelklick auf eine Gruppe klappt sie auf oder zu. Der Doppelklick markiert keinen Text mehr. Die Makroauswahl wird beim Auswählen nicht mehr höher oder niedriger, die Liste springt also nicht mehr zwischen den beiden Klicks.
+## Version 5.66 (2026-11-30), Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): Servo Einstellungen, LM-Ausgang, Geräteauswahl beim Verbinden, Servo-Senden wie Excel
 
+### Version 5.84 (2026-11-28)
+
+Korrekturen:
+- Servo Test: Das Programmieren der Servos reagiert sofort, auch an ESP32 und Pico mit vielen LEDs; Abbrechen, Speichern und Verlassen wirken sofort (vorher teilweise erst nach Minuten).
+
+### Version 5.71 (2026-11-28)
+
+Neue Funktionen:
+- Servo Einstellungen: Die Tasten < und > neben dem Regler lassen sich gedrückt halten; die Position läuft dann weiter und wird immer schneller, bis du loslässt oder das Ende erreicht ist.
+
+### Version 5.70 (2026-11-28)
+
+Neue Funktionen:
+- Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur nächsten LED Nummer (Anschluss 0), Pfeil runter bei Anschluss 0 zur vorigen LED Nummer (Anschluss 2).
+
+### Version 5.68 (2026-11-28)
+
+Korrekturen:
+- Servo Einstellungen: Der Servo folgt dem Regler flüssig und ohne Nachlaufen (wie bei DM Servo).
+
+### Version 5.67 (2026-11-28)
+
+Korrekturen:
+- Ist die Lichtmaschine nicht angesteckt, öffnet „Mit Lichtmaschine verbinden“ (und der Servo Test, Sound Test, Farb Test) gleich die Geräteauswahl, wie die Testtasten.
+- Ist der Anschluss von einem anderen Programm belegt, fragt das Programm nur noch mit Ja oder Nein und nennt den wahrscheinlichen Grund.
+
+### Version 5.66 (2026-11-28)
+
+Korrekturen:
+- Servo Test, DM Servo Test und Sound Test: Der LM-Ausgang ist eine Auswahlliste mit den Ausgängen, die die Lichtmaschine meldet (ohne Verbindung 0 bis 3).
+- Die LED Nummer (Adresse) lässt sich höchstens bis zur letzten LED des Ausgangs einstellen (bei 20 LEDs: 0 bis 19).
 ## Version 5.65 (2026-11-28), Pull Request 88 (Jueff, dort V5.61 bis V5.70): Lichtmaschine in den Hardware Optionen, Erkennung über detectionRules, Liste der USB Geräte
 
 ### Version 5.70 (2026-11-28)

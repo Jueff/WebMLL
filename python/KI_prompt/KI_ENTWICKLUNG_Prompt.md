@@ -1,4 +1,4 @@
-Datei-Version: 1.03 (2026-11-27) - KI\_ENTWICKLUNG\_Prompt.md
+Datei-Version: 1.04 (2026-11-29) - KI\_ENTWICKLUNG\_Prompt.md
 Gilt für Version 3.07
 
 # KI-Prompt für die Weiterentwicklung von MobaLedLib Studio
@@ -79,6 +79,11 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 10. **Zeilen aktivieren:** Die Spalte **Aktiv** enthält `\*` (angezeigt als Haken). Schreiben mehrerer Zellen ohne Ereignisse (`EnableEvents = False`) und **eine** Neuberechnung (`Update\_Start\_LedNr`).
 11. **Pfade und Datei-Endungen:** `.MLL\_pgf` (Tabelle), unter Windows und macOS ist die Schreibweise von Dateinamen egal, unter Linux nicht. **Zeilenenden:** Das Projekt hat Dateien mit CRLF und LF; beim Ändern **das vorhandene Zeilenende behalten**.
 12. **Tippfehler im deutschen Ausgangstext** (zum Beispiel „Dieses Spalte“) stehen in den Arbeitsblättern; Übersetzung und Schlüssel müssen zusammen geändert werden.
+13. **Serielles Senden an die Lichtmaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der Lichtmaschine.
+    * **Allgemein** (Testtasten, DCC): Nano Zeichen für Zeichen mit 5 ms Pause (`DEFAULT_TX_PAUSE`), die Nachricht zweimal; ESP32 und Pico ohne Pause, einmal.
+    * **Servo Test:** keine Pause je Zeichen; Nano zweimal und danach `((LEDs × 33) + 500) / 1000 + 1` ms; ESP32 und Pico einmal ohne Pause (`send_to_ARDUINO_servo`, `_web/web_serial.py` ab 1.35).
+    * **Warteschlange:** Excel sendet blockierend, webMLL über eine Warteschlange. Zeitgeber senden nur bei `tx_idle()`; Abbrechen und Verlassen rufen vorher `clear_tx_queue()`. Nie jede Bewegung oder jeden Zeitgeber-Takt ungeprüft anstellen (Tester-Log 5.65: ESP32 mit 344 LEDs, 1,4 s je Servo-Nachricht, Minuten Stau).
+    * **Falle:** `ARDUINO_has_readbuffer` ist in `web_serial` immer `False` (der Board-Typ wird vorher gelöscht); `send_to_ARDUINO` sendet deshalb auch an ESP32 und Pico mit einer Pause je Zeichen von `max(1, round(LEDs × 0,02))` ms.
 
 ## Tests
 
