@@ -1,12 +1,14 @@
-# Datei-Version: 1.04 (2026-11-15) - M32_DCC.py
+# Datei-Version: 1.05 (2026-11-30) - M32_DCC.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M32_DCC.py
 # Path:           proggen/M32_DCC.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-11-15
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-11-30  send_command_to_ARDUINO: der ganze Befehl wird in einem Aufruf gesendet (vorher Zeichen fuer Zeichen plus extra '
+'; der Sendethread wiederholt jede Nachricht fuer Nano/Uno, dadurch kam jedes Zeichen doppelt an). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  SendDCCAccessoryCommand: Adresse 0 ist erlaubt (Addr < 0 statt Addr < 1; Version K des Excel-Programms)
 #   1.02  2026-11-14  Testtasten nutzen eine bestehende WLAN-Verbindung; send_command_to_ARDUINO liefert den Erfolg (Beitrag des Fork-Entwicklers)
@@ -233,11 +235,8 @@ def send_command_to_ARDUINO(command,comport=None):
     if getattr(controller, "ARDUINO_IP", False):
         controller.send_to_ARDUINO(command.rstrip("\r\n") + "\n")
         return True
-    for c in command:
-        PG.global_controller.send_to_ARDUINO(c, comport=comport)
-        #time.sleep(0.01)
-    c = chr(10)
-    PG.global_controller.send_to_ARDUINO(c,comport=comport)
+    # v1.05: den ganzen Befehl einmal senden: Zeichen fuer Zeichen wuerde der Sendethread je Zeichen zweimal senden (Nano/Uno)
+    PG.global_controller.send_to_ARDUINO(command, comport=comport)  # v1.05
     return True
 
 # VB2PY (UntranslatedCode) Option Explicit
