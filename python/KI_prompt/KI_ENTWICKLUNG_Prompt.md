@@ -1,4 +1,4 @@
-Datei-Version: 1.07 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
+Datei-Version: 1.08 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
 Gilt für Version 3.07
 
 # KI-Prompt für die Weiterentwicklung von MobaLedLib Studio
@@ -57,6 +57,7 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 9. Tonfall in Texten für Anwender: **höflich, einfach**; im **Wiki „du“**, Anfängerniveau.
 10. Behandlung von Umlauten in Dateinamen und Verzeichnisnamen: beachte wie bisher besonders auf der windows plattform mit den Shortnames gearbeitet wird, berücksichtige das Vorhandensein von Leerzeichen/Umlatuen in Dateinamen/Verzeichnisnamen
 11. **Sonderzeichen in Texten:** In **deutschen** Texten (Oberfläche, Meldungen, Anleitung, Checkliste, HOC, PR- und Commit-Texte, Kommentare) **immer echte Umlaute und ß** verwenden (ä, ö, ü, Ä, Ö, Ü, ß), **nie** ae, oe, ue, ss als Ersatz. In **anderen Sprachen** die jeweiligen Sonderzeichen verwenden (zum Beispiel é, è, ç, à in FR; ñ, á, í in ES; æ, ø, å in DA; ì, ò in IT; ë, ï in NL). **Ausnahme:** Texte, die über die Shell oder in Befehle gehen (zum Beispiel `echo` in Befehlsketten) und Dateinamen bleiben ASCII, wo die Plattform es verlangt; dort ist das im Code zu kommentieren. Dateien immer als UTF-8 speichern.
+12. **Schreibweise LichtMaschine:** Das Gerät heißt **immer „LichtMaschine“ mit großem M in der Mitte**, im Plural „LichtMaschinen“ (also nicht „Lichtmaschine“, „Licht-Maschine“ oder „lichtmaschine“). Das gilt für alle neuen und geänderten Texte: Oberfläche, Meldungen, Protokoll, Anleitung, Checkliste, HOC, PR- und Commit-Texte, Kommentare und alle Übersetzungen (auch in der Spalte Deutsch von `csv/Web_Languages.csv`). **Ausnahmen:** Dateinamen und Bezeichner im Code, die schon so heißen (zum Beispiel `csv/Lichtmaschinen_prop.json`), werden nicht umbenannt; Zeilen mit „Lichtmaschine“, die du nicht anfasst, werden nicht nebenbei umgeschrieben.
 
 ## Übersetzungen (sechs Sprachen)
 
