@@ -1,0 +1,11 @@
+[b]Änderungen seit V5.84 (5.85 bis 5.90)[/b]
+
+[list][*]Lesbarkeit nach WCAG 2.1: dunkleres Blau (Kontrast 7,2:1), Raumauswahl im Belebten Haus gut erkennbar.
+[*]Haus-Dialog: Hilfetext zu Ersetzen nennt den RGB-Farbkanal.
+[*]Servo Test wie im Excel-Programm 3.6.0: Servo pendelt bei der Geschwindigkeit von selbst, Hilfetexte der Pfeiltasten (Jürgen, PR 104).
+[*]ESP32 per USB: esptool.py wird gefunden, wenn PlatformIO C:\.platformio nutzt (Jürgen, PR 106).
+[*]Neue Bilder für LichtMaschine Mini und Pico Zero (Jürgen, PR 105).
+[*]Set_LEDNr: die LED-Anzahl wurde falsch berechnet (Klammer in der Zahl), behoben.[/list]
+
+Offen: Servo Test am Nano unter Ubuntu reagiert verzögert (Ursache noch nicht gefunden).
+Nur mit Tests ohne Oberfläche und von Hand am PC geprüft, nicht an Hardware (Checkliste Punkte 470 bis 475).

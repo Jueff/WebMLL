@@ -1,9 +1,13 @@
-Datei-Version: 1.60 (2026-11-30) - LIESMICH_Wiki_Gesamt.md
-Gilt für Version 5.49
+Datei-Version: 1.62 (2026-11-30) - LIESMICH_Wiki_Gesamt.md
+Gilt für Version 5.90
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
+
+## Neu seit Stand 5.84 (Stand 5.90)
+
+* **Geändert:** `wz_servo` (1.15, Servo Test: Geschwindigkeit pendelt von selbst, Hilfetexte der Pfeiltasten, Senden wie Excel 3.6.0), `pg_tabelle` (1.23, Doppelklick auf das Makro-Symbol), `pg_arduino` (1.23, Taste F5 für Setup übertragen), `pg_werkzeugleiste` (1.16, Reiter FIRMWARE INSTALLATION: Pico Firmware installieren, Doppelklick), `seiten_update` (1.22).
 
 ## Neu seit Stand 5.25 (Stand 5.39)
 

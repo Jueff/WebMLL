@@ -1,5 +1,5 @@
 ====== Seiten Update ======
-//Seitenstand 1.21 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.22 (2026-12-01), gilt für Version 5.90//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
@@ -23,11 +23,11 @@
 | [[anleitungen:mobaledlibstudio:modus|modus]] | webMobaLedLib – Anfänger Modus und Experten Modus | 1.08 | **geändert** | [[anleitungen:mobaledlibstudio:modus?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:ota|ota]] | webMobaLedLib – ESP32 per WLAN und OTA | 1.10 | **geändert** | [[anleitungen:mobaledlibstudio:ota?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:patterngenerator|patterngenerator]] | webMobaLedLib – Der Timeline Editor | 1.05 | nur Seitenstand | [[anleitungen:mobaledlibstudio:patterngenerator?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:pg_arduino|pg_arduino]] | webMobaLedLib – Verbinden und Übertragen | 1.22 | **geändert** | [[anleitungen:mobaledlibstudio:pg_arduino?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:pg_arduino|pg_arduino]] | webMobaLedLib – Verbinden und Übertragen | 1.23 | **geändert** | [[anleitungen:mobaledlibstudio:pg_arduino?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_grafisch|pg_grafisch]] | webMobaLedLib – Die grafische Ansicht | 1.05 | **geändert** | [[anleitungen:mobaledlibstudio:pg_grafisch?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_speichern|pg_speichern]] | webMobaLedLib – Speichern und Laden | 1.10 | **geändert** | [[anleitungen:mobaledlibstudio:pg_speichern?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:pg_tabelle|pg_tabelle]] | webMobaLedLib – Die Tabelle bedienen | 1.22 | **geändert** | [[anleitungen:mobaledlibstudio:pg_tabelle?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | webMobaLedLib – Die Werkzeugleiste | 1.15 | **geändert** | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:pg_tabelle|pg_tabelle]] | webMobaLedLib – Die Tabelle bedienen | 1.23 | **geändert** | [[anleitungen:mobaledlibstudio:pg_tabelle?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | webMobaLedLib – Die Werkzeugleiste | 1.16 | **geändert** | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:programmgenerator|programmgenerator]] | webMobaLedLib – Der Programmgenerator | 1.12 | **geändert** | [[anleitungen:mobaledlibstudio:programmgenerator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:raspberrypi|raspberrypi]] | webMobaLedLib – Installation auf dem Raspberry Pi | 1.08 | nur Seitenstand | [[anleitungen:mobaledlibstudio:raspberrypi?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.21 | **geändert** | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
@@ -45,7 +45,7 @@
 | [[anleitungen:mobaledlibstudio:wz_monitor|wz_monitor]] | webMobaLedLib – Serial Monitor | 1.09 | nur Seitenstand | [[anleitungen:mobaledlibstudio:wz_monitor?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_netzwerk|wz_netzwerk]] | webMobaLedLib – Zugriff aus dem Netz | 1.08 | **geändert** | [[anleitungen:mobaledlibstudio:wz_netzwerk?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|wz_programm_einstellungen]] | webMobaLedLib – Programm Einstellungen | 1.24 | **geändert** | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:wz_servo|wz_servo]] | webMobaLedLib – Servo Einstellungen | 1.14 | nur Seitenstand | [[anleitungen:mobaledlibstudio:wz_servo?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:wz_servo|wz_servo]] | webMobaLedLib – Servo Einstellungen | 1.15 | **geändert** | [[anleitungen:mobaledlibstudio:wz_servo?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_sound|wz_sound]] | webMobaLedLib – Sound Test | 1.11 | nur Seitenstand | [[anleitungen:mobaledlibstudio:wz_sound?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_z21|wz_z21]] | webMobaLedLib – Z21 Simulator | 1.09 | nur Seitenstand | [[anleitungen:mobaledlibstudio:wz_z21?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:erweiterungen|erweiterungen]] | webMobaLedLib – Erweiterungen (MLX) | 1.05 | **neu** | [[anleitungen:mobaledlibstudio:erweiterungen?do=edit|bearbeiten]] |

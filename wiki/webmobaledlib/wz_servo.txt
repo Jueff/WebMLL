@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Servo Einstellungen ======
-//Seitenstand 1.14 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.15 (2026-12-01), gilt für Version 5.90//
 
 Mit dem Reiter **Servo Einstellungen** testest und stellst du **Servos der MobaLedLib-Servoplatine** ein. Das ist die Platine, an der Servos über **LED-Befehle** angeschlossen sind. Du stellst für jeden Servo die **kleinste und größte Stellung** und die **Geschwindigkeit** ein, damit er nirgends anstößt.
 
@@ -15,7 +15,8 @@ Die Seite ist für das **Smartphone** gebaut (eine Spalte, große Tasten). Mit *
   - Wähle in der Zeile **Servo Modul Auswahl** den Servo: die **LED Nummer** der Servoplatine, den **Anschluss** (0 bis 2) und den **LM-Ausgang**. Nach jeder Änderung wählt das Programm den Servo und lässt ihn **kurz wackeln**, damit du ihn erkennst.
   - Mit dem **Regler Position** (Werte 10 bis 210) und den Pfeilen daneben bewegst du den Servo und siehst den Wert.
   - Klicke auf **Servo Konfigurieren**. Das Programm führt dich in **drei Schritten** durch **Minimalposition**, **Maximalposition** und **Geschwindigkeit**.
-  - In jedem Schritt stellst du den Wert mit den Tasten **<< < > >>** ein. **Halte** die Taste gedrückt für größere Schritte. Am Computer geht es auch mit der **Tastatur** (seit 3.14): **Pfeil hoch** = `>`, **Pfeil runter** = `<`, **Bild hoch** = `>>`, **Bild runter** = `<<`; Taste gedrückt halten wie die Maustaste. **Weiter** geht zum nächsten Schritt.
+  - Im Schritt **Geschwindigkeit** fährt der Servo **von selbst** immer wieder zwischen Minimal- und Maximalposition hin und her (seit 5.87), auch ohne Tastendruck. So siehst du, wie sich die Geschwindigkeit ändert, wenn du die Tasten drückst.
+  - In jedem Schritt stellst du den Wert mit den Tasten **<< < > >>** ein. **Halte** die Taste gedrückt für größere Schritte. Die Tasten haben **Hilfetexte**: bei der Geschwindigkeit //stark verlangsamen//, //verlangsamen//, //beschleunigen//, //stark beschleunigen//, bei den Positionen //Position stark verringern// usw. (seit 5.87); beim Halten wird die Veränderung immer schneller. Am Computer geht es auch mit der **Tastatur** (seit 3.14): **Pfeil hoch** = `>`, **Pfeil runter** = `<`, **Bild hoch** = `>>`, **Bild runter** = `<<`; Taste gedrückt halten wie die Maustaste. **Weiter** geht zum nächsten Schritt.
   - **Einstellungen speichern** speichert die Werte im Servo (in jedem Schritt möglich). **nicht speichern** bricht ab.
 
 ===== Weitere Knöpfe =====
@@ -30,5 +31,6 @@ Die Seite ist für das **Smartphone** gebaut (eine Spalte, große Tasten). Mit *
   * Der **LM-Ausgang** ist eine **Auswahlliste** mit den Ausgängen, die die LichtMaschine meldet (ohne Verbindung 0 bis 3). Die **LED Nummer** lässt sich höchstens bis zur **letzten LED des Ausgangs** einstellen (bei 20 LEDs: 0 bis 19). Das gilt auch für DM Servo Einstellungen und Sound Test (seit 5.66).
   * Der **Servo folgt dem Regler flüssig** und ohne Nachlaufen (seit 5.66). Die Tasten **<** und **>** neben dem Regler lassen sich **gedrückt halten**: Die Position läuft dann weiter und wird immer schneller, bis du loslässt oder das Ende erreicht ist.
   * Im Feld **Anschluss** geht **Pfeil hoch** bei Anschluss 2 zur **nächsten LED Nummer** (Anschluss 0), **Pfeil runter** bei Anschluss 0 zur **vorigen LED Nummer** (Anschluss 2).
+  * **Senden wie im Excel-Programm 3.6.0** (seit 5.87): Beim Wechsel der **LED Nummer** setzt das Programm zuerst die bisherige LED auf 0. Am **Nano** gehen die Nachrichten zweimal hinaus, am **ESP32** und **Pico** einmal; die Warteschlange füllt sich nicht mehr unbegrenzt.
   * **Programmieren** und **Speichern** reagieren sofort, auch an **ESP32 und Pico mit vielen LEDs**.
   * Den **Ablauf einer Servobewegung** stellst du mit dem Assistenten [[anleitungen:mobaledlibstudio:servo_animation|Servo Animation]] ein.

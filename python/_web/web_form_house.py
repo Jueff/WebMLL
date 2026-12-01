@@ -1,12 +1,14 @@
-# Datei-Version: 1.10 (2026-11-27) - web_form_house.py
+# Datei-Version: 1.12 (2026-11-30) - web_form_house.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_house.py
 # Path:           _web/web_form_house.py
-# Version:        1.08
-# Last Update:    2026-11-27
+# Version:        1.12
+# Last Update:    2026-11-30
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-11-30  Version 5.86: Hilfetext Ersetzen: 'nur beim gleichen RGB-Farbkanal' statt LM-Ausgang (Web_Languages.csv)
+#   1.11  2026-11-30  Version 5.85 (WCAG 2.1, Kontrast): Raumauswahl: gewaehlter Raum dunkelblau gefuellt mit weisser Schrift, die anderen mit dunkelgrauem Rand und Text
 #   1.09  2026-11-26  Version 5.51 (Wuensche von Tester): der LED Kanal steht oben unter der Beschreibung (wie in den anderen Makro-Dialogen, das nachtraegliche Aendern in der Tabelle ist nicht mehr moeglich); der Haken Individuelle Zeiten steht ueber den Reglern fuer die Zeiten
 #   1.10  2026-11-27  Version 5.55: LED Kanal heisst LM-Ausgang; Anzahl wird Anzahl Raeume, RGB LED Kanaele wird Anzahl RGB-LEDs
 #   1.08  2026-11-24  Zahlenfelder wie im Parameterformular der Makros: Regler mit Zahlenfeld, minus/plus und Mausrad bei Min./Max. Anzahl und Zeiten, LED Kanal als Zahlenfeld mit minus/plus und Mausrad (Klasse _NumRow). Zeilen mit '# v1.08'
@@ -356,7 +358,8 @@ async def _house_async(spec: dict, st: dict):
                 # ui.label(T.get("Label_Beleuchtungstypen_txt", "")).classes("text-bold")  # v1.07 (entfallen)
                 # edit_mode = ui.toggle(["Einfügen", "Ersetzen"], value="Einfügen").props("dense no-caps")     # nicht "mode": das ist House/GasLights  # v1.06 (entfallen)
                 edit_mode = ui.toggle({"Einfügen": tr_ctx("Einfügen", "Raum"), "Ersetzen": tr("Ersetzen")}, value="Einfügen").props("dense no-caps")  # v1.06: der Wert bleibt der deutsche Text (edit_mode.value == "Ersetzen"), angezeigt wird die Übersetzung; nicht "mode": das ist House/GasLights
-                ui.label("Ersetzen: der markierte Raum wird durch den gewählten Typ ersetzt (nur bei gleichem LM-Ausgang)."
+                # ui.label("Ersetzen: der markierte Raum wird durch den gewählten Typ ersetzt (nur bei gleichem LM-Ausgang)."  # v1.12 (entfallen)
+                ui.label("Ersetzen: der markierte Raum wird durch den gewählten Typ ersetzt (nur beim gleichen RGB-Farbkanal)."  # v1.12
                          ).classes("text-caption text-grey-8")
             with ui.column().classes("gap-1"):
                 for row_i, labels in enumerate(spec["button_rows"]):
@@ -443,7 +446,8 @@ async def _house_async(spec: dict, st: dict):
                         ui.label("").classes("text-grey")
                     for i, r in enumerate(st["rooms"]):
                         ui.button(r, on_click=lambda i=i: select(i)).props(
-                            f"dense no-caps size=sm {'color=primary' if i == sel['i'] else 'outline color=grey-8'}")
+                            # f"dense no-caps size=sm {'color=primary' if i == sel['i'] else 'outline color=grey-8'}")  # v5.85 (entfallen)
+                            f"dense no-caps size=sm {'color=primary' if i == sel['i'] else 'outline color=grey-9'}")  # v5.85 (WCAG: grey-9 statt grey-8)
                 n = len(st["rooms"])
                 count_lbl.set_text(T.get("RoomCnt_Label_txt", "Anzahl:0").split(":")[0] + ": " + str(n))
                 rgb_lbl.set_text(T.get("Used_RGB_LEDs_Label_txt", "RGB LED Kanäle: 0").split(":")[0] + ": "

@@ -1,4 +1,4 @@
-Datei-Version: 1.06 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
+Datei-Version: 1.08 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
 Gilt für Version 3.07
 
 # KI-Prompt für die Weiterentwicklung von MobaLedLib Studio
@@ -57,6 +57,7 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 9. Tonfall in Texten für Anwender: **höflich, einfach**; im **Wiki „du“**, Anfängerniveau.
 10. Behandlung von Umlauten in Dateinamen und Verzeichnisnamen: beachte wie bisher besonders auf der windows plattform mit den Shortnames gearbeitet wird, berücksichtige das Vorhandensein von Leerzeichen/Umlatuen in Dateinamen/Verzeichnisnamen
 11. **Sonderzeichen in Texten:** In **deutschen** Texten (Oberfläche, Meldungen, Anleitung, Checkliste, HOC, PR- und Commit-Texte, Kommentare) **immer echte Umlaute und ß** verwenden (ä, ö, ü, Ä, Ö, Ü, ß), **nie** ae, oe, ue, ss als Ersatz. In **anderen Sprachen** die jeweiligen Sonderzeichen verwenden (zum Beispiel é, è, ç, à in FR; ñ, á, í in ES; æ, ø, å in DA; ì, ò in IT; ë, ï in NL). **Ausnahme:** Texte, die über die Shell oder in Befehle gehen (zum Beispiel `echo` in Befehlsketten) und Dateinamen bleiben ASCII, wo die Plattform es verlangt; dort ist das im Code zu kommentieren. Dateien immer als UTF-8 speichern.
+12. **Schreibweise LichtMaschine:** Das Gerät heißt **immer „LichtMaschine“ mit großem M in der Mitte**, im Plural „LichtMaschinen“ (also nicht „Lichtmaschine“, „Licht-Maschine“ oder „lichtmaschine“). Das gilt für alle neuen und geänderten Texte: Oberfläche, Meldungen, Protokoll, Anleitung, Checkliste, HOC, PR- und Commit-Texte, Kommentare und alle Übersetzungen (auch in der Spalte Deutsch von `csv/Web_Languages.csv`). **Ausnahmen:** Dateinamen und Bezeichner im Code, die schon so heißen (zum Beispiel `csv/Lichtmaschinen_prop.json`), werden nicht umbenannt; Zeilen mit „Lichtmaschine“, die du nicht anfasst, werden nicht nebenbei umgeschrieben.
 
 ## Übersetzungen (sechs Sprachen)
 
@@ -81,10 +82,11 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 11. **Pfade und Datei-Endungen:** `.MLL\_pgf` (Tabelle), unter Windows und macOS ist die Schreibweise von Dateinamen egal, unter Linux nicht. **Zeilenenden:** Das Projekt hat Dateien mit CRLF und LF; beim Ändern **das vorhandene Zeilenende behalten**.
 12. **Tippfehler im deutschen Ausgangstext** (zum Beispiel „Dieses Spalte“) stehen in den Arbeitsblättern; Übersetzung und Schlüssel müssen zusammen geändert werden.
 13. **Serielles Senden an die LichtMaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der LichtMaschine.
-    * **Allgemein** (Testtasten, DCC): Nano Zeichen für Zeichen mit 5 ms Pause (`DEFAULT_TX_PAUSE`), die Nachricht zweimal; ESP32 und Pico ohne Pause, einmal.
-    * **Servo Test:** keine Pause je Zeichen; Nano zweimal und danach `((LEDs × 33) + 500) / 1000 + 1` ms; ESP32 und Pico einmal ohne Pause (`send_to_ARDUINO_servo`, `_web/web_serial.py` ab 1.35).
-    * **Warteschlange:** Excel sendet blockierend, webMLL über eine Warteschlange. Zeitgeber senden nur bei `tx_idle()`; Abbrechen und Verlassen rufen vorher `clear_tx_queue()`. Nie jede Bewegung oder jeden Zeitgeber-Takt ungeprüft anstellen (Tester-Log 5.65: ESP32 mit 344 LEDs, 1,4 s je Servo-Nachricht, Minuten Stau).
-    * **Falle:** `ARDUINO_has_readbuffer` ist in `web_serial` immer `False` (der Board-Typ wird vorher gelöscht); `send_to_ARDUINO` sendet deshalb auch an ESP32 und Pico mit einer Pause je Zeichen von `max(1, round(LEDs × 0,02))` ms.
+    * **Allgemein** (Testtasten, DCC, Verbinden): Nano Zeichen für Zeichen mit 5 ms Pause (`DEFAULT_TX_PAUSE`), die Nachricht zweimal; ESP32 und Pico ohne Pause, einmal; WLAN (`TcpPort`) ganze Zeile. Umsetzung: `send_to_ARDUINO` mit `_excel_platform()` (`_web/web_serial.py` ab 1.37, V5.85).
+    * **Servo Test:** keine Pause je Zeichen; Nano zweimal, **Byte für Byte mit `flush`** (wie `WriteFile` je Byte in Excel) und danach `((LEDs × 33) + 500) / 1000 + 1` ms; ESP32 und Pico einmal, ganze Zeile, ohne Pause (`send_to_ARDUINO_servo`). **Nachrichtenform** wie `SendValue` in Excel: `#L1 64 0 0 1` (Hex ohne führende Nullen). **Wechsel der LED Nummer:** zuerst Wert 0 an die vorige LED, danach 200 ms Pause (`extra_pause`, läuft im Sendethread).
+    * **Warteschlange:** Excel sendet blockierend, webMLL über eine Warteschlange. Zeitgeber senden nur bei `tx_idle()`; Abbrechen und Verlassen rufen vorher `clear_tx_queue()`. Nie jede Bewegung oder jeden Zeitgeber-Takt ungeprüft anstellen (Tester-Log 5.65: ESP32 mit 344 LEDs, 1,4 s je Servo-Nachricht, Minuten Stau). Als Schutz gilt die Obergrenze `TX_QUEUE_MAX` (20): `_trim_tx_queue` verwirft die ältesten Werte (`#L ...`), Befehle nie.
+    * **Geschwindigkeit einstellen (Servo Test):** Die Firmware (`ServoConfigurator::readSpeed`, „Wipe“) lässt den Servo selbst zwischen den Grenzen pendeln, ruft `readSpeed` aber **nur bei geändertem LED-Wert** auf. Ohne Taste deshalb **abwechselnd 100 und 101** senden (98 bis 102 bedeutet „keine Taste“, Werte darüber oder darunter ändern die Geschwindigkeit). Nie dauernd 100 senden (der Servo fährt dann nur einmal) und nie eine Rampe senden (sie verstellt die Geschwindigkeit).
+    * **Falle:** `ARDUINO_has_readbuffer` ist in `web_serial` immer `False` (der Board-Typ wird vorher gelöscht). Die Pause darf deshalb nicht daran hängen; maßgeblich sind `UseHardwareHandshake` und der Board-Typ über `_excel_platform()`. Bis `web_serial` 1.36 sendete `send_to_ARDUINO` deshalb auch an ESP32 und Pico mit einer Pause je Zeichen von `max(1, round(LEDs × 0,02))` ms.
 
 ## Tests
 

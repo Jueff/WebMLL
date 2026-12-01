@@ -1,5 +1,5 @@
-Datei-Version: 1.171 (2026-11-30) - HOC_intern.md
-Stand: Version 5.84
+Datei-Version: 1.175 (2026-11-30) - HOC_intern.md
+Stand: Version 5.90
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,109 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 5.90 (2026-12-01): Get_LEDNr_from_Set_LEDNrMacro liefert die Zahl ohne Klammer
+
+**Meldung (Tester):** `Get_LEDNr_from_Set_LEDNrMacro(cmd)` gab z. B. `'15)'` statt `'15'` zurück; die Klammer ist zu viel, die LED-Anzahl wurde falsch berechnet.
+
+**Ursache:** Das Makro heißt `// Set_LEDNr(15)`; `Mid(Cmd, 1 + Len('// Set_LEDNr('))` lässt die schließende Klammer im Text. VBA-`Val` ignorierte den Rest nach der Zahl, `P01.val` (XLA_Application) nicht.
+
+**Umsetzung:** Der Text wird vor `)` abgeschnitten, bevor er an `P01.val` geht (Leerzeichen werden entfernt). Die alte Zeile bleibt als Kommentar.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M20_PageEvents_a_Functions.py` | 1.21 | `Get_LEDNr_from_Set_LEDNrMacro` |
+| `webmobaledlib.py` | 5.90 | VERSION, Verlauf, REQUIRED_FILES |
+
+## 5.89 (2026-11-30): Pull Request 105 (Jueff, dort 3.6.0-5.93): Neue Bilder für LichtMaschine Mini und Pico Zero
+
+Nur die Bilddateien ausgetauscht, kein Code.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `images/Mini_image.png` | – | neues Bild LichtMaschine Mini |
+| `images/PICO_image.png` | – | neues Bild Pico Zero |
+| `webmobaledlib.py` | 5.89 | VERSION, Verlauf |
+
+## 5.88 (2026-11-30): Pull Request 106 (Jueff, dort 5.85): ESP32 per USB: „esptool.py fehlt im PlatformIO-ESP32-Paket.“, obwohl es installiert ist
+
+**Fehler (Jürgen):** Beim Hochladen auf den ESP32 per USB (PlatformIO) kam „esptool.py fehlt im PlatformIO-ESP32-Paket.“, obwohl PlatformIO das Paket `tool-esptoolpy` installiert hatte.
+
+**Ursache:** PlatformIO legt seinen Kernordner unter Windows nach `C:\.platformio`, sobald es diesen Ordner gibt (`get_default_core_dir` in `platformio/project/options.py`: `os.path.splitdrive(path)[0] + "\\.platformio"`, wenn `os.path.isdir`). Das geschieht zum Beispiel, wenn der Benutzername Umlaute enthält. Das Programm suchte die Pakete nur in `PLATFORMIO_CORE_DIR` oder `~/.platformio`; dort lag nur `penv`, kein `packages`. Dieselbe Annahme hatten `headless_pio_cache.core_dir` (Cache löschen, avrdude für ISP über `headless_isp`) und `headless_dyn_config.find_avr_tools` (AVR-Werkzeuge für die Konfigurationsdatei).
+
+**Umsetzung:** `headless_pio_cache.core_dir` folgt der Reihenfolge von PlatformIO: `PLATFORMIO_CORE_DIR`, unter Windows `<Laufwerk>:\.platformio`, wenn vorhanden, sonst `~/.platformio`. `platformio_packages` (`headless_esp32_ota`) und `find_avr_tools` (`headless_dyn_config`) rufen jetzt `core_dir` auf. `M39_Simulator.__Create_Compile_Script_Linux` bleibt unverändert (nur Linux).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio_cache.py` | 1.01 | `core_dir`: Windows-Ordner `<Laufwerk>:\.platformio` wie in PlatformIO (Parameter `windows`, `isdir` für Tests) |
+| `headless/headless_esp32_ota.py` | 1.16 | `platformio_packages` über `core_dir` |
+| `headless/headless_dyn_config.py` | 1.10 | `find_avr_tools` über `core_dir` |
+| `webmobaledlib.py` | 5.88 (dort 5.85) | VERSION, Verlauf, REQUIRED_FILES |
+| `test_pio_core_dir.py` | 1.00 | neu: 8 Tests (Reihenfolge der Ordner, `platformio_packages`, `_esptool_tools`, `find_avr_tools`) |
+
+**Tests:** `python test_pio_core_dir.py` (8 Tests, ok), `test_esp32_build_directory.py` (3, ok), `test_dyn_config.py` (201 Prüfungen, 0 Fehler), `py_compile`. Auf dem Rechner des Entwicklers (Windows, Umlaut im Benutzernamen, `C:\.platformio`) liefert `_esptool_tools(pio=...)` jetzt `C:\.platformio\packages\tool-esptoolpy\esptool.py`.
+
+**Nicht geprüft:** Der ganze USB-Upload auf einen echten ESP32, macOS, Linux, Raspberry Pi, Start des Programms. Dafür ein Punkt in der Checkliste.
+
+---
+
+## 5.87 (2026-11-30): Pull Request 104 (Jueff, dort 5.85): Servo Test und Senden an die LichtMaschine wie im Excel-Programm 3.6.0; Servo pendelt bei der Geschwindigkeit
+
+**Anlass:** Beim Servo Test fuhr der Servo bei der Konfiguration der Geschwindigkeit nur einmal zu einer Seite und blieb dann stehen; die Nachrichten waren länger als im Excel-Programm, und die Sendewarteschlange konnte sich füllen. Verglichen wurde mit der Excel-Arbeitsmappe 3.6.0 (`DoTransactMLLCommand`, `SendMLLCommandEx`, `UserForm_ServoPos`) und mit der Firmware `ServoConfigurator.cpp`.
+
+**Umsetzung:**
+- **Nachrichtenform:** `#L1 64 0 0 1` (Hex ohne führende Nullen) statt `#L 0001 64 00 00 01`, wie `SendValue` in Excel (13 statt 19 Zeichen). Firmware-Version 1 behält die alte Form. Das Keep-Alive geht über `send_to_ARDUINO_servo`.
+- **Wechsel der LED Nummer:** Zuerst geht der Wert 0 an die vorige LED, danach 200 ms Pause (`AddressChanged`, `SRV_WAIT_TIME_CMD`). Die Pause läuft im Sendethread (`extra_pause`), die Oberfläche bleibt frei. Ist die Warteschlange nicht leer, wird sie vorher geleert, damit sich Pausen nie stapeln.
+- **Senden wie Excel 3.6.0 (`web_serial`):** Testtasten, DCC und Verbinden: Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen. ESP32 und Pico (`UseHardwareHandshake` = true) einmal ohne Pause (Vorgabe des Anwenders; Excel setzt dort 5 ms). WLAN (`TcpPort`) ganze Zeile wie bisher. Servo-Nachrichten zum Nano gehen Byte für Byte mit `flush` (wie `WriteFile` je Byte in Excel), danach die Pause `LEDs × 33 µs + 1 ms`; ESP32 und Pico ganze Zeile.
+- **Sendewarteschlange:** Warten `TX_QUEUE_MAX` (20) oder mehr Nachrichten, werden die ältesten Werte-Nachrichten (`#L …`) verworfen, sobald eine neue kommt. Befehle werden nie verworfen.
+- **Geschwindigkeit einstellen:** Ohne gedrückte Taste gehen abwechselnd 100 und 101 an den Servo (beides „keine Taste“, die Geschwindigkeit bleibt). Die Firmware (`ServoConfigurator::readSpeed`, „Wipe“) lässt den Servo selbst zwischen den Grenzen pendeln, ruft `readSpeed` aber nur bei geändertem Wert auf (`processModeServo`); bei dauernd 100 fuhr der Servo nur einmal. Eine gehaltene Taste hat Vorrang. Im Min- und Max-Schritt bleibt es bei 100 wie in Excel.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.87 (dort 5.85) | VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_serial.py` | 1.37 | `send_to_ARDUINO` wie Excel, `send_to_ARDUINO_servo` (`extra_pause`, Byte für Byte beim Nano), `_trim_tx_queue`, `TX_QUEUE_MAX`, `_excel_platform` |
+| `_web/web_servotest.py` | 2.20 | Excel-Schreibweise, Keep-Alive, Wert 0 an die vorige LED, `next_speed_demo_value` (100 und 101), Hilfetexte der Pfeiltasten (`arrow_tip`, `SPEED_TIPS`, `POSITION_TIPS`) |
+| `test_servo_slider.py` | 1.06 | neue Tests: Nachrichtenform, Keep-Alive, Wechsel der LED Nummer, Warteschlangengrenze, Nano Byte für Byte, Pendeln, Hilfetexte der Pfeiltasten |
+| `csv/Web_Languages.csv` | | Hilfetexte der Pfeiltasten und Halten-Hinweise in sechs Sprachen |
+| `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 1.07 | Regel 13 (Serielles Senden): Nano Byte für Byte, Nachrichtenform, Wechsel der LED Nummer, `TX_QUEUE_MAX`, Geschwindigkeit einstellen mit 100 und 101 im Wechsel, Falle `send_to_ARDUINO` berichtigt |
+
+- **Hilfetexte der Pfeiltasten:** Bei Minimal- und Maximalposition „Position stark verringern / verringern / erhöhen / stark erhöhen“, bei der Geschwindigkeit „stark verlangsamen / verlangsamen / beschleunigen / stark beschleunigen“, jeweils mit dem Hinweis, dass beim Halten die Veränderung immer schneller wird. Die Texte wechseln mit dem Schritt.
+
+**Tests:** `python -m unittest test_servo_slider test_lm_channels test_connect_open_error` (82 Tests, ok).
+
+**Nicht geprüft:** Verhalten am echten Servo (Pendeln bei der Geschwindigkeit, Nano mit Byte-für-Byte-Senden, ESP32 und Pico ohne Pause), die Meldung `#Wrong Cnt` des Nano auf Servo-Nachrichten (Ursache ungeklärt). Dafür ein Punkt in der Checkliste.
+
+---
+
+## 5.86 (2026-11-30): Haus-Dialog: Hilfetext Ersetzen
+
+**Meldung (Tester):** Im Text „Ersetzen: … (nur bei gleichem LM-Ausgang)“ ist LM-Ausgang falsch, gemeint ist der RGB-Farbkanal (Folge der Umbenennung LED-Kanal → LM-Ausgang in 5.55).
+
+**Umsetzung:** Text in `web_form_house.py` und die Zeile in `Web_Languages.csv` (de, en, nl, fr, it, es, da) geändert: „nur beim gleichen RGB-Farbkanal“. Die alte Zeile mit „LED-Kanal“ (Zeile 898) bleibt unberührt, sie wird nicht mehr angefragt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.86 | VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_form_house.py` | 1.12 | Text Ersetzen |
+| `csv/Web_Languages.csv` | – | Übersetzungen des Textes |
+
+## 5.85 (2026-11-30): Kontrast nach WCAG 2.1 (Forum-Fehlermeldung Barrierefreiheit)
+
+**Meldung:** Die Raumauswahl im Haus-Dialog ist schwer zu erkennen; das hellblaue #5898D4 hat auf Weiß nur 3,1:1 (AA verlangt 4,5:1, AAA für kleine Schrift 7:1).
+
+**Ursache:** #5898D4 ist die Standard-Primärfarbe von NiceGUI/Quasar. Alle Elemente mit `color=primary` (gewählter Raum, Knöpfe, Schalter, Regler) erben sie.
+
+**Umsetzung:**
+- `PRIMARY_COLOR = "#0B57A4"` (7,2:1 auf Weiß) in `webmobaledlib.py`, gesetzt in `build_page` mit `ui.colors(primary=PRIMARY_COLOR)` (wirkt je Seite/Client über `--q-primary`).
+- Raumauswahl: gewählt = `color=primary` (gefüllt, weiße Schrift auf #0B57A4 = 7,2:1), nicht gewählt = `outline color=grey-9` (#212121 statt #424242).
+- Berechnete Kontraste auf Weiß: #5898D4 3,06; #1976D2 4,60; #1565C0 5,75; #0B57A4 7,21.
+
+**Offen:** Im Browser nicht geprüft. Weitere helle Texte (`text-grey`, `text-grey-7`) sind mit ≥ 4,5:1 unkritisch; die leere Raumzeile (`text-grey`) enthält keinen Text.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.85 | `PRIMARY_COLOR`, `ui.colors` in `build_page`; VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_form_house.py` | 1.11 | Raumauswahl: `outline color=grey-9` |
 
 ## 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol öffnet gleich den Dialog des Makros
 

@@ -1,9 +1,9 @@
-Datei-Version: 1.23 (2026-11-30) - RELEASE_Hinweise_5.84.md
-Gilt für MobaLedLib Studio 5.84
+Datei-Version: 1.24 (2026-12-01) - RELEASE_Hinweise_5.90.md
+Gilt für MobaLedLib Studio 5.90
 
-# MobaLedLib Studio 5.84
+# MobaLedLib Studio 5.90
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.84) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.59).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.90) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.63).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,17 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 5.84)
+## Neu seit Version 3.93 (3.94 bis 5.90)
+
+**Neu seit 5.84 (5.85 bis 5.90):**
+- **Lesbarkeit nach WCAG 2.1 (5.85, Forum-Fehlermeldung):** Das helle Standardblau (#5898D4, Kontrast 3,1:1 auf Weiß) ist durch ein dunkleres Blau (#0B57A4, 7,2:1) ersetzt. Im Dialog „Belebtes Haus“ ist der gewählte Raum dunkelblau mit weißer Schrift gefüllt, die anderen haben dunkelgrauen Rand und Text.
+- **Haus-Dialog (5.86):** Der Hilfetext zu „Ersetzen“ nennt den RGB-Farbkanal statt LM-Ausgang (alle Sprachen).
+- **Servo Test wie im Excel-Programm 3.6.0 (5.87, Pull Request 104 von Jürgen):** Der Servo pendelt beim Einstellen der Geschwindigkeit von selbst; kürzere Nachrichten; Nano zweimal, ESP32 und Pico einmal; Hilfetexte der Pfeiltasten; die Sendewarteschlange wächst nicht mehr unbegrenzt. DCC-Testtasten senden den Befehl nicht mehr doppelt.
+- **ESP32 per USB (5.88, Pull Request 106 von Jürgen):** Die Meldung „esptool.py fehlt im PlatformIO-ESP32-Paket.“ kommt nicht mehr, wenn PlatformIO unter Windows `C:\.platformio` benutzt.
+- **Neue Bilder (5.89, Pull Request 105 von Jürgen):** LichtMaschine Mini und Pico Zero.
+- **Set_LEDNr (5.90, Fehlermeldung):** Die Zahl des Makros „Set_LEDNr“ wurde mit der Klammer gelesen („15)“), dadurch stimmte die LED-Anzahl nicht. Behoben.
+- **Wiki:** Seiten Servo Einstellungen, Tabelle bedienen, Verbinden und Übertragen und Werkzeugleiste (Reiter Firmware Installation) aktualisiert.
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert (Ursache noch nicht gefunden). Nur mit Tests ohne Oberfläche und von Hand am PC geprüft, nicht an Hardware (Checkliste Punkte 470 bis 475).
 
 **Neu seit 5.71 (5.72 bis 5.84):**
 - **MLL_PGF speichern (5.72, 5.73, Wünsche von Testern):** Versteckte Seiten werden im Dialog „Seiten wählen“ nicht mehr angeboten; zwei Knöpfe „Alle auswählen“ und „Keine auswählen“ setzen die Häkchen, danach lässt sich noch einzeln ändern.

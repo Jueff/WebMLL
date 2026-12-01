@@ -1,9 +1,43 @@
-Datei-Version: 1.176 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.84
+Datei-Version: 1.180 (2026-11-30) - HOC_Anwender.md
+Stand: Version 5.90
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 5.90 (2026-12-01): Set_LEDNr
+
+Korrekturen:
+- Das Makro „Set_LEDNr“ (LED-Nummer setzen): Die Zahl wurde mit der schließenden Klammer gelesen („15)“ statt „15“). Dadurch wurde die Anzahl der LEDs falsch berechnet. Jetzt stimmt sie.
+
+## Version 5.89 (2026-11-30): Pull Request 105 (Jueff, dort 3.6.0-5.93): Neue Bilder
+
+Korrekturen:
+- Neue Bilder für die LichtMaschine Mini und die LichtMaschine Pico Zero.
+
+## Version 5.88 (2026-11-30): Pull Request 106 (Jueff, dort 5.85): ESP32 per USB hochladen
+
+Korrekturen:
+- ESP32 per USB: Die Meldung „esptool.py fehlt im PlatformIO-ESP32-Paket.“ kommt nicht mehr, wenn PlatformIO unter Windows im Ordner `C:\.platformio` installiert ist (zum Beispiel bei Umlauten im Benutzernamen).
+
+## Version 5.87 (2026-11-30): Pull Request 104 (Jueff, dort 5.85): Servo Test wie im Excel-Programm
+
+Korrekturen:
+- Servo Test, Geschwindigkeit einstellen: Der Servo fährt jetzt von selbst immer wieder zwischen Minimal- und Maximalposition hin und her, auch ohne Tastendruck. So sieht man, wie sich die Geschwindigkeit ändert. Vorher fuhr er nur einmal und blieb stehen.
+- Servo Test: Die Nachrichten an die LichtMaschine sind kürzer und wie im Excel-Programm aufgebaut. Beim Wechsel der LED Nummer wird der bisherige Servo zuerst auf 0 gesetzt.
+- Senden an die LichtMaschine: Beim Nano geht jede Nachricht wie im Excel-Programm zweimal mit kurzer Pause je Zeichen hinaus, beim ESP32 und beim Pico einmal ohne Pause. Die Sendewarteschlange füllt sich nicht mehr unbegrenzt.
+- Servo Test: Die Pfeiltasten haben Hilfetexte („stark verlangsamen“, „verlangsamen“, „beschleunigen“, „stark beschleunigen“, bei den Positionen „Position stark verringern“ usw.) und den Hinweis, dass beim Halten die Veränderung immer schneller wird.
+
+## Version 5.86 (2026-11-30): Haus-Dialog Hilfetext
+
+Korrekturen:
+- „Belebtes Haus“: Der Hilfetext zu „Ersetzen“ nennt jetzt den richtigen Begriff: Der markierte Raum wird nur beim gleichen RGB-Farbkanal ersetzt (vorher fälschlich „LM-Ausgang“). In allen Sprachen angepasst.
+
+## Version 5.85 (2026-11-30): Bessere Lesbarkeit (Kontrast nach WCAG 2.1)
+
+Korrekturen:
+- Die hellblaue Schrift und die blauen Knöpfe (Standardblau #5898D4) hatten auf weißem Grund nur ein Kontrastverhältnis von 3,1:1. Die Hauptfarbe ist jetzt ein dunkleres Blau (#0B57A4, Kontrast 7,2:1, erfüllt auch die strenge Stufe AAA für kleine Schrift).
+- „Belebtes Haus“: Der gewählte Raum ist dunkelblau mit weißer Schrift gefüllt, die übrigen Räume haben dunkelgrauen Rand und Text. Die Auswahl ist so gut zu erkennen.
 
 ## Version 5.84 (2026-11-30): Pull Request 96 (Jueff, dort 5.73): Doppelklick auf das Makro-Symbol
 

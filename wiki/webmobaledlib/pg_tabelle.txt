@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Tabelle bedienen ======
-//Seitenstand 1.22 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.23 (2026-12-01), gilt für Version 5.90//
 
 In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] steht jede Zeile für einen Effekt oder ein Gerät. Auf dieser Seite steht, wie du die Tabelle bedienst.
 
@@ -18,6 +18,7 @@ In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel 
 ===== Zellen ändern =====
 
   * **F2** oder **Enter** auf der markierten Zelle, oder ein **Doppelklick**, öffnet die Zelle zum Bearbeiten. Das geht schneller als der Dialog, wenn du nur einen Wert ändern willst, zum Beispiel in der Spalte //Beleuchtung, Sound, oder andere Effekte//.
+  * **Doppelklick auf das Symbol** einer Zeile mit Makro (seit 5.84) öffnet gleich den **Dialog des Makros** mit den vorhandenen Werten, ohne vorher die Makroauswahl zu zeigen. Ein **Einzelklick** auf das Symbol öffnet die Makroauswahl wie bisher, nach einer kurzen Pause von etwa 0,2 Sekunden.
   * **Aktiv:** Klicke in das Kästchen der Spalte **Aktiv**, um den **Haken** zu setzen oder zu entfernen. Nur Zeilen **mit Haken** kommen ins Programm für die LichtMaschine.
   * Der **Doppelklick** bearbeitet standardmäßig die Zelle. Wenn er stattdessen die **Makroauswahl** öffnen soll (wie im Excel-Programm), schalte das im Menü **Einstellungen, Allgemein** ein: Karte **Bedienung der Tabelle**, Haken **„Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl“**, dann **Speichern**.
 

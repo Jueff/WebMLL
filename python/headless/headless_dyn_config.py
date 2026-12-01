@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-11-27) - headless_dyn_config.py
+# Datei-Version: 1.10 (2026-11-30) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.09
-# Last Update:    2026-11-27
+# Version:        1.10
+# Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-11-30  find_avr_tools: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden). Zeilen mit '# v1.10'
 #   1.09  2026-11-27  Mainboard LEDs (ESP32/Pico) in der Konfigurationsdatei: Abschnitt .mllmb (Pin, LED-Nummer, Eingang) wird im Parameter-Block gepackt, BLOB_VERSION 8; main() verweist auf die Tabelle, sonst entfernt der Linker den Abschnitt (Mainboard LEDs waren immer aus). Zeilen mit '# v1.09'
 #   1.08  2026-11-27  normalize_header: die Namen der Eingangskanaele (INCH_xxx) werden auch aus den Zeilen zwischen //MLLDYN_BEGIN und //MLLDYN_END gelesen (dort stehen jetzt die Eingangskanal-Defines), sonst bliebe die Ersetzung durch die Nummer aus und eine Aenderung der Nummern ginge an der Signatur vorbei. Zeilen mit '# v1.08'
 #   1.07  2026-11-27  SharedLink: die Konfiguration ueber die schon offene Verbindung (EFFECT Mode, derselbe Anschluss) uebertragen, ohne sie zu schliessen und neu zu oeffnen; Link.read ruft _fill. Zeilen mit '# v1.07'
@@ -113,7 +114,9 @@ def _versions_desc(pattern):
 def find_avr_tools(extra_bin_dirs=(), extra_plat_dirs=()):
     """{'bin': Ordner mit avr-g++, 'plat': Ordner mit cores/arduino} oder None"""
     home = os.path.expanduser("~")
-    core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(home, ".platformio")
+    # core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(home, ".platformio")  # v1.10 (entfallen)
+    import headless.headless_pio_cache as HC  # v1.10
+    core = HC.core_dir(home=home)  # v1.10: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
     packages = os.path.join(core, "packages")
     arduino15 = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Arduino15"), os.path.join(home, ".arduino15"), os.path.join(home, "Library", "Arduino15")]
     bins = [os.environ.get("MLL_AVR_BIN", "")] + list(extra_bin_dirs) + [os.path.join(packages, "toolchain-atmelavr", "bin")]

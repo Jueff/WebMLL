@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.22 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.23 (2026-12-01), gilt für Version 5.90//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
@@ -71,7 +71,7 @@ Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **
 ===== Das Programm übertragen =====
 
   - Prüfe die Tabelle: Alle Zeilen, die benutzt werden sollen, haben einen **Haken** in der Spalte **Aktiv**.
-  - Klicke auf **Setup übertragen**.
+  - Klicke auf **Setup übertragen**. Im Reiter //Programm Generator// geht das auch mit der Taste **F5** (seit 5.82, wie in Visual Studio).
   - Es öffnet sich ein Fenster, in dem das Programm erzeugt, übersetzt und auf die LichtMaschine geladen wird. Dazu gibt MobaLedLib Studio ihre eigene Verbindung zur LichtMaschine frei (siehe oben, Art 1). **Lass das Fenster offen**, bis es fertig ist.
   - Das **erste Mal dauert es 5 bis 10 Minuten**, weil PlatformIO noch Werkzeuge nachlädt. Danach geht es in etwa einer Minute.
   - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die LichtMaschine startet neu und führt dein Programm aus.

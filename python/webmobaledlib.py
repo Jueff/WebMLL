@@ -1,9 +1,9 @@
-# Datei-Version: 5.84 (2026-11-30) - webmobaledlib.py
+# Datei-Version: 5.90 (2026-12-01) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.84
-# Last Update:    2026-11-30
+# Version:        5.90
+# Last Update:    2026-12-01
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -99,6 +99,12 @@
 #   5.82  2026-11-30  Pull Request 103 (Jueff, dort 5.73): Wunsch Juergen: Taste F5 loest Setup uebertragen aus (wie Visual Studio), nur im Reiter Programm Generator, nicht in Eingabefeldern und Dialogen; F5 laedt die Seite nicht mehr neu (JS_HOTKEYS, on_hotkey); test_hotkey_f5.py 1.00. Nicht im Browser getestet
 #   5.83  2026-11-30  Pull Request 95 (Jueff, dort 5.72 und 5.73): Firmware fuer den Raspberry Pi Pico auswaehlen: Doppelklick auf einen Eintrag loest Installieren aus (web_form_firmware 1.07); der Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (web_form_options 1.92, dort 1.90); die Knoepfe im Reiter sind gleich breit (dort 1.91); test_firmware_dblclick_page.py 1.00; Web_Languages.csv
 #   5.84  2026-11-30  Pull Request 96 (Jueff, dort 5.73): Tabelle: Doppelklick auf das Makro-Symbol oeffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl (unbekanntes oder leeres Makro: Makroauswahl, bei unbekanntem mit Hinweis); der Einfachklick oeffnet die Makroauswahl erst nach 0,2 s (ICON_CLICK_DELAY); web_macro_tree 1.15 (macro_result_for_text), test_symbol_doppelklick.py 1.00, Web_Languages.csv. Zeilen des Pull Requests mit '# v5.73'
+#   5.85  2026-11-30  Fehlermeldung Barrierefreiheit (WCAG 2.1, Kontrast): Die Primaerfarbe von NiceGUI (#5898D4) hat auf weissem Grund nur 3,1:1; jetzt #0B57A4 (7,2:1, auch fuer kleine Schrift), gesetzt mit ui.colors in build_page; Raumauswahl im Haus-Dialog: gewaehlter Raum gefuellt mit weisser Schrift, andere dunkelgrau (web_form_house 1.11). Nicht im Browser getestet
+#   5.86  2026-11-30  Haus-Dialog: Hilfetext zu Ersetzen nennt den RGB-Farbkanal statt LM-Ausgang (web_form_house 1.12, Web_Languages.csv in allen 7 Sprachen)
+#   5.87  2026-11-30  Pull Request 104 (Jueff, dort 5.85): Jürgen Winkler: Servo Test und Senden an die LichtMaschine wie im Excel 3.6.0: Servo-Nachrichten in Excel-Schreibweise ('#L1 64 0 0 1'), beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED mit 200 ms Pause; Nano zweimal mit 5 ms je Zeichen (Testtasten, DCC, Verbinden) und Servo-Nachrichten Byte fuer Byte, ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause; Sendewarteschlange hoechstens 20 wartende Nachrichten (aelteste Werte werden verworfen); Geschwindigkeit einstellen: ohne Taste abwechselnd 100 und 101, damit der Servo (Firmware readSpeed) selbst zwischen min und max pendelt Hilfetexte der Pfeiltasten beim Einstellen von Position und Geschwindigkeit (stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen; Position stark verringern ...; Information zum Halten; Web_Languages.csv) (web_serial 1.37, web_servotest 2.20, test_servo_slider 1.06). Nicht am Servo und nicht mit ESP32 oder Pico getestet
+#   5.88  2026-11-30  Pull Request 106 (Jueff, dort 5.85): Fehler 'esptool.py fehlt im PlatformIO-ESP32-Paket.' (ESP32 per USB) obwohl installiert: PlatformIO nimmt unter Windows C:\.platformio, wenn es den Ordner gibt (zum Beispiel bei Umlauten im Benutzernamen); das Programm suchte nur in ~/.platformio. Kernordner jetzt wie in PlatformIO (headless_pio_cache 1.01, headless_esp32_ota 1.16, headless_dyn_config 1.10, test_pio_core_dir.py 1.00)
+#   5.89  2026-11-30  Pull Request 105 (Jueff, dort 3.6.0-5.93): neue Bilder fuer LichtMaschine Mini und Pico Zero (images/Mini_image.png, images/PICO_image.png)
+#   5.90  2026-12-01  Fehlermeldung: Get_LEDNr_from_Set_LEDNrMacro (Makro // Set_LEDNr(15)) lieferte '15)' mit der Klammer, die Anzahl der LEDs wurde falsch berechnet (M20_PageEvents_a_Functions 1.21)
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -810,7 +816,12 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_form_other.py": "1.25",  # v5.80
     "_web/web_log.py": "1.18",  # v5.81
     "_web/web_form_firmware.py": "1.07", "_web/web_form_options.py": "1.92",  # v5.83 (Pull Request 95)
+    "_web/web_form_house.py": "1.11",  # v5.85 (entfallen)
+    "_web/web_form_house.py": "1.12",  # v5.86
     "_web/web_macro_tree.py": "1.15",  # v5.84 (Pull Request 96)
+    "_web/web_serial.py": "1.37", "_web/web_servotest.py": "2.20",  # v5.87 (Pull Request 104)
+    "headless/headless_pio_cache.py": "1.01", "headless/headless_esp32_ota.py": "1.16", "headless/headless_dyn_config.py": "1.10",  # v5.88 (Pull Request 106)
+    "proggen/M20_PageEvents_a_Functions.py": "1.21",  # v5.90
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1996,7 +2007,13 @@ VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)
 # VERSION = "5.81 (2026-11-30)"  # v5.82 (entfallen)
 # VERSION = "5.82 (2026-11-30)"  # v5.83 (entfallen)
 # VERSION = "5.83 (2026-11-30)"  # v5.84 (entfallen)
-VERSION = "5.84 (2026-11-30)"  # v5.84
+# VERSION = "5.84 (2026-11-30)"  # v5.85 (entfallen)
+# VERSION = "5.85 (2026-11-30)"  # v5.86 (entfallen)
+# VERSION = "5.86 (2026-11-30)"  # v5.87 (entfallen)
+# VERSION = "5.87 (2026-11-30)"  # v5.88 (entfallen)
+# VERSION = "5.88 (2026-11-30)"  # v5.89 (entfallen)
+# VERSION = "5.89 (2026-11-30)"  # v5.90 (entfallen)
+VERSION = "5.90 (2026-12-01)"  # v5.90
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2653,6 +2670,9 @@ def theme_js(value, contrast=False, grid_dark=False):  # v4.44: JavaScript, das 
             % ("true" if value is True else ("'auto'" if value is None else "false"), "true" if contrast else "false", "true" if grid_dark else "false"))  # v4.48
 
 
+PRIMARY_COLOR = "#0B57A4"  # v5.85: Kontrast auf Weiss 7,2:1 (WCAG AAA); NiceGUI-Standard #5898D4 nur 3,1:1
+
+
 def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     """Die Seite aufbauen. start_tab: Schluessel des Reiters, der sich oeffnet (Adressen siehe web_tabs); fullscreen: gleich im Vollbild (?vollbild=1)"""  # v1.82
     t_page = time.monotonic()
@@ -2677,6 +2697,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html("<script>document.addEventListener('keydown', e => { if (e.key === 'F3') e.preventDefault(); });</script>")  # v4.65: F3 oeffnet sonst die Browser-Suche  # v4.66 (Bubble-Phase: AG Grid ignoriert bereits abgefangene Tasten, Capture blockierte den Mini-Farbtest)
     ui.add_head_html("<script>" + JS_MENU_FIT + "</script>")  # v4.23
     ui.add_css(CSS_GRID)
+    ui.colors(primary=PRIMARY_COLOR)                   # v5.85 (WCAG 2.1: Standard #5898D4 hat auf Weiss nur 3,1:1)
     from _web import web_layout                        # kompaktes Layout fuer kleine Bildschirme (Programm Einstellungen)
     # ui.add_head_html(web_layout.head_html(web_layout.get_mode(ctrl)))  # v4.08 (entfallen)
     ui.add_head_html(web_layout.head_html(web_layout.get_mode(ctrl), web_layout.get_margin(ctrl)))  # v4.08 (PR 19, moosbewohner)
