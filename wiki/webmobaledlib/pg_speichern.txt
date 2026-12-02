@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.10 (2026-11-30), gilt für Version 5.73//
+//Seitenstand 1.11 (2026-12-02), gilt für Version 5.95//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -26,7 +26,7 @@ Deine Daten liegen im **Datenordner** des Programms, getrennt von den Programmda
 | **Inkrementell speichern** | Sichert die **ganze Arbeitsmappe** als neue Datei mit Datum und Uhrzeit im Namen, siehe unten. Die Tastenkombination (Vorgabe **Strg+Umschalt+S**) stellst du in den Programm Einstellungen ein. |
 | **Sicherungsdatei öffnen …** | Zeigt die Sicherungen des Sicherungsordners (neueste zuerst) und lädt die gewählte. |
 | **Sicherungsort ändern …** | Ändert Ordner und Namen der Sicherungsdateien. |
-| **Importieren v. altem Programm …** (seit 4.54) | Zeigt, wie du die Daten des alten Excel-Programms über eine PGF-Datei übernimmst. |
+| **Importieren v. altem Programm …** (seit 4.54, Import seit 5.95) | Übernimmt aus der Datei ''Prog_Generator_MobaLedLib.xlsm'' des alten Excel-Programms den kompletten Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und Kopien). Config, Sprachen und Beispiele werden nicht übernommen. Gleichnamige Seiten werden ersetzt. |
 | **ProgrammGenerator: Anlagenansicht speichern …** | Speichert die [[anleitungen:mobaledlibstudio:pg_grafisch|grafische Anlagenansicht]] (Bild und Positionen) als Datei **<Blatt>.MLL_view**. |
 | **Tabelle drucken …** (seit 4.62) | Öffnet ein Fenster zur **Auswahl der Spalten** und danach eine **Druckansicht** mit allen Zeilen der aktuellen Tabelle (Querformat A4, Kopfzeile auf jeder Seite, mit Zeilenfarben). Gedruckt wird über den **Druckdialog des Browsers**, dort geht auch **Als PDF speichern**. Gedruckt werden **alle Zeilen**, die **markierten Zeilen** oder ein **Zeilenbereich** (Zeilennummern wie links in der Tabelle). Das Programm merkt sich die zuletzt gewählten Spalten für jede Tabelle. Der Druck des Browserfensters selbst (Strg + P) zeigt nur die sichtbaren Zeilen und ist dafür nicht geeignet. |
 | **ProgrammGenerator: Anlagenansicht laden …** | Lädt eine solche Datei. |

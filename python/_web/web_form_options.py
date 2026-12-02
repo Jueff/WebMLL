@@ -1,12 +1,14 @@
-# Datei-Version: 1.92 (2026-11-30) - web_form_options.py
+# Datei-Version: 1.94 (2026-12-02) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.92
-# Last Update:    2026-11-30
+# Version:        1.94
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.94  2026-12-02  Importieren v. altem Prog.: das Hinweisfenster zeigt, welche Seite gerade uebernommen wird (Seite Nr von Anzahl). Zeilen mit # v1.94
+#   1.93  2026-12-02  Importieren v. altem Prog. (Issue 107): Hinweisfenster, Auswahl der Prog_Generator-Datei (.xlsm) und Import aller Daten-Tabellenblaetter (M17.Import_Data_Sheets_from_Excel_File) statt nur der Anleitung. Zeilen mit # v1.93
 #   1.92  2026-11-30  Pull Request 95 (Jueff, dort 1.90 und 1.91), Version 5.83: Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (Zeilen mit '# v1.90'); die Knoepfe aller Knopflisten sind gleich breit (w-64 mit shrink-0, Zeilen mit '# v1.91')
 #   1.90  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.89  2026-11-30  Optionen Dialog: die Knopfreihe unten bleibt sichtbar (sticky), Hoehe in dvh ueber die Seite (webmobaledlib 5.69, iPad). Zeilen mit '# v1.89'
@@ -1636,13 +1638,54 @@ def make_class(Base):
             version = M08.PIO_Version(pio)  # v1.04
             P01.MsgBox((version or tr("PlatformIO ist vorhanden, antwortet aber nicht.")) + "\n" + pio, ns["vbInformation"] if version else vbCritical, "PlatformIO")  # v1.04
 
-        def _web_import_info(self):  # v1.29
-            """Knopf Importieren v. altem Prog.: erklaert, wie Daten des Excel-Programms ueber eine MLL_pgf-Datei uebernommen werden"""  # v1.29
-            P01.MsgBox(tr("So übernimmst du die Daten des alten Excel-Programms:") + "\n\n"  # v1.29
-                       + tr("1. Öffne im alten Programm Optionen und spezielle Funktionen, Reiter Dateien, und klicke auf Speichern in Datei. Speichere die Daten (alle Seiten oder die Seiten, die du brauchst) als Datei mit der Endung MLL_pgf.") + "\n"  # v1.29
-                       + tr("2. Öffne hier das Menü Datei und wähle ProgrammGenerator: PGF-Datei lesen. Du kannst die Datei auch auf die Tabelle ziehen.") + "\n"  # v1.29
-                       + tr("3. Prüfe danach die Tabelle, zum Beispiel die Spalten Verteiler-Nr. und Aktiv.") + "\n\n"  # v1.29
-                       + tr("Mehr dazu in der Online-Anleitung (Hilfe, Online Wiki), Seite Häufige Fragen."), ns["vbInformation"], tr("Importieren v. altem Prog."))  # v1.29
+        # def _web_import_info(self):  # v1.29  # v1.93 (entfallen)
+        #     """Knopf Importieren v. altem Prog.: erklaert, wie Daten des Excel-Programms ueber eine MLL_pgf-Datei uebernommen werden"""  # v1.29  # v1.93 (entfallen)
+        #     P01.MsgBox(tr("So übernimmst du die Daten des alten Excel-Programms:") + "\n\n"  # v1.29  # v1.93 (entfallen)
+        #                + tr("1. Öffne im alten Programm Optionen und spezielle Funktionen, Reiter Dateien, und klicke auf Speichern in Datei. Speichere die Daten (alle Seiten oder die Seiten, die du brauchst) als Datei mit der Endung MLL_pgf.") + "\n"  # v1.29  # v1.93 (entfallen)
+        #                + tr("2. Öffne hier das Menü Datei und wähle ProgrammGenerator: PGF-Datei lesen. Du kannst die Datei auch auf die Tabelle ziehen.") + "\n"  # v1.29  # v1.93 (entfallen)
+        #                + tr("3. Prüfe danach die Tabelle, zum Beispiel die Spalten Verteiler-Nr. und Aktiv.") + "\n\n"  # v1.29  # v1.93 (entfallen)
+        #                + tr("Mehr dazu in der Online-Anleitung (Hilfe, Online Wiki), Seite Häufige Fragen."), ns["vbInformation"], tr("Importieren v. altem Prog."))  # v1.29  # v1.93 (entfallen)
+
+        def _web_import_info(self):  # v1.29  # v1.93: Importieren v. altem Prog.: wirklich importieren (Issue 107)
+            """Knopf und Menue Importieren v. altem Prog.: zeigt Hinweise, laesst die Prog_Generator-Datei des Excel-Programms (.xlsm) auswaehlen und uebernimmt den
+            kompletten Inhalt aller Daten-Tabellenblaetter (M17.Import_Data_Sheets_from_Excel_File); Config, Sprachen und Beispiele werden nicht gelesen"""  # v1.93
+            import proggen.M17_Import_old_Data as M17  # v1.93
+            title = tr("Importieren v. altem Prog.")  # v1.93
+            question = (tr("Mit dieser Funktion übernimmst du die Daten aus der Datei Prog_Generator_MobaLedLib.xlsm des alten Excel-Programms:") + "\n\n"  # v1.93
+                        + "  " + tr("Übernommen wird der komplette Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und deren Kopien).") + "\n"  # v1.93
+                        + "  " + tr("Nicht übernommen werden die Einstellungen (Config), die Sprachen und die Beispiele.") + "\n\n"  # v1.93
+                        + tr("Achtung: Seiten mit demselben Namen werden in diesem Programm ersetzt. Seiten, die es hier noch nicht gibt, werden neu angelegt. Wenn du die jetzigen Daten behalten willst, speichere sie vorher mit Datei, ProgrammGenerator-Workbook speichern als.") + "\n\n"  # v1.93
+                        + tr("Die Datei liegt im Ordner des alten Programms. Nach Ja wählst du sie aus."))  # v1.93
+            if P01.MsgBox(question, ns.get("vbYesNo", 4) + ns.get("vbQuestion", 32), title) != ns.get("vbYes", 6):  # v1.93
+                return  # v1.93
+            name = P01.Application.GetOpenFilename(fileFilter="Program generator  (*.xlsm), *.xlsm", Title=tr("Prog_Generator-Datei des alten Excel-Programms auswählen"))  # v1.93
+            if not name:  # v1.93: Abbrechen
+                return  # v1.93
+            busy = wd.show_busy(tr("Die Daten werden aus dem alten Programm gelesen. Das kann einige Sekunden dauern ..."), title)  # v1.93
+            try:  # v1.93
+                # result = M17.Import_Data_Sheets_from_Excel_File(str(name))  # v1.93  # v1.94 (entfallen)
+                def show_progress(nr, total, sheet_name):  # v1.94
+                    wd.update_busy(busy, tr("Die Daten werden aus dem alten Programm gelesen.") + "\n\n" + tr("Seite {nr} von {anzahl}: {name}", nr=nr, anzahl=total, name=sheet_name))  # v1.94
+                result = M17.Import_Data_Sheets_from_Excel_File(str(name), show_progress)  # v1.94
+            finally:  # v1.93
+                wd.hide_busy(busy)  # v1.93
+            if result["error"]:  # v1.93
+                if result["error"] == "no data sheets":  # v1.93
+                    P01.MsgBox(tr("In der Datei wurden keine Daten-Tabellenblätter gefunden. Bitte die Datei Prog_Generator_MobaLedLib.xlsm des alten Excel-Programms wählen."), vbCritical, title)  # v1.93
+                else:  # v1.93
+                    P01.MsgBox(tr("Die Datei konnte nicht gelesen werden:") + "\n\n" + str(result["error"]), vbCritical, title)  # v1.93
+                return  # v1.93
+            lines = []  # v1.93
+            if result["imported"]:  # v1.93
+                lines.append(tr("Übernommen (Seite ersetzt): {namen}", namen=", ".join(result["imported"])))  # v1.93
+            if result["created"]:  # v1.93
+                lines.append(tr("Neu angelegt: {namen}", namen=", ".join(result["created"])))  # v1.93
+            reasons = {"type": tr("gleicher Name, aber anderer Seitentyp"), "create": tr("die Seite konnte nicht angelegt werden"), "error": tr("Fehler beim Übernehmen (siehe Protokoll)")}  # v1.93
+            for sheet_name, reason in result["skipped"]:  # v1.93
+                lines.append(tr("Nicht übernommen: {name} ({grund})", name=sheet_name, grund=reasons.get(reason, reason)))  # v1.93
+            lines.append("")  # v1.93
+            lines.append(tr("Prüfe danach die Tabellen, zum Beispiel die Spalten Verteiler-Nr. und Aktiv."))  # v1.93
+            P01.MsgBox("\n".join(lines), ns["vbInformation"], title)  # v1.93
 
         def _web_pico_udev(self):  # v1.05
             """Knopf USB-Zugriff fuer den Pico einrichten (Linux): udev-Regel mit pkexec einrichten (install/install_pico_udev.sh)"""  # v1.05

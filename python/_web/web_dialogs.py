@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-11-30) - web_dialogs.py
+# Datei-Version: 1.18 (2026-12-02) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.17
-# Last Update:    2026-11-30
+# Version:        1.18
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-02  Neu: update_busy(handle, text) aendert den Text des Hinweisfensters von show_busy waehrend die Aktion laeuft (Fortschrittsanzeige beim Importieren v. altem Prog.). Zeilen mit # v1.18
 #   1.17  2026-11-30  Seiten waehlen: Knoepfe Alle auswaehlen / Keine auswaehlen statt des Hakens 'Daten aus allen Seiten uebernehmen' (Wunsch aus dem Forum). Zeilen mit '# v1.17'
 #   1.16  2026-11-30  Neu: web_select_sheets (Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen', fuer MLL_PGF speichern). Zeilen mit '# v1.16'
 #   1.15  2026-11-25  Nach dem Dialog Typ (DCC und Selectrix) bekommt die Tabelle den Tastaturfokus zurueck (refocus_grid), damit man ohne Mausklick weitertippen kann. Zeilen mit '# v1.15'
@@ -183,12 +184,28 @@ def show_busy(text, title=""):  # v1.08
                     ui.spinner(size="lg")  # v1.08
                     # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v1.08  # v5.09 (entfallen)
                     ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.08  # v5.09
-                ui.label(clean_text(text)).style("white-space: pre-line")  # v1.08
+                # ui.label(clean_text(text)).style("white-space: pre-line")  # v1.08  # v1.18 (entfallen)
+                dlg.busy_label = ui.label(clean_text(text)).style("white-space: pre-line")  # v1.18: Beschriftung merken, update_busy aendert sie
             dlg.open()  # v1.08
         return dlg  # v1.08
     if not _bridge.get("loop") or not _bridge.get("client"):  # v1.08
         return None  # v1.08
     return call_in_loop(_go, default=None)  # v1.08
+
+
+def update_busy(handle, text) -> None:  # v1.18
+    """Den Text des Hinweisfensters von show_busy aendern (zum Beispiel: welche Seite gerade bearbeitet wird); nur aus dem Worker-Thread, handle None: nichts tun."""  # v1.18
+    if handle is None:  # v1.18
+        return  # v1.18
+
+    async def _set():  # v1.18
+        label = getattr(handle, "busy_label", None)  # v1.18
+        if label is not None:  # v1.18
+            label.set_text(clean_text(text))  # v1.18
+    try:  # v1.18
+        call_in_loop(_set)  # v1.18
+    except Exception:  # noqa: BLE001  # v1.18: eine fehlende Anzeige darf die Aktion nie abbrechen
+        logger.exception("update_busy")  # v1.18
 
 
 def hide_busy(handle) -> None:  # v1.08

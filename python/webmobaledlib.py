@@ -1,9 +1,9 @@
-# Datei-Version: 5.90 (2026-12-01) - webmobaledlib.py
+# Datei-Version: 6.00 (2026-12-02) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        5.90
-# Last Update:    2026-12-01
+# Version:        6.00
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -105,6 +105,16 @@
 #   5.88  2026-11-30  Pull Request 106 (Jueff, dort 5.85): Fehler 'esptool.py fehlt im PlatformIO-ESP32-Paket.' (ESP32 per USB) obwohl installiert: PlatformIO nimmt unter Windows C:\.platformio, wenn es den Ordner gibt (zum Beispiel bei Umlauten im Benutzernamen); das Programm suchte nur in ~/.platformio. Kernordner jetzt wie in PlatformIO (headless_pio_cache 1.01, headless_esp32_ota 1.16, headless_dyn_config 1.10, test_pio_core_dir.py 1.00)
 #   5.89  2026-11-30  Pull Request 105 (Jueff, dort 3.6.0-5.93): neue Bilder fuer LichtMaschine Mini und Pico Zero (images/Mini_image.png, images/PICO_image.png)
 #   5.90  2026-12-01  Fehlermeldung: Get_LEDNr_from_Set_LEDNrMacro (Makro // Set_LEDNr(15)) lieferte '15)' mit der Klammer, die Anzahl der LEDs wurde falsch berechnet (M20_PageEvents_a_Functions 1.21)
+#   5.91  2026-12-01  Fehlermeldung: Update Testversion erkannte 5.90 als 5.74 und warnte vor einer aelteren Version: die Zeile VERSION = "5.74 ..." war seit 5.75 nicht auskommentiert (nur '(entfallen)' am Zeilenende), das Update liest die erste Zeile VERSION; jetzt auskommentiert, und web_update liest die letzte (web_update 1.17)
+#   5.92  2026-12-01  Fehlermeldung: roter DCC-Knopf (Testtaste) reagierte nach dem Einschalten oder Hochladen erst beim zweiten Druck: die Testtasten senden vor dem Druck die Loslassen-Meldung '@ Adresse Richtung 00' (tb_pre_release), damit der Druck sicher als neuer Druck erkannt wird. Nicht an der Hardware getestet
+#   5.93  2026-12-02  Issue 108 (Jueff): Startseite: Kacheln nach devices.sortPriority (Pro, Classic, Pico Zero, MoLLi, Mini, Uno; csv/Lichtmaschinen_prop.json 1.14), 'Automatisch erkennen' meldet bei mehreren angeschlossenen LichtMaschinen die gefundenen Geraete statt 'keine gefunden' (web_startpage 1.19; sp_detect, _search_lichtmaschine)
+#   5.94  2026-12-02  5.92 zurueckgenommen: Vorab-Loslassen der Testtasten (tb_pre_release) entfernt. Der Fehler (roter Knopf reagiert nach Einschalten/Hochladen erst beim 2. Druck, nur mit ENABLE_STORE_STATUS) liegt in der Firmware (auch Excel 3.6.0), Korrektur durch Juergen Winkler; die Testtasten verhalten sich wieder wie in der Excel-Version
+#   5.95  2026-12-02  Issue 107 (Jueff): Importieren v. altem Prog. (Menue Datei) uebernimmt jetzt die Daten aus der Prog_Generator-Datei (.xlsm) des Excel-Programms: Hinweisfenster, Dateiauswahl, kompletter Inhalt aller Daten-Tabellenblaetter (DCC, Selectrix, CAN, LNet und Kopien), ohne Config, Sprachen, Beispiele (M17_Import_old_Data 1.04, web_form_options 1.93, Web_Languages.csv)
+#   5.96  2026-12-02  Fehlermeldung (Harold): Importieren v. altem Prog. mit vielen neuen Seiten blieb endlos haengen (Verbindung abgebrochen): Endlosschleife in M18.__Copy_and_Clear_Sheet beim Anlegen einer Seite, jetzt begrenzt (M18_Save_Load 1.13); betrifft auch das Lesen einer PGF-Datei mit neuen Seiten
+#   5.97  2026-12-02  Importieren v. altem Prog.: Fortschrittsanzeige, das Hinweisfenster nennt die Seite, die gerade uebernommen wird (web_dialogs 1.18, M17_Import_old_Data 1.05, web_form_options 1.94)
+#   5.98  2026-12-02  Importieren v. altem Prog. schneller: neue Seiten lesen die Vorlage aus dem Zwischenspeicher statt die Excel-Datei jedes Mal neu (M17_Import_old_Data 1.06)
+#   5.99  2026-12-02  Issue 107 (Jueff): Startseite fragt, ob man von der Excel-Version kommt. Von Excel umsteigen: Daten aus der Excel-Datei uebernehmen (Importieren v. altem Prog.), Anfaenger-Modus aus, Startseite nicht mehr anzeigen (web_startpage 1.20)
+#   6.00  2026-12-02  Issue 111 (Forum): DMX-Fehler unter Linux: der erzeugte Header schrieb #include "DmxInterface.h", die Bibliotheksdatei heisst DMXInterface.h (M06_Write_Header_SW 1.18)
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -822,6 +832,14 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_serial.py": "1.37", "_web/web_servotest.py": "2.20",  # v5.87 (Pull Request 104)
     "headless/headless_pio_cache.py": "1.01", "headless/headless_esp32_ota.py": "1.16", "headless/headless_dyn_config.py": "1.10",  # v5.88 (Pull Request 106)
     "proggen/M20_PageEvents_a_Functions.py": "1.21",  # v5.90
+    "_web/web_update.py": "1.17",  # v5.91
+    "_web/web_startpage.py": "1.19",  # v5.93
+    "_web/web_form_options.py": "1.93", "proggen/M17_Import_old_Data.py": "1.04",  # v5.95
+    "proggen/M18_Save_Load.py": "1.13",  # v5.96
+    "_web/web_dialogs.py": "1.18", "proggen/M17_Import_old_Data.py": "1.05", "_web/web_form_options.py": "1.94",  # v5.97
+    "proggen/M17_Import_old_Data.py": "1.06",  # v5.98
+    "_web/web_startpage.py": "1.20",  # v5.99
+    "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1997,7 +2015,7 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
 # VERSION = "5.72 (2026-11-30)"  # v5.73 (entfallen)
 # VERSION = "5.73 (2026-11-30)"  # v5.74 (entfallen)
-VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)
+# VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)  # v5.91 (Kommentarzeichen fehlte)
 # VERSION = "5.75 (2026-11-30)"  # v5.76 (entfallen)
 # VERSION = "5.76 (2026-11-30)"  # v5.77 (entfallen)
 # VERSION = "5.77 (2026-11-30)"  # v5.78 (entfallen)
@@ -2013,7 +2031,17 @@ VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)
 # VERSION = "5.87 (2026-11-30)"  # v5.88 (entfallen)
 # VERSION = "5.88 (2026-11-30)"  # v5.89 (entfallen)
 # VERSION = "5.89 (2026-11-30)"  # v5.90 (entfallen)
-VERSION = "5.90 (2026-12-01)"  # v5.90
+# VERSION = "5.90 (2026-12-01)"  # v5.91 (entfallen)
+# VERSION = "5.91 (2026-12-01)"  # v5.92 (entfallen)
+# VERSION = "5.92 (2026-12-01)"  # v5.93 (entfallen)
+# VERSION = "5.93 (2026-12-02)"  # v5.94 (entfallen)
+# VERSION = "5.94 (2026-12-02)"  # v5.95 (entfallen)
+# VERSION = "5.95 (2026-12-02)"  # v5.96 (entfallen)
+# VERSION = "5.96 (2026-12-02)"  # v5.97 (entfallen)
+# VERSION = "5.97 (2026-12-02)"  # v5.98 (entfallen)
+# VERSION = "5.98 (2026-12-02)"  # v5.99 (entfallen)
+# VERSION = "5.99 (2026-12-02)"  # v6.00 (entfallen)
+VERSION = "6.00 (2026-12-02)"  # v6.00
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -6086,10 +6114,27 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         shapes = [s for (r, c), lst in sorted(collect_test_buttons(ws).items()) if r == row for s in lst]
         return shapes[k] if 0 <= k < len(shapes) else None
 
+    # (entfallen v5.94) tb_pre_release: Vorab-Loslassen der Testtasten, Ursache liegt in der Firmware
+    # def tb_pre_release(name):  # v5.92  # v5.94 (entfallen)
+    #     """Vor dem Druck einer Taste (Name beginnt mit 'S') die Loslassen-Meldung '@ Adresse Richtung 00' senden, wie es eine DCC-Zentrale nach jedem Tastendruck tut.  # v5.94 (entfallen)
+    #     Nach dem Einschalten oder Hochladen steht der gespeicherte Eingang (zum Beispiel Rot) in der LichtMaschine noch auf 'gedrueckt'; ohne Loslassen erkennt sie den ersten  # v5.94 (entfallen)
+    #     Druck derselben Taste nicht als neuen Druck (Fehlermeldung 'roter DCC-Knopf reagiert erst beim zweiten Mal')."""  # v5.92  # v5.94 (entfallen)
+    #     if not name.startswith("S"):  # v5.92: Umschalter (B) senden nur 'ein'  # v5.94 (entfallen)
+    #         return  # v5.92  # v5.94 (entfallen)
+    #     try:  # v5.92  # v5.94 (entfallen)
+    #         M25.Make_sure_that_Col_Variables_match()  # v5.92  # v5.94 (entfallen)
+    #         addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))  # v5.92  # v5.94 (entfallen)
+    #         direction = int(X02.val(name[6:8]))  # v5.92  # v5.94 (entfallen)
+    #         M32.send_command_to_ARDUINO("@" + (str(addr) + "   ")[:4] + " " + (str(direction) + " ")[:2] + " 00" + chr(10),  # v5.92  # v5.94 (entfallen)
+    #                                     comport=X02.Cells(M02.SH_VARS_ROW, M25.COMPort_COL))  # v5.92  # v5.94 (entfallen)
+    #     except Exception:  # noqa: BLE001  # v5.92: das Vorab-Loslassen darf den eigentlichen Tastendruck nie verhindern  # v5.94 (entfallen)
+    #         logger.exception("Testtaste: Vorab-Loslassen")  # v5.92  # v5.94 (entfallen)
+
     def tb_press(ws, shape):
         ws.Activate()
         X02.ActiveCell()
         X02.Application.caller = ws.shapelist.index(shape) + 1      # wie ein Klick auf das Shape im Tk-Canvas
+        # tb_pre_release(str(shape.Name))                             # v5.92: Taste zuerst loslassen, damit der Druck sicher eine Flanke erzeugt  # v5.94 (entfallen)
         M32.DCCSend()
 
     def tb_release(name):
@@ -7305,7 +7350,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return ""  # v4.90
         return "ESP32" if "esp32" in opts else ("Pico" if "rp2040" in opts else "Nano")  # v4.90
 
-    def _search_lichtmaschine(own_port, other_port, want_type=""):  # v4.14  # v4.90: want_type = Typ laut Blatt
+    def _search_lichtmaschine(own_port, other_port, want_type="", found_list=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen
 
         """Genau eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14  # v5.74
         import proggen.M07_COM_Port as _M07  # v4.14
@@ -7328,6 +7373,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         own = [c for c in cands if own_port and c[0].upper() == own_port.upper()]  # v4.14
         if own:  # v4.14
             return own[0]  # v4.14
+        if found_list is not None:  # v5.93
+            found_list.extend(cands)  # v5.93
         return cands[0] if len(cands) == 1 else None  # v4.14: bei mehreren Geraeten nicht raten
 
     def _stored_ports():  # v4.14
@@ -8670,9 +8717,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
         async def sp_detect():  # v5.23
             own_port, other_port = _stored_ports()  # v5.23
-            found = await run.io_bound(_search_lichtmaschine, own_port, other_port)  # v5.23
+            all_found = []  # v5.93
+            found = await run.io_bound(_search_lichtmaschine, own_port, other_port, "", all_found)  # v5.23  # v5.93: auch die Liste aller gefundenen Geraete
             if not found:  # v5.23
-                return None, ""  # v5.23
+                # return None, ""  # v5.23 (entfallen)
+                return None, "", ["%s (%s)" % (dev, typ) for dev, typ in all_found]  # v5.93: bei mehreren Geraeten nennt die Startseite sie
             return SP.machine_for_port_type(found[1]), found[0]  # v5.23
         _STARTPAGE["open"] = True  # v5.23
         try:  # v5.23
@@ -8686,6 +8735,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v5.23
         if res.get("hide"):  # v5.23
             SP.save_hide(ctrl)  # v5.23
+        if res.get("excel"):  # v5.99 (Issue 107): Umsteiger von der Excel-Version
+            try:  # v5.99
+                ctrl.setConfigData(_web_tabs.BEGINNER_PARAM, "0")  # v5.99: Anfaenger-Modus aus
+                ctrl.SaveConfigData()  # v5.99
+            except Exception:                              # noqa: BLE001  # v5.99
+                logger.warning("Anfaenger-Modus nicht ausgeschaltet", exc_info=True)  # v5.99
+            logger.info("Startseite: Umsteiger von Excel, Daten uebernehmen")  # v5.99
+            await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), tr("Importieren v. altem Programm"), live=False)()  # v5.99: wie Menue Datei, Importieren v. altem Programm
+            ui.navigate.reload()                           # v5.99: ohne Anfaenger-Modus sind wieder alle Reiter und Funktionen da
+            return  # v5.99
         if res.get("go") and res.get("central") and res.get("machine"):  # v5.23
             await start_with_choice(res["central"], res["machine"])  # v5.23
     if not _AUTOCONNECT["done"]:  # v4.14: einmal je Programmlauf, parallel zum Laden der Tabellen

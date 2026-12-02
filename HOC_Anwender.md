@@ -1,9 +1,62 @@
-Datei-Version: 1.180 (2026-11-30) - HOC_Anwender.md
-Stand: Version 5.90
+Datei-Version: 1.190 (2026-12-02) - HOC_Anwender.md
+Stand: Version 6.00
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.00 (2026-12-02): DMX unter Linux
+
+Korrekturen:
+- DMX: Beim Übersetzen unter Linux (und macOS) kam die Fehlermeldung, dass DmxInterface.h nicht gefunden wird. Der erzeugte Header benutzt jetzt den richtigen Dateinamen DMXInterface.h. Unter Windows fiel das nicht auf (Issue 111).
+
+## Version 5.99 (2026-12-02): Startseite: Umsteiger von Excel (Issue 107 von Jürgen)
+
+Neue Funktionen:
+- Die Startseite fragt jetzt oben: „Kommst du von der Excel-Version?“. Mit „Von Excel umsteigen“ wählst du deine Excel-Datei Prog_Generator_MobaLedLib.xlsm aus, die Daten werden übernommen, der Anfänger-Modus wird ausgeschaltet, und die Startseite wird nicht mehr angezeigt.
+
+## Version 5.98 (2026-12-02): Importieren schneller
+
+Korrekturen:
+- „Importieren v. altem Programm“ ist deutlich schneller, wenn viele neue Seiten angelegt werden: Die Vorlage wird nicht mehr für jede Seite neu aus der Excel-Datei gelesen.
+
+## Version 5.97 (2026-12-02): Fortschrittsanzeige beim Importieren
+
+Neue Funktionen:
+- „Importieren v. altem Programm“: Das Hinweisfenster zeigt jetzt, welche Seite gerade übernommen wird („Seite 3 von 12: MyStadt“).
+
+## Version 5.96 (2026-12-02): Importieren mit vielen neuen Seiten
+
+Korrekturen:
+- „Importieren v. altem Programm“ blieb endlos hängen (die Verbindung brach ab), wenn die Excel-Datei Seiten enthielt, die es in Studio noch nicht gab. Das Anlegen einer neuen Seite blieb in einer Endlosschleife stecken. Das betraf auch das Lesen einer PGF-Datei mit neuen Seiten.
+
+## Version 5.95 (2026-12-02): Importieren aus dem Excel-Programm (Issue 107 von Jürgen)
+
+Neue Funktionen:
+- Datei, „Importieren v. altem Programm …“ übernimmt jetzt die Daten direkt aus der Datei Prog_Generator_MobaLedLib.xlsm des Excel-Programms: Nach einem Hinweisfenster wählst du die Datei aus, und der komplette Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und Kopien) wird übernommen. Einstellungen (Config), Sprachen und Beispiele werden nicht übernommen. Seiten mit gleichem Namen werden ersetzt, fehlende Seiten neu angelegt.
+
+## Version 5.94 (2026-12-02): DCC-Testtasten wie in der Excel-Version
+
+Korrekturen:
+- Das Vorab-Loslassen der Testtasten aus Version 5.92 ist wieder entfernt. Der Fehler „roter Knopf reagiert nach dem Einschalten oder Hochladen erst beim zweiten Druck“ tritt nur mit „Schaltzustände speichern“ (ENABLE_STORE_STATUS) auf und liegt in der Firmware, auch die Excel-Version 3.6.0 verhält sich so. Die Korrektur erfolgt in der Firmware (Jürgen Winkler). Bis dahin hilft: Schaltzustände speichern ausschalten oder die LichtMaschine einmal aus- und wieder einschalten.
+
+## Version 5.93 (2026-12-02): Startseite (Issue 108 von Jürgen)
+
+Neue Funktionen:
+- Startseite: Die LichtMaschinen stehen in der Reihenfolge Pro, Classic, Pico Zero, MoLLi, Mini, Uno. Die Reihenfolge steht in `csv/Lichtmaschinen_prop.json` (devices.sortPriority).
+
+Korrekturen:
+- „Automatisch erkennen“: Sind mehrere LichtMaschinen angeschlossen, meldet die Startseite nicht mehr „keine LichtMaschine gefunden“, sondern nennt die gefundenen Geräte (zum Beispiel COM16 (Nano), COM20 (ESP32)) und bittet, nur eine anzuschließen oder oben selbst zu wählen.
+
+## Version 5.92 (2026-12-01): DCC-Testtasten
+
+Korrekturen:
+- Die roten (und andere) Testtasten der Signale reagierten nach dem Einschalten oder nach dem Hochladen erst beim zweiten Druck. Die Testtasten melden jetzt vor jedem Druck das Loslassen, wie eine DCC-Zentrale. (Noch nicht an der Hardware geprüft.)
+
+## Version 5.91 (2026-12-01): Update Testversion
+
+Korrekturen:
+- Update Testversion: Die neue Version wurde falsch als „5.74“ erkannt und das Programm warnte vor einer älteren Version. Jetzt wird die richtige Versionsnummer angezeigt.
 
 ## Version 5.90 (2026-12-01): Set_LEDNr
 

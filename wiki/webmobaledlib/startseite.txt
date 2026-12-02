@@ -1,11 +1,21 @@
 ====== MobaLedLib Studio – Die Startseite für Einsteiger ======
-//Seitenstand 1.04 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.05 (2026-12-02), gilt für Version 5.99//
 
 Beim Start zeigt MobaLedLib Studio eine **Startseite**. Sie führt dich in **drei Schritten** zu deinem ersten Programm auf der LichtMaschine: Du sagst, **welche LichtMaschine** und **welche Modellbahnzentrale** du hast. Das Programm öffnet dann die **passende Tabelle** mit einem **fertigen Startprogramm**. Du musst es nur noch auf die LichtMaschine übertragen.
 
 {{:bilder:anleitungen:mobaledlibstudio:start_02_startseite.png?600|Die Startseite nach dem Start}}
 
 Die Startseite ist für **Einsteiger** gedacht. Als Experte kannst du sie mit **Überspringen** schließen oder ganz abschalten (siehe unten).
+
+===== Umsteiger von der Excel-Version =====
+
+Ganz oben fragt die Startseite: //Kommst du von der Excel-Version?// Mit **Von Excel umsteigen** passiert Folgendes:
+
+  - Du wählst deine Datei ''Prog_Generator_MobaLedLib.xlsm'' aus. Der komplette Inhalt aller Daten-Tabellenblätter wird übernommen (wie bei //Datei, Importieren v. altem Programm …//, siehe [[anleitungen:mobaledlibstudio:faq|Häufige Fragen]]).
+  - Der **Anfänger-Modus** wird ausgeschaltet, damit du alle Funktionen siehst.
+  - Die Startseite wird **nicht mehr angezeigt**. Du kannst sie unter //Einstellungen, Allgemein// wieder einschalten.
+
+Bist du neu bei der MobaLedLib, ignorierst du die Abfrage und machst mit den drei Schritten weiter.
 
 ===== Schritt 1: Die LichtMaschine wählen =====
 

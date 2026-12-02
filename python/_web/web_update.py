@@ -1,9 +1,9 @@
-# Datei-Version: 1.16 (2026-11-18) - web_update.py
+# Datei-Version: 1.17 (2026-12-01) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.16
-# Last Update:    2026-11-18
+# Version:        1.17
+# Last Update:    2026-12-01
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,7 @@
 #   1.13  2026-11-12  Update Testversion: Releases, deren Tag oder Name mit 'test' beginnt (zum Beispiel test1: Tests des Entwicklers), stehen am Ende der Liste (hoechstens 5), werden nie vorgewaehlt und tragen den Zusatz 'Entwicklertest'; pick_release nimmt sie nur, wenn es nichts anderes gibt
 #   1.14  2026-11-17  version_key: Bei Tags wie 'V3.5.0L3-3.85' (Version der MobaLedLib vor der webMobaLedLib-Version) wird die webMobaLedLib-Version genommen; vorher stand bei neueren Releases faelschlich 'aeltere Version'
 #   1.15  2026-11-18  Ein ZIP darf neben dem Ordner python die Datei START_HIER.txt enthalten (wird ignoriert); vorher: 'Das ZIP enthaelt nicht den Ordner python mit webmobaledlib.py'
+#   1.17  2026-12-01  Version 5.91: die Version aus webmobaledlib.py ist die LETZTE Zeile VERSION = "..." (die Datei enthaelt mehrere, die letzte gilt beim Start); vorher die erste: 5.90 wurde als 5.74 erkannt
 #   1.16  2026-11-18  Update Testversion: eigener Link (https) zu einer ZIP-Datei oder ZIP-Datei vom Rechner (check_custom_url, save_upload); wird wie webmobaledlib.zip behandelt
 # ----------------------------------------------------------------------------------------------
 """Update der Web-Oberflaeche aus dem neuesten Release auf GitHub (Menue Hilfe -> Update webmobaledlib).
@@ -446,8 +447,10 @@ def open_release(zip_path: str) -> Release:
                 for chunk in iter(lambda: fh.read(65536), b""):
                     digest.update(chunk)
             rel.hashes[relpath] = digest.hexdigest()
-        match = re.search(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)
-        rel.version = match.group(1).decode("utf-8", "replace") if match else "?"
+        # match = re.search(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)  # v1.17 (entfallen)
+        # rel.version = match.group(1).decode("utf-8", "replace") if match else "?"  # v1.17 (entfallen)
+        matches = re.findall(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)  # v1.17: die letzte Zeile gilt (wie beim Start)
+        rel.version = matches[-1].decode("utf-8", "replace") if matches else "?"  # v1.17
         _check_manifest(zf, rel)  # v1.02
     return rel
 

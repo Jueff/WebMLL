@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Häufige Fragen ======
-//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.06 (2026-12-02), gilt für Version 5.95//
 
 Diese Seite beantwortet Fragen, die Einsteiger oft stellen. Fehlt deine Frage, schau in die [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]] oder frag im [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum der MobaLedLib]].
 
@@ -23,10 +23,14 @@ Die Spalte **Verteiler-Nr.** sagt, an welchem **Verteiler** (Kabelverteiler auf 
 
 ===== Wie übernehme ich Daten aus dem alten Excel-Programm? =====
 
-Der Menüpunkt **Datei, Importieren v. altem Programm …** (bis 4.53: Knopf im Fenster //Optionen und spezielle Funktionen//, Reiter Dateien) zeigt diese Anleitung an; einen direkten Import aus der Excel-Datei gibt es **nicht**. So geht es:
+Mit dem Menüpunkt **Datei, Importieren v. altem Programm …** (seit 5.95) übernimmst du die Daten direkt aus der Excel-Datei ''Prog_Generator_MobaLedLib.xlsm'' des alten Programms:
 
-  - Öffne in der **Excel-Version** des ProgrammGenerators //Optionen und spezielle Funktionen//, Reiter //Dateien//, klicke auf **Speichern in Datei** und speichere die Daten als Datei (Endung ''.MLL_pgf'').
-  - Öffne in MobaLedLib Studio das Menü **Datei** und lade diese Datei (siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]]).
+  - Lies den Hinweis und bestätige mit **Ja**, dann wähle die Datei ''Prog_Generator_MobaLedLib.xlsm'' aus dem Ordner des alten Programms aus.
+  - Übernommen wird der **komplette Inhalt aller Daten-Tabellenblätter** (DCC, Selectrix, CAN, LNet und deren Kopien). Einstellungen (Config), Sprachen und Beispiele werden **nicht** übernommen.
+  - **Achtung:** Seiten mit demselben Namen werden ersetzt, fehlende Seiten werden neu angelegt. Wenn du die jetzigen Daten behalten willst, speichere sie vorher (Datei, //ProgrammGenerator-Workbook speichern als//).
+  - Prüfe danach die Tabellen, zum Beispiel die Spalten //Verteiler-Nr.// und //Aktiv//.
+
+Der Weg über eine PGF-Datei geht weiterhin: Speichere in der **Excel-Version** unter //Optionen und spezielle Funktionen//, Reiter //Dateien//, mit **Speichern in Datei** eine Datei mit der Endung ''.MLL_pgf'' und lade sie in MobaLedLib Studio über das Menü **Datei** (siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]]).
 
 Anwender haben so das Hauptblatt mit 186 Zeilen in kurzer Zeit übernommen. Prüfe danach die Spalten Verteiler und Aktiv.
 

@@ -1,12 +1,14 @@
-# Datei-Version: 1.18 (2026-11-30) - web_startpage.py
+# Datei-Version: 1.20 (2026-12-02) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.18
-# Last Update:    2026-11-30
+# Version:        1.20
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-02  Version 5.99 (Issue 107): Abfrage oben auf der Startseite: Kommst du von der Excel-Version? Knopf Von Excel umsteigen schliesst die Seite mit {"excel": True, "hide": True}. Zeilen mit # v1.20
+#   1.19  2026-12-02  Version 5.93 (Issue 108): Kacheln der Startseite nach devices.sortPriority sortiert (groesste Zahl zuerst; nicht nach platforms.sortPriority); 'Automatisch erkennen' nennt bei mehreren angeschlossenen LichtMaschinen die gefundenen Geraete und bittet, nur eine anzuschliessen. Zeilen mit '# v5.93'
 #   1.18  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.17  2026-11-28  machine_for_port_type: devices.detect verweist jetzt auf ein Regel-Set (csv/Lichtmaschinen_prop.json 1.12); der erkannte Typ (Nano, ESP32, Pico) waehlt die
 #                     Vorgabe der Plattform (platforms.defaultDevice), sonst die erste erkennbare Lichtmaschine der Plattform. Zeilen mit '# v1.17'
@@ -353,15 +355,19 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         st["detect"] = "busy"
         body.refresh()
         try:
-            key, port = await detect()
+            # key, port = await detect()  # v5.93 (entfallen)
+            res = await detect()  # v5.93: (Typ, Anschluss) oder (Typ, Anschluss, Liste der gefundenen Geraete)
+            key, port = res[0], res[1]  # v5.93
+            st["many"] = list(res[2]) if len(res) > 2 and not key else []  # v5.93: mehrere LichtMaschinen angeschlossen
         except Exception:                              # noqa: BLE001
             logger.exception("Erkennen der LichtMaschine fehlgeschlagen")  # v5.74
             key, port = None, ""
+            st["many"] = []  # v5.93
         if key and machine_by_key(key):
             st["machine"], st["detect"], st["port"] = key, "found", port or ""
             set_machine_side_effects()                 # v1.03
         else:
-            st["detect"] = "none"
+            st["detect"] = "many" if len(st.get("many", [])) > 1 else "none"  # v5.93
         body.refresh()
 
     def finish(go):
@@ -405,7 +411,8 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         with ui.column().classes("w-full").style("gap:12px"):
             ui.label(tr("1. Welche LichtMaschine hast du?")).style("font-size:22px;font-weight:700")  # v5.74
             with ui.element("div").classes("w-full").style(GRID_STYLE):  # v1.05: gleich grosse Kacheln, auch in der letzten Zeile
-                for m in MACHINES:  # v1.13
+                # for m in MACHINES:  # v1.13  # v5.93 (entfallen)
+                for m in sorted(MACHINES, key=lambda x: -x.get("sortPriority", 0)):  # v5.93: nach devices.sortPriority, die groesste Zahl zuerst (gleiche Zahl: Reihenfolge der Datei)
                     tile(m["name"], m["text"], st["machine"] == m["key"], lambda _e=None, k=m["key"]: pick_machine(k), image=m["image"])
             with ui.row().classes("w-full items-center").style("gap:14px;padding:14px 16px;border:%s;border-radius:12px" % border):
                 ui.button(tr("Automatisch erkennen"), on_click=do_detect).props("outline no-caps").style("min-height:44px")
@@ -413,6 +420,8 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                     text = tr("Suche läuft …")
                 elif st["detect"] == "found":
                     text = tr("Gefunden: {name} am Anschluss {port}. Die Auswahl ist gesetzt.", name=tr(mac["name"]) if mac else "", port=st["port"])
+                elif st["detect"] == "many":  # v5.93 (Issue 108)
+                    text = tr("Es sind mehrere LichtMaschinen angeschlossen: {liste}. Bitte nur eine per USB anschließen und noch einmal versuchen oder oben selbst auswählen.", liste=", ".join(st["many"]))  # v5.93
                 elif st["detect"] == "none":
                     text = tr("Keine LichtMaschine gefunden. Bitte per USB anschließen und noch einmal versuchen oder oben selbst auswählen.")  # v5.74
                 else:
@@ -481,6 +490,12 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
                     ui.label(tr("Sag uns kurz, welche LichtMaschine und welche Zentrale du hast. Danach öffnen wir die passende Tabelle mit einem fertigen Startprogramm. Du musst es nur noch zur LichtMaschine schicken.")).style(  # v5.74
                         "font-size:18px;line-height:1.5;opacity:.9")
                 ui.image("/mll_images/" + HERO_IMAGE).props("fit=contain").style("width:210px;height:159px;flex:none")
+            # v1.20: Abfrage fuer Umsteiger von der Excel-Version (Issue 107)
+            with ui.row().classes("w-full items-center justify-between").style("gap:16px;padding:16px 20px;border:%s;border-radius:12px" % border):  # v1.20
+                with ui.column().style("gap:4px;flex:1 1 380px;min-width:0"):  # v1.20
+                    ui.label(tr("Kommst du von der Excel-Version?")).style("font-size:20px;font-weight:700")  # v1.20
+                    ui.label(tr("Dann übernehmen wir deine Daten aus der Datei Prog_Generator_MobaLedLib.xlsm, schalten den Anfänger-Modus aus und zeigen diese Startseite nicht mehr an. Bist du neu bei der MobaLedLib, machst du unten mit den drei Schritten weiter.")).style("font-size:15px;line-height:1.5;opacity:.9")  # v1.20
+                ui.button(tr("Von Excel umsteigen"), on_click=lambda: dlg.submit({"excel": True, "hide": True, "go": False, "central": None, "machine": None})).props("no-caps outline color=primary").style("min-height:48px;font-size:16px;font-weight:700")  # v1.20
             body()
     result = await dlg
     try:

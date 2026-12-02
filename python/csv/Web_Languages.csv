@@ -2604,6 +2604,7 @@ Automatisch erkennen;;;;;;
 Suche läuft …;;;;;;
 Gefunden: {name} am Anschluss {port}. Die Auswahl ist gesetzt.;;;;;;
 Keine LichtMaschine gefunden. Bitte per USB anschließen und noch einmal versuchen oder oben selbst auswählen.;;;;;;
+Es sind mehrere LichtMaschinen angeschlossen: {liste}. Bitte nur eine per USB anschließen und noch einmal versuchen oder oben selbst auswählen.;;;;;;
 LichtMaschine anschließen und auf „Automatisch erkennen“ klicken, dann wird sie für dich ausgewählt.;;;;;;
 3. So schickst du dein erstes Programm zur LichtMaschine;;;;;;
 Wähle zuerst LichtMaschine und Zentrale. Dann steht hier die Anleitung für deine Kombination.;;;;;;
@@ -2880,3 +2881,25 @@ Position erhöhen;Increase position;Positie verhogen;Augmenter la position;Aumen
 Position stark erhöhen;Increase position a lot;Positie sterk verhogen;Augmenter fortement la position;Aumenta molto la posizione;Aumentar mucho la posición;Forøg positionen kraftigt
 Gedrückt halten: die Veränderung der Geschwindigkeit wird immer schneller.;Hold pressed: the change of the speed gets faster and faster.;Ingedrukt houden: de verandering van de snelheid gaat steeds sneller.;Maintenir appuyé : la variation de la vitesse devient de plus en plus rapide.;Tieni premuto: la variazione della velocità diventa sempre più rapida.;Mantener pulsado: el cambio de la velocidad es cada vez más rápido.;Hold nede: ændringen af hastigheden bliver hurtigere og hurtigere.
 Gedrückt halten: die Veränderung der Position wird immer schneller.;Hold pressed: the change of the position gets faster and faster.;Ingedrukt houden: de verandering van de positie gaat steeds sneller.;Maintenir appuyé : la variation de la position devient de plus en plus rapide.;Tieni premuto: la variazione della posizione diventa sempre più rapida.;Mantener pulsado: el cambio de la posición es cada vez más rápido.;Hold nede: ændringen af positionen bliver hurtigere og hurtigere.
+Importieren v. altem Prog.;;;;;;
+Mit dieser Funktion übernimmst du die Daten aus der Datei Prog_Generator_MobaLedLib.xlsm des alten Excel-Programms:;;;;;;
+Übernommen wird der komplette Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und deren Kopien).;;;;;;
+Nicht übernommen werden die Einstellungen (Config), die Sprachen und die Beispiele.;;;;;;
+Achtung: Seiten mit demselben Namen werden in diesem Programm ersetzt. Seiten, die es hier noch nicht gibt, werden neu angelegt. Wenn du die jetzigen Daten behalten willst, speichere sie vorher mit Datei, ProgrammGenerator-Workbook speichern als.;;;;;;
+Die Datei liegt im Ordner des alten Programms. Nach Ja wählst du sie aus.;;;;;;
+Prog_Generator-Datei des alten Excel-Programms auswählen;;;;;;
+Die Daten werden aus dem alten Programm gelesen. Das kann einige Sekunden dauern ...;;;;;;
+In der Datei wurden keine Daten-Tabellenblätter gefunden. Bitte die Datei Prog_Generator_MobaLedLib.xlsm des alten Excel-Programms wählen.;;;;;;
+Die Datei konnte nicht gelesen werden:;;;;;;
+Übernommen (Seite ersetzt): {namen};;;;;;
+Neu angelegt: {namen};;;;;;
+gleicher Name, aber anderer Seitentyp;;;;;;
+die Seite konnte nicht angelegt werden;;;;;;
+Fehler beim Übernehmen (siehe Protokoll);;;;;;
+Nicht übernommen: {name} ({grund});;;;;;
+Prüfe danach die Tabellen, zum Beispiel die Spalten Verteiler-Nr. und Aktiv.;;;;;;
+Die Daten werden aus dem alten Programm gelesen.;;;;;;
+Seite {nr} von {anzahl}: {name};;;;;;
+Kommst du von der Excel-Version?;;;;;;
+Dann übernehmen wir deine Daten aus der Datei Prog_Generator_MobaLedLib.xlsm, schalten den Anfänger-Modus aus und zeigen diese Startseite nicht mehr an. Bist du neu bei der MobaLedLib, machst du unten mit den drei Schritten weiter.;;;;;;
+Von Excel umsteigen;;;;;;

@@ -1,5 +1,5 @@
-Datei-Version: 1.175 (2026-11-30) - HOC_intern.md
-Stand: Version 5.90
+Datei-Version: 1.185 (2026-12-02) - HOC_intern.md
+Stand: Version 6.00
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,139 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.00 (2026-12-02): Issue 111: DMX-Fehler unter Linux (Groß-/Kleinschreibung der Include-Datei)
+
+Forum und Issue 111: Build auf Ubuntu 24.04 scheitert mit „DmxInterface.h: No such file“. `M06_Write_Header_SW.py` schrieb `#include "DmxInterface.h"`, die Datei in `libraries/MobaLedLib/src` heißt `DMXInterface.h` (ihre `.cpp` und die Klasse `DMXInterface` ebenso). Windows unterscheidet die Schreibweise nicht, Linux (ext4) und macOS mit Groß-/Kleinschreibung schon. Dieselbe Zeile steht im VBA-Original (Excel 3.6.0, `M06_Write_Header_SW.bas` Zeile 1281). Prüfung aller `#include "….h"` in den Python-Quellen gegen die Dateien der Bibliothek (ohne Unterschied Groß-/Kleinschreibung): sonst keine Abweichung. Nicht auf Linux übersetzt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M06_Write_Header_SW.py` | 1.18 | `#include "DMXInterface.h"` |
+| `webmobaledlib.py` | 6.00 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.99 (2026-12-02): Startseite: Abfrage für Umsteiger von Excel (Issue 107, Jueff)
+
+Auftrag von Harold: Abfrage einbauen; bei „Von Excel umsteigen“ Excel-Datei übernehmen, Anfänger-Modus ausschalten, „diese Startseite nicht mehr anzeigen“ aktivieren. `show_start_page` zeigt über den drei Schritten eine Karte mit der Frage und dem Knopf „Von Excel umsteigen“; der Knopf schließt die Seite mit `{"excel": True, "hide": True, ...}`. In `startup_startpage` (webmobaledlib.py): `SP.save_hide(ctrl)` (Haken wie sonst), Einstellung `BeginnerMode` auf 0 und speichern, dann derselbe Aufruf wie im Menü Datei (`UserForm_Options._web_import_info()` mit Hinweisfenster, Dateiauswahl und Import, Fortschrittsanzeige) und am Ende `ui.navigate.reload()`, damit die Reiter und Funktionen ohne Anfänger-Modus erscheinen. Bricht der Anwender die Dateiauswahl ab, bleiben Anfänger-Modus aus und Startseite aus (er hat sich als Umsteiger erklärt). Nicht im Browser geprüft (Sandbox ohne nicegui).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_startpage.py` | 1.20 | Karte mit Abfrage und Knopf |
+| `webmobaledlib.py` | 5.99 | Ablauf bei Von Excel umsteigen, VERSION, Verlauf, REQUIRED_FILES |
+| `csv/Web_Languages.csv` | – | 3 neue Texte (nur Deutsch) |
+| `wiki/webmobaledlib/startseite.txt` | 1.05 | Abschnitt Umsteiger von der Excel-Version |
+
+---
+
+## 5.98 (2026-12-02): Importieren v. altem Prog.: neue Seiten schneller anlegen
+
+Hinweis von Harold: Das Lesen der Seite DCC beim Anlegen einer neuen Seite ist unnötig, weil sie danach überschrieben wird. Das Anlegen (`M18.__Copy_and_Clear_Sheet` → `Copy` → `CWorksheet`) liest die Vorlage zwangsläufig aus `csv/Prog_Generator_MobaLedLib.xlsm` und vergleicht dabei den Dateinamen mit dem Zwischenspeicher `Workbook.ws_filename`. Der Import hatte dort seine eigene Mappe eingetragen: für jede neue Seite wurde erst die Vorlage neu gelesen und danach die Importdatei noch einmal (zusammen etwa 1 bis 2 s je Seite). Jetzt schaltet `Import_Data_Sheets_from_Excel_File` für das Anlegen auf den Zwischenspeicher mit der Vorlage um und danach wieder auf die Importdatei: keine Mehrfachlesung. Das Lesen der Vorlage selbst entfällt nicht ganz (sie wird beim Anlegen geladen, aus dem Zwischenspeicher), die Daten werden danach ersetzt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M17_Import_old_Data.py` | 1.06 | Zwischenspeicher beim Anlegen einer Seite |
+| `webmobaledlib.py` | 5.98 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.97 (2026-12-02): Importieren v. altem Prog.: Fortschrittsanzeige
+
+Wunsch von Harold nach dem erfolgreichen Test mit 12 Seiten (rund 25 s, davon etwa 1 s je neu angelegter Seite): Anzeige, welche Seite gerade bearbeitet wird. `web_dialogs.update_busy(handle, text)` ändert den Text des Fensters von `show_busy` (die Beschriftung wird als `dlg.busy_label` gemerkt); `M17.Import_Data_Sheets_from_Excel_File(FileName, progress)` ruft `progress(Nr, Anzahl, Name)` vor jeder Seite; `_web_import_info` setzt daraus „Seite Nr von Anzahl: Name“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_dialogs.py` | 1.18 | neu: `update_busy` |
+| `proggen/M17_Import_old_Data.py` | 1.05 | Rückruf `progress` |
+| `_web/web_form_options.py` | 1.94 | Fortschrittstext |
+| `csv/Web_Languages.csv` | – | 2 neue Texte (nur Deutsch) |
+| `webmobaledlib.py` | 5.97 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.96 (2026-12-02): Importieren v. altem Prog.: Endlosschleife beim Anlegen neuer Seiten
+
+Log von Harold (Datei mit 12 Daten-Seiten, 8 davon neu): Die ersten vier Seiten (DCC, Selectrix, CAN, LNet) waren in Millisekunden übernommen, dann folgte `Erstelle WorkSheet: Main_all` und vier Minuten lang keine Zeile mehr, ohne Meldung „Ereignisschleife blockiert“ (die Schleife lief in einem Arbeitsfaden). Ursache: `M18.__Copy_and_Clear_Sheet` wartet nach dem Kopieren der Vorlage mit `while Cells(First_Row, 1).EntireRow.Hidden: First_Row += 1`. `Worksheet.is_row_hidden` meldet jede Zeile, die nicht in `displayed_rows` steht, als versteckt, sobald die Kopie nur einen Teil der Zeilen anzeigt (die Vorlage DCC hat ausgeblendete Zeilen): Zeilen hinter den Daten sind dann „versteckt“ ohne Ende. `First_Row` wird danach nicht benutzt. Die Schleife ist jetzt auf die letzte benutzte Zeile begrenzt. Betroffen war jedes Anlegen einer Seite beim Lesen von PGF-Dateien und dieser Import; die Fehler zeigte sich bisher nicht, weil die Zielseiten meist schon existierten.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M18_Save_Load.py` | 1.13 | `__Copy_and_Clear_Sheet`: Schleife begrenzt |
+| `webmobaledlib.py` | 5.96 | VERSION, Verlauf, REQUIRED_FILES |
+
+---
+
+## 5.95 (2026-12-02): Importieren v. altem Prog. liest die Excel-Datei (Issue 107, Jueff)
+
+Vorschlag von Jürgen: Umsteiger von Excel sollen ihre Daten ohne PGF-Umweg übernehmen. Hinweis von Jürgen: Das erste Anlegen der Seiten liest den Inhalt schon aus `csv/Prog_Generator_MobaLedLib.xlsm` (`XLA_Application.LoadSheetfromExcelWorkbook`); dieselbe Funktion wird hier benutzt. Übernommen wird nur der komplette Inhalt der Daten-Tabellenblätter (Seiten-ID DCC, Selectrix, CAN, LNet, auch Kopien), nicht Config, Languages, Examples.
+
+Ablauf (`_web_import_info` in `web_form_options.py`): Hinweisfenster (Ja/Nein), Dateiauswahl über den Upload-Dialog (`GetOpenFilename`), dann `M17.Import_Data_Sheets_from_Excel_File(Name)`: Mappe mit `openpyxl` laden, Seiten-ID aus Zelle B1 jedes Blatts lesen, für jedes Daten-Blatt: gleichnamige Seite leeren (`clearData`) und mit `LoadSheetfromExcelWorkbook` füllen; fehlt die Seite, wird sie über `M18.__Copy_and_Clear_Sheet` als Kopie der Seite gleichen Typs angelegt; hat eine gleichnamige Seite einen anderen Typ, wird sie übersprungen. Danach je Zeile Symbol/Name (`FindMacro_and_Add_Icon_and_Name`), Testtasten (`Update_TestButtons`), Startwert (`Update_StartValue`), am Ende `Format_Cells_to_Row` und `Update_All_Start_LedNr`. Abschlussmeldung nennt übernommene, neu angelegte und übersprungene Seiten. Der Weg über PGF bleibt.
+
+Nicht auf Hardware oder im Browser geprüft (Sandbox ohne nicegui/tkinter): Lesen der vier Daten-Blätter aus csv/Prog_Generator_MobaLedLib.xlsm und Erkennen der Seiten-IDs geprüft, der Ablauf im Programm muss getestet werden (Checkliste Punkt 479).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M17_Import_old_Data.py` | 1.04 | neu: `Import_Data_Sheets_from_Excel_File` |
+| `_web/web_form_options.py` | 1.93 | `_web_import_info`: Hinweis, Dateiauswahl, Import, Ergebnismeldung |
+| `csv/Web_Languages.csv` | – | 17 neue Texte (nur Deutsch) |
+| `webmobaledlib.py` | 5.95 | VERSION, Verlauf, REQUIRED_FILES |
+| `wiki/webmobaledlib/faq.txt`, `pg_speichern.txt` | 1.06, 1.11 | Beschreibung des Imports |
+
+---
+
+## 5.94 (2026-12-02): 5.92 zurückgenommen (Vorab-Loslassen der Testtasten)
+
+Test von Harold: Ohne `ENABLE_STORE_STATUS` schalten alle Testtasten sofort richtig (auch Rot nach dem Hochladen). Mit `ENABLE_STORE_STATUS` reagiert Rot nach dem Hochladen oder Einschalten erst beim zweiten Druck, mit MobaLedLib Studio und mit Excel 3.6.0 gleichermaßen. Die Firmware stellt gespeicherte Taster-Kanäle beim Start als „an“ her (`Handle_Restore_Status`, `IS_PULSE`), der erste Druck erzeugt keine Flanke. Die Korrektur gehört in die Firmware (Jürgen Winkler, ab 10.12. wieder erreichbar). `tb_pre_release` ist deshalb auskommentiert (`(entfallen)`); die Testtasten verhalten sich wie in Excel. Der Z21-Simulator war nie betroffen von der Änderung (Anwenderproblem dort am größten, daher kein Gewinn).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.94 | `tb_pre_release` und der Aufruf in `tb_press` entfallen, VERSION, Verlauf |
+
+---
+
+## 5.93 (2026-12-02): Startseite: Reihenfolge der Kacheln und mehrere LichtMaschinen (Issue 108, Jueff)
+
+**Wunsch 1 (Bilder aus devices.image):** Schon umgesetzt: die Kacheln nehmen das Bild aus `devices.image` (seit web_startpage 1.11/1.13); `platforms.image` gilt nur für die Geräteauswahl der Firmware. Für `Uno` gibt es noch keine Bilddatei (`images/Uno_image.png`), die Kachel zeigt dann eine leere Fläche.
+
+**Wunsch 2 (mehrere LichtMaschinen):** `_search_lichtmaschine` bekommt den Parameter `found_list` und liefert alle Kandidaten; `sp_detect` gibt sie als dritten Wert zurück. `show_start_page` zeigt bei mehr als einem Gerät: „Es sind mehrere LichtMaschinen angeschlossen: COM16 (Nano), COM20 (ESP32). Bitte nur eine per USB anschließen und noch einmal versuchen oder oben selbst auswählen.“ Eine zusätzliche Geräteauswahl gibt es nicht (Jueff nannte beides als Möglichkeit).
+
+**Wunsch 3 (Reihenfolge):** Die Kacheln sind nach `devices.sortPriority` sortiert (größte Zahl zuerst, `platforms.sortPriority` wird nicht benutzt). Werte in `csv/Lichtmaschinen_prop.json` 1.14: Pro 50, Classic 40, PicoZero 30, MoLLi 20, Mini 10, Uno 5. Das Menü der Hardware Optionen behält die Reihenfolge innerhalb der Plattform (Classic vor Mini vor Uno, PicoZero vor MoLLi).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.93 | `sp_detect`, `_search_lichtmaschine`, VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_startpage.py` | 1.19 | Sortierung, Text bei mehreren Geräten |
+| `csv/Lichtmaschinen_prop.json` | 1.14 | devices.sortPriority |
+| `csv/Web_Languages.csv` | – | neuer Text (nur Deutsch, wie die übrigen Texte der Startseite) |
+| `test_startpage_sortierung.py` | 1.00 | Reihenfolge der Kacheln |
+
+## 5.92 (2026-12-01): Testtasten senden vor dem Druck das Loslassen
+
+**Meldung (Tester):** Der rote DCC-Knopf eines Signals reagiert nach dem Bestromen der LichtMaschine oder nach dem Hochladen erst beim zweiten Druck; die anderen Tasten sofort. Danach funktioniert er normal, aber bei jedem Signal wieder von vorn.
+
+**Befund im Protokoll:** Das Programm sendet bei jedem Druck dieselbe Meldung `@ Adresse Richtung 01` (auch beim ersten roten Druck, zum Beispiel `@4 0 01`); es wird nie ein Loslassen (`… 00`) gesendet (GEN_BUTTON_RELEASE_COM aus). Der Fehler liegt also nicht im Senden.
+
+**Vermutete Ursache (Firmware, nicht bewiesen):** Mit ENABLE_STORE_STATUS stellt die LichtMaschine beim Start den Eingang der zuletzt gedrückten Taste wieder her (nach dem Hochladen steht im Speicher 0, das ist Rot) und setzt ihn mit `Set_Input(Kanal, 1)` auf „gedrückt“. Ohne Loslassen bleibt er dort stehen; ein neuer Druck derselben Taste ist dann keine Flanke (0 → 1) und wird nicht erkannt. Eine echte DCC-Zentrale sendet nach jedem Druck das Loslassen.
+
+**Umsetzung:** `webmobaledlib.py`: neue Funktion `tb_pre_release(name)`, aufgerufen in `tb_press` vor `M32.DCCSend()`: für Tasten (Name beginnt mit „S“) wird zuerst `@ Adresse Richtung 00` gesendet. Umschalter („B“) bleiben unverändert (die Firmware wertet bei ihnen nur „ein“ aus). Fehler beim Vorab-Loslassen verhindern den eigentlichen Druck nie. Der Ablauf nach dem Druck (`tb_release` bei GEN_BUTTON_RELEASE_COM > 0) ist unverändert.
+
+**Offen:** Nicht an der Hardware geprüft. Falls der rote Knopf weiter erst beim zweiten Druck reagiert, liegt die Ursache woanders in der Firmware (Wiederherstellung des Zustands); dann wird ein Protokoll mit Ausgaben der LichtMaschine (Serielle Konsole) gebraucht.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.92 | `tb_pre_release`, Aufruf in `tb_press`, VERSION, Verlauf |
+
+## 5.91 (2026-12-01): Update Testversion erkannte 5.90 als 5.74
+
+**Meldung (Tester):** Beim Herunterladen der Testversion 5.90 meldete der Dialog „Neue Version: 5.74“ und „ZIP hat eine ÄLTERE Version“.
+
+**Ursache:** `web_update.py` liest die **erste** Zeile `VERSION = "..."` aus `webmobaledlib.py`. Seit 5.75 war die Zeile `VERSION = "5.74 …"  # v5.75 (entfallen)` nicht auskommentiert (nur der Vermerk am Zeilenende); beim Start gilt die letzte Zuweisung, das Update aber las die erste.
+
+**Umsetzung:** Die Zeile ist auskommentiert (`# VERSION = …`), und `web_update` nimmt die **letzte** Zeile (`re.findall`, `[-1]`).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 5.91 | Zeile VERSION 5.74 auskommentiert, VERSION, Verlauf, REQUIRED_FILES |
+| `_web/web_update.py` | 1.17 | letzte Zeile VERSION gilt |
 
 ## 5.90 (2026-12-01): Get_LEDNr_from_Set_LEDNrMacro liefert die Zahl ohne Klammer
 

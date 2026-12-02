@@ -1,9 +1,9 @@
-Datei-Version: 1.24 (2026-12-01) - RELEASE_Hinweise_5.90.md
-Gilt für MobaLedLib Studio 5.90
+Datei-Version: 1.25 (2026-12-02) - RELEASE_Hinweise_6.00.md
+Gilt für MobaLedLib Studio 6.00
 
-# MobaLedLib Studio 5.90
+# MobaLedLib Studio 6.00
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 5.90) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.63).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.00) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.73).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,17 +12,28 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 5.90)
+## Neu seit Version 3.93 (3.94 bis 6.00)
 
-**Neu seit 5.84 (5.85 bis 5.90):**
+**Neu seit 5.91 (5.92 bis 6.00):**
+- **Importieren v. altem Prog. (5.95 bis 5.98, Issue 107 von Jueff):** Der Menüpunkt (Datei) übernimmt jetzt die Daten aus der Prog_Generator-Datei (.xlsm) des Excel-Programms: Hinweisfenster, Dateiauswahl, kompletter Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und deren Kopien), ohne Config, Sprachen und Beispiele. Während des Imports zeigt das Fenster die Seite an, die gerade übernommen wird. Neue Seiten lesen die Vorlage aus dem Zwischenspeicher, dadurch ist der Import deutlich schneller.
+- **Endlosschleife behoben (5.96, Fehlermeldung):** Bei Dateien mit sehr vielen Seiten blieb der Import hängen (Verbindung abgebrochen). Ursache war eine Endlosschleife beim Anlegen einer Seite (M18_Save_Load). Betrifft auch das Lesen einer PGF-Datei mit neuen Seiten.
+- **Startseite „Von Excel umsteigen“ (5.99, Issue 107):** Die Startseite fragt, ob man von der Excel-Version kommt. Dann werden die Daten aus der Excel-Datei übernommen, der Anfänger-Modus ausgeschaltet und die Startseite nicht mehr angezeigt.
+- **Startseite (5.93, Issue 108 von Jueff):** Die Kacheln sind nach Priorität sortiert (Pro, Classic, Pico Zero, MoLLi, Mini, Uno). „Automatisch erkennen“ meldet bei mehreren angeschlossenen LichtMaschinen die gefundenen Geräte statt „keine gefunden“.
+- **DMX-Fehler unter Linux (6.00, Issue 111):** Der erzeugte Header schrieb `#include "DmxInterface.h"`, die Bibliotheksdatei heißt aber `DMXInterface.h`. Behoben.
+- **Rote DCC-Testtaste (5.92, zurückgenommen in 5.94):** Der Taster reagiert nach dem Einschalten oder Hochladen erst beim zweiten Druck. Ursache ist die Firmware (mit ENABLE_STORE_STATUS, auch im Excel-Programm 3.6.0), die Korrektur kommt von Jürgen Winkler. Das Vorab-Loslassen aus 5.92 ist wieder entfernt, die Testtasten verhalten sich wie in der Excel-Version.
+- **Wiki:** Seiten FAQ, Programm speichern und Startseite aktualisiert.
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert (Ursache noch nicht gefunden); Servo Test auf sehr langsamen PCs (um 0,9 GHz) ruckelt; Übernahme der PatternConfigurator-Einstellungen aus Excel noch nicht umgesetzt. Import, Startseite und DMX nur mit Tests am PC geprüft (Checkliste Punkte 479 bis 481).
+
+**Neu seit 5.84 (5.85 bis 5.91):**
 - **Lesbarkeit nach WCAG 2.1 (5.85, Forum-Fehlermeldung):** Das helle Standardblau (#5898D4, Kontrast 3,1:1 auf Weiß) ist durch ein dunkleres Blau (#0B57A4, 7,2:1) ersetzt. Im Dialog „Belebtes Haus“ ist der gewählte Raum dunkelblau mit weißer Schrift gefüllt, die anderen haben dunkelgrauen Rand und Text.
 - **Haus-Dialog (5.86):** Der Hilfetext zu „Ersetzen“ nennt den RGB-Farbkanal statt LM-Ausgang (alle Sprachen).
 - **Servo Test wie im Excel-Programm 3.6.0 (5.87, Pull Request 104 von Jürgen):** Der Servo pendelt beim Einstellen der Geschwindigkeit von selbst; kürzere Nachrichten; Nano zweimal, ESP32 und Pico einmal; Hilfetexte der Pfeiltasten; die Sendewarteschlange wächst nicht mehr unbegrenzt. DCC-Testtasten senden den Befehl nicht mehr doppelt.
 - **ESP32 per USB (5.88, Pull Request 106 von Jürgen):** Die Meldung „esptool.py fehlt im PlatformIO-ESP32-Paket.“ kommt nicht mehr, wenn PlatformIO unter Windows `C:\.platformio` benutzt.
 - **Neue Bilder (5.89, Pull Request 105 von Jürgen):** LichtMaschine Mini und Pico Zero.
 - **Set_LEDNr (5.90, Fehlermeldung):** Die Zahl des Makros „Set_LEDNr“ wurde mit der Klammer gelesen („15)“), dadurch stimmte die LED-Anzahl nicht. Behoben.
+- **Update Testversion (5.91, Fehlermeldung):** Der Dialog erkannte die neue Version falsch als „5.74“ und warnte vor einer älteren Version (die Versionszeile im Programm wurde falsch gelesen). Behoben.
 - **Wiki:** Seiten Servo Einstellungen, Tabelle bedienen, Verbinden und Übertragen und Werkzeugleiste (Reiter Firmware Installation) aktualisiert.
-- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert (Ursache noch nicht gefunden). Nur mit Tests ohne Oberfläche und von Hand am PC geprüft, nicht an Hardware (Checkliste Punkte 470 bis 475).
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert (Ursache noch nicht gefunden). Nur mit Tests ohne Oberfläche und von Hand am PC geprüft, nicht an Hardware (Checkliste Punkte 470 bis 476).
 
 **Neu seit 5.71 (5.72 bis 5.84):**
 - **MLL_PGF speichern (5.72, 5.73, Wünsche von Testern):** Versteckte Seiten werden im Dialog „Seiten wählen“ nicht mehr angeboten; zwei Knöpfe „Alle auswählen“ und „Keine auswählen“ setzen die Häkchen, danach lässt sich noch einzeln ändern.

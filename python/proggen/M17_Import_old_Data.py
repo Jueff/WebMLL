@@ -1,12 +1,15 @@
-# Datei-Version: 1.03 (2026-10-28) - M17_Import_old_Data.py
+# Datei-Version: 1.06 (2026-12-02) - M17_Import_old_Data.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M17_Import_old_Data.py
 # Path:           proggen/M17_Import_old_Data.py
-# Version:        1.03
-# Last Update:    2026-10-28
+# Version:        1.06
+# Last Update:    2026-12-02
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-02  Schneller: beim Anlegen einer neuen Seite liest Studio die Vorlage aus csv/Prog_Generator_MobaLedLib.xlsm; dafuer wird jetzt der Zwischenspeicher mit dieser Mappe benutzt (vorher ersetzte jede neue Seite den Zwischenspeicher, und die Excel-Datei wurde fuer jede Seite zweimal neu gelesen). Zeilen mit # v1.06
+#   1.05  2026-12-02  Import_Data_Sheets_from_Excel_File: Rueckruf progress(Nr, Anzahl, Name) vor jeder Seite (Fortschrittsanzeige). Zeilen mit # v1.05
+#   1.04  2026-12-02  Neu: Import_Data_Sheets_from_Excel_File (Importieren v. altem Prog. im Web, Issue 107): alle Daten-Tabellenblaetter (DCC, Selectrix, CAN, LNet und Kopien) einer Prog_Generator-Datei (.xlsm) werden komplett uebernommen (openpyxl, wie beim ersten Anlegen der Seiten); Config, Languages usw. nicht
 #   1.01  2026-10-17  Remove_Selection_in_Sheet: Sh.Visible in (xlSheetVisible, True) (Visible liefert True/False); davor Original-Port, nicht erfasst
 #   1.02  2026-10-28  M02a importieren: Get_MobaUserDir steht in M02a_Public
 #   1.03  2026-10-28  Get_MobaUserDir steht in M02a_Public (3 Stellen)
@@ -274,4 +277,103 @@ def Import_from_Old_Version_If_exists(CheckExisting, OldProgGeneratorFilename):
             Import_from_Old_Version(OldProgGeneratorFilename)
 
 # VB2PY (UntranslatedCode) Option Explicit
+
+
+# def Import_Data_Sheets_from_Excel_File(FileName):  # v1.04  # v1.05 (entfallen)
+def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progress(Nr, Anzahl, Seitenname) wird vor jeder Seite gerufen
+    """Importieren v. altem Prog. (Web, Issue 107): uebernimmt den kompletten Inhalt aller Daten-Tabellenblaetter der Prog_Generator-Datei FileName (.xlsm).
+    Daten-Tabellenblaetter sind die Seiten mit der Seiten-ID DCC, Selectrix, CAN oder LNet (auch Kopien); 'Examples', Config, Languages usw. werden nicht gelesen.
+    Eine gleichnamige Seite dieses Programms wird ersetzt, fehlt sie, wird sie als Kopie der Seite gleichen Typs angelegt.
+    Rueckgabe: {"imported": [Namen], "created": [Namen], "skipped": [(Name, Grund)], "error": Text oder ""}"""
+    import logging
+    import openpyxl
+    log = logging.getLogger('M17_Import_old_Data')
+    result = {"imported": [], "created": [], "skipped": [], "error": ""}
+    try:
+        xl = openpyxl.load_workbook(FileName, data_only=True)
+    except Exception as ex:  # noqa: BLE001
+        log.exception('Import aus altem Programm: Datei nicht lesbar: %s', FileName)
+        result["error"] = str(ex)
+        return result
+    page_ids = M02.AllData_PgIDs.split()
+    old_sheets = []
+    for name in xl.sheetnames:
+        if name == 'Examples':
+            continue
+        page_id = xl[name].cell(M02.SH_VARS_ROW, M02.PAGE_ID_COL).value
+        if page_id is not None and str(page_id) in page_ids:
+            old_sheets.append((name, str(page_id)))
+    if not old_sheets:
+        result["error"] = "no data sheets"
+        return result
+    wb = PG.ThisWorkbook
+    saved_wb, saved_name = getattr(wb, 'wb', None), getattr(wb, 'ws_filename', None)
+    default_cache = (saved_wb, saved_name)  # v1.06: Zwischenspeicher mit der Vorlage (csv/Prog_Generator_MobaLedLib.xlsm), den das Anlegen einer neuen Seite braucht
+    active_before = P01.ActiveSheet
+    old_events = P01.Application.EnableEvents
+    P01.Application.EnableEvents = False
+    try:
+        wb.wb, wb.ws_filename = xl, FileName                       # die schon gelesene Mappe nutzen (LoadSheetfromExcelWorkbook liest sonst noch einmal)
+        # for name, page_id in old_sheets:  # v1.05 (entfallen)
+        for nr, (name, page_id) in enumerate(old_sheets, 1):  # v1.05
+            if progress is not None:  # v1.05
+                try:  # v1.05
+                    progress(nr, len(old_sheets), name)  # v1.05
+                except Exception:  # noqa: BLE001  # v1.05: die Anzeige darf den Import nie abbrechen
+                    log.exception('Import aus altem Programm: Fortschrittsanzeige')  # v1.05
+            try:
+                target = None
+                for sh in wb.sheets:
+                    if sh.Name == name:
+                        target = sh
+                        break
+                if target is None:                                  # Kopie einer Seite (zum Beispiel DCC_2): als Kopie der Seite gleichen Typs anlegen
+                    wb.wb, wb.ws_filename = default_cache  # v1.06: die Vorlage kommt aus dem Zwischenspeicher, nicht noch einmal aus der Datei
+                    created_ok = getattr(M18, '__Copy_and_Clear_Sheet')(name, page_id)  # v1.06
+                    default_cache = (wb.wb, wb.ws_filename)  # v1.06: falls die Vorlage jetzt neu gelesen wurde, merken
+                    wb.wb, wb.ws_filename = xl, FileName  # v1.06
+                    # if not getattr(M18, '__Copy_and_Clear_Sheet')(name, page_id):  # v1.06 (entfallen)
+                    if not created_ok:  # v1.06
+                        result["skipped"].append((name, "create"))
+                        continue
+                    for sh in wb.sheets:
+                        if sh.Name == name:
+                            target = sh
+                            break
+                    if target is None:
+                        result["skipped"].append((name, "create"))
+                        continue
+                    result["created"].append(name)
+                else:
+                    own_id = str(target.Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL))
+                    if own_id != page_id:                           # gleicher Name, anderer Typ: nicht ueberschreiben
+                        result["skipped"].append((name, "type"))
+                        continue
+                target.Activate()
+                target.clearData()
+                wb.LoadSheetfromExcelWorkbook(target, FileName, target.fieldnames, sheetpropertydict_name=page_id)
+                M25.Make_sure_that_Col_Variables_match(target)
+                for Row in vbForRange(M02.FirstDat_Row, M30.LastUsedRowIn(target)):
+                    s = target.Cells(Row, M25.Config__Col)
+                    if s != '':
+                        M27.FindMacro_and_Add_Icon_and_Name(s, Row, target)
+                    M20.Update_TestButtons(Row)
+                    M20.Update_StartValue(Row)
+                M20.Format_Cells_to_Row(target.get_LastUsedRow() + M02.SPARE_ROWS)
+                if name not in result["created"]:
+                    result["imported"].append(name)
+            except Exception:  # noqa: BLE001
+                log.exception('Import aus altem Programm: Seite %s', name)
+                result["skipped"].append((name, "error"))
+        M20.Update_All_Start_LedNr()
+    finally:
+        wb.wb, wb.ws_filename = saved_wb, saved_name
+        P01.Application.EnableEvents = old_events
+        try:
+            if active_before is not None:
+                active_before.Activate()
+                active_before.Redraw_table()
+        except Exception:  # noqa: BLE001
+            log.exception('Import aus altem Programm: Ausgangsseite')
+    return result
 

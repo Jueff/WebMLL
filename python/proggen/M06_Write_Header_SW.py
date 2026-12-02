@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-11-27) - M06_Write_Header_SW.py
+# Datei-Version: 1.18 (2026-12-02) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.17
-# Last Update:    2026-11-27
+# Version:        1.18
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-02  Issue 111: #include "DMXInterface.h" mit der Schreibweise der Bibliotheksdatei (vorher DmxInterface.h: unter Linux und macOS nicht gefunden, Windows merkt den Unterschied nicht). Zeile mit # v1.18
 #   1.17  2026-11-27  Check_one_Switch_Lists_for_SPI_Pins und Check_Switch_Lists_for_SPI_Pins entfernt (SPI wird nicht mehr unterstuetzt). Zeilen mit '# v1.17'
 #   1.16  2026-11-27  Im Modus MLL_DYNAMIC_CONFIG stehen TOTAL_SWITCHES_A bis D und TOTAL_VARIABLES zwischen //MLLDYN_BEGIN und //MLLDYN_END (Informationswerte, nicht Teil der Firmware). Zeilen mit '# v1.16'
 #   1.15  2026-11-26  Makro aus Lib_Macros ohne den Kommentar der Zelle (Text nach dem §) lesen, sonst passen die Parameternamen (Val1§...) nicht (Makro Button). Zeile mit '# v1.15'
@@ -1508,7 +1509,8 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
         if DMX_Pin_Number != '' and dmxDefines != '':
             if DynLed:  # v1.10: der AVR-Compiler, der die Konfiguration uebersetzt, kennt die DMX-Bibliothek nicht
                 VBFiles.writeText(fp, '#ifndef CONFIG_ONLY', '\n')  # v1.10
-            VBFiles.writeText(fp, '#include "DmxInterface.h"     // DMX512 Interface', '\n')
+            # VBFiles.writeText(fp, '#include "DmxInterface.h"     // DMX512 Interface', '\n')  # v1.18 (entfallen)
+            VBFiles.writeText(fp, '#include "DMXInterface.h"     // DMX512 Interface', '\n')  # v1.18: Schreibweise wie die Datei der Bibliothek (Linux unterscheidet Gross- und Kleinschreibung)
             VBFiles.writeText(fp, '#define USE_DMX_PIN ' + str(DMX_Pin_Number), '\n')
             VBFiles.writeText(fp, dmxDefines, '\n')
             VBFiles.writeText(fp, 'DMXInterface dmxInterface;', '\n')

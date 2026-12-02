@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-11-30) - M18_Save_Load.py
+# Datei-Version: 1.13 (2026-12-02) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.12
-# Last Update:    2026-11-30
+# Version:        1.13
+# Last Update:    2026-12-02
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-02  __Copy_and_Clear_Sheet: die Schleife nach dem Kopieren der Vorlage ist begrenzt (lief endlos, wenn von der Kopie nur ein Teil der Zeilen angezeigt wird); Importieren v. altem Prog. mit neuen Seiten blieb dadurch haengen. Zeilen mit # v1.13
 #   1.12  2026-11-30  PGF speichern, Seiten waehlen: versteckte Tabellen (user_hidden, Reiter Tabelle verstecken) werden nicht mehr angeboten. Zeilen mit '# v1.12'
 #   1.11  2026-11-30  PGF speichern mit mehreren Seiten: Absturz, weil __Create_pgf_File der Parameter AddBoardInfo fehlte (auch im alten Zweig). Zeilen mit '# v1.11'
 #   1.10  2026-11-30  PGF speichern: Seitenliste auch bei anderer Sichtbarkeits-Angabe, Protokoll der Seitenwahl (Fehlersuche: Dialog Seiten waehlen erschien nicht). Zeilen mit '# v1.10'
@@ -317,8 +318,10 @@ def __Copy_and_Clear_Sheet(SheetName, Page_ID):
             Sh.Copy(SheetName=SheetName, After=DstSh)
         #P01.ActiveSheet.Name = SheetName
         First_Row = M02.FirstDat_Row
-        while P01.Cells(First_Row, 1).EntireRow.Hidden:
-            First_Row = First_Row + 1
+        # while P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.13 (entfallen)
+        #     First_Row = First_Row + 1  # v1.13 (entfallen)
+        while First_Row <= M30.LastUsedRowIn(P01.ActiveSheet) and P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.13: begrenzt. Ohne Grenze lief die Schleife endlos, wenn die Kopie nur einen Teil der Zeilen anzeigt (is_row_hidden meldet dann jede Zeile hinter den Daten als versteckt): Importieren v. altem Prog. und PGF lesen blieben beim Anlegen einer neuen Seite haengen
+            First_Row = First_Row + 1  # v1.13
         # Rows(a:b) liefert in diesem Port nur die Spalte A: ClearContents liess die Vorlagenzeile "RGB_Heartbeat(#LED)" in jedem neu angelegten Blatt
         # stehen (jedes eingebundene Blatt zaehlte dadurch eine LED auf Kanal 0 zu viel). EntireRow loescht ganze Zeilen wie in Excel.
         P01.Rows(str(M02.FirstDat_Row) + ':' + str(P01.ActiveSheet.get_LastUsedRow())).EntireRow.ClearContents()  # v1.01
