@@ -1,5 +1,5 @@
-Datei-Version: 1.185 (2026-12-02) - HOC_intern.md
-Stand: Version 6.00
+Datei-Version: 1.191 (2026-12-03) - HOC_intern.md
+Stand: Version 6.05
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,58 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.05 (2026-12-03): Korrektur zu 6.04: Parameternamen MinHue und MaxHue
+
+Harold meldete (Screenshot Version 6.04): kein Farbbalken. Ursache: `HUE_KEYS` enthielt `Min_Hue`/`Max_Hue` aus `Define_substitutes.txt`, das Parameterformular nutzt aber die Namen aus `csv/Lib_Macros.csv`: `Set_CandleTab(MinHue,MaxHue,...,ChgHue,...)`. Der Test prüft die Namen jetzt gegen Lib_Macros.csv.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_form_other.py | 1.27 | HUE_KEYS = HSVColor, MinHue, MaxHue |
+| test_hue_led.py | 1.01 | Namen gegen Lib_Macros.csv geprüft |
+| webmobaledlib.py | 6.05 | VERSION, History, REQUIRED_FILES |
+
+## 6.04 (2026-12-03): Wunsch 3: Farbbalken für Min_Hue und Max_Hue (Set_CandleTab), An LED zeigen
+
+Der Farbbalken (`_add_hue_row`) wurde nur für den Parameter `HSVColor` gezeichnet. Jetzt für `HUE_KEYS = (HSVColor, Min_Hue, Max_Hue)`; `Chg_Hue` ist eine Wahrscheinlichkeit und bleibt Schieber. Neu in jeder Farbbalken-Zeile: Schalter „An LED zeigen“ (Glühbirne). Ist er an, sendet die Zeile den Farbton als `#L`-Befehl an LED 0 (plus Kanal-Offset), höchstens alle 0,2 s, mit 60 % Helligkeit (`HUE_LED_LEVEL`), Farbe über `hsv_rainbow` wie das Farbfeld. Kein Mini-Farbtest-Fenster und keine Rückübernahme (RGB zu Hue ist nicht eindeutig, Entscheidung Variante 2a). Beim Schließen des Dialogs bleibt die zuletzt gesendete Farbe an der LED stehen. Nicht an der Hardware und nicht im Browser getestet (nur test_hue_led.py: Schlüssel und Befehlstext).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_form_other.py | 1.26 | HUE_KEYS, hue_led_message, Schalter An LED zeigen |
+| csv/Web_Languages.csv | - | Tooltip (nur Deutsch) |
+| test_hue_led.py | 1.00 | neu |
+| webmobaledlib.py | 6.04 | VERSION, History, REQUIRED_FILES |
+
+## 6.03 (2026-12-03): Wunsch: Meldungen beim Start (Wiederherstellen) verständlicher und abschaltbar
+
+Anlass: Tester wählt „Beenden ohne Speichern“, beim nächsten Start kommt „Zwischengespeicherter Stand gefunden – Das Programm wurde zuletzt nicht normal beendet“ und „Wiederherstellen“ holt die verworfene Arbeit zurück. Zwei Dialoge in `offer_recovery` / `offer_discarded` (webmobaledlib.py): der Zwischenstand (autosave, nach Absturz) und der verworfene Stand (discarded, nach Beenden ohne Speichern). Beide neu formuliert; neue Einstellung `AskDiscardedOnStart` (Vorgabe an; aus: die Sicherungskopie nach Beenden ohne Speichern wird beim Start ohne Frage gelöscht). Die Meldung nach einem Absturz (autosave) bleibt immer (Entscheidung Harold; ob der Tester die falsche Meldung erhielt, ist ungeprüft). Die neuen Texte stehen nur auf Deutsch in `Web_Languages.csv`. Die Rückgängig-Funktion (Wunsch 1) ist nicht umgesetzt; Harold verweist auf Inkrementelles Speichern.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| webmobaledlib.py | 6.03 | ask_discarded_enabled, beide Dialoge neu formuliert, nur die Abfrage nach Beenden ohne Speichern abschaltbar |
+| _web/web_tabs.py | 1.43 | Einstellung AskDiscardedOnStart |
+| _web/web_params.py | 1.21 | Einstellung in den Allgemeinen Einstellungen |
+| csv/Web_Languages.csv | - | 4 neue Texte (nur Deutsch) |
+| wiki/wz_programm_einstellungen.txt | 1.25 | neue Einstellung beschrieben |
+
+## 6.02 (2026-12-03): Wunsch: Makroauswahl verschiebbar (Variante A)
+
+Der Dialog bleibt modal (persistent), die Seite dahinter bleibt gesperrt: ein Klick oder Fokuswechsel in der Tabelle während der Auswahl könnte den Ablauf stören (Entscheidung Harold). Die Titelzeile ist der Griff (Klasse `mll-drag-handle`), die Karte `mll-drag-card` wird per CSS `translate` verschoben. Ein Skript je Seite (Pointer-Ereignisse, Maus und Touch, `touch-action: none`); Eingabefeld und Knöpfe in der Titelzeile starten kein Ziehen. Beim erneuten Öffnen entsteht eine neue Karte, sie sitzt wieder mittig. Mit Playwright an einer Testseite geprüft (Ziehen, zweites Ziehen, Eingabefeld), nicht im echten Dialog.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_macro_tree.py | 1.16 | DRAG_JS, Titelzeile als Griff |
+| webmobaledlib.py | 6.02 | VERSION, History, REQUIRED_FILES |
+
+## 6.01 (2026-12-03): Issue 112: Platine nanoatmega328full unter Linux
+
+Log: `Processing nano_full (platform: atmelavr; board: nanoatmega328full ...)`, dann `UnknownBoard: Unknown board ID 'nanoatmega328full'`. Die Platinendefinition liegt in `Boards/nanoatmega328full.json`; PlatformIO sucht eigene Platinen standardmäßig im Projektordner `boards` (klein). Windows unterscheidet die Schreibweise nicht, Linux schon. Der Schnellweg (headless_hex_upload) setzte boards_dir schon, nur die erzeugte platformio.ini nicht.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| proggen/M08_ARDUINO.py | 1.46 | platformio.ini: `boards_dir = Boards` im Abschnitt [platformio] |
+| platformio.ini | - | dieselbe Zeile (mitgelieferte Datei) |
+| webmobaledlib.py | 6.01 | VERSION, History, REQUIRED_FILES |
 
 ## 6.00 (2026-12-02): Issue 111: DMX-Fehler unter Linux (Groß-/Kleinschreibung der Include-Datei)
 

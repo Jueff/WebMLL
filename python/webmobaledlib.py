@@ -1,9 +1,9 @@
-# Datei-Version: 6.00 (2026-12-02) - webmobaledlib.py
+# Datei-Version: 6.05 (2026-12-03) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.00
-# Last Update:    2026-12-02
+# Version:        6.05
+# Last Update:    2026-12-03
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -115,6 +115,11 @@
 #   5.98  2026-12-02  Importieren v. altem Prog. schneller: neue Seiten lesen die Vorlage aus dem Zwischenspeicher statt die Excel-Datei jedes Mal neu (M17_Import_old_Data 1.06)
 #   5.99  2026-12-02  Issue 107 (Jueff): Startseite fragt, ob man von der Excel-Version kommt. Von Excel umsteigen: Daten aus der Excel-Datei uebernehmen (Importieren v. altem Prog.), Anfaenger-Modus aus, Startseite nicht mehr anzeigen (web_startpage 1.20)
 #   6.00  2026-12-02  Issue 111 (Forum): DMX-Fehler unter Linux: der erzeugte Header schrieb #include "DmxInterface.h", die Bibliotheksdatei heisst DMXInterface.h (M06_Write_Header_SW 1.18)
+#   6.01  2026-12-03  Issue 112 (Forum): PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard, Nano Full Memory unter Linux): die platformio.ini nennt jetzt boards_dir = Boards, der Ordner mit der eigenen Platine heisst Boards, PlatformIO sucht aber boards (M08_ARDUINO 1.46, platformio.ini)
+#   6.02  2026-12-03  Wunsch (Forum): das Fenster der Makroauswahl laesst sich an der Titelzeile verschieben, um die Tabelle dahinter zu sehen (web_macro_tree 1.16)
+#   6.03  2026-12-03  Wunsch (Forum): Meldungen beim Start nach nicht gespeicherten Aenderungen verstaendlicher (Absturz oder geschlossenes Fenster: 'Gesicherter Stand gefunden'; Beenden ohne Speichern: 'Sicherungskopie gefunden') und die Frage nach 'Beenden ohne Speichern' abschaltbar (Einstellung AskDiscardedOnStart, Allgemeine Einstellungen; die Meldung nach Absturz kommt immer; web_tabs 1.43, web_params 1.21)
+#   6.04  2026-12-03  Wunsch (Forum): Set_CandleTab: Min_Hue und Max_Hue mit Farbbalken wie bei RGB_Heartbeat_Color, alle Farbbalken mit Schalter 'An LED zeigen' (LED 0 in der Farbe des Reglers) (web_form_other 1.26)
+#   6.05  2026-12-03  Fehler in 6.04: der Farbbalken bei Set_CandleTab erschien nicht, weil die Parameter in Lib_Macros.csv MinHue und MaxHue heissen (web_form_other 1.27, test_hue_led 1.01)
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -840,6 +845,10 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M17_Import_old_Data.py": "1.06",  # v5.98
     "_web/web_startpage.py": "1.20",  # v5.99
     "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00
+    "proggen/M08_ARDUINO.py": "1.46",  # v6.01
+    "_web/web_macro_tree.py": "1.16",  # v6.02
+    "_web/web_tabs.py": "1.43", "_web/web_params.py": "1.21",  # v6.03
+    "_web/web_form_other.py": "1.27",  # v6.05
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2041,7 +2050,12 @@ def font_scales(ctrl) -> dict:
 # VERSION = "5.97 (2026-12-02)"  # v5.98 (entfallen)
 # VERSION = "5.98 (2026-12-02)"  # v5.99 (entfallen)
 # VERSION = "5.99 (2026-12-02)"  # v6.00 (entfallen)
-VERSION = "6.00 (2026-12-02)"  # v6.00
+# VERSION = "6.00 (2026-12-02)"  # v6.01 (entfallen)
+# VERSION = "6.01 (2026-12-03)"  # v6.02 (entfallen)
+# VERSION = "6.02 (2026-12-03)"  # v6.03 (entfallen)
+# VERSION = "6.03 (2026-12-03)"  # v6.04 (entfallen)
+# VERSION = "6.04 (2026-12-03)"  # v6.05 (entfallen)
+VERSION = "6.05 (2026-12-03)"  # v6.05
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -6936,15 +6950,28 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         finally:
             _AUTOSAVE["running"] = state["busy"] = False
 
+    def ask_discarded_enabled() -> bool:  # v6.03
+        """Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start fragen, Vorgabe an"""
+        try:  # v6.03
+            text = str(ctrl.getConfigData("AskDiscardedOnStart") or "").strip().lower()  # v6.03
+        except Exception:  # noqa: BLE001  # v6.03
+            return True  # v6.03
+        return text == "" or text in ("1", "true", "ja", "yes", "an", "ein", "on")  # v6.03
+
     async def offer_discarded():  # v4.02
         """Einmaliges Angebot: beim letzten Beenden ohne Speichern verworfene Aenderungen wiederherstellen."""
         path = discarded_path()
         if not os.path.exists(path):
             return
+        if not ask_discarded_enabled():  # v6.03: Abfrage abgeschaltet: die Sicherungskopie wird verworfen
+            remove_discarded()  # v6.03
+            return  # v6.03
         when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(tr("Verworfene Änderungen gefunden")).classes("text-h6")
-            ui.label(tr("Die letzten verworfenen Änderungen wiederherstellen? Beim letzten Beenden ohne Speichern ({when}) wurden Änderungen nicht gespeichert.", when=when))
+            # ui.label(tr("Verworfene Änderungen gefunden")).classes("text-h6")  # v6.03 (entfallen)
+            # ui.label(tr("Die letzten verworfenen Änderungen wiederherstellen? Beim letzten Beenden ohne Speichern ({when}) wurden Änderungen nicht gespeichert.", when=when))  # v6.03 (entfallen)
+            ui.label(tr("Sicherungskopie gefunden")).classes("text-h6")  # v6.03
+            ui.label(tr("Die letzte Sitzung wurde mit „Beenden ohne Speichern“ beendet ({when}). Eine Sicherungskopie dieser Daten ist noch vorhanden. Möchtest du sie doch wieder laden?", when=when))  # v6.03
             with ui.row().classes("justify-end w-full"):
                 ui.button("Nein (N)", on_click=lambda: dlg.submit("no")).props("flat data-key=N").classes("mll-cancel")
                 ui.button("Wiederherstellen (W)", on_click=lambda: dlg.submit("restore")).props("color=primary data-key=W").classes("mll-default")
@@ -6968,10 +6995,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label("Zwischengespeicherter Stand gefunden").classes("text-h6")
+            # ui.label("Zwischengespeicherter Stand gefunden").classes("text-h6")  # v6.03 (entfallen)
+            ui.label(tr("Gesicherter Stand gefunden")).classes("text-h6")  # v6.03
             # ui.label(f"Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand "  # v2.16 (entfallen)
                      # f"vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?")  # v2.16 (entfallen)
-            ui.label(tr('Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?', when=when))  # v2.16
+            # ui.label(tr('Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?', when=when))  # v2.16  # v6.03 (entfallen)
+            ui.label(tr("Die letzte Sitzung wurde nicht mit „Beenden“ geschlossen (zum Beispiel Absturz, Stromausfall oder geschlossenes Browserfenster). Eine automatische Sicherung vom {when} ist neuer als der gespeicherte Stand. Möchtest du sie laden? Mit „Verwerfen“ bleibt der gespeicherte Stand.", when=when))  # v6.03
             with ui.row().classes("justify-end w-full"):
                 ui.button("Verwerfen (V)", on_click=lambda: dlg.submit("discard")).props("flat data-key=V").classes("mll-cancel")
                 ui.button("Wiederherstellen (W)", on_click=lambda: dlg.submit("restore")).props("color=primary data-key=W").classes("mll-default")

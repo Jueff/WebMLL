@@ -1,12 +1,14 @@
-# Datei-Version: 1.25 (2026-11-30) - web_form_other.py
+# Datei-Version: 1.27 (2026-12-03) - web_form_other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_other.py
 # Path:           _web/web_form_other.py
-# Version:        1.25
-# Last Update:    2026-11-30
+# Version:        1.27
+# Last Update:    2026-12-03
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-03  Fehler in 1.26: die Parameter von Set_CandleTab heissen in csv/Lib_Macros.csv MinHue und MaxHue (nicht Min_Hue/Max_Hue), der Farbbalken erschien deshalb nicht. Zeile mit '# v1.27'
+#   1.26  2026-12-03  Wunsch (Forum): Set_CandleTab: die Parameter Min_Hue und Max_Hue bekommen wie HSVColor (RGB_Heartbeat_Color) den Farbbalken mit Farbfeld; alle Farbbalken haben den Schalter 'An LED zeigen': solange er an ist, zeigt LED 0 die Farbe des Reglers (nur Farbton, ohne Flackern). Zeilen mit '# v1.26'
 #   1.25  2026-11-30  Pull Request 101 (Jueff, dort 1.22), Version 5.80, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Ring, der auch waehrend des Ziehens sichtbar bleibt (vorher unsichtbar). Zeilen mit '# v1.22'
 #   1.24  2026-11-30  Issue 94 (Zusatzwunsch): Farbregler HSV-Farbwert zeigt eine deutlich sichtbare Markierung (weißer Griff mit dunklem Rand) an der eingestellten Farbe, auch beim Wiederöffnen des Makros. Zeilen mit '# v5.78'
 #   1.23  2026-11-30  Issue 97 (Prio1): Makro ohne Parameter (zum Beispiel Use_DMX512) zeigte ein leeres Parameterfeld, weil Split("") in Python eine leere Zeichenkette liefert (in VB keine Elemente). Leere Eintraege der Parameterliste werden uebersprungen. Zeilen mit '# v5.75'
@@ -44,6 +46,7 @@ from __future__ import annotations
 import logging
 import re  # v1.11
 import sys
+import time  # v1.26
 
 from _web import web_dialogs as wd
 from _web import web_logic_builder as LB  # v1.15
@@ -256,6 +259,20 @@ def _add_number_row(ui, p, cur, rng):  # v1.08
     return _Holder(lambda: str(clamp(num.value)))  # v1.08
 
 
+# HUE_KEYS = ("HSVColor", "Min_Hue", "Max_Hue")  # v1.26 (entfallen)
+HUE_KEYS = ("HSVColor", "MinHue", "MaxHue")  # v1.27: Namen wie in csv/Lib_Macros.csv: Parameter, die als Farbbalken (Farbton 0 bis 255) eingegeben werden
+HUE_LED_LEVEL = 0.6  # v1.26: Helligkeit der LED bei 'An LED zeigen' (Anteil der vollen Farbe)
+
+
+def hue_led_message(hue: int, version: int = 2, offset: int = 0) -> str:  # v1.26
+    """Befehl #L, der LED 0 (plus Offset des Kanals) in der Farbe des Farbtons leuchten laesst"""
+    r, g, b = (int(c * HUE_LED_LEVEL) for c in hsv_rainbow(hue))  # v1.26
+    if version == 1:  # v1.26
+        return "#L{:04x} {:02x} {:02x} {:02x} {:03x}\n".format(offset, r, g, b, 1)  # v1.26
+    return "#L {:04x} {:02x} {:02x} {:02x} {:03x}\n".format(offset, r, g, b, 1)  # v1.26
+
+
+
 def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
@@ -281,6 +298,8 @@ def _add_hue_row(ui, p, cur):  # v1.08
         num = _stepper(ui, val, 0, 255)  # v1.08
         _wheel(ui, slider, num, 0, 255, 1)  # v1.09
         swatch = ui.element("div").style("width: 44px; height: 32px; border: 1px solid #888; border-radius: 4px; background: %s" % hue_hex(val))  # v1.08
+        led_btn = ui.button(icon="lightbulb").props("flat dense round color=grey-7").classes("shrink-0").tooltip("An LED zeigen: die LED 0 leuchtet in der Farbe des Reglers (nur der Farbton, ohne Flackern). Noch einmal klicken schaltet aus.")  # v1.26
+        led_state = {"on": False, "t": 0.0}  # v1.26
 
     def clamp(v):  # v1.08
         try:  # v1.08
@@ -288,8 +307,33 @@ def _add_hue_row(ui, p, cur):  # v1.08
         except (TypeError, ValueError):  # v1.08
             return 0  # v1.08
 
+    def led_send(v, force=False):  # v1.26
+        """Farbton an LED 0 senden (hoechstens alle 0,2 s, force: sofort); ohne Verbindung geschieht nichts"""  # v1.26
+        if not led_state["on"]:  # v1.26
+            return  # v1.26
+        now = time.perf_counter()  # v1.26
+        if not force and now - led_state["t"] < 0.2:  # v1.26
+            return  # v1.26
+        led_state["t"] = now  # v1.26
+        ctrl = _main_ctrl()  # v1.26
+        if ctrl is None:  # v1.26
+            return  # v1.26
+        try:  # v1.26
+            offset = ctrl.get_lednum_offset_for_channel(0)  # v1.26
+            ctrl.send_to_ARDUINO(hue_led_message(clamp(v), 1 if getattr(ctrl, "mobaledlib_version", 2) == 1 else 2, offset))  # v1.26
+        except Exception:  # noqa: BLE001  # v1.26
+            logger.debug("Farbton nicht an die LED gesendet", exc_info=True)  # v1.26
+
+    def led_toggle():  # v1.26
+        led_state["on"] = not led_state["on"]  # v1.26
+        led_btn.props("color=amber-9" if led_state["on"] else "color=grey-7")  # v1.26
+        if led_state["on"]:  # v1.26
+            led_send(num.value, force=True)  # v1.26
+    led_btn.on_click(led_toggle)  # v1.26
+
     def show(v):  # v1.08
         swatch.style("background: %s" % hue_hex(clamp(v)))  # v1.08
+        led_send(v)  # v1.26
 
     def from_slider(e):  # v1.08
         if not state["busy"]:  # v1.08
@@ -605,7 +649,8 @@ async def _other_async(spec: dict, values: dict):
                         # w = ui.input(label=p["title"], value=str(cur)).props("outlined dense").classes("w-full")  # v1.08 (entfallen)
                         w = None  # v1.08
                         if p.get("plain", True):  # v1.08: Optionen wie Inv oder pf veraendern den Wert: nur das Textfeld
-                            if p["key"] == "HSVColor" and parse_int(cur) is not None:  # v1.08
+                            # if p["key"] == "HSVColor" and parse_int(cur) is not None:  # v1.08  # v1.26 (entfallen)
+                            if p["key"] in HUE_KEYS and parse_int(cur) is not None:  # v1.26
                                 w = _add_hue_row(ui, p, cur)  # v1.08
                             elif p.get("ptype") == "Time" and parse_time_ms(cur) is not None:  # v1.08
                                 w = _add_time_row(ui, p, cur, parse_time_ms(cur))  # v1.08

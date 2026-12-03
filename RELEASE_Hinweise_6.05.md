@@ -1,9 +1,9 @@
-Datei-Version: 1.25 (2026-12-02) - RELEASE_Hinweise_6.00.md
-Gilt für MobaLedLib Studio 6.00
+Datei-Version: 1.26 (2026-12-03) - RELEASE_Hinweise_6.05.md
+Gilt für MobaLedLib Studio 6.05
 
-# MobaLedLib Studio 6.00
+# MobaLedLib Studio 6.05
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.00) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.73).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.05) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.74).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,16 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.00)
+## Neu seit Version 3.93 (3.94 bis 6.05)
+
+**Neu seit 6.00 (6.01 bis 6.05):**
+- **Nano Full Memory unter Linux (6.01, Issue 112):** PlatformIO meldete „UnknownBoard: Unknown board ID nanoatmega328full“, weil es die eigene Platine im Ordner `boards` (klein) sucht, der Ordner aber `Boards` heißt. Die `platformio.ini` nennt jetzt `boards_dir = Boards`.
+- **Makroauswahl verschiebbar (6.02):** Das Fenster lässt sich an der Titelzeile verschieben (Maus und Touch), um die Tabelle dahinter zu sehen. Die Seite dahinter bleibt gesperrt.
+- **Meldungen beim Start (6.03):** „Gesicherter Stand gefunden“ (nach Absturz, Stromausfall oder geschlossenem Fenster) und „Sicherungskopie gefunden“ (nach „Beenden ohne Speichern“) sind neu und verständlicher formuliert. Die Frage nach „Beenden ohne Speichern“ lässt sich unter Einstellungen, Allgemein abschalten (neuer Haken). Die Meldung nach einem Absturz kommt immer.
+- **Farbbalken bei Set_CandleTab (6.04, 6.05):** „Min HSV Farbe“ und „Max HSV Farbe“ sind Farbbalken wie bei „Heartbeat LED, einstellbare Farbe“. Neben jedem Farbbalken zeigt die Glühbirne „An LED zeigen“ den Farbton an LED 0 (nur die Farbe, ohne Flackern).
+- **Übersetzungen:** Die neuen Texte (Startseite, Importieren v. altem Prog., Startmeldungen, An LED zeigen) gibt es jetzt in allen sieben Sprachen (Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch; Vorschläge, noch nicht von Muttersprachlern geprüft).
+- **Wiki:** Seiten Häufige Fragen (Rückgängig), Tabelle bedienen (Makroauswahl verschieben, Farbton einstellen), Speichern und Laden, Programm Einstellungen, Fehlersuche und Arduino (UnknownBoard) aktualisiert.
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert; Servo Test auf sehr langsamen PCs ruckelt; PatternConfigurator-Einstellungen aus Excel werden nicht übernommen. Neu und nur am PC oder per Test geprüft, nicht an Hardware (Checkliste Punkte 482 bis 485).
 
 **Neu seit 5.91 (5.92 bis 6.00):**
 - **Importieren v. altem Prog. (5.95 bis 5.98, Issue 107 von Jueff):** Der Menüpunkt (Datei) übernimmt jetzt die Daten aus der Prog_Generator-Datei (.xlsm) des Excel-Programms: Hinweisfenster, Dateiauswahl, kompletter Inhalt aller Daten-Tabellenblätter (DCC, Selectrix, CAN, LNet und deren Kopien), ohne Config, Sprachen und Beispiele. Während des Imports zeigt das Fenster die Seite an, die gerade übernommen wird. Neue Seiten lesen die Vorlage aus dem Zwischenspeicher, dadurch ist der Import deutlich schneller.

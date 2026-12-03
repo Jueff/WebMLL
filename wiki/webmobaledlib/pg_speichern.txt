@@ -1,15 +1,15 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.11 (2026-12-02), gilt für Version 5.95//
+//Seitenstand 1.12 (2026-12-03), gilt für Version 6.05//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
 ===== Automatisch gespeichert =====
 
   * Beim **Beenden** (Knopf **Beenden** oder Menü //Datei → Beenden …//) fragt das Programm: **Speichern und beenden**, **Beenden ohne Speichern** oder **Abbrechen**. Wähle normalerweise **Speichern und beenden**: Dann sind deine Tabellen und Einstellungen beim nächsten Start wieder da.
-  * Zwischendurch macht das Programm eine **Zwischensicherung**, wenn du etwas geändert hast und eine Weile nicht weiterarbeitest. Oben rechts im Menü steht dann „Zwischengespeichert <Uhrzeit>“. Wurde das Programm einmal **nicht normal beendet** (Absturz, Stromausfall), fragt es beim nächsten Start, ob die Zwischensicherung wiederhergestellt werden soll.
+  * Zwischendurch macht das Programm eine **Zwischensicherung**, wenn du etwas geändert hast und eine Weile nicht weiterarbeitest. Oben rechts im Menü steht dann „Zwischengespeichert <Uhrzeit>“. Wurde das Programm einmal **nicht normal beendet** (Absturz, Stromausfall, Browserfenster geschlossen), fragt es beim nächsten Start mit der Meldung **„Gesicherter Stand gefunden“**, ob die Zwischensicherung wiederhergestellt werden soll. Mit **Verwerfen** bleibt der gespeicherte Stand. Diese Meldung lässt sich nicht abschalten.
   * Mit //Datei → Jetzt zwischenspeichern// löst du die Zwischensicherung selbst aus.
   * Mit **Strg+S** (oder //Datei → Speichern//) speicherst du wie im Excel-Programm **dauerhaft**: Beendest du danach mit „Beenden ohne Speichern“, ist beim nächsten Start dieser Stand wieder da. Die Zwischensicherung wird dabei nicht gebraucht. **Strg+Z** macht rückgängig, **Strg+Y** oder **Strg+Umschalt+Z** wiederholt, überall auf der Seite (nicht beim Tippen in einem Feld).
-  * **Beenden ohne Speichern** hebt die nicht gespeicherten Änderungen auf. Beim nächsten Start fragt das Programm einmal: „Die letzten verworfenen Änderungen wiederherstellen?“ (seit 4.02). Mit **Verwerfen** beim Start (Zwischengespeicherter Stand gefunden) beginnst du mit dem gespeicherten Stand.
+  * **Beenden ohne Speichern** hebt die nicht gespeicherten Änderungen auf. Beim nächsten Start fragt das Programm einmal mit der Meldung **„Sicherungskopie gefunden“** („Die letzte Sitzung wurde mit Beenden ohne Speichern beendet … Möchtest du sie doch wieder laden?“, seit 4.02, neu formuliert in 6.03). Mit **Nein** beginnst du mit dem gespeicherten Stand. Wer diese Frage nicht möchte, schaltet sie unter //Einstellungen, Allgemein// mit dem Haken **Nach „Beenden ohne Speichern“ beim Start fragen** aus (seit 6.03).
   * **Datei bereit** (Speichern, Protokoll, Einstellungen sichern): Wo der Browser **keine Auswahl des Speicherorts** bietet (Zugriff über das Netz per http, Firefox), fehlt der Knopf „Speichern unter …“. Ein Hinweis erklärt den Grund, und die Datei geht in den **Downloads-Ordner** (seit 4.72).
 
 Deine Daten liegen im **Datenordner** des Programms, getrennt von den Programmdateien. Sie bleiben bei einem Update erhalten.

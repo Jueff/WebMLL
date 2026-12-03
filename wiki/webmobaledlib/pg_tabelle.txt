@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Tabelle bedienen ======
-//Seitenstand 1.23 (2026-12-01), gilt für Version 5.90//
+//Seitenstand 1.24 (2026-12-03), gilt für Version 6.05//
 
 In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] steht jede Zeile für einen Effekt oder ein Gerät. Auf dieser Seite steht, wie du die Tabelle bedienst.
 
@@ -13,7 +13,7 @@ Du kannst auch **direkt auf das Symbol** in der Spalte **Icon** einer Zeile klic
 
 {{:bilder:anleitungen:mobaledlibstudio:pg_02_makroauswahl.png?600|Die Makroauswahl mit der Liste der Makros}}
 
-In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel //Licht//, //Signale//, //Servo//). Zu jedem gibt es eine Beschreibung. Wähle ein Makro aus und bestätige mit **OK**. Ein **Doppelklick** auf ein Makro übernimmt es wie **OK**, auch wenn es vorher nicht ausgewählt war (seit 5.67). Bei **Makros von Erweiterungen** prüft das Programm beim direkten Bearbeiten des Makrotexts Anzahl und Werte der Parameter wie im Dialog der Erweiterung (seit 5.64).Danach fragt das Programm die Werte des Makros ab, zum Beispiel Farbe, Helligkeit oder Zeiten. Für manche Makros gibt es einen eigenen Dialog, zum Beispiel für die [[anleitungen:mobaledlibstudio:servo_animation|Servo Animation]].
+In der Makroauswahl stehen **alle Makros**, nach Gruppen sortiert (zum Beispiel //Licht//, //Signale//, //Servo//). Zu jedem gibt es eine Beschreibung. Wähle ein Makro aus und bestätige mit **OK**. Ein **Doppelklick** auf ein Makro übernimmt es wie **OK**, auch wenn es vorher nicht ausgewählt war (seit 5.67). Bei **Makros von Erweiterungen** prüft das Programm beim direkten Bearbeiten des Makrotexts Anzahl und Werte der Parameter wie im Dialog der Erweiterung (seit 5.64). Das Fenster der Makroauswahl lässt sich an der **Titelzeile** („Auswahl des Makros“) **verschieben** (seit 6.02, Maus und Touch), damit du die Tabelle dahinter sehen kannst. Die Seite dahinter bleibt gesperrt, bis du **OK** oder **Abbrechen** wählst. Beim nächsten Öffnen sitzt das Fenster wieder in der Mitte.Danach fragt das Programm die Werte des Makros ab, zum Beispiel Farbe, Helligkeit oder Zeiten. Für manche Makros gibt es einen eigenen Dialog, zum Beispiel für die [[anleitungen:mobaledlibstudio:servo_animation|Servo Animation]].
 
 ===== Zellen ändern =====
 
@@ -74,6 +74,19 @@ Mit **Logic** verknüpfst du mehrere Eingänge zu einem Ergebnis (zum Beispiel: 
   * Mit dem Schalter **Als Text bearbeiten** gibst du den Ausdruck wie früher als Text ein (''A AND B OR A AND NOT C OR D''). Ausdrücke mit Klammern lassen sich nicht als Bedingungen zeigen und bleiben Text.
 
 Das Makro im Programm bleibt unverändert, vorhandene Zeilen lassen sich weiter öffnen.
+
+===== Farbton einstellen: Farbbalken und „An LED zeigen“ =====
+
+Parameter, die einen **Farbton** (HSV-Wert 0 bis 255) angeben, zeigt der Dialog als **Farbbalken** mit einem Feld, das die eingestellte Farbe zeigt. Das gilt für **Heartbeat LED, einstellbare Farbe** (Parameter //HSVColor//) und seit 6.04 für **Kerzen einstellen** (Set_CandleTab): **Min HSV Farbe** und **Max HSV Farbe**. Zur Orientierung: 25 ist Orange, 81 Grün, 171 Blau. Die anderen Werte des Dialogs bleiben Schieberegler mit Zahlenfeld.
+
+Neben jedem Farbbalken steht eine **Glühbirne „An LED zeigen“** (seit 6.04):
+
+  - Verbinde die LichtMaschine mit dem Programm.
+  - Klicke auf die **Glühbirne**. Sie wird gelb.
+  - Bewege den Regler. **LED 0** leuchtet in der Farbe des Reglers, mit etwa 60 % Helligkeit.
+  - Klicke noch einmal auf die Glühbirne, um das Anzeigen auszuschalten.
+
+Die LED zeigt nur den **Farbton**. Das Flackern der Kerze siehst du erst nach **Setup übertragen**. Beim Schließen des Dialogs bleibt die zuletzt gezeigte Farbe an der LED stehen, bis ein Programm oder der Farbtest sie ändert.
 
 ===== Flags im Eingabefenster eines Makros anklicken =====
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.42 (2026-11-30) - web_tabs.py
+# Datei-Version: 1.43 (2026-12-03) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.42
-# Last Update:    2026-11-30
+# Version:        1.43
+# Last Update:    2026-12-03
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.43  2026-12-03  Neue Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start nach der Sicherungskopie fragen, Vorgabe an (die Meldung nach einem Absturz laesst sich nicht abschalten). Zeilen mit '# v1.43'
 #   1.42  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-20  Neu: Adressen der Reiter (/Farbtest, ...) mit dem Zusatz ?vollbild=1, Umleitung bei anderer Schreibweise, Seite mit den gueltigen Adressen bei einem unbekannten Namen
 #   1.01  2026-10-20  Adresse /ServoTest1 fuer den Reiter Servo Test 1
@@ -181,6 +182,10 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                     "Input Text": "Startseite beim Programmstart anzeigen",  # v1.37
                                     "Hint": "Mit Haken (Vorgabe) zeigt das Programm beim Start die Startseite für Einsteiger: Auswahl der Modellbahnzentrale und der LichtMaschine, Anleitung für das erste Programm und der Knopf Anfangen. Auf der Startseite kann man sie mit dem Haken „Diese Startseite nicht mehr anzeigen“ ausschalten; hier schaltet man sie wieder ein."},  # v1.37  # v5.74
                                    "AutoConnect"),  # v1.37
+                 "AskDiscardedOnStart": ({"ParName": "AskDiscardedOnStart", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AskDiscardedOnStart", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.43
+                                        "Input Text": "Nach „Beenden ohne Speichern“ beim Start fragen",  # v1.43
+                                        "Hint": "Mit Haken (Vorgabe) fragt das Programm beim nächsten Start, ob die Daten wieder geladen werden sollen, wenn die letzte Sitzung mit Beenden ohne Speichern endete (Meldung Sicherungskopie gefunden). Ohne Haken fragt es nicht, die Sicherungskopie wird dann beim Start gelöscht. Die Meldung nach einem Absturz kommt immer."},  # v1.43
+                                       "ShowStartPage"),  # v1.43
                  "LedChannelEditable": ({"ParName": "LedChannelEditable", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "LedChannelEditable", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "0",  # v1.38
                                          # "Input Text": "Spalte LED/Sound Kanal in der Tabelle änderbar",  # v1.38 (entfallen)
                                          # "Input Text": "Spalte LM-Anschluss in der Tabelle änderbar",  # v1.39  # v1.40 (entfallen)

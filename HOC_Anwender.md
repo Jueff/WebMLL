@@ -1,9 +1,36 @@
-Datei-Version: 1.190 (2026-12-02) - HOC_Anwender.md
-Stand: Version 6.00
+Datei-Version: 1.196 (2026-12-03) - HOC_Anwender.md
+Stand: Version 6.05
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.05 (2026-12-03): Farbbalken bei Set_CandleTab erscheint
+
+Korrekturen:
+- Set_CandleTab: Der in 6.04 angekündigte Farbbalken mit „An LED zeigen“ erschien nicht, weil die Parameter anders heißen. Jetzt sind Min und Max HSV Farbe Farbbalken.
+
+## Version 6.04 (2026-12-03): Farbbalken bei Set_CandleTab
+
+Neue Funktionen:
+- Set_CandleTab: Min HSV Farbe und Max HSV Farbe haben jetzt wie RGB_Heartbeat_Color einen Farbbalken mit Farbfeld statt eines einfachen Schiebereglers.
+- Neben jedem Farbbalken schaltet die Glühbirne „An LED zeigen“ ein: Solange sie an ist, leuchtet die LED 0 in der Farbe des Reglers (nur der Farbton, ohne Flackern der Kerze).
+
+## Version 6.03 (2026-12-03): Verständlichere Meldungen beim Start (Wunsch aus dem Forum)
+
+Neue Funktionen:
+- Die Meldung beim Start nach nicht gespeicherten Änderungen heißt jetzt „Gesicherter Stand gefunden“ (nach Absturz, Stromausfall oder geschlossenem Browserfenster) bzw. „Sicherungskopie gefunden“ (nach „Beenden ohne Speichern“) und erklärt, was „Verwerfen“ bewirkt.
+- Neue Einstellung „Nach „Beenden ohne Speichern“ beim Start fragen“ (Allgemeine Einstellungen, Vorgabe an). Ohne Haken fragt das Programm danach nicht, die Sicherungskopie wird beim Start gelöscht. Die Meldung nach einem Absturz kommt immer.
+
+## Version 6.02 (2026-12-03): Makroauswahl verschiebbar
+
+Neue Funktionen:
+- Das Fenster der Makroauswahl lässt sich an der Titelzeile verschieben (Maus und Touch), damit man die Tabelle dahinter sehen kann. Beim nächsten Öffnen sitzt es wieder in der Mitte.
+
+## Version 6.01 (2026-12-03): Nano Full Memory unter Linux (Issue 112)
+
+Korrekturen:
+- Nano Full Memory: Beim Übersetzen unter Linux kam „UnknownBoard: Unknown board ID nanoatmega328full“. PlatformIO findet die eigene Platine jetzt auch dort (Issue 112).
 
 ## Version 6.00 (2026-12-02): DMX unter Linux
 

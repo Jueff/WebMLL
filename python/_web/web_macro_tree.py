@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-11-30) - web_macro_tree.py
+# Datei-Version: 1.16 (2026-12-03) - web_macro_tree.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_macro_tree.py
 # Path:           _web/web_macro_tree.py
-# Version:        1.15
-# Last Update:    2026-11-30
+# Version:        1.16
+# Last Update:    2026-12-03
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-03  Wunsch (Forum): das Fenster der Makroauswahl laesst sich an der Titelzeile verschieben (Maus und Touch), damit man die Tabelle dahinter sehen kann; beim naechsten Oeffnen sitzt es wieder in der Mitte. Zeilen mit '# v1.16'
 #   1.15  2026-11-30  Neue Funktion macro_result_for_text: das Makro einer Zelle (Spalte Config) mit der Suche der Makroauswahl als 'Name,Zeile' oder '' (Doppelklick auf das Makro-Symbol: Dialog des vorhandenen Makros ohne Makroauswahl). Zeilen mit '# v1.15'
 #   1.14  2026-11-28  Doppelklick auf ein Makro loest Ok aus: der zweite Klick des Doppelklicks waehlte den schon gewaehlten Knoten wieder ab (Quasar sendet dann update:selected mit null), Ok meldete 'Bitte ein Makro auswaehlen.'; Eigenschaft no-selection-unset am Baum. Der Doppelklick meldet selbst den Knoten unter dem Mauszeiger (data-node-id, on_dblclick), er wirkt auch auf noch nicht gewaehlte Knoten; der Doppelklick markiert keinen Text mehr (user-select: none im Baum); feste Hoehe von Beschreibung und Makrotext, damit der Dialog bei der Auswahl nicht waechst und die Zeilen zwischen den beiden Klicks eines Doppelklicks nicht verrutschen (gemessen: 70 Pixel bei 11 Zeilen Beschreibung). Zeile mit '# v1.14'
 #   1.13  2026-11-26  Makrotext in der Makroauswahl ohne den Kommentar der Zelle (Text nach dem §). Zeile mit '# v1.13'
@@ -226,6 +227,29 @@ def _icon_url(icon):
     return None
 
 
+DRAG_JS = r"""
+(function () {
+  if (window.__mllMacroDrag) return; window.__mllMacroDrag = true;
+  let card = null, sx = 0, sy = 0, ox = 0, oy = 0;
+  document.addEventListener('pointerdown', function (e) {
+    const h = e.target.closest && e.target.closest('.mll-drag-handle');
+    if (!h || (e.target.closest('input,button,textarea,.q-field'))) return;
+    card = h.closest('.mll-drag-card'); if (!card) return;
+    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(card.style.transform || '');
+    ox = m ? parseFloat(m[1]) : 0; oy = m ? parseFloat(m[2]) : 0; sx = e.clientX; sy = e.clientY;
+    try { h.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!card) return;
+    card.style.transform = 'translate(' + (ox + e.clientX - sx) + 'px,' + (oy + e.clientY - sy) + 'px)';
+  });
+  const end = function () { card = null; };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
+"""  # v1.16: Fenster an der Titelzeile verschieben (einmal je Seite eingerichtet)
+
+
 async def _tree_async(items, info, preselect_row):
     from nicegui import ui
     by_id: dict = {}
@@ -238,8 +262,11 @@ async def _tree_async(items, info, preselect_row):
                 background: #fff176 !important; color: #000 !important; font-weight: 700;
                 border-left: 4px solid #f9a825; }
         """)
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[1100px] max-w-full"):
-            with ui.row().classes("items-center w-full"):
+        ui.run_javascript(DRAG_JS)  # v1.16
+        # with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[1100px] max-w-full"):  # v1.16 (entfallen)
+        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[1100px] max-w-full mll-drag-card"):  # v1.16
+            # with ui.row().classes("items-center w-full"):  # v1.16 (entfallen)
+            with ui.row().classes("items-center w-full mll-drag-handle").style("cursor: move; touch-action: none; user-select: none").tooltip("Zum Verschieben hier ziehen"):  # v1.16
                 ui.label("Auswahl des Makros").classes("text-h6")
                 ui.space()
                 flt = ui.input(placeholder="Filter").props("outlined dense clearable debounce=300 autofocus").classes("w-64")

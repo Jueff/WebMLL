@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-11-26) - web_params.py
+# Datei-Version: 1.21 (2026-12-03) - web_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_params.py
 # Path:           _web/web_params.py
-# Version:        1.19
+# Version:        1.21
 # Last Update:    2026-11-26
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-03  Einstellung AskDiscardedOnStart (nach Beenden ohne Speichern beim Start fragen) in den Allgemeinen Einstellungen. Zeile mit '# v1.21'
 #   1.06  2026-11-05  Einstellungsseite Programm Einstellungen in Gruppen mit Ueberschrift (SETTINGS_GROUPS, Plaetze @layout, @table, @network fuer die Zusatzkarten); Beschreibungstext wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
 #   1.07  2026-11-05  Anfaenger Modus: der Haken steht als erste Einstellung in den Allgemeinen Einstellungen
 #   1.08  2026-11-14  Option ColoredRowsBold in der Gruppe Programm Generator
@@ -65,7 +66,8 @@ SETTINGS_GROUPS = {  # v1.06
         # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "IncrSaveKey", "Language", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.11  # v1.13 (entfallen)
         # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.13  # v1.14 (entfallen)
         # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.14  # v1.19 (entfallen)
-        ("Allgemeine Einstellungen", ["BeginnerMode", "ShowStartPage", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.19
+        # ("Allgemeine Einstellungen", ["BeginnerMode", "ShowStartPage", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.19  # v1.21 (entfallen)
+        ("Allgemeine Einstellungen", ["BeginnerMode", "ShowStartPage", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "AskDiscardedOnStart", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.21
         # ("Programm Generator", ["GraphDefaultView", "ShowHiddentables", "@table"]),  # v1.06 (entfallen v1.08)
         # ("Programm Generator", ["GraphDefaultView", "ColoredRowsBold", "ShowHiddentables", "@table"]),  # v1.08  # v1.10 (entfallen)
         # ("Programm Generator", ["GraphDefaultView", "ColoredRowsBold", "ShowHiddentables", "MinTime_House", "MaxTime_House", "DCC_Offset", "@table"]),  # v1.10  # v1.20 (entfallen)

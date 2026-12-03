@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Häufige Fragen ======
-//Seitenstand 1.06 (2026-12-02), gilt für Version 5.95//
+//Seitenstand 1.07 (2026-12-03), gilt für Version 6.05//
 
 Diese Seite beantwortet Fragen, die Einsteiger oft stellen. Fehlt deine Frage, schau in die [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]] oder frag im [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum der MobaLedLib]].
 
@@ -33,6 +33,12 @@ Mit dem Menüpunkt **Datei, Importieren v. altem Programm …** (seit 5.95) übe
 Der Weg über eine PGF-Datei geht weiterhin: Speichere in der **Excel-Version** unter //Optionen und spezielle Funktionen//, Reiter //Dateien//, mit **Speichern in Datei** eine Datei mit der Endung ''.MLL_pgf'' und lade sie in MobaLedLib Studio über das Menü **Datei** (siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]]).
 
 Anwender haben so das Hauptblatt mit 186 Zeilen in kurzer Zeit übernommen. Prüfe danach die Spalten Verteiler und Aktiv.
+
+===== Wie mache ich eine Änderung rückgängig? =====
+
+  * **Strg + Z** nimmt die letzte Änderung in der Tabelle zurück, **Strg + Y** stellt sie wieder her (die letzten 50 Änderungen je Blatt, siehe [[anleitungen:mobaledlibstudio:pg_tabelle|Tabelle bedienen]]).
+  * Für **größere Schritte** gibt es **Inkrementell speichern** (Menü //Datei//, seit 4.15): Es speichert einen Zwischenstand mit Datum und Uhrzeit im Namen. Zu so einem Stand kannst du später zurückkehren, auch nach einem Neustart. Siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]].
+  * **Beenden ohne Speichern** ist kein Rückgängig: Das Programm hebt die Änderungen auf und fragt beim nächsten Start mit **„Sicherungskopie gefunden“**, ob du sie doch laden willst. Die Frage lässt sich unter //Einstellungen, Allgemein// abschalten.
 
 ===== Wo werden meine Daten gespeichert? =====
 
