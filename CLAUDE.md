@@ -1,0 +1,59 @@
+# CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
+*Datei-Version: 1.01 (2026-12-03), gilt für Version 6.05*
+
+Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
+
+## Arbeitsweise (feste Regeln von Harold)
+- **Antworten immer auf Deutsch.** In sichtbaren Texten die Schreibweise **„LichtMaschine“**.
+- **Version:** Maßgeblich ist `VERSION = "x.yy (Datum)"` in `python/webmobaledlib.py`. Es darf genau **eine** aktive VERSION-Zeile geben, ältere stehen als Kommentar. Updater und `release_tools.py` lesen diese Zeile.
+- **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren.
+- **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen.
+- **Jede Datei, die geliefert wird**, trägt oben eine Versionsnummer. Dokumente (Anleitung, Checkliste, Release-Hinweise, Wiki-Seiten) tragen Datei-Version **und** „gilt für Version X“.
+- **REQUIRED_FILES** in `webmobaledlib.py`: Für jede geänderte Datei die Mindestversion eintragen (Block vor `}  # v1.75`), sonst erkennt der Updater die Änderung nicht.
+- **Neue Texte** (`tr(...)`) kommen als Zeile in `python/csv/Web_Languages.csv` (7 Spalten: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch; Trennzeichen `;`; Felder mit `;` in Anführungszeichen; Platzhalter wie `{name}` in allen Sprachen gleich). Mindestens Deutsch eintragen, Übersetzungen nachziehen.
+- **Parameternamen** eines Makros stehen in `python/csv/Lib_Macros.csv` (zum Beispiel `MinHue`, `MaxHue`), nicht in `Define_substitutes.txt`. Fehler in 6.04 durch Verwechslung.
+- **Anwender sollen nie von Hand** in wichtigen Dateien (zum Beispiel `start_windows.bat`) ändern müssen. Einstellungen gehören als Option in die Einstellungen der Oberfläche.
+- **GitHub** kann Claude nicht selbst beschreiben: Antworten auf Issues, Pull Requests und Forumsbeiträge als **Entwurf** liefern.
+
+## Lieferung nach jeder Änderung
+Skripte im Ordner `tools/` (Projektordner, neben `python/`):
+- `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_4.93.txt`.
+- `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). Kopfzeile der Skripte lesen.
+
+Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei ZIPs, in der Struktur der `webmobaledlib.zip`:
+1. `Aenderungen_seit_Stand_4.93_Stand_<neu>.zip` (kumulativ, alle Änderungen)
+2. `Aenderungen_seit_Stand_<vorige>_Stand_<neu>.zip` (nur seit der letzten Version)
+
+Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib/*.txt`, `HOC_intern.md` und `HOC_Anwender.md` im Hauptordner.
+- **HOC_intern.md:** pro Version ein Abschnitt mit Anlass und Tabelle „Datei, Version, Änderung“.
+- **HOC_Anwender.md:** pro Version „Neue Funktionen:“ und „Korrekturen:“, je Punkt ein kurzer Satz.
+- Nach der Änderung `python -c "import ast; ast.parse(...)"` für jede geänderte Python-Datei und vorhandene Tests laufen lassen (`python/test_*.py`).
+- Mehrere zusammengehörige Dateien immer in **einer** ZIP liefern.
+
+## Wünsche und Releases
+- Gesammelte Wünsche erst bauen, wenn Harold **„umsetzen“** schreibt (vorher nach Aufwand sortiert antworten). Blockierende Fehler von Testern gern sofort einzeln.
+- Einen vollständigen **Release** (ZIP, PDFs, Versionsliste) nur, wenn Harold **„Release“** oder „Release-Stand“ schreibt.
+- **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (Abschnitt „Neu seit …“ vor dem vorigen), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
+- Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 485), Datei-Versionen anheben.
+
+## Technik, die man kennen sollte
+- Update-Reihenfolge: `web_update.version_key` nimmt das letzte alleinstehende Zahlenpaar aus Tag oder Name (6.00 ist größer als 5.99).
+- Import aus dem Excel-Programm: `python/proggen/M17_Import_old_Data.py`, `M18_Save_Load.py` (Funktion `__Copy_and_Clear_Sheet`, Schleife begrenzt seit 5.96).
+- Startseite: `python/_web/web_startpage.py`; Einstellungen: `_web/web_tabs.py` (Parameter) und `_web/web_params.py` (Gruppen).
+- Farbbalken im Parameterdialog: `_web/web_form_other.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
+- PlatformIO unter Linux: die Platine liegt in `python/Boards/`, die `platformio.ini` nennt `boards_dir = Boards` (Issue 112).
+- Die DCC-Testtasten senden `@<Adresse> <Richtung> 01`. Der rote Taster, der nach dem Einschalten erst beim zweiten Druck reagiert, ist ein **Firmware-Fehler** (ENABLE_STORE_STATUS, Jürgen Winkler, ab 10.12. wieder da), nicht im Studio.
+
+## Offene Punkte (Stand 6.05)
+1. **Issue 112** (nanoatmega328full unter Linux): Fix 6.01 ist **nicht an Hardware getestet**. Antwortentwurf fehlt.
+2. **Forumsantwort zu Wunsch 1 (Rückgängig):** Strg+Z/Strg+Y und „Inkrementell speichern“ gibt es schon, Entwurf fehlt.
+3. **Übersetzungen** der neuen Texte (Startseite, Import, Startmeldungen, „An LED zeigen“): Vorschläge von Claude, von Muttersprachlern prüfen lassen.
+4. **Servo Test:** Verzögerung und Reset-Dialog unter Ubuntu mit Nano (Tester); sehr langsame PCs (um 0,9 GHz) ruckeln beim Servo Test. Keine Code-Änderung.
+5. **PatternConfigurator-Einstellungen** aus Excel werden beim Import nicht übernommen.
+6. Wiki: fehlende Bilder; Ursache für „Neustart nach Update“ unter Ubuntu mit Firefox; Pull Request 84 (moosbewohner) prüfen; Layout auf dem iPad; zurückgestellte Ideen zu LM-Ausgängen.
+7. Neu seit 6.02 bis 6.05 (Makroauswahl verschieben, Startmeldungen, Farbbalken) nur per Test oder von Harold am PC geprüft, nicht auf dem iPad oder an Hardware.
+
+## Erste Schritte in einer neuen Sitzung
+1. `HOC_intern.md` (oberster Abschnitt) und diese Datei lesen.
+2. `VERSION` in `python/webmobaledlib.py` prüfen: muss zum letzten HOC-Eintrag passen.
+3. Bei einer Aufgabe zuerst die betroffenen Dateien lesen, dann nach den Regeln oben ändern.

@@ -1,0 +1,10 @@
+# Datei-Version: 1.02 (2026-12-05) - requirements-pi.txt
+# Python-Pakete fuer die Web-Oberflaeche auf dem Raspberry Pi (ohne Tk)
+nicegui>=2.0
+pyserial
+openpyxl
+# 1.02: opentelemetry-api 1.46.0 bricht FastAPI (Internal Server Error). Die getesteten Versionen stehen in install/constraints-web.txt
+opentelemetry-api!=1.46.0
+# Pillow wird nicht gebraucht (siehe install/requirements-web.txt)
+# Absichtlich nicht dabei: tksheet, tkcolorpicker u. a. (brauchen Tk; die Web-Oberflaeche braucht sie nicht).
+# Fehlt dem Programm ein weiteres Paket, meldet pi_check.py bzw. das Protokoll den Namen: venv/bin/pip install <Name>

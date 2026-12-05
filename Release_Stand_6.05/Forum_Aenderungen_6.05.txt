@@ -1,0 +1,12 @@
+[b]Änderungen seit V6.00 (6.01 bis 6.05)[/b]
+
+[list][*]Nano Full Memory unter Linux: Fehler "UnknownBoard nanoatmega328full" behoben (Issue 112).
+[*]Das Fenster der Makroauswahl lässt sich an der Titelzeile verschieben, um die Tabelle dahinter zu sehen.
+[*]Meldungen beim Start nach nicht gespeicherten Änderungen neu formuliert ("Gesicherter Stand gefunden", "Sicherungskopie gefunden"). Die Frage nach "Beenden ohne Speichern" ist abschaltbar (Einstellungen, Allgemein).
+[*]Set_CandleTab: Min und Max HSV Farbe als Farbbalken. Die Glühbirne daneben zeigt den Farbton an LED 0.
+[*]Die neuen Texte gibt es in allen Sprachen (Vorschläge).[/list]
+
+Rückgängig: Strg+Z / Strg+Y in der Tabelle, für größere Schritte "Inkrementell speichern" im Menü Datei.
+
+Offen: Servo Test am Nano unter Ubuntu reagiert verzögert; PatternConfigurator-Einstellungen aus Excel werden noch nicht übernommen.
+Nur am PC oder per Test geprüft, nicht an Hardware (Checkliste Punkte 482 bis 485).
