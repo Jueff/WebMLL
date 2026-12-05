@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.13 (2026-11-24) - install_pi.sh
+# Datei-Version: 1.14 (2026-12-05) - install_pi.sh
+# 1.14: Pakete mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI)
 # 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # Installiert die Web-Oberflaeche von webMobaLedLib als Dienst (systemd) auf einem Raspberry Pi (Raspberry Pi OS Bookworm/Trixie)
 # oder einem anderen Debian/Ubuntu und legt ein Desktop-Symbol zum Starten an.
@@ -89,7 +90,8 @@ echo "Python:        $(python3 --version)"
 echo; echo "== 2/8  Python-Umgebung $APPDIR/venv"
 sudo -u "$SERVICE_USER" python3 -m venv "$APPDIR/venv"
 sudo -u "$SERVICE_USER" "$APPDIR/venv/bin/pip" install --upgrade pip
-sudo -u "$SERVICE_USER" "$APPDIR/venv/bin/pip" install --prefer-binary -r "$APPDIR/pi/requirements-pi.txt"
+CONSTRAINTS=(); [ -f "$APPDIR/install/constraints-web.txt" ] && CONSTRAINTS=(-c "$APPDIR/install/constraints-web.txt")
+sudo -u "$SERVICE_USER" "$APPDIR/venv/bin/pip" install --upgrade --prefer-binary -r "$APPDIR/pi/requirements-pi.txt" ${CONSTRAINTS[@]+"${CONSTRAINTS[@]}"}
 
 echo; echo "== 3/8  Zugriff auf die seriellen Anschluesse (Gruppe dialout)"
 usermod -aG dialout "$SERVICE_USER"

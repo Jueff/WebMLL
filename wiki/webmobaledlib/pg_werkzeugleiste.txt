@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Werkzeugleiste ======
-//Seitenstand 1.16 (2026-12-01), gilt für Version 5.90//
+//Seitenstand 1.17 (2026-12-05), gilt für Version 6.13//
 
 Über der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] liegt die **Werkzeugleiste**. Jeder Knopf hat ein Symbol und einen Titel in zwei Zeilen. Wenn du mit der Maus auf einem Knopf stehen bleibst, erscheint ein kurzer Hilfetext. Solange ein Befehl läuft, bleibt der Knopf **eingedrückt**.
 
@@ -11,9 +11,9 @@
 | **Dialog Wizard** | Führt dich Schritt für Schritt durch das Anlegen einer Zeile: Adresse, Typ, Beschreibung, Verteiler, **Makroauswahl** und die **Werte** des Makros. Das ist der normale Weg für neue Zeilen. |
 | **Setup übertragen** | Erzeugt aus der Tabelle das **Programm für die LichtMaschine** und lädt es auf die LichtMaschine. Siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]. |
 | **Zeile einfügen** | Fügt eine leere Zeile ein. |
-| **Zeilen löschen** | Löscht die markierten Zeilen. |
+| **Zeilen löschen** | Löscht die markierten Zeilen. Die **Start LedNr** der folgenden Zeilen werden sofort neu berechnet (seit 6.13). |
 | **Zeilen verschieben** | Verschiebt die markierten Zeilen an eine andere Stelle. |
-| **Zeilen duplizieren** | Kopiert die markierten Zeilen. Die Kopien stehen hinter der letzten markierten Zeile. |
+| **Zeilen duplizieren** | Kopiert die markierten Zeilen. Die Kopien stehen hinter der letzten markierten Zeile. Sie bekommen ihre **Testtasten** gleich mit, und die **Start LedNr** werden neu berechnet (seit 6.13). |
 | **Aus- oder Einblenden** | Versteckt die markierten Zeilen oder zeigt sie wieder. Versteckte Zeilen bleiben im Programm erhalten. |
 | **Alle Einblenden** | Zeigt alle versteckten Zeilen wieder. |
 | **Tabelle löschen** | Leert das **ganze Blatt**. **Achtung:** Beim Zeigen mit der Maus steht der Hinweis „**ACHTUNG: Gesamte Tabelle wird gelöscht!**“. Das Programm fragt vorher nach. |
@@ -24,9 +24,11 @@
 
 Die Knöpfe zum **Löschen, Verschieben, Duplizieren und Ein- oder Ausblenden** wirken auf **alle markierten Zeilen**. Wie du Zeilen markierst, steht auf der Seite [[anleitungen:mobaledlibstudio:pg_tabelle|Die Tabelle bedienen]].
 
-===== Tabelle, Grafik, Beides =====
+**Rückgängig (seit 6.12):** Zeile einfügen, Zeilen löschen, verschieben und duplizieren sowie Tabelle löschen nimmst du mit **Strg + Z** (oder über das Kontextmenü der Tabelle) zurück, **Strg + Y** stellt sie wieder her. Testtasten, Symbole und Farben kommen mit zurück.
 
-Rechts in der Werkzeugleiste stehen die Knöpfe **Tabelle**, **Grafik** und **Beides**. Sie schalten die Ansicht um. Die **Grafik** zeigt deine Zeilen als Kästchen in Ketten oder auf einem Bild deiner Anlage. Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:pg_grafisch|Die grafische Ansicht]].
+===== Der Ansicht-Knopf: Tabelle, Grafik, Beides =====
+
+Rechts in der Werkzeugleiste steht **ein Knopf für die Ansicht** (seit 6.07; vorher drei Knöpfe **Tabelle**, **Grafik** und **Beides**). Jeder Klick schaltet weiter: **Tabelle → Grafik → Beides** und dann wieder von vorn. Symbol und Beschriftung des Knopfs zeigen die Ansicht, die der **nächste Klick** einstellt. Ein **Rechtsklick** auf den Knopf (iPad: lange drücken) öffnet ein Menü, in dem du die Ansicht direkt wählst; die aktuelle hat einen Haken. Der **Tooltip** nennt alle drei Ansichten in ihrer Reihenfolge und markiert die aktive. Die **Grafik** zeigt deine Zeilen als Kästchen in Ketten oder auf einem Bild deiner Anlage. Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:pg_grafisch|Die grafische Ansicht]].
 
 Ganz rechts steht die **Version der MobaLedLib-Bibliothek**, zum Beispiel //Ver. 3.5.0//. Das Feld bleibt leer, solange die Bibliothek nicht installiert ist.
 

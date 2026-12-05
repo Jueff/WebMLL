@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Fehlersuche ======
-//Seitenstand 1.17 (2026-12-03), gilt für Version 6.05//
+//Seitenstand 1.18 (2026-12-05), gilt für Version 6.13//
 
 Auf dieser Seite stehen die häufigsten Probleme mit ihren Lösungen. Suche den Bereich, in dem es hakt, und die Beobachtung, die zu deinem Problem passt. Probleme, die nur eine bestimmte Installation betreffen (zum Beispiel „Python wurde nicht gefunden“), stehen am Ende der Seite für dein System: [[anleitungen:mobaledlibstudio:windows|Windows]], [[anleitungen:mobaledlibstudio:macos|macOS]], [[anleitungen:mobaledlibstudio:linux|Linux]], [[anleitungen:mobaledlibstudio:raspberrypi|Raspberry Pi]].
 
@@ -13,6 +13,7 @@ Auf dieser Seite stehen die häufigsten Probleme mit ihren Lösungen. Suche den 
 
 ^ Beobachtung ^ Ursache und Hilfe ^
 | „Port 8080 ist belegt“ | Das Programm läuft schon. Dann öffnet das Symbol nur den Browser. Sonst läuft ein anderes Programm auf dem Port. Starte mit einem anderen Port, zum Beispiel ''--port 8081''. |
+| Nach einer **frischen Installation** zeigt der Browser nur **„Internal Server Error“** | Betroffen sind Installationen vom 4. und 5.12.2026: Ein Zusatzpaket (opentelemetry-api 1.46.0) war fehlerhaft. Seit 6.06 nimmt die Installation immer die **getesteten Paketversionen**. Lade das aktuelle Release und starte das **Installationsskript noch einmal**; es repariert die Installation, deine Tabellen bleiben erhalten. |
 | Der Browser öffnet sich nicht | Das Programm probiert mehrere Browser. Gib die Adresse von Hand ein: ''http://localhost:8080''. Der Start dauert auf langsamen Rechnern bis zu einer Minute: **nicht noch einmal** auf das Symbol klicken. |
 | Nach dem Aktualisieren zeigt das Programm noch die **alte Version** | Die **alte Instanz läuft noch**, und das Symbol öffnet nur den Browser darauf. Beende sie mit dem Knopf **BEENDEN** oben rechts und starte neu. Bleibt sie hängen: Linux und macOS ''pkill -f webmobaledlib.py''. Windows: ''netstat -ano'' zeigt hinter :8080 die Nummer des Prozesses, ''taskkill /PID <Nummer> /F'' beendet ihn. |
 | Meldung **„Connection lost“**, die Seite baut sich immer wieder neu auf | Meist ist der Rechner **langsam**: Der Browser braucht nach dem Seitenaufbau noch 10 bis 30 Sekunden, bis er sich mit dem Programm verbindet, und das Programm wartet nur 60 Sekunden. Schließe andere Programme, benutze einen leichteren Browser und wähle in den Programm Einstellungen das **kompakte Layout**. Auf dem **iPad oder iPhone** siehe den Abschnitt [[#raspberry_pi_und_netz|Raspberry Pi und Netz]]. |

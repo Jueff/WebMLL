@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.11 (2026-11-24) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# Datei-Version: 1.12 (2026-12-05) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# 1.12: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.11: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # 1.10: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 # Installiert die Web-Oberflaeche von webMobaLedLib auf einem Linux-Desktop (Debian, Ubuntu, Linux Mint, Fedora, Arch ...):
@@ -113,7 +114,8 @@ fi
 echo "[2/5] Pakete installieren (das dauert einige Minuten) ..."
 if [ "${MLL_SKIP_PIP:-0}" != "1" ]; then
   "$VENV/bin/python" -m pip install --upgrade pip || fail
-  if ! "$VENV/bin/python" -m pip install --prefer-binary -r "$HERE/requirements-web.txt"; then
+  CONSTRAINTS=(); [ -f "$HERE/constraints-web.txt" ] && CONSTRAINTS=(-c "$HERE/constraints-web.txt")
+  if ! "$VENV/bin/python" -m pip install --upgrade --prefer-binary -r "$HERE/requirements-web.txt" ${CONSTRAINTS[@]+"${CONSTRAINTS[@]}"}; then
     echo
     echo "FEHLER beim Installieren der Python-Pakete (siehe oben, zum Beispiel \"Failed to build <Paket>\")."
     echo "Diagnose, bitte mitschicken: Prozessor $(uname -m), $("$VENV/bin/python" --version 2>&1) ($(getconf LONG_BIT 2>/dev/null) Bit), pip $("$VENV/bin/python" -m pip --version 2>&1 | cut -d' ' -f2), $(ldd --version 2>&1 | head -1)"

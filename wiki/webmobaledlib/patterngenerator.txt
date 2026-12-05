@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Timeline Editor ======
-//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.06 (2026-12-05), gilt für Version 6.13//
 
 Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die LichtMaschine.
 
@@ -88,6 +88,16 @@ Umgekehrt liest **Import von ProgGen** ein Muster aus einer Zeile des Programm G
   * **Optionen → Aktuelle Seite löschen** und **Alle Beispiele löschen** löschen nach einer Rückfrage. Das lässt sich **nicht rückgängig** machen.
   * **Bild einfügen** lädt ein **PNG- oder JPG-Bild** hoch und setzt es unter die Tabelle (zum Beispiel das Signal oder die Anlage zum Muster). Das Bild lässt sich nicht verschieben. **Optionen → Bilder dieser Seite entfernen** nimmt alle Bilder der Seite weg.
   * Die Blätter werden beim **Beenden** im Datenordner gesichert und beim nächsten Start geladen.
+
+===== Timeline Editor2: der neue Timeline Editor zum Testen =====
+
+Seit 6.09 gibt es eine **neue Fassung des Timeline Editors** im eigenen Reiter **Timeline Editor2** direkt hinter **Timeline Editor**. Er ist zum **Ausprobieren** gedacht; der bisherige Timeline Editor bleibt unverändert und ist weiter der normale Weg.
+
+  * Der Reiter ist **normalerweise ausgeblendet** (seit 6.10). Du schaltest ihn in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] unter **Spezialeinstellungen** mit **Timeline Editor2 anzeigen** ein. Die Einstellung wirkt sofort nach dem **Speichern**.
+  * Das erzeugte Pattern übernimmst du über die **Zwischenablage** in die Tabelle des Programm Generators. Eine direkte Übernahme gibt es noch nicht.
+  * Noch zu beachten: Beim Neuladen der Seite beginnt das Muster neu, zwei Browserfenster teilen sich ein Muster, und einen dunklen Modus hat der Editor noch nicht.
+
+Rückmeldungen zum neuen Editor bitte im [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum]].
 
 ===== Was noch nicht geht =====
 

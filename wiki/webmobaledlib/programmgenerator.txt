@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Programmgenerator ======
-//Seitenstand 1.12 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.13 (2026-12-05), gilt für Version 6.13//
 
 Der **Programmgenerator** ist das Herz von MobaLedLib Studio. In einer **Tabelle** legst du fest, was auf deiner Anlage passieren soll. Daraus erzeugt das Programm das Programm für die LichtMaschine und überträgt es.
 
@@ -12,8 +12,8 @@ Diese Seite zeigt dir, wie das Fenster aufgebaut ist und wie du Schritt für Sch
 ^ Bereich ^ Was ist das? ^
 | **Kopfzeile** | Ganz oben: der Titel mit der **Programmversion**, rechts der Knopf **Mit LichtMaschine verbinden** mit dem **Verbindungsstatus** („Nicht verbunden“ oder „Verbunden mit …“) direkt daneben (der Knopf funktioniert nur, wenn auf der LichtMaschine schon ein MobaLedLib-Programm läuft), **Vollbild** und **Beenden**. Meldungen des Programms stehen in der Menüzeile neben „Zwischengespeichert“. |
 | **Menü** | **Datei**, **Tabelle**, **Einstellungen** und **Hilfe**. Hier laden und speichern du deine Arbeit, färbst und rechnest die Tabelle neu und stellst das Programm ein. Die LichtMaschine verbindest du mit dem Knopf oben rechts und seinem Pfeil. |
-| **Reiter** | Darunter die Seiten des Programms: **Programm Generator** (diese Seite), [[anleitungen:mobaledlibstudio:patterngenerator|**Timeline Editor**]], **Farb Test**, **Servo Einstellungen**, **Sound Test**, **DCC Keyboard**, **Serial Monitor** und weitere. Die Einstellungen des Programms stehen im Menü **Einstellungen**, nicht mehr in Reitern. |
-| **Werkzeugleiste** | Die Knöpfe mit Symbol und Beschriftung: **Dialog Wizard**, **Setup übertragen**, **Zeilen löschen** und so weiter. Rechts davon wählst du die Ansicht **Tabelle**, **Grafik** oder **Beides** und siehst die Version der MobaLedLib-Bibliothek. |
+| **Reiter** | Darunter die Seiten des Programms: **Programm Generator** (diese Seite), [[anleitungen:mobaledlibstudio:patterngenerator|**Timeline Editor**]], **Farb Test**, **Servo Einstellungen**, **Sound Test**, **DCC Keyboard**, **Serial Monitor** und weitere. Der Reiter **Timeline Editor2** (neuer Timeline Editor zum Testen, seit 6.09) erscheint nur, wenn er in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] unter Spezialeinstellungen eingeschaltet ist. Die Einstellungen des Programms stehen im Menü **Einstellungen**, nicht mehr in Reitern. |
+| **Werkzeugleiste** | Die Knöpfe mit Symbol und Beschriftung: **Dialog Wizard**, **Setup übertragen**, **Zeilen löschen** und so weiter. Rechts davon schaltest du mit dem **Ansicht-Knopf** zwischen **Tabelle**, **Grafik** und **Beides** um (Rechtsklick: Ansicht direkt wählen) und siehst die Version der MobaLedLib-Bibliothek. |
 | **Tabelle** | Die Arbeitsfläche. Jede Zeile ist ein Effekt oder ein Gerät. |
 | **Blattreiter** | Ganz unten: die **Blätter** der Tabelle (**DCC**, **Selectrix**, **CAN**, **LNet**, **Examples**, **Config**). |
 

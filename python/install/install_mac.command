@@ -1,5 +1,6 @@
 #!/bin/bash
-# Datei-Version: 1.15 (2026-11-24) - install_mac.command
+# Datei-Version: 1.16 (2026-12-05) - install_mac.command
+# 1.16: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.15: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # 1.14: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 # 1.13: git wird mit installiert (Homebrew oder Entwicklerwerkzeuge von Apple), PlatformIO braucht es fuer ESP32 und Pico
@@ -114,7 +115,8 @@ echo "Python der Umgebung: $("$VENV/bin/python" --version 2>&1)"
 echo "[2/4] Pakete installieren (das dauert einige Minuten) ..."
 if [ "${MLL_SKIP_PIP:-0}" != "1" ]; then
   "$VENV/bin/python" -m pip install --upgrade pip || fail
-  "$VENV/bin/python" -m pip install --prefer-binary -r "$HERE/requirements-web.txt" || fail
+  CONSTRAINTS=(); [ -f "$HERE/constraints-web.txt" ] && CONSTRAINTS=(-c "$HERE/constraints-web.txt")
+  "$VENV/bin/python" -m pip install --upgrade --prefer-binary -r "$HERE/requirements-web.txt" ${CONSTRAINTS[@]+"${CONSTRAINTS[@]}"} || fail
 fi
 
 # --- 3. Programmsymbol

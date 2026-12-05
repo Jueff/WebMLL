@@ -1,9 +1,56 @@
-Datei-Version: 1.196 (2026-12-03) - HOC_Anwender.md
-Stand: Version 6.05
+Datei-Version: 1.204 (2026-12-05) - HOC_Anwender.md
+Stand: Version 6.13
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.13 (2026-12-05): LED-Nummern und Testtasten nach Löschen und Duplizieren
+
+Korrekturen:
+- Nach „Zeilen löschen“ und „Zeilen duplizieren“ in der Werkzeugleiste werden die Start-LED-Nummern sofort neu berechnet.
+- Duplizierte Zeilen bekommen ihre Testtasten gleich mit.
+
+## Version 6.12 (2026-12-05): Zeilenbefehle rückgängig machen
+
+Neue Funktionen:
+- Zeile einfügen, Zeilen löschen, verschieben und duplizieren, Tabelle löschen (nur der Inhalt) und „Kopierte Zeilen vor aktueller Zeile einfügen“ lassen sich mit Strg+Z oder über das Kontextmenü rückgängig machen und mit Strg+Y wiederholen. Das gilt auch für Löschen und Verschieben in der Grafik. Testtasten, Symbole und Farben kommen mit zurück.
+- Nach einem Zeilenbefehl bleibt der Verlauf erhalten: Auch die Änderungen davor lassen sich weiter rückgängig machen.
+
+## Version 6.11 (2026-12-05): Kopierte Zeilen vor der aktuellen Zeile einfügen
+
+Neue Funktionen:
+- Im Kontextmenü der Tabelle heißt „Als Zeilen einfügen“ jetzt „Kopierte Zeilen vor aktueller Zeile einfügen“. Der Punkt ist nur aktiv, wenn vorher ganze Zeilen kopiert wurden, und wirkt auch beim Rechtsklick auf eine Zelle: Die kopierten Zeilen kommen als neue Zeilen über die angeklickte Zeile.
+
+Korrekturen:
+- Beim Einfügen ganzer Zeilen gingen Adresse und Typ (Spalten D und E) verloren. Jetzt bleiben sie erhalten, und die Testtasten werden angelegt.
+- Nach dem Einfügen von Zeilen über das Kontextmenü verschwanden die Testtasten der folgenden Zeilen. Sie wandern jetzt mit.
+
+## Version 6.10 (2026-12-05): Timeline Editor2 nur auf Wunsch
+
+Neue Funktionen:
+- Der Reiter „Timeline Editor2“ erscheint nur, wenn in den Programm Einstellungen unter Spezialeinstellungen „Timeline Editor2 anzeigen“ eingeschaltet ist. Die Einstellung wirkt sofort nach dem Speichern.
+
+## Version 6.09 (2026-12-05): Neuer Timeline Editor zum Testen
+
+Neue Funktionen:
+- Neuer Reiter „Timeline Editor2“ hinter „Timeline Editor“ mit einer neuen Implementierung des Timeline Editors zum Testen. Der bisherige Timeline Editor bleibt unverändert. Das erzeugte Pattern wird über die Zwischenablage übernommen.
+
+## Version 6.08 (2026-12-05): Tooltip des Ansicht-Knopfs
+
+Korrekturen:
+- Der Tooltip des Ansicht-Knopfs zeigte immer „Tabelle (aktiv)“, auch wenn Grafik oder Beides eingestellt war. Jetzt ist die tatsächlich aktive Ansicht markiert.
+
+## Version 6.07 (2026-12-05): Ein Knopf für die Ansicht im Programm Generator
+
+Neue Funktionen:
+- Statt der drei Knöpfe Tabelle, Grafik und Beides gibt es einen Knopf. Jeder Klick schaltet weiter: Tabelle, Grafik, Beides, dann wieder von vorn. Der Knopf zeigt die Ansicht, die der nächste Klick einstellt.
+- Ein Rechtsklick auf den Knopf (iPad: lange drücken) öffnet ein Menü, in dem man die Ansicht direkt wählt. Der Tooltip nennt alle drei Ansichten in ihrer Reihenfolge und zeigt, welche gerade aktiv ist.
+
+## Version 6.06 (2026-12-05): Internal Server Error nach frischer Installation
+
+Korrekturen:
+- Nach einer Installation am 4. oder 5.12.2026 zeigte der Browser nur „Internal Server Error“. Schuld war eine fehlerhafte Version eines Zusatzpakets (opentelemetry-api 1.46.0). Die Installation nimmt jetzt immer die getesteten Paketversionen; ein erneuter Start des Installers repariert eine betroffene Installation.
 
 ## Version 6.05 (2026-12-03): Farbbalken bei Set_CandleTab erscheint
 

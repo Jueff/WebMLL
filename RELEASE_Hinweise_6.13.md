@@ -1,9 +1,9 @@
-Datei-Version: 1.26 (2026-12-03) - RELEASE_Hinweise_6.05.md
-Gilt für MobaLedLib Studio 6.05
+Datei-Version: 1.27 (2026-12-05) - RELEASE_Hinweise_6.13.md
+Gilt für MobaLedLib Studio 6.13
 
-# MobaLedLib Studio 6.05
+# MobaLedLib Studio 6.13
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.05) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.74).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.13) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.75).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,17 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.05)
+## Neu seit Version 3.93 (3.94 bis 6.13)
+
+**Neu seit 6.05 (6.06 bis 6.13):**
+- **Internal Server Error nach frischer Installation behoben (6.06):** Eine fehlerhafte Version eines Zusatzpakets (opentelemetry-api 1.46.0, erschienen am 4.12.2026) verhinderte den Start. Die Installationsskripte und das Update nehmen jetzt immer die getesteten Paketversionen (`install/constraints-web.txt`). Ein erneuter Start des Installationsskripts repariert eine betroffene Installation.
+- **Ein Ansicht-Knopf im Programm Generator (6.07, 6.08):** Statt der drei Knöpfe Tabelle, Grafik und Beides gibt es einen Knopf, der bei jedem Klick weiterschaltet. Rechtsklick (iPad: lange drücken) öffnet ein Menü zur direkten Wahl; der Tooltip zeigt alle Ansichten und markiert die aktive.
+- **Timeline Editor2 zum Testen (6.09, 6.10):** Neuer Reiter mit einer neuen Fassung des Timeline Editors, nur sichtbar mit der Einstellung „Timeline Editor2 anzeigen“ (Programm Einstellungen, Spezialeinstellungen). Der bisherige Timeline Editor bleibt unverändert.
+- **Kopierte Zeilen vor aktueller Zeile einfügen (6.11):** Der Punkt im Kontextmenü (früher „Als Zeilen einfügen“) ist nur nach dem Kopieren ganzer Zeilen aktiv und fügt sie über der angeklickten Zeile ein. Behoben: Adresse und Typ (Spalten D und E) gingen beim Einfügen verloren, Testtasten folgender Zeilen verschwanden.
+- **Rückgängig für Zeilenbefehle (6.12):** Zeile einfügen, Zeilen löschen, verschieben, duplizieren, Tabelle löschen und Kopierte Zeilen einfügen lassen sich mit Strg+Z rückgängig machen und mit Strg+Y wiederholen, auch Löschen und Verschieben in der Grafik. Der Verlauf davor bleibt erhalten.
+- **Start LedNr und Testtasten (6.13):** Nach „Zeilen löschen“ und „Zeilen duplizieren“ werden die Start-LED-Nummern sofort neu berechnet, Kopien bekommen ihre Testtasten.
+- **Wiki:** Seiten Werkzeugleiste, Grafische Ansicht, Programmgenerator, Tabelle bedienen, Häufige Fragen, Timeline Editor, Programm Einstellungen, Fehlersuche, Installation und Linux (Fedora) aktualisiert.
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert; PatternConfigurator-Einstellungen aus Excel werden nicht übernommen. Neu und nur am PC oder per Test geprüft, nicht an Hardware oder auf dem iPad (Checkliste Punkte 486 bis 491).
 
 **Neu seit 6.00 (6.01 bis 6.05):**
 - **Nano Full Memory unter Linux (6.01, Issue 112):** PlatformIO meldete „UnknownBoard: Unknown board ID nanoatmega328full“, weil es die eigene Platine im Ordner `boards` (klein) sucht, der Ordner aber `Boards` heißt. Die `platformio.ini` nennt jetzt `boards_dir = Boards`.

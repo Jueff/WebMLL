@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation ======
-//Seitenstand 1.06 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.07 (2026-12-05), gilt für Version 6.13//
 
 ===== Welche Seite brauchst du? =====
 
@@ -31,6 +31,8 @@ Das Installationsskript installiert auch **PlatformIO**. Das ist das Hilfsprogra
   * Das **erste Übertragen** zur LichtMaschine dauert länger (etwa 5 bis 10 Minuten). PlatformIO lädt dabei noch Werkzeuge nach. Danach geht es schnell.
 
 ===== Wenn etwas nicht klappt =====
+
+**Getestete Paketversionen (seit 6.06):** Das Installationsskript installiert die Zusatzpakete (zum Beispiel NiceGUI) in den Versionen, mit denen MobaLedLib Studio getestet wurde. So kann eine neu erschienene, fehlerhafte Paketversion die Installation nicht mehr stören. Ein **erneuter Start des Installationsskripts** bringt eine bestehende Installation auf diese Versionen und repariert sie; deine Tabellen und Einstellungen bleiben erhalten.
 
 Jede Installationsseite hat am Ende eine Liste mit den häufigsten Problemen. Alle Probleme nach Bereichen stehen auf der Seite [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]. Ein neues Programm spielst du mit dem Menü **Hilfe → Update** ein, siehe [[anleitungen:mobaledlibstudio:aktualisieren|Das Programm aktualisieren]]. Weiter helfen:
 

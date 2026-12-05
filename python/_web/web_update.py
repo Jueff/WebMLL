@@ -1,9 +1,9 @@
-# Datei-Version: 1.17 (2026-12-01) - web_update.py
+# Datei-Version: 1.18 (2026-12-05) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.17
-# Last Update:    2026-12-01
+# Version:        1.18
+# Last Update:    2026-12-05
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.15  2026-11-18  Ein ZIP darf neben dem Ordner python die Datei START_HIER.txt enthalten (wird ignoriert); vorher: 'Das ZIP enthaelt nicht den Ordner python mit webmobaledlib.py'
 #   1.17  2026-12-01  Version 5.91: die Version aus webmobaledlib.py ist die LETZTE Zeile VERSION = "..." (die Datei enthaelt mehrere, die letzte gilt beim Start); vorher die erste: 5.90 wurde als 5.74 erkannt
 #   1.16  2026-11-18  Update Testversion: eigener Link (https) zu einer ZIP-Datei oder ZIP-Datei vom Rechner (check_custom_url, save_upload); wird wie webmobaledlib.zip behandelt
+#   1.18  2026-12-05  Version 6.06: pip_install mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI: Internal Server Error); eine geaenderte constraints-web.txt loest die Aktualisierung der Pakete ebenfalls aus
 # ----------------------------------------------------------------------------------------------
 """Update der Web-Oberflaeche aus dem neuesten Release auf GitHub (Menue Hilfe -> Update webmobaledlib).
 
@@ -529,7 +530,8 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
             # raise UpdateError(tr('Das Update würde {anzahl} Dateien löschen (mehr als {grenze}): Das ZIP ist vermutlich unvollständig oder gehört zu einer anderen Version. Es wurde nichts verändert.', anzahl=len(plan.delete), grenze=MAX_DELETE))  # v1.10 (entfallen)
             plan.confirm_delete = True                          # kein Abbruch mehr: der Anwender wird gefragt, ob wirklich so viele Dateien geloescht werden sollen (ein unvollstaendiges ZIP faengt die Pruefung auf die Zahl der Dateien ab)  # v1.10
     changed_all = set(plan.new) | set(plan.changed)
-    plan.requirements_changed = bool(changed_all & {"install/requirements-web.txt", "pi/requirements-pi.txt"})
+    # plan.requirements_changed = bool(changed_all & {"install/requirements-web.txt", "pi/requirements-pi.txt"})  # v1.18 (entfallen)
+    plan.requirements_changed = bool(changed_all & {"install/requirements-web.txt", "pi/requirements-pi.txt", CONSTRAINTS_FILE})  # v1.18
     plan.pi_changed = any(r.startswith("pi/") for r in changed_all | set(plan.delete))
     return plan
 
@@ -810,6 +812,9 @@ def _prune_backups() -> None:
 
 
 # ------------------------------------------------------------------ Python-Pakete
+CONSTRAINTS_FILE = "install/constraints-web.txt"  # v1.18: getestete Paketversionen fuer pip -c (alle Systeme)
+
+
 def requirements_file(project_dir: str) -> str:
     """Anforderungen der Python-Pakete: Raspberry Pi (Dienst) pi/requirements-pi.txt, sonst install/requirements-web.txt"""
     name = os.path.join("pi", "requirements-pi.txt") if os.environ.get("INVOCATION_ID") else os.path.join("install", "requirements-web.txt")
@@ -821,7 +826,11 @@ def pip_install(project_dir: str, timeout: float = 900.0):
     req = requirements_file(project_dir)
     if not os.path.isfile(req):
         return True, "Keine Anforderungsdatei gefunden: nichts zu installieren."
-    cmd = [sys.executable, "-m", "pip", "install", "--prefer-binary", "-r", req]
+    # cmd = [sys.executable, "-m", "pip", "install", "--prefer-binary", "-r", req]  # v1.18 (entfallen)
+    cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "--prefer-binary", "-r", req]  # v1.18
+    constraints = os.path.join(project_dir, *CONSTRAINTS_FILE.split("/"))  # v1.18
+    if os.path.isfile(constraints):  # v1.18
+        cmd += ["-c", constraints]  # v1.18
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as ex:

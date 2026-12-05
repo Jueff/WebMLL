@@ -1,9 +1,9 @@
-# Datei-Version: 6.05 (2026-12-03) - webmobaledlib.py
+# Datei-Version: 6.13 (2026-12-05) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.05
-# Last Update:    2026-12-03
+# Version:        6.13
+# Last Update:    2026-12-05
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -120,6 +120,14 @@
 #   6.03  2026-12-03  Wunsch (Forum): Meldungen beim Start nach nicht gespeicherten Aenderungen verstaendlicher (Absturz oder geschlossenes Fenster: 'Gesicherter Stand gefunden'; Beenden ohne Speichern: 'Sicherungskopie gefunden') und die Frage nach 'Beenden ohne Speichern' abschaltbar (Einstellung AskDiscardedOnStart, Allgemeine Einstellungen; die Meldung nach Absturz kommt immer; web_tabs 1.43, web_params 1.21)
 #   6.04  2026-12-03  Wunsch (Forum): Set_CandleTab: Min_Hue und Max_Hue mit Farbbalken wie bei RGB_Heartbeat_Color, alle Farbbalken mit Schalter 'An LED zeigen' (LED 0 in der Farbe des Reglers) (web_form_other 1.26)
 #   6.05  2026-12-03  Fehler in 6.04: der Farbbalken bei Set_CandleTab erschien nicht, weil die Parameter in Lib_Macros.csv MinHue und MaxHue heissen (web_form_other 1.27, test_hue_led 1.01)
+#   6.06  2026-12-05  Fehler nach frischer Installation (Forum): 'Internal Server Error' beim Start, TypeError get_logger() in fastapi/telemetry. Ursache: opentelemetry-api 1.46.0 (4.12.2026, von FastAPI gebraucht). Neu install/constraints-web.txt mit den getesteten Paketversionen; alle Installer und das Update installieren mit --upgrade -c constraints-web.txt (web_update 1.18, install_windows 1.14, install_linux 1.12, install_mac 1.16, install_pi 1.14, requirements 1.02)
+#   6.07  2026-12-05  Wunsch Harold: Ein Ansicht-Knopf statt drei Knoepfen Tabelle, Grafik, Beides. Klick schaltet Tabelle -> Grafik -> Beides -> von vorn, der Knopf zeigt die naechste Ansicht; Rechtsklick (iPad: lange druecken) oeffnet ein Kontextmenue zur direkten Wahl; Tooltip nennt alle Ansichten in der Reihenfolge, die aktive markiert (web_viewswitch 1.01, Web_Languages.csv, test_viewswitch.py 1.00)
+#   6.08  2026-12-05  Korrektur zu 6.07: Der Tooltip des Ansicht-Knopfs blieb bei 'Tabelle (aktiv)' stehen (die Uebersetzung web_i18n ersetzt ui.tooltip; web_viewswitch 1.02)
+#   6.09  2026-12-05  Neuer Reiter Timeline Editor2 hinter Timeline Editor: neue Implementierung des Timeline Editors (Stand v37) zum Testen, Seite /timeline2 im iframe; im Anfaenger Modus ausgeblendet; der bestehende Timeline Editor bleibt unveraendert (web_timeline2 1.00, Paket _web/timeline2 1.00, web_tabs 1.44, test_timeline2 1.00, Web_Languages.csv). Zeilen mit '# v6.09'
+#   6.10  2026-12-05  Wunsch Harold: Der Reiter Timeline Editor2 erscheint nur mit der Einstellung 'Timeline Editor2 anzeigen' (Programm Einstellungen, Spezialeinstellungen; Vorgabe aus), damit er die Anwender nicht verwirrt; Hinweis bei der Adresse /TimelineEditor2 (web_tabs 1.45, Web_Languages.csv). Zeilen mit '# v6.10'
+#   6.11  2026-12-05  Wunsch Harold: Kontextmenue der Tabelle: 'Als Zeilen einfuegen' heisst 'Kopierte Zeilen vor aktueller Zeile einfuegen', ist nur aktiv, wenn zuletzt ganze Zeilen kopiert wurden, wirkt auch von einer Zelle aus und nimmt die gemerkten Zeilen mit Feldfarben (ohne Zwischenablage des Browsers, Spalten nach ihrer echten Position). Korrektur: Beim Einfuegen ganzer Zeilen gingen die Spalten Adresse und Typ (D, E) verloren: die Zellen wurden einzeln mit Pruefung geschrieben, Update_TestButtons fand InCnt der Zielzeile noch leer und loeschte Adresse und Typ. Ganze Zeilen werden jetzt wie in Excel als Block geschrieben, danach Adresse, Testtasten und Start LedNr neu berechnet; nach dem Einfuegen von Zeilen wandern Testtasten und Symbole der folgenden Zeilen mit (sync_shapes) (Web_Languages.csv). Zeilen mit '# v6.11'
+#   6.12  2026-12-05  Wunsch Harold: Zeilenbefehle lassen sich rueckgaengig machen und wiederholen (Strg+Z/Strg+Y, Kontextmenue): Zeile einfuegen, Zeilen loeschen, verschieben, duplizieren, Tabelle loeschen (nur Inhalt), Kopierte Zeilen vor aktueller Zeile einfuegen sowie Loeschen und Verschieben in der Grafik. Vor und nach dem Befehl wird der Stand des ganzen Blatts gemerkt (getData: Inhalte, Farben, ausgeblendete Zeilen, Testtasten, Symbole, Anlagenansicht); der Verlauf wird dabei nicht mehr geleert (sheet_snapshot, sheet_record, sheet_restore; Web_Languages.csv). Zeilen mit '# v6.12'
+#   6.13  2026-12-05  Wunsch Harold: Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste) wird Start LedNr aller Zeilen neu berechnet, und die duplizierten Zeilen bekommen ihre Testtasten (after_row_command). Zeilen mit '# v6.13'
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -492,6 +500,7 @@ Uebergangsloesungen: unsichtbares Tk-Wurzelfenster; Handler laufen synchron im H
 Dialoge der Makros (MsgBox, UserForms) erscheinen noch als Tk-Fenster am PC.
 """
 import argparse
+import copy  # v6.12: Schnappschuss des Blatts fuer Rueckgaengig von Zeilenbefehlen
 import time
 import pstats
 import io
@@ -849,6 +858,12 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_macro_tree.py": "1.16",  # v6.02
     "_web/web_tabs.py": "1.43", "_web/web_params.py": "1.21",  # v6.03
     "_web/web_form_other.py": "1.27",  # v6.05
+    "_web/web_update.py": "1.18",  # v6.06
+    "_web/web_viewswitch.py": "1.01",  # v6.07
+    "_web/web_viewswitch.py": "1.02",  # v6.08
+    "_web/web_tabs.py": "1.44", "_web/web_timeline2.py": "1.00", "_web/timeline2/__init__.py": "1.00", "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.00",  # v6.09
+    "_web/timeline2/timeline_history_v32.py": "1.00", "_web/timeline2/timeline_validation_v33.py": "1.00", "_web/timeline2/timeline_columns_v36.py": "1.00",  # v6.09
+    "_web/web_tabs.py": "1.45",  # v6.10
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -966,7 +981,8 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
     return "/".join(x for x in (typ, port) if x)  # v5.42
 
 
-MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62
+# MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09 (entfallen)
+MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2
 
 
 def monitor_left_for_sheet(old_tab, new_tab):  # v5.60
@@ -2055,7 +2071,15 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.02 (2026-12-03)"  # v6.03 (entfallen)
 # VERSION = "6.03 (2026-12-03)"  # v6.04 (entfallen)
 # VERSION = "6.04 (2026-12-03)"  # v6.05 (entfallen)
-VERSION = "6.05 (2026-12-03)"  # v6.05
+# VERSION = "6.05 (2026-12-03)"  # v6.06 (entfallen)
+# VERSION = "6.06 (2026-12-05)"  # v6.07 (entfallen)
+# VERSION = "6.07 (2026-12-05)"  # v6.08 (entfallen)
+# VERSION = "6.08 (2026-12-05)"  # v6.08  # v6.09 (entfallen)
+# VERSION = "6.09 (2026-12-05)"  # v6.09  # v6.10 (entfallen)
+# VERSION = "6.10 (2026-12-05)"  # v6.10  # v6.11 (entfallen)
+# VERSION = "6.11 (2026-12-05)"  # v6.11  # v6.12 (entfallen)
+# VERSION = "6.12 (2026-12-05)"  # v6.12  # v6.13 (entfallen)
+VERSION = "6.13 (2026-12-05)"  # v6.13
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2846,6 +2870,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96 (entfallen)
         # patt_tab = ui.tab("patt", label="Patterngenerator")   # v1.39 / v2.96: im Anfaenger Modus ausgeblendet (entfallen v3.43)
         patt_tab = ui.tab("patt", label="Timeline Editor")   # v3.43 (vorher Patterngenerator); v1.39 / v2.96: im Anfaenger Modus ausgeblendet
+        patt2_tab = ui.tab("patt2", label="Timeline Editor2")   # v6.09: neue Implementierung des Timeline Editors zum Testen; im Anfaenger Modus ausgeblendet
         # progcfg_tab = ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96  # v3.92 (entfallen)
         progcfg_tab = ui.tab("progcfg", label=tr("Tabelle Färben"))  # v3.92: im Anfaenger Modus ausgeblendet
         ui.tab("farb", label="Farb Test")
@@ -2865,7 +2890,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab}               # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS)  # v2.05 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab}               # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS)  # v2.05 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "progcfg": progcfg_tab}  # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS) oder im Anfaenger Modus (web_tabs.BEGINNER_HIDDEN_TABS)  # v2.96  # v4.51 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -2898,7 +2924,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # view_toggle.tooltip(tr("Ansicht des Programm Generators: Tabelle, Grafik (Ketten der Makros) oder beides"))  # v2.29 (entfallen v3.20)
         from _web import web_viewswitch                  # Tabelle, Grafik, Beides: Knoepfe mit den neuen Symbolen im Stil der Werkzeugleiste, die gewaehlte Ansicht gelb  # v3.20
         view_toggle = web_viewswitch.ViewSwitch(ui, {v: tr(v) for v in web_viewswitch.VIEWS}, {v: tr(text) for v, text in web_viewswitch.TOOLTIPS.items()},  # v3.20
-                                                os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view))  # v3.20
+        #                                       os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view))  # v3.20 (entfallen v6.07)
+                                                os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view), tr=tr)  # v6.07: ein Knopf, Tooltip uebersetzt
         view_toggle.set_visibility(False)                       # nur fuer Datenblaetter  # v2.29
         find_hooks = {"marks": None}  # v3.28: wird von der Suche gesetzt (Markierung der Treffer nach Blattwechsel)
         with ui.row().classes("items-center gap-1 mll-find no-wrap").style("border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(128, 128, 128, 0.12)") as find_row:  # v3.28: Suche ueber die ganze Tabelle; v3.29: Rahmen und Hintergrund um alle Felder
@@ -3708,8 +3735,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         ui.notify(KETTE_TEXT(), type="warning")  # v3.21
                     return  # v2.60
                 try:  # v2.60
+                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
                     # await run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_)))  # v2.60  # v3.21 (entfallen)
                     await run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_, all_rows=graph_all_rows(ws_))))  # v3.21
+                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
                 except Exception as ex:                      # noqa: BLE001  # v2.60
                     logger.exception("Zeilen nicht verschoben")  # v2.60
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.60
@@ -3734,7 +3763,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         ui.notify(KETTE_TEXT(), type="warning")  # v3.21
                     return                                   # nichts zu tun oder nicht erlaubt (andere Kette): die Grafik laesst es gar nicht zu  # v2.38
                 try:  # v2.38
+                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
                     await run_in_worker(lambda: graph_ops.move_row(ws_, row, move_to))  # v2.38
+                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht verschoben")  # v2.38
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.38
@@ -3753,11 +3784,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if not await confirm_delete(row, node.get("label") or node.get("makro") or "", count=len(rows_)):  # v2.45
                     return  # v2.38
                 try:  # v2.38
+                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
                     # await run_in_worker(lambda: graph_ops.delete_row(ws_, row))  # v2.45 (entfallen)
                     await run_in_worker(lambda: [graph_ops.delete_row(ws_, r_) for r_ in sorted(rows_, reverse=True)])             # von unten nach oben: die Zeilennummern darueber bleiben gueltig  # v2.45
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht geloescht")  # v2.38
                     ui.notify(tr('Fehler beim Löschen: {ex}', ex=ex), type="negative")  # v2.38
+                else:  # v6.12
+                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12
                 show(ws_)  # v2.38
 
     # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd)  # v2.40 (entfallen)
@@ -4913,8 +4947,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception:                      # noqa: BLE001  # v4.88
                 move_rows, move_dest = [], None  # v4.88
 
+        move_snap: dict = {}  # v6.12
+
         def fire():
             try:
+                if was_moving:  # v6.12: Stand vor dem Verschieben (Rueckgaengig)
+                    try:  # v6.12
+                        move_snap["before"] = sheet_snapshot(ws)  # v6.12
+                    except Exception:              # noqa: BLE001  # v6.12
+                        logger.exception("Stand vor dem Verschieben nicht gesichert")  # v6.12
                 ws.Activate()  # v4.11: ActiveSheet/ActiveCell der Makros muessen zum angeklickten Blatt gehoeren (nach "Verwerfen" zeigten sie auf ein altes Blatt-Objekt, Issue 16)
                 ws.tksheet.emit("cell_select", ev)      # EventSH_cellselected: Ziel von "Verschiebe Zeilen", Linksklick-Callback
                 ws.Evt_SheetSelectionChange(ev)
@@ -4925,6 +4966,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except Exception:                          # noqa: BLE001
             logger.debug("SelectionChange-Ereignis fehlgeschlagen", exc_info=True)
         moved = was_moving and not getattr(ws, "Flag_move", False)
+        if moved and move_snap.get("before") is not None:  # v6.12
+            try:  # v6.12
+                await run_in_worker(lambda: sheet_record(ws, move_snap["before"], tr("Zeilen verschoben")))  # v6.12
+            except Exception:                      # noqa: BLE001  # v6.12
+                logger.exception("Verschieben nicht im Verlauf")  # v6.12
         if ws.tksheet.version != version_before:
             logger.info("Klick auf Zelle %s: Version %s -> %s", ws.tksheet.get_currently_selected(), version_before, ws.tksheet.version)
         if SCROLL_DEBUG:
@@ -5188,6 +5234,67 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             undo_stacks[getattr(ws, "Name", "")] = st
         return st
 
+    def sheet_snapshot(ws) -> dict:  # v6.12
+        """Stand des ganzen Blatts fuer Rueckgaengig von Zeilenbefehlen (Einfuegen, Loeschen, Verschieben, Duplizieren, Tabelle loeschen):
+        wie beim Speichern (getData: Inhalte, Feldfarben, ausgeblendete Zeilen, Testtasten, Symbole, Anlagenansicht) und die Zeilenzahl."""  # v6.12
+        try:  # v6.12
+            sync_shapes(ws)  # v6.12: Shapes passend zu ihren Zeilen sichern
+        except Exception:                            # noqa: BLE001  # v6.12
+            logger.debug("sync_shapes vor dem Schnappschuss fehlgeschlagen", exc_info=True)  # v6.12
+        snap = copy.deepcopy(ws.getData())  # v6.12
+        snap["_rows"] = undo_row_count(ws)  # v6.12
+        return snap  # v6.12
+
+    def sheet_record(ws, before, label: str) -> None:  # v6.12
+        """Nach einem Zeilenbefehl: alten und neuen Stand des Blatts als einen Schritt in den Rueckgaengig-Verlauf legen (nur wenn sich etwas geaendert hat)."""  # v6.12
+        if before is None:  # v6.12
+            return  # v6.12
+        try:  # v6.12
+            after = sheet_snapshot(ws)  # v6.12
+        except Exception:                            # noqa: BLE001  # v6.12
+            logger.exception("Stand nach dem Befehl nicht gesichert")  # v6.12
+            st_ = undo_stack(ws)  # v6.12: ohne Schnappschuss passt der Verlauf nicht mehr: verwerfen wie bisher
+            st_["undo"].clear()  # v6.12
+            st_["redo"].clear()  # v6.12
+            return  # v6.12
+        if after == before:  # v6.12
+            return  # v6.12
+        n = abs(int(after["_rows"]) - int(before["_rows"]))  # v6.12
+        text = label + (f", {n} " + (tr("Zeilen") if n != 1 else tr("Zeile")) if n else "")  # v6.12
+        st = undo_stack(ws)  # v6.12
+        st["undo"].append({"kind": "sheet", "label": text, "before": before, "after": after,  # v6.12
+                           "rows": after["_rows"], "rows_before": before["_rows"]})  # v6.12
+        del st["undo"][:-UNDO_MAX]  # v6.12
+        st["redo"].clear()  # v6.12
+
+    def sheet_restore(ws, snap: dict) -> None:  # v6.12
+        """Blatt auf einen gesicherten Stand setzen (Rueckgaengig/Wiederholen eines Zeilenbefehls). Laeuft im Worker, Ereignisse aus."""  # v6.12
+        old_events = X02.Application.EnableEvents  # v6.12
+        X02.Application.EnableEvents = False  # v6.12
+        try:  # v6.12
+            ws.Activate()  # v6.12
+            for shape in list(getattr(ws, "shapelist", []) or []):  # v6.12: Testtasten und Symbole kommen aus dem Stand
+                try:  # v6.12
+                    ws.deleteshape(shape)  # v6.12
+                except Exception:                    # noqa: BLE001  # v6.12
+                    logger.debug("Shape beim Zuruecksetzen nicht entfernt", exc_info=True)  # v6.12
+            ws.shapelist = []  # v6.12
+            sh = ws.tksheet  # v6.12
+            sh.data = []                             # setData schreibt ab A1: ohne Leeren blieben ueberzaehlige Zeilen stehen  # v6.12
+            for attr in ("_cell_hl", "_row_hl", "_manual_cells", "_manual_rows"):  # v6.12: Farben kommen aus dem Stand
+                v = getattr(sh, attr, None)  # v6.12
+                if v is not None:  # v6.12
+                    v.clear()  # v6.12
+            data = copy.deepcopy(snap)  # v6.12
+            data.pop("_rows", None)  # v6.12
+            ws.setData(data)  # v6.12
+            sync_shapes(ws)  # v6.12
+            if M28.Is_Data_Sheet(ws):  # v6.12
+                M25.Make_sure_that_Col_Variables_match(ws)  # v6.12
+                M20.Update_Start_LedNr()  # v6.12
+        finally:  # v6.12
+            X02.Application.EnableEvents = old_events  # v6.12
+
     def cell_manual(ws, r, c):  # v4.55
         """Manuell gesetzte Hintergrundfarbe der Zelle (nur die Zelle selbst) oder None."""  # v4.55
         sh = ws.tksheet  # v4.55
@@ -5253,6 +5360,26 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify(tr("Nichts zum Wiederholen") if redo else tr("Nichts zum Rückgängig machen"), type="info")
             return
         entry = src.pop()
+        if entry.get("kind") == "sheet":  # v6.12: Zeilenbefehl: das ganze Blatt auf den Stand davor oder danach setzen
+            if (entry["rows_before"] if redo else entry["rows"]) != undo_row_count(ws):  # v6.12
+                st["undo"].clear()  # v6.12
+                st["redo"].clear()  # v6.12
+                ui.notify(tr("Zeilen wurden eingefügt oder gelöscht - der Verlauf wurde zurückgesetzt."), type="warning")  # v6.12
+                return  # v6.12
+            try:  # v6.12
+                await run_in_worker(lambda: sheet_restore(ws, entry["after"] if redo else entry["before"]))  # v6.12
+            except Exception as ex:                  # noqa: BLE001  # v6.12
+                logger.exception("Rueckgaengig des Zeilenbefehls fehlgeschlagen")  # v6.12
+                src.append(entry)  # v6.12
+                ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v6.12
+                show(ws)  # v6.12
+                return  # v6.12
+            dst.append(entry)  # v6.12
+            graph_state["key"] = None  # v6.12: Grafik neu aufbauen
+            show(ws)  # v6.12
+            ui.notify((tr("Wiederholt: {aktion}", aktion=entry["label"]) if redo  # v6.12
+                       else tr("Rückgängig: {aktion}", aktion=entry["label"])), type="positive")  # v6.12
+            return  # v6.12
         if entry["rows"] != undo_row_count(ws):      # Zeilen wurden eingefuegt/geloescht: die Positionen stimmen nicht mehr
             st["undo"].clear()
             st["redo"].clear()
@@ -5517,12 +5644,50 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             redo_item_label.text = undo_menu_label(True)
         except Exception:                            # noqa: BLE001
             logger.debug("Rueckgaengig-Beschriftung nicht gesetzt", exc_info=True)
+        try:  # v6.11: nur aktiv, wenn zuletzt ganze Zeilen kopiert wurden
+            paste_rows_item.set_enabled(bool(clip_buf.get("whole")))  # v6.11
+        except Exception:                            # noqa: BLE001  # v6.11
+            logger.debug("Menuepunkt Kopierte Zeilen einfuegen nicht umgeschaltet", exc_info=True)  # v6.11
         try:                                         # wie Excel: Rechtsklick markiert die Zelle
             if str(a.get("col", "")) != "_rn":
                 r, c = int(a["r"]), col_index(a["col"])
                 state["ws"].tksheet.set_selection(cells={(r, c)}, current=(r, c))
         except Exception:                            # noqa: BLE001
             logger.debug("Rechtsklick: Zelle nicht markierbar", exc_info=True)
+
+    def block_rows(items: list) -> list:  # v6.11
+        """Zeilen (1-basiert), in die ganze Zeilen geschrieben werden: in derselben Zeile Adresse oder Typ und InCnt (Einfuegen, Rueckgaengig ganzer Zeilen).
+        Solche Zeilen werden ohne die Pruefung je Zelle geschrieben und danach als Ganzes nachgerechnet (after_block_write)."""  # v6.11
+        try:  # v6.11
+            M25.Make_sure_that_Col_Variables_match(state["ws"])  # v6.11
+            key_cols = {int(c) - 1 for c in (M25.DCC_or_CAN_Add_Col, M25.SX_Channel_Col, M25.Inp_Typ_Col) if int(c) > 0}  # v6.11
+            incnt_col = int(M25.InCnt___Col) - 1  # v6.11
+        except Exception:                            # noqa: BLE001  # v6.11
+            return []  # v6.11
+        cols_by_row: dict = {}  # v6.11
+        for (r, c), _v in items:  # v6.11
+            cols_by_row.setdefault(r, set()).add(c)  # v6.11
+        return sorted(r + 1 for r, cols in cols_by_row.items() if incnt_col in cols and cols & key_cols)  # v6.11
+
+    def after_block_write(ws, rows: list) -> None:  # v6.11
+        """Nach dem Schreiben ganzer Zeilen (Ereignisse aus): wie Excel nach dem Einfuegen eines Bereichs Zellen formatieren, dann je Zeile Adressbereich und Testtasten,
+        zuletzt Start LedNr aller Zeilen neu berechnen. InCnt steht jetzt in der Zeile, deshalb bleiben Adresse und Typ erhalten."""  # v6.11
+        M25.Make_sure_that_Col_Variables_match(ws)  # v6.11
+        try:  # v6.11
+            M20.Format_Cells_to_Row(max(rows) + int(M02.SPARE_ROWS))  # v6.11
+        except Exception:                            # noqa: BLE001  # v6.11
+            logger.debug("Zellen nach dem Einfuegen nicht formatiert", exc_info=True)  # v6.11
+        for row in rows:  # v6.11
+            try:  # v6.11
+                M20.Complete_Addr_Column_with_InCnt(row)  # v6.11
+                start = X02.Cells(row, M25.Start_V_Col)  # v6.11
+                if start != "":  # v6.11
+                    M20.Update_TestButtons(row, X02.val(start))  # v6.11
+                else:  # v6.11
+                    M20.Update_TestButtons(row)  # v6.11
+            except Exception:                        # noqa: BLE001  # v6.11
+                logger.exception("Testtasten der Zeile %s nicht aktualisiert", row)  # v6.11
+        M20.Update_Start_LedNr()  # v6.11
 
     # async def write_cells(items: list, label: str = "", record: bool = True) -> bool:  # v4.02: label/record/Rueckgabe  # v4.55 (entfallen)
     async def write_cells(items: list, label: str = "", record: bool = True, colors: dict | None = None) -> bool:  # v4.02: label/record/Rueckgabe  # v4.55: colors
@@ -5548,9 +5713,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             old_events = X02.Application.EnableEvents
             if not data_sheet:
                 X02.Application.EnableEvents = False   # Worksheet_Change gibt es nur auf Datenblaettern
+            block = block_rows(items) if data_sheet else []  # v6.11: ganze Zeilen wie in Excel als Block schreiben
+            if block:  # v6.11
+                X02.Application.EnableEvents = False  # v6.11: keine Pruefung je Zelle (sie loeschte Adresse und Typ, solange InCnt der Zeile noch leer war)
             try:
                 for (r, c), v in items:
                     X02.CRange(r + 1, c + 1, ws=ws).Value = v
+                if block:  # v6.11
+                    after_block_write(ws, block)  # v6.11
                 if data_sheet and any(c + 1 == int(M25.LED_Cha_Col) for (_r, c), _v in items):  # v5.52: Ausfuellen, Einfuegen, Rueckgaengig im Kanal
                     recalc_led_start(ws)  # v5.52
                 if colors:  # v4.55: Feldfarben nach dem Schreiben setzen (vor dem Einfaerben nach den Regeln, das manuelle Farben auslaesst)
@@ -5594,6 +5764,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return  # v4.55
             colors = [[sh.manual_color_at(int(r), int(c)) for c in meta["cols"]] for r in meta["rows"]]  # v4.55
             clip_buf.update({"text": clip_norm(a.get("text", "")), "colors": colors})  # v4.55
+            clip_buf.update({"whole": len(meta["cols"]) > 1, "cols": [int(c) for c in meta["cols"]]})  # v6.11: ganze Zeilen kopiert (Zeilennummer oder mehrere markierte Zeilen) und ihre echten Spalten
         except Exception:                            # noqa: BLE001  # v4.55
             logger.debug("Feldfarben beim Kopieren nicht gemerkt", exc_info=True)  # v4.55
 
@@ -5650,12 +5821,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     async def op_paste_insert(e):                    # Paste (Zeilen einfuegen): neue Zeilen statt Ueberschreiben
         await op_paste(e, insert=True)
 
+    async def op_paste_rows_before(_=None):  # v6.11: Kopierte Zeilen vor aktueller Zeile einfuegen (die gemerkten Zeilen, auch von einer Zelle aus)
+        if not ctx_ok():  # v6.11
+            return  # v6.11
+        if not clip_buf.get("whole") or not clip_buf.get("text"):  # v6.11
+            ui.notify(tr("Zuerst ganze Zeilen kopieren: Rechtsklick auf die Zeilennummer, Kopieren."), type="info")  # v6.11
+            return  # v6.11
+        await op_paste(None, insert=True, clip_text=clip_buf["text"])  # v6.11
+
     async def op_paste_text(e):  # v4.55: Nur Text einfuegen (ohne Feldfarben)
         await op_paste(e, text_only=True)  # v4.55
 
     # async def op_paste(e, insert=False):  # v4.55 (entfallen)
-    async def op_paste(e, insert=False, text_only=False):  # v4.55
-        a = e.args
+    # async def op_paste(e, insert=False, text_only=False):  # v4.55  # v6.11 (entfallen)
+    async def op_paste(e, insert=False, text_only=False, clip_text=None):  # v4.55  # v6.11: clip_text: die gemerkten ganzen Zeilen (ohne Zwischenablage)
+        # a = e.args  # v6.11 (entfallen)
+        a = {"text": clip_text} if clip_text is not None else e.args  # v6.11
         if isinstance(a, (list, tuple)) and a:
             a = a[0]
         text = a.get("text", "") if isinstance(a, dict) else ""
@@ -5663,7 +5844,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             text_only = True  # v4.55
         if not ctx_ok() or text == "":
             return
-        rn = ctx_is_rn()
+        # rn = ctx_is_rn()  # v6.11 (entfallen)
+        rn = ctx_is_rn() or clip_text is not None  # v6.11: die gemerkten Zeilen wirken wie von der Zeilennummer aus (ab der ersten Spalte)
         if rn and "\t" not in text and "\n" not in text.replace("\r", "").rstrip("\n"):
             ui.notify("Die Zwischenablage enthält keine ganze Zeile. Zuerst Zeile(n) über die Zeilennummer kopieren.",
                       type="warning")
@@ -5686,6 +5868,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if len(sel) > len(text_lines) and len(sel) % len(text_lines) == 0 and sel == list(range(sel[0], sel[0] + len(sel))):  # v4.55
                 r0, reps = sel[0], len(sel) // len(text_lines)  # v4.55
         use_colors = (not text_only) and bool(clip_buf) and clip_buf.get("text") == clip_norm(text)  # v4.55: Farben nur, wenn der Text der zuletzt kopierte ist
+        src_cols = clip_buf.get("cols") if (rn and clip_buf.get("whole") and clip_buf.get("text") == clip_norm(text)) else None  # v6.11: ganze Zeilen in ihre echten Spalten (ausgeblendete Spalten verschieben nichts)
         colmap: dict = {}  # v4.55
         # for i, line in enumerate(lines.split("\n")):  # v4.55 (entfallen)
         #     for j, v in enumerate(line.split("\t")):  # v4.55 (entfallen)
@@ -5693,7 +5876,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         for k in range(reps):  # v4.55
             for i, line in enumerate(text_lines):  # v4.55
                 for j, v in enumerate(line.split("\t")):  # v4.55
-                    pos = (r0 + k * len(text_lines) + i, c0 + j)  # v4.55
+                    # pos = (r0 + k * len(text_lines) + i, c0 + j)  # v4.55  # v6.11 (entfallen)
+                    pos = (r0 + k * len(text_lines) + i, src_cols[j] if src_cols and j < len(src_cols) else c0 + j)  # v6.11
                     items.append((pos, v))  # v4.55
                     if use_colors:  # v4.55
                         src = clip_buf["colors"]  # v4.55
@@ -5707,12 +5891,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
                 return
 
+            snap_holder: dict = {}  # v6.12
+
             def insert_rows():
                 ws_ = state["ws"]
                 ws_.Activate()
+                snap_holder["before"] = sheet_snapshot(ws_)  # v6.12: Stand vor dem Einfuegen (Rueckgaengig)
                 # wie der Knopf "Zeile einfuegen" (CWorksheet.addrow_before_current_row): leere Zeilen ueber der angeklickten.
                 # M23.Proc_Insert_Line_Above braucht Application.CutCopyMode, das es in der Excel-Schicht nicht gibt.
                 ws_.tksheet.insert_rows(rows=n_rows, idx=r0)
+                sync_shapes(ws_)  # v6.11: Testtasten und Symbole der verschobenen Zeilen nachfuehren (sonst hielt Update_TestButtons sie fuer verwaist und loeschte sie)
             try:
                 await run_in_worker(insert_rows)
             except Exception as ex:                  # noqa: BLE001
@@ -5721,9 +5909,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.16
                 show(state["ws"])
                 return
-            st_ = undo_stack(state["ws"])  # v4.02: Zeilen eingefuegt -> Verlauf dieses Blatts verwerfen
-            st_["undo"].clear()  # v4.02
-            st_["redo"].clear()  # v4.02
+            # st_ = undo_stack(state["ws"])  # v4.02: Zeilen eingefuegt -> Verlauf dieses Blatts verwerfen  # v6.12 (entfallen)
+            # st_["undo"].clear()  # v4.02  # v6.12 (entfallen)
+            # st_["redo"].clear()  # v4.02  # v6.12 (entfallen)
+            ws_ins = state["ws"]  # v6.12
+            await write_cells(items, label=tr("Einfügen"), record=False, colors=colmap or None)  # v6.12: ein Schritt fuer Einfuegen und Schreiben (unten)
+            await refresh_icons_after_paste(items)  # v6.12
+            await run_in_worker(lambda: sheet_record(ws_ins, snap_holder.get("before"), tr("Zeilen eingefügt")))  # v6.12
+            return  # v6.12
         # await write_cells(items, label=tr("Einfügen"))  # v4.02  # v4.55 (entfallen)
         await write_cells(items, label=tr("Einfügen"), colors=colmap or None)  # v4.02  # v4.55
         await refresh_icons_after_paste(items)
@@ -6019,8 +6212,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 menu_row("Einfügen", "Strg+V")
             with ui.menu_item().on("click", op_paste_text, js_handler=PASTE_TEXT_JS):  # v4.55
                 menu_row("Nur Text einfügen", "Strg+Umschalt+V")  # v4.55
-            with ui.menu_item().on("click", op_paste_insert, js_handler=PASTE_JS):
-                menu_row("Als Zeilen einfügen")
+            # with ui.menu_item().on("click", op_paste_insert, js_handler=PASTE_JS):  # v6.11 (entfallen)
+            #     menu_row("Als Zeilen einfügen")  # v6.11 (entfallen)
+            with ui.menu_item(on_click=op_paste_rows_before) as paste_rows_item:  # v6.11
+                menu_row("Kopierte Zeilen vor aktueller Zeile einfügen")  # v6.11
             with ui.menu_item(on_click=op_clear):
                 menu_row("Löschen", "Entf")
             with ui.menu_item(on_click=op_fill_down):  # v3.93
@@ -6243,6 +6438,32 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     F00_delete = F00_insert_mod.Del_Button_Click  # v4.86
     F00_copy = F00_insert_mod.Copy_Button_Click  # v4.87
     F00_options = F00_insert_mod.Options_Button_Click  # v4.91
+    F00_clear = F00_insert_mod.ClearSheet_Button_Click  # v6.12
+    ROW_COMMAND_LABELS = {F00_insert: "Zeilen eingefügt", F00_delete: "Zeilen gelöscht", F00_copy: "Zeilen dupliziert", F00_clear: "Tabelle gelöscht"}  # v6.12: Zeilenbefehle mit Rueckgaengig
+
+    def after_row_command(ws, first_new0, count: int) -> None:  # v6.13
+        """Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste): Start LedNr aller Zeilen neu berechnen; bei Duplizieren (first_new0 = erste Kopie, 0-basiert)
+        die Testtasten der Kopien anlegen. Bisher blieben die alten LED-Nummern stehen, und die Kopie hatte keine Testtaste."""  # v6.13
+        if not M28.Is_Data_Sheet(ws):  # v6.13
+            return  # v6.13
+        old_events = X02.Application.EnableEvents  # v6.13
+        X02.Application.EnableEvents = False  # v6.13
+        try:  # v6.13
+            ws.Activate()  # v6.13
+            M25.Make_sure_that_Col_Variables_match(ws)  # v6.13
+            if first_new0 is not None:  # v6.13
+                for row in range(int(first_new0) + 1, int(first_new0) + 1 + int(count)):  # v6.13
+                    start = X02.Cells(row, M25.Start_V_Col)  # v6.13
+                    if start != "":  # v6.13
+                        M20.Update_TestButtons(row, X02.val(start))  # v6.13
+                    else:  # v6.13
+                        M20.Update_TestButtons(row)  # v6.13
+            M20.Update_Start_LedNr()  # v6.13
+            sync_shapes(ws)  # v6.13
+        except Exception:                          # noqa: BLE001  # v6.13
+            logger.exception("Start LedNr/Testtasten nach dem Zeilenbefehl nicht aktualisiert")  # v6.13
+        finally:  # v6.13
+            X02.Application.EnableEvents = old_events  # v6.13
 
     def run_command(func, label, live=True):
         async def handler():
@@ -6257,6 +6478,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ws = state["ws"]
             sh = ws.tksheet
             insert_at = None  # v4.85
+            copy_count = 1  # v6.13
             # if func is F00_insert:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86 (entfallen)
             if func is F00_insert or func is F00_delete or func is F00_copy:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86: auch Zeilen loeschen (die Zeile an dieser Stelle, damit mehrfaches Loeschen geht)
                 try:  # v4.85
@@ -6264,6 +6486,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     insert_at = min(int(sh.displayed_row_to_data(x)) for x in sel_rows_) if sel_rows_ else selected_row(ws)  # v4.85
                     if func is F00_copy and insert_at is not None:  # v4.87: die Kopie steht unter den markierten Zeilen: die erste kopierte Zeile markieren
                         insert_at += max(len(sel_rows_), 1)  # v4.87
+                        copy_count = max(len(sel_rows_), 1)  # v6.13: Anzahl der Kopien (Testtasten anlegen)
                 except Exception:                  # noqa: BLE001  # v4.85
                     insert_at = selected_row(ws)  # v4.85
             if func is F00_insert or func is F00_delete or func is F00_copy:  # v5.50 (Issue 77): die Zeilen 1 und 2 der Datenblaetter sind geschuetzt
@@ -6279,12 +6502,19 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         sorted(sh.get_selected_rows()), sorted(sh.get_selected_cells()),
                         sh.get_currently_selected())
 
+            row_snap: dict = {}  # v6.12
+
             def work():
                 ws.Activate()
                 try:
                     sync_shapes(ws)                # Bindung und Positionen vor dem Befehl auf den aktuellen Stand
                 except Exception:                  # noqa: BLE001
                     logger.debug("sync_shapes (vorher) fehlgeschlagen", exc_info=True)
+                if func in ROW_COMMAND_LABELS:  # v6.12: Stand vor dem Zeilenbefehl (Rueckgaengig)
+                    try:  # v6.12
+                        row_snap["before"] = sheet_snapshot(ws)  # v6.12
+                    except Exception:              # noqa: BLE001  # v6.12
+                        logger.exception("Stand vor dem Befehl nicht gesichert")  # v6.12
                 try:
                     ac = X02.ActiveCell()          # setzt die globale Selection aus der aktuellen Auswahl
                     logger.info("Aktive Zelle vor dem Befehl: Zeile=%s Spalte=%s | Selection.Row=%s",
@@ -6317,6 +6547,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             failed = False
             try:
                 await run_in_worker(work)
+                if (func is F00_delete or func is F00_copy) and ws in wb.sheets:  # v6.13: Start LedNr und Testtasten der Kopien wie nach einer Eingabe
+                    await run_in_worker(lambda: after_row_command(ws, insert_at if func is F00_copy else None, copy_count))  # v6.13
+                if row_snap.get("before") is not None and ws in wb.sheets:  # v6.12: Seite entfernt (Tabelle loeschen, Ja): kein Schritt
+                    await run_in_worker(lambda: sheet_record(ws, row_snap["before"], tr(ROW_COMMAND_LABELS[func])))  # v6.12
             except Exception as ex:             # noqa: BLE001
                 failed = True
                 logger.exception("Befehl '%s' fehlgeschlagen", label)
@@ -8339,6 +8573,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
                 ui.label("Der Timeline Editor konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe \u2192 Logfile anzeigen).").classes("text-negative")  # v1.39
 
+    # ---- Reiter Timeline Editor2 (Version 6.09): neue Implementierung des Timeline Editors zum Testen; die Seite /timeline2 im iframe (web_timeline2), erst beim ersten Oeffnen  # v6.09
+    patt2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v6.09
+    patt2_container.set_visibility(False)  # v6.09
+
+    def build_patt2():  # v6.09
+        """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09
+        from _web import web_timeline2  # v6.09
+        with patt2_container:  # v6.09
+            web_timeline2.build(ui)  # v6.09
+
     # ---- Einstellungsseiten (aus MacroDef/MacroParamDef erzeugt): Programm, ProgGenerator, ARDUINO
     from _web import web_params
     from _web import web_access                                  # Passwort fuer den Zugriff aus dem Netz (auf der Seite Programm Einstellungen)
@@ -8514,7 +8758,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def ensure_built(tab_name):
         """Seite beim ersten Oeffnen aufbauen (Einstellungsseiten, Farb Test, Servo Test 1 und 2); die Behaelter sind schon da"""  # v1.91
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or tab_name in settings_defs):  # v2.05 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -8533,6 +8778,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_z21()  # v2.05
         elif tab_name == "patt":  # v1.39
             build_patt()  # v1.39
+        elif tab_name == "patt2":  # v6.09
+            build_patt2()  # v6.09
         else:
             build_settings(tab_name)
         logger.info("Seite '%s' aufgebaut in %.1f s", tab_name, time.monotonic() - t_tab)
@@ -8566,7 +8813,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if answer:
                 cfg_page.save()
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or new_tab in settings_defs):  # v2.05 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -8580,6 +8828,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         dcc_container.set_visibility(new_tab == "dcc")  # v1.95
         z21_container.set_visibility(new_tab == "z21")  # v2.05
         patt_container.set_visibility(new_tab == "patt")  # v1.39
+        patt2_container.set_visibility(new_tab == "patt2")  # v6.09
         if new_tab == "patt" and old_tab != "patt" and patt_state["view"] is not None:  # v1.39
             patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
         mon_container.set_visibility(new_tab == "mon")
@@ -8633,6 +8882,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16 (entfallen)
         if start_tab in _web_tabs.BEGINNER_HIDDEN_TABS and _web_tabs.is_beginner_mode(ctrl):  # v2.96
             ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
+        elif start_tab == "patt2":  # v6.10
+            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10
         else:  # v2.96
             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16
     elif start_tab != "pg":                                 # Adresse eines Reiters (zum Beispiel /Farbtest): wie ein Klick auf den Reiter  # v1.96
@@ -8806,6 +9057,9 @@ def _tab_page(tab: str, name: str):  # v1.82
 from _web import web_tabs as _web_tabs                    # noqa: E402  Adressen der Reiter: /Farbtest, /Patterngenerator ... (?vollbild=1: im Vollbild)  # v1.82
 for _name, _tab in _web_tabs.TAB_URLS.items():  # v1.82
     ui.page("/" + _name)(_tab_page(_tab, _name))  # v1.82
+
+from _web import web_timeline2 as _web_timeline2           # noqa: E402  Seite /timeline2 (Inhalt des Reiters Timeline Editor2)  # v6.09
+_web_timeline2.register(ui)  # v6.09
 
 
 PRINT_JOBS: dict = {}  # v4.62: Druckansichten (Kennung -> Funktion(Spaltenliste, mit_farben) -> HTML)

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Häufige Fragen ======
-//Seitenstand 1.07 (2026-12-03), gilt für Version 6.05//
+//Seitenstand 1.08 (2026-12-05), gilt für Version 6.13//
 
 Diese Seite beantwortet Fragen, die Einsteiger oft stellen. Fehlt deine Frage, schau in die [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]] oder frag im [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum der MobaLedLib]].
 
@@ -36,7 +36,7 @@ Anwender haben so das Hauptblatt mit 186 Zeilen in kurzer Zeit übernommen. Prü
 
 ===== Wie mache ich eine Änderung rückgängig? =====
 
-  * **Strg + Z** nimmt die letzte Änderung in der Tabelle zurück, **Strg + Y** stellt sie wieder her (die letzten 50 Änderungen je Blatt, siehe [[anleitungen:mobaledlibstudio:pg_tabelle|Tabelle bedienen]]).
+  * **Strg + Z** nimmt die letzte Änderung in der Tabelle zurück, **Strg + Y** stellt sie wieder her (die letzten 50 Änderungen je Blatt, siehe [[anleitungen:mobaledlibstudio:pg_tabelle|Tabelle bedienen]]). Seit 6.12 gilt das auch für **Zeilenbefehle**: Zeile einfügen, Zeilen löschen, verschieben und duplizieren, Tabelle löschen und Kopierte Zeilen einfügen.
   * Für **größere Schritte** gibt es **Inkrementell speichern** (Menü //Datei//, seit 4.15): Es speichert einen Zwischenstand mit Datum und Uhrzeit im Namen. Zu so einem Stand kannst du später zurückkehren, auch nach einem Neustart. Siehe [[anleitungen:mobaledlibstudio:pg_speichern|Speichern und Laden]].
   * **Beenden ohne Speichern** ist kein Rückgängig: Das Programm hebt die Änderungen auf und fragt beim nächsten Start mit **„Sicherungskopie gefunden“**, ob du sie doch laden willst. Die Frage lässt sich unter //Einstellungen, Allgemein// abschalten.
 

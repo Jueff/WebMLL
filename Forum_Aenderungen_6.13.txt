@@ -1,0 +1,11 @@
+[b]Änderungen seit V6.05 (6.06 bis 6.13)[/b]
+
+[list][*]"Internal Server Error" nach einer frischen Installation behoben: Die Installation nimmt jetzt immer die getesteten Paketversionen. Wer betroffen ist, startet das Installationsskript einfach noch einmal.
+[*]Programm Generator: Ein Knopf für die Ansicht statt drei. Jeder Klick schaltet weiter (Tabelle, Grafik, Beides), Rechtsklick öffnet ein Menü zur direkten Wahl.
+[*]Neuer Reiter "Timeline Editor2" mit einer neuen Fassung des Timeline Editors zum Testen. Er erscheint nur, wenn er unter Einstellungen, Spezialeinstellungen eingeschaltet ist.
+[*]Kontextmenü der Tabelle: "Kopierte Zeilen vor aktueller Zeile einfügen" (früher "Als Zeilen einfügen"). Adresse und Typ gehen dabei nicht mehr verloren.
+[*]Strg+Z / Strg+Y gilt jetzt auch für Zeilenbefehle: Zeile einfügen, löschen, verschieben, duplizieren und Tabelle löschen.
+[*]Nach Zeilen löschen und duplizieren stimmen die Start-LED-Nummern sofort, Kopien haben ihre Testtasten.[/list]
+
+Offen: Servo Test am Nano unter Ubuntu reagiert verzögert; PatternConfigurator-Einstellungen aus Excel werden noch nicht übernommen.
+Nur am PC oder per Test geprüft, nicht an Hardware (Checkliste Punkte 486 bis 491).

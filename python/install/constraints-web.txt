@@ -1,0 +1,22 @@
+# Datei-Version: 1.00 (2026-12-05) - constraints-web.txt, gilt fuer Version 6.06
+# Getestete Versionen der Python-Pakete der Web-Oberflaeche. Die Installer (Windows, Linux, macOS, Raspberry Pi) rufen pip mit
+# "-c constraints-web.txt" auf: pip installiert dann genau diese Versionen, auch wenn es inzwischen neuere gibt.
+# Anlass: opentelemetry-api 1.46.0 (4.12.2026) brach FastAPI ("Internal Server Error", TypeError get_logger()).
+# Hier stehen nur reine Python-Pakete (laufen auf jedem System). Pakete mit uebersetztem Code (orjson, uvloop, httptools,
+# watchfiles, pydantic-core ...) bleiben frei, damit pip fuer jede Python-Version eine fertige Datei findet.
+# NiceGUI 4 und FastAPI ab 0.163 brauchen Python 3.11; fuer Python 3.10 gilt die jeweils zweite Zeile.
+# Neue Versionen erst testen, dann hier eintragen.
+nicegui==4.1.0; python_version >= "3.11"
+nicegui==3.19.0; python_version < "3.11"
+fastapi==0.165.1; python_version >= "3.11"
+fastapi==0.162.5; python_version < "3.11"
+starlette==1.10.0; python_version >= "3.11"
+starlette==1.7.0; python_version < "3.11"
+uvicorn==0.55.0; python_version >= "3.11"
+uvicorn==0.54.0; python_version < "3.11"
+opentelemetry-api==1.46.1
+python-socketio==5.19.0
+python-engineio==4.15.2
+pydantic==2.14.4
+pyserial==3.5
+openpyxl==3.1.5

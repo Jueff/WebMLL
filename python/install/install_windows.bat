@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.13 (2026-11-24) - install_windows.bat
+REM Datei-Version: 1.14 (2026-12-05) - install_windows.bat
+REM 1.14: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 REM 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 REM 1.12: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 REM   1.11: git wird mit installiert (winget), PlatformIO braucht es fuer ESP32 und Pico; /nogit ueberspringt das
@@ -108,7 +109,9 @@ if not exist "%VENV%\Scripts\python.exe" (
 )
 echo [2/4] Pakete installieren (das dauert einige Minuten) ...
 "%VENV%\Scripts\python.exe" -m pip install --upgrade pip
-"%VENV%\Scripts\python.exe" -m pip install --prefer-binary -r "%~dp0requirements-web.txt"
+set "MLL_CONSTRAINTS="
+if exist "%~dp0constraints-web.txt" set MLL_CONSTRAINTS=-c "%~dp0constraints-web.txt"
+"%VENV%\Scripts\python.exe" -m pip install --upgrade --prefer-binary -r "%~dp0requirements-web.txt" %MLL_CONSTRAINTS%
 if errorlevel 1 goto :fehler
 
 REM --- 3. Programmsymbol

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Programm Einstellungen ======
-//Seitenstand 1.25 (2026-12-03), gilt für Version 6.03//
+//Seitenstand 1.26 (2026-12-05), gilt für Version 6.13//
 
 Im Menü **Einstellungen** (seit 4.51, vorher der Reiter **Programm Einstellungen**) passt du das Programm an dich an: die **Sprache**, die **Schriftgröße**, die **Darstellung** und einiges mehr. Die Einstellungen werden **gespeichert**, wenn du auf **Geänderte Einstellungen übernehmen** (bzw. **Speichern**) klickst, und gelten danach für das Programm auf diesem Rechner. Einige wirken **sofort**, andere erst nach einem **Neustart** des Programms. Das steht bei der jeweiligen Einstellung als Hinweis, wenn du mit der Maus darauf zeigst.
 
@@ -81,6 +81,7 @@ Hier steht alles andere. Normalerweise brauchst du nichts davon.
 ^ Einstellung ^ Bedeutung ^
 | **DM Servo Einstellungen anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_dmservo|DM Servo Einstellungen]]. |
 | **Z21 Simulator anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]]. |
+| **Timeline Editor2 anzeigen** (seit 6.10, Vorgabe aus) | Zeigt den Reiter **Timeline Editor2** mit der neuen Fassung des Timeline Editors zum Testen (siehe [[anleitungen:mobaledlibstudio:patterngenerator|Der Timeline Editor]]). Wirkt sofort nach dem Speichern. |
 | **Simulator anzeigen** (seit 3.56, Knopf seit 3.59) | Zeigt neben **Setup übertragen** den Knopf **Setup simulieren** (nur Simulator, ohne LichtMaschine). Die Simulator-Option des Excel-Programms wird dann nicht mehr beachtet. Siehe [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]. |
 | **IP Upload Timeout** | Wie lange das Programm beim Hochladen über das Netz (WLAN-Pico) wartet, in Sekunden. |
 | **RMBUS-Interval (x 100ms)** | Wie oft der [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] die LichtMaschine nach Tastern fragt (1 = alle 100 ms). Normalerweise nicht ändern. |

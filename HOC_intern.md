@@ -1,5 +1,5 @@
-Datei-Version: 1.191 (2026-12-03) - HOC_intern.md
-Stand: Version 6.05
+Datei-Version: 1.200 (2026-12-05) - HOC_intern.md
+Stand: Version 6.13
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,110 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.13 (2026-12-05): Wunsch Harold: Start LedNr und Testtasten nach Löschen und Duplizieren
+
+Beim Test von 6.12 aufgefallen: Zeilen löschen und Zeilen duplizieren über die Werkzeugleiste ließen die alten Werte in Start LedNr stehen, und die Kopie hatte keine Testtaste. Neu `after_row_command` (in `run_command` nach F00_delete und F00_copy, vor dem Rückgängig-Schritt, damit dieser den berechneten Stand enthält): bei Duplizieren Update_TestButtons für die Kopien (erste Kopie = insert_at, Anzahl = markierte Zeilen), dann Update_Start_LedNr und sync_shapes, Ereignisse aus.
+
+Geprüft im Cloud-Browser: drei Zeilen (LED 1, 2, 3), mittlere gelöscht: letzte Zeile hat LED 2; Rückgängig stellt 1, 2, 3 wieder her. Erste Zeile dupliziert: Kopie mit Testtaste und Symbol, LED 1 bis 4; Rückgängig.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| webmobaledlib.py | 6.13 | after_row_command, VERSION, History |
+| install/BETATEST_Checkliste.md | 4.75 | Release 6.13: Punkte 486 bis 491 (6.06 bis 6.13) |
+| install/ANLEITUNG_Installation.md | 6.13 | Release 6.13: Kopfzeile, Fehlersuche „Internal Server Error“ |
+| wiki/webmobaledlib/*.txt | - | Release 6.13: pg_werkzeugleiste 1.17, pg_grafisch 1.09, programmgenerator 1.13, pg_tabelle 1.25, faq 1.08, patterngenerator 1.06, wz_programm_einstellungen 1.26, fehlersuche 1.18, installation 1.07, seiten_update 1.24; LIESMICH_Wiki_Gesamt.md 1.64 |
+
+## 6.12 (2026-12-05): Wunsch Harold: Rückgängig für Zeilenbefehle
+
+Bisher merkte sich der Rückgängig-Verlauf (4.02) nur Zellinhalte mit Position; nach Einfügen, Löschen oder Verschieben von Zeilen passten die Positionen nicht mehr, und der Verlauf wurde geleert. Jetzt legt jeder Zeilenbefehl einen Schritt `{"kind": "sheet", "before", "after"}` an: `sheet_snapshot` sichert das Blatt mit `getData` (wie beim Speichern: Inhalte, Feldfarben, manuelle Farben, ausgeblendete Zeilen, Zeilenhöhen, Spaltenbreiten, Testtasten und Symbole, Anlagenansicht) und die Zeilenzahl; `sheet_restore` setzt es mit `setData` zurück (vorher Shapes, Daten und Farben leeren, danach `sync_shapes`, Update_Start_LedNr). Weil die Zeilenzahl danach wieder stimmt, bleiben die Zellschritte davor gültig. Harold: „Tabelle löschen“ ja, Aus- und Einblenden nein. Bei „Tabelle löschen“ mit „Ja“ (ganze Seite entfernen) gibt es keinen Schritt, nur bei „Nein“ (Inhalt löschen).
+
+Angebunden: Werkzeugleiste Zeile einfügen, Zeilen löschen, Zeilen duplizieren, Tabelle löschen (`run_command`, `ROW_COMMAND_LABELS`), Zeilen verschieben (Zielklick in `fire_selection_event`), Kontextmenü „Kopierte Zeilen vor aktueller Zeile einfügen“ (Einfügen und Schreiben sind ein Schritt), Grafik: Löschen, Verschieben einzeln und mehrfach.
+
+Geprüft im Cloud-Browser: Zeilen löschen, Rückgängig, Wiederholen, Rückgängig; Duplizieren, Verschieben, Kopierte Zeilen einfügen, Tabelle löschen (Nein) jeweils mit Rückgängig, Inhalte, Testtasten und Symbole kommen zurück; Zelländerung, dann Zeile löschen, zweimal Rückgängig und zweimal Wiederholen. Die Grafik-Befehle sind nicht im Browser geprüft (gleicher Ablauf). Nebenbei gesehen, nicht geändert: Zeilen löschen und Duplizieren über die Werkzeugleiste rechnen Start LedNr nicht neu, und die duplizierte Zeile bekommt keine Testtaste.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| webmobaledlib.py | 6.12 | sheet_snapshot, sheet_record, sheet_restore, Rückgängig/Wiederholen für Blattschritte, Anbindung der Zeilenbefehle, import copy, VERSION, History |
+| csv/Web_Languages.csv | - | 5 Texte (Namen der Schritte, „Zeilen“; 7 Sprachen, Vorschläge von Claude) |
+
+## 6.11 (2026-12-05): Wunsch Harold: Kopierte Zeilen vor aktueller Zeile einfügen; Korrektur Adresse und Typ beim Einfügen ganzer Zeilen
+
+Wunsch: Kontextmenü der Tabelle, unter „Einfügen“ ein Punkt „Kopierte Zeilen vor aktueller Zeile einfügen“, nur aktiv nach dem Kopieren ganzer Zeilen. Umgesetzt als Umbenennung und Umbau von „Als Zeilen einfügen“: Der Punkt nimmt die beim Kopieren gemerkten Zeilen (`clip_buf`, neu `whole` und `cols`) samt Feldfarben, liest nicht die Zwischenablage des Browsers, wirkt auch von einer Zelle aus (Zeile der Zelle) und schreibt jede Spalte an ihre echte Position (ausgeblendete Spalten verschieben nichts mehr). Beim Öffnen des Menüs wird er mit `set_enabled` aktiv oder grau geschaltet.
+
+Fehler (Harold): Beim Kopieren und Einfügen einer ganzen Zeile fehlten die Spalten D und E (Adresse, Typ). Im Cloud-Browser nachgestellt: `write_cells` schrieb die Zeile Zelle für Zelle mit Worksheet_Change. Beim Schreiben der Adresse rief M20 `Update_TestButtons` auf; InCnt der Zielzeile war noch leer (die Spalte kommt weiter rechts), und seit der Änderung vom 08.12.25 löscht `Update_TestButtons` dann Typ und Adresse. Korrektur: Zeilen, in denen Adresse oder Typ und InCnt geschrieben werden (`block_rows`), werden wie in Excel als Block ohne Ereignisse geschrieben; danach `after_block_write`: Format_Cells_to_Row, je Zeile Complete_Addr_Column_with_InCnt und Update_TestButtons (mit Startwert), zuletzt Update_Start_LedNr. Gilt auch für „Einfügen“ über die Zeilennummer und für Rückgängig/Wiederholen ganzer Zeilen. Außerdem ruft das Einfügen von Zeilen jetzt `sync_shapes` auf; vorher hielt Update_TestButtons die Tasten der verschobenen Zeilen für verwaist und löschte sie.
+
+Geprüft im Cloud-Browser (NiceGUI 4.1.0): Zeile mit Adresse 5, Typ OnOff, InCnt 1 eingefügt, D und E bleiben, Testtaste vorhanden; Menüpunkt nach dem Kopieren einer Zelle grau, nach dem Kopieren der Zeile aktiv; Einfügen von einer Zelle aus vor Zeile 4, Start LedNr neu berechnet, Testtasten beider Zeilen vorhanden.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| webmobaledlib.py | 6.11 | Menüpunkt, clip_buf whole/cols, op_paste_rows_before, block_rows, after_block_write, sync_shapes nach dem Einfügen, VERSION, History |
+| csv/Web_Languages.csv | - | 2 Texte (Menüpunkt, Hinweis; 7 Sprachen, Vorschläge von Claude) |
+
+## 6.10 (2026-12-05): Wunsch Harold: Timeline Editor2 nur mit Einstellung
+
+Damit der neue Reiter die Anwender nicht verwirrt, erscheint er nur mit der neuen Einstellung „Timeline Editor2 anzeigen“ (`ShowTimelineEditor2`, Programm Einstellungen, Spezialeinstellungen, hinter „Z21 Simulator anzeigen“; Vorgabe aus). Umsetzung wie beim Z21 Simulator: `OPTIONAL_TABS["patt2"]`, neue Option in `PARAM_ADDITIONS`; `apply_optional_tabs` blendet den Reiter beim Aufbau der Seite und sofort nach dem Speichern ein oder aus. Im Anfänger-Modus bleibt er ausgeblendet. Wer die Adresse /TimelineEditor2 bei ausgeschalteter Einstellung öffnet, bekommt einen Hinweis, wo man sie einschaltet (bisher hätte der Hinweis „DM Servo Einstellungen anzeigen“ genannt). Die Knopfleiste aus Harolds Screenshot ist dort noch ein Platzhalter und kommt mit der nächsten Version des Editors. Geprüft: `tab_enabled` (leer/aus, an, an mit Anfänger-Modus) und die Reihenfolge der Optionen mit einer nachgebauten Konfiguration; Studio nicht gestartet.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_tabs.py | 1.45 | Option ShowTimelineEditor2, OPTIONAL_TABS |
+| csv/Web_Languages.csv | - | 3 Texte (Option, Hinweistext, Hinweis bei der Adresse; 7 Sprachen, Vorschläge von Claude) |
+| webmobaledlib.py | 6.10 | Hinweis bei /TimelineEditor2, VERSION, History, REQUIRED_FILES |
+
+## 6.09 (2026-12-05): Wunsch Harold: neuer Timeline Editor zum Testen (Reiter Timeline Editor2)
+
+Harold hat eine neue Implementierung des Timeline Editors geschickt (TimelineEditor_v37_komplett.zip: pattern_timeline_editor_gui_v37.py, timeline_history_v32.py, timeline_validation_v33.py, timeline_columns_v36.py, timeline_regression_v37.py). Sie kommt zusätzlich als Reiter „Timeline Editor2“ direkt hinter „Timeline Editor“; der bestehende Timeline Editor bleibt unverändert. Der neue Editor ist eine eigene NiceGUI-Seite `/timeline2`; der Reiter zeigt sie in einem iframe (`web_timeline2.build`), weil das CSS des Editors global gilt (`body`, `.grid`, `.cell`, `.title`, `.top`, `.head`, `.q-page`) und sonst das Studio verstellen würde. Änderungen an den Dateien aus der ZIP: Importe relativ (Paket `_web/timeline2`), CSS als `_CSS`, Aufbau der Oberfläche in `build()` statt beim Import, `ui.run` entfallen. `build()` setzt das Muster bei jedem Laden der Seite auf die Vorgabe zurück (passend zu den Vorgaben der Eingabefelder). Adresse `/TimelineEditor2` öffnet das Studio mit diesem Reiter; im Anfänger-Modus ausgeblendet. Einschränkungen: Der Zustand liegt im Modul (zwei offene Fenster teilen sich ein Muster), keine Übernahme in die Tabelle (Ergebnis nur über die Zwischenablage), kein dunkler Modus im iframe. Regressionstest aus der ZIP als `test_timeline2.py` (läuft ohne NiceGUI). Im Browser mit NiceGUI 4.1.0 und web_i18n.install geprüft: Seite im iframe, Eingabe von Dauer und Werten, erzeugtes Pattern und Kontextmenü der Spalten verhalten sich wie das Original v37; das CSS des Editors wirkt nicht auf die umgebende Seite. Das ganze Studio wurde nicht gestartet.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_timeline2.py | 1.00 | neu: Seite /timeline2, Inhalt des Reiters (iframe) |
+| _web/timeline2/__init__.py | 1.00 | neu: Paket |
+| _web/timeline2/pattern_timeline_editor_gui_v37.py | 1.00 | neu aus v37: relative Importe, build(), ohne ui.run |
+| _web/timeline2/timeline_history_v32.py | 1.00 | neu aus v37, nur Header |
+| _web/timeline2/timeline_validation_v33.py | 1.00 | neu aus v37, nur Header |
+| _web/timeline2/timeline_columns_v36.py | 1.00 | neu aus v37, nur Header |
+| _web/web_tabs.py | 1.44 | Adresse /TimelineEditor2, Titel, Anfänger-Modus |
+| csv/Web_Languages.csv | - | 2 Texte (Reitername, Fehlermeldung) |
+| test_timeline2.py | 1.00 | neu: Regressionstest aus v37 |
+| webmobaledlib.py | 6.09 | Reiter patt2, Container, Seite registrieren, VERSION, History, REQUIRED_FILES |
+
+## 6.08 (2026-12-05): Korrektur zu 6.07: Tooltip des Ansicht-Knopfs
+
+Harold: Der Knopf funktioniert, der Tooltip zeigt aber immer „Tabelle (aktiv)“. Ursache: `web_i18n.install` ersetzt `ui.tooltip` (und `ui.label`) durch abgeleitete Klassen; `element.tooltip()` legt aber die Originalklasse an, `_find(..., ui.tooltip)` fand den Tooltip deshalb nicht, `set_text` lief nie. In 6.07 nur ohne web_i18n getestet. Jetzt sucht `_find` nach den Klassen aus `nicegui.elements` (Image, Label, Tooltip). Mit web_i18n.install nachgestellt und mit NiceGUI 3.19.0 und 4.1.0 im Browser geprüft.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_viewswitch.py | 1.02 | Tooltip, Bild und Beschriftung über die Originalklassen finden |
+| webmobaledlib.py | 6.08 | VERSION, History, REQUIRED_FILES |
+
+## 6.07 (2026-12-05): Wunsch Harold: ein Ansicht-Knopf statt drei
+
+Die drei Knöpfe Tabelle, Grafik, Beides (web_viewswitch 1.00, gewählte Ansicht gelb) sind ein Knopf im Stil der Werkzeugleiste. Klick schaltet Tabelle → Grafik → Beides → Tabelle (Reihenfolge = `VIEWS`). Symbol und Text zeigen die Ansicht, die der nächste Klick einstellt (`next_view`). Rechtsklick öffnet `ui.context_menu` mit allen drei Ansichten (Symbol, Name, Haken bei der aktuellen); auf Touch-Geräten öffnet Quasar das Menü mit langem Drücken. Tooltip (`tooltip_text`, zwei Zeilen): „Ansichten der Reihe nach: Tabelle (aktiv) → Grafik → Beides → von vorn“ und „Klick: Grafik. Rechtsklick (iPad: lange drücken): Ansicht direkt wählen“. Aufrufe der Klasse unverändert (value, set_value, set_visibility, images, labels), neu der Parameter `tr`. Achtung NiceGUI 4: `element.tooltip()` legt den Tooltip neben dem Knopf an (target), nicht darin; `_find` sucht in Knopf und Zeile. Die CSS-Regeln `mll-view-on` in web_layout.py werden nicht mehr benutzt, bleiben aber stehen. Im Browser mit NiceGUI 3.19.0 und 4.1.0 geprüft (Klick, Kontextmenü, Tooltip), nicht auf dem iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| _web/web_viewswitch.py | 1.01 | ein Knopf, Kontextmenü, Tooltip mit allen Ansichten |
+| csv/Web_Languages.csv | - | 3 Texte des Tooltips (7 Sprachen, Vorschläge von Claude) |
+| test_viewswitch.py | 1.00 | neu: Reihenfolge, Tooltip, Texte in Web_Languages.csv |
+| webmobaledlib.py | 6.07 | ViewSwitch mit tr, VERSION, History, REQUIRED_FILES |
+
+## 6.06 (2026-12-05): Internal Server Error nach frischer Installation (Paketversionen festgelegt)
+
+Ein Anwender (Windows 11, frische Installation) bekam beim Start nur „Internal Server Error“: `TypeError: get_logger() takes 1 positional argument but 3 positional arguments (and 1 keyword-only argument) were given` in `fastapi/telemetry/_asgi.py`, Zeile 332. Ursache: FastAPI braucht seit 0.160 `opentelemetry-api`. Version 1.46.0 (4.12.2026, 17:20 UTC) machte die Argumente von `get_logger()` keyword-only, 1.46.1 (21:25 UTC) nahm das zurück. Die Installer installierten ungepinnt und ohne `--upgrade`, ein erneuter Lauf reparierte daher nichts. Mit 1.46.0 nachgestellt (HTTP 500, gleicher TypeError), mit den neuen Constraints unter Python 3.10 und 3.13 repariert und gestartet (HTTP 200).
+
+Neu: `install/constraints-web.txt` mit den getesteten Versionen der reinen Python-Pakete (nicegui, fastapi, starlette, uvicorn, opentelemetry-api, python-socketio, python-engineio, pydantic, pyserial, openpyxl); für Python 3.10 eigene Zeilen (NiceGUI 4 und FastAPI ab 0.163 brauchen 3.11). Pakete mit übersetztem Code bleiben frei. Neue Paketversionen erst testen, dann dort eintragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| install/constraints-web.txt | 1.00 | neu: getestete Paketversionen |
+| install/requirements-web.txt | 1.02 | opentelemetry-api!=1.46.0 |
+| pi/requirements-pi.txt | 1.02 | opentelemetry-api!=1.46.0 |
+| install/install_windows.bat | 1.14 | pip install --upgrade -c constraints-web.txt |
+| install/install_linux.sh | 1.12 | pip install --upgrade -c constraints-web.txt |
+| install/install_mac.command | 1.16 | pip install --upgrade -c constraints-web.txt |
+| pi/install_pi.sh | 1.14 | pip install --upgrade -c install/constraints-web.txt |
+| _web/web_update.py | 1.18 | pip_install mit --upgrade und Constraints; geänderte constraints-web.txt löst die Paketaktualisierung aus |
+| webmobaledlib.py | 6.06 | VERSION, History, REQUIRED_FILES |
 
 ## 6.05 (2026-12-03): Korrektur zu 6.04: Parameternamen MinHue und MaxHue
 

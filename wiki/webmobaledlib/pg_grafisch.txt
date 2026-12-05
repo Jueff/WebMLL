@@ -1,15 +1,17 @@
 ====== MobaLedLib Studio – Die grafische Ansicht ======
-//Seitenstand 1.08 (2026-11-24), gilt für Version 5.12//
+//Seitenstand 1.09 (2026-12-05), gilt für Version 6.13//
 
 Neben der Tabelle zeigt MobaLedLib Studio deine Zeilen auch **als Bild**. Du siehst auf einen Blick, welches Gerät an welcher LED-Kette hängt, und kannst Effekte **mit der Maus** anlegen und verschieben. Das gab es in der Excel-Version nicht.
 
 ===== Die Ansicht wählen =====
 
-Über der Tabelle stehen drei Knöpfe:
+Rechts in der Werkzeugleiste steht der **Ansicht-Knopf** (seit 6.07, vorher drei Knöpfe). Jeder Klick schaltet weiter, in dieser Reihenfolge:
 
   * **Tabelle:** nur die Tabelle (Standard).
   * **Grafik:** nur das Bild.
   * **Beides:** das Bild oben, die Tabelle unten. Die **Trennlinie** dazwischen ziehst du mit der Maus oder dem Finger. Ein **Doppelklick** auf die Trennlinie stellt sie zurück.
+
+Der Knopf zeigt die Ansicht, die der **nächste Klick** einstellt. Mit einem **Rechtsklick** (iPad: lange drücken) wählst du die Ansicht direkt aus einem Menü. Der Tooltip nennt alle drei Ansichten und markiert die aktive.
 
 Welche Ansicht beim Start gilt, stellst du im Menü **Einstellungen, Programm Generator** ein (**Standardansicht des Programm Generators**).
 
@@ -84,5 +86,5 @@ Das Bild und die Positionen werden mit deiner Arbeit **gespeichert**. Zum Weiter
 
 ===== Gut zu wissen =====
 
-  * Änderungen an der **Tabelle** (Zeilen einfügen, verschieben, löschen) lassen sich mit dem Rückgängig-Knopf der Grafik **nicht** zurücknehmen. Er gilt nur für die Positionen in der Grafik.
+  * Der Rückgängig-Knopf **↶** der Grafik gilt nur für die **Positionen**, das Ausrichten und die Größe. **Zeilen**, die du in der Grafik löschst oder verschiebst, und Zeilenbefehle der Tabelle (einfügen, verschieben, löschen, duplizieren) nimmst du seit 6.12 mit **Strg + Z** der Tabelle oder über ihr Kontextmenü zurück (siehe [[anleitungen:mobaledlibstudio:pg_tabelle|Die Tabelle bedienen]]).
   * Die Positionen hängen an der **Zeile** (dem Makroaufruf). Wenn du den Aufruf änderst, bekommt die Zeile einen neuen automatischen Platz.
