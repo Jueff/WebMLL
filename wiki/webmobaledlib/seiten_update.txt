@@ -1,11 +1,11 @@
 ====== Seiten Update ======
-//Seitenstand 1.22 (2026-12-01), gilt für Version 5.90//
+//Seitenstand 1.23 (2026-12-05), gilt für Version 6.05//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
 **Stand des Pakets:** MobaLedLib Studio 5.23 (neue Seite `startseite`). Die Spalte //Seit Paket 3.93// zeigt, ob die Seite gegenüber dem Paket 3.93 **neu** oder **geändert** ist (**nur Seitenstand**: nur die Kopfzeile mit Seitenstand und Programmversion hat sich geändert, die Seite wurde geprüft). Alle Seiten wurden für 4.79 geprüft. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
 
-===== Seiten (41, davon 22 inhaltlich neu oder geändert seit Stand 3.93) =====
+===== Seiten (41, davon 23 inhaltlich neu oder geändert seit Stand 3.93) =====
 
 ^ Seite ^ Titel ^ Seitenstand ^ Seit Paket 3.93 ^ Bearbeiten ^
 | [[anleitungen:mobaledlibstudio:aktualisieren|aktualisieren]] | webMobaLedLib – Das Programm aktualisieren | 1.06 | **geändert** | [[anleitungen:mobaledlibstudio:aktualisieren?do=edit|bearbeiten]] |
@@ -17,7 +17,7 @@
 | [[anleitungen:mobaledlibstudio:fehler_melden|fehler_melden]] | Fehler melden und Wünsche eintragen | 1.04 | nur Seitenstand | [[anleitungen:mobaledlibstudio:fehler_melden?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:installation|installation]] | webMobaLedLib – Installation | 1.06 | nur Seitenstand | [[anleitungen:mobaledlibstudio:installation?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:led_farbanimation|led_farbanimation]] | webMobaLedLib – LED Farb-Animation | 1.06 | nur Seitenstand | [[anleitungen:mobaledlibstudio:led_farbanimation?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:linux|linux]] | webMobaLedLib – Installation unter Linux | 1.08 | nur Seitenstand | [[anleitungen:mobaledlibstudio:linux?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:linux|linux]] | webMobaLedLib – Installation unter Linux | 1.09 | **geändert** (FEDORA Installation) | [[anleitungen:mobaledlibstudio:linux?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:macos|macos]] | webMobaLedLib – Installation auf dem Mac | 1.08 | nur Seitenstand | [[anleitungen:mobaledlibstudio:macos?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:mitentwickeln|mitentwickeln]] | Mitentwickeln | 1.04 | nur Seitenstand | [[anleitungen:mobaledlibstudio:mitentwickeln?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:modus|modus]] | webMobaLedLib – Anfänger Modus und Experten Modus | 1.08 | **geändert** | [[anleitungen:mobaledlibstudio:modus?do=edit|bearbeiten]] |

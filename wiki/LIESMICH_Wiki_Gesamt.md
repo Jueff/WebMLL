@@ -1,9 +1,13 @@
-Datei-Version: 1.62 (2026-11-30) - LIESMICH_Wiki_Gesamt.md
-Gilt für Version 5.90
+Datei-Version: 1.63 (2026-12-05) - LIESMICH_Wiki_Gesamt.md
+Gilt für Version 6.05
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
+
+## Neu seit Stand 5.90 (Stand 6.05)
+
+* **Geändert:** `linux` (1.09, neuer Abschnitt „FEDORA Installation“: udev-Regeln nach PlatformIO, Gruppe dialout, ggf. Python 3.13, ggf. Firewall-Port 8080, bei Problemen Ordner mobaledlib löschen und neu installieren; Hinweis aus dem Forum), `seiten_update` (1.23).
 
 ## Neu seit Stand 5.84 (Stand 5.90)
 
@@ -138,7 +142,7 @@ Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand 
 | `fehlersuche.txt` | `anleitungen:mobaledlibstudio:fehlersuche` | 1.09 |
 | `installation.txt` | `anleitungen:mobaledlibstudio:installation` | 1.02 |
 | `led_farbanimation.txt` | `anleitungen:mobaledlibstudio:led_farbanimation` | 1.02 |
-| `linux.txt` | `anleitungen:mobaledlibstudio:linux` | 1.02 |
+| `linux.txt` | `anleitungen:mobaledlibstudio:linux` | 1.09 |
 | `macos.txt` | `anleitungen:mobaledlibstudio:macos` | 1.04 |
 | `modus.txt` | `anleitungen:mobaledlibstudio:modus` | 1.01 |
 | `patterngenerator.txt` | `anleitungen:mobaledlibstudio:patterngenerator` | 1.00 |

@@ -1,7 +1,7 @@
 ====== MobaLedLib Studio – Installation unter Linux ======
-//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.09 (2026-12-05), gilt für Version 6.05//
 
-Diese Seite gilt für **Linux mit Desktop**, zum Beispiel Linux Mint, Ubuntu, Debian, Fedora, Arch und openSUSE. Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt.
+Diese Seite gilt für **Linux mit Desktop**, zum Beispiel Linux Mint, Ubuntu, Debian, Fedora, Arch und openSUSE. Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt. Unter **Fedora** brauchst du ein paar Schritte mehr, siehe [[#fedora_installation|FEDORA Installation]].
 
 ===== Das brauchst du =====
 
@@ -59,6 +59,28 @@ Am Ende steht im Fenster, dass die Installation fertig ist. **Melde dich jetzt e
 ===== Schritt 5: Die LichtMaschine anschließen =====
 
 Stecke die LichtMaschine mit dem USB-Kabel an. Wie es dann weitergeht, steht auf der Seite [[anleitungen:mobaledlibstudio:erstes_programm|Dein erstes Programm]].
+
+===== FEDORA Installation =====
+
+Unter **Fedora** klappt die Installation mit ein paar zusätzlichen Schritten. Diese Lösung stammt von einem Anwender aus dem [[https://forum.mobaledlib.de/viewtopic.php?t=1297|Forum]]. Mach die Schritte 1 bis 4 **vor** der Installation (Schritt 3 oben) im Terminal:
+
+  - **udev-Regeln installieren**, so wie es in der [[https://docs.platformio.org/en/stable/core/installation/udev-rules.html|PlatformIO-Anleitung zu den udev-Regeln]] steht. Damit darf dein Benutzer auf den USB-Anschluss der LichtMaschine zugreifen:<code>
+curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+</code>Ziehe danach das USB-Kabel der LichtMaschine einmal ab und stecke es wieder an.
+  - **Deinen Benutzer zur Gruppe dialout hinzufügen:**<code>
+sudo usermod -a -G dialout $USER
+</code>Das gilt erst, wenn du dich **einmal ab- und wieder angemeldet** hast.
+  - **Gegebenenfalls eine ältere Python-Version installieren** (zum Beispiel 3.13), wenn die Installation mit der Python-Version deines Fedora nicht klappt. Das Installationsskript nimmt Python 3.13 von selbst, wenn es vorhanden ist:<code>
+sudo dnf install python3.13
+</code>
+  - **Gegebenenfalls den Port 8080 in der Firewall freigeben**, wenn der Browser MobaLedLib Studio nicht erreicht oder du von einem anderen Gerät im Heimnetz darauf zugreifen willst:<code>
+sudo firewall-cmd --add-port=8080/tcp
+</code>Diese Freigabe gilt bis zum nächsten Neustart. Soll sie dauerhaft gelten: ''sudo firewall-cmd --permanent --add-port=8080/tcp'' und danach ''sudo firewall-cmd --reload''.
+  - **MobaLedLib Studio installieren**, wie oben in den Schritten 1 bis 4 beschrieben.
+
+**Wenn es danach nicht klappt:** Lösche den Ordner **mobaledlib** ganz, entpacke die Datei **webmobaledlib.zip** neu (Schritt 2) und lass die Installation noch einmal laufen (Schritt 3). Deine Einstellungen und Tabellen liegen getrennt im Datenordner und bleiben erhalten.
 
 ===== Linux-Server ohne Bildschirm =====
 
