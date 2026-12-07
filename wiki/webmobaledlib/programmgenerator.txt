@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Programmgenerator ======
-//Seitenstand 1.13 (2026-12-05), gilt für Version 6.13//
+//Seitenstand 1.14 (2026-12-07), gilt für Version 6.20//
 
 Der **Programmgenerator** ist das Herz von MobaLedLib Studio. In einer **Tabelle** legst du fest, was auf deiner Anlage passieren soll. Daraus erzeugt das Programm das Programm für die LichtMaschine und überträgt es.
 
@@ -12,7 +12,7 @@ Diese Seite zeigt dir, wie das Fenster aufgebaut ist und wie du Schritt für Sch
 ^ Bereich ^ Was ist das? ^
 | **Kopfzeile** | Ganz oben: der Titel mit der **Programmversion**, rechts der Knopf **Mit LichtMaschine verbinden** mit dem **Verbindungsstatus** („Nicht verbunden“ oder „Verbunden mit …“) direkt daneben (der Knopf funktioniert nur, wenn auf der LichtMaschine schon ein MobaLedLib-Programm läuft), **Vollbild** und **Beenden**. Meldungen des Programms stehen in der Menüzeile neben „Zwischengespeichert“. |
 | **Menü** | **Datei**, **Tabelle**, **Einstellungen** und **Hilfe**. Hier laden und speichern du deine Arbeit, färbst und rechnest die Tabelle neu und stellst das Programm ein. Die LichtMaschine verbindest du mit dem Knopf oben rechts und seinem Pfeil. |
-| **Reiter** | Darunter die Seiten des Programms: **Programm Generator** (diese Seite), [[anleitungen:mobaledlibstudio:patterngenerator|**Timeline Editor**]], **Farb Test**, **Servo Einstellungen**, **Sound Test**, **DCC Keyboard**, **Serial Monitor** und weitere. Der Reiter **Timeline Editor2** (neuer Timeline Editor zum Testen, seit 6.09) erscheint nur, wenn er in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] unter Spezialeinstellungen eingeschaltet ist. Die Einstellungen des Programms stehen im Menü **Einstellungen**, nicht mehr in Reitern. |
+| **Reiter** | Darunter die Seiten des Programms: **Programm Generator** (diese Seite), [[anleitungen:mobaledlibstudio:patterngenerator|**Timeline Editor**]], **Farb Test**, **Servo Einstellungen**, **Sound Test**, **DCC Keyboard**, **Serial Monitor** und weitere. Der Reiter **Timeline Editor2** (neuer Timeline Editor zum Testen, seit 6.09; seit 6.15 bearbeitet er dieselben Blätter wie der Timeline Editor) erscheint nur, wenn er in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] unter Spezialeinstellungen eingeschaltet ist. Die Einstellungen des Programms stehen im Menü **Einstellungen**, nicht mehr in Reitern. |
 | **Werkzeugleiste** | Die Knöpfe mit Symbol und Beschriftung: **Dialog Wizard**, **Setup übertragen**, **Zeilen löschen** und so weiter. Rechts davon schaltest du mit dem **Ansicht-Knopf** zwischen **Tabelle**, **Grafik** und **Beides** um (Rechtsklick: Ansicht direkt wählen) und siehst die Version der MobaLedLib-Bibliothek. |
 | **Tabelle** | Die Arbeitsfläche. Jede Zeile ist ein Effekt oder ein Gerät. |
 | **Blattreiter** | Ganz unten: die **Blätter** der Tabelle (**DCC**, **Selectrix**, **CAN**, **LNet**, **Examples**, **Config**). |
@@ -34,7 +34,7 @@ Du füllst die Spalten nicht alle von Hand aus. Der **Dialog Wizard** führt dic
 | **Adresse oder Name** | Die **Adresse** (zum Beispiel die DCC-Adresse eines Schalters) oder ein **Name** für den Auslöser. |
 | **Beschreibung** | Ein freier Text von dir, zum Beispiel „Bahnhofsgebäude Licht“. |
 | **Verteiler-Nummer / Stecker-Nummer** | Notizen, an welchem Anschluss das Gerät hängt. Sie dienen nur der Übersicht. |
-| **Icon** | Das **Symbol** des gewählten Makros. Ein Klick darauf öffnet die **Makroauswahl**. |
+| **Icon** | Das **Symbol** des gewählten Makros. Ein Klick darauf öffnet die **Makroauswahl**. Seit 6.16 steht als Überschrift ein **Symbol** statt des Wortes „Icon“, und die Spalte ist nur so breit wie die Symbole. |
 | **Name** | Der Name des Makros, zum Beispiel „Belebtes Haus“. |
 | **Beleuchtung, Sound, oder andere Effekte** | Der **Aufruf des Makros** mit seinen Werten. Das Programm trägt ihn selbst ein. Von Hand sollten ihn nur Fortgeschrittene ändern. |
 | **Start LedNr, LEDs** | Die Nummer der **ersten LED** der Zeile und die **Zahl der LEDs**. Das Programm rechnet beides selbst. |

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Tabelle bedienen ======
-//Seitenstand 1.25 (2026-12-05), gilt für Version 6.13//
+//Seitenstand 1.26 (2026-12-07), gilt für Version 6.20//
 
 In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] steht jede Zeile für einen Effekt oder ein Gerät. Auf dieser Seite steht, wie du die Tabelle bedienst.
 
@@ -7,7 +7,7 @@ In der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgene
 
 Der einfachste Weg ist der Knopf **Dialog Wizard** in der Werkzeugleiste. Er führt dich durch alle Angaben: Adresse, Typ, Beschreibung, Verteiler, danach die **Makroauswahl** und die **Werte** des Makros. Zum Schluss steht die fertige Zeile in der Tabelle.
 
-Du kannst auch **direkt auf das Symbol** in der Spalte **Icon** einer Zeile klicken. Dann öffnet sich nur die Makroauswahl für diese Zeile.
+Du kannst auch **direkt auf das Symbol** in der Spalte **Icon** einer Zeile klicken (seit 6.16 steht über dieser schmalen Spalte ein Symbol statt des Wortes „Icon“). Dann öffnet sich nur die Makroauswahl für diese Zeile.
 
 ===== Die Makroauswahl =====
 
@@ -58,9 +58,9 @@ Mit der **rechten Maustaste** (auf dem Tablet: lange drücken) auf eine Zelle er
 
 ===== Mehrere Zeilen auf einmal =====
 
-Klicke auf die **Zeilennummer**, um eine Zeile zu markieren. Mit der **Umschalttaste** markierst du einen Bereich, mit der **Strg-Taste** (am Mac **Cmd**) einzelne Zeilen. Du kannst auch mit der Maus einen Bereich von Zellen über mehrere Zeilen aufziehen.
+Klicke auf die **Zeilennummer**, um eine Zeile zu markieren. Mehrere Zeilen markierst du wie in Excel **mit der Maus** (seit 6.19): Drücke die linke Maustaste auf der Zeilennummer der ersten Zeile, ziehe bis zur letzten Zeile und lass los. Am oberen oder unteren Rand rollt die Tabelle mit. Das klappt gleich nach dem Öffnen der Tabelle, ohne vorher in die Tabelle zu klicken (seit 6.20). Mit der **Umschalttaste** markierst du einen Bereich, mit der **Strg-Taste** (am Mac **Cmd**) einzelne Zeilen. Du kannst auch mit der Maus einen Bereich von Zellen über mehrere Zeilen aufziehen.
 
-Die Knöpfe **Zeilen duplizieren**, **Zeilen löschen**, **Zeilen verschieben** und **Aus- oder Einblenden** wirken auf **alle markierten Zeilen**. Die Kopien beim Duplizieren stehen hinter der letzten markierten Zeile. Nach **Einfügen**, **Löschen**, **Duplizieren** und **Verschieben** springt die Ansicht nicht, und die betroffene Zeile ist markiert, so dass du gleich weiterarbeiten kannst (seit 4.84 bis 4.88). Was jeder Knopf macht, steht auf der Seite [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|Die Werkzeugleiste]].
+Die Knöpfe **Zeilen duplizieren**, **Zeilen löschen**, **Zeilen verschieben** und **Aus- oder Einblenden** wirken auf **alle markierten Zeilen**. Die Kopien beim Duplizieren stehen hinter der letzten markierten Zeile, immer in der Tabelle, in der du gerade arbeitest (seit 6.18). Nach **Einfügen**, **Löschen**, **Duplizieren** und **Verschieben** springt die Ansicht nicht, und die betroffene Zeile ist markiert, so dass du gleich weiterarbeiten kannst (seit 4.84 bis 4.88). Was jeder Knopf macht, steht auf der Seite [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|Die Werkzeugleiste]].
 
 ===== Die Funktion „Logic“: Bedingungen zusammenstellen =====
 
