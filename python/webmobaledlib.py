@@ -1,8 +1,8 @@
-# Datei-Version: 6.18 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.20 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.18
+# Version:        6.20
 # Last Update:    2026-12-07
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -490,6 +490,8 @@
 #   6.16  2026-12-07  Wunsch Harold: Spalte Icon (J) der Datenblaetter zeigt als Ueberschrift ein Symbol (icons/Icon_Icon.png, icons_gross/Icon_Icon.png) statt des Textes Icon und ist so schmal wie das Symbol (feste Breite, icon_column_width, CSS mll-icon-col; gespeicherte Spaltenbreite bleibt). Zeilen mit '# v6.16'
 #   6.17  2026-12-07  Wunsch Harold: History of Change im Dateikopf aufsteigend nach Version sortiert (Eintraege lagen in Bloecken durcheinander, z. B. 5.73 bis 5.19 abwaerts nach 6.16); Inhalt der Eintraege unveraendert, keine Code-Aenderung. Gleiche Versionsnummer zweimal vergeben: 1.63, 2.87, 5.50 (beide Eintraege bleiben). 5.62 traegt ein frueheres Datum als 5.61
 #   6.18  2026-12-07  Fehler Harold: Zeilen duplizieren schrieb die Kopie immer in das Blatt, in dem zuerst dupliziert wurde (ExcelAPI.RowDict hielt das erste aktive Blatt fest; XLA_Application 1.26). Zeilen mit '# v6.18'
+#   6.19  2026-12-07  Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren (linke Maustaste auf der Zeilennummer druecken und ziehen, Tabelle rollt am Rand mit; JS_ROW_DRAG, on_row_drag). Zeilen mit '# v6.19'
+#   6.20  2026-12-07  Fehler Harold: Ziehen auf der Zeilennummer wirkte erst nach einem Klick in die Tabelle. Unter NiceGUI 3 heisst das Tabellenelement 'c143' statt 'ng-143', die Grid-API wurde nicht gefunden (mllGetApi, mllRowDragApi). Zeilen mit '# v6.20'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1734,7 +1736,8 @@ window.mllCellFocused = function (e) {
 // Die Tabelle wird nach Befehlen neu aufgebaut (neue Grid-API): die aktuelle API immer ueber das NiceGUI-Element holen, window.mllApi kann veraltet sein.
 window.mllGetApi = function () {
   const el = document.querySelector('.nicegui-aggrid');
-  const id = el ? parseInt(String(el.id).replace('ng-', ''), 10) : NaN;
+  // const id = el ? parseInt(String(el.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
+  const id = el ? parseInt(String(el.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: NiceGUI 4 nennt das Element 'ng-143', NiceGUI 3 (Python 3.10) 'c143'
   try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
   return window.mllApi;
 };
@@ -1794,6 +1797,104 @@ window.mllEditStarted = function (e) {
     inp.addEventListener('keydown', ev => window.mllArrowNav(e.api, ev), true);
   }, 0);
 };
+"""
+
+# v6.19: Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren. Linke Maustaste auf einer Zeilennummer druecken, bis zur letzten
+# gewuenschten Zeile ziehen und loslassen. Am oberen und unteren Rand rollt die Tabelle mit. Waehrend des Ziehens setzt der Browser die Auswahl
+# (Quelle 'mllRowDrag', on_selection_changed uebergeht sie), beim Loslassen meldet er die Zeilen einmal mit 'mll_row_drag' an den Server.
+JS_ROW_DRAG = """
+window.mllRowDrag = null;
+window.mllRowDragEnd = 0;
+window.mllRowDragApi = function (el) {
+  const g = el && el.closest ? el.closest('.nicegui-aggrid') : null;
+  // const id = g ? parseInt(String(g.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
+  const id = g ? parseInt(String(g.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: auch 'c143' (NiceGUI 3)
+  try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
+  return window.mllGetApi ? window.mllGetApi() : null;
+};
+// Bereich der Datenzeilen auf dem Bildschirm (ohne Kopfzeile und angeheftete Zeilen). AG Grid 35 (NiceGUI 4) hat .ag-grid-viewport mit Kopf und
+// angehefteten Zeilen darin, AG Grid 34 (NiceGUI 3, Python 3.10) .ag-body-viewport.
+window.mllRowDragArea = function (d) {
+  const r = d.vp.getBoundingClientRect();
+  let top = r.top, bottom = r.bottom;
+  d.grid.querySelectorAll('.ag-header, .ag-grid-pinned-top-rows, .ag-floating-top').forEach(e => { const b = e.getBoundingClientRect(); if (b.height > 0) top = Math.max(top, b.bottom); });
+  d.grid.querySelectorAll('.ag-grid-pinned-bottom-rows, .ag-floating-bottom').forEach(e => { const b = e.getBoundingClientRect(); if (b.height > 0) bottom = Math.min(bottom, b.top); });
+  return {top: top, bottom: bottom};
+};
+window.mllRowDragUpdate = function () {
+  const d = window.mllRowDrag;
+  if (!d) return;
+  const r = window.mllRowDragArea(d);
+  const y = Math.max(r.top + 2, Math.min(r.bottom - 2, d.y));
+  const el = document.elementFromPoint(d.x, y);
+  const rowEl = el && el.closest ? el.closest('.ag-row') : null;
+  if (!rowEl || !d.grid.contains(rowEl) || rowEl.classList.contains('ag-row-pinned') || rowEl.closest('.ag-floating-top, .ag-floating-bottom')) return;
+  const node = d.api.getRowNode(rowEl.getAttribute('row-id'));
+  if (!node || node.rowPinned || node.rowIndex === null || node.rowIndex === undefined) return;
+  if (node.rowIndex === d.end && d.moved) return;
+  if (node.rowIndex === d.start && !d.moved) return;
+  d.moved = true;
+  d.end = node.rowIndex;
+  const lo = Math.min(d.start, d.end), hi = Math.max(d.start, d.end);
+  const want = [];
+  for (let i = lo; i <= hi; i++) { const n = d.api.getDisplayedRowAtIndex(i); if (n && n.data && !n.rowPinned) want.push(n); }
+  const off = d.api.getSelectedNodes().filter(n => n.rowIndex === null || n.rowIndex < lo || n.rowIndex > hi);
+  if (off.length) d.api.setNodesSelected({nodes: off, newValue: false, source: 'mllRowDrag'});
+  d.api.setNodesSelected({nodes: want, newValue: true, source: 'mllRowDrag'});
+};
+window.mllRowDragStop = function () {
+  const d = window.mllRowDrag;
+  window.mllRowDrag = null;
+  document.body.classList.remove('mll-rowdrag');
+  if (!d) return;
+  clearInterval(d.timer);
+  if (!d.moved) return;
+  window.mllRowDragEnd = Date.now();
+  const rows = d.api.getSelectedRows().map(x => x._r).filter(x => x !== undefined && x !== null);
+  if (typeof emitEvent === 'function') emitEvent('mll_row_drag', {rows: rows, end: (d.api.getDisplayedRowAtIndex(d.end) || {data: {}}).data._r});
+};
+if (!window.mllRowDragHook) {
+  window.mllRowDragHook = true;
+  document.addEventListener('mousedown', ev => {
+    if (ev.button !== 0 || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const cell = ev.target && ev.target.closest ? ev.target.closest('.mll-grid-wrap .ag-cell[col-id="_rn"]') : null;
+    if (!cell) return;
+    const rowEl = cell.closest('.ag-row');
+    if (!rowEl || rowEl.classList.contains('ag-row-pinned') || rowEl.closest('.ag-floating-top, .ag-floating-bottom')) return;
+    const grid = cell.closest('.ag-root-wrapper');
+    const vp = grid ? grid.querySelector('.ag-grid-viewport, .ag-body-viewport') : null;
+    const api = window.mllRowDragApi(cell);
+    if (!api || !vp) return;
+    const node = api.getRowNode(rowEl.getAttribute('row-id'));
+    if (!node || node.rowIndex === null || node.rowIndex === undefined) return;
+    const cr = cell.getBoundingClientRect();
+    const d = {api: api, grid: grid, vp: vp, start: node.rowIndex, end: node.rowIndex, moved: false, x: cr.left + cr.width / 2, y: ev.clientY, timer: null};
+    d.timer = setInterval(() => {
+      const r = window.mllRowDragArea(d);
+      let step = 0;
+      if (d.y < r.top + 12) step = -Math.min(60, 6 + (r.top + 12 - d.y));
+      else if (d.y > r.bottom - 12) step = Math.min(60, 6 + (d.y - r.bottom + 12));
+      if (step) { vp.scrollTop += step; window.mllRowDragUpdate(); }
+    }, 50);
+    window.mllRowDrag = d;
+    document.body.classList.add('mll-rowdrag');
+  }, true);
+  document.addEventListener('mousemove', ev => {
+    const d = window.mllRowDrag;
+    if (!d) return;
+    if (!(ev.buttons & 1)) { window.mllRowDragStop(); return; }
+    d.y = ev.clientY;
+    window.mllRowDragUpdate();
+  }, true);
+  document.addEventListener('mouseup', ev => { if (window.mllRowDrag && ev.button === 0) window.mllRowDragStop(); }, true);
+  window.addEventListener('blur', () => window.mllRowDragStop());
+  // nach dem Ziehen keinen Klick auf die Zelle unter der Maus auswerten (sonst bliebe nur diese Zeile markiert)
+  document.addEventListener('click', ev => {
+    if (Date.now() - window.mllRowDragEnd < 300 && ev.target && ev.target.closest && ev.target.closest('.mll-grid-wrap')) {
+      ev.stopPropagation(); ev.preventDefault();
+    }
+  }, true);
+}
 """
 
 # Rechtsklick auf eine Zelle: merkt sich die Zelle (fuer die Menueeintraege im Browser) und meldet sie dem Server.
@@ -2106,7 +2207,9 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.15 (2026-12-07)"  # v6.15  # v6.16 (entfallen)
 # VERSION = "6.16 (2026-12-07)"  # v6.16  # v6.17 (entfallen)
 # VERSION = "6.17 (2026-12-07)"  # v6.17  # v6.18 (entfallen)
-VERSION = "6.18 (2026-12-07)"  # v6.18
+# VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
+# VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
+VERSION = "6.20 (2026-12-07)"  # v6.20
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2784,6 +2887,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(JS_DBLCLICK)
     ui.add_head_html(JS_SPACE_KEY)  # v2.93
     ui.add_head_html("<script>" + JS_COPY_HELPER + "</script>")
+    ui.add_head_html("<script>" + JS_ROW_DRAG + "</script>")  # v6.19: Zeilen mit der Maus auf der Zeilennummer markieren
+    ui.add_head_html("<style>body.mll-rowdrag, body.mll-rowdrag * { user-select: none !important; }</style>")  # v6.19: beim Ziehen keine Textauswahl
     ui.add_head_html("<script>" + JS_FIND + "</script>")  # v3.28
     ui.add_head_html("<script>" + JS_INCR_SAVE + "</script>")  # v4.15
     ui.add_head_html("<script>" + JS_HOTKEYS + "</script>")  # v4.38 (Issue 49)
@@ -5116,6 +5221,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await open_macro_dialog(ws_)  # v5.73
 
     async def on_selection_changed(e):
+        if isinstance(e.args, dict) and e.args.get("source") == "mllRowDrag":  # v6.19: waehrend des Ziehens auf der Zeilennummer; die Zeilen kommen beim Loslassen mit mll_row_drag
+            return  # v6.19
         rows = await grid.get_selected_rows()
         sh = state["ws"].tksheet
         cur = sh.get_currently_selected() or Selected()
@@ -5171,6 +5278,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     grid.on("columnResized", on_column_resized)
     grid.on("cellClicked", on_cell_clicked)
     grid.on("selectionChanged", on_selection_changed)
+
+    async def on_row_drag(e):  # v6.19: Zeilen mit gedrueckter Maustaste auf der Zeilennummer markiert (JS_ROW_DRAG)
+        rows_ = sorted({int(r_) for r_ in ((e.args or {}).get("rows") or []) if isinstance(r_, (int, float))})  # v6.19
+        if not rows_:  # v6.19
+            return  # v6.19
+        first = rows_[0]  # v6.19: wie in Excel ist die aktive Zelle die erste Zelle der obersten markierten Zeile
+        state["ws"].tksheet.set_selection(rows=set(rows_), cells={(first, 0)}, current=(first, 0), type_="row")  # v6.19
+        graph_follow(first)  # v6.19
+        await fire_selection_event(state["ws"])  # v6.19
+
+    ui.on("mll_row_drag", on_row_drag)  # v6.19
 
     # ------------------------------------------------------------------ Bearbeiten
     def offer_download(path, name):
