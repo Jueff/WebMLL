@@ -1,9 +1,9 @@
-# Datei-Version: 6.13 (2026-12-05) - webmobaledlib.py
+# Datei-Version: 6.14 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.13
-# Last Update:    2026-12-05
+# Version:        6.14
+# Last Update:    2026-12-07
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -128,6 +128,7 @@
 #   6.11  2026-12-05  Wunsch Harold: Kontextmenue der Tabelle: 'Als Zeilen einfuegen' heisst 'Kopierte Zeilen vor aktueller Zeile einfuegen', ist nur aktiv, wenn zuletzt ganze Zeilen kopiert wurden, wirkt auch von einer Zelle aus und nimmt die gemerkten Zeilen mit Feldfarben (ohne Zwischenablage des Browsers, Spalten nach ihrer echten Position). Korrektur: Beim Einfuegen ganzer Zeilen gingen die Spalten Adresse und Typ (D, E) verloren: die Zellen wurden einzeln mit Pruefung geschrieben, Update_TestButtons fand InCnt der Zielzeile noch leer und loeschte Adresse und Typ. Ganze Zeilen werden jetzt wie in Excel als Block geschrieben, danach Adresse, Testtasten und Start LedNr neu berechnet; nach dem Einfuegen von Zeilen wandern Testtasten und Symbole der folgenden Zeilen mit (sync_shapes) (Web_Languages.csv). Zeilen mit '# v6.11'
 #   6.12  2026-12-05  Wunsch Harold: Zeilenbefehle lassen sich rueckgaengig machen und wiederholen (Strg+Z/Strg+Y, Kontextmenue): Zeile einfuegen, Zeilen loeschen, verschieben, duplizieren, Tabelle loeschen (nur Inhalt), Kopierte Zeilen vor aktueller Zeile einfuegen sowie Loeschen und Verschieben in der Grafik. Vor und nach dem Befehl wird der Stand des ganzen Blatts gemerkt (getData: Inhalte, Farben, ausgeblendete Zeilen, Testtasten, Symbole, Anlagenansicht); der Verlauf wird dabei nicht mehr geleert (sheet_snapshot, sheet_record, sheet_restore; Web_Languages.csv). Zeilen mit '# v6.12'
 #   6.13  2026-12-05  Wunsch Harold: Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste) wird Start LedNr aller Zeilen neu berechnet, und die duplizierten Zeilen bekommen ihre Testtasten (after_row_command). Zeilen mit '# v6.13'
+#   6.14  2026-12-07  Ueberarbeitete Symbole der Knoepfe Setup uebertragen und Setup simulieren (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png; gleiche Groesse 214 x 164, keine Codeaenderung)
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -2079,7 +2080,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.10 (2026-12-05)"  # v6.10  # v6.11 (entfallen)
 # VERSION = "6.11 (2026-12-05)"  # v6.11  # v6.12 (entfallen)
 # VERSION = "6.12 (2026-12-05)"  # v6.12  # v6.13 (entfallen)
-VERSION = "6.13 (2026-12-05)"  # v6.13
+# VERSION = "6.13 (2026-12-05)"  # v6.13  # v6.14 (entfallen)
+VERSION = "6.14 (2026-12-07)"  # v6.14
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

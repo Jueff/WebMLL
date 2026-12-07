@@ -1,9 +1,14 @@
-Datei-Version: 1.204 (2026-12-05) - HOC_Anwender.md
-Stand: Version 6.13
+Datei-Version: 1.205 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.14
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.14 (2026-12-07): Neue Knopfsymbole
+
+Neue Funktionen:
+- Die Knöpfe „Setup übertragen“ und „Setup simulieren“ im Programm Generator haben überarbeitete Symbole.
 
 ## Version 6.13 (2026-12-05): LED-Nummern und Testtasten nach Löschen und Duplizieren
 
