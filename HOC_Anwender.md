@@ -1,9 +1,14 @@
-Datei-Version: 1.208 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.17
+Datei-Version: 1.209 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.18
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.18 (2026-12-07): Zeilen duplizieren im richtigen Blatt
+
+Korrekturen:
+- „Zeilen duplizieren“ legt die Kopie jetzt immer in der Tabelle an, in der man gerade arbeitet, nicht mehr in der Tabelle, in der zuerst dupliziert wurde.
 
 ## Version 6.17 (2026-12-07): Aufgeräumte Versionsliste
 

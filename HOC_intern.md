@@ -1,5 +1,5 @@
-Datei-Version: 1.204 (2026-12-07) - HOC_intern.md
-Stand: Version 6.17
+Datei-Version: 1.205 (2026-12-07) - HOC_intern.md
+Stand: Version 6.18
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,19 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.18 (2026-12-07): Fehler Harold: Zeilen duplizieren kopiert in das falsche Blatt
+
+Harold: Der Knopf „Zeilen duplizieren“ kopiert die Zeile immer in die Tabelle, in der zuerst dupliziert wurde, nicht in die eigene.
+
+Ursache: `M23.Proc_Copy_Row` schreibt die Kopie mit `P01.RowDict["von:bis"] = Werte`. `RowDict` ist ein einziges Objekt auf Modulebene von `XLA_Application` (`CRowDict()` ohne Blatt). `CRowDict.__setitem__` setzte beim ersten Aufruf `self.ws = ActiveSheet` und nahm danach immer dieses Blatt. Die Leerzeilen wurden im richtigen Blatt eingefügt (`Rows(...).Insert` nutzt das aktive Blatt), die Werte landeten im ersten Blatt. Behoben: ohne festes Blatt wird bei jedem Zugriff das aktuell aktive Blatt genommen. `CSheetsDict` hatte dasselbe Muster (Arbeitsmappe des ersten aktiven Blatts): `Workbook.SheetsDict` bekommt jetzt die eigene Arbeitsmappe (`CSheetsDict(workbook=self)`), sonst gilt das aktuell aktive Blatt.
+
+Geprüft im Cloud-Browser (ganze App, Reiter Program Generator): Zeile 3 in DCC, dann in Examples, dann in CAN dupliziert. Ohne Korrektur bekamen Examples und CAN nur eine Leerzeile, mit Korrektur hat jedes Blatt (auch Selectrix) seine eigene Kopie. Tests: `test_timeline_v37.py` lief mit einer ersten Fassung nicht (die Pattern-Arbeitsmappe fand das Blatt Main nicht), mit der endgültigen Fassung OK. 8 Tests (u. a. test_hardware_type, test_servo_slider) scheitern im Cloud-Container auch ohne diese Änderung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.26 | CRowDict ohne festgehaltenes Blatt, CSheetsDict mit eigener Arbeitsmappe, Kopf |
+| `webmobaledlib.py` | 6.18 | VERSION, REQUIRED_FILES (XLA_Application 1.26), History |
 
 ## 6.17 (2026-12-07): Wunsch Harold: History im Dateikopf von webmobaledlib.py sortiert
 

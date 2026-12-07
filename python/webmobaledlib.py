@@ -1,8 +1,8 @@
-# Datei-Version: 6.17 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.18 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.17
+# Version:        6.18
 # Last Update:    2026-12-07
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -489,6 +489,7 @@
 #   6.15  2026-12-07  Beitrag moosbewohner (PR 117): Reiter Timeline Editor2 zeigt einen an die Pattern-Arbeitsmappe angebundenen Timeline Editor (web_timeline 1.10, timeline_editor 1.07, timeline_cells 1.01 und weitere timeline_*.py 1.00; Bilder, Blattreiter, RGB/HSV, Zellmenue, Werkzeugleiste). Nach dem Export mit Haken 'gleich zur LichtMaschine schicken' wird ueber Setup uebertragen (mit WLAN/USB-Auswahl) gesendet (web_form_exchange 1.06, transfer_setup). web_timeline2 1.01, web_pattgen 1.26, web_sheet_tabs 1.06, Web_Languages.csv. Zeilen mit '# v6.15'
 #   6.16  2026-12-07  Wunsch Harold: Spalte Icon (J) der Datenblaetter zeigt als Ueberschrift ein Symbol (icons/Icon_Icon.png, icons_gross/Icon_Icon.png) statt des Textes Icon und ist so schmal wie das Symbol (feste Breite, icon_column_width, CSS mll-icon-col; gespeicherte Spaltenbreite bleibt). Zeilen mit '# v6.16'
 #   6.17  2026-12-07  Wunsch Harold: History of Change im Dateikopf aufsteigend nach Version sortiert (Eintraege lagen in Bloecken durcheinander, z. B. 5.73 bis 5.19 abwaerts nach 6.16); Inhalt der Eintraege unveraendert, keine Code-Aenderung. Gleiche Versionsnummer zweimal vergeben: 1.63, 2.87, 5.50 (beide Eintraege bleiben). 5.62 traegt ein frueheres Datum als 5.61
+#   6.18  2026-12-07  Fehler Harold: Zeilen duplizieren schrieb die Kopie immer in das Blatt, in dem zuerst dupliziert wurde (ExcelAPI.RowDict hielt das erste aktive Blatt fest; XLA_Application 1.26). Zeilen mit '# v6.18'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -776,7 +777,8 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M07_COM_Port.py": "1.18",  # v5.47
     "proggen/M07_COM_Port.py": "1.19", "proggen/F00_mainbuttons.py": "1.03",  # v5.48
     "_web/web_form_options.py": "1.75",  # v5.49
-    "ExcelAPI/XLA_Application.py": "1.25",  # v5.50
+    # "ExcelAPI/XLA_Application.py": "1.25",  # v5.50  # v6.18 (entfallen)
+    "ExcelAPI/XLA_Application.py": "1.26",  # v6.18: RowDict ohne festgehaltenes Blatt (Zeilen duplizieren)
     "_web/web_tabs.py": "1.38", "_web/web_form_house.py": "1.09", "_web/web_params.py": "1.20",  # v5.51
     "_web/web_table_sync.py": "1.10",  # v5.53
     "proggen/M06_Write_Header.py": "1.21", "proggen/M07_COM_Port.py": "1.20", "proggen/M08_ARDUINO.py": "1.39", "proggen/M18_Save_Load.py": "1.08",  # v5.54
@@ -2103,7 +2105,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.14 (2026-12-07)"  # v6.14  # v6.15 (entfallen)
 # VERSION = "6.15 (2026-12-07)"  # v6.15  # v6.16 (entfallen)
 # VERSION = "6.16 (2026-12-07)"  # v6.16  # v6.17 (entfallen)
-VERSION = "6.17 (2026-12-07)"  # v6.17
+# VERSION = "6.17 (2026-12-07)"  # v6.17  # v6.18 (entfallen)
+VERSION = "6.18 (2026-12-07)"  # v6.18
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

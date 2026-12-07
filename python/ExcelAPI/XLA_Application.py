@@ -1,9 +1,9 @@
-# Datei-Version: 1.25 (2026-11-26) - XLA_Application.py
+# Datei-Version: 1.26 (2026-12-07) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.25
-# Last Update:    2026-11-26
+# Version:        1.26
+# Last Update:    2026-12-07
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -32,6 +32,7 @@
 #   1.23  2026-11-18  ESP-Einstellungen je Blatt sichern und laden (Beitrag von moosbewohner, Pull Request 11)
 #   1.24  2026-11-21  Manuell gesetzte Feldfarben werden mit dem Blatt gesichert und geladen (TKSHEET_manual_cells/rows) und von apply_formatting (Tabelle faerben) nicht geloescht
 #   1.25  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen und Zeilen verschieben (Quelle und Ziel) geschuetzt (_first_data_row0)
+#   1.26  2026-12-07  CRowDict merkt sich das aktive Blatt nicht mehr beim ersten Zugriff (Rows[...] = Wert schrieb immer in das Blatt, in dem zuerst Zeilen dupliziert wurden); CSheetsDict ebenso, Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -381,7 +382,8 @@ class CWorkbook(object):
             self.workbookdict = workbookdict
             self.sheetdict = workbookdict.get("SheetDict", {})
             self.jumptable = workbookdict.get("JumpTable", {}) 
-            self.SheetsDict = CSheetsDict()
+            # self.SheetsDict = CSheetsDict()  # v1.26 (entfallen)
+            self.SheetsDict = CSheetsDict(workbook=self)  # v1.26: eigene Arbeitsmappe statt des ersten aktiven Blatts
             self.Selection = None
             self.tabid    = 0
             self.Events_dict = self.workbookdict.get("Events",None)
@@ -4922,16 +4924,18 @@ class CRowDict(object):
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        if self.ws == None:
-            self.ws= ActiveSheet
+        # if self.ws == None:  # v1.26 (entfallen)
+        #     self.ws= ActiveSheet  # v1.26 (entfallen)
         value = CRange(k)
         #value = self.ws.tksheet.get_data(k)
         return value # self.ws.Rows(k)
         
     def __setitem__(self,k,value):
-        if self.ws == None:
-            self.ws= ActiveSheet
-        self.ws.tksheet.span(k).data = value
+        # if self.ws == None:  # v1.26 (entfallen)
+        #     self.ws= ActiveSheet  # v1.26 (entfallen)
+        # self.ws.tksheet.span(k).data = value  # v1.26 (entfallen)
+        ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: ohne festes Blatt immer das aktuell aktive (vorher beim ersten Zugriff festgehalten)
+        ws.tksheet.span(k).data = value  # v1.26
         #self.ws.wsRowdict[k] = value
         
         #print("CRowDict.Setitem",k, value)
@@ -4941,15 +4945,21 @@ class CRowDict(object):
 #*******************************************        
         
 class CSheetsDict(object):
-    def __init__ (self,ws=None):
+    # def __init__ (self,ws=None):  # v1.26 (entfallen)
+    def __init__ (self,ws=None,workbook=None):  # v1.26: workbook = die Arbeitsmappe, zu der das Verzeichnis gehoert
         #data = {}
         self.ws:CWorksheet = ws
+        self.workbook = workbook  # v1.26
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        if self.ws == None:
-            self.ws= ActiveSheet
-        value = self.ws.Workbook.Sheets(k)
+        # if self.ws == None:  # v1.26 (entfallen)
+        #     self.ws= ActiveSheet  # v1.26 (entfallen)
+        # value = self.ws.Workbook.Sheets(k)  # v1.26 (entfallen)
+        if self.workbook is not None:  # v1.26: Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
+            return self.workbook.Sheets(k)  # v1.26
+        ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: sonst Arbeitsmappe des aktuell aktiven Blatts (vorher beim ersten Zugriff festgehalten)
+        value = ws.Workbook.Sheets(k)  # v1.26
         return value
         
     def __setitem__(self,k,value):
