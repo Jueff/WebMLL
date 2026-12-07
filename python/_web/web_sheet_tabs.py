@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-18) - web_sheet_tabs.py
+# Datei-Version: 1.06 (2026-12-04) - web_sheet_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_sheet_tabs.py
 # Path:           _web/web_sheet_tabs.py
-# Version:        1.05
-# Last Update:    2026-11-18
-# Author:         Harold Linke
+# Version:        1.06
+# Last Update:    2026-12-04
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06 2026-12-04 moosbewohner: Optionale Begriffe für Timeline-Reiter; Vorgaben des Programmgenerators bleiben gleich.
 #   1.05  2026-11-18  Zweistufige Auswahl der Spalten und Zielseiten
 #   1.04  2026-11-18  Spaltenbreiten ueber Kontextmenue auf ausgewaehlte Datenblaetter uebertragen
 #   1.00  2026-11-01  Neu: Reiterfarben (Kontrastfarbe der Schrift, hellerer Verlauf des gewaehlten Reiters), Kontextmenue der Blattreiter (Umbenennen, Duplizieren,
@@ -237,6 +238,7 @@ async def ask_color(ui, title, value):
 def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_right, callbacks):
     """Einen Reiter anlegen (im aktuellen ui.tabs): mit der Farbe, dem Namen fuer das Ziehen (data-sheet) und dem Kontextmenue.
     callbacks: {'rename', 'duplicate', 'step', 'color', 'color_custom'}; sie werden mit dem Namen (und step bzw. der Farbe) aufgerufen."""
+    labels=callbacks.get("labels",{})  # v1.06
     tab = ui.tab(name, label=name)
     tab._props["data-sheet"] = name                                         # mll_tabs.js erkennt daran den Reiter beim Ziehen
     style = tab_style(color)
@@ -248,11 +250,13 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
             item = ui.menu_item(tr("Umbenennen …"), on_click=lambda: callbacks["rename"](name))
             if not can_rename_tab:
                 item.disable()
-                item.tooltip(tr("Nur eigene Blätter (Kopien) lassen sich umbenennen."))
+#                 item.tooltip(tr("Nur eigene Blätter (Kopien) lassen sich umbenennen."))  # v1.06 (entfallen)
+                item.tooltip(tr(labels.get("Nur eigene Blätter (Kopien) lassen sich umbenennen.","Nur eigene Blätter (Kopien) lassen sich umbenennen.")))  # v1.06
             item = ui.menu_item(tr("Duplizieren …"), on_click=lambda: callbacks["duplicate"](name))
             if not can_duplicate:
                 item.disable()
-                item.tooltip(tr("Nur Datenblätter lassen sich duplizieren."))
+#                 item.tooltip(tr("Nur Datenblätter lassen sich duplizieren."))  # v1.06 (entfallen)
+                item.tooltip(tr(labels.get("Nur Datenblätter lassen sich duplizieren.","Nur Datenblätter lassen sich duplizieren.")))  # v1.06
             if "copy_widths" in callbacks:  # v1.04
                 item = ui.menu_item(tr("Spaltenbreiten übertragen …"), on_click=lambda: callbacks["copy_widths"](name))  # v1.04
                 if not can_duplicate:  # v1.04
@@ -266,15 +270,19 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
                 item.disable()
             ui.separator()
             can_hide = callbacks.get("can_hide", lambda: False)()  # v1.03
-            item = ui.menu_item(tr("Tabelle verstecken"), on_click=lambda: callbacks["hide"](name))  # v1.03
+#             item = ui.menu_item(tr("Tabelle verstecken"), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06 (entfallen)
+            item = ui.menu_item(tr(labels.get("Tabelle verstecken","Tabelle verstecken")), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06
             if not can_hide:  # v1.03
                 item.disable()  # v1.03
-                item.tooltip(tr("Mindestens eine Tabelle muss sichtbar bleiben."))  # v1.03
+#                 item.tooltip(tr("Mindestens eine Tabelle muss sichtbar bleiben."))  # v1.03  # v1.06 (entfallen)
+                item.tooltip(tr(labels.get("Mindestens eine Tabelle muss sichtbar bleiben.","Mindestens eine Tabelle muss sichtbar bleiben.")))  # v1.03  # v1.06
             n_hidden = callbacks.get("hidden_count", lambda: 0)()  # v1.03
-            item = ui.menu_item(tr("Versteckte Tabellen …") + (" (%d)" % n_hidden if n_hidden else ""), on_click=lambda: callbacks["show_hidden"]())  # v1.03
+#             item = ui.menu_item(tr("Versteckte Tabellen …") + (" (%d)" % n_hidden if n_hidden else ""), on_click=lambda: callbacks["show_hidden"]())  # v1.03  # v1.06 (entfallen)
+            item = ui.menu_item(tr(labels.get("Versteckte Tabellen …","Versteckte Tabellen …")) + (" (%d)" % n_hidden if n_hidden else ""), on_click=lambda: callbacks["show_hidden"]())  # v1.03  # v1.06
             if not n_hidden:  # v1.03
                 item.disable()  # v1.03
-                item.tooltip(tr("Es gibt keine versteckten Tabellen."))  # v1.03
+#                 item.tooltip(tr("Es gibt keine versteckten Tabellen."))  # v1.03  # v1.06 (entfallen)
+                item.tooltip(tr(labels.get("Es gibt keine versteckten Tabellen.","Es gibt keine versteckten Tabellen.")))  # v1.03  # v1.06
             ui.separator()
             with ui.menu_item(tr("Reiterfarbe"), auto_close=False):
                 with ui.item_section().props("side"):
@@ -292,11 +300,15 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
     return tab
 
 
-def show_hidden_dialog(ui, names, on_show):  # v1.03
+# def show_hidden_dialog(ui, names, on_show):  # v1.03  # v1.06 (entfallen)
+def show_hidden_dialog(ui, names, on_show, labels=None):  # v1.06
     """Dialog "Versteckte Tabellen": Haken je Tabelle, Einblenden der angehakten oder aller. names: Namen der versteckten Tabellen; on_show(liste) blendet sie ein."""  # v1.03
+    labels=labels or {}  # v1.06
     with ui.dialog() as dlg, ui.card().classes("w-[420px] max-w-full"):  # v1.03
-        ui.label(tr("Versteckte Tabellen")).classes("text-h6")  # v1.03
-        ui.label(tr("Angehakte Tabellen werden wieder eingeblendet.")).classes("text-caption text-grey-8")  # v1.03
+#         ui.label(tr("Versteckte Tabellen")).classes("text-h6")  # v1.03  # v1.06 (entfallen)
+        ui.label(tr(labels.get("Versteckte Tabellen","Versteckte Tabellen"))).classes("text-h6")  # v1.03  # v1.06
+#         ui.label(tr("Angehakte Tabellen werden wieder eingeblendet.")).classes("text-caption text-grey-8")  # v1.03  # v1.06 (entfallen)
+        ui.label(tr(labels.get("Angehakte Tabellen werden wieder eingeblendet.","Angehakte Tabellen werden wieder eingeblendet."))).classes("text-caption text-grey-8")  # v1.03  # v1.06
         boxes = {n: ui.checkbox(n, value=True) for n in names}  # v1.03
 
         def apply(selected):  # v1.03

@@ -1,5 +1,5 @@
-Datei-Version: 1.201 (2026-12-07) - HOC_intern.md
-Stand: Version 6.14
+Datei-Version: 1.202 (2026-12-07) - HOC_intern.md
+Stand: Version 6.15
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,33 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.15 (2026-12-07): Beitrag moosbewohner: angebundener Timeline Editor2 (PR 117)
+
+Pull Request 117 von moosbewohner (Branch feature/timeline-editor-v37, Basis 6.13) übernommen, aber nicht direkt gemergt: Er zählte die Dateiversion von webmobaledlib.py eigenständig 6.14 bis 6.21 (Konflikt mit 6.14), ließ VERSION auf 6.13 und schrieb Entwicklungsprotokolle in ANLEITUNG_Installation.md und BETATEST_Checkliste.md. Übernommen sind alle Programmdateien, Tests, Bilder und Texte; die Änderungen in webmobaledlib.py sind als 6.15 eingetragen. Nicht übernommen: TIMELINE_V37.md, die Protokolle in Anleitung und Checkliste, seine HOC-Einträge (hier zusammengefasst).
+
+Inhalt: Der Reiter Timeline Editor2 (patt2, weiter nur mit ShowTimelineEditor2) zeigt nicht mehr die iframe-Demo, sondern `web_timeline.TimelineView`, angebunden an dieselbe Pattern-Arbeitsmappe wie der Reiter Timeline Editor (`_PATT["page"]`, Auffrischen beim Wechsel auf den Reiter). Editor-Kern `timeline_editor.py` (Timeline v37), Umsetzung Tabelle ↔ Editor `timeline_bridge.py`, Zellmenü und RGB-Farbauswahl `timeline_cells.py`, HSV-Anzeige mit Dreiecken und Farbverlauf, sofortige RGB/HSV-Umschaltung, Bilder unter den Spalten 2, 4, 6 … (`timeline_pictures.py`), Blattreiter unten mit Kontextmenü (`timeline_tabs.py`), Werkzeugleiste mit Symbolen aus `Buttons_TL.png`. Die Demo-Seite /timeline2 bleibt. „Gleich zur LichtMaschine schicken“ nach dem Export: das Hinweisband exportiert ohne Direktaufruf und ruft danach `transfer_setup` (Setup übertragen mit WLAN/USB-Auswahl).
+
+Geprüft: `ast.parse` aller geänderten Python-Dateien. Die Tests des Beitrags (test_timeline_*.py) konnten in der Cloud nicht ausgeführt werden (Ausführung von Fremdcode gesperrt); laut moosbewohner 62 Tests unter Windows und 87 auf einer Linux-VM erfolgreich. Nicht an Hardware übertragen. `Web_Languages.csv` mit BOM wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_timeline.py` | 1.10 | neu: Reiterinhalt des angebundenen Timeline Editors (TimelineView), Werkzeugleiste, Bilder |
+| `_web/timeline_editor.py` | 1.07 | neu: Editor-Kern v37 mit RGB/HSV, Zellmenüs |
+| `_web/timeline_cells.py` | 1.01 | neu: Zellmenü und RGB-Farbauswahl |
+| `_web/timeline_bridge.py` | 1.00 | neu: Lesen und Schreiben des Musters aus der Tabelle |
+| `_web/timeline_columns.py`, `timeline_history.py`, `timeline_validation.py` | 1.00 | neu: Spalten, Rückgängig, Prüfung |
+| `_web/timeline_pictures.py` | 1.00 | neu: Bilder einfügen, ersetzen, löschen |
+| `_web/timeline_tabs.py` | 1.00 | neu: Blattreiter, Kontextmenü, Beschreibung |
+| `_web/web_timeline2.py` | 1.01 | `build` mit Studio-Argumenten baut den angebundenen Editor, sonst Demo im iframe |
+| `_web/web_form_exchange.py` | 1.06 | Parameter `transfer_setup`; Übertragung nach erfolgreichem Export |
+| `_web/web_pattgen.py` | 1.26 | Löschbereich der Optionen abschaltbar (`options_allow_delete`) |
+| `_web/web_sheet_tabs.py` | 1.06 | eigene Begriffe im Reitermenü (`labels`) |
+| `images_btn/Buttons_TL.png`, `Btn_Timeline_Picture.png` | – | neu: Symbole |
+| `csv/Web_Languages.csv` | – | 132 neue Texte, fünf Übersetzungen ergänzt oder verbessert |
+| `test_timeline_*.py` (7 Dateien) | – | neu: Tests des Beitrags |
+| `install/BETATEST_Checkliste.md` | 4.76 | Punkte 492 bis 494 |
+| `webmobaledlib.py` | 6.15 | build_patt2 angebunden, transfer_setup an das Hinweisband, REQUIRED_FILES, VERSION, History |
 
 ## 6.14 (2026-12-07): Neue Symbole für Setup übertragen und Setup simulieren
 

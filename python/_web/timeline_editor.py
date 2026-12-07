@@ -1,0 +1,940 @@
+# Datei-Version: 1.07 (2026-12-06) - timeline_editor.py
+# Name: timeline_editor.py
+# Path: _web/timeline_editor.py
+# Version: 1.07
+# Last Update: 2026-12-06
+# Author: moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.07 2026-12-06 moosbewohner: RGB/HSV-Umschaltung speichert und aktualisiert die Tabelle nacheinander.
+#   1.06 2026-12-06 moosbewohner: Nullwerte im HSV-Modus leer anzeigen.
+#   1.05 2026-12-06 moosbewohner: Gemeinsame HSV-Dreiecke und Farbverläufe über drei Kanalzeilen, zunächst lokal.
+#   1.04 2026-12-06 moosbewohner: HSV-Kanalbeschriftung, numerische Werte und Farbvorschau.
+#   1.03 2026-12-06 moosbewohner: Grafik bei Fokusverlust ohne Löschen der Zellmenüs aktualisieren.
+#   1.02 2026-12-06 moosbewohner: Werte-Kontextmenü und LED-Farbauswahl schreiben RGB-Werte in die Tabelle.
+#   1.01 2026-12-04 moosbewohner: Bilder direkt unter der LED-Tabelle innerhalb desselben horizontalen Bildlaufs.
+#   1.00 2026-12-04 moosbewohner: Bereitgestellten Timeline-Editor v0.37 in WebMLL integriert.
+from dataclasses import dataclass, field  # v1.00
+from enum import Enum, IntEnum  # v1.00
+from typing import List  # v1.00
+import re  # v1.00
+import colorsys  # v1.04
+from copy import deepcopy  # v1.00
+from _web.timeline_columns import inspect_delete, delete_step  # v1.00
+from _web.timeline_cells import TimelineCellMenuMixin  # v1.02
+from _web.timeline_history import new_id, History, EditorSnapshot, build_references  # v1.00
+from _web.timeline_validation import validate_times  # v1.00
+from nicegui import ui, context  # v1.00
+from _web.web_i18n import tr  # v1.00
+
+class StartChannel(IntEnum):  # v1.00
+    ROT = 0  # v1.00
+    GRUEN = 1  # v1.00
+    BLAU = 2  # v1.00
+
+class PlaybackMode(str, Enum):  # v1.00
+    NORMAL = 'PM_NORMAL'  # v1.00
+    RESTART = 'PM_SEQUENZ_W_RESTART'  # v1.00
+    ABORT = 'PM_SEQUENZ_W_ABORT'  # v1.00
+    NO_RESTART = 'PM_SEQUENZ_NO_RESTART'  # v1.00
+    PINGPONG = 'PM_PINGPONG'  # v1.00
+
+class GotoActivation(str, Enum):  # v1.00
+    NONE = ''  # v1.00
+    BUTTONS = 'N_Buttons'  # v1.00
+    ONE_TIME = 'N_OneTimeBut'  # v1.00
+    BINARY = 'Binary'  # v1.00
+    COUNTER = 'Counter'  # v1.00
+    RAND_BUTTON = 'RandButton'  # v1.00
+    RANDOM_TIME = 'RandomTime'  # v1.00
+    RANDOM_COUNT = 'RandomCount'  # v1.00
+    RANDOM_PINGPONG = 'RandomPingPong'  # v1.00
+    NOTHING = 'Nothing'  # v1.00
+
+@dataclass  # v1.00
+class Step:  # v1.00
+    step_id: str = field(default_factory=new_id)  # v1.00
+    target_id: str | None = None  # v1.00
+    duration: str = ''  # v1.00
+    goto: str = ''  # v1.00
+    values: List[str] = field(default_factory=list)  # v1.00
+
+@dataclass  # v1.00
+class Channel:  # v1.00
+    name: str = ''  # v1.00
+    background: str = '#FFFFFF'  # v1.00
+    foreground: str = '#000000'  # v1.00
+    bold: bool = False  # v1.00
+    row_height: str = '15'  # v1.00
+    raw_led_attr: str = ''  # v1.00
+
+@dataclass  # v1.00
+class Pattern:  # v1.00
+    name: str = 'Wechselblinker'  # v1.00
+    start: StartChannel = StartChannel.ROT  # v1.00
+    channels: int = 3  # v1.00
+    bits: int = 8  # v1.00
+    minimum: int = 0  # v1.00
+    maximum: int = 128  # v1.00
+    inactive: int = 0  # v1.00
+    hsv: bool = False  # v1.00
+    mode: PlaybackMode = PlaybackMode.NORMAL  # v1.00
+    fade: bool = False  # v1.00
+    from_current: bool = False  # v1.00
+    ease: bool = False  # v1.00
+    slow: bool = False  # v1.00
+    invert: bool = False  # v1.00
+    no_off: bool = False  # v1.00
+    goto_mode: GotoActivation = GotoActivation.NONE  # v1.00
+    ignore_zero: bool = False  # v1.00
+    min_time: int = 5000  # v1.00
+    max_time: int = 120000  # v1.00
+    graphic: bool = True  # v1.00
+    rgb_together: bool = False  # v1.00
+    steps: List[Step] = field(default_factory=list)  # v1.00
+    channel_defs: List[Channel] = field(default_factory=list)  # v1.00
+    source: dict = field(default_factory=dict)  # v1.00
+START = {'Rot': StartChannel.ROT, 'Grün': StartChannel.GRUEN, 'Blau': StartChannel.BLAU}  # v1.00
+LEVELS = {'2': 1, '4': 2, '8': 3, '16': 4, '32': 5, '64': 6, '128': 7, '256': 8}  # v1.00
+MODES = {'Ein/Aus': PlaybackMode.NORMAL, 'Einmalig, Neustart möglich': PlaybackMode.RESTART, 'Einmalig, Abbruch möglich': PlaybackMode.ABORT, 'Einmalig, unterbrechungsfrei': PlaybackMode.NO_RESTART, 'Richtungswechsel, endlos': PlaybackMode.PINGPONG}  # v1.00
+GOTOS = {'ohne (nur eine Sequenz)': GotoActivation.NONE, 'Taster': GotoActivation.BUTTONS, 'Einmal-Taster': GotoActivation.ONE_TIME, 'Schalter': GotoActivation.BINARY, 'Zähler': GotoActivation.COUNTER, 'Zufallstaste': GotoActivation.RAND_BUTTON, 'Zufallssprung': GotoActivation.RANDOM_TIME, 'Zufallstakt': GotoActivation.RANDOM_COUNT, 'Zufallstakt-Pendel': GotoActivation.RANDOM_PINGPONG, 'Zielspeicher': GotoActivation.NOTHING}  # v1.00
+GOTO_HELP = {'ohne (nur eine Sequenz)': 'Durchgehender Ablauf als eine einzelne Sequenz.', 'Taster': 'Der zuletzt gedrückte Taster wählt den Startpunkt; erneutes Drücken startet erneut.', 'Einmal-Taster': 'Wie Taster, aber wiederholtes Drücken wird ignoriert. Benötigt 2 Byte RAM.', 'Schalter': 'Fasst mehrere Zustände auf einer Adresse zusammen.', 'Zähler': 'Steuert Startpunkte über einen Zähler; ein Timeout setzt ihn auf 0.', 'Zufallstaste': 'Ein Tastendruck aktiviert einen zufälligen Startpunkt. Keine Schaltzeiten nötig.', 'Zufallssprung': 'Aktiviert nach einer zufälligen Zeit einen zufälligen Startpunkt.', 'Zufallstakt': 'Aktiviert nach einer zufälligen Zeit den nächsten Startpunkt.', 'Zufallstakt-Pendel': 'Wie Zufallstakt, mit Richtungswechsel am Ende.', 'Zielspeicher': 'Springt zu den gespeicherten Zielen der darüberliegenden TmpVar-Zeile.'}  # v1.00
+EDITOR_CSS = '.mll-timeline-v37{--blue:#1976c9;--line:#b3b6ba;--pale:#dfe7f1}.mll-timeline-v37{background:#f7f8fa;color:#17191c}.mll-timeline-v37{padding:12px 14px 22px}.mll-timeline-v37 .title{font-size:20px;font-weight:800;margin:0 0 7px 4px}.mll-timeline-v37 .top{display:grid;grid-template-columns:1.18fr .83fr 1fr 1fr;gap:12px;width:100%;align-items:stretch}.mll-timeline-v37 .cardx{border:1px solid #8c9094;border-radius:9px;background:white;box-shadow:0 2px 5px #0002;padding:8px 12px 7px;height:248px;min-height:248px;max-height:248px;overflow:hidden;position:relative}.mll-timeline-v37 .heading{font-size:17px;font-weight:750;line-height:1;margin:0 0 4px}.mll-timeline-v37 .subhead{font-size:17px;font-weight:750;line-height:1;margin:12px 0 5px}.mll-timeline-v37 .subhead.tight{margin-top:7px}.mll-timeline-v37 .subhead.gap-before{margin-top:16px}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{font-size:16px}.mll-timeline-v37 .cardx .q-field--dense .q-field__control,.mll-timeline-v37 .cardx .q-field--dense .q-field__marginal{height:36px;min-height:36px}.mll-timeline-v37 .cardx .q-field--dense .q-field__label{font-size:13px;top:7px}.mll-timeline-v37 .cardx .q-field--dense.q-field--float .q-field__label{transform:translateY(-36%) scale(.82)}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{padding-top:10px!important;padding-bottom:0!important;line-height:20px!important}.mll-timeline-v37 .cardx .q-field__append,.mll-timeline-v37 .cardx .q-field__prepend{height:36px;align-items:center}.mll-timeline-v37 .field{margin-bottom:5px}.mll-timeline-v37 .flags{gap:0!important}.mll-timeline-v37 .flag{min-height:25px;margin:-2px 0}.mll-timeline-v37 .flag .q-checkbox__label{font-size:14px;line-height:1.05}.mll-timeline-v37 .child{margin-left:25px}.mll-timeline-v37 .child .q-checkbox__label{font-size:13px}.mll-timeline-v37 .dim{opacity:.45}.mll-timeline-v37 .cardx .q-checkbox__inner{font-size:32px;min-width:32px;width:32px;height:32px}.mll-timeline-v37 .cardx .q-checkbox{height:27px;min-height:27px}.mll-timeline-v37 .cardx .q-field{padding-bottom:0;margin-bottom:2px}.mll-timeline-v37 .cardx .q-field__bottom{display:none}.mll-timeline-v37 .cardx .q-field--dense .q-field__control-container{padding-top:0}.mll-timeline-v37 .buildtag{font-size:11px;color:#79828d;margin-left:5px;margin-top:-6px;margin-bottom:5px}.mll-timeline-v37 .headerbar{width:100%;display:flex;align-items:center;justify-content:space-between;margin:0 0 7px}.mll-timeline-v37 .headerbar .title{margin:0}.mll-timeline-v37 .controlbar{display:flex;justify-content:flex-end;margin:0}.mll-timeline-v37 .controlbar .q-btn{font-size:13px;color:#52606d}.mll-timeline-v37 .section-gap{margin-top:13px!important}.mll-timeline-v37 .duration-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .duration-invalid{background:#ffe0e0!important;box-shadow:inset 0 0 0 1px #d64545}.mll-timeline-v37 .duration-invalid .q-field__native{color:#9b1c1c!important}.mll-timeline-v37 .duration-note{grid-column:3 / span 18;min-height:24px!important;height:24px!important;justify-content:flex-start!important;color:#4e5660;font-size:12px;padding-left:5px!important}.mll-timeline-v37 .note-spacer{grid-column:span 2;min-height:24px!important;height:24px!important;border-bottom:1px solid var(--line)}.mll-timeline-v37 .goto-label,.mll-timeline-v37 .goto-space{min-height:72px!important;height:72px!important}.mll-timeline-v37 .goto-space{background:#fff;position:relative;cursor:context-menu;padding:0!important;overflow:visible}.mll-timeline-v37 .goto-space:hover{background:#f7fbff}.mll-timeline-v37 .goto-raw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#245b85;font-size:13px;pointer-events:none}.mll-timeline-v37 .goto-editor{position:absolute;inset:2px;opacity:0;z-index:3;width:calc(100% - 4px);height:calc(100% - 4px)}.mll-timeline-v37 .goto-editor:focus-within{opacity:1;background:#fff}.mll-timeline-v37 .goto-editor .q-field__control,.mll-timeline-v37 .goto-editor .q-field__control-container{height:100%!important;min-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}.mll-timeline-v37 .goto-editor .q-field__native,.mll-timeline-v37 .goto-editor .q-field__input{height:100%!important;min-height:100%!important;text-align:center!important;line-height:68px!important;padding:0!important;font-weight:700;color:#245b85!important;-webkit-text-fill-color:#245b85!important}.mll-timeline-v37 .goto-vis{position:absolute;inset:1px 0;display:grid;grid-template-rows:23px 24px 23px;align-items:center;text-align:center;pointer-events:none;font-size:12px}.mll-timeline-v37 .goto-top{white-space:nowrap;color:#174f7d;align-self:end}.mll-timeline-v37 .ground-mark{font-size:15px;color:#52606d}.mll-timeline-v37 .seq-dot{font-size:15px}.mll-timeline-v37 .seq-nr{font-weight:700}.mll-timeline-v37 .goto-line{border-top:1px solid #aeb9c4;position:relative;height:20px;line-height:1;margin-top:10px}.mll-timeline-v37 .play-mark{color:#1976c9;font-size:17px;position:relative;top:-9px;display:inline-block;line-height:16px}.mll-timeline-v37 .stop-mark{color:#39434c;font-size:17px;position:relative;top:-9px;margin-left:3px;display:inline-block;line-height:16px}.mll-timeline-v37 .goto-bottom{white-space:nowrap;color:#d64545;align-self:start;position:relative;top:-4px}.mll-timeline-v37 .target-dot{font-size:18px;color:#d64545}.mll-timeline-v37 .target-nr{font-weight:700;color:#d64545}.mll-timeline-v37 .jump-mark{font-weight:700;margin-left:3px;color:#d64545;font-size:14px;line-height:1;display:inline-block;position:relative;top:7px}.mll-timeline-v37 .goto-space{z-index:1}.mll-timeline-v37 .goto-vis{z-index:2}.mll-timeline-v37 .data-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .channel-head{min-height:31px!important;height:31px!important}.mll-timeline-v37 .timelinebox .q-field--dense .q-field__control,.mll-timeline-v37 .timelinebox .q-field--dense .q-field__marginal{height:24px;min-height:24px}.mll-timeline-v37 .timelinebox .q-field__native,.mll-timeline-v37 .timelinebox .q-field__input{font-size:12px;padding:0 2px!important;line-height:22px!important}.mll-timeline-v37 .timelinebox .q-field__bottom{display:none}.mll-timeline-v37 .designation-cell{padding:0 3px!important;gap:3px;justify-content:stretch!important}.mll-timeline-v37 .designation-input{flex:1;min-width:0}.mll-timeline-v37 .designation-input .q-field__native,.mll-timeline-v37 .designation-input .q-field__input{font-weight:inherit!important;color:var(--designation-fg)!important;-webkit-text-fill-color:var(--designation-fg)!important;opacity:1!important}.mll-timeline-v37 .pattern-data-cell{position:relative;padding:0!important;overflow:hidden}.mll-timeline-v37 .pattern-data-cell.rgb-shared-anchor{overflow:visible!important;z-index:2}.mll-timeline-v37 .pattern-data-cell.rgb-shared-member{overflow:visible!important;z-index:3;background:transparent!important}.mll-timeline-v37 .pattern-visual.rgb-shared-visual{height:300%!important;bottom:auto!important;right:-1px!important;z-index:1;pointer-events:none}.mll-timeline-v37 .rgb-shared-anchor .q-field,.mll-timeline-v37 .rgb-shared-member .q-field{z-index:4!important}.mll-timeline-v37 .pattern-visual{position:absolute;inset:0;z-index:0;pointer-events:none}.mll-timeline-v37 .pattern-fill{position:absolute;inset:0}.mll-timeline-v37 .pattern-data-cell .q-field{position:relative;z-index:2;width:100%;height:100%}.mll-timeline-v37 .pattern-data-cell .q-field__native,.mll-timeline-v37 .pattern-data-cell .q-field__input{text-align:center!important;color:#20252a!important;-webkit-text-fill-color:#20252a!important;font-weight:600}.mll-timeline-v37 .color-dot{min-width:20px!important;width:20px!important;height:20px!important;border:1px solid #7d8790;border-radius:4px;padding:0!important}.mll-timeline-v37 .result{width:94%;margin:18px auto 0}.mll-timeline-v37 .resultbar{display:grid;grid-template-columns:235px 1fr auto;border:1px solid var(--line);background:white;align-items:center}.mll-timeline-v37 .resultlabel{background:var(--pale);font-size:21px;font-weight:750;text-align:center;padding:5px;border-right:1px solid var(--line)}.mll-timeline-v37 .code{font-family:Consolas,monospace;font-size:14px;font-weight:650;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mll-timeline-v37 .flash{font-size:13px;color:#46505a;padding-left:245px}.mll-timeline-v37 .timeline-tools{height:29px;min-width:1500px;padding-left:312px;background:#fff}.mll-timeline-v37 .timeline-tools .q-btn{min-height:25px!important;height:25px!important}.mll-timeline-v37 .timelinebox{width:94%;margin:16px auto 0;overflow-x:auto;border:1px solid var(--line);background:white}.mll-timeline-v37 .grid{display:grid;position:relative;min-width:1500px;grid-template-columns:82px 230px repeat(18,66px)}.mll-timeline-v37 .cell{min-height:34px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:2px 4px}.mll-timeline-v37 .head{background:var(--blue);color:white;font-weight:750;font-size:14px}.mll-timeline-v37 .rowlabel{background:var(--pale);font-weight:750;font-size:14px;justify-content:flex-end;padding-right:12px}.mll-timeline-v37 .note{width:94%;margin:3px auto 12px;padding-left:245px;color:#4e5660;font-size:13px}.mll-timeline-v37 .q-expansion-item{border:1px solid var(--line);background:white;margin-top:8px}@media(max-width:1400px){.mll-timeline-v37 .top{grid-template-columns:1fr 1fr}.mll-timeline-v37 .cardx{min-height:0}}@media(max-width:760px){.mll-timeline-v37 .top{grid-template-columns:1fr}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox,.mll-timeline-v37 .note{width:100%}}\n\n.mll-timeline-v37{width:100%;overflow:auto;min-height:0;flex:1;background:var(--q-page-background,#f7f8fa)}.body--dark .mll-timeline-v37{color:#e6e9ef}.body--dark .mll-timeline-v37 .cardx,.body--dark .mll-timeline-v37 .timelinebox,.body--dark .mll-timeline-v37 .resultbar{background:#29313d;color:#e6e9ef}.mll-timeline-v37 .cardx{height:auto;min-height:248px;max-height:none}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox{width:100%}'  # v1.00
+
+# class TimelineEditor:  # v1.00  # v1.02 (entfallen)
+class TimelineEditor(TimelineCellMenuMixin):  # v1.02
+
+#     def __init__(self, pattern=None, on_change=None, result_provider=None):  # v1.00  # v1.01 (entfallen)
+    def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None):  # v1.01
+        self.picture_renderer=picture_renderer  # v1.01
+        self.result_provider = result_provider  # v1.00
+        self.pattern = pattern if pattern is not None else Pattern()  # v1.00
+        if not self.pattern.steps:  # v1.00
+            self.pattern.steps = [Step(values=[''] * self.pattern.channels) for _ in range(18)]  # v1.00
+        while len(self.pattern.channel_defs) < self.pattern.channels:  # v1.00
+            self.pattern.channel_defs.append(Channel())  # v1.00
+        self.editor_history = History(limit=50)  # v1.00
+        self.pattern_expanded = {'value': False}  # v1.00
+        self.top_hidden = {'value': False}  # v1.00
+        self.on_change = on_change or (lambda pattern: None)  # v1.00
+        self.root = ui.column().classes('mll-timeline-v37 no-wrap')  # v1.00
+        if not getattr(context.client,'mll_timeline_css',False):  # v1.00
+            ui.add_css(EDITOR_CSS)  # v1.00
+            context.client.mll_timeline_css=True  # v1.00
+        with self.root:  # v1.00
+            self.render()  # v1.00
+
+    def commit(self):  # v1.00
+        self.on_change(self.pattern)  # v1.00
+
+    def changed(self, callback):  # v1.00
+
+        def handle(event):  # v1.00
+            value = callback(event)  # v1.00
+            self.commit()  # v1.00
+            return value  # v1.00
+        return handle  # v1.00
+
+    @ui.refreshable  # v1.00
+    def render(self):  # v1.00
+        with ui.row().classes('headerbar'):  # v1.00
+            with ui.row().classes('items-center gap-2'):  # v1.00
+                ui.label('Timeline-Editor').classes('title')  # v1.00
+                ui.label('v0.37 Beta').style('font-size:13px;font-weight:400;color:#65717d')  # v1.00
+            self.control_bar()  # v1.00
+        with ui.element('div').classes('top') as self.topcards:  # v1.00
+            with ui.element('section').classes('cardx'):  # v1.00
+                ui.label('Bezeichnung').classes('heading')  # v1.00
+                ui.input('Makroname', value=self.pattern.name, on_change=self.changed(lambda e: (setattr(self.pattern, 'name', e.value or ''), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.00
+                ui.label('RGB-LED (WS2811 oder WS2812)').classes('heading section-gap')  # v1.00
+                with ui.row().classes('w-full gap-2 no-wrap'):  # v1.00
+                    ui.select(list(START), value=next(k for k,v in START.items() if v == self.pattern.start), label='Start-Kanal', on_change=self.changed(lambda e: (setattr(self.pattern, 'start', START[e.value]), self.result.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
+                    ui.number('Ausgabekanäle', value=self.pattern.channels, min=1, max=255, on_change=self.changed(lambda e: self.set_channels(e.value))).props('outlined dense').classes('w-1/2').tooltip('Anzahl der benötigten Ausgabekanäle. Jeweils drei pro WS2811/WS2812; 1 bis 255 zulässig.')  # v1.00
+                ui.label('Darstellung').classes('heading section-gap')  # v1.00
+                with ui.row().classes('w-full gap-2 no-wrap'):  # v1.00
+                    ui.select(['Ein', 'Aus'], value='Ein' if self.pattern.graphic else 'Aus', label='Grafische Anzeige', on_change=self.changed(lambda e: (setattr(self.pattern, 'graphic', e.value == 'Ein'), self.timeline.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
+                    ui.select(['separat', 'gemeinsam'], value='gemeinsam' if self.pattern.rgb_together else 'separat', label='RGB-Kanäle darstellen', on_change=self.changed(lambda e: (setattr(self.pattern, 'rgb_together', e.value == 'gemeinsam'), self.timeline.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
+            with ui.element('section').classes('cardx'):  # v1.00
+                ui.label('Helligkeit').classes('heading')  # v1.00
+                ui.select(list(LEVELS), value=str(1 << self.pattern.bits), label='Helligkeitswerte', on_change=self.changed(lambda e: (setattr(self.pattern, 'bits', LEVELS[e.value]), self.result.refresh(), self.timeline.refresh()))).props('outlined dense').classes('w-full field').tooltip('Mehr Stufen ermöglichen feinere Übergänge, benötigen aber mehr Speicher. 2 = Ein/Aus; 4 = 25-%-Schritte; 256 = maximale Feinheit.')  # v1.00
+                for label, attr, val in [('Minimale Helligkeit', 'minimum', 0), ('Maximale Helligkeit', 'maximum', 128), ('Helligkeit inaktiv', 'inactive', 0)]:  # v1.00
+                    ui.number(label, value=getattr(self.pattern,attr), min=0, max=255, on_change=self.changed(lambda e, a=attr, d=val: (setattr(self.pattern, a, self.integer(e.value, 0, 255, d)), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.00
+#                 ui.select(['Aus', 'Ein'], value='Ein' if self.pattern.hsv else 'Aus', label='HSV-Werte statt RGB-Werte verwenden', on_change=self.changed(lambda e: (setattr(self.pattern, 'hsv', e.value == 'Ein'), self.refresh_all()))).props('outlined dense').classes('w-full field').tooltip('Profioption: Die drei Kanäle stehen für H, S und V, jeweils 0 bis 255.')  # v1.00  # v1.07 (entfallen)
+                ui.select(['Aus', 'Ein'], value='Ein' if self.pattern.hsv else 'Aus', label='HSV-Werte statt RGB-Werte verwenden', on_change=self.set_hsv_mode).props('outlined dense').classes('w-full field').tooltip('Profioption: Die drei Kanäle stehen für H, S und V, jeweils 0 bis 255.')  # v1.07
+            with ui.element('section').classes('cardx'):  # v1.00
+                ui.label('Art des Ablaufs (Mode)').classes('heading')  # v1.00
+                ui.select(list(MODES), value=next(k for k,v in MODES.items() if v == self.pattern.mode), label='Wiedergabemodus', on_change=self.changed(lambda e: (setattr(self.pattern, 'mode', MODES[e.value]), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.00
+                ui.label('Steuerung des Ablaufs (Flags)').classes('heading section-gap')  # v1.00
+                with ui.column().classes('flags w-full'):  # v1.00
+                    self.flags()  # v1.00
+            with ui.element('section').classes('cardx'):  # v1.00
+                ui.label('Startpunkte im Ablauf (Goto)').classes('heading')  # v1.00
+                self.goto_panel()  # v1.00
+        self.result()  # v1.00
+        self.timeline()  # v1.00
+
+    def integer(self, value, lo, hi, old):  # v1.00
+        try:  # v1.00
+            return max(lo, min(hi, int(value)))  # v1.00
+        except:  # v1.00
+            return old  # v1.00
+
+    def color_input(self, ui_module, **kwargs):  # v1.00
+        """Same picker positioning as MobaLedLib Studio web_dialogs.color_input."""  # v1.00
+        entry = ui_module.color_input(**kwargs)  # v1.00
+        picker = getattr(entry, 'picker', None)  # v1.00
+        if picker is not None and hasattr(picker, 'props'):  # v1.00
+            picker.props('anchor="top right" self="top left"')  # v1.00
+        return entry  # v1.00
+
+    def normalize_hex(self, color):  # v1.00
+        value = str(color or '#FFFFFF').strip().upper()  # v1.00
+        if not value.startswith('#'):  # v1.00
+            value = '#' + value  # v1.00
+        if len(value) == 4:  # v1.00
+            value = '#' + ''.join((ch * 2 for ch in value[1:]))  # v1.00
+        return value if re.fullmatch(r'#[0-9A-F]{6}',value) else '#FFFFFF'  # v1.00
+
+    def contrast_text_color(self, background):  # v1.00
+        """Automatic black/white text for colored cells.
+    Weighted YIQ brightness matches the desired MLL Studio behavior for strong colors
+    such as #FF0000 (white text) and #FFFF00 (black text).
+    """
+        bg = self.normalize_hex(background)  # v1.00
+        r, g, b = (int(bg[i:i + 2], 16) for i in (1, 3, 5))  # v1.00
+        brightness = (r * 299 + g * 587 + b * 114) / 1000  # v1.00
+        return '#000000' if brightness >= 160 else '#FFFFFF'  # v1.00
+
+    def rgb_hex_to_excel_int(self, color):  # v1.00
+        bg = self.normalize_hex(color)  # v1.00
+        r, g, b = (int(bg[i:i + 2], 16) for i in (1, 3, 5))  # v1.00
+        return r + (g << 8) + (b << 16)  # v1.00
+
+    def led_attr_text(self, channel):  # v1.00
+        attrs = []  # v1.00
+        if self.normalize_hex(channel.foreground) != '#000000':  # v1.00
+            attrs.append(f'c{self.rgb_hex_to_excel_int(channel.foreground)}')  # v1.00
+        attrs.append(f'i{self.rgb_hex_to_excel_int(channel.background)}')  # v1.00
+        if channel.bold:  # v1.00
+            attrs.append('B')  # v1.00
+        return f'LED_Attr¯{channel.row_height}¯' + ','.join(attrs)  # v1.00
+
+    async def choose_channel_color(self, index):  # v1.00
+        channel = self.pattern.channel_defs[index]  # v1.00
+        with ui.dialog() as dialog, ui.card().classes('w-80'):  # v1.00
+            ui.label('Hintergrundfarbe der Bezeichnung').classes('text-lg font-bold')  # v1.00
+            picker = self.color_input(ui, label='Farbe', value=channel.background).classes('w-full')  # v1.00
+            with ui.row().classes('w-full justify-end'):  # v1.00
+                ui.button('Farbe entfernen', on_click=lambda: dialog.submit('__REMOVE__')).props('flat no-caps')  # v1.00
+                ui.button('Abbrechen', on_click=dialog.close).props('flat no-caps')  # v1.00
+                ui.button('Übernehmen', on_click=lambda: dialog.submit(picker.value)).props('unelevated no-caps color=primary')  # v1.00
+        selected = await dialog  # v1.00
+        if selected is None:  # v1.00
+            return  # v1.00
+        channel.background = self.normalize_hex('#FFFFFF' if selected == '__REMOVE__' else selected)  # v1.00
+        channel.foreground = self.contrast_text_color(channel.background)  # v1.00
+        channel.bold = channel.background != '#FFFFFF'  # v1.00
+        channel.raw_led_attr = self.led_attr_text(channel)  # v1.00
+        self.timeline.refresh()  # v1.00
+
+    def remove_channel_color(self, index):  # v1.00
+        channel = self.pattern.channel_defs[index]  # v1.00
+        channel.background = '#FFFFFF'  # v1.00
+        channel.foreground = '#000000'  # v1.00
+        channel.bold = False  # v1.00
+        channel.raw_led_attr = self.led_attr_text(channel)  # v1.00
+        self.timeline.refresh()  # v1.00
+
+    def mode_text(self):  # v1.00
+        x = [self.pattern.mode.value]  # v1.00
+        if self.pattern.hsv:  # v1.00
+            x.append('PM_HSV')  # v1.00
+        if self.pattern.ease:  # v1.00
+            x.append('PF_EASEINOUT')  # v1.00
+        if self.pattern.slow:  # v1.00
+            x.append('PF_SLOW')  # v1.00
+        if self.pattern.invert:  # v1.00
+            x.append('PF_INVERT_INP')  # v1.00
+        if self.pattern.no_off:  # v1.00
+            x.append('PF_NO_SWITCH_OFF')  # v1.00
+        return '+'.join(x)  # v1.00
+
+    def pattern_cell_value(self, raw):  # v1.00
+        """Excel-compatible Pattern cell semantics for the confirmed special tokens."""  # v1.00
+        txt = str(raw if raw is not None else '').strip().upper()  # v1.00
+        if txt in ('', '.'):  # v1.00
+            return 0  # v1.00
+        if txt == 'X':  # v1.00
+            return (1 << self.pattern.bits) - 1  # v1.00
+        try:  # v1.00
+            return int(txt)  # v1.00
+        except ValueError:  # v1.00
+            return 0  # v1.00
+
+    def parse_duration(self, raw):  # v1.00
+        """Milliseconds or seconds, with or without a space before the unit."""  # v1.00
+        txt = str(raw if raw is not None else '').strip().lower().replace(',', '.')  # v1.00
+        if not txt:  # v1.00
+            return None  # v1.00
+        match = re.fullmatch('(\\d+(?:\\.\\d+)?)\\s*([a-z]*)', txt)  # v1.00
+        if not match:  # v1.00
+            return None  # v1.00
+        value = float(match.group(1))  # v1.00
+        unit = match.group(2)  # v1.00
+        if unit in ('', 'ms', 'msec', 'millisek', 'millisekunde', 'millisekunden'):  # v1.00
+            return int(round(value))  # v1.00
+        if unit in ('s', 'sec', 'sek', 'sekunde', 'sekunden', 'second', 'seconds'):  # v1.00
+            return int(round(value * 1000))  # v1.00
+        return None  # v1.00
+
+    def duration_issues(self):  # v1.00
+        return validate_times([step.duration for step in self.pattern.steps], self.used_step_count(), self.parse_duration)  # v1.00
+
+    def explicit_duration_pattern(self):  # v1.00
+        count = self.used_step_count()  # v1.00
+        last_explicit = -1  # v1.00
+        parsed = []  # v1.00
+        for i, step in enumerate(self.pattern.steps[:count]):  # v1.00
+            value = self.parse_duration(step.duration)  # v1.00
+            parsed.append(value)  # v1.00
+            if value is not None:  # v1.00
+                last_explicit = i  # v1.00
+        if last_explicit < 0:  # v1.00
+            return []  # v1.00
+        rhythm = parsed[:last_explicit + 1]  # v1.00
+        return rhythm if all((v is not None for v in rhythm)) else []  # v1.00
+
+    def effective_durations(self):  # v1.00
+        count = self.used_step_count()  # v1.00
+        rhythm = self.explicit_duration_pattern()  # v1.00
+        if not rhythm:  # v1.00
+            return [None] * count  # v1.00
+        return [rhythm[i % len(rhythm)] for i in range(count)]  # v1.00
+
+    def used_step_count(self):  # v1.00
+        last = 0  # v1.00
+        for i, step in enumerate(self.pattern.steps):  # v1.00
+            if any((self.pattern_cell_value(v) != 0 or str(v or '').strip() == '.' for v in step.values[:self.pattern.channels])) or (step.goto or '').strip():  # v1.00
+                last = i + 1  # v1.00
+        return last  # v1.00
+
+    def packed_pattern(self):  # v1.00
+        count = self.used_step_count()  # v1.00
+        values = []  # v1.00
+        for step in self.pattern.steps[:count]:  # v1.00
+            vals = (step.values + [0] * self.pattern.channels)[:self.pattern.channels]  # v1.00
+            values.extend((self.pattern_cell_value(v) for v in vals))  # v1.00
+        if not values:  # v1.00
+            return ([], 0)  # v1.00
+        max_value = (1 << self.pattern.bits) - 1  # v1.00
+        out = []  # v1.00
+        acc = 0  # v1.00
+        used = 0  # v1.00
+        for raw in values:  # v1.00
+            value = max(0, min(int(raw), max_value))  # v1.00
+            acc |= value << used  # v1.00
+            used += self.pattern.bits  # v1.00
+            while used >= 8:  # v1.00
+                out.append(acc & 255)  # v1.00
+                acc >>= 8  # v1.00
+                used -= 8  # v1.00
+        if used:  # v1.00
+            out.append(acc & 255)  # v1.00
+        return (out, -len(values) * self.pattern.bits % 8)  # v1.00
+
+    def metadata_byte(self, free_bits):  # v1.00
+        return free_bits // 2 << 6 | self.pattern.bits - 1 << 2 | int(self.pattern.start)  # v1.00
+
+    def parse_goto_token(self, token):  # v1.00
+        t = str(token or '').strip().upper()  # v1.00
+        jump = None  # v1.00
+        if 'G' in t:  # v1.00
+            pos = t.find('G')  # v1.00
+            digits = ''.join((ch for ch in t[pos + 1:] if ch.isdigit()))  # v1.00
+            if digits:  # v1.00
+                jump = int(digits)  # v1.00
+        return {'start': 'S' in t, 'position': 'P' in t, 'end': 'E' in t, 'jump': jump}  # v1.00
+
+    def editor_snapshot(self):  # v1.00
+        targets, jumps = build_references(self.pattern.steps, self.parse_goto_token)  # v1.00
+        return EditorSnapshot(pattern=self.pattern, target_refs=targets, jump_refs=jumps)  # v1.00
+
+    def goto_token(self, start=False, position=False, end=False, jump=None):  # v1.00
+        if jump is not None:  # v1.00
+            return ('S' if start else '') + f'G{jump}'  # v1.00
+        return ('S' if start else '') + ('P' if position else '') + ('E' if end else '')  # v1.00
+
+    def set_goto_action(self, index, action):  # v1.00
+        state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
+        if action == 'start':  # v1.00
+            state['start'] = not state['start']  # v1.00
+        elif action == 'position':  # v1.00
+            state['position'] = not state['position']  # v1.00
+            if state['position']:  # v1.00
+                state['jump'] = None  # v1.00
+        elif action == 'end':  # v1.00
+            state['end'] = not state['end']  # v1.00
+            if state['end']:  # v1.00
+                state['jump'] = None  # v1.00
+        elif action == 'clear_jump':  # v1.00
+            state['jump'] = None  # v1.00
+        self.pattern.steps[index].goto = self.goto_token(**state)  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+
+    def jump_targets(self):  # v1.00
+        targets = []  # v1.00
+        number = 0  # v1.00
+        for index, step in enumerate(self.pattern.steps):  # v1.00
+            if self.parse_goto_token(step.goto)['position']:  # v1.00
+                number += 1  # v1.00
+                targets.append((number, index))  # v1.00
+        return targets  # v1.00
+
+    async def choose_jump_target(self, index):  # v1.00
+        targets = self.jump_targets()  # v1.00
+        current = self.parse_goto_token(self.pattern.steps[index].goto)['jump']  # v1.00
+        if not targets:  # v1.00
+            ui.notify('Noch kein Sprungziel vorhanden. Markiere zuerst eine Spalte als Sprungziel.', type='warning')  # v1.00
+            return  # v1.00
+        with ui.dialog() as dialog, ui.card().classes('w-96'):  # v1.00
+            ui.label('Springen zu …').classes('text-lg font-bold')  # v1.00
+            ui.label('Es werden nur vorhandene Sprungziele angeboten.').classes('text-sm text-grey-7')  # v1.00
+            with ui.column().classes('w-full gap-1'):  # v1.00
+                for number, column in targets:  # v1.00
+                    marker = 'radio_button_checked' if current == number else 'radio_button_unchecked'  # v1.00
+                    ui.button(tr('Sprungziel {number}  ·  Spalte {column}',number=number,column=column+1), icon=marker, on_click=lambda n=number: dialog.submit(n)).props('flat no-caps align=left').classes('w-full')  # v1.00
+                if current is not None:  # v1.00
+                    ui.separator()  # v1.00
+                    ui.button('Kein Sprung', icon='close', on_click=lambda: dialog.submit(0)).props('flat no-caps align=left').classes('w-full')  # v1.00
+            with ui.row().classes('w-full justify-end'):  # v1.00
+                ui.button('Abbrechen', on_click=dialog.close).props('flat no-caps')  # v1.00
+        selected = await dialog  # v1.00
+        if selected is None:  # v1.00
+            return  # v1.00
+        state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
+        state['jump'] = None if selected == 0 else int(selected)  # v1.00
+        if state['jump'] is not None:  # v1.00
+            state['position'] = False  # v1.00
+            state['end'] = False  # v1.00
+        self.pattern.steps[index].goto = self.goto_token(**state)  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+
+    def menu_row(self, label, shortcut=''):  # v1.00
+        with ui.row().classes('w-full items-center justify-between no-wrap gap-8'):  # v1.00
+            ui.label(label)  # v1.00
+            if shortcut:  # v1.00
+                ui.label(shortcut).classes('text-grey-6 text-xs')  # v1.00
+
+    def sequence_numbers(self):  # v1.00
+        """Human numbering: implicit first/ground state is not labelled 0; explicit starts are 1..n."""  # v1.00
+        self.result = {}  # v1.00
+        number = 0  # v1.00
+        for i, step in enumerate(self.pattern.steps):  # v1.00
+            if self.parse_goto_token(step.goto)['start']:  # v1.00
+                if i == 0:  # v1.00
+                    self.result[i] = 'Grundzustand'  # v1.00
+                else:  # v1.00
+                    number += 1  # v1.00
+                    self.result[i] = str(number)  # v1.00
+        return self.result  # v1.00
+
+    def target_numbers(self):  # v1.00
+        self.result = {}  # v1.00
+        number = 0  # v1.00
+        for i, step in enumerate(self.pattern.steps):  # v1.00
+            if self.parse_goto_token(step.goto)['position']:  # v1.00
+                number += 1  # v1.00
+                self.result[i] = number  # v1.00
+        return self.result  # v1.00
+
+    def goto_visual_html(self, index):  # v1.00
+        state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
+        seq = self.sequence_numbers().get(index)  # v1.00
+        target = self.target_numbers().get(index)  # v1.00
+        top = []  # v1.00
+        line = []  # v1.00
+        bottom = []  # v1.00
+        if index == 0:  # v1.00
+            top.append('<span class="ground-mark">⚐</span>')  # v1.00
+        elif seq:  # v1.00
+            top.append(f'<span class="seq-dot">⚑</span> <span class="seq-nr">{seq}</span>')  # v1.00
+        if state['start'] or index == 0:  # v1.00
+            line.append('<span class="play-mark material-icons">play_arrow</span>')  # v1.00
+        if state['end']:  # v1.00
+            line.append('<span class="stop-mark material-icons">stop</span>')  # v1.00
+        if target:  # v1.00
+            bottom.append(f'<span class="target-dot">⦿</span> <span class="target-nr">{target}</span>')  # v1.00
+        if state['jump'] is not None:  # v1.00
+            bottom.append(f"""<span class="jump-mark">⤶ {state['jump']}</span>""")  # v1.00
+        return f"""<div class="goto-vis"><div class="goto-top">{' &nbsp; '.join(top)}</div><div class="goto-line">{''.join(line)}</div><div class="goto-bottom">{' &nbsp; '.join(bottom)}</div></div>"""  # v1.00
+
+    def goto_context_menu(self, index):  # v1.00
+        state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
+        with ui.context_menu():  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'start')):  # v1.00
+                self.menu_row(('✓ ' if state['start'] else '⚑ ') + 'Neuer Startpunkt', 'S')  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'position')):  # v1.00
+                self.menu_row(('✓ ' if state['position'] else '⦿ ') + 'Sprungziel', 'P')  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.choose_jump_target(i)):  # v1.00
+                jump_label = tr('Springen zu Sprungziel {number}',number=state['jump']) if state['jump'] else 'Springen zu …'  # v1.00
+                self.menu_row('⤶ ' + jump_label, 'G')  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'end')):  # v1.00
+                self.menu_row(('✓ ' if state['end'] else '■ ') + 'Sequenz beenden', 'E')  # v1.00
+
+    def goto_value(self, token, index):  # v1.00
+        t = (token or '').strip().upper()  # v1.00
+        if not t:  # v1.00
+            return 0  # v1.00
+        value = 0  # v1.00
+        if 'P' in t:  # v1.00
+            value |= 64  # v1.00
+        if 'E' in t:  # v1.00
+            value |= 63  # v1.00
+        else:  # v1.00
+            g = t.find('G')  # v1.00
+            if g >= 0:  # v1.00
+                digits = ''.join((c for c in t[g + 1:] if c.isdigit()))  # v1.00
+                if digits:  # v1.00
+                    n = int(digits)  # v1.00
+                    value |= 0 if n == 63 else max(1, min(62, n))  # v1.00
+        if 'S' in t and index != 0:  # v1.00
+            value |= 128  # v1.00
+        return value  # v1.00
+
+    def encoded_goto(self):  # v1.00
+        if self.pattern.goto_mode == GotoActivation.NONE:  # v1.00
+            return []  # v1.00
+        return [self.goto_value(step.goto, i) for i, step in enumerate(self.pattern.steps[:self.used_step_count()])]  # v1.00
+
+    def output_times(self):  # v1.00
+        return self.explicit_duration_pattern()  # v1.00
+
+    def time_definition_count(self):  # v1.00
+        return len(self.explicit_duration_pattern())  # v1.00
+
+    def format_time(self, ms):  # v1.00
+        return str(int(ms))  # v1.00
+
+    def result_text(self):  # v1.00
+        if self.duration_issues():  # v1.00
+            return tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.')  # v1.00
+        if self.result_provider is not None:  # v1.00
+            return self.result_provider()  # v1.00
+        pattern, free = self.packed_pattern()  # v1.00
+        times = self.output_times()  # v1.00
+        family = 'XPatternT' if self.pattern.from_current else 'APatternT' if self.pattern.fade else 'PatternT'  # v1.00
+        inp = 'SI_LocalVar' if self.pattern.goto_mode != GotoActivation.NONE else 'SI_1'  # v1.00
+        args = ['0', str(self.metadata_byte(free)), inp, str(self.pattern.channels), str(self.pattern.minimum), str(self.pattern.maximum), str(self.pattern.inactive), self.mode_text()]  # v1.00
+        args += [self.format_time(t) for t in times]  # v1.00
+        args += [str(v) for v in pattern]  # v1.00
+        time_count = self.time_definition_count()  # v1.00
+        goto = self.encoded_goto()  # v1.00
+        body = ','.join(args)  # v1.00
+        if goto:  # v1.00
+            body += ' ,' + ','.join((str(v) for v in goto))  # v1.00
+        return f'{family}{time_count}(' + body + f') // {self.pattern.name}'  # v1.00
+
+    def flash(self):  # v1.00
+        pattern, _ = self.packed_pattern()  # v1.00
+        return len(pattern) + len(self.encoded_goto())  # v1.00
+
+    async def set_hsv_mode(self, event):  # v1.07
+        with self.root:  # v1.07
+            self.pattern.hsv = event.value == 'Ein'  # v1.07
+            self.commit()  # v1.07
+            await self.result.refresh()  # v1.07
+            await self.timeline.refresh()  # v1.07
+
+    def refresh_all(self):  # v1.00
+        self.result.refresh()  # v1.00
+        self.timeline.refresh()  # v1.00
+
+    def ensure_values(self):  # v1.00
+        while len(self.pattern.channel_defs) < self.pattern.channels:  # v1.00
+            self.pattern.channel_defs.append(Channel())  # v1.00
+        del self.pattern.channel_defs[self.pattern.channels:]  # v1.00
+        for s in self.pattern.steps:  # v1.00
+            s.values = (s.values + [''] * self.pattern.channels)[:self.pattern.channels]  # v1.00
+
+    def set_channels(self, v):  # v1.00
+        self.pattern.channels = self.integer(v, 1, 255, self.pattern.channels)  # v1.00
+        self.ensure_values()  # v1.00
+        self.refresh_all()  # v1.00
+
+    def set_fade(self, v):  # v1.00
+        self.pattern.fade = bool(v)  # v1.00
+        if not self.pattern.fade:  # v1.00
+            self.pattern.from_current = self.pattern.ease = False  # v1.00
+        self.flags.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+        self.timeline.refresh()  # v1.00
+
+    def visual_level(self, raw):  # v1.00
+        """Normalize a pattern cell to 0..1 using the selected bits-per-value."""  # v1.00
+        value = self.pattern_cell_value(raw)  # v1.00
+        maximum = max(1, (1 << self.pattern.bits) - 1)  # v1.00
+        return max(0.0, min(1.0, value / maximum))  # v1.00
+
+    def rgba(self, hex_color, alpha):  # v1.00
+        color = self.normalize_hex(hex_color)  # v1.00
+        r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))  # v1.00
+        return f'rgba({r},{g},{b},{alpha:.3f})'  # v1.00
+
+    def is_sequence_start(self, index):  # v1.00
+        return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
+
+    def rgb_group(self, channel_index):  # v1.00
+        """Return (R,G,B) channel indexes only for complete WS2811 groups."""  # v1.00
+        physical = (int(self.pattern.start) + channel_index) // 3  # v1.00
+        first = 3 * physical - int(self.pattern.start)  # v1.00
+        indices = (first, first + 1, first + 2)  # v1.00
+        if first < 0 or indices[-1] >= self.pattern.channels:  # v1.00
+            return None  # v1.00
+        return indices  # v1.00
+
+    def rgb_at(self, group, step_index):  # v1.00
+        step = self.pattern.steps[step_index]  # v1.00
+        return tuple((round(255 * self.visual_level(step.values[c] if c < len(step.values) else '')) for c in group))  # v1.00
+
+    def rgb_fill(self, channel_index, step_index):  # v1.00
+        """Actual RGB mixture for each full group, with linear color interpolation for fades."""  # v1.00
+        group = self.rgb_group(channel_index)  # v1.00
+        if group is None:  # v1.00
+            return None  # v1.00
+        end = self.rgb_at(group, step_index)  # v1.00
+        begin = (0, 0, 0) if self.is_sequence_start(step_index) else self.rgb_at(group, step_index - 1)  # v1.00
+
+        def rgb(c):  # v1.00
+            return f'rgb({c[0]},{c[1]},{c[2]})'  # v1.00
+        if self.pattern.fade:  # v1.00
+            return f'linear-gradient(90deg,{rgb(begin)} 0%,{rgb(end)} 100%)'  # v1.00
+        return rgb(end)  # v1.00
+
+    def hsv_values(self, channel, step):  # v1.04
+        group=self.rgb_group(channel)  # v1.04
+        if group is None:return None  # v1.04
+        return tuple(round(255*self.visual_level(self.pattern.steps[step].values[c])) for c in group)  # v1.04
+
+#     def hsv_visual_html(self, channel, step):  # v1.04  # v1.05 (entfallen)
+#         values=self.hsv_values(channel,step)  # v1.04  # v1.05 (entfallen)
+#         if values is None:return ''  # v1.04  # v1.05 (entfallen)
+#         h,s,v=values;rgb=tuple(round(255*c) for c in colorsys.hsv_to_rgb(h/255,s/255,v/255))  # v1.04  # v1.05 (entfallen)
+#         label=f'H {h} · S {s} · V {v}'  # v1.04  # v1.05 (entfallen)
+#         return f'<div class="pattern-visual" title="{label}"><div style="position:absolute;inset:0;background:rgb{rgb};opacity:.22"></div><div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:rgb{rgb}"></div></div>'  # v1.04  # v1.05 (entfallen)
+
+    def hsv_visual_html(self, channel, step):  # v1.05
+        group=self.rgb_group(channel)  # v1.05
+        if group is None or channel!=group[0]:return ''  # v1.05
+        values=self.hsv_values(channel,step)  # v1.05
+        previous=(0,0,0) if self.is_sequence_start(step) else self.hsv_values(channel,step-1)  # v1.05
+        def rgb(hsv):  # v1.05
+            return 'rgb('+','.join(str(round(255*c)) for c in colorsys.hsv_to_rgb(*(v/255 for v in hsv)))+')'  # v1.05
+        label=f'H {values[0]} · S {values[1]} · V {values[2]}'  # v1.05
+        end=rgb(values);begin=rgb(previous)  # v1.05
+        current=self.visual_level(self.pattern.steps[step].values[group[2]])  # v1.05
+        prior=0.0 if self.is_sequence_start(step) else self.visual_level(self.pattern.steps[step-1].values[group[2]])  # v1.05
+        y1=100-current*100;y0=100-(prior if self.pattern.fade else current)*100  # v1.05
+        background=f'linear-gradient(90deg,{begin} 0%,{end} 100%)' if self.pattern.fade else end  # v1.05
+        main=f'<div class="pattern-fill" style="background:{background};opacity:.504;clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05
+        possible=''  # v1.05
+        if self.pattern.fade and self.pattern.from_current and self.is_sequence_start(step):  # v1.05
+            possible='<div class="pattern-fill x-possible" style="background:#808080;opacity:.46;clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.05
+        return f'<div class="pattern-visual rgb-shared-visual" title="{label}">{possible}{main}</div>'  # v1.05
+
+    def pattern_visual_html(self, channel_index, step_index):  # v1.00
+        """First browser renderer: Pattern=step, APattern=linear ramp,
+    XPattern=linear ramp plus the symbolic 100→0 wedge at sequence starts.
+    """
+        if not self.pattern.graphic or channel_index >= len(self.pattern.channel_defs):  # v1.00
+            return ''  # v1.00
+        if self.pattern.hsv:  # v1.04
+            return self.hsv_visual_html(channel_index,step_index)  # v1.04
+        group = self.rgb_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00
+        base = self.pattern.channel_defs[channel_index].background  # v1.00
+        if group and channel_index != group[0]:  # v1.00
+            return ''  # v1.00
+        if group:  # v1.00
+            current = max((self.visual_level(self.pattern.steps[step_index].values[c]) for c in group))  # v1.00
+            previous = 0.0 if self.is_sequence_start(step_index) else max((self.visual_level(self.pattern.steps[step_index - 1].values[c]) for c in group))  # v1.00
+            mixed = self.rgb_fill(channel_index, step_index)  # v1.00
+            main_bg = mixed  # v1.00
+        else:  # v1.00
+            if self.normalize_hex(base) == '#FFFFFF':  # v1.00
+                return ''  # v1.00
+            current = self.visual_level(self.pattern.steps[step_index].values[channel_index])  # v1.00
+            previous = 0.0  # v1.00
+            if step_index > 0 and (not self.is_sequence_start(step_index)):  # v1.00
+                previous = self.visual_level(self.pattern.steps[step_index - 1].values[channel_index])  # v1.00
+            main_bg = self.rgba(base, 0.504 if self.pattern.fade else 0.378)  # v1.00
+        if not self.pattern.fade:  # v1.00
+            y = 100 - current * 100  # v1.00
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.378 if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+        else:  # v1.00
+            y0 = 100 - previous * 100  # v1.00
+            y1 = 100 - current * 100  # v1.00
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.504 if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+        possible = ''  # v1.00
+        if self.pattern.from_current and self.is_sequence_start(step_index):  # v1.00
+            possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{(0.23 if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00
+        return f"""<div class="pattern-visual{(' rgb-shared-visual' if group else '')}">{possible}{main}</div>"""  # v1.00
+
+    def focus_cell_below(self, kind, row_index, col_index=None):  # v1.00
+        """Move focus one visual row down after Enter; no-op at the bottom."""  # v1.00
+        if kind == 'goto':  # v1.00
+            ui.run_javascript('setTimeout(() => { const el=document.querySelector(\'[data-designation="0"] input\'); if(el){el.focus();el.select();}}, 0)')  # v1.00
+        elif kind == 'value' and col_index is not None:  # v1.00
+            nxt = row_index + 1  # v1.00
+            ui.run_javascript(f'''setTimeout(() => {{ const el=document.querySelector('[data-cell=\\"{nxt}-{col_index}\\"] input'); if(el){{el.focus();el.select();}}}}, 0)''')  # v1.00
+
+    def set_goto(self, label):  # v1.00
+        self.pattern.goto_mode = GOTOS[label]  # v1.00
+        if self.pattern.goto_mode not in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}:  # v1.00
+            self.pattern.ignore_zero = False  # v1.00
+        self.goto_panel.refresh()  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+
+    def set_step(self, si, ch, v):  # v1.00
+        self.ensure_values()  # v1.00
+        self.pattern.steps[si].values[ch] = str(v if v is not None else '').strip()  # v1.00
+        self.result.refresh()  # v1.00
+
+    @ui.refreshable  # v1.00
+    def result(self):  # v1.00
+        self.commit()  # v1.00
+        with ui.column().classes('result gap-0'):  # v1.00
+            expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('w-full')  # v1.00
+            issues = self.duration_issues()  # v1.00
+            if issues:  # v1.00
+                ui.label(tr('⚠ {count} Zeitfehler: Bitte rot markierte Felder korrigieren.',count=len(issues))).classes('text-red-8 text-sm px-2')  # v1.00
+            with expansion:  # v1.00
+                with ui.row().classes('w-full items-center no-wrap'):  # v1.00
+                    ui.code(self.result_text()).classes('grow text-sm')  # v1.00
+                    ui.button(icon='content_copy', on_click=lambda: ui.run_javascript(f'navigator.clipboard.writeText({self.result_text()!r})')).props('flat dense' + (' disable' if issues else '')).tooltip('Ergebnis kopieren' if not issues else 'Zeitfehler zuerst korrigieren')  # v1.00
+            ui.label(tr('Datenbytes (vorläufig): {count}',count=self.flash())).classes('flash').style('padding-left: 10px; margin-top: 3px')  # v1.00
+
+    @ui.refreshable  # v1.00
+    def flags(self):  # v1.00
+        ui.checkbox('Weicher Übergang', value=self.pattern.fade, on_change=self.changed(lambda e: self.set_fade(e.value))).classes('flag')  # v1.00
+        state = 'flag child' + ('' if self.pattern.fade else ' dim')  # v1.00
+        ui.checkbox('Vom aktuellen Wert beginnen', value=self.pattern.from_current, on_change=self.changed(lambda e: (setattr(self.pattern, 'from_current', bool(e.value)), self.result.refresh(), self.timeline.refresh()))).props('disable' if not self.pattern.fade else '').classes(state)  # v1.00
+        ui.checkbox('Sanft beschleunigen und abbremsen', value=self.pattern.ease, on_change=self.changed(lambda e: (setattr(self.pattern, 'ease', bool(e.value)), self.result.refresh()))).props('disable' if not self.pattern.fade else '').classes(state).tooltip('Beginnt langsam, wird in der Mitte schneller und läuft am Ende weich aus.')  # v1.00
+        ui.checkbox('¼ Geschwindigkeit', value=self.pattern.slow, on_change=self.changed(lambda e: (setattr(self.pattern, 'slow', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
+        ui.checkbox('Schaltzustand umkehren', value=self.pattern.invert, on_change=self.changed(lambda e: (setattr(self.pattern, 'invert', bool(e.value)), self.result.refresh()))).classes('flag').tooltip('Kehrt die Wirkung des Steuereingangs um: Aus wird zu Ein und Ein wird zu Aus.')  # v1.00
+        ui.checkbox('Abschaltung blockieren', value=self.pattern.no_off, on_change=self.changed(lambda e: (setattr(self.pattern, 'no_off', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
+
+    @ui.refreshable  # v1.00
+    def goto_panel(self):  # v1.00
+        label = next((k for k, v in GOTOS.items() if v == self.pattern.goto_mode))  # v1.00
+        ui.select(list(GOTOS), value=label, label='Startpunkte aktivieren', on_change=self.changed(lambda e: self.set_goto(e.value))).props('outlined dense').classes('w-full field').tooltip(GOTO_HELP[label])  # v1.00
+        allow = self.pattern.goto_mode in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}  # v1.00
+        ui.checkbox('Startpunkt 0 ignorieren', value=self.pattern.ignore_zero, on_change=self.changed(lambda e: (setattr(self.pattern, 'ignore_zero', bool(e.value)), self.result.refresh()))).props('disable' if not allow else '').classes('flag').tooltip('Nur für Taster, Einmal-Taster und Schalter.')  # v1.00
+        if self.pattern.goto_mode in {GotoActivation.RANDOM_TIME, GotoActivation.RANDOM_COUNT, GotoActivation.RANDOM_PINGPONG}:  # v1.00
+            ui.label('Schaltzeiten').classes('subhead gap-before')  # v1.00
+            ui.label('Für Zufallssprung, Zufallstakt und Zufallstakt-Pendel').classes('text-xs text-grey-7 -mt-1 mb-1')  # v1.00
+            ui.number('Minimale Zeit (ms)', value=self.pattern.min_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'min_time', self.integer(e.value, 0, 1020000, 5000)))).props('outlined dense').classes('w-full field')  # v1.00
+            ui.number('Maximale Zeit (ms)', value=self.pattern.max_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'max_time', self.integer(e.value, 0, 1020000, 120000)))).props('outlined dense').classes('w-full field')  # v1.00
+
+    def goto_connector_html(self, step_count):  # v1.00
+        """Orthogonal red return paths with rounded 8px corner, Rams-style."""  # v1.00
+        if self.pattern.goto_mode == GotoActivation.NONE or not self.pattern.graphic or step_count <= 0:  # v1.00
+            return ''  # v1.00
+        target_map = {number: column for number, column in self.jump_targets()}  # v1.00
+        cell_w = 66  # v1.00
+        y = 111  # v1.00
+        pieces = []  # v1.00
+        level = 0  # v1.00
+        for src, step in enumerate(self.pattern.steps[:step_count]):  # v1.00
+            jump = self.parse_goto_token(step.goto)['jump']  # v1.00
+            if jump is None or jump not in target_map:  # v1.00
+                continue  # v1.00
+            dst = target_map[jump]  # v1.00
+            x_src = src * cell_w + cell_w / 2  # v1.00
+            x_dst = dst * cell_w + cell_w / 2  # v1.00
+            left = min(x_src, x_dst)  # v1.00
+            width = max(10, abs(x_src - x_dst))  # v1.00
+            top = y + 4 + level % 3 * 7  # v1.00
+            level += 1  # v1.00
+            direction = 'backward' if dst < src else 'forward'  # v1.00
+            pieces.append(f'<div class="goto-connector {direction}" style="left:{left}px;top:{top}px;width:{width}px"></div>')  # v1.00
+            if direction == 'backward':  # v1.00
+                pieces.append(f'<div class="goto-arrow backward" style="left:{x_dst - 7}px;top:{top + 18}px"></div>')  # v1.00
+            else:  # v1.00
+                pieces.append(f'<div class="goto-arrow forward" style="left:{x_dst}px;top:{top + 18}px"></div>')  # v1.00
+        return '<div class="goto-connectors">' + ''.join(pieces) + '</div>' if pieces else ''  # v1.00
+
+    def insert_column(self, position):  # v1.00
+        """Insert a new, genuinely blank timeline column without discarding any data."""  # v1.00
+        if len(self.pattern.steps) >= 148:  # v1.00
+            ui.notify(tr('Maximal 148 Spalten sind im Pattern-Dateiformat möglich.'), type='warning')  # v1.00
+            return  # v1.00
+        if not 0 <= position <= len(self.pattern.steps):  # v1.00
+            return  # v1.00
+        self.editor_history.checkpoint(self.editor_snapshot())  # v1.00
+        self.pattern.steps.insert(position, Step(values=[''] * self.pattern.channels))  # v1.00
+        self.history_controls.refresh()  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+
+    def restore_snapshot(self, snapshot):  # v1.00
+        self.pattern.__dict__.clear()  # v1.00
+        self.pattern.__dict__.update(deepcopy(snapshot.pattern.__dict__))  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+        self.history_controls.refresh()  # v1.00
+
+    def undo_edit(self):  # v1.00
+        previous = self.editor_history.undo(self.editor_snapshot())  # v1.00
+        if previous is not None:  # v1.00
+            self.restore_snapshot(previous)  # v1.00
+
+    def redo_edit(self):  # v1.00
+        next_state = self.editor_history.redo(self.editor_snapshot())  # v1.00
+        if next_state is not None:  # v1.00
+            self.restore_snapshot(next_state)  # v1.00
+
+    @ui.refreshable  # v1.00
+    def history_controls(self):  # v1.00
+        with ui.row().classes('items-center gap-1'):  # v1.00
+#             ui.button(icon='undo', on_click=self.undo_edit).props('flat dense round' + ('' if self.editor_history.undo_stack else ' disable')).tooltip('Letzte Spaltenoperation rückgängig')  # v1.00  # v1.02 (entfallen)
+            ui.button(icon='undo', on_click=self.undo_edit).props('flat dense round' + ('' if self.editor_history.undo_stack else ' disable')).tooltip(tr('Rückgängig'))  # v1.02
+#             ui.button(icon='redo', on_click=self.redo_edit).props('flat dense round' + ('' if self.editor_history.redo_stack else ' disable')).tooltip('Spaltenoperation wiederholen')  # v1.00  # v1.02 (entfallen)
+            ui.button(icon='redo', on_click=self.redo_edit).props('flat dense round' + ('' if self.editor_history.redo_stack else ' disable')).tooltip(tr('Wiederholen'))  # v1.02
+
+    async def confirm_delete_column(self, index):  # v1.00
+        if len(self.pattern.steps) <= 1:  # v1.00
+            ui.notify('Mindestens eine Timeline-Spalte muss erhalten bleiben.', type='warning')  # v1.00
+            return  # v1.00
+        impact = inspect_delete(self.pattern.steps, index, self.parse_goto_token)  # v1.00
+        warnings = []  # v1.00
+        if impact.has_start:  # v1.00
+            warnings.append('Die Spalte enthält einen Sequenzstart.')  # v1.00
+        if impact.has_end:  # v1.00
+            warnings.append('Die Spalte enthält ein Sequenzende.')  # v1.00
+        if impact.has_position:  # v1.00
+            warnings.append(tr('Die Spalte enthält ein Sprungziel. {count} andere Sprünge verweisen darauf.',count=impact.incoming_jumps))  # v1.00
+        if warnings:  # v1.00
+            with ui.dialog() as dialog, ui.card().classes('w-96'):  # v1.00
+                ui.label(tr('Spalte {number} löschen?',number=index+1)).classes('text-lg font-bold')  # v1.00
+                for warning in warnings:  # v1.00
+                    ui.label(warning)  # v1.00
+                ui.label('Sprünge zu einem gelöschten Ziel werden entfernt. Andere Sprünge behalten ihr Ziel.')  # v1.00
+                with ui.row().classes('justify-end w-full'):  # v1.00
+                    ui.button('Abbrechen', on_click=lambda: dialog.submit(False)).props('flat no-caps')  # v1.00
+                    ui.button('Spalte löschen', on_click=lambda: dialog.submit(True)).props('color=negative no-caps')  # v1.00
+            if not await dialog:  # v1.00
+                return  # v1.00
+        self.editor_history.checkpoint(self.editor_snapshot())  # v1.00
+        self.pattern.steps = delete_step(self.pattern.steps, index, self.parse_goto_token, self.goto_token, lambda: Step(values=[''] * self.pattern.channels), append_blank=False)  # v1.00
+        self.timeline.refresh()  # v1.00
+        self.result.refresh()  # v1.00
+        self.history_controls.refresh()  # v1.00
+
+    def column_context_menu(self, index):  # v1.00
+        with ui.context_menu():  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.insert_column(i)):  # v1.00
+                self.menu_row('Spalte davor einfügen', '+')  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.insert_column(i + 1)):  # v1.00
+                self.menu_row('Spalte danach einfügen', '+')  # v1.00
+            ui.separator()  # v1.00
+            with ui.menu_item(on_click=lambda i=index: self.confirm_delete_column(i)):  # v1.00
+                self.menu_row('Spalte löschen', '−')  # v1.00
+
+    @ui.refreshable  # v1.00
+    def timeline(self):  # v1.00
+        self.cell_visuals = {}  # v1.03
+        self.commit()  # v1.00
+        with ui.element('div').classes('timelinebox'):  # v1.00
+            with ui.row().classes('timeline-tools items-center gap-1').style(f'min-width:{312 + 66 * len(self.pattern.steps)}px;border-top:1px solid var(--line)'):  # v1.00
+                self.history_controls()  # v1.00
+            with ui.element('div').classes('grid').style(f'min-width:{312 + 66 * len(self.pattern.steps)}px;grid-template-columns:82px 230px repeat({len(self.pattern.steps)},66px)'):  # v1.00
+                ui.label('Dauer (ms)').classes('cell rowlabel duration-cell').style('grid-column:span 2')  # v1.00
+                durations = self.effective_durations()  # v1.00
+                issues_by_col = {issue.column: issue.message for issue in self.duration_issues()}  # v1.00
+                for i, s in enumerate(self.pattern.steps):  # v1.00
+                    inherited = durations[i] if i < len(durations) and (not str(s.duration or '').strip()) else None  # v1.00
+                    placeholder = str(inherited) if inherited is not None else ''  # v1.00
+                    field = ui.input(value=str(s.duration), placeholder=placeholder, on_change=self.changed(lambda e, j=i: (setattr(self.pattern.steps[j], 'duration', str(e.value or '').strip()), self.result.refresh()))).props('dense borderless').classes('cell duration-cell' + (' duration-invalid' if i in issues_by_col else ''))  # v1.00
+                    if inherited is not None:  # v1.00
+                        field.style('--q-field-placeholder-color:#9aa3ab;color:#9aa3ab').props('input-class=text-grey-5')  # v1.00
+                    field.on('blur', lambda e: self.timeline.refresh())  # v1.00
+                    field.tooltip(issues_by_col.get(i, 'Zeit in ms oder z. B. 1 Sec / 1 Sek. Leere Folgefelder wiederholen den Rhythmus.'))  # v1.00
+                ui.element('div').classes('note-spacer')  # v1.00
+                ui.label('Ein einmalig eingegebener Ablauf setzt sich automatisch im selben Rhythmus fort. Das spart Eingabearbeit und Flash-Speicher bei wiederkehrenden Takten.').classes('cell duration-note').style(f'grid-column:3 / span {len(self.pattern.steps)}')  # v1.00
+                if self.pattern.goto_mode != GotoActivation.NONE:  # v1.00
+                    ui.label('Startpunkte').classes('cell rowlabel goto-label').style('grid-column:span 2')  # v1.00
+                    for i, s in enumerate(self.pattern.steps):  # v1.00
+                        with ui.element('div').classes('cell goto-space') as goto_cell:  # v1.00
+                            ui.html(self.goto_visual_html(i) if self.pattern.graphic else f"""<div class="goto-raw">{s.goto or ''}</div>""", sanitize=False)  # v1.00
+                            goto_input = ui.input(value=s.goto).props('dense borderless').classes('goto-editor')  # v1.00
+
+                            def store_goto(j=i, field=goto_input):  # v1.00
+                                self.pattern.steps[j].goto = str(field.value or '').strip().upper()  # v1.00
+                                self.result.refresh()  # v1.00
+
+                            def commit_goto_enter(e=None, j=i, field=goto_input):  # v1.00
+                                store_goto(j, field)  # v1.00
+                                self.timeline.refresh()  # v1.00
+                            goto_input.on('keydown.enter', commit_goto_enter)  # v1.00
+                            goto_input.on('keydown.tab', commit_goto_enter)  # v1.00
+                            goto_input.on('blur', lambda e, j=i, field=goto_input: store_goto(j, field))  # v1.00
+                            goto_input.on('keydown.enter', lambda e, j=i: self.focus_cell_below('goto', j))  # v1.00
+                            with goto_cell:  # v1.00
+                                self.goto_context_menu(i)  # v1.00
+                ui.label('Kanal-Nr.').classes('cell head channel-head')  # v1.00
+                ui.label('Bezeichnung').classes('cell head channel-head')  # v1.00
+                for i in range(len(self.pattern.steps)):  # v1.00
+                    with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00
+                        ui.label(str(i + 1))  # v1.00
+                        with column_header:  # v1.00
+                            self.column_context_menu(i)  # v1.00
+                for ch in range(self.pattern.channels):  # v1.00
+                    # ui.label(str(ch + 1)).classes('cell data-cell')  # v1.04 (entfallen)
+                    hsv_label=('H','S','V')[(int(self.pattern.start)+ch)%3] if self.pattern.hsv else ''  # v1.04
+                    ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.04
+                    # hint = ('H', 'S', 'V')[ch] if self.pattern.hsv and ch < 3 else ''  # v1.00  # v1.04 (entfallen)
+                    hint = hsv_label  # v1.04
+                    channel = self.pattern.channel_defs[ch]  # v1.00
+                    with ui.row().classes('cell data-cell designation-cell').style(f"background:{channel.background};color:{channel.foreground};--designation-fg:{channel.foreground};font-weight:{('700' if channel.bold else '400')}"):  # v1.00
+                        name_input = ui.input(value=channel.name, placeholder=hint, on_change=self.changed(lambda e, c=ch: setattr(self.pattern.channel_defs[c], 'name', str(e.value or '')))).props(f'dense borderless data-designation={ch}').classes('designation-input')  # v1.00
+                        name_input.on('keydown.enter', lambda e, c=ch: ui.run_javascript(f'''setTimeout(() => {{ const el=document.querySelector('[data-designation="{c + 1}"] input'); if(el){{el.focus();el.select();}}}}, 0)'''))  # v1.00
+                        with ui.context_menu():  # v1.00
+                            with ui.menu_item(on_click=lambda c=ch: self.choose_channel_color(c)):  # v1.00
+                                self.menu_row('Farbe setzen', '')  # v1.00
+                            with ui.menu_item(on_click=lambda c=ch: self.remove_channel_color(c)):  # v1.00
+                                self.menu_row('Farbe entfernen', '')  # v1.00
+                    for i, s in enumerate(self.pattern.steps):  # v1.00
+                        v = s.values[ch] if ch < len(s.values) else ''  # v1.00
+#                         group = self.rgb_group(ch) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00  # v1.05 (entfallen)
+                        group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.05
+                        group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
+                        with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class):  # v1.00
+                            visual = self.pattern_visual_html(ch, i)  # v1.00
+                            # if visual: ui.html(visual, sanitize=False)  # v1.03 (entfallen)
+                            visual_element = ui.html(visual or '', sanitize=False)  # v1.03
+                            self.cell_visuals[(ch,i)] = visual_element  # v1.03
+#                             shown_value=str(self.pattern_cell_value(v)) if self.pattern.hsv else str(v)  # v1.04  # v1.06 (entfallen)
+                            shown_value=(str(self.pattern_cell_value(v)) if self.pattern_cell_value(v) else '') if self.pattern.hsv else str(v)  # v1.06
+                            value_input = ui.input(value=shown_value, on_change=self.changed(lambda e, si=i, c=ch: self.set_step(si, c, e.value))).props(f'dense borderless data-cell={ch}-{i}')  # v1.04
+                            self.cell_context_menu(i,ch,value_input)  # v1.02
+                            # value_input.on('blur', lambda e: self.timeline.refresh())  # v1.03 (entfallen)
+                            value_input.on('blur', lambda e: self.refresh_cell_visuals())  # v1.03
+                            value_input.on('keydown.enter', lambda e: self.timeline.refresh())  # v1.00
+                            value_input.on('keydown.enter', lambda e, r=ch, c=i: self.focus_cell_below('value', r, c))  # v1.00
+
+            if self.picture_renderer is not None:  # v1.01
+                self.picture_renderer(self.pattern)  # v1.01
+
+    def set_top_hidden(self, hidden: bool):  # v1.00
+        self.top_hidden['value'] = hidden  # v1.00
+        self.topcards.set_visibility(not hidden)  # v1.00
+        self.control_bar.refresh()  # v1.00
+
+    @ui.refreshable  # v1.00
+    def control_bar(self):  # v1.00
+        text = 'Einstellungen einblenden' if self.top_hidden['value'] else 'Einstellungen ausblenden'  # v1.00
+        icon = 'visibility' if self.top_hidden['value'] else 'visibility_off'  # v1.00
+        with ui.row().classes('controlbar'):  # v1.00
+            ui.button(text, icon=icon, on_click=lambda: self.set_top_hidden(not self.top_hidden['value'])).props('flat dense no-caps')  # v1.00

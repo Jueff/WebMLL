@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-05) - web_timeline2.py
+# Datei-Version: 1.01 (2026-12-06) - web_timeline2.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_timeline2.py
 # Path:           _web/web_timeline2.py
-# Version:        1.00
-# Last Update:    2026-12-05
-# Author:         Harold Linke
+# Version:        1.01
+# Last Update:    2026-12-06
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01 2026-12-06 moosbewohner: Im Studio den angebundenen Timeline-Editor einbetten; eigenständige Demo bleibt erhalten.
 #   1.00  2026-12-05  Neu: Reiter Timeline Editor2 (zum Testen der neuen Implementierung des Timeline Editors, Paket _web.timeline2). Seite /timeline2 und
 #                     Inhalt des Reiters (iframe auf /timeline2)
 # ----------------------------------------------------------------------------------------------
@@ -45,7 +46,12 @@ def register(ui) -> None:
             ui.label("Der Timeline Editor2 konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).").classes("text-negative")
 
 
-def build(ui) -> None:
-    """Inhalt des Reiters: die Seite /timeline2 in einem iframe, so gross wie der Reiter"""
+# def build(ui) -> None:  # v1.01 (entfallen)
+def build(ui, *, ctrl=None, page=None, grid_scale=None, offer_download=None):  # v1.01
+#     """Inhalt des Reiters: die Seite /timeline2 in einem iframe, so gross wie der Reiter"""  # v1.01 (entfallen)
+    """Studio: angebundener Editor; ohne Studio-Argumente bleibt die ursprüngliche Demo im iframe."""  # v1.01
+    if ctrl is not None and page is not None:  # v1.01
+        from _web.web_timeline import build as build_timeline  # v1.01
+        return build_timeline(ctrl,page,grid_scale or (lambda:1.0),offer_download)  # v1.01
     ui.element("iframe").props(f'src="{PAGE_URL}" title="Timeline Editor2"').classes("w-full").style(
         "flex: 1 1 0; min-height: 0; height: 100%; border: 0; background: #f7f8fa")

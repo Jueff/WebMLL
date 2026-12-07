@@ -1,9 +1,20 @@
-Datei-Version: 1.205 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.14
+Datei-Version: 1.206 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.15
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.15 (2026-12-07): Timeline Editor2 arbeitet mit der Tabelle (Beitrag von moosbewohner)
+
+Neue Funktionen:
+- Der Reiter „Timeline Editor2“ (Einstellung „Timeline Editor2 anzeigen“) bearbeitet jetzt dieselben Blätter wie der Timeline Editor, mit Blattreitern unten und eigener Werkzeugleiste.
+- Wertezellen haben ein Kontextmenü mit Farbauswahl; die RGB-Werte werden direkt eingetragen.
+- Im HSV-Modus zeigt der Editor Kanalnamen, Zahlen und eine Farbgrafik; die Umschaltung RGB/HSV wirkt sofort.
+- Bilder lassen sich unter den Spalten einfügen, ersetzen und löschen.
+
+Korrekturen:
+- „Gleich zur LichtMaschine schicken“ nach dem Export einer Timeline nutzt jetzt den normalen Weg „Setup übertragen“, beim ESP32 also mit Auswahl WLAN oder USB.
 
 ## Version 6.14 (2026-12-07): Neue Knopfsymbole
 

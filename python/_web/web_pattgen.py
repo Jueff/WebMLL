@@ -1,12 +1,13 @@
-# Datei-Version: 1.25 (2026-11-24) - web_pattgen.py
+# Datei-Version: 1.26 (2026-12-04) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.25
-# Last Update:    2026-11-24
-# Author:         Harold Linke
+# Version:        1.26
+# Last Update:    2026-12-04
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
 #   1.00  2026-10-17  neu: Reiter Patterngenerator, Runde 1: Anzeige der Tabelle (Zellfarben, ausgeblendete Zeilen, Spaltenbreiten) und Blattreiter, noch ohne Bearbeiten
 #   1.01  2026-10-17  Runde 2: Bearbeiten (Spalten A bis D gesperrt), Werkzeugleiste, Beschreibung, Balken der grafischen Anzeige als SVG
 #   1.02  2026-10-17  Spalten nicht an das Fenster anpassen (auto_size_columns aus), Zellraender, rechtsbuendige Beschriftungen, Textueberlauf, Protokoll der Spaltenbreiten
@@ -618,12 +619,20 @@ class PatternView:
                 ui.button("Datei laden ...", on_click=lambda: self.load_own_file(dlg)).props("outline no-caps").tooltip("Datei .MLL_pcf oder .zip (mit Bildern) hochladen")  # v1.07
                 ui.button("Aktuelle Seite speichern", on_click=lambda: self.save_download(False, dlg)).props("outline no-caps")  # v1.07
                 ui.button("Alle Seiten speichern", on_click=lambda: self.save_download(True, dlg)).props("outline no-caps")  # v1.07
-            ui.separator()  # v1.07
-            ui.label("Löschen").classes("text-subtitle2 text-bold")  # v1.07
-            with ui.row().classes("gap-2"):  # v1.07
-                ui.button("Aktuelle Seite löschen", on_click=lambda: self.delete_pages(False, dlg)).props("outline no-caps color=negative")  # v1.07
-                ui.button("Alle Beispiele löschen", on_click=lambda: self.delete_pages(True, dlg)).props("outline no-caps color=negative")  # v1.07
-                ui.button("Bilder dieser Seite entfernen", on_click=lambda: self.remove_pictures(dlg)).props("outline no-caps color=negative")  # v1.12
+#             ui.separator()  # v1.07  # v1.26 (entfallen)
+#             ui.label("Löschen").classes("text-subtitle2 text-bold")  # v1.07  # v1.26 (entfallen)
+#             with ui.row().classes("gap-2"):  # v1.07  # v1.26 (entfallen)
+#                 ui.button("Aktuelle Seite löschen", on_click=lambda: self.delete_pages(False, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26 (entfallen)
+#                 ui.button("Alle Beispiele löschen", on_click=lambda: self.delete_pages(True, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26 (entfallen)
+#                 ui.button("Bilder dieser Seite entfernen", on_click=lambda: self.remove_pictures(dlg)).props("outline no-caps color=negative")  # v1.12  # v1.26 (entfallen)
+
+            if getattr(self,"options_allow_delete",True):  # v1.26
+                ui.separator()  # v1.07  # v1.26
+                ui.label("Löschen").classes("text-subtitle2 text-bold")  # v1.07  # v1.26
+                with ui.row().classes("gap-2"):  # v1.07  # v1.26
+                    ui.button("Aktuelle Seite löschen", on_click=lambda: self.delete_pages(False, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26
+                    ui.button("Alle Beispiele löschen", on_click=lambda: self.delete_pages(True, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26
+                    ui.button("Bilder dieser Seite entfernen", on_click=lambda: self.remove_pictures(dlg)).props("outline no-caps color=negative")  # v1.12  # v1.26
             with ui.row().classes("justify-between items-center w-full"):  # v1.07
                 # ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/spezial/patterngenerator", new_tab=True)  # v1.07  # v5.12 (entfallen)
                 ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/patterngenerator", new_tab=True)  # v1.07  # v5.12
