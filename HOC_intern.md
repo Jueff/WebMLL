@@ -1,5 +1,5 @@
-Datei-Version: 1.202 (2026-12-07) - HOC_intern.md
-Stand: Version 6.15
+Datei-Version: 1.203 (2026-12-07) - HOC_intern.md
+Stand: Version 6.16
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,20 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.16 (2026-12-07): Wunsch Harold: Symbol als Überschrift der Spalte Icon
+
+Harold hat ein Symbol für die Überschrift der Spalte Icon geliefert (Icon_Icon.zip: 64 px und 200 px, weiß auf transparent). Die mitgeschickten Knopfsymbole Btn_Send_to_ARDUINO.png und Btn_Simulate.png sind byte-gleich mit denen aus 6.14 und daher nicht geändert.
+
+Spalte Icon (J, `M25.MacIcon_Col`): In `show()` bekommt die Überschriftenzeile (Zeile 2, `_r == 1`) in dieser Spalte statt des Textes das Bild `/mll_icons/Icon_Icon.png` (Feld `_img`, gezeichnet von `cell_renderer_js`, 18 px); der Tooltip bleibt. Die Spalte hat eine feste Anzeigebreite `icon_column_width(scale)` (18 px Symbol plus Rand), ist nicht verschiebbar in der Breite und hat die Klasse `mll-icon-col` (Rand 2 px, stärker als der einstellbare Zellrand `--mll-outer-margin` aus web_layout). Die im Blatt gespeicherte Spaltenbreite ändert sich nicht; `on_column_resized` übergeht die Spalte, damit Shapes nicht verschoben werden.
+
+Geprüft im Cloud-Browser (Reiter Program Generator, Blatt DCC): Überschrift J zeigt das Symbol (18 px), Spalte 26 px breit, Buchstabe J im Kopf sichtbar.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `icons/Icon_Icon.png` | – | neu: Symbol der Spalte Icon (64 × 64) |
+| `icons_gross/Icon_Icon.png` | – | neu: Symbol der Spalte Icon (200 × 200) |
+| `webmobaledlib.py` | 6.16 | ICON_HEADER_URL, icon_column_width, Spalte Icon in show(), CSS mll-icon-col, on_column_resized, VERSION, History |
 
 ## 6.15 (2026-12-07): Beitrag moosbewohner: angebundener Timeline Editor2 (PR 117)
 

@@ -1,9 +1,14 @@
-Datei-Version: 1.206 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.15
+Datei-Version: 1.207 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.16
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.16 (2026-12-07): Schmale Spalte Icon
+
+Neue Funktionen:
+- Die Spalte Icon im Programm Generator zeigt als Überschrift ein Symbol statt des Wortes „Icon“ und ist nur noch so breit wie die Symbole.
 
 ## Version 6.15 (2026-12-07): Timeline Editor2 arbeitet mit der Tabelle (Beitrag von moosbewohner)
 

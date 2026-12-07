@@ -1,8 +1,8 @@
-# Datei-Version: 6.15 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.16 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.15
+# Version:        6.16
 # Last Update:    2026-12-07
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -130,6 +130,7 @@
 #   6.13  2026-12-05  Wunsch Harold: Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste) wird Start LedNr aller Zeilen neu berechnet, und die duplizierten Zeilen bekommen ihre Testtasten (after_row_command). Zeilen mit '# v6.13'
 #   6.14  2026-12-07  Ueberarbeitete Symbole der Knoepfe Setup uebertragen und Setup simulieren (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png; gleiche Groesse 214 x 164, keine Codeaenderung)
 #   6.15  2026-12-07  Beitrag moosbewohner (PR 117): Reiter Timeline Editor2 zeigt einen an die Pattern-Arbeitsmappe angebundenen Timeline Editor (web_timeline 1.10, timeline_editor 1.07, timeline_cells 1.01 und weitere timeline_*.py 1.00; Bilder, Blattreiter, RGB/HSV, Zellmenue, Werkzeugleiste). Nach dem Export mit Haken 'gleich zur LichtMaschine schicken' wird ueber Setup uebertragen (mit WLAN/USB-Auswahl) gesendet (web_form_exchange 1.06, transfer_setup). web_timeline2 1.01, web_pattgen 1.26, web_sheet_tabs 1.06, Web_Languages.csv. Zeilen mit '# v6.15'
+#   6.16  2026-12-07  Wunsch Harold: Spalte Icon (J) der Datenblaetter zeigt als Ueberschrift ein Symbol (icons/Icon_Icon.png, icons_gross/Icon_Icon.png) statt des Textes Icon und ist so schmal wie das Symbol (feste Breite, icon_column_width, CSS mll-icon-col; gespeicherte Spaltenbreite bleibt). Zeilen mit '# v6.16'
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -1636,6 +1637,14 @@ def style_columns(old_rows, new_rows) -> set:  # v2.23
     return cols  # v1.50
 
 
+ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschrift der Spalte Icon (icons/Icon_Icon.png, 64 x 64, weiss)
+
+
+def icon_column_width(scale: float = 1.0) -> int:  # v6.16
+    """Breite der Spalte Icon in Pixeln: Symbol (18 px wie im cell_renderer_js), Rand der Zelle (2 x 2 px, CSS mll-icon-col) und Rahmen, mit der Schriftgroesse der Tabelle skaliert"""  # v6.16
+    return int(round(18 * scale)) + 4 + 4  # v6.16
+
+
 def cell_renderer_js(bridge_id: int) -> str:
     return ("params => { const box = document.createElement('span'); "
             "const u = params.data && params.data._img && params.data._img[params.colDef.field]; "
@@ -1837,6 +1846,10 @@ CSS_GRID = """
 .ag-header-cell { font-family: var(--mll-grid-font, Arial), Helvetica, sans-serif; font-size: calc(12px * var(--mll-grid-scale, 1)); background: #f3f3f3; }
 .ag-pinned-left-cols-container .ag-cell { background: #f3f3f3; }
 .mll-center { text-align: center; }
+.mll-grid-wrap .ag-cell.mll-icon-col:not([col-id='_rn']), .mll-grid-wrap .ag-header-cell.mll-icon-col { padding-left: 2px !important; padding-right: 2px !important; }  /* v6.16: Symbolspalte (J) so schmal wie das Symbol, staerker als der Zellrand aus web_layout (--mll-outer-margin) */
+.ag-cell.mll-icon-col > span { justify-content: center; width: 100%; }  /* v6.16 */
+.ag-cell.mll-icon-col img { margin-right: 0 !important; }  /* v6.16 */
+.ag-header-cell.mll-icon-col .ag-header-cell-label { justify-content: center; }  /* v6.16 */
 /* v4.44 (Issue 51): Dunkler Modus: Tabellen (AG Grid) bleiben hell (v4.48: ausser bei Dunkel mit Tabelle, Klasse mll-grid-dark), damit die Zellfarben lesbar bleiben */
 html:not(.mll-grid-dark) body.body--dark .ag-theme-balham, html:not(.mll-grid-dark) body.body--dark .ag-theme-balham-dark, html:not(.mll-grid-dark) body.body--dark .nicegui-aggrid {
     --ag-background-color: #ffffff !important; --ag-foreground-color: #181d1f !important; --ag-header-background-color: #f3f3f3 !important; --ag-header-foreground-color: #181d1f !important;
@@ -2087,7 +2100,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.12 (2026-12-05)"  # v6.12  # v6.13 (entfallen)
 # VERSION = "6.13 (2026-12-05)"  # v6.13  # v6.14 (entfallen)
 # VERSION = "6.14 (2026-12-07)"  # v6.14  # v6.15 (entfallen)
-VERSION = "6.15 (2026-12-07)"  # v6.15
+# VERSION = "6.15 (2026-12-07)"  # v6.15  # v6.16 (entfallen)
+VERSION = "6.16 (2026-12-07)"  # v6.16
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -4597,6 +4611,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                                                      display_cells=M09.Get_Display_Cells(ws),        # Spaltenkoepfe (mit Tooltip) und Namensspalte in der eingestellten Sprache  # v2.15
                                                      bold_colored=str(ctrl.getConfigData("ColoredRowsBold") or "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on"),  # v3.27: Schrift in eingefaerbten Zeilen fett (Option)
                                                      row_number_width=row_number_width(max_row_number, font_scales(ctrl)["grid"]))  # v1.96
+        if ic is not None and M28.Is_Data_Sheet(ws):  # v6.16: Spalte Icon: Ueberschrift als Symbol statt Text, Spalte so schmal wie das Symbol
+            icon_field = f"c{ic}"  # v6.16
+            for head in pinned:  # v6.16
+                if head.get("_r") == 1:  # v6.16: Zeile 2 (Ueberschriften); der Tooltip (_tt) bleibt
+                    head[icon_field] = ""  # v6.16
+                    head.setdefault("_img", {})[icon_field] = ICON_HEADER_URL  # v6.16
+            icon_width = icon_column_width(font_scales(ctrl)["grid"])  # v6.16
+            for column in column_defs:  # v6.16
+                if column.get("field") == icon_field:  # v6.16
+                    column.update(width=icon_width, minWidth=icon_width, maxWidth=icon_width, resizable=False, cellClass="mll-icon-col", headerClass="mll-icon-col")  # v6.16
+                    break  # v6.16
         if M28.Is_Data_Sheet(ws):
             M25.Make_sure_that_Col_Variables_match(ws)
             config_field = f"c{M25.Config__Col - 1}"
@@ -5123,6 +5148,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             cid = str(c.get("colId", ""))
             if cid.startswith("c") and cid[1:].isdigit() and c.get("width"):
                 idx = int(cid[1:])
+                if idx == icon_column(state["ws"]):  # v6.16: Spalte Icon hat eine feste Anzeigebreite (Symbol), die gespeicherte Breite bleibt
+                    continue  # v6.16
                 width = int(round(c["width"]))
                 old_width = sh.column_width(idx)
                 if old_width != width:
