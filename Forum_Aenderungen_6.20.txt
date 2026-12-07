@@ -1,0 +1,10 @@
+[b]Änderungen seit V6.13 (6.14 bis 6.20)[/b]
+
+[list][*]Programm Generator: Neue Symbole für "Setup übertragen" und "Setup simulieren".
+[*]Der Reiter "Timeline Editor2" (zum Testen, unter Einstellungen, Spezialeinstellungen einschalten) bearbeitet jetzt dieselben Blätter wie der Timeline Editor, mit Farbauswahl im Zellmenü, RGB/HSV-Umschaltung und Bildern. Danke an moosbewohner für den Beitrag.
+[*]Die Spalte Icon zeigt als Überschrift ein Symbol und ist nur noch so breit wie die Symbole.
+[*]"Zeilen duplizieren" legt die Kopie immer im gerade offenen Blatt an.
+[*]Mehrere Zeilen lassen sich wie in Excel markieren: Maustaste auf der Zeilennummer drücken, ziehen, loslassen.[/list]
+
+Offen: Servo Test am Nano unter Ubuntu reagiert verzögert; PatternConfigurator-Einstellungen aus Excel werden noch nicht übernommen.
+Nur am PC oder per Test geprüft, nicht an Hardware (Checkliste Punkte 492 bis 498).

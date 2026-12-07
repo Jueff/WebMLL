@@ -1,4 +1,4 @@
-Datei-Version: 1.207 (2026-12-07) - HOC_intern.md
+Datei-Version: 1.208 (2026-12-07) - HOC_intern.md
 Stand: Version 6.20
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -20,6 +20,8 @@ Geprüft im Cloud-Browser (ganze App): mit NiceGUI 3.19 vorher nachgestellt (API
 | Datei | Version | Änderung |
 |---|---|---|
 | `webmobaledlib.py` | 6.20 | Element-ID für NiceGUI 3 und 4 (mllGetApi, mllRowDragApi), VERSION, History |
+| install/BETATEST_Checkliste.md | 4.77 | Release 6.20: Punkte 495 bis 498 (6.14 bis 6.20) |
+| install/ANLEITUNG_Installation.md | 6.20 | Release 6.20: Kopfzeile |
 
 ## 6.19 (2026-12-07): Wunsch Harold: mehrere Zeilen mit der Maus markieren
 

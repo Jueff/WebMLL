@@ -1,9 +1,9 @@
-Datei-Version: 1.27 (2026-12-05) - RELEASE_Hinweise_6.13.md
-Gilt für MobaLedLib Studio 6.13
+Datei-Version: 1.28 (2026-12-07) - RELEASE_Hinweise_6.20.md
+Gilt für MobaLedLib Studio 6.20
 
-# MobaLedLib Studio 6.13
+# MobaLedLib Studio 6.20
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.13) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.75).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.20) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.77).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,17 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.13)
+## Neu seit Version 3.93 (3.94 bis 6.20)
+
+**Neu seit 6.13 (6.14 bis 6.20):**
+- **Neue Knopfsymbole (6.14):** „Setup übertragen“ und „Setup simulieren“ im Programm Generator haben überarbeitete Symbole.
+- **Timeline Editor2 arbeitet mit der Tabelle (6.15, Pull Request 117 von moosbewohner):** Der Reiter „Timeline Editor2“ (Einstellung „Timeline Editor2 anzeigen“) bearbeitet dieselben Blätter wie der Timeline Editor, mit Blattreitern unten und eigener Werkzeugleiste. Wertezellen haben ein Kontextmenü mit Farbauswahl, RGB/HSV schaltet sofort um, Bilder lassen sich unter den Spalten einfügen, ersetzen und löschen. „Gleich zur LichtMaschine schicken“ nach dem Export nutzt den normalen Weg „Setup übertragen“ (beim ESP32 mit Auswahl WLAN oder USB).
+- **Schmale Spalte Icon (6.16):** Die Spalte zeigt als Überschrift ein Symbol statt des Wortes „Icon“ und ist nur so breit wie die Symbole.
+- **Zeilen duplizieren im richtigen Blatt (6.18):** Die Kopie entsteht immer in der Tabelle, in der man gerade arbeitet, nicht mehr in der, in der zuerst dupliziert wurde.
+- **Zeilen mit der Maus markieren (6.19, 6.20):** Wie in Excel: linke Maustaste auf der Zeilennummer der ersten Zeile drücken, bis zur letzten ziehen und loslassen; am Rand rollt die Tabelle mit. Funktioniert gleich nach dem Öffnen einer Tabelle, auch mit Python 3.10.
+- **Intern (6.17):** Die History of Change in `webmobaledlib.py` ist wieder nach Version sortiert.
+- **Wiki:** Seiten Einführung (Strg+C/Strg+V), Programmgenerator, Tabelle bedienen, Werkzeugleiste, Pattern Configurator, Programm Einstellungen und Update aktualisiert.
+- **Offen:** Servo Test am Nano unter Ubuntu reagiert verzögert; PatternConfigurator-Einstellungen aus Excel werden nicht übernommen. Neu und nur am PC oder per Test geprüft, nicht an Hardware oder auf dem iPad (Checkliste Punkte 492 bis 498).
 
 **Neu seit 6.05 (6.06 bis 6.13):**
 - **Internal Server Error nach frischer Installation behoben (6.06):** Eine fehlerhafte Version eines Zusatzpakets (opentelemetry-api 1.46.0, erschienen am 4.12.2026) verhinderte den Start. Die Installationsskripte und das Update nehmen jetzt immer die getesteten Paketversionen (`install/constraints-web.txt`). Ein erneuter Start des Installationsskripts repariert eine betroffene Installation.
