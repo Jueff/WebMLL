@@ -1,5 +1,5 @@
-Datei-Version: 1.200 (2026-12-05) - HOC_intern.md
-Stand: Version 6.13
+Datei-Version: 1.201 (2026-12-07) - HOC_intern.md
+Stand: Version 6.14
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,16 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.14 (2026-12-07): Neue Symbole für Setup übertragen und Setup simulieren
+
+Harold hat zwei überarbeitete Knopfsymbole des Programm Generators geliefert (gleiche Größe 214 × 164 RGBA, gleiche Dateinamen, daher keine Codeänderung). Geprüft im Cloud-Browser (Reiter Program Generator): beide Symbole werden in 214 × 164 geladen und richtig angezeigt; Setup simulieren dafür eingeblendet (sonst nur mit der Option Simulator anzeigen).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `images_btn/Btn_Send_to_ARDUINO.png` | – | neues Symbol (Haus mit blauem Pfeil) für Setup übertragen |
+| `images_btn/Btn_Simulate.png` | – | neues Symbol (Würfel mit blauem Pfeil) für Setup simulieren |
+| `webmobaledlib.py` | 6.14 | VERSION, History |
 
 ## 6.13 (2026-12-05): Wunsch Harold: Start LedNr und Testtasten nach Löschen und Duplizieren
 
