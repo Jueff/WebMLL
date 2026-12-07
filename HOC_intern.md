@@ -1,5 +1,5 @@
-Datei-Version: 1.205 (2026-12-07) - HOC_intern.md
-Stand: Version 6.18
+Datei-Version: 1.206 (2026-12-07) - HOC_intern.md
+Stand: Version 6.19
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,18 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.19 (2026-12-07): Wunsch Harold: mehrere Zeilen mit der Maus markieren
+
+Harold: Mehrere Zeilen wie in Excel markieren: Maus auf die erste Zeile, linke Maustaste drücken, bis zur letzten gewünschten Zeile ziehen und loslassen.
+
+AG Grid Community kann das nicht selbst (Bereichsauswahl gibt es nur in Enterprise). Neu ist `JS_ROW_DRAG` (Kopf der Seite): Drücken der linken Maustaste auf der Zeilennummer (Spalte `_rn`, ohne Strg, Umschalt, Alt) merkt die Zeile; beim Ziehen markiert der Browser alle Zeilen von dort bis zur Zeile unter der Maus (auch nach oben) mit `setNodesSelected(..., source: 'mllRowDrag')`. Am oberen und unteren Rand der Datenzeilen rollt die Tabelle mit. Beim Loslassen kommt einmal `mll_row_drag` mit den Zeilen an den Server; `on_row_drag` setzt die Auswahl im Blatt wie ein Klick auf die Zeilennummer (aktive Zelle = erste Zelle der obersten Zeile), die Grafik folgt, das Auswahlereignis läuft. `on_selection_changed` übergeht die Zwischenstände mit der Quelle `mllRowDrag`. Der Klick, den der Browser nach dem Ziehen eventuell noch auslöst, wird 300 ms lang verworfen. Nur auf der Zeilennummer, damit Zellbearbeitung, Testtasten und Symbolklick unverändert bleiben. AG Grid 35 (NiceGUI 4) hat einen neuen DOM-Aufbau (`.ag-grid-viewport` mit Kopf und angehefteten Zeilen darin); der Code kennt auch den alten (`.ag-body-viewport`, NiceGUI 3 für Python 3.10).
+
+Geprüft im Cloud-Browser (ganze App, NiceGUI 4.1, Reiter Program Generator): Ziehen von Zeile 6 bis 11 markiert 6 Zeilen, von unten nach oben ebenso, Ziehen über den unteren Rand rollt mit (16 Zeilen), Einzelklick markiert danach wieder eine Zeile, Kopieren liefert alle Zeilen, „Zeilen duplizieren“ nach Ziehen über Zeile 3 bis 4 dupliziert beide. Nicht geprüft: NiceGUI 3 (Python 3.10), iPad (Touch rollt weiter, kein Markieren per Ziehen). Tests: dieselben 8 Tests scheitern im Cloud-Container auch ohne die Änderung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.19 | JS_ROW_DRAG, on_row_drag, on_selection_changed übergeht Quelle mllRowDrag, VERSION, History |
 
 ## 6.18 (2026-12-07): Fehler Harold: Zeilen duplizieren kopiert in das falsche Blatt
 

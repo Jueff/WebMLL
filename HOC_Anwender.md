@@ -1,9 +1,14 @@
-Datei-Version: 1.209 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.18
+Datei-Version: 1.210 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.19
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.19 (2026-12-07): Zeilen mit der Maus markieren
+
+Neue Funktionen:
+- Mehrere Zeilen lassen sich wie in Excel markieren: linke Maustaste auf der Zeilennummer der ersten Zeile drücken, bis zur letzten Zeile ziehen und loslassen; am Rand rollt die Tabelle mit.
 
 ## Version 6.18 (2026-12-07): Zeilen duplizieren im richtigen Blatt
 
