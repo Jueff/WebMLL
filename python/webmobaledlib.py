@@ -1,8 +1,8 @@
-# Datei-Version: 6.19 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.20 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.19
+# Version:        6.20
 # Last Update:    2026-12-07
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -491,6 +491,7 @@
 #   6.17  2026-12-07  Wunsch Harold: History of Change im Dateikopf aufsteigend nach Version sortiert (Eintraege lagen in Bloecken durcheinander, z. B. 5.73 bis 5.19 abwaerts nach 6.16); Inhalt der Eintraege unveraendert, keine Code-Aenderung. Gleiche Versionsnummer zweimal vergeben: 1.63, 2.87, 5.50 (beide Eintraege bleiben). 5.62 traegt ein frueheres Datum als 5.61
 #   6.18  2026-12-07  Fehler Harold: Zeilen duplizieren schrieb die Kopie immer in das Blatt, in dem zuerst dupliziert wurde (ExcelAPI.RowDict hielt das erste aktive Blatt fest; XLA_Application 1.26). Zeilen mit '# v6.18'
 #   6.19  2026-12-07  Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren (linke Maustaste auf der Zeilennummer druecken und ziehen, Tabelle rollt am Rand mit; JS_ROW_DRAG, on_row_drag). Zeilen mit '# v6.19'
+#   6.20  2026-12-07  Fehler Harold: Ziehen auf der Zeilennummer wirkte erst nach einem Klick in die Tabelle. Unter NiceGUI 3 heisst das Tabellenelement 'c143' statt 'ng-143', die Grid-API wurde nicht gefunden (mllGetApi, mllRowDragApi). Zeilen mit '# v6.20'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1735,7 +1736,8 @@ window.mllCellFocused = function (e) {
 // Die Tabelle wird nach Befehlen neu aufgebaut (neue Grid-API): die aktuelle API immer ueber das NiceGUI-Element holen, window.mllApi kann veraltet sein.
 window.mllGetApi = function () {
   const el = document.querySelector('.nicegui-aggrid');
-  const id = el ? parseInt(String(el.id).replace('ng-', ''), 10) : NaN;
+  // const id = el ? parseInt(String(el.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
+  const id = el ? parseInt(String(el.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: NiceGUI 4 nennt das Element 'ng-143', NiceGUI 3 (Python 3.10) 'c143'
   try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
   return window.mllApi;
 };
@@ -1805,7 +1807,8 @@ window.mllRowDrag = null;
 window.mllRowDragEnd = 0;
 window.mllRowDragApi = function (el) {
   const g = el && el.closest ? el.closest('.nicegui-aggrid') : null;
-  const id = g ? parseInt(String(g.id).replace('ng-', ''), 10) : NaN;
+  // const id = g ? parseInt(String(g.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
+  const id = g ? parseInt(String(g.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: auch 'c143' (NiceGUI 3)
   try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
   return window.mllGetApi ? window.mllGetApi() : null;
 };
@@ -2205,7 +2208,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.16 (2026-12-07)"  # v6.16  # v6.17 (entfallen)
 # VERSION = "6.17 (2026-12-07)"  # v6.17  # v6.18 (entfallen)
 # VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
-VERSION = "6.19 (2026-12-07)"  # v6.19
+# VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
+VERSION = "6.20 (2026-12-07)"  # v6.20
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

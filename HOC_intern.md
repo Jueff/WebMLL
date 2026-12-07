@@ -1,5 +1,5 @@
-Datei-Version: 1.206 (2026-12-07) - HOC_intern.md
-Stand: Version 6.19
+Datei-Version: 1.207 (2026-12-07) - HOC_intern.md
+Stand: Version 6.20
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,18 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.20 (2026-12-07): Fehler Harold: Ziehen auf der Zeilennummer erst nach einem Klick
+
+Harold: Nach dem Öffnen einer Tabelle wird beim Ziehen auf der Zeilennummer nur die Markierung bewegt. Erst nachdem man einmal eine Zelle oder Zeile angeklickt hat, funktioniert das Ziehen.
+
+Ursache: `mllRowDragApi` und `mllGetApi` holen die Grid-API über die Element-ID von `.nicegui-aggrid` und entfernten dafür das Präfix `ng-` (NiceGUI 4). Unter NiceGUI 3 (Python 3.10) heißt das Element `c143`, die Zahl war damit ungültig und es blieb nur `window.mllApi`, das erst `mllCellFocused` beim ersten Klick setzt. Jetzt wird jedes Präfix aus Nicht-Ziffern entfernt. Das betrifft auch alle anderen Stellen mit `mllGetApi` (zum Beispiel Fokus nach Befehlen), die unter NiceGUI 3 bis zum ersten Klick ebenfalls auf die alte API angewiesen waren.
+
+Geprüft im Cloud-Browser (ganze App): mit NiceGUI 3.19 vorher nachgestellt (API nicht gefunden), nachher markiert Ziehen gleich nach dem Öffnen 5 Zeilen, auch nach Wechsel auf Selectrix; mit NiceGUI 4.1 weiter alle Prüfungen aus 6.19 in Ordnung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.20 | Element-ID für NiceGUI 3 und 4 (mllGetApi, mllRowDragApi), VERSION, History |
 
 ## 6.19 (2026-12-07): Wunsch Harold: mehrere Zeilen mit der Maus markieren
 

@@ -1,9 +1,14 @@
-Datei-Version: 1.210 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.19
+Datei-Version: 1.211 (2026-12-07) - HOC_Anwender.md
+Stand: Version 6.20
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.20 (2026-12-07): Zeilen markieren gleich nach dem Öffnen
+
+Korrekturen:
+- Zeilen per Ziehen auf der Zeilennummer markieren klappt jetzt sofort nach dem Öffnen einer Tabelle, nicht erst nach einem Klick in die Tabelle (betraf Installationen mit Python 3.10).
 
 ## Version 6.19 (2026-12-07): Zeilen mit der Maus markieren
 
