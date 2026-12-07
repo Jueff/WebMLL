@@ -1,5 +1,5 @@
-Datei-Version: 1.203 (2026-12-07) - HOC_intern.md
-Stand: Version 6.16
+Datei-Version: 1.204 (2026-12-07) - HOC_intern.md
+Stand: Version 6.17
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,19 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.17 (2026-12-07): Wunsch Harold: History im Dateikopf von webmobaledlib.py sortiert
+
+Die History of Change im Kopf von `webmobaledlib.py` lag in Blöcken durcheinander (nach 1.80 folgte 5.39, nach 6.16 kam 5.73 abwärts bis 5.19, dann 1.79 abwärts bis 1.69, und weitere absteigende Blöcke zwischen 4.10 und 5.18). Alle 481 Einträge sind jetzt aufsteigend nach Version sortiert (wie überwiegend in der Datei üblich, neueste unten). Sortiert wurde stabil: Text jeder Zeile unverändert, keine Zeile entfernt oder ergänzt (per Skript geprüft: gleiche Zeilenmenge vorher und nachher). Keine Code-Änderung.
+
+Gefunden, aber nicht geändert:
+- Versionsnummer doppelt vergeben: 1.63 (Balken nach Neustart / Stufe 3b), 2.87 (zwei Einträge Makroauswahl), 5.50 (Anschluss als negative Zahl / Issue 77). Beide Einträge bleiben in der ursprünglichen Reihenfolge.
+- 5.62 trägt das Datum 2026-11-27, 5.61 das Datum 2026-11-28.
+- Keine Lücken in der Nummerierung von 1.39 bis 6.17.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.17 | History of Change aufsteigend sortiert, VERSION, Kopf |
 
 ## 6.16 (2026-12-07): Wunsch Harold: Symbol als Überschrift der Spalte Icon
 
