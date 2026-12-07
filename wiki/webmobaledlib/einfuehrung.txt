@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Einführung ======
-//Seitenstand 1.13 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.14 (2026-12-07), gilt für Version 6.20//
 
 ===== Was ist MobaLedLib Studio? =====
 
@@ -24,6 +24,8 @@ MobaLedLib Studio läuft auf **Windows, macOS, Linux und dem Raspberry Pi**.
 ===== Wie hängt das mit den anderen Programmen zusammen? =====
 
 Früher gab es den //ProgrammGenerator// als Excel-Datei (nur für Windows) und später den [[anleitungen:spezial:pyprogramgenerator|pyProgramGenerator]]. MobaLedLib Studio ersetzt beide. Sie sieht ähnlich aus, braucht aber **kein Excel** und läuft auf allen genannten Systemen. Was in den Anleitungen zum [[anleitungen:programmgenerator|Programmgenerator]] steht, gilt deshalb weitgehend auch hier.
+
+**Wichtiger Unterschied beim Kopieren und Einfügen:** Im Excel-//ProgrammGenerator// durften nur die Funktionen in der **Werkzeugleiste** verwendet werden, um zum Beispiel eine Zeile zu kopieren. Die direkten Excel-Befehle **Strg + C** und **Strg + V** waren nicht erlaubt. In MobaLedLib Studio ist das anders: Hier kannst du **alle Tastenbefehle** und auch die Befehle im **Kontextmenü** (rechte Maustaste) direkt benutzen. Alle Befehle sorgen dafür, dass die wichtigen Daten, zum Beispiel die **LED-Nummer**, angepasst werden. Welche Befehle es gibt, steht unter [[anleitungen:mobaledlibstudio:pg_tabelle|Die Tabelle bedienen]].
 
 ===== Was brauchst du? =====
 

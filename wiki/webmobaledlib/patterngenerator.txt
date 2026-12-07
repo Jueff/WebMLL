@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Der Timeline Editor ======
-//Seitenstand 1.06 (2026-12-05), gilt für Version 6.13//
+//Seitenstand 1.07 (2026-12-07), gilt für Version 6.20//
 
 Mit dem **Timeline Editor** entwirfst du **eigene Lichtmuster** für LEDs: Wechselblinker, Lauflichter, Ampeln, Signale und vieles mehr. Du schreibst in einer Tabelle auf, **welche LED wie lange leuchtet**, und das Programm macht daraus ein **Makro**. Das Makro trägst du in den [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] ein, und es geht mit auf die LichtMaschine.
 
@@ -74,7 +74,7 @@ Bei aktivem **Goto Mode** zeigt die Tabelle, wie das Muster **startet** und **sp
 
   - Klicke auf **Export zu ProgGen**. Das Programm prüft vorher, ob ein **Makro Name** eingetragen ist, die LED-Tabelle nicht leer ist und die Dauer-Zeile stimmt. Sonst meldet es den Fehler.
   - Der Browser springt zum **Programm Generator**. Über der Tabelle erscheint ein **gelbes Band**: **Klicke in die Zeile**, in der das Muster stehen soll, und drücke **OK**. **Abbrechen** bringt dich zurück.
-  - Die Haken **„gleich zum Arduino schicken“** (erzeugt die Dateien, kompiliert und lädt hoch) und **„Anschließend zurück zum Timeline Editor“** gelten für diesen Vorgang.
+  - Die Haken **„gleich zur LichtMaschine schicken“** (bis 5.73 „gleich zum Arduino schicken“; erzeugt die Dateien, kompiliert und lädt hoch, seit 6.15 auf demselben Weg wie **Setup übertragen**, beim ESP32 also mit der Auswahl **WLAN** oder **USB**) und **„Anschließend zurück zum Timeline Editor“** gelten für diesen Vorgang.
   - Vorhandene Einträge in der Spalte **Beleuchtung, Sound, oder andere Effekte** werden überschrieben, Symbol und Name der Zeile kommen dazu.
 
 Umgekehrt liest **Import von ProgGen** ein Muster aus einer Zeile des Programm Generators: Klicke im gelben Band auf eine Zeile mit einem ''PatternT…''-Makro und **OK**. Das Programm fragt, ob die Daten in das **aktuelle Blatt** kommen oder ein **neues Blatt** angelegt wird.
@@ -91,11 +91,14 @@ Umgekehrt liest **Import von ProgGen** ein Muster aus einer Zeile des Programm G
 
 ===== Timeline Editor2: der neue Timeline Editor zum Testen =====
 
-Seit 6.09 gibt es eine **neue Fassung des Timeline Editors** im eigenen Reiter **Timeline Editor2** direkt hinter **Timeline Editor**. Er ist zum **Ausprobieren** gedacht; der bisherige Timeline Editor bleibt unverändert und ist weiter der normale Weg.
+Seit 6.09 gibt es eine **neue Fassung des Timeline Editors** im eigenen Reiter **Timeline Editor2** direkt hinter **Timeline Editor**. Er ist zum **Ausprobieren** gedacht; der bisherige Timeline Editor bleibt unverändert und ist weiter der normale Weg. Seit 6.15 (Beitrag von moosbewohner) arbeitet er mit **denselben Blättern** wie der Timeline Editor.
 
   * Der Reiter ist **normalerweise ausgeblendet** (seit 6.10). Du schaltest ihn in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] unter **Spezialeinstellungen** mit **Timeline Editor2 anzeigen** ein. Die Einstellung wirkt sofort nach dem **Speichern**.
-  * Das erzeugte Pattern übernimmst du über die **Zwischenablage** in die Tabelle des Programm Generators. Eine direkte Übernahme gibt es noch nicht.
-  * Noch zu beachten: Beim Neuladen der Seite beginnt das Muster neu, zwei Browserfenster teilen sich ein Muster, und einen dunklen Modus hat der Editor noch nicht.
+  * **Dieselben Blätter (seit 6.15):** Der Editor bearbeitet die Blätter des Reiters **Timeline Editor**. Unten stehen die **Blattreiter**, oben eine **eigene Werkzeugleiste**. Wechselst du auf den Reiter, zeigt er den aktuellen Stand der Blätter. Bis 6.14 war es eine eigenständige Vorschau, deren Pattern du über die Zwischenablage übernehmen musstest.
+  * **Farbe wählen:** Jede Wertezelle hat ein **Kontextmenü mit Farbauswahl**. Die RGB-Werte werden direkt eingetragen.
+  * **RGB und HSV:** Die Umschaltung wirkt sofort. Im **HSV-Modus** zeigt der Editor Kanalnamen, Zahlen und eine Farbgrafik.
+  * **Bilder** lassen sich unter den Spalten einfügen, ersetzen und löschen.
+  * **In die Tabelle übernehmen** geht wie im Timeline Editor (siehe oben im Abschnitt **Das Muster in den Programmgenerator übernehmen**).
 
 Rückmeldungen zum neuen Editor bitte im [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum]].
 

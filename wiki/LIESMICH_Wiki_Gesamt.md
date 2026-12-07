@@ -1,9 +1,19 @@
-Datei-Version: 1.64 (2026-12-05) - LIESMICH_Wiki_Gesamt.md
-Gilt für Version 6.13
+Datei-Version: 1.65 (2026-12-07) - LIESMICH_Wiki_Gesamt.md
+Gilt für Version 6.20
 
 # Wiki-Kapitel „MobaLedLib Studio“: alle Seiten, Stand 4.93
 
 Dieses Paket enthält **alle 41 Seiten** in ihrer neuesten Fassung (Seitenstand jeweils um 0,01 erhöht). Es ersetzt die früheren Pakete der sechs Wellen. **Die Seiten erst veröffentlichen, wenn ein Release mit 3.04 (oder neuer) auf GitHub liegt.**
+
+## Neu seit Stand 6.13 (Stand 6.20)
+
+* **Einführung:** `einfuehrung` (1.14, neuer Hinweis: anders als im Excel-ProgrammGenerator dürfen Strg + C, Strg + V, alle Tastenbefehle und das Kontextmenü direkt benutzt werden; LED-Nummern werden angepasst).
+* **Knopfsymbole (6.14):** `pg_werkzeugleiste` (1.18, neue Symbole für Setup übertragen und Setup simulieren, Zeile Setup simulieren ergänzt).
+* **Timeline Editor2 (6.15, Beitrag moosbewohner):** `patterngenerator` (1.07, gleiche Blätter wie Timeline Editor, Blattreiter, eigene Werkzeugleiste, Farbauswahl, RGB/HSV, Bilder; „gleich zur LichtMaschine schicken“ wie Setup übertragen), `wz_programm_einstellungen` (1.27), `programmgenerator` (1.14).
+* **Spalte Icon (6.16):** `programmgenerator` (1.14), `pg_tabelle` (1.26).
+* **Tabelle (6.18 bis 6.20):** `pg_tabelle` (1.26, mehrere Zeilen durch Ziehen über die Zeilennummern markieren; Duplizieren im richtigen Blatt), `pg_werkzeugleiste` (1.18).
+* `seiten_update` (1.25).
+* **Bilder fehlen noch:** `pg_03_werkzeugleiste.png` (alte Knopfsymbole, drei Ansicht-Knöpfe); Bilder mit der Tabelle zeigen über der Spalte Icon noch das Wort.
 
 ## Neu seit Stand 6.05 (Stand 6.13)
 
