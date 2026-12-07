@@ -1,0 +1,353 @@
+# Datei-Version: 1.10 (2026-12-06) - web_timeline.py
+# Name: web_timeline.py
+# Path: _web/web_timeline.py
+# Version: 1.10
+# Last Update: 2026-12-06
+# Author: moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.10 2026-12-06 moosbewohner: Anbindung auf Original 6.13 im vorgesehenen Timeline-Editor2-Reiter; NiceGUI 4.
+#   1.09 2026-12-04 moosbewohner: Reiter-Kontextmenü und expliziter Beschreibungseditor.
+#   1.08 2026-12-04 moosbewohner: Originale Blattreiter unten; Blattanzeige folgt wieder ShowHiddentables.
+#   1.07 2026-12-04 moosbewohner: Bilddarstellung proportional auf Schrittspaltenbreite skalieren; Quelldaten erhalten.
+#   1.06 2026-12-04 moosbewohner: Hilfsblätter unabhängig von ShowHiddentables ausblenden; ungültige Auswahl abfangen.
+#   1.05 2026-12-04 moosbewohner: Einfüge-Icon ohne Text unter Spalte 2 bzw. hinter dem letzten Bild.
+#   1.04 2026-12-04 moosbewohner: Neue Bilder rechts anfügen; Kontextmenü zum Löschen und Ersetzen.
+#   1.03 2026-12-04 moosbewohner: Gelieferte Timeline-Symbole als unveränderte Bilddatei, linker/rechter Ausschnitt.
+#   1.02 2026-12-04 moosbewohner: Test-Werkzeugleiste mit sechs Timeline-Aktionen und ursprünglicher Bedienung.
+#   1.01 2026-12-04 moosbewohner: Bilder wie bisher unter Spalten 2, 4, 6 usw. verankert; gemeinsamer horizontaler Bildlauf.
+#   1.00 2026-12-04 moosbewohner: Timeline v37 an die originale Pattern-Arbeitsmappe angebunden.
+from copy import deepcopy  # v1.00
+from functools import partial  # v1.04
+from pathlib import Path  # v1.02
+from _web import web_toolbar  # v1.02
+from _web import web_dialogs  # v1.04
+from _web.timeline_tabs import TimelineTabsMixin  # v1.09
+from _web.timeline_pictures import insert_picture, delete_picture  # v1.04
+import logging  # v1.00
+from nicegui import ui  # v1.00
+from _web import web_pattgen  # v1.00
+from _web.timeline_editor import TimelineEditor  # v1.00
+from _web.timeline_bridge import read_pattern, write_pattern, fingerprint  # v1.00
+from _web.web_i18n import tr  # v1.00
+
+logger=logging.getLogger(__name__)  # v1.00
+
+def picture_layout(shapes, prefix=312, step_width=66):  # v1.01
+#     """Bilder nach ihrer gespeicherten Reihenfolge unter Spalten 2, 4, 6 usw.; Größen bleiben erhalten."""  # v1.01  # v1.07 (entfallen)
+    """Bilder unter Spalten 2, 4, 6 usw. auf Spaltenbreite skalieren; Quelldaten bleiben erhalten."""  # v1.07
+    pictures=sorted((dict(p) for p in shapes if p.get('kind')=='pic'),key=lambda p:p.get('x',0))  # v1.01
+    for index,picture in enumerate(pictures):  # v1.01
+        picture['h']=picture['h']*step_width/picture['w']  # v1.07
+        picture['w']=step_width  # v1.07
+#         picture['x']=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.01  # v1.04 (entfallen)
+        anchor=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.04
+        picture['x']=max(anchor,pictures[index-1]['x']+pictures[index-1]['w']+24) if index else anchor  # v1.04
+        picture['y']=0  # v1.01
+    return pictures  # v1.01
+
+TIMELINE_TOOLS = (  # v1.02
+#     ('Timeline übertragen','','upload','positive','on_export'),  # v1.02  # v1.03 (entfallen)
+    ('Timeline übertragen','Buttons_TL.png','','','on_export'),  # v1.03
+#     ('Timeline abrufen','','download','negative','import_pattern'),  # v1.02  # v1.03 (entfallen)
+    ('Timeline abrufen','Buttons_TL.png','','','import_pattern'),  # v1.03
+    ('Timeline simulieren','Btn_Simulate.png','','','on_test'),  # v1.02
+    ('Timeline löschen','Btn_Delete_Table.png','','','on_delete_timeline'),  # v1.02
+    ('Neue Timeline','Btn_New_Table.png','','','on_new_sheet'),  # v1.02
+    ('Optionen','Btn_Options.png','','','on_options'),  # v1.02
+)  # v1.02
+
+# class TimelineView(web_pattgen.PatternView):  # v1.00  # v1.09 (entfallen)
+class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
+    options_allow_delete=False  # v1.08
+    def __init__(self,ctrl,page,grid_scale,offer_download=None):  # v1.00
+        self.editor=None  # v1.00
+        ui.add_css('.mll-timeline-sheet-tabs .q-tab[data-tabc] {background:var(--tab-color);color:var(--tab-fg)} .mll-timeline-sheet-tabs .q-tab--active[data-tabc] {background:linear-gradient(to bottom,var(--tab-mid),var(--tab-light) 55%,#fff);color:#102a43;box-shadow:inset 0 3px 0 var(--tab-color)}')  # v1.09
+        self._applying=False  # v1.00
+        # Original dialogs and actions keep their existing widgets and lifecycle, outside the visible editor.  # v1.00
+        with ui.column().classes('hidden') as self.compatibility:  # v1.00
+            super().__init__(ctrl,page,grid_scale,offer_download)  # v1.00
+#         self.frame=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:auto')  # v1.00  # v1.08 (entfallen)
+        self.frame=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:hidden')  # v1.08
+        with self.frame:  # v1.00
+            self.content=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:auto')  # v1.08
+            with self.content:  # v1.08
+#             self.toolbar=ui.row().classes('items-center gap-2 w-full')  # v1.02 (entfallen)
+                self.toolbar=ui.row().classes('items-center gap-2 w-full mll-timeline-toolbar')  # v1.02
+                with self.toolbar:  # v1.00
+#                 self.selection=ui.select(self.visible_names(),value=self.ws.Name,label='Blatt',on_change=self.select_sheet).props('outlined dense')  # v1.00  # v1.08 (entfallen)
+#                 ui.button('Test Pattern',on_click=self.on_test).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
+#                 ui.button('Neues Blatt',on_click=self.on_new_sheet).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
+#                 ui.button('Export zu ProgGen',on_click=self.on_export).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
+#                 ui.button('Import von ProgGen',on_click=self.import_pattern).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
+#                 ui.button('Optionen',on_click=self.on_options).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
+                    self.timeline_buttons=[]  # v1.02
+                    self.toolbar_icons=[]  # v1.02
+                    self.toolbar_labels=[]  # v1.02
+                    self.placeholder_icons=[]  # v1.02
+                    directory=Path(__file__).resolve().parents[1]  # v1.02
+                    for label,image,icon,color,handler in TIMELINE_TOOLS:  # v1.02
+                        caption=tr(label).replace(' ','\n',1)  # v1.02
+                        button=web_toolbar.build_tool_button(ui,image,caption,tr(label),getattr(self,handler),str(directory/'images_btn'),str(directory/'images'),self.toolbar_icons,self.toolbar_labels)  # v1.02
+                        button.props(f'aria-label="{tr(label)}"').classes('mll-timeline-tool')  # v1.02
+                        self.timeline_buttons.append(button)  # v1.02
+                        if image=='Buttons_TL.png':  # v1.03
+                            position='left' if handler=='on_export' else 'right'  # v1.03
+                            self.toolbar_icons[-1].props(f'fit=cover position={position}')  # v1.03
+                        if icon:  # v1.02: erste beiden Symbole bleiben Platzhalter
+                            self.toolbar_labels.append(button.default_slot.children[0])  # v1.02
+                            with button:  # v1.02
+                                self.placeholder_icons.append(ui.icon(icon,color=color).style('order:-1'))  # v1.02
+                    self.apply_toolbar_size()  # v1.02
+#                 ui.button('Bild einfügen',on_click=self.on_insert_picture).props('outline dense no-caps')  # v1.00  # v1.04 (entfallen)
+#                 web_toolbar.build_tool_button(ui,'Btn_Timeline_Picture.png',tr('Bild einfügen').replace(' ','\n',1),tr('Bild einfügen'),self.on_insert_picture,str(directory/'images_btn'),str(directory/'images'),self.toolbar_icons,self.toolbar_labels)  # v1.04  # v1.05 (entfallen)
+#                     ui.button('Spezialmodus',on_click=self.special_mode).props('outline dense no-caps')  # v1.00  # v1.08 (entfallen)
+                self.desc_expansion=ui.expansion('Beschreibung',icon='info').props('dense').classes('w-full')  # v1.00
+                with self.desc_expansion:  # v1.00
+#                     self.desc_input=ui.textarea(value=self.page.description(self.ws),on_change=self.on_description_change).props('outlined dense autogrow').classes('w-full')  # v1.00  # v1.09 (entfallen)
+                    self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09
+                    self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.09
+                self.editor_area=ui.column().classes('w-full no-wrap')  # v1.00
+#             self.picture_area=ui.element('div').classes('w-full').style('position:relative;margin-top:24px;flex-shrink:0')  # v1.00  # v1.01 (entfallen)
+            self.sheet_tabs=ui.tabs(on_change=self.on_sheet_tab).props('dense align=left no-caps active-color=primary indicator-color=transparent').classes('w-full sheet-tabs mll-timeline-sheet-tabs').style('flex-shrink:0')  # v1.09
+            self.rebuild_tabs()  # v1.08
+        self.reload_editor()  # v1.00
+
+    def reload_editor(self):  # v1.00
+        if self._applying:  # v1.00
+            return  # v1.00
+        self._applying=True  # v1.00
+        try:  # v1.00
+            if self.ws.Name not in self.timeline_names():  # v1.08
+                self.ws=self.page.first_sheet()  # v1.06
+            self.apply_toolbar_size()  # v1.02
+            self.update_description()  # v1.00
+            self.previous=read_pattern(self.page,self.ws)  # v1.00
+            self.signature=fingerprint(self.previous)  # v1.00
+#             self.selection.options=self.visible_names()  # v1.00  # v1.08 (entfallen)
+#             self.selection.value=self.ws.Name  # v1.00  # v1.08 (entfallen)
+#             self.selection.update()  # v1.00  # v1.08 (entfallen)
+            self.rebuild_tabs()  # v1.08
+            self.editor_area.clear()  # v1.00
+            with self.editor_area:  # v1.00
+#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value))  # v1.00  # v1.01 (entfallen)
+                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.01
+#             self.show_pictures()  # v1.00  # v1.01 (entfallen)
+        finally:  # v1.00
+            self._applying=False  # v1.00
+
+    def store(self,pattern):  # v1.00
+        if self._applying or self.busy or fingerprint(pattern)==self.signature:  # v1.00
+            return  # v1.00
+        if self.ws.tksheet.version != self._shown_version:  # v1.00
+            ui.notify(tr('Das Blatt wurde inzwischen geändert. Der Timeline-Editor wird neu geladen.'),type='warning')  # v1.00
+            self.reload_editor()  # v1.00
+            return  # v1.00
+        self._applying=True  # v1.00
+        try:  # v1.00
+            write_pattern(self.page,self.ws,pattern,self.previous)  # v1.00
+            self.previous=deepcopy(pattern)  # v1.00
+            self.signature=fingerprint(pattern)  # v1.00
+            self._shown_version=self.ws.tksheet.version  # v1.00
+        except Exception:  # v1.00
+            logger.exception('Timeline-Änderung konnte nicht gespeichert werden')  # v1.00
+            ui.notify(tr('Timeline-Änderung konnte nicht gespeichert werden. Einzelheiten stehen im Protokoll.'),type='negative')  # v1.00
+        finally:  # v1.00
+            self._applying=False  # v1.00
+
+    def show(self,ws=None):  # v1.00
+        candidate=ws if ws is not None else self.ws  # v1.06
+        if candidate.Name not in self.timeline_names():  # v1.08
+            ws=self.page.first_sheet()  # v1.06
+#         super().show(ws)  # v1.00  # v1.09 (entfallen)
+#         if self.editor is not None:  # v1.00  # v1.09 (entfallen)
+#             self.reload_editor()  # v1.00  # v1.09 (entfallen)
+        host=getattr(self,'frame',self.compatibility)  # v1.09
+        with host:  # v1.09
+            super().show(ws)  # v1.09
+            if self.editor is not None:  # v1.09
+                self.reload_editor()  # v1.09
+
+#     def visible_names(self):  # v1.06  # v1.08 (entfallen)
+#         main=self.page.find_sheet('Main')  # v1.06  # v1.08 (entfallen)
+#         return ([main.Name] if main is not None else [])+[ws.Name for ws in self.page.data_sheets()]  # v1.06  # v1.08 (entfallen)
+    def visible_names(self):  # v1.08
+        return super().visible_names()  # v1.08
+
+    def timeline_names(self):  # v1.08
+        from headless.headless_pattgen import NON_DATA_SHEETS  # v1.08
+        return [ws.Name for ws in self.page.workbook.sheets if ws.Name=='Main' or ws.Name not in NON_DATA_SHEETS]  # v1.08
+
+    async def on_sheet_tab(self, event):  # v1.06
+        if getattr(self,"_tabs_guard",False) or event.value is None:  # v1.08
+            return  # v1.08
+        if event.value not in self.timeline_names() or event.value not in self.visible_names():  # v1.08
+#             if hasattr(self,'selection'):  # v1.06  # v1.08 (entfallen)
+#                 self.selection.value=self.ws.Name if self.ws.Name in self.visible_names() else self.page.first_sheet().Name  # v1.06  # v1.08 (entfallen)
+#                 self.selection.update()  # v1.06  # v1.08 (entfallen)
+            if hasattr(self,'sheet_tabs'):  # v1.08
+                self._tabs_guard=True  # v1.08
+                try:  # v1.08
+                    self.sheet_tabs.set_value(self.ws.Name if self.ws.Name in self.visible_names() else self.page.first_sheet().Name)  # v1.08
+                finally:  # v1.08
+                    self._tabs_guard=False  # v1.08
+            return  # v1.06
+        await super().on_sheet_tab(event)  # v1.06
+
+    async def goto_sheet(self, ws):  # v1.06
+        if ws is None or ws.Name not in self.timeline_names():  # v1.08
+            ws=self.page.first_sheet()  # v1.06
+        await super().goto_sheet(ws)  # v1.06
+
+
+    def update_description(self, ws=None):  # v1.09
+        super().update_description(ws)  # v1.09
+        self.desc_input.props('readonly')  # v1.09
+        if hasattr(self,'description_edit_button'):  # v1.09
+            self.description_edit_button.set_enabled(self.page.is_data_sheet(ws or self.ws))  # v1.09
+
+    async def edit_description(self):  # v1.09
+        target=self.ws  # v1.09
+        if self.busy or not self.page.is_data_sheet(target):  # v1.09
+            return  # v1.09
+        initial=self.page.description(target)  # v1.09
+        with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[800px] max-w-full'):  # v1.09
+            ui.label(tr('Beschreibung bearbeiten')).classes('text-h6')  # v1.09
+            entry=ui.textarea(value=initial).props('outlined autofocus').classes('w-full').style('min-height:240px')  # v1.09
+            with ui.row().classes('justify-end w-full'):  # v1.09
+                ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat').classes('mll-cancel')  # v1.09
+                ui.button(tr('Speichern'),on_click=lambda:dialog.submit(entry.value)).props('color=primary')  # v1.09
+        text=await dialog  # v1.09
+        web_dialogs.safe_delete(dialog)  # v1.09
+        if text is not None and self.ws is target and target in self.page.workbook.sheets:  # v1.09
+            await self.action(lambda ws:self.page.set_description(target,text) if ws is target else None)  # v1.09
+
+
+    async def select_sheet(self,event):  # v1.00
+        if self._applying:  # v1.00
+            return  # v1.00
+        await self.on_sheet_tab(event)  # v1.00
+
+    def apply_toolbar_size(self):  # v1.02
+        try:  # v1.02
+            percent=float(self.ctrl.getConfigData('PGIconSize'))  # v1.02
+        except (TypeError,ValueError):  # v1.02
+            percent=100  # v1.02
+        size=80*min(300,percent if percent>=10 else 100)/100  # v1.02
+        for icon in self.toolbar_icons:  # v1.02
+            icon.style(f'width:{size}px')  # v1.02
+        for icon in self.placeholder_icons:  # v1.02
+            icon.style(f'width:{size}px;height:{size/web_toolbar.ICON_RATIO}px;font-size:{size*.64}px')  # v1.02
+        for label in self.toolbar_labels:  # v1.02
+            label.style(f'font-size:{web_toolbar.label_px(size)}px')  # v1.02
+
+    async def on_delete_timeline(self):  # v1.02
+        if self.busy:  # v1.02
+            return  # v1.02
+        target=self.ws  # v1.02
+        if not self.page.is_data_sheet(target):  # v1.02
+            ui.notify(tr('Main und die Hilfsseiten können nicht gelöscht werden.'),type='warning')  # v1.02
+            return  # v1.02
+        if not await self.confirm(tr('Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.',name=target.Name)):  # v1.02
+            return  # v1.02
+        if self.ws is not target:  # v1.02
+            return  # v1.02
+        result={}  # v1.02
+        ok=await self.action(lambda ws:result.update(deleted=self.page.delete_sheet(target)),refresh='never')  # v1.02
+        if ok and result.get('deleted'):  # v1.02
+            await self.goto_sheet(self.page.first_sheet())  # v1.02
+
+    async def on_test(self):  # v1.00
+        if self.editor is not None and self.editor.duration_issues():  # v1.00
+            ui.notify(tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.'),type='warning')  # v1.00
+            return  # v1.00
+        await super().on_test()  # v1.00
+
+    async def on_export(self):  # v1.00
+        if self.editor is not None and self.editor.duration_issues():  # v1.00
+            ui.notify(tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.'),type='warning')  # v1.00
+            return  # v1.00
+        await super().on_export()  # v1.00
+
+    async def import_pattern(self):  # v1.00
+        await self.on_import()  # v1.00
+        active=self.page.workbook.ActiveSheet  # v1.00
+        if active is not None and self.page.is_data_sheet(active):  # v1.00
+            self.ws=active  # v1.00
+        self.reload_editor()  # v1.00
+
+    async def special_mode(self):  # v1.00
+        await self.action(lambda ws:self.page.run_cell_dialog(ws,15,5))  # v1.00
+
+#     def show_pictures(self):  # v1.00  # v1.01 (entfallen)
+#         self.picture_area.clear()  # v1.00  # v1.01 (entfallen)
+#         pictures=[p for p in self.shapes_payload(self.ws) if p.get('kind')=='pic']  # v1.00  # v1.01 (entfallen)
+#         if not pictures:  # v1.00  # v1.01 (entfallen)
+#             self.picture_area.style('height:0')  # v1.00  # v1.01 (entfallen)
+#             return  # v1.00  # v1.01 (entfallen)
+#         left=min(p.get('x',0) for p in pictures)  # v1.00  # v1.01 (entfallen)
+#         top=min(p.get('y',0) for p in pictures)  # v1.00  # v1.01 (entfallen)
+#         height=0  # v1.00  # v1.01 (entfallen)
+#         with self.picture_area:  # v1.00  # v1.01 (entfallen)
+#             for pic in pictures:  # v1.00  # v1.01 (entfallen)
+#                 x,y=pic.get('x',0)-left,pic.get('y',0)-top  # v1.00  # v1.01 (entfallen)
+#                 width,h=pic.get('w',100),pic.get('h',100)  # v1.00  # v1.01 (entfallen)
+#                 ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:{y}px;width:{width}px;height:{h}px').props('fit=contain no-spinner')  # v1.00  # v1.01 (entfallen)
+#                 height=max(height,y+h)  # v1.00  # v1.01 (entfallen)
+#         self.picture_area.style(f'height:{height}px')  # v1.00  # v1.01 (entfallen)
+    def show_pictures(self,pattern):  # v1.01
+        pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01
+#         if not pictures:  # v1.01  # v1.05 (entfallen)
+#             return  # v1.01  # v1.05 (entfallen)
+#         height=max(p['h'] for p in pictures)  # v1.01  # v1.05 (entfallen)
+#         width=max(312+66*len(pattern.steps),max(p['x']+p['w'] for p in pictures))  # v1.01  # v1.05 (entfallen)
+        icon_size=80  # v1.05
+        icon_x=312+66*(1.5+2*len(pictures))-icon_size/2  # v1.05
+        if pictures:  # v1.05
+            icon_x=max(icon_x,max(p['x']+p['w'] for p in pictures)+24)  # v1.05
+        height=max([icon_size/web_toolbar.ICON_RATIO]+[p['h'] for p in pictures])  # v1.05
+        width=max(312+66*len(pattern.steps),icon_x+icon_size)  # v1.05
+        with ui.element('div').classes('mll-timeline-pictures').style(f'position:relative;margin-top:24px;width:{width}px;height:{height}px;flex-shrink:0'):  # v1.01
+            with ui.button(on_click=self.on_insert_picture).props(f'flat dense aria-label="{tr("Bild einfügen")}"').classes('mll-timeline-add-picture').style(f'position:absolute;left:{icon_x}px;top:0;width:{icon_size}px;height:{icon_size/web_toolbar.ICON_RATIO}px;padding:0;min-height:0') as add_picture:  # v1.05
+                ui.image('/mll_images_btn/Btn_Timeline_Picture.png').props('fit=contain no-spinner').style('width:100%;height:100%')  # v1.05
+            add_picture.tooltip(tr('Bild einfügen'))  # v1.05
+            for pic in pictures:  # v1.01
+                x,w,h=pic['x'],pic['w'],pic['h']  # v1.01
+#                 ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px').props('fit=contain no-spinner')  # v1.01  # v1.04 (entfallen)
+                shapes=sorted((shape for shape in self.page.pictures_of(self.ws) if getattr(shape,'Visible',True) is not False and web_pattgen.picture_url(str(shape.Name))==pic['url']),key=lambda shape:float(shape.Left))  # v1.04
+                occurrence=sum(1 for previous in pictures[:pictures.index(pic)] if previous['url']==pic['url'])  # v1.04
+                shape=shapes[occurrence] if occurrence<len(shapes) else None  # v1.04
+                with ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px').props('fit=contain no-spinner'):  # v1.04
+                    if shape is not None:  # v1.04
+                        with ui.context_menu():  # v1.04
+                            ui.menu_item(tr('Bild ersetzen'),on_click=partial(self.edit_picture,shape))  # v1.04
+                            ui.menu_item(tr('Bild löschen'),on_click=partial(self.remove_picture,shape))  # v1.04
+
+    async def on_insert_picture(self):  # v1.04
+        await self.edit_picture()  # v1.04
+
+    async def edit_picture(self, picture=None):  # v1.04
+        target=self.ws  # v1.04
+        def worker(ws):  # v1.04
+            if ws is not target:  # v1.04
+                return  # v1.04
+            if picture is not None and not any(s is picture for s in self.page.pictures_of(ws)):  # v1.04
+                return  # v1.04
+            path=web_dialogs.web_askopenfilename(title=tr('Bild ersetzen') if picture is not None else tr('Bild einfügen (PNG oder JPG)'),filetypes=[(tr('Bilder'),'*.png *.jpg *.jpeg')])  # v1.04
+            if path and self.ws is target:  # v1.04
+                insert_picture(self.page,ws,path,replace=picture)  # v1.04
+        await self.action(worker)  # v1.04
+
+    async def remove_picture(self, picture):  # v1.04
+        if self.busy:  # v1.04
+            return  # v1.04
+        target=self.ws  # v1.04
+        if not await self.confirm(tr('Dieses Bild löschen?')):  # v1.04
+            return  # v1.04
+        if self.ws is not target:  # v1.04
+            return  # v1.04
+        await self.action(lambda ws:delete_picture(self.page,ws,picture) if ws is target else None)  # v1.04
+
+
+def build(ctrl,page,grid_scale,offer_download=None):  # v1.00
+    return TimelineView(ctrl,page,grid_scale,offer_download)  # v1.00

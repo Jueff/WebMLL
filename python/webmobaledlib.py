@@ -1,10 +1,10 @@
-# Datei-Version: 6.14 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.15 (2026-12-07) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.14
+# Version:        6.15
 # Last Update:    2026-12-07
-# Author:         Harold Linke, Jürgen Winkler
+# Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.39  2026-10-17  Reiter Patterngenerator (Runde 1): Anzeige der Tabelle, Aufbau erst beim ersten Oeffnen (build_patt, _PATT); Kopf eingefuegt; davor bis 1.38 nicht erfasst
@@ -129,6 +129,7 @@
 #   6.12  2026-12-05  Wunsch Harold: Zeilenbefehle lassen sich rueckgaengig machen und wiederholen (Strg+Z/Strg+Y, Kontextmenue): Zeile einfuegen, Zeilen loeschen, verschieben, duplizieren, Tabelle loeschen (nur Inhalt), Kopierte Zeilen vor aktueller Zeile einfuegen sowie Loeschen und Verschieben in der Grafik. Vor und nach dem Befehl wird der Stand des ganzen Blatts gemerkt (getData: Inhalte, Farben, ausgeblendete Zeilen, Testtasten, Symbole, Anlagenansicht); der Verlauf wird dabei nicht mehr geleert (sheet_snapshot, sheet_record, sheet_restore; Web_Languages.csv). Zeilen mit '# v6.12'
 #   6.13  2026-12-05  Wunsch Harold: Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste) wird Start LedNr aller Zeilen neu berechnet, und die duplizierten Zeilen bekommen ihre Testtasten (after_row_command). Zeilen mit '# v6.13'
 #   6.14  2026-12-07  Ueberarbeitete Symbole der Knoepfe Setup uebertragen und Setup simulieren (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png; gleiche Groesse 214 x 164, keine Codeaenderung)
+#   6.15  2026-12-07  Beitrag moosbewohner (PR 117): Reiter Timeline Editor2 zeigt einen an die Pattern-Arbeitsmappe angebundenen Timeline Editor (web_timeline 1.10, timeline_editor 1.07, timeline_cells 1.01 und weitere timeline_*.py 1.00; Bilder, Blattreiter, RGB/HSV, Zellmenue, Werkzeugleiste). Nach dem Export mit Haken 'gleich zur LichtMaschine schicken' wird ueber Setup uebertragen (mit WLAN/USB-Auswahl) gesendet (web_form_exchange 1.06, transfer_setup). web_timeline2 1.01, web_pattgen 1.26, web_sheet_tabs 1.06, Web_Languages.csv. Zeilen mit '# v6.15'
 #   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
 #   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
 #   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
@@ -813,7 +814,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_colorcheck.py": "1.14",  # v5.74
     "_web/web_dcckeyboard.py": "1.06",  # v5.74
     "_web/web_form_comport.py": "1.57",  # v5.74
-    "_web/web_form_exchange.py": "1.05",  # v5.74
+#     "_web/web_form_exchange.py": "1.05",  # v5.74  # v6.15 (entfallen)
+    "_web/web_form_exchange.py": "1.06",  # v6.15
     "_web/web_form_ledcoloranim.py": "1.03",  # v5.74
     "_web/web_form_options.py": "1.90",  # v5.74 (entfallen)
     "_web/web_form_other.py": "1.22",  # v5.74 (entfallen)
@@ -865,6 +867,9 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_tabs.py": "1.44", "_web/web_timeline2.py": "1.00", "_web/timeline2/__init__.py": "1.00", "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.00",  # v6.09
     "_web/timeline2/timeline_history_v32.py": "1.00", "_web/timeline2/timeline_validation_v33.py": "1.00", "_web/timeline2/timeline_columns_v36.py": "1.00",  # v6.09
     "_web/web_tabs.py": "1.45",  # v6.10
+    "_web/web_timeline2.py": "1.01", "_web/web_timeline.py": "1.10", "_web/timeline_editor.py": "1.07", "_web/timeline_cells.py": "1.01",  # v6.15
+    "_web/timeline_bridge.py": "1.00", "_web/timeline_columns.py": "1.00", "_web/timeline_history.py": "1.00", "_web/timeline_validation.py": "1.00",  # v6.15
+    "_web/timeline_pictures.py": "1.00", "_web/timeline_tabs.py": "1.00", "_web/web_pattgen.py": "1.26", "_web/web_sheet_tabs.py": "1.06",  # v6.15
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2081,7 +2086,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.11 (2026-12-05)"  # v6.11  # v6.12 (entfallen)
 # VERSION = "6.12 (2026-12-05)"  # v6.12  # v6.13 (entfallen)
 # VERSION = "6.13 (2026-12-05)"  # v6.13  # v6.14 (entfallen)
-VERSION = "6.14 (2026-12-07)"  # v6.14
+# VERSION = "6.14 (2026-12-07)"  # v6.14  # v6.15 (entfallen)
+VERSION = "6.15 (2026-12-07)"  # v6.15
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -3321,7 +3327,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen des Patterngenerators: Hinweisband ueber der Tabelle statt der Tk-Fenster
     from _web import web_form_exchange  # v1.46
     web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value(name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46
-                                   refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb)  # v1.46
+#                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb)  # v1.46  # v6.15 (entfallen)
+                                   refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: transfer_setup())  # v6.15
 
     graph_state = {"view": {}, "key": None, "guard": False}           # Ansicht je Blatt (Name -> Tabelle, Grafik oder Beides)  # v2.29
 
@@ -8578,12 +8585,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # ---- Reiter Timeline Editor2 (Version 6.09): neue Implementierung des Timeline Editors zum Testen; die Seite /timeline2 im iframe (web_timeline2), erst beim ersten Oeffnen  # v6.09
     patt2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v6.09
     patt2_container.set_visibility(False)  # v6.09
+    patt2_state = {"view": None}  # v6.15
 
     def build_patt2():  # v6.09
-        """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09
+#         """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09  # v6.15 (entfallen)
+        """Reiter Timeline Editor2: angebundener Timeline Editor mit der gemeinsamen Pattern-Arbeitsmappe (Beitrag moosbewohner)"""  # v6.15
         from _web import web_timeline2  # v6.09
         with patt2_container:  # v6.09
-            web_timeline2.build(ui)  # v6.09
+#             web_timeline2.build(ui)  # v6.09  # v6.15 (entfallen)
+            try:  # v6.15
+                from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v6.15
+                if _PATT["page"] is None:  # v6.15
+                    _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v6.15
+                patt2_state["view"] = web_timeline2.build(ui, ctrl=ctrl, page=_PATT["page"], grid_scale=lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v6.15
+            except Exception:  # v6.15
+                logger.exception("Der Timeline Editor2 konnte nicht aufgebaut werden")  # v6.15
+                ui.label(tr("Der Timeline Editor2 konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).")).classes("text-negative")  # v6.15
 
     # ---- Einstellungsseiten (aus MacroDef/MacroParamDef erzeugt): Programm, ProgGenerator, ARDUINO
     from _web import web_params
@@ -8831,6 +8848,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         z21_container.set_visibility(new_tab == "z21")  # v2.05
         patt_container.set_visibility(new_tab == "patt")  # v1.39
         patt2_container.set_visibility(new_tab == "patt2")  # v6.09
+        if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15
+            patt2_state["view"].refresh()  # v6.15
         if new_tab == "patt" and old_tab != "patt" and patt_state["view"] is not None:  # v1.39
             patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
         mon_container.set_visibility(new_tab == "mon")

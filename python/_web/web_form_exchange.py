@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-30) - web_form_exchange.py
+# Datei-Version: 1.06 (2026-12-06) - web_form_exchange.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_exchange.py
 # Path:           _web/web_form_exchange.py
-# Version:        1.05
-# Last Update:    2026-11-30
-# Author:         Harold Linke, Jürgen Winkler
+# Version:        1.06
+# Last Update:    2026-12-06
+# Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06 2026-12-06 moosbewohner: Direktübertragung nach Timeline-Export über die gemeinsame Setup-Funktion mit WLAN/USB-Auswahl.
 #   1.05  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-17  Neu: Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen als Hinweisband im Reiter Programm Generator
 #   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
@@ -128,7 +129,9 @@ def _clean(text: str) -> str:
 class ExchangeBanner:
     """Hinweisband ueber der Tabelle des Programm Generators; erscheint, wenn der Patterngenerator eine Zeile braucht"""
 
-    def __init__(self, ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):
+#     def __init__(self, ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):  # v1.06 (entfallen)
+    def __init__(self, ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=None):  # v1.06
+        self.transfer_setup=transfer_setup  # v1.06
         self.show_tab = show_tab                         # (name) -> Reiter umschalten ("pg" oder "patt")
         self.run_in_worker = run_in_worker               # (fn) -> Coroutine: fn im Worker-Thread, Dialoge im Browser
         self.refresh_pg = refresh_pg                     # () -> Tabelle des Programm Generators neu zeigen
@@ -177,15 +180,26 @@ class ExchangeBanner:
         form = self.form
         if form is None:
             return
+        send_after_export=form.kind == "dest" and bool(self.chk_arduino.value) and self.transfer_setup is not None  # v1.06
+        exported=False  # v1.06
         if form.kind == "dest":
-            form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value)
+#             form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value)  # v1.06 (entfallen)
+            form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value) and not send_after_export  # v1.06
             form.GoBack_CheckBox.Value = bool(self.chk_back.value)
         prev_this = getattr(X02, "ThisWorkbook", None)
 
         def work():
+            callback=form.Callback_Proc  # v1.06
+            def capture(*args):  # v1.06
+                nonlocal exported  # v1.06
+                result=callback(*args) if callback else None  # v1.06
+                if args and args[0]:exported=True  # v1.06
+                return result  # v1.06
+            if send_after_export:form.Callback_Proc=capture  # v1.06
             try:
                 form.OK_Button_Click()                   # Pruefung der Zeile, Rueckruf des Patterngenerators, Symbol und Name der Zeile
             finally:
+                if send_after_export:form.Callback_Proc=callback  # v1.06
                 self._restore(prev_this)
         try:
             await self.run_in_worker(work)
@@ -193,7 +207,10 @@ class ExchangeBanner:
             logger.exception("Zeilenauswahl: OK fehlgeschlagen")
             # ui.notify(f"Fehler: {ex}", type="negative")  # v1.01 (entfallen)
             ui.notify(tr('Fehler: {ex}', ex=ex), type="negative")  # v1.01
+            return  # v1.06
         self.refresh_pg()
+        if send_after_export and exported and not form.IsActive:  # v1.06
+            await self.transfer_setup()  # v1.06
         if not form.IsActive:                            # fertig (bei einer Fehlermeldung mit Wiederholen bleibt das Band stehen)
             if form.kind == "src" or form.GoBack_CheckBox.Value:
                 self.show_tab("patt")
@@ -217,6 +234,8 @@ class ExchangeBanner:
         self.show_tab("patt")
 
 
-def build_banner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):
+# def build_banner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):  # v1.06 (entfallen)
+def build_banner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=None):  # v1.06
     """Im Behaelter des Programm Generators aufrufen (legt das Hinweisband an und meldet es am Controller an)"""
-    return ExchangeBanner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook)
+#     return ExchangeBanner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook)  # v1.06 (entfallen)
+    return ExchangeBanner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=transfer_setup)  # v1.06
