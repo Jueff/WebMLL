@@ -1060,9 +1060,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
               }
           }
      else {
-          MobaLedLib.Set_Input(TargetValueId + status, 1);
-          MobaLedLib.Update();
-          MobaLedLib.Set_Input(TargetValueId + status, 0);          
+          Set_Input(TargetValueId + status, 1);
+          Set_Input(TargetValueId + status, 0);   // Update() vor dem Loslassen, Eingang ist dann TURNED_ON
           }
      return false;
    }
