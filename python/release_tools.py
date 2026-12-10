@@ -1,4 +1,4 @@
-# Datei-Version: 1.10 (2026-11-29) - release_tools.py
+# Datei-Version: 1.10 (2026-12-10) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
@@ -13,7 +13,7 @@
 #   1.03  2026-10-23  Vom Programm erzeugte Dateien (LEDs_AutoProg/LEDs_AutoProg.h und LEDs_AutoProg/*.cmd) gehoeren nicht ins Release und werden nie verglichen (GENERATED_PATHS, is_generated)
 #   1.04  2026-10-23  Korrektur: LEDs_AutoProg/LEDs_AutoProg.h und LEDs_AutoProg/*.cmd gehoeren ins Release und in die Pruefliste (VOLATILE_PATHS, is_volatile); nur Abweichungen sind kein Fehler und werden beim Pruefen der Installation uebersprungen
 #   1.05  2026-10-26  platformio.ini im Ordner python (wird beim Hochladen mit PlatformIO neu geschrieben) zaehlt wie LEDs_AutoProg.h zu den vom Programm geaenderten Dateien (VOLATILE_PATHS)
-#   1.10  2026-11-29  Setup-EXE (install/windows_setup/output) kommt nicht ins Release (SKIP_PATHS)
+#   1.10  2026-12-10  Setup-EXE (install/windows_setup/output) kommt nicht ins Release (SKIP_PATHS)
 #   1.06  2026-10-26  Ordner .pio (PlatformIO, mehrere hundert MB) gehoert nicht ins Release (SKIP_DIRS); Warnung, wenn das ZIP entpackt ungewoehnlich gross ist (BIG_UNPACKED_MB)
 #   1.07  2026-10-26  Neu: Befehl zip (ZIP mit UTF-8-Kennzeichen fuer Umlaute) und Pruefung, dass Dateinamen mit Umlauten das UTF-8-Kennzeichen haben (tar von Windows schreibt es nicht: Pi entpackt falsch)
 #   1.08  2026-11-08  Alte Schreibweisen von Dateinamen (install/legacy_names.txt, Zeilen 'alter Name = neuer Name'): Pruefliste und ZIP enthalten sie als zusaetzliche Eintraege mit dem Inhalt der neuen Datei. Das Update einer aelteren Version (deren Update-Code Dateien in anderer Schreibweise loescht) loescht unter Windows und macOS sonst die neu geschriebenen Symbole und bricht mit 'nach dem Schreiben nicht lesbar' ab

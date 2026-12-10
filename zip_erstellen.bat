@@ -1,5 +1,5 @@
 @echo off
-REM Datei-Version: 1.12 (2026-11-29) - zip_erstellen.bat
+REM Datei-Version: 1.12 (2026-12-10) - zip_erstellen.bat
 REM 1.12: install\windows_setup\output (Setup-EXE) wird nach dem Kopieren aus dem ZIP-Stand entfernt
 REM Erstellt webmobaledlib.zip aus dem Ordner python. Dieses Skript liegt im Ordner NEBEN dem Ordner python
 REM (also im Ordner, der python enthaelt) und wird dort gestartet (Doppelklick). Vorher werden alle
