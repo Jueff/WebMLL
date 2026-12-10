@@ -173,6 +173,26 @@ class WorkbookTests(unittest.TestCase):  # v1.00
         self.assertTrue(all(not step.duration and not step.goto and not any(step.values) for step in pattern.steps))  # v1.03
         self.assertEqual(str(self.ws.Cells(50,6).Value),'1')  # v1.03
 
+    def test_checkbox_change_recalculates_without_automatic_events(self):  # v1.03
+        from _web.timeline_bridge import read_pattern,write_pattern  # v1.03
+        from copy import deepcopy  # v1.03
+        import ExcelAPI.XLA_Application as X02  # v1.03
+        p=read_pattern(self.page,self.ws)  # v1.03
+        previous=deepcopy(p)  # v1.03
+        old=X02.Application.EnableCalculation  # v1.03
+        X02.Application.EnableCalculation=False  # v1.03
+        try:  # v1.03
+            for fade,current,ease,slow in [(True,False,False,False),(True,True,False,False),(True,True,True,False),(True,True,False,True),(False,False,False,False)]:  # v1.03
+                p.fade=fade;p.from_current=current;p.ease=ease;p.slow=slow  # v1.03
+                write_pattern(self.page,self.ws,p,previous)  # v1.03
+                code=str(self.ws.Cells(20,5).Value)  # v1.03
+                self.assertTrue(code.startswith('XPatternT' if current else 'APatternT' if fade else 'PatternT'),code)  # v1.03
+                self.assertEqual('PF_EASEINOUT' in code,ease)  # v1.03
+                self.assertEqual('PF_SLOW' in code,slow)  # v1.03
+                previous=deepcopy(p)  # v1.03
+            self.assertFalse(X02.Application.EnableCalculation)  # v1.03
+        finally:X02.Application.EnableCalculation=old  # v1.03
+
     def test_original_new_import_sheet_initialized_before_refresh(self):  # v1.03
         from _web.web_timeline import TimelineView  # v1.03
         from _web.web_pattgen import PatternView  # v1.03

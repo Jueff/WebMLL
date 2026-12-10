@@ -6,6 +6,7 @@
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-10 moosbewohner: Originalberechnung nach Übernahme aller Eingaben explizit abschließen.
 #   1.01 2026-12-10 moosbewohner: Aktivierungszeiten der v38-Eingabe für das Original normalisieren. Goto-Zeitparameter aus Originaldialogen mit Sekunden/Minuten lesen. Goto-Flags und Timeout einlesen und verlustfrei übertragen. Bezeichnungsschriftfarbe in originaler Zellformatierung speichern.
 #   1.00 2026-12-04 moosbewohner: Timeline v37 an die originale Pattern-Arbeitsmappe angebunden.
 from dataclasses import asdict  # v1.00
@@ -124,13 +125,13 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
             for name,row in PARAMETERS.items():  # v1.00
                 put(row,5,getattr(pattern,name))  # v1.00
             fields=[pattern.mode.value]+[getattr(pattern,k) for k in FLAGS]  # v1.00
-            if fields!=pattern.source.get('mode_fields'):  # v1.00
+            if fields!=[previous.mode.value]+[getattr(previous,k) for k in FLAGS]:  # v1.00
                 known={v.value for v in PlaybackMode}|set(FLAGS.values())|{'0',''}  # v1.00
                 other=[x for x in pattern.source.get('mode','').split('+') if x not in known]  # v1.00
                 put(10,5,'+'.join([pattern.mode.value]+[v for k,v in FLAGS.items() if getattr(pattern,k)]+other))  # v1.00
             put(11,5,'X' if pattern.from_current else (1 if pattern.fade else 0))  # v1.00
             # Keep disabled Goto data and unknown activation expressions until the user changes that setting.  # v1.00
-            if [pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time,pattern.activation_flags,pattern.activation_timeout]!=pattern.source.get('goto_fields'):  # v1.01
+            if [pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time,pattern.activation_flags,pattern.activation_timeout]!=[previous.goto_mode.value,previous.ignore_zero,previous.min_time,previous.max_time,previous.activation_flags,previous.activation_timeout]:  # v1.01
                 put(12,5,1 if pattern.goto_mode!=GotoActivation.NONE else '')  # v1.00
                 put(13,5,activation(pattern))  # v1.00
             put(14,5,1 if pattern.graphic else 0)  # v1.00
@@ -153,6 +154,12 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
         # One original calculation updates the result, macro and Goto activation together.  # v1.00
 #         ws.EventWSchanged(X02.CRange(5,5,ws=ws))  # v1.01 (entfallen)
         ws.EventWSchanged(X02.CRange(5 if pattern.channels!=previous.channels else 10,5,ws=ws))  # v1.01
+        # Die Ausgabe darf nicht vom Zustand der automatischen Ereignisberechnung abhängen.  # v1.01
+        from ExcelAPI.P01_Worksheetcalc import Calc_Worksheet  # v1.01
+        enabled=X02.Application.EnableEvents  # v1.01
+        X02.Application.EnableEvents=False  # v1.01
+        try:Calc_Worksheet(ws)  # v1.01
+        finally:X02.Application.EnableEvents=enabled  # v1.01
 
         # Die originale bedingte Formatierung setzt die Textspalte auf Schwarz zurück.  # v1.01
         for r,channel in enumerate(pattern.channel_defs[:pattern.channels]):  # v1.01
