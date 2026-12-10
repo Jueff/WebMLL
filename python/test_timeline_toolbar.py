@@ -1,11 +1,12 @@
-# Datei-Version: 1.03 (2026-12-04) - test_timeline_toolbar.py
+# Datei-Version: 1.04 (2026-12-10) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.03
-# Last Update: 2026-12-04
+# Version: 1.04
+# Last Update: 2026-12-10
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.04 2026-12-10 moosbewohner: Mehrfachlöschung schützt Hilfsblätter und nicht ausgewählte Timelines; Abbruch prüfen. Neue Einzelicons für Übertragen und Abrufen prüfen. Beispiele-Knopf und neue unveränderte Anwendericons prüfen. Dateiimport/-export neben Neuer Timeline und Platzhaltericons prüfen.
 #   1.03 2026-12-04 moosbewohner: Regression der ungültigen Auswahl auf Blattreiter umstellen.
 #   1.02 2026-12-04 moosbewohner: Hilfsblätter und veraltete Blattauswahl abfangen.
 #   1.01 2026-12-04 moosbewohner: Gelieferte Symbole statt Platzhalter und vorhandene Bilddateien prüfen.
@@ -35,10 +36,10 @@ def delete_method():  # v1.00
 class ToolbarTests(unittest.TestCase):  # v1.00
     def test_confirmed_order_and_existing_function_mapping(self):  # v1.00
         rows=tools()  # v1.00
-        self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Optionen'])  # v1.00
-        self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','on_options'])  # v1.00
+        self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Import','Export','Beispiele'])  # v1.04
+        self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples'])  # v1.04
 #         self.assertEqual([r[2] for r in rows[:2]],['upload','download'])  # v1.00  # v1.01 (entfallen)
-        self.assertEqual([r[1] for r in rows[:2]],['Buttons_TL.png','Buttons_TL.png'])  # v1.01
+        self.assertEqual([r[1] for r in rows[:2]],['Timeline_send.png','Timeline_retrieve.png'])  # v1.04
         self.assertEqual([r[2] for r in rows[:2]],['',''])  # v1.01
 #         for row in rows[2:]:self.assertTrue((ROOT/'images_btn'/row[1]).is_file())  # v1.00  # v1.01 (entfallen)
         for row in rows:self.assertTrue((ROOT/'images_btn'/row[1]).is_file())  # v1.01
@@ -58,7 +59,7 @@ class DeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     def make_view(self):  # v1.00
         target=SimpleNamespace(Name='Demo')  # v1.00
         page=SimpleNamespace(is_data_sheet=Mock(return_value=True),delete_sheet=Mock(return_value=True),first_sheet=Mock(return_value='Main'))  # v1.00
-        view=SimpleNamespace(ws=target,page=page,busy=False,confirm=AsyncMock(return_value=True),goto_sheet=AsyncMock())  # v1.00
+        view=SimpleNamespace(ws=target,page=page,busy=False,confirm_timeline_delete=AsyncMock(return_value=True),goto_sheet=AsyncMock())  # v1.04
         async def action(callback,**kwargs):  # v1.00
             callback(view.ws)  # v1.00
             return True  # v1.00
@@ -66,19 +67,19 @@ class DeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         return view  # v1.00
 
     async def test_cancel_does_not_delete(self):  # v1.00
-        view=self.make_view();view.confirm.return_value=False  # v1.00
+        view=self.make_view();view.confirm_timeline_delete.return_value=False  # v1.04
         await delete_method()(view)  # v1.00
         view.page.delete_sheet.assert_not_called();view.action.assert_not_awaited()  # v1.00
 
     async def test_main_and_helpers_are_protected(self):  # v1.00
         view=self.make_view();view.page.is_data_sheet.return_value=False  # v1.00
         await delete_method()(view)  # v1.00
-        view.confirm.assert_not_awaited();view.page.delete_sheet.assert_not_called()  # v1.00
+        view.confirm_timeline_delete.assert_not_awaited();view.page.delete_sheet.assert_not_called()  # v1.04
 
     async def test_confirmed_delete_uses_original_sheet_function(self):  # v1.00
         view=self.make_view();target=view.ws  # v1.00
         await delete_method()(view)  # v1.00
-        view.confirm.assert_awaited_once();view.page.delete_sheet.assert_called_once_with(target)  # v1.00
+        view.confirm_timeline_delete.assert_awaited_once();view.page.delete_sheet.assert_called_once_with(target)  # v1.04
         view.goto_sheet.assert_awaited_once_with('Main')  # v1.00
 
     async def test_changed_selection_does_not_delete_another_timeline(self):  # v1.00
@@ -86,7 +87,7 @@ class DeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         async def change_selection(*args):  # v1.00
             view.ws=SimpleNamespace(Name='Andere')  # v1.00
             return True  # v1.00
-        view.confirm.side_effect=change_selection  # v1.00
+        view.confirm_timeline_delete.side_effect=change_selection  # v1.04
         await delete_method()(view)  # v1.00
         view.page.delete_sheet.assert_not_called()  # v1.00
 
@@ -133,3 +134,34 @@ class SheetSelectionTests(unittest.IsolatedAsyncioTestCase):  # v1.02
 
 if __name__=='__main__':  # v1.00
     unittest.main()  # v1.00
+
+class MultiDeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.04
+    async def test_only_selected_data_sheets_and_cancel(self):  # v1.04
+        import no_tk  # v1.04
+        no_tk.install(force=True)  # v1.04
+        from _web.web_timeline import TimelineView  # v1.04
+        for accepted in [False,True]:  # v1.04
+            with self.subTest(accepted=accepted):  # v1.04
+                main=SimpleNamespace(Name='Main',Visible=True);a=SimpleNamespace(Name='A',Visible=False);b=SimpleNamespace(Name='B',Visible=True);stale=SimpleNamespace(Name='Alt',Visible=True)  # v1.04
+                sheets=[main,a,b];deleted=[]  # v1.04
+                def delete(sh):deleted.append(sh.Name);sheets[:]=[item for item in sheets if item is not sh];return True  # v1.04
+                view=object.__new__(TimelineView);view.busy=False;view.ws=a  # v1.04
+                view.page=SimpleNamespace(workbook=SimpleNamespace(sheets=sheets),is_data_sheet=lambda sh:sh is not main,delete_sheet=delete,first_sheet=lambda:b)  # v1.04
+                view.confirm=AsyncMock(return_value=accepted);view.goto_sheet=AsyncMock()  # v1.04
+                async def action(callback,**kwargs):callback(view.ws);return True  # v1.04
+                view.action=AsyncMock(side_effect=action);dialog=SimpleNamespace(close=Mock())  # v1.04
+                await view.delete_timeline_selection([a,a,main,stale],dialog)  # v1.04
+                self.assertEqual(deleted,['A'] if accepted else []);self.assertEqual([sh.Name for sh in sheets],['Main','B'] if accepted else ['Main','A','B'])  # v1.04
+                if accepted:dialog.close.assert_called_once();view.goto_sheet.assert_awaited_once_with(b)  # v1.04
+                else:dialog.close.assert_not_called();view.action.assert_not_awaited();self.assertFalse(a.Visible)  # v1.04
+
+class NewTimelineTests(unittest.IsolatedAsyncioTestCase):  # v1.04
+    async def test_cancel_or_copy_uses_chosen_action(self):  # v1.04
+        from _web.web_timeline import TimelineView  # v1.04
+        for choice in [None,'copy']:  # v1.04
+            view=object.__new__(TimelineView);view.busy=False;view.ws=SimpleNamespace(Name='Signal')  # v1.04
+            view.choose_new_timeline=AsyncMock(return_value=choice);view.tab_duplicate=AsyncMock();view.action=AsyncMock()  # v1.04
+            await view.on_new_sheet()  # v1.04
+            view.action.assert_not_awaited()  # v1.04
+            if choice=='copy':view.tab_duplicate.assert_awaited_once_with('Signal')  # v1.04
+            else:view.tab_duplicate.assert_not_awaited()  # v1.04

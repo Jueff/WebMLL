@@ -1,11 +1,12 @@
-# Datei-Version: 1.07 (2026-12-06) - timeline_editor.py
+# Datei-Version: 1.08 (2026-12-10) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.07
-# Last Update: 2026-12-06
-# Author: moosbewohner
+# Version: 1.08
+# Last Update: 2026-12-10
+# Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.08 2026-12-10 moosbewohner: Rote Syntaxrahmen um gültige #-Platzhalter nur in der Codeanzeige entfernen. Enter schließt die Eingabe des Makronamens ab. Excel-Hinweis aus der sichtbaren Goto-Byte-Angabe entfernen. Michael (raily74), moosbewohner: Flash-Bedarf aus Beitrag 1.29 integrieren; Excel-Summe, Einzelanteile, separate Goto-Bytes, Warnung ab 2000 Bytes. 10 px Abstand zwischen Startpunkt-Checkboxen und Abschaltzeit; mehrzeilige Beschriftungen berücksichtigen. Einstellkarten und Eingabefelder kompakt begrenzen, einschließlich Goto. Nur Ergebniskopf kurz, aufgeklappter Code volle Breite und ein Kopierknopf. Zusätzliches Rohtextfeld Zähler-Flags ausblenden; Checkboxen und importierte Flags erhalten. Editor-Titel entfernen, kompakte Ergebniszeile mit Einstellungsumschalter daneben. Unterzeilen bündig zu 25-px-Datenzeilen, fortlaufende Kanalnummern neben LED-Nummer. Gemeinsame Sprungziele mit einer Pfeilspitze, kurze Rückläufe innen. Rote Sprunglinien mit Startpunkt, gerundeten Ecken und getrennten Höhen/Anschlüssen. v38-Aktivierungsbedienung, Zeitangaben und Übergabevorschau integriert; Studio-Anbindung erhalten. Goto-Sprünge als gebogene SVG-Verbindungen zu ihren P-Zielen. Originale Goto-Dialoge und Spezialmodule über den Host erreichbar. LED-Nummer mit Unterkanälen 1/2/3 und gemeinsamem Farbmenü. Fortlaufende Zeilennummern ohne Farbkanalzusätze, LED Nr. und Trennlinien bleiben. Separate RGB-Vorschau mit Standardfarben und geordneter Ansichtsumschaltung. Gemeinsame RGB-Grafik innerhalb angezeigter LED-Dreiergruppen ausrichten. Goto-Flags/Timeout, kombinierte Markierungen und Fehlerprüfung. Goto-Nummerierung überschreibt nicht mehr die Ergebnis-Aktualisierung. Gruppierte RGB-Nummern als LED Nr. beschriften. Nummerierungsgruppen immer ab erster Zeile, Startkanal dreht nur R/G/B. LED-Nummer einmal je RGB-Gruppe, Farbkanäle und Gruppentrenner. Vorgegebene Menüfarben und schwarze Rahmen nur um Farbfelder. Vier direkte Bezeichnungsfarben mit Speicherung und Rückgängig.
 #   1.07 2026-12-06 moosbewohner: RGB/HSV-Umschaltung speichert und aktualisiert die Tabelle nacheinander.
 #   1.06 2026-12-06 moosbewohner: Nullwerte im HSV-Modus leer anzeigen.
 #   1.05 2026-12-06 moosbewohner: Gemeinsame HSV-Dreiecke und Farbverläufe über drei Kanalzeilen, zunächst lokal.
@@ -20,6 +21,7 @@ from typing import List  # v1.00
 import re  # v1.00
 import colorsys  # v1.04
 from copy import deepcopy  # v1.00
+from _web.timeline_activation import normalize_time, activation_lines, generator_columns, mark_pattern_placeholders, FLAG_ORDER  # v1.08
 from _web.timeline_columns import inspect_delete, delete_step  # v1.00
 from _web.timeline_cells import TimelineCellMenuMixin  # v1.02
 from _web.timeline_history import new_id, History, EditorSnapshot, build_references  # v1.00
@@ -87,6 +89,8 @@ class Pattern:  # v1.00
     no_off: bool = False  # v1.00
     goto_mode: GotoActivation = GotoActivation.NONE  # v1.00
     ignore_zero: bool = False  # v1.00
+    activation_flags: str = ''  # v1.08
+    activation_timeout: str = '0'  # v1.08
     min_time: int = 5000  # v1.00
     max_time: int = 120000  # v1.00
     graphic: bool = True  # v1.00
@@ -102,10 +106,29 @@ GOTO_HELP = {'ohne (nur eine Sequenz)': 'Durchgehender Ablauf als eine einzelne 
 EDITOR_CSS = '.mll-timeline-v37{--blue:#1976c9;--line:#b3b6ba;--pale:#dfe7f1}.mll-timeline-v37{background:#f7f8fa;color:#17191c}.mll-timeline-v37{padding:12px 14px 22px}.mll-timeline-v37 .title{font-size:20px;font-weight:800;margin:0 0 7px 4px}.mll-timeline-v37 .top{display:grid;grid-template-columns:1.18fr .83fr 1fr 1fr;gap:12px;width:100%;align-items:stretch}.mll-timeline-v37 .cardx{border:1px solid #8c9094;border-radius:9px;background:white;box-shadow:0 2px 5px #0002;padding:8px 12px 7px;height:248px;min-height:248px;max-height:248px;overflow:hidden;position:relative}.mll-timeline-v37 .heading{font-size:17px;font-weight:750;line-height:1;margin:0 0 4px}.mll-timeline-v37 .subhead{font-size:17px;font-weight:750;line-height:1;margin:12px 0 5px}.mll-timeline-v37 .subhead.tight{margin-top:7px}.mll-timeline-v37 .subhead.gap-before{margin-top:16px}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{font-size:16px}.mll-timeline-v37 .cardx .q-field--dense .q-field__control,.mll-timeline-v37 .cardx .q-field--dense .q-field__marginal{height:36px;min-height:36px}.mll-timeline-v37 .cardx .q-field--dense .q-field__label{font-size:13px;top:7px}.mll-timeline-v37 .cardx .q-field--dense.q-field--float .q-field__label{transform:translateY(-36%) scale(.82)}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{padding-top:10px!important;padding-bottom:0!important;line-height:20px!important}.mll-timeline-v37 .cardx .q-field__append,.mll-timeline-v37 .cardx .q-field__prepend{height:36px;align-items:center}.mll-timeline-v37 .field{margin-bottom:5px}.mll-timeline-v37 .flags{gap:0!important}.mll-timeline-v37 .flag{min-height:25px;margin:-2px 0}.mll-timeline-v37 .flag .q-checkbox__label{font-size:14px;line-height:1.05}.mll-timeline-v37 .child{margin-left:25px}.mll-timeline-v37 .child .q-checkbox__label{font-size:13px}.mll-timeline-v37 .dim{opacity:.45}.mll-timeline-v37 .cardx .q-checkbox__inner{font-size:32px;min-width:32px;width:32px;height:32px}.mll-timeline-v37 .cardx .q-checkbox{height:27px;min-height:27px}.mll-timeline-v37 .cardx .q-field{padding-bottom:0;margin-bottom:2px}.mll-timeline-v37 .cardx .q-field__bottom{display:none}.mll-timeline-v37 .cardx .q-field--dense .q-field__control-container{padding-top:0}.mll-timeline-v37 .buildtag{font-size:11px;color:#79828d;margin-left:5px;margin-top:-6px;margin-bottom:5px}.mll-timeline-v37 .headerbar{width:100%;display:flex;align-items:center;justify-content:space-between;margin:0 0 7px}.mll-timeline-v37 .headerbar .title{margin:0}.mll-timeline-v37 .controlbar{display:flex;justify-content:flex-end;margin:0}.mll-timeline-v37 .controlbar .q-btn{font-size:13px;color:#52606d}.mll-timeline-v37 .section-gap{margin-top:13px!important}.mll-timeline-v37 .duration-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .duration-invalid{background:#ffe0e0!important;box-shadow:inset 0 0 0 1px #d64545}.mll-timeline-v37 .duration-invalid .q-field__native{color:#9b1c1c!important}.mll-timeline-v37 .duration-note{grid-column:3 / span 18;min-height:24px!important;height:24px!important;justify-content:flex-start!important;color:#4e5660;font-size:12px;padding-left:5px!important}.mll-timeline-v37 .note-spacer{grid-column:span 2;min-height:24px!important;height:24px!important;border-bottom:1px solid var(--line)}.mll-timeline-v37 .goto-label,.mll-timeline-v37 .goto-space{min-height:72px!important;height:72px!important}.mll-timeline-v37 .goto-space{background:#fff;position:relative;cursor:context-menu;padding:0!important;overflow:visible}.mll-timeline-v37 .goto-space:hover{background:#f7fbff}.mll-timeline-v37 .goto-raw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#245b85;font-size:13px;pointer-events:none}.mll-timeline-v37 .goto-editor{position:absolute;inset:2px;opacity:0;z-index:3;width:calc(100% - 4px);height:calc(100% - 4px)}.mll-timeline-v37 .goto-editor:focus-within{opacity:1;background:#fff}.mll-timeline-v37 .goto-editor .q-field__control,.mll-timeline-v37 .goto-editor .q-field__control-container{height:100%!important;min-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}.mll-timeline-v37 .goto-editor .q-field__native,.mll-timeline-v37 .goto-editor .q-field__input{height:100%!important;min-height:100%!important;text-align:center!important;line-height:68px!important;padding:0!important;font-weight:700;color:#245b85!important;-webkit-text-fill-color:#245b85!important}.mll-timeline-v37 .goto-vis{position:absolute;inset:1px 0;display:grid;grid-template-rows:23px 24px 23px;align-items:center;text-align:center;pointer-events:none;font-size:12px}.mll-timeline-v37 .goto-top{white-space:nowrap;color:#174f7d;align-self:end}.mll-timeline-v37 .ground-mark{font-size:15px;color:#52606d}.mll-timeline-v37 .seq-dot{font-size:15px}.mll-timeline-v37 .seq-nr{font-weight:700}.mll-timeline-v37 .goto-line{border-top:1px solid #aeb9c4;position:relative;height:20px;line-height:1;margin-top:10px}.mll-timeline-v37 .play-mark{color:#1976c9;font-size:17px;position:relative;top:-9px;display:inline-block;line-height:16px}.mll-timeline-v37 .stop-mark{color:#39434c;font-size:17px;position:relative;top:-9px;margin-left:3px;display:inline-block;line-height:16px}.mll-timeline-v37 .goto-bottom{white-space:nowrap;color:#d64545;align-self:start;position:relative;top:-4px}.mll-timeline-v37 .target-dot{font-size:18px;color:#d64545}.mll-timeline-v37 .target-nr{font-weight:700;color:#d64545}.mll-timeline-v37 .jump-mark{font-weight:700;margin-left:3px;color:#d64545;font-size:14px;line-height:1;display:inline-block;position:relative;top:7px}.mll-timeline-v37 .goto-space{z-index:1}.mll-timeline-v37 .goto-vis{z-index:2}.mll-timeline-v37 .data-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .channel-head{min-height:31px!important;height:31px!important}.mll-timeline-v37 .timelinebox .q-field--dense .q-field__control,.mll-timeline-v37 .timelinebox .q-field--dense .q-field__marginal{height:24px;min-height:24px}.mll-timeline-v37 .timelinebox .q-field__native,.mll-timeline-v37 .timelinebox .q-field__input{font-size:12px;padding:0 2px!important;line-height:22px!important}.mll-timeline-v37 .timelinebox .q-field__bottom{display:none}.mll-timeline-v37 .designation-cell{padding:0 3px!important;gap:3px;justify-content:stretch!important}.mll-timeline-v37 .designation-input{flex:1;min-width:0}.mll-timeline-v37 .designation-input .q-field__native,.mll-timeline-v37 .designation-input .q-field__input{font-weight:inherit!important;color:var(--designation-fg)!important;-webkit-text-fill-color:var(--designation-fg)!important;opacity:1!important}.mll-timeline-v37 .pattern-data-cell{position:relative;padding:0!important;overflow:hidden}.mll-timeline-v37 .pattern-data-cell.rgb-shared-anchor{overflow:visible!important;z-index:2}.mll-timeline-v37 .pattern-data-cell.rgb-shared-member{overflow:visible!important;z-index:3;background:transparent!important}.mll-timeline-v37 .pattern-visual.rgb-shared-visual{height:300%!important;bottom:auto!important;right:-1px!important;z-index:1;pointer-events:none}.mll-timeline-v37 .rgb-shared-anchor .q-field,.mll-timeline-v37 .rgb-shared-member .q-field{z-index:4!important}.mll-timeline-v37 .pattern-visual{position:absolute;inset:0;z-index:0;pointer-events:none}.mll-timeline-v37 .pattern-fill{position:absolute;inset:0}.mll-timeline-v37 .pattern-data-cell .q-field{position:relative;z-index:2;width:100%;height:100%}.mll-timeline-v37 .pattern-data-cell .q-field__native,.mll-timeline-v37 .pattern-data-cell .q-field__input{text-align:center!important;color:#20252a!important;-webkit-text-fill-color:#20252a!important;font-weight:600}.mll-timeline-v37 .color-dot{min-width:20px!important;width:20px!important;height:20px!important;border:1px solid #7d8790;border-radius:4px;padding:0!important}.mll-timeline-v37 .result{width:94%;margin:18px auto 0}.mll-timeline-v37 .resultbar{display:grid;grid-template-columns:235px 1fr auto;border:1px solid var(--line);background:white;align-items:center}.mll-timeline-v37 .resultlabel{background:var(--pale);font-size:21px;font-weight:750;text-align:center;padding:5px;border-right:1px solid var(--line)}.mll-timeline-v37 .code{font-family:Consolas,monospace;font-size:14px;font-weight:650;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mll-timeline-v37 .flash{font-size:13px;color:#46505a;padding-left:245px}.mll-timeline-v37 .timeline-tools{height:29px;min-width:1500px;padding-left:312px;background:#fff}.mll-timeline-v37 .timeline-tools .q-btn{min-height:25px!important;height:25px!important}.mll-timeline-v37 .timelinebox{width:94%;margin:16px auto 0;overflow-x:auto;border:1px solid var(--line);background:white}.mll-timeline-v37 .grid{display:grid;position:relative;min-width:1500px;grid-template-columns:82px 230px repeat(18,66px)}.mll-timeline-v37 .cell{min-height:34px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:2px 4px}.mll-timeline-v37 .head{background:var(--blue);color:white;font-weight:750;font-size:14px}.mll-timeline-v37 .rowlabel{background:var(--pale);font-weight:750;font-size:14px;justify-content:flex-end;padding-right:12px}.mll-timeline-v37 .note{width:94%;margin:3px auto 12px;padding-left:245px;color:#4e5660;font-size:13px}.mll-timeline-v37 .q-expansion-item{border:1px solid var(--line);background:white;margin-top:8px}@media(max-width:1400px){.mll-timeline-v37 .top{grid-template-columns:1fr 1fr}.mll-timeline-v37 .cardx{min-height:0}}@media(max-width:760px){.mll-timeline-v37 .top{grid-template-columns:1fr}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox,.mll-timeline-v37 .note{width:100%}}\n\n.mll-timeline-v37{width:100%;overflow:auto;min-height:0;flex:1;background:var(--q-page-background,#f7f8fa)}.body--dark .mll-timeline-v37{color:#e6e9ef}.body--dark .mll-timeline-v37 .cardx,.body--dark .mll-timeline-v37 .timelinebox,.body--dark .mll-timeline-v37 .resultbar{background:#29313d;color:#e6e9ef}.mll-timeline-v37 .cardx{height:auto;min-height:248px;max-height:none}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox{width:100%}'  # v1.00
 
 # class TimelineEditor:  # v1.00  # v1.02 (entfallen)
+EDITOR_CSS += '.mll-timeline-v37 .led-channel-group{padding:0;display:grid;grid-template-columns:40px 1fr;align-items:stretch}.mll-timeline-v37 .led-channel-group .led-number{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-weight:700}.mll-timeline-v37 .led-channel-group .rgb-letter{display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);font-size:12px}.mll-timeline-v37 .led-channel-group .rgb-letter:last-child{border-bottom:0}.mll-timeline-v37 .led-group-end{border-bottom:2px solid #687786!important}'  # v1.08
+
+# CHANNEL_COLOR_PRESETS = (('Farbe Rot setzen','#FF0000'),('Farbe Grün setzen','#00FF00'),('Farbe Blau setzen','#0000FF'),('Farbe Gelb setzen','#FFFF00'))  # v1.08 (entfallen)
+CHANNEL_COLOR_PRESETS = (('Farbe Rot setzen','#EB0000'),('Farbe Grün setzen','#00D200'),('Farbe Blau setzen','#0066D2'),('Farbe Gelb setzen','#FFE100'))  # v1.08
+
+EDITOR_CSS += '.mll-timeline-v37 .led-channel-group{min-height:0!important;box-sizing:border-box;align-self:stretch}.mll-timeline-v37 .led-channel-group .rgb-letter{min-height:0;box-sizing:border-box;line-height:1}'  # v1.08
+
+EDITOR_CSS += '.mll-timeline-v37 .pattern-heading-layout{position:relative;width:100%;min-width:0}.mll-timeline-v37 .pattern-heading{border:0!important;background:transparent!important;margin-top:0!important;width:100%}.mll-timeline-v37 .pattern-heading>.q-expansion-item__container>.q-item{width:min(540px,calc(100% - 232px));border:1px solid var(--line);background:var(--q-page-background,#fff)}.mll-timeline-v37 .pattern-heading .q-item__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mll-timeline-v37 .pattern-heading>.q-expansion-item__container>.q-expansion-item__content{width:100%;min-width:0;box-sizing:border-box;margin-top:8px;padding:12px;border:1px solid var(--line);overflow:hidden}.mll-timeline-v37 .pattern-heading-layout>.controlbar{position:absolute;top:4px;left:min(552px,calc(100% - 220px));margin:0}.mll-timeline-v37 .pattern-heading .nicegui-code{width:100%;min-width:0;max-width:100%}'  # v1.08
+
+# Kompakte Karten statt über die gesamte Fensterbreite verteilter Eingaben.  # v1.08
+EDITOR_CSS += '.mll-timeline-v37 .top{grid-template-columns:minmax(0,360px) minmax(0,250px) minmax(0,310px) minmax(0,320px);justify-content:start;gap:10px}.mll-timeline-v37 .cardx{min-width:0;padding:8px 10px}.mll-timeline-v37 .cardx .q-field{min-width:0}.mll-timeline-v37 .cardx .no-wrap>.q-field{width:calc(50% - 4px);flex:1 1 0}.mll-timeline-v37 .cardx .heading{font-size:16px}.mll-timeline-v37 .cardx .q-checkbox__label{overflow-wrap:anywhere}@media(max-width:1150px){.mll-timeline-v37 .top{grid-template-columns:minmax(0,360px) minmax(0,320px)}}@media(max-width:650px){.mll-timeline-v37 .top{grid-template-columns:minmax(0,360px)}}'  # v1.08
+
+EDITOR_CSS += '.mll-timeline-v37 .cardx .q-checkbox.flag{height:auto}.mll-timeline-v37 .cardx .goto-timeout{margin-top:10px!important}'  # v1.08
+
+# Platzhalter wie #LED und #InCh sind gültige Studio-Syntax, keine C++-Fehler.  # v1.08
+EDITOR_CSS += '.mll-timeline-v37 .nicegui-code .err{border:none!important;outline:none!important;box-shadow:none!important}'  # v1.08
+
 class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
 #     def __init__(self, pattern=None, on_change=None, result_provider=None):  # v1.00  # v1.01 (entfallen)
-    def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None):  # v1.01
+#     def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None):  # v1.08  # v1.08 (entfallen)
+    def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None, settings_actions=None):  # v1.08
+        self.settings_actions=settings_actions or {}  # v1.08
         self.picture_renderer=picture_renderer  # v1.01
         self.result_provider = result_provider  # v1.00
         self.pattern = pattern if pattern is not None else Pattern()  # v1.00
@@ -125,6 +148,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             self.render()  # v1.00
 
     def commit(self):  # v1.00
+        if self.activation_issues():return  # v1.08
         self.on_change(self.pattern)  # v1.00
 
     def changed(self, callback):  # v1.00
@@ -137,23 +161,32 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
     @ui.refreshable  # v1.00
     def render(self):  # v1.00
-        with ui.row().classes('headerbar'):  # v1.00
-            with ui.row().classes('items-center gap-2'):  # v1.00
-                ui.label('Timeline-Editor').classes('title')  # v1.00
-                ui.label('v0.37 Beta').style('font-size:13px;font-weight:400;color:#65717d')  # v1.00
-            self.control_bar()  # v1.00
+#         with ui.row().classes('headerbar'):  # v1.08  # v1.08 (entfallen)
+#             with ui.row().classes('items-center gap-2'):  # v1.08  # v1.08 (entfallen)
+#                 ui.label('Timeline-Editor').classes('title')  # v1.08  # v1.08 (entfallen)
+#                 ui.label('v0.38 Beta').style('font-size:13px;font-weight:400;color:#65717d')  # v1.08  # v1.08 (entfallen)
+#             with ui.row().classes('items-center gap-1'):  # v1.08  # v1.08 (entfallen)
+#                 for label, callback in self.settings_actions.items():  # v1.08  # v1.08 (entfallen)
+#                     ui.button(tr(label), on_click=callback).props('flat dense no-caps')  # v1.08  # v1.08 (entfallen)
+#                 self.control_bar()  # v1.08  # v1.08 (entfallen)
+        if self.settings_actions:  # v1.08
+            with ui.row().classes('items-center gap-1'):  # v1.08
+                for label,callback in self.settings_actions.items():  # v1.08
+                    ui.button(tr(label),on_click=callback).props('flat dense no-caps')  # v1.08
         with ui.element('div').classes('top') as self.topcards:  # v1.00
             with ui.element('section').classes('cardx'):  # v1.00
                 ui.label('Bezeichnung').classes('heading')  # v1.00
-                ui.input('Makroname', value=self.pattern.name, on_change=self.changed(lambda e: (setattr(self.pattern, 'name', e.value or ''), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.00
+#                 ui.input('Makroname', value=self.pattern.name, on_change=self.changed(lambda e: (setattr(self.pattern, 'name', e.value or ''), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.08  # v1.08 (entfallen)
+                macro_name=ui.input('Makroname', value=self.pattern.name, on_change=self.changed(lambda e: (setattr(self.pattern, 'name', e.value or ''), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.08
+                macro_name.on('keydown.enter',js_handler='event => { event.preventDefault(); event.target.blur(); }')  # v1.08
                 ui.label('RGB-LED (WS2811 oder WS2812)').classes('heading section-gap')  # v1.00
                 with ui.row().classes('w-full gap-2 no-wrap'):  # v1.00
-                    ui.select(list(START), value=next(k for k,v in START.items() if v == self.pattern.start), label='Start-Kanal', on_change=self.changed(lambda e: (setattr(self.pattern, 'start', START[e.value]), self.result.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
+                    ui.select(list(START), value=next(k for k,v in START.items() if v == self.pattern.start), label='Start-Kanal', on_change=self.set_start_channel).props('outlined dense').classes('w-1/2')  # v1.08
                     ui.number('Ausgabekanäle', value=self.pattern.channels, min=1, max=255, on_change=self.changed(lambda e: self.set_channels(e.value))).props('outlined dense').classes('w-1/2').tooltip('Anzahl der benötigten Ausgabekanäle. Jeweils drei pro WS2811/WS2812; 1 bis 255 zulässig.')  # v1.00
                 ui.label('Darstellung').classes('heading section-gap')  # v1.00
                 with ui.row().classes('w-full gap-2 no-wrap'):  # v1.00
                     ui.select(['Ein', 'Aus'], value='Ein' if self.pattern.graphic else 'Aus', label='Grafische Anzeige', on_change=self.changed(lambda e: (setattr(self.pattern, 'graphic', e.value == 'Ein'), self.timeline.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
-                    ui.select(['separat', 'gemeinsam'], value='gemeinsam' if self.pattern.rgb_together else 'separat', label='RGB-Kanäle darstellen', on_change=self.changed(lambda e: (setattr(self.pattern, 'rgb_together', e.value == 'gemeinsam'), self.timeline.refresh()))).props('outlined dense').classes('w-1/2')  # v1.00
+                    ui.select(['separat', 'gemeinsam'], value='gemeinsam' if self.pattern.rgb_together else 'separat', label='RGB-Kanäle darstellen', on_change=self.set_rgb_display).props('outlined dense').classes('w-1/2')  # v1.08
             with ui.element('section').classes('cardx'):  # v1.00
                 ui.label('Helligkeit').classes('heading')  # v1.00
                 ui.select(list(LEVELS), value=str(1 << self.pattern.bits), label='Helligkeitswerte', on_change=self.changed(lambda e: (setattr(self.pattern, 'bits', LEVELS[e.value]), self.result.refresh(), self.timeline.refresh()))).props('outlined dense').classes('w-full field').tooltip('Mehr Stufen ermöglichen feinere Übergänge, benötigen aber mehr Speicher. 2 = Ein/Aus; 4 = 25-%-Schritte; 256 = maximale Feinheit.')  # v1.00
@@ -219,31 +252,79 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             attrs.append('B')  # v1.00
         return f'LED_Attr¯{channel.row_height}¯' + ','.join(attrs)  # v1.00
 
-    async def choose_channel_color(self, index):  # v1.00
+    async def choose_channel_color(self, index, led_group=False):  # v1.08
         channel = self.pattern.channel_defs[index]  # v1.00
-        with ui.dialog() as dialog, ui.card().classes('w-80'):  # v1.00
-            ui.label('Hintergrundfarbe der Bezeichnung').classes('text-lg font-bold')  # v1.00
-            picker = self.color_input(ui, label='Farbe', value=channel.background).classes('w-full')  # v1.00
-            with ui.row().classes('w-full justify-end'):  # v1.00
-                ui.button('Farbe entfernen', on_click=lambda: dialog.submit('__REMOVE__')).props('flat no-caps')  # v1.00
-                ui.button('Abbrechen', on_click=dialog.close).props('flat no-caps')  # v1.00
-                ui.button('Übernehmen', on_click=lambda: dialog.submit(picker.value)).props('unelevated no-caps color=primary')  # v1.00
-        selected = await dialog  # v1.00
+#         with ui.dialog() as dialog, ui.card().classes('w-80'):  # v1.08 (entfallen)
+#             ui.label('Hintergrundfarbe der Bezeichnung').classes('text-lg font-bold')  # v1.08 (entfallen)
+#             picker = self.color_input(ui, label='Farbe', value=channel.background).classes('w-full')  # v1.08 (entfallen)
+#             with ui.row().classes('w-full justify-end'):  # v1.08 (entfallen)
+#                 ui.button('Farbe entfernen', on_click=lambda: dialog.submit('__REMOVE__')).props('flat no-caps')  # v1.08 (entfallen)
+#                 ui.button('Abbrechen', on_click=dialog.close).props('flat no-caps')  # v1.08 (entfallen)
+#                 ui.button('Übernehmen', on_click=lambda: dialog.submit(picker.value)).props('unelevated no-caps color=primary')  # v1.08 (entfallen)
+#         selected = await dialog  # v1.08 (entfallen)
+        from _web.timeline_color_dialog import show_color_dialog  # v1.08
+        with self.root:  # v1.08
+            selected,self._color_format=await show_color_dialog(channel.background,index,getattr(self,'_color_format','RGB'),designation=True)  # v1.08
         if selected is None:  # v1.00
             return  # v1.00
-        channel.background = self.normalize_hex('#FFFFFF' if selected == '__REMOVE__' else selected)  # v1.00
-        channel.foreground = self.contrast_text_color(channel.background)  # v1.00
-        channel.bold = channel.background != '#FFFFFF'  # v1.00
-        channel.raw_led_attr = self.led_attr_text(channel)  # v1.00
-        self.timeline.refresh()  # v1.00
+#         channel.background = self.normalize_hex('#FFFFFF' if selected == '__REMOVE__' else selected)  # v1.08  # v1.08 (entfallen)
+#         channel.foreground = self.contrast_text_color(channel.background)  # v1.08  # v1.08 (entfallen)
+#         channel.bold = channel.background != '#FFFFFF'  # v1.08  # v1.08 (entfallen)
+#         channel.raw_led_attr = self.led_attr_text(channel)  # v1.08  # v1.08 (entfallen)
+#         self.timeline.refresh()  # v1.08  # v1.08 (entfallen)
+#     def remove_channel_color(self, index):  # v1.08  # v1.08 (entfallen)
+#         channel = self.pattern.channel_defs[index]  # v1.08  # v1.08 (entfallen)
+#         channel.background = '#FFFFFF'  # v1.08  # v1.08 (entfallen)
+#         channel.foreground = '#000000'  # v1.08  # v1.08 (entfallen)
+#         channel.bold = False  # v1.08  # v1.08 (entfallen)
+#         channel.raw_led_attr = self.led_attr_text(channel)  # v1.08  # v1.08 (entfallen)
+#         self.timeline.refresh()  # v1.08  # v1.08 (entfallen)
 
-    def remove_channel_color(self, index):  # v1.00
-        channel = self.pattern.channel_defs[index]  # v1.00
-        channel.background = '#FFFFFF'  # v1.00
-        channel.foreground = '#000000'  # v1.00
-        channel.bold = False  # v1.00
-        channel.raw_led_attr = self.led_attr_text(channel)  # v1.00
-        self.timeline.refresh()  # v1.00
+        await self.set_channel_color(index, '#FFFFFF' if selected == '__REMOVE__' else selected, led_group=led_group)  # v1.08
+
+#     async def set_channel_color(self, index, color, led_group=False):  # v1.08 (entfallen)
+#         with self.root:  # v1.08 (entfallen)
+#             channel=self.pattern.channel_defs[index]  # v1.08 (entfallen)
+#             color=self.normalize_hex(color)  # v1.08 (entfallen)
+#             self.editor_history.checkpoint(self.editor_snapshot())  # v1.08 (entfallen)
+#             channel.background=color  # v1.08 (entfallen)
+# #            channel.foreground='#000000' if color in ('#00FF00','#FFFF00','#FFFFFF') else self.contrast_text_color(color)  # v1.08 (entfallen) (entfallen)
+#             channel.foreground='#000000' if color in ('#00FF00','#FFFF00','#00D200','#FFE100','#FFFFFF') else self.contrast_text_color(color)  # v1.08 (entfallen)
+#             channel.bold=color!='#FFFFFF'  # v1.08 (entfallen)
+#             channel.raw_led_attr=self.led_attr_text(channel)  # v1.08 (entfallen)
+#             self.commit()  # v1.08 (entfallen)
+#             await self.timeline.refresh()  # v1.08 (entfallen)
+#             await self.history_controls.refresh()  # v1.08 (entfallen)
+#  (entfallen)
+    async def set_channel_color(self, index, color, led_group=False):  # v1.08
+        with self.root:  # v1.08
+            indices=range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,)  # v1.08
+            color=self.normalize_hex(color)  # v1.08
+            self.editor_history.checkpoint(self.editor_snapshot())  # v1.08
+            for channel_index in indices:  # v1.08
+                channel=self.pattern.channel_defs[channel_index]  # v1.08
+                channel.background=color  # v1.08
+                channel.foreground='#000000' if color in ('#00FF00','#FFFF00','#00D200','#FFE100','#FFFFFF') else self.contrast_text_color(color)  # v1.08
+                channel.bold=color!='#FFFFFF'  # v1.08
+                channel.raw_led_attr=self.led_attr_text(channel)  # v1.08
+            self.commit()  # v1.08
+            await self.timeline.refresh()  # v1.08
+            await self.history_controls.refresh()  # v1.08
+
+    def channel_color_menu(self, index, led_group=False):  # v1.08
+        with ui.context_menu():  # v1.08
+            for caption,color in CHANNEL_COLOR_PRESETS:  # v1.08
+                with ui.menu_item(on_click=lambda c=index,bg=color,g=led_group:self.set_channel_color(c,bg,led_group=g)):  # v1.08
+                    ui.element('span').style(f'display:inline-block;width:18px;height:18px;flex-shrink:0;background-color:{color};border:1px solid #000000;box-sizing:border-box;margin-right:8px')  # v1.08
+                    ui.label(tr(caption))  # v1.08
+            ui.separator()  # v1.08
+            with ui.menu_item(on_click=lambda:self.choose_channel_color(index,led_group=led_group)):  # v1.08
+                self.menu_row('Farbe setzen','')  # v1.08
+            with ui.menu_item(on_click=lambda:self.set_channel_color(index,'#FFFFFF',led_group=led_group)):  # v1.08
+                self.menu_row('Farbe entfernen','')  # v1.08
+
+    async def remove_channel_color(self, index):  # v1.08
+        await self.set_channel_color(index, '#FFFFFF')  # v1.08
 
     def mode_text(self):  # v1.00
         x = [self.pattern.mode.value]  # v1.00
@@ -282,9 +363,11 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         value = float(match.group(1))  # v1.00
         unit = match.group(2)  # v1.00
         if unit in ('', 'ms', 'msec', 'millisek', 'millisekunde', 'millisekunden'):  # v1.00
-            return int(round(value))  # v1.00
+            return int(round(value)) if value<=1048560 else None  # v1.08
         if unit in ('s', 'sec', 'sek', 'sekunde', 'sekunden', 'second', 'seconds'):  # v1.00
-            return int(round(value * 1000))  # v1.00
+            return int(round(value * 1000)) if value*1000<=1048560 else None  # v1.08
+        if unit in ('min','minute','minuten','minutes'):  # v1.08
+            return int(round(value*60000)) if value*60000<=1048560 else None  # v1.08
         return None  # v1.00
 
     def duration_issues(self):  # v1.00
@@ -359,10 +442,13 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         targets, jumps = build_references(self.pattern.steps, self.parse_goto_token)  # v1.00
         return EditorSnapshot(pattern=self.pattern, target_refs=targets, jump_refs=jumps)  # v1.00
 
-    def goto_token(self, start=False, position=False, end=False, jump=None):  # v1.00
-        if jump is not None:  # v1.00
-            return ('S' if start else '') + f'G{jump}'  # v1.00
-        return ('S' if start else '') + ('P' if position else '') + ('E' if end else '')  # v1.00
+#     def goto_token(self, start=False, position=False, end=False, jump=None):  # v1.08 (entfallen)
+#         if jump is not None:  # v1.08 (entfallen)
+#             return ('S' if start else '') + f'G{jump}'  # v1.08 (entfallen)
+#         return ('S' if start else '') + ('P' if position else '') + ('E' if end else '')  # v1.08 (entfallen)
+#  (entfallen)
+    def goto_token(self, start=False, position=False, end=False, jump=None):  # v1.08
+        return ('S' if start else '')+('P' if position else '')+('E' if end else '')+(f'G{jump}' if jump is not None else '')  # v1.08
 
     def set_goto_action(self, index, action):  # v1.00
         state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
@@ -370,8 +456,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             state['start'] = not state['start']  # v1.00
         elif action == 'position':  # v1.00
             state['position'] = not state['position']  # v1.00
-            if state['position']:  # v1.00
-                state['jump'] = None  # v1.00
+#             if state['position']:  # v1.08 (entfallen)
+#                 state['jump'] = None  # v1.08 (entfallen)
         elif action == 'end':  # v1.00
             state['end'] = not state['end']  # v1.00
             if state['end']:  # v1.00
@@ -391,6 +477,78 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                 targets.append((number, index))  # v1.00
         return targets  # v1.00
 
+    def goto_connections(self):  # v1.08
+        targets=dict(self.jump_targets())  # v1.08
+        connections=[]  # v1.08
+        for source,step in enumerate(self.pattern.steps):  # v1.08
+            try:  # v1.08
+                self.goto_value(step.goto,source)  # v1.08
+            except ValueError:  # v1.08
+                continue  # v1.08
+            jump=self.parse_goto_token(step.goto)['jump']  # v1.08
+            if jump in targets:  # v1.08
+                connections.append((source,targets[jump]))  # v1.08
+        return connections  # v1.08
+
+    def goto_connections_svg(self):  # v1.08
+        connections=self.goto_connections()  # v1.08
+        if not connections:  # v1.08
+            return ''  # v1.08
+#         lanes=[];paths=[]  # v1.08  # v1.08 (entfallen)
+#         for source,target in connections:  # v1.08  # v1.08 (entfallen)
+#             low,high=sorted((source,target))  # v1.08  # v1.08 (entfallen)
+#             lane=next((i for i,spans in enumerate(lanes) if all(high<a or low>b for a,b in spans)),len(lanes))  # v1.08  # v1.08 (entfallen)
+#             if lane==len(lanes):lanes.append([])  # v1.08  # v1.08 (entfallen)
+#             lanes[lane].append((low,high))  # v1.08  # v1.08 (entfallen)
+#             x1=312+66*(source+.5);x2=312+66*(target+.5)  # v1.08  # v1.08 (entfallen)
+#             depth=28+lane*14  # v1.08  # v1.08 (entfallen)
+#             curve=f'M {x1} 2 C {x1} {depth*1.35} {x2} {depth*1.35} {x2} 2'  # v1.08  # v1.08 (entfallen)
+#             if source==target:  # v1.08  # v1.08 (entfallen)
+#                 curve=f'M {x1-9} 2 C {x1-35} {depth*1.35} {x1+35} {depth*1.35} {x1+9} 2'  # v1.08  # v1.08 (entfallen)
+#             paths.append(f'<path data-goto-source="{source+1}" data-goto-target="{target+1}" d="{curve}"/>')  # v1.08  # v1.08 (entfallen)
+#         width=312+66*len(self.pattern.steps);height=32+14*(len(lanes)-1)  # v1.08  # v1.08 (entfallen)
+#         marker='goto-arrow-'+new_id()  # v1.08  # v1.08 (entfallen)
+#         return f'<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="display:block;pointer-events:none;color:#5266bb"><defs><marker id="{marker}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#{marker})">{"".join(paths)}</g></svg>'  # v1.08  # v1.08 (entfallen)
+#         lanes=[];paths=[];dots=[]  # v1.08  # v1.08 (entfallen)
+#         endpoints={}  # v1.08  # v1.08 (entfallen)
+#         for source,target in connections:  # v1.08  # v1.08 (entfallen)
+#             for column in (source,target):endpoints[column]=endpoints.get(column,0)+1  # v1.08  # v1.08 (entfallen)
+#         used={}  # v1.08  # v1.08 (entfallen)
+#         def anchor(column):  # v1.08  # v1.08 (entfallen)
+#             index=used.get(column,0);used[column]=index+1  # v1.08  # v1.08 (entfallen)
+#             return 312+66*(column+.5)+(index-(endpoints[column]-1)/2)*min(9,42/max(1,endpoints[column]-1))  # v1.08  # v1.08 (entfallen)
+#         for source,target in connections:  # v1.08  # v1.08 (entfallen)
+#             low,high=sorted((source,target))  # v1.08  # v1.08 (entfallen)
+#             lane=next((i for i,spans in enumerate(lanes) if all(high<a or low>b for a,b in spans)),len(lanes))  # v1.08  # v1.08 (entfallen)
+#             if lane==len(lanes):lanes.append([])  # v1.08  # v1.08 (entfallen)
+#             lanes[lane].append((low,high))  # v1.08  # v1.08 (entfallen)
+#             x1=anchor(source);x2=anchor(target)  # v1.08  # v1.08 (entfallen)
+#             if source==target and abs(x2-x1)<22:x1-=9;x2+=9  # v1.08  # v1.08 (entfallen)
+#             depth=30+lane*16;direction=1 if x2>x1 else -1;radius=min(10,abs(x2-x1)/3)  # v1.08  # v1.08 (entfallen)
+#             curve=f'M {x1} 7 V {depth-radius} Q {x1} {depth} {x1+direction*radius} {depth} H {x2-direction*radius} Q {x2} {depth} {x2} {depth-radius} V 7'  # v1.08  # v1.08 (entfallen)
+#             paths.append(f'<path data-goto-source="{source+1}" data-goto-target="{target+1}" data-goto-lane="{lane}" d="{curve}"/>')  # v1.08  # v1.08 (entfallen)
+#             dots.append(f'<circle cx="{x1}" cy="7" r="3.5" fill="currentColor"/>')  # v1.08  # v1.08 (entfallen)
+        lanes=[];paths=[];dots=[];arrow_targets=set()  # v1.08
+        marker='goto-arrow-'+new_id()  # v1.08
+        # Innere Intervalle zuerst: äußere Rückläufe erhalten tiefere Ebenen.  # v1.08
+        for source,target in sorted(connections,key=lambda pair:(abs(pair[0]-pair[1]),min(pair),max(pair))):  # v1.08
+            low,high=sorted((source,target))  # v1.08
+            lane=next((i for i,spans in enumerate(lanes) if all(high<a or low>b for a,b in spans)),len(lanes))  # v1.08
+            if lane==len(lanes):lanes.append([])  # v1.08
+            lanes[lane].append((low,high))  # v1.08
+            x1=312+66*(source+.5);x2=312+66*(target+.5)  # v1.08
+            if source==target:x1-=12  # v1.08
+            depth=30+lane*16;direction=1 if x2>x1 else -1;radius=min(10,abs(x2-x1)/3)  # v1.08
+            curve=f'M {x1} 7 V {depth-radius} Q {x1} {depth} {x1+direction*radius} {depth} H {x2-direction*radius} Q {x2} {depth} {x2} {depth-radius} V 7'  # v1.08
+            # Gemeinsamer Zielanschluss ohne versetzte, sich kreuzende Endstücke.  # v1.08
+            arrow='none' if target in arrow_targets else f'url(#{marker})'  # v1.08
+            arrow_targets.add(target)  # v1.08
+            paths.append(f'<path data-goto-source="{source+1}" data-goto-target="{target+1}" data-goto-lane="{lane}" marker-end="{arrow}" d="{curve}"/>')  # v1.08
+            dots.append(f'<circle cx="{x1}" cy="7" r="3.5" fill="currentColor"/>')  # v1.08
+        width=312+66*len(self.pattern.steps);height=36+16*(len(lanes)-1)  # v1.08
+#         marker='goto-arrow-'+new_id()  # v1.08 (entfallen)
+        return f'<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="display:block;pointer-events:none;color:#e71920"><defs><marker id="{marker}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 L 2 4 Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#{marker})">{"".join(paths)}</g>{"".join(dots)}</svg>'  # v1.08
+
     async def choose_jump_target(self, index):  # v1.00
         targets = self.jump_targets()  # v1.00
         current = self.parse_goto_token(self.pattern.steps[index].goto)['jump']  # v1.00
@@ -402,6 +560,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             ui.label('Es werden nur vorhandene Sprungziele angeboten.').classes('text-sm text-grey-7')  # v1.00
             with ui.column().classes('w-full gap-1'):  # v1.00
                 for number, column in targets:  # v1.00
+                    if number>62:continue  # v1.08
                     marker = 'radio_button_checked' if current == number else 'radio_button_unchecked'  # v1.00
                     ui.button(tr('Sprungziel {number}  ·  Spalte {column}',number=number,column=column+1), icon=marker, on_click=lambda n=number: dialog.submit(n)).props('flat no-caps align=left').classes('w-full')  # v1.00
                 if current is not None:  # v1.00
@@ -415,7 +574,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
         state['jump'] = None if selected == 0 else int(selected)  # v1.00
         if state['jump'] is not None:  # v1.00
-            state['position'] = False  # v1.00
+#             state['position'] = False  # v1.08 (entfallen)
             state['end'] = False  # v1.00
         self.pattern.steps[index].goto = self.goto_token(**state)  # v1.00
         self.timeline.refresh()  # v1.00
@@ -429,25 +588,33 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
     def sequence_numbers(self):  # v1.00
         """Human numbering: implicit first/ground state is not labelled 0; explicit starts are 1..n."""  # v1.00
-        self.result = {}  # v1.00
+#         self.result = {}  # v1.08 (entfallen)
+        numbers = {}  # v1.08
         number = 0  # v1.00
         for i, step in enumerate(self.pattern.steps):  # v1.00
             if self.parse_goto_token(step.goto)['start']:  # v1.00
                 if i == 0:  # v1.00
-                    self.result[i] = 'Grundzustand'  # v1.00
+#                     self.result[i] = 'Grundzustand'  # v1.08 (entfallen)
+                    numbers[i] = 'Grundzustand'  # v1.08
                 else:  # v1.00
                     number += 1  # v1.00
-                    self.result[i] = str(number)  # v1.00
-        return self.result  # v1.00
+#                     self.result[i] = str(number)  # v1.08 (entfallen)
+                    numbers[i] = str(number)  # v1.08
+#         return self.result  # v1.08 (entfallen)
+        return numbers  # v1.08
 
     def target_numbers(self):  # v1.00
-        self.result = {}  # v1.00
+#         self.result = {}  # v1.08 (entfallen)
+        numbers = {}  # v1.08
         number = 0  # v1.00
         for i, step in enumerate(self.pattern.steps):  # v1.00
             if self.parse_goto_token(step.goto)['position']:  # v1.00
                 number += 1  # v1.00
-                self.result[i] = number  # v1.00
-        return self.result  # v1.00
+#                 self.result[i] = number  # v1.08 (entfallen)
+                numbers[i] = number  # v1.08
+#         return self.result  # v1.08 (entfallen)
+        return numbers  # v1.08
+
 
     def goto_visual_html(self, index):  # v1.00
         state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
@@ -483,25 +650,42 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'end')):  # v1.00
                 self.menu_row(('✓ ' if state['end'] else '■ ') + 'Sequenz beenden', 'E')  # v1.00
 
-    def goto_value(self, token, index):  # v1.00
-        t = (token or '').strip().upper()  # v1.00
-        if not t:  # v1.00
-            return 0  # v1.00
-        value = 0  # v1.00
-        if 'P' in t:  # v1.00
-            value |= 64  # v1.00
-        if 'E' in t:  # v1.00
-            value |= 63  # v1.00
-        else:  # v1.00
-            g = t.find('G')  # v1.00
-            if g >= 0:  # v1.00
-                digits = ''.join((c for c in t[g + 1:] if c.isdigit()))  # v1.00
-                if digits:  # v1.00
-                    n = int(digits)  # v1.00
-                    value |= 0 if n == 63 else max(1, min(62, n))  # v1.00
-        if 'S' in t and index != 0:  # v1.00
-            value |= 128  # v1.00
-        return value  # v1.00
+#     def goto_value(self, token, index):  # v1.08 (entfallen)
+#         t = (token or '').strip().upper()  # v1.08 (entfallen)
+#         if not t:  # v1.08 (entfallen)
+#             return 0  # v1.08 (entfallen)
+#         value = 0  # v1.08 (entfallen)
+#         if 'P' in t:  # v1.08 (entfallen)
+#             value |= 64  # v1.08 (entfallen)
+#         if 'E' in t:  # v1.08 (entfallen)
+#             value |= 63  # v1.08 (entfallen)
+#         else:  # v1.08 (entfallen)
+#             g = t.find('G')  # v1.08 (entfallen)
+#             if g >= 0:  # v1.08 (entfallen)
+#                 digits = ''.join((c for c in t[g + 1:] if c.isdigit()))  # v1.08 (entfallen)
+#                 if digits:  # v1.08 (entfallen)
+#                     n = int(digits)  # v1.08 (entfallen)
+#                     value |= 0 if n == 63 else max(1, min(62, n))  # v1.08 (entfallen)
+#         if 'S' in t and index != 0:  # v1.08 (entfallen)
+#             value |= 128  # v1.08 (entfallen)
+#         return value  # v1.08 (entfallen)
+#  (entfallen)
+    def goto_value(self, token, index):  # v1.08
+        t=str(token or '').strip().upper()  # v1.08
+        words=re.findall(r'[SPEG]|[+-]?\d+|[^\sSPEG\d]+',t)  # v1.08
+        if any(w not in ('S','P','E','G') and not re.fullmatch(r'[+-]?\d+',w) for w in words):raise ValueError(tr('Ungültiger Goto-Befehl. Erlaubt sind S, P, E und G1 bis G62.'))  # v1.08
+        numbers=[int(w) for w in words if re.fullmatch(r'[+-]?\d+',w)]  # v1.08
+        number=numbers[-1] if numbers else 0  # v1.08
+        if 'G' in words and not 1<=number<=62:raise ValueError(tr('Ungültige Sprungnummer. Erlaubt sind G1 bis G62.'))  # v1.08
+        return (128 if 'S' in words and index else 0)+(64 if 'P' in words else 0)+(number if 'G' in words else (63 if 'E' in words else 0))  # v1.08
+
+    def goto_errors(self):  # v1.08
+        if self.pattern.goto_mode==GotoActivation.NONE:return []  # v1.08
+        errors=[]  # v1.08
+        for i,step in enumerate(self.pattern.steps[:self.used_step_count()]):  # v1.08
+            try:self.goto_value(step.goto,i)  # v1.08
+            except ValueError as error:errors.append(tr('Spalte {column}: {message}',column=i+1,message=str(error)))  # v1.08
+        return errors  # v1.08
 
     def encoded_goto(self):  # v1.00
         if self.pattern.goto_mode == GotoActivation.NONE:  # v1.00
@@ -518,6 +702,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         return str(int(ms))  # v1.00
 
     def result_text(self):  # v1.00
+        if self.goto_errors():return '\n'.join(self.goto_errors())  # v1.08
         if self.duration_issues():  # v1.00
             return tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.')  # v1.00
         if self.result_provider is not None:  # v1.00
@@ -536,9 +721,33 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             body += ' ,' + ','.join((str(v) for v in goto))  # v1.00
         return f'{family}{time_count}(' + body + f') // {self.pattern.name}'  # v1.00
 
-    def flash(self):  # v1.00
-        pattern, _ = self.packed_pattern()  # v1.00
-        return len(pattern) + len(self.encoded_goto())  # v1.00
+#     def flash(self):  # v1.08  # v1.08 (entfallen)
+#         pattern, _ = self.packed_pattern()  # v1.08  # v1.08 (entfallen)
+#         return len(pattern) + (0 if self.goto_errors() else len(self.encoded_goto()))  # v1.08  # v1.08 (entfallen)
+    FLASH_FIX_BYTES = 11  # v1.08 Excel: FixBytes (Pattern_Configurator, Main!E44)
+    FLASH_WARN_BYTES = 2000  # v1.08 Excel färbt den Flash Bedarf ab 2000 Bytes rot
+
+    def flash_parts(self):  # v1.08
+        """Flash Bedarf wie Excel (Main!E46 = FixBytes + TimerBytes + DataBytes): 2 Byte je explizit eingetragener Zeit, dazu die Pattern-Bytes. Die Goto-Bytes zählt Excel nicht mit und werden getrennt ausgewiesen."""  # v1.08
+        pattern, _ = self.packed_pattern()  # v1.08
+        return {'fix': self.FLASH_FIX_BYTES, 'timer': 2 * self.time_definition_count(), 'data': len(pattern), 'goto': 0 if self.goto_errors() else len(self.encoded_goto())}  # v1.08
+
+    def flash(self):  # v1.08
+        parts = self.flash_parts()  # v1.08
+        return parts['fix'] + parts['timer'] + parts['data']  # v1.08
+
+    async def set_start_channel(self, event):  # v1.08
+        with self.root:  # v1.08
+            self.pattern.start=START[event.value]  # v1.08
+            self.commit()  # v1.08
+            await self.result.refresh()  # v1.08
+            await self.timeline.refresh()  # v1.08
+
+    async def set_rgb_display(self, event):  # v1.08
+        with self.root:  # v1.08
+            self.pattern.rgb_together=event.value=='gemeinsam'  # v1.08
+            self.commit()  # v1.08
+            await self.timeline.refresh()  # v1.08
 
     async def set_hsv_mode(self, event):  # v1.07
         with self.root:  # v1.07
@@ -585,6 +794,18 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     def is_sequence_start(self, index):  # v1.00
         return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
 
+    def channel_number_group(self, channel_index):  # v1.08
+        """Drei Zeilen je LED; der Startkanal bestimmt nur die Buchstabenfolge."""  # v1.08
+        if self.pattern.hsv or self.pattern.channels < 3:return None  # v1.08
+#         physical=(int(self.pattern.start)+channel_index)//3  # v1.08 (entfallen)
+        physical=channel_index//3  # v1.08
+#         first=max(0,physical*3-int(self.pattern.start))  # v1.08 (entfallen)
+        first=physical*3  # v1.08
+#         end=min(self.pattern.channels,(physical+1)*3-int(self.pattern.start))  # v1.08 (entfallen)
+        end=min(self.pattern.channels,first+3)  # v1.08
+        letters=tuple(('R','G','B')[(int(self.pattern.start)+ch)%3] for ch in range(first,end))  # v1.08
+        return physical+1,first,end,letters  # v1.08
+
     def rgb_group(self, channel_index):  # v1.00
         """Return (R,G,B) channel indexes only for complete WS2811 groups."""  # v1.00
         physical = (int(self.pattern.start) + channel_index) // 3  # v1.00
@@ -598,13 +819,26 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         step = self.pattern.steps[step_index]  # v1.00
         return tuple((round(255 * self.visual_level(step.values[c] if c < len(step.values) else '')) for c in group))  # v1.00
 
+    def rgb_visual_group(self, channel_index):  # v1.08
+        first=(channel_index//3)*3  # v1.08
+        return (first,first+1,first+2) if first+2<self.pattern.channels else None  # v1.08
+
+    def rgb_color_group(self, channel_index):  # v1.08
+        group=self.rgb_visual_group(channel_index)  # v1.08
+        return tuple(sorted(group,key=lambda ch:(int(self.pattern.start)+ch)%3)) if group else None  # v1.08
+
+    def rgb_visual_at(self, group, step_index):  # v1.08
+#         ordered=sorted(group,key=lambda ch:(int(self.pattern.start)+ch)%3)  # v1.08 (entfallen)
+        ordered=self.rgb_color_group(group[0])  # v1.08
+        return self.rgb_at(ordered,step_index)  # v1.08
+
     def rgb_fill(self, channel_index, step_index):  # v1.00
         """Actual RGB mixture for each full group, with linear color interpolation for fades."""  # v1.00
-        group = self.rgb_group(channel_index)  # v1.00
+        group = self.rgb_visual_group(channel_index)  # v1.08
         if group is None:  # v1.00
             return None  # v1.00
-        end = self.rgb_at(group, step_index)  # v1.00
-        begin = (0, 0, 0) if self.is_sequence_start(step_index) else self.rgb_at(group, step_index - 1)  # v1.00
+        end = self.rgb_visual_at(group, step_index)  # v1.08
+        begin = (0, 0, 0) if self.is_sequence_start(step_index) else self.rgb_visual_at(group, step_index - 1)  # v1.08
 
         def rgb(c):  # v1.00
             return f'rgb({c[0]},{c[1]},{c[2]})'  # v1.00
@@ -651,8 +885,11 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             return ''  # v1.00
         if self.pattern.hsv:  # v1.04
             return self.hsv_visual_html(channel_index,step_index)  # v1.04
-        group = self.rgb_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00
+#         group = self.rgb_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08 (entfallen)
+        group = self.rgb_visual_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08
         base = self.pattern.channel_defs[channel_index].background  # v1.00
+        if not group and self.pattern.channels>=3 and self.normalize_hex(base)=='#FFFFFF':  # v1.08
+            base=CHANNEL_COLOR_PRESETS[(int(self.pattern.start)+channel_index)%3][1]  # v1.08
         if group and channel_index != group[0]:  # v1.00
             return ''  # v1.00
         if group:  # v1.00
@@ -688,6 +925,46 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             nxt = row_index + 1  # v1.00
             ui.run_javascript(f'''setTimeout(() => {{ const el=document.querySelector('[data-cell=\\"{nxt}-{col_index}\\"] input'); if(el){{el.focus();el.select();}}}}, 0)''')  # v1.00
 
+    def activation_issues(self):  # v1.08
+        p=self.pattern  # v1.08
+        times=[p.activation_timeout] if p.goto_mode in {GotoActivation.COUNTER,GotoActivation.RAND_BUTTON} else ([p.min_time,p.max_time] if p.goto_mode in {GotoActivation.RANDOM_TIME,GotoActivation.RANDOM_COUNT,GotoActivation.RANDOM_PINGPONG} else [])  # v1.08
+        return [tr('Ungültige Aktivierungszeit. Erlaubt sind 0 bis 1048560 ms, z. B. 30 Sek oder 2 Min.')] if any(normalize_time(value) is None for value in times) else []  # v1.08
+
+    def activation_flags_list(self):  # v1.08
+        return [name for name in FLAG_ORDER if re.search(r'\b'+name+r'\b',self.pattern.activation_flags)]  # v1.08
+
+    def toggle_activation_flag(self, name, enabled):  # v1.08
+        flags=[part.strip() for part in self.pattern.activation_flags.split('|') if part.strip() not in ('','0','CM_NORMAL',name)]  # v1.08
+        if enabled:flags.append(name)  # v1.08
+        self.pattern.activation_flags=' | '.join(flags) or 'CM_NORMAL'  # v1.08
+        self.goto_panel.refresh()  # v1.08
+        self.result.refresh()  # v1.08
+
+    def start_point_count(self):  # v1.08
+        return 1+sum(bool(self.parse_goto_token(step.goto)['start']) for i,step in enumerate(self.pattern.steps[:self.used_step_count()]) if i>0)  # v1.08
+
+    def transfer_text(self):  # v1.08
+        p=self.pattern  # v1.08
+        issues=self.activation_issues()  # v1.08
+        if issues:return None,issues[0]  # v1.08
+        text=re.sub(r'^(\w+?\d*)\(0,',r'\1(LED,',self.result_text().split(' //')[0])  # v1.08
+        options=dict(ignore_zero=p.ignore_zero,flags=self.activation_flags_list(),timeout=p.activation_timeout,min_time=p.min_time,max_time=p.max_time)  # v1.08
+        lines=activation_lines(p.goto_mode.value,self.start_point_count(),**options)  # v1.08
+        # Unbekannte importierte Flag-Ausdrücke auch in der Vorschau erhalten.  # v1.08
+        known=' | '.join(self.activation_flags_list()) or 'CM_NORMAL'  # v1.08
+        raw=p.activation_flags.strip()  # v1.08
+        if raw and raw not in ('0','CM_NORMAL') and p.goto_mode in {GotoActivation.COUNTER,GotoActivation.RAND_BUTTON}:  # v1.08
+            lines=[line.replace(known,raw) for line in lines]  # v1.08
+        return '\n'.join(lines+[mark_pattern_placeholders(text)]),''  # v1.08
+
+    def transfer_columns(self):  # v1.08
+        p=self.pattern  # v1.08
+        return generator_columns(p.goto_mode.value,self.start_point_count(),p.channels,int(p.start),ignore_zero=p.ignore_zero)  # v1.08
+
+    def activation_time_field(self,label,attr):  # v1.08
+        entry=ui.input(tr(label),value=str(getattr(self.pattern,attr)),on_change=self.changed(lambda e:(setattr(self.pattern,attr,str(e.value or '').strip()),self.result.refresh())),validation=lambda value:None if normalize_time(value) is not None else tr('Ungültige Aktivierungszeit. Erlaubt sind 0 bis 1048560 ms, z. B. 30 Sek oder 2 Min.')).props('outlined dense').classes('w-full field')  # v1.08
+        return entry  # v1.08
+
     def set_goto(self, label):  # v1.00
         self.pattern.goto_mode = GOTOS[label]  # v1.00
         if self.pattern.goto_mode not in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}:  # v1.00
@@ -705,15 +982,36 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     def result(self):  # v1.00
         self.commit()  # v1.00
         with ui.column().classes('result gap-0'):  # v1.00
-            expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('w-full')  # v1.00
+#             expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('w-full')  # v1.08  # v1.08 (entfallen)
+#             with ui.row().classes('w-full items-start gap-3'):  # v1.08  # v1.08 (entfallen)
+#                 expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('pattern-heading').style('flex:0 1 540px;min-width:0;max-width:100%;margin-top:0')  # v1.08  # v1.08 (entfallen)
+#                 self.control_bar()  # v1.08  # v1.08 (entfallen)
+            with ui.element('div').classes('pattern-heading-layout'):  # v1.08
+                expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('pattern-heading')  # v1.08
+                self.control_bar()  # v1.08
+            goto_errors=self.goto_errors()+self.activation_issues()  # v1.08
+            for message in goto_errors:ui.label(message).classes('text-red-8 text-sm px-2')  # v1.08
             issues = self.duration_issues()  # v1.00
             if issues:  # v1.00
                 ui.label(tr('⚠ {count} Zeitfehler: Bitte rot markierte Felder korrigieren.',count=len(issues))).classes('text-red-8 text-sm px-2')  # v1.00
             with expansion:  # v1.00
-                with ui.row().classes('w-full items-center no-wrap'):  # v1.00
-                    ui.code(self.result_text()).classes('grow text-sm')  # v1.00
-                    ui.button(icon='content_copy', on_click=lambda: ui.run_javascript(f'navigator.clipboard.writeText({self.result_text()!r})')).props('flat dense' + (' disable' if issues else '')).tooltip('Ergebnis kopieren' if not issues else 'Zeitfehler zuerst korrigieren')  # v1.00
-            ui.label(tr('Datenbytes (vorläufig): {count}',count=self.flash())).classes('flash').style('padding-left: 10px; margin-top: 3px')  # v1.00
+#                 with ui.row().classes('w-full items-center no-wrap'):  # v1.08  # v1.08 (entfallen)
+#                     ui.code(self.transfer_text()[0] or '').classes('grow text-sm')  # v1.08  # v1.08 (entfallen)
+#                     ui.button(icon='content_copy', on_click=lambda: ui.run_javascript(f'navigator.clipboard.writeText({self.transfer_text()[0]!r})')).props('flat dense' + (' disable' if issues or goto_errors else '')).tooltip('Ergebnis kopieren' if not issues else 'Zeitfehler zuerst korrigieren')  # v1.08  # v1.08 (entfallen)
+                code=ui.code(self.transfer_text()[0] or '',language='cpp').classes('w-full min-w-0 text-sm')  # v1.08
+                code.copy_button.set_enabled(not (issues or goto_errors))  # v1.08
+            with expansion:  # v1.08
+                columns=self.transfer_columns()  # v1.08
+                ui.label('LEDs: '+columns['LEDs']+' · InCnt: '+columns['InCnt']+' · Loc InCh: '+columns['LocInCh']).classes('text-caption')  # v1.08
+#             ui.label(tr('Datenbytes (vorläufig): {count}',count=self.flash())).classes('flash').style('padding-left: 10px; margin-top: 3px')  # v1.08  # v1.08 (entfallen)
+            parts=self.flash_parts()  # v1.08
+            total=parts['fix']+parts['timer']+parts['data']  # v1.08
+            with ui.row().classes('flash items-baseline gap-2').style('padding-left: 10px; margin-top: 3px'):  # v1.08
+                ui.label(tr('Flash-Bedarf: {total} Bytes',total=total)).classes('text-weight-bold'+(' text-red-8' if total>=self.FLASH_WARN_BYTES else '')).tooltip(tr('Speicher im Arduino für dieses Muster. Weniger Zeiten, weniger Helligkeitsstufen oder weniger Spalten sparen Speicher.'))  # v1.08
+                detail=tr('{fix} fest + {timer} für {times} Zeiten + {data} Pattern-Daten',fix=parts['fix'],timer=parts['timer'],times=parts['timer']//2,data=parts['data'])  # v1.08
+#                 if parts['goto']:detail+=' '+tr('(zusätzlich {goto} Goto-Bytes, in Excel nicht mitgezählt)',goto=parts['goto'])  # v1.08  # v1.08 (entfallen)
+                if parts['goto']:detail+=' '+tr('(zusätzlich {goto} Goto-Bytes)',goto=parts['goto'])  # v1.08
+                ui.label(detail).classes('text-grey-7 text-xs')  # v1.08
 
     @ui.refreshable  # v1.00
     def flags(self):  # v1.00
@@ -729,13 +1027,33 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     def goto_panel(self):  # v1.00
         label = next((k for k, v in GOTOS.items() if v == self.pattern.goto_mode))  # v1.00
         ui.select(list(GOTOS), value=label, label='Startpunkte aktivieren', on_change=self.changed(lambda e: self.set_goto(e.value))).props('outlined dense').classes('w-full field').tooltip(GOTO_HELP[label])  # v1.00
-        allow = self.pattern.goto_mode in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}  # v1.00
-        ui.checkbox('Startpunkt 0 ignorieren', value=self.pattern.ignore_zero, on_change=self.changed(lambda e: (setattr(self.pattern, 'ignore_zero', bool(e.value)), self.result.refresh()))).props('disable' if not allow else '').classes('flag').tooltip('Nur für Taster, Einmal-Taster und Schalter.')  # v1.00
-        if self.pattern.goto_mode in {GotoActivation.RANDOM_TIME, GotoActivation.RANDOM_COUNT, GotoActivation.RANDOM_PINGPONG}:  # v1.00
-            ui.label('Schaltzeiten').classes('subhead gap-before')  # v1.00
-            ui.label('Für Zufallssprung, Zufallstakt und Zufallstakt-Pendel').classes('text-xs text-grey-7 -mt-1 mb-1')  # v1.00
-            ui.number('Minimale Zeit (ms)', value=self.pattern.min_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'min_time', self.integer(e.value, 0, 1020000, 5000)))).props('outlined dense').classes('w-full field')  # v1.00
-            ui.number('Maximale Zeit (ms)', value=self.pattern.max_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'max_time', self.integer(e.value, 0, 1020000, 120000)))).props('outlined dense').classes('w-full field')  # v1.00
+#         allow = self.pattern.goto_mode in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}  # v1.08  # v1.08 (entfallen)
+#         ui.checkbox('Startpunkt 0 ignorieren', value=self.pattern.ignore_zero, on_change=self.changed(lambda e: (setattr(self.pattern, 'ignore_zero', bool(e.value)), self.result.refresh()))).props('disable' if not allow else '').classes('flag').tooltip('Nur für Taster, Einmal-Taster und Schalter.')  # v1.08  # v1.08 (entfallen)
+#         if self.pattern.goto_mode in {GotoActivation.COUNTER,GotoActivation.RAND_BUTTON}:  # v1.08  # v1.08 (entfallen)
+#             ui.input(tr('Zähler-Flags'),value=self.pattern.activation_flags,on_change=self.changed(lambda e:(setattr(self.pattern,'activation_flags',str(e.value or '').strip()),self.result.refresh()))).props('outlined dense').classes('w-full field').tooltip(tr('Optional, z. B. CF_ROTATE. Mehrere Flags mit | verbinden.'))  # v1.08  # v1.08 (entfallen)
+#             ui.input(tr('Timeout'),value=self.pattern.activation_timeout,on_change=self.changed(lambda e:(setattr(self.pattern,'activation_timeout',str(e.value or '0').strip()),self.result.refresh()))).props('outlined dense').classes('w-full field').tooltip(tr('Zeit wie im Original, z. B. 5 Sec. 0 deaktiviert den Timeout.'))  # v1.08  # v1.08 (entfallen)
+#         if self.pattern.goto_mode in {GotoActivation.RANDOM_TIME, GotoActivation.RANDOM_COUNT, GotoActivation.RANDOM_PINGPONG}:  # v1.08  # v1.08 (entfallen)
+#             ui.label('Schaltzeiten').classes('subhead gap-before')  # v1.08  # v1.08 (entfallen)
+#             ui.label('Für Zufallssprung, Zufallstakt und Zufallstakt-Pendel').classes('text-xs text-grey-7 -mt-1 mb-1')  # v1.08  # v1.08 (entfallen)
+#             ui.number('Minimale Zeit (ms)', value=self.pattern.min_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'min_time', self.integer(e.value, 0, 1020000, 5000)))).props('outlined dense').classes('w-full field')  # v1.08  # v1.08 (entfallen)
+#             ui.number('Maximale Zeit (ms)', value=self.pattern.max_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'max_time', self.integer(e.value, 0, 1020000, 120000)))).props('outlined dense').classes('w-full field')  # v1.08  # v1.08 (entfallen)
+        p=self.pattern  # v1.08
+        if p.goto_mode in {GotoActivation.BUTTONS,GotoActivation.ONE_TIME,GotoActivation.BINARY}:  # v1.08
+            ui.checkbox(tr('Startpunkt 0 ignorieren'),value=p.ignore_zero,on_change=self.changed(lambda e:(setattr(p,'ignore_zero',bool(e.value)),self.result.refresh()))).classes('flag')  # v1.08
+        if p.goto_mode in {GotoActivation.COUNTER,GotoActivation.RAND_BUTTON}:  # v1.08
+            for label,flag in [('Startpunkt 0 ignorieren','CF_SKIP0'),('Eingang invertieren','CF_INV_INPUT'),('Reset, wenn lange betätigt','CF_RESET_LONG'),('Am Ende wieder von vorne beginnen','CF_ROTATE'),('Auf- und Abzähler (Richtung am Ende umkehren)','CF_PINGPONG')]:  # v1.08
+                ui.checkbox(tr(label),value=flag in self.activation_flags_list(),on_change=self.changed(lambda e,f=flag:self.toggle_activation_flag(f,bool(e.value)))).classes('flag w-full')  # v1.08
+#             with ui.expansion(tr('Zähler-Flags')).classes('w-full'):  # v1.08  # v1.08 (entfallen)
+#                 entry=ui.input(tr('Zähler-Flags'),value=p.activation_flags,on_change=self.changed(lambda e:(setattr(p,'activation_flags',str(e.value or '').strip()),self.result.refresh()))).props('outlined dense').classes('w-full')  # v1.08  # v1.08 (entfallen)
+#                 entry.on('blur',lambda:self.goto_panel.refresh())  # v1.08  # v1.08 (entfallen)
+#             self.activation_time_field('Abschaltzeit','activation_timeout')  # v1.08  # v1.08 (entfallen)
+            self.activation_time_field('Abschaltzeit','activation_timeout').classes('goto-timeout')  # v1.08
+        if p.goto_mode in {GotoActivation.RANDOM_TIME,GotoActivation.RANDOM_COUNT,GotoActivation.RANDOM_PINGPONG}:  # v1.08
+            ui.label(tr('Schaltzeiten')).classes('subhead')  # v1.08
+            self.activation_time_field('Minimale Zeit','min_time')  # v1.08
+            self.activation_time_field('Maximale Zeit','max_time')  # v1.08
+        if p.goto_mode==GotoActivation.NOTHING:  # v1.08
+            ui.label(tr('Diese Zeile nutzt die Aktivierung der vorangegangenen Zeile.')).classes('text-sm')  # v1.08
 
     def goto_connector_html(self, step_count):  # v1.00
         """Orthogonal red return paths with rounded 8px corner, Rams-style."""  # v1.00
@@ -871,19 +1189,34 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                             goto_input = ui.input(value=s.goto).props('dense borderless').classes('goto-editor')  # v1.00
 
                             def store_goto(j=i, field=goto_input):  # v1.00
-                                self.pattern.steps[j].goto = str(field.value or '').strip().upper()  # v1.00
+                                token=str(field.value or '').strip().upper()  # v1.08
+                                try:self.goto_value(token,j)  # v1.08
+                                except ValueError as error:  # v1.08
+                                    ui.notify(str(error),type='warning');return  # v1.08
+#                                 self.pattern.steps[j].goto = str(field.value or '').strip().upper()  # v1.08 (entfallen)
+                                changed=self.pattern.steps[j].goto!=token  # v1.08
+                                self.pattern.steps[j].goto=token  # v1.08
                                 self.result.refresh()  # v1.00
+                                return changed  # v1.08
 
                             def commit_goto_enter(e=None, j=i, field=goto_input):  # v1.00
-                                store_goto(j, field)  # v1.00
-                                self.timeline.refresh()  # v1.00
+#                                 store_goto(j, field)  # v1.08 (entfallen)
+#                                 self.timeline.refresh()  # v1.08 (entfallen)
+                                if store_goto(j, field):self.timeline.refresh()  # v1.08
                             goto_input.on('keydown.enter', commit_goto_enter)  # v1.00
                             goto_input.on('keydown.tab', commit_goto_enter)  # v1.00
-                            goto_input.on('blur', lambda e, j=i, field=goto_input: store_goto(j, field))  # v1.00
+#                             goto_input.on('blur', lambda e, j=i, field=goto_input: store_goto(j, field))  # v1.08  # v1.08 (entfallen)
+                            goto_input.on('blur', commit_goto_enter)  # v1.08
                             goto_input.on('keydown.enter', lambda e, j=i: self.focus_cell_below('goto', j))  # v1.00
                             with goto_cell:  # v1.00
                                 self.goto_context_menu(i)  # v1.00
-                ui.label('Kanal-Nr.').classes('cell head channel-head')  # v1.00
+                    if self.pattern.graphic:  # v1.08
+                        arrows=self.goto_connections_svg()  # v1.08
+                        if arrows:  # v1.08
+                            ui.html(arrows,sanitize=False).classes('goto-connections').style('grid-column:1 / -1;pointer-events:none;overflow:hidden')  # v1.08
+#                 ui.label('Kanal-Nr.').classes('cell head channel-head')  # v1.08 (entfallen)
+#                 ui.label(tr('LED Nr.' if self.channel_number_group(0) else 'Kanal-Nr.')).classes('cell head channel-head')  # v1.08 (entfallen)
+                ui.label(tr('LED Nr.')).classes('cell head channel-head')  # v1.08
                 ui.label('Bezeichnung').classes('cell head channel-head')  # v1.00
                 for i in range(len(self.pattern.steps)):  # v1.00
                     with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00
@@ -892,25 +1225,54 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                             self.column_context_menu(i)  # v1.00
                 for ch in range(self.pattern.channels):  # v1.00
                     # ui.label(str(ch + 1)).classes('cell data-cell')  # v1.04 (entfallen)
-                    hsv_label=('H','S','V')[(int(self.pattern.start)+ch)%3] if self.pattern.hsv else ''  # v1.04
-                    ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.04
-                    # hint = ('H', 'S', 'V')[ch] if self.pattern.hsv and ch < 3 else ''  # v1.00  # v1.04 (entfallen)
-                    hint = hsv_label  # v1.04
+#                     hsv_label=('H','S','V')[(int(self.pattern.start)+ch)%3] if self.pattern.hsv else ''  # v1.08 (entfallen)
+# #                     ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.08 (entfallen) (entfallen)
+#                     number_group=self.channel_number_group(ch)  # v1.08 (entfallen)
+#                     group_end=bool(number_group and ch==number_group[2]-1)  # v1.08 (entfallen)
+#                     if number_group:  # v1.08 (entfallen)
+#                         led,first,end,letters=number_group  # v1.08 (entfallen)
+#                         if ch==first:  # v1.08 (entfallen)
+#                             with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:repeat({end-first},1fr)').props(f'data-led-number={led}'):  # v1.08 (entfallen)
+#                                 ui.label(str(led)).classes('led-number').style(f'grid-row:span {end-first}').tooltip(f'LED {led}')  # v1.08 (entfallen)
+#                                 for letter in letters:ui.label(letter).classes('rgb-letter')  # v1.08 (entfallen)
+#                     else:  # v1.08 (entfallen)
+#                         ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.08 (entfallen)
+#                     # hint = ('H', 'S', 'V')[ch] if self.pattern.hsv and ch < 3 else ''  # v1.08  # v1.08 (entfallen) (entfallen)
+#                     hint = hsv_label  # v1.08 (entfallen)
+                    group_end=(ch+1)%3==0 or ch==self.pattern.channels-1  # v1.08
+#                     ui.label(str(ch+1)).classes('cell data-cell'+(' led-group-end' if group_end else '')).props(f'data-channel-number={ch+1}')  # v1.08 (entfallen)
+                    first=(ch//3)*3;end=min(first+3,self.pattern.channels)  # v1.08
+                    if ch==first:  # v1.08
+#                         with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:repeat({end-first},1fr)'):  # v1.08  # v1.08 (entfallen)
+                        with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:{"25px "*(end-first-1)}minmax(0,1fr)'):  # v1.08
+                            with ui.label(str(ch//3+1)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu').props(f'data-led-number={ch//3+1}'):  # v1.08
+                                self.channel_color_menu(first,led_group=True)  # v1.08
+#                             for number in range(1,end-first+1):ui.label(str(number)).classes('rgb-letter').props(f'data-led-channel={number}')  # v1.08  # v1.08 (entfallen)
+                            for number in range(first+1,end+1):ui.label(str(number)).classes('rgb-letter').props(f'data-led-channel={number}')  # v1.08
+                    hint=''  # v1.08
                     channel = self.pattern.channel_defs[ch]  # v1.00
-                    with ui.row().classes('cell data-cell designation-cell').style(f"background:{channel.background};color:{channel.foreground};--designation-fg:{channel.foreground};font-weight:{('700' if channel.bold else '400')}"):  # v1.00
+                    with ui.row().classes('cell data-cell designation-cell'+(' led-group-end' if group_end else '')).style(f"background:{channel.background};color:{channel.foreground};--designation-fg:{channel.foreground};font-weight:{('700' if channel.bold else '400')}"):  # v1.08
                         name_input = ui.input(value=channel.name, placeholder=hint, on_change=self.changed(lambda e, c=ch: setattr(self.pattern.channel_defs[c], 'name', str(e.value or '')))).props(f'dense borderless data-designation={ch}').classes('designation-input')  # v1.00
                         name_input.on('keydown.enter', lambda e, c=ch: ui.run_javascript(f'''setTimeout(() => {{ const el=document.querySelector('[data-designation="{c + 1}"] input'); if(el){{el.focus();el.select();}}}}, 0)'''))  # v1.00
-                        with ui.context_menu():  # v1.00
-                            with ui.menu_item(on_click=lambda c=ch: self.choose_channel_color(c)):  # v1.00
-                                self.menu_row('Farbe setzen', '')  # v1.00
-                            with ui.menu_item(on_click=lambda c=ch: self.remove_channel_color(c)):  # v1.00
-                                self.menu_row('Farbe entfernen', '')  # v1.00
+#                         with ui.context_menu():  # v1.08 (entfallen)
+#                             for caption,color in CHANNEL_COLOR_PRESETS:  # v1.08 (entfallen)
+#                                 with ui.menu_item(on_click=lambda c=ch,bg=color: self.set_channel_color(c,bg)):  # v1.08 (entfallen)
+# #                                    ui.icon('square').style(f'color:{color};margin-right:8px')  # v1.08 (entfallen) (entfallen)
+#                                     ui.element('span').style(f'display:inline-block;width:18px;height:18px;flex-shrink:0;background-color:{color};border:1px solid #000000;box-sizing:border-box;margin-right:8px')  # v1.08 (entfallen)
+#                                     ui.label(tr(caption))  # v1.08 (entfallen)
+#                             ui.separator()  # v1.08 (entfallen)
+#                             with ui.menu_item(on_click=lambda c=ch: self.choose_channel_color(c)):  # v1.08 (entfallen)
+#                                 self.menu_row('Farbe setzen', '')  # v1.08 (entfallen)
+#                             with ui.menu_item(on_click=lambda c=ch: self.remove_channel_color(c)):  # v1.08 (entfallen)
+#                                 self.menu_row('Farbe entfernen', '')  # v1.08 (entfallen)
+                        self.channel_color_menu(ch)  # v1.08
                     for i, s in enumerate(self.pattern.steps):  # v1.00
                         v = s.values[ch] if ch < len(s.values) else ''  # v1.00
 #                         group = self.rgb_group(ch) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00  # v1.05 (entfallen)
-                        group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.05
+#                         group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.08 (entfallen)
+                        group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08
                         group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
-                        with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class):  # v1.00
+                        with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')):  # v1.08
                             visual = self.pattern_visual_html(ch, i)  # v1.00
                             # if visual: ui.html(visual, sanitize=False)  # v1.03 (entfallen)
                             visual_element = ui.html(visual or '', sanitize=False)  # v1.03
@@ -938,3 +1300,21 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         icon = 'visibility' if self.top_hidden['value'] else 'visibility_off'  # v1.00
         with ui.row().classes('controlbar'):  # v1.00
             ui.button(text, icon=icon, on_click=lambda: self.set_top_hidden(not self.top_hidden['value'])).props('flat dense no-caps')  # v1.00
+
+# Ersetzte Zeilen beim Übergang von v37 auf v38.
+#                 ui.label('v0.37 Beta').style('font-size:13px;font-weight:400;color:#65717d')  # v1.08  # v1.08 (entfallen)
+#             return int(round(value))  # v1.08  # v1.08 (entfallen)
+#             return int(round(value * 1000))  # v1.08  # v1.08 (entfallen)
+#             goto_errors=self.goto_errors()  # v1.08  # v1.08 (entfallen)
+#                     ui.code(self.result_text()).classes('grow text-sm')  # v1.08  # v1.08 (entfallen)
+#                     ui.button(icon='content_copy', on_click=lambda: ui.run_javascript(f'navigator.clipboard.writeText({self.result_text()!r})')).props('flat dense' + (' disable' if issues or goto_errors else '')).tooltip('Ergebnis kopieren' if not issues else 'Zeitfehler zuerst korrigieren')  # v1.08  # v1.08 (entfallen)
+#         allow = self.pattern.goto_mode in {GotoActivation.BUTTONS, GotoActivation.ONE_TIME, GotoActivation.BINARY}  # v1.08  # v1.08 (entfallen)
+#         ui.checkbox('Startpunkt 0 ignorieren', value=self.pattern.ignore_zero, on_change=self.changed(lambda e: (setattr(self.pattern, 'ignore_zero', bool(e.value)), self.result.refresh()))).props('disable' if not allow else '').classes('flag').tooltip('Nur für Taster, Einmal-Taster und Schalter.')  # v1.08  # v1.08 (entfallen)
+#         if self.pattern.goto_mode in {GotoActivation.COUNTER,GotoActivation.RAND_BUTTON}:  # v1.08  # v1.08 (entfallen)
+#             ui.input(tr('Zähler-Flags'),value=self.pattern.activation_flags,on_change=self.changed(lambda e:(setattr(self.pattern,'activation_flags',str(e.value or '').strip()),self.result.refresh()))).props('outlined dense').classes('w-full field').tooltip(tr('Optional, z. B. CF_ROTATE. Mehrere Flags mit | verbinden.'))  # v1.08  # v1.08 (entfallen)
+#             ui.input(tr('Timeout'),value=self.pattern.activation_timeout,on_change=self.changed(lambda e:(setattr(self.pattern,'activation_timeout',str(e.value or '0').strip()),self.result.refresh()))).props('outlined dense').classes('w-full field').tooltip(tr('Zeit wie im Original, z. B. 5 Sec. 0 deaktiviert den Timeout.'))  # v1.08  # v1.08 (entfallen)
+#         if self.pattern.goto_mode in {GotoActivation.RANDOM_TIME, GotoActivation.RANDOM_COUNT, GotoActivation.RANDOM_PINGPONG}:  # v1.08  # v1.08 (entfallen)
+#             ui.label('Schaltzeiten').classes('subhead gap-before')  # v1.08  # v1.08 (entfallen)
+#             ui.label('Für Zufallssprung, Zufallstakt und Zufallstakt-Pendel').classes('text-xs text-grey-7 -mt-1 mb-1')  # v1.08  # v1.08 (entfallen)
+#             ui.number('Minimale Zeit (ms)', value=self.pattern.min_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'min_time', self.integer(e.value, 0, 1020000, 5000)))).props('outlined dense').classes('w-full field')  # v1.08  # v1.08 (entfallen)
+#             ui.number('Maximale Zeit (ms)', value=self.pattern.max_time, min=0, on_change=self.changed(lambda e: setattr(self.pattern, 'max_time', self.integer(e.value, 0, 1020000, 120000)))).props('outlined dense').classes('w-full field')  # v1.08  # v1.08 (entfallen)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-04) - web_pattgen.py
+# Datei-Version: 1.27 (2026-12-10) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.26
-# Last Update:    2026-12-04
+# Version:        1.27
+# Last Update:    2026-12-10
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
 #   1.00  2026-10-17  neu: Reiter Patterngenerator, Runde 1: Anzeige der Tabelle (Zellfarben, ausgeblendete Zeilen, Spaltenbreiten) und Blattreiter, noch ohne Bearbeiten
 #   1.01  2026-10-17  Runde 2: Bearbeiten (Spalten A bis D gesperrt), Werkzeugleiste, Beschreibung, Balken der grafischen Anzeige als SVG
@@ -588,9 +589,13 @@ class PatternView:
 
     async def on_export(self):  # v1.06
         """Pruefung und Zeilenauswahl: danach schaltet der Browser zum Programm Generator (Hinweisband, web_form_exchange)"""  # v1.06
+        import proggen.F00_mainbuttons as F00  # v1.27
+        F00.Select_ProgGen_Dest_Form.web_return_tab=getattr(self,"exchange_tab","patt")  # v1.27
         await self.action(self.page.export_to_proggen, refresh="never")  # v1.06
 
     async def on_import(self):  # v1.06
+        import proggen.F00_mainbuttons as F00  # v1.27
+        F00.Select_ProgGen_Src_Form.web_return_tab=getattr(self,"exchange_tab","patt")  # v1.27
         await self.action(self.page.import_from_proggen, refresh="never")  # v1.06
 
     # ------------------------------------------------------------------ Optionen: Beispiele, Laden, Speichern, Loeschen
@@ -601,7 +606,8 @@ class PatternView:
             self._options_dlg = None  # v1.08
         boxes = {}  # v1.07
         with ui.dialog() as dlg, ui.card().classes("w-[520px] max-w-full gap-2"):  # v1.07
-            ui.label("Pattern Configurator: Optionen").classes("text-h6")  # v1.07
+#             ui.label("Pattern Configurator: Optionen").classes("text-h6")  # v1.27  # v1.27 (entfallen)
+            ui.label(tr(getattr(self,"options_title","Pattern Configurator: Optionen"))).classes("text-h6")  # v1.27
             ui.label("Beispiele laden").classes("text-subtitle2 text-bold")  # v1.07
             ui.label("Seiten, die es schon gibt, werden nicht noch einmal geladen.").classes("text-caption text-grey-8")  # v1.07
 
@@ -612,13 +618,18 @@ class PatternView:
             with ui.column().classes("gap-0 pl-6"):  # v1.07
                 for name, caption in self.page.example_collections():  # v1.07
                     boxes[name] = ui.checkbox(caption)  # v1.07
-            ui.button("Ausgewählte Beispiele laden", on_click=lambda: self.load_selected([n for n, b in boxes.items() if b.value], dlg)).props("outline no-caps")  # v1.07
-            ui.separator()  # v1.07
-            ui.label("Eigene Dateien").classes("text-subtitle2 text-bold")  # v1.07
-            with ui.row().classes("gap-2"):  # v1.07
-                ui.button("Datei laden ...", on_click=lambda: self.load_own_file(dlg)).props("outline no-caps").tooltip("Datei .MLL_pcf oder .zip (mit Bildern) hochladen")  # v1.07
-                ui.button("Aktuelle Seite speichern", on_click=lambda: self.save_download(False, dlg)).props("outline no-caps")  # v1.07
-                ui.button("Alle Seiten speichern", on_click=lambda: self.save_download(True, dlg)).props("outline no-caps")  # v1.07
+#             ui.button("Ausgewählte Beispiele laden", on_click=lambda: self.load_selected([n for n, b in boxes.items() if b.value], dlg)).props("outline no-caps")  # v1.27  # v1.27 (entfallen)
+            with ui.row().classes("gap-2"):  # v1.27
+                ui.button("Ausgewählte Beispiele laden", on_click=lambda: self.load_selected([n for n, b in boxes.items() if b.value], dlg)).props("outline no-caps")  # v1.27
+                ui.button(tr("Geladene Beispiele löschen"),on_click=lambda:self.delete_loaded_examples(dlg)).props("outline no-caps color=negative")  # v1.27
+            ui.label(tr("Eigene, geänderte und ältere Beispiele ohne Herkunftskennzeichnung bleiben erhalten.")).classes("text-caption text-grey-8")  # v1.27
+            if getattr(self,'options_show_files',True):  # v1.27
+                ui.separator()  # v1.27
+                ui.label("Eigene Dateien").classes("text-subtitle2 text-bold")  # v1.27
+                with ui.row().classes("gap-2"):  # v1.27
+                    ui.button("Datei laden ...", on_click=lambda: self.load_own_file(dlg)).props("outline no-caps").tooltip("Datei .MLL_pcf oder .zip (mit Bildern) hochladen")  # v1.27
+                    ui.button("Aktuelle Seite speichern", on_click=lambda: self.save_download(False, dlg)).props("outline no-caps")  # v1.27
+                    ui.button("Alle Seiten speichern", on_click=lambda: self.save_download(True, dlg)).props("outline no-caps")  # v1.27
 #             ui.separator()  # v1.07  # v1.26 (entfallen)
 #             ui.label("Löschen").classes("text-subtitle2 text-bold")  # v1.07  # v1.26 (entfallen)
 #             with ui.row().classes("gap-2"):  # v1.07  # v1.26 (entfallen)
@@ -633,6 +644,8 @@ class PatternView:
                     ui.button("Aktuelle Seite löschen", on_click=lambda: self.delete_pages(False, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26
                     ui.button("Alle Beispiele löschen", on_click=lambda: self.delete_pages(True, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26
                     ui.button("Bilder dieser Seite entfernen", on_click=lambda: self.remove_pictures(dlg)).props("outline no-caps color=negative")  # v1.12  # v1.26
+            extra=getattr(self,'options_extra',None)  # v1.27
+            if extra is not None:extra(dlg)  # v1.27
             with ui.row().classes("justify-between items-center w-full"):  # v1.07
                 # ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/spezial/patterngenerator", new_tab=True)  # v1.07  # v5.12 (entfallen)
                 ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/patterngenerator", new_tab=True)  # v1.07  # v5.12
@@ -677,6 +690,35 @@ class PatternView:
         ok = await self.action(lambda ws: result.update(r=self.page.load_examples(names)), refresh="never")  # v1.07
         await self.after_load(ok, result)  # v1.07
 
+    async def select_upload_timelines(self,names):  # v1.27
+        with self.client:  # v1.27
+            with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[480px] max-w-full'):  # v1.27
+                ui.label(tr('Timelines importieren')).classes('text-h6')  # v1.27
+                ui.label(tr('Die ZIP-Datei enthält {count} Timelines.',count=len(names)))  # v1.27
+                ui.label(tr('Bereits vorhandene Timelines werden übersprungen.')).classes('text-sm')  # v1.27
+                with ui.row().classes('justify-end w-full'):  # v1.27
+                    ui.button(tr('Alle importieren'),on_click=lambda:dialog.submit('all')).props('no-caps')  # v1.27
+                    ui.button(tr('Auswählen'),on_click=lambda:dialog.submit('selected')).props('no-caps')  # v1.27
+                    ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat no-caps').classes('mll-cancel')  # v1.27
+            choice=await dialog  # v1.27
+            web_dialogs.safe_delete(dialog)  # v1.27
+            if choice=='all':return names  # v1.27
+            if choice!='selected':return None  # v1.27
+            boxes=[]  # v1.27
+            def update_selection():button.set_enabled(any(box.value for name,box in boxes))  # v1.27
+            with ui.dialog().props('persistent') as selection,ui.card().classes('w-[480px] max-w-full'):  # v1.27
+                ui.label(tr('Timelines zum Importieren auswählen')).classes('text-h6')  # v1.27
+                ui.checkbox(tr('Alle auswählen'),on_change=lambda event:[box.set_value(bool(event.value)) for name,box in boxes])  # v1.27
+                with ui.column().classes('w-full gap-0').style('max-height:50vh;overflow:auto'):  # v1.27
+                    for name in names:boxes.append((name,ui.checkbox(name,on_change=lambda event:update_selection())))  # v1.27
+                with ui.row().classes('justify-end w-full'):  # v1.27
+                    button=ui.button(tr('Ausgewählte importieren'),on_click=lambda:selection.submit([name for name,box in boxes if box.value])).props('no-caps')  # v1.27
+                    button.set_enabled(False)  # v1.27
+                    ui.button(tr('Abbrechen'),on_click=lambda:selection.submit(None)).props('flat no-caps').classes('mll-cancel')  # v1.27
+            selected=await selection  # v1.27
+            web_dialogs.safe_delete(selection)  # v1.27
+            return selected  # v1.27
+
     async def load_own_file(self, dlg):  # v1.07
         dlg.close()  # v1.07
         result = {}  # v1.07
@@ -684,9 +726,15 @@ class PatternView:
         def fn(ws):  # v1.07
             path = web_dialogs.web_askopenfilename(title="Datei laden (.MLL_pcf oder .zip)", filetypes=[("Pattern configurator example", "*.MLL_pcf *.zip")])  # v1.07
             if path:  # v1.07
-                result["r"] = self.page.load_upload(path)  # v1.07
+#                 result["r"] = self.page.load_upload(path)  # v1.27  # v1.27 (entfallen)
+                def choose(names):  # v1.27
+                    selected=web_dialogs.call_in_loop(self.select_upload_timelines,names,default=None)  # v1.27
+                    if selected is None:result['cancelled']=True  # v1.27
+                    return selected  # v1.27
+                result["r"]=self.page.load_upload(path,select_timelines=choose)  # v1.27
         ok = await self.action(fn, refresh="never")  # v1.07
-        await self.after_load(ok, result)  # v1.07
+#         await self.after_load(ok, result)  # v1.27  # v1.27 (entfallen)
+        if not result.get("cancelled"):await self.after_load(ok,result)  # v1.27
 
     async def save_download(self, all_sheets, dlg):  # v1.07
         if all_sheets and not self.page.data_sheets():  # v1.07
@@ -710,6 +758,23 @@ class PatternView:
             else:  # v1.07
                 with open(path, "rb") as fh:  # v1.07
                     ui.download(fh.read(), name)  # v1.07
+
+    async def delete_loaded_examples(self,dlg):  # v1.27
+        if self.busy:return  # v1.27
+        if getattr(self,'editor',None) is not None:self.editor.commit()  # v1.27
+        names=[ws.Name for ws in self.page.loaded_examples()]  # v1.27
+        if not names:  # v1.27
+            ui.notify(tr('Keine unveränderten, gekennzeichneten Beispiele zum Löschen vorhanden.'),type='info')  # v1.27
+            return  # v1.27
+        dlg.close()  # v1.27
+        if not await self.confirm(tr('Diese geladenen Beispiele löschen? Eigene und geänderte Timelines bleiben erhalten.')+'\n\n'+'\n'.join(names)):  # v1.27
+            return  # v1.27
+        result={}  # v1.27
+        ok=await self.action(lambda ws:result.update(n=self.page.delete_loaded_examples(set(names))),refresh='never')  # v1.27
+        if ok:  # v1.27
+            if self.ws not in self.page.workbook.sheets:self.ws=self.page.sheet('Main')  # v1.27
+            self.show()  # v1.27
+            ui.notify(tr('{anzahl} Seite(n) gelöscht',anzahl=result.get('n',0)),type='positive')  # v1.27
 
     async def delete_pages(self, all_sheets, dlg):  # v1.07
         if all_sheets:  # v1.07

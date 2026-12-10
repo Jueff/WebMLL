@@ -1,3 +1,12 @@
+# Datei-Version: 1.00 (2026-12-10) - P01_Worksheetcalc.py
+# Name: P01_Worksheetcalc.py
+# Path: ExcelAPI/P01_Worksheetcalc.py
+# Version: 1.00
+# Last Update: 2026-12-10
+# Author: Harold Linke, moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.00 2026-12-10 moosbewohner: Analoges Überblenden wie Excel unabhängig von Groß-/Kleinschreibung auswerten.
 # -*- coding: utf-8 -*-
 #
 #         Calc Worksheet
@@ -168,7 +177,8 @@ def Calc_Worksheet(ws=None,cell=None):
     InNrStr2 = getCellValuebyName(ws, "J35")
     Zeiten = getCellValuebyName(ws, "E31")
     Mode = getCellValuebyName(ws, "E10")
-    Analoges_Überblenden = getCellValuebyName(ws, "E11")
+#     Analoges_Überblenden = getCellValuebyName(ws, "E11")  # v1.00 (entfallen)
+    Analoges_Überblenden = str(getCellValuebyName(ws, "E11") or "").strip().upper()  # v1.00
     Analog = getCellValuebyName(ws, "E33")
     Goto_Mode = getCellValuebyName(ws, "E12")
     SchalterNr = getCellValuebyName(ws, "E4")
