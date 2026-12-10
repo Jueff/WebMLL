@@ -1055,7 +1055,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
           {
           for (uint8_t cnt = 0; cnt < InCnt; cnt++)
               {
-              MobaLedLib.Set_Input(TargetValueId + cnt, status & 0x01);
+              Set_Input(TargetValueId + cnt, status & 0x01);
               status = status >> 1;
               }
           }
