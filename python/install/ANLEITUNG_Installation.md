@@ -1887,3 +1887,21 @@ Bei eingeschaltetem **Schnellen Update** schließt **Setup übertragen** eine be
 Ein **Doppelklick** auf **Name** oder **Beleuchtung** einer Datenzeile öffnet die **Makroauswahl** (wie in Excel). Den Makrotext bearbeitest du mit **Umschalt + Doppelklick**, **F2**, **Enter** oder dem Kontextmenü „Zelle bearbeiten“. Wer den Schalter in einer älteren Version ausgeschaltet gespeichert hatte, bekommt ihn einmal eingeschaltet; ausschalten geht unter Programm Einstellungen, „Bedienung der Tabelle“.
 
 In der erzeugten Datei `LEDs_AutoProg.h` stehen beim **Schnellen Update** (ESP32, Pico) die Eingangskanal-Defines (`INCH_…`) und die Zählwerte `TOTAL_SWITCHES_A` bis `D` und `TOTAL_VARIABLES` zwischen `//MLLDYN_BEGIN` und `//MLLDYN_END`, also im Teil, der zur Konfiguration gehört und nicht zur Firmware.
+
+## Timeline Editor: Bedienung und Datenaustausch
+
+**Neue Timeline** bietet „Leere Timeline anlegen“, „Daten von aktueller Timeline übernehmen“ und „Abbrechen“. Danach wird der Name abgefragt. Leere Timelines enthalten keine Ablaufwerte, Zeiten oder Gotos. Die Kopie übernimmt auch Bilder und Bezeichnungen. Enter beendet die Eingabe des Makronamens.
+
+**Timeline löschen** entfernt nach Bestätigung die aktuelle Timeline. Über „Mehrere Timelines löschen“ werden Datenblätter mit Häkchen ausgewählt; „Alle auswählen“ markiert alle angebotenen Timelines. Die abschließende Rückfrage zeigt die Namen. Main und Hilfsblätter können nicht gelöscht werden. Abbrechen erhält die Auswahl.
+
+**Import** lädt eine Datei oder ZIP. Enthält eine ZIP mehrere Timelines, können alle oder ausgewählte Timelines übernommen werden. Bereits vorhandene Blätter werden nicht überschrieben. **Export** bietet standardmäßig die aktuelle Timeline, alternativ eine Auswahl mehrerer Timelines. „MobaLedLib Studio“ verwendet UTF-8. „Export alte Version“ erzeugt das Excel-kompatible Format mit `_oldVersion.MLL_pcf` im Dateinamen; mit Bildern wird eine ZIP erstellt. Nicht im alten Zeichensatz darstellbare Zeichen werden gemeldet.
+
+**Timeline übertragen** trägt das Muster in eine gewählte Zeile des Programmgenerators ein. Bei direkter Übertragung zur LichtMaschine bleibt die vorhandene USB/WLAN-Auswahl erhalten. Taster, Einmal-Taster, binäre Schalter, Zähler und Zufallstaste benötigen eine Eingangszuordnung: Bei fehlender Zuordnung folgen Steuerungsabfrage, Adresse beziehungsweise Schaltername und die bestehende Typauswahl. Vorhandene Zuordnungen bleiben erhalten. Automatische Zufallsabläufe benötigen keine zusätzliche Abfrage; ohne Zuordnung wird der konstante Eingang nur im exportierten Makro verwendet, die Adressspalte bleibt leer. Abbrechen verhindert den Upload.
+
+**Timeline abrufen** übernimmt ein Muster aus dem Programmgenerator. „Ersetzen“ öffnet eine Auswahl des Zielblatts, „Neues Blatt“ legt eine weitere Timeline an. Die Ansicht wird nach der Übernahme aktualisiert.
+
+Rechtsklick auf eine Kanalbezeichnung öffnet die Farbauswahl. Rot `#EB0000`, Grün `#00D200`, Blau `#0066D2` und Gelb `#FFE100` stehen direkt bereit; nur die Farbfelder im Menü sind schwarz umrahmt. „Farbe setzen“ und „LED-Farbe wählen“ verwenden denselben HEX-/RGB-Farbwähler. Ein Rechtsklick auf die LED-Nummer färbt die zugehörigen drei Bezeichnungszeilen. Die Kanalwerte bleiben dabei unverändert. Links steht die gruppierte LED-Nummer, daneben laufen die Kanalnummern fortlaufend weiter. RGB-/HSV-Darstellung und Farbzusammensetzung berücksichtigen den Startkanal.
+
+Die **Flash-Bedarf**-Anzeige nennt feste Bytes, Zeiten und Pattern-Daten; Goto-Bytes werden separat angezeigt. Ab 2000 Bytes wird die Anzeige rot. Die Codeansicht kann aufgeklappt werden und enthält eine Kopierfunktion. Gültige Platzhalter wie `#LED` werden ohne rote Rahmen dargestellt.
+
+Die Goto-Auswahl ergänzt Aktivierungszeilen für Taster, Einmal-Taster, binäre Schalter, Zähler und Zufallsarten. Die vorhandenen Parameterdialoge bleiben im Hintergrund erhalten. Kleine und große `x` bei „Analoges Überblenden“ werden wie in Excel als Übergang vom aktuellen Wert erkannt.

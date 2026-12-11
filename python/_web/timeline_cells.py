@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-06) - timeline_cells.py
+# Datei-Version: 1.02 (2026-12-10) - timeline_cells.py
 # Name: timeline_cells.py
 # Path: _web/timeline_cells.py
-# Version: 1.01
-# Last Update: 2026-12-06
+# Version: 1.02
+# Last Update: 2026-12-10
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-10 moosbewohner: LED-Farbauswahl nutzt angezeigte Dreiergruppe und Startkanal. HEX/RGB-Format des Farbdialogs einheitlich umschalten.
 #   1.01 2026-12-06 moosbewohner: Grafik ohne Neuaufbau der Eingaben und Kontextmenüs aktualisieren.
 #   1.00 2026-12-06 moosbewohner: Werte-Kontextmenü und RGB-Farbauswahl mit Bitstufen, Undo und Zwischenablage.
 import re  # v1.00
@@ -13,6 +14,7 @@ from functools import partial  # v1.00
 from nicegui import ui  # v1.00
 from _web import web_dialogs  # v1.00
 from _web.web_i18n import tr  # v1.00
+from _web.timeline_color_dialog import show_color_dialog  # v1.02
 
 class TimelineCellMenuMixin:  # v1.00
     def refresh_cell_visuals(self):  # v1.01
@@ -35,7 +37,8 @@ class TimelineCellMenuMixin:  # v1.00
     def apply_rgb_color(self, step, channel, color):  # v1.00
         if not re.fullmatch(r'#[0-9a-fA-F]{6}',str(color)):  # v1.00
             raise ValueError(tr('Bitte eine gültige RGB-Farbe wählen.'))  # v1.00
-        group=self.rgb_group(channel)  # v1.00
+#         group=self.rgb_group(channel)  # v1.02 (entfallen)
+        group=self.rgb_color_group(channel)  # v1.02
         if self.pattern.hsv or group is None or not 0<=step<len(self.pattern.steps):  # v1.00
             return False  # v1.00
         maximum=(1<<self.pattern.bits)-1  # v1.00
@@ -48,19 +51,22 @@ class TimelineCellMenuMixin:  # v1.00
         return self.apply_cell_changes([(step+j,channel+i,value) for i,row in enumerate(rows) for j,value in enumerate(row.split('\t'))])  # v1.00
 
     async def choose_step_color(self, step, channel):  # v1.00
-        if self.pattern.hsv or self.rgb_group(channel) is None:  # v1.00
+#         if self.pattern.hsv or self.rgb_group(channel) is None:  # v1.02 (entfallen)
+        if self.pattern.hsv or self.rgb_color_group(channel) is None:  # v1.02
             return  # v1.00
         target=self.pattern.steps[step]  # v1.00
-        initial='#%02x%02x%02x'%self.rgb_at(self.rgb_group(channel),step)  # v1.00
+#         initial='#%02x%02x%02x'%self.rgb_at(self.rgb_group(channel),step)  # v1.02 (entfallen)
+        initial='#%02x%02x%02x'%self.rgb_at(self.rgb_color_group(channel),step)  # v1.02
         with self.root:  # v1.00
-            with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[420px] max-w-full'):  # v1.00
-                ui.label(tr('RGB-Farbe für Schritt {step}',step=step+1)).classes('text-h6')  # v1.00
-                color=web_dialogs.color_input(ui,label=tr('Farbe'),value=initial).classes('w-full')  # v1.00
-                with ui.row().classes('justify-end w-full'):  # v1.00
-                    ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat').classes('mll-cancel')  # v1.00
-                    ui.button(tr('Übernehmen'),on_click=lambda:dialog.submit(color.value)).props('color=primary')  # v1.00
-            chosen=await dialog  # v1.00
-            web_dialogs.safe_delete(dialog)  # v1.00
+#             with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[420px] max-w-full'):  # v1.02  # v1.02 (entfallen)
+#                 ui.label(tr('RGB-Farbe für Schritt {step}',step=step+1)).classes('text-h6')  # v1.02  # v1.02 (entfallen)
+#                 color=web_dialogs.color_input(ui,label=tr('Farbe'),value=initial).classes('w-full')  # v1.02  # v1.02 (entfallen)
+#                 with ui.row().classes('justify-end w-full'):  # v1.02  # v1.02 (entfallen)
+#                     ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat').classes('mll-cancel')  # v1.02  # v1.02 (entfallen)
+#                     ui.button(tr('Übernehmen'),on_click=lambda:dialog.submit(color.value)).props('color=primary')  # v1.02  # v1.02 (entfallen)
+#             chosen=await dialog  # v1.02  # v1.02 (entfallen)
+#             web_dialogs.safe_delete(dialog)  # v1.02  # v1.02 (entfallen)
+            chosen,self._color_format=await show_color_dialog(initial,step,getattr(self,'_color_format','RGB'))  # v1.02
             if chosen and step<len(self.pattern.steps) and self.pattern.steps[step] is target:  # v1.00
                 self.apply_rgb_color(step,channel,chosen)  # v1.00
 
@@ -94,6 +100,7 @@ class TimelineCellMenuMixin:  # v1.00
                     self.menu_row(tr(label),shortcut)  # v1.00
             ui.separator()  # v1.00
             item=ui.menu_item(tr('LED-Farbe wählen'),on_click=partial(self.cell_command,'color',step,channel))  # v1.00
-            if self.pattern.hsv or self.rgb_group(channel) is None:  # v1.00
+#             if self.pattern.hsv or self.rgb_group(channel) is None:  # v1.02 (entfallen)
+            if self.pattern.hsv or self.rgb_color_group(channel) is None:  # v1.02
                 item.disable()  # v1.00
                 item.tooltip(tr('Die Farbauswahl benötigt vollständige RGB-Kanäle ohne HSV-Modus.'))  # v1.00

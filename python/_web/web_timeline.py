@@ -1,11 +1,12 @@
-# Datei-Version: 1.10 (2026-12-06) - web_timeline.py
+# Datei-Version: 1.11 (2026-12-10) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.10
-# Last Update: 2026-12-06
+# Version: 1.11
+# Last Update: 2026-12-10
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.11 2026-12-10 moosbewohner: Neue Timeline mit Auswahl leer/Kopie/Abbrechen. Mehrere Timelines mit Auswahl und abschließender Bestätigung löschen. Export alte Version als zweite Dateiformat-Auswahl für Excel. Produktname in der Exportauswahl/Meldung vereinheitlicht. Abrufen mit Ersetzen/Neues Blatt und expliziter Zielauswahl. Neue Importblätter initialisieren und Blattversion nach Neuladen synchronisieren. Timeline abrufen: nach abgeschlossener Zeilenauswahl das importierte Blatt laden. Spezialmodus-Kopfknopf auf Anwenderwunsch ausblenden. Neue Einzelicons für Timeline übertragen und abrufen verwenden. Neue Anwendericons, Beispiele statt Optionen und Spezialmodus zurück in der Kopfzeile. Goto-Kopfknopf entfernen, Spezialmodule unter Optionen erreichbar. Dateiimport und aktueller/ausgewählter Timeline-Export direkt in der Werkzeugleiste. v38-Aktivierungsfehler vor Simulation und Übertragen abweisen. Spezialmodule und originale Goto-Parameterdialoge an Timeline angebunden.
 #   1.10 2026-12-06 moosbewohner: Anbindung auf Original 6.13 im vorgesehenen Timeline-Editor2-Reiter; NiceGUI 4.
 #   1.09 2026-12-04 moosbewohner: Reiter-Kontextmenü und expliziter Beschreibungseditor.
 #   1.08 2026-12-04 moosbewohner: Originale Blattreiter unten; Blattanzeige folgt wieder ShowHiddentables.
@@ -22,6 +23,7 @@ from functools import partial  # v1.04
 from pathlib import Path  # v1.02
 from _web import web_toolbar  # v1.02
 from _web import web_dialogs  # v1.04
+from _web.timeline_modules import TimelineModulesMixin  # v1.11
 from _web.timeline_tabs import TimelineTabsMixin  # v1.09
 from _web.timeline_pictures import insert_picture, delete_picture  # v1.04
 import logging  # v1.00
@@ -48,18 +50,33 @@ def picture_layout(shapes, prefix=312, step_width=66):  # v1.01
 
 TIMELINE_TOOLS = (  # v1.02
 #     ('Timeline übertragen','','upload','positive','on_export'),  # v1.02  # v1.03 (entfallen)
-    ('Timeline übertragen','Buttons_TL.png','','','on_export'),  # v1.03
+#     ('Timeline übertragen','Buttons_TL.png','','','on_export'),  # v1.11  # v1.11 (entfallen)
+    ('Timeline übertragen','Timeline_send.png','','','on_export'),  # v1.11
 #     ('Timeline abrufen','','download','negative','import_pattern'),  # v1.02  # v1.03 (entfallen)
-    ('Timeline abrufen','Buttons_TL.png','','','import_pattern'),  # v1.03
-    ('Timeline simulieren','Btn_Simulate.png','','','on_test'),  # v1.02
-    ('Timeline löschen','Btn_Delete_Table.png','','','on_delete_timeline'),  # v1.02
-    ('Neue Timeline','Btn_New_Table.png','','','on_new_sheet'),  # v1.02
-    ('Optionen','Btn_Options.png','','','on_options'),  # v1.02
+#     ('Timeline abrufen','Buttons_TL.png','','','import_pattern'),  # v1.11  # v1.11 (entfallen)
+    ('Timeline abrufen','Timeline_retrieve.png','','','import_pattern'),  # v1.11
+#     ('Timeline simulieren','Btn_Simulate.png','','','on_test'),  # v1.11  # v1.11 (entfallen)
+    ('Timeline simulieren','Timeline_simulate.png','','','on_test'),  # v1.11
+#     ('Timeline löschen','Btn_Delete_Table.png','','','on_delete_timeline'),  # v1.11  # v1.11 (entfallen)
+    ('Timeline löschen','Timeline_delete.png','','','on_delete_timeline'),  # v1.11
+#     ('Neue Timeline','Btn_New_Table.png','','','on_new_sheet'),  # v1.11  # v1.11 (entfallen)
+    ('Neue Timeline','Timeline_new.png','','','on_new_sheet'),  # v1.11
+#     ('Import','Btn_Timeline_Import.svg','','','import_timeline_file'),  # v1.11  # v1.11 (entfallen)
+    ('Import','Timeline_import.png','','','import_timeline_file'),  # v1.11
+#     ('Export','Btn_Timeline_Export.svg','','','export_timeline_file'),  # v1.11  # v1.11 (entfallen)
+    ('Export','Timeline_export.png','','','export_timeline_file'),  # v1.11
+#     ('Optionen','Btn_Options.png','','','on_options'),  # v1.11  # v1.11 (entfallen)
+    ('Beispiele','Examples_load.png','','','on_examples'),  # v1.11
 )  # v1.02
 
 # class TimelineView(web_pattgen.PatternView):  # v1.00  # v1.09 (entfallen)
-class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
+# class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.11 (entfallen)
+class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternView):  # v1.11
+    options_title='Beispiele'  # v1.11
     options_allow_delete=False  # v1.08
+    options_show_files=False  # v1.11
+    exchange_tab="patt2"  # v1.11
+
     def __init__(self,ctrl,page,grid_scale,offer_download=None):  # v1.00
         self.editor=None  # v1.00
         ui.add_css('.mll-timeline-sheet-tabs .q-tab[data-tabc] {background:var(--tab-color);color:var(--tab-fg)} .mll-timeline-sheet-tabs .q-tab--active[data-tabc] {background:linear-gradient(to bottom,var(--tab-mid),var(--tab-light) 55%,#fff);color:#102a43;box-shadow:inset 0 3px 0 var(--tab-color)}')  # v1.09
@@ -121,6 +138,7 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
             if self.ws.Name not in self.timeline_names():  # v1.08
                 self.ws=self.page.first_sheet()  # v1.06
             self.apply_toolbar_size()  # v1.02
+            if not hasattr(self.ws,"RGB_LED_CheckBox"):self.page.attach_controls()  # v1.11
             self.update_description()  # v1.00
             self.previous=read_pattern(self.page,self.ws)  # v1.00
             self.signature=fingerprint(self.previous)  # v1.00
@@ -131,8 +149,13 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
             self.editor_area.clear()  # v1.00
             with self.editor_area:  # v1.00
 #                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value))  # v1.00  # v1.01 (entfallen)
-                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.01
+#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
+#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Goto-Einstellungen':partial(self.timeline_original_dialog,13),'Spezialmodule':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
+#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
+#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Spezialmodus':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
+                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11
 #             self.show_pictures()  # v1.00  # v1.01 (entfallen)
+            self._shown_version=self.ws.tksheet.version  # v1.11
         finally:  # v1.00
             self._applying=False  # v1.00
 
@@ -241,6 +264,37 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
         for label in self.toolbar_labels:  # v1.02
             label.style(f'font-size:{web_toolbar.label_px(size)}px')  # v1.02
 
+    async def on_new_sheet(self):  # v1.11
+        if self.busy:return  # v1.11
+        source=self.ws  # v1.11
+        choice=await self.choose_new_timeline()  # v1.11
+        if choice not in ('empty','copy'):return  # v1.11
+        if self.ws is not source:return  # v1.11
+        if choice=='copy':  # v1.11
+            await self.tab_duplicate(source.Name)  # v1.11
+            return  # v1.11
+        from _web import web_sheet_tabs as WT  # v1.11
+        from _web.timeline_tabs import reserved_names,create_empty_timeline  # v1.11
+        check=lambda value:WT.validate_sheet_name(value,[sh.Name for sh in self.page.workbook.sheets],reserved=reserved_names())  # v1.11
+        name=await WT.ask_name(ui,tr('Neue Timeline'),tr('Neuer Name der Timeline'),WT.unique_name('Timeline',[sh.Name for sh in self.page.workbook.sheets]),check)  # v1.11
+        if not name:return  # v1.11
+        result={}  # v1.11
+        def create(ws):result['sheet']=create_empty_timeline(self.page,name)  # v1.11
+        if await self.action(create,refresh='never') and result.get('sheet') is not None:await self.goto_sheet(result['sheet'])  # v1.11
+
+    async def choose_new_timeline(self):  # v1.11
+        with ui.dialog() as dialog,ui.card().classes('max-w-full').style('width:fit-content;max-width:calc(100vw - 32px)!important'):  # v1.11
+#             ui.label(tr('Neue Timeline'))  # v1.11  # v1.11 (entfallen)
+            ui.label(tr('Neue Timeline')).classes('text-h6 text-center w-full')  # v1.11
+            ui.label(tr('Leer beginnen oder die aktuelle Timeline als Vorlage verwenden.')).classes('text-center w-full')  # v1.11
+            with ui.row().classes('justify-center items-center gap-3').style('width:max-content;max-width:100%'):  # v1.11
+                ui.button(tr('Leere Timeline anlegen'),on_click=lambda:dialog.submit('empty')).props('outline no-caps')  # v1.11
+                ui.button(tr('Daten von aktueller Timeline übernehmen'),on_click=lambda:dialog.submit('copy')).props('no-caps')  # v1.11
+                ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat').classes('mll-cancel')  # v1.11
+        result=await dialog  # v1.11
+        web_dialogs.safe_delete(dialog)  # v1.11
+        return result  # v1.11
+
     async def on_delete_timeline(self):  # v1.02
         if self.busy:  # v1.02
             return  # v1.02
@@ -248,7 +302,12 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
         if not self.page.is_data_sheet(target):  # v1.02
             ui.notify(tr('Main und die Hilfsseiten können nicht gelöscht werden.'),type='warning')  # v1.02
             return  # v1.02
-        if not await self.confirm(tr('Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.',name=target.Name)):  # v1.02
+#         if not await self.confirm(tr('Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.',name=target.Name)):  # v1.11  # v1.11 (entfallen)
+        choice=await self.confirm_timeline_delete(target)  # v1.11
+        if choice=='multiple':  # v1.11
+            self.choose_delete_timelines()  # v1.11
+            return  # v1.11
+        if not choice:  # v1.11
             return  # v1.02
         if self.ws is not target:  # v1.02
             return  # v1.02
@@ -257,24 +316,200 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
         if ok and result.get('deleted'):  # v1.02
             await self.goto_sheet(self.page.first_sheet())  # v1.02
 
+    async def confirm_timeline_delete(self,target):  # v1.11
+        with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[560px] max-w-full'):  # v1.11
+            ui.label(tr('Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.',name=target.Name))  # v1.11
+            with ui.row().classes('w-full justify-end'):  # v1.11
+                ui.button(tr('Mehrere Timelines löschen'),on_click=lambda:dialog.submit('multiple')).props('outline no-caps')  # v1.11
+                ui.button(tr('Löschen'),on_click=lambda:dialog.submit(True)).props('color=negative')  # v1.11
+                ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(False)).props('flat')  # v1.11
+        result=await dialog  # v1.11
+        web_dialogs.safe_delete(dialog)  # v1.11
+        return result  # v1.11
+
+    def choose_delete_timelines(self):  # v1.11
+        if self.busy:return  # v1.11
+        boxes=[]  # v1.11
+        with ui.dialog() as dialog,ui.card().classes('w-[480px] max-w-full'):  # v1.11
+            ui.label(tr('Timelines zum Löschen auswählen')).classes('text-h6')  # v1.11
+            def update_selection():delete_button.set_enabled(any(box.value for sh,box in boxes))  # v1.11
+            def select_all(event):  # v1.11
+                for sh,box in boxes:box.set_value(bool(event.value))  # v1.11
+                update_selection()  # v1.11
+            ui.checkbox(tr('Alle auswählen'),on_change=select_all)  # v1.11
+            with ui.column().classes('w-full gap-0').style('max-height:50vh;overflow:auto'):  # v1.11
+                for sh in self.page.data_sheets():boxes.append((sh,ui.checkbox(sh.Name,value=False,on_change=lambda:update_selection())))  # v1.11
+            with ui.row().classes('w-full justify-end'):  # v1.11
+                ui.button(tr('Abbrechen'),on_click=dialog.close).props('flat')  # v1.11
+                delete_button=ui.button(tr('Ausgewählte Timelines löschen'),on_click=lambda:self.delete_timeline_selection([sh for sh,box in boxes if box.value],dialog)).props('color=negative no-caps')  # v1.11
+                delete_button.disable()  # v1.11
+        dialog.open()  # v1.11
+
+    async def delete_timeline_selection(self,sheets,dialog):  # v1.11
+        if self.busy:return  # v1.11
+        targets=[]  # v1.11
+        for sh in sheets:  # v1.11
+            if any(sh is current for current in self.page.workbook.sheets) and self.page.is_data_sheet(sh) and not any(sh is target for target in targets):targets.append(sh)  # v1.11
+        if not targets:return  # v1.11
+        names='\n'.join(sh.Name for sh in targets)  # v1.11
+        if not await self.confirm(tr('Diese {count} Timelines löschen? Das kann nicht rückgängig gemacht werden.\n\n{names}',count=len(targets),names=names)):return  # v1.11
+        dialog.close()  # v1.11
+        deleted=[]  # v1.11
+        def remove(ws):  # v1.11
+            for sh in targets:  # v1.11
+                if not any(sh is current for current in self.page.workbook.sheets) or not self.page.is_data_sheet(sh):continue  # v1.11
+                visible=sh.Visible  # v1.11
+                try:  # v1.11
+                    sh.Visible=True  # v1.11
+                    if self.page.delete_sheet(sh):deleted.append(sh)  # v1.11
+                finally:  # v1.11
+                    if any(sh is current for current in self.page.workbook.sheets):sh.Visible=visible  # v1.11
+        ok=await self.action(remove,refresh='never')  # v1.11
+        if deleted:await self.goto_sheet(self.ws if any(self.ws is sh for sh in self.page.workbook.sheets) else self.page.first_sheet())  # v1.11
+
     async def on_test(self):  # v1.00
+        if self.editor is not None and self.editor.activation_issues():  # v1.11
+            ui.notify(self.editor.activation_issues()[0],type='warning')  # v1.11
+            return  # v1.11
         if self.editor is not None and self.editor.duration_issues():  # v1.00
             ui.notify(tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.'),type='warning')  # v1.00
             return  # v1.00
         await super().on_test()  # v1.00
 
     async def on_export(self):  # v1.00
+        if self.editor is not None and self.editor.activation_issues():  # v1.11
+            ui.notify(self.editor.activation_issues()[0],type='warning')  # v1.11
+            return  # v1.11
         if self.editor is not None and self.editor.duration_issues():  # v1.00
             ui.notify(tr('Zeitangaben unvollständig oder ungültig. Bitte rote Felder korrigieren.'),type='warning')  # v1.00
             return  # v1.00
         await super().on_export()  # v1.00
 
-    async def import_pattern(self):  # v1.00
-        await self.on_import()  # v1.00
-        active=self.page.workbook.ActiveSheet  # v1.00
-        if active is not None and self.page.is_data_sheet(active):  # v1.00
-            self.ws=active  # v1.00
-        self.reload_editor()  # v1.00
+    async def import_timeline_file(self):  # v1.11
+        if self.busy:return  # v1.11
+        if self.editor is not None:self.editor.commit()  # v1.11
+        from types import SimpleNamespace  # v1.11
+        await self.load_own_file(SimpleNamespace(close=lambda:None))  # v1.11
+
+    def export_timeline_file(self):  # v1.11
+        if self.busy:return  # v1.11
+        with ui.dialog() as dialog,ui.card().classes('w-96 max-w-full'):  # v1.11
+            ui.label(tr('Timelines exportieren')).classes('text-h6')  # v1.11
+            scope=ui.radio({'current':tr('Aktuelle Timeline exportieren'),'selected':tr('Ausgewählte Timelines exportieren')},value='current').classes('w-full')  # v1.11
+#             ui.button(tr('Exportieren'),on_click=lambda:self.export_timeline_selection([self.ws],dialog) if scope.value=='current' else self.choose_export_timelines(dialog)).props('no-caps')  # v1.11  # v1.11 (entfallen)
+            ui.label(tr('Dateiformat')).classes('text-subtitle2')  # v1.11
+#             file_format=ui.radio({'web':tr('WebMLL (UTF-8)'),'excel':tr('Export alte Version')},value='web').classes('w-full')  # v1.11  # v1.11 (entfallen)
+            file_format=ui.radio({'web':tr('MobaLedLib Studio'),'excel':tr('Export alte Version')},value='web').classes('w-full')  # v1.11
+            ui.button(tr('Exportieren'),on_click=lambda:self.export_timeline_selection([self.ws],dialog,excel_charset=file_format.value=='excel') if scope.value=='current' else self.choose_export_timelines(dialog,excel_charset=file_format.value=='excel')).props('no-caps')  # v1.11
+            ui.button(tr('Abbrechen'),on_click=dialog.close).props('flat no-caps')  # v1.11
+        dialog.open()  # v1.11
+
+#     def choose_export_timelines(self,previous):  # v1.11  # v1.11 (entfallen)
+    def choose_export_timelines(self,previous,excel_charset=False):  # v1.11
+        previous.close()  # v1.11
+        sheets=[self.page.find_sheet(name) for name in self.timeline_names()]  # v1.11
+        boxes=[]  # v1.11
+        with ui.dialog() as dialog,ui.card().classes('w-[480px] max-w-full'):  # v1.11
+            ui.label(tr('Timelines zum Exportieren auswählen')).classes('text-h6')  # v1.11
+            ui.checkbox(tr('Alle auswählen'),on_change=lambda event:[box.set_value(bool(event.value)) for sh,box in boxes])  # v1.11
+            with ui.column().classes('w-full gap-0').style('max-height:50vh;overflow:auto'):  # v1.11
+                for sh in sheets:boxes.append((sh,ui.checkbox(sh.Name,value=sh is self.ws)))  # v1.11
+            with ui.row().classes('w-full justify-end'):  # v1.11
+                ui.button(tr('Abbrechen'),on_click=dialog.close).props('flat no-caps')  # v1.11
+#                 ui.button(tr('Exportieren'),on_click=lambda:self.export_timeline_selection([sh for sh,box in boxes if box.value],dialog)).props('no-caps')  # v1.11  # v1.11 (entfallen)
+                ui.button(tr('Exportieren'),on_click=lambda:self.export_timeline_selection([sh for sh,box in boxes if box.value],dialog,excel_charset=excel_charset)).props('no-caps')  # v1.11
+        dialog.open()  # v1.11
+
+#     async def export_timeline_selection(self,sheets,dialog):  # v1.11  # v1.11 (entfallen)
+    async def export_timeline_selection(self,sheets,dialog,excel_charset=False):  # v1.11
+        if self.busy:return  # v1.11
+        if not sheets:  # v1.11
+            ui.notify(tr('Bitte mindestens eine gültige Timeline auswählen.'),type='warning')  # v1.11
+            return  # v1.11
+        if self.editor is not None:self.editor.commit()  # v1.11
+        dialog.close();result={}  # v1.11
+        def save(ws):  # v1.11
+            try:  # v1.11
+#                 result['file']=self.page.save_for_download(ws=sheets[0] if len(sheets)==1 else None,selected=sheets)  # v1.11  # v1.11 (entfallen)
+                result['file']=self.page.save_for_download(ws=sheets[0] if len(sheets)==1 else None,selected=sheets,excel_charset=excel_charset)  # v1.11
+            finally:  # v1.11
+                self.page.use(ws)  # v1.11
+        if await self.action(save,refresh='never') and 'file' in result:  # v1.11
+            path,name=result['file']  # v1.11
+            if self.offer_download is not None:self.offer_download(path,name)  # v1.11
+            else:  # v1.11
+                with open(path,'rb') as stream:ui.download(stream.read(),name)  # v1.11
+
+#     async def import_pattern(self):  # v1.11  # v1.11 (entfallen)
+#         await self.on_import()  # v1.11  # v1.11 (entfallen)
+#         active=self.page.workbook.ActiveSheet  # v1.11  # v1.11 (entfallen)
+#         if active is not None and self.page.is_data_sheet(active):  # v1.11  # v1.11 (entfallen)
+#             self.ws=active  # v1.11  # v1.11 (entfallen)
+#         self.reload_editor()  # v1.11  # v1.11 (entfallen)
+    async def choose_import_target(self):  # v1.11
+        with self.client:  # v1.11
+            with ui.dialog().props('persistent') as dialog,ui.card().classes('w-96 max-w-full'):  # v1.11
+                ui.label(tr('Timeline abrufen')).classes('text-h6')  # v1.11
+                ui.label(tr('Wie soll die Timeline übernommen werden?'))  # v1.11
+                with ui.row().classes('justify-end w-full'):  # v1.11
+                    ui.button(tr('Ersetzen'),on_click=lambda:dialog.submit('replace')).props('no-caps')  # v1.11
+                    ui.button(tr('Neues Blatt'),on_click=lambda:dialog.submit('new')).props('no-caps')  # v1.11
+                    ui.button(tr('Abbrechen'),on_click=lambda:dialog.submit(None)).props('flat no-caps').classes('mll-cancel')  # v1.11
+            choice=await dialog  # v1.11
+            web_dialogs.safe_delete(dialog)  # v1.11
+            if choice!='replace':return (choice,None)  # v1.11
+            names=[ws.Name for ws in self.page.workbook.sheets if ws.Name in self.timeline_names() and ws.Visible is not False]  # v1.11
+            with ui.dialog().props('persistent') as target_dialog,ui.card().classes('w-96 max-w-full'):  # v1.11
+                ui.label(tr('Welche Timeline soll ersetzt werden?')).classes('text-h6')  # v1.11
+                target=ui.select(names,value=self.ws.Name if self.ws.Name in names else (names[0] if names else None)).props('outlined dense').classes('w-full')  # v1.11
+                ui.label(tr('Die ausgewählte Timeline wird überschrieben.')).classes('text-sm')  # v1.11
+                with ui.row().classes('justify-end w-full'):  # v1.11
+                    button=ui.button(tr('Ersetzen'),on_click=lambda:target_dialog.submit(target.value)).props('no-caps')  # v1.11
+                    button.set_enabled(bool(names))  # v1.11
+                    ui.button(tr('Abbrechen'),on_click=lambda:target_dialog.submit(None)).props('flat no-caps').classes('mll-cancel')  # v1.11
+            name=await target_dialog  # v1.11
+            web_dialogs.safe_delete(target_dialog)  # v1.11
+            return ('replace',name) if name in names else (None,None)  # v1.11
+
+    async def on_import(self):  # v1.11
+        await super().on_import()  # v1.11
+        import proggen.F00_mainbuttons as F00  # v1.11
+        form=F00.Select_ProgGen_Src_Form  # v1.11
+        callback=form.Callback_Proc  # v1.11
+        def import_selected(ok,description,macro,row):  # v1.11
+            if not ok:return callback(ok,description,macro,row)  # v1.11
+            choice,name=web_dialogs.call_in_loop(self.choose_import_target,default=(None,None))  # v1.11
+            if choice is None:return  # v1.11
+            if choice=='replace':  # v1.11
+                target=next((ws for ws in self.page.workbook.sheets if ws.Name==name and ws.Name in self.timeline_names() and ws.Visible is not False),None)  # v1.11
+                if target is None:return  # v1.11
+                with self.page.activated():self.page.use(target)  # v1.11
+            return callback(ok,description,macro,row,overwrite_sheet=choice=='replace',new_sheet=choice=='new')  # v1.11
+        form.Callback_Proc=import_selected  # v1.11
+
+    async def import_pattern(self):  # v1.11
+        if self.busy:return  # v1.11
+        if self.editor is not None:self.editor.commit()  # v1.11
+        self._import_pending=True  # v1.11
+        await self.on_import()  # v1.11
+
+    def refresh(self):  # v1.11
+        if getattr(self,'_import_pending',False):  # v1.11
+            self.page.attach_controls()  # v1.11
+            self._import_pending=False  # v1.11
+            active=self.page.workbook.ActiveSheet  # v1.11
+            if active is not None and active.Name in self.timeline_names():self.ws=active  # v1.11
+        super().refresh()  # v1.11
+
+#     def options_extra(self,dialog):  # v1.11  # v1.11 (entfallen)
+#         async def open_modules():  # v1.11  # v1.11 (entfallen)
+#             dialog.close()  # v1.11  # v1.11 (entfallen)
+#             await self.timeline_modules()  # v1.11  # v1.11 (entfallen)
+#         ui.separator()  # v1.11  # v1.11 (entfallen)
+#         ui.button(tr('Spezialmodule'),on_click=open_modules).props('outline no-caps')  # v1.11  # v1.11 (entfallen)
+
+    def on_examples(self):  # v1.11
+        self.on_options()  # v1.11
 
     async def special_mode(self):  # v1.00
         await self.action(lambda ws:self.page.run_cell_dialog(ws,15,5))  # v1.00
@@ -350,4 +585,5 @@ class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.09
 
 
 def build(ctrl,page,grid_scale,offer_download=None):  # v1.00
+    web_pattgen.web_form_select.install()  # v1.11
     return TimelineView(ctrl,page,grid_scale,offer_download)  # v1.00

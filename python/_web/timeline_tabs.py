@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-04) - timeline_tabs.py
+# Datei-Version: 1.01 (2026-12-10) - timeline_tabs.py
 # Name: timeline_tabs.py
 # Path: _web/timeline_tabs.py
-# Version: 1.00
-# Last Update: 2026-12-04
+# Version: 1.01
+# Last Update: 2026-12-10
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-10 moosbewohner: Leere Timeline aus Originalvorlage ohne Dauer-/Goto-Daten erzeugen. Eigene Kopien erben keine Löschkennzeichnung geladener Beispiele.
 #   1.00 2026-12-04 moosbewohner: Originale Reitermenüs und Arbeitsmappenfunktionen für Timeline verwenden.
 from copy import deepcopy  # v1.00
 from nicegui import ui  # v1.00
@@ -27,6 +28,31 @@ def reserved_names():  # v1.00
     from headless.headless_pattgen import NON_DATA_SHEETS  # v1.00
     return NON_DATA_SHEETS  # v1.00
 
+def create_empty_timeline(page,name):  # v1.01
+    import pattgen.M08_Load_Sheet_Data as M08  # v1.01
+    from _web.timeline_bridge import MAX_STEPS  # v1.01
+    names=[sh.Name for sh in page.workbook.sheets]  # v1.01
+    clean,error=WT.validate_sheet_name(name,names,reserved=reserved_names())  # v1.01
+    if error:raise ValueError(error)  # v1.01
+    with page.activated():  # v1.01
+        M08.Create_New_Sheet(clean)  # v1.01
+        target=page.find_sheet(clean)  # v1.01
+        page.use(target)  # v1.01
+        from ExcelAPI import XLA_Application as X02  # v1.01
+        events=X02.Application.EnableEvents  # v1.01
+        X02.Application.EnableEvents=False  # v1.01
+        try:  # v1.01
+            for column in range(6,6+MAX_STEPS):  # v1.01
+                target.Cells(28,column).Value=''  # v1.01
+                target.Cells(47,column).Value=''  # v1.01
+            target.Cells(13,5).Value=''  # v1.01
+            target.Cells(22,5).Value=clean  # v1.01
+        finally:X02.Application.EnableEvents=events  # v1.01
+        page.attach_controls()  # v1.01
+        page.sync_pictures(target)  # v1.01
+        target.sheet_was_modified(None)  # v1.01
+        return target  # v1.01
+
 def duplicate_timeline(page, source, name):  # v1.00
     names=[s.Name for s in page.workbook.sheets]  # v1.00
     clean,error=WT.validate_sheet_name(name,names,reserved=reserved_names())  # v1.00
@@ -35,6 +61,9 @@ def duplicate_timeline(page, source, name):  # v1.00
     source.Copy(clean,After=source.Name,copydata=True)  # v1.00
     target=page.find_sheet(clean)  # v1.00
     target.setData(deepcopy(source.getData()),copyshapes=True)  # v1.00
+    controls=deepcopy(getattr(target,'persistent_controls_dict',None) or {})  # v1.01
+    controls.pop('loaded_example',None)  # v1.01
+    target.persistent_controls_dict=target.tksheet.persistent_controls_dict=controls  # v1.01
     target.set_tab_color(getattr(source,'tab_color',''))  # v1.00
     target.user_hidden=False  # v1.00
     target.Visible=True  # v1.00
