@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-27) - test_identify.py
+# Datei-Version: 1.03 (2026-12-11) - test_identify.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_identify.py
 # Path:           test_identify.py
-# Version:        1.02
-# Last Update:    2026-11-27
+# Version:        1.03
+# Last Update:    2026-12-11
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-11  Ohne schnelles Update (DynMode falsch) bleiben die Mainboard_LED Defines in der Kopfdatei (M06 1.27, Remove_Mainboard_LED_Defines mit DynMode); Write_Identify_Defines schreibt MLL_IDENTIFY auch ohne Konfigurationsdatei (ESP32: MLL_STATUS_LED_OFFSET, Pico: MLL_LED_BUS_PINS); die ino bindet MLLAdminCommunication.h dafuer ein
 #   1.02  2026-11-27  Pico: keine Mainboard_LED Defines mehr in der Kopfdatei (M06 1.26): Write_Pico_Mainboard_LED_Defines entfaellt, Remove_Mainboard_LED_Defines gilt auch fuer den Pico; MLLIdentify.h 1.01 setzt die Pins als Ausgang
 #   1.01  2026-11-27  ESP32: Remove_Mainboard_LED_Defines entfernt die Zeilen #undef/#define Mainboard_LEDn aus dem Konfigurationstext, andere Boards und andere Zeilen bleiben (M06 1.23)
 #   1.00  2026-11-23  Neu: Test von M06.Write_Pico_Mainboard_LED_Defines (Identify, Pico): fehlende Mainboard_LED1..3 werden als SI_0 geschrieben,
@@ -98,9 +99,54 @@ def test_esp32_mainboard_led_defines():
     check("ESP32: letzte Zeile ohne Zeilenende", ns["Remove_Mainboard_LED_Defines"]("  A\r\n  #define Mainboard_LED3  1") == "  A\r\n")
 
 
+def test_ohne_schnelles_update():
+    cfg = ("  #undef  Mainboard_LED1\r\n"
+           "  #define Mainboard_LED1  INCH_DCC_33_ONOFF\r\n"
+           "  Button(INCH_DCC_33_ONOFF)\r\n")
+    for board in ("ESP32", "PICO"):
+        ns = {"M02": types.SimpleNamespace(HT_PICO="PICO", HT_ESP32="ESP32", HT_NANO="NANO"), "M02a": types.SimpleNamespace(Get_BoardTyp=lambda b=board: b)}
+        exec(load_function("Remove_Mainboard_LED_Defines"), ns)
+        check(board + ": ohne schnelles Update bleiben die Mainboard_LED Defines", ns["Remove_Mainboard_LED_Defines"](cfg, False) == cfg)
+        check(board + ": mit schnellem Update werden sie entfernt", "Mainboard_LED" not in ns["Remove_Mainboard_LED_Defines"](cfg, True))
+    m06 = open(os.path.join(HERE, "proggen", "M06_Write_Header.py"), encoding="utf-8").read()
+    check("Der Aufruf in M06 gibt DynMode weiter", "ConfigTxt = Remove_Mainboard_LED_Defines(ConfigTxt, DynMode)" in m06)
+
+    class FP:
+        lines = []
+
+    def run(board, dyn, offset=7, controllers=()):
+        out = []
+        vb = types.SimpleNamespace(writeText=lambda fp, text, nl: out.append(text))
+        ns = {"VBFiles": vb, "M02": types.SimpleNamespace(HT_PICO="PICO", HT_ESP32="ESP32", HT_NANO="NANO"),
+              "M02a": types.SimpleNamespace(Get_BoardTyp=lambda: board), "WebMLL_Version": lambda: "6.22",
+              "Status_LED_Offset": offset, "STATUS_LED_CHANNEL": 7,
+              "M06SW": types.SimpleNamespace(Get_LED_Controller_List=lambda: list(controllers))}
+        exec(load_function("Write_Identify_Defines"), ns)
+        ns["Write_Identify_Defines"](FP(), dyn)
+        return out
+
+    out = run("ESP32", False, 12)
+    check("ESP32 ohne schnelles Update: MLL_IDENTIFY, MLL_FW_VERSION und MLL_STATUS_LED_OFFSET 12", any(l.startswith("#define MLL_IDENTIFY") for l in out) and any(l.startswith('#define MLL_FW_VERSION "6.22"') for l in out) and any(l.startswith("#define MLL_STATUS_LED_OFFSET 12 ") for l in out), out)
+    check("ESP32: kein MLL_LED_BUS_PINS", not any("MLL_LED_BUS_PINS" in l for l in out), out)
+    out = run("ESP32", False, -1)
+    check("ESP32 ohne Status Pixel (Offset -1): kein MLL_STATUS_LED_OFFSET", any(l.startswith("#define MLL_IDENTIFY") for l in out) and not any("MLL_STATUS_LED_OFFSET" in l for l in out), out)
+    out = run("PICO", False, -1, [(0, "20", 0, 5), (1, "21", 5, 5), (2, "13", 10, 1), (3, "x", 11, 1)])
+    check("Pico ohne schnelles Update: MLL_IDENTIFY und MLL_LED_BUS_PINS 13, 20, 21", any(l.startswith("#define MLL_IDENTIFY") for l in out) and any(l.startswith("#define MLL_LED_BUS_PINS 13, 20, 21 ") for l in out) and not any("MLL_STATUS_LED_OFFSET" in l for l in out), out)
+    out = run("PICO", False, -1)
+    check("Pico ohne LED Busse: kein MLL_LED_BUS_PINS", not any("MLL_LED_BUS_PINS" in l for l in out), out)
+    out = run("ESP32", True)
+    check("Mit schnellem Update: nur MLL_IDENTIFY (MLL_FW_VERSION schreibt M06 selbst)", len(out) == 1 and out[0].startswith("#define MLL_IDENTIFY"), out)
+    check("Nano: nichts", run("NANO", False) == [] and run("NANO", True) == [])
+
+    ino = open(os.path.join(HERE, "LEDs_AutoProg", "LEDs_AutoProg.ino"), encoding="utf-8").read()
+    check("ino: MLLAdminCommunication.h wird mit MLL_IDENTIFY eingebunden", '#if defined(MLL_IDENTIFY)' in ino and '#include "MLLAdminCommunication.h"' in ino)
+    check("ino: Empfang und MllIdentUpdate() auch mit MLL_IDENTIFY", ino.count("defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)") == 3 and ino.count("defined MLL_DYNAMIC_CONFIG || defined MLL_IDENTIFY") == 2)
+
+
 if __name__ == "__main__":
     test()
     test_undef()
     test_esp32_mainboard_led_defines()
+    test_ohne_schnelles_update()
     print("\n%d Pruefungen, %d Fehler" % (checks, failures))
     sys.exit(1 if failures else 0)
