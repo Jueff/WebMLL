@@ -1,9 +1,9 @@
-Datei-Version: 1.28 (2026-12-07) - RELEASE_Hinweise_6.20.md
-Gilt für MobaLedLib Studio 6.20
+Datei-Version: 1.29 (2026-12-11) - RELEASE_Hinweise_6.21.md
+Gilt für MobaLedLib Studio 6.21
 
-# MobaLedLib Studio 6.20
+# MobaLedLib Studio 6.21
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.20) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.77).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.21) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.78).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,18 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.20)
+## Neu seit Version 3.93 (3.94 bis 6.21)
+
+**Neu seit 6.20 (6.21 bis 6.21):**
+- **Timeline Editor erweitert (6.21, Pull Request 130 von moosbewohner):** Neue Timeline leer oder als Kopie, mehrere Timelines auf einmal löschen, beim Abrufen ersetzen oder neues Blatt anlegen, Import und Export (auch ZIP mit Auswahl und Altformat für Excel), gemeinsamer Farbwähler, Flash-Bedarf aufgeschlüsselt, Goto-Aktivierungen bequemer einstellen.
+- **Roter Taster nach dem Einschalten (6.21, Pull Request 128 von Jueff):** Ein Signal mit gespeichertem Zustand reagiert nach dem Einschalten schon beim ersten Druck auf Rot (Firmware `LEDs_AutoProg.ino`).
+- **Symbole nach Entf (6.21, Issue 131):** Nach Entf auf markierten Zeilen verschwinden auch die Symbole; Strg+Z bringt sie zurück.
+- **DMX512 und ESP32 Erweiterung (6.21):** Symbol und Name bleiben nach „Tabelle neu berechnen“ und „Tabelle reparieren“.
+- **Datenordner ohne Schreibrecht (6.21):** Nach einer Installation als Administrator stürzte der Start unter Windows 11 ab. Jetzt versucht das Programm die Rechte zu reparieren, sonst startet es mit einem Ersatzordner und erklärt die Abhilfe. Die Installation setzt die Rechte, wenn sie als Administrator lief.
+- **Port belegt (6.21, Issue 126):** Belegt ein anderes Programm den Port 8080, nennt die Meldung dessen Namen.
+- **Erweiterungen (6.21):** Eine normale Arduino-Bibliothek wird nicht als Erweiterung hinzugefügt; die Meldung verweist auf den Ordner `python/lib` und steht auch im Protokoll.
+- **LichtMaschine Pro (6.21, Issue 129, Teil):** Beim Trennen werden DTR und RTS freigegeben, damit das Gerät nicht im Reset hängen bleibt.
+- **Offen:** Issue 129 Punkt 1 (Reset beim Programmstart); Datenbytes des Regenbogen-Beispiels im Timeline Editor gegenüber Excel. Nicht an Hardware geprüft: Pull Request 128, Issue 129 (Checkliste Punkte 499 bis 509).
 
 **Neu seit 6.13 (6.14 bis 6.20):**
 - **Neue Knopfsymbole (6.14):** „Setup übertragen“ und „Setup simulieren“ im Programm Generator haben überarbeitete Symbole.

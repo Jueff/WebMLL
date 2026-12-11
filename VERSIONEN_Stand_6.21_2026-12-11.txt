@@ -1,17 +1,17 @@
-Datei-Version: 1.24 (2026-12-07) - VERSIONEN_Stand_6.20_2026-12-07.txt
+Datei-Version: 1.25 (2026-12-11) - VERSIONEN_Stand_6.21_2026-12-11.txt
 
-MobaLedLib Studio, Release-Stand 2026-12-07 (webmobaledlib.py Version 6.20) - Versionen der von Claude gelieferten Dateien im Ordner python
+MobaLedLib Studio, Release-Stand 2026-12-11 (webmobaledlib.py Version 6.21) - Versionen der von Claude gelieferten Dateien im Ordner python
 
 arduino_prefs.py                     1.02
-fast_paths.py                        1.01
+fast_paths.py                        1.02
 no_tk.py                             1.01
 pi_check.py                          1.05
 recover.py                           1.00
 release_tools.py                     1.09
 repair.py                            1.05
 test_headless_contract.py            1.01
-userdata.py                          1.03
-webmobaledlib.py                     6.20
+userdata.py                          1.04
+webmobaledlib.py                     6.21
 _web/__init__.py                     1.00
 _web/mll_graph.js                    1.17
 _web/mll_servocurve.js               1.03
@@ -24,13 +24,13 @@ _web/web_dialogs.py                  1.18
 _web/web_esp32_ota.py                1.10
 _web/web_firewall.py                 1.04
 _web/web_form_comport.py             1.57
-_web/web_form_exchange.py            1.06
+_web/web_form_exchange.py            1.07
 _web/web_form_firmware.py            1.07
 _web/web_form_firmware_download.py   1.03
 _web/web_form_house.py               1.12
 _web/web_house_tips.py               1.02
 _web/web_form_ledcoloranim.py        1.03
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_form_other.py               1.27
 _web/web_form_select.py              1.01
 _web/web_form_servoanim.py           1.08
@@ -47,9 +47,9 @@ _web/web_network.py                  1.01
 _web/web_params.py                   1.21
 _web/web_password.py                 1.02
 _web/web_pattern_test.py             1.01
-_web/web_pattgen.py                  1.26
+_web/web_pattgen.py                  1.27
 _web/web_pi_status.py                1.00
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 _web/web_serial_page.py              1.07
 _web/web_servotest.py                2.20
 _web/web_servotest2.py               1.07
@@ -65,12 +65,12 @@ _web/web_update.py                   1.18
 _web/web_viewswitch.py               1.02
 _web/web_z21.py                      1.07
 ExcelAPI/headless_sheet.py           1.04
-ExcelAPI/XLA_Application.py          1.26
+ExcelAPI/XLA_Application.py          1.27
 headless/__init__.py                 1.00
 headless/headless_app_controller.py  1.10
 headless/headless_controller.py      1.01
 headless/headless_esp32_ota.py       1.16
-headless/headless_extensions.py      1.03
+headless/headless_extensions.py      1.04
 headless/headless_firmware_dl.py     1.01
 headless/headless_git.py             1.01
 headless/headless_graph.py           1.07
@@ -81,7 +81,7 @@ headless/headless_hex_upload.py      1.01
 headless/headless_isp.py             1.00
 headless/headless_ledcoloranim.py    1.00
 headless/headless_pattern_test.py    1.00
-headless/headless_pattgen.py         1.22
+headless/headless_pattgen.py         1.23
 headless/headless_pico.py            1.04
 headless/headless_pio_cache.py       1.01
 headless/headless_proggen.py         1.11
@@ -102,7 +102,7 @@ mlpyproggen/DefaultConstants.py      1.01
 mlpyproggen/Pattern_Generator.py     1.01
 mlpyproggen/Prog_Generator.py        1.13
 pattgen/M08_Load_Sheet_Data.py       1.02
-pattgen/M17_Import_a_Dec_Macro.py    1.02
+pattgen/M17_Import_a_Dec_Macro.py    1.03
 pi/esp32_index_check.py              1.00
 proggen/clsExtension.py              1.01
 proggen/DieseArbeitsmappe.py         1.04
@@ -136,7 +136,7 @@ proggen/M70_Exp_Libraries.py         1.01
 proggen/Userform_House.py            1.01
 proggen/UserForm_Options.py          1.06
 proggen/Userform_Other.py            1.05
-vb2py/vbclasses.py                   1.04
+vb2py/vbclasses.py                   1.05
 vb2py/vbfunctions.py                 1.01
 
 csv/Web_Languages.csv (Katalog der Oberflaeche, 6 Sprachen)
@@ -154,10 +154,10 @@ test_dyn_config_wlan.py              1.06
 
 MobaLedTest_macroparamdef.json (Hinweise der Schrifteinstellungen, 4.49; Standardschrift 4.73)
 MobaLedTest_macrodef.json (Texte der Einstellungsseiten, 4.73)
-wiki/ (42 Seiten, Paket webmobaledlib_Wiki_Gesamt_Stand_6.20.zip, an die Menues ab 4.51 angepasst)
+wiki/ (42 Seiten, Paket webmobaledlib_Wiki_Gesamt_Stand_6.21.zip, an die Menues ab 4.51 angepasst)
 
-PDF (install_manual/): ANLEITUNG_Installation.pdf = Version 6.20 BETATEST_Checkliste.pdf = Version 4.77
-Ausserhalb des Ordners python: zip_erstellen.bat Version 1.11 (liegt neben dem Ordner python, ROOT_IN_ZIP=1), START_HIER.txt und START_HIER.md (die .txt kommt in den obersten Ordner des ZIP, die .md ist fuer GitHub), RELEASE_Ablauf.md, HOC_intern.md, HOC_Anwender.md (Stand 6.20), DATEIEN_IM_PAKET_Issue26.md (Liste der Dateien, die nicht ins Paket muessen)
+PDF (install_manual/): ANLEITUNG_Installation.pdf = Version 6.21 BETATEST_Checkliste.pdf = Version 4.78
+Ausserhalb des Ordners python: zip_erstellen.bat Version 1.11 (liegt neben dem Ordner python, ROOT_IN_ZIP=1), START_HIER.txt und START_HIER.md (die .txt kommt in den obersten Ordner des ZIP, die .md ist fuer GitHub), RELEASE_Ablauf.md, HOC_intern.md, HOC_Anwender.md (Stand 6.21), DATEIEN_IM_PAKET_Issue26.md (Liste der Dateien, die nicht ins Paket muessen)
 Neu seit 3.93 (Versionen 3.94 bis 4.79): Aenderungen in webmobaledlib.py, ExcelAPI, _web (web_tabs, web_params, web_form_options, web_serial, web_form_*, web_layout, web_log u.a.; neu: web_settings_transfer), headless (neu: headless_extensions; headless_esp32_ota mit Ausgabe zeilenweise und Abbrechen), proggen (M06_Write_Header_SW, M07_COM_Port, M08_ARDUINO, M38_Extensions u.a.), mlpyproggen/Prog_Generator.py, install (neue Symbole, Anleitung, Checkliste), csv/Web_Languages.csv, libraries (P_ScheduleMLX, P_ScheduleDuoMLX), images
 
 Neu seit 4.79 (Versionen 4.80 bis 4.93):
@@ -182,12 +182,12 @@ _web/web_params.py                   1.21
 _web/web_form_other.py               1.27
 _web/web_form_house.py               1.12
 _web/web_dialogs.py                  1.18
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_tabs.py                     1.45
 _web/web_access.py                   1.14
 _web/web_esp32_ota.py                1.10
 _web/web_form_servoanim.py           1.08
-_web/web_pattgen.py                  1.26
+_web/web_pattgen.py                  1.27
 proggen/M20_PageEvents_a_Functions.py 1.21
 proggen/M42_Dyn_Config.py            1.15
 proggen/M06_Write_Header.py          1.26
@@ -211,7 +211,7 @@ wiki/ (40 Seiten im Namensraum mobaledlibstudio)
 Neu seit 5.12 (Versionen 5.13 bis 5.25):
 _web/web_startpage.py                1.02   (neu: Startseite fuer Einsteiger, 5.23)
 _web/web_form_other.py               1.27
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_log.py                      1.18
 _web/web_tabs.py                     1.37   (Einstellung ShowStartPage)
 headless/headless_dyn_config.py      1.10
@@ -219,7 +219,7 @@ proggen/M06_Write_Header_SW.py       1.18
 proggen/M08_ARDUINO.py               1.46
 proggen/M42_Dyn_Config.py            1.15
 proggen/Userform_Other.py            1.05
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 LEDs_AutoProg/ESP32Extensions.h      (nur noch fuer den ESP32 kompiliert, 5.17)
 libraries/MobaLedLib/src/PicoFastLED.h  (showColor, 5.15)
 Startprogramme/README.txt            (neu: Namen der Startprogramme fuer die Startseite; die Startprogramme selbst liefert Harold)
@@ -227,45 +227,95 @@ csv/Web_Languages.csv                (neue Zeilen: Parameterformular, Startseite
 install/ANLEITUNG_Installation.md    5.25  (Abschnitt 2.4a Startseite)
 install/BETATEST_Checkliste.md       4.05  (Punkte 363 bis 370)
 wiki/ (42 Seiten; neu: startseite; geaendert: erstes_programm, modus, wz_programm_einstellungen, einfuehrung, faq, pg_tabelle, seiten_update)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
 Der Begriff LocoNet (geschuetzt) steht nicht mehr in der Oberflaeche und im Wiki; unveraendert bleiben der offizielle Lizenzdialog (Digitrax), das Bild LocoNetLicense.png, die Bibliothek LocoNet2 und die Z21-Konstanten.
 
-Neu seit 6.13 (Versionen 6.14 bis 6.20), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 6.20 (Versionen 6.21 bis 6.21), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
+install/BETATEST_Checkliste.md       4.78
+install/ANLEITUNG_Installation.md    6.21
+install/install_windows.bat          
+csv/Web_Languages.csv                
+ExcelAPI/XLA_Application.py          1.27
+webmobaledlib.py                     6.21
+LEDs_AutoProg/LEDs_AutoProg.ino      
+_web/web_table_sync.py               1.12
+_web/web_form_options.py             1.95
+_web/web_form_exchange.py            1.07
+_web/web_pattgen.py                  1.27
+_web/web_serial.py                   1.38
+_web/timeline_bridge.py              1.01
+_web/timeline_cells.py               1.02
+_web/timeline_editor.py              1.08
+_web/timeline_tabs.py                1.01
+_web/timeline_validation.py          1.01
+_web/web_timeline.py                 1.11
+test_timeline_cells.py               1.05
+test_timeline_toolbar.py             1.04
+test_timeline_transfer.py            1.01
+test_timeline_v37.py                 1.03
+ExcelAPI/P01_Worksheetcalc.py        1.00
+_web/timeline_activation.py          1.00
+_web/timeline_color_dialog.py        1.00
+_web/timeline_modules.py             1.00
+fast_paths.py                        1.02
+headless/headless_extensions.py      1.04
+headless/headless_pattgen.py         1.23
+images_btn/Examples_load.png         
+images_btn/Timeline_delete.png       
+images_btn/Timeline_export.png       
+images_btn/Timeline_import.png       
+images_btn/Timeline_new.png          
+images_btn/Timeline_retrieve.png     
+images_btn/Timeline_send.png         
+images_btn/Timeline_simulate.png     
+pattgen/M07_Save_Sheet_Data.py       1.00
+pattgen/M13_Goto_Act.py              1.00
+pattgen/M17_Import_a_Dec_Macro.py    1.03
+test_fast_paths.py                   1.00
+test_timeline_activation_v38.py      1.00
+test_timeline_color_dialog.py        1.00
+test_timeline_flash_v38.py           1.00
+test_userdata.py                     1.00
+userdata.py                          1.04
+vb2py/vbclasses.py                   1.05
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
+
+Neu seit 6.13 (Versionen 6.14 bis 6.20), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 install/BETATEST_Checkliste.md       4.77
 install/ANLEITUNG_Installation.md    6.20
 csv/Web_Languages.csv                
-ExcelAPI/XLA_Application.py          1.26
-webmobaledlib.py                     6.20
-_web/web_form_exchange.py            1.06
-_web/web_pattgen.py                  1.26
+ExcelAPI/XLA_Application.py          1.27
+webmobaledlib.py                     6.21
+_web/web_form_exchange.py            1.07
+_web/web_pattgen.py                  1.27
 _web/web_timeline2.py                1.01
 images_btn/Btn_Send_to_ARDUINO.png   
 images_btn/Btn_Simulate.png          
-_web/timeline_bridge.py              1.00
-_web/timeline_cells.py               1.01
+_web/timeline_bridge.py              1.01
+_web/timeline_cells.py               1.02
 _web/timeline_columns.py             1.00
-_web/timeline_editor.py              1.07
+_web/timeline_editor.py              1.08
 _web/timeline_history.py             1.00
 _web/timeline_pictures.py            1.00
-_web/timeline_tabs.py                1.00
-_web/timeline_validation.py          1.00
+_web/timeline_tabs.py                1.01
+_web/timeline_validation.py          1.01
 _web/web_sheet_tabs.py               1.06
-_web/web_timeline.py                 1.10
+_web/web_timeline.py                 1.11
 images_btn/Btn_Timeline_Picture.png  
 images_btn/Buttons_TL.png            
-test_timeline_cells.py               1.04
+test_timeline_cells.py               1.05
 test_timeline_host.py                1.00
 test_timeline_pictures.py            1.00
 test_timeline_tabs.py                1.00
-test_timeline_toolbar.py             1.03
-test_timeline_transfer.py            1.00
-test_timeline_v37.py                 1.02
+test_timeline_toolbar.py             1.04
+test_timeline_transfer.py            1.01
+test_timeline_v37.py                 1.03
 icons/Icon_Icon.png                  
 icons_gross/Icon_Icon.png            
 wiki/: einfuehrung 1.14, patterngenerator 1.07, pg_tabelle 1.26, pg_werkzeugleiste 1.18, programmgenerator 1.14, seiten_update 1.25, wz_programm_einstellungen 1.27 (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 6.05 (Versionen 6.06 bis 6.13), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 6.05 (Versionen 6.06 bis 6.13), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 pi/install_pi.sh                     
 install/BETATEST_Checkliste.md       4.75
 install/install_linux.sh             
@@ -273,7 +323,7 @@ install/ANLEITUNG_Installation.md    6.13
 install/install_mac.command          
 install/install_windows.bat          
 csv/Web_Languages.csv                
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 _web/web_update.py                   1.18
 _web/web_tabs.py                     1.45
 install/requirements-web.txt         1.02
@@ -289,9 +339,9 @@ _web/timeline2/timeline_validation_v33.py 1.00
 _web/timeline2/timeline_columns_v36.py 1.00
 test_timeline2.py                    1.00
 wiki/: faq 1.08, fehlersuche 1.18, installation 1.07, linux 1.09, patterngenerator 1.06, pg_grafisch 1.09, pg_tabelle 1.25, pg_werkzeugleiste 1.17, programmgenerator 1.13, seiten_update 1.24, wz_programm_einstellungen 1.26 (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 6.00 (Versionen 6.01 bis 6.05), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 6.00 (Versionen 6.01 bis 6.05), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 _web/web_form_other.py               1.27
 _web/web_macro_tree.py               1.16
 _web/web_params.py                   1.21
@@ -300,15 +350,15 @@ csv/Web_Languages.csv
 install/ANLEITUNG_Installation.md    6.05
 install/BETATEST_Checkliste.md       4.74
 proggen/M08_ARDUINO.py               1.46
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 platformio.ini                       
 test_hue_led.py                      1.01
 wiki/: faq 1.07, pg_tabelle 1.24, pg_speichern 1.12, wz_programm_einstellungen 1.25, fehlersuche 1.17, pg_arduino 1.24 (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.91 (Versionen 5.92 bis 6.00), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.91 (Versionen 5.92 bis 6.00), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 _web/web_dialogs.py                  1.18
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_startpage.py                1.20
 csv/Web_Languages.csv                
 install/ANLEITUNG_Installation.md    6.00
@@ -316,16 +366,16 @@ install/BETATEST_Checkliste.md       4.73
 proggen/M06_Write_Header_SW.py       1.18
 proggen/M17_Import_old_Data.py       1.06
 proggen/M18_Save_Load.py             1.13
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 csv/Lichtmaschinen_prop.json         
 test_startpage_sortierung.py         1.00
 wiki/: faq 1.06, pg_speichern 1.11, startseite 1.05 (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.84 (Versionen 5.85 bis 5.91), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.84 (Versionen 5.85 bis 5.91), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 KI_prompt/KI_ENTWICKLUNG_Prompt.md   1.08
 _web/web_form_house.py               1.12
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 _web/web_servotest.py                2.20
 _web/web_update.py                   1.18
 csv/Web_Languages.csv                
@@ -337,14 +387,14 @@ install/ANLEITUNG_Installation.md    5.91
 install/BETATEST_Checkliste.md       4.64
 proggen/M20_PageEvents_a_Functions.py 1.21
 proggen/M32_DCC.py                   1.05
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 images/Mini_image.png                
 test_servo_slider.py                 1.06
 test_pio_core_dir.py                 1.00
 wiki/: wz_servo 1.15, pg_tabelle 1.23, pg_arduino 1.23, pg_werkzeugleiste 1.16, seiten_update 1.22 (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.71 (Versionen 5.72 bis 5.84), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.71 (Versionen 5.72 bis 5.84), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 KI_prompt/KI_ENTWICKLUNG_Prompt.md   1.06
 MobaLedTest_macrodef.json            
 Startprogramme/README.txt            
@@ -352,16 +402,16 @@ _web/web_colorcheck.py               1.14
 _web/web_dcckeyboard.py              1.06
 _web/web_dialogs.py                  1.18
 _web/web_form_comport.py             1.57
-_web/web_form_exchange.py            1.06
+_web/web_form_exchange.py            1.07
 _web/web_form_firmware.py            1.07
 _web/web_form_ledcoloranim.py        1.03
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_form_other.py               1.27
 _web/web_form_servoanim.py           1.08
 _web/web_house_tips.py               1.02
 _web/web_log.py                      1.18
 _web/web_macro_tree.py               1.16
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 _web/web_servotest.py                2.20
 _web/web_servotest2.py               1.07
 _web/web_soundtest.py                1.07
@@ -378,7 +428,7 @@ proggen/M08_ARDUINO.py               1.46
 proggen/M09_Language.py              1.10
 proggen/M18_Save_Load.py             1.13
 proggen/Userform_Other.py            1.05
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 csv/Lichtmaschinen_prop.json         
 test_hardware_dialog.py              1.02
 test_port_hint.py                    1.01
@@ -400,9 +450,9 @@ test_pico_driver.py                  1.00
 test_log_finished.py                 1.00
 LEDs_AutoConfig/include_dir/MobaLedLib.h 
 wiki/: Schreibweise LichtMaschine auf allen Seiten (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.65 (Versionen 5.66 bis 5.71), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.65 (Versionen 5.66 bis 5.71), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 test_lm_channels.py                  1.01
 KI_prompt/KI_ENTWICKLUNG_Prompt.md   1.04
 install/BETATEST_Checkliste.md       4.46
@@ -410,22 +460,22 @@ install/ANLEITUNG_Installation.md    5.71
 test_servo_slider.py                 1.06
 test_connect_open_error.py           1.00
 csv/Web_Languages.csv                
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 _web/web_servotest2.py               1.07
 _web/web_servotest.py                2.20
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 _web/web_soundtest.py                1.07
 test_shutdown_notice.py              1.04
 test_macro_tree_dblclick.py          1.04
 _web/web_shutdown_notice.py          1.04
 _web/web_macro_tree.py               1.16
 proggen/M18_Save_Load.py             1.13
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_dialogs.py                  1.18
 wiki/: geaendert pg_arduino, wz_monitor, werkzeuge, pg_speichern, aktualisieren, fehlersuche, pg_tabelle, wz_servo, seiten_update (im Wiki-Paket)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.60 (Versionen 5.61 bis 5.65), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.60 (Versionen 5.61 bis 5.65), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 proggen/M06_Write_Header_SW.py       1.18
 proggen/M42_Dyn_Config.py            1.15
 proggen/M08_ARDUINO.py               1.46
@@ -456,22 +506,22 @@ csv/PA_Named_Ranges.csv
 test_usb_list.py                     1.01
 test_hardware_dialog.py              1.02
 test_identify.py                     1.02
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 LEDs_AutoProg/MLLDynConfig.h         
 LEDs_AutoProg/MLLIdentify.h          
 LEDs_AutoProg/LEDs_AutoProg.ino      
 _web/web_usb_list.py                 1.01
 _web/web_startpage.py                1.20
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_log.py                      1.18
 _web/web_form_comport.py             1.57
 _web/web_ansi.py                     1.00
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 mlpyproggen/Prog_Generator.py        1.13
 mlpyproggen/named_ranges.csv         
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21)
 
-Neu seit 5.54 (Versionen 5.55 bis 5.60), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.54 (Versionen 5.55 bis 5.60), geaenderte Dateien (alle: webmobaledlib_Dateien_Stand_6.21.zip):
 proggen/M06_Write_Header_SW.py       1.18
 proggen/M20_PageEvents_a_Functions.py 1.21
 proggen/M42_Dyn_Config.py            1.15
@@ -496,20 +546,20 @@ csv/Web_Languages.csv
 csv/Lichtmaschinen_prop.json         
 test_port_labels.py                  1.00
 test_identify.py                     1.02
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 LEDs_AutoProg/LEDs_AutoProg.ino      
 _web/web_layout.py                   1.23
-_web/web_table_sync.py               1.11
+_web/web_table_sync.py               1.12
 _web/web_servotest2.py               1.07
 _web/web_startpage.py                1.20
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 _web/web_logging.py                  1.06
 _web/web_form_comport.py             1.57
 _web/web_form_ledcoloranim.py        1.03
 _web/web_form_house.py               1.12
 _web/web_servotest.py                2.20
 _web/web_serial_page.py              1.07
-_web/web_serial.py                   1.37
+_web/web_serial.py                   1.38
 _web/web_form_other.py               1.27
 _web/web_tabs.py                     1.45
 _web/web_form_firmware.py            1.07
@@ -517,9 +567,9 @@ _web/web_soundtest.py                1.07
 _web/web_house_tips.py               1.02
 _web/web_form_servoanim.py           1.08
 test_dblclick_setting.py             1.00
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
 
-Neu seit 5.25 (Versionen 5.26 bis 5.40), Auswahl der wichtigsten Dateien (alle geaenderten Dateien: webmobaledlib_Dateien_Stand_6.20.zip):
+Neu seit 5.25 (Versionen 5.26 bis 5.40), Auswahl der wichtigsten Dateien (alle geaenderten Dateien: webmobaledlib_Dateien_Stand_6.21.zip):
 _web/web_startpage.py                1.20
 _web/web_colorcheck.py               1.14
 _web/web_form_other.py               1.27
@@ -527,18 +577,18 @@ _web/web_macro_tree.py               1.16
 _web/web_tabs.py                     1.45
 _web/web_dialogs.py                  1.18
 _web/web_form_comport.py             1.57
-_web/web_form_options.py             1.94
+_web/web_form_options.py             1.95
 proggen/M09_Select_Macro.py          1.02
 proggen/M06_Write_Header_SW.py       1.18
 proggen/M60_CheckColors.py           1.01
-webmobaledlib.py                     6.20
+webmobaledlib.py                     6.21
 csv/Lichtmaschinen_prop.json        1.01  (neu: Liste der Lichtmaschinen fuer die Startseite)
 Startprogramme/README.txt            (Namen der Startprogramme; die Startprogramme *.MLL_pgf liefert Harold noch)
 csv/Web_Languages.csv                (neue Zeilen nur Deutsch und Englisch, 7 Spalten)
 install/ANLEITUNG_Installation.md    5.39  (Abschnitt 2.4a Startseite)
-install/BETATEST_Checkliste.md       4.77  (Punkte bis 498)
+install/BETATEST_Checkliste.md       4.78  (Punkte bis 509)
 wiki/ (43 Dateien; geaendert: startseite, wz_farbtest, pg_tabelle)
-Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.20), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
+Ausserhalb des Ordners python: HOC_intern.md, HOC_Anwender.md (Stand 6.21), LIESMICH_Wiki_Gesamt.md (im Wiki-Paket)
 
 Neu in 5.40 und 5.41 (Release MobaLedLib 3.6.0):
 proggen/M02_Public.py                1.06   (Lib_Version_Nr 3.6.0, Test_Suffix leer)
