@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.78 (2026-12-11), gilt für Version 6.21*
+*Datei-Version: 4.79 (2026-12-11), gilt für Version 6.22*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -616,3 +616,4 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 507. **Timeline Editor: Abrufen, Übertragen und Goto-Eingänge (6.21, zu prüfen, mit Hardware):** Abrufen mit Ersetzen und neuem Blatt; direkte Übertragung per USB und WLAN mit vorhandener und leerer Adresse; Goto-Arten mit und ohne Eingang. Erwartung: richtige Ziel-Timeline, Zuordnungsabfrage nur bei benötigtem Eingang, automatische Abläufe schreiben nichts in die Adressspalte.
 508. **Timeline Editor: Dateiformate und Farben (6.21, zu prüfen):** Einzel- und Mehrfach-ZIP mit Bildern importieren, Studio- und Altformat exportieren und in Excel laden; RGB/HSV und Startkanal wechseln. Erwartung: Auswahl beachtet, `_oldVersion` im Dateinamen beim Altformat, richtige Kanalzuordnung.
 509. **Timeline Editor: Überblenden mit x (6.21, zu prüfen):** Excel-Datei mit kleinem und großem x importieren. Erwartung: dasselbe XPattern. Die Datenbytes zusätzlich mit Excel vergleichen (laut Pull Request 130 noch offen).
+510. **Schneller Upload nach geänderten Zielvariablen (6.22, Issue 134, zu prüfen, mit Hardware):** Mit ESP32 oder Pico eine Tabelle mit einem PushButton-Makro zur LichtMaschine übertragen, danach ein weiteres Makro mit Zielvariable hinzufügen oder entfernen und erneut „Setup übertragen“. Erwartung: Es geht der schnelle Weg (nur die Konfiguration), die Firmware wird nicht neu übertragen.

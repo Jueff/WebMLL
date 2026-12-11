@@ -1,9 +1,14 @@
-Datei-Version: 1.212 (2026-12-11) - HOC_Anwender.md
-Stand: Version 6.21
+Datei-Version: 1.213 (2026-12-11) - HOC_Anwender.md
+Stand: Version 6.22
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.22 (2026-12-11): Schneller Upload bei geänderten Zielvariablen
+
+Korrekturen:
+- Ändern sich nur die Zielvariablen (zum Beispiel kommt ein PushButton-Makro dazu), geht der schnelle Upload wieder; die Firmware muss dafür nicht mehr vollständig übertragen werden (Issue 134).
 
 ## Version 6.21 (2026-12-11): Timeline Editor erweitert, Fehler aus Forum und GitHub
 

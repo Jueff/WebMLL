@@ -1,8 +1,8 @@
-# Datei-Version: 6.21 (2026-12-11) - webmobaledlib.py
+# Datei-Version: 6.22 (2026-12-11) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.21
+# Version:        6.22
 # Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -497,6 +497,7 @@
 #                     neu berechnen/reparieren (fast_paths 1.02); Datenordner nicht beschreibbar: kein Absturz, Meldung mit Abhilfe (userdata 1.04, web_table_sync 1.12,
 #                     install_windows.bat 1.15); Issue 126: Programm auf dem Port wird genannt (port_owner); Erweiterungen: Fehler im Protokoll, klarere Meldung (web_form_options 1.95,
 #                     headless_extensions 1.04); Issue 129: DTR/RTS vor dem Schliessen aus (web_serial 1.38); .MLL_pcf mit LF-Zeilenende lesbar (vbclasses 1.05)
+#   6.22  2026-12-11  Issue 134: Ändern sich nur die Zielvariablen (zum Beispiel ein PushButton kommt dazu), verlangte der schnelle Upload eine vollständige Firmware: Der Block Output Channels (START_VARIABLES, Nummern der Zielvariablen) stand außerhalb der Marken //MLLDYN_BEGIN und //MLLDYN_END und ging in die Firmware-Signatur ein; er steht jetzt zwischen den Marken (M06_Write_Header_SW 1.19, test_dyn_config 1.07)
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -867,7 +868,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_dialogs.py": "1.18", "proggen/M17_Import_old_Data.py": "1.05", "_web/web_form_options.py": "1.94",  # v5.97
     "proggen/M17_Import_old_Data.py": "1.06",  # v5.98
     "_web/web_startpage.py": "1.20",  # v5.99
-    "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00
+    # "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00  # v6.22 (entfallen)
+    "proggen/M06_Write_Header_SW.py": "1.19",  # v6.22
     "proggen/M08_ARDUINO.py": "1.46",  # v6.01
     "_web/web_macro_tree.py": "1.16",  # v6.02
     "_web/web_tabs.py": "1.43", "_web/web_params.py": "1.21",  # v6.03
@@ -2271,7 +2273,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
 # VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
-VERSION = "6.21 (2026-12-11)"  # v6.21
+# VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
+VERSION = "6.22 (2026-12-11)"  # v6.22
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

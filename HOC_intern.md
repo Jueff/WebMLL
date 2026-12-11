@@ -1,5 +1,5 @@
-Datei-Version: 1.209 (2026-12-11) - HOC_intern.md
-Stand: Version 6.21
+Datei-Version: 1.210 (2026-12-11) - HOC_intern.md
+Stand: Version 6.22
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,24 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.22 (2026-12-11): Issue 134, schneller Upload bei geänderten Ausgangskanälen
+
+**Fehler:** Ändern sich nur die Zielvariablen (zum Beispiel kommt ein PushButton-Makro hinzu oder fällt weg), verschieben sich die Nummern der Ausgangskanäle. Der schnelle Upload (Konfiguration getrennt von der Firmware, `MLL_DYNAMIC_CONFIG`) hätte dann nur die Konfigurationsdatei schicken müssen, verlangte aber eine vollständige Firmware.
+
+**Ursache:** `Write_Switches_Header_File_Part_A` (`M06_Write_Header_SW.py`) schrieb den Block `//*** Output Channels ***` mit `#define START_VARIABLES` und den `#define`-Zeilen der Zielvariablen (`Servo0` …) außerhalb der Marken `//MLLDYN_BEGIN` und `//MLLDYN_END`. `normalize_header` (`headless_dyn_config.py`) lässt nur den Inhalt zwischen den Marken aus der Firmware-Signatur, der Block ging also in die Signatur ein. Die Eingangskanäle (`INCH_xxx`) und `TOTAL_VARIABLES` standen schon zwischen den Marken (M06_Write_Header 1.22, M06_Write_Header_SW 1.16).
+
+**Umsetzung:** Im Modus `MLL_DYNAMIC_CONFIG` (`M42.Active()`) steht der ganze Block jetzt zwischen den Marken. Die Namen der Zielvariablen kommen nur in der Konfigurationstabelle (Abschnitt `CONFIG_ONLY`, ebenfalls zwischen den Marken) vor, `START_VARIABLES` benutzt keine Firmware-Datei. Eine Ersetzung der Namen durch die Nummern in `normalize_header` wie bei `INCH_xxx` ist deshalb nicht nötig. Die klassische Kopfdatei (ATmega) bleibt unverändert.
+
+**Tests:** `test_dyn_config.py` 1.07 prüft `normalize_header`: mit Marken ändern andere Nummern der Ausgangskanäle die Signatur nicht, ohne Marken (bisheriger Zustand) schon. Der Generator selbst ist nur über `py_compile` und Lesen der Änderung geprüft; es gibt keinen Test, der eine Kopfdatei erzeugt.
+
+**Nicht geprüft:** Ein Upload auf echter Hardware (zuerst Programm mit PushButton übertragen, dann eine Zielvariable hinzufügen oder entfernen und erneut senden). Wird eine Variable außerhalb der Konfigurationstabelle benutzt (zum Beispiel in einer Erweiterung außerhalb der Marken), ginge eine geänderte Nummer an der Signatur vorbei; solche Stellen sind im Code nicht bekannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.22 | VERSION, REQUIRED_FILES, History |
+| `proggen/M06_Write_Header_SW.py` | 1.19 | Block Output Channels zwischen //MLLDYN_BEGIN und //MLLDYN_END |
+| `test_dyn_config.py` | 1.07 | Test der Ausgangskanäle zwischen den Marken |
 
 ## 6.21 (2026-12-11): Gesammelte Punkte (PR 128, PR 130, Issues 131, 129, 126, Forum)
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-27) - test_dyn_config.py
+# Datei-Version: 1.07 (2026-12-11) - test_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config.py
 # Path:           test_dyn_config.py
-# Version:        1.06
-# Last Update:    2026-11-27
+# Version:        1.07
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-11  Issue 134: Ausgangskanal-Defines (START_VARIABLES, Nummern der Zielvariablen) zwischen den Marken MLLDYN ändern die Signatur nicht, ohne die Marken schon. Zeilen mit '# v1.07'
 #   1.06  2026-11-27  Format 8: Anzahl der Mainboard LEDs im Parameter-Block, Aufbau und ungueltige Mainboard LEDs, Bau der Konfigurationsdatei mit der Tabelle (build_blob). Zeilen mit '# v1.06'
 #   1.05  2026-11-27  Eingangskanal-Defines und TOTAL_SWITCHES_* stehen zwischen den Marken MLLDYN: die Signatur beruecksichtigt die Nummern weiterhin (headless_dyn_config 1.08). Zeilen mit '# v1.05'
 #   1.04  2026-11-27  Uebertragung ueber die schon offene Verbindung (SharedLink, M42.Reuse_Connection): die Verbindung wird nicht geschlossen. Zeilen mit '# v1.04'
@@ -356,6 +357,24 @@ def test_inch_defines_inside_the_markers():
     check("zwischen den Marken oder davor: dieselbe Signaturbasis", outside == norm, (outside, norm))
 
 
+# ---------------------------------------------------------------- Ausgangskanal-Defines zwischen den Marken (v1.07, Issue 134)
+def test_output_channels_inside_the_markers():  # v1.07
+    head = "#define X 1\n"  # v1.07
+
+    def block(start, marks):  # v1.07
+        text = ("//*** Output Channels ***\n#define START_VARIABLES   %d   // Define the start number for the variables.\n"  # v1.07
+                "#define Servo0   %d   // Z21-RM-Rückmelder\n#define Servo1   %d\n" % (start, start, start + 1))  # v1.07
+        return "//MLLDYN_BEGIN\n" + text + "//MLLDYN_END\n" if marks else text  # v1.07
+    use = "//MLLDYN_BEGIN\nConfig(Servo1, 5)\n//MLLDYN_END\n"  # v1.07: die Namen stehen nur in der Konfigurationstabelle
+    a = DC.normalize_header(head + block(10, True) + use)  # v1.07
+    b = DC.normalize_header(head + block(14, True) + use)  # v1.07
+    check("Ausgangskanaele zwischen den Marken: andere Nummern aendern die Signatur nicht", a == b, (a, b))  # v1.07
+    check("Ausgangskanaele zwischen den Marken: kein define in der Signatur", "START_VARIABLES" not in a and "Servo0" not in a, a)  # v1.07
+    c = DC.normalize_header(head + block(10, False) + use)  # v1.07
+    d = DC.normalize_header(head + block(14, False) + use)  # v1.07
+    check("Ausgangskanaele ohne Marken (Fehler Issue 134): andere Nummern aendern die Signatur", c != d)  # v1.07
+
+
 # ---------------------------------------------------------------- Uebertragung ueber die offene Verbindung (v1.04)
 class FakeConnectedController:
     """Controller mit offener Verbindung (EFFECT Mode): schreibt auf das Ersatzgeraet und gibt dessen ~MLLCFG-Antworten wie der Empfangsthread in cfg_lines"""
@@ -524,7 +543,7 @@ def test_translation():
 
 
 if __name__ == "__main__":
-    for f in (test_format, test_signature, test_params, test_paths, test_build, test_build_mainboard, test_protocol, test_inch_defines_inside_the_markers, test_shared_connection, test_output, test_translation):
+    for f in (test_format, test_signature, test_params, test_paths, test_build, test_build_mainboard, test_protocol, test_inch_defines_inside_the_markers, test_output_channels_inside_the_markers, test_shared_connection, test_output, test_translation):
         try:
             f()
         except Exception as e:                              # noqa: BLE001

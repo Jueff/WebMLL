@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-12-02) - M06_Write_Header_SW.py
+# Datei-Version: 1.19 (2026-12-11) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.18
-# Last Update:    2026-12-02
+# Version:        1.19
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-11  Issue 134: Im Modus MLL_DYNAMIC_CONFIG steht der Block '//*** Output Channels ***' (START_VARIABLES und die #define-Zeilen der Zielvariablen) zwischen //MLLDYN_BEGIN und //MLLDYN_END, weil die Nummern der Ausgangskanäle zur Konfiguration gehören und nicht zur Firmware; sie ändern die Firmware-Signatur nicht mehr, der schnelle Upload bleibt möglich. Zeilen mit '# v1.19'
 #   1.18  2026-12-02  Issue 111: #include "DMXInterface.h" mit der Schreibweise der Bibliotheksdatei (vorher DmxInterface.h: unter Linux und macOS nicht gefunden, Windows merkt den Unterschied nicht). Zeile mit # v1.18
 #   1.17  2026-11-27  Check_one_Switch_Lists_for_SPI_Pins und Check_Switch_Lists_for_SPI_Pins entfernt (SPI wird nicht mehr unterstuetzt). Zeilen mit '# v1.17'
 #   1.16  2026-11-27  Im Modus MLL_DYNAMIC_CONFIG stehen TOTAL_SWITCHES_A bis D und TOTAL_VARIABLES zwischen //MLLDYN_BEGIN und //MLLDYN_END (Informationswerte, nicht Teil der Firmware). Zeilen mit '# v1.16'
@@ -1363,9 +1364,13 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
     if DstVar_List != ' ':
         # #defines for the Output variables
         Min_Channel = WorksheetFunction.Min(Min_Channel, Channel)
+        if M42.Active():  # v1.19: die Nummern der Ausgangskanäle gehören zur Konfiguration, nicht zur Firmware (Issue 134)
+            VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.19
         VBFiles.writeText(fp, '//*** Output Channels ***', '\n')
         VBFiles.writeText(fp, '#define START_VARIABLES   ' + M30.AddSpaceToLen(str(Channel), 41) + '// Define the start number for the variables.', '\n')
         Channel = Print_DstVar_List(fp, Channel,Min_Channel)
+        if M42.Active():  # v1.19
+            VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.19
         VBFiles.writeText(fp, '', '\n')
     if SwitchD_InpCnt > 0:
         VBFiles.writeText(fp, 'const PROGMEM uint8_t SwitchD_Pins[] = ' + M30.AddSpaceToLen('{ ' + Replace(SwitchD_InpLst, ' ', ',') + ' };', 28) + '// Array of pins which read switches \'D\'', '\n')
