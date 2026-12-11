@@ -1,12 +1,13 @@
-# Datei-Version: 1.30 (2026-11-30) - M07_COM_Port_New.py
+# Datei-Version: 1.31 (2026-12-11) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.30
-# Last Update:    2026-11-30
+# Version:        1.31
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
 #   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
 #   1.28  2026-11-26  Die Liste in csv/Lichtmaschinen_prop.json heisst devices (der alte Name Lichtmaschinen wird noch gelesen). Zeile mit '# v1.28'
@@ -294,7 +295,14 @@ def _Open_Serial(Port, Board, Timeout):  # v1.13
     if Board != "pico":
         ser.dtr = False
         ser.rts = False
+    try:  # v1.31
+        from _web.web_serial import signal_text  # v1.31
+        logging.getLogger(__name__).info("Geräteauswahl öffnet %s (Board %s): Steuerleitungen vor open(): %s", Port, Board, signal_text(ser))  # v1.31
+    except Exception:  # noqa: BLE001  # v1.31
+        signal_text = None  # v1.31
     ser.open()
+    if signal_text:  # v1.31
+        logging.getLogger(__name__).info("Geräteauswahl hat %s geöffnet: Steuerleitungen: %s", Port, signal_text(ser))  # v1.31
     return ser
 
 

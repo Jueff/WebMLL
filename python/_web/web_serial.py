@@ -1,8 +1,8 @@
-# Datei-Version: 1.38 (2026-12-11) - web_serial.py
+# Datei-Version: 1.39 (2026-12-11) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.38
+# Version:        1.39
 # Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -47,6 +47,12 @@
 #   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
 #   1.38  2026-12-11  Version 6.21, Issue 129 (LM Pro haengt nach Trennen/Neu verbinden im Reset): vor dem Schliessen des Anschlusses werden DTR und RTS ausgeschaltet
 #                     (ausser beim Pico), damit kein Reset-Pegel am Geraet stehen bleibt (_close_serial)
+#   1.39  2026-12-11  Issue 129: Das Verbindungsprotokoll nennt die Steuerleitungen (DTR, RTS, CTS, DSR, RI, CD, signal_text) beim Öffnen (vor und nach open()), nach der Wartezeit,
+#                     nach der Startmeldung und beim Schließen (vorher, nach dem Ausschalten, danach), dazu den Grund der Entscheidung für DTR/RTS (_dtr_reason), die USB-Daten des Anschlusses,
+#                     die Reset-Meldung des ESP32 (Boot-ROM, 'rst:') und die Zeit bis zur Startmeldung. Schließen nennt den Anlass (_close_serial mit grund).
+#                     Korrektur (Protokoll des Testers: ESP32 am CP210x wurde beim automatischen Verbinden beim Start mit DTR und RTS an geöffnet und zurückgesetzt, weil im Blatt noch Pico stand):
+#                     DTR und RTS richten sich beim Öffnen nach dem Typ des Anschlusses laut USB-Kennung (Pico an, Nano/Uno und ESP32 aus) und erst danach nach dem Board im Blatt (_dtr_for_port);
+#                     Schließen schaltet RTS vor DTR aus (nie DTR=0 bei RTS=1) und folgt dem Zustand beim Öffnen (_dtr_on_open), nicht dem Blatt
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -93,6 +99,50 @@ def _const(name: str, default):
         return getattr(DF, name, default)
     except Exception:                                     # noqa: BLE001
         return default
+
+
+def _level(value) -> str:  # v1.39
+    return "?" if value is None else ("1" if value else "0")
+
+
+def esp32_reset_hint(dtr, rts) -> str:  # v1.39
+    """Wirkung von DTR und RTS an der üblichen Auto-Reset-Schaltung des ESP32 (zwei Transistoren, wie auf den Entwicklungsplatinen):
+    RTS=1 bei DTR=0 hält den Chip im Reset (EN niedrig), DTR=1 bei RTS=0 zieht GPIO0 nach unten (Download-Modus beim nächsten Reset), sonst läuft er.
+    Gilt nur für Platinen mit dieser Schaltung; der Pegel am Chip ist daraus abgeleitet, nicht gemessen."""  # v1.39
+    if dtr is None or rts is None:  # v1.39
+        return ""  # v1.39
+    if rts and not dtr:  # v1.39
+        return "  => ESP32 (übliche Schaltung): Reset wird gehalten (EN niedrig)"  # v1.39
+    if dtr and not rts:  # v1.39
+        return "  => ESP32 (übliche Schaltung): GPIO0 niedrig (Download-Modus beim nächsten Reset)"  # v1.39
+    return "  => ESP32 (übliche Schaltung): läuft"  # v1.39
+
+
+def signal_text(ser) -> str:  # v1.39
+    """Zustand der Steuerleitungen eines seriellen Anschlusses als Text für das Protokoll, zum Beispiel
+    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0  => ESP32 (übliche Schaltung): läuft'.
+    DTR und RTS sind die Werte, die das Programm gesetzt hat (pyserial merkt sie sich); was der Treiber beim Öffnen und Schließen wirklich an die Leitungen legt,
+    sieht man daran nicht. CTS, DSR, RI und CD liest pyserial vom Anschluss (nur bei offenem Anschluss, sonst '?'). 1 = Leitung aktiv (im RS232-Sinn; am Pin liegt dann Low).
+    Netzwerkverbindungen (WLAN) haben keine Steuerleitungen."""  # v1.39
+    if ser is None:  # v1.39
+        return "kein Anschluss"  # v1.39
+    if not hasattr(type(ser), "cts"):  # v1.39: TcpPort, telnetlib; nicht hasattr(ser, ...): bei einem geschlossenen Anschluss löst die Eigenschaft einen Fehler aus
+        return "keine Steuerleitungen (Netzwerkverbindung)"  # v1.39
+    values = {}  # v1.39
+    for name in ("dtr", "rts"):  # v1.39
+        try:  # v1.39
+            values[name] = bool(getattr(ser, name))  # v1.39
+        except Exception:                                          # noqa: BLE001  # v1.39
+            values[name] = None  # v1.39
+    is_open = bool(getattr(ser, "is_open", False))  # v1.39
+    for name in ("cts", "dsr", "ri", "cd"):  # v1.39
+        try:  # v1.39
+            values[name] = bool(getattr(ser, name)) if is_open else None  # v1.39
+        except Exception:                                          # noqa: BLE001  # v1.39
+            values[name] = None  # v1.39
+    return "DTR=%s RTS=%s | CTS=%s DSR=%s RI=%s CD=%s%s" % (  # v1.39
+        _level(values["dtr"]), _level(values["rts"]), _level(values["cts"]), _level(values["dsr"]), _level(values["ri"]), _level(values["cd"]),  # v1.39
+        esp32_reset_hint(values["dtr"], values["rts"]))  # v1.39
 
 
 # ------------------------------------------------------------------------------------------ Empfangspuffer
@@ -776,18 +826,49 @@ class SerialMixin:
     def is_connection_open(self):
         return bool(self.arduino and getattr(self.arduino, "is_open", False))
 
+    _dtr_reason = ""  # v1.39: Grund der letzten Entscheidung von _board_needs_dtr (für das Protokoll)
+    _dtr_on_open = None  # v1.39: blieben DTR und RTS beim Öffnen der aktuellen Verbindung an (True) oder wurden sie ausgeschaltet (False)? None = unbekannt (Schließen fragt dann das Blatt)
+
     def _board_needs_dtr(self) -> bool:  # v1.06
         if self.dtr_override is not None:  # v1.12
+            self._dtr_reason = "für diese Verbindung vorgegeben (dtr_override=%s)" % (self.dtr_override,)  # v1.39
             return bool(self.dtr_override)  # v1.12
         """Braucht der Anschluss DTR (und RTS) an? Nur der Pico: sein serieller USB-Anschluss sendet nur mit DTR (Excel-Programm M07_COM_Port: 'pico serial USB port needs DTR to be on').
         Alle anderen (Nano, Uno, ESP32) werden von DTR zurueckgesetzt. Unbekannter Typ: wie bisher (an)."""  # v1.06
         try:  # v1.06
             import proggen.M02_Public as M02  # v1.06
             import proggen.M02a_Public as M02a  # v1.06
-            return M02a.Get_BoardTyp() == M02.HT_PICO  # v1.06
+            # return M02a.Get_BoardTyp() == M02.HT_PICO  # v1.06  # v1.39 (entfallen)
+            _typ = M02a.Get_BoardTyp()  # v1.39
+            self._dtr_reason = "Board im Blatt: %s" % {M02.HT_PICO: "Pico", M02.HT_ESP32: "ESP32"}.get(_typ, "Nano/Uno oder anderes (%s)" % (_typ,))  # v1.39
+            return _typ == M02.HT_PICO  # v1.39
         except Exception:                                          # noqa: BLE001  # v1.06
             logger.debug("Board-Typ unbekannt: DTR bleibt an", exc_info=True)  # v1.06
+            self._dtr_reason = "Board-Typ unbekannt"  # v1.39
             return True  # v1.06
+
+    def _dtr_for_port(self, port) -> bool:  # v1.39
+        """Bleiben DTR und RTS beim Öffnen von port an? Vorrang hat die Vorgabe dtr_override, dann der Typ des Anschlusses laut USB-Kennung (_monitor_dtr: Pico an, Nano/Uno und ESP32 aus;
+        dasselbe wie beim Serial Monitor), erst dann das Board im Blatt (_board_needs_dtr). Das Blatt ist beim automatischen Verbinden beim Start noch nicht der zwischengespeicherte Stand:
+        dort stand Pico, der ESP32 wurde mit DTR und RTS an geöffnet und zurückgesetzt (Issue 129)."""  # v1.39
+        if self.dtr_override is None and port:  # v1.39
+            dtr = self._monitor_dtr(port)  # v1.39
+            if dtr is not None:  # v1.39
+                self._dtr_reason = "Typ des Anschlusses laut USB-Kennung: %s" % ("Pico" if dtr else "Nano/Uno oder ESP32")  # v1.39
+                return bool(dtr)  # v1.39
+        return self._board_needs_dtr()  # v1.39
+
+    @staticmethod
+    def _port_info_text(port) -> str:  # v1.39
+        """USB-Daten des Anschlusses für das Protokoll (Typ, Chip, USB-Kennung, Beschreibung des Treibers), zum Beispiel 'COM3 – ESP32 (CP2102, 10C4:EA60); Silicon Labs CP210x USB to UART Bridge (COM3)'."""  # v1.39
+        try:  # v1.39
+            from serial.tools import list_ports  # v1.39
+            for p in list_ports.comports():  # v1.39
+                if str(p.device).upper() == str(port).upper():  # v1.39
+                    return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39
+        except Exception:                                      # noqa: BLE001  # v1.39
+            logger.debug("USB-Daten des Anschlusses nicht gelesen", exc_info=True)  # v1.39
+        return "USB-Daten nicht lesbar"  # v1.39
 
     def _open_serial(self, serial_module, port):  # v1.06
         """Serielle Verbindung oeffnen: erst die Eigenschaften setzen, DTR und RTS (ausser beim Pico) AUSschalten, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR
@@ -799,24 +880,42 @@ class SerialMixin:
         ser.parity = serial_module.PARITY_NONE  # v1.06
         ser.stopbits = serial_module.STOPBITS_ONE  # v1.06
         ser.bytesize = serial_module.EIGHTBITS  # v1.06
-        if not self._board_needs_dtr():  # v1.06
+        # if not self._board_needs_dtr():  # v1.06  # v1.39 (entfallen)
+        needs_dtr = self._dtr_for_port(port)  # v1.39
+        self._dtr_on_open = needs_dtr  # v1.39
+        if not needs_dtr:  # v1.39
             ser.dtr = False  # v1.06
             ser.rts = False  # v1.06
+        logger.info("Öffnen %s: %s", port, self._port_info_text(port))  # v1.39
+        logger.info("Öffnen %s: DTR und RTS %s (%s); Steuerleitungen vor open(): %s", port, "bleiben an" if needs_dtr else "werden vor open() ausgeschaltet", self._dtr_reason, signal_text(ser))  # v1.39
+        t_open = time.monotonic()  # v1.39
         ser.open()  # v1.06
+        logger.info("Öffnen %s: open() nach %.0f ms, Steuerleitungen: %s", port, (time.monotonic() - t_open) * 1000, signal_text(ser))  # v1.39
         return ser  # v1.06
 
-    def _close_serial(self, ser):  # v1.38
+    # def _close_serial(self, ser):  # v1.38  # v1.39 (entfallen)
+    def _close_serial(self, ser, grund=""):  # v1.39: grund = Anlass für das Protokoll (Trennen, Fehler ...)
         """Anschluss schliessen. Vorher DTR und RTS ausschalten (ausser beim Pico): Beim ESP32 (LM Pro) haelt RTS an mit DTR aus den Chip im Reset; der Treiber
         behaelt den letzten Pegel nach dem Schliessen eventuell bei (Issue 129: nach Trennen blieb die LM Pro im Reset haengen)."""  # v1.38
         if ser is None:  # v1.38
             return  # v1.38
-        if not self._board_needs_dtr():  # v1.38
+        logger.info("Schließen %s (%s): Steuerleitungen vorher: %s", getattr(ser, "portstr", "") or getattr(ser, "port", "") or "", grund or "ohne Angabe", signal_text(ser))  # v1.39
+        # if not self._board_needs_dtr():  # v1.38  # v1.39 (entfallen)
+        needs_dtr = self._dtr_on_open if self._dtr_on_open is not None else self._board_needs_dtr()  # v1.39: wie beim Öffnen entschieden, nicht neu nach dem Blatt
+        if not needs_dtr:  # v1.39
             try:  # v1.38
-                ser.dtr = False  # v1.38
-                ser.rts = False  # v1.38
+                # ser.dtr = False  # v1.38  # v1.39 (entfallen)
+                # ser.rts = False  # v1.38  # v1.39 (entfallen)
+                ser.rts = False  # v1.39: zuerst RTS, dann DTR: nie DTR=0 bei RTS=1 (das hält den ESP32 im Reset)
+                ser.dtr = False  # v1.39
             except Exception:                                      # noqa: BLE001  # v1.38
                 logger.debug("DTR/RTS vor dem Schliessen nicht ausgeschaltet", exc_info=True)  # v1.38
+            logger.info("Schließen: DTR und RTS ausgeschaltet (%s), Steuerleitungen: %s", self._dtr_reason, signal_text(ser))  # v1.39
+        else:  # v1.39
+            logger.info("Schließen: DTR und RTS bleiben unverändert (%s)", self._dtr_reason)  # v1.39
         ser.close()  # v1.38
+        self._dtr_on_open = None  # v1.39
+        logger.info("Schließen: Anschluss geschlossen (was der Treiber danach an DTR und RTS legt, lässt sich nicht lesen)")  # v1.39
 
     def connect_if_not_connected(self, port=None):
         with self._conn_lock:  # v1.20: ein laufender Verbindungsaufbau (self.arduino ist schon gesetzt, der Handshake laeuft noch) wird abgewartet, nicht mitbenutzt
@@ -1112,6 +1211,7 @@ class SerialMixin:
                 return "ok", None
 
             time.sleep(1)
+            logger.info("Verbinden %s: Steuerleitungen nach 1 s Wartezeit, vor der Anfrage '#?': %s", port, signal_text(self.arduino))  # v1.39
             self.send_to_ARDUINO_init_buffer(immediatly=True)
             try:
                 self.arduino.flush()
@@ -1123,6 +1223,7 @@ class SerialMixin:
             self._rx_info = (0, False)  # v1.33: (Anzahl empfangener Bytes, unlesbare Zeichen dabei)
             t1 = _const("SerialIF_teststring1", "#?LEDs_AutoProg")
             trials, start = 0, time.time()
+            t_query = start  # v1.39
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
                 while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt
                     if self.arduino.in_waiting > 0:
@@ -1132,6 +1233,8 @@ class SerialMixin:
                         self._rx_info = (self._rx_info[0] + len(_raw), self._rx_info[1] or any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in _raw))  # v1.33
                         txt += _raw.decode(errors="ignore")  # v1.33
                         # txt += self.arduino.read(self.arduino.in_waiting).decode(errors="ignore")  # (entfallen v1.33)
+                        if b"rst:" in _raw or b"waiting for download" in _raw:  # v1.39: Meldung des Boot-ROM des ESP32 (Grund des Resets, Startmodus)
+                            logger.info("Verbinden %s: Reset-Meldung des ESP32 (Boot-ROM, %.2f s nach der ersten Anfrage): %s", port, time.time() - t_query, _raw.decode(errors="replace").strip().replace("\r\n", " | ")[:300])  # v1.39
                         pos = txt.find(t1)
                         if pos != -1:
                             pos2 = txt.find("\r\n", pos)
@@ -1151,11 +1254,13 @@ class SerialMixin:
             except (AttributeError, OSError):  # v1.17
                 logger.info("Verbindung zu %s wurde waehrend des Verbindens getrennt", port)
                 return "dropped", None  # v1.20
+            logger.info("Verbinden %s: %s nach %.2f s (%d Wiederholung(en) der Anfrage), Steuerleitungen: %s", port, "keine Startmeldung" if read_error else "Startmeldung erhalten", time.time() - t_query, trials, signal_text(self.arduino))  # v1.39
             self.send_to_ARDUINO("#X\r\n")
             if read_error:
                 try:
                     # self.arduino.close()  # v1.38 (entfallen)
-                    self._close_serial(self.arduino)  # v1.38
+                    # self._close_serial(self.arduino)  # v1.38  # v1.39 (entfallen)
+                    self._close_serial(self.arduino, "keine Startmeldung")  # v1.39
                 except Exception:                         # noqa: BLE001
                     pass
                 return "read_error", None  # v1.20
@@ -1234,7 +1339,8 @@ class SerialMixin:
             try:
                 if self.arduino:
                     # self.arduino.close()  # v1.38 (entfallen)
-                    self._close_serial(self.arduino)  # v1.38
+                    # self._close_serial(self.arduino)  # v1.38  # v1.39 (entfallen)
+                    self._close_serial(self.arduino, "Fehler beim Verbinden per WLAN")  # v1.39
             except Exception:                             # noqa: BLE001
                 pass
             return self._fail_connect()
@@ -1255,7 +1361,8 @@ class SerialMixin:
                 try:
                     logger.info("close ARDUINO port %s", getattr(self.arduino, "portstr", ""))
                     # self.arduino.close()  # v1.38 (entfallen)
-                    self._close_serial(self.arduino)  # v1.38
+                    # self._close_serial(self.arduino)  # v1.38  # v1.39 (entfallen)
+                    self._close_serial(self.arduino, "Trennen")  # v1.39
                 except Exception:                         # noqa: BLE001
                     pass
                 self.arduino = None
@@ -1276,7 +1383,8 @@ class SerialMixin:
             try:
                 if self.arduino:
                     # self.arduino.close()  # v1.38 (entfallen)
-                    self._close_serial(self.arduino)  # v1.38
+                    # self._close_serial(self.arduino)  # v1.38  # v1.39 (entfallen)
+                    self._close_serial(self.arduino, "Fehler beim Lesen oder Schreiben, oder Abfrage der Geräteauswahl")  # v1.39
             except Exception:                             # noqa: BLE001
                 pass
             self.arduino = None

@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-11-30) - M07_COM_Port.py
+# Datei-Version: 1.23 (2026-12-11) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.22
-# Last Update:    2026-11-30
+# Version:        1.23
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-11  Issue 129: DetectArduino (Nano) schreibt die Steuerleitungen (DTR, RTS, CTS ...) nach dem Öffnen, nach RTS an, nach dem DTR-Puls und vor dem Schließen ins Protokoll (nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.23'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.21  2026-11-27  Erkennung der Plattform aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (headless_usb_detect) statt fester Regeln: Classify_Port, EnumComPorts (Liste der Anschluesse; schwache Regeln wie 'USB Serial Port' und 'tty' nur, wenn keine andere Plattform passt), Find_Nano_Like_Device. Zeilen mit '# v1.21'
 #   1.20  2026-11-26  Negative Zahl im Anschluss (-3: Hinweis fuer den Auto-Reconnect) beim Hochladen und beim Setup uebertragen: Resolve_Port_Hint prueft, ob COM3 am Rechner vorhanden ist und zum Typ des Blatts passt, und traegt dann COM3 ins Blatt ein; sonst bleibt der Anschluss ungueltig und der Dialog Board und USB Port erkennen oeffnet sich (Check_USB_Port_with_Dialog), Ensure_Existing_USB_Port sucht dann kein anderes Board. Zeilen mit '# v1.20'
@@ -1220,6 +1221,15 @@ def _Accept_Unknown_Ports(BoardType=None):  # v1.05 (v1.09: BoardType)
         return False  # v1.05
 
 
+def _Signals(ser):  # v1.23
+    """Steuerleitungen (DTR, RTS, CTS ...) für das Protokoll; Issue 129: ein ESP32 bleibt im Reset, wenn zuletzt RTS an und DTR aus gesetzt wurde"""  # v1.23
+    try:  # v1.23
+        from _web.web_serial import signal_text  # v1.23
+        return signal_text(ser)  # v1.23
+    except BaseException:                                              # noqa: BLE001  # v1.23
+        return "nicht lesbar"  # v1.23
+
+
 def _Close_Quiet(ser):  # v1.05
     try:  # v1.05
         if ser is not None and ser.is_open:  # v1.05
@@ -1279,18 +1289,21 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
             ser.port = port_str  # v1.05
             ser.dtr = False  # v1.05
             ser.open()  # v1.05
+            logging.info("M07.detect_arduino %s: nach open() (DTR aus, RTS nach pyserial-Standard): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug("M07.detect_arduino: Error opening  port " + str(port_str))  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             return -1, None  # v1.05
         try:  # v1.05
             ser.rts = True                                  # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen  # v1.05
+            logging.info("M07.detect_arduino %s: RTS an: %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
         try:  # v1.05
             ser.dtr = True  # v1.05
             time.sleep(0.250)  # v1.05
             ser.dtr = False  # v1.05
+            logging.info("M07.detect_arduino %s: nach dem DTR-Puls (RTS bleibt an): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05
@@ -1334,6 +1347,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         logging.debug("Give up after %s trials", SYNC_ATTEMPTS)  # v1.07 (vorher No_of_trials)
         return 0, None  # v1.05
     finally:  # v1.05
+        logging.info("M07.detect_arduino %s: vor dem Schließen: %s", port_str, _Signals(ser))  # v1.23
         _Close_Quiet(ser)  # v1.05
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Port - ByVal 
