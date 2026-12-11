@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-11-30) - M07_COM_Port.py
+# Datei-Version: 1.23 (2026-12-11) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.22
-# Last Update:    2026-11-30
+# Version:        1.23
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.23'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.21  2026-11-27  Erkennung der Plattform aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (headless_usb_detect) statt fester Regeln: Classify_Port, EnumComPorts (Liste der Anschluesse; schwache Regeln wie 'USB Serial Port' und 'tty' nur, wenn keine andere Plattform passt), Find_Nano_Like_Device. Zeilen mit '# v1.21'
 #   1.20  2026-11-26  Negative Zahl im Anschluss (-3: Hinweis fuer den Auto-Reconnect) beim Hochladen und beim Setup uebertragen: Resolve_Port_Hint prueft, ob COM3 am Rechner vorhanden ist und zum Typ des Blatts passt, und traegt dann COM3 ins Blatt ein; sonst bleibt der Anschluss ungueltig und der Dialog Board und USB Port erkennen oeffnet sich (Check_USB_Port_with_Dialog), Ensure_Existing_USB_Port sucht dann kein anderes Board. Zeilen mit '# v1.20'
@@ -392,6 +393,87 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
     return False  # v1.20
 
 
+_PORT_TYPE_CACHE = {}  # v1.23: Anschluss (Grossbuchstaben, z. B. 'COM3') -> ermittelter Typ ('Nano', 'ESP32', 'Pico', 'Servo' oder '' = unbekannt); gilt fuer alle Blaetter bis zum Programmende
+
+
+def _Port_Type_Done():  # v1.23
+    """Menge der Spalten (Anschluss LichtMaschine / rechter Arduino) des aktuellen Blatts, deren Geraetetyp schon geprueft wurde. Sie haengt am Blatt und verschwindet mit ihm."""  # v1.23
+    sheet = ComPortPage()  # v1.23
+    done = getattr(sheet, "_port_type_checked", None)  # v1.23
+    if done is None:  # v1.23
+        done = set()  # v1.23
+        try:  # v1.23
+            sheet._port_type_checked = done  # v1.23
+        except Exception:                                  # noqa: BLE001  # v1.23
+            pass  # v1.23
+    return done  # v1.23
+
+
+def _Sheet_USB_Port(ComPortColumn):  # v1.23
+    """USB-Anschluss im aktuellen Blatt ('COM3', bei einer Zahl aus dem Excel-Programm 'COM<n>') oder '' (kein Anschluss, WLAN, Hinweis-Zahl)."""  # v1.23
+    port = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)).strip().lstrip("*").strip()  # v1.23
+    if port.isdigit() and os.name == "nt":  # v1.23
+        port = "COM" + port  # v1.23
+    if port == "" or port.isdigit() or port.upper() in ("COM?", "NO DEVICE") or port.upper().startswith("IP:") or port.startswith("-"):  # v1.23
+        return ""  # v1.23
+    return port  # v1.23
+
+
+def _Wanted_Port_Type(ComPortColumn):  # v1.23
+    """Typ, den das Blatt an dieser Spalte erwartet: LichtMaschine laut Build Optionen (Nano, ESP32, Pico), rechter Arduino: Nano."""  # v1.23
+    if ComPortColumn == M25.COMPort_COL:  # v1.23
+        cur = M02a.Get_BoardTyp()  # v1.23
+        return 'Pico' if cur == M02.HT_PICO else ('ESP32' if cur == M02.HT_ESP32 else 'Nano')  # v1.23
+    return 'Nano'  # v1.23
+
+
+def Mark_Port_Type_Checked(ComPortColumn):  # v1.23
+    """Der Anschluss dieser Spalte im aktuellen Blatt gilt als geprueft (Hinweis aufgeloest, Anschluss der aktiven Verbindung uebernommen oder im Dialog gewaehlt):
+    das Blatt wird nicht noch einmal geprueft, und der Typ des Anschlusses steht fuer andere Blaetter im Zwischenspeicher."""  # v1.23
+    if ComPortColumn not in (M25.COMPort_COL, M25.COMPrtR_COL):  # v1.23
+        return  # v1.23
+    _Port_Type_Done().add(ComPortColumn)  # v1.23
+    port = _Sheet_USB_Port(ComPortColumn)  # v1.23
+    if port:  # v1.23
+        _PORT_TYPE_CACHE[port.upper()] = _Wanted_Port_Type(ComPortColumn)  # v1.23
+
+
+def Check_Port_Type_Once(ComPortColumn):  # v1.23
+    """Einmal je Blatt: Passt das Geraet am eingetragenen USB-Anschluss (COMn) zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano)?
+    Der Typ eines Anschlusses wird nur einmal ermittelt (_PORT_TYPE_CACHE): hat ein anderes Blatt mit demselben Anschluss ihn schon bestimmt, wird dieser Typ verwendet, die Anschlussliste
+    des Rechners wird nicht erneut abgefragt (der Typ wird nur mit dem des Blatts verglichen).
+    Ein erkannter anderer Typ (auch das Servo-Modul): der Dialog Board und USB Port erkennen oeffnet sich, Rueckgabe wie USB_Port_Dialog (False = abgebrochen, geprueft wird dann beim naechsten Mal wieder).
+    Nicht beanstandet und nicht als geprueft gemerkt werden: WLAN (IP:), kein Anschluss, ein am Rechner nicht vorhandener Anschluss (dafuer ist Ensure_Existing_USB_Port da), eine nicht lesbare
+    Anschlussliste. Ein unbekanntes Geraet (Typ nicht erkannt) wird nicht beanstandet, gilt aber als geprueft. Rueckgabe: True = weiter, False = der Anwender hat abgebrochen."""  # v1.23
+    if ComPortColumn not in (M25.COMPort_COL, M25.COMPrtR_COL) or ComPortColumn in _Port_Type_Done():  # v1.23
+        return True  # v1.23
+    port = _Sheet_USB_Port(ComPortColumn)  # v1.23
+    if not port:  # v1.23
+        return True  # v1.23
+    wanted = _Wanted_Port_Type(ComPortColumn)  # v1.23
+    typ = _PORT_TYPE_CACHE.get(port.upper())  # v1.23: schon ermittelt (anderes Blatt, gleicher Anschluss)
+    if typ is None:  # v1.23
+        try:  # v1.23
+            for cp in portlist.comports(include_links=False):  # v1.23
+                if str(cp.device).upper() == port.upper():  # v1.23
+                    typ = Classify_Port(cp) or ""  # v1.23
+                    break  # v1.23
+        except Exception:                                  # noqa: BLE001  # v1.23
+            logger.warning("Geraetetyp am Anschluss %s nicht pruefbar", port, exc_info=True)  # v1.23
+            return True  # v1.23
+        if typ is None:  # v1.23: Anschluss am Rechner nicht vorhanden
+            return True  # v1.23
+        _PORT_TYPE_CACHE[port.upper()] = typ  # v1.23
+    if typ == "" or typ == wanted:  # v1.23
+        _Port_Type_Done().add(ComPortColumn)  # v1.23
+        return True  # v1.23
+    logger.info("Anschluss %s: dort haengt ein anderes Geraet (%s statt %s), Dialog Board und USB Port erkennen", port, typ, wanted)  # v1.23
+    res = M07New.USB_Port_Dialog(ComPortColumn)  # v1.23
+    if res:  # v1.23
+        Mark_Port_Type_Checked(ComPortColumn)  # v1.23
+    return res  # v1.23
+
+
 def Check_USB_Port_with_Dialog(ComPortColumn):
     fn_return_value = False
     #---------------------------------------------------------------------------
@@ -399,13 +481,18 @@ def Check_USB_Port_with_Dialog(ComPortColumn):
     if True: #HL not PG.global_controller.arduino or not PG.global_controller.arduino.is_open:
         if not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Resolve_Port_Hint(ComPortColumn):  # v1.20: negative Zahl = Hinweis: das Geraet am selben Anschluss wiederfinden
             fn_return_value = True  # v1.20
+            Mark_Port_Type_Checked(ComPortColumn)  # v1.23: Resolve_Port_Hint hat den Typ geprueft
         elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Port_Hint_Number(ComPortColumn) == 0 and Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)  # v1.20: mit Hinweis nicht irgendeine aktive Verbindung eintragen
             fn_return_value = True  # v1.13
+            Mark_Port_Type_Checked(ComPortColumn)  # v1.23: der Anschluss der aktiven Verbindung passt zum Board
         elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)):  # v1.13
             fn_return_value = M07New.USB_Port_Dialog(ComPortColumn)
+            if fn_return_value:  # v1.23: im Dialog gewaehlt
+                Mark_Port_Type_Checked(ComPortColumn)  # v1.23
             # 04.05.20: Prior Check_USB_Port_with_Dialog ends the program in case of an error
         else:
-            fn_return_value = True
+            # fn_return_value = True  # v1.23 (entfallen: einmal je Blatt den Geraetetyp am eingetragenen Anschluss pruefen)
+            fn_return_value = Check_Port_Type_Once(ComPortColumn)  # v1.23
     else:
         fn_return_value = True
     return fn_return_value
