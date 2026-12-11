@@ -1,3 +1,12 @@
+# Datei-Version: 1.00 (2026-12-10) - M07_Save_Sheet_Data.py
+# Name: M07_Save_Sheet_Data.py
+# Path: pattgen/M07_Save_Sheet_Data.py
+# Version: 1.00
+# Last Update: 2026-12-10
+# Author: Harold Linke, moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.00 2026-12-10 moosbewohner: RGB-Schalter ohne zusätzliches Tab-Trennzeichen für den Original-Excel-Lader schreiben.
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import pattgen.M30_Tools as M30
@@ -146,7 +155,8 @@ def Print_RGB_LED_CheckBox(FileNr):
         CheckBoxStr = '1'
     else:
         CheckBoxStr = '0'
-    VBFiles.writeText(FileNr, 'RGB_LED_CheckBox' + Chr(M01.pcfSep), "\t", CheckBoxStr, '\n')
+#     VBFiles.writeText(FileNr, 'RGB_LED_CheckBox' + Chr(M01.pcfSep), "\t", CheckBoxStr, '\n')  # v1.00 (entfallen)
+    VBFiles.writeText(FileNr, 'RGB_LED_CheckBox' + Chr(M01.pcfSep), CheckBoxStr, '\n')  # v1.00
 
 def Debug_Print_Shape_Info(Name, o):
     #---------------------------------------------------------------

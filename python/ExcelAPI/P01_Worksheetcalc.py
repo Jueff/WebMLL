@@ -1,3 +1,13 @@
+# Datei-Version: 1.00 (2026-12-10) - P01_Worksheetcalc.py
+# Name: P01_Worksheetcalc.py
+# Path: ExcelAPI/P01_Worksheetcalc.py
+# Version: 1.00
+# Last Update: 2026-12-10
+# Author: Harold Linke, moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.00 2026-12-10 moosbewohner: Mode16 und freie Bits vor dem Aufbau des Ergebnismakros berechnen.
+#   1.00 2026-12-10 moosbewohner: Analoges Überblenden wie Excel unabhängig von Groß-/Kleinschreibung auswerten.
 # -*- coding: utf-8 -*-
 #
 #         Calc Worksheet
@@ -168,7 +178,8 @@ def Calc_Worksheet(ws=None,cell=None):
     InNrStr2 = getCellValuebyName(ws, "J35")
     Zeiten = getCellValuebyName(ws, "E31")
     Mode = getCellValuebyName(ws, "E10")
-    Analoges_Überblenden = getCellValuebyName(ws, "E11")
+#     Analoges_Überblenden = getCellValuebyName(ws, "E11")  # v1.00 (entfallen)
+    Analoges_Überblenden = str(getCellValuebyName(ws, "E11") or "").strip().upper()  # v1.00
     Analog = getCellValuebyName(ws, "E33")
     Goto_Mode = getCellValuebyName(ws, "E12")
     SchalterNr = getCellValuebyName(ws, "E4")
@@ -264,19 +275,19 @@ def Calc_Worksheet(ws=None,cell=None):
     InNrStr2=J35
     setcellfromvariable(ws, "J35",J35)
     
-    #* "E36" <f>Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32</f> -> StCh_FreeBits_BpC
-    E36=Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32
-    StCh_FreeBits_BpC=E36
-    setcellfromvariable(ws, "E36",E36)
-    
-    #* "F36" <f>DEC2BIN(E36,8)</f>
-    F36=DEC2BIN(E36,8)
-    setcellfromvariable(ws, "F36",F36)
-    
-    #* "E37" <f>(Bits_pro_Wert-1)*4+FreeBits*32</f> ->FreeBits_BpC
-    E37=(Bits_pro_Wert-1)*4+FreeBits*32
-    FreeBits_BpC=E37
-    setcellfromvariable(ws, "E37",E37)
+#     #* "E36" <f>Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32</f> -> StCh_FreeBits_BpC  # v1.00 (entfallen)
+#     E36=Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32  # v1.00 (entfallen)
+#     StCh_FreeBits_BpC=E36  # v1.00 (entfallen)
+#     setcellfromvariable(ws, "E36",E36)  # v1.00 (entfallen)
+#       # v1.00 (entfallen)
+#     #* "F36" <f>DEC2BIN(E36,8)</f>  # v1.00 (entfallen)
+#     F36=DEC2BIN(E36,8)  # v1.00 (entfallen)
+#     setcellfromvariable(ws, "F36",F36)  # v1.00 (entfallen)
+#       # v1.00 (entfallen)
+#     #* "E37" <f>(Bits_pro_Wert-1)*4+FreeBits*32</f> ->FreeBits_BpC  # v1.00 (entfallen)
+#     E37=(Bits_pro_Wert-1)*4+FreeBits*32  # v1.00 (entfallen)
+#     FreeBits_BpC=E37  # v1.00 (entfallen)
+#     setcellfromvariable(ws, "E37",E37)  # v1.00 (entfallen)
     E6 = getCellValuebyName(ws, "E6",int)
     E38=M02.CalculatePattern(Kanaele,E6,X02.Range("F50:EW304"))
     Pattern_u_FreeBits=E38
@@ -284,7 +295,7 @@ def Calc_Worksheet(ws=None,cell=None):
 
     #* "E39" <f>LEFT(Pattern_u_FreeBits,1)</f>
     E39=LEFT(Pattern_u_FreeBits,1)
-    FreeBits=E39
+    FreeBits=int(E39 or 0)  # v1.00
     setcellfromvariable(ws, "E39",E39)
 
     #* "E40" <f>MID(Pattern_u_FreeBits,3,LEN(Pattern_u_FreeBits))</f> -> Pattern_Bytes
@@ -292,12 +303,31 @@ def Calc_Worksheet(ws=None,cell=None):
     Pattern_Bytes=E40
     setcellfromvariable(ws, "E40",E40)
 
+    # Freie Bits erst nach dem Packen der aktuellen Werte in den Metadaten verwenden.  # v1.00
+    #* "E36" <f>Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32</f> -> StCh_FreeBits_BpC
+    E36=Startkanal+(Bits_pro_Wert-1)*4+FreeBits*32  # v1.00
+    StCh_FreeBits_BpC=E36  # v1.00
+    setcellfromvariable(ws, "E36",E36)  # v1.00
+
+    #* "F36" <f>DEC2BIN(E36,8)</f>
+    F36=DEC2BIN(E36,8)  # v1.00
+    setcellfromvariable(ws, "F36",F36)  # v1.00
+
+    #* "E37" <f>(Bits_pro_Wert-1)*4+FreeBits*32</f> ->FreeBits_BpC
+    E37=(Bits_pro_Wert-1)*4+FreeBits*32  # v1.00
+    FreeBits_BpC=E37  # v1.00
+    setcellfromvariable(ws, "E37",E37)  # v1.00
     #* "E41" <f>Calculate_Goto(Kanaele,E12,F47:EW47,F50:EW304)</f> -> Goto_Bytes
     createcellvariable(ws, "E12")
     E41=M02.Calculate_Goto(Kanaele,E12,X02.Range("F47:EW47"),X02.Range("F50:EW304"))
     Goto_Bytes=E41
     setcellfromvariable(ws, "E41",E41)
     
+    # Abgeleitete Flags vor der Ausgabe aus dem aktuellen Mode berechnen.  # v1.00
+    E32=IF(Mode=="",IF(M30.myInStr(Zeiten,"/16")>0,"PF_SLOW","PM_NORMAL"),IF(AND(M30.myInStr(Zeiten,"/16")>0,M30.myInStr("X"+Mode,"PF_SLOW")==0),"PF_SLOW|"+Mode,Mode))  # v1.00
+    Mode16=E32  # v1.00
+    setcellfromvariable(ws, "E32",E32)  # v1.00
+
     #* "E42" <f>CONCATENATE(Kanaele,",",Wert_Min,",",WertMax,",",Wert_ausgeschaltet,",",Mode16,Zeiten,Pattern_Bytes,Goto_Bytes,")")</f> -> Ende
     E42=CONCATENATE(Kanaele,",",Wert_Min,",",Wert_Max,",",Wert_ausgeschaltet,",",Mode16,Zeiten,Pattern_Bytes,Goto_Bytes,")")
     Ende=E42
@@ -349,9 +379,9 @@ def Calc_Worksheet(ws=None,cell=None):
     #*
 
     #* "E32" <f>IF(Mode="",IF(myInStr(Zeiten,"/16")>0,"PF_SLOW","PM_NORMAL"),IF(AND(myInStr(Zeiten,"/16")>0,myInStr("X"&Mode,"PF_SLOW")=0),"PF_SLOW|"&Mode,Mode))</f> -> Mode16
-    E32=IF(Mode=="",IF(M30.myInStr(Zeiten,"/16")>0,"PF_SLOW","PM_NORMAL"),IF(AND(M30.myInStr(Zeiten,"/16")>0,M30.myInStr("X"+Mode,"PF_SLOW")==0),"PF_SLOW|"+Mode,Mode))
-    Mode16=E32
-    setcellfromvariable(ws, "E32",E32)
+#     E32=IF(Mode=="",IF(M30.myInStr(Zeiten,"/16")>0,"PF_SLOW","PM_NORMAL"),IF(AND(M30.myInStr(Zeiten,"/16")>0,M30.myInStr("X"+Mode,"PF_SLOW")==0),"PF_SLOW|"+Mode,Mode))  # v1.00 (entfallen)
+#     Mode16=E32  # v1.00 (entfallen)
+#     setcellfromvariable(ws, "E32",E32)  # v1.00 (entfallen)
     
 def convertCell2Excel(cell):
     #returns the Excel Cell Representation e.g. "E5"

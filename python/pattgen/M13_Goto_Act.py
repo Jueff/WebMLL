@@ -1,3 +1,12 @@
+# Datei-Version: 1.00 (2026-12-10) - M13_Goto_Act.py
+# Name: M13_Goto_Act.py
+# Path: pattgen/M13_Goto_Act.py
+# Version: 1.00
+# Last Update: 2026-12-10
+# Author: Harold Linke, moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.00 2026-12-10 moosbewohner: Goto-Startpunktanzahl bei Counter und Zufallsaktivierungen als Text einsetzen.
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import pattgen.M14_Select_GotoAct
@@ -80,7 +89,8 @@ def Get_Counter_Act_Macro(Params, Loc_InCh):
     Res = 'New_Local_Var()' + vbLf + 'Counter(CF_ONLY_LOCALVAR'
     if Trim(Parts(0)) != '':
         Res = Res + ' | ' + Parts(0)
-    Res = Res + ', #InCh, SI_1, ' + Parts(1) + ', ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf
+#     Res = Res + ', #InCh, SI_1, ' + Parts(1) + ', ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf  # v1.00 (entfallen)
+    Res = Res + ', #InCh, SI_1, ' + Parts(1) + ', ' + str(pattgen.M06_Goto_Graph.Goto_Start_Points) + ')' + vbLf  # v1.00
     Loc_InCh = 0
     _fn_return_value = Res
     # 08.01.20: Added: "New_Local_Var()" & vbcr &
@@ -103,7 +113,8 @@ def Get_RandomB_Act_Macro(Params):
         X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in \'RandButton()\' Funktion ;-(' + vbCr + 'Es müssen folgende zwei Parameter angegeben werden:' + vbCr + '  Flags, Timeout'), vbCritical, pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in') + ' \'RandButton()\'')
         _fn_return_value = 'ERROR'
         return _fn_return_value
-    _fn_return_value = 'New_Local_Var()' + vbLf + 'Counter(CF_ONLY_LOCALVAR | CF_RANDOM | ' + Parts(0) + ', #InCh, SI_1, ' + Parts(1) + ', ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf
+#     _fn_return_value = 'New_Local_Var()' + vbLf + 'Counter(CF_ONLY_LOCALVAR | CF_RANDOM | ' + Parts(0) + ', #InCh, SI_1, ' + Parts(1) + ', ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf  # v1.00 (entfallen)
+    _fn_return_value = 'New_Local_Var()' + vbLf + 'Counter(CF_ONLY_LOCALVAR | CF_RANDOM | ' + Parts(0) + ', #InCh, SI_1, ' + Parts(1) + ', ' + str(pattgen.M06_Goto_Graph.Goto_Start_Points) + ')' + vbLf  # v1.00
     return _fn_return_value
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Loc_InCh - ByRef 
@@ -124,7 +135,8 @@ def Get_RandTimeAct_Macro(Params, Loc_InCh, Add_Flag):
         X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in \'Counter()\' Funktion ;-(' + vbCr + 'Es müssen folgende zwei Parameter angegeben werden:' + vbCr + '  MinTime, MaxTime'), vbCritical, pattgen.M09_Language.Get_Language_Str('Falsche Parameter Anzahl in') + ' \'RandomTime()\'')
         _fn_return_value = 'ERROR'
         return _fn_return_value
-    _fn_return_value = 'Random(#LocInCh, #InCh, RM_NORMAL, ' + Parts(0) + ', ' + Parts(1) + ', 1 ms, 1 ms)' + vbLf + 'New_Local_Var()' + vbLf + '// Attention: State 0 is used if input is disabled' + vbLf + 'Counter(CF_ONLY_LOCALVAR' + Add_Flag + ' | CF_SKIP0, #LocInCh, #InCh, 0 Sec, ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf
+#     _fn_return_value = 'Random(#LocInCh, #InCh, RM_NORMAL, ' + Parts(0) + ', ' + Parts(1) + ', 1 ms, 1 ms)' + vbLf + 'New_Local_Var()' + vbLf + '// Attention: State 0 is used if input is disabled' + vbLf + 'Counter(CF_ONLY_LOCALVAR' + Add_Flag + ' | CF_SKIP0, #LocInCh, #InCh, 0 Sec, ' + pattgen.M06_Goto_Graph.Goto_Start_Points + ')' + vbLf  # v1.00 (entfallen)
+    _fn_return_value = 'Random(#LocInCh, #InCh, RM_NORMAL, ' + Parts(0) + ', ' + Parts(1) + ', 1 ms, 1 ms)' + vbLf + 'New_Local_Var()' + vbLf + '// Attention: State 0 is used if input is disabled' + vbLf + 'Counter(CF_ONLY_LOCALVAR' + Add_Flag + ' | CF_SKIP0, #LocInCh, #InCh, 0 Sec, ' + str(pattgen.M06_Goto_Graph.Goto_Start_Points) + ')' + vbLf  # v1.00
     Loc_InCh = 1
     return _fn_return_value, Loc_InCh
 

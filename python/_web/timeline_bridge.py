@@ -1,11 +1,13 @@
-# Datei-Version: 1.00 (2026-12-04) - timeline_bridge.py
+# Datei-Version: 1.01 (2026-12-10) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.00
-# Last Update: 2026-12-04
+# Version: 1.01
+# Last Update: 2026-12-10
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-10 moosbewohner: Originalberechnung nach Übernahme aller Eingaben explizit abschließen.
+#   1.01 2026-12-10 moosbewohner: Aktivierungszeiten der v38-Eingabe für das Original normalisieren. Goto-Zeitparameter aus Originaldialogen mit Sekunden/Minuten lesen. Goto-Flags und Timeout einlesen und verlustfrei übertragen. Bezeichnungsschriftfarbe in originaler Zellformatierung speichern.
 #   1.00 2026-12-04 moosbewohner: Timeline v37 an die originale Pattern-Arbeitsmappe angebunden.
 from dataclasses import asdict  # v1.00
 import json  # v1.00
@@ -21,6 +23,13 @@ def number(value, default=0):  # v1.00
         return int(float(str(value)))  # v1.00
     except (ValueError, TypeError):  # v1.00
         return default  # v1.00
+
+def goto_time(value):  # v1.01
+    from headless.headless_pattgen import TIME_UNITS  # v1.01
+    match=re.fullmatch(r'\s*(\d+(?:[.,]\d+)?)\s*(Min|Sek|sek|Sec|sec|Ms|ms)?\s*',str(value))  # v1.01
+    if match:  # v1.01
+        return int(float(match[1].replace(',','.'))*TIME_UNITS.get(match[2],1))  # v1.01
+    return number(value)  # v1.01
 
 def fingerprint(pattern):  # v1.00
     return json.dumps(asdict(pattern), ensure_ascii=False, sort_keys=True)  # v1.00
@@ -58,9 +67,12 @@ def read_pattern(page, ws):  # v1.00
         p.goto_mode = next((v for v in GotoActivation if v.value==base),GotoActivation.NONE)  # v1.00
         times=re.fullmatch(r'Random(?:Time|Count|PingPong)\(([^,]+),([^,]+)\)',raw)  # v1.00
         if times:  # v1.00
-            p.min_time,p.max_time=(number(x) for x in times.groups())  # v1.00
+#             p.min_time,p.max_time=(number(x) for x in times.groups())  # v1.01 (entfallen)
+            p.min_time,p.max_time=(goto_time(x) for x in times.groups())  # v1.01
+        counter=re.fullmatch(r'(?:Counter|RandButton)\((.*),(.*)\)',raw)  # v1.01
+        if counter:p.activation_flags,p.activation_timeout=(part.strip() for part in counter.groups())  # v1.01
         p.source['activation']=raw  # v1.00
-        p.source['goto_fields']=[p.goto_mode.value,p.ignore_zero,p.min_time,p.max_time]  # v1.00
+        p.source['goto_fields']=[p.goto_mode.value,p.ignore_zero,p.min_time,p.max_time,p.activation_flags,p.activation_timeout]  # v1.01
         p.source['goto_enabled']=str(cell(12))=='1'  # v1.00
         p.graphic = str(cell(14)) not in ('','0')  # v1.00
         p.rgb_together=bool(ws.RGB_LED_CheckBox.Value)  # v1.00
@@ -75,22 +87,29 @@ def read_pattern(page, ws):  # v1.00
             hl=ws.tksheet.get_highlighted_cells().get((row,4))  # v1.00
             bg=ws.tksheet.getColorAt(row,4) or '#FFFFFF'  # v1.00
             fg=getattr(hl,'fg',None) or '#000000'  # v1.00
+            if fg.upper()=='#000000' and re.fullmatch(r'#[0-9A-Fa-f]{6}',bg) and bg.upper() not in ('#00FF00','#00D200','#FFE100'):  # v1.01
+                red,green,blue=(int(bg[i:i+2],16) for i in (1,3,5))  # v1.01
+                fg='#000000' if (299*red+587*green+114*blue)>=160000 else '#FFFFFF'  # v1.01
             p.channel_defs.append(Channel(name=str(cell(row+1)),background=bg,foreground=fg,row_height=str(ws.tksheet.data_row_height(row))))  # v1.00
         return p  # v1.00
 
 def activation(pattern):  # v1.00
-    fields=[pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time]  # v1.00
+    fields=[pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time,pattern.activation_flags,pattern.activation_timeout]  # v1.01
     if fields==pattern.source.get('goto_fields'):  # v1.00
         return pattern.source.get('activation','')  # v1.00
     name=pattern.goto_mode.value  # v1.00
     if pattern.ignore_zero and name in ('N_Buttons','N_OneTimeBut','Binary'):  # v1.00
         name+='1'  # v1.00
     if name.startswith('Random'):  # v1.00
-        return f'{name}({pattern.min_time},{pattern.max_time})'  # v1.00
+        from _web.timeline_activation import normalize_time  # v1.01
+        return f'{name}({normalize_time(pattern.min_time)},{normalize_time(pattern.max_time)})'  # v1.01
+    from _web.timeline_activation import normalize_time  # v1.01
     if name=='Counter':  # v1.00
-        return 'Counter(,0)'  # v1.00
+#         return 'Counter(,0)'  # v1.01 (entfallen)
+        return f'Counter({pattern.activation_flags},{normalize_time(pattern.activation_timeout)})'  # v1.01
     if name=='RandButton':  # v1.00
-        return 'RandButton()'  # v1.00
+#         return 'RandButton()'  # v1.01 (entfallen)
+        return f'RandButton({pattern.activation_flags},{normalize_time(pattern.activation_timeout)})'  # v1.01
     return name  # v1.00
 
 def write_pattern(page,ws,pattern,previous):  # v1.00
@@ -106,13 +125,13 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
             for name,row in PARAMETERS.items():  # v1.00
                 put(row,5,getattr(pattern,name))  # v1.00
             fields=[pattern.mode.value]+[getattr(pattern,k) for k in FLAGS]  # v1.00
-            if fields!=pattern.source.get('mode_fields'):  # v1.00
+            if fields!=[previous.mode.value]+[getattr(previous,k) for k in FLAGS]:  # v1.00
                 known={v.value for v in PlaybackMode}|set(FLAGS.values())|{'0',''}  # v1.00
                 other=[x for x in pattern.source.get('mode','').split('+') if x not in known]  # v1.00
                 put(10,5,'+'.join([pattern.mode.value]+[v for k,v in FLAGS.items() if getattr(pattern,k)]+other))  # v1.00
             put(11,5,'X' if pattern.from_current else (1 if pattern.fade else 0))  # v1.00
             # Keep disabled Goto data and unknown activation expressions until the user changes that setting.  # v1.00
-            if [pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time]!=pattern.source.get('goto_fields'):  # v1.00
+            if [pattern.goto_mode.value,pattern.ignore_zero,pattern.min_time,pattern.max_time,pattern.activation_flags,pattern.activation_timeout]!=[previous.goto_mode.value,previous.ignore_zero,previous.min_time,previous.max_time,previous.activation_flags,previous.activation_timeout]:  # v1.01
                 put(12,5,1 if pattern.goto_mode!=GotoActivation.NONE else '')  # v1.00
                 put(13,5,activation(pattern))  # v1.00
             put(14,5,1 if pattern.graphic else 0)  # v1.00
@@ -125,6 +144,7 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
                     put(50+r,i+6,value)  # v1.00
             for r,channel in enumerate(pattern.channel_defs[:pattern.channels]):  # v1.00
                 put(50+r,5,channel.name)  # v1.00
+                ws.Cells(50+r,5).Font.Color=channel.foreground  # v1.01
                 ws.tksheet.highlight((49+r,4),bg=channel.background,fg=channel.foreground)  # v1.00
                 ws.tksheet.data_row_height(49+r,number(channel.row_height,15))  # v1.00
             ws.RGB_LED_CheckBox.Value=pattern.rgb_together  # v1.00
@@ -132,4 +152,20 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
         finally:  # v1.00
             X02.Application.EnableEvents=events  # v1.00
         # One original calculation updates the result, macro and Goto activation together.  # v1.00
-        ws.EventWSchanged(X02.CRange(5,5,ws=ws))  # v1.00
+#         ws.EventWSchanged(X02.CRange(5,5,ws=ws))  # v1.01 (entfallen)
+        ws.EventWSchanged(X02.CRange(5 if pattern.channels!=previous.channels else 10,5,ws=ws))  # v1.01
+        # Die Ausgabe darf nicht vom Zustand der automatischen Ereignisberechnung abhängen.  # v1.01
+        from ExcelAPI.P01_Worksheetcalc import Calc_Worksheet  # v1.01
+        enabled=X02.Application.EnableEvents  # v1.01
+        X02.Application.EnableEvents=False  # v1.01
+        try:Calc_Worksheet(ws)  # v1.01
+        finally:X02.Application.EnableEvents=enabled  # v1.01
+
+        # Die originale bedingte Formatierung setzt die Textspalte auf Schwarz zurück.  # v1.01
+        for r,channel in enumerate(pattern.channel_defs[:pattern.channels]):  # v1.01
+            ws.tksheet.highlight((49+r,4),fg=channel.foreground)  # v1.01
+
+# Ersetzte Zeilen beim Übergang von v37 auf v38.
+#         return f'{name}({pattern.min_time},{pattern.max_time})'  # v1.01  # v1.01 (entfallen)
+#         return f'Counter({pattern.activation_flags},{pattern.activation_timeout})'  # v1.01  # v1.01 (entfallen)
+#         return f'RandButton({pattern.activation_flags},{pattern.activation_timeout})'  # v1.01  # v1.01 (entfallen)

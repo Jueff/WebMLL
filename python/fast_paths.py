@@ -1,5 +1,7 @@
-# Datei-Version: 1.01 (2026-11-16) - fast_paths.py
+# Datei-Version: 1.02 (2026-12-11) - fast_paths.py
 # History: 1.01 2026-11-16 Makrosuche: Eintraege mit '// ' (// Next_LED(, // Reserve LEDs( usw.) werden gefunden, bisher wurde das Praefix vor der Suche entfernt (Tabelle reparieren setzte alle auf Muster Pattern_Configurator)
+#          1.02 2026-12-11 Makrosuche: Makros ohne Parameter, deren Text nicht zum Suchnamen passt (// Use_DMX512(), ESP32-Erweiterung #ifdef ESP32 ...), werden ueber den ganzen Text
+#                          (Suchname oder Makro-Spalte) gefunden; bisher wechselte das Symbol nach Tabelle neu berechnen/reparieren auf Muster Pattern_Configurator oder verschwand
 """Beschleunigung einzelner, oft aufgerufener Funktionen des uebersetzten VBA-Codes (nur Python-Seite).
 
 Der uebersetzte Code bleibt unveraendert (er wird mit dem VBA-Master verglichen); hier werden zur Laufzeit
@@ -31,9 +33,17 @@ def normalize_macro_name(p_str, keep_prefix: bool = False) -> str:  # v1.01
     return p_str
 
 
-def make_fast_find(get_sheet, first_row: int, find_col: int, last_used_row_in):
+def _full_text(v) -> str:  # v1.02
+    """Ganzer Makrotext zum Vergleich: Zeilenenden vereinheitlicht, Leerraum am Rand und am Zeilenende entfernt"""  # v1.02
+    lines = str(v).replace("\r\n", "\n").replace("\r", "\n").split("\n")  # v1.02
+    return "\n".join(line.rstrip() for line in lines).strip()  # v1.02
+
+
+# def make_fast_find(get_sheet, first_row: int, find_col: int, last_used_row_in):  # v1.02 (entfallen)
+def make_fast_find(get_sheet, first_row: int, find_col: int, last_used_row_in, macro_col: int = 0):  # v1.02
     """Erzeugt Find_Macro_in_Lib_Macros_Sheet(p_str). get_sheet() liefert das Blatt Lib_Macros."""
-    cache: dict = {"key": None, "map": {}}
+    # cache: dict = {"key": None, "map": {}}  # v1.02 (entfallen)
+    cache: dict = {"key": None, "map": {}, "full": {}}  # v1.02
 
     def build(sheet):
         tks = sheet.tksheet
@@ -44,6 +54,16 @@ def make_fast_find(get_sheet, first_row: int, find_col: int, last_used_row_in):
             v = "" if v is None else str(v)
             if v != "":
                 mapping.setdefault(v, row)                        # die erste passende Zeile gewinnt
+        full: dict[str, int] = {}  # v1.02: ganzer Text von Suchname und Makro-Spalte (fuer Makros ohne Parameter)
+        for row in range(first_row, last + 1):  # v1.02
+            for col in (find_col, macro_col):  # v1.02
+                if col <= 0:  # v1.02
+                    continue  # v1.02
+                v = tks.get_data(row - 1, col - 1)  # v1.02
+                v = "" if v is None else _full_text(v)  # v1.02
+                if v != "":  # v1.02
+                    full.setdefault(v, row)  # v1.02
+        cache["full"] = full  # v1.02
         return mapping
 
     def find(p_str):
@@ -55,6 +75,8 @@ def make_fast_find(get_sheet, first_row: int, find_col: int, last_used_row_in):
         row = cache["map"].get(normalize_macro_name(p_str, True), 0)  # v1.01  zuerst mit '// ' (Eintraege wie '// Next_LED(' in Lib_Macros)
         if row == 0:  # v1.01
             row = cache["map"].get(normalize_macro_name(p_str), 0)  # wie bisher: ohne '// '
+        if row == 0:  # v1.02: ganzer Text (// Use_DMX512(), #ifdef ESP32 ...)
+            row = cache["full"].get(_full_text(p_str), 0)  # v1.02
         return row
 
     return find
@@ -66,5 +88,6 @@ def install():
     import proggen.M09_Select_Macro as M09SM
     import proggen.M30_Tools as M30
     M09SM.Find_Macro_in_Lib_Macros_Sheet = make_fast_find(
-        lambda: PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH), M02.SM_DIALOGDATA_ROW1, M02.SM_FindN_COL, M30.LastUsedRowIn)
+        # lambda: PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH), M02.SM_DIALOGDATA_ROW1, M02.SM_FindN_COL, M30.LastUsedRowIn)  # v1.02 (entfallen)
+        lambda: PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH), M02.SM_DIALOGDATA_ROW1, M02.SM_FindN_COL, M30.LastUsedRowIn, M02.SM_Macro_COL)  # v1.02
     logger.info("Find_Macro_in_Lib_Macros_Sheet: schnelle Suche installiert")

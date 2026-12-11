@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-07) - XLA_Application.py
+# Datei-Version: 1.27 (2026-12-10) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.26
-# Last Update:    2026-12-07
-# Author:         Harold Linke
+# Version:        1.27
+# Last Update:    2026-12-10
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
 #   1.01  2026-10-17  getSelectedRow/getSelectedColumn liefern Datenindizes (Selection.Row und Selection.Column waren bei ausgeblendeten Zeilen/Spalten verschoben); davor 1.00 (2026-10-12), nicht erfasst
 #   1.02  2026-10-17  setSelectedCells rechnet Datenindizes in angezeigte um (CRange.Select() setzte die Auswahl bei ausgeblendeten Zeilen zu tief)
 #   1.03  2026-10-17  Shapes: Iteration ueber eine Momentaufnahme (Delete() in der Schleife liess jede zweite Form stehen: alte Balken blieben sichtbar)
@@ -5234,6 +5235,11 @@ class CFont(object):
         
     @property
     def Color(self):
+        if isinstance(self.parent, CRange):  # v1.27
+            row,col=self.parent.start  # v1.27
+            highlight=self.parent.ws.tksheet.get_highlighted_cells().get((row-1,col-1))  # v1.27
+            if highlight is not None and highlight.fg:  # v1.27
+                return highlight.fg  # v1.27
         return self._color_val
         
     @Color.setter

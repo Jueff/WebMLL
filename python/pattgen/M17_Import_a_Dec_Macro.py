@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-10-17) - M17_Import_a_Dec_Macro.py
+# Datei-Version: 1.03 (2026-12-10) - M17_Import_a_Dec_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M17_Import_a_Dec_Macro.py
 # Path:           pattgen/M17_Import_a_Dec_Macro.py
-# Version:        1.02
-# Last Update:    2026-10-17
-# Author:         Harold Linke
+# Version:        1.03
+# Last Update:    2026-12-10
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03 2026-12-10 moosbewohner: Optional explizit neues Blatt anlegen, ohne zusätzlichen Ja/Nein-Dialog.
 #   1.01  2026-10-17  Import aus dem Programm Generator: ',#InCh,' wird wie ',InCh,' zu SI_1 (Decoder und Vergleich); davor Original-Port, nicht erfasst
 #   1.02  2026-10-17  Aenderung von 1.01 zurueckgenommen: Die Excel-Version behaelt #InCh im Feld Schalter Nummer; Code wie im Original
 # ----------------------------------------------------------------------------------------------
@@ -374,7 +375,8 @@ def Import_GotoActivation(Line):
         X02.RangeDict['Goto_Aktivierung'] = ActTxt
 
 
-def Import_From_Prog_Gen_Callback(OK_Pressed, Description, Macro, Row, overwrite_sheet=False):
+# def Import_From_Prog_Gen_Callback(OK_Pressed, Description, Macro, Row, overwrite_sheet=False):  # v1.03 (entfallen)
+def Import_From_Prog_Gen_Callback(OK_Pressed, Description, Macro, Row, overwrite_sheet=False, new_sheet=False):  # v1.03
     global Add_To_This_Sheet_Default_Answer
     MacroName = String()
 
@@ -394,7 +396,10 @@ def Import_From_Prog_Gen_Callback(OK_Pressed, Description, Macro, Row, overwrite
     if Right(Description, Len(M01.FROM_PAT_CONFIG_TXT)) == M01.FROM_PAT_CONFIG_TXT:
         MacroName = Replace(Left(Description, Len(Description) - Len(M01.FROM_PAT_CONFIG_TXT)), ' ', '_')
         MacroName = M30.ValidNameCharacters(MacroName)
-    if not overwrite_sheet:
+    # if not overwrite_sheet:  # v1.03 (entfallen)
+    if new_sheet:  # v1.03
+        _select38 = vbNo  # v1.03
+    elif not overwrite_sheet:  # v1.03
         _select38 = X02.MsgBox(pattgen.M09_Language.Get_Language_Str('Soll die Zeile in das aktuelle Blatt eingefügt werden?' + vbCr + vbCr + 'Ja: Die Daten in diesem Blatt werden überschrieben' + vbCr + 'Nein: Es wird ein neues Blatt angelegt'), vbYesNoCancel + Add_To_This_Sheet_Default_Answer, pattgen.M09_Language.Get_Language_Str('Daten in aktuelles oder neues Blatt einfügen'))
     else:
         _select38 = vbYes

@@ -1,13 +1,14 @@
-# Datei-Version: 1.11 (2026-11-27) - web_table_sync.py
+# Datei-Version: 1.12 (2026-12-11) - web_table_sync.py
 # Name: web_table_sync.py
 # Path: _web/web_table_sync.py
-# Version: 1.11
-# Last Update: 2026-11-27
+# Version: 1.12
+# Last Update: 2026-12-11
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
 #   1.10 2026-11-26 Mindestlaenge des Verbindungscodes sechs statt zwoelf Zeichen; bestehende Codes unveraendert.
 #   1.11  2026-11-27  Version 5.55: LED-Kanal fuer eingefuegte Zeilen heisst LM-Ausgang
+#   1.12  2026-12-11  Version 6.21: Einstellungen nicht speicherbar (Datenordner nicht beschreibbar): Warnung im Protokoll statt Absturz beim Start
 #   1.09 2026-11-26 IP-/Port-Anzeige auf Basis 5.41 separat bereitgestellt; Backend und M08 unveraendert.
 #   1.09 2026-11-25 Quelladresse ohne HTTP-Praefix und separates Portfeld, Verbindung unveraendert.
 #   1.08 2026-11-23 Nach Import und Rueckgaengig Tabellenansicht ueber Originalpfad sofort aktualisieren.
@@ -85,7 +86,12 @@ def install(app, ctrl, workbook, version):  # v1.06
     settings = sync.read_settings(folder)  # v1.06
     settings["enabled"] = False  # v1.05: Freigabe bewusst je Sitzung aktivieren
     state = {"share": None, "busy": False}  # v1.06
-    sync.save_settings(folder, settings)  # v1.06
+    # sync.save_settings(folder, settings)  # v1.06  # v1.12 (entfallen)
+    try:  # v1.12
+        sync.save_settings(folder, settings)  # v1.12
+    except OSError as ex:  # v1.12: Datenordner nicht beschreibbar (Windows nach Installation als Administrator): weiter ohne Speichern
+        import logging  # v1.12
+        logging.getLogger(__name__).warning("Einstellungen des Tabellenabgleichs nicht gespeichert: %s", ex)  # v1.12
 
     def local_columns():  # v1.06
         import proggen.M25_Columns as columns  # v1.06

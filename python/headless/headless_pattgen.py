@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-11-15) - headless_pattgen.py
+# Datei-Version: 1.23 (2026-12-10) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.22
-# Last Update:    2026-11-15
-# Author:         Harold Linke
+# Version:        1.23
+# Last Update:    2026-12-10
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23 2026-12-10 moosbewohner: ZIP-Import mit optionaler Timeline-Auswahl vor dem Laden. Produktname in der Exportauswahl/Meldung vereinheitlicht; alte Exporte im Dateinamen mit _oldVersion markieren. Export-Kanalzahl mindestens bis zur letzten befüllten LED-Zeile führen, Leerformatierungen ignorieren. Mehrzeilige PCF-Textfelder für den zeilenweisen Original-VBA-Lader mit | serialisieren. Excel-Zeichensatz pro Export explizit wählen und nicht darstellbare Zeichen melden. Bestehenden PCF-/Bilderexport um explizit ausgewählte Timelines ergänzen. Herkunft geladener Beispiele speichern und unveränderte Beispiele gezielt löschen. Zahlenformat der Beschreibung überschreibt nicht mehr den Goto-Parameterparser.
 #   1.00  2026-10-17  neu: Tk-freie Seite des Patterngenerators (Arbeitsmappe PatternWorkbook ohne Tk oeffnen, Formulare als Platzhalter, activated())
 #   1.01  2026-10-17  Aktionen fuer den Browser (select_cell, set_value, update_grafik, Spalten, new_sheet, set_rgb_led), Haken RGB LED, protected_columns, info_text
 #   1.02  2026-10-17  Spaltenbreiten fuer den Browser (D 200, E 240, ab F 60), right_aligned_columns
@@ -338,6 +339,38 @@ def parse_text_boxes(lines):  # v1.17
     return boxes  # v1.17
 
 
+def reconcile_pcf_channels(lines):  # v1.23
+    """Exportzahl je Blatt erhöhen, ohne Daten oder bewusst reservierte Kanäle zu kürzen."""  # v1.23
+    result=list(lines);sep=chr(M01.pcfSep)  # v1.23
+    starts=[i for i,line in enumerate(result) if line.split(sep,1)[0]=='SheetName']  # v1.23
+    for start,end in zip(starts,starts[1:]+[len(result)]):  # v1.23
+        parameter=None;configured=None;row=0;last_value_row=0  # v1.23
+        for i in range(start,end):  # v1.23
+            fields=result[i].split(sep)  # v1.23
+            if fields[0].strip()=='Anzahl der Ausgabe Kanäle:' and len(fields)>1:  # v1.23
+                parameter=i  # v1.23
+                try:configured=int(fields[1].strip())  # v1.23
+                except ValueError:configured=None  # v1.23
+            elif fields[0]=='LED_Tab':  # v1.23
+                row+=1  # v1.23
+                if any(value.strip() for value in fields[2:]):last_value_row=row  # v1.23
+        if parameter is not None and configured is not None:  # v1.23
+            count=max(configured,last_value_row)  # v1.23
+            if count>255:raise ValueError(tr('Maximal 255 Ausgabekanäle sind möglich.'))  # v1.23
+            if count!=configured:result[parameter]=result[parameter].split(sep,1)[0]+sep+str(count)  # v1.23
+    return result  # v1.23
+
+
+def excel_pcf_lines(lines):  # v1.23
+    """Original-VBA liest pro Dateizeile einen Datensatz; Textumbrüche sind |."""  # v1.23
+    result=list(lines)  # v1.23
+    for box in reversed(parse_text_boxes(result)):  # v1.23
+        text=box['text'].replace('\r\n','\n').replace('\r','\n').replace('\n','|')  # v1.23
+        if box['attrib'] is not None:text+='{Attrib}'+box['attrib']  # v1.23
+        result[box['start']:box['end']]=[chr(M01.pcfSep).join((box['head'],box['geo'],text))]  # v1.23
+    return result  # v1.23
+
+
 def description_box(boxes):  # v1.17
     # plain = [b for b in boxes if b["lang"] in ("0", "") and b["attrib"] is None]  # v1.18 (entfallen)
     # pool = [b for b in plain if b["lang"] == "0"] or plain  # v1.18 (entfallen)
@@ -378,7 +411,8 @@ def clean_description(text):  # v1.17
     return "\n".join(line.rstrip() for line in text.split("\n")).rstrip()  # v1.17
 
 
-def _number(value):  # v1.17
+# def _number(value):  # v1.23  # v1.23 (entfallen)
+def _description_number(value):  # v1.23
     return ("%.4f" % value).rstrip("0").rstrip(".")  # v1.17
 
 
@@ -402,7 +436,8 @@ def set_description_lines(lines, text):  # v1.17
     new_lines = new_text.split("\n") if new_text else []  # v1.17
     if box is None:  # v1.17
         height = max(20.8315, 15.6 * len(new_lines))  # v1.17
-        block = ["%s0%s%s;%s%s%s" % (TEXT_BOX, sep, DEFAULT_GEOMETRY, _number(height), sep, new_lines[0])] + new_lines[1:]  # v1.17
+#         block = ["%s0%s%s;%s%s%s" % (TEXT_BOX, sep, DEFAULT_GEOMETRY, _number(height), sep, new_lines[0])] + new_lines[1:]  # v1.23  # v1.23 (entfallen)
+        block = ["%s0%s%s;%s%s%s" % (TEXT_BOX, sep, DEFAULT_GEOMETRY, _description_number(height), sep, new_lines[0])] + new_lines[1:]  # v1.23
         return lines + block, True  # v1.17
     if not new_lines:  # v1.17
         return lines[:box["start"]] + lines[box["end"]:], True  # v1.17
@@ -412,7 +447,8 @@ def set_description_lines(lines, text):  # v1.17
     if len(parts) == 4 and len(new_lines) != box["lines"]:                               # die Hoehe waechst und schrumpft mit der Zahl der Zeilen  # v1.17
         try:  # v1.17
             height = float(parts[3].replace(",", "."))  # v1.17
-            parts[3] = _number(max(20.8315, height * len(new_lines) / max(1, box["lines"])))  # v1.17
+#             parts[3] = _number(max(20.8315, height * len(new_lines) / max(1, box["lines"])))  # v1.23  # v1.23 (entfallen)
+            parts[3] = _description_number(max(20.8315, height * len(new_lines) / max(1, box["lines"])))  # v1.23
             geo = ";".join(parts)  # v1.17
         except ValueError:  # v1.17
             pass  # v1.17
@@ -817,7 +853,8 @@ class HeadlessPatternGeneratorPage:
                 lines.pop()  # v1.06
         return {name: lines for name, lines in result.items() if lines}  # v1.06
 
-    def load_files(self, paths):  # v1.06
+#     def load_files(self, paths):  # v1.23  # v1.23 (entfallen)
+    def load_files(self, paths, selected_names=None):  # v1.23
         """Dateien im Pattern-Format (.MLL_pcf) nacheinander laden (wie Load_AllExamples_Sheets / Load_Sheets des Originals). Ein Blatt, das es
         schon gibt (oder das eine vorher geladene Datei mitbrachte), wird uebersprungen, damit keine Kopien mit _Copy_ im Namen entstehen.
         Rueckgabe: (Namen der neuen Blaetter, Namen der uebersprungenen)"""
@@ -826,11 +863,16 @@ class HeadlessPatternGeneratorPage:
             loaded = "".join(ws.Name + "\t" for ws in self.workbook.sheets)          # Load_Sheets ueberspringt Namen aus Loaded_Sheets  # v1.06
             for path in paths:  # v1.06
                 names = self.sheet_names_in_file(path)  # v1.06
+                allowed=names if selected_names is None else [name for name in names if name in selected_names]  # v1.23
+                if not allowed:continue  # v1.23
                 rgb_modes = self.rgb_modes_in_file(path)
                 objects = self.object_lines_in_file(path)  # v1.06
-                skipped += [n for n in names if ("\t" + loaded).find("\t" + n + "\t") >= 0]  # v1.06
+#                 skipped += [n for n in names if ("\t" + loaded).find("\t" + n + "\t") >= 0]  # v1.23  # v1.23 (entfallen)
+                skipped += [n for n in allowed if ("\t"+loaded).find("\t"+n+"\t")>=0]  # v1.23
                 before = {ws.Name for ws in self.workbook.sheets}  # v1.06
-                M08.Load_Sheets(path, loaded, "<<LASTSHEET>>")  # v1.06
+#                 M08.Load_Sheets(path, loaded, "<<LASTSHEET>>")  # v1.23  # v1.23 (entfallen)
+                excluded="".join(name+"\t" for name in names if name not in allowed)  # v1.23
+                M08.Load_Sheets(path,loaded+excluded,"<<LASTSHEET>>")  # v1.23
                 new_names = [ws.Name for ws in self.workbook.sheets if ws.Name not in before]  # v1.06
                 added += new_names  # v1.06
                 for name in new_names:                                                 # Textfelder und Formularknoepfe merken (werden mit dem Blatt gesichert)  # v1.06
@@ -856,9 +898,49 @@ class HeadlessPatternGeneratorPage:
 
     def load_examples(self, names):  # v1.06
         """Beispielsammlungen (Namen wie in example_collections) laden"""  # v1.06
-        return self.load_files([os.path.join(self.example_dir(), name + ".MLL_pcf") for name in names])  # v1.06
+#         return self.load_files([os.path.join(self.example_dir(), name + ".MLL_pcf") for name in names])  # v1.23  # v1.23 (entfallen)
+        added,skipped=self.load_files([os.path.join(self.example_dir(),name+'.MLL_pcf') for name in names])  # v1.23
+        for name in added:  # v1.23
+            ws=self.find_sheet(name)  # v1.23
+            if ws is None:continue  # v1.23
+            pcd=ws.persistent_controls_dict=getattr(ws,'persistent_controls_dict',None) or {}  # v1.23
+            pcd['loaded_example']={'name':name,'fingerprint':self.example_fingerprint(ws)}  # v1.23
+            ws.tksheet.persistent_controls_dict=pcd  # v1.23
+            ws.sheet_was_modified(None)  # v1.23
+        return added,skipped  # v1.23
 
-    def load_upload(self, path):  # v1.06
+    @staticmethod  # v1.23
+    def example_fingerprint(ws):  # v1.23
+        import hashlib,json  # v1.23
+        pcd=getattr(ws,'persistent_controls_dict',None) or {}  # v1.23
+        colors=sorted((str(key),str(value)) for key,value in ws.tksheet.get_highlighted_cells().items())  # v1.23
+        payload=[ws.Name,ws.tksheet.data,colors,{key:value for key,value in pcd.items() if key!='loaded_example'}]  # v1.23
+        return hashlib.sha256(json.dumps(payload,ensure_ascii=False,sort_keys=True,default=str).encode('utf-8')).hexdigest()  # v1.23
+
+    def loaded_examples(self):  # v1.23
+        result=[]  # v1.23
+        for ws in self.workbook.sheets:  # v1.23
+            if ws.Name in NON_DATA_SHEETS:continue  # v1.23
+            origin=(getattr(ws,'persistent_controls_dict',None) or {}).get('loaded_example')  # v1.23
+            if isinstance(origin,dict) and origin.get('name')==ws.Name and origin.get('fingerprint')==self.example_fingerprint(ws):  # v1.23
+                result.append(ws)  # v1.23
+        return result  # v1.23
+
+    def delete_loaded_examples(self,names):  # v1.23
+        count=0  # v1.23
+        for ws in self.loaded_examples():  # v1.23
+            if ws.Name not in names:continue  # v1.23
+            visible=ws.Visible  # v1.23
+            try:  # v1.23
+                ws.Visible=True  # v1.23
+                count+=int(self.delete_sheet(ws))  # v1.23
+            finally:  # v1.23
+                if ws in self.workbook.sheets:ws.Visible=visible  # v1.23
+        return count  # v1.23
+
+
+#     def load_upload(self, path):  # v1.23  # v1.23 (entfallen)
+    def load_upload(self, path, select_timelines=None):  # v1.23
         """Hochgeladene Datei laden: .MLL_pcf oder .zip (mit der Datei und den Bildern dazu). Rueckgabe wie load_files"""  # v1.06
         if not path.lower().endswith(".zip"):  # v1.06
             return self.load_files([path])  # v1.06
@@ -873,16 +955,34 @@ class HeadlessPatternGeneratorPage:
         files = sorted(f for f in os.listdir(folder) if f.lower().endswith(".mll_pcf"))  # v1.06
         if not files:  # v1.06
             raise ValueError("Die ZIP-Datei enthaelt keine .MLL_pcf-Datei")  # v1.06
-        return self.load_files([os.path.join(folder, f) for f in files])  # v1.06
+#         return self.load_files([os.path.join(folder, f) for f in files])  # v1.23  # v1.23 (entfallen)
+        paths=[os.path.join(folder,f) for f in files]  # v1.23
+        names=list(dict.fromkeys(name for file in paths for name in self.sheet_names_in_file(file)))  # v1.23
+        selected=None  # v1.23
+        if select_timelines is not None and len(names)>1:  # v1.23
+            selected=select_timelines(names)  # v1.23
+            if selected is None or not selected:return [],[]  # v1.23
+            selected=set(selected)  # v1.23
+            if not selected.issubset(names):raise ValueError(tr('Bitte mindestens eine gültige Timeline auswählen.'))  # v1.23
+        return self.load_files(paths,selected_names=selected)  # v1.23
 
-    def save_for_download(self, ws=None):  # v1.06
+#     def save_for_download(self, ws=None):  # v1.23 (entfallen)
+#     def save_for_download(self, ws=None, selected=None):  # v1.23  # v1.23 (entfallen)
+    def save_for_download(self, ws=None, selected=None, excel_charset=None):  # v1.23
         """Das Blatt ws (oder alle Datenblaetter) in eine Datei im Pattern-Format schreiben (M07.Save_One_Sheet). Die Bilder der Blaetter kopiert die
         Speicherfunktion neben die Datei; gibt es welche, wird alles in eine ZIP-Datei gepackt. Rueckgabe: (Pfad, Name zum Speichern)"""
+        if selected is not None:  # v1.23
+            selected=list(selected)  # v1.23
+            if not selected or any(sh not in self.workbook.sheets or (sh.Name in NON_DATA_SHEETS and sh.Name!='Main') for sh in selected):  # v1.23
+                raise ValueError(tr('Bitte mindestens eine gültige Timeline auswählen.'))  # v1.23
         folder = tempfile.mkdtemp(prefix="mll_pcf_")  # v1.06
-        base = ws.Name if ws is not None else "AllExamples"  # v1.06
+#         base = ws.Name if ws is not None else "AllExamples"  # v1.23 (entfallen)
+        base = ws.Name if ws is not None else ("Timelines" if selected is not None else "AllExamples")  # v1.23
         base = re.sub(r'[\\/:*?"<>|]', "_", base)  # v1.06
+        if excel_charset is True and not base.lower().endswith('_oldversion'):base+='_oldVersion'  # v1.23
         pcf = os.path.join(folder, base + ".MLL_pcf")  # v1.06
-        sheets = [ws] if ws is not None else self.data_sheets()  # v1.06
+#         sheets = [ws] if ws is not None else self.data_sheets()  # v1.23 (entfallen)
+        sheets = selected if selected is not None else ([ws] if ws is not None else self.data_sheets())  # v1.23
         if not sheets:  # v1.06
             raise ValueError("Es gibt kein Datenblatt zum Speichern")  # v1.06
         with self.activated():  # v1.06
@@ -894,12 +994,24 @@ class HeadlessPatternGeneratorPage:
                 if lines:                                                              # die beim Laden gemerkten Textfelder und Formularknoepfe  # v1.06
                     with open(pcf, "a", encoding="utf-8") as fh:  # v1.06
                         fh.write("\n".join(lines) + "\n")  # v1.06
-        if str(self.controller.getConfigData("SaveExcelCharset")).strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on"):   # Programm Einstellungen: fuer das Excel-Programm  # v1.15
-            try:  # v1.15
-                from vb2py.vbclasses import VBFiles  # v1.15
-                logger.info("Datei %s: %s", os.path.basename(pcf), VBFiles.to_excel_charset(pcf))  # v1.15
-            except Exception:                                                  # noqa: BLE001  # v1.15
-                logger.exception("Umschreiben in den Windows-Zeichensatz fehlgeschlagen")  # v1.15
+#         if str(self.controller.getConfigData("SaveExcelCharset")).strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on"):   # Programm Einstellungen: fuer das Excel-Programm  # v1.23  # v1.23 (entfallen)
+#             try:  # v1.23  # v1.23 (entfallen)
+#                 from vb2py.vbclasses import VBFiles  # v1.23  # v1.23 (entfallen)
+#                 logger.info("Datei %s: %s", os.path.basename(pcf), VBFiles.to_excel_charset(pcf))  # v1.23  # v1.23 (entfallen)
+#             except Exception:                                                  # noqa: BLE001  # v1.23  # v1.23 (entfallen)
+#                 logger.exception("Umschreiben in den Windows-Zeichensatz fehlgeschlagen")  # v1.23  # v1.23 (entfallen)
+        with open(pcf,encoding='utf-8') as stream:export_lines=reconcile_pcf_channels(stream.read().splitlines())  # v1.23
+        with open(pcf,'w',encoding='utf-8',newline='') as stream:stream.write('\r\n'.join(export_lines)+'\r\n')  # v1.23
+        legacy_excel = str(self.controller.getConfigData("SaveExcelCharset")).strip().lower() in ("1","true","ja","yes","an","ein","on") if excel_charset is None else bool(excel_charset)  # v1.23
+        if legacy_excel:  # v1.23
+            from vb2py.vbclasses import VBFiles  # v1.23
+            with open(pcf,encoding='utf-8') as stream:compatible_lines=excel_pcf_lines(stream.read().splitlines())  # v1.23
+            with open(pcf,'w',encoding='utf-8',newline='') as stream:stream.write('\r\n'.join(compatible_lines)+'\r\n')  # v1.23
+            encoding=VBFiles.to_excel_charset(pcf)  # v1.23
+            if excel_charset is True and encoding not in ('cp1252','ascii'):  # v1.23
+#                 raise ValueError(tr('Diese Timeline enthält Zeichen, die die alte Version nicht unterstützt. Bitte WebMLL (UTF-8) wählen.'))  # v1.23  # v1.23 (entfallen)
+                raise ValueError(tr('Diese Timeline enthält Zeichen, die die alte Version nicht unterstützt. Bitte MobaLedLib Studio wählen.'))  # v1.23
+            logger.info("Datei %s: %s",os.path.basename(pcf),encoding)  # v1.23
         extras = [f for f in sorted(os.listdir(folder)) if f != base + ".MLL_pcf"]  # v1.06
         if not extras:  # v1.06
             return pcf, base + ".MLL_pcf"  # v1.06

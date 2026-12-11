@@ -1,9 +1,27 @@
-Datei-Version: 1.211 (2026-12-07) - HOC_Anwender.md
-Stand: Version 6.20
+Datei-Version: 1.212 (2026-12-11) - HOC_Anwender.md
+Stand: Version 6.21
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.21 (2026-12-11): Timeline Editor erweitert, Fehler aus Forum und GitHub
+
+Neue Funktionen:
+- Timeline Editor (Beitrag von moosbewohner): neue Timeline leer oder als Kopie anlegen, mehrere Timelines auf einmal löschen, beim Abrufen ersetzen oder neues Blatt anlegen.
+- Timeline Editor: Timelines importieren und exportieren, bei ZIP-Dateien eine Auswahl treffen, Export auch für die alte Excel-Version.
+- Timeline Editor: gemeinsamer Farbwähler (HEX/RGB), gruppierte LED-Nummern, Flash-Bedarf aufgeschlüsselt, Goto-Aktivierungen bequemer einstellen.
+- Ist der Datenordner nicht beschreibbar, startet das Programm trotzdem und sagt beim Start, was zu tun ist.
+- Belegt ein anderes Programm den Port 8080, nennt MobaLedLib Studio dessen Namen.
+
+Korrekturen:
+- Der rote Taster eines Signals mit gespeichertem Zustand wirkt nach dem Einschalten schon beim ersten Druck (Beitrag von Jueff, Firmware).
+- Nach „Entf“ auf markierten Zeilen verschwinden auch die Symbole in der Spalte Icon.
+- Die Makros „DMX512 Protokoll verwenden“ und „ESP32 Erweiterung“ behalten nach „Tabelle neu berechnen“ und „Tabelle reparieren“ ihr Symbol und ihren Namen.
+- Nach einer Installation als Administrator stürzt der Start nicht mehr ab; die Installation gibt dem Benutzer die nötigen Rechte.
+- Beim Hinzufügen einer Erweiterung, die keine MobaLedLib-Erweiterung ist, erklärt die Meldung, dass normale Arduino-Bibliotheken in den Ordner python/lib gehören; der Fehler steht auch im Protokoll.
+- LichtMaschine Pro: Beim Trennen werden die Reset-Leitungen freigegeben, damit das Gerät nicht im Reset hängen bleibt (bitte testen).
+- Timeline Editor: Nach dem Abrufen sind die Daten sofort sichtbar, Enter beendet die Eingabe des Makronamens, kleines und großes x beim Überblenden ergeben dasselbe.
 
 ## Version 6.20 (2026-12-07): Zeilen markieren gleich nach dem Öffnen
 

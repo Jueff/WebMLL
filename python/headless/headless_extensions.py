@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-11-19) - headless_extensions.py
+# Datei-Version: 1.04 (2026-12-11) - headless_extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_extensions.py
 # Path:           headless/headless_extensions.py
-# Version:        1.03
-# Last Update:    2026-11-19
+# Version:        1.04
+# Last Update:    2026-12-11
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,7 @@
 #   1.02  2026-11-18  Eigene Extensions (Eingabe: Name, Name@=Version, Name=Adresse oder nur Adresse; parse_spec, add_custom, remove_custom, all_entries), Hinweis-Merker, find_disabled_used (Rueckfrage beim Oeffnen einer Datei)
 #   1.03  2026-11-19  library_info: Name und Beschreibung aus libraries.json (oder library.json) der Extension fuer die Anzeige (Wunsch Juergen, Issue 6)
 #   1.01  2026-11-18  load_properties: toleranter Leser fuer MobaLedLib.properties (Schluessel ohne Anfuehrungszeichen, fehlende Kommas, Kommas vor ] oder }, Kommentare), wie der Leser im Excel-Programm
+#   1.04  2026-12-11  Version 6.21: Meldung, wenn MobaLedLib.properties fehlt: es ist eine normale Arduino-Bibliothek, sie gehoert nach python/lib
 # ----------------------------------------------------------------------------------------------
 """MobaLedLib Extensions (MLX) ohne Oberflaeche.
 
@@ -39,6 +40,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KNOWN_FILE = os.path.join(ROOT, "extensions_known.json")
 LIB_DIR = os.path.join(ROOT, "libraries")
 PROPS = "MobaLedLib.properties"
+NO_PROPS_MSG = ("Das ist keine MobaLedLib-Erweiterung (die Datei MobaLedLib.properties fehlt), sondern vermutlich eine normale Arduino-Bibliothek. "  # v1.04
+                "Normale Arduino-Bibliotheken werden hier nicht hinzugefügt: den Ordner der Bibliothek in den Ordner python/lib des Programms kopieren, "  # v1.04
+                "PlatformIO findet sie dort beim nächsten Kompilieren.")  # v1.04
 MAX_BYTES = 30 * 1048576
 
 
@@ -203,7 +207,8 @@ def _store(e: dict, src: str) -> str:  # v1.02
             found = root
             break
     if found is None:
-        raise ExtensionError(PROPS + " fehlt: keine MobaLedLib Extension.")
+        # raise ExtensionError(PROPS + " fehlt: keine MobaLedLib Extension.")  # v1.04 (entfallen)
+        raise ExtensionError(NO_PROPS_MSG)  # v1.04
     dest = os.path.join(cache_dir(), e["id"])
     os.makedirs(cache_dir(), exist_ok=True)
     if os.path.isdir(dest):
