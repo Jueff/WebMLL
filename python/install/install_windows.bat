@@ -1,5 +1,7 @@
 @echo off
-REM Datei-Version: 1.14 (2026-12-05) - install_windows.bat
+REM Datei-Version: 1.15 (2026-12-11) - install_windows.bat
+REM 1.15: Als Administrator gestartet: am Ende bekommt der angemeldete Benutzer volle Rechte auf Programm-, Daten- und PlatformIO-Ordner
+REM       (sonst stuerzte der Start ohne Administrator ab: Datenordner %APPDATA%\webMobaLedLib nicht beschreibbar)
 REM 1.14: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 REM 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 REM 1.12: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
@@ -234,6 +236,16 @@ set "MLL_HEADLESS=1"
 if errorlevel 1 echo Der Test meldet Probleme, siehe die Meldungen oben.
 
 :fertig
+REM 1.15: Lief die Installation als Administrator, gehoeren die angelegten Ordner eventuell nicht dem Benutzer. Rechte fuer den Benutzer setzen.
+net session >nul 2>&1
+if errorlevel 1 goto :rechte_ok
+echo.
+echo Die Installation lief als Administrator. Der Benutzer %USERNAME% bekommt volle Rechte auf die Ordner des Programms ...
+icacls "%APPDIR%" /grant "%USERDOMAIN%\%USERNAME%:(OI)(CI)F" /T /C /Q >nul 2>&1
+if exist "%APPDATA%\webMobaLedLib" icacls "%APPDATA%\webMobaLedLib" /grant "%USERDOMAIN%\%USERNAME%:(OI)(CI)F" /T /C /Q >nul 2>&1
+if exist "%USERPROFILE%\.platformio" icacls "%USERPROFILE%\.platformio" /grant "%USERDOMAIN%\%USERNAME%:(OI)(CI)F" /T /C /Q >nul 2>&1
+echo Bitte MobaLedLib Studio NICHT als Administrator starten, sondern normal ueber das Desktop-Symbol.
+:rechte_ok
 echo.
 echo ============================================================
 echo  Fertig. Starten: Desktop-Symbol "MobaLedLib Studio"

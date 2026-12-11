@@ -1,10 +1,10 @@
-# Datei-Version: 1.04 (2026-11-15) - vbclasses.py
+# Datei-Version: 1.05 (2026-12-11) - vbclasses.py
 # -*- coding: utf -*-
 # ----------------------------------------------------------------------------------------------
 # Name:           vbclasses.py
 # Path:           vb2py/vbclasses.py
-# Version:        1.04
-# Last Update:    2026-11-15
+# Version:        1.05
+# Last Update:    2026-12-11
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.02  2026-10-23  VBFiles.openFile: Dateien zum Lesen werden als UTF-8 (auch mit Kennzeichen) oder, wenn das nicht passt, als Windows-Zeichensatz cp1252 (Dateien aus dem Excel-Programm, zum Beispiel .MLL_pcf) gelesen statt immer als UTF-8; geschrieben wird weiter UTF-8
 #   1.03  2026-10-26  VBFiles.to_excel_charset: Datei in den Windows-Zeichensatz (cp1252) umschreiben, wenn alle Zeichen darin Platz haben (fuer das Excel-Programm), sonst UTF-8 lassen
 #   1.04  2026-11-15  VBFiles.openFile: Binaermodus (rb/wb) ohne newline/encoding (Fehler beim Oeffnen von LEDConfig.bin im Simulator)
+#   1.05  2026-12-11  VBFiles.openFile/getInput: Textdateien nur mit LF als Zeilenende (z. B. per git unter Linux/Mac ausgecheckte .MLL_pcf) werden zeilenweise gelesen statt als eine Zeile
 # ----------------------------------------------------------------------------------------------
 
 """
@@ -444,6 +445,19 @@ class _VBFiles:
                 pass  # v1.03
             return False  # v1.03
 
+    @staticmethod  # v1.05
+    def _newline_for(filename, mode):  # v1.05
+        """Zeilenende zum Lesen: CRLF wie im Excel-Programm (ein LF allein bleibt dann Zeilenumbruch in einer Zelle). Enthaelt die Datei kein CRLF,
+        aber LF (Datei per git unter Linux/Mac ausgecheckt), ist LF das Zeilenende; sonst kaeme die ganze Datei als eine Zeile an."""  # v1.05
+        if "r" not in mode or "+" in mode:  # v1.05
+            return "\r\n"  # v1.05
+        try:  # v1.05
+            with open(filename, "rb") as fh:  # v1.05
+                raw = fh.read()  # v1.05
+        except OSError:  # v1.05
+            return "\r\n"  # v1.05
+        return "\n" if b"\n" in raw and b"\r\n" not in raw else "\r\n"  # v1.05
+
     def openFile(self, channelid, filename, mode):
         """Open a file
 
@@ -469,7 +483,11 @@ class _VBFiles:
             if 'b' in mode:  # v1.04 Binaerdateien: weder newline noch encoding erlaubt
                 self._channels[channelid] = open(filename, mode)  # v1.04
             else:  # v1.04
-                self._channels[channelid] = open(filename, mode,newline="\r\n", encoding=self._encoding_for(filename, mode))  # v1.04
+                # self._channels[channelid] = open(filename, mode,newline="\r\n", encoding=self._encoding_for(filename, mode))  # v1.04  # v1.05 (entfallen)
+                newline = self._newline_for(filename, mode)  # v1.05
+                self._channels[channelid] = open(filename, mode, newline=newline, encoding=self._encoding_for(filename, mode))  # v1.05
+                if newline == "\n":  # v1.05
+                    self._channels[channelid]._mll_lf_only = True  # v1.05
             #self._channels[channelid] = open(filename, mode,newline="\r\n", encoding="latin-1")
             
         finally:
@@ -505,6 +523,8 @@ class _VBFiles:
         f = self._channels[channelid]
         line=f.readline()
         line=line.replace("\r\n","")
+        if getattr(f, "_mll_lf_only", False) and line.endswith("\n"):  # v1.05 Datei nur mit LF (siehe _newline_for)
+            line = line[:-1]  # v1.05
         return line
         
         if separators is None:

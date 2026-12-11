@@ -1,9 +1,9 @@
-# Datei-Version: 6.20 (2026-12-07) - webmobaledlib.py
+# Datei-Version: 6.21 (2026-12-11) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.20
-# Last Update:    2026-12-07
+# Version:        6.21
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -492,6 +492,11 @@
 #   6.18  2026-12-07  Fehler Harold: Zeilen duplizieren schrieb die Kopie immer in das Blatt, in dem zuerst dupliziert wurde (ExcelAPI.RowDict hielt das erste aktive Blatt fest; XLA_Application 1.26). Zeilen mit '# v6.18'
 #   6.19  2026-12-07  Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren (linke Maustaste auf der Zeilennummer druecken und ziehen, Tabelle rollt am Rand mit; JS_ROW_DRAG, on_row_drag). Zeilen mit '# v6.19'
 #   6.20  2026-12-07  Fehler Harold: Ziehen auf der Zeilennummer wirkte erst nach einem Klick in die Tabelle. Unter NiceGUI 3 heisst das Tabellenelement 'c143' statt 'ng-143', die Grid-API wurde nicht gefunden (mllGetApi, mllRowDragApi). Zeilen mit '# v6.20'
+#   6.21  2026-12-11  Gesammelte Punkte: Pull Request 128 (Jueff, roter Taster nach Neustart, LEDs_AutoProg.ino) und 130 (moosbewohner, Timeline Editor) uebernommen; Issue 131: Symbole
+#                     nach Entf entfernt (del_one_icon_in_iconcol ersetzt das leere M27.Del_one_Icon_in_IconCol); DMX512 und ESP32-Erweiterung behalten Symbol und Namen nach Tabelle
+#                     neu berechnen/reparieren (fast_paths 1.02); Datenordner nicht beschreibbar: kein Absturz, Meldung mit Abhilfe (userdata 1.04, web_table_sync 1.12,
+#                     install_windows.bat 1.15); Issue 126: Programm auf dem Port wird genannt (port_owner); Erweiterungen: Fehler im Protokoll, klarere Meldung (web_form_options 1.95,
+#                     headless_extensions 1.04); Issue 129: DTR/RTS vor dem Schliessen aus (web_serial 1.38); .MLL_pcf mit LF-Zeilenende lesbar (vbclasses 1.05)
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -876,6 +881,13 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_timeline2.py": "1.01", "_web/web_timeline.py": "1.10", "_web/timeline_editor.py": "1.07", "_web/timeline_cells.py": "1.01",  # v6.15
     "_web/timeline_bridge.py": "1.00", "_web/timeline_columns.py": "1.00", "_web/timeline_history.py": "1.00", "_web/timeline_validation.py": "1.00",  # v6.15
     "_web/timeline_pictures.py": "1.00", "_web/timeline_tabs.py": "1.00", "_web/web_pattgen.py": "1.26", "_web/web_sheet_tabs.py": "1.06",  # v6.15
+    "ExcelAPI/P01_Worksheetcalc.py": "1.00", "ExcelAPI/XLA_Application.py": "1.27", "_web/timeline_activation.py": "1.00", "_web/timeline_bridge.py": "1.01",  # v6.21 (Pull Request 130)
+    "_web/timeline_cells.py": "1.02", "_web/timeline_color_dialog.py": "1.00", "_web/timeline_editor.py": "1.08", "_web/timeline_modules.py": "1.00",  # v6.21 (Pull Request 130)
+    "_web/timeline_tabs.py": "1.01", "_web/timeline_validation.py": "1.01", "_web/web_form_exchange.py": "1.07", "_web/web_pattgen.py": "1.27",  # v6.21 (Pull Request 130)
+    "_web/web_timeline.py": "1.11", "headless/headless_pattgen.py": "1.23", "pattgen/M07_Save_Sheet_Data.py": "1.00", "pattgen/M13_Goto_Act.py": "1.00",  # v6.21 (Pull Request 130)
+    "pattgen/M17_Import_a_Dec_Macro.py": "1.03",  # v6.21 (Pull Request 130)
+    "fast_paths.py": "1.02", "userdata.py": "1.04", "vb2py/vbclasses.py": "1.05", "_web/web_table_sync.py": "1.12", "_web/web_serial.py": "1.38",  # v6.21
+    "_web/web_form_options.py": "1.95", "headless/headless_extensions.py": "1.04",  # v6.21
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -954,6 +966,27 @@ def installation_problems(base=None):  # v2.07
     # lines.append("Abhilfe: Menü Hilfe → Update webMobaLedLib … (stellt die Dateien wieder her), oder die Anleitung, Kapitel „Wenn nichts mehr geht“.")  # v2.07  # v5.09 (entfallen)
     lines.append("Abhilfe: Menü Hilfe → Update MobaLedLib Studio … (stellt die Dateien wieder her), oder die Anleitung, Kapitel „Wenn nichts mehr geht“.")  # v2.07  # v5.09
     return lines  # v2.07
+
+def data_dir_problem_lines():  # v6.21
+    """Der Datenordner war nicht beschreibbar (Anwendermeldung Windows 11 nach Installation als Administrator, Absturz in 6.20): Zeilen fuer die Meldung
+    auf der Konsole und oben auf der Seite, leer wenn alles in Ordnung ist"""  # v6.21
+    try:  # v6.21
+        problem = userdata.problem()  # v6.21
+    except Exception:                                      # noqa: BLE001  die Pruefung darf den Start nie verhindern  # v6.21
+        return []  # v6.21
+    if not problem:  # v6.21
+        return []  # v6.21
+    lines = [tr('Der Datenordner {ordner} ist nicht beschreibbar ({fehler}).', ordner=problem["folder"], fehler=problem["error"]),  # v6.21
+             tr('Das Programm benutzt vorübergehend {ersatz}. Einstellungen und Tabellen gehen dort beim Neustart des Rechners eventuell verloren.', ersatz=problem["fallback"])]  # v6.21
+    if os.name == "nt":  # v6.21
+        lines += [tr('Ursache ist meist eine Installation als Administrator. Abhilfe: Programm beenden, den Ordner {ordner} im Explorer löschen (oder umbenennen) und das Programm normal, ohne „Als Administrator ausführen“, starten.', ordner=problem["folder"]),  # v6.21
+                  tr('Hilft das nicht: Windows-Sicherheit → Viren- & Bedrohungsschutz → Überwachter Ordnerzugriff prüfen und python.exe zulassen.')]  # v6.21
+    else:  # v6.21
+        lines.append(tr('Abhilfe: Programm beenden, Besitzer und Rechte des Ordners {ordner} prüfen (zum Beispiel sudo chown -R $USER) und neu starten.', ordner=problem["folder"]))  # v6.21
+    return lines  # v6.21
+
+
+DATA_DIR_PROBLEMS = []                                  # Zeilen der Meldung zum Datenordner, gefuellt in main()  # v6.21
 
 if here not in sys.path:
     sys.path.insert(0, here)
@@ -1125,6 +1158,8 @@ def start_backend():
     web_form_ledcoloranim.install()              # LED Farb-Animation (Makro LEDColorAnim) im Browser  # v2.88
     import fast_paths
     fast_paths.install()                         # schnellere Makrosuche in Lib_Macros (Laden, Dialog)
+    import proggen.M27_Sheet_Icons as _M27  # v6.21
+    _M27.Del_one_Icon_in_IconCol = del_one_icon_in_iconcol  # v6.21: Issue 131: im uebersetzten Code ist Del_Icons leer (Symbole blieben nach Entf stehen)
     import ExcelAPI.XLA_Application as _X02
     _X02.GetAsyncKeyState = lambda key: 0         # Maus-/Tastenstatus des Servers sagt im Web nichts ueber den Browser
     headless_startup.end()  # v1.79
@@ -1313,6 +1348,32 @@ def collect_icons(ws) -> dict:
         except Exception:                        # noqa: BLE001
             logger.debug("Shape nicht auswertbar", exc_info=True)
     return icons
+
+
+def del_one_icon_in_iconcol(Row, Sh=None):  # v6.21
+    """Ersatz fuer M27.Del_one_Icon_in_IconCol: Symbol (Bild-Shape) der Zeile Row in der Symbolspalte entfernen. Im uebersetzten Code ist M27.Del_Icons
+    ohne Funktion (return): Nach Entf blieben die Symbole stehen (Issue 131), beim Aendern eines Makros lagen zwei Bilder uebereinander."""  # v6.21
+    import ExcelAPI.XLA_Application as X02  # v6.21
+    import proggen.M25_Columns as M25  # v6.21
+    ws = Sh if Sh is not None else X02.ActiveSheet  # v6.21
+    try:  # v6.21
+        M25.Make_sure_that_Col_Variables_match(ws)  # v6.21
+        col0 = int(M25.MacIcon_Col) - 1  # v6.21
+    except Exception:                                # noqa: BLE001  # v6.21
+        return  # v6.21
+    if col0 < 0:  # v6.21
+        return  # v6.21
+    pos_cache = ws.tksheet.get_row_heights(canvas_positions=True)  # v6.21
+    for shape in list(getattr(ws, "shapelist", []) or []):  # v6.21
+        try:  # v6.21
+            name = str(getattr(shape, "Name_val", "") or "")  # v6.21
+            is_pic = getattr(shape, "Type", None) == getattr(X02, "msoPicture", object()) or name.lower().endswith((".png", ".bmp", ".jpg", ".gif", ".svg"))  # v6.21
+            if not is_pic or getattr(shape, "OnAction", "") == "DCCSend":  # v6.21: Testtasten bleiben
+                continue  # v6.21
+            if bind_shape(ws, shape, pos_cache) == (int(Row) - 1, col0):  # v6.21
+                ws.deleteshape(shape)  # v6.21
+        except Exception:                            # noqa: BLE001  # v6.21
+            logger.debug("Symbol in Zeile %s nicht entfernt", Row, exc_info=True)  # v6.21
 
 
 def sync_shapes(ws, remove_orphans: bool = True):
@@ -2209,7 +2270,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.17 (2026-12-07)"  # v6.17  # v6.18 (entfallen)
 # VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
-VERSION = "6.20 (2026-12-07)"  # v6.20
+# VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
+VERSION = "6.21 (2026-12-11)"  # v6.21
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2978,6 +3040,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.label(tr('Nicht alle Dateien passen zur Version {VERSION}. Bitte alle Dateien dieses Stands einspielen, bis dahin kann etwas falsch aussehen oder fehlen:', VERSION=VERSION)).style("color:#b71c1c;font-weight:600")  # v2.16
             for line in FILE_PROBLEMS:  # v1.75
                 ui.label(line).style("color:#b71c1c;font-size:13px")  # v1.75
+
+    if DATA_DIR_PROBLEMS:                               # rote Meldung: Datenordner nicht beschreibbar, Ersatzordner in Benutzung  # v6.21
+        with ui.column().classes("w-full gap-0 q-pa-sm").style("background:#ffebee;border:2px solid #c62828;border-radius:4px"):  # v6.21
+            for i, line in enumerate(DATA_DIR_PROBLEMS):  # v6.21
+                ui.label(line).style("color:#b71c1c;font-size:13px" + (";font-weight:600" if i == 0 else ""))  # v6.21
 
     notice = update_notice()  # v2.08
     if notice:                                          # Update rueckgaengig gemacht / Zuruecksetzen unvollstaendig / repariert: bleibt, bis der Anwender es bestaetigt  # v2.08
@@ -5941,7 +6008,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 cells = [(rr, cc) for rr in await ctx_rows(int(ctx_state["r"])) for cc in range(0, ncols)]
             else:
                 cells = await target_cells(int(ctx_state["r"]), col_index(ctx_state["col"]))
-            await write_cells([(pos, "") for pos in cells], label=tr("Löschen"))  # v4.02
+            # await write_cells([(pos, "") for pos in cells], label=tr("Löschen"))  # v4.02  # v6.21 (entfallen)
+            items = [(pos, "") for pos in cells]  # v6.21
+            if await write_cells(items, label=tr("Löschen")):  # v6.21
+                await refresh_icons_after_paste(items)  # v6.21: Issue 131: Symbol der Zeilen mit geleerter Makro-Spalte entfernen (wie beim Rueckgaengig)
 
     async def refresh_icons_after_paste(items: list):
         """Wie M23.Proc_Copy_Row nach dem Kopieren: Symbol der Zeile aus der Beleuchtungs-Spalte neu anlegen. Der eingefuegte
@@ -9284,6 +9354,39 @@ def running_instance_info(host: str, port: int):
     return None
 
 
+def port_owner(port: int) -> str:  # v6.21
+    """Programm, das den Port belegt (Issue 126: ein fremdes Programm hielt 8080 besetzt): 'Name (Prozess 1234)', sonst ''. Darf nie scheitern."""  # v6.21
+    try:  # v6.21
+        if os.name == "nt":  # v6.21
+            hidden = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}  # v6.21
+            out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=10, **hidden).stdout  # v6.21
+            pid = ""  # v6.21
+            for line in out.splitlines():  # v6.21: lauschender Port: fremde Adresse 0.0.0.0:0 (unabhaengig von der Sprache von netstat)
+                parts = line.split()  # v6.21
+                if len(parts) >= 5 and parts[1].endswith(f":{port}") and parts[2] in ("0.0.0.0:0", "[::]:0"):  # v6.21
+                    pid = parts[-1]  # v6.21
+                    break  # v6.21
+            if not pid.isdigit():  # v6.21
+                return ""  # v6.21
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=10, **hidden).stdout  # v6.21
+            name = out.strip().split(",")[0].strip('"') if out.strip().startswith('"') else ""  # v6.21
+            return f"{name or '?'} (Prozess {pid})"  # v6.21
+        if shutil.which("ss"):  # v6.21: Linux, Raspberry Pi (Name und Nummer nur fuer eigene Prozesse ohne sudo)
+            out = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], capture_output=True, text=True, timeout=10).stdout  # v6.21
+            m = re.search(r'users:\(\("([^"]+)",pid=(\d+)', out)  # v6.21
+            if m:  # v6.21
+                return f"{m.group(1)} (Prozess {m.group(2)})"  # v6.21
+        if shutil.which("lsof"):  # v6.21: macOS
+            out = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpc"], capture_output=True, text=True, timeout=10).stdout  # v6.21
+            pid = next((line[1:] for line in out.splitlines() if line.startswith("p")), "")  # v6.21
+            name = next((line[1:] for line in out.splitlines() if line.startswith("c")), "")  # v6.21
+            if pid:  # v6.21
+                return f"{name or '?'} (Prozess {pid})"  # v6.21
+    except Exception:                                   # noqa: BLE001  # v6.21
+        logger.debug("Programm auf Port %s nicht ermittelt", port, exc_info=True)  # v6.21
+    return ""  # v6.21
+
+
 def notify_user(text: str) -> None:
     """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""
     try:
@@ -9464,6 +9567,18 @@ def main():
             kill = f"kill {info['pid']}" if info and info["pid"].isdigit() else "pkill -f webmobaledlib.py"
             msg = (f"ACHTUNG: Auf Port {args.port} laeuft noch eine Instanz {old}. Diese Dateien sind Version {VERSION}. Geoeffnet wird die LAUFENDE Instanz, "
                    f"nicht die neue. Zum Aktualisieren: Knopf BEENDEN in der Oberflaeche oder  {kill}  (Windows: Task-Manager), dann neu starten.")
+            owner = "" if info else port_owner(args.port)  # v6.21: Issue 126: keine Antwort von MobaLedLib Studio, vielleicht ein fremdes Programm
+            # if owner:  # v6.21 (entfallen)
+            #     msg += (...)  # v6.21 (entfallen)
+            if owner and not owner.lower().startswith("python"):  # v6.21: ein fremdes Programm: Meldung stehen lassen, kein Browser mit "Wird geladen ..."
+                msg = (f"FEHLER: Den Port {args.port} belegt ein anderes Programm: {owner}. MobaLedLib Studio kann so nicht starten. "  # v6.21
+                       f"Abhilfe: dieses Programm beenden (Task-Manager) oder deinstallieren, dann MobaLedLib Studio neu starten.")  # v6.21
+                logger.error(msg)  # v6.21
+                notify_user(msg)  # v6.21
+                print(msg)  # v6.21
+                sys.exit(1)  # v6.21: das Startfenster unter Windows bleibt offen (Taste druecken)
+            if owner:  # v6.21
+                msg += f" Den Port {args.port} belegt: {owner}."  # v6.21
             logger.warning(msg)
             notify_user(msg)
         print(msg)
@@ -9475,9 +9590,13 @@ def main():
         open_running_instance()
     if port_in_use(args.host, args.port):
         info = running_instance_info(args.host, args.port)
+        owner = "" if info else port_owner(args.port)  # v6.21: Issue 126
+        if owner:  # v6.21
+            logger.error("Port %s ist belegt von %s", args.port, owner)  # v6.21
         print(f"\nFEHLER: Port {args.port} ist belegt. Vermutlich laeuft noch eine frueher gestartete Instanz"
               + (f" (Version {info['version']}, Prozess {info['pid']})" if info else "") + ".\n"
-              f"  Windows:  netstat -ano | findstr :{args.port}     dann   taskkill /PID <Nummer> /F\n"
+              + (f"  Den Port belegt: {owner}. Ist das nicht python/pythonw, ist es ein anderes Programm: dieses beenden oder deinstallieren.\n" if owner else "")  # v6.21
+              + f"  Windows:  netstat -ano | findstr :{args.port}     dann   taskkill /PID <Nummer> /F\n"
               f"  Linux:    sudo ss -ltnp | grep :{args.port}       (laeuft der Dienst schon?  systemctl status mobaledlib-web)\n"
               f"  oder einen anderen Port waehlen:  python webmobaledlib.py --port {args.port + 1}\n")
         sys.exit(1)
@@ -9544,7 +9663,19 @@ def main():
         logger.warning("Hinweis zum Update: %s", _notice[1])  # v2.08
     for line in FILE_PROBLEMS:  # v1.75
         logger.error("Datei passt nicht zur Version %s: %s", VERSION, line)  # v1.75
+    DATA_DIR_PROBLEMS[:] = data_dir_problem_lines()  # v6.21
+    if DATA_DIR_PROBLEMS:  # v6.21
+        print("\nACHTUNG: " + "\n   ".join(DATA_DIR_PROBLEMS) + "\n", flush=True)  # v6.21
+        for line in DATA_DIR_PROBLEMS:  # v6.21
+            logger.error("Datenordner: %s", line)  # v6.21
     start_backend()
+    if DATA_DIR_PROBLEMS:  # v6.21: auch im Dialog "Meldungen beim Programmstart" (das Startfenster unter Windows ist meist minimiert)
+        DATA_DIR_PROBLEMS[:] = data_dir_problem_lines()  # v6.21: jetzt in der eingestellten Sprache (sie ist erst nach start_backend geladen)
+        try:  # v6.21
+            from headless import headless_startup as _hs  # v6.21
+            _hs.MESSAGES.insert(0, ("warning", "", "\n".join(DATA_DIR_PROBLEMS)))  # v6.21
+        except Exception:                                  # noqa: BLE001  # v6.21
+            logger.debug("Meldung zum Datenordner nicht vorgemerkt", exc_info=True)  # v6.21
     from _web import web_table_sync  # v4.89 (Pull Request 57)
     web_table_sync.install(nicegui_app, ctrl, lambda: page.workbook, VERSION)  # v4.89
     shown_host = browser_host(args.host)  # v1.66

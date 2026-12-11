@@ -1,5 +1,5 @@
-Datei-Version: 1.208 (2026-12-07) - HOC_intern.md
-Stand: Version 6.20
+Datei-Version: 1.209 (2026-12-11) - HOC_intern.md
+Stand: Version 6.21
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,39 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.21 (2026-12-11): Gesammelte Punkte (PR 128, PR 130, Issues 131, 129, 126, Forum)
+
+Harold hat am 11.12. gesammelt: zwei Pull Requests, drei Issues, ein Fehler im ProgrammGenerator, eine Anwendermeldung unter Windows 11 und ein Wunsch zu den Erweiterungen.
+
+- **Pull Request 128 (Jueff, Issue 110):** `Handle_Restore_Status` setzt die Eingänge über die Hilfsfunktion `Set_Input()`, der gespeicherte Pulse-Taster wird danach wieder losgelassen. Vorher blieb der Eingang auf 1, der erste Druck auf Rot erzeugte keine Flanke. Laut Jueff ist die jetzige Fassung (Pulse und Toggle über `Set_Input`) noch nicht auf der Zentrale getestet. Damit ist der in CLAUDE.md als Firmware-Fehler vermerkte rote Taster behoben.
+- **Pull Request 130 (moosbewohner, Entwurf):** Timeline Editor mit v38-Fachlogik, Gotos, Farbwähler, Import/Export, Mehrfachlöschung (Dateiliste in der Tabelle unten, Texte für HOC und Checkliste aus der PR-Beschreibung). Offen laut PR: Die Datenbytes des Regenbogen-Beispiels weichen noch vom eingefügten Excel-Makro ab.
+- **Nebenbei (Test aus PR 130 scheiterte unter Linux):** `.MLL_pcf` mit LF-Zeilenende (Git-Checkout unter Linux/Mac) wurde als eine einzige Zeile gelesen, weil `VBFiles.openFile` immer `newline="\r\n"` nimmt. Jetzt wird LF genommen, wenn die Datei kein CRLF enthält. Release-ZIPs aus Windows haben CRLF und waren nicht betroffen.
+- **Issue 131:** `M27.Del_Icons` ist im übersetzten Code leer (`return #*HL`), `Del_one_Icon_in_IconCol` tat also nichts. Ersatz `del_one_icon_in_iconcol` in `webmobaledlib.py` löscht das Bild-Shape der Zeile in der Icon-Spalte (Testtasten bleiben) und wird in `start_backend` in M27 eingetragen. `op_clear` (Entf, Ausschneiden) ruft danach `refresh_icons_after_paste` wie Rückgängig. Wirkt auch beim Ändern eines Makros (vorher lagen zwei Bilder übereinander).
+- **DMX512/ESP32-Erweiterung:** Die Makrosuche fand `// Use_DMX512()` (Suchname mit Klammer zu) und den mehrzeiligen ESP32-Block (`#ifdef ESP32 …`, Suchname `ESP_Extentions`) nicht; `FindMacro_and_Add_Icon_and_Name` setzte bei `//` „Muster Pattern_Configurator“, beim ESP32 nichts. `fast_paths` 1.02 sucht zuletzt auch nach dem ganzen Text in Suchname- und Makro-Spalte.
+- **Windows 11, Datenordner nicht beschreibbar:** `os.access` prüft unter Windows keine Rechte. `userdata` 1.04 legt eine Probedatei an, versucht bei Fehler `icacls /grant <Benutzer>:(OI)(CI)F`, sonst Ersatzordner im Temp-Verzeichnis und `problem()`. `webmobaledlib.py` zeigt die Meldung mit Abhilfe auf der Konsole, im Dialog „Meldungen beim Programmstart“ und rot oben auf der Seite. `web_table_sync` stürzt beim Speichern nicht mehr ab. `install_windows.bat` 1.15 setzt nach einem Lauf als Administrator die Rechte auf Programm-, Daten- und PlatformIO-Ordner. Vermutete Ursache: `pi_check.py` legte den Datenordner während der Installation als Administrator an.
+- **Issue 126:** `port_owner` ermittelt das Programm auf dem Port (Windows `netstat -ano` und `tasklist`, Linux `ss`, macOS `lsof`). Ist es kein python, beendet sich der Start mit Fehlermeldung (das Startfenster bleibt offen), statt den Browser mit „Wird geladen…“ zu öffnen.
+- **Erweiterungen:** Fehler beim Hinzufügen stehen im Protokoll, die Meldung bleibt stehen. Fehlt `MobaLedLib.properties`, erklärt sie, dass normale Arduino-Bibliotheken nach `python/lib` gehören.
+- **Issue 129 (LM Pro im Reset):** `web_serial` 1.38 schaltet vor jedem Schließen DTR und RTS aus (außer Pico). Nicht an Hardware getestet. Punkt 1 (Reset beim Start von webMLL) ist nicht geklärt: Das Log aus dem Issue ließ sich hier nicht laden.
+
+Geprüft im Cloud-Browser (ganze App, NiceGUI 4.1): DMX-Zeile eingefügt, Symbol und „Use DMX512 protocol“ bleiben nach „Tabelle reparieren“ und „Tabelle neu berechnen“; Entf auf zwei markierten Zeilen entfernt das Symbol, Strg+Z bringt es zurück; nicht beschreibbarer Datenordner zeigt die Meldung im Startdialog. Tests: neue `test_fast_paths.py`, `test_userdata.py` und alle Tests aus PR 130 bestanden (`test_timeline_v37` erst nach der LF-Korrektur). Wie bisher scheitern im Cloud-Container ohne die Änderungen: test_dyn_config_wlan, test_hardware_dialog, test_hardware_type, test_macro_edit, test_pio_core_dir, test_servo_slider, test_timeline_toolbar (kein tkinter).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.21 | del_one_icon_in_iconcol, op_clear, data_dir_problem_lines, port_owner, VERSION, REQUIRED_FILES, History |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Restore 1.00 | Pull Request 128: Restore über Set_Input, Pulse-Taster wieder loslassen |
+| `fast_paths.py` | 1.02 | Makrosuche über den ganzen Text (DMX512, ESP32-Erweiterung) |
+| `userdata.py` | 1.04 | Probedatei statt os.access, icacls-Reparatur, problem() |
+| `vb2py/vbclasses.py` | 1.05 | Dateien nur mit LF zeilenweise lesen |
+| `_web/web_table_sync.py` | 1.12 | save_settings beim Start ohne Absturz |
+| `_web/web_serial.py` | 1.38 | _close_serial: DTR/RTS aus vor dem Schließen |
+| `_web/web_form_options.py` | 1.95 | Fehler beim Hinzufügen einer Erweiterung ins Protokoll, Meldung bleibt stehen |
+| `headless/headless_extensions.py` | 1.04 | Meldung bei fehlender MobaLedLib.properties |
+| `install/install_windows.bat` | 1.15 | Rechte nach Installation als Administrator |
+| `csv/Web_Languages.csv` | – | 6 neue Texte (Datenordner, Erweiterung), 7 Sprachen; dazu 92 Texte aus Pull Request 130 |
+| `test_fast_paths.py` | 1.00 | neu |
+| `test_userdata.py` | 1.00 | neu |
+| Pull Request 130 | | `ExcelAPI/P01_Worksheetcalc.py` 1.00, `ExcelAPI/XLA_Application.py` 1.27, `_web/timeline_activation.py` 1.00, `_web/timeline_bridge.py` 1.01, `_web/timeline_cells.py` 1.02, `_web/timeline_color_dialog.py` 1.00, `_web/timeline_editor.py` 1.08, `_web/timeline_modules.py` 1.00, `_web/timeline_tabs.py` 1.01, `_web/timeline_validation.py` 1.01, `_web/web_form_exchange.py` 1.07, `_web/web_pattgen.py` 1.27, `_web/web_timeline.py` 1.11, `headless/headless_pattgen.py` 1.23, `pattgen/M07_Save_Sheet_Data.py` 1.00, `pattgen/M13_Goto_Act.py` 1.00, `pattgen/M17_Import_a_Dec_Macro.py` 1.03, 8 Symbole in `images_btn/`, `install/ANLEITUNG_Installation.md`, 7 Testdateien |
 
 ## 6.20 (2026-12-07): Fehler Harold: Ziehen auf der Zeilennummer erst nach einem Klick
 

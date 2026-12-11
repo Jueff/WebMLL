@@ -1,9 +1,9 @@
-# Datei-Version: 1.37 (2026-11-30) - web_serial.py
+# Datei-Version: 1.38 (2026-12-11) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.37
-# Last Update:    2026-11-30
+# Version:        1.38
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -45,6 +45,8 @@
 #   1.19  2026-11-26  Startmeldung wird pro Verbindung nur einmal ausgewertet; die zweite Auswertung protokolliert den Aufrufer (Zeilen mit '# v1.19')
 #   1.18  2026-11-25  ARDUINO_startmessage: Startmeldung ('LEDs_AutoProg Ver 3: ...') der aktiven Verbindung, die Geraeteauswahl wertet sie fuer die Versionsanzeige des Nano aus. Zeilen mit '# v1.18'
 #   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
+#   1.38  2026-12-11  Version 6.21, Issue 129 (LM Pro haengt nach Trennen/Neu verbinden im Reset): vor dem Schliessen des Anschlusses werden DTR und RTS ausgeschaltet
+#                     (ausser beim Pico), damit kein Reset-Pegel am Geraet stehen bleibt (_close_serial)
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -803,6 +805,19 @@ class SerialMixin:
         ser.open()  # v1.06
         return ser  # v1.06
 
+    def _close_serial(self, ser):  # v1.38
+        """Anschluss schliessen. Vorher DTR und RTS ausschalten (ausser beim Pico): Beim ESP32 (LM Pro) haelt RTS an mit DTR aus den Chip im Reset; der Treiber
+        behaelt den letzten Pegel nach dem Schliessen eventuell bei (Issue 129: nach Trennen blieb die LM Pro im Reset haengen)."""  # v1.38
+        if ser is None:  # v1.38
+            return  # v1.38
+        if not self._board_needs_dtr():  # v1.38
+            try:  # v1.38
+                ser.dtr = False  # v1.38
+                ser.rts = False  # v1.38
+            except Exception:                                      # noqa: BLE001  # v1.38
+                logger.debug("DTR/RTS vor dem Schliessen nicht ausgeschaltet", exc_info=True)  # v1.38
+        ser.close()  # v1.38
+
     def connect_if_not_connected(self, port=None):
         with self._conn_lock:  # v1.20: ein laufender Verbindungsaufbau (self.arduino ist schon gesetzt, der Handshake laeuft noch) wird abgewartet, nicht mitbenutzt
             if self.is_connection_open():
@@ -1139,7 +1154,8 @@ class SerialMixin:
             self.send_to_ARDUINO("#X\r\n")
             if read_error:
                 try:
-                    self.arduino.close()
+                    # self.arduino.close()  # v1.38 (entfallen)
+                    self._close_serial(self.arduino)  # v1.38
                 except Exception:                         # noqa: BLE001
                     pass
                 return "read_error", None  # v1.20
@@ -1217,7 +1233,8 @@ class SerialMixin:
             logger.info("ConnectIP: Fehler %s", e)
             try:
                 if self.arduino:
-                    self.arduino.close()
+                    # self.arduino.close()  # v1.38 (entfallen)
+                    self._close_serial(self.arduino)  # v1.38
             except Exception:                             # noqa: BLE001
                 pass
             return self._fail_connect()
@@ -1237,7 +1254,8 @@ class SerialMixin:
                 self._stop_reader()
                 try:
                     logger.info("close ARDUINO port %s", getattr(self.arduino, "portstr", ""))
-                    self.arduino.close()
+                    # self.arduino.close()  # v1.38 (entfallen)
+                    self._close_serial(self.arduino)  # v1.38
                 except Exception:                         # noqa: BLE001
                     pass
                 self.arduino = None
@@ -1257,7 +1275,8 @@ class SerialMixin:
             self._stop_reader()
             try:
                 if self.arduino:
-                    self.arduino.close()
+                    # self.arduino.close()  # v1.38 (entfallen)
+                    self._close_serial(self.arduino)  # v1.38
             except Exception:                             # noqa: BLE001
                 pass
             self.arduino = None

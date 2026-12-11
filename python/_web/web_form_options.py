@@ -1,12 +1,13 @@
-# Datei-Version: 1.94 (2026-12-02) - web_form_options.py
+# Datei-Version: 1.95 (2026-12-11) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.94
-# Last Update:    2026-12-02
+# Version:        1.95
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.95  2026-12-11  Version 6.21: Fehler beim Hinzufuegen einer Erweiterung steht auch im Protokoll; Meldung bleibt stehen, bis sie geschlossen wird
 #   1.94  2026-12-02  Importieren v. altem Prog.: das Hinweisfenster zeigt, welche Seite gerade uebernommen wird (Seite Nr von Anzahl). Zeilen mit # v1.94
 #   1.93  2026-12-02  Importieren v. altem Prog. (Issue 107): Hinweisfenster, Auswahl der Prog_Generator-Datei (.xlsm) und Import aller Daten-Tabellenblaetter (M17.Import_Data_Sheets_from_Excel_File) statt nur der Anleitung. Zeilen mit # v1.93
 #   1.92  2026-11-30  Pull Request 95 (Jueff, dort 1.90 und 1.91), Version 5.83: Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (Zeilen mit '# v1.90'); die Knoepfe aller Knopflisten sind gleich breit (w-64 mit shrink-0, Zeilen mit '# v1.91')
@@ -443,9 +444,19 @@ def ext_panel(vals):  # v1.41 (vorher in _options_async, Reiter Erweiterungen)  
                         await run.io_bound(HE.add_custom, parsed["spec"])  # v1.32
                     except HE.ExtensionError as ex:  # v1.32
                         state["busy"] = False  # v1.32
-                        ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=parsed["id"], fehler=ex), type="negative")  # v1.32
+                        logger.warning("Erweiterung %s (%s) nicht hinzugefuegt: %s", parsed["id"], parsed["spec"], ex)  # v1.95: auch ins Protokoll
+                        # ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=parsed["id"], fehler=ex), type="negative")  # v1.32  # v1.95 (entfallen)
+                        ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=parsed["id"], fehler=tr(str(ex))), type="negative",  # v1.95
+                                  multi_line=True, close_button=tr("Schließen"), timeout=0)  # v1.95: langer Text, bleibt stehen
                         return  # v1.32
+                    except Exception as ex:  # noqa: BLE001  # v1.95: unerwarteter Fehler (Datei, Rechte): Protokoll und Meldung statt stillem Abbruch
+                        state["busy"] = False  # v1.95
+                        logger.exception("Erweiterung %s (%s) nicht hinzugefuegt", parsed["id"], parsed["spec"])  # v1.95
+                        ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=parsed["id"], fehler=ex), type="negative",  # v1.95
+                                  multi_line=True, close_button=tr("Schließen"), timeout=0)  # v1.95
+                        return  # v1.95
                     state["busy"] = False  # v1.32
+                    logger.info("Erweiterung %s hinzugefuegt (%s)", parsed["id"], parsed["spec"])  # v1.95
                     vals["ext_changed"] = True  # v1.32
                     render()  # v1.32
                 ui.button(tr("Hinzufügen"), on_click=add).props("outline no-caps")  # v1.32

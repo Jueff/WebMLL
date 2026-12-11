@@ -1,3 +1,5 @@
+// Datei-Version: Restore 1.00 (2026-12-11, Jueff, Pull Request 128, Studio 6.21): Handle_Restore_Status setzt die Eingaenge ueber Set_Input(); der gespeicherte Pulse-Taster wird
+//                danach wieder losgelassen (erster Druck auf den roten Taster nach dem Einschalten wirkte nicht, Issue 110).
 // Datei-Version: Identify 1.06 (2026-11-27, Jürgen Winkler): Empfang ueber MllAdminReceive() (MLLAdminCommunication.h, alle Zeilen mit '~'), MllIdentUpdate() nach Set_Mainboard_LEDs(),
 //                ESP32: Kommentare zu LED1_PIN..LED3_PIN (Status LEDs = erstes Pixel von LED Kanal 7). Zeilen mit '// v1.03'.
 //                ESP32: Mainboard_LED1..3 (Makro) schalten die Status LEDs ueber MllStatusLedSet() wie das Identify Blinken, keine Pins. Zeilen mit '// v1.04'.
