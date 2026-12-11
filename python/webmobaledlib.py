@@ -2878,7 +2878,9 @@ document.addEventListener('keydown', function (e) {
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
-_AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False}
+# _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False}  # v6.22 (entfallen: sig_clean)
+_AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False,
+             "sig_clean": None}  # v6.22: sig_clean = Signatur des geladenen bzw. zuletzt dauerhaft gespeicherten Stands (None: noch nicht festgehalten, False: nach dem Wiederherstellen nie unveraendert, bis gespeichert wird)
 _RECOVERY = {"checked": False}
 _STARTPAGE = {"done": False, "open": False}  # v5.23: die Startseite wird einmal je Programmlauf gezeigt
 _AUTOCONNECT = {"done": False}  # v4.14: Verbinden beim Start nur einmal je Programmlauf (nicht bei jedem neuen Browserfenster)
@@ -3293,18 +3295,21 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                       # "Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", type="negative", timeout=15000)  # v2.16 (entfallen)
             ui.notify(tr("Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", what=what, action=action), type="negative", timeout=15000)  # v2.16
             return
+        unchanged = nothing_to_save()  # v6.22: seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geaendert: keine Frage nach dem Speichern (gesichert wird trotzdem), nur die Bestaetigung
         with ui.dialog() as dlg, ui.card().classes("w-[560px] max-w-full"):
             # ui.label(f"Raspberry Pi {what}?").classes("text-h6")  # v2.16 (entfallen)
             ui.label(tr('Raspberry Pi {what}?', what=what)).classes("text-h6")  # v2.16
             # ui.label("Das Programm wird beendet. Mit \"Speichern\" werden vorher die Tabellen und die Konfiguration gesichert. "  # v2.20 (entfallen)
                      # + ("Danach startet der Raspberry Pi neu." if reboot else  # v2.20 (entfallen)
                         # "Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden."))  # v2.20 (entfallen)
-            ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20
+            # ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20  # v6.22 (entfallen)
+            ui.label((tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ') if not unchanged else "")  # v2.20  # v6.22
                      + (tr('Danach startet der Raspberry Pi neu.') if reboot else  # v2.20
                         tr('Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden.')))  # v2.20
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
-                ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")
+                if not unchanged:  # v6.22
+                    ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")  # v6.22 (eingerueckt)
                 # ui.button(f"Speichern und {what} (S)", on_click=lambda: dlg.submit("save")).props(  # v2.16 (entfallen)
                 ui.button(tr('Speichern und {what} (S)', what=what), on_click=lambda: dlg.submit("save")).props(  # v2.16
                     "color=primary data-key=S").classes("mll-default")
@@ -3331,6 +3336,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("Beenden: andere Browser nicht benachrichtigt", exc_info=True)  # v5.66
 
     async def quit_program():
+        if nothing_to_save():  # v6.22: nichts geaendert: keine Rueckfrage, es wird wie bei 'Speichern und beenden' gesichert (die Einstellungen, zum Beispiel der Anschluss der LichtMaschine, gehen nicht verloren)
+            logger.info("Beenden: seit dem letzten Sichern nichts geaendert, keine Rueckfrage")  # v6.22
+            await finish_quit("save")  # v6.22
+            return  # v6.22
         with ui.dialog() as dlg, ui.card():
             ui.label("Programm beenden?").classes("text-h6")
             ui.label("Beim Speichern werden die Tabellen und die Konfiguration wie beim Beenden der "
@@ -3348,6 +3357,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("Beenden-Dialog nicht entfernt", exc_info=True)
         if choice is None:
             return
+        await finish_quit(choice)  # v6.22
+
+    async def finish_quit(choice):  # v6.22: Beenden nach der Wahl im Dialog oder ohne Rueckfrage (unveraenderter Stand)
         _close_lang = _current_language_number()                      # vor dem Schliessen merken: danach liefert das Programm Deutsch  # v2.46
         if not close_session(choice == "save"):
             return
@@ -7283,6 +7295,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", "")) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94 (entfallen)
         return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94
 
+    def nothing_to_save() -> bool:  # v6.22
+        """Beenden: Seit dem Laden bzw. dem letzten dauerhaften Speichern (Strg+S) wurde an den Tabellen nichts geaendert und es laeuft kein Vorgang: dann entfaellt die Rueckfrage.
+        Bezug ist nicht die Zwischensicherung (autosave): sonst wuerden Aenderungen, die nur zwischengesichert sind, ohne Frage dauerhaft gespeichert und es gaebe kein 'Beenden ohne Speichern' mehr.
+        Solange der Stand noch nicht festgehalten ist (kurz nach dem Start, vor dem ersten Durchlauf von autosave_tick), nach dem Wiederherstellen einer Sicherung oder wenn etwas laeuft, gilt das nicht: es wird wie bisher gefragt."""  # v6.22
+        try:  # v6.22
+            clean = _AUTOSAVE["sig_clean"]  # v6.22
+            if not isinstance(clean, tuple) or state["busy"] or _AUTOSAVE["running"]:  # v6.22
+                return False  # v6.22
+            return workbook_signature() == clean  # v6.22
+        except Exception:                                  # noqa: BLE001  (Blatt wird gerade neu aufgebaut: lieber fragen)  # v6.22
+            return False  # v6.22
+
     def save_now():
         sync_all_sheets()
         path = autosave_path()
@@ -7337,6 +7361,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         if sig != _AUTOSAVE["sig_seen"]:
             _AUTOSAVE["sig_seen"], _AUTOSAVE["changed_at"] = sig, now
+        if _AUTOSAVE["sig_clean"] is None:  # v6.22
+            _AUTOSAVE["sig_clean"] = sig  # v6.22: der geladene Stand ist der Bezug fuer 'nichts geaendert' beim Beenden
         if _AUTOSAVE["sig_saved"] is None:
             _AUTOSAVE["sig_saved"] = sig                       # erster Durchlauf: der geladene Stand gilt als gesichert
             return
@@ -7367,6 +7393,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 wb.Save(filename=tmp)                # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Datei nicht
                 os.replace(tmp, path)
                 _AUTOSAVE["sig_saved"] = workbook_signature()
+                _AUTOSAVE["sig_clean"] = _AUTOSAVE["sig_saved"]  # v6.22: dauerhaft gespeichert: Bezug fuer 'nichts geaendert' beim Beenden
                 _AUTOSAVE["saved_at"] = time.monotonic()
                 remove_autosave()                    # die Zwischensicherung ist jetzt veraltet
                 remove_discarded()
@@ -7444,6 +7471,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if choice == "restore":
             await run_command(lambda: wb.Load(filename=path), "Wiederherstellen", live=False)()
             _AUTOSAVE["sig_saved"] = None
+            _AUTOSAVE["sig_clean"] = False  # v6.22: der wiederhergestellte Stand weicht von der Datei ab: beim Beenden fragen
         remove_discarded()                                         # nur einmal anbieten
 
     async def offer_recovery():
@@ -7701,6 +7729,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.info("Sicherungsdatei oeffnen: %s", choice)  # v4.15
         await run_command(lambda: wb.Load(filename=choice), "Sicherungsdatei öffnen", live=False)()  # v4.15
         _AUTOSAVE["sig_saved"] = None  # v4.15
+        _AUTOSAVE["sig_clean"] = False  # v6.22: die Sicherungsdatei weicht von der Hauptdatei ab: beim Beenden fragen
         try:  # v4.15: der gewaehlte Ordner wird der Sicherungsordner
             cfg = incr_config()  # v4.15
             cfg.setdefault("base", incr_default_target()["base"])  # v4.15
