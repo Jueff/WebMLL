@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.23 (2026-12-12), gilt für Version 6.23*
+*Datei-Version: 6.25 (2026-12-12), gilt für Version 6.25*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -416,7 +416,7 @@ Das Makro **LEDColorAnim** (Gruppe PatternConfig, Dialog **LED Farb-Animation**)
 - **Spaltenbreiten übertragen (4.08):** Rechte Maustaste auf den Reiter einer Datenseite, **Spaltenbreiten übertragen …**. Erst die Spalten wählen, dann die Zielseiten. Die Breiten werden auf diese Seiten übernommen, Bilder und Symbole rechts davon werden mitverschoben.
 - **Zellinnenabstand (4.08):** In den Programm Einstellungen (Layout) lässt sich der Abstand links und rechts im Text der Zellen in Pixeln einstellen. Kleinere Werte geben auf kleinen Bildschirmen mehr Platz für die Spalten.
 - **Spalte Verteiler (3.93):** Neben `V1` genügt die Zahl `1`; beides ist derselbe Verteiler (Grafische Ansicht, Abschnitt 2.17).
-- **Blätter verstecken (3.90):** Rechte Maustaste auf einen Blattreiter: **Tabelle verstecken** (nicht das letzte sichtbare Blatt) und **Versteckte Tabellen anzeigen**. Die Auswahl wird mit den Daten gespeichert.
+- **Blätter verstecken (3.90):** Rechte Maustaste auf einen Blattreiter: **Tabelle verstecken** (nicht das letzte sichtbare Blatt) und **Versteckte Tabellen anzeigen**. Die Auswahl wird mit den Daten gespeichert. Seit 6.25 zählen die Systemblätter (Config, Languages …) dabei nicht mit: Nach dem Verstecken wird immer eine eigene Tabelle aktiv, und der Dialog bietet nur eigene Tabellen an.
 - **Die Seite Config entfällt (3.91):** Ihre Werte stehen in den **Programm Einstellungen**: Gruppe **Programm Generator** (House-Zeiten, DCC-Offset) und die neue Gruppe **Simulatoreinstellungen** (nur im Experten Modus; **Simulator anzeigen** steht am Anfang der Gruppe). Beim ersten Start nach dem Update werden die Werte der alten Seite übernommen. Die Seite ist versteckt und nur mit der Option **Versteckte Tabellen anzeigen** zu sehen.
 - **Tabelle Färben (3.88, 3.92):** Der Reiter heißt **Tabelle Färben** (früher ProgGenerator Einstellungen). Die Haken **Automatisch einfärben** (nach jeder Änderung wird nach den Bedingungen gefärbt) und **Zeilen Färben Button verstecken** stehen vor den Bedingungen. Es gibt zwei Speichern-Knöpfe: **Speichern und aktuelle Seite färben** und **Speichern und ALLE Seiten färben**.
 - **Protokolle herunterladen (3.89):** Hilfe → Logdatei anzeigen hat den Knopf **Die letzten 3 log-Dateien herunterladen** (eine ZIP-Datei mit `webmobaledlib.log`, `.log.1` und `.log.2`), nützlich bei großen Projekten.
@@ -445,6 +445,16 @@ Ist unter **Hardware Optionen** ein **ESP32** als LED-Zentrale gewählt, erschei
 - **Eigene Erweiterungen (seit 3.98):** Unten im Reiter steht ein Feld **Eigene Erweiterung hinzufügen**. Eine Zeile: `Name` (PlatformIO-Registry, aktuelle Version), `Name@=1.1.0` (genau diese Version), `Name=https://github.com/Besitzer/Repo` (Code aus dem Repository, nach `#` ein Tag oder Zweig) oder nur die Adresse. Beim ersten Hinzufügen einer Adresse kommt der Hinweis auf **fremden Code**. Das Programm lädt die Erweiterung in den Datenordner (`extensions`), liest ihre `MobaLedLib.properties` und schaltet sie ein. **Entfernen** löscht sie wieder. Zum Aktualisieren entfernen und neu hinzufügen.
 - **Rückfrage beim Öffnen (seit 3.98):** Benutzt eine Datei eine **ausgeschaltete** Erweiterung, fragt das Programm, ob es sie einschalten soll (einmal je Erweiterung und Sitzung); ohne sie fehlen die Zeilen in der erzeugten Datei.
 - **Wiki:** eigene Seite `erweiterungen` (siehe Wiki-Paket 3.98).
+
+### 2.9j1 Arbeitsbereiche für mehrere Anlagenteile (6.24)
+
+Wer mehrere unabhängige Anlagenteile mit je eigener LichtMaschine hat (früher je eine Excel-Datei), legt dafür **Arbeitsbereiche** an: Menü **Datei → Arbeitsbereich** mit **Wechseln**, **Neu**, **Duplizieren**, **Umbenennen**, **Löschen**, **Exportieren** und **Importieren**.
+
+- Jeder Arbeitsbereich hat eigene Tabellen, Bilder und Sicherungen. Er liegt im Datenordner unter `Arbeitsbereiche/<Name>`; der Bereich **Standard** ist der Datenordner selbst (wie bisher).
+- Die **Programm Einstellungen** gelten für alle Arbeitsbereiche gemeinsam.
+- **Wechseln** speichert und startet das Programm neu. Der Name des aktiven Bereichs steht oben neben der Version und im Titel des Browser-Reiters.
+- **Exportieren** schreibt eine Datei mit der Endung `.MLL_WAF` (ZIP), **Importieren** legt daraus immer einen neuen Bereich an, auch auf einem anderen PC.
+- **Löschen** sichert den Bereich vorher als `.MLL_WAF` im Ordner `Arbeitsbereiche/_geloescht`.
 
 ### 2.9k Neu seit 3.93 (3.94 bis 4.78)
 

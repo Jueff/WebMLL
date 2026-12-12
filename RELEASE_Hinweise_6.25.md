@@ -1,9 +1,9 @@
-Datei-Version: 1.30 (2026-12-12) - RELEASE_Hinweise_6.23.md
-Gilt für MobaLedLib Studio 6.23
+Datei-Version: 1.31 (2026-12-12) - RELEASE_Hinweise_6.25.md
+Gilt für MobaLedLib Studio 6.25
 
-# MobaLedLib Studio 6.23
+# MobaLedLib Studio 6.25
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.23) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.81).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.25) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.82).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,12 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.23)
+## Neu seit Version 3.93 (3.94 bis 6.25)
+
+**Neu seit 6.23 (6.24 bis 6.25):**
+- **Arbeitsbereiche für mehrere Anlagenteile (6.24):** Menü Datei → Arbeitsbereich mit Wechseln, Neu, Duplizieren, Umbenennen, Löschen, Exportieren und Importieren (`.MLL_WAF`). Jeder Bereich hat eigene Tabellen, Bilder und Sicherungen im Datenordner unter `Arbeitsbereiche/<Name>`; die Programm Einstellungen gelten für alle gemeinsam. Der Name des aktiven Bereichs steht oben neben der Version und im Titel des Browser-Reiters.
+- **Tabellen verstecken und einblenden (6.25, Fehlermeldung eines Anwenders):** Nach dem Verstecken des offenen Blatts erschienen Systemblätter wie Config oder Languages als Reiter. Jetzt wird immer eine eigene Tabelle aktiv, die letzte sichtbare lässt sich nicht verstecken, und der Dialog „Versteckte Tabellen“ bietet nur eigene Tabellen an.
+- **Offen:** Arbeitsbereiche nicht unter Windows mit Umlauten und Leerzeichen im Namen, nicht als Dienst auf dem Raspberry Pi und nicht auf dem iPad geprüft (Checkliste Punkte 522 bis 525).
 
 **Neu seit 6.21 (6.22 bis 6.23):**
 - **Windows 11 mit Intelligenter App-Steuerung (6.23):** PlatformIO wird über `pio.cmd` und das signierte `python.exe` aufgerufen statt über das gesperrte `pio.exe`, damit Übersetzen und Hochladen nicht mehr mit `[WinError 4551]` abbrechen. Anleitung, `START_HIER` und Wiki erklären, wie man die ZIP-Datei vor dem Entpacken entsperrt (Eigenschaften, „Zulassen“).
