@@ -1,14 +1,16 @@
-# Datei-Version: 1.10 (2026-11-12) - headless_app_controller.py
+# Datei-Version: 1.11 (2026-12-12) - headless_app_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_app_controller.py
 # Path:           headless/headless_app_controller.py
-# Version:        1.10
-# Last Update:    2026-11-12
+# Version:        1.11
+# Last Update:    2026-12-12
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.09  2026-11-08  Die Suche nach der ARDUINO IDE schreibt keine Warnung mehr ins Protokoll, wenn PlatformIO installiert ist (Standard seit 2.92): dann nur eine Info (fruehere Versionen ohne Eintrag)
 #   1.10  2026-11-12  ARDUINOTest wird bei jedem Zugriff aus den Einstellungen gelesen (Eigenschaft); vorher einmal beim Start: das Einschalten von 'Test ARDUINO Programm Creation' wirkte erst nach einem Neustart (Rueckmeldung des Entwicklers zu 3.22: es kamen keine Fragen)
+#   1.11  2026-12-12  Arbeitsbereiche: data_dir ist der Ordner der Anlagendaten (aktiver Arbeitsbereich), die Programm Einstellungen
+#                     (MobaLedTest_config.json, MobaLedTest_param.json) liegen in settings_dir (Datenordner) und gelten fuer alle Bereiche
 # ----------------------------------------------------------------------------------------------
 """HeadlessAppController: Tk-freier Ersatz fuer pyMobaLedLibapp (Startprogramm).
 
@@ -49,7 +51,8 @@ SCALE_FACTOR = 1   # wie ScaleFactor in pyMobaLedLib.py
 
 
 class HeadlessAppController(SerialMixin, HeadlessController):
-    def __init__(self, mainfile_dir: str, command_line_args: dict | None = None, data_dir: str | None = None):
+    # def __init__(self, mainfile_dir: str, command_line_args: dict | None = None, data_dir: str | None = None):  # v1.11 (entfallen)
+    def __init__(self, mainfile_dir: str, command_line_args: dict | None = None, data_dir: str | None = None, settings_dir: str | None = None):  # v1.11
         # Imports hier, damit der Fehler klar auf das Projekt zeigt, falls der Pfad nicht stimmt
         from mlpyproggen.configfile import ConfigFile
         from mlpyproggen import DefaultConstants as DC
@@ -62,6 +65,7 @@ class HeadlessAppController(SerialMixin, HeadlessController):
 
         self.mainfile_dir = mainfile_dir                  # Projektordner (nur lesen)
         self.data_dir = data_dir or userdata.data_dir()    # Datenordner des Anwenders (Konfiguration, Sicherungen, Protokolle)
+        self.settings_dir = settings_dir or userdata.data_dir()  # v1.11: Programm Einstellungen (fuer alle Arbeitsbereiche); data_dir: Anlagendaten des Arbeitsbereichs
         self.command_line_args = command_line_args or {}
         self.useARDUINO_IDE = self.command_line_args.get("useARDUINO_IDE", False)
         self.UseConfig = self.command_line_args.get("UseConfig", False)
@@ -103,9 +107,12 @@ class HeadlessAppController(SerialMixin, HeadlessController):
         # der Versionen 1.17 bis 1.22 uebernommen, die irrtuemlich ausserhalb des Datenordners lagen (Datenordner plus "../"). Dateien der
         # Tk-Version werden nicht uebernommen: Die Web-Version teilt keine Dateien mit ihr.
         for fname in (DC.PARAM_FILENAME, DC.CONFIG_FILENAME):
-            userdata.copy_if_missing(os.path.normpath(os.path.join(self.data_dir, fname)), os.path.join(self.data_dir, userdata.flat(fname)))
-        self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.data_dir)
-        self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.data_dir)
+            # userdata.copy_if_missing(os.path.normpath(os.path.join(self.data_dir, fname)), os.path.join(self.data_dir, userdata.flat(fname)))  # v1.11 (entfallen)
+            userdata.copy_if_missing(os.path.normpath(os.path.join(self.settings_dir, fname)), os.path.join(self.settings_dir, userdata.flat(fname)))  # v1.11
+        # self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.data_dir)  # v1.11 (entfallen)
+        # self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.data_dir)  # v1.11 (entfallen)
+        self.ParamData = ConfigFile(DC.DEFAULT_PARAM, userdata.flat(DC.PARAM_FILENAME), filedir=self.settings_dir)  # v1.11
+        self.ConfigData = ConfigFile(DC.DEFAULT_CONFIG, userdata.flat(DC.CONFIG_FILENAME), filedir=self.settings_dir)  # v1.11
         filedir = self.mainfile_dir                       # die Definitionen (MacroDef ...) gehoeren zum Programm
         self.ConfigData.data.update(self.command_line_args)
         if hasattr(sys, "_MEIPASS"):                      # PyInstaller-Bundle

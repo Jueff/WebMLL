@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.12 (2026-12-03), gilt für Version 6.05//
+//Seitenstand 1.13 (2026-12-12), gilt für Version 6.24//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -19,6 +19,7 @@ Deine Daten liegen im **Datenordner** des Programms, getrennt von den Programmda
 {{:bilder:anleitungen:mobaledlibstudio:pg_08_dateimenue.png?400|Das Menü Datei}}
 
 ^ Eintrag ^ Wirkung ^
+| **Arbeitsbereich** (seit 6.24) | Untermenü **Wechseln, Neu, Duplizieren, Umbenennen, Löschen, Exportieren, Importieren**. Getrennte Anlagendaten für unabhängige Anlagenteile, siehe [[#arbeitsbereiche_seit_624|Arbeitsbereiche]]. |
 | **ProgrammGenerator: PGF-Datei speichern** | Speichert die **Daten** der gewählten Seiten als Datei mit der Endung **.MLL_pgf** (seit 5.69 mit Auswahl, siehe unten). Die Datei landet im Download-Ordner des Rechners, an dem du sitzt. Mit ihr gibst du dein Programm weiter oder machst eine Sicherung. |
 | **ProgrammGenerator: PGF-Datei lesen** | Lädt eine solche Datei in die Tabelle. Das Programm fragt vorher nach, denn die Tabelle wird ersetzt. Du kannst die Datei auch **auf die Tabelle ziehen**. Enthält die Datei **mehrere Tabellenblätter**, fragt das Programm bei jedem Blatt, ob es geladen werden soll. Mit **Ja, alle** (seit 4.96) werden dieses und alle weiteren Blätter ohne weitere Fragen geladen. |
 | **ProgrammGenerator-Workbook speichern als** | Speichert die **ganze Arbeitsmappe** (alle Blätter und Einstellungen). |
@@ -73,6 +74,35 @@ Du hast MobaLedLib Studio auf zwei PCs, zum Beispiel im Büro und an der Anlage?
   * Die vorhandenen Einstellungen des anderen PCs werden vorher gesichert (die letzten drei Sicherungen bleiben im Datenordner, Ordner //settings_backup_…//).
   * Beide PCs sollten dieselbe Programmversion haben.
   * Die Übernahme geschieht beim Neustart. Die Fensterlage des anderen PCs bleibt.
+
+===== Arbeitsbereiche (seit 6.24) =====
+
+Deine Anlage hat **mehrere unabhängige Teile mit je einer eigenen LichtMaschine**, zum Beispiel //Bahnhof Frankreich//, //Bahnhof Deutschland//, //Dorf Frankreich// und //Stadt Deutschland//? Im Excel-Programm hattest du dafür je eine eigene Excel-Datei. In MobaLedLib Studio legst du dafür je einen **Arbeitsbereich** an. Jeder Bereich hat seine eigenen Tabellen, Bilder des Pattern Configurators und Sicherungen.
+
+**Für alle Bereiche gleich** bleiben die Programm Einstellungen (Sprache, Modus, Farbtest), die Erweiterungen, das Passwort, der Zugriff aus dem Netz und die Protokolle.
+
+Alles steht im Menü //Datei → Arbeitsbereich//:
+
+^ Eintrag ^ Wirkung ^
+| **Wechseln …** | Zeigt die Liste der Bereiche. Nach der Wahl speichert das Programm den aktuellen Bereich und **startet neu**. Das gilt für alle Browser, die mit dem Programm verbunden sind (wichtig beim Raspberry Pi). |
+| **Neu …** | Legt einen **leeren** Bereich an, wie nach einer Neuinstallation. Danach fragt das Programm, ob es gleich in den neuen Bereich wechseln soll. |
+| **Duplizieren …** | Legt eine **Kopie des aktiven Bereichs** mit dem aktuellen Stand an (ohne die Sicherungen). |
+| **Umbenennen …** | Gibt einem Bereich einen neuen Namen. Der Bereich **Standard** und der aktive Bereich lassen sich nicht umbenennen. |
+| **Löschen …** | Löscht einen Bereich. Vorher legt das Programm eine Sicherung im Ordner //Arbeitsbereiche/_geloescht// des Datenordners an, die du mit **Importieren** zurückholen kannst. Standard und der aktive Bereich lassen sich nicht löschen. |
+| **Exportieren …** | Speichert einen Bereich als Datei mit der Endung **.MLL_WAF**, auf Wunsch mit den Sicherungen. Damit sicherst du einen Bereich oder nimmst ihn auf einen anderen PC mit. |
+| **Importieren …** | Legt aus einer .MLL_WAF-Datei einen **neuen** Bereich an. Vorhandene Bereiche werden nie überschrieben. |
+
+**Der Bereich Standard** sind deine bisherigen Daten. Solange es nur ihn gibt, ändert sich nichts. Sobald es weitere Bereiche gibt, steht der Name des aktiven Bereichs oben neben der Version und im Titel des Browser-Reiters. Ein Klick auf den Namen öffnet **Wechseln**.
+
+**So stellst du von mehreren Excel-Dateien um:**
+  - //Datei → Arbeitsbereich → Neu …//, Name zum Beispiel //Bahnhof Frankreich//, dann **Wechseln und neu starten**.
+  - //Datei → Importieren v. altem Programm …// und die Excel-Datei dieses Anlagenteils einlesen.
+  - Die LichtMaschine dieses Anlagenteils verbinden. Der Anschluss wird im Blatt gespeichert.
+  - Für jeden weiteren Anlagenteil wiederholen.
+
+**Wo die Daten liegen:** Standard im Datenordner selbst (unter Windows //%APPDATA%\webMobaLedLib//), jeder weitere Bereich im Unterordner //Arbeitsbereiche\<Name>//. Das Fenster //Hilfe → Über …// zeigt den aktiven Bereich und seinen Ordner.
+
+**Gut zu wissen:** //Einstellungen übernehmen// mit Tabellen schreibt die Tabellen in den **aktiven** Bereich.
 
 ===== Beispiele =====
 

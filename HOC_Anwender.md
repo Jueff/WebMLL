@@ -1,9 +1,21 @@
-Datei-Version: 1.215 (2026-12-12) - HOC_Anwender.md
-Stand: Version 6.23
+Datei-Version: 1.216 (2026-12-12) - HOC_Anwender.md
+Stand: Version 6.24
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.24 (2026-12-12): Arbeitsbereiche für mehrere Anlagenteile
+
+Neue Funktionen:
+- Arbeitsbereiche: Für unabhängige Anlagenteile mit je eigener LichtMaschine gibt es getrennte Arbeitsbereiche mit eigenen Tabellen, wie bisher je eine Excel-Datei.
+- Menü Datei → Arbeitsbereich: Wechseln, Neu, Duplizieren, Umbenennen, Löschen, Exportieren und Importieren.
+- Ein Arbeitsbereich lässt sich als Datei mit der Endung .MLL_WAF sichern und auf einem anderen PC wieder einlesen.
+- Der Name des aktiven Arbeitsbereichs steht oben neben der Version und im Titel des Browser-Reiters.
+- Die Programm Einstellungen gelten weiter für alle Arbeitsbereiche gemeinsam.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.23 (2026-12-12): Windows 11 mit Intelligenter App-Steuerung
 
