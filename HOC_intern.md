@@ -26,6 +26,9 @@ Anlass: Fehlermeldung eines Anwenders, von Harold nachgestellt. Nach dem Verstec
 | `webmobaledlib.py` | 6.25 | VERSION, REQUIRED_FILES; `sheet_allowed`, `sheet_shown`, `shown_sheet_names`; `tab_can_hide`, `tab_hide`, `hidden_sheet_names`, `tab_show_hidden` nach der gemeinsamen Regel; Dialog in `tabs_host` |
 | `_web/web_sheet_tabs.py` | 1.07 | `can_hide`, `next_after_hide`; Callback `can_hide_tab(name)`; Dialog wird nach dem Schließen gelöscht |
 | `test_sheet_tabs_hide.py` | 1.00 | neu: Tests für Verstecken |
+| `install/ANLEITUNG_Installation.md` | 6.25 | Abschnitt 2.9j1 Arbeitsbereiche, Hinweis zum Verstecken (Release) |
+| `install/BETATEST_Checkliste.md` | 4.82 | Punkte 522 bis 525 (Release) |
+| `wiki/webmobaledlib/pg_tabelle.txt` | 1.27 | Tabelle verstecken: letzte Tabelle, keine Systemblätter, Haken im Dialog |
 
 ---
 
