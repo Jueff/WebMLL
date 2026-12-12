@@ -1,3 +1,5 @@
+// Datei-Version: Identify 1.07 (2026-12-11, Jürgen Winkler): ESP32/Pico ohne Konfigurationsdatei (kein schnelles Update): MLL_IDENTIFY schaltet ~MLLIDENT und ~MLLINFO ein
+//                (MLLAdminCommunication.h wird auch ohne MLL_DYNAMIC_CONFIG eingebunden, Empfang und MllIdentUpdate() wie dort). Zeilen mit '// v1.07'. Entfallen: nichts.
 // Datei-Version: Restore 1.00 (2026-12-11, Jueff, Pull Request 128, Studio 6.21): Handle_Restore_Status setzt die Eingaenge ueber Set_Input(); der gespeicherte Pulse-Taster wird
 //                danach wieder losgelassen (erster Druck auf den roten Taster nach dem Einschalten wirkte nicht, Issue 110).
 // Datei-Version: Identify 1.06 (2026-11-27, Jürgen Winkler): Empfang ueber MllAdminReceive() (MLLAdminCommunication.h, alle Zeilen mit '~'), MllIdentUpdate() nach Set_Mainboard_LEDs(),
@@ -537,6 +539,9 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
   #define MLL_L2V_TAB        LED2Var_Tab
   #define MLL_L2V_COUNT      (sizeof(LED2Var_Tab)/sizeof(LED2Var_Tab_T))
   MobaLedLib_Prepare();
+  #if defined(MLL_IDENTIFY)                                                                                   // v1.07: ~MLLIDENT und ~MLLINFO ohne Konfigurationsdatei (ESP32/Pico)
+    #include "MLLAdminCommunication.h"                                                                                // v1.07
+  #endif                                                                                                      // v1.07
 #endif
 #define MobaLedLib (*pMobaLedLib)
 
@@ -1215,7 +1220,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #include "ESP32WifiUsb.h"
 #endif
 
-#if defined USE_RS232_OR_SPI_AS_INPUT || defined RECEIVE_LED_COLOR_PER_RS232 || defined MLL_OTA_SAVED_WIFI || defined MLL_DYNAMIC_CONFIG
+#if defined USE_RS232_OR_SPI_AS_INPUT || defined RECEIVE_LED_COLOR_PER_RS232 || defined MLL_OTA_SAVED_WIFI || defined MLL_DYNAMIC_CONFIG || defined MLL_IDENTIFY  // v1.07
       //--------------------------------------------------------
       bool Get_Char_from_RS232_or_SPI(char &c, uint8_t &Buff_Nr)
       //--------------------------------------------------------
@@ -1246,7 +1251,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
       }
       Buff_Nr = 2;
       c = mllDeviceClient.read();
-#ifdef MLL_DYNAMIC_CONFIG
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.07
       if (MllAdminReceive(c, mllDeviceClient)) return 0;  // v1.01 WLAN-Konfiguration  // v1.03
 #endif
       return 1;
@@ -1256,7 +1261,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		{
 		Buff_Nr = 0;
 		c = Serial.read();
-#ifdef MLL_DYNAMIC_CONFIG
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.07
 		if (MllAdminReceive(c, Serial)) return 0;                                                                       // Konfiguration ueber die serielle Schnittstelle (Zeilen mit '~') // v1.01 WLAN-Konfiguration  // v1.03
 #endif
 #ifdef MLL_OTA_SAVED_WIFI
@@ -2196,7 +2201,7 @@ void MLLMainLoop(){
   #ifdef MLL_OTA_SAVED_WIFI
     WifiUsbPoll();
   #endif
-  #if defined USE_RS232_OR_SPI_AS_INPUT || defined RECEIVE_LED_COLOR_PER_RS232 || defined MLL_OTA_SAVED_WIFI || defined MLL_DYNAMIC_CONFIG
+  #if defined USE_RS232_OR_SPI_AS_INPUT || defined RECEIVE_LED_COLOR_PER_RS232 || defined MLL_OTA_SAVED_WIFI || defined MLL_DYNAMIC_CONFIG || defined MLL_IDENTIFY  // v1.07
     Proc_Received_Char();               // Process characters received from the RS232 (DCC, Selectrix, ... Arduino)
   #endif
 
@@ -2215,7 +2220,7 @@ void MLLMainLoop(){
   #endif
 
   Set_Mainboard_LEDs();                 // Turn on/off the LEDs on the mainboard if configured
-#ifdef MLL_DYNAMIC_CONFIG  // v1.03
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03  // v1.07
   MllIdentUpdate();                     // ~MLLIDENT: blink the mainboard/status LEDs (overrides Set_Mainboard_LEDs() while active, before FastLED.show())  // v1.03
 #endif  // v1.03
   FastLED.show();                       // Show the LEDs (send the leds[] array to the LED stripe)

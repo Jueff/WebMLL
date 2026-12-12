@@ -1,9 +1,13 @@
 MobaLedLib Studio - START HIER (Windows)
 ====================================
+Datei-Version: 1.02 (2026-12-12), gilt fuer Version 6.26
 
 In fuenf Schritten zum ersten Programm:
 
 1. ENTPACKEN
+   Windows 11: Vorher die ZIP-Datei entsperren: Rechtsklick,
+   Eigenschaften, Haken "Zulassen" setzen, OK. Sonst sperrt die
+   Intelligente App-Steuerung die Installation.
    Entpacke die ZIP-Datei in einen eigenen Ordner, zum Beispiel
    C:\mobaledlib. Der Pfad darf kein Hochkomma (') und kein &-Zeichen
    enthalten. Nicht direkt aus der ZIP-Datei starten.
@@ -19,8 +23,8 @@ In fuenf Schritten zum ersten Programm:
 3. PROGRAMM STARTEN
    Auf dem Desktop liegt jetzt das Symbol "MobaLedLib Studio". Doppelklick.
    Der Browser (Chrome, Edge, Firefox oder Safari) oeffnet sich mit der
-   MobaLedLib Studio. Das schwarze Fenster muss offen bleiben, solange du
-   arbeitest.
+   MobaLedLib Studio. Ein schwarzes Fenster bleibt nicht offen, das Programm
+   laeuft im Hintergrund. Beenden: Knopf "Beenden" oben rechts.
 
 4. ERSTES PROGRAMM
    Anleitung "Dein erstes Programm" im Wiki:

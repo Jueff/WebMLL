@@ -1,14 +1,15 @@
-# Datei-Version: 1.00 (2026-11-30) - test_pico_driver.py
+# Datei-Version: 1.01 (2026-12-12) - test_pico_driver.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_driver.py
 # Path:           test_pico_driver.py
-# Version:        1.00
-# Last Update:    2026-11-30
+# Version:        1.01
+# Last Update:    2026-12-12
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-11-30  Neu: Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung des Treibers (headless_pico 1.04), Entscheidung picotool oder mbed, platformio.ini mit
 #                     upload_protocol = mbed, Befehl mit Bootmodus vor dem Hochladen, Protokollzeile (M08_ARDUINO 1.44)
+#   1.01  2026-12-12  __Create_PIO_Build_cmd ruft PIO_Add_To_Path auf (M08_ARDUINO 1.47, Smart App Control): Funktion mit in den Namensraum. Zeile mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_pico_driver.py
 
@@ -30,7 +31,8 @@ sys.path.insert(0, ROOT)
 
 import headless.headless_pico as HP  # noqa: E402
 
-M08_FUNCS = ("Pico_Driver_State", "Pico_Use_Mbed", "Pico_Variant_Text", "Pico_Failed_Unable_To_Connect", "Pico_Boot_Command", "__Create_PIO_Build_cmd")
+# M08_FUNCS = ("Pico_Driver_State", "Pico_Use_Mbed", "Pico_Variant_Text", "Pico_Failed_Unable_To_Connect", "Pico_Boot_Command", "__Create_PIO_Build_cmd")  # v1.01 (entfallen)
+M08_FUNCS = ("Pico_Driver_State", "Pico_Use_Mbed", "Pico_Variant_Text", "Pico_Failed_Unable_To_Connect", "Pico_Boot_Command", "__Create_PIO_Build_cmd", "PIO_Add_To_Path")  # v1.01
 
 
 def m08_source():

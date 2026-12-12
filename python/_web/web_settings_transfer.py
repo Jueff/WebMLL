@@ -1,8 +1,9 @@
+# Datei-Version: 1.01 (2026-12-12) - web_settings_transfer.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_settings_transfer.py
 # Path:           _web/web_settings_transfer.py
-# Version:        1.00
-# Last Update:    2026-11-19
+# Version:        1.01
+# Last Update:    2026-12-12
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +12,8 @@
 #                     apply_pending uebernimmt sie dort VOR dem Laden der Konfiguration (sonst wuerde das Programm beim Beenden die alten
 #                     Einstellungen wieder darueber schreiben). Passwort, Zugriff aus dem Netz, Protokolle und Zwischenspeicher gehoeren zum
 #                     PC und sind nicht dabei; USB-Anschluss und Fensterlage der Konfiguration bleiben auf dem Zielrechner erhalten.
+#   1.01  2026-12-12  Arbeitsbereiche: Tabellen liegen im Ordner des aktiven Arbeitsbereichs (area_dir); export_zip liest sie dort,
+#                     apply_pending schreibt sie dorthin. Die Einstellungen bleiben im Datenordner
 # ----------------------------------------------------------------------------------------------
 """Einstellungen sichern und auf einem anderen PC uebernehmen (Datei -> Einstellungen sichern / uebernehmen)."""
 from __future__ import annotations
@@ -70,8 +73,10 @@ def _safe_name(name: str) -> bool:
     return bool(name) and not name.startswith("/") and "\\" not in name and ".." not in name.split("/") and ":" not in name
 
 
-def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False) -> tuple[bytes, list]:
-    """ZIP mit den Einstellungen. Rueckgabe: (Inhalt der ZIP, Liste der Dateien darin)."""
+# def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False) -> tuple[bytes, list]:  # v1.01 (entfallen)
+def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False, area_dir: str | None = None) -> tuple[bytes, list]:  # v1.01
+    """ZIP mit den Einstellungen. Rueckgabe: (Inhalt der ZIP, Liste der Dateien darin). area_dir: Ordner der Tabellen (Arbeitsbereich)"""  # v1.01
+    area_dir = area_dir or data_dir  # v1.01
     files = []
     for name in SETTING_FILES:
         if os.path.isfile(os.path.join(data_dir, name)):
@@ -81,7 +86,8 @@ def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables:
         for dp, _dn, fn in os.walk(base):
             for f in fn:
                 files.append(os.path.relpath(os.path.join(dp, f), data_dir).replace("\\", "/"))
-    tables = _table_files(data_dir, table_prefix) if with_tables else []
+    # tables = _table_files(data_dir, table_prefix) if with_tables else []  # v1.01 (entfallen)
+    tables = _table_files(area_dir, table_prefix) if with_tables else []  # v1.01
     files += tables
     manifest = {"format": FORMAT, "version": version, "date": time.strftime("%Y-%m-%d %H:%M:%S"), "computer": socket.gethostname(),
                 "files": files, "tables": bool(tables), "table_prefix": table_prefix if tables else ""}
@@ -89,7 +95,8 @@ def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables:
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(MANIFEST, json.dumps(manifest, indent=1, ensure_ascii=False))
         for name in files:
-            z.write(os.path.join(data_dir, name), name)
+            # z.write(os.path.join(data_dir, name), name)  # v1.01 (entfallen)
+            z.write(os.path.join(area_dir if name in tables else data_dir, name), name)  # v1.01
     return buf.getvalue(), files
 
 
@@ -168,8 +175,11 @@ def _merge_config(imported_path: str, local_path: str) -> None:
             json.dump(new, fh, indent=2, ensure_ascii=False)
 
 
-def apply_pending(data_dir: str) -> bool:
-    """Beim Start VOR dem Laden der Konfiguration aufrufen: uebernimmt die bereitgelegten Dateien, sichert vorher die vorhandenen."""
+# def apply_pending(data_dir: str) -> bool:  # v1.01 (entfallen)
+def apply_pending(data_dir: str, area_dir: str | None = None) -> bool:  # v1.01
+    """Beim Start VOR dem Laden der Konfiguration aufrufen: uebernimmt die bereitgelegten Dateien, sichert vorher die vorhandenen.
+    area_dir: Ordner des aktiven Arbeitsbereichs; dorthin kommen die Tabellen, die Einstellungen in den Datenordner"""  # v1.01
+    area_dir = area_dir or data_dir  # v1.01
     pending = os.path.join(data_dir, PENDING_DIR)
     if not os.path.isdir(pending):
         return False
@@ -189,7 +199,9 @@ def apply_pending(data_dir: str) -> bool:
                 os.makedirs(backup, exist_ok=True)
                 shutil.move(os.path.join(data_dir, d), os.path.join(backup, d))
         for rel in names:
-            target = os.path.join(data_dir, rel)
+            # target = os.path.join(data_dir, rel)  # v1.01 (entfallen)
+            is_setting = rel in SETTING_FILES or any(rel.startswith(d + "/") for d in SETTING_DIRS)  # v1.01
+            target = os.path.join(data_dir if is_setting else area_dir, rel)  # v1.01: Tabellen in den Arbeitsbereich
             if os.path.isfile(target):
                 os.makedirs(os.path.dirname(os.path.join(backup, rel)), exist_ok=True)
                 shutil.copy2(target, os.path.join(backup, rel))

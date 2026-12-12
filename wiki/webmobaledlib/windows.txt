@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Installation unter Windows ======
-//Seitenstand 1.08 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.10 (2026-12-12), gilt für Version 6.26//
 
 Diese Seite gilt für **Windows 10 und Windows 11**. Du brauchst keine Eingabeaufforderung: Die Installation startest du mit einem Doppelklick.
 
@@ -24,6 +24,7 @@ Dein Browser lädt die Datei **webmobaledlib.zip** in den Ordner //Downloads//. 
   - Öffne den **Explorer** und gehe in deinen **Benutzerordner** (zum Beispiel ''C:\Benutzer\DeinName'' oder ''C:\Users\DeinName'').
   - Lege dort einen **neuen Ordner** mit dem Namen **mobaledlib** an (Rechtsklick → //Neu// → //Ordner//).
   - Kopiere die Datei **webmobaledlib.zip** aus //Downloads// in diesen Ordner.
+  - **Windows 11:** Entsperre die Datei vor dem Entpacken: Klicke mit der rechten Maustaste darauf → //Eigenschaften//. Setze unten den Haken bei **Zulassen** und klicke auf **OK**. Sonst sperrt die **Intelligente App-Steuerung** später die Installation. Fehlt der Haken, ist die Datei schon frei.
   - Klicke mit der **rechten Maustaste** auf die Datei und wähle **Alle extrahieren …**.
   - Im Fenster steht ein Zielpfad. **Lösche am Ende des Pfades das angehängte ''\webmobaledlib''**, sodass der Pfad bei ''…\mobaledlib'' endet. Klicke dann auf **Extrahieren**.
 
@@ -52,12 +53,12 @@ Am Ende steht im Fenster **„Fertig. Starten: Desktop-Symbol MobaLedLib Studio�
 ===== Schritt 4: Das Programm starten =====
 
   - Mache einen **Doppelklick** auf das Symbol **MobaLedLib Studio** auf dem Desktop.
-  - Es öffnet sich ein **kleines schwarzes Fenster**. **Schließe es nicht**, es gehört zum Programm.
+  - Ab Version 6.26 bleibt **kein schwarzes Fenster** offen: Das Programm läuft unsichtbar im Hintergrund. Ein zweiter Doppelklick öffnet nur den Browser.
   - Nach **20 bis 60 Sekunden** öffnet sich dein Browser mit MobaLedLib Studio. Öffnet er sich nicht, tippe in die Adresszeile des Browsers ein: ''localhost:8080''
 
 {{:bilder:anleitungen:mobaledlibstudio:win_04_programm.png?600|MobaLedLib Studio im Browser}}
 
-**Beenden:** Klicke oben rechts auf den Knopf **Beenden**. Das schwarze Fenster schließt sich dabei von selbst.
+**Beenden:** Klicke oben rechts auf den Knopf **Beenden**. Schließt du nur den Browser, läuft das Programm weiter; ein Doppelklick auf das Symbol öffnet es wieder.
 
 ===== Schritt 5: Die LichtMaschine anschließen =====
 
@@ -73,11 +74,13 @@ Mehr dazu steht auf der Seite [[anleitungen:mobaledlibstudio:aktualisieren|Das P
 
 ^ Was passiert ^ Was hilft ^
 | „Der Computer wurde durch Windows geschützt“ | **Weitere Informationen → Trotzdem ausführen** |
+| „Die intelligente App-Steuerung hat eine App … blockiert“ (Windows 11) | Die ZIP-Datei war nicht entsperrt. Lösche den Ordner **mobaledlib**, entsperre die ZIP-Datei (Rechtsklick → //Eigenschaften// → Haken **Zulassen** → **OK**) und entpacke sie neu. Welche Datei gesperrt wurde, steht unter //Windows-Sicherheit → Viren- & Bedrohungsschutz → Schutzverlauf//. |
+| Beim Hochladen erscheint „WinError 4551“ (Windows 11) | Die Intelligente App-Steuerung blockt ein Programm von PlatformIO. Ab Version 6.23 umgeht das Programm die Sperre für //pio.exe//. Bleibt die Meldung, nenne uns im Forum die gesperrte Datei aus dem //Schutzverlauf//. |
 | „Python wurde nicht gefunden“ oder „…ist in diesem Fenster noch nicht bekannt“ | Den **Computer neu starten** und **install_windows.bat** noch einmal doppelklicken. Ohne //winget//: Python 3.12 von [[https://www.python.org/downloads/windows/|python.org]] installieren (Haken „Add python.exe to PATH“). |
 | Das Symbol fehlt auf dem Desktop | Im Ordner **install** die Datei **start_windows.bat** mit der rechten Maustaste anklicken → //Senden an// → //Desktop (Verknüpfung erstellen)//. Prüfe auch, ob der Ordnerpfad ein ' oder & enthält. |
 | Der Browser öffnet sich nicht | Tippe in die Adresszeile eines Browsers ''localhost:8080'' ein. |
 | „Port 8080 ist belegt“ | Das Programm läuft schon. Mache einen Doppelklick auf das Symbol: Es öffnet nur den Browser. |
-| Das schwarze Fenster geht sofort wieder zu | Öffne im Ordner **install** eine Eingabeaufforderung (in die Adressleiste des Explorers **cmd** tippen, Enter) und gib ''start_windows.bat'' ein. Dann bleibt die Fehlermeldung stehen. |
+| Das Programm startet nicht, der Browser öffnet sich nicht | Lies das Meldungsfenster. Die Ausgaben stehen in der Datei ''webmobaledlib-console.log'' im Datenordner. Zur Fehlersuche kannst du das schwarze Fenster wieder einschalten: //Programm Einstellungen// → //Spezialeinstellungen// → **Konsolenfenster anzeigen (Windows)**, dann neu starten. |
 | Windows erkennt die LichtMaschine nicht | Probiere ein anderes USB-Kabel (ein reines Ladekabel überträgt keine Daten). Bei Nachbauten mit dem Chip **CH340** hilft der [[https://www.wch-ic.com/downloads/CH341SER_EXE.html|CH340-Treiber]]. |
 | Bei der Installation erscheint ein Fehler mit //pip// | Prüfe die Internetverbindung und starte **install_windows.bat** noch einmal. |
 

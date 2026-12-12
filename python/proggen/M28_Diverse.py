@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-11-17) - M28_Diverse.py
+# Datei-Version: 1.04 (2026-12-11) - M28_Diverse.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M28_Diverse.py
 # Path:           proggen/M28_Diverse.py
-# Version:        1.03
-# Last Update:    2026-11-17
-# Author:         Harold Linke
+# Version:        1.04
+# Last Update:    2026-12-11
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-11  __Clear_COM_Port_Check: der Start macht die Anschluesse der Blaetter nicht mehr zu negativen Zahlen (Erbe des Excel-Programms: Anschluss je Sitzung neu abfragen). Der Geraetetyp wird stattdessen einmal je Blatt geprueft (M07_COM_Port 1.24). Zeilen mit '# v1.04'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-27  Is_PlatformIO: ist PlatformIO als Entwicklungsumgebung eingestellt?
 #   1.02  2026-11-12  Excel-Programm 3.5.0L3: Support fuer den Arduino Nano Every (ATmega4809) entfernt (Jürgen, 09.11.26)
@@ -125,9 +126,10 @@ def __Clear_COM_Port_Check(r, ReleaseMode):
     #-------------------------------------------------------------------
     # Set to a negativ number.
     _with0 = r
-    if not ReleaseMode and IsNumeric(_with0.Value):
-        _with0.Value = - Abs(P01.val(_with0.Value))
-    else:
+    # if not ReleaseMode and IsNumeric(_with0.Value):  # v1.04 (entfallen)
+    #     _with0.Value = - Abs(P01.val(_with0.Value))  # v1.04 (entfallen)
+    # else:  # v1.04 (entfallen)
+    if True:  # v1.04: die Anschluesse im Blatt bleiben beim Start unveraendert
         #_with0.Value = 'COM?'
         #_with0.Value = F00.port_set_busy(_with0.Value)
         pass

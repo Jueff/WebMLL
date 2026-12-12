@@ -1,9 +1,9 @@
-# Datei-Version: 6.21 (2026-12-11) - webmobaledlib.py
+# Datei-Version: 6.26 (2026-12-12) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.21
-# Last Update:    2026-12-11
+# Version:        6.26
+# Last Update:    2026-12-12
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -497,6 +497,27 @@
 #                     neu berechnen/reparieren (fast_paths 1.02); Datenordner nicht beschreibbar: kein Absturz, Meldung mit Abhilfe (userdata 1.04, web_table_sync 1.12,
 #                     install_windows.bat 1.15); Issue 126: Programm auf dem Port wird genannt (port_owner); Erweiterungen: Fehler im Protokoll, klarere Meldung (web_form_options 1.95,
 #                     headless_extensions 1.04); Issue 129: DTR/RTS vor dem Schliessen aus (web_serial 1.38); .MLL_pcf mit LF-Zeilenende lesbar (vbclasses 1.05)
+#   6.22  2026-12-12  Pull Requests 135, 137, 139, 140, 141 (Jueff). Issue 134 (PR 135): Ändern sich nur die Zielvariablen (zum Beispiel ein PushButton kommt dazu), verlangte der schnelle Upload eine vollständige Firmware: Der Block Output Channels (START_VARIABLES, Nummern der Zielvariablen) stand außerhalb der Marken //MLLDYN_BEGIN und //MLLDYN_END und ging in die Firmware-Signatur ein; er steht jetzt zwischen den Marken (M06_Write_Header_SW 1.19, test_dyn_config 1.07)
+#                     Issue 136 (PR 137): ESP32/Pico ohne schnelles Update: Mainboard LEDs und MLL_IDENTIFY wieder aktiv (M06_Write_Header 1.27, LEDs_AutoProg.ino Identify 1.07, test_identify 1.03);
+#                     Issue 129 Punkt 1 (PR 139): DTR/RTS beim Oeffnen nach dem Typ des Anschlusses, kein Reset der LM Pro beim Start, Steuerleitungen im Protokoll (web_serial 1.39, M07_COM_Port 1.23,
+#                     M07_COM_Port_New 1.31, test_connection_signals 1.00); PR 140: Start macht Anschluesse nicht mehr negativ, Typpruefung einmal je Blatt (M07_COM_Port 1.24, M28_Diverse 1.04,
+#                     test_port_type_check 1.00); PR 141: Beenden ohne Rueckfrage, wenn nichts geaendert wurde (nothing_to_save, finish_quit, Zeilen mit # v6.22, test_quit_unchanged 1.00)
+#   6.23  2026-12-12  Windows 11 Smart App Control: PlatformIO ueber "python.exe -m platformio" (pio.cmd in penv\mll_bin) statt ueber das gesperrte pio.exe (M08_ARDUINO 1.47,
+#                     headless_esp32_ota 1.17, headless_extensions 1.05, install_windows.bat 1.16, test_pio_sac_shim 1.00); Anleitung, START_HIER und Wiki: ZIP vor dem Entpacken entsperren
+#   6.24  2026-12-12  MLL-Arbeitsbereiche (Wunsch eines Anwenders: mehrere unabhaengige Anlagenteile mit je eigener LichtMaschine): Menue
+#                     Datei -> Arbeitsbereich (Wechseln, Neu, Duplizieren, Umbenennen, Loeschen, Exportieren, Importieren als .MLL_WAF); Anlagendaten
+#                     im Ordner Arbeitsbereiche/<Name> des Datenordners, Einstellungen global; Name in der Kopfzeile und im Browser-Reiter
+#                     (arbeitsbereich 1.00, web_arbeitsbereich 1.00, headless_app_controller 1.11, web_settings_transfer 1.01, test_arbeitsbereich 1.00)
+#   6.25  2026-12-12  Fehlermeldung eines Anwenders: Beim Verstecken von Tabellen (Kontextmenue am Reiter) zaehlten die Systemblaetter (Config, Languages,
+#                     Named_Ranges ...) als sichtbar. Wurde das aktive Blatt versteckt, sprang die Anzeige auf ein Systemblatt, das dann trotz
+#                     "Versteckte Tabellen anzeigen = aus" als Reiter erschien und selbst versteckt werden konnte. Jetzt gilt fuer Reiter,
+#                     Verstecken und Einblenden dieselbe Regel (sheet_allowed, sheet_shown); der Dialog Versteckte Tabellen bietet keine
+#                     Systemblaetter an, wechselt nach dem Einblenden von einem Systemblatt weg und liegt ausserhalb des Reiter-Menues
+#                     (web_sheet_tabs 1.07, test_sheet_tabs_hide 1.00). Zeilen mit '# v6.25'
+#   6.26  2026-12-12  Wunsch Harold: Unter Windows startet das Programm ohne das schwarze Konsolenfenster (start_windows.bat 1.06 mit pythonw.exe).
+#                     win_console 1.00 lenkt die Ausgaben in webmobaledlib-console.log, zeigt Fehler beim Start als Fenster (start_message, notify_user)
+#                     und oeffnet mit der neuen Einstellung ShowConsoleWindow (web_tabs 1.46) doch ein Konsolenfenster. Unterprozesse laufen weiter mit
+#                     python.exe. Unbehandelter Fehler beim Start: Fenster mit den Protokolldateien. Zeilen mit '# v6.26'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -570,6 +591,24 @@ if os.environ.get("MLL_RECOVERED") != "1":  # v2.08
         raise  # v2.08
     except Exception as _recover_error:                        # noqa: BLE001  die Pruefung darf den Start nie verhindern  # v2.08
         print(f"Hinweis: Die Prüfung auf ein abgebrochenes Update ist fehlgeschlagen: {_recover_error}", flush=True)  # v2.08
+
+# Windows ohne Konsolenfenster (pythonw.exe aus start_windows.bat): Ausgaben in webmobaledlib-console.log, Meldungen beim Start als Fenster,  # v6.26
+# auf Wunsch (Einstellung ShowConsoleWindow) doch ein Konsolenfenster. Vor dem Einrichten des Protokolls (es schreibt auch auf sys.stderr).  # v6.26
+try:  # v6.26
+    if here not in sys.path:  # v6.26
+        sys.path.insert(0, here)  # v6.26
+    import win_console  # v6.26
+    import userdata as _userdata_early  # v6.26
+    win_console.setup(_userdata_early.data_dir)  # v6.26
+except Exception:                                          # noqa: BLE001  der Start darf daran nie scheitern  # v6.26
+    win_console = None  # v6.26
+    if sys.stdout is None or sys.stderr is None:  # v6.26: pythonw.exe ohne Ziel fuer Ausgaben
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")  # v6.26
+
+
+def start_message(text: str, error: bool = True) -> bool:  # v6.26
+    """Meldung beim Start als Fenster, wenn das Programm unter Windows ohne Konsolenfenster laeuft (sonst steht sie in der Konsole)"""  # v6.26
+    return bool(win_console and win_console.message(text, error))  # v6.26
 
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
@@ -867,7 +906,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_dialogs.py": "1.18", "proggen/M17_Import_old_Data.py": "1.05", "_web/web_form_options.py": "1.94",  # v5.97
     "proggen/M17_Import_old_Data.py": "1.06",  # v5.98
     "_web/web_startpage.py": "1.20",  # v5.99
-    "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00
+    # "proggen/M06_Write_Header_SW.py": "1.18",  # v6.00  # v6.22 (entfallen)
+    "proggen/M06_Write_Header_SW.py": "1.19",  # v6.22
     "proggen/M08_ARDUINO.py": "1.46",  # v6.01
     "_web/web_macro_tree.py": "1.16",  # v6.02
     "_web/web_tabs.py": "1.43", "_web/web_params.py": "1.21",  # v6.03
@@ -888,6 +928,12 @@ REQUIRED_FILES = {  # v1.75
     "pattgen/M17_Import_a_Dec_Macro.py": "1.03",  # v6.21 (Pull Request 130)
     "fast_paths.py": "1.02", "userdata.py": "1.04", "vb2py/vbclasses.py": "1.05", "_web/web_table_sync.py": "1.12", "_web/web_serial.py": "1.38",  # v6.21
     "_web/web_form_options.py": "1.95", "headless/headless_extensions.py": "1.04",  # v6.21
+    "proggen/M06_Write_Header.py": "1.27", "_web/web_serial.py": "1.39", "proggen/M07_COM_Port.py": "1.24", "proggen/M07_COM_Port_New.py": "1.31",  # v6.22
+    "proggen/M28_Diverse.py": "1.04",  # v6.22
+    "proggen/M08_ARDUINO.py": "1.47", "headless/headless_esp32_ota.py": "1.17", "headless/headless_extensions.py": "1.05",  # v6.23 (Smart App Control)
+    "arbeitsbereich.py": "1.00", "_web/web_arbeitsbereich.py": "1.00", "headless/headless_app_controller.py": "1.11", "_web/web_settings_transfer.py": "1.01",  # v6.24 (Arbeitsbereiche)
+    "_web/web_sheet_tabs.py": "1.07",  # v6.25 (Tabelle verstecken)
+    "win_console.py": "1.00", "_web/web_tabs.py": "1.46", "install/start_windows.bat": "1.06",  # v6.26 (ohne Konsolenfenster)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1122,13 +1168,18 @@ def start_backend():
     ARGS = {"loaddatafile": "True", "logfilename": LOGFILE}        # wie COMMAND_LINE_ARG_DICT im Original
     if LOG_INFO["level_explicit"]:
         ARGS["logging_level"] = LOG_INFO["level"]
+    import arbeitsbereich  # v6.24
+    area_dir = arbeitsbereich.start()  # v6.24: Ordner der Anlagendaten des aktiven Arbeitsbereichs (Standard: der Datenordner)
     try:  # v4.24: bereitgelegte Einstellungen von einem anderen PC uebernehmen, BEVOR die Konfiguration geladen wird
         from _web import web_settings_transfer as _wst  # v4.24
-        _wst.apply_pending(userdata.data_dir())  # v4.24
+        # _wst.apply_pending(userdata.data_dir())  # v4.24  # v6.24 (entfallen)
+        _wst.apply_pending(userdata.data_dir(), area_dir)  # v6.24: Tabellen in den aktiven Arbeitsbereich
     except Exception:  # noqa: BLE001  # v4.24
         logger.exception("Uebernahme der Einstellungen fehlgeschlagen")  # v4.24
-    ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=userdata.data_dir())
+    # ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=userdata.data_dir())  # v6.24 (entfallen)
+    ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=area_dir, settings_dir=userdata.data_dir())  # v6.24
     logger.info("MLL Proggenerator %s, Datenordner %s", getattr(ctrl, "ProgVersion", "?"), userdata.data_dir())
+    logger.info("Arbeitsbereich %s, Anlagendaten in %s", arbeitsbereich.current_name(), area_dir)  # v6.24
     logger.info("Tk: %s", "echtes unsichtbares Wurzelfenster (MLL_TK_ROOT=1)" if globals().get("_hidden_root") is not None else "Ersatz no_tk (kein Tk noetig)")
     if globals().get("_hidden_root") is not None:
         ctrl.attach_tk_root(_hidden_root)       # Uebergang: Tk-Formulare erwarten ein Tk-Widget als Controller
@@ -2271,7 +2322,12 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
 # VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
-VERSION = "6.21 (2026-12-11)"  # v6.21
+# VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
+# VERSION = "6.22 (2026-12-12)"  # v6.22  # v6.23 (entfallen)
+# VERSION = "6.23 (2026-12-12)"  # v6.23  # v6.24 (entfallen)
+# VERSION = "6.24 (2026-12-12)"  # v6.24  # v6.25 (entfallen)
+# VERSION = "6.25 (2026-12-12)"  # v6.25  # v6.26 (entfallen)
+VERSION = "6.26 (2026-12-12)"  # v6.26
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -2878,7 +2934,9 @@ document.addEventListener('keydown', function (e) {
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
-_AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False}
+# _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False}  # v6.22 (entfallen: sig_clean)
+_AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False,
+             "sig_clean": None}  # v6.22: sig_clean = Signatur des geladenen bzw. zuletzt dauerhaft gespeicherten Stands (None: noch nicht festgehalten, False: nach dem Wiederherstellen nie unveraendert, bis gespeichert wird)
 _RECOVERY = {"checked": False}
 _STARTPAGE = {"done": False, "open": False}  # v5.23: die Startseite wird einmal je Programmlauf gezeigt
 _AUTOCONNECT = {"done": False}  # v4.14: Verbinden beim Start nur einmal je Programmlauf (nicht bei jedem neuen Browserfenster)
@@ -3028,6 +3086,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             # ui.label("(Prototyp)").classes("text-h5 mll-proto")  # v1.96 (entfallen)
         # ui.label(f"webMobaLedLib {VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft  # v5.08 (entfallen)
         ui.label(f"{VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft; ohne Programmnamen  # v5.08
+        try:  # v6.24: Name des Arbeitsbereichs (nur wenn es mehr als Standard gibt), auch im Titel des Browser-Reiters
+            from _web import web_arbeitsbereich as _wab  # v6.24
+            import arbeitsbereich as _ab  # v6.24
+            _area_text = _wab.header_text()  # v6.24
+            if _area_text:  # v6.24
+                ui.label(_area_text).classes("text-caption text-weight-bold mll-area").style("color:#1565c0;cursor:pointer").tooltip(tr("Arbeitsbereich wechseln")).on("click", _wab.switch_area)  # v6.24
+                ui.page_title("MobaLedLib Studio – " + _ab.current_name())  # v6.24
+        except Exception:  # noqa: BLE001  # v6.24
+            logger.exception("Anzeige des Arbeitsbereichs")  # v6.24
 
         # -------------------------------------------------------------- Menue (wie im Tk-Hauptfenster); im kompakten Layout in der Kopfzeile
         menu_slot = ui.row().classes("items-center gap-0 mll-menu")
@@ -3293,18 +3360,21 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                       # "Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", type="negative", timeout=15000)  # v2.16 (entfallen)
             ui.notify(tr("Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", what=what, action=action), type="negative", timeout=15000)  # v2.16
             return
+        unchanged = nothing_to_save()  # v6.22: seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geaendert: keine Frage nach dem Speichern (gesichert wird trotzdem), nur die Bestaetigung
         with ui.dialog() as dlg, ui.card().classes("w-[560px] max-w-full"):
             # ui.label(f"Raspberry Pi {what}?").classes("text-h6")  # v2.16 (entfallen)
             ui.label(tr('Raspberry Pi {what}?', what=what)).classes("text-h6")  # v2.16
             # ui.label("Das Programm wird beendet. Mit \"Speichern\" werden vorher die Tabellen und die Konfiguration gesichert. "  # v2.20 (entfallen)
                      # + ("Danach startet der Raspberry Pi neu." if reboot else  # v2.20 (entfallen)
                         # "Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden."))  # v2.20 (entfallen)
-            ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20
+            # ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20  # v6.22 (entfallen)
+            ui.label((tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ') if not unchanged else "")  # v2.20  # v6.22
                      + (tr('Danach startet der Raspberry Pi neu.') if reboot else  # v2.20
                         tr('Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden.')))  # v2.20
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
-                ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")
+                if not unchanged:  # v6.22
+                    ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")  # v6.22 (eingerueckt)
                 # ui.button(f"Speichern und {what} (S)", on_click=lambda: dlg.submit("save")).props(  # v2.16 (entfallen)
                 ui.button(tr('Speichern und {what} (S)', what=what), on_click=lambda: dlg.submit("save")).props(  # v2.16
                     "color=primary data-key=S").classes("mll-default")
@@ -3331,6 +3401,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("Beenden: andere Browser nicht benachrichtigt", exc_info=True)  # v5.66
 
     async def quit_program():
+        if nothing_to_save():  # v6.22: nichts geaendert: keine Rueckfrage, es wird wie bei 'Speichern und beenden' gesichert (die Einstellungen, zum Beispiel der Anschluss der LichtMaschine, gehen nicht verloren)
+            logger.info("Beenden: seit dem letzten Sichern nichts geaendert, keine Rueckfrage")  # v6.22
+            await finish_quit("save")  # v6.22
+            return  # v6.22
         with ui.dialog() as dlg, ui.card():
             ui.label("Programm beenden?").classes("text-h6")
             ui.label("Beim Speichern werden die Tabellen und die Konfiguration wie beim Beenden der "
@@ -3348,6 +3422,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("Beenden-Dialog nicht entfernt", exc_info=True)
         if choice is None:
             return
+        await finish_quit(choice)  # v6.22
+
+    async def finish_quit(choice):  # v6.22: Beenden nach der Wahl im Dialog oder ohne Rueckfrage (unveraenderter Stand)
         _close_lang = _current_language_number()                      # vor dem Schliessen merken: danach liefert das Programm Deutsch  # v2.46
         if not close_session(choice == "save"):
             return
@@ -4036,18 +4113,32 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     tabs_guard = {"on": False}
     tab_names: list = []                          # Namen der angezeigten Reiter
 
+    def sheet_allowed(ws_):  # v6.25: Blatt darf als Reiter erscheinen (Systemblaetter wie Config, Languages, Named_Ranges nur mit "versteckte Tabellen anzeigen"); user_hidden bleibt unberuecksichtigt
+        show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25
+        if show_hidden:  # v6.25
+            return True  # v6.25
+        try:  # v6.25
+            vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25
+        except Exception:                    # noqa: BLE001  # v6.25
+            vis = True  # v6.25
+        return vis is not False and ws_.Name != M02.ConfigSheet  # v6.25: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen)
+
+    def sheet_shown(ws_):  # v6.25: Blatt steht regulaer als Reiter da (erlaubt und nicht vom Anwender versteckt)
+        return sheet_allowed(ws_) and not getattr(ws_, "user_hidden", False)  # v6.25
+
     def visible_sheet_names():
         names = []
-        show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"
+        # show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
         for ws_ in wb.sheets:
-            try:
-                vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)
-            except Exception:                    # noqa: BLE001
-                vis = True
+            # try:  # v6.25 (entfallen)
+            #     vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25 (entfallen)
+            # except Exception:                    # noqa: BLE001  # v6.25 (entfallen)
+            #     vis = True  # v6.25 (entfallen)
             # if vis is not False or show_hidden:  # v3.90 (entfallen)
-            if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"
-                vis = False  # v3.91
-            if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen
+            # if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
+            #     vis = False  # v3.91  # v6.25 (entfallen)
+            # if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen  # v6.25 (entfallen)
+            if sheet_shown(ws_):  # v6.25: gleiche Regel wie Verstecken und Einblenden
                 names.append(ws_.Name)
         cur = state["ws"].Name
         if cur not in names:
@@ -4196,22 +4287,32 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         activate(new_ws)  # v2.63
 
     def hidden_sheet_names():  # v3.90
-        return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False)]  # v3.90
+        # return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
+        return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False) and sheet_allowed(w)]  # v6.25: versteckte Systemblaetter (Config, Languages ...) nicht anbieten
 
-    def tab_can_hide():  # v3.90: mindestens eine Tabelle bleibt sichtbar
-        return len([w for w in wb.sheets if not getattr(w, "user_hidden", False)]) > 1  # v3.90
+    def shown_sheet_names():  # v6.25: regulaere Reiter (ohne das aktive Blatt, das nur wegen der Auswahl dasteht)
+        return [w.Name for w in wb.sheets if sheet_shown(w)]  # v6.25
+
+    # def tab_can_hide():  # v3.90: mindestens eine Tabelle bleibt sichtbar  # v6.25 (entfallen)
+    #     return len([w for w in wb.sheets if not getattr(w, "user_hidden", False)]) > 1  # v3.90  # v6.25 (entfallen)
+    def tab_can_hide(name=None):  # v6.25: mindestens ein anderer regulaerer Reiter bleibt sichtbar (Systemblaetter zaehlen nicht mit)
+        return WT.can_hide(shown_sheet_names(), name)  # v6.25
 
     def tab_hide(name):  # v3.90: Tabelle verstecken (Kontextmenue am Reiter); ist es die aktive, wird die naechste sichtbare gewaehlt
         ws_ = state["sheets"].get(name)  # v3.90
-        if ws_ is None or not tab_can_hide():  # v3.90
+        # if ws_ is None or not tab_can_hide():  # v3.90  # v6.25 (entfallen)
+        if ws_ is None or not tab_can_hide(name):  # v6.25
             return  # v3.90
-        order = [w.Name for w in wb.sheets if not getattr(w, "user_hidden", False)]  # v3.90
-        ws_.user_hidden = True  # v3.90
-        ws_.sheet_was_modified(None)  # v3.90
+        # order = [w.Name for w in wb.sheets if not getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
+        order = shown_sheet_names()  # v6.25: Nachfolger nur unter den regulaeren Reitern suchen (sonst erschien Config oder Languages)
+        if sheet_allowed(ws_):  # v6.25: ein Systemblatt, das nur als aktives Blatt dasteht, wird nicht versteckt, nur verlassen
+            ws_.user_hidden = True  # v3.90
+            ws_.sheet_was_modified(None)  # v3.90
         if state["ws"] is ws_:  # v3.90
-            rest = [n for n in order if n != name]  # v3.90
-            pos = order.index(name)  # v3.90
-            target = state["sheets"].get(rest[min(pos, len(rest) - 1)])  # v3.90
+            # rest = [n for n in order if n != name]  # v3.90  # v6.25 (entfallen)
+            # pos = order.index(name)  # v3.90  # v6.25 (entfallen)
+            # target = state["sheets"].get(rest[min(pos, len(rest) - 1)])  # v3.90  # v6.25 (entfallen)
+            target = state["sheets"].get(WT.next_after_hide(order, name) or "")  # v6.25
             if target is not None:  # v3.90
                 activate(target)  # v3.90
         rebuild_sheet_tabs()  # v3.90
@@ -4223,13 +4324,19 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v3.90
 
         def do_show(selected):  # v3.90
+            first = None  # v6.25
             for n in selected:  # v3.90
                 w = state["sheets"].get(n)  # v3.90
                 if w is not None:  # v3.90
                     w.user_hidden = False  # v3.90
                     w.sheet_was_modified(None)  # v3.90
+                    first = first or w  # v6.25
+            if first is not None and not sheet_shown(state["ws"]):  # v6.25: aktiv war ein Systemblatt (Config, Languages ...) oder ein verstecktes Blatt: zum ersten eingeblendeten wechseln
+                activate(first)  # v6.25
             rebuild_sheet_tabs()  # v3.90
-        WT.show_hidden_dialog(ui, names, do_show)  # v3.90
+        # WT.show_hidden_dialog(ui, names, do_show)  # v3.90  # v6.25 (entfallen)
+        with tabs_host:  # v6.25: Dialog ausserhalb des Reiter-Kontextmenues anlegen (das Menue wird beim Neuaufbau der Reiter geloescht)
+            WT.show_hidden_dialog(ui, names, do_show)  # v6.25
 
     def tab_copy_widths(name):  # v4.08 (PR 19, moosbewohner): Spaltenbreiten auf andere Datenblaetter uebertragen
         source = state["sheets"].get(name)  # v4.08
@@ -4245,6 +4352,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color}  # v2.63  # v3.90 (entfallen)
     tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color,  # v2.63
                      "hide": tab_hide, "show_hidden": tab_show_hidden, "hidden_count": lambda: len(hidden_sheet_names()), "can_hide": tab_can_hide}  # v3.90
+    tab_callbacks["can_hide_tab"] = tab_can_hide  # v6.25
+    tabs_host = sheet_tabs.parent_slot.parent  # v6.25: bleibt beim Neuaufbau der Reiter bestehen (Dialoge)
     tab_callbacks["copy_widths"] = tab_copy_widths  # v4.08
     ui.add_body_html("<script>" + WT.load_js() + "</script>")        # Ziehen der Reiter mit Alt + Maustaste  # v2.63
     ui.on("mll_tab_move", on_tab_move)  # v2.63
@@ -6843,7 +6952,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def about():
         # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + "\nWeb-Oberfläche: webMobaLedLib " + VERSION + "\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n" + ctrl.data_dir, 64, "About")  # v2.20 (entfallen)
         # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche: webMobaLedLib ') + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09 (entfallen)
-        X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09
+        # X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09  # v6.24 (entfallen)
+        import arbeitsbereich  # v6.24
+        X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + userdata.data_dir()  # v6.24
+                   + "\n\n" + tr("Arbeitsbereich: {name}", name=arbeitsbereich.current_name()) + "\n" + ctrl.data_dir, 64, "About")  # v6.24
 
     async def show_logfile():
         """Protokoll anzeigen: die letzten Zeilen der aktuellen Datei (reichen sie nicht, auch der Rest der vorigen, gedrehten Datei),
@@ -7283,6 +7395,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", "")) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94 (entfallen)
         return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94
 
+    def nothing_to_save() -> bool:  # v6.22
+        """Beenden: Seit dem Laden bzw. dem letzten dauerhaften Speichern (Strg+S) wurde an den Tabellen nichts geaendert und es laeuft kein Vorgang: dann entfaellt die Rueckfrage.
+        Bezug ist nicht die Zwischensicherung (autosave): sonst wuerden Aenderungen, die nur zwischengesichert sind, ohne Frage dauerhaft gespeichert und es gaebe kein 'Beenden ohne Speichern' mehr.
+        Solange der Stand noch nicht festgehalten ist (kurz nach dem Start, vor dem ersten Durchlauf von autosave_tick), nach dem Wiederherstellen einer Sicherung oder wenn etwas laeuft, gilt das nicht: es wird wie bisher gefragt."""  # v6.22
+        try:  # v6.22
+            clean = _AUTOSAVE["sig_clean"]  # v6.22
+            if not isinstance(clean, tuple) or state["busy"] or _AUTOSAVE["running"]:  # v6.22
+                return False  # v6.22
+            return workbook_signature() == clean  # v6.22
+        except Exception:                                  # noqa: BLE001  (Blatt wird gerade neu aufgebaut: lieber fragen)  # v6.22
+            return False  # v6.22
+
     def save_now():
         sync_all_sheets()
         path = autosave_path()
@@ -7337,6 +7461,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         if sig != _AUTOSAVE["sig_seen"]:
             _AUTOSAVE["sig_seen"], _AUTOSAVE["changed_at"] = sig, now
+        if _AUTOSAVE["sig_clean"] is None:  # v6.22
+            _AUTOSAVE["sig_clean"] = sig  # v6.22: der geladene Stand ist der Bezug fuer 'nichts geaendert' beim Beenden
         if _AUTOSAVE["sig_saved"] is None:
             _AUTOSAVE["sig_saved"] = sig                       # erster Durchlauf: der geladene Stand gilt als gesichert
             return
@@ -7367,6 +7493,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 wb.Save(filename=tmp)                # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Datei nicht
                 os.replace(tmp, path)
                 _AUTOSAVE["sig_saved"] = workbook_signature()
+                _AUTOSAVE["sig_clean"] = _AUTOSAVE["sig_saved"]  # v6.22: dauerhaft gespeichert: Bezug fuer 'nichts geaendert' beim Beenden
                 _AUTOSAVE["saved_at"] = time.monotonic()
                 remove_autosave()                    # die Zwischensicherung ist jetzt veraltet
                 remove_discarded()
@@ -7444,6 +7571,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if choice == "restore":
             await run_command(lambda: wb.Load(filename=path), "Wiederherstellen", live=False)()
             _AUTOSAVE["sig_saved"] = None
+            _AUTOSAVE["sig_clean"] = False  # v6.22: der wiederhergestellte Stand weicht von der Datei ab: beim Beenden fragen
         remove_discarded()                                         # nur einmal anbieten
 
     async def offer_recovery():
@@ -7701,6 +7829,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.info("Sicherungsdatei oeffnen: %s", choice)  # v4.15
         await run_command(lambda: wb.Load(filename=choice), "Sicherungsdatei öffnen", live=False)()  # v4.15
         _AUTOSAVE["sig_saved"] = None  # v4.15
+        _AUTOSAVE["sig_clean"] = False  # v6.22: die Sicherungsdatei weicht von der Hauptdatei ab: beim Beenden fragen
         try:  # v4.15: der gewaehlte Ordner wird der Sicherungsordner
             cfg = incr_config()  # v4.15
             cfg.setdefault("base", incr_default_target()["base"])  # v4.15
@@ -8561,11 +8690,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Menue Werkzeuge, Wartung …: Entwicklungsumgebung (PlatformIO oder ARDUINO-IDE) und Update der Bibliotheken, vorher Reiter der Hardware Optionen"""  # v5.49
         await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="wartung"), "Wartung")()  # v5.49
 
+    def area_snapshot(target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
+        import ExcelAPI.XLA_Application as P01  # v6.24
+        sync_all_sheets()  # v6.24
+        for w in list(P01.Workbooks):  # v6.24
+            w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
+
+    from _web import web_arbeitsbereich  # v6.24
+    web_arbeitsbereich.install(settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24
+
     MENU = {
         "Datei": [
             ("Speichern (Strg+S)", permanent_save),  # v4.38 (Issue 49)
             ("Jetzt zwischenspeichern", autosave_manual),
             None,
+            ("Arbeitsbereich", web_arbeitsbereich.menu_entries()),  # v6.24: Untermenue
+            None,  # v6.24
             ("ProgrammGenerator-Workbook von Datei lesen", run_command(lambda: wb.Load(), "Workbook lesen", live=False)),
             ("ProgrammGenerator-Workbook speichern als", run_command(lambda: (sync_all_sheets(), wb.Save()), "Workbook speichern")),
             ("Inkrementell speichern", incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)
@@ -8646,6 +8786,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     for entry in items:
                         if entry is None:
                             ui.separator()
+                        elif isinstance(entry[1], (list, tuple)):  # v6.24: Untermenue (Datei -> Arbeitsbereich)
+                            with ui.menu_item(entry[0], auto_close=False):  # v6.24
+                                with ui.item_section().props("side"):  # v6.24
+                                    ui.icon("keyboard_arrow_right")  # v6.24
+                                with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24
+                                    for sub in entry[1]:  # v6.24
+                                        if sub is None:  # v6.24
+                                            ui.separator()  # v6.24
+                                        else:  # v6.24
+                                            ui.menu_item(sub[0], on_click=sub[1])  # v6.24
                         else:
                             # ui.menu_item(entry[0], on_click=entry[1])  # v4.51 (entfallen)
                             mi = ui.menu_item(entry[0], on_click=entry[1])  # v4.51
@@ -9388,7 +9538,8 @@ def port_owner(port: int) -> str:  # v6.21
 
 
 def notify_user(text: str) -> None:
-    """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""
+    # """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""  # v6.26 (entfallen)
+    """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung, Windows ohne Konsolenfenster ein Fenster"""  # v6.26
     try:
         if sys.platform.startswith("linux") and shutil.which("notify-send"):
             # subprocess.Popen(["notify-send", "-a", "webMobaLedLib", "webMobaLedLib", text])  # v5.09 (entfallen)
@@ -9396,6 +9547,8 @@ def notify_user(text: str) -> None:
         elif sys.platform == "darwin":
             # subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"webMobaLedLib\""])  # v5.09 (entfallen)
             subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"MobaLedLib Studio\""])  # v5.09
+        elif os.name == "nt":  # v6.26
+            start_message(text, error=False)  # v6.26: Windows ohne Konsolenfenster: Fenster mit der Meldung
     except OSError:
         pass
 
@@ -9599,6 +9752,9 @@ def main():
               + f"  Windows:  netstat -ano | findstr :{args.port}     dann   taskkill /PID <Nummer> /F\n"
               f"  Linux:    sudo ss -ltnp | grep :{args.port}       (laeuft der Dienst schon?  systemctl status mobaledlib-web)\n"
               f"  oder einen anderen Port waehlen:  python webmobaledlib.py --port {args.port + 1}\n")
+        start_message(f"Port {args.port} ist belegt" + (f" von {owner}" if owner else "") + ". Vermutlich laeuft noch eine frueher gestartete Instanz"  # v6.26
+                      + (f" (Version {info['version']}, Prozess {info['pid']})" if info else "") + ". Abhilfe: im Task-Manager python/pythonw beenden "  # v6.26
+                      "oder das andere Programm beenden, dann MobaLedLib Studio neu starten.")  # v6.26
         sys.exit(1)
     from _web import web_instance
     instance_lock = web_instance.acquire(args.port)
@@ -9621,9 +9777,12 @@ def main():
                 time.sleep(1.0)
         print(f"FEHLER: Eine andere Instanz hat den Start nicht abgeschlossen (Port {args.port}). Beenden: pkill -f webmobaledlib.py "
               "(Windows: Task-Manager), dann neu starten.")
+        start_message(f"Eine andere Instanz von MobaLedLib Studio hat den Start nicht abgeschlossen (Port {args.port}). "  # v6.26
+                      "Abhilfe: im Task-Manager python/pythonw beenden, dann neu starten.")  # v6.26
         sys.exit(1)
     globals()["_INSTANCE_LOCK"] = instance_lock            # offen halten bis zum Ende des Prozesses (sonst gibt der Garbage Collector sie frei)
-    if args.open_if_running and not sys.stdout.isatty():
+    # if args.open_if_running and not sys.stdout.isatty():  # v6.26 (entfallen)
+    if args.open_if_running and not sys.stdout.isatty() and os.name != "nt":  # v6.26: unter Windows ohne Konsolenfenster kein Fenster bei jedem Start
         # notify_user("webMobaLedLib startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09 (entfallen)
         notify_user("MobaLedLib Studio startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09
     web_logging.log_banner(logger, f"webmobaledlib.py Version {VERSION}", here, LOG_INFO)        # Kopf des Protokolls wie im Original
@@ -9748,5 +9907,18 @@ def main():
     print("Programm beendet.")
 
 
+def _report_start_failure():  # v6.26
+    """Unbehandelter Fehler beim Start: unter Windows ohne Konsolenfenster als Fenster melden (der Text steht im Protokoll)"""  # v6.26
+    files = [f for f in (LOGFILE, win_console.STATE.get("log") if win_console else None) if f]  # v6.26
+    start_message(f"MobaLedLib Studio wurde mit einem Fehler beendet: {sys.exc_info()[1]!r}\n\nMeldungen:\n" + "\n".join(files))  # v6.26
+
+
 if __name__ == "__main__":
-    main()
+    # main()  # v6.26 (entfallen)
+    try:  # v6.26
+        main()  # v6.26
+    except (SystemExit, KeyboardInterrupt):  # v6.26
+        raise  # v6.26
+    except BaseException:  # v6.26
+        _report_start_failure()  # v6.26
+        raise  # v6.26

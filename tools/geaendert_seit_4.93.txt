@@ -265,3 +265,16 @@ python/test_timeline_flash_v38.py
 python/test_userdata.py
 python/userdata.py
 python/vb2py/vbclasses.py
+python/proggen/M28_Diverse.py
+python/test_connection_signals.py
+python/test_port_type_check.py
+python/test_quit_unchanged.py
+python/test_pio_sac_shim.py
+python/arbeitsbereich.py
+python/_web/web_arbeitsbereich.py
+python/headless/headless_app_controller.py
+python/_web/web_settings_transfer.py
+python/test_arbeitsbereich.py
+python/test_sheet_tabs_hide.py
+python/win_console.py
+python/test_win_console.py

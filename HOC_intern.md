@@ -1,5 +1,5 @@
-Datei-Version: 1.209 (2026-12-11) - HOC_intern.md
-Stand: Version 6.21
+Datei-Version: 1.215 (2026-12-12) - HOC_intern.md
+Stand: Version 6.26
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,177 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.26 (2026-12-12): Start unter Windows ohne Konsolenfenster
+
+Anlass: Frage von Harold, ob das schwarze Fenster nach dem Programmstart offen bleiben muss. Wunsch: verbergen (freigegeben am 2026-12-12).
+
+**Lösung:** `start_windows.bat` startet das Programm mit `venv_web\Scripts\pythonw.exe` (`start ""`, die Batch endet sofort; die Verknüpfung startet sie minimiert, es blitzt höchstens kurz ein Eintrag in der Taskleiste). Fehlt `pythonw.exe`, läuft es wie bisher im Konsolenfenster. `pythonw.exe` kommt wie `python.exe` aus der Installation von python.org und ist signiert; keine neue EXE, kein neues Paket, Smart App Control ist nicht betroffen. Das neue Modul `win_console.py` (nur Standardbibliothek) wird in `webmobaledlib.py` direkt nach der Prüfung auf ein abgebrochenes Update geladen, vor dem Einrichten des Protokolls:
+- Kein Konsolenfenster (`GetConsoleWindow() == 0`): `sys.stdout`/`sys.stderr` (bei pythonw `None`) gehen nach `webmobaledlib-console.log` im Datenordner (über 5 MB: `.1`). Die Datei schrieb bisher schon der Neustart nach einem Update.
+- Gestartet mit `--open-if-running` (also über `start_windows.bat`): Meldungen, die bisher nur im Fenster standen, kommen als Meldungsfenster (`start_message`, `notify_user` unter Windows): Port belegt, fremdes Programm auf dem Port, alte Instanz läuft noch, Start einer anderen Instanz nicht abgeschlossen, Browser nicht zu öffnen, unbehandelter Fehler beim Start (mit den Pfaden der Protokolle). Die Mitteilung „startet, bitte warten“ kommt unter Windows nicht (kein Fenster bei jedem Start).
+- Einstellung `ShowConsoleWindow` (Spezialeinstellungen, nur unter Windows angezeigt, Vorgabe aus), gelesen direkt aus `MobaLedTest_param.json`/`MobaLedTest_config.json` im Datenordner: Mit Haken legt das Programm mit `AllocConsole` ein eigenes Konsolenfenster an (UTF-8, Titel MobaLedLib Studio). Gilt ab dem nächsten Start, auch nach dem Neustart durch ein Update.
+- `sys.executable` zeigt danach wieder auf `python.exe` im selben Ordner: Unterprozesse (pip, headless_pico, ESP32-OTA, Neustart) laufen wie bisher, ohne Fenster über `CREATE_NO_WINDOW` (5.13).
+
+Beenden: Knopf „Beenden“ (wie bisher). Ein Doppelklick auf das Symbol bei laufendem Programm öffnet nur den Browser. Notfalls Task-Manager (`pythonw.exe`). Ein Symbol im Infobereich (pystray) wurde bewusst nicht eingebaut: neues Paket, Neuinstallation nötig, kein Mehrwert gegenüber Beenden in der Oberfläche.
+
+**Tests:** `test_win_console.py` 1.00 (10 Tests: Einstellung lesen, python.exe für Unterprozesse, Protokoll rotieren, Umleitung der Ausgaben ohne Konsole). Programmstart unter Linux unverändert (`/mll-version` meldet 6.26, keine Fehler im Protokoll). **Nicht unter echtem Windows getestet** (keine Windows-Umgebung): bitte Start per Symbol, zweiter Doppelklick, Beenden, Port belegt (Meldungsfenster), Einstellung Konsolenfenster, Setup übertragen (keine aufblitzenden Fenster) und Neustart nach Update prüfen, auch mit aktiver Smart App Control.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.26 | VERSION, REQUIRED_FILES; `win_console.setup` beim Start, `start_message`, `notify_user` unter Windows, Meldungsfenster bei Port belegt und unbehandeltem Fehler beim Start, keine Startmitteilung unter Windows |
+| `win_console.py` | 1.00 | neu: Ausgaben in `webmobaledlib-console.log`, Meldungsfenster, Konsolenfenster auf Wunsch, `python.exe` für Unterprozesse |
+| `_web/web_tabs.py` | 1.46 | Einstellung `ShowConsoleWindow` (Spezialeinstellungen, nur Windows) |
+| `install/start_windows.bat` | 1.06 | Start mit `pythonw.exe`, Rückfall auf das Konsolenfenster ohne `pythonw.exe` |
+| `csv/Web_Languages.csv` | – | Text und Hinweis der neuen Einstellung in 7 Sprachen |
+| `test_win_console.py` | 1.00 | neu |
+| `install/ANLEITUNG_Installation.md` | 6.26 | Starten und Beenden unter Windows, Fehlersuche |
+| `START_HIER.txt` | 1.02 | kein schwarzes Fenster mehr beim Arbeiten |
+| `wiki/webmobaledlib/windows.txt` | 1.10 | Programm starten, Beenden, Fehlersuche ohne schwarzes Fenster |
+
+---
+
+## 6.25 (2026-12-12): Tabellen verstecken und einblenden
+
+Anlass: Fehlermeldung eines Anwenders, von Harold nachgestellt. Nach dem Verstecken mehrerer Blätter (eigene Kopien von DCC und Examples) über das Kontextmenü der Reiter erschienen Systemblätter wie `Config` oder `Languages` als Reiter, obwohl „Versteckte Tabellen anzeigen“ aus war. Diese ließen sich dann selbst verstecken, und das Wiedereinblenden wirkte scheinbar nicht.
+
+**Ursache:** `tab_can_hide` und `tab_hide` zählten alle Blätter ohne `user_hidden` als sichtbar, auch die vom Programm ausgeblendeten Systemblätter. Wurde das aktive Blatt versteckt, wählte `tab_hide` den Nachbarn in der Reihenfolge der Arbeitsmappe; Kopien stehen dort hinter den Systemblättern, so wurde `Config`, `Named_Ranges` oder `Languages` aktiv und erschien über die Regel „das aktive Blatt ist immer sichtbar“. Im Cloud-Browser nachgestellt (NiceGUI 3.19.0 und 4.1.0).
+
+**Lösung:** Eine Regel für Reiter, Verstecken und Einblenden: `sheet_allowed` (Systemblätter nur mit „Versteckte Tabellen anzeigen“) und `sheet_shown` (erlaubt und nicht versteckt). Verstecken ist nur möglich, wenn ein anderer regulärer Reiter bleibt; der Nachfolger kommt nur aus den regulären Reitern (`web_sheet_tabs.can_hide`, `next_after_hide`). Ein Systemblatt, das nur als aktives Blatt dasteht, wird beim Verstecken nicht markiert, nur verlassen. Der Dialog „Versteckte Tabellen“ bietet keine Systemblätter an, wechselt nach dem Einblenden von einem Systemblatt auf das erste eingeblendete Blatt und wird außerhalb des Reiter-Kontextmenüs angelegt (das Menü wird beim Neuaufbau der Reiter gelöscht); geschlossene Dialoge werden gelöscht.
+
+**Tests:** `test_sheet_tabs_hide.py` 1.00 (4 Tests). `test_timeline_tabs` und `test_protocol_switch` grün. Browser (Playwright, NiceGUI 3 und 4): drei Kopien von DCC anlegen, Examples und die Kopien einzeln verstecken, alle wieder einblenden, einzeln einblenden, alle Blätter bis auf eines verstecken: kein Systemblatt erscheint, das letzte Blatt lässt sich nicht verstecken.
+
+**Nicht nachgestellt:** „Alle vier einblenden, es passiert nichts“ trat im Cloud-Browser nicht auf. Vermutlich Folge des aktiven Systemblatts; der Dialog liegt jetzt außerhalb des Menüs. Bitte am PC prüfen. Wer schon ein verstecktes `Config` in der Arbeitsmappe hat, merkt davon nichts mehr (es wird nicht mehr angeboten).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.25 | VERSION, REQUIRED_FILES; `sheet_allowed`, `sheet_shown`, `shown_sheet_names`; `tab_can_hide`, `tab_hide`, `hidden_sheet_names`, `tab_show_hidden` nach der gemeinsamen Regel; Dialog in `tabs_host` |
+| `_web/web_sheet_tabs.py` | 1.07 | `can_hide`, `next_after_hide`; Callback `can_hide_tab(name)`; Dialog wird nach dem Schließen gelöscht |
+| `test_sheet_tabs_hide.py` | 1.00 | neu: Tests für Verstecken |
+| `install/ANLEITUNG_Installation.md` | 6.25 | Abschnitt 2.9j1 Arbeitsbereiche, Hinweis zum Verstecken (Release) |
+| `install/BETATEST_Checkliste.md` | 4.82 | Punkte 522 bis 525 (Release) |
+| `wiki/webmobaledlib/pg_tabelle.txt` | 1.27 | Tabelle verstecken: letzte Tabelle, keine Systemblätter, Haken im Dialog |
+
+---
+
+## 6.24 (2026-12-12): MLL-Arbeitsbereiche
+
+Anlass: Ein Anwender hat auf seiner Anlage mehrere unabhängige Bereiche mit je eigener LichtMaschine (Bahnhof Frankreich, Bahnhof Deutschland, Dorf Frankreich, Stadt Deutschland) und hatte im Excel-Programm je Bereich eine eigene Excel-Datei. Konzept „MLL-Arbeitsbereiche“ (Claude Doc vom 2026-12-12), von Harold freigegeben: Bereiche als Unterordner im Datenordner, Export und Import als `.MLL_WAF`.
+
+**Aufteilung:** Ein Arbeitsbereich enthält nur die Anlagendaten: Tabellen `<Präfix>_<Arbeitsmappe>.json` (darin auch COM-Port, ESP32-WLAN und -Optionen je Blatt), `pattern_pictures/`, `Sicherungen/` (Inkrementell speichern) und `tabellenabgleich*.json`. Global bleiben `MobaLedTest_config.json`, `MobaLedTest_param.json`, Erweiterungen, `esp32-ota.json`, Passwort, Netzwerk, Protokolle, Update-Dateien, NiceGUI-Speicher. Der Code trennte das schon fast: `ctrl.data_dir` für Anlagendaten, `userdata.data_dir()` für alles andere. Ausnahme waren Config und Param in `HeadlessAppController.readConfigData`, die jetzt aus `settings_dir` (Datenordner) gelesen werden.
+
+**Ordner:** Standard = Datenordner (unverändert für alle bisherigen Anwender). Weitere Bereiche in `<Datenordner>/Arbeitsbereiche/<Name>`, mit `arbeitsbereich.json` (Name, angelegt, Beschreibung, Herkunft). Aktiver Bereich in `<Datenordner>/arbeitsbereich_aktiv.json`, gilt ab dem nächsten Start; `arbeitsbereich.start()` legt den Bereich beim Start für die Laufzeit fest. Fehlt der Ordner des eingetragenen Bereichs, startet Standard (Warnung im Protokoll). Gelöschte Bereiche werden vorher vollständig als `.MLL_WAF` in `Arbeitsbereiche/_geloescht/` gesichert.
+
+**Bedienung:** Menü Datei → Arbeitsbereich (Untermenü, neu im Menübau: Eintrag mit Liste statt Funktion): Wechseln (speichert, `restart_program`), Neu (leer), Duplizieren (Kopie des aktiven Bereichs mit dem Stand im Speicher über `area_snapshot`, ohne Sicherungen und Zwischenstände), Umbenennen und Löschen (nicht Standard, nicht aktiv, nicht für den nächsten Start eingetragen), Exportieren (`.MLL_WAF`, ZIP mit `mll_arbeitsbereich.json`, wahlweise mit Sicherungen), Importieren (legt immer einen neuen Bereich an, Namensanfang der Tabellen wird angepasst, Obergrenze 500 MB). Namen: höchstens 60 Zeichen, keine Zeichen `\ / : * ? " < > |`, nicht `Standard`, keine Windows-Gerätenamen, nicht mit `_` oder `.` am Anfang, Groß/Klein zählt beim Vergleich nicht. Kopfzeile: Name des Bereichs neben der Version (Klick öffnet Wechseln) und im Titel des Browser-Reiters, sobald es mehr als Standard gibt. „Über“ zeigt Datenordner und Bereich. `web_settings_transfer`: Tabellen beim Übernehmen in den aktiven Bereich.
+
+**Tests:** `test_arbeitsbereich.py` 1.00 (9 Tests: Standard, Namen, Dateiauswahl, Neu leer und Duplizieren, Wechsel, fehlender Bereich, Umbenennen und Löschen mit Regeln, Export/Import mit anderem Präfix, Einstellungsübernahme in den Bereich). `test_userdata.py` unverändert grün. Browser (Playwright, NiceGUI 4.1.0): Neu, Wechsel mit Neustart (Kopfzeile und Reitertitel zeigen den Bereich), Duplizieren, Export (Download), Import, Löschen. NiceGUI 3.19.0: Untermenü und Duplizieren-Dialog.
+
+**Nicht geprüft:** Windows (Pfade mit Leerzeichen und Umlauten im Namen, Umbenennen nur in Groß/Klein), Raspberry Pi als Dienst (Neustart durch systemd) und mehrere Browser gleichzeitig, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.24 | VERSION, REQUIRED_FILES, Start mit `arbeitsbereich.start()`, Untermenü Datei → Arbeitsbereich, `area_snapshot`, Anzeige in Kopfzeile und Reitertitel, Über-Fenster |
+| `arbeitsbereich.py` | 1.00 | neu: Logik der Arbeitsbereiche (nur Standardbibliothek) |
+| `_web/web_arbeitsbereich.py` | 1.00 | neu: Fenster der Arbeitsbereiche |
+| `headless/headless_app_controller.py` | 1.11 | `settings_dir` für Config und Param, `data_dir` = Anlagendaten |
+| `_web/web_settings_transfer.py` | 1.01 | Tabellen aus dem und in den aktiven Bereich (`area_dir`) |
+| `csv/Web_Languages.csv` | – | 58 neue Zeilen (7 Sprachen, Übersetzungen von Claude, von Muttersprachlern prüfen) |
+| `test_arbeitsbereich.py` | 1.00 | neu |
+| `wiki/webmobaledlib/pg_speichern.txt` | 1.13 | Abschnitt Arbeitsbereiche, Eintrag in der Tabelle Menü Datei |
+
+---
+
+## 6.23 (2026-12-12): Windows 11 Smart App Control
+
+Anlass: Harold meldet, dass unter Windows 11 die Intelligente App-Steuerung (Smart App Control, SAC) die Installation verhindert.
+
+**Was SAC blockt (Analyse):** (1) `.bat`, `.cmd` und `.lnk` mit Internet-Markierung (Mark of the Web) ohne Ausnahme; die Markierung bekommen alle Dateien, die der Explorer aus der heruntergeladenen ZIP entpackt. (2) `pio.exe` und `platformio.exe`, die unsignierten Starter, die pip anlegt (`[WinError 4551]`, Beitrag im PlatformIO-Forum). (3) Möglich, nicht bestätigt: unsignierte Compiler und Upload-Programme (avr-gcc, avrdude, esptool) und `.pyd`-Dateien ohne Ruf in der Cloud. Nicht betroffen: Python-Installer, Git über winget, Arduino-Setup (signiert), pip-Downloads (ohne Markierung).
+
+**Umsetzung:** `M08_ARDUINO.PIO_SAC_Shim` legt unter Windows neben `penv\Scripts` den Ordner `penv\mll_bin` mit `pio.cmd` an (`"<penv>\Scripts\python.exe" -m platformio %*`; `python.exe` ist von python.org signiert, eine lokal erzeugte `.cmd` hat keine Internet-Markierung). `Find_PIO` liefert diesen Pfad, wenn neben `pio.exe` ein `python.exe` mit dem Paket `platformio` liegt, sonst wie bisher `pio.exe`. `PIO_Add_To_Path` setzt den Ordner unter Windows vorn in den PATH, damit `pio run …` in den Befehlen `pio.cmd` findet. Die Start-Dateien (`Start_*_Sub.cmd`) rufen `call pio run …` und haben `mll_bin` vorn im PATH. `headless_esp32_ota._esptool_tools` sucht `python.exe` bei `pio.cmd` in `penv\Scripts`. `headless_extensions._registry_install` fragt zuerst `Find_PIO`. `install_windows.bat` prüft und ruft PlatformIO mit `python.exe -m platformio`. Anleitung (Schnellstart und Fehlertabelle), `START_HIER` und Wiki-Seite Windows: ZIP vor dem Entpacken entsperren (Eigenschaften, „Zulassen“), Abhilfe für schon entpackte Dateien (`Unblock-File`).
+
+**Tests:** `test_pio_sac_shim.py` 1.00 (pio.cmd wird angelegt und bei gleichem Inhalt nicht neu geschrieben, ohne Paket platformio bleibt es bei pio.exe, Linux unverändert, PATH-Reihenfolge, esptool findet python.exe). `test_pico_driver.py` 1.01 (PIO_Add_To_Path im Namensraum). Übrige Tests: dieselben Fehler wie vor der Änderung (fehlendes tkinter u. a. im Container).
+
+**Geprüft (Harold):** Windows 11 mit ausgeschalteter SAC: `pio.cmd` wird angelegt, Kompilieren und Hochladen mit PlatformIO laufen sauber durch.
+
+**Nicht geprüft:** Windows 11 mit eingeschalteter SAC (kein solcher Rechner verfügbar); ob SAC die Compiler von PlatformIO blockt. Pull Request 109 (Setup-EXE) hilft erst mit Signatur der EXE.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.23 | VERSION, REQUIRED_FILES, History |
+| `proggen/M08_ARDUINO.py` | 1.47 | `PIO_SAC_Shim`, `PIO_Add_To_Path`, `Find_PIO` liefert `pio.cmd`, Start-Dateien mit `call pio` |
+| `headless/headless_esp32_ota.py` | 1.17 | `_esptool_tools`: python.exe bei `pio.cmd` in `penv\Scripts` |
+| `headless/headless_extensions.py` | 1.05 | `_registry_install`: zuerst `Find_PIO` |
+| `install/install_windows.bat` | 1.16 | PlatformIO mit `python.exe -m platformio` prüfen und aufrufen |
+| `install/ANLEITUNG_Installation.md` | 6.23 | ZIP entsperren (Schnellstart), zwei Zeilen in der Fehlertabelle |
+| `START_HIER.md`, `START_HIER.txt`, `python/START_HIER.txt` | 1.03 / 1.01 | ZIP entsperren |
+| `wiki/webmobaledlib/windows.txt` | 1.09 | ZIP entsperren, zwei Zeilen in „Wenn etwas nicht klappt“ |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.19 | Zwei Zeilen: Sperre der Installation und WinError 4551 beim Hochladen |
+| `test_pio_sac_shim.py` | 1.00 | neu |
+| `test_pico_driver.py` | 1.01 | `PIO_Add_To_Path` im Namensraum |
+
+---
+
+## 6.22 (2026-12-12): Pull Requests 135, 137, 139, 140, 141 (Jueff), Issues 134, 136, 129
+
+Anlass: fünf Pull Requests von Jueff nach Release 6.21, gemeinsam übernommen. Konflikt nur im Kopf von `M07_COM_Port.py` (PR 139 und PR 140 wollten beide 1.23): PR 139 bleibt 1.23, PR 140 wird 1.24 (Zeilenmarken `# v1.24`).
+
+### Issue 134 (PR 135): schneller Upload bei geänderten Ausgangskanälen
+
+**Fehler:** Ändern sich nur die Zielvariablen (zum Beispiel kommt ein PushButton-Makro hinzu oder fällt weg), verschieben sich die Nummern der Ausgangskanäle. Der schnelle Upload (Konfiguration getrennt von der Firmware, `MLL_DYNAMIC_CONFIG`) hätte dann nur die Konfigurationsdatei schicken müssen, verlangte aber eine vollständige Firmware.
+
+**Ursache:** `Write_Switches_Header_File_Part_A` (`M06_Write_Header_SW.py`) schrieb den Block `//*** Output Channels ***` mit `#define START_VARIABLES` und den `#define`-Zeilen der Zielvariablen (`Servo0` …) außerhalb der Marken `//MLLDYN_BEGIN` und `//MLLDYN_END`. `normalize_header` (`headless_dyn_config.py`) lässt nur den Inhalt zwischen den Marken aus der Firmware-Signatur, der Block ging also in die Signatur ein. Die Eingangskanäle (`INCH_xxx`) und `TOTAL_VARIABLES` standen schon zwischen den Marken (M06_Write_Header 1.22, M06_Write_Header_SW 1.16).
+
+**Umsetzung:** Im Modus `MLL_DYNAMIC_CONFIG` (`M42.Active()`) steht der ganze Block jetzt zwischen den Marken. Die Namen der Zielvariablen kommen nur in der Konfigurationstabelle (Abschnitt `CONFIG_ONLY`, ebenfalls zwischen den Marken) vor, `START_VARIABLES` benutzt keine Firmware-Datei. Eine Ersetzung der Namen durch die Nummern in `normalize_header` wie bei `INCH_xxx` ist deshalb nicht nötig. Die klassische Kopfdatei (ATmega) bleibt unverändert.
+
+**Tests:** `test_dyn_config.py` 1.07 prüft `normalize_header`: mit Marken ändern andere Nummern der Ausgangskanäle die Signatur nicht, ohne Marken (bisheriger Zustand) schon. Der Generator selbst ist nur über `py_compile` und Lesen der Änderung geprüft; es gibt keinen Test, der eine Kopfdatei erzeugt.
+
+**Nicht geprüft:** Ein Upload auf echter Hardware (zuerst Programm mit PushButton übertragen, dann eine Zielvariable hinzufügen oder entfernen und erneut senden). Wird eine Variable außerhalb der Konfigurationstabelle benutzt (zum Beispiel in einer Erweiterung außerhalb der Marken), ginge eine geänderte Nummer an der Signatur vorbei; solche Stellen sind im Code nicht bekannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+### Issue 136 (PR 137): Mainboard LEDs und MLL_IDENTIFY ohne schnelles Update
+
+Ohne „schnelles Update“ fehlten bei ESP32 und Pico die Zeilen `#define Mainboard_LEDn` in `LedAutoprog.h`. Ursache: `Remove_Mainboard_LED_Defines` (M06 1.23/1.26) entfernte sie immer, vorgesehen war das nur für das schnelle Update, bei dem die Firmware die Mainboard LEDs aus der Tabelle `.mllmb` der Konfigurationsdatei liest. Im klassischen Modus gibt es diese Tabelle nicht (`MLL_DYN_MAINBOARD` ist nicht gesetzt), die Firmware wertet `Mainboard_LEDn` direkt aus.
+
+Umsetzung: Die Defines werden nur noch bei Konfigurationsdatei entfernt. Zusätzlich ist `MLL_IDENTIFY` bei ESP32 und Pico jetzt auch ohne schnelles Update aktiv (`Write_Identify_Defines`). Die Status LEDs des ESP32 brauchen dafür `MLL_STATUS_LED_OFFSET`, das Blinken beim Pico braucht `MLL_LED_BUS_PINS`, damit LED-Bus-Pins nicht blinken; `MLL_FW_VERSION` sorgt dafür, dass `~MLLINFO` die Version meldet. `LEDs_AutoProg.ino` (Identify 1.07) bindet `MLLAdminCommunication.h` auch mit `MLL_IDENTIFY` ein.
+
+Geprüft (Jueff): Python-Tests, Firmware auf Nano, ESP32 und Pico mit und ohne schnelles Update kompiliert und am Board getestet (Windows). Offen: Die Regex von `Remove_Mainboard_LED_Defines` entfernt im schnellen Update auch `Mainboard_LED0` und `Mainboard_LED4` bis `16`, die die ino weiter auswertet.
+
+### Issue 129 Punkt 1 (PR 139): kein Reset der LM Pro beim Start, Steuerleitungen im Protokoll
+
+Die LM Pro (ESP32 am CP2102) wurde beim Start zurückgesetzt. Ursache: `_board_needs_dtr` liest das Board aus dem Blatt. Beim automatischen Verbinden beim Start steht dort noch Pico (der zwischengespeicherte Stand wird erst danach wiederhergestellt), also öffnete `_open_serial` den Anschluss mit DTR und RTS an (Boot-ROM-Meldung `rst:0x1 (POWERON_RESET)` im Protokoll).
+
+Umsetzung: `_dtr_for_port` entscheidet beim Öffnen in dieser Reihenfolge: Vorgabe `dtr_override`, Typ des Anschlusses laut USB-Kennung (`_monitor_dtr`: Pico an, Nano/Uno und ESP32 aus), Board im Blatt. `_close_serial` schaltet RTS vor DTR aus und folgt dem Zustand beim Öffnen (`_dtr_on_open`). Das Verbindungsprotokoll nennt die Steuerleitungen (DTR, RTS gesetzt; CTS, DSR, RI, CD gelesen) beim Öffnen, nach der Wartezeit, nach der Startmeldung und beim Schließen, dazu USB-Daten, Grund der Entscheidung, Reset-Meldung des ESP32 (`rst:`) und Anlass des Schließens. `DetectArduino` und die Geräteauswahl schreiben die Leitungen ebenfalls (nur Protokoll). Punkte 2 und 5 des Issues kamen laut Jueff von „Beim Trennen alle LEDs ausschalten“ und sind kein Fehler.
+
+Geprüft (Jueff): Tests unter Windows, am Gerät mit ESP32 (LM Pro, CP2102), Pico und Nano. Nicht geprüft: Linux, macOS, Raspberry Pi, Uno, ESP32 mit CH340.
+
+### PR 140: Start ändert die Anschlüsse nicht mehr, Typprüfung einmal je Blatt
+
+Beim Start machte `__Clear_COM_Port_Check` (M28) in jedem Datenblatt einen rein numerischen Anschluss negativ (Erbe des Excel-Programms). Die negative Zahl war außerdem der einzige Auslöser der Typprüfung vor dem Hochladen.
+
+Umsetzung: `__Clear_COM_Port_Check` ändert nichts mehr. `Check_USB_Port_with_Dialog` ruft bei gültigem Anschluss `Check_Port_Type_Once` auf: Typ des Blatts gegen den Typ am Anschluss (`Classify_Port`); bei einem anderen erkannten Typ öffnet sich der Dialog Board und USB Port erkennen. Einmal je Blatt und Spalte; der Typ je Anschluss steht in `_PORT_TYPE_CACHE`. WLAN, kein Anschluss, fehlender Anschluss, nicht lesbare Liste und unbekannte Geräte werden nicht beanstandet.
+
+Nicht geprüft: echte Geräte, der Dialog selbst, Linux. ESP32 mit CH340 werden vermutlich als „Nano“ erkannt und lösen den Dialog einmal je Blatt aus.
+
+### PR 141: Beenden ohne Rückfrage, wenn nichts geändert wurde
+
+`nothing_to_save()` vergleicht `workbook_signature()` mit dem neuen Bezugsstand `_AUTOSAVE["sig_clean"]` (gesetzt beim ersten `autosave_tick` und nach Strg+S; nach Wiederherstellen und Sicherungsdatei öffnen `False`). Bei unverändertem Stand ruft `quit_program` direkt `finish_quit("save")`; sonst Dialog wie bisher. `power_action` (Raspberry Pi) lässt bei unverändertem Stand die Frage nach dem Speichern weg, die Bestätigung bleibt. Nicht geprüft: Browser, Raspberry Pi; ändert das Verbinden eine Zelle, wird weiter gefragt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.22 | VERSION, REQUIRED_FILES, History; PR 141: `nothing_to_save`, `finish_quit`, `sig_clean`, `power_action` |
+| `proggen/M06_Write_Header_SW.py` | 1.19 | Block Output Channels zwischen //MLLDYN_BEGIN und //MLLDYN_END |
+| `test_dyn_config.py` | 1.07 | Test der Ausgangskanäle zwischen den Marken |
+| `proggen/M06_Write_Header.py` | 1.27 | Mainboard-LED-Defines nur mit Konfigurationsdatei entfernen, `Write_Identify_Defines` |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Identify 1.07 | `MLLAdminCommunication.h`, Empfang und `MllIdentUpdate()` auch mit `MLL_IDENTIFY` |
+| `test_identify.py` | 1.03 | Tests mit/ohne schnelles Update |
+| `_web/web_serial.py` | 1.39 | `_dtr_for_port`, Schließen RTS vor DTR, Steuerleitungen im Protokoll |
+| `proggen/M07_COM_Port.py` | 1.24 | 1.23: Steuerleitungen in `DetectArduino` (PR 139); 1.24: `Check_Port_Type_Once`, `_PORT_TYPE_CACHE` (PR 140) |
+| `proggen/M07_COM_Port_New.py` | 1.31 | Steuerleitungen in `_Open_Serial` (nur Protokoll) |
+| `proggen/M28_Diverse.py` | 1.04 | Start macht Anschlüsse nicht mehr negativ |
+| `test_connection_signals.py` | 1.00 | neu, 18 Tests |
+| `test_port_type_check.py` | 1.00 | neu, 13 Tests |
+| `test_quit_unchanged.py` | 1.00 | neu, 15 Tests |
+| `install/BETATEST_Checkliste.md` | 4.80 | Punkte 510 bis 518 |
 
 ## 6.21 (2026-12-11): Gesammelte Punkte (PR 128, PR 130, Issues 131, 129, 126, Forum)
 

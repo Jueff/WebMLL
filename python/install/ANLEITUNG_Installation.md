@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.21 (2026-12-11), gilt für Version 6.21*
+*Datei-Version: 6.26 (2026-12-12), gilt für Version 6.26*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -14,6 +14,7 @@ Diese Anleitung gilt für alle vier Systeme. **Eilige lesen nur den Schnellstart
    Direkter Download der neuesten Version: <https://github.com/haroldlinke/WebMLL/releases/latest/download/webmobaledlib.zip>
 2. Einen **neuen Ordner `mobaledlib`** anlegen (zum Beispiel im eigenen Benutzerordner), die ZIP-Datei dort hineinkopieren und **entpacken**: Windows Rechtsklick →
    *Alle extrahieren* (im vorgeschlagenen Zielpfad ein angehängtes `\webmobaledlib` löschen), Linux und Mac „Hier entpacken“. Danach liegt der Ordner `python` direkt in `mobaledlib`.
+   **Windows 11:** Vor dem Entpacken die ZIP-Datei **entsperren**: Rechtsklick auf die ZIP-Datei → *Eigenschaften* → unten den Haken **„Zulassen“** setzen → *OK*. Sonst sperrt die **Intelligente App-Steuerung** (Smart App Control) die Dateien `install_windows.bat` und `start_windows.bat`, weil sie aus dem Internet stammen. Fehlt der Haken „Zulassen“, ist die Datei schon frei.
 3. Die **Komplettinstallation** mit einem Befehl starten (Tabelle unten). Sie richtet alles ein: die Python-Umgebung, **PlatformIO** (übersetzt und lädt das Programm auf den Arduino; seit 2.92 der Standard) und ein Symbol zum Starten. Die **ARDUINO IDE 1.8.19** (nicht 2.x) ist nur noch optional (Option `/ide` bzw. `--with-arduino-ide`, siehe 2.2). Das Fenster zeigt den Fortschritt; es dauert einige Minuten.
 4. **Starten:** Symbol **„MobaLedLib Studio“** (Windows: „MobaLedLib Studio“) doppelklicken. Nach 20 bis 60 Sekunden öffnet sich der Browser mit dem Programm.
 
@@ -64,7 +65,7 @@ Mehr dazu, Optionen und die Fehlersuche stehen in den folgenden Kapiteln.
 
 | System | Kapitel | Installationsskript (im Projektordner) | Läuft als | Starten |
 |---|---|---|---|---|
-| Windows 10 / 11 | 3 | `install\install_windows.bat` | Programm im Konsolenfenster | Verknüpfung „MobaLedLib Studio“ auf dem Desktop |
+| Windows 10 / 11 | 3 | `install\install_windows.bat` | Programm ohne Konsolenfenster (ab 6.26) | Verknüpfung „MobaLedLib Studio“ auf dem Desktop |
 | macOS 10.13 oder neuer | 4 | `install/install_mac.command` | App `MobaLedLib Studio.app` | Programm auf dem Schreibtisch |
 | Linux-Desktop (Debian, Linux Mint, Ubuntu, Fedora, Arch …) | 5 | `install/install_linux.sh` | Programm im Benutzerkonto | Symbol im Anwendungsmenü und auf dem Schreibtisch |
 | Raspberry Pi (Dauerbetrieb, auch ohne Bildschirm) | 6 | `pi/install_pi.sh` | Systemdienst, startet beim Hochfahren | Desktop-Symbol, oder Browser von einem anderen Rechner |
@@ -171,7 +172,7 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 - Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`. Der Start dauert 20 bis 60 Sekunden. Ist sie schon gestartet, öffnet ein weiterer
   Doppelklick auf das Symbol nur den Browser.
-- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows schließt sich dabei das Konsolenfenster. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
+- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows läuft das Programm seit 6.26 ohne Konsolenfenster; „Beenden“ beendet es. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
   von selbst neu.
 - Es sollte immer nur **ein Browser** gleichzeitig mit der Oberfläche arbeiten.
 - **Beenden und serielle Schnittstelle (3.24):** Beim Beenden schließt das Programm alle seriellen Verbindungen und beendet sich nach spätestens 8 Sekunden hart, falls
@@ -415,7 +416,7 @@ Das Makro **LEDColorAnim** (Gruppe PatternConfig, Dialog **LED Farb-Animation**)
 - **Spaltenbreiten übertragen (4.08):** Rechte Maustaste auf den Reiter einer Datenseite, **Spaltenbreiten übertragen …**. Erst die Spalten wählen, dann die Zielseiten. Die Breiten werden auf diese Seiten übernommen, Bilder und Symbole rechts davon werden mitverschoben.
 - **Zellinnenabstand (4.08):** In den Programm Einstellungen (Layout) lässt sich der Abstand links und rechts im Text der Zellen in Pixeln einstellen. Kleinere Werte geben auf kleinen Bildschirmen mehr Platz für die Spalten.
 - **Spalte Verteiler (3.93):** Neben `V1` genügt die Zahl `1`; beides ist derselbe Verteiler (Grafische Ansicht, Abschnitt 2.17).
-- **Blätter verstecken (3.90):** Rechte Maustaste auf einen Blattreiter: **Tabelle verstecken** (nicht das letzte sichtbare Blatt) und **Versteckte Tabellen anzeigen**. Die Auswahl wird mit den Daten gespeichert.
+- **Blätter verstecken (3.90):** Rechte Maustaste auf einen Blattreiter: **Tabelle verstecken** (nicht das letzte sichtbare Blatt) und **Versteckte Tabellen anzeigen**. Die Auswahl wird mit den Daten gespeichert. Seit 6.25 zählen die Systemblätter (Config, Languages …) dabei nicht mit: Nach dem Verstecken wird immer eine eigene Tabelle aktiv, und der Dialog bietet nur eigene Tabellen an.
 - **Die Seite Config entfällt (3.91):** Ihre Werte stehen in den **Programm Einstellungen**: Gruppe **Programm Generator** (House-Zeiten, DCC-Offset) und die neue Gruppe **Simulatoreinstellungen** (nur im Experten Modus; **Simulator anzeigen** steht am Anfang der Gruppe). Beim ersten Start nach dem Update werden die Werte der alten Seite übernommen. Die Seite ist versteckt und nur mit der Option **Versteckte Tabellen anzeigen** zu sehen.
 - **Tabelle Färben (3.88, 3.92):** Der Reiter heißt **Tabelle Färben** (früher ProgGenerator Einstellungen). Die Haken **Automatisch einfärben** (nach jeder Änderung wird nach den Bedingungen gefärbt) und **Zeilen Färben Button verstecken** stehen vor den Bedingungen. Es gibt zwei Speichern-Knöpfe: **Speichern und aktuelle Seite färben** und **Speichern und ALLE Seiten färben**.
 - **Protokolle herunterladen (3.89):** Hilfe → Logdatei anzeigen hat den Knopf **Die letzten 3 log-Dateien herunterladen** (eine ZIP-Datei mit `webmobaledlib.log`, `.log.1` und `.log.2`), nützlich bei großen Projekten.
@@ -444,6 +445,16 @@ Ist unter **Hardware Optionen** ein **ESP32** als LED-Zentrale gewählt, erschei
 - **Eigene Erweiterungen (seit 3.98):** Unten im Reiter steht ein Feld **Eigene Erweiterung hinzufügen**. Eine Zeile: `Name` (PlatformIO-Registry, aktuelle Version), `Name@=1.1.0` (genau diese Version), `Name=https://github.com/Besitzer/Repo` (Code aus dem Repository, nach `#` ein Tag oder Zweig) oder nur die Adresse. Beim ersten Hinzufügen einer Adresse kommt der Hinweis auf **fremden Code**. Das Programm lädt die Erweiterung in den Datenordner (`extensions`), liest ihre `MobaLedLib.properties` und schaltet sie ein. **Entfernen** löscht sie wieder. Zum Aktualisieren entfernen und neu hinzufügen.
 - **Rückfrage beim Öffnen (seit 3.98):** Benutzt eine Datei eine **ausgeschaltete** Erweiterung, fragt das Programm, ob es sie einschalten soll (einmal je Erweiterung und Sitzung); ohne sie fehlen die Zeilen in der erzeugten Datei.
 - **Wiki:** eigene Seite `erweiterungen` (siehe Wiki-Paket 3.98).
+
+### 2.9j1 Arbeitsbereiche für mehrere Anlagenteile (6.24)
+
+Wer mehrere unabhängige Anlagenteile mit je eigener LichtMaschine hat (früher je eine Excel-Datei), legt dafür **Arbeitsbereiche** an: Menü **Datei → Arbeitsbereich** mit **Wechseln**, **Neu**, **Duplizieren**, **Umbenennen**, **Löschen**, **Exportieren** und **Importieren**.
+
+- Jeder Arbeitsbereich hat eigene Tabellen, Bilder und Sicherungen. Er liegt im Datenordner unter `Arbeitsbereiche/<Name>`; der Bereich **Standard** ist der Datenordner selbst (wie bisher).
+- Die **Programm Einstellungen** gelten für alle Arbeitsbereiche gemeinsam.
+- **Wechseln** speichert und startet das Programm neu. Der Name des aktiven Bereichs steht oben neben der Version und im Titel des Browser-Reiters.
+- **Exportieren** schreibt eine Datei mit der Endung `.MLL_WAF` (ZIP), **Importieren** legt daraus immer einen neuen Bereich an, auch auf einem anderen PC.
+- **Löschen** sichert den Bereich vorher als `.MLL_WAF` im Ordner `Arbeitsbereiche/_geloescht`.
 
 ### 2.9k Neu seit 3.93 (3.94 bis 4.78)
 
@@ -1158,8 +1169,11 @@ Das Programm beruht auf dem Excel-Programm **3.5.0-K-long** der MobaLedLib. Es e
 | `/nopio` | PlatformIO **nicht** installieren (wer nur die ARDUINO IDE benutzt) |
 | `/nocheck` | ohne den Test der Installation am Ende |
 
-**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.bat`). Es öffnet sich ein (minimiertes) Konsolenfenster und nach 20 bis
-60 Sekunden der Browser. Das Konsolenfenster nicht schließen. **Beenden:** Knopf „Beenden“ in der Oberfläche.
+**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.bat`). Nach 20 bis 60 Sekunden öffnet sich der Browser. Seit 6.26
+bleibt kein schwarzes Konsolenfenster offen: Das Programm läuft unsichtbar im Hintergrund (im Task-Manager als `pythonw.exe`). Ein zweiter Doppelklick
+öffnet bei laufendem Programm nur den Browser. **Beenden:** Knopf „Beenden“ in der Oberfläche. Die Ausgaben, die früher im Konsolenfenster standen, stehen
+in `webmobaledlib-console.log` im Datenordner (2.6); Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster. Wer das Konsolenfenster wieder
+haben möchte (Fehlersuche): Programm Einstellungen → Spezialeinstellungen → **Konsolenfenster anzeigen (Windows)**, gilt ab dem nächsten Start.
 
 **Besonderheiten:** Der Pfad des Projektordners sollte kein `'` und kein `&` enthalten (sonst kann die Verknüpfung nicht angelegt werden; dann
 `install\start_windows.bat` per Rechtsklick → *Senden an → Desktop*). Die Windows-Firewall fragt nicht, weil die Oberfläche nur auf dem eigenen Rechner lauscht (für den Zugriff aus dem Netz siehe Kapitel 8).
@@ -1668,6 +1682,8 @@ sudo systemctl restart caddy
 | Board `esp32:esp32` installieren: `Tool esptool_py is not available for your operating system` | Für diese Version des ESP32-Pakets fehlen Werkzeuge für die Prozessorart (64-Bit-ARM), siehe Kapitel 10 |
 | **Makroauswahl:** Ein Makro wird beim Doppelklick nicht vorausgewählt, in der Liste stehen Makros doppelt, oder PatternConfig zeigt die Beschreibung des falschen Makros | Im Ordner `libraries` darf **nur** stehen, was dort hingehört (`MobaLedLib` und die **Erweiterungen**). **Jeder Ordner mit einer Datei `MobaLedLib.properties` wird als Erweiterung eingelesen** und fügt die dort beschriebenen Makros der Liste hinzu; heißen sie wie eingebaute Makros (zum Beispiel `ServoAnim`, `Pattern`), stehen diese doppelt in der Liste, und im Baum bleibt nur einer (so entstanden Einträge, die sich nicht vorauswählen ließen). Fremde oder alte Ordner (zum Beispiel `ServoAnim`, `LEDColorAnim`, `MultiLEDColorAnim`, `Pattern`, `ServoAnim2B`) aus `libraries` entfernen. Seit 2.87 wählt die Auswahl bei doppelten Einträgen den, der im Baum steht. **Seit 2.89 weist das Programm Makros einer Erweiterung ab, deren Name (oder Suchname) schon vorhanden ist, und meldet das beim Start:** „Das Makro ‚…‘ der Erweiterung ‚…‘ ist schon eingebaut (oder in der Erweiterung ‚…‘ definiert) und wird ignoriert“; dann den Ordner der Erweiterung umbenennen oder entfernen. Die Meldung kommt einmal je Programmlauf und steht im Protokoll. |
 | Pakete lassen sich nicht installieren | Internetverbindung, Firmenproxy; im Fenster steht die Fehlermeldung von `pip` |
+| **Windows 11:** „**Die intelligente App-Steuerung hat eine App mit einer gefährlichen Dateierweiterung blockiert**“ beim Doppelklick auf `install_windows.bat` oder `start_windows.bat` (Smart App Control) | Die Dateien stammen aus einer ZIP-Datei aus dem Internet. Abhilfe: Ordner `mobaledlib` löschen, die ZIP-Datei **vor dem Entpacken entsperren** (Rechtsklick → *Eigenschaften* → Haken **„Zulassen“** → *OK*) und neu entpacken. Ist schon entpackt: im Ordner `mobaledlib` eine PowerShell öffnen (in die Adressleiste des Explorers `powershell` tippen) und `Get-ChildItem -Recurse \| Unblock-File` eingeben. Welche Datei gesperrt wurde, zeigt *Windows-Sicherheit → Viren- & Bedrohungsschutz → Schutzverlauf*. |
+| **Windows 11:** Hochladen mit PlatformIO meldet `[WinError 4551] Eine Anwendungssteuerungsrichtlinie hat diese Datei blockiert` (`pio.exe`) | Smart App Control blockt den unsignierten Starter `pio.exe`. Seit 6.23 ruft das Programm PlatformIO über `python.exe -m platformio` auf (Datei `pio.cmd` im Ordner `.platformio\penv\mll_bin`). Blockt Smart App Control danach Compiler oder Upload-Programme (zum Beispiel `avr-gcc.exe`, `avrdude.exe`), hilft nur, die Intelligente App-Steuerung auszuschalten (*Windows-Sicherheit → App- & Browsersteuerung*); ab Windows 11 25H2 lässt sie sich wieder einschalten. |
 | **macOS:** „Die Liste der Releases konnte nicht gelesen werden: `<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate>`“ (Hilfe → Update, Update Testversion, Git installieren) | **Python von python.org** bringt auf dem Mac keine Zertifikate mit. **Ab Version 2.79** erkennt das Programm das beim Start und benutzt die Zertifikate von `certifi` oder des Systems (`/etc/ssl/cert.pem`); Zertifikate, die Python selbst findet (Homebrew, Windows, Linux), bleiben unverändert. **Bei einer älteren Version** (zum Beispiel 2.59) einmal im Terminal `open "/Applications/Python 3.12/Install Certificates.command"` ausführen (den Ordner der installierten Python-Version nehmen) oder das Programm mit `SSL_CERT_FILE=$(python3 -c "import certifi; print(certifi.where())")` starten; danach klappt das Update, und ab 2.79 ist es nicht mehr nötig. Prüfen mit `python3 -c "import urllib.request as u; print(u.urlopen('https://api.github.com').status)"` (Antwort 200). |
 | Beim Start: „Fehler beim Aktualisieren aufgetreten“, Bibliotheken oder Boards fehlen | Die Frage kommt im Browser (2.3). Die Wiederholung lädt nur, was fehlt, und endet ohne Fortschritt mit einer Meldung (ab 1.88). Die Ausgabe der IDE steht im Protokollfenster des Befehls und im Protokoll (Hilfe → Logfile anzeigen). Platinen sind groß: Internet und Platz auf dem Datenträger prüfen |
 | ESP32 prüfen oder hochladen: `exec: "python": executable file not found in $PATH` | Die ESP32-Platine 1.0.4 braucht den Befehl `python`, neuere macOS-Versionen und Debian haben nur `python3`. Seit Version 1.89 legt das Programm ihn beim Start selbst an (`bin/python` im Datenordner, 2.3). Das Programm neu starten; fehlt die Datei dort, steht der Grund im Protokoll |
@@ -1685,9 +1701,9 @@ sudo systemctl restart caddy
 | „Python wurde nicht gefunden“ oder „Python wurde installiert, ist aber in diesem Fenster noch nicht bekannt“ | **PC neu starten** (oder ab- und wieder anmelden) und das Skript noch einmal starten. Python von Hand: python.org, dabei „Add python.exe to PATH“ ankreuzen |
 | „Der Computer wurde durch Windows geschützt“ | *Weitere Informationen → Trotzdem ausführen* |
 | Beim Start „Seite nicht gefunden“ unter `localhost:8080`, obwohl `MLL_HOST` gesetzt ist | `MLL_HOST` enthält eine IP-Adresse. Dann lauscht der Server nur dort. Besser den Schalter **Zugriff aus dem Netz erlauben** in den Programm Einstellungen benutzen und `MLL_HOST` nicht setzen, oder `MLL_HOST=0.0.0.0` verwenden, siehe Kapitel 8 |
-| Rote Meldung oben auf der Seite „Nicht alle Dateien passen zur Version …“ | Es wurden nicht alle Dateien des Stands eingespielt. Jede Zeile nennt Datei, gefundene und verlangte Version. Die genannten Dateien in den **richtigen Ordner** kopieren (der Pfad steht davor, zum Beispiel `ExcelAPI/headless_sheet.py`); die Version steht in der ersten Zeile jeder Datei. Dieselbe Meldung steht beim Start im Konsolenfenster und im Protokoll |
+| Rote Meldung oben auf der Seite „Nicht alle Dateien passen zur Version …“ | Es wurden nicht alle Dateien des Stands eingespielt. Jede Zeile nennt Datei, gefundene und verlangte Version. Die genannten Dateien in den **richtigen Ordner** kopieren (der Pfad steht davor, zum Beispiel `ExcelAPI/headless_sheet.py`); die Version steht in der ersten Zeile jeder Datei. Dieselbe Meldung steht beim Start im Protokoll (und im Konsolenfenster, wenn es eingeschaltet ist) |
 | Ein anderer Rechner im Netz erreicht die Oberfläche nicht (Ladefehler, keine Antwort) | Meist die Windows-Firewall oder das Netzwerkprofil „Öffentlich“: Programm Einstellungen → Firewall → **Zugriff aus dem Netz freigeben** (ab 1.67), sonst Kapitel 8, Abschnitt „Windows im Detail“ (Regel von Hand, mit `netstat` und `curl` prüfen) |
-| Fenster geht sofort wieder zu | `install\start_windows.bat` in einer Eingabeaufforderung starten und die Meldung lesen; außerdem `webmobaledlib.log` im Datenordner (2.6) |
+| Programm startet nicht, kein Browser | Meldungsfenster lesen; `webmobaledlib.log` und `webmobaledlib-console.log` im Datenordner (2.6). Oder Haken **Konsolenfenster anzeigen (Windows)** (Spezialeinstellungen) setzen und neu starten |
 | Verknüpfung fehlt auf dem Desktop | Pfad des Projektordners ohne `'` und `&`? Sonst `install\start_windows.bat` per Rechtsklick → *Senden an → Desktop* |
 | IDE-Installation (`/ide`) bricht ab | Download von arduino.cc von Hand (2.2), danach `install_windows.bat /libs` |
 

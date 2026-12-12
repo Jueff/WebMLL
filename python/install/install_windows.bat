@@ -1,5 +1,7 @@
 @echo off
-REM Datei-Version: 1.15 (2026-12-11) - install_windows.bat
+REM Datei-Version: 1.16 (2026-12-12) - install_windows.bat
+REM 1.16: PlatformIO wird mit "python.exe -m platformio" geprueft und aufgerufen statt mit pio.exe: Smart App Control (Windows 11)
+REM       blockt pio.exe, den unsignierten Starter von pip (WinError 4551). Das Programm legt dafuer penv\mll_bin\pio.cmd an (M08_ARDUINO 1.47).
 REM 1.15: Als Administrator gestartet: am Ende bekommt der angemeldete Benutzer volle Rechte auf Programm-, Daten- und PlatformIO-Ordner
 REM       (sonst stuerzte der Start ohne Administrator ab: Datenordner %APPDATA%\webMobaLedLib nicht beschreibbar)
 REM 1.14: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
@@ -198,7 +200,11 @@ set "PIOHOME=%USERPROFILE%\.platformio"
 if defined MLL_PIO_HOME set "PIOHOME=%MLL_PIO_HOME%"
 echo.
 echo PlatformIO (Ersatz fuer die ARDUINO IDE)
-if exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_vorhanden
+REM v1.16 (entfallen): if exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_vorhanden
+if not exist "%PIOHOME%\penv\Scripts\python.exe" goto :pio_neu
+"%PIOHOME%\penv\Scripts\python.exe" -m platformio --version >nul 2>&1
+if not errorlevel 1 goto :pio_vorhanden
+:pio_neu
 echo Umgebung: %PIOHOME%\penv
 if exist "%PIOHOME%\penv\Scripts\python.exe" goto :pio_pip
 %PY% -m venv "%PIOHOME%\penv"
@@ -208,17 +214,22 @@ echo PlatformIO installieren (das dauert einige Minuten) ...
 if not defined MLL_PIO_PIP_ARGS "%PIOHOME%\penv\Scripts\python.exe" -m pip install --upgrade pip
 "%PIOHOME%\penv\Scripts\python.exe" -m pip install --prefer-binary %MLL_PIO_PIP_ARGS% platformio
 if errorlevel 1 goto :pio_fehler
-if not exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_fehler
-echo PlatformIO ist installiert: %PIOHOME%\penv\Scripts\pio.exe
-"%PIOHOME%\penv\Scripts\pio.exe" --version
+REM v1.16 (entfallen): if not exist "%PIOHOME%\penv\Scripts\pio.exe" goto :pio_fehler
+REM v1.16 (entfallen): echo PlatformIO ist installiert: %PIOHOME%\penv\Scripts\pio.exe
+REM v1.16 (entfallen): "%PIOHOME%\penv\Scripts\pio.exe" --version
+"%PIOHOME%\penv\Scripts\python.exe" -m platformio --version
+if errorlevel 1 goto :pio_fehler
+echo PlatformIO ist installiert: %PIOHOME%\penv
 echo PlatformIO ist die Entwicklungsumgebung des Programms (umschaltbar: Optionen, Optionen und spezielle Funktionen, Entwicklungsumgebung).
 echo Das erste Hochladen laedt die Compiler und Bibliotheken nach (Internet noetig): etwa 5 Minuten beim Nano, etwa 10 Minuten beim Pico. Danach geht es schnell.
 echo Raspberry Pi Pico: einmalig den USB-Treiber WinUSB mit Zadig installieren (Anleitung, Kapitel 2.16).
 goto :nopio
 
 :pio_vorhanden
-echo PlatformIO ist schon installiert: %PIOHOME%\penv\Scripts\pio.exe
-"%PIOHOME%\penv\Scripts\pio.exe" --version
+REM v1.16 (entfallen): echo PlatformIO ist schon installiert: %PIOHOME%\penv\Scripts\pio.exe
+REM v1.16 (entfallen): "%PIOHOME%\penv\Scripts\pio.exe" --version
+echo PlatformIO ist schon installiert: %PIOHOME%\penv
+"%PIOHOME%\penv\Scripts\python.exe" -m platformio --version
 goto :nopio
 
 :pio_fehler

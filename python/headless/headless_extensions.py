@@ -1,9 +1,9 @@
-# Datei-Version: 1.04 (2026-12-11) - headless_extensions.py
+# Datei-Version: 1.05 (2026-12-12) - headless_extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_extensions.py
 # Path:           headless/headless_extensions.py
-# Version:        1.04
-# Last Update:    2026-12-11
+# Version:        1.05
+# Last Update:    2026-12-12
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.03  2026-11-19  library_info: Name und Beschreibung aus libraries.json (oder library.json) der Extension fuer die Anzeige (Wunsch Juergen, Issue 6)
 #   1.01  2026-11-18  load_properties: toleranter Leser fuer MobaLedLib.properties (Schluessel ohne Anfuehrungszeichen, fehlende Kommas, Kommas vor ] oder }, Kommentare), wie der Leser im Excel-Programm
 #   1.04  2026-12-11  Version 6.21: Meldung, wenn MobaLedLib.properties fehlt: es ist eine normale Arduino-Bibliothek, sie gehoert nach python/lib
+#   1.05  2026-12-12  _registry_install: PlatformIO zuerst ueber M08_ARDUINO.Find_PIO (unter Windows pio.cmd statt pio.exe, Smart App Control), erst dann im PATH. Zeilen mit '# v1.05'
 # ----------------------------------------------------------------------------------------------
 """MobaLedLib Extensions (MLX) ohne Oberflaeche.
 
@@ -219,13 +220,15 @@ def _store(e: dict, src: str) -> str:  # v1.02
 
 def _registry_install(e: dict, dest: str) -> None:  # v1.02
     """Paket aus der PlatformIO-Registry in den Ordner dest laden (pio pkg install)"""
-    pio = shutil.which("pio") or shutil.which("platformio")
-    if not pio:
-        try:
-            import proggen.M08_ARDUINO as M08
-            pio = M08.Find_PIO()
-        except Exception:                                # noqa: BLE001
-            pio = ""
+    # pio = shutil.which("pio") or shutil.which("platformio")  # v1.05 (entfallen)
+    # if not pio:  # v1.05 (entfallen)
+    try:  # v1.05
+        import proggen.M08_ARDUINO as M08  # v1.05
+        pio = M08.Find_PIO()  # v1.05
+    except Exception:                                # noqa: BLE001  # v1.05
+        pio = ""  # v1.05
+    if not pio:  # v1.05
+        pio = shutil.which("pio") or shutil.which("platformio") or ""  # v1.05
     if not pio:
         raise ExtensionError("PlatformIO wurde nicht gefunden.")
     spec = e["name"] + (("@=" + e["version"]) if e.get("version") else "")

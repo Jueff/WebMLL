@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-11-30) - headless_esp32_ota.py
+# Datei-Version: 1.17 (2026-12-12) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.16
-# Last Update:    2026-11-30
+# Version:        1.17
+# Last Update:    2026-12-12
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-12  _esptool_tools: pio kann unter Windows pio.cmd im Ordner penv\mll_bin sein (Smart App Control, M08_ARDUINO 1.47); python.exe wird dann in penv\Scripts gesucht. Zeilen mit '# v1.17'
 #   1.16  2026-11-30  platformio_packages: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden); vorher Meldung 'esptool.py fehlt im PlatformIO-ESP32-Paket.', obwohl es installiert war. Zeilen mit '# v1.16'
 #   1.15  2026-11-27  run_streaming liest blockweise (read1, UTF-8) statt zeilenweise: Fortschrittsanzeigen mit CR kommen sofort und bleiben als Text erhalten (das Log-Fenster wertet sie aus, _web/web_ansi.py). Zeilen mit '# v1.15'
 #   1.14  2026-11-24  erase_filesystem: Dateisystem-Partition (LittleFS) des ESP32 nach vollstaendigem USB-Upload loeschen (Absturzschleife 'lfs_fs_grow_ assert failed', wenn dort ein altes Dateisystem anderer Groesse liegt); esptool-Suche als _esptool_tools
@@ -402,6 +403,8 @@ def _esptool_tools(pio=None):  # v1.14
         core = packages / "framework-arduinoespressif32"  # v1.14
         script = packages / "tool-esptoolpy/esptool.py"  # v1.14
         python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14
+        if not python.is_file() and Path(pio).parent.name == "mll_bin":  # pio.cmd fuer Smart App Control (M08_ARDUINO.PIO_SAC_Shim)  # v1.17
+            python = Path(pio).parent.parent / "Scripts" / "python.exe"  # v1.17
         if not script.is_file():  # v1.14
             raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14
         return core, [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14

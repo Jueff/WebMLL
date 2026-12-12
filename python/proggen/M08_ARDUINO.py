@@ -1,12 +1,13 @@
-# Datei-Version: 1.46 (2026-12-03) - M08_ARDUINO.py
+# Datei-Version: 1.47 (2026-12-12) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.46
-# Last Update:    2026-12-03
+# Version:        1.47
+# Last Update:    2026-12-12
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
 #   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
 #   1.44  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -528,9 +529,10 @@ def Create_PIO_Hex_cmd(ResultName, ComPort, BuildOptions, HexFile):  # v1.09
     if pio == '':  # v1.09
         P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.09
         return ''  # v1.09
-    scripts = os.path.dirname(pio)  # v1.09
-    if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):  # v1.09
-        os.environ['PATH'] += os.pathsep + scripts  # v1.09
+    # scripts = os.path.dirname(pio)  # v1.09  # v1.47 (entfallen)
+    # if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):  # v1.09  # v1.47 (entfallen)
+    # os.environ['PATH'] += os.pathsep + scripts  # v1.09  # v1.47 (entfallen)
+    PIO_Add_To_Path(pio)  # v1.47
     if os.name == 'nt':  # v1.09
         os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.09
     Environment = PIO_Environment(BuildOptions)  # v1.09
@@ -562,12 +564,61 @@ def Find_PIO():  # v1.02
         for name in names:  # v1.03
             p = os.path.join(folder, name)  # v1.03
             if os.path.isfile(p):  # v1.03
-                return p  # v1.03
-    for name in ('pio', 'platformio'):  # v1.02
-        p = shutil.which(name)  # v1.02
-        if p:  # v1.02
-            return p  # v1.02
-    return ''  # v1.02
+                # return p  # v1.03  # v1.47 (entfallen)
+                return PIO_SAC_Shim(p)  # v1.47
+    # for name in ('pio', 'platformio'):  # v1.47 (entfallen)
+        # p = shutil.which(name)  # v1.47 (entfallen)
+        # if p:  # v1.47 (entfallen)
+            # return p  # v1.47 (entfallen)
+    # return ''  # v1.47 (entfallen)
+    for name in ('pio', 'platformio'):  # v1.47
+        p = shutil.which(name)  # v1.47
+        if p:  # v1.47
+            return PIO_SAC_Shim(p)  # v1.47
+    return ''  # v1.47
+
+
+def PIO_SAC_Shim(pio):  # v1.47
+    """Windows: Smart App Control (Windows 11) blockt pio.exe und platformio.exe, die pip als unsignierte Starter anlegt (WinError 4551).
+    Liegt neben pio.exe ein python.exe mit dem Paket platformio, wird die Datei <penv>\\mll_bin\\pio.cmd angelegt, die "python.exe -m platformio" aufruft
+    (python.exe von python.org ist signiert). Ergebnis: Pfad von pio.cmd, sonst unveraendert pio. Andere Systeme: unveraendert."""  # v1.47
+    if os.name != 'nt' or not pio or not pio.lower().endswith('.exe'):  # v1.47
+        return pio  # v1.47
+    try:  # v1.47
+        scripts = os.path.dirname(pio)  # v1.47
+        python = os.path.join(scripts, 'python.exe')  # v1.47
+        penv = os.path.dirname(scripts)  # v1.47
+        if not os.path.isfile(python) or not os.path.isdir(os.path.join(penv, 'Lib', 'site-packages', 'platformio')):  # v1.47
+            return pio  # v1.47
+        shim_dir = os.path.join(penv, 'mll_bin')  # v1.47
+        shim = os.path.join(shim_dir, 'pio.cmd')  # v1.47
+        text = '@echo off\r\nREM Erzeugt von MobaLedLib Studio (M08_ARDUINO.PIO_SAC_Shim): PlatformIO ohne pio.exe starten (Smart App Control)\r\n"' + GetShortPath(python) + '" -m platformio %*\r\n'  # v1.47
+        old = ''  # v1.47
+        if os.path.isfile(shim):  # v1.47
+            with open(shim, 'r', encoding='ascii', errors='replace', newline='') as f:  # v1.47
+                old = f.read()  # v1.47
+        if old != text:  # v1.47
+            os.makedirs(shim_dir, exist_ok=True)  # v1.47
+            with open(shim, 'w', encoding='ascii', errors='replace', newline='') as f:  # v1.47
+                f.write(text)  # v1.47
+        return shim  # v1.47
+    except Exception as ex:  # v1.47
+        logging.warning("pio.cmd fuer Smart App Control nicht angelegt (%s), es bleibt bei %s", ex, pio)  # v1.47
+        return pio  # v1.47
+
+
+def PIO_Add_To_Path(pio):  # v1.47
+    """Ordner von pio in den PATH. Windows: nach vorn, damit "pio" in Befehlen pio.cmd (mll_bin) findet und nicht ein pio.exe aus einem anderen Ordner im PATH."""  # v1.47
+    scripts = os.path.dirname(pio)  # v1.47
+    parts = os.environ.get('PATH', '').split(os.pathsep)  # v1.47
+    if scripts == '':  # v1.47
+        return  # v1.47
+    if os.name == 'nt':  # v1.47
+        if parts and parts[0] == scripts:  # v1.47
+            return  # v1.47
+        os.environ['PATH'] = os.pathsep.join([scripts] + [x for x in parts if x != scripts])  # v1.47
+    elif scripts not in parts:  # v1.47
+        os.environ['PATH'] += os.pathsep + scripts  # v1.47
 
 
 def PIO_Version(pio=''):  # v1.02
@@ -799,9 +850,10 @@ def __Create_PIO_Build_cmd(Environment, ResultName, ComPort, SrcDir, Mbed=False)
     if pio == '':  # v1.02
         P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.02
         return ''  # v1.02
-    scripts = os.path.dirname(pio)  # v1.02
-    if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):         # nur einmal in den PATH eintragen (vorher wuchs er bei jedem Aufruf)  # v1.02
-        os.environ['PATH'] += os.pathsep + scripts  # v1.02
+    # scripts = os.path.dirname(pio)  # v1.02  # v1.47 (entfallen)
+    # if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):         # nur einmal in den PATH eintragen (vorher wuchs er bei jedem Aufruf)  # v1.02  # v1.47 (entfallen)
+    # os.environ['PATH'] += os.pathsep + scripts  # v1.02  # v1.47 (entfallen)
+    PIO_Add_To_Path(pio)  # v1.47
     if os.name == 'nt':  # v1.02
         os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.02
     if not __Create_PIO_Build(None, Environment, ResultName, ComPort, SrcDir):               # die Datei platformio.ini mit den aktuellen Einstellungen schreiben  # v1.02
@@ -879,22 +931,27 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         pass                                                         # Hochladen mit PlatformIO: nur die Datei platformio.ini schreiben, keine Start-Datei  # v1.02
     elif True:  # v1.02
         VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'set path=%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')
+        # VBFiles.writeText(fp, 'set path=%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')  # v1.47 (entfallen)
+        VBFiles.writeText(fp, 'set path=' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\mll_bin;%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')  # v1.47: pio.cmd (Smart App Control) vor pio.exe
         VBFiles.writeText(fp, 'set ' + M02.Env_USERPROFILE + '=' + GetShortPath(Environ(M02.Env_USERPROFILE)), '\n')
         VBFiles.writeText(fp, 'cd ..', '\n')
-        VBFiles.writeText(fp, 'pio run -t upload -e ' + Environment + ' --upload-port ' + ComPort, '\n')
+        # VBFiles.writeText(fp, 'pio run -t upload -e ' + Environment + ' --upload-port ' + ComPort, '\n')  # v1.47 (entfallen)
+        VBFiles.writeText(fp, 'call pio run -t upload -e ' + Environment + ' --upload-port ' + ComPort, '\n')  # v1.47: call, pio kann pio.cmd sein
         VBFiles.writeText(fp, 'IF ERRORLEVEL 1 ECHO Start_Arduino_Result: %ERRORLEVEL% > "%~p0' + ResultName + '"', '\n')
         VBFiles.writeText(fp, 'cd "%~p0"', '\n')
         VBFiles.writeText(fp, '', '\n')
     else:
         VBFiles.writeText(fp, '', '\n')
-        VBFiles.writeText(fp, 'set path=%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')
+        # VBFiles.writeText(fp, 'set path=%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')  # v1.47 (entfallen)
+        VBFiles.writeText(fp, 'set path=' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\mll_bin;%path%;' + GetShortPath(Environ(M02.Env_USERPROFILE)) + '\\.platformio\\penv\\Scripts', '\n')  # v1.47: pio.cmd (Smart App Control) vor pio.exe
         VBFiles.writeText(fp, 'set ' + M02.Env_USERPROFILE + '=' + GetShortPath(Environ(M02.Env_USERPROFILE)), '\n')
         VBFiles.writeText(fp, 'cd ..', '\n')
-        VBFiles.writeText(fp, 'if "%1"=="rebuild" pio run -t clean -e ' + Environment, '\n')
+        # VBFiles.writeText(fp, 'if "%1"=="rebuild" pio run -t clean -e ' + Environment, '\n')  # v1.47 (entfallen)
+        VBFiles.writeText(fp, 'if "%1"=="rebuild" call pio run -t clean -e ' + Environment, '\n')  # v1.47
         VBFiles.writeText(fp, 'set flash=-t upload', '\n')
         VBFiles.writeText(fp, 'if "%1"=="noflash" set flash=', '\n')
-        VBFiles.writeText(fp, 'pio run %flash% -e ' + Environment + ' --upload-port ' + ComPort, '\n')
+        # VBFiles.writeText(fp, 'pio run %flash% -e ' + Environment + ' --upload-port ' + ComPort, '\n')  # v1.47 (entfallen)
+        VBFiles.writeText(fp, 'call pio run %flash% -e ' + Environment + ' --upload-port ' + ComPort, '\n')  # v1.47
         VBFiles.writeText(fp, 'IF ERRORLEVEL 1 ECHO Start_Arduino_Result: %ERRORLEVEL% > "%~p0' + ResultName + '"', '\n')
         VBFiles.writeText(fp, 'cd "%~p0"', '\n')
         VBFiles.writeText(fp, '', '\n')    

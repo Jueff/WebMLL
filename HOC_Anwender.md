@@ -1,9 +1,64 @@
-Datei-Version: 1.212 (2026-12-11) - HOC_Anwender.md
-Stand: Version 6.21
+Datei-Version: 1.218 (2026-12-12) - HOC_Anwender.md
+Stand: Version 6.26
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.26 (2026-12-12): Start ohne schwarzes Fenster (Windows)
+
+Neue Funktionen:
+- Unter Windows bleibt nach dem Start über das Desktop-Symbol kein schwarzes Konsolenfenster mehr offen; das Programm läuft im Hintergrund und wird mit dem Knopf Beenden beendet.
+- Die Ausgaben des Programms stehen in der Datei webmobaledlib-console.log im Datenordner, Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster.
+- Neue Einstellung „Konsolenfenster anzeigen (Windows)“ in den Spezialeinstellungen: Mit Haken erscheint das Konsolenfenster wieder, zum Beispiel zur Fehlersuche.
+
+Korrekturen:
+- Keine.
+
+## Version 6.25 (2026-12-12): Tabellen verstecken und einblenden
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Beim Verstecken von Tabellen über den Reiter erscheinen keine Systemblätter wie Config oder Languages mehr.
+- Die letzte sichtbare Tabelle lässt sich nicht mehr verstecken; Systemblätter zählen dabei nicht mit.
+- Der Dialog „Versteckte Tabellen“ bietet nur noch eigene Tabellen an und blendet die angehakten zuverlässig wieder ein.
+
+## Version 6.24 (2026-12-12): Arbeitsbereiche für mehrere Anlagenteile
+
+Neue Funktionen:
+- Arbeitsbereiche: Für unabhängige Anlagenteile mit je eigener LichtMaschine gibt es getrennte Arbeitsbereiche mit eigenen Tabellen, wie bisher je eine Excel-Datei.
+- Menü Datei → Arbeitsbereich: Wechseln, Neu, Duplizieren, Umbenennen, Löschen, Exportieren und Importieren.
+- Ein Arbeitsbereich lässt sich als Datei mit der Endung .MLL_WAF sichern und auf einem anderen PC wieder einlesen.
+- Der Name des aktiven Arbeitsbereichs steht oben neben der Version und im Titel des Browser-Reiters.
+- Die Programm Einstellungen gelten weiter für alle Arbeitsbereiche gemeinsam.
+
+Korrekturen:
+- Keine.
+
+## Version 6.23 (2026-12-12): Windows 11 mit Intelligenter App-Steuerung
+
+Neue Funktionen:
+- Die Anleitung, START_HIER und das Wiki erklären, wie man unter Windows 11 die ZIP-Datei vor dem Entpacken entsperrt, damit die Intelligente App-Steuerung die Installation nicht sperrt.
+
+Korrekturen:
+- Windows 11: PlatformIO wird ohne das gesperrte Programm pio.exe aufgerufen, damit die Intelligente App-Steuerung das Übersetzen und Hochladen nicht mehr blockiert (WinError 4551).
+- Das Installationsskript prüft PlatformIO auf dieselbe Weise.
+
+## Version 6.22 (2026-12-12): Korrekturen von Jueff (LichtMaschine, Anschlüsse, Beenden)
+
+Neue Funktionen:
+- Das Verbindungsprotokoll zeigt, wie die Steuerleitungen DTR und RTS beim Öffnen und Schließen des Anschlusses stehen.
+- Hängt am eingetragenen Anschluss eine andere LichtMaschine als im Blatt eingestellt, öffnet sich vor dem Hochladen einmal je Blatt die Geräteerkennung.
+- Beenden ohne Änderung seit dem Laden oder dem letzten Speichern (Strg+S): keine Rückfrage mehr, gesichert wird trotzdem. Beim Raspberry Pi entfällt dann die Frage nach dem Speichern.
+
+Korrekturen:
+- Ändern sich nur die Zielvariablen (zum Beispiel kommt ein PushButton-Makro dazu), geht der schnelle Upload wieder; die Firmware muss dafür nicht mehr vollständig übertragen werden (Issue 134).
+- ESP32 und Pico: Die LEDs auf der Hauptplatine der LichtMaschine werden auch ohne „schnelles Update“ wieder angesteuert (Issue 136).
+- ESP32 und Pico: Das Blinken der LichtMaschine bei der Auswahl des COM-Ports funktioniert auch ohne „schnelles Update“.
+- Beim automatischen Verbinden beim Start wird die LichtMaschine (ESP32) nicht mehr zurückgesetzt (Issue 129).
+- Beim Start ändert das Programm die Anschlüsse in den Blättern nicht mehr.
 
 ## Version 6.21 (2026-12-11): Timeline Editor erweitert, Fehler aus Forum und GitHub
 

@@ -1,0 +1,288 @@
+# Datei-Version: 1.00 (2026-12-11) - test_quit_unchanged.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_quit_unchanged.py
+# Path:           test_quit_unchanged.py
+# Version:        1.00
+# Last Update:    2026-12-11
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-11  Neu: Beenden ohne Rückfrage, wenn seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geändert wurde (webmobaledlib: nothing_to_save, finish_quit, sig_clean); Raspberry Pi neu starten / herunterfahren: ohne Frage nach dem Speichern
+# ----------------------------------------------------------------------------------------------
+"""Aufruf: python test_quit_unchanged.py
+
+Holt quit_program, finish_quit, power_action, nothing_to_save und autosave_tick mit ast aus webmobaledlib.py und fuehrt sie mit Ersatzobjekten aus (Oberflaeche, Signatur der Tabellen, Sitzung).
+Geprueft: unveraenderter Stand = Beenden ohne Rueckfrage und mit Speichern; geaenderter Stand, noch nicht festgehaltener Stand, wiederhergestellter Stand, laufender Vorgang,
+nicht lesbare Signatur = Rueckfrage wie bisher; eine Zwischensicherung gilt nicht als gespeichert; der Bezugsstand wird einmal beim ersten Durchlauf von autosave_tick festgehalten.
+Nicht geprueft: Browser, echtes NiceGUI, Verbinden mit einer LichtMaschine."""
+import ast
+import asyncio
+import logging
+import os
+import sys
+import textwrap
+import time
+import types
+import unittest
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
+NAMES = ("quit_program", "finish_quit", "nothing_to_save", "autosave_tick", "power_action")
+
+
+def extract(names):
+    found = {}
+    for node in ast.walk(ast.parse(SRC)):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
+            assert node.name not in found, "Funktion %s mehrfach vorhanden" % node.name
+            found[node.name] = textwrap.dedent(ast.get_source_segment(SRC, node))
+    missing = [n for n in names if n not in found]
+    assert not missing, "fehlt in webmobaledlib.py: %s" % missing
+    return found
+
+
+class El:
+    def classes(self, *a, **k):
+        return self
+
+    def props(self, *a, **k):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class Dlg(El):
+    def __init__(self, choice):
+        self.choice = choice
+
+    def __await__(self):
+        async def result():
+            return self.choice
+        return result().__await__()
+
+
+class FakeUi:
+    def __init__(self):
+        self.choice = None
+        self.dialogs = 0
+        self.urls = []
+        self.labels, self.buttons, self.notes = [], [], []
+        self.navigate = types.SimpleNamespace(to=lambda url: self.urls.append(url))
+
+    def dialog(self):
+        self.dialogs += 1
+        return Dlg(self.choice)
+
+    def card(self):
+        return El()
+
+    def row(self):
+        return El()
+
+    def label(self, text="", *a, **k):
+        self.labels.append(text)
+        return El()
+
+    def button(self, text="", *a, **k):
+        self.buttons.append(text)
+        return El()
+
+    def notify(self, text, **k):
+        self.notes.append(text)
+
+
+class Env:
+    """Ausfuehrungsumgebung der Funktionen mit Ersatzobjekten"""
+    def __init__(self):
+        self.ui = FakeUi()
+        self.closed, self.notified, self.shutdown = [], [], []
+        self.sig = ("blatt", 1)
+        self.sig_error = False
+        self.saved_calls = 0
+        self.sudo_ok, self.popen = True, []
+        src = extract(NAMES)
+
+        async def sleep(_):
+            return None
+
+        async def io_bound(fn, *a):
+            return fn(*a)
+
+        def workbook_signature():
+            if self.sig_error:
+                raise RuntimeError("Blatt wird neu aufgebaut")
+            return self.sig
+
+        def save_now():
+            self.saved_calls += 1
+
+        self.AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False, "sig_clean": None}
+        self.state = {"busy": False}
+        self.ns = {"ui": self.ui, "asyncio": types.SimpleNamespace(sleep=sleep), "logger": logging.getLogger("test_quit_unchanged"), "time": time,
+                   "web_dialogs": types.SimpleNamespace(safe_delete=lambda dlg: None), "_AUTOSAVE": self.AUTOSAVE, "state": self.state,
+                   "workbook_signature": workbook_signature, "save_now": save_now, "AUTOSAVE_IDLE": 0, "AUTOSAVE_INTERVAL": 0,
+                   "run": types.SimpleNamespace(io_bound=io_bound), "_current_language_number": lambda: 1,
+                   "close_session": lambda save: self.closed.append(save) or True,
+                   "notify_other_clients": lambda kind, saved, lang: self.notified.append((kind, saved)),
+                   "safe_shutdown": lambda: self.shutdown.append(True), "tr": lambda text, **k: text.format(**k) if k else text,
+                   "sudo_allows": lambda action: self.sudo_ok, "systemctl_path": lambda: "systemctl",
+                   "subprocess": types.SimpleNamespace(Popen=lambda cmd: self.popen.append(cmd))}
+        for text in src.values():
+            exec(text, self.ns)
+
+    def quit(self):
+        asyncio.run(self.ns["quit_program"]())
+
+    def power(self, reboot):
+        asyncio.run(self.ns["power_action"](reboot))
+
+    def tick(self):
+        asyncio.run(self.ns["autosave_tick"]())
+
+    def clean_at_start(self):
+        self.AUTOSAVE["sig_clean"] = self.sig
+
+
+class QuitUnchangedTests(unittest.TestCase):
+    def test_unchanged_quits_without_question_and_saves(self):
+        e = Env()
+        e.clean_at_start()
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 0)
+        self.assertEqual(e.closed, [True])
+        self.assertEqual(e.shutdown, [True])
+        self.assertEqual(e.ui.urls, ["/beendet?saved=1&lang=1"])
+        self.assertEqual(e.notified, [("quit", True)])
+
+    def test_changed_asks(self):
+        for choice, expected in (("save", [True]), ("nosave", [False]), (None, [])):
+            e = Env()
+            e.clean_at_start()
+            e.sig = ("blatt", 2)                                       # eine Zelle wurde geaendert
+            e.ui.choice = choice
+            e.quit()
+            self.assertEqual(e.ui.dialogs, 1, choice)
+            self.assertEqual(e.closed, expected, choice)
+            self.assertEqual(len(e.shutdown), 1 if expected else 0, choice)
+
+    def test_baseline_not_yet_known_asks(self):
+        e = Env()                                                       # sig_clean = None: kurz nach dem Start
+        e.ui.choice = "save"
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 1)
+
+    def test_restored_state_asks_even_if_unchanged_since(self):
+        e = Env()
+        e.AUTOSAVE["sig_clean"] = False                                 # nach dem Wiederherstellen einer Sicherung
+        e.ui.choice = "nosave"
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 1)
+        self.assertEqual(e.closed, [False])
+
+    def test_autosave_does_not_count_as_saved(self):
+        e = Env()
+        e.clean_at_start()
+        e.sig = ("blatt", 2)
+        e.AUTOSAVE["sig_saved"] = e.sig                                 # nur zwischengesichert: die Datei ist noch alt
+        e.ui.choice = "nosave"
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 1)
+        self.assertEqual(e.closed, [False])
+
+    def test_busy_or_running_asks(self):
+        for key, holder in (("busy", "state"), ("running", "AUTOSAVE")):
+            e = Env()
+            e.clean_at_start()
+            getattr(e, holder)[key] = True
+            e.ui.choice = "save"
+            e.quit()
+            self.assertEqual(e.ui.dialogs, 1, key)
+
+    def test_unreadable_signature_asks(self):
+        e = Env()
+        e.clean_at_start()
+        e.sig_error = True
+        e.ui.choice = "save"
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 1)
+
+    def test_baseline_is_set_once_by_first_tick(self):
+        e = Env()
+        e.tick()
+        self.assertEqual(e.AUTOSAVE["sig_clean"], ("blatt", 1))
+        self.assertEqual(e.AUTOSAVE["sig_saved"], ("blatt", 1))
+        e.sig = ("blatt", 2)                                            # Aenderung: Zwischensicherung, aber der Bezugsstand bleibt
+        e.tick()
+        self.assertEqual(e.saved_calls, 1)
+        self.assertEqual(e.AUTOSAVE["sig_clean"], ("blatt", 1))
+        e.ui.choice = "save"
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 1)
+
+    def test_tick_does_not_overwrite_restored_marker(self):
+        e = Env()
+        e.AUTOSAVE["sig_clean"] = False
+        e.tick()
+        self.assertIs(e.AUTOSAVE["sig_clean"], False)
+
+    def test_start_connect_quit_without_change(self):
+        e = Env()
+        e.tick()                                                        # Start: der geladene Stand ist der Bezug
+        e.tick()                                                        # Verbinden aendert die Tabellen nicht
+        e.quit()
+        self.assertEqual(e.ui.dialogs, 0)
+        self.assertEqual(e.closed, [True])
+
+    def test_power_unchanged_asks_only_for_confirmation(self):
+        for reboot, action in ((True, "reboot"), (False, "poweroff")):
+            e = Env()
+            e.clean_at_start()
+            e.ui.choice = "save"
+            e.power(reboot)
+            self.assertEqual(e.ui.dialogs, 1)                          # die Bestaetigung bleibt (der ganze Rechner wird neu gestartet)
+            self.assertNotIn("Ohne Speichern (O)", e.ui.buttons)       # aber keine Frage nach dem Speichern
+            self.assertFalse(any("Mit \"Speichern\"" in x for x in e.ui.labels), e.ui.labels)
+            self.assertEqual(e.closed, [True])                         # gesichert wird trotzdem
+            self.assertEqual(e.popen, [["sudo", "-n", "systemctl", action]])
+            self.assertEqual(e.notified, [("reboot" if reboot else "poweroff", True)])
+
+    def test_power_unchanged_cancel_does_nothing(self):
+        e = Env()
+        e.clean_at_start()
+        e.ui.choice = None
+        e.power(True)
+        self.assertEqual(e.closed, [])
+        self.assertEqual(e.popen, [])
+
+    def test_power_changed_asks_as_before(self):
+        for choice, expected in (("save", [True]), ("nosave", [False])):
+            e = Env()
+            e.clean_at_start()
+            e.sig = ("blatt", 2)
+            e.ui.choice = choice
+            e.power(True)
+            self.assertIn("Ohne Speichern (O)", e.ui.buttons)
+            self.assertTrue(any("Mit \"Speichern\"" in x for x in e.ui.labels), e.ui.labels)
+            self.assertEqual(e.closed, expected)
+            self.assertEqual(len(e.popen), 1)
+
+    def test_power_without_sudo_rule_shows_no_dialog(self):
+        e = Env()
+        e.clean_at_start()
+        e.sudo_ok = False
+        e.power(True)
+        self.assertEqual(e.ui.dialogs, 0)
+        self.assertEqual(e.closed, [])
+        self.assertEqual(len(e.ui.notes), 1)
+
+    def test_sources_set_the_baseline_on_save_and_restore(self):
+        self.assertRegex(SRC, r'_AUTOSAVE\["sig_clean"\] = _AUTOSAVE\["sig_saved"\]')                       # dauerhaftes Speichern (Strg+S)
+        self.assertEqual(SRC.count('_AUTOSAVE["sig_clean"] = False'), 2)                                    # Wiederherstellen und Sicherungsdatei oeffnen
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

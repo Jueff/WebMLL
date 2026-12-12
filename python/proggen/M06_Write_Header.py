@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-11-27) - M06_Write_Header.py
+# Datei-Version: 1.27 (2026-12-11) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.26
-# Last Update:    2026-11-27
+# Version:        1.27
+# Last Update:    2026-12-11
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-11  ESP32/Pico ohne schnelles Update (Konfiguration in der Firmware): die Zeilen #define Mainboard_LEDn bleiben in der Kopfdatei (Remove_Mainboard_LED_Defines nur noch bei Konfigurationsdatei), ausserdem schreibt Write_Identify_Defines #define MLL_IDENTIFY (bisher nur mit Konfigurationsdatei), MLL_FW_VERSION, beim ESP32 MLL_STATUS_LED_OFFSET (Pixel der Status LEDs) und beim Pico MLL_LED_BUS_PINS (Pins der LED Busse). Zeilen mit '# v1.27'
 #   1.26  2026-11-27  Pico: auch hier keine Mainboard_LED Defines in der Kopfdatei (Firmware): Remove_Mainboard_LED_Defines gilt fuer ESP32 und Pico, Write_Pico_Mainboard_LED_Defines (SI_0) entfaellt. Die Pins kommen aus der Tabelle der Konfigurationsdatei, das Blinken (MLLIdentify.h 1.01) setzt die Pins selbst als Ausgang. Zeilen mit '# v1.26'
 #   1.25  2026-11-27  SPI (USE_SPI_COM) entfernt: die Blatteinstellung USE_SPI_Communication wird nicht mehr gelesen, #define USE_SPI_COM und Check_Switch_Lists_for_SPI_Pins entfallen. Zeilen mit '# v1.25'
 #   1.24  2026-11-27  ESP32/Pico mit Konfigurationsdatei: Pico schreibt MLL_P_MB_PIN1..3 (Pins der Mainboard LEDs 13, 12, 11) fuer die Tabelle der Konfigurationsdatei. Die Mainboard_LED Defines stehen auch beim ESP32 im Zweig CONFIG_ONLY (Tabelle .mllmb, headless_dyn_config 1.09), nur nicht mehr im Preprozessor-Teil der Firmware. Zeilen mit '# v1.24'
@@ -313,15 +314,41 @@ def Add_Status_LED_Macro():  # v1.17
 #         VBFiles.writeText(fp, '#ifndef Mainboard_LED' + str(Nr), '\n')  # v1.17  # v1.26 (entfallen)
 #         VBFiles.writeText(fp, '#define Mainboard_LED' + str(Nr) + ' SI_0                       // Pico: mainboard LED ' + str(Nr) + ' is an output and off (blinks with ~MLLIDENT, MLLIdentify.h)', '\n')  # v1.17  # v1.26 (entfallen)
 #         VBFiles.writeText(fp, '#endif', '\n')  # v1.17  # v1.26 (entfallen)
-def Remove_Mainboard_LED_Defines(Config_Txt):  # v1.23
+# def Remove_Mainboard_LED_Defines(Config_Txt):  # v1.23  # v1.27 (entfallen)
+def Remove_Mainboard_LED_Defines(Config_Txt, DynMode=True):  # v1.27
 #-------------------------------------------------------  # v1.23
     """ESP32 und Pico (Pins und Status LEDs stehen in der Tabelle der Konfigurationsdatei): die Zeilen '#undef Mainboard_LEDn' und '#define Mainboard_LEDn <Kanal>' aus dem Makro Mainboard_LED() gehoeren nicht in die Kopfdatei (der ESP32 hat keine Mainboard LEDs an diesen Pins,
     die Defines verwiesen ausserdem auf Eingangskanaele). Andere Boards: der Text bleibt unveraendert. Die uebrigen Zeilen, auch '#undef LED_HEARTBEAT_PIN', bleiben."""
     import re  # v1.23
+    if not DynMode:  # v1.27: ohne Konfigurationsdatei liest die Firmware Mainboard_LEDn aus der Kopfdatei (LEDs_AutoProg.ino)
+        return Config_Txt  # v1.27
     # if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.23  # v1.26 (entfallen)
     if M02a.Get_BoardTyp() not in (M02.HT_ESP32, M02.HT_PICO):  # v1.26
         return Config_Txt  # v1.23
     return re.sub(r'(?m)^[ \t]*#[ \t]*(?:undef|define)[ \t]+Mainboard_LED\w*\b[^\r\n]*(?:\r?\n|\Z)', '', Config_Txt)  # v1.23
+#-------------------------------------------------------  # v1.27
+def Write_Identify_Defines(fp, DynMode):  # v1.27
+#-------------------------------------------------------  # v1.27
+    """ESP32 und Pico: #define MLL_IDENTIFY schaltet ~MLLIDENT und ~MLLINFO ein (MLLAdminCommunication.h, MLLIdentify.h), mit und ohne Konfigurationsdatei.
+    Ohne Konfigurationsdatei (DynMode falsch) kennt die Firmware keine Tabelle und braucht dazu noch: MLL_FW_VERSION (Antwort auf ~MLLINFO),
+    ESP32: MLL_STATUS_LED_OFFSET (Index des Pixels mit den Status LEDs auf LED Kanal 7 in leds[], fehlt es, bleiben die Status LEDs aus),
+    Pico: MLL_LED_BUS_PINS (Pins der LED Busse, diese Pins blinken nicht). Andere Boards: nichts."""
+    BoardTyp = M02a.Get_BoardTyp()  # v1.27
+    if BoardTyp != M02.HT_ESP32 and BoardTyp != M02.HT_PICO:  # v1.27
+        return  # v1.27
+    if not DynMode:  # v1.27
+        VBFiles.writeText(fp, '#define MLL_FW_VERSION "' + WebMLL_Version() + '"', '\n')  # v1.27
+    VBFiles.writeText(fp, '#define MLL_IDENTIFY              // Enable MLLIdentify: blink mainboard LEDs during COM port search (~MLLIDENT)', '\n')  # v1.17  # v1.27
+    if DynMode:  # v1.27
+        return  # v1.27
+    if BoardTyp == M02.HT_ESP32:  # v1.27
+        if Status_LED_Offset >= 0:  # v1.27
+            VBFiles.writeText(fp, '#define MLL_STATUS_LED_OFFSET ' + str(Status_LED_Offset) + '   // Index of the pixel with the status LEDs (LED channel ' + str(STATUS_LED_CHANNEL) + ') in leds[]', '\n')  # v1.27
+    else:  # v1.27
+        Pins = sorted(set(int(Pin) for _Ch, Pin, _Off, _Cnt in M06SW.Get_LED_Controller_List() if str(Pin).isdigit()))  # v1.27
+        if Pins:  # v1.27
+            VBFiles.writeText(fp, '#define MLL_LED_BUS_PINS ' + ', '.join(str(Pin) for Pin in Pins) + '   // Pins of the LED buses (not used for blinking)', '\n')  # v1.27
+    VBFiles.writeText(fp, '', '\n')  # v1.27
 #-------------------------------------------------------
 def ExpandName(Variablename):
 #-------------------------------------------------------
@@ -1647,11 +1674,11 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.writeText(fp, '#define MLL_DYNAMIC_CONFIG            // The data tables are not part of the firmware. They are loaded from the file system (see MLLDynConfig.h)', '\n')  # v1.07
         VBFiles.writeText(fp, '#define MLL_FIRMWARE_SIG "' + DC.SIG_PLACEHOLDER + '"', '\n')  # v1.07
         VBFiles.writeText(fp, '#define MLL_FW_VERSION "' + WebMLL_Version() + '"', '\n')  # v1.19: webMLL-Version, mit der die Firmware gebaut wird (~MLLINFO): webMLL-Version, mit der die Firmware gebaut wird (~MLLINFO)
-        # MLL_IDENTIFY: Enable MLLIdentify feature for ESP32/Pico with dynamic config (blink mainboard LEDs during COM port search)  # v1.17
-        BoardTyp = M02a.Get_BoardTyp()  # v1.17
-        if BoardTyp == M02.HT_ESP32 or BoardTyp == M02.HT_PICO:  # v1.17
-            VBFiles.writeText(fp, '#define MLL_IDENTIFY              // Enable MLLIdentify: blink mainboard LEDs during COM port search (~MLLIDENT)', '\n')  # v1.17
+        # MLL_IDENTIFY: Enable MLLIdentify feature for ESP32/Pico with dynamic config (blink mainboard LEDs during COM port search)  # v1.17  # v1.27 (jetzt Write_Identify_Defines, auch ohne Konfigurationsdatei)
+        Write_Identify_Defines(fp, DynMode)  # v1.27
         VBFiles.writeText(fp, '', '\n')  # v1.07
+    else:  # v1.27: Konfiguration in der Firmware (kein schnelles Update): ESP32/Pico bekommen MLL_IDENTIFY und was die Firmware dazu braucht
+        Write_Identify_Defines(fp, DynMode)  # v1.27
     VBFiles.writeText(fp, '#ifndef CONFIG_ONLY', '\n')
     # 04.03.22 Juergen: add Simulator feature
     VBFiles.writeText(fp, '#ifndef ARDUINO_RASPBERRY_PI_PICO', '\n')
@@ -1899,7 +1926,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
             # VBFiles.writeText(fp, '#endif', '\n')  # v1.10  # v1.18 (entfallen: steht jetzt vor den Defines)
 
     ConfigTxt_Full = ConfigTxt  # v1.24: mit den Mainboard LED Defines (Zweig CONFIG_ONLY, Tabelle .mllmb)
-    ConfigTxt = Remove_Mainboard_LED_Defines(ConfigTxt)  # v1.23: ESP32: keine Mainboard LED Defines in der Kopfdatei (Firmware)
+    # ConfigTxt = Remove_Mainboard_LED_Defines(ConfigTxt)  # v1.23: ESP32: keine Mainboard LED Defines in der Kopfdatei (Firmware)  # v1.27 (entfallen)
+    ConfigTxt = Remove_Mainboard_LED_Defines(ConfigTxt, DynMode)  # v1.23: ESP32/Pico mit Konfigurationsdatei: keine Mainboard LED Defines in der Kopfdatei (Firmware)  # v1.27: nur mit Konfigurationsdatei
     if DynMode:  # v1.07: die Firmware sieht nur die Praeprozessor-Zeilen der Konfiguration, die Makros stehen im Zweig CONFIG_ONLY
         VBFiles.writeText(fp, '// Preprocessor settings from the configuration', '\n')  # v1.07
         for cfgline in ConfigTxt.splitlines():  # v1.07

@@ -1,0 +1,7 @@
+MobaLedLib Studio 6.25 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Neu seit 6.23:
+[list][*]Arbeitsbereiche: Wer mehrere unabhängige Anlagenteile mit je eigener LichtMaschine hat, legt dafür im Menü Datei → Arbeitsbereich eigene Bereiche an (Wechseln, Neu, Duplizieren, Umbenennen, Löschen). Jeder Bereich hat eigene Tabellen, die Programm Einstellungen gelten für alle. Ein Bereich lässt sich als Datei .MLL_WAF exportieren und auf einem anderen PC importieren.
+[*]Tabellen verstecken: Beim Verstecken von Tabellen über den Reiter tauchen keine Systemblätter wie Config oder Languages mehr auf, und das Wiedereinblenden zeigt nur eigene Tabellen. Danke für die Fehlermeldung.[/list]
+
+Bitte testen: Arbeitsbereiche unter Windows mit Umlauten und Leerzeichen im Namen und auf dem Raspberry Pi (Checkliste Punkte 522 bis 525).
