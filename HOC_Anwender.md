@@ -1,9 +1,19 @@
-Datei-Version: 1.216 (2026-12-12) - HOC_Anwender.md
-Stand: Version 6.24
+Datei-Version: 1.217 (2026-12-12) - HOC_Anwender.md
+Stand: Version 6.25
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.25 (2026-12-12): Tabellen verstecken und einblenden
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Beim Verstecken von Tabellen über den Reiter erscheinen keine Systemblätter wie Config oder Languages mehr.
+- Die letzte sichtbare Tabelle lässt sich nicht mehr verstecken; Systemblätter zählen dabei nicht mit.
+- Der Dialog „Versteckte Tabellen“ bietet nur noch eigene Tabellen an und blendet die angehakten zuverlässig wieder ein.
 
 ## Version 6.24 (2026-12-12): Arbeitsbereiche für mehrere Anlagenteile
 

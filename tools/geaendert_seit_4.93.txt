@@ -275,3 +275,4 @@ python/_web/web_arbeitsbereich.py
 python/headless/headless_app_controller.py
 python/_web/web_settings_transfer.py
 python/test_arbeitsbereich.py
+python/test_sheet_tabs_hide.py
