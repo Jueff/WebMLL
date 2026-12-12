@@ -1,4 +1,4 @@
-<!-- Datei-Version: 1.03 (2026-12-12) - START_HIER.md, gilt für Version 6.23 -->
+<!-- Datei-Version: 1.04 (2026-12-12) - START_HIER.md, gilt für Version 6.26 -->
 # MobaLedLib Studio – START HIER
 
 Mit **MobaLedLib Studio** erstellst du ohne Programmierkenntnisse das Programm für deine **Lichtmaschine** (Modellbahnbeleuchtung). Du bedienst es in deinem Internet-Browser. Es läuft aber auf deinem eigenen Computer, deine Daten bleiben dort.
@@ -19,7 +19,7 @@ Mit **MobaLedLib Studio** erstellst du ohne Programmierkenntnisse das Programm f
 
 3. **Programm starten**
    Auf dem Desktop liegt jetzt das Symbol **MobaLedLib Studio**. Doppelklick darauf.
-   Der Browser (Chrome, Edge, Firefox oder Safari) öffnet MobaLedLib Studio. Das schwarze Fenster muss offen bleiben, solange du arbeitest.
+   Der Browser (Chrome, Edge, Firefox oder Safari) öffnet MobaLedLib Studio. Ein schwarzes Fenster bleibt nicht offen, das Programm läuft im Hintergrund. Beenden: Knopf **Beenden** oben rechts.
 
 4. **Erstes Programm**
    Folge der Anleitung [Dein erstes Programm](https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/erstes_programm).

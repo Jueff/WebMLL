@@ -1,12 +1,13 @@
-# Datei-Version: 1.45 (2026-12-05) - web_tabs.py
+# Datei-Version: 1.46 (2026-12-12) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.45
-# Last Update:    2026-12-05
+# Version:        1.46
+# Last Update:    2026-12-12
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.46  2026-12-12  Neue Einstellung ShowConsoleWindow (Spezialeinstellungen, nur Windows, Vorgabe aus): Konsolenfenster beim Start anzeigen (win_console 1.00, webmobaledlib 6.26). Zeilen mit '# v1.46'
 #   1.45  2026-12-05  Wunsch Harold: Reiter Timeline Editor2 nur mit der neuen Einstellung ShowTimelineEditor2 (Spezialeinstellungen, Vorgabe aus; OPTIONAL_TABS, PARAM_ADDITIONS). Zeilen mit '# v1.45'
 #   1.44  2026-12-05  Reiter Timeline Editor2 (patt2, webmobaledlib 6.09): Adresse /TimelineEditor2, Titel, im Anfaenger Modus ausgeblendet. Zeilen mit '# v1.44'
 #   1.43  2026-12-03  Neue Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start nach der Sicherungskopie fragen, Vorgabe an (die Meldung nach einem Absturz laesst sich nicht abschalten). Zeilen mit '# v1.43'
@@ -64,6 +65,7 @@ from __future__ import annotations
 
 import html
 import logging  # v1.06
+import os  # v1.46
 
 logger = logging.getLogger(__name__)  # v1.06
 
@@ -226,7 +228,15 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "ShowTimelineEditor2": ({"ParName": "ShowTimelineEditor2", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowTimelineEditor2", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.45
                                          "Input Text": "Timeline Editor2 anzeigen",  # v1.45
                                          "Hint": "Der Reiter Timeline Editor2 wird angezeigt (sofort nach dem Speichern, ohne Neustart). Er enthält eine neue Fassung des Timeline Editors zum Testen; der bisherige Timeline Editor bleibt unverändert."},  # v1.45
-                                        "ShowZ21Simulator")}  # v1.45
+                                        # "ShowZ21Simulator")}  # v1.45  # v1.46 (entfallen)
+                                        "ShowZ21Simulator"),  # v1.46
+                 "ShowConsoleWindow": ({"ParName": "ShowConsoleWindow", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowConsoleWindow", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.46
+                                       "Input Text": "Konsolenfenster anzeigen (Windows)",  # v1.46
+                                       "Hint": "Ohne Haken (Vorgabe) startet das Programm über das Desktop-Symbol ohne das schwarze Konsolenfenster. Die Ausgaben stehen dann in der Datei webmobaledlib-console.log im Datenordner, Fehler beim Start zeigt ein Meldungsfenster. Beenden: Knopf Beenden oben rechts. Mit Haken erscheint wieder ein Konsolenfenster (zur Fehlersuche); es darf nicht geschlossen werden, solange das Programm läuft. Die Änderung gilt ab dem nächsten Start."},  # v1.46
+                                      "ShowTimelineEditor2")}  # v1.46
+
+if os.name != "nt":                                     # Start ohne Konsolenfenster gibt es nur unter Windows (start_windows.bat, win_console.py)  # v1.46
+    PARAM_ADDITIONS.pop("ShowConsoleWindow", None)  # v1.46
 
 
 # Optionen des Tk-Programms, die im Web keine Wirkung haben und deshalb nicht angezeigt werden: Der Reiter Patterngenerator ist immer da

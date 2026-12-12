@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.25 (2026-12-12), gilt für Version 6.25*
+*Datei-Version: 6.26 (2026-12-12), gilt für Version 6.26*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -65,7 +65,7 @@ Mehr dazu, Optionen und die Fehlersuche stehen in den folgenden Kapiteln.
 
 | System | Kapitel | Installationsskript (im Projektordner) | Läuft als | Starten |
 |---|---|---|---|---|
-| Windows 10 / 11 | 3 | `install\install_windows.bat` | Programm im Konsolenfenster | Verknüpfung „MobaLedLib Studio“ auf dem Desktop |
+| Windows 10 / 11 | 3 | `install\install_windows.bat` | Programm ohne Konsolenfenster (ab 6.26) | Verknüpfung „MobaLedLib Studio“ auf dem Desktop |
 | macOS 10.13 oder neuer | 4 | `install/install_mac.command` | App `MobaLedLib Studio.app` | Programm auf dem Schreibtisch |
 | Linux-Desktop (Debian, Linux Mint, Ubuntu, Fedora, Arch …) | 5 | `install/install_linux.sh` | Programm im Benutzerkonto | Symbol im Anwendungsmenü und auf dem Schreibtisch |
 | Raspberry Pi (Dauerbetrieb, auch ohne Bildschirm) | 6 | `pi/install_pi.sh` | Systemdienst, startet beim Hochfahren | Desktop-Symbol, oder Browser von einem anderen Rechner |
@@ -172,7 +172,7 @@ prüft die Bibliotheken und Boards beim Start („Überprüfe Bibliotheken und B
 
 - Die Oberfläche öffnet sich im Browser unter `http://localhost:8080`. Der Start dauert 20 bis 60 Sekunden. Ist sie schon gestartet, öffnet ein weiterer
   Doppelklick auf das Symbol nur den Browser.
-- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows schließt sich dabei das Konsolenfenster. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
+- **Beenden:** Knopf **„Beenden“** in der Oberfläche (oben rechts). Unter Windows läuft das Programm seit 6.26 ohne Konsolenfenster; „Beenden“ beendet es. Auf dem Pi startet der Dienst danach Ist die Oberfläche noch in anderen Browserfenstern oder auf anderen Geräten geöffnet, zeigen diese die Meldung „Programm beendet“ mit dem Knopf **Neu verbinden**; sobald das Programm wieder läuft, lädt der Knopf die Seite neu.
   von selbst neu.
 - Es sollte immer nur **ein Browser** gleichzeitig mit der Oberfläche arbeiten.
 - **Beenden und serielle Schnittstelle (3.24):** Beim Beenden schließt das Programm alle seriellen Verbindungen und beendet sich nach spätestens 8 Sekunden hart, falls
@@ -1169,8 +1169,11 @@ Das Programm beruht auf dem Excel-Programm **3.5.0-K-long** der MobaLedLib. Es e
 | `/nopio` | PlatformIO **nicht** installieren (wer nur die ARDUINO IDE benutzt) |
 | `/nocheck` | ohne den Test der Installation am Ende |
 
-**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.bat`). Es öffnet sich ein (minimiertes) Konsolenfenster und nach 20 bis
-60 Sekunden der Browser. Das Konsolenfenster nicht schließen. **Beenden:** Knopf „Beenden“ in der Oberfläche.
+**Starten:** Verknüpfung auf dem Desktop doppelklicken (oder `install\start_windows.bat`). Nach 20 bis 60 Sekunden öffnet sich der Browser. Seit 6.26
+bleibt kein schwarzes Konsolenfenster offen: Das Programm läuft unsichtbar im Hintergrund (im Task-Manager als `pythonw.exe`). Ein zweiter Doppelklick
+öffnet bei laufendem Programm nur den Browser. **Beenden:** Knopf „Beenden“ in der Oberfläche. Die Ausgaben, die früher im Konsolenfenster standen, stehen
+in `webmobaledlib-console.log` im Datenordner (2.6); Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster. Wer das Konsolenfenster wieder
+haben möchte (Fehlersuche): Programm Einstellungen → Spezialeinstellungen → **Konsolenfenster anzeigen (Windows)**, gilt ab dem nächsten Start.
 
 **Besonderheiten:** Der Pfad des Projektordners sollte kein `'` und kein `&` enthalten (sonst kann die Verknüpfung nicht angelegt werden; dann
 `install\start_windows.bat` per Rechtsklick → *Senden an → Desktop*). Die Windows-Firewall fragt nicht, weil die Oberfläche nur auf dem eigenen Rechner lauscht (für den Zugriff aus dem Netz siehe Kapitel 8).
@@ -1698,9 +1701,9 @@ sudo systemctl restart caddy
 | „Python wurde nicht gefunden“ oder „Python wurde installiert, ist aber in diesem Fenster noch nicht bekannt“ | **PC neu starten** (oder ab- und wieder anmelden) und das Skript noch einmal starten. Python von Hand: python.org, dabei „Add python.exe to PATH“ ankreuzen |
 | „Der Computer wurde durch Windows geschützt“ | *Weitere Informationen → Trotzdem ausführen* |
 | Beim Start „Seite nicht gefunden“ unter `localhost:8080`, obwohl `MLL_HOST` gesetzt ist | `MLL_HOST` enthält eine IP-Adresse. Dann lauscht der Server nur dort. Besser den Schalter **Zugriff aus dem Netz erlauben** in den Programm Einstellungen benutzen und `MLL_HOST` nicht setzen, oder `MLL_HOST=0.0.0.0` verwenden, siehe Kapitel 8 |
-| Rote Meldung oben auf der Seite „Nicht alle Dateien passen zur Version …“ | Es wurden nicht alle Dateien des Stands eingespielt. Jede Zeile nennt Datei, gefundene und verlangte Version. Die genannten Dateien in den **richtigen Ordner** kopieren (der Pfad steht davor, zum Beispiel `ExcelAPI/headless_sheet.py`); die Version steht in der ersten Zeile jeder Datei. Dieselbe Meldung steht beim Start im Konsolenfenster und im Protokoll |
+| Rote Meldung oben auf der Seite „Nicht alle Dateien passen zur Version …“ | Es wurden nicht alle Dateien des Stands eingespielt. Jede Zeile nennt Datei, gefundene und verlangte Version. Die genannten Dateien in den **richtigen Ordner** kopieren (der Pfad steht davor, zum Beispiel `ExcelAPI/headless_sheet.py`); die Version steht in der ersten Zeile jeder Datei. Dieselbe Meldung steht beim Start im Protokoll (und im Konsolenfenster, wenn es eingeschaltet ist) |
 | Ein anderer Rechner im Netz erreicht die Oberfläche nicht (Ladefehler, keine Antwort) | Meist die Windows-Firewall oder das Netzwerkprofil „Öffentlich“: Programm Einstellungen → Firewall → **Zugriff aus dem Netz freigeben** (ab 1.67), sonst Kapitel 8, Abschnitt „Windows im Detail“ (Regel von Hand, mit `netstat` und `curl` prüfen) |
-| Fenster geht sofort wieder zu | `install\start_windows.bat` in einer Eingabeaufforderung starten und die Meldung lesen; außerdem `webmobaledlib.log` im Datenordner (2.6) |
+| Programm startet nicht, kein Browser | Meldungsfenster lesen; `webmobaledlib.log` und `webmobaledlib-console.log` im Datenordner (2.6). Oder Haken **Konsolenfenster anzeigen (Windows)** (Spezialeinstellungen) setzen und neu starten |
 | Verknüpfung fehlt auf dem Desktop | Pfad des Projektordners ohne `'` und `&`? Sonst `install\start_windows.bat` per Rechtsklick → *Senden an → Desktop* |
 | IDE-Installation (`/ide`) bricht ab | Download von arduino.cc von Hand (2.2), danach `install_windows.bat /libs` |
 

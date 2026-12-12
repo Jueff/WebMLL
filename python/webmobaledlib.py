@@ -1,8 +1,8 @@
-# Datei-Version: 6.25 (2026-12-12) - webmobaledlib.py
+# Datei-Version: 6.26 (2026-12-12) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.25
+# Version:        6.26
 # Last Update:    2026-12-12
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -514,6 +514,10 @@
 #                     Verstecken und Einblenden dieselbe Regel (sheet_allowed, sheet_shown); der Dialog Versteckte Tabellen bietet keine
 #                     Systemblaetter an, wechselt nach dem Einblenden von einem Systemblatt weg und liegt ausserhalb des Reiter-Menues
 #                     (web_sheet_tabs 1.07, test_sheet_tabs_hide 1.00). Zeilen mit '# v6.25'
+#   6.26  2026-12-12  Wunsch Harold: Unter Windows startet das Programm ohne das schwarze Konsolenfenster (start_windows.bat 1.06 mit pythonw.exe).
+#                     win_console 1.00 lenkt die Ausgaben in webmobaledlib-console.log, zeigt Fehler beim Start als Fenster (start_message, notify_user)
+#                     und oeffnet mit der neuen Einstellung ShowConsoleWindow (web_tabs 1.46) doch ein Konsolenfenster. Unterprozesse laufen weiter mit
+#                     python.exe. Unbehandelter Fehler beim Start: Fenster mit den Protokolldateien. Zeilen mit '# v6.26'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -587,6 +591,24 @@ if os.environ.get("MLL_RECOVERED") != "1":  # v2.08
         raise  # v2.08
     except Exception as _recover_error:                        # noqa: BLE001  die Pruefung darf den Start nie verhindern  # v2.08
         print(f"Hinweis: Die Prüfung auf ein abgebrochenes Update ist fehlgeschlagen: {_recover_error}", flush=True)  # v2.08
+
+# Windows ohne Konsolenfenster (pythonw.exe aus start_windows.bat): Ausgaben in webmobaledlib-console.log, Meldungen beim Start als Fenster,  # v6.26
+# auf Wunsch (Einstellung ShowConsoleWindow) doch ein Konsolenfenster. Vor dem Einrichten des Protokolls (es schreibt auch auf sys.stderr).  # v6.26
+try:  # v6.26
+    if here not in sys.path:  # v6.26
+        sys.path.insert(0, here)  # v6.26
+    import win_console  # v6.26
+    import userdata as _userdata_early  # v6.26
+    win_console.setup(_userdata_early.data_dir)  # v6.26
+except Exception:                                          # noqa: BLE001  der Start darf daran nie scheitern  # v6.26
+    win_console = None  # v6.26
+    if sys.stdout is None or sys.stderr is None:  # v6.26: pythonw.exe ohne Ziel fuer Ausgaben
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")  # v6.26
+
+
+def start_message(text: str, error: bool = True) -> bool:  # v6.26
+    """Meldung beim Start als Fenster, wenn das Programm unter Windows ohne Konsolenfenster laeuft (sonst steht sie in der Konsole)"""  # v6.26
+    return bool(win_console and win_console.message(text, error))  # v6.26
 
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
@@ -911,6 +933,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M08_ARDUINO.py": "1.47", "headless/headless_esp32_ota.py": "1.17", "headless/headless_extensions.py": "1.05",  # v6.23 (Smart App Control)
     "arbeitsbereich.py": "1.00", "_web/web_arbeitsbereich.py": "1.00", "headless/headless_app_controller.py": "1.11", "_web/web_settings_transfer.py": "1.01",  # v6.24 (Arbeitsbereiche)
     "_web/web_sheet_tabs.py": "1.07",  # v6.25 (Tabelle verstecken)
+    "win_console.py": "1.00", "_web/web_tabs.py": "1.46", "install/start_windows.bat": "1.06",  # v6.26 (ohne Konsolenfenster)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2303,7 +2326,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.22 (2026-12-12)"  # v6.22  # v6.23 (entfallen)
 # VERSION = "6.23 (2026-12-12)"  # v6.23  # v6.24 (entfallen)
 # VERSION = "6.24 (2026-12-12)"  # v6.24  # v6.25 (entfallen)
-VERSION = "6.25 (2026-12-12)"  # v6.25
+# VERSION = "6.25 (2026-12-12)"  # v6.25  # v6.26 (entfallen)
+VERSION = "6.26 (2026-12-12)"  # v6.26
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -9514,7 +9538,8 @@ def port_owner(port: int) -> str:  # v6.21
 
 
 def notify_user(text: str) -> None:
-    """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""
+    # """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""  # v6.26 (entfallen)
+    """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung, Windows ohne Konsolenfenster ein Fenster"""  # v6.26
     try:
         if sys.platform.startswith("linux") and shutil.which("notify-send"):
             # subprocess.Popen(["notify-send", "-a", "webMobaLedLib", "webMobaLedLib", text])  # v5.09 (entfallen)
@@ -9522,6 +9547,8 @@ def notify_user(text: str) -> None:
         elif sys.platform == "darwin":
             # subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"webMobaLedLib\""])  # v5.09 (entfallen)
             subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"MobaLedLib Studio\""])  # v5.09
+        elif os.name == "nt":  # v6.26
+            start_message(text, error=False)  # v6.26: Windows ohne Konsolenfenster: Fenster mit der Meldung
     except OSError:
         pass
 
@@ -9725,6 +9752,9 @@ def main():
               + f"  Windows:  netstat -ano | findstr :{args.port}     dann   taskkill /PID <Nummer> /F\n"
               f"  Linux:    sudo ss -ltnp | grep :{args.port}       (laeuft der Dienst schon?  systemctl status mobaledlib-web)\n"
               f"  oder einen anderen Port waehlen:  python webmobaledlib.py --port {args.port + 1}\n")
+        start_message(f"Port {args.port} ist belegt" + (f" von {owner}" if owner else "") + ". Vermutlich laeuft noch eine frueher gestartete Instanz"  # v6.26
+                      + (f" (Version {info['version']}, Prozess {info['pid']})" if info else "") + ". Abhilfe: im Task-Manager python/pythonw beenden "  # v6.26
+                      "oder das andere Programm beenden, dann MobaLedLib Studio neu starten.")  # v6.26
         sys.exit(1)
     from _web import web_instance
     instance_lock = web_instance.acquire(args.port)
@@ -9747,9 +9777,12 @@ def main():
                 time.sleep(1.0)
         print(f"FEHLER: Eine andere Instanz hat den Start nicht abgeschlossen (Port {args.port}). Beenden: pkill -f webmobaledlib.py "
               "(Windows: Task-Manager), dann neu starten.")
+        start_message(f"Eine andere Instanz von MobaLedLib Studio hat den Start nicht abgeschlossen (Port {args.port}). "  # v6.26
+                      "Abhilfe: im Task-Manager python/pythonw beenden, dann neu starten.")  # v6.26
         sys.exit(1)
     globals()["_INSTANCE_LOCK"] = instance_lock            # offen halten bis zum Ende des Prozesses (sonst gibt der Garbage Collector sie frei)
-    if args.open_if_running and not sys.stdout.isatty():
+    # if args.open_if_running and not sys.stdout.isatty():  # v6.26 (entfallen)
+    if args.open_if_running and not sys.stdout.isatty() and os.name != "nt":  # v6.26: unter Windows ohne Konsolenfenster kein Fenster bei jedem Start
         # notify_user("webMobaLedLib startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09 (entfallen)
         notify_user("MobaLedLib Studio startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09
     web_logging.log_banner(logger, f"webmobaledlib.py Version {VERSION}", here, LOG_INFO)        # Kopf des Protokolls wie im Original
@@ -9874,5 +9907,18 @@ def main():
     print("Programm beendet.")
 
 
+def _report_start_failure():  # v6.26
+    """Unbehandelter Fehler beim Start: unter Windows ohne Konsolenfenster als Fenster melden (der Text steht im Protokoll)"""  # v6.26
+    files = [f for f in (LOGFILE, win_console.STATE.get("log") if win_console else None) if f]  # v6.26
+    start_message(f"MobaLedLib Studio wurde mit einem Fehler beendet: {sys.exc_info()[1]!r}\n\nMeldungen:\n" + "\n".join(files))  # v6.26
+
+
 if __name__ == "__main__":
-    main()
+    # main()  # v6.26 (entfallen)
+    try:  # v6.26
+        main()  # v6.26
+    except (SystemExit, KeyboardInterrupt):  # v6.26
+        raise  # v6.26
+    except BaseException:  # v6.26
+        _report_start_failure()  # v6.26
+        raise  # v6.26
