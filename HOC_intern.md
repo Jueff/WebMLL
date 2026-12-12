@@ -1,11 +1,38 @@
-Datei-Version: 1.212 (2026-12-12) - HOC_intern.md
-Stand: Version 6.23
+Datei-Version: 1.213 (2026-12-12) - HOC_intern.md
+Stand: Version 6.24
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.24 (2026-12-12): MLL-Arbeitsbereiche
+
+Anlass: Ein Anwender hat auf seiner Anlage mehrere unabhängige Bereiche mit je eigener LichtMaschine (Bahnhof Frankreich, Bahnhof Deutschland, Dorf Frankreich, Stadt Deutschland) und hatte im Excel-Programm je Bereich eine eigene Excel-Datei. Konzept „MLL-Arbeitsbereiche“ (Claude Doc vom 2026-12-12), von Harold freigegeben: Bereiche als Unterordner im Datenordner, Export und Import als `.MLL_WAF`.
+
+**Aufteilung:** Ein Arbeitsbereich enthält nur die Anlagendaten: Tabellen `<Präfix>_<Arbeitsmappe>.json` (darin auch COM-Port, ESP32-WLAN und -Optionen je Blatt), `pattern_pictures/`, `Sicherungen/` (Inkrementell speichern) und `tabellenabgleich*.json`. Global bleiben `MobaLedTest_config.json`, `MobaLedTest_param.json`, Erweiterungen, `esp32-ota.json`, Passwort, Netzwerk, Protokolle, Update-Dateien, NiceGUI-Speicher. Der Code trennte das schon fast: `ctrl.data_dir` für Anlagendaten, `userdata.data_dir()` für alles andere. Ausnahme waren Config und Param in `HeadlessAppController.readConfigData`, die jetzt aus `settings_dir` (Datenordner) gelesen werden.
+
+**Ordner:** Standard = Datenordner (unverändert für alle bisherigen Anwender). Weitere Bereiche in `<Datenordner>/Arbeitsbereiche/<Name>`, mit `arbeitsbereich.json` (Name, angelegt, Beschreibung, Herkunft). Aktiver Bereich in `<Datenordner>/arbeitsbereich_aktiv.json`, gilt ab dem nächsten Start; `arbeitsbereich.start()` legt den Bereich beim Start für die Laufzeit fest. Fehlt der Ordner des eingetragenen Bereichs, startet Standard (Warnung im Protokoll). Gelöschte Bereiche werden vorher vollständig als `.MLL_WAF` in `Arbeitsbereiche/_geloescht/` gesichert.
+
+**Bedienung:** Menü Datei → Arbeitsbereich (Untermenü, neu im Menübau: Eintrag mit Liste statt Funktion): Wechseln (speichert, `restart_program`), Neu (leer), Duplizieren (Kopie des aktiven Bereichs mit dem Stand im Speicher über `area_snapshot`, ohne Sicherungen und Zwischenstände), Umbenennen und Löschen (nicht Standard, nicht aktiv, nicht für den nächsten Start eingetragen), Exportieren (`.MLL_WAF`, ZIP mit `mll_arbeitsbereich.json`, wahlweise mit Sicherungen), Importieren (legt immer einen neuen Bereich an, Namensanfang der Tabellen wird angepasst, Obergrenze 500 MB). Namen: höchstens 60 Zeichen, keine Zeichen `\ / : * ? " < > |`, nicht `Standard`, keine Windows-Gerätenamen, nicht mit `_` oder `.` am Anfang, Groß/Klein zählt beim Vergleich nicht. Kopfzeile: Name des Bereichs neben der Version (Klick öffnet Wechseln) und im Titel des Browser-Reiters, sobald es mehr als Standard gibt. „Über“ zeigt Datenordner und Bereich. `web_settings_transfer`: Tabellen beim Übernehmen in den aktiven Bereich.
+
+**Tests:** `test_arbeitsbereich.py` 1.00 (9 Tests: Standard, Namen, Dateiauswahl, Neu leer und Duplizieren, Wechsel, fehlender Bereich, Umbenennen und Löschen mit Regeln, Export/Import mit anderem Präfix, Einstellungsübernahme in den Bereich). `test_userdata.py` unverändert grün. Browser (Playwright, NiceGUI 4.1.0): Neu, Wechsel mit Neustart (Kopfzeile und Reitertitel zeigen den Bereich), Duplizieren, Export (Download), Import, Löschen. NiceGUI 3.19.0: Untermenü und Duplizieren-Dialog.
+
+**Nicht geprüft:** Windows (Pfade mit Leerzeichen und Umlauten im Namen, Umbenennen nur in Groß/Klein), Raspberry Pi als Dienst (Neustart durch systemd) und mehrere Browser gleichzeitig, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.24 | VERSION, REQUIRED_FILES, Start mit `arbeitsbereich.start()`, Untermenü Datei → Arbeitsbereich, `area_snapshot`, Anzeige in Kopfzeile und Reitertitel, Über-Fenster |
+| `arbeitsbereich.py` | 1.00 | neu: Logik der Arbeitsbereiche (nur Standardbibliothek) |
+| `_web/web_arbeitsbereich.py` | 1.00 | neu: Fenster der Arbeitsbereiche |
+| `headless/headless_app_controller.py` | 1.11 | `settings_dir` für Config und Param, `data_dir` = Anlagendaten |
+| `_web/web_settings_transfer.py` | 1.01 | Tabellen aus dem und in den aktiven Bereich (`area_dir`) |
+| `csv/Web_Languages.csv` | – | 58 neue Zeilen (7 Sprachen, Übersetzungen von Claude, von Muttersprachlern prüfen) |
+| `test_arbeitsbereich.py` | 1.00 | neu |
+| `wiki/webmobaledlib/pg_speichern.txt` | 1.13 | Abschnitt Arbeitsbereiche, Eintrag in der Tabelle Menü Datei |
 
 ---
 

@@ -1,8 +1,8 @@
-# Datei-Version: 6.23 (2026-12-12) - webmobaledlib.py
+# Datei-Version: 6.24 (2026-12-12) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.23
+# Version:        6.24
 # Last Update:    2026-12-12
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -504,6 +504,10 @@
 #                     test_port_type_check 1.00); PR 141: Beenden ohne Rueckfrage, wenn nichts geaendert wurde (nothing_to_save, finish_quit, Zeilen mit # v6.22, test_quit_unchanged 1.00)
 #   6.23  2026-12-12  Windows 11 Smart App Control: PlatformIO ueber "python.exe -m platformio" (pio.cmd in penv\mll_bin) statt ueber das gesperrte pio.exe (M08_ARDUINO 1.47,
 #                     headless_esp32_ota 1.17, headless_extensions 1.05, install_windows.bat 1.16, test_pio_sac_shim 1.00); Anleitung, START_HIER und Wiki: ZIP vor dem Entpacken entsperren
+#   6.24  2026-12-12  MLL-Arbeitsbereiche (Wunsch eines Anwenders: mehrere unabhaengige Anlagenteile mit je eigener LichtMaschine): Menue
+#                     Datei -> Arbeitsbereich (Wechseln, Neu, Duplizieren, Umbenennen, Loeschen, Exportieren, Importieren als .MLL_WAF); Anlagendaten
+#                     im Ordner Arbeitsbereiche/<Name> des Datenordners, Einstellungen global; Name in der Kopfzeile und im Browser-Reiter
+#                     (arbeitsbereich 1.00, web_arbeitsbereich 1.00, headless_app_controller 1.11, web_settings_transfer 1.01, test_arbeitsbereich 1.00)
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -899,6 +903,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M06_Write_Header.py": "1.27", "_web/web_serial.py": "1.39", "proggen/M07_COM_Port.py": "1.24", "proggen/M07_COM_Port_New.py": "1.31",  # v6.22
     "proggen/M28_Diverse.py": "1.04",  # v6.22
     "proggen/M08_ARDUINO.py": "1.47", "headless/headless_esp32_ota.py": "1.17", "headless/headless_extensions.py": "1.05",  # v6.23 (Smart App Control)
+    "arbeitsbereich.py": "1.00", "_web/web_arbeitsbereich.py": "1.00", "headless/headless_app_controller.py": "1.11", "_web/web_settings_transfer.py": "1.01",  # v6.24 (Arbeitsbereiche)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1133,13 +1138,18 @@ def start_backend():
     ARGS = {"loaddatafile": "True", "logfilename": LOGFILE}        # wie COMMAND_LINE_ARG_DICT im Original
     if LOG_INFO["level_explicit"]:
         ARGS["logging_level"] = LOG_INFO["level"]
+    import arbeitsbereich  # v6.24
+    area_dir = arbeitsbereich.start()  # v6.24: Ordner der Anlagendaten des aktiven Arbeitsbereichs (Standard: der Datenordner)
     try:  # v4.24: bereitgelegte Einstellungen von einem anderen PC uebernehmen, BEVOR die Konfiguration geladen wird
         from _web import web_settings_transfer as _wst  # v4.24
-        _wst.apply_pending(userdata.data_dir())  # v4.24
+        # _wst.apply_pending(userdata.data_dir())  # v4.24  # v6.24 (entfallen)
+        _wst.apply_pending(userdata.data_dir(), area_dir)  # v6.24: Tabellen in den aktiven Arbeitsbereich
     except Exception:  # noqa: BLE001  # v4.24
         logger.exception("Uebernahme der Einstellungen fehlgeschlagen")  # v4.24
-    ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=userdata.data_dir())
+    # ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=userdata.data_dir())  # v6.24 (entfallen)
+    ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=area_dir, settings_dir=userdata.data_dir())  # v6.24
     logger.info("MLL Proggenerator %s, Datenordner %s", getattr(ctrl, "ProgVersion", "?"), userdata.data_dir())
+    logger.info("Arbeitsbereich %s, Anlagendaten in %s", arbeitsbereich.current_name(), area_dir)  # v6.24
     logger.info("Tk: %s", "echtes unsichtbares Wurzelfenster (MLL_TK_ROOT=1)" if globals().get("_hidden_root") is not None else "Ersatz no_tk (kein Tk noetig)")
     if globals().get("_hidden_root") is not None:
         ctrl.attach_tk_root(_hidden_root)       # Uebergang: Tk-Formulare erwarten ein Tk-Widget als Controller
@@ -2284,7 +2294,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
 # VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
 # VERSION = "6.22 (2026-12-12)"  # v6.22  # v6.23 (entfallen)
-VERSION = "6.23 (2026-12-12)"  # v6.23
+# VERSION = "6.23 (2026-12-12)"  # v6.23  # v6.24 (entfallen)
+VERSION = "6.24 (2026-12-12)"  # v6.24
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -3043,6 +3054,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             # ui.label("(Prototyp)").classes("text-h5 mll-proto")  # v1.96 (entfallen)
         # ui.label(f"webMobaLedLib {VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft  # v5.08 (entfallen)
         ui.label(f"{VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft; ohne Programmnamen  # v5.08
+        try:  # v6.24: Name des Arbeitsbereichs (nur wenn es mehr als Standard gibt), auch im Titel des Browser-Reiters
+            from _web import web_arbeitsbereich as _wab  # v6.24
+            import arbeitsbereich as _ab  # v6.24
+            _area_text = _wab.header_text()  # v6.24
+            if _area_text:  # v6.24
+                ui.label(_area_text).classes("text-caption text-weight-bold mll-area").style("color:#1565c0;cursor:pointer").tooltip(tr("Arbeitsbereich wechseln")).on("click", _wab.switch_area)  # v6.24
+                ui.page_title("MobaLedLib Studio – " + _ab.current_name())  # v6.24
+        except Exception:  # noqa: BLE001  # v6.24
+            logger.exception("Anzeige des Arbeitsbereichs")  # v6.24
 
         # -------------------------------------------------------------- Menue (wie im Tk-Hauptfenster); im kompakten Layout in der Kopfzeile
         menu_slot = ui.row().classes("items-center gap-0 mll-menu")
@@ -6868,7 +6888,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def about():
         # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + "\nWeb-Oberfläche: webMobaLedLib " + VERSION + "\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n" + ctrl.data_dir, 64, "About")  # v2.20 (entfallen)
         # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche: webMobaLedLib ') + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09 (entfallen)
-        X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09
+        # X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09  # v6.24 (entfallen)
+        import arbeitsbereich  # v6.24
+        X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + userdata.data_dir()  # v6.24
+                   + "\n\n" + tr("Arbeitsbereich: {name}", name=arbeitsbereich.current_name()) + "\n" + ctrl.data_dir, 64, "About")  # v6.24
 
     async def show_logfile():
         """Protokoll anzeigen: die letzten Zeilen der aktuellen Datei (reichen sie nicht, auch der Rest der vorigen, gedrehten Datei),
@@ -8603,11 +8626,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Menue Werkzeuge, Wartung …: Entwicklungsumgebung (PlatformIO oder ARDUINO-IDE) und Update der Bibliotheken, vorher Reiter der Hardware Optionen"""  # v5.49
         await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="wartung"), "Wartung")()  # v5.49
 
+    def area_snapshot(target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
+        import ExcelAPI.XLA_Application as P01  # v6.24
+        sync_all_sheets()  # v6.24
+        for w in list(P01.Workbooks):  # v6.24
+            w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
+
+    from _web import web_arbeitsbereich  # v6.24
+    web_arbeitsbereich.install(settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24
+
     MENU = {
         "Datei": [
             ("Speichern (Strg+S)", permanent_save),  # v4.38 (Issue 49)
             ("Jetzt zwischenspeichern", autosave_manual),
             None,
+            ("Arbeitsbereich", web_arbeitsbereich.menu_entries()),  # v6.24: Untermenue
+            None,  # v6.24
             ("ProgrammGenerator-Workbook von Datei lesen", run_command(lambda: wb.Load(), "Workbook lesen", live=False)),
             ("ProgrammGenerator-Workbook speichern als", run_command(lambda: (sync_all_sheets(), wb.Save()), "Workbook speichern")),
             ("Inkrementell speichern", incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)
@@ -8688,6 +8722,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     for entry in items:
                         if entry is None:
                             ui.separator()
+                        elif isinstance(entry[1], (list, tuple)):  # v6.24: Untermenue (Datei -> Arbeitsbereich)
+                            with ui.menu_item(entry[0], auto_close=False):  # v6.24
+                                with ui.item_section().props("side"):  # v6.24
+                                    ui.icon("keyboard_arrow_right")  # v6.24
+                                with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24
+                                    for sub in entry[1]:  # v6.24
+                                        if sub is None:  # v6.24
+                                            ui.separator()  # v6.24
+                                        else:  # v6.24
+                                            ui.menu_item(sub[0], on_click=sub[1])  # v6.24
                         else:
                             # ui.menu_item(entry[0], on_click=entry[1])  # v4.51 (entfallen)
                             mi = ui.menu_item(entry[0], on_click=entry[1])  # v4.51
