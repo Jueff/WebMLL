@@ -26,6 +26,7 @@ from _web import web_toolbar  # v1.02
 from _web import web_dialogs  # v1.04
 from _web.timeline_modules import TimelineModulesMixin  # v1.11
 from _web.timeline_tabs import TimelineTabsMixin  # v1.09
+# from _web.timeline_pictures import insert_picture, delete_picture  # v1.04  # v1.12 (entfallen)
 from _web.timeline_pictures import insert_picture, delete_picture, picture_columns, move_picture  # v1.12
 import logging  # v1.00
 from nicegui import ui  # v1.00
@@ -36,6 +37,7 @@ from _web.web_i18n import tr  # v1.00
 
 logger=logging.getLogger(__name__)  # v1.00
 
+# def picture_layout(shapes, prefix=312, step_width=66):  # v1.01  # v1.12 (entfallen)
 def picture_layout(shapes, prefix=312, step_width=66, columns=None):  # v1.12
 #     """Bilder nach ihrer gespeicherten Reihenfolge unter Spalten 2, 4, 6 usw.; Größen bleiben erhalten."""  # v1.01  # v1.07 (entfallen)
     """Bilder unter Spalten 2, 4, 6 usw. auf Spaltenbreite skalieren; Quelldaten bleiben erhalten."""  # v1.07
@@ -533,6 +535,7 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 #                 height=max(height,y+h)  # v1.00  # v1.01 (entfallen)
 #         self.picture_area.style(f'height:{height}px')  # v1.00  # v1.01 (entfallen)
     def show_pictures(self,pattern):  # v1.01
+#         pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01  # v1.12 (entfallen)
         positions={web_pattgen.picture_url(path):column for path,column in picture_columns(self.page,self.ws).items()}  # v1.12
         pictures=picture_layout(self.shapes_payload(self.ws),columns=positions)  # v1.12
 #         if not pictures:  # v1.01  # v1.05 (entfallen)

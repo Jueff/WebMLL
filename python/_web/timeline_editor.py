@@ -303,6 +303,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #  (entfallen)
     async def set_channel_color(self, index, color, led_group=False):  # v1.08
         with self.root:  # v1.08
+#             indices=range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,)  # v1.08  # v1.09 (entfallen)
             bounds=self.channel_number_group(index) if led_group else None  # v1.09
             indices=range(bounds[1],bounds[2]) if bounds else (range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,))  # v1.09
             color=self.normalize_hex(color)  # v1.08
@@ -824,13 +825,18 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
 
     def channel_number_group(self, channel_index):  # v1.08
+#         """Drei Zeilen je LED; der Startkanal bestimmt nur die Buchstabenfolge."""  # v1.08  # v1.09 (entfallen)
+#         if self.pattern.hsv or self.pattern.channels < 3:return None  # v1.08  # v1.09 (entfallen)
         """Erste LED nur mit verbleibenden Kanälen, danach vollständige RGB-Gruppen."""  # v1.09
         if self.pattern.hsv:return None  # v1.09
 #         physical=(int(self.pattern.start)+channel_index)//3  # v1.08 (entfallen)
+#         physical=channel_index//3  # v1.08  # v1.09 (entfallen)
         physical=(int(self.pattern.start)+channel_index)//3  # v1.09
 #         first=max(0,physical*3-int(self.pattern.start))  # v1.08 (entfallen)
+#         first=physical*3  # v1.08  # v1.09 (entfallen)
         first=max(0,physical*3-int(self.pattern.start))  # v1.09
 #         end=min(self.pattern.channels,(physical+1)*3-int(self.pattern.start))  # v1.08 (entfallen)
+#         end=min(self.pattern.channels,first+3)  # v1.08  # v1.09 (entfallen)
         end=min(self.pattern.channels,(physical+1)*3-int(self.pattern.start))  # v1.09
         letters=tuple(('R','G','B')[(int(self.pattern.start)+ch)%3] for ch in range(first,end))  # v1.08
         return physical+1,first,end,letters  # v1.08
@@ -849,6 +855,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         return tuple((round(255 * self.visual_level(step.values[c] if c < len(step.values) else '')) for c in group))  # v1.00
 
     def rgb_visual_group(self, channel_index):  # v1.08
+#         first=(channel_index//3)*3  # v1.08  # v1.09 (entfallen)
+#         return (first,first+1,first+2) if first+2<self.pattern.channels else None  # v1.08  # v1.09 (entfallen)
         return self.rgb_group(channel_index)  # v1.09
 
     def rgb_color_group(self, channel_index):  # v1.08
@@ -914,6 +922,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if self.pattern.hsv:  # v1.04
             return self.hsv_visual_html(channel_index,step_index)  # v1.04
 #         group = self.rgb_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08 (entfallen)
+#         group = self.rgb_visual_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08  # v1.09 (entfallen)
         group = self.shared_rgb_group(channel_index)  # v1.09
         base = self.pattern.channel_defs[channel_index].background  # v1.00
         if not group and self.pattern.channels>=3 and self.normalize_hex(base)=='#FFFFFF':  # v1.08
@@ -1267,14 +1276,17 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                         ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.08 (entfallen)
 #                     # hint = ('H', 'S', 'V')[ch] if self.pattern.hsv and ch < 3 else ''  # v1.08  # v1.08 (entfallen) (entfallen)
 #                     hint = hsv_label  # v1.08 (entfallen)
+#                     group_end=(ch+1)%3==0 or ch==self.pattern.channels-1  # v1.08  # v1.09 (entfallen)
                     bounds=self.channel_number_group(ch)  # v1.09
                     led,first,end,_=bounds if bounds else (ch//3+1,(ch//3)*3,min((ch//3)*3+3,self.pattern.channels),())  # v1.09
                     group_end=ch==end-1  # v1.09
 #                     ui.label(str(ch+1)).classes('cell data-cell'+(' led-group-end' if group_end else '')).props(f'data-channel-number={ch+1}')  # v1.08 (entfallen)
+#                     first=(ch//3)*3;end=min(first+3,self.pattern.channels)  # v1.08  # v1.09 (entfallen)
 
                     if ch==first:  # v1.08
 #                         with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:repeat({end-first},1fr)'):  # v1.08  # v1.08 (entfallen)
                         with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:{"25px "*(end-first-1)}minmax(0,1fr)'):  # v1.08
+#                             with ui.label(str(ch//3+1)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu').props(f'data-led-number={ch//3+1}'):  # v1.08  # v1.09 (entfallen)
                             with ui.label(str(led)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu;display:flex;flex-direction:column;align-items:center;justify-content:center').props(f'data-led-number={led}'):  # v1.09
                                 self.channel_color_menu(first,led_group=True)  # v1.08
 #                                 if not self.pattern.hsv and not self.pattern.rgb_together and self.rgb_group(first) is not None:  # v1.09  # v1.09 (entfallen)
@@ -1307,6 +1319,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                         v = s.values[ch] if ch < len(s.values) else ''  # v1.00
 #                         group = self.rgb_group(ch) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00  # v1.05 (entfallen)
 #                         group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.08 (entfallen)
+#                         group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08  # v1.09 (entfallen)
                         group = self.rgb_group(ch) if self.pattern.hsv else self.shared_rgb_group(ch)  # v1.09
                         group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
                         with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')):  # v1.08

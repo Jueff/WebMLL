@@ -54,25 +54,38 @@ class CellTests(unittest.TestCase):  # v1.00
             with use_language(lang):  # v1.05
                 for caption,color in CHANNEL_COLOR_PRESETS:self.assertEqual(tr(caption),rows[caption][lang])  # v1.05
 
+#     def test_channel_number_groups_keep_three_rows_for_every_start(self):  # v1.05  # v1.06 (entfallen)
     def test_channel_number_groups_follow_physical_start(self):  # v1.06
         e=self.editor()  # v1.05
         for start in StartChannel:  # v1.05
             e.pattern.start=start  # v1.05
+#             for count in (3,4,5,6,7):  # v1.05  # v1.06 (entfallen)
             for count in (1,2,3,4,5,6,7):  # v1.06
                 e.pattern.channels=count  # v1.05
                 for ch in range(count):  # v1.05
                     led,first,end,letters=e.channel_number_group(ch)  # v1.05
+#                     self.assertEqual(led,ch//3+1)  # v1.05  # v1.06 (entfallen)
+#                     self.assertEqual(first,(ch//3)*3);self.assertEqual(end,min(first+3,count))  # v1.05  # v1.06 (entfallen)
+#                     self.assertTrue(first<=ch<end<=count)  # v1.05  # v1.06 (entfallen)
                     physical=(int(start)+ch)//3  # v1.06
                     self.assertEqual(led,physical+1)  # v1.06
                     self.assertEqual(first,max(0,physical*3-int(start)))  # v1.06
                     self.assertEqual(end,min(count,(physical+1)*3-int(start)))  # v1.06
                     self.assertEqual(letters[ch-first],('R','G','B')[(int(start)+ch)%3])  # v1.05
         e.pattern.hsv=True;self.assertIsNone(e.channel_number_group(0))  # v1.05
+#         e.pattern.hsv=False;e.pattern.channels=2;self.assertIsNone(e.channel_number_group(0))  # v1.05  # v1.06 (entfallen)
 
+#     def test_rgb_graphics_stay_in_displayed_led_groups(self):  # v1.05  # v1.06 (entfallen)
     def test_rgb_graphics_follow_physical_groups(self):  # v1.06
         e=self.editor();e.pattern.rgb_together=True;e.pattern.graphic=True;e.ensure_values()  # v1.05
         for start in StartChannel:  # v1.05
             e.pattern.start=start;e.pattern.steps[0].values=['0']*6  # v1.05
+#             red=next(ch for ch in range(3) if (int(start)+ch)%3==0)  # v1.05  # v1.06 (entfallen)
+#             e.pattern.steps[0].values[red]='15';before=deepcopy(e.pattern)  # v1.05  # v1.06 (entfallen)
+#             for ch in range(6):self.assertEqual(e.rgb_visual_group(ch),tuple(range((ch//3)*3,(ch//3)*3+3)))  # v1.05  # v1.06 (entfallen)
+#             self.assertEqual(e.rgb_visual_at((0,1,2),0),(255,0,0))  # v1.05  # v1.06 (entfallen)
+#             self.assertIn('rgb(255,0,0)',e.pattern_visual_html(0,0))  # v1.05  # v1.06 (entfallen)
+#             for ch in (1,2,4,5):self.assertEqual(e.pattern_visual_html(ch,0),'')  # v1.05  # v1.06 (entfallen)
             first=(3-int(start))%3  # v1.06
             e.pattern.steps[0].values[first]='15';before=deepcopy(e.pattern)  # v1.06
             for ch in range(first):self.assertIsNone(e.rgb_visual_group(ch))  # v1.06
@@ -81,6 +94,7 @@ class CellTests(unittest.TestCase):  # v1.00
             self.assertIn('rgb(255,0,0)',e.pattern_visual_html(first,0))  # v1.06
             for ch in (first+1,first+2):self.assertEqual(e.pattern_visual_html(ch,0),'')  # v1.06
             self.assertEqual(e.pattern,before)  # v1.05
+#         e.pattern.channels=5;self.assertIsNone(e.rgb_visual_group(3))  # v1.05  # v1.06 (entfallen)
 
     def test_separate_rgb_graphics_use_each_channel_and_start_color(self):  # v1.05
         from _web.timeline_editor import CHANNEL_COLOR_PRESETS  # v1.05
@@ -177,6 +191,11 @@ class CellTests(unittest.TestCase):  # v1.00
             self.assertEqual(e.pattern.steps[0].values[:3],[str(m),str(round(128*m/255)) if round(128*m/255) else '',''])  # v1.00
         e.apply_rgb_color(0,1,'#000000');self.assertEqual(e.pattern.steps[0].values[:3],['','',''])  # v1.00
 
+#     def test_color_respects_displayed_groups_and_hsv(self):  # v1.05  # v1.06 (entfallen)
+#         e=self.editor();e.pattern.start=StartChannel.GRUEN  # v1.05  # v1.06 (entfallen)
+#         self.assertTrue(e.apply_rgb_color(0,0,'#ffffff'));self.assertEqual(e.pattern.steps[0].values[:3],['15']*3)  # v1.05  # v1.06 (entfallen)
+#         self.assertTrue(e.apply_rgb_color(0,3,'#ffffff'));self.assertEqual(e.pattern.steps[0].values[3:6],['15']*3)  # v1.05  # v1.06 (entfallen)
+#         e.pattern.channels=5;before=deepcopy(e.pattern.steps)  # v1.05  # v1.06 (entfallen)
     def test_color_respects_physical_groups_and_hsv(self):  # v1.06
         e=self.editor();e.pattern.start=StartChannel.GRUEN;before=deepcopy(e.pattern.steps)  # v1.06
         self.assertFalse(e.apply_rgb_color(0,0,'#ffffff'));self.assertEqual(e.pattern.steps,before)  # v1.06
@@ -193,12 +212,17 @@ class CellTests(unittest.TestCase):  # v1.00
             for bits in (1,4,8):  # v1.05
                 for together in (False,True):  # v1.05
                     e=self.editor();e.pattern.start=start;e.pattern.bits=bits;e.pattern.rgb_together=together  # v1.05
+#                     before=deepcopy(e.pattern.steps);self.assertTrue(e.apply_rgb_color(0,4,'#ff8040'))  # v1.05  # v1.06 (entfallen)
                     first=(3-int(start))%3;group=tuple(range(first,first+3))  # v1.06
                     before=deepcopy(e.pattern.steps);self.assertTrue(e.apply_rgb_color(0,first,'#ff8040'))  # v1.06
                     expected=[round(v*((1<<bits)-1)/255) for v in (255,128,64)]  # v1.05
+#                     for ch in range(3,6):self.assertEqual(e.pattern_cell_value(e.pattern.steps[0].values[ch]),expected[(int(start)+ch)%3])  # v1.05  # v1.06 (entfallen)
+#                     self.assertEqual(e.pattern.steps[0].values[:3],before[0].values[:3])  # v1.05  # v1.06 (entfallen)
                     for ch in group:self.assertEqual(e.pattern_cell_value(e.pattern.steps[0].values[ch]),expected[(int(start)+ch)%3])  # v1.06
                     for ch in set(range(6))-set(group):self.assertEqual(e.pattern.steps[0].values[ch],before[0].values[ch])  # v1.06
                     self.assertEqual(e.pattern.steps[1],before[1])  # v1.05
+#                     preview=e.rgb_visual_at((3,4,5),0)  # v1.05  # v1.06 (entfallen)
+#                     self.assertEqual(preview,tuple(round(v*255/((1<<bits)-1)) for v in expected))  # v1.05  # v1.06 (entfallen)
                     self.assertEqual(e.rgb_visual_at(group,0),tuple(round(v*255/((1<<bits)-1)) for v in expected))  # v1.06
 
     def test_paste_block_and_undo_restore_independent_values(self):  # v1.00
