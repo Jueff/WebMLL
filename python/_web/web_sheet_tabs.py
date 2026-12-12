@@ -1,12 +1,14 @@
-# Datei-Version: 1.06 (2026-12-04) - web_sheet_tabs.py
+# Datei-Version: 1.07 (2026-12-12) - web_sheet_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_sheet_tabs.py
 # Path:           _web/web_sheet_tabs.py
-# Version:        1.06
-# Last Update:    2026-12-04
+# Version:        1.07
+# Last Update:    2026-12-12
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-12  Fehler Tabelle verstecken: Systemblaetter (Config, Languages ...) zaehlen nicht als sichtbar (can_hide, next_after_hide);
+#                     Callback can_hide_tab(name); Dialog Versteckte Tabellen wird nach dem Schliessen geloescht. Zeilen mit '# v1.07'
 #   1.06 2026-12-04 moosbewohner: Optionale Begriffe für Timeline-Reiter; Vorgaben des Programmgenerators bleiben gleich.
 #   1.05  2026-11-18  Zweistufige Auswahl der Spalten und Zielseiten
 #   1.04  2026-11-18  Spaltenbreiten ueber Kontextmenue auf ausgewaehlte Datenblaetter uebertragen
@@ -174,6 +176,22 @@ def plan_move(all_names, visible_names, name, before=None):
     return new  # v1.01
 
 
+def can_hide(shown_names, name=None) -> bool:  # v1.07
+    """Darf der Reiter name versteckt werden? shown_names: regulaere Reiter (ohne Systemblaetter). Mindestens ein anderer Reiter bleibt sichtbar."""  # v1.07
+    rest = [n for n in shown_names if n != name]  # v1.07
+    return len(rest) >= 1  # v1.07
+
+
+def next_after_hide(shown_names, name):  # v1.07
+    """Welcher Reiter wird aktiv, wenn der aktive Reiter name versteckt wird? Der rechte Nachbar, am Ende der linke; nur regulaere Reiter."""  # v1.07
+    rest = [n for n in shown_names if n != name]  # v1.07
+    if not rest:  # v1.07
+        return None  # v1.07
+    if name not in shown_names:  # v1.07: Systemblatt, das nur als aktives Blatt dasteht
+        return rest[0]  # v1.07
+    return rest[min(shown_names.index(name), len(rest) - 1)]  # v1.07
+
+
 def plan_step(all_names, visible_names, name, step):
     """Wie plan_move, den Reiter um einen sichtbaren Reiter nach links (step -1) oder rechts (step +1) verschieben; None am Rand"""
     visible = [n for n in visible_names if n in all_names]
@@ -269,7 +287,8 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
             if not can_right:
                 item.disable()
             ui.separator()
-            can_hide = callbacks.get("can_hide", lambda: False)()  # v1.03
+            # can_hide = callbacks.get("can_hide", lambda: False)()  # v1.03  # v1.07 (entfallen)
+            can_hide = callbacks["can_hide_tab"](name) if "can_hide_tab" in callbacks else callbacks.get("can_hide", lambda: False)()  # v1.07: Programmgenerator prueft je Reiter
 #             item = ui.menu_item(tr("Tabelle verstecken"), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06 (entfallen)
             item = ui.menu_item(tr(labels.get("Tabelle verstecken","Tabelle verstecken")), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06
             if not can_hide:  # v1.03
@@ -317,6 +336,7 @@ def show_hidden_dialog(ui, names, on_show, labels=None):  # v1.06
         with ui.row().classes("justify-end w-full gap-2"):  # v1.03
             ui.button(tr("Abbrechen"), on_click=dlg.close).props("flat no-caps")  # v1.03
             ui.button(tr("Einblenden"), on_click=lambda: apply([n for n, b in boxes.items() if b.value])).props("color=primary no-caps")  # v1.03
+    dlg.on("hide", lambda _e: dlg.delete())  # v1.07: geschlossene Dialoge nicht ansammeln
     dlg.open()  # v1.03
 
 

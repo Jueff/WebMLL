@@ -1,11 +1,31 @@
-Datei-Version: 1.213 (2026-12-12) - HOC_intern.md
-Stand: Version 6.24
+Datei-Version: 1.214 (2026-12-12) - HOC_intern.md
+Stand: Version 6.25
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.25 (2026-12-12): Tabellen verstecken und einblenden
+
+Anlass: Fehlermeldung eines Anwenders, von Harold nachgestellt. Nach dem Verstecken mehrerer Blätter (eigene Kopien von DCC und Examples) über das Kontextmenü der Reiter erschienen Systemblätter wie `Config` oder `Languages` als Reiter, obwohl „Versteckte Tabellen anzeigen“ aus war. Diese ließen sich dann selbst verstecken, und das Wiedereinblenden wirkte scheinbar nicht.
+
+**Ursache:** `tab_can_hide` und `tab_hide` zählten alle Blätter ohne `user_hidden` als sichtbar, auch die vom Programm ausgeblendeten Systemblätter. Wurde das aktive Blatt versteckt, wählte `tab_hide` den Nachbarn in der Reihenfolge der Arbeitsmappe; Kopien stehen dort hinter den Systemblättern, so wurde `Config`, `Named_Ranges` oder `Languages` aktiv und erschien über die Regel „das aktive Blatt ist immer sichtbar“. Im Cloud-Browser nachgestellt (NiceGUI 3.19.0 und 4.1.0).
+
+**Lösung:** Eine Regel für Reiter, Verstecken und Einblenden: `sheet_allowed` (Systemblätter nur mit „Versteckte Tabellen anzeigen“) und `sheet_shown` (erlaubt und nicht versteckt). Verstecken ist nur möglich, wenn ein anderer regulärer Reiter bleibt; der Nachfolger kommt nur aus den regulären Reitern (`web_sheet_tabs.can_hide`, `next_after_hide`). Ein Systemblatt, das nur als aktives Blatt dasteht, wird beim Verstecken nicht markiert, nur verlassen. Der Dialog „Versteckte Tabellen“ bietet keine Systemblätter an, wechselt nach dem Einblenden von einem Systemblatt auf das erste eingeblendete Blatt und wird außerhalb des Reiter-Kontextmenüs angelegt (das Menü wird beim Neuaufbau der Reiter gelöscht); geschlossene Dialoge werden gelöscht.
+
+**Tests:** `test_sheet_tabs_hide.py` 1.00 (4 Tests). `test_timeline_tabs` und `test_protocol_switch` grün. Browser (Playwright, NiceGUI 3 und 4): drei Kopien von DCC anlegen, Examples und die Kopien einzeln verstecken, alle wieder einblenden, einzeln einblenden, alle Blätter bis auf eines verstecken: kein Systemblatt erscheint, das letzte Blatt lässt sich nicht verstecken.
+
+**Nicht nachgestellt:** „Alle vier einblenden, es passiert nichts“ trat im Cloud-Browser nicht auf. Vermutlich Folge des aktiven Systemblatts; der Dialog liegt jetzt außerhalb des Menüs. Bitte am PC prüfen. Wer schon ein verstecktes `Config` in der Arbeitsmappe hat, merkt davon nichts mehr (es wird nicht mehr angeboten).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.25 | VERSION, REQUIRED_FILES; `sheet_allowed`, `sheet_shown`, `shown_sheet_names`; `tab_can_hide`, `tab_hide`, `hidden_sheet_names`, `tab_show_hidden` nach der gemeinsamen Regel; Dialog in `tabs_host` |
+| `_web/web_sheet_tabs.py` | 1.07 | `can_hide`, `next_after_hide`; Callback `can_hide_tab(name)`; Dialog wird nach dem Schließen gelöscht |
+| `test_sheet_tabs_hide.py` | 1.00 | neu: Tests für Verstecken |
 
 ---
 

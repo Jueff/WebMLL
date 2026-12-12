@@ -1,8 +1,8 @@
-# Datei-Version: 6.24 (2026-12-12) - webmobaledlib.py
+# Datei-Version: 6.25 (2026-12-12) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.24
+# Version:        6.25
 # Last Update:    2026-12-12
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -508,6 +508,12 @@
 #                     Datei -> Arbeitsbereich (Wechseln, Neu, Duplizieren, Umbenennen, Loeschen, Exportieren, Importieren als .MLL_WAF); Anlagendaten
 #                     im Ordner Arbeitsbereiche/<Name> des Datenordners, Einstellungen global; Name in der Kopfzeile und im Browser-Reiter
 #                     (arbeitsbereich 1.00, web_arbeitsbereich 1.00, headless_app_controller 1.11, web_settings_transfer 1.01, test_arbeitsbereich 1.00)
+#   6.25  2026-12-12  Fehlermeldung eines Anwenders: Beim Verstecken von Tabellen (Kontextmenue am Reiter) zaehlten die Systemblaetter (Config, Languages,
+#                     Named_Ranges ...) als sichtbar. Wurde das aktive Blatt versteckt, sprang die Anzeige auf ein Systemblatt, das dann trotz
+#                     "Versteckte Tabellen anzeigen = aus" als Reiter erschien und selbst versteckt werden konnte. Jetzt gilt fuer Reiter,
+#                     Verstecken und Einblenden dieselbe Regel (sheet_allowed, sheet_shown); der Dialog Versteckte Tabellen bietet keine
+#                     Systemblaetter an, wechselt nach dem Einblenden von einem Systemblatt weg und liegt ausserhalb des Reiter-Menues
+#                     (web_sheet_tabs 1.07, test_sheet_tabs_hide 1.00). Zeilen mit '# v6.25'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -904,6 +910,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M28_Diverse.py": "1.04",  # v6.22
     "proggen/M08_ARDUINO.py": "1.47", "headless/headless_esp32_ota.py": "1.17", "headless/headless_extensions.py": "1.05",  # v6.23 (Smart App Control)
     "arbeitsbereich.py": "1.00", "_web/web_arbeitsbereich.py": "1.00", "headless/headless_app_controller.py": "1.11", "_web/web_settings_transfer.py": "1.01",  # v6.24 (Arbeitsbereiche)
+    "_web/web_sheet_tabs.py": "1.07",  # v6.25 (Tabelle verstecken)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2295,7 +2302,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
 # VERSION = "6.22 (2026-12-12)"  # v6.22  # v6.23 (entfallen)
 # VERSION = "6.23 (2026-12-12)"  # v6.23  # v6.24 (entfallen)
-VERSION = "6.24 (2026-12-12)"  # v6.24
+# VERSION = "6.24 (2026-12-12)"  # v6.24  # v6.25 (entfallen)
+VERSION = "6.25 (2026-12-12)"  # v6.25
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -4081,18 +4089,32 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     tabs_guard = {"on": False}
     tab_names: list = []                          # Namen der angezeigten Reiter
 
+    def sheet_allowed(ws_):  # v6.25: Blatt darf als Reiter erscheinen (Systemblaetter wie Config, Languages, Named_Ranges nur mit "versteckte Tabellen anzeigen"); user_hidden bleibt unberuecksichtigt
+        show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25
+        if show_hidden:  # v6.25
+            return True  # v6.25
+        try:  # v6.25
+            vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25
+        except Exception:                    # noqa: BLE001  # v6.25
+            vis = True  # v6.25
+        return vis is not False and ws_.Name != M02.ConfigSheet  # v6.25: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen)
+
+    def sheet_shown(ws_):  # v6.25: Blatt steht regulaer als Reiter da (erlaubt und nicht vom Anwender versteckt)
+        return sheet_allowed(ws_) and not getattr(ws_, "user_hidden", False)  # v6.25
+
     def visible_sheet_names():
         names = []
-        show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"
+        # show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
         for ws_ in wb.sheets:
-            try:
-                vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)
-            except Exception:                    # noqa: BLE001
-                vis = True
+            # try:  # v6.25 (entfallen)
+            #     vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25 (entfallen)
+            # except Exception:                    # noqa: BLE001  # v6.25 (entfallen)
+            #     vis = True  # v6.25 (entfallen)
             # if vis is not False or show_hidden:  # v3.90 (entfallen)
-            if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"
-                vis = False  # v3.91
-            if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen
+            # if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
+            #     vis = False  # v3.91  # v6.25 (entfallen)
+            # if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen  # v6.25 (entfallen)
+            if sheet_shown(ws_):  # v6.25: gleiche Regel wie Verstecken und Einblenden
                 names.append(ws_.Name)
         cur = state["ws"].Name
         if cur not in names:
@@ -4241,22 +4263,32 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         activate(new_ws)  # v2.63
 
     def hidden_sheet_names():  # v3.90
-        return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False)]  # v3.90
+        # return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
+        return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False) and sheet_allowed(w)]  # v6.25: versteckte Systemblaetter (Config, Languages ...) nicht anbieten
 
-    def tab_can_hide():  # v3.90: mindestens eine Tabelle bleibt sichtbar
-        return len([w for w in wb.sheets if not getattr(w, "user_hidden", False)]) > 1  # v3.90
+    def shown_sheet_names():  # v6.25: regulaere Reiter (ohne das aktive Blatt, das nur wegen der Auswahl dasteht)
+        return [w.Name for w in wb.sheets if sheet_shown(w)]  # v6.25
+
+    # def tab_can_hide():  # v3.90: mindestens eine Tabelle bleibt sichtbar  # v6.25 (entfallen)
+    #     return len([w for w in wb.sheets if not getattr(w, "user_hidden", False)]) > 1  # v3.90  # v6.25 (entfallen)
+    def tab_can_hide(name=None):  # v6.25: mindestens ein anderer regulaerer Reiter bleibt sichtbar (Systemblaetter zaehlen nicht mit)
+        return WT.can_hide(shown_sheet_names(), name)  # v6.25
 
     def tab_hide(name):  # v3.90: Tabelle verstecken (Kontextmenue am Reiter); ist es die aktive, wird die naechste sichtbare gewaehlt
         ws_ = state["sheets"].get(name)  # v3.90
-        if ws_ is None or not tab_can_hide():  # v3.90
+        # if ws_ is None or not tab_can_hide():  # v3.90  # v6.25 (entfallen)
+        if ws_ is None or not tab_can_hide(name):  # v6.25
             return  # v3.90
-        order = [w.Name for w in wb.sheets if not getattr(w, "user_hidden", False)]  # v3.90
-        ws_.user_hidden = True  # v3.90
-        ws_.sheet_was_modified(None)  # v3.90
+        # order = [w.Name for w in wb.sheets if not getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
+        order = shown_sheet_names()  # v6.25: Nachfolger nur unter den regulaeren Reitern suchen (sonst erschien Config oder Languages)
+        if sheet_allowed(ws_):  # v6.25: ein Systemblatt, das nur als aktives Blatt dasteht, wird nicht versteckt, nur verlassen
+            ws_.user_hidden = True  # v3.90
+            ws_.sheet_was_modified(None)  # v3.90
         if state["ws"] is ws_:  # v3.90
-            rest = [n for n in order if n != name]  # v3.90
-            pos = order.index(name)  # v3.90
-            target = state["sheets"].get(rest[min(pos, len(rest) - 1)])  # v3.90
+            # rest = [n for n in order if n != name]  # v3.90  # v6.25 (entfallen)
+            # pos = order.index(name)  # v3.90  # v6.25 (entfallen)
+            # target = state["sheets"].get(rest[min(pos, len(rest) - 1)])  # v3.90  # v6.25 (entfallen)
+            target = state["sheets"].get(WT.next_after_hide(order, name) or "")  # v6.25
             if target is not None:  # v3.90
                 activate(target)  # v3.90
         rebuild_sheet_tabs()  # v3.90
@@ -4268,13 +4300,19 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v3.90
 
         def do_show(selected):  # v3.90
+            first = None  # v6.25
             for n in selected:  # v3.90
                 w = state["sheets"].get(n)  # v3.90
                 if w is not None:  # v3.90
                     w.user_hidden = False  # v3.90
                     w.sheet_was_modified(None)  # v3.90
+                    first = first or w  # v6.25
+            if first is not None and not sheet_shown(state["ws"]):  # v6.25: aktiv war ein Systemblatt (Config, Languages ...) oder ein verstecktes Blatt: zum ersten eingeblendeten wechseln
+                activate(first)  # v6.25
             rebuild_sheet_tabs()  # v3.90
-        WT.show_hidden_dialog(ui, names, do_show)  # v3.90
+        # WT.show_hidden_dialog(ui, names, do_show)  # v3.90  # v6.25 (entfallen)
+        with tabs_host:  # v6.25: Dialog ausserhalb des Reiter-Kontextmenues anlegen (das Menue wird beim Neuaufbau der Reiter geloescht)
+            WT.show_hidden_dialog(ui, names, do_show)  # v6.25
 
     def tab_copy_widths(name):  # v4.08 (PR 19, moosbewohner): Spaltenbreiten auf andere Datenblaetter uebertragen
         source = state["sheets"].get(name)  # v4.08
@@ -4290,6 +4328,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color}  # v2.63  # v3.90 (entfallen)
     tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color,  # v2.63
                      "hide": tab_hide, "show_hidden": tab_show_hidden, "hidden_count": lambda: len(hidden_sheet_names()), "can_hide": tab_can_hide}  # v3.90
+    tab_callbacks["can_hide_tab"] = tab_can_hide  # v6.25
+    tabs_host = sheet_tabs.parent_slot.parent  # v6.25: bleibt beim Neuaufbau der Reiter bestehen (Dialoge)
     tab_callbacks["copy_widths"] = tab_copy_widths  # v4.08
     ui.add_body_html("<script>" + WT.load_js() + "</script>")        # Ziehen der Reiter mit Alt + Maustaste  # v2.63
     ui.on("mll_tab_move", on_tab_move)  # v2.63
