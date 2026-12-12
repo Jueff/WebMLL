@@ -1,9 +1,19 @@
-Datei-Version: 1.217 (2026-12-12) - HOC_Anwender.md
-Stand: Version 6.25
+Datei-Version: 1.218 (2026-12-12) - HOC_Anwender.md
+Stand: Version 6.26
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.26 (2026-12-12): Start ohne schwarzes Fenster (Windows)
+
+Neue Funktionen:
+- Unter Windows bleibt nach dem Start über das Desktop-Symbol kein schwarzes Konsolenfenster mehr offen; das Programm läuft im Hintergrund und wird mit dem Knopf Beenden beendet.
+- Die Ausgaben des Programms stehen in der Datei webmobaledlib-console.log im Datenordner, Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster.
+- Neue Einstellung „Konsolenfenster anzeigen (Windows)“ in den Spezialeinstellungen: Mit Haken erscheint das Konsolenfenster wieder, zum Beispiel zur Fehlersuche.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.25 (2026-12-12): Tabellen verstecken und einblenden
 

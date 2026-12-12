@@ -1,11 +1,39 @@
-Datei-Version: 1.214 (2026-12-12) - HOC_intern.md
-Stand: Version 6.25
+Datei-Version: 1.215 (2026-12-12) - HOC_intern.md
+Stand: Version 6.26
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.26 (2026-12-12): Start unter Windows ohne Konsolenfenster
+
+Anlass: Frage von Harold, ob das schwarze Fenster nach dem Programmstart offen bleiben muss. Wunsch: verbergen (freigegeben am 2026-12-12).
+
+**Lösung:** `start_windows.bat` startet das Programm mit `venv_web\Scripts\pythonw.exe` (`start ""`, die Batch endet sofort; die Verknüpfung startet sie minimiert, es blitzt höchstens kurz ein Eintrag in der Taskleiste). Fehlt `pythonw.exe`, läuft es wie bisher im Konsolenfenster. `pythonw.exe` kommt wie `python.exe` aus der Installation von python.org und ist signiert; keine neue EXE, kein neues Paket, Smart App Control ist nicht betroffen. Das neue Modul `win_console.py` (nur Standardbibliothek) wird in `webmobaledlib.py` direkt nach der Prüfung auf ein abgebrochenes Update geladen, vor dem Einrichten des Protokolls:
+- Kein Konsolenfenster (`GetConsoleWindow() == 0`): `sys.stdout`/`sys.stderr` (bei pythonw `None`) gehen nach `webmobaledlib-console.log` im Datenordner (über 5 MB: `.1`). Die Datei schrieb bisher schon der Neustart nach einem Update.
+- Gestartet mit `--open-if-running` (also über `start_windows.bat`): Meldungen, die bisher nur im Fenster standen, kommen als Meldungsfenster (`start_message`, `notify_user` unter Windows): Port belegt, fremdes Programm auf dem Port, alte Instanz läuft noch, Start einer anderen Instanz nicht abgeschlossen, Browser nicht zu öffnen, unbehandelter Fehler beim Start (mit den Pfaden der Protokolle). Die Mitteilung „startet, bitte warten“ kommt unter Windows nicht (kein Fenster bei jedem Start).
+- Einstellung `ShowConsoleWindow` (Spezialeinstellungen, nur unter Windows angezeigt, Vorgabe aus), gelesen direkt aus `MobaLedTest_param.json`/`MobaLedTest_config.json` im Datenordner: Mit Haken legt das Programm mit `AllocConsole` ein eigenes Konsolenfenster an (UTF-8, Titel MobaLedLib Studio). Gilt ab dem nächsten Start, auch nach dem Neustart durch ein Update.
+- `sys.executable` zeigt danach wieder auf `python.exe` im selben Ordner: Unterprozesse (pip, headless_pico, ESP32-OTA, Neustart) laufen wie bisher, ohne Fenster über `CREATE_NO_WINDOW` (5.13).
+
+Beenden: Knopf „Beenden“ (wie bisher). Ein Doppelklick auf das Symbol bei laufendem Programm öffnet nur den Browser. Notfalls Task-Manager (`pythonw.exe`). Ein Symbol im Infobereich (pystray) wurde bewusst nicht eingebaut: neues Paket, Neuinstallation nötig, kein Mehrwert gegenüber Beenden in der Oberfläche.
+
+**Tests:** `test_win_console.py` 1.00 (10 Tests: Einstellung lesen, python.exe für Unterprozesse, Protokoll rotieren, Umleitung der Ausgaben ohne Konsole). Programmstart unter Linux unverändert (`/mll-version` meldet 6.26, keine Fehler im Protokoll). **Nicht unter echtem Windows getestet** (keine Windows-Umgebung): bitte Start per Symbol, zweiter Doppelklick, Beenden, Port belegt (Meldungsfenster), Einstellung Konsolenfenster, Setup übertragen (keine aufblitzenden Fenster) und Neustart nach Update prüfen, auch mit aktiver Smart App Control.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.26 | VERSION, REQUIRED_FILES; `win_console.setup` beim Start, `start_message`, `notify_user` unter Windows, Meldungsfenster bei Port belegt und unbehandeltem Fehler beim Start, keine Startmitteilung unter Windows |
+| `win_console.py` | 1.00 | neu: Ausgaben in `webmobaledlib-console.log`, Meldungsfenster, Konsolenfenster auf Wunsch, `python.exe` für Unterprozesse |
+| `_web/web_tabs.py` | 1.46 | Einstellung `ShowConsoleWindow` (Spezialeinstellungen, nur Windows) |
+| `install/start_windows.bat` | 1.06 | Start mit `pythonw.exe`, Rückfall auf das Konsolenfenster ohne `pythonw.exe` |
+| `csv/Web_Languages.csv` | – | Text und Hinweis der neuen Einstellung in 7 Sprachen |
+| `test_win_console.py` | 1.00 | neu |
+| `install/ANLEITUNG_Installation.md` | 6.26 | Starten und Beenden unter Windows, Fehlersuche |
+| `START_HIER.txt` | 1.02 | kein schwarzes Fenster mehr beim Arbeiten |
+| `wiki/webmobaledlib/windows.txt` | 1.10 | Programm starten, Beenden, Fehlersuche ohne schwarzes Fenster |
 
 ---
 
