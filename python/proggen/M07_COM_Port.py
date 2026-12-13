@@ -1,12 +1,13 @@
-# Datei-Version: 1.24 (2026-12-12) - M07_COM_Port.py
+# Datei-Version: 1.25 (2026-12-14) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.24
-# Last Update:    2026-12-12
+# Version:        1.25
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über web_serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25'
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
 #   1.23  2026-12-11  Issue 129: DetectArduino (Nano) schreibt die Steuerleitungen (DTR, RTS, CTS ...) nach dem Öffnen, nach RTS an, nach dem DTR-Puls und vor dem Schließen ins Protokoll (nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.23'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -1363,7 +1364,8 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         if P01.checkplatform("Darwin"):  # v1.05
             logging.debug("Hack for Mac: Set baudrate to 19200")  # v1.05
             baudrate = 19200  # v1.05
-        ser = serial.Serial(None, baudrate=baudrate, timeout=0.2, write_timeout=1, parity=serial.PARITY_NONE, stopbits=serial.STOPBITS_ONE, bytesize=serial.EIGHTBITS)  # v1.05
+        from _web import web_serial_transport as T  # v1.25: Anlegen, Öffnen und Reset-Puls gemeinsam mit web_serial (DTR/RTS-Regeln an einer Stelle)
+        ser = T.make_port(serial, None, baudrate, 0.2, 1)  # v1.25: 8N1, Zeitgrenzen wie bisher
         PG.global_controller.arduino = ser  # v1.05: __transact und getdeviceinformation arbeiten mit dieser Verbindung
         logging.info("Serial-params: " + repr(ser))  # v1.05
     except BaseException as e:                                         # noqa: BLE001  # v1.05
@@ -1374,22 +1376,15 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
     try:  # v1.05: ab hier wird die Verbindung in jedem Fall wieder geschlossen
         try:  # v1.05
             ser.port = port_str  # v1.05
-            ser.dtr = False  # v1.05
-            ser.open()  # v1.05
+            T.open_prepared(ser, False, rts_on=True)  # v1.25: DTR aus vor open(), RTS bleibt beim pyserial-Standard (an)
             logging.info("M07.detect_arduino %s: nach open() (DTR aus, RTS nach pyserial-Standard): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug("M07.detect_arduino: Error opening  port " + str(port_str))  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             return -1, None  # v1.05
         try:  # v1.05
-            ser.rts = True                                  # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen  # v1.05
-            logging.info("M07.detect_arduino %s: RTS an: %s", port_str, _Signals(ser))  # v1.23
-        except BaseException as e:                                     # noqa: BLE001  # v1.05
-            logging.debug(e, exc_info=True)  # v1.05
-        try:  # v1.05
-            ser.dtr = True  # v1.05
-            time.sleep(0.250)  # v1.05
-            ser.dtr = False  # v1.05
+            # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen; danach DTR-Puls von 250 ms (der Reset-Puls der Erkennung bleibt wie in Excel)
+            T.pulse_nano_reset(ser, 0.250, time.sleep, lambda s: logging.info("M07.detect_arduino %s: RTS an: %s", port_str, _Signals(s)))  # v1.25
             logging.info("M07.detect_arduino %s: nach dem DTR-Puls (RTS bleibt an): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05

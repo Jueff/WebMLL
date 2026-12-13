@@ -326,11 +326,107 @@ class OpenCloseTests(unittest.TestCase):
         T.close_port(ser, False)
         self.assertEqual([e[1] if e[0] == "set" else e[0] for e in ser.events], ["rts", "dtr", "close"])
 
+    def test_pulse_esp32_reset_order_and_hold(self):
+        ser, sleeps = FakeSerial(), []
+        T.pulse_esp32_reset(ser, 0.15, sleeps.append)
+        self.assertEqual([e[1:] for e in ser.events], [("dtr", False), ("rts", True), ("rts", False)])   # DTR aus, RTS an, (Pause), RTS aus
+        self.assertEqual(sleeps, [0.15])
+        self.assertEqual(ser.events[1][0:2], ("set", "rts"))
+
+    def test_make_port_does_not_open_and_open_prepared_keeps_rts(self):
+        ser = T.make_port(FakeSerialModule, None, 9600, 0.2, 1)
+        names = self._names(ser)
+        self.assertNotIn("open", names)
+        self.assertEqual((ser.props["port"], ser.props["baudrate"], ser.props["timeout"], ser.props["write_timeout"]), (None, 9600, 0.2, 1))
+        ser.port = "COM7"
+        T.open_prepared(ser, False, rts_on=True)                     # Erkennung: DTR aus, RTS bleibt (pyserial-Standard)
+        tail = [e for e in ser.events if e[0] == "open" or e[1:2] == ("dtr",)]
+        self.assertEqual([e[0] if e[0] == "open" else e[1:] for e in tail], [("dtr", False), "open"])
+        self.assertNotIn(("set", "rts", False), ser.events)
+
+    def test_nano_reset_pulse_like_excel(self):
+        ser, sleeps, logged = FakeSerial(), [], []
+        T.pulse_nano_reset(ser, 0.250, sleeps.append, logged.append)
+        self.assertEqual([e[1:] for e in ser.events], [("rts", True), ("dtr", True), ("dtr", False)])   # RTS an, DTR an, (250 ms), DTR aus; RTS bleibt an
+        self.assertEqual(sleeps, [0.25])
+        self.assertEqual(logged, [ser])
+
+    def test_nano_reset_rts_failure_is_only_logged_dtr_failure_goes_up(self):
+        class RtsBroken(FakeSerial):
+            def __setattr__(self, name, value):
+                if name == "rts":
+                    raise OSError("RTS")
+                super().__setattr__(name, value)
+        ser, sleeps, logged = RtsBroken(), [], []
+        T.pulse_nano_reset(ser, 0.25, sleeps.append, logged.append)          # RTS-Fehler: weiter mit dem Puls, keine Protokollzeile
+        self.assertEqual((sleeps, logged, [e[1:] for e in ser.events]), ([0.25], [], [("dtr", True), ("dtr", False)]))
+
+        class DtrBroken(FakeSerial):
+            def __setattr__(self, name, value):
+                if name == "dtr":
+                    raise OSError("DTR")
+                super().__setattr__(name, value)
+        with self.assertRaises(OSError):
+            T.pulse_nano_reset(DtrBroken(), 0.25, lambda s: None)
+
     def test_close_port_pico_and_none(self):
         ser = FakeSerial()
         T.close_port(ser, True)
         self.assertEqual(ser.events, [("close",)])
         T.close_port(None, False)                                    # kein Fehler
+
+
+class DetectArduinoSequenceTests(unittest.TestCase):
+    """M07_COM_Port._DetectArduino_once: DTR aus vor open(), RTS an, DTR-Puls, danach die Verbindung wieder zu (der Reset-Puls der Nano-Erkennung bleibt erhalten)"""
+
+    def _run(self, **fail):
+        import proggen.M07_COM_Port as M07
+        import mlpyproggen.Prog_Generator as PG
+
+        class Ser(FakeSerial):
+            is_open = False
+
+            def open(self):
+                if fail.get("open"):
+                    raise OSError("belegt")
+                object.__setattr__(self, "is_open", True)
+                super().open()
+
+            def close(self):
+                object.__setattr__(self, "is_open", False)
+                super().close()
+
+            def __setattr__(self, name, value):
+                if name == "dtr" and value is True and fail.get("pulse"):
+                    raise OSError("DTR")
+                super().__setattr__(name, value)
+
+        class Module(FakeSerialModule):
+            @classmethod
+            def Serial(cls):
+                cls.last = Ser()
+                return cls.last
+        sleeps = []
+        old = PG.global_controller
+        PG.global_controller = mock.Mock(arduino=None)
+        try:
+            with mock.patch.object(M07, "serial", Module), mock.patch.object(M07, "Detect_Bootloader_Enabled", lambda: False), mock.patch.object(M07.time, "sleep", sleeps.append):
+                result = M07._DetectArduino_once("COM7", 115200)
+        finally:
+            PG.global_controller = old
+        return result, Module.last, sleeps
+
+    def test_sequence(self):
+        result, ser, sleeps = self._run()
+        self.assertEqual(result, (1, None))
+        steps = [e[1:] if e[0] == "set" else e[0] for e in ser.events if e[0] != "set" or e[1] in ("dtr", "rts", "port")]
+        self.assertEqual(steps, [("port", None), ("port", "COM7"), ("dtr", False), "open", ("rts", True), ("dtr", True), ("dtr", False), "close"])
+        self.assertIn(0.25, sleeps)                                  # 250 ms DTR-Puls
+        self.assertEqual((ser.props["timeout"], ser.props["write_timeout"], ser.props["baudrate"]), (0.2, 1, 115200))
+
+    def test_open_error_is_minus_one_and_pulse_error_minus_three(self):
+        self.assertEqual(self._run(open=True)[0], (-1, None))
+        self.assertEqual(self._run(pulse=True)[0], (-3, None))
 
 
 class FineTimerTests(unittest.TestCase):

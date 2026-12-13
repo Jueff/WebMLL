@@ -10,7 +10,7 @@
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
 #                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
-#                     esp32_reset_hint (Protokoll der Steuerleitungen), PORT_ACCESS_LOCK, ensure_fine_timer (Windows mit Python 3.10)
+#                     esp32_reset_hint (Protokoll der Steuerleitungen), PORT_ACCESS_LOCK, ensure_fine_timer (Windows mit Python 3.10), pulse_esp32_reset (Neustart über RTS), make_port und open_prepared (Anlegen und Öffnen getrennt), pulse_nano_reset (Reset-Puls der Nano-Erkennung)
 # ----------------------------------------------------------------------------------------------
 """Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine an einer Stelle.
 
@@ -226,10 +226,8 @@ def clear_queue(q: "queue.Queue") -> int:
 
 
 # ------------------------------------------------------------------------------------------ Öffnen und Schließen
-def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = BAUDRATE, timeout=2, write_timeout=None, before_open=None, after_open=None):
-    """Serielle Verbindung öffnen: erst alle Eigenschaften setzen, DTR und RTS (außer beim Pico) AUS, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR beim Öffnen
-    und setzt den Nano zurück. 8N1 wie InitComPort. rts_on: Vorgabe wie dtr_on, ausnahmsweise abweichend (headless_dyn_config: Pico mit DTR an, RTS aus).
-    before_open(ser) und after_open(ser, Millisekunden) erlauben dem Aufrufer eigene Protokollzeilen."""
+def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_timeout=None):
+    """Serielle Verbindung anlegen, noch nicht geöffnet (port darf None sein und später gesetzt werden). 8N1 wie InitComPort."""
     ser = serial_module.Serial()                               # ohne Port, noch nicht geöffnet
     ser.port = port
     ser.baudrate = baudrate
@@ -239,6 +237,18 @@ def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int =
     ser.parity = serial_module.PARITY_NONE
     ser.stopbits = serial_module.STOPBITS_ONE
     ser.bytesize = serial_module.EIGHTBITS
+    return ser
+
+
+def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = BAUDRATE, timeout=2, write_timeout=None, before_open=None, after_open=None):
+    """Serielle Verbindung öffnen: erst alle Eigenschaften setzen, DTR und RTS (außer beim Pico) AUS, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR beim Öffnen
+    und setzt den Nano zurück. 8N1 wie InitComPort. rts_on: Vorgabe wie dtr_on, ausnahmsweise abweichend (headless_dyn_config: Pico mit DTR an, RTS aus).
+    before_open(ser) und after_open(ser, Millisekunden) erlauben dem Aufrufer eigene Protokollzeilen."""
+    return open_prepared(make_port(serial_module, port, baudrate, timeout, write_timeout), dtr_on, rts_on=rts_on, before_open=before_open, after_open=after_open)
+
+
+def open_prepared(ser, dtr_on: bool, *, rts_on=None, before_open=None, after_open=None):
+    """Eine mit make_port angelegte Verbindung öffnen (DTR und RTS wie bei open_port). rts_on=True lässt RTS unverändert (pyserial-Standard: an), auch wenn dtr_on False ist."""
     if not dtr_on:
         ser.dtr = False
     if not (dtr_on if rts_on is None else rts_on):
@@ -250,6 +260,30 @@ def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int =
     if after_open is not None:
         after_open(ser, (time.monotonic() - t_open) * 1000)
     return ser
+
+
+def pulse_esp32_reset(ser, hold: float = 0.15, sleep=time.sleep) -> None:
+    """Neustart des ESP32 über die Auto-Reset-Schaltung: DTR aus (GPIO0 hoch, normaler Start), RTS für hold Sekunden an (EN niedrig), dann RTS aus. Fehler gehen an den Aufrufer."""
+    ser.dtr = False
+    ser.rts = True
+    sleep(hold)
+    ser.rts = False
+
+
+def pulse_nano_reset(ser, hold: float = 0.250, sleep=time.sleep, on_rts=None) -> None:
+    """Reset-Puls für die Nano-Erkennung (Excel M07_COM_Port: Version K): zuerst RTS an (manche Module brauchen RTS high, um senden zu dürfen; ein Fehler dabei wird nur
+    protokolliert), dann DTR für hold Sekunden an und wieder aus (steigende Flanke setzt den Arduino zurück, die fallende wird ignoriert). RTS bleibt an. Ein Fehler beim
+    DTR-Puls geht an den Aufrufer (Erkennung: -3, Arduino nicht zurücksetzbar). on_rts(ser) wird nach dem Einschalten von RTS aufgerufen (Protokollzeile)."""
+    try:
+        ser.rts = True
+    except Exception:                                          # noqa: BLE001
+        logger.debug("RTS vor dem Reset-Puls nicht eingeschaltet", exc_info=True)
+    else:
+        if on_rts is not None:
+            on_rts(ser)
+    ser.dtr = True
+    sleep(hold)
+    ser.dtr = False
 
 
 def lines_off(ser) -> bool:
