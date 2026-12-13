@@ -81,6 +81,15 @@ class TestDefines(unittest.TestCase):
         defs = SEG.collect_defines("#define _PeterDebug\t\t\t// allgemeiner Debug\n", ["X(1)"], {"_PeterDebug"})
         self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
 
+    def test_define_without_value_with_block_comment(self):  # v1.00: Zeile aus LEDs_AutoProg.h mit /* */
+        line = "  #define _PeterDebug                    /* Excel row 3 */\n"
+        defs = SEG.collect_defines(line, ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_value_with_block_comment_is_cut(self):  # v1.00
+        defs = SEG.collect_defines("#define Var1 0 /* Eingang */\n", ["X(Var1)"])
+        self.assertEqual(defs, ["#ifndef Var1\n#define Var1 0\n#endif"])
+
     def test_condition_names_from_extension_header(self):  # v1.00
         text = "#if defined(_PeterDebug) || defined(_PeterDebugDuo_Intern)\n#ifdef _Other\n#ifndef _Third\n"
         self.assertEqual(SEG.condition_names([text]), {"_PeterDebug", "_Other", "_Third"})
