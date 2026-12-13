@@ -1,9 +1,9 @@
-# Datei-Version: 1.06 (2026-11-30) - test_servo_slider.py
+# Datei-Version: 1.07 (2026-12-13) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.06
-# Last Update:    2026-11-30
+# Version:        1.07
+# Last Update:    2026-12-13
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.04  2026-11-28  Alle Servo-Nachrichten ueber send_to_ARDUINO_servo; kein Stau beim Konfigurieren und Wackeln; Abbrechen/Verlassen leeren die Warteschlange; servo_send_mode und Sendethread von web_serial wie im Excel-Dialog (web_servotest 2.16, web_serial 1.35)
 #   1.05  2026-11-30  Version 5.85: Tests fuer Nachrichtenform (Excel-Schreibweise), Keep-Alive, Wechsel der LED Nummer, Obergrenze der Sendewarteschlange, Nano Byte fuer Byte und das Pendeln bei der Geschwindigkeit (web_servotest 2.19, web_serial 1.37)
 #   1.06  2026-11-30  Version 5.85: Hilfetexte der Pfeiltasten mit Information zum Halten: Geschwindigkeit (stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen) und Position, Uebersetzungen (web_servotest 2.20)
+#   1.07  2026-12-13  web_serial_transport 1.00 / web_serial 1.40: Pause nach der Servo-Nachricht beim Nano wie VBA gerundet (344 LEDs: 13 statt 12 ms), Sendewarteschlange mit TxItem (after_pause statt Index 4). Zeilen mit '# v1.07'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_servo_slider.py
 
@@ -237,7 +238,7 @@ class SerialServoSendTests(unittest.TestCase):
     def test_nano_twice_with_pause_after(self):
         repeat, after = self._mode("AM328", False, leds=344)
         self.assertEqual(repeat, 2)
-        self.assertAlmostEqual(after, 0.012)                      # ((344 * 33) + 500) / 1000 = 11 (ganzzahlig) + 1 ms
+        self.assertAlmostEqual(after, 0.013)                      # ((344 * 33) + 500) / 1000 = 11,852: VBA rundet beim Zuweisen an Integer auf 12, dann Sleep + 1 ms  # v1.07 (vorher 0.012: abgeschnitten)
         self.assertAlmostEqual(self._mode("AM328", False, leds=20)[1], 0.002)
 
     def test_unknown_platform_like_nano(self):
@@ -402,7 +403,7 @@ class ServoQueueLimitTests(unittest.TestCase):  # 1.05
         with mock.patch.object(ctl, "_ensure_tx_thread", lambda: None),                 mock.patch.object(type(ctl), "servo_send_mode", lambda self: (2, 0.002)):
             ctl.send_to_ARDUINO_servo("#L1 64 0 0 1\n", extra_pause=0.2)
         item = ctl._tx_queue.get_nowait()
-        self.assertAlmostEqual(item[4], 0.202)
+        self.assertAlmostEqual(item.after_pause, 0.202)  # v1.07 (TxItem statt Tupel)
 
 
 class NanoByteWiseTests(unittest.TestCase):  # 1.05

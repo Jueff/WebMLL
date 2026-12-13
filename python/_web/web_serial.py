@@ -1,9 +1,9 @@
-# Datei-Version: 1.39 (2026-12-11) - web_serial.py
+# Datei-Version: 1.40 (2026-12-13) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.39
-# Last Update:    2026-12-11
+# Version:        1.40
+# Last Update:    2026-12-13
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -53,6 +53,11 @@
 #                     Korrektur (Protokoll des Testers: ESP32 am CP210x wurde beim automatischen Verbinden beim Start mit DTR und RTS an geöffnet und zurückgesetzt, weil im Blatt noch Pico stand):
 #                     DTR und RTS richten sich beim Öffnen nach dem Typ des Anschlusses laut USB-Kennung (Pico an, Nano/Uno und ESP32 aus) und erst danach nach dem Board im Blatt (_dtr_for_port);
 #                     Schließen schaltet RTS vor DTR aus (nie DTR=0 bei RTS=1) und folgt dem Zustand beim Öffnen (_dtr_on_open), nicht dem Blatt
+#   1.40  2026-12-13  Serielle Schicht vereinheitlicht (neues Modul web_serial_transport 1.00): Wiederholung, Pause je Zeichen und Pause nach der Nachricht je Plattform (Policy, current_policy), Sendeschritt (TxItem, write_item),
+#                     Warteschlange (trim_value_messages, clear_queue), Öffnen und Schließen mit DTR und RTS (open_port, lines_off), signal_text und esp32_reset_hint wohnen dort (hier weiter importierbar).
+#                     Excel 3.6.0 genau: die Pause folgt auf jedes Zeichen, auch auf das letzte; DynamicSleep rundet ((LEDs * 33) + 500) / 1000 wie VBA auf eine ganze Millisekunde (vorher abgeschnitten, bis 1 ms zu kurz);
+#                     unlesbare Plattform wird einmal als Warnung protokolliert; Windows mit Python 3.10: Zeitgeberauflösung 1 ms. Zeilen mit '# v1.40'
+#                     Gelöscht: toter Zweig 'burst' im Sendethread und ARDUINO_has_readbuffer (war immer False und wurde nicht mehr gelesen)
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -90,7 +95,9 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-PORT_ACCESS_LOCK = threading.RLock()  # v1.20
+# PORT_ACCESS_LOCK = threading.RLock()  # v1.20  # v1.40 (entfallen)
+from _web.web_serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, current_policy, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+                                       is_value_text, lines_off, open_port, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40: Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 
 
 def _const(name: str, default):
@@ -99,50 +106,6 @@ def _const(name: str, default):
         return getattr(DF, name, default)
     except Exception:                                     # noqa: BLE001
         return default
-
-
-def _level(value) -> str:  # v1.39
-    return "?" if value is None else ("1" if value else "0")
-
-
-def esp32_reset_hint(dtr, rts) -> str:  # v1.39
-    """Wirkung von DTR und RTS an der üblichen Auto-Reset-Schaltung des ESP32 (zwei Transistoren, wie auf den Entwicklungsplatinen):
-    RTS=1 bei DTR=0 hält den Chip im Reset (EN niedrig), DTR=1 bei RTS=0 zieht GPIO0 nach unten (Download-Modus beim nächsten Reset), sonst läuft er.
-    Gilt nur für Platinen mit dieser Schaltung; der Pegel am Chip ist daraus abgeleitet, nicht gemessen."""  # v1.39
-    if dtr is None or rts is None:  # v1.39
-        return ""  # v1.39
-    if rts and not dtr:  # v1.39
-        return "  => ESP32 (übliche Schaltung): Reset wird gehalten (EN niedrig)"  # v1.39
-    if dtr and not rts:  # v1.39
-        return "  => ESP32 (übliche Schaltung): GPIO0 niedrig (Download-Modus beim nächsten Reset)"  # v1.39
-    return "  => ESP32 (übliche Schaltung): läuft"  # v1.39
-
-
-def signal_text(ser) -> str:  # v1.39
-    """Zustand der Steuerleitungen eines seriellen Anschlusses als Text für das Protokoll, zum Beispiel
-    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0  => ESP32 (übliche Schaltung): läuft'.
-    DTR und RTS sind die Werte, die das Programm gesetzt hat (pyserial merkt sie sich); was der Treiber beim Öffnen und Schließen wirklich an die Leitungen legt,
-    sieht man daran nicht. CTS, DSR, RI und CD liest pyserial vom Anschluss (nur bei offenem Anschluss, sonst '?'). 1 = Leitung aktiv (im RS232-Sinn; am Pin liegt dann Low).
-    Netzwerkverbindungen (WLAN) haben keine Steuerleitungen."""  # v1.39
-    if ser is None:  # v1.39
-        return "kein Anschluss"  # v1.39
-    if not hasattr(type(ser), "cts"):  # v1.39: TcpPort, telnetlib; nicht hasattr(ser, ...): bei einem geschlossenen Anschluss löst die Eigenschaft einen Fehler aus
-        return "keine Steuerleitungen (Netzwerkverbindung)"  # v1.39
-    values = {}  # v1.39
-    for name in ("dtr", "rts"):  # v1.39
-        try:  # v1.39
-            values[name] = bool(getattr(ser, name))  # v1.39
-        except Exception:                                          # noqa: BLE001  # v1.39
-            values[name] = None  # v1.39
-    is_open = bool(getattr(ser, "is_open", False))  # v1.39
-    for name in ("cts", "dsr", "ri", "cd"):  # v1.39
-        try:  # v1.39
-            values[name] = bool(getattr(ser, name)) if is_open else None  # v1.39
-        except Exception:                                          # noqa: BLE001  # v1.39
-            values[name] = None  # v1.39
-    return "DTR=%s RTS=%s | CTS=%s DSR=%s RI=%s CD=%s%s" % (  # v1.39
-        _level(values["dtr"]), _level(values["rts"]), _level(values["cts"]), _level(values["dsr"]), _level(values["ri"]), _level(values["cd"]),  # v1.39
-        esp32_reset_hint(values["dtr"], values["rts"]))  # v1.39
 
 
 # ------------------------------------------------------------------------------------------ Empfangspuffer
@@ -183,7 +146,7 @@ class RxLog:
 
 
 # ------------------------------------------------------------------------------------------ TCP statt telnetlib
-TX_QUEUE_MAX = 20                     # v1.37: hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
+# TX_QUEUE_MAX = 20                     # v1.37: hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)  # v1.40 (entfallen)
 
 
 class TcpPort:
@@ -340,7 +303,6 @@ class SerialMixin:
         self.ARDUINO_status = ""
         self.ARDUINO_version = 0
         self.ARDUINO_boardtype = ""
-        self.ARDUINO_has_readbuffer = False
         self.mobaledlib_version = 2
         self.max_ledcnt_list: list = []
         self.max_LEDchannel = 0
@@ -532,55 +494,26 @@ class SerialMixin:
     def _ensure_tx_thread(self):
         if self._tx_thread is None or not self._tx_thread.is_alive():
             self._tx_thread = threading.Thread(target=self._tx_loop, name="serial-tx", daemon=True)
+            ensure_fine_timer()  # v1.40: Windows mit Python 3.10: 1 ms Zeitgeberauflösung für die Pause je Zeichen
             self._tx_thread.start()
 
     def _tx_loop(self):
-        """Sendet Zeichen fuer Zeichen mit Pause (waittime_int ms): Waehrend die LEDs aktualisiert werden, sperrt der
-        Arduino die Interrupts; es darf dann hoechstens ein Byte ankommen (siehe send_to_ARDUINO im Original)."""
-        while True:
-            item = self._tx_queue.get()
-            if item is None:
-                return
-            port, message, slowmode = item[:3]  # v1.01
-            wait_override = item[3] if len(item) > 3 else None                       # Servo-Nachrichten: eigene Pause (send_to_ARDUINO_servo)  # v1.01
-            after_pause = item[4] if len(item) > 4 else 0.0                          # v1.35: Pause nach der ganzen Nachricht (Servo-Nachrichten zum Nano)
-            bytewise = bool(item[5]) if len(item) > 5 else False                     # v1.37: Nano: Byte fuer Byte schreiben wie Excel
-            self.send_active = True
-            try:
-                if wait_override == 0:  # v1.35: Servo-Nachricht wie im Excel-Dialog (PauseBetweenCharsTime 0): ganze Zeile auf einmal, danach after_pause
-                    if port is not None and getattr(port, "is_open", False):  # v1.35
-                        if bytewise:  # v1.37: wie Excel (WriteFile je Byte): jedes Byte einzeln, jeweils bis zum Ende der Uebertragung (flush); ein Block von 26 Bytes ginge sonst ohne Luecke hinaus, und der Nano (Interrupts gesperrt beim LED-Update) verliert Zeichen: Wrong Cnt
-                            for byte in message.encode():  # v1.37
-                                port.write(bytes([byte]))  # v1.37
-                                flush = getattr(port, "flush", None)  # v1.37
-                                if flush is not None:  # v1.37
-                                    flush()  # v1.37
-                        else:  # v1.37
-                            port.write(message.encode())  # v1.35
-                        if after_pause > 0:  # v1.35
-                            time.sleep(after_pause)  # v1.35
-                    continue  # v1.35
-                wait = wait_override if wait_override is not None else max(self.waittime_int, 1) / 1000.0  # v1.01
-                burst = self.ARDUINO_has_readbuffer and not (self.waittime_slowmode or slowmode)
-                if isinstance(port, TcpPort) and not (self.waittime_slowmode or slowmode or wait_override is not None):
-                    if port.is_open:
-                        port.write(message.encode())
-                    continue
-                for i, c in enumerate(message):
-                    if port is None or not getattr(port, "is_open", False):
-                        break
-                    port.write(c.encode())
-                    if burst and c != "\n":
-                        continue                          # ESP32/Pico: ganze Zeile ohne Pause
-                    if i < len(message) - 1 or not self._tx_queue.empty():
-                        time.sleep(wait)
-            except Exception as ex:                       # noqa: BLE001
-                logger.info("Schreibfehler zum Arduino: %s", ex)
-                self.send_error = True
-                self.close_arduino_connection_after_write_error(expected_port=port)
-            finally:
-                if self._tx_queue.empty():
-                    self.send_active = False
+        """Sendet die Nachrichten der Warteschlange wie Excel 3.6.0 (web_serial_transport.write_item): Beim Nano Zeichen fuer Zeichen mit 5 ms Pause, denn waehrend die LEDs
+        aktualisiert werden, sperrt der Arduino die Interrupts und es darf hoechstens ein Byte ankommen; beim ESP32 und Pico die ganze Zeile."""  # v1.40
+        while True:  # v1.40: ein Sendeschritt je Nachricht in web_serial_transport.write_item (wie Excel DoTransactMLLCommand)
+            item = self._tx_queue.get()  # v1.40
+            if item is None:  # v1.40
+                return  # v1.40
+            self.send_active = True  # v1.40
+            try:  # v1.40
+                write_item(item)  # v1.40
+            except Exception as ex:                       # noqa: BLE001  # v1.40
+                logger.info("Schreibfehler zum Arduino: %s", ex)  # v1.40
+                self.send_error = True  # v1.40
+                self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40
+            finally:  # v1.40
+                if self._tx_queue.empty():  # v1.40
+                    self.send_active = False  # v1.40
 
     def send_to_ARDUINO(self, message, arduino=None, comport=None, slowmode=False):
         port = arduino if arduino is not None else self.arduino
@@ -595,60 +528,74 @@ class SerialMixin:
         logger.debug("send_to_ARDUINO: %r", message)
         self._ensure_tx_thread()
         self.send_active = True
+        # self._trim_tx_queue(message)  # v1.37  # v1.40 (entfallen)
+        # handshake, nano = self._excel_platform()  # v1.37  # v1.40 (entfallen)
+        # if isinstance(port, TcpPort):  # v1.37: WLAN hat kein Excel-Vorbild: ganze Zeile wie bisher  # v1.40 (entfallen)
+            # self._tx_queue.put((port, str(message), slowmode))  # v1.37  # v1.40 (entfallen)
+        # else:  # v1.37: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand, DEFAULT_TX_PAUSE 5 ms je Zeichen, auf allen Plattformen);  # v1.40 (entfallen)
+               # # Nano ohne Handshake zweimal, ESP32 und Pico mit Handshake einmal  # v1.40 (entfallen)
+            # repeat = 1 if handshake else 2  # v1.37  # v1.40 (entfallen)
+            # if handshake:  # v1.37: UseHardwareHandshake = true: ganze Zeile ohne Pause zwischen den Zeichen  # v1.40 (entfallen)
+                # self._tx_queue.put((port, str(message), slowmode, 0, 0.0))  # v1.37  # v1.40 (entfallen)
+            # else:  # v1.37: Nano ohne Handshake: zweimal, 5 ms je Zeichen (wie Excel)  # v1.40 (entfallen)
+                # self._tx_queue.put((port, str(message) * repeat, slowmode, 0.005, 0.0))  # v1.37  # v1.40 (entfallen)
         self._trim_tx_queue(message)  # v1.37
-        handshake, nano = self._excel_platform()  # v1.37
-        if isinstance(port, TcpPort):  # v1.37: WLAN hat kein Excel-Vorbild: ganze Zeile wie bisher
-            self._tx_queue.put((port, str(message), slowmode))  # v1.37
-        else:  # v1.37: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand, DEFAULT_TX_PAUSE 5 ms je Zeichen, auf allen Plattformen);
-               # Nano ohne Handshake zweimal, ESP32 und Pico mit Handshake einmal
-            repeat = 1 if handshake else 2  # v1.37
-            if handshake:  # v1.37: UseHardwareHandshake = true: ganze Zeile ohne Pause zwischen den Zeichen
-                self._tx_queue.put((port, str(message), slowmode, 0, 0.0))  # v1.37
-            else:  # v1.37: Nano ohne Handshake: zweimal, 5 ms je Zeichen (wie Excel)
-                self._tx_queue.put((port, str(message) * repeat, slowmode, 0.005, 0.0))  # v1.37
+        if isinstance(port, TcpPort):  # v1.40: WLAN hat kein Excel-Vorbild: ganze Zeile, mit slowmode Zeichen für Zeichen mit waittime_int
+            slow = self.waittime_slowmode or slowmode  # v1.40
+            self._tx_queue.put(TxItem(port, str(message), (max(self.waittime_int, 1) / 1000.0) if slow else 0.0))  # v1.40
+        else:  # v1.40: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand): Wiederholung und Pause je Zeichen je Plattform (Nano: zweimal, 5 ms je Zeichen; ESP32 und Pico: einmal, ganze Zeile)
+            policy = current_policy()  # v1.40
+            self._tx_queue.put(TxItem(port, str(message) * policy.repeat, policy.char_pause))  # v1.40
 
     def _trim_tx_queue(self, message):  # v1.37
         """Schutz vor einer ueberfuellten Warteschlange: warten schon TX_QUEUE_MAX Nachrichten oder mehr, werden die aeltesten Werte-Nachrichten ('#L ...': Farben, Servo-Positionen)
         verworfen, denn der zuletzt gesendete Wert gilt. Befehle (@, $, #?, #X ...) werden nie verworfen. Nur wenn die neue Nachricht ein Wert ist. Rueckgabe: Zahl der verworfenen"""  # v1.37
-        if not str(message).lstrip().startswith("#L"):  # v1.37
-            return 0  # v1.37
-        dropped = 0  # v1.37
-        with self._tx_queue.mutex:  # v1.37
-            pending = self._tx_queue.queue  # v1.37
-            while len(pending) >= TX_QUEUE_MAX:  # v1.37
-                for index, item in enumerate(pending):  # v1.37
-                    if item is not None and str(item[1]).lstrip().startswith("#L"):  # v1.37
-                        del pending[index]  # v1.37
-                        dropped += 1  # v1.37
-                        break  # v1.37
-                else:  # v1.37: nur Befehle in der Warteschlange: nichts verwerfen
-                    break  # v1.37
-        if dropped:  # v1.37
-            logger.debug("Sendewarteschlange voll (mehr als %d): %d aelteste Werte verworfen", TX_QUEUE_MAX, dropped)  # v1.37
-        return dropped  # v1.37
+        # if not str(message).lstrip().startswith("#L"):  # v1.37  # v1.40 (entfallen)
+            # return 0  # v1.37  # v1.40 (entfallen)
+        # dropped = 0  # v1.37  # v1.40 (entfallen)
+        # with self._tx_queue.mutex:  # v1.37  # v1.40 (entfallen)
+            # pending = self._tx_queue.queue  # v1.37  # v1.40 (entfallen)
+            # while len(pending) >= TX_QUEUE_MAX:  # v1.37  # v1.40 (entfallen)
+                # for index, item in enumerate(pending):  # v1.37  # v1.40 (entfallen)
+                    # if item is not None and str(item[1]).lstrip().startswith("#L"):  # v1.37  # v1.40 (entfallen)
+                        # del pending[index]  # v1.37  # v1.40 (entfallen)
+                        # dropped += 1  # v1.37  # v1.40 (entfallen)
+                        # break  # v1.37  # v1.40 (entfallen)
+                # else:  # v1.37: nur Befehle in der Warteschlange: nichts verwerfen  # v1.40 (entfallen)
+                    # break  # v1.37  # v1.40 (entfallen)
+        # if dropped:  # v1.37  # v1.40 (entfallen)
+            # logger.debug("Sendewarteschlange voll (mehr als %d): %d aelteste Werte verworfen", TX_QUEUE_MAX, dropped)  # v1.37  # v1.40 (entfallen)
+        # return dropped  # v1.37  # v1.40 (entfallen)
+        if not is_value_text(message):  # v1.40
+            return 0  # v1.40
+        return trim_value_messages(self._tx_queue, TX_QUEUE_MAX)  # v1.40
 
     def _excel_platform(self):  # v1.37
         """(Hardware-Handshake, Nano) der Plattform wie in Excel 3.6.0: UseHardwareHandshake aus Platform_Parameters, Board HT_AM328.
         Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.37
-        try:  # v1.37
-            import proggen.M30_Tools as M30  # v1.37
-            import proggen.M02a_Public as M02a  # v1.37
-            import proggen.M02_Public as M02  # v1.37
-            handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))  # v1.37
-            nano = M02a.Get_BoardTyp() == M02.HT_AM328  # v1.37
-        except Exception:                                          # noqa: BLE001  # v1.37
-            logger.debug("Plattform nicht lesbar: wie Nano", exc_info=True)  # v1.37
-            handshake, nano = False, True  # v1.37
-        return handshake, nano  # v1.37
+        # try:  # v1.37  # v1.40 (entfallen)
+            # import proggen.M30_Tools as M30  # v1.37  # v1.40 (entfallen)
+            # import proggen.M02a_Public as M02a  # v1.37  # v1.40 (entfallen)
+            # import proggen.M02_Public as M02  # v1.37  # v1.40 (entfallen)
+            # handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))  # v1.37  # v1.40 (entfallen)
+            # nano = M02a.Get_BoardTyp() == M02.HT_AM328  # v1.37  # v1.40 (entfallen)
+        # except Exception:                                          # noqa: BLE001  # v1.37  # v1.40 (entfallen)
+            # logger.debug("Plattform nicht lesbar: wie Nano", exc_info=True)  # v1.37  # v1.40 (entfallen)
+            # handshake, nano = False, True  # v1.37  # v1.40 (entfallen)
+        # return handshake, nano  # v1.37  # v1.40 (entfallen)
+        policy = current_policy()  # v1.40: liest UseHardwareHandshake und das Board, bei Fehler wie Nano (Warnung einmal im Protokoll)
+        return policy.handshake, policy.nano  # v1.40
 
     def servo_send_mode(self):  # v1.35
         """(Wiederholungen, Pause nach der Nachricht in Sekunden) wie im Excel-Dialog Servo Test (UserForm_ServoPos, Excel 3.6.0): SendMLLCommandEx mit PauseBetweenCharsTime 0;
         DoTransactMLLCommand sendet ohne Hardware-Handshake (Plattform-Parameter UseHardwareHandshake: Nano false, ESP32 und Pico true) die Nachricht zweimal; DynamicSleep wartet
         nur beim Nano (HT_AM328) danach TotalLeds * 33 us + 1 ms. Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.35
-        handshake, nano = self._excel_platform()  # v1.35, v1.37: Hilfsfunktion
-        repeat = 1 if handshake else 2  # v1.35
-        after = (int((self.get_maxLEDcnt() * 33 + 500) / 1000) + 1) / 1000.0 if nano else 0.0  # v1.35: sleepTime = ((TotalLeds * 33) + 500) / 1000; Sleep sleepTime + 1
-        return repeat, after  # v1.35
+        # handshake, nano = self._excel_platform()  # v1.35, v1.37: Hilfsfunktion  # v1.40 (entfallen)
+        # repeat = 1 if handshake else 2  # v1.35  # v1.40 (entfallen)
+        # after = (int((self.get_maxLEDcnt() * 33 + 500) / 1000) + 1) / 1000.0 if nano else 0.0  # v1.35: sleepTime = ((TotalLeds * 33) + 500) / 1000; Sleep sleepTime + 1  # v1.40 (entfallen)
+        # return repeat, after  # v1.35  # v1.40 (entfallen)
+        policy = current_policy()  # v1.40
+        return policy.repeat, policy.servo_after(self.get_maxLEDcnt())  # v1.40: Wiederholung und Pause nach der Nachricht (DynamicSleep, VBA rundet auf eine ganze Millisekunde)
 
     def send_to_ARDUINO_servo(self, message, arduino=None, comport=None, extra_pause=0.0):  # v1.01, v1.37: extra_pause
         # """Wie send_to_ARDUINO_servo im Original (pyMobaLedLib.py): Zeichen fuer Zeichen mit der Pause maxLEDcnt * 0,2 ms (zehnmal laenger als bei Farben, die Servoplatine braucht  # v1.35 (entfallen)
@@ -667,23 +614,25 @@ class SerialMixin:
         self._ensure_tx_thread()  # v1.01
         self.send_active = True  # v1.01
         # self._tx_queue.put((port, str(message), True, wait))  # v1.01  # v1.35 (entfallen)
-        self._tx_queue.put((port, str(message) * repeat, False, 0, after, nano_mode and not isinstance(port, TcpPort)))  # v1.35: Excel Servo-Dialog, Pause 0 je Zeichen; v1.37: Nano Byte fuer Byte
+        # self._tx_queue.put((port, str(message) * repeat, False, 0, after, nano_mode and not isinstance(port, TcpPort)))  # v1.35: Excel Servo-Dialog, Pause 0 je Zeichen; v1.37: Nano Byte fuer Byte  # v1.40 (entfallen)
+        self._tx_queue.put(TxItem(port, str(message) * repeat, 0.0, after, nano_mode and not isinstance(port, TcpPort)))  # v1.40: Excel Servo-Dialog, Pause 0 je Zeichen; Nano Byte für Byte (v1.37)
 
     def clear_tx_queue(self):  # v1.35
         """Noch nicht gesendete Nachrichten verwerfen (Servo Test: Abbrechen und Verlassen sollen sofort wirken, nicht hinter alten Positionen). Rueckgabe: Zahl der verworfenen"""  # v1.35
-        dropped = 0  # v1.35
-        while True:  # v1.35
-            try:  # v1.35
-                item = self._tx_queue.get_nowait()  # v1.35
-            except queue.Empty:  # v1.35
-                break  # v1.35
-            if item is None:  # v1.35: Ende-Kennung des Sendethreads nicht verlieren
-                self._tx_queue.put(None)  # v1.35
-                break  # v1.35
-            dropped += 1  # v1.35
-        if dropped:  # v1.35
-            logger.debug("Sendewarteschlange geleert: %d Nachricht(en) verworfen", dropped)  # v1.35
-        return dropped  # v1.35
+        # dropped = 0  # v1.35  # v1.40 (entfallen)
+        # while True:  # v1.35  # v1.40 (entfallen)
+            # try:  # v1.35  # v1.40 (entfallen)
+                # item = self._tx_queue.get_nowait()  # v1.35  # v1.40 (entfallen)
+            # except queue.Empty:  # v1.35  # v1.40 (entfallen)
+                # break  # v1.35  # v1.40 (entfallen)
+            # if item is None:  # v1.35: Ende-Kennung des Sendethreads nicht verlieren  # v1.40 (entfallen)
+                # self._tx_queue.put(None)  # v1.35  # v1.40 (entfallen)
+                # break  # v1.35  # v1.40 (entfallen)
+            # dropped += 1  # v1.35  # v1.40 (entfallen)
+        # if dropped:  # v1.35  # v1.40 (entfallen)
+            # logger.debug("Sendewarteschlange geleert: %d Nachricht(en) verworfen", dropped)  # v1.35  # v1.40 (entfallen)
+        # return dropped  # v1.35  # v1.40 (entfallen)
+        return clear_queue(self._tx_queue)  # v1.40
 
     def tx_idle(self):  # v1.02
         """Ist nichts mehr zu senden (Warteschlange leer, kein Senden aktiv)? Die Seite Servo Test schickt das Keep-Alive nur dann."""  # v1.02
@@ -736,7 +685,6 @@ class SerialMixin:
             self.ARDUINO_boardtype = t.group(1) if t else ""
         self.mobaledlib_version = self.ARDUINO_version
         self.ARDUINO_boardtype = ""                       # wie im Original (der Typ wird dort wieder geloescht)
-        self.ARDUINO_has_readbuffer = self.ARDUINO_boardtype in ("ESP32", "Pico")
         parts = startmessage.split(",")
         self.max_ledcnt_list = [p.strip() for p in parts[1:]]
         self.max_LEDchannel = len(self.max_ledcnt_list)
@@ -841,7 +789,8 @@ class SerialMixin:
             # return M02a.Get_BoardTyp() == M02.HT_PICO  # v1.06  # v1.39 (entfallen)
             _typ = M02a.Get_BoardTyp()  # v1.39
             self._dtr_reason = "Board im Blatt: %s" % {M02.HT_PICO: "Pico", M02.HT_ESP32: "ESP32"}.get(_typ, "Nano/Uno oder anderes (%s)" % (_typ,))  # v1.39
-            return _typ == M02.HT_PICO  # v1.39
+            # return _typ == M02.HT_PICO  # v1.39  # v1.40 (entfallen)
+            return board_needs_dtr(_typ)  # v1.40
         except Exception:                                          # noqa: BLE001  # v1.06
             logger.debug("Board-Typ unbekannt: DTR bleibt an", exc_info=True)  # v1.06
             self._dtr_reason = "Board-Typ unbekannt"  # v1.39
@@ -873,25 +822,36 @@ class SerialMixin:
     def _open_serial(self, serial_module, port):  # v1.06
         """Serielle Verbindung oeffnen: erst die Eigenschaften setzen, DTR und RTS (ausser beim Pico) AUSschalten, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR
         beim Oeffnen und setzt den Nano zurueck (Rueckmeldung des Excel-Entwicklers: Verbinden loest einen Reset aus, das verzoegert den Aufbau und unterbricht die Anlagensteuerung)."""  # v1.06
-        ser = serial_module.Serial()  # v1.06: ohne Port, noch nicht geoeffnet
-        ser.port = port  # v1.06
-        ser.baudrate = 115200  # v1.06
-        ser.timeout = 2  # v1.06
-        ser.parity = serial_module.PARITY_NONE  # v1.06
-        ser.stopbits = serial_module.STOPBITS_ONE  # v1.06
-        ser.bytesize = serial_module.EIGHTBITS  # v1.06
-        # if not self._board_needs_dtr():  # v1.06  # v1.39 (entfallen)
+        # ser = serial_module.Serial()  # v1.06: ohne Port, noch nicht geoeffnet  # v1.40 (entfallen)
+        # ser.port = port  # v1.06  # v1.40 (entfallen)
+        # ser.baudrate = 115200  # v1.06  # v1.40 (entfallen)
+        # ser.timeout = 2  # v1.06  # v1.40 (entfallen)
+        # ser.parity = serial_module.PARITY_NONE  # v1.06  # v1.40 (entfallen)
+        # ser.stopbits = serial_module.STOPBITS_ONE  # v1.06  # v1.40 (entfallen)
+        # ser.bytesize = serial_module.EIGHTBITS  # v1.06  # v1.40 (entfallen)
+        # # if not self._board_needs_dtr():  # v1.06  # v1.39 (entfallen)  # v1.40 (entfallen)
+        # needs_dtr = self._dtr_for_port(port)  # v1.39  # v1.40 (entfallen)
+        # self._dtr_on_open = needs_dtr  # v1.39  # v1.40 (entfallen)
+        # if not needs_dtr:  # v1.39  # v1.40 (entfallen)
+            # ser.dtr = False  # v1.06  # v1.40 (entfallen)
+            # ser.rts = False  # v1.06  # v1.40 (entfallen)
+        # logger.info("Öffnen %s: %s", port, self._port_info_text(port))  # v1.39  # v1.40 (entfallen)
+        # logger.info("Öffnen %s: DTR und RTS %s (%s); Steuerleitungen vor open(): %s", port, "bleiben an" if needs_dtr else "werden vor open() ausgeschaltet", self._dtr_reason, signal_text(ser))  # v1.39  # v1.40 (entfallen)
+        # t_open = time.monotonic()  # v1.39  # v1.40 (entfallen)
+        # ser.open()  # v1.06  # v1.40 (entfallen)
+        # logger.info("Öffnen %s: open() nach %.0f ms, Steuerleitungen: %s", port, (time.monotonic() - t_open) * 1000, signal_text(ser))  # v1.39  # v1.40 (entfallen)
         needs_dtr = self._dtr_for_port(port)  # v1.39
         self._dtr_on_open = needs_dtr  # v1.39
-        if not needs_dtr:  # v1.39
-            ser.dtr = False  # v1.06
-            ser.rts = False  # v1.06
-        logger.info("Öffnen %s: %s", port, self._port_info_text(port))  # v1.39
-        logger.info("Öffnen %s: DTR und RTS %s (%s); Steuerleitungen vor open(): %s", port, "bleiben an" if needs_dtr else "werden vor open() ausgeschaltet", self._dtr_reason, signal_text(ser))  # v1.39
-        t_open = time.monotonic()  # v1.39
-        ser.open()  # v1.06
-        logger.info("Öffnen %s: open() nach %.0f ms, Steuerleitungen: %s", port, (time.monotonic() - t_open) * 1000, signal_text(ser))  # v1.39
-        return ser  # v1.06
+
+        def before_open(ser):  # v1.40: Protokoll vor open(), nachdem open_port DTR und RTS gesetzt hat
+            logger.info("Öffnen %s: %s", port, self._port_info_text(port))  # v1.39
+            logger.info("Öffnen %s: DTR und RTS %s (%s); Steuerleitungen vor open(): %s", port, "bleiben an" if needs_dtr else "werden vor open() ausgeschaltet", self._dtr_reason, signal_text(ser))  # v1.39
+
+        def after_open(ser, millis):  # v1.40
+            logger.info("Öffnen %s: open() nach %.0f ms, Steuerleitungen: %s", port, millis, signal_text(ser))  # v1.39
+
+        return open_port(serial_module, port, needs_dtr, before_open=before_open, after_open=after_open)  # v1.40: Eigenschaften, DTR und RTS vor open() setzen, dann open()
+        # return ser  # v1.06  # v1.40 (entfallen)
 
     # def _close_serial(self, ser):  # v1.38  # v1.39 (entfallen)
     def _close_serial(self, ser, grund=""):  # v1.39: grund = Anlass für das Protokoll (Trennen, Fehler ...)
@@ -903,13 +863,14 @@ class SerialMixin:
         # if not self._board_needs_dtr():  # v1.38  # v1.39 (entfallen)
         needs_dtr = self._dtr_on_open if self._dtr_on_open is not None else self._board_needs_dtr()  # v1.39: wie beim Öffnen entschieden, nicht neu nach dem Blatt
         if not needs_dtr:  # v1.39
-            try:  # v1.38
-                # ser.dtr = False  # v1.38  # v1.39 (entfallen)
-                # ser.rts = False  # v1.38  # v1.39 (entfallen)
-                ser.rts = False  # v1.39: zuerst RTS, dann DTR: nie DTR=0 bei RTS=1 (das hält den ESP32 im Reset)
-                ser.dtr = False  # v1.39
-            except Exception:                                      # noqa: BLE001  # v1.38
-                logger.debug("DTR/RTS vor dem Schliessen nicht ausgeschaltet", exc_info=True)  # v1.38
+            # try:  # v1.38  # v1.40 (entfallen)
+                # # ser.dtr = False  # v1.38  # v1.39 (entfallen)  # v1.40 (entfallen)
+                # # ser.rts = False  # v1.38  # v1.39 (entfallen)  # v1.40 (entfallen)
+                # ser.rts = False  # v1.39: zuerst RTS, dann DTR: nie DTR=0 bei RTS=1 (das hält den ESP32 im Reset)  # v1.40 (entfallen)
+                # ser.dtr = False  # v1.39  # v1.40 (entfallen)
+            # except Exception:                                      # noqa: BLE001  # v1.38  # v1.40 (entfallen)
+                # logger.debug("DTR/RTS vor dem Schliessen nicht ausgeschaltet", exc_info=True)  # v1.38  # v1.40 (entfallen)
+            lines_off(ser)  # v1.40: zuerst RTS, dann DTR (web_serial_transport.lines_off)
             logger.info("Schließen: DTR und RTS ausgeschaltet (%s), Steuerleitungen: %s", self._dtr_reason, signal_text(ser))  # v1.39
         else:  # v1.39
             logger.info("Schließen: DTR und RTS bleiben unverändert (%s)", self._dtr_reason)  # v1.39

@@ -1,0 +1,458 @@
+# Datei-Version: 1.00 (2026-12-13) - test_serial_transport.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_serial_transport.py
+# Path:           test_serial_transport.py
+# Version:        1.00
+# Last Update:    2026-12-13
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-13  Neu: Regeln und Werkzeuge der seriellen Verbindung (web_serial_transport 1.00, web_serial 1.40, M07_COM_Port_New 1.32, headless_dyn_config 1.11)
+# ----------------------------------------------------------------------------------------------
+"""Aufruf: python test_serial_transport.py   (läuft unter Windows, Linux und macOS; keine Hardware nötig)
+
+Prüft mit den echten Funktionen aus _web/web_serial_transport.py und dem echten SerialMixin (_web/web_serial.py):
+  * Policy je Plattform wie Excel 3.6.0 (Nano zweimal mit 5 ms je Zeichen, ESP32 und Pico einmal ohne Pause, DTR nur beim Pico),
+  * die Pause nach dem Servo-Befehl (DynamicSleep) mit der Rundung von VBA (Integer-Zuweisung rundet auf gerade),
+  * write_item: Zeichen für Zeichen mit Pause nach jedem Zeichen (auch dem letzten), ganze Zeile, Byte für Byte mit flush, Pause danach,
+  * Sendewarteschlange: Werte verfallen, Befehle nie, die Ende-Kennung bleibt beim Leeren,
+  * open_port: DTR und RTS stehen vor open(), nur der Pico behält DTR; close_port: zuerst RTS, dann DTR,
+  * ensure_fine_timer, current_policy (unlesbare Plattform), der Sendethread des SerialMixin mit einer Ersatz-Schnittstelle."""
+import decimal
+import logging
+import os
+import queue
+import sys
+import threading
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from _web import web_serial, web_serial_transport as T  # noqa: E402
+
+
+def vba_cint(value) -> int:
+    """VBA CInt / Zuweisung eines Double an Integer: auf die nächste ganze Zahl, bei .5 auf die gerade (unabhängig von round())"""
+    return int(decimal.Decimal(repr(value)).quantize(decimal.Decimal(1), rounding=decimal.ROUND_HALF_EVEN))
+
+
+class FakePort:
+    is_open = True
+
+    def __init__(self):
+        self.events = []
+
+    def write(self, data):
+        self.events.append(("write", data))
+
+    def flush(self):
+        self.events.append(("flush",))
+
+    def writes(self):
+        return [e[1] for e in self.events if e[0] == "write"]
+
+
+class PolicyTests(unittest.TestCase):
+    def test_constants_match_excel_module(self):
+        import proggen.M02_Public as M02
+        self.assertEqual((T.BOARD_NANO, T.BOARD_PICO), (M02.HT_AM328, M02.HT_PICO))
+        self.assertEqual(T.DEFAULT_TX_PAUSE_US, M02.DEFAULT_TX_PAUSE)                  # 5000 us: M02_Public.DEFAULT_TX_PAUSE
+
+    def test_nano(self):
+        p = T.Policy.for_board("AM328", False)
+        self.assertEqual((p.repeat, p.char_pause, p.dtr_on_open, p.servo_bytewise), (2, 0.005, False, True))
+
+    def test_esp32(self):
+        p = T.Policy.for_board("ESP32", True)
+        self.assertEqual((p.repeat, p.char_pause, p.dtr_on_open, p.servo_bytewise, p.servo_after(344)), (1, 0.0, False, False, 0.0))
+
+    def test_pico(self):
+        p = T.Policy.for_board("PICO", True)
+        self.assertEqual((p.repeat, p.char_pause, p.dtr_on_open, p.servo_bytewise, p.servo_after(344)), (1, 0.0, True, False, 0.0))
+
+    def test_repeat_follows_handshake_not_board(self):
+        p = T.Policy.for_board("ESP32", False)                       # UseHardwareHandshake false: wie Excel zweimal, mit Pause
+        self.assertEqual((p.repeat, p.char_pause), (2, 0.005))
+        self.assertEqual(p.servo_after(100), 0.0)                    # DynamicSleep nur beim Nano
+
+    def test_fallback_is_nano(self):
+        p = T.Policy.fallback()
+        self.assertEqual((p.repeat, p.char_pause, p.nano, p.known), (2, 0.005, True, False))
+
+    def test_servo_after_rounds_like_vba(self):
+        p = T.Policy.for_board("AM328", False)
+        for leds in (0, 1, 15, 16, 20, 30, 100, 150, 250, 344, 500, 992, 1000, 2000):
+            expected = (vba_cint((leds * 33 + 500) / 1000) + 1) / 1000.0
+            self.assertAlmostEqual(p.servo_after(leds), expected, msg="LEDs %d" % leds)
+        self.assertAlmostEqual(p.servo_after(344), 0.013)            # 11,852 -> 12, Sleep 12 + 1 (abgeschnitten wären 12 ms)
+        self.assertAlmostEqual(p.servo_after(100), 0.005)            # 3,8 -> 4, Sleep 4 + 1
+        self.assertAlmostEqual(p.servo_after(1000), 0.035)           # 33,5 -> 34 (gerade)
+        self.assertAlmostEqual(p.servo_after(2000), 0.067)           # 66,5 -> 66 (gerade)
+
+    def test_board_needs_dtr(self):
+        for value in ("pico", "PICO", " Pico "):
+            self.assertTrue(T.board_needs_dtr(value), value)
+        for value in ("nano", "AM328", "ESP32", "esp32", "", None):
+            self.assertFalse(T.board_needs_dtr(value), value)
+
+
+class CurrentPolicyTests(unittest.TestCase):
+    def _policy(self, board, handshake):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: handshake), mock.patch.object(M02a, "Get_BoardTyp", lambda: board):
+            return T.current_policy()
+
+    def test_reads_platform(self):
+        self.assertEqual((self._policy("AM328", False).repeat, self._policy("ESP32", True).repeat, self._policy("PICO", True).dtr_on_open), (2, 1, True))
+
+    def test_unreadable_platform_is_nano_and_warns_once(self):
+        import proggen.M30_Tools as M30
+
+        def boom(*a, **k):
+            raise RuntimeError("keine Arbeitsmappe")
+        T._warned["unreadable"] = False
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", boom):
+            with self.assertLogs(T.logger, level="WARNING") as cm:
+                first = T.current_policy()
+            self.assertEqual(len(cm.records), 1)
+            self.assertIn("keine Arbeitsmappe", cm.output[0])
+            with self.assertNoLogs(T.logger, level="WARNING"):
+                T.current_policy()                                   # ab dem zweiten Mal nur noch Debug
+        self.assertEqual((first.repeat, first.char_pause, first.known), (2, 0.005, False))
+
+
+class WriteItemTests(unittest.TestCase):
+    def setUp(self):
+        self.sleeps = []
+        self.sleep = self.sleeps.append
+
+    def test_char_by_char_pause_after_every_char_including_the_last(self):
+        port = FakePort()
+        T.write_item(T.TxItem(port, "#X\n", 0.005), self.sleep)
+        self.assertEqual(port.writes(), [b"#", b"X", b"\n"])
+        self.assertEqual(self.sleeps, [0.005, 0.005, 0.005])         # wie Excel: Pause auch nach dem letzten Byte
+        self.assertNotIn(("flush",), port.events)
+
+    def test_nano_message_twice(self):
+        port = FakePort()
+        policy = T.Policy.for_board("AM328", False)
+        T.write_item(T.TxItem(port, "@1 1\n" * policy.repeat, policy.char_pause), self.sleep)
+        self.assertEqual(b"".join(port.writes()), b"@1 1\n@1 1\n")
+        self.assertEqual(len(port.writes()), 10)
+        self.assertEqual(len(self.sleeps), 10)
+
+    def test_whole_line_without_pause(self):
+        port = FakePort()
+        policy = T.Policy.for_board("ESP32", True)
+        T.write_item(T.TxItem(port, "@1 1\n" * policy.repeat, policy.char_pause), self.sleep)
+        self.assertEqual(port.writes(), [b"@1 1\n"])
+        self.assertEqual(self.sleeps, [])
+
+    def test_bytewise_with_flush_and_pause_after(self):
+        port = FakePort()
+        T.write_item(T.TxItem(port, "#L1 64\n", 0.0, 0.013, True), self.sleep)
+        expected = []
+        for byte in b"#L1 64\n":
+            expected += [("write", bytes([byte])), ("flush",)]
+        self.assertEqual(port.events, expected)                      # jedes Byte einzeln, danach flush
+        self.assertEqual(self.sleeps, [0.013])                       # DynamicSleep einmal nach der ganzen Nachricht
+
+    def test_bytewise_port_without_flush(self):
+        class NoFlush:
+            is_open = True
+
+            def __init__(self):
+                self.data = []
+
+            def write(self, data):
+                self.data.append(data)
+        port = NoFlush()
+        T.write_item(T.TxItem(port, "ab", 0.0, 0.0, True), self.sleep)
+        self.assertEqual(port.data, [b"a", b"b"])
+
+    def test_after_pause_for_whole_line(self):
+        port = FakePort()
+        T.write_item(T.TxItem(port, "#L1 64 0 0 1\n", 0.0, 0.202), self.sleep)
+        self.assertEqual(port.writes(), [b"#L1 64 0 0 1\n"])
+        self.assertEqual(self.sleeps, [0.202])
+
+    def test_closed_or_missing_port_sends_nothing(self):
+        port = FakePort()
+        port.is_open = False
+        T.write_item(T.TxItem(port, "x", 0.005, 0.1), self.sleep)
+        T.write_item(T.TxItem(None, "x", 0.005, 0.1), self.sleep)
+        self.assertEqual((port.events, self.sleeps), ([], []))
+
+    def test_port_closed_during_message_stops(self):
+        port = FakePort()
+        original = port.write
+
+        def write(data):
+            original(data)
+            port.is_open = False
+        port.write = write
+        T.write_item(T.TxItem(port, "abc", 0.005), self.sleep)
+        self.assertEqual(port.writes(), [b"a"])
+
+    def test_write_error_goes_to_the_caller(self):
+        class Broken(FakePort):
+            def write(self, data):
+                raise OSError("weg")
+        with self.assertRaises(OSError):
+            T.write_item(T.TxItem(Broken(), "x"), self.sleep)
+
+
+class QueueTests(unittest.TestCase):
+    def test_values_trimmed_newest_wins(self):
+        q = queue.Queue()
+        for n in range(T.TX_QUEUE_MAX + 15):
+            q.put(T.TxItem("p", "#L1 %X 0 0 1\n" % n))
+            T.trim_value_messages(q)
+        self.assertLessEqual(q.qsize(), T.TX_QUEUE_MAX)
+        self.assertEqual(list(q.queue)[-1].text, "#L1 %X 0 0 1\n" % (T.TX_QUEUE_MAX + 14))
+
+    def test_commands_never_dropped(self):
+        q = queue.Queue()
+        for n in range(T.TX_QUEUE_MAX + 5):
+            q.put(T.TxItem("p", "@%d 1 1\n" % n))
+        self.assertEqual(T.trim_value_messages(q), 0)
+        self.assertEqual(q.qsize(), T.TX_QUEUE_MAX + 5)
+
+    def test_old_tuple_items_still_work(self):
+        q = queue.Queue()
+        for n in range(T.TX_QUEUE_MAX + 2):
+            q.put(("p", "#L%X\n" % n, False))
+        self.assertEqual(T.trim_value_messages(q), 3)
+
+    def test_is_value(self):
+        self.assertTrue(T.TxItem("p", " #L1 64 0 0 1\n").is_value)
+        for text in ("@1 1\n", "#X\n", "#?\n", "$x\n"):
+            self.assertFalse(T.TxItem("p", text).is_value, text)
+
+    def test_clear_keeps_the_end_marker(self):
+        q = queue.Queue()
+        for n in range(4):
+            q.put(T.TxItem("p", "x%d" % n))
+        q.put(None)
+        q.put(T.TxItem("p", "nach der Kennung"))
+        self.assertEqual(T.clear_queue(q), 4)
+        self.assertIsNone(list(q.queue)[-1])                         # die Kennung bleibt erhalten (wie bisher am Ende der Warteschlange)
+        self.assertEqual(sum(item is None for item in q.queue), 1)
+
+    def test_clear_empty(self):
+        self.assertEqual(T.clear_queue(queue.Queue()), 0)
+
+
+class FakeSerial:
+    """Hält fest, in welcher Reihenfolge Eigenschaften gesetzt werden und wann open() kommt"""
+
+    def __init__(self):
+        object.__setattr__(self, "events", [])
+        object.__setattr__(self, "props", {})
+
+    def __setattr__(self, name, value):
+        self.events.append(("set", name, value))
+        self.props[name] = value
+
+    def open(self):
+        self.events.append(("open",))
+
+    def close(self):
+        self.events.append(("close",))
+
+
+class FakeSerialModule:
+    PARITY_NONE, STOPBITS_ONE, EIGHTBITS = "N", 1, 8
+    last = None
+
+    @classmethod
+    def Serial(cls):
+        cls.last = FakeSerial()
+        return cls.last
+
+
+class OpenCloseTests(unittest.TestCase):
+    def _names(self, ser):
+        return [e[1] if e[0] == "set" else e[0] for e in ser.events]
+
+    def test_non_pico_dtr_and_rts_off_before_open(self):
+        ser = T.open_port(FakeSerialModule, "COM7", False, timeout=2)
+        self.assertEqual((ser.props["port"], ser.props["baudrate"], ser.props["timeout"], ser.props["parity"], ser.props["stopbits"], ser.props["bytesize"]), ("COM7", 115200, 2, "N", 1, 8))
+        self.assertIs(ser.props["dtr"], False)
+        self.assertIs(ser.props["rts"], False)
+        names = self._names(ser)
+        self.assertEqual(names[-1], "open")                          # alles vor open()
+        self.assertNotIn("write_timeout", names)
+
+    def test_pico_keeps_dtr_and_rts(self):
+        ser = T.open_port(FakeSerialModule, "/dev/ttyACM0", True)
+        self.assertNotIn("dtr", self._names(ser))
+        self.assertNotIn("rts", self._names(ser))
+
+    def test_rts_override_for_dyn_config(self):
+        ser = T.open_port(FakeSerialModule, "COM7", True, rts_on=False, baudrate=9600, timeout=0.1, write_timeout=3)
+        names = self._names(ser)
+        self.assertNotIn("dtr", names)                               # Pico: DTR an
+        self.assertIs(ser.props["rts"], False)                       # aber RTS aus
+        self.assertEqual((ser.props["baudrate"], ser.props["timeout"], ser.props["write_timeout"]), (9600, 0.1, 3))
+
+    def test_callbacks_around_open(self):
+        order = []
+
+        def before(ser):
+            order.append(("before", [e[0] for e in ser.events].count("open")))
+
+        def after(ser, millis):
+            order.append(("after", [e[0] for e in ser.events].count("open"), millis >= 0))
+        T.open_port(FakeSerialModule, "COM7", False, before_open=before, after_open=after)
+        self.assertEqual(order, [("before", 0), ("after", 1, True)])
+
+    def test_lines_off_rts_before_dtr(self):
+        ser = FakeSerial()
+        self.assertTrue(T.lines_off(ser))
+        self.assertEqual([e[1] for e in ser.events], ["rts", "dtr"])  # nie DTR=0 bei RTS=1
+
+    def test_lines_off_failure_is_reported_not_raised(self):
+        class Stubborn:
+            def __setattr__(self, name, value):
+                raise OSError("Treiber")
+        self.assertFalse(T.lines_off(Stubborn()))
+
+    def test_close_port_non_pico(self):
+        ser = FakeSerial()
+        T.close_port(ser, False)
+        self.assertEqual([e[1] if e[0] == "set" else e[0] for e in ser.events], ["rts", "dtr", "close"])
+
+    def test_close_port_pico_and_none(self):
+        ser = FakeSerial()
+        T.close_port(ser, True)
+        self.assertEqual(ser.events, [("close",)])
+        T.close_port(None, False)                                    # kein Fehler
+
+
+class FineTimerTests(unittest.TestCase):
+    def setUp(self):
+        T._timer["done"] = False
+
+    def tearDown(self):
+        T._timer["done"] = False
+
+    def test_noop_on_python_311_or_other_systems(self):
+        with mock.patch.object(sys, "platform", "linux"):
+            self.assertFalse(T.ensure_fine_timer())
+        T._timer["done"] = False
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(sys, "version_info", (3, 13, 1, "final", 0)):
+            self.assertFalse(T.ensure_fine_timer())
+
+    def test_windows_python_310_sets_1ms_once(self):
+        import ctypes
+        winmm = mock.Mock()
+        winmm.timeBeginPeriod.return_value = 0
+        windll = mock.Mock(winmm=winmm)
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(sys, "version_info", (3, 10, 4, "final", 0)), \
+                mock.patch.object(ctypes, "windll", windll, create=True), mock.patch("atexit.register") as register:
+            self.assertTrue(T.ensure_fine_timer())
+            self.assertFalse(T.ensure_fine_timer())                  # nur einmal je Programmlauf
+        winmm.timeBeginPeriod.assert_called_once_with(1)
+        register.assert_called_once_with(winmm.timeEndPeriod, 1)
+
+
+class SerialMixinSendTests(unittest.TestCase):
+    """Der echte SerialMixin sendet über den Sendethread mit der Policy der eingestellten Plattform"""
+
+    def _ctl(self, leds=344):
+        class Ctl(web_serial.SerialMixin):
+            def __init__(self):
+                self._serial_init()
+                self.maxled = leds
+
+            def getConfigData(self, key):
+                return ""
+
+            def setConfigData(self, key, value):
+                pass
+
+            def set_connectstatusmessage(self, text, fg="black"):
+                pass
+
+            def get_maxLEDcnt(self):
+                return self.maxled
+        return Ctl()
+
+    def _send(self, board, handshake, message="@1 1\n", servo=False, leds=344, extra_pause=0.0):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        ctl = self._ctl(leds)
+        port = FakePort()
+        ctl.arduino = port
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: handshake), mock.patch.object(M02a, "Get_BoardTyp", lambda: board), \
+                mock.patch.object(T, "ensure_fine_timer", lambda: False):
+            if servo:
+                ctl.send_to_ARDUINO_servo(message, extra_pause=extra_pause)
+            else:
+                ctl.send_to_ARDUINO(message)
+            deadline = time.time() + 5
+            while time.time() < deadline and not (ctl.tx_idle() and port.events):
+                time.sleep(0.005)
+        ctl._tx_queue.put(None)                                      # Sendethread beenden
+        return port
+
+    def test_nano_general_twice_char_by_char(self):
+        port = self._send("AM328", False)
+        self.assertEqual(port.writes(), [bytes([c]) for c in b"@1 1\n@1 1\n"])
+
+    def test_esp32_general_once_whole_line(self):
+        self.assertEqual(self._send("ESP32", True).writes(), [b"@1 1\n"])
+
+    def test_pico_general_once_whole_line(self):
+        self.assertEqual(self._send("PICO", True).writes(), [b"@1 1\n"])
+
+    def test_nano_servo_twice_bytewise_with_flush(self):
+        message = "#L1 64 0 0 1\n"
+        start = time.time()
+        port = self._send("AM328", False, message, servo=True)
+        self.assertEqual(port.writes(), [bytes([c]) for c in (message * 2).encode()])
+        self.assertEqual(port.events.count(("flush",)), len(message) * 2)
+        self.assertGreaterEqual(time.time() - start, 0.013)          # 344 LEDs: DynamicSleep 13 ms
+
+    def test_esp32_servo_once_whole_line_no_pause(self):
+        start = time.time()
+        port = self._send("ESP32", True, "#L1 64 0 0 1\n", servo=True)
+        self.assertEqual(port.events, [("write", b"#L1 64 0 0 1\n")])
+        self.assertLess(time.time() - start, 0.5)
+
+    def test_write_error_closes_the_connection(self):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        ctl = self._ctl()
+
+        class Broken(FakePort):
+            def write(self, data):
+                raise OSError("Gerät entfernt")
+        closed = []
+        ctl.arduino = Broken()
+        ctl.close_arduino_connection_after_write_error = lambda expected_port=None, lock_timeout=1.0: closed.append(expected_port)
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: True), mock.patch.object(M02a, "Get_BoardTyp", lambda: "ESP32"), \
+                mock.patch.object(T, "ensure_fine_timer", lambda: False):
+            with self.assertLogs(web_serial.logger, level="INFO"):
+                ctl.send_to_ARDUINO("@1 1\n")
+                deadline = time.time() + 5
+                while time.time() < deadline and not closed:
+                    time.sleep(0.005)
+        ctl._tx_queue.put(None)
+        self.assertEqual(closed, [ctl.arduino])
+        self.assertTrue(ctl.send_error)
+
+    def test_names_stay_importable_from_web_serial(self):
+        self.assertIs(web_serial.PORT_ACCESS_LOCK, T.PORT_ACCESS_LOCK)
+        self.assertEqual(web_serial.TX_QUEUE_MAX, T.TX_QUEUE_MAX)
+        self.assertIs(web_serial.signal_text, T.signal_text)
+        self.assertIs(web_serial.esp32_reset_hint, T.esp32_reset_hint)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING)
+    unittest.main(verbosity=2)

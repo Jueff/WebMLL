@@ -1,12 +1,13 @@
-# Datei-Version: 1.31 (2026-12-11) - M07_COM_Port_New.py
+# Datei-Version: 1.32 (2026-12-13) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.31
-# Last Update:    2026-12-11
+# Version:        1.32
+# Last Update:    2026-12-13
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-13  _Open_Serial öffnet über web_serial_transport.open_port (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32'
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
 #   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
@@ -287,23 +288,33 @@ def _Ident_Send_Cmd(Port, Board, Cmd):  # v1.05; v1.11: synchron (Stop beim Schl
 def _Open_Serial(Port, Board, Timeout):  # v1.13
     """Oeffnet den Anschluss ohne CPU-Reset, wie _open_serial in web_serial.py: die Eigenschaften werden VOR open() gesetzt.
     ESP32/Nano (alles ausser 'pico'): DTR und RTS aus (sonst starten sie neu). Pico: DTR bleibt an (sein serieller USB-Anschluss sendet nur mit DTR)."""
-    ser = serial.Serial()
-    ser.port = Port
-    ser.baudrate = 115200
-    ser.timeout = Timeout
-    ser.write_timeout = 0.5
-    if Board != "pico":
-        ser.dtr = False
-        ser.rts = False
-    try:  # v1.31
-        from _web.web_serial import signal_text  # v1.31
-        logging.getLogger(__name__).info("Geräteauswahl öffnet %s (Board %s): Steuerleitungen vor open(): %s", Port, Board, signal_text(ser))  # v1.31
-    except Exception:  # noqa: BLE001  # v1.31
-        signal_text = None  # v1.31
-    ser.open()
-    if signal_text:  # v1.31
-        logging.getLogger(__name__).info("Geräteauswahl hat %s geöffnet: Steuerleitungen: %s", Port, signal_text(ser))  # v1.31
-    return ser
+    # ser = serial.Serial()  # v1.32 (entfallen)
+    # ser.port = Port  # v1.32 (entfallen)
+    # ser.baudrate = 115200  # v1.32 (entfallen)
+    # ser.timeout = Timeout  # v1.32 (entfallen)
+    # ser.write_timeout = 0.5  # v1.32 (entfallen)
+    # if Board != "pico":  # v1.32 (entfallen)
+        # ser.dtr = False  # v1.32 (entfallen)
+        # ser.rts = False  # v1.32 (entfallen)
+    # try:  # v1.31  # v1.32 (entfallen)
+        # from _web.web_serial import signal_text  # v1.31  # v1.32 (entfallen)
+        # logging.getLogger(__name__).info("Geräteauswahl öffnet %s (Board %s): Steuerleitungen vor open(): %s", Port, Board, signal_text(ser))  # v1.31  # v1.32 (entfallen)
+    # except Exception:  # noqa: BLE001  # v1.31  # v1.32 (entfallen)
+        # signal_text = None  # v1.31  # v1.32 (entfallen)
+    # ser.open()  # v1.32 (entfallen)
+    # if signal_text:  # v1.31  # v1.32 (entfallen)
+        # logging.getLogger(__name__).info("Geräteauswahl hat %s geöffnet: Steuerleitungen: %s", Port, signal_text(ser))  # v1.31  # v1.32 (entfallen)
+    # return ser  # v1.32 (entfallen)
+    from _web import web_serial_transport as T  # v1.32: Öffnen mit DTR und RTS vor open() wie in web_serial (eine gemeinsame Stelle)
+    log = logging.getLogger(__name__)  # v1.32
+
+    def before_open(ser):  # v1.32
+        log.info("Geräteauswahl öffnet %s (Board %s): Steuerleitungen vor open(): %s", Port, Board, T.signal_text(ser))  # v1.31
+
+    def after_open(ser, millis):  # v1.32
+        log.info("Geräteauswahl hat %s geöffnet: Steuerleitungen: %s", Port, T.signal_text(ser))  # v1.31
+
+    return T.open_port(serial, Port, T.board_needs_dtr(Board), timeout=Timeout, write_timeout=0.5, before_open=before_open, after_open=after_open)  # v1.32: nur der Pico behält DTR
 
 
 def _Ident_Send_Now(Port, Board, Cmd):  # v1.11
