@@ -81,7 +81,7 @@ window.mllSimMakeDraggable = function (id) {
   function applyGeo() {
     if (!geo) return;
     applying = true;
-    el.style.width = geo.width + "px";
+    el.style.width = "auto";  // v1.02: die Breite folgt dem Inhalt (Pixelgroesse); eine festgehaltene Breite lief bei groesseren Pixeln aus dem Hintergrund
     el.style.left = geo.left + "px";
     el.style.top = geo.top + "px";
     el.style.right = "auto";
