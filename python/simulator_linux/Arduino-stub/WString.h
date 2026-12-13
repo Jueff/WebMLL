@@ -35,6 +35,9 @@
 //     -std=c++0x
 
 class __FlashStringHelper;
+#ifndef PSTR  // v6.28: PSTR fehlte im Stub (F() wird von den Extensions mit _PeterDebug benutzt)
+#define PSTR(s) (s)  // v6.28
+#endif  // v6.28
 #define F(string_literal) (reinterpret_cast<const __FlashStringHelper *>(PSTR(string_literal)))
 
 // An inherited class for holding the result of a concatenation.  These

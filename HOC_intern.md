@@ -1,11 +1,46 @@
-Datei-Version: 1.216 (2026-12-13) - HOC_intern.md
-Stand: Version 6.27
+Datei-Version: 1.217 (2026-12-13) - HOC_intern.md
+Stand: Version 6.28
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.28 (2026-12-13): Pull Requests 157, 158 und 159
+
+Anlass: Pull Requests 157 und 159 (Jueff) und 158 (moosbewohner), übernommen auf Wunsch von Harold („umsetzen“, 2026-12-13).
+
+**PR 157, Issue 156:** Beim Start kam HTTP 500 mit `NameError: cannot access free variable 'activate'`, wenn das aktive Blatt beim Aufbau der Seite ausgeblendet war. `rebuild_sheet_tabs` rief `activate()` auf, bevor die Funktion in `build_page` definiert ist. Jetzt wird beim Aufbau nur das erste sichtbare Blatt in `state["ws"]` gemerkt und mit `Activate()` aktiviert. **Ergänzt in 6.28:** Im laufenden Betrieb (Merker `tabs_guard["page_ready"]`, gesetzt nach der Definition von `activate`) wird wie bisher `activate()` aufgerufen. Sonst würde beim Verstecken des aktiven Blatts die Tabelle nicht neu gezeichnet, LastSheet nicht gemerkt und der Anschluss des Blatts nicht nachgeführt.
+
+**PR 158, ein Timeline-Reiter:** Der neue Timeline-Editor (`web_timeline.build`) wird im vorhandenen Reiter `patt` aufgebaut, die bisherige Tabellenoberfläche (`web_pattgen`) dort nicht mehr. Reiter `patt2`, sein Container und `build_patt2` entfallen, ebenso die Einstellung `ShowTimelineEditor2` (wird auch aus einer bereits geladenen Parameterliste entfernt; ein gespeicherter Altwert bleibt wirkungslos). `/TimelineEditor2` und `/Patterngenerator` öffnen den Reiter `patt`, Rückrufe mit `patt2` werden auf `patt` abgebildet. `web_pattgen.py` und `web_timeline2.py` bleiben im Paket.
+
+**PR 159, Simulator mit Extensions:** Der Simulator baut seine Bibliothek bei Bedarf mit g++ aus den Quellen der LichtMaschine einschließlich der Extensions, die `"simulator": true` in `MobaLedLib.properties` tragen (P_ScheduleMLX, P_ScheduleDuoMLX). Ohne g++ wird die mitgelieferte Bibliothek ohne Extensions benutzt (`Configuration/default/x64|x86/MobaLedLibWrapper.dll`, mit Hinweis); die alten DLLs unter `Configuration/x64` und `x86` sind gelöscht. Unter Windows kann g++ (WinLibs GCC 15.2.0, SHA-256 geprüft) heruntergeladen oder über „Pfad angeben“ gewählt werden; die Zone-Kennzeichnung des Archivs wird vor dem Entpacken entfernt. Ist der Compiler von Windows gesperrt (Smart App Control), erscheint ein Hinweis. Caches je Arbeitsmappe und Blatt, beim Start bleibt nur der neueste je Plattform (`PrepareCacheAtStart`). Die Testtasten melden das Loslassen auch an den Simulator (`ReleaseTestButton`). Die Anzeige ist unter Windows und Linux die Karte im Browser (verschiebbar, Lage im localStorage `mllSimPos`). Die Simulator-Teile der Oberfläche stehen in `_web/web_sim_ui.py`. Eine fertige Linux-Bibliothek liegt nicht bei. **Ergänzt in 6.28:** Text „Pfad angeben“ in Web_Languages.csv, Kopf von M39 (1.14) und web_log, Kopfzeilen von web_tabs und web_timeline (die alte Datei-Version stand als Kommentar davor und wäre von `check_file_versions` als zu alt gemeldet worden), Anleitung (Download im Dialog, Linux ohne mitgelieferte Bibliothek).
+
+**Tests:** Syntax aller geänderten Python-Dateien; ganze Testsammlung unter Linux (Python 3.13, NiceGUI 4.2): dieselben 4 Fehlschläge wie in 6.27 (`test_hardware_type`, `test_macro_edit`, `test_pio_core_dir`, `test_timeline_cells`), alle neuen Tests grün (87 Simulator-Tests, 6 in `test_timeline_standard`). Linux-Bibliothek ohne Extensions mit `build_snapshot.py` gebaut und geladen. Studio startet, nur ein Timeline-Reiter. Laut PRs: Windows-Tests, Timeline im Browser unter Windows, P_ScheduleMLX auf einer Linux-VM. Nicht geprüft: Start mit ausgeblendetem Blatt in der Oberfläche, gesperrter Compiler mit Smart App Control, macOS, Raspberry Pi, iPad, Hardware. Die beiden Windows-DLLs hat Jueff gebaut.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.28 | VERSION, REQUIRED_FILES; Start mit ausgeblendetem Blatt (PR 157, page_ready); ein Timeline-Reiter (PR 158); Simulator-Aufrufe über web_sim_ui, Testtasten, Cache beim Start (PR 159) |
+| `_web/web_tabs.py` | 1.47 | ShowTimelineEditor2 entfällt, alte Adressen auf `patt` (PR 158) |
+| `_web/web_timeline.py` | 1.13 | Rückkehr zum Reiter `patt` (PR 158) |
+| `_web/web_sim_ui.py` | 1.00 | neu: Simulator-Teile der Oberfläche (PR 159) |
+| `_web/web_simulator.py` | 1.01 | Karte erst bei Bereitschaft, Takt wie die LichtMaschine (PR 159) |
+| `_web/web_log.py` | 1.19 | Simulator-Zeilen, gelbe Warnzeilen (PR 159) |
+| `proggen/M38_Extensions.py` | 1.08 | Simulator-Fähigkeit aus MobaLedLib.properties (PR 159) |
+| `proggen/M39_Simulator.py` | 1.14 | Compiler-Auswahl, Bau, Cache, Loslassen der Testtasten (PR 159) |
+| `proggen/clsExtension.py` | 1.02 | Simulator-Kennzeichnung (PR 159) |
+| `simulator_linux/build_simulator.py`, `build_snapshot.py`, `compiler_install.py`, `sim_ext_gen.py` | 1.00 | neu (PR 159) |
+| `simulator_linux/build_simulator_linux.sh`, `wrapper_linux.cpp`, `Arduino-stub/*` | – | Extensions, Logdatei, `random()`, `PSTR` (PR 159) |
+| `libraries/P_ScheduleMLX`, `libraries/P_ScheduleDuoMLX` | – | `"simulator": true`, Ausgaben nur mit `_PeterDebug` (PR 159) |
+| `Configuration/default/x64`, `x86/MobaLedLibWrapper.dll` | – | neu; `Configuration/x64`, `x86` gelöscht (PR 159) |
+| `csv/Web_Languages.csv` | – | 13 neue Texte (12 aus PR 159, „Pfad angeben“) |
+| `install/ANLEITUNG_Installation.md` | 6.28 | Simulator (Compiler, Karte), ein Timeline-Reiter |
+| `install/BETATEST_Checkliste.md` | 4.84 | Punkte 532 bis 536 |
+| `test_timeline_standard.py` | 1.00 | neu (PR 158) |
+| `test_web_sim_ui.py`, `test_simulator_build.py`, `test_simulator_inputs.py`, `test_simulator_unsupported.py`, `test_simulator_default_so.py`, `test_compiler_install.py` | 1.00 | neu (PR 159) |
 
 ---
 

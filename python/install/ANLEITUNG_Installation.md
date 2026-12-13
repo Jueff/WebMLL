@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.27 (2026-12-13), gilt für Version 6.27*
+*Datei-Version: 6.28 (2026-12-13), gilt für Version 6.28*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -1042,8 +1042,19 @@ arbeitet über dieselbe serielle Verbindung wie der Farb Test: zuerst mit dem Ar
 Der Reiter **Z21 Simulator** (`/Z21Simulator`) gibt sich gegenüber Modellbahn-Steuerprogrammen (Rocrail, iTrain, Traincontroller, WinDigiPet, Z21-Apps) als **Roco Z21** aus. Weichen- und Lokbefehle des Steuerprogramms schickt er als DCC-Kommando an den Arduino (`@ AAA CC AA`), so lassen sich die DCC-Schalter der MobaLedLib direkt aus dem Steuerprogramm bedienen. Die Z21 zählt Adressen ab 0, die MobaLedLib ab 1; der Simulator rechnet das um.
 
 - **Einschalten:** Programm Einstellungen → Spezialeinstellungen → **Simulator anzeigen**, Speichern. In der Werkzeugleiste erscheint neben *Setup übertragen* der Knopf **Setup simulieren**. Er schickt die Konfiguration **nur an den Simulator** (keine LichtMaschine nötig) und ändert keine Einstellung; *Setup übertragen* geht danach wie gewohnt an die LichtMaschine. Die Option „Simulator“ der Konfigurationsseite des Excel-Programms wird mit dem Haken ignoriert. Die Umschalttaste ist nicht nötig. (Die Auswahl Kein / Nur / Mit Simulator aus 3.56 gibt es nicht mehr.)
-- **Windows:** eigenes Fenster (Datei `Configuration/x64/MobaLedLibWrapper.dll`); Doppelklick wechselt die Darstellung, Taste N zeigt die LED-Nummern, S und Z wählen die Verdrahtung der Matrix.
-- **Linux, Raspberry Pi:** `Configuration/linux_x64/libMobaLedLibWrapper.so` liegt bei (x86_64). Auf anderen Prozessoren (zum Beispiel Raspberry Pi) baut das Programm sie beim ersten Klick auf *Setup simulieren* aus `simulator_linux/` (dafür `sudo apt install build-essential` und die installierte Bibliothek MobaLedLib mit ihrem Quelltext). Fehlt etwas, nennt die Meldung den Grund. Auf einem Raspberry Pi mit PlatformIO bestätigt. Die LEDs erscheinen in einem schwebenden Feld im Browser. Übersetzt wird mit `avr-g++` aus PlatformIO (Pakete `toolchain-atmelavr`, `framework-arduino-avr` im Ordner `~/.platformio/packages`) oder der ARDUINO IDE; eigene Orte über die Umgebungsvariablen `MLL_AVR_BIN` und `MLL_AVR_PLATFORM`. macOS: noch nicht verfügbar.
+- **Windows:** Die LEDs erscheinen wie unter Linux in einer schwebenden Karte im Browser (an der Kopfzeile verschiebbar, die Lage wird gemerkt). Doppelklick wechselt die Darstellung, Taste N zeigt die LED-Nummern, S und Z wählen die Verdrahtung der Matrix. Das frühere Fenster der Datei `MobaLedLibWrapper.dll` gibt es nicht mehr.
+- **Windows, eigene Bibliothek mit g++ (empfohlen):** Das Programm baut die Simulator-Bibliothek beim ersten Klick auf *Setup simulieren* selbst. Dafür braucht es den C++-Übersetzer **g++** (MinGW-w64), der nicht im Programm enthalten ist. Fehlt er, bietet ein Hinweisfenster an, ihn herunterzuladen (WinLibs, etwa 268 MB von GitHub, mit geprüfter Prüfsumme), über **Pfad angeben** eine vorhandene `g++.exe` zu wählen oder ohne Extensions weiterzumachen. Wer g++ lieber selbst einmalig installiert:
+  1. Von der Seite `https://github.com/skeeto/w64devkit/releases` die neueste Datei `w64devkit-x64-….7z.exe` herunterladen (für 64-Bit-Windows).
+  2. Die Datei starten und nach `C:\w64devkit` entpacken. Der Ordner sollte keine Umlaute und keine Leerzeichen im Pfad haben.
+  3. Windows-Suche „Umgebungsvariablen für dieses Konto bearbeiten“ öffnen. Unter **Benutzervariablen** die Variable **Path** wählen, **Bearbeiten → Neu**, `C:\w64devkit\bin` eintragen und mit OK bestätigen.
+  4. webMLL beenden und neu starten. Erst dann kennt das Programm den neuen Pfad.
+  5. Zum Test in PowerShell `g++ --version` eingeben: Es erscheint eine Versionsnummer.
+
+  Beim Simulator mit Extensions wird die Bibliothek nach jeder Änderung an den Extensions oder an der Konfiguration neu gebaut. Das Fenster „Kompilieren und Hochladen“ zeigt dann eine gelbe Zeile „Der Simulator wird neu gebaut …“. Ist der Stand unverändert, wird die fertige Bibliothek aus dem Ordner `Configuration` (Unterordner `win_…`, `cache_…`) wiederverwendet und es gibt keine Wartezeit.
+
+  **Ohne g++** (oder wenn der Bau fehlschlägt) nimmt das Programm die mitgelieferte Bibliothek `Configuration/default/x64/MobaLedLibWrapper.dll` (ohne Extensions). Die Extensions laufen dann nicht, die übrigen LEDs schon. Das Programm nennt den Grund im Fenster „Kompilieren und Hochladen“ und einmal in einem Hinweisfenster, aber nur, wenn die Konfiguration Extensions enthält.
+  Die Anzeige ist in beiden Fällen dieselbe Karte im Browser.
+- **Linux, Raspberry Pi:** Das Programm baut die Bibliothek `libMobaLedLibWrapper.so` beim ersten Klick auf *Setup simulieren* mit g++ aus `simulator_linux/`, ab 6.28 auch mit den Extensions, die das zulassen (P_ScheduleMLX, P_ScheduleDuoMLX). Eine fertige Linux-Bibliothek liegt nicht bei (dafür `sudo apt install build-essential` und die installierte Bibliothek MobaLedLib mit ihrem Quelltext). Fehlt etwas, nennt die Meldung den Grund. Auf einem Raspberry Pi mit PlatformIO bestätigt. Die LEDs erscheinen in einem schwebenden Feld im Browser. Übersetzt wird mit `avr-g++` aus PlatformIO (Pakete `toolchain-atmelavr`, `framework-arduino-avr` im Ordner `~/.platformio/packages`) oder der ARDUINO IDE; eigene Orte über die Umgebungsvariablen `MLL_AVR_BIN` und `MLL_AVR_PLATFORM`. macOS: noch nicht verfügbar.
 - **Testtasten:** Ist der Simulator offen und keine LichtMaschine verbunden, schalten sie nur den Simulator; die Frage nach der Verbindung kommt höchstens einmal. Bei verbundener LichtMaschine gehen sie an beide.
 - Das Simulatorfenster schließt sich beim Beenden des Programms. Der Simulator zeigt nur LEDs (keine Servos, kein Sound).
 
@@ -1931,3 +1942,7 @@ Ein Rechtsklick auf die **LED-Nummer** bietet bei vollständigen RGB-Gruppen **R
 ### Bilder unter der Timeline verschieben
 
 Neue Bilder beginnen weiterhin unter Spalte 2, danach unter Spalte 4, 6 und so weiter. Ein Rechtsklick auf ein Bild bietet **Eine Spalte nach links** und **Eine Spalte nach rechts**. Nur dieses Bild wird bewegt; andere Bilder behalten ihre Position. Die linke Grenze ist Spalte 1. Bereits belegte Zielspalten sind gesperrt. Die Position wird mit der Timeline gespeichert und bleibt beim Ersetzen des Bildes erhalten. Diese individuelle Anordnung gehört zur gespeicherten Studio-Arbeitsmappe.
+
+### Ein gemeinsamer Timeline-Reiter
+
+Der Reiter **Timeline Editor** zeigt den neuen Editor an der bisherigen Stelle. Der zusätzliche Reiter „Timeline Editor2“ und die Einstellung „Timeline Editor2 anzeigen“ entfallen. Vorhandene Timeline-Daten werden weiterverwendet. Auch die bisherigen Direktadressen `/TimelineEditor2` und `/Patterngenerator` öffnen den regulären Timeline-Editor. Die allgemeine Regel für den Anfänger-Modus bleibt bestehen.

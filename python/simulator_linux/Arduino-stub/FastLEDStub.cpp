@@ -31,8 +31,7 @@
 
 #include "Arduino.h"
 #include "FastLEDStub.h"
-#include <cstdlib> // for srand, rand
-#include <ctime>   // for time
+#include <cstdlib> // for rand (Arduino.cpp)
 
 /// add one byte to another, saturating at 0xFF
 /// @param i - first byte to add
@@ -66,40 +65,31 @@ uint8_t scale8(uint8_t i, uint8_t scale)
 		 return (((uint16_t)i) * (1+(uint16_t)(scale))) >> 8;
 }
 
-int random(int min, int max) //range : [min, max]
-{
-    static bool first = true;
-    if (first)
-    {
-        srand(time(NULL)); //seeding for the first time only!
-        first = false;
-    }
-    return min + rand() % ((max + 1) - min);
-}
-
+// v6.28: wie PicoFastLED.cpp: random8/random16 nutzen den Arduino-Zufall (random(min, max) mit exklusiver Obergrenze).
+// Vorher war hier eine eigene random(int, int) mit inklusiver Obergrenze: random8(ToDoCnt) lieferte ToDoCnt (Index zu gross).
 uint8_t random8()
 {
-    return random(0,255);
+    return (uint8_t)random(256);  // v6.28: 0..255
 }
 
 uint8_t random8(int high)
 {
-    return random(0, high);
+    return (uint8_t)random(high);  // v6.28: 0..high-1
 }
 
 uint8_t random8(int low, int high)
 {
-    return random(low, high);
+    return (uint8_t)random(low, high);  // v6.28: low..high-1
 }
 
 uint16_t random16(int high)
 {
-    return random(0, high);
+    return (uint16_t)random(high);  // v6.28: 0..high-1
 }
 
 uint16_t random16(int low, int high)
 {
-    return random(low, high);
+    return (uint16_t)random(low, high);  // v6.28: low..high-1
 }
 
 void cleanup_R1()
