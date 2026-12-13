@@ -1,9 +1,6 @@
-# # Datei-Version: 1.12 (2026-12-11) - web_timeline.py  # v1.13 (entfallen)
 # Datei-Version: 1.13 (2026-12-13) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# # Version: 1.12  # v1.13 (entfallen)
-# # Last Update: 2026-12-11  # v1.13 (entfallen)
 # Version: 1.13
 # Last Update: 2026-12-13
 # Author: moosbewohner

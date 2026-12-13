@@ -1,9 +1,22 @@
-Datei-Version: 1.219 (2026-12-13) - HOC_Anwender.md
-Stand: Version 6.27
+Datei-Version: 1.220 (2026-12-13) - HOC_Anwender.md
+Stand: Version 6.28
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.28 (2026-12-13): Simulator mit Extensions, ein Timeline Editor
+
+Neue Funktionen:
+- Der Simulator zeigt auch die Extensions P_ScheduleMLX und P_ScheduleDuoMLX, wenn sie im Programm benutzt werden.
+- Unter Windows lässt sich der Compiler g++ für den Simulator im Hinweisfenster herunterladen oder über „Pfad angeben“ auswählen.
+- Der Simulator zeigt die LEDs auch unter Windows und auf anderen Rechnern im Netz in einer Karte im Browser; sie lässt sich an der Titelzeile verschieben, der Browser merkt sich die Lage.
+- Der neue Timeline Editor steht direkt im Reiter „Timeline Editor“; der zusätzliche Reiter „Timeline Editor2“ und sein Schalter entfallen, alte Direktlinks funktionieren weiter.
+
+Korrekturen:
+- Der Start bricht nicht mehr mit Fehler 500 ab, wenn das zuletzt aktive Blatt ausgeblendet ist.
+- Alte Simulator-Zwischenstände werden beim Start aufgeräumt.
+- Die Testtasten schalten beim Loslassen auch im Simulator aus.
 
 ## Version 6.27 (2026-12-13): Timeline-Darstellung, Hochladen mit Umlaut im Benutzernamen
 

@@ -1,11 +1,7 @@
-# # Datei-Version: 1.46 (2026-12-12) - web_tabs.py  # v1.47 (entfallen)
 # Datei-Version: 1.47 (2026-12-13) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# # Version:        1.46  # v1.47 (entfallen)
-# # Last Update:    2026-12-12  # v1.47 (entfallen)
-# # Author:         Harold Linke  # v1.47 (entfallen)
 # Version:        1.47
 # Last Update:    2026-12-13
 # Author:         Harold Linke, moosbewohner

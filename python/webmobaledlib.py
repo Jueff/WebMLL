@@ -1,8 +1,8 @@
-# Datei-Version: 6.27 (2026-12-13) - webmobaledlib.py
+# Datei-Version: 6.28 (2026-12-13) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.27
+# Version:        6.28
 # Last Update:    2026-12-13
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -521,6 +521,10 @@
 #   6.27  2026-12-13  Pull Requests 150 (moosbewohner: Timeline gemischte RGB-Darstellung, Bilder spaltenweise verschieben, Start Gruen/Blau),
 #                     152 (Jueff: Hochladen bei Benutzerprofil mit Umlaut, Issue 151, M08_ARDUINO 1.48) und 153 (CLAUDE.md). Nur VERSION und
 #                     REQUIRED_FILES. Zeilen mit '# v6.27'
+#   6.28  2026-12-13  Pull Requests 157 (Jueff: Start mit ausgeblendetem aktivem Blatt, HTTP 500/NameError activate, Issue 156; im Betrieb
+#                     weiter activate(), Merker page_ready), 158 (moosbewohner: neuer Timeline Editor als einziger Reiter 'patt', Reiter
+#                     Timeline Editor2 und Schalter entfallen) und 159 (Jueff: Simulator mit Extensions, Compiler-Auswahl, Cache-Aufraeumung,
+#                     _web/web_sim_ui.py, Loslassen der Testtasten an den Simulator). VERSION und REQUIRED_FILES. Zeilen mit '# v6.28'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -939,6 +943,9 @@ REQUIRED_FILES = {  # v1.75
     "win_console.py": "1.00", "_web/web_tabs.py": "1.46", "install/start_windows.bat": "1.06",  # v6.26 (ohne Konsolenfenster)
     "_web/timeline_editor.py": "1.09", "_web/timeline_bridge.py": "1.02", "_web/timeline_tabs.py": "1.02", "_web/timeline_pictures.py": "1.01", "_web/web_timeline.py": "1.12",  # v6.27 (Pull Request 150)
     "proggen/M08_ARDUINO.py": "1.48",  # v6.27 (Pull Request 152, Issue 151)
+    "_web/web_tabs.py": "1.47", "_web/web_timeline.py": "1.13",  # v6.28 (Pull Request 158)
+    "_web/web_log.py": "1.19", "_web/web_simulator.py": "1.01", "_web/web_sim_ui.py": "1.00", "proggen/M38_Extensions.py": "1.08", "proggen/M39_Simulator.py": "1.14", "proggen/clsExtension.py": "1.02",  # v6.28 (Pull Request 159)
+    "simulator_linux/build_simulator.py": "1.00", "simulator_linux/build_snapshot.py": "1.00", "simulator_linux/compiler_install.py": "1.00", "simulator_linux/sim_ext_gen.py": "1.00",  # v6.28 (Pull Request 159)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2334,7 +2341,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.24 (2026-12-12)"  # v6.24  # v6.25 (entfallen)
 # VERSION = "6.25 (2026-12-12)"  # v6.25  # v6.26 (entfallen)
 # VERSION = "6.26 (2026-12-12)"  # v6.26  # v6.27 (entfallen)
-VERSION = "6.27 (2026-12-13)"  # v6.27
+# VERSION = "6.27 (2026-12-13)"  # v6.27  # v6.28 (entfallen)
+VERSION = "6.28 (2026-12-13)"  # v6.28
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -4177,12 +4185,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if first_visible:  # v4.07
                 tabs_guard["fixing"] = True  # v4.07
                 try:  # v4.07
-                    # v6.28: beim Aufbau der Seite ist activate() noch nicht definiert (NameError beim Start): nur das Blatt merken und aktivieren, die Reiter baut rebuild_sheet_tabs danach
-                    state["ws"] = first_visible[0]  # v6.28
-                    try:  # v6.28
-                        first_visible[0].Activate()  # v6.28
-                    except Exception:  # noqa: BLE001  v6.28
-                        logger.exception("Activate fehlgeschlagen")  # v6.28
+                    # activate(first_visible[0])  # v4.07  # v6.28 (entfallen)
+                    if tabs_guard.get("page_ready"):  # v6.28: im Betrieb wie bisher (Tabelle neu zeichnen, LastSheet, Anschluss des Blatts)
+                        activate(first_visible[0])  # v6.28
+                    else:  # v6.28 (PR 157, Issue 156): beim Aufbau der Seite ist activate() noch nicht definiert (NameError, HTTP 500): nur das Blatt merken und aktivieren, die Reiter baut rebuild_sheet_tabs danach
+                        state["ws"] = first_visible[0]  # v6.28
+                        try:  # v6.28
+                            first_visible[0].Activate()  # v6.28
+                        except Exception:  # noqa: BLE001  v6.28
+                            logger.exception("Activate fehlgeschlagen")  # v6.28
                 finally:  # v4.07
                     tabs_guard["fixing"] = False  # v4.07
         tabs_guard["on"] = True
@@ -5250,6 +5261,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 asyncio.get_running_loop().create_task(sheet_conn_hook["fn"](ws))  # v4.90
             except RuntimeError:                           # noqa: BLE001  # v4.90: ausserhalb der Ereignisschleife
                 pass  # v4.90
+
+    tabs_guard["page_ready"] = True  # v6.28: ab hier ist activate() definiert (rebuild_sheet_tabs)
 
 
     # ------------------------------------------------------------------ Auswahl
@@ -8954,7 +8967,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             try:  # v1.39
                 from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v1.39  erst hier: nach dem Laden der Excel-Schicht
 #                 from _web import web_pattgen  # v1.39  # v6.28 (entfallen)
-                from _web import web_timeline  # v6.28  # v6.28
+                from _web import web_timeline  # v6.28
                 if _PATT["page"] is None:  # v1.39
                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v1.39
 #                 patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28 (entfallen)

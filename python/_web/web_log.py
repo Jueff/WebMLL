@@ -3,7 +3,7 @@
 # Name:           web_log.py
 # Path:           _web/web_log.py
 # Version:        1.19
-# Last Update:    2026-11-30
+# Last Update:    2026-12-13
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:

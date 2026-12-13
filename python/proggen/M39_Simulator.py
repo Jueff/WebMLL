@@ -2,8 +2,8 @@
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.13
-# Last Update:    2026-11-22
+# Version:        1.14
+# Last Update:    2026-12-13
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -22,8 +22,8 @@
 #   1.10  2026-11-16  Linux: Grund nennen, wenn der Simulator nicht verfuegbar ist (Bibliothek MobaLedLib fehlt, g++ fehlt, Bauen fehlgeschlagen)
 #   1.11  2026-11-16  Linux: eigene Configuration_linux.cpp mit Schraegstrichen statt der Windows-Pfade der mitgelieferten Configuration.cpp (Meldung 'The FastLED library must be installed')
 #   1.12  2026-11-22  Issue 45: Fensterlage des Simulators: ein minimiertes Fenster meldet Windows als -32000/-32000; diese Lage wird nicht mehr gespeichert, und ungueltige gespeicherte Werte werden beim Oeffnen durch 800/400 ersetzt (Fenster lag ausserhalb des Bildschirms)
-#   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 #   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
+#   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
