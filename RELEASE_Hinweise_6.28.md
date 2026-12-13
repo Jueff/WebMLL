@@ -1,9 +1,9 @@
-Datei-Version: 1.32 (2026-12-13) - RELEASE_Hinweise_6.27.md
-Gilt für MobaLedLib Studio 6.27
+Datei-Version: 1.33 (2026-12-13) - RELEASE_Hinweise_6.28.md
+Gilt für MobaLedLib Studio 6.28
 
-# MobaLedLib Studio 6.27
+# MobaLedLib Studio 6.28
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.27) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.83).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.28) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.84).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,13 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.27)
+## Neu seit Version 3.93 (3.94 bis 6.28)
+
+**Neu seit 6.27 (6.28 bis 6.28):**
+- **Simulator mit Extensions (6.28, Pull Request 159 von Jueff):** Der Simulator zeigt auch die Extensions P_ScheduleMLX und P_ScheduleDuoMLX. Dazu baut er seine Bibliothek bei Bedarf mit g++; unter Windows lässt sich der Compiler im Hinweisfenster herunterladen oder über „Pfad angeben“ wählen. Ohne g++ läuft der Simulator wie bisher, aber ohne Extensions. Die LEDs erscheinen unter Windows und Linux in einer verschiebbaren Karte im Browser, auch auf anderen Rechnern im Netz. Alte Simulator-Zwischenstände werden beim Start aufgeräumt, die Testtasten schalten beim Loslassen auch im Simulator aus.
+- **Ein Timeline-Reiter (6.28, Pull Request 158 von moosbewohner):** Der neue Timeline Editor steht direkt im Reiter „Timeline Editor“; der zusätzliche Reiter „Timeline Editor2“ und sein Schalter in den Spezialeinstellungen entfallen. Alte Direktlinks funktionieren weiter.
+- **Start mit ausgeblendetem Blatt (6.28, Issue 156, Pull Request 157 von Jueff):** Der Start bricht nicht mehr mit Fehler 500 ab, wenn das zuletzt aktive Blatt versteckt ist.
+- **Offen:** Simulator mit Extensions und Compiler-Download nicht an echtem Windows mit Smart App Control und nicht auf dem Raspberry Pi geprüft; für Linux liegt keine fertige Simulator-Bibliothek bei (Checkliste Punkte 532 bis 536).
 
 **Neu seit 6.25 (6.26 bis 6.27):**
 - **Start unter Windows ohne Konsolenfenster (6.26):** Nach dem Start über das Desktop-Symbol bleibt kein schwarzes Fenster mehr offen; das Programm läuft im Hintergrund und wird mit dem Knopf „Beenden“ beendet. Die Ausgaben stehen in `webmobaledlib-console.log` im Datenordner, Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster. Die neue Einstellung „Konsolenfenster anzeigen (Windows)“ in den Spezialeinstellungen holt das Fenster für die Fehlersuche zurück.
