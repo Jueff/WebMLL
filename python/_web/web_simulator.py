@@ -105,21 +105,26 @@ window.mllSimMakeDraggable = function (id) {
       }
     } catch (err) { }
   }, 300);
-  handle.addEventListener("mousedown", function (e) {
-    if (e.target.closest("button,input,label")) return;
+  // v1.01: Pointer-Events statt Maus-Ereignisse, damit auch Finger (iPad, iPhone) die Karte ziehen; touch-action verhindert das Scrollen der Seite
+  handle.style.touchAction = "none";
+  handle.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("button,input,label") || e.button > 0) return;
     const r = el.getBoundingClientRect();
     down = true; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
     geo = { width: r.width, left: r.left, top: r.top };
     applyGeo();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { }
     e.preventDefault();
   });
-  document.addEventListener("mousemove", function (e) {
+  handle.addEventListener("pointermove", function (e) {
     if (!down) return;
     geo.left = ox + e.clientX - sx;
     geo.top = oy + e.clientY - sy;
     applyGeo();
   });
-  document.addEventListener("mouseup", function () { if (down) save(); down = false; });
+  function endDrag() { if (down) save(); down = false; }
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
 };
 </script>
 """
