@@ -13,11 +13,11 @@
 //#define _PeterDebug				// allgemeiner Debug
 
 
-#ifdef _PeterDebug 
-	#ifdef __FlashStringHelper		// Dank Jürgen (jueff) gibt es jetzt keinen Kompilerfehler mehr mit Streaming. 
-		#undef __FlashStringHelper
-	#endif
-	#include <Streaming.h> 	  // https://github.com/janelia-arduino/Streaming
+#if defined(_PeterDebug)
+	#include <Helpers.h>
+	#define sched_printf(Format, ...) printf_serial(F(Format), ##__VA_ARGS__)  // v6.28
+#else
+	#define sched_printf(Format, ...)  // v6.28
 #endif
 
 
@@ -221,7 +221,9 @@ private:
 		if (Delta_MyAktTime != MyAktTime)
 		{
 			Minutes = ((uint32_t)MyAktTime * 24*60) / 512;		// 0.19
-			Serial << "P_S- " << "+Uhrzeit: " <<  _WIDTHZ(Minutes/60,2) << ":" <<  _WIDTHZ(Minutes%60,2) << " MyAktTime " << MyAktTime << " Darkness: " << Darkness << " DayState " << DayState << endl;
+			sched_printf("P_S- +Uhrzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
+			sched_printf(" MyAktTime %d Darkness: %d", (int)MyAktTime, (int)Darkness);  // v6.28
+			sched_printf(" DayState %d\r\n", (int)DayState);  // v6.28
 			Delta_MyAktTime = MyAktTime;
 		}
 	}
@@ -234,9 +236,15 @@ private:
 			Minutes = ((uint32_t)MyAktTime * 24*60) / 512;	// 0.19
 			if (xAnAus == myLedOn)
 			{
-				Serial << "P_S- ++Schaltzeit: " <<  _WIDTHZ(Minutes/60,2) << ":" <<  _WIDTHZ(Minutes%60,2) << " Soll Ein: " <<  _WIDTHZ(start_Std,2) << ":" << _WIDTHZ(start_Min,2) <<  " Zufall: " << _WIDTH(zufall,3) <<  " xZufall: " << _WIDTH(xZufall,3) <<  " - LED: " << _WIDTH(xLed,4) << " Zustand: "  << xAnAus  << endl;
+				sched_printf("P_S- ++Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
+				sched_printf(" Soll Ein: %02d:%02d", (int)start_Std, (int)start_Min);  // v6.28
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufall, (int)xZufall);  // v6.28
+				sched_printf(" - LED: %4d Zustand: %d\r\n", (int)xLed, (int)xAnAus);  // v6.28
 			} else {
-				Serial << "P_S- --Schaltzeit: " <<  _WIDTHZ(Minutes/60,2) << ":" <<  _WIDTHZ(Minutes%60,2) << " Soll Aus: " <<  _WIDTHZ(end_Std,2) << ":" << _WIDTHZ(end_Min,2) <<  " Zufall: " << _WIDTH(zufall,3) <<  " xZufall: " << _WIDTH(xZufall,3) << " - LED: " << _WIDTH(xLed,4) << " Zustand: "  << xAnAus << endl;
+				sched_printf("P_S- --Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
+				sched_printf(" Soll Aus: %02d:%02d", (int)end_Std, (int)end_Min);  // v6.28
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufall, (int)xZufall);  // v6.28
+				sched_printf(" - LED: %4d Zustand: %d\r\n", (int)xLed, (int)xAnAus);  // v6.28
 			}
 	}
 #endif
@@ -503,10 +511,11 @@ private:
 	
 #ifdef _PeterDebug
 	flagMitternacht = 0;
-	Serial << "P_S- P_Schedule Version " << MyProg_MSG <<  endl;
+	sched_printf("P_S- P_Schedule Version " MyProg_MSG "\r\n");  // v6.28
 	if (neuZufall != orgZufall)
 	{
-		Serial << "P-S-  Zufall-Wert für LED: " << dstVar1 << " verkürzt von " << orgZufall << " auf " << neuZufall <<  " Ticks" << endl; // 0.18 01.01.2025
+		sched_printf("P-S-  Zufall-Wert für LED: %d", (int)dstVar1);  // v6.28
+		sched_printf(" verkürzt von %d auf %d Ticks\r\n", (int)orgZufall, (int)neuZufall);  // v6.28
 	}
 #endif
 	}
@@ -527,7 +536,7 @@ private:
 		{
 			if (flagMitternacht == 0)
 			{
-				Serial << "Mitternacht!" << endl;
+				sched_printf("Mitternacht!\r\n");  // v6.28
 				flagMitternacht = 1;
 			}	
 		}

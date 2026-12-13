@@ -3036,8 +3036,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(SCROLL_JS)
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
-    from _web import web_simulator  # v3.55
-    web_simulator.attach()                             # LED-Simulator im Browser (Linux)  # v3.55
+    from _web import web_sim_ui  # v6.28: erst hier importieren, sonst laedt M39 tkinter vor dem Ersatz no_tk
+    web_sim_ui.attach_card()                           # LED-Simulator im Browser (Linux)  # v3.55, v6.28: nach _web/web_sim_ui.py verlegt
     ui.on("mll_jserror", lambda e: logger.warning("Browser-Fehler: %s", e.args))
     if SCROLL_DEBUG:                                                  # Fehlersuche Bildlaufposition
         ui.add_head_html("<script>window.mllDebugOn = true; window.mllInstallDebugHook();</script>")
@@ -3216,13 +3216,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     find_next = ui.button(icon="keyboard_arrow_down").props("flat dense round size=sm").classes("mll-find-btn").tooltip(tr("Nächster Treffer (Eingabetaste)"))  # v3.28
                 find_count = ui.label("").classes("text-caption mll-find-count").style("white-space: nowrap; min-width: 40px; text-align: center")  # v3.28 / v3.30 schmaler
         find_row.set_visibility(False)                          # nur fuer Datenblaetter  # v3.28
-        import proggen.M39_Simulator as M39                     # v3.56
-        sim_btn = {"b": None}                                   # v3.58: der Knopf Setup simulieren (wird mit der Werkzeugleiste angelegt)
-
         def apply_sim_select():  # v3.56
-            """Der Knopf Setup simulieren erscheint nur mit der Option Simulator anzeigen (Programm Einstellungen, Spezialeinstellungen)"""  # v3.58
-            if sim_btn["b"] is not None:  # v3.58
-                sim_btn["b"].set_visibility(bool(M39.Sim_Select_Enabled()))  # v3.58
+            web_sim_ui.apply_visibility()  # v6.28: nach _web/web_sim_ui.py verlegt
 
         # with ui.row().classes("items-center gap-1 mll-sim no-wrap").style("border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(128, 128, 128, 0.12)") as sim_row:  # v3.56: wie das Suchfeld  # v3.58 (entfallen)
         # sim_select = ui.select({0: tr("Kein Simulator"), 3: tr("Nur Simulator"), 2: tr("Mit Simulator")}, value=0).props("dense outlined options-dense").style("width: 150px")  # v3.56  # v3.58 (entfallen)
@@ -6699,10 +6694,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         M32.DCCSend()
 
     def tb_release(name):
-        if not name.startswith("S") or M28.Get_Num_Config_Var("GEN_BUTTON_RELEASE_COM") <= 0:
+        if not name.startswith("S"):  # v6.28: Loslassen auch an den Simulator (nur Taster 'S')
             return
-        M25.Make_sure_that_Col_Variables_match()
-        addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))
+        M25.Make_sure_that_Col_Variables_match()  # v6.28
+        addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))  # v6.28
+        import proggen.M39_Simulator as M39sim  # v6.28
+        M39sim.ReleaseTestButton(addr)  # v6.28: Simulator benachrichtigen
+        if M28.Get_Num_Config_Var("GEN_BUTTON_RELEASE_COM") <= 0:  # v6.28
+            return  # v6.28
         direction = int(X02.val(name[6:8]))
         com = X02.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
         M32.send_command_to_ARDUINO("@" + (str(addr) + "   ")[:4] + " " + (str(direction) + " ")[:2] + " 00" + chr(10),
@@ -8300,11 +8299,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     async def simulate_setup():  # v3.58
         """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
-        M39.Set_Sim_Override(3)  # v3.58
-        try:  # v3.58
-            await run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren")()  # v3.58
-        finally:  # v3.58
-            M39.Set_Sim_Override(None)  # v3.58
+        await web_sim_ui.simulate_setup(run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28
 
     async def transfer_setup():  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
@@ -8892,7 +8887,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58
                                               os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68
             if icon == "Btn_Simulate.png":  # v3.58
-                sim_btn["b"] = b  # v3.58
+                web_sim_ui.register_button(b)  # v3.58, v6.28
                 apply_sim_select()  # v3.58
             if icon == "Btn_Color_Row.png":  # v2.96
                 beginner_buttons.append(b)  # v2.96
@@ -9908,6 +9903,8 @@ def main():
                 "title": "MobaLedLib Studio", "favicon": favicon if os.path.isfile(favicon) else None}
     if "reconnect_timeout" in inspect.signature(ui.run).parameters:      # aeltere NiceGUI-Versionen kennen den Parameter nicht
         run_args["reconnect_timeout"] = RECONNECT_TIMEOUT
+    import proggen.M39_Simulator as M39sim  # v6.28
+    M39sim.PrepareCacheAtStart(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration"))  # v6.28: Cache-Ordner aufraeumen
     try:  # v5.42
         ui.run(**run_args)
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-11-30) - web_log.py
+# Datei-Version: 1.19 (2026-12-13) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.18
+# Version:        1.19
 # Last Update:    2026-11-30
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.18  2026-11-30  Pull Request 102 (Jueff, dort 1.17), Version 5.81: Fenster Kompilieren und Hochladen: nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (mark_finished); vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster nach 5 s von selbst schloss. Zeilen mit '# v1.17'
 #   1.17  2026-11-30  Log-Fenster nach Neuladen der Seite (Setup uebertragen): ValueError beim Loeschen der Zeilen eines nicht mehr vorhandenen Clients wird wie RuntimeError behandelt, kein Fehler mehr in der Ereignisschleife (Fehlermeldung eines Testers, Ubuntu). Zeilen mit '# v1.17'
 #   1.16  2026-11-27  Farben und Cursor im Log-Fenster: die Ausgabe von PlatformIO (mit PLATFORMIO_FORCE_ANSI) wird im Terminal-Emulator web_ansi ausgewertet (Farben innerhalb einer Zeile, Fortschrittsanzeigen mit CR werden an Ort und Stelle ersetzt). Die Zeilen werden als HTML gezeigt, nicht mehr mit ui.log; das Protokoll erhaelt Klartext. Zeilen mit '# v1.16'
@@ -60,7 +61,7 @@ def is_ide_network_noise(line) -> bool:  # v1.06
     return any(m in text for m in IDE_NOISE_MARKERS) or bool(IDE_NOISE_HEXDUMP.match(text)) or "\x00" in text  # v1.06
 
 
-HIGHLIGHT_CLASSES = {"Error": "text-red-8", "OK": "text-green-8", "O": "text-green-8"}
+HIGHLIGHT_CLASSES = {"Error": "text-red-8", "OK": "text-green-8", "O": "text-green-8", "Warn": "text-yellow-8"}  # v1.19
 try:
     CLOSE_DELAY = max(0, min(300, int(os.environ.get("MLL_WEBLOG_CLOSE_DELAY", "5"))))
 except ValueError:
