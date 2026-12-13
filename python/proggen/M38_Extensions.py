@@ -728,7 +728,13 @@ def Write_Simulator_Extensions_File(path, config_header=None):  # v1.08: liefert
     if config_header and os.path.isfile(config_header):  # v1.08: erzeugte LEDs_AutoProg.h (Var1 ...)
         with open(config_header, "r", encoding="utf-8", errors="replace") as fh:  # v1.08
             header_text = fh.read()  # v1.08
-    defines = SEG.collect_defines(header_text, info['ctors'])  # v1.08
+    ext_texts = []  # v1.08: Header der Extensions, auf #ifdef-Schalter wie _PeterDebug pruefen
+    for folder in info['dirs']:  # v1.08
+        for header in info['includes']:  # v1.08
+            if os.path.isfile(os.path.join(folder, header)):  # v1.08
+                with open(os.path.join(folder, header), "r", encoding="utf-8", errors="replace") as fh:  # v1.08
+                    ext_texts.append(fh.read())  # v1.08
+    defines = SEG.collect_defines(header_text, info['ctors'], SEG.condition_names(ext_texts))  # v1.08
     daynight = SEG.collect_daynight(header_text)  # v1.08: DayAndNightTimer -> SimDayAndNightUpdate
     text = SEG.render_source(info['ctors'], info['includes'], info['v2'], defines, daynight)  # v1.08/v1.11
     os.makedirs(os.path.dirname(path), exist_ok=True)  # v1.08
