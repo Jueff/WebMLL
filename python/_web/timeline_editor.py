@@ -1,11 +1,12 @@
-# Datei-Version: 1.08 (2026-12-10) - timeline_editor.py
+# Datei-Version: 1.09 (2026-12-11) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.08
-# Last Update: 2026-12-10
+# Version: 1.09
+# Last Update: 2026-12-11
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.09 2026-12-11 moosbewohner: Verkürzte erste LED-Gruppe bei Start Grün/Blau; gemischte Darstellung per Kontextmenü und Ausnahmesymbole.
 #   1.08 2026-12-10 moosbewohner: Codeanzeige nach dem Speichern einer Checkbox-/Feldänderung erneut aktualisieren.
 #   1.08 2026-12-10 moosbewohner: Rote Syntaxrahmen um gültige #-Platzhalter nur in der Codeanzeige entfernen. Enter schließt die Eingabe des Makronamens ab. Excel-Hinweis aus der sichtbaren Goto-Byte-Angabe entfernen. Michael (raily74), moosbewohner: Flash-Bedarf aus Beitrag 1.29 integrieren; Excel-Summe, Einzelanteile, separate Goto-Bytes, Warnung ab 2000 Bytes. 10 px Abstand zwischen Startpunkt-Checkboxen und Abschaltzeit; mehrzeilige Beschriftungen berücksichtigen. Einstellkarten und Eingabefelder kompakt begrenzen, einschließlich Goto. Nur Ergebniskopf kurz, aufgeklappter Code volle Breite und ein Kopierknopf. Zusätzliches Rohtextfeld Zähler-Flags ausblenden; Checkboxen und importierte Flags erhalten. Editor-Titel entfernen, kompakte Ergebniszeile mit Einstellungsumschalter daneben. Unterzeilen bündig zu 25-px-Datenzeilen, fortlaufende Kanalnummern neben LED-Nummer. Gemeinsame Sprungziele mit einer Pfeilspitze, kurze Rückläufe innen. Rote Sprunglinien mit Startpunkt, gerundeten Ecken und getrennten Höhen/Anschlüssen. v38-Aktivierungsbedienung, Zeitangaben und Übergabevorschau integriert; Studio-Anbindung erhalten. Goto-Sprünge als gebogene SVG-Verbindungen zu ihren P-Zielen. Originale Goto-Dialoge und Spezialmodule über den Host erreichbar. LED-Nummer mit Unterkanälen 1/2/3 und gemeinsamem Farbmenü. Fortlaufende Zeilennummern ohne Farbkanalzusätze, LED Nr. und Trennlinien bleiben. Separate RGB-Vorschau mit Standardfarben und geordneter Ansichtsumschaltung. Gemeinsame RGB-Grafik innerhalb angezeigter LED-Dreiergruppen ausrichten. Goto-Flags/Timeout, kombinierte Markierungen und Fehlerprüfung. Goto-Nummerierung überschreibt nicht mehr die Ergebnis-Aktualisierung. Gruppierte RGB-Nummern als LED Nr. beschriften. Nummerierungsgruppen immer ab erster Zeile, Startkanal dreht nur R/G/B. LED-Nummer einmal je RGB-Gruppe, Farbkanäle und Gruppentrenner. Vorgegebene Menüfarben und schwarze Rahmen nur um Farbfelder. Vier direkte Bezeichnungsfarben mit Speicherung und Rückgängig.
 #   1.07 2026-12-06 moosbewohner: RGB/HSV-Umschaltung speichert und aktualisiert die Tabelle nacheinander.
@@ -96,6 +97,8 @@ class Pattern:  # v1.00
     max_time: int = 120000  # v1.00
     graphic: bool = True  # v1.00
     rgb_together: bool = False  # v1.00
+    rgb_shared_leds: List[int] = field(default_factory=list)  # v1.09
+    rgb_separate_leds: List[int] = field(default_factory=list)  # v1.09
     steps: List[Step] = field(default_factory=list)  # v1.00
     channel_defs: List[Channel] = field(default_factory=list)  # v1.00
     source: dict = field(default_factory=dict)  # v1.00
@@ -300,7 +303,9 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #  (entfallen)
     async def set_channel_color(self, index, color, led_group=False):  # v1.08
         with self.root:  # v1.08
-            indices=range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,)  # v1.08
+#             indices=range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,)  # v1.08  # v1.09 (entfallen)
+            bounds=self.channel_number_group(index) if led_group else None  # v1.09
+            indices=range(bounds[1],bounds[2]) if bounds else (range((index//3)*3,min((index//3)*3+3,self.pattern.channels)) if led_group else (index,))  # v1.09
             color=self.normalize_hex(color)  # v1.08
             self.editor_history.checkpoint(self.editor_snapshot())  # v1.08
             for channel_index in indices:  # v1.08
@@ -315,6 +320,12 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
     def channel_color_menu(self, index, led_group=False):  # v1.08
         with ui.context_menu():  # v1.08
+            if led_group and not self.pattern.hsv and self.rgb_group(index) is not None:  # v1.09
+                led=(int(self.pattern.start)+index)//3+1  # v1.09
+                enabled=self.shared_rgb_group(index) is not None  # v1.09
+                label=tr('RGB-Kanäle separat darstellen') if enabled else tr('RGB-Kanäle gemeinsam darstellen')  # v1.09
+                ui.menu_item(label,on_click=lambda n=led,value=not enabled:self.set_led_rgb_display(n,value))  # v1.09
+                ui.separator()  # v1.09
             for caption,color in CHANNEL_COLOR_PRESETS:  # v1.08
                 with ui.menu_item(on_click=lambda c=index,bg=color,g=led_group:self.set_channel_color(c,bg,led_group=g)):  # v1.08
                     ui.element('span').style(f'display:inline-block;width:18px;height:18px;flex-shrink:0;background-color:{color};border:1px solid #000000;box-sizing:border-box;margin-right:8px')  # v1.08
@@ -745,6 +756,23 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             await self.result.refresh()  # v1.08
             await self.timeline.refresh()  # v1.08
 
+    def shared_rgb_group(self,channel):  # v1.09
+        if self.pattern.hsv:return None  # v1.09
+        led=(int(self.pattern.start)+channel)//3+1  # v1.09
+        enabled=(led not in self.pattern.rgb_separate_leds) if self.pattern.rgb_together else (led in self.pattern.rgb_shared_leds)  # v1.09
+        return self.rgb_visual_group(channel) if enabled else None  # v1.09
+
+    async def set_led_rgb_display(self,led,enabled):  # v1.09
+        with self.root:  # v1.09
+            attribute='rgb_separate_leds' if self.pattern.rgb_together else 'rgb_shared_leds'  # v1.09
+            selected=set(getattr(self.pattern,attribute))  # v1.09
+            exception=not enabled if self.pattern.rgb_together else enabled  # v1.09
+            if exception:selected.add(led)  # v1.09
+            else:selected.discard(led)  # v1.09
+            setattr(self.pattern,attribute,sorted(selected))  # v1.09
+            self.commit()  # v1.09
+            await self.timeline.refresh()  # v1.09
+
     async def set_rgb_display(self, event):  # v1.08
         with self.root:  # v1.08
             self.pattern.rgb_together=event.value=='gemeinsam'  # v1.08
@@ -797,14 +825,19 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
 
     def channel_number_group(self, channel_index):  # v1.08
-        """Drei Zeilen je LED; der Startkanal bestimmt nur die Buchstabenfolge."""  # v1.08
-        if self.pattern.hsv or self.pattern.channels < 3:return None  # v1.08
+#         """Drei Zeilen je LED; der Startkanal bestimmt nur die Buchstabenfolge."""  # v1.08  # v1.09 (entfallen)
+#         if self.pattern.hsv or self.pattern.channels < 3:return None  # v1.08  # v1.09 (entfallen)
+        """Erste LED nur mit verbleibenden Kanälen, danach vollständige RGB-Gruppen."""  # v1.09
+        if self.pattern.hsv:return None  # v1.09
 #         physical=(int(self.pattern.start)+channel_index)//3  # v1.08 (entfallen)
-        physical=channel_index//3  # v1.08
+#         physical=channel_index//3  # v1.08  # v1.09 (entfallen)
+        physical=(int(self.pattern.start)+channel_index)//3  # v1.09
 #         first=max(0,physical*3-int(self.pattern.start))  # v1.08 (entfallen)
-        first=physical*3  # v1.08
+#         first=physical*3  # v1.08  # v1.09 (entfallen)
+        first=max(0,physical*3-int(self.pattern.start))  # v1.09
 #         end=min(self.pattern.channels,(physical+1)*3-int(self.pattern.start))  # v1.08 (entfallen)
-        end=min(self.pattern.channels,first+3)  # v1.08
+#         end=min(self.pattern.channels,first+3)  # v1.08  # v1.09 (entfallen)
+        end=min(self.pattern.channels,(physical+1)*3-int(self.pattern.start))  # v1.09
         letters=tuple(('R','G','B')[(int(self.pattern.start)+ch)%3] for ch in range(first,end))  # v1.08
         return physical+1,first,end,letters  # v1.08
 
@@ -822,8 +855,9 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         return tuple((round(255 * self.visual_level(step.values[c] if c < len(step.values) else '')) for c in group))  # v1.00
 
     def rgb_visual_group(self, channel_index):  # v1.08
-        first=(channel_index//3)*3  # v1.08
-        return (first,first+1,first+2) if first+2<self.pattern.channels else None  # v1.08
+#         first=(channel_index//3)*3  # v1.08  # v1.09 (entfallen)
+#         return (first,first+1,first+2) if first+2<self.pattern.channels else None  # v1.08  # v1.09 (entfallen)
+        return self.rgb_group(channel_index)  # v1.09
 
     def rgb_color_group(self, channel_index):  # v1.08
         group=self.rgb_visual_group(channel_index)  # v1.08
@@ -888,7 +922,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if self.pattern.hsv:  # v1.04
             return self.hsv_visual_html(channel_index,step_index)  # v1.04
 #         group = self.rgb_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08 (entfallen)
-        group = self.rgb_visual_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08
+#         group = self.rgb_visual_group(channel_index) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.08  # v1.09 (entfallen)
+        group = self.shared_rgb_group(channel_index)  # v1.09
         base = self.pattern.channel_defs[channel_index].background  # v1.00
         if not group and self.pattern.channels>=3 and self.normalize_hex(base)=='#FFFFFF':  # v1.08
             base=CHANNEL_COLOR_PRESETS[(int(self.pattern.start)+channel_index)%3][1]  # v1.08
@@ -1241,14 +1276,26 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                         ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.08 (entfallen)
 #                     # hint = ('H', 'S', 'V')[ch] if self.pattern.hsv and ch < 3 else ''  # v1.08  # v1.08 (entfallen) (entfallen)
 #                     hint = hsv_label  # v1.08 (entfallen)
-                    group_end=(ch+1)%3==0 or ch==self.pattern.channels-1  # v1.08
+#                     group_end=(ch+1)%3==0 or ch==self.pattern.channels-1  # v1.08  # v1.09 (entfallen)
+                    bounds=self.channel_number_group(ch)  # v1.09
+                    led,first,end,_=bounds if bounds else (ch//3+1,(ch//3)*3,min((ch//3)*3+3,self.pattern.channels),())  # v1.09
+                    group_end=ch==end-1  # v1.09
 #                     ui.label(str(ch+1)).classes('cell data-cell'+(' led-group-end' if group_end else '')).props(f'data-channel-number={ch+1}')  # v1.08 (entfallen)
-                    first=(ch//3)*3;end=min(first+3,self.pattern.channels)  # v1.08
+#                     first=(ch//3)*3;end=min(first+3,self.pattern.channels)  # v1.08  # v1.09 (entfallen)
+
                     if ch==first:  # v1.08
 #                         with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:repeat({end-first},1fr)'):  # v1.08  # v1.08 (entfallen)
                         with ui.element('div').classes('cell led-channel-group led-group-end').style(f'grid-row:span {end-first};grid-template-rows:{"25px "*(end-first-1)}minmax(0,1fr)'):  # v1.08
-                            with ui.label(str(ch//3+1)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu').props(f'data-led-number={ch//3+1}'):  # v1.08
+#                             with ui.label(str(ch//3+1)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu').props(f'data-led-number={ch//3+1}'):  # v1.08  # v1.09 (entfallen)
+                            with ui.label(str(led)).classes('led-number').style(f'grid-row:span {end-first};cursor:context-menu;display:flex;flex-direction:column;align-items:center;justify-content:center').props(f'data-led-number={led}'):  # v1.09
                                 self.channel_color_menu(first,led_group=True)  # v1.08
+#                                 if not self.pattern.hsv and not self.pattern.rgb_together and self.rgb_group(first) is not None:  # v1.09  # v1.09 (entfallen)
+#                                     caption=tr('LED {number} gemeinsam darstellen',number=led)  # v1.09  # v1.09 (entfallen)
+#                                     ui.checkbox(value=led in self.pattern.rgb_shared_leds,on_change=lambda e,n=led:self.set_led_rgb_display(n,bool(e.value))).props('dense size=xs').tooltip(caption).classes('led-shared-checkbox').props('aria-label="'+caption+'"')  # v1.09  # v1.09 (entfallen)
+                                if not self.pattern.rgb_together and led in self.pattern.rgb_shared_leds and self.shared_rgb_group(first) is not None:  # v1.09
+                                    ui.element('span').classes('led-rgb-indicator').props(f'data-led-rgb={led}').style('display:block;width:20px;height:7px;min-height:7px;margin:3px auto 0;border:1px solid #333;border-radius:2px;background:linear-gradient(90deg,#eb0000 0%,#00d200 50%,#0066d2 100%)').tooltip(tr('LED {number} gemeinsam darstellen',number=led))  # v1.09
+                                elif not self.pattern.hsv and self.pattern.rgb_together and led in self.pattern.rgb_separate_leds and self.rgb_group(first) is not None:  # v1.09
+                                    ui.element('span').classes('led-separate-indicator').props(f'data-led-separate={led}').style('display:block;width:20px;height:7px;min-height:7px;margin:3px auto 0;border:1px solid #333;border-radius:2px;background:linear-gradient(90deg,#f59e0b 0%,#f59e0b 50%,#8b5cf6 50%,#8b5cf6 100%)').tooltip(tr('RGB-Kanäle separat darstellen'))  # v1.09
 #                             for number in range(1,end-first+1):ui.label(str(number)).classes('rgb-letter').props(f'data-led-channel={number}')  # v1.08  # v1.08 (entfallen)
                             for number in range(first+1,end+1):ui.label(str(number)).classes('rgb-letter').props(f'data-led-channel={number}')  # v1.08
                     hint=''  # v1.08
@@ -1272,7 +1319,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                         v = s.values[ch] if ch < len(s.values) else ''  # v1.00
 #                         group = self.rgb_group(ch) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00  # v1.05 (entfallen)
 #                         group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.08 (entfallen)
-                        group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08
+#                         group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08  # v1.09 (entfallen)
+                        group = self.rgb_group(ch) if self.pattern.hsv else self.shared_rgb_group(ch)  # v1.09
                         group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
                         with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')):  # v1.08
                             visual = self.pattern_visual_html(ch, i)  # v1.00

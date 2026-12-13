@@ -1,11 +1,12 @@
-# Datei-Version: 1.03 (2026-12-10) - test_timeline_v37.py
+# Datei-Version: 1.04 (2026-12-11) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.03
-# Last Update: 2026-12-10
+# Version: 1.04
+# Last Update: 2026-12-11
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.04 2026-12-11 moosbewohner: Speicherung und Kopie beider Darstellungs-Ausnahmen prüfen.
 #   1.03 2026-12-10 moosbewohner: Originalberechnung mit kleinem/großem x und n gegen Makrofamilien prüfen. ZIP-Import mit Auswahl, Abbruch, Alle und Namenskollisionen sowie Export-Dateinamen prüfen. 18/45-Kanäle, reservierte Kanäle und echte Dateiexporte prüfen. Mehrzeilige Beschreibung gegen Excel-Line-Input prüfen. RGB-Schalter mit dem Original-VBA-Trennverhalten prüfen. Excel-/UTF-8-Export und nicht darstellbare Zeichen prüfen. Neues Original-Importblatt erhält RGB-Steuerelement vor Anzeige. Explizite Timeline-Auswahl exportieren, übrige Blätter ausschließen. Herkunft, geänderte Beispiele und eigene Kopien gegen Massenlöschen schützen. Gemeinsame Zielschäfte und Reihenfolge innerer/äußerer Sprünge. Rote Sprünge mit Punkten, getrennten Höhen und versetzten Zielanschlüssen. Originale Counter-/Zufallsmakros mit ganzzahliger Startpunktanzahl prüfen. v38-Übernahme mit echten Aktivierungs-/Blattdaten und Minuten prüfen. Goto-Verbindungen für kombinierte, vorwärts/rückwärts und eigene Ziele prüfen. 60 Sek / 0 ms gegen Originalberechnung prüfen. Spezialmodule validieren und Originalblatteinstellungen erhalten. Goto-Kombinationen gegen Original und Aktivierungsparameter-Rundlauf. Schriftfarbe nach erneutem Lesen und Dateiexport/-import erhalten.
 #   1.02 2026-12-04 moosbewohner: Proportionale Bildskalierung auf Spaltenbreite und unveränderte Quelle prüfen.
 #   1.01 2026-12-04 moosbewohner: Bildspalten, Größen und gemeinsamer Bildlauf mit der Timeline geprüft.
@@ -192,6 +193,24 @@ class WorkbookTests(unittest.TestCase):  # v1.00
                 previous=deepcopy(p)  # v1.03
             self.assertFalse(X02.Application.EnableCalculation)  # v1.03
         finally:X02.Application.EnableCalculation=old  # v1.03
+
+    def test_mixed_rgb_selection_is_persisted_per_timeline(self):  # v1.04
+        from _web.timeline_bridge import read_pattern,write_pattern  # v1.04
+        from copy import deepcopy  # v1.04
+        before=read_pattern(self.page,self.ws);pattern=deepcopy(before);pattern.rgb_shared_leds=[2,4];pattern.rgb_separate_leds=[1,3]  # v1.04
+        write_pattern(self.page,self.ws,pattern,before)  # v1.04
+        self.assertEqual(read_pattern(self.page,self.ws).rgb_shared_leds,[2,4])  # v1.04
+        self.assertEqual(read_pattern(self.page,self.ws).rgb_separate_leds,[1,3])  # v1.04
+        self.assertEqual(self.ws.tksheet.persistent_controls_dict['timeline_rgb_shared_leds'],[2,4])  # v1.04
+        from _web.timeline_tabs import create_empty_timeline,duplicate_timeline  # v1.04
+        with self.page.activated():  # v1.04
+            self.page.use(self.ws)  # v1.04
+            copy=duplicate_timeline(self.page,self.ws,'Gemischte_Kopie')  # v1.04
+        self.assertEqual(read_pattern(self.page,copy).rgb_shared_leds,[2,4])  # v1.04
+        self.assertEqual(read_pattern(self.page,copy).rgb_separate_leds,[1,3])  # v1.04
+        empty=create_empty_timeline(self.page,'Gemischte_Leer')  # v1.04
+        self.assertEqual(read_pattern(self.page,empty).rgb_shared_leds,[])  # v1.04
+        self.assertEqual(read_pattern(self.page,empty).rgb_separate_leds,[])  # v1.04
 
     def test_original_new_import_sheet_initialized_before_refresh(self):  # v1.03
         from _web.web_timeline import TimelineView  # v1.03

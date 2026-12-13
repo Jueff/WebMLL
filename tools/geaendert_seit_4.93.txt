@@ -278,3 +278,4 @@ python/test_arbeitsbereich.py
 python/test_sheet_tabs_hide.py
 python/win_console.py
 python/test_win_console.py
+python/test_pio_umlaut.py

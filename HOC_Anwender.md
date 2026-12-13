@@ -1,9 +1,19 @@
-Datei-Version: 1.218 (2026-12-12) - HOC_Anwender.md
-Stand: Version 6.26
+Datei-Version: 1.219 (2026-12-13) - HOC_Anwender.md
+Stand: Version 6.27
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.27 (2026-12-13): Timeline-Darstellung, Hochladen mit Umlaut im Benutzernamen
+
+Neue Funktionen:
+- Im Timeline-Editor lassen sich einzelne RGB-LEDs per Rechtsklick auf die LED-Nummer gemeinsam oder separat darstellen; ein kleines Symbol unter der Nummer zeigt eine Abweichung von der Grundeinstellung.
+- Bilder unter der Timeline lassen sich über ihr Kontextmenü um eine Spalte nach links oder rechts verschieben.
+
+Korrekturen:
+- Bei Start Grün oder Blau stimmen in der Timeline die erste LED-Gruppe, ihre Nummer, die Trennlinien und die Farbzuordnung mit den verbleibenden Kanälen überein.
+- Hochladen zum Nano funktioniert wieder, wenn der Windows-Benutzername Umlaute enthält (Fehler „Das System kann den angegebenen Pfad nicht finden“).
 
 ## Version 6.26 (2026-12-12): Start ohne schwarzes Fenster (Windows)
 

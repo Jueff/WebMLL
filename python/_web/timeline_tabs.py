@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-10) - timeline_tabs.py
+# Datei-Version: 1.02 (2026-12-11) - timeline_tabs.py
 # Name: timeline_tabs.py
 # Path: _web/timeline_tabs.py
-# Version: 1.01
-# Last Update: 2026-12-10
+# Version: 1.02
+# Last Update: 2026-12-11
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-11 moosbewohner: Leere Timeline ohne gespeicherte Darstellungs-Ausnahmen anlegen.
 #   1.01 2026-12-10 moosbewohner: Leere Timeline aus Originalvorlage ohne Dauer-/Goto-Daten erzeugen. Eigene Kopien erben keine Löschkennzeichnung geladener Beispiele.
 #   1.00 2026-12-04 moosbewohner: Originale Reitermenüs und Arbeitsmappenfunktionen für Timeline verwenden.
 from copy import deepcopy  # v1.00
@@ -50,6 +51,8 @@ def create_empty_timeline(page,name):  # v1.01
         finally:X02.Application.EnableEvents=events  # v1.01
         page.attach_controls()  # v1.01
         page.sync_pictures(target)  # v1.01
+        target.persistent_controls_dict.pop('timeline_rgb_shared_leds',None)  # v1.02
+        target.persistent_controls_dict.pop('timeline_rgb_separate_leds',None)  # v1.02
         target.sheet_was_modified(None)  # v1.01
         return target  # v1.01
 

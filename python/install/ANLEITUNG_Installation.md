@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.26 (2026-12-12), gilt für Version 6.26*
+*Datei-Version: 6.27 (2026-12-13), gilt für Version 6.27*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -1921,3 +1921,13 @@ Rechtsklick auf eine Kanalbezeichnung öffnet die Farbauswahl. Rot `#EB0000`, Gr
 Die **Flash-Bedarf**-Anzeige nennt feste Bytes, Zeiten und Pattern-Daten; Goto-Bytes werden separat angezeigt. Ab 2000 Bytes wird die Anzeige rot. Die Codeansicht kann aufgeklappt werden und enthält eine Kopierfunktion. Gültige Platzhalter wie `#LED` werden ohne rote Rahmen dargestellt.
 
 Die Goto-Auswahl ergänzt Aktivierungszeilen für Taster, Einmal-Taster, binäre Schalter, Zähler und Zufallsarten. Die vorhandenen Parameterdialoge bleiben im Hintergrund erhalten. Kleine und große `x` bei „Analoges Überblenden“ werden wie in Excel als Übergang vom aktuellen Wert erkannt.
+
+### Einzelne LED-Gruppen gemeinsam oder separat darstellen
+
+Der Startkanal bestimmt die erste LED-Gruppe: Bei Rot beginnt sie mit drei Kanälen, bei Grün mit den zwei verbleibenden Kanälen Grün/Blau, bei Blau nur mit Blau. Danach folgen vollständige RGB-Gruppen. LED-Nummern, Trennlinien und Farbauswahl beachten diese Grenzen. Unvollständige Gruppen werden als einzelne Kanäle dargestellt.
+
+Ein Rechtsklick auf die **LED-Nummer** bietet bei vollständigen RGB-Gruppen **RGB-Kanäle gemeinsam darstellen** beziehungsweise **RGB-Kanäle separat darstellen**. Damit kannst du einzelne LEDs abweichend von der gewählten Grundeinstellung anzeigen. Nur solche manuellen Abweichungen erhalten unter der LED-Zahl ein Symbol: einen RGB-Farbverlauf für eine gemeinsame Darstellung, ein klar geteiltes orange-violettes Feld für eine separate Darstellung. Zurückschalten zur Grundeinstellung entfernt das Symbol. Beide Auswahllisten bleiben pro Timeline gespeichert; eine Kopie übernimmt sie, eine leere neue Timeline beginnt ohne Ausnahmen. Die Kanalwerte und der erzeugte Code ändern sich durch die Darstellungswahl nicht. Im HSV-Modus wird diese RGB-Einzelwahl nicht angeboten.
+
+### Bilder unter der Timeline verschieben
+
+Neue Bilder beginnen weiterhin unter Spalte 2, danach unter Spalte 4, 6 und so weiter. Ein Rechtsklick auf ein Bild bietet **Eine Spalte nach links** und **Eine Spalte nach rechts**. Nur dieses Bild wird bewegt; andere Bilder behalten ihre Position. Die linke Grenze ist Spalte 1. Bereits belegte Zielspalten sind gesperrt. Die Position wird mit der Timeline gespeichert und bleibt beim Ersetzen des Bildes erhalten. Diese individuelle Anordnung gehört zur gespeicherten Studio-Arbeitsmappe.

@@ -1,9 +1,9 @@
-# Datei-Version: 6.26 (2026-12-12) - webmobaledlib.py
+# Datei-Version: 6.27 (2026-12-13) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.26
-# Last Update:    2026-12-12
+# Version:        6.27
+# Last Update:    2026-12-13
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -518,6 +518,9 @@
 #                     win_console 1.00 lenkt die Ausgaben in webmobaledlib-console.log, zeigt Fehler beim Start als Fenster (start_message, notify_user)
 #                     und oeffnet mit der neuen Einstellung ShowConsoleWindow (web_tabs 1.46) doch ein Konsolenfenster. Unterprozesse laufen weiter mit
 #                     python.exe. Unbehandelter Fehler beim Start: Fenster mit den Protokolldateien. Zeilen mit '# v6.26'
+#   6.27  2026-12-13  Pull Requests 150 (moosbewohner: Timeline gemischte RGB-Darstellung, Bilder spaltenweise verschieben, Start Gruen/Blau),
+#                     152 (Jueff: Hochladen bei Benutzerprofil mit Umlaut, Issue 151, M08_ARDUINO 1.48) und 153 (CLAUDE.md). Nur VERSION und
+#                     REQUIRED_FILES. Zeilen mit '# v6.27'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -934,6 +937,8 @@ REQUIRED_FILES = {  # v1.75
     "arbeitsbereich.py": "1.00", "_web/web_arbeitsbereich.py": "1.00", "headless/headless_app_controller.py": "1.11", "_web/web_settings_transfer.py": "1.01",  # v6.24 (Arbeitsbereiche)
     "_web/web_sheet_tabs.py": "1.07",  # v6.25 (Tabelle verstecken)
     "win_console.py": "1.00", "_web/web_tabs.py": "1.46", "install/start_windows.bat": "1.06",  # v6.26 (ohne Konsolenfenster)
+    "_web/timeline_editor.py": "1.09", "_web/timeline_bridge.py": "1.02", "_web/timeline_tabs.py": "1.02", "_web/timeline_pictures.py": "1.01", "_web/web_timeline.py": "1.12",  # v6.27 (Pull Request 150)
+    "proggen/M08_ARDUINO.py": "1.48",  # v6.27 (Pull Request 152, Issue 151)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2327,7 +2332,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.23 (2026-12-12)"  # v6.23  # v6.24 (entfallen)
 # VERSION = "6.24 (2026-12-12)"  # v6.24  # v6.25 (entfallen)
 # VERSION = "6.25 (2026-12-12)"  # v6.25  # v6.26 (entfallen)
-VERSION = "6.26 (2026-12-12)"  # v6.26
+# VERSION = "6.26 (2026-12-12)"  # v6.26  # v6.27 (entfallen)
+VERSION = "6.27 (2026-12-13)"  # v6.27
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

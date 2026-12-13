@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-10) - timeline_bridge.py
+# Datei-Version: 1.02 (2026-12-11) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.01
-# Last Update: 2026-12-10
+# Version: 1.02
+# Last Update: 2026-12-11
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-11 moosbewohner: Gemischte LED-Darstellung pro Timeline speichern und wiederherstellen.
 #   1.01 2026-12-10 moosbewohner: Originalberechnung nach Übernahme aller Eingaben explizit abschließen.
 #   1.01 2026-12-10 moosbewohner: Aktivierungszeiten der v38-Eingabe für das Original normalisieren. Goto-Zeitparameter aus Originaldialogen mit Sekunden/Minuten lesen. Goto-Flags und Timeout einlesen und verlustfrei übertragen. Bezeichnungsschriftfarbe in originaler Zellformatierung speichern.
 #   1.00 2026-12-04 moosbewohner: Timeline v37 an die originale Pattern-Arbeitsmappe angebunden.
@@ -76,6 +77,10 @@ def read_pattern(page, ws):  # v1.00
         p.source['goto_enabled']=str(cell(12))=='1'  # v1.00
         p.graphic = str(cell(14)) not in ('','0')  # v1.00
         p.rgb_together=bool(ws.RGB_LED_CheckBox.Value)  # v1.00
+        selected=(getattr(ws,'persistent_controls_dict',None) or {}).get('timeline_rgb_shared_leds',[])  # v1.02
+        p.rgb_shared_leds=sorted({n for n in selected if isinstance(n,int) and not isinstance(n,bool) and n>0}) if isinstance(selected,list) else []  # v1.02
+        separate=(getattr(ws,'persistent_controls_dict',None) or {}).get('timeline_rgb_separate_leds',[])  # v1.02
+        p.rgb_separate_leds=sorted({n for n in separate if isinstance(n,int) and not isinstance(n,bool) and n>0}) if isinstance(separate,list) else []  # v1.02
         last=0  # v1.00
         for i in range(MAX_STEPS):  # v1.00
             if cell(28,i+6)!='' or cell(47,i+6)!='' or any(cell(50+r,i+6)!='' for r in range(p.channels)):  # v1.00
@@ -149,6 +154,10 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
                 ws.tksheet.data_row_height(49+r,number(channel.row_height,15))  # v1.00
             ws.RGB_LED_CheckBox.Value=pattern.rgb_together  # v1.00
             page.remember_rgb_mode(ws,pattern.rgb_together)  # v1.00
+            controls=ws.persistent_controls_dict  # v1.02
+            controls['timeline_rgb_shared_leds']=list(pattern.rgb_shared_leds)  # v1.02
+            controls['timeline_rgb_separate_leds']=list(pattern.rgb_separate_leds)  # v1.02
+            ws.tksheet.persistent_controls_dict=controls  # v1.02
         finally:  # v1.00
             X02.Application.EnableEvents=events  # v1.00
         # One original calculation updates the result, macro and Goto activation together.  # v1.00

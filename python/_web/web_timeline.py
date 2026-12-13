@@ -1,11 +1,12 @@
-# Datei-Version: 1.11 (2026-12-10) - web_timeline.py
+# Datei-Version: 1.12 (2026-12-11) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.11
-# Last Update: 2026-12-10
+# Version: 1.12
+# Last Update: 2026-12-11
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.12 2026-12-11 moosbewohner: Bild-Kontextmenü mit Verschiebung um eine Spalte ergänzen.
 #   1.11 2026-12-10 moosbewohner: Neue Timeline mit Auswahl leer/Kopie/Abbrechen. Mehrere Timelines mit Auswahl und abschließender Bestätigung löschen. Export alte Version als zweite Dateiformat-Auswahl für Excel. Produktname in der Exportauswahl/Meldung vereinheitlicht. Abrufen mit Ersetzen/Neues Blatt und expliziter Zielauswahl. Neue Importblätter initialisieren und Blattversion nach Neuladen synchronisieren. Timeline abrufen: nach abgeschlossener Zeilenauswahl das importierte Blatt laden. Spezialmodus-Kopfknopf auf Anwenderwunsch ausblenden. Neue Einzelicons für Timeline übertragen und abrufen verwenden. Neue Anwendericons, Beispiele statt Optionen und Spezialmodus zurück in der Kopfzeile. Goto-Kopfknopf entfernen, Spezialmodule unter Optionen erreichbar. Dateiimport und aktueller/ausgewählter Timeline-Export direkt in der Werkzeugleiste. v38-Aktivierungsfehler vor Simulation und Übertragen abweisen. Spezialmodule und originale Goto-Parameterdialoge an Timeline angebunden.
 #   1.10 2026-12-06 moosbewohner: Anbindung auf Original 6.13 im vorgesehenen Timeline-Editor2-Reiter; NiceGUI 4.
 #   1.09 2026-12-04 moosbewohner: Reiter-Kontextmenü und expliziter Beschreibungseditor.
@@ -25,7 +26,8 @@ from _web import web_toolbar  # v1.02
 from _web import web_dialogs  # v1.04
 from _web.timeline_modules import TimelineModulesMixin  # v1.11
 from _web.timeline_tabs import TimelineTabsMixin  # v1.09
-from _web.timeline_pictures import insert_picture, delete_picture  # v1.04
+# from _web.timeline_pictures import insert_picture, delete_picture  # v1.04  # v1.12 (entfallen)
+from _web.timeline_pictures import insert_picture, delete_picture, picture_columns, move_picture  # v1.12
 import logging  # v1.00
 from nicegui import ui  # v1.00
 from _web import web_pattgen  # v1.00
@@ -35,7 +37,8 @@ from _web.web_i18n import tr  # v1.00
 
 logger=logging.getLogger(__name__)  # v1.00
 
-def picture_layout(shapes, prefix=312, step_width=66):  # v1.01
+# def picture_layout(shapes, prefix=312, step_width=66):  # v1.01  # v1.12 (entfallen)
+def picture_layout(shapes, prefix=312, step_width=66, columns=None):  # v1.12
 #     """Bilder nach ihrer gespeicherten Reihenfolge unter Spalten 2, 4, 6 usw.; Größen bleiben erhalten."""  # v1.01  # v1.07 (entfallen)
     """Bilder unter Spalten 2, 4, 6 usw. auf Spaltenbreite skalieren; Quelldaten bleiben erhalten."""  # v1.07
     pictures=sorted((dict(p) for p in shapes if p.get('kind')=='pic'),key=lambda p:p.get('x',0))  # v1.01
@@ -45,6 +48,7 @@ def picture_layout(shapes, prefix=312, step_width=66):  # v1.01
 #         picture['x']=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.01  # v1.04 (entfallen)
         anchor=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.04
         picture['x']=max(anchor,pictures[index-1]['x']+pictures[index-1]['w']+24) if index else anchor  # v1.04
+        if columns and picture.get('url') in columns:picture['x']=prefix+step_width*(columns[picture['url']]-1)  # v1.12
         picture['y']=0  # v1.01
     return pictures  # v1.01
 
@@ -531,7 +535,9 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 #                 height=max(height,y+h)  # v1.00  # v1.01 (entfallen)
 #         self.picture_area.style(f'height:{height}px')  # v1.00  # v1.01 (entfallen)
     def show_pictures(self,pattern):  # v1.01
-        pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01
+#         pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01  # v1.12 (entfallen)
+        positions={web_pattgen.picture_url(path):column for path,column in picture_columns(self.page,self.ws).items()}  # v1.12
+        pictures=picture_layout(self.shapes_payload(self.ws),columns=positions)  # v1.12
 #         if not pictures:  # v1.01  # v1.05 (entfallen)
 #             return  # v1.01  # v1.05 (entfallen)
 #         height=max(p['h'] for p in pictures)  # v1.01  # v1.05 (entfallen)
@@ -555,8 +561,18 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 with ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px').props('fit=contain no-spinner'):  # v1.04
                     if shape is not None:  # v1.04
                         with ui.context_menu():  # v1.04
+                            column=positions[pic['url']]  # v1.12
+                            occupied={value for url,value in positions.items() if url!=pic['url']}  # v1.12
+                            ui.menu_item(tr('Eine Spalte nach links'),on_click=partial(self.move_timeline_picture,shape,-1)).props('disable' if column<=1 or column-1 in occupied else '')  # v1.12
+                            ui.menu_item(tr('Eine Spalte nach rechts'),on_click=partial(self.move_timeline_picture,shape,1)).props('disable' if column+1 in occupied else '')  # v1.12
+                            ui.separator()  # v1.12
                             ui.menu_item(tr('Bild ersetzen'),on_click=partial(self.edit_picture,shape))  # v1.04
                             ui.menu_item(tr('Bild löschen'),on_click=partial(self.remove_picture,shape))  # v1.04
+
+    async def move_timeline_picture(self,picture,direction):  # v1.12
+        if self.busy:return  # v1.12
+        target=self.ws  # v1.12
+        await self.action(lambda ws:move_picture(self.page,ws,picture,direction) if ws is target else None)  # v1.12
 
     async def on_insert_picture(self):  # v1.04
         await self.edit_picture()  # v1.04
