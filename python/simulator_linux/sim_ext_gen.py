@@ -23,7 +23,7 @@ def split_includes(text):
     return [part.strip() for part in str(text).split(",") if part.strip()]
 
 
-_DEFINE = re.compile(r"^\s*#define\s+([A-Za-z_]\w*)(?:\s+(.*?))?\s*(?://.*)?$")  # v1.00: Wert optional (#define _PeterDebug)
+_DEFINE = re.compile(r"^\s*#define\s+([A-Za-z_]\w*)(?:\s+(.*?))?\s*(?:/\*.*?\*/|//.*)?\s*$")  # v1.00: Wert optional (#define _PeterDebug); /* */ und // als Kommentar
 _IDENT = re.compile(r"[A-Za-z_]\w*")
 _COND = re.compile(r"^\s*#\s*(?:ifdef|ifndef|if\s+defined\s*\(?|if\s+!\s*defined\s*\(?)\s*([A-Za-z_]\w*)")  # v1.00
 
