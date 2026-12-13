@@ -436,14 +436,6 @@ class Link:
         import serial                                     # erst hier: pyserial wird nur zum Senden gebraucht
         import logging  # v1.03
         self.log = logging.getLogger("dyn_cfg.link")  # v1.03
-        # self.ser = serial.Serial()  # v1.11 (entfallen)
-        # self.ser.port = port  # v1.11 (entfallen)
-        # self.ser.baudrate = baud  # v1.11 (entfallen)
-        # self.ser.timeout = 0.1  # v1.11 (entfallen)
-        # self.ser.write_timeout = 3  # v1.11 (entfallen)
-        # self.ser.dtr = dtr                                # ESP32: aus, sonst startet das Geraet neu; Pico: ein, sonst sendet der USB-Anschluss nichts  # v1.11 (entfallen)
-        # self.ser.rts = False  # v1.11 (entfallen)
-        # self.ser.open()  # v1.11 (entfallen)
         from _web.web_serial_transport import open_port  # v1.11
         self._dtr = bool(dtr)  # v1.11: ESP32: aus, sonst startet das Geraet neu; Pico: ein, sonst sendet der USB-Anschluss nichts
         self.ser = open_port(serial, port, self._dtr, rts_on=False, baudrate=baud, timeout=0.1, write_timeout=3)  # v1.11: Eigenschaften vor open() setzen
@@ -452,7 +444,6 @@ class Link:
     def close(self):
         from _web.web_serial_transport import close_port  # v1.11
         try:
-            # self.ser.close()  # v1.11 (entfallen)
             close_port(self.ser, getattr(self, '_dtr', True))  # v1.11: ESP32: zuerst RTS, dann DTR aus, dann schließen; Pico und Netzwerk unverändert
         except Exception:                                  # noqa: BLE001
             pass

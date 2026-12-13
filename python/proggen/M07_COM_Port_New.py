@@ -288,23 +288,6 @@ def _Ident_Send_Cmd(Port, Board, Cmd):  # v1.05; v1.11: synchron (Stop beim Schl
 def _Open_Serial(Port, Board, Timeout):  # v1.13
     """Oeffnet den Anschluss ohne CPU-Reset, wie _open_serial in web_serial.py: die Eigenschaften werden VOR open() gesetzt.
     ESP32/Nano (alles ausser 'pico'): DTR und RTS aus (sonst starten sie neu). Pico: DTR bleibt an (sein serieller USB-Anschluss sendet nur mit DTR)."""
-    # ser = serial.Serial()  # v1.32 (entfallen)
-    # ser.port = Port  # v1.32 (entfallen)
-    # ser.baudrate = 115200  # v1.32 (entfallen)
-    # ser.timeout = Timeout  # v1.32 (entfallen)
-    # ser.write_timeout = 0.5  # v1.32 (entfallen)
-    # if Board != "pico":  # v1.32 (entfallen)
-        # ser.dtr = False  # v1.32 (entfallen)
-        # ser.rts = False  # v1.32 (entfallen)
-    # try:  # v1.31  # v1.32 (entfallen)
-        # from _web.web_serial import signal_text  # v1.31  # v1.32 (entfallen)
-        # logging.getLogger(__name__).info("Geräteauswahl öffnet %s (Board %s): Steuerleitungen vor open(): %s", Port, Board, signal_text(ser))  # v1.31  # v1.32 (entfallen)
-    # except Exception:  # noqa: BLE001  # v1.31  # v1.32 (entfallen)
-        # signal_text = None  # v1.31  # v1.32 (entfallen)
-    # ser.open()  # v1.32 (entfallen)
-    # if signal_text:  # v1.31  # v1.32 (entfallen)
-        # logging.getLogger(__name__).info("Geräteauswahl hat %s geöffnet: Steuerleitungen: %s", Port, signal_text(ser))  # v1.31  # v1.32 (entfallen)
-    # return ser  # v1.32 (entfallen)
     from _web import web_serial_transport as T  # v1.32: Öffnen mit DTR und RTS vor open() wie in web_serial (eine gemeinsame Stelle)
     log = logging.getLogger(__name__)  # v1.32
 
