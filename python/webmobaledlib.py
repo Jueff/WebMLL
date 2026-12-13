@@ -4179,7 +4179,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if first_visible:  # v4.07
                 tabs_guard["fixing"] = True  # v4.07
                 try:  # v4.07
-                    activate(first_visible[0])  # v4.07
+                    # v6.28: beim Aufbau der Seite ist activate() noch nicht definiert (NameError beim Start): nur das Blatt merken und aktivieren, die Reiter baut rebuild_sheet_tabs danach
+                    state["ws"] = first_visible[0]  # v6.28
+                    try:  # v6.28
+                        first_visible[0].Activate()  # v6.28
+                    except Exception:  # noqa: BLE001  v6.28
+                        logger.exception("Activate fehlgeschlagen")  # v6.28
                 finally:  # v4.07
                     tabs_guard["fixing"] = False  # v4.07
         tabs_guard["on"] = True
