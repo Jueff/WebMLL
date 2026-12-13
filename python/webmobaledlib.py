@@ -535,7 +535,6 @@ Ablage: Projektordner (neben pyMobaLedLib.py). Start:
 Uebergangsloesungen: unsichtbares Tk-Wurzelfenster; Handler laufen synchron im Hauptthread;
 Dialoge der Makros (MsgBox, UserForms) erscheinen noch als Tk-Fenster am PC.
 """
-from _web import web_sim_ui  # v6.28: Simulator-Teile der Oberflaeche
 import argparse
 import copy  # v6.12: Schnappschuss des Blatts fuer Rueckgaengig von Zeilenbefehlen
 import time
@@ -3036,6 +3035,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(SCROLL_JS)
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
+    from _web import web_sim_ui  # v6.28: erst hier importieren, sonst laedt M39 tkinter vor dem Ersatz no_tk
     web_sim_ui.attach_card()                           # LED-Simulator im Browser (Linux)  # v3.55, v6.28: nach _web/web_sim_ui.py verlegt
     ui.on("mll_jserror", lambda e: logger.warning("Browser-Fehler: %s", e.args))
     if SCROLL_DEBUG:                                                  # Fehlersuche Bildlaufposition
