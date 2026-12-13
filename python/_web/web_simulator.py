@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-13) - web_simulator.py
+# Datei-Version: 1.02 (2026-12-13) - web_simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_simulator.py
 # Path:           _web/web_simulator.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-13
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-13  Karte mit Touch- und Stiftbedienung: Pointer-Events statt Maus-Ereignisse, touch-action none (iPad, iPhone verschieben die Karte)
 #   1.01  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.00  2026-11-15  Neu: Anzeige des LED-Simulators im Browser (Linux; unter Windows zeichnet die DLL ein eigenes Fenster)
 # ----------------------------------------------------------------------------------------------
@@ -105,7 +106,7 @@ window.mllSimMakeDraggable = function (id) {
       }
     } catch (err) { }
   }, 300);
-  // v1.01: Pointer-Events statt Maus-Ereignisse, damit auch Finger (iPad, iPhone) die Karte ziehen; touch-action verhindert das Scrollen der Seite
+  // v1.02: Pointer-Events statt Maus-Ereignisse, damit auch Finger (iPad, iPhone) die Karte ziehen; touch-action verhindert das Scrollen der Seite
   handle.style.touchAction = "none";
   handle.addEventListener("pointerdown", function (e) {
     if (e.target.closest("button,input,label") || e.button > 0) return;
