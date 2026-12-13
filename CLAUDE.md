@@ -42,6 +42,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Startseite: `python/_web/web_startpage.py`; Einstellungen: `_web/web_tabs.py` (Parameter) und `_web/web_params.py` (Gruppen).
 - Farbbalken im Parameterdialog: `_web/web_form_other.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
 - PlatformIO unter Linux: die Platine liegt in `python/Boards/`, die `platformio.ini` nennt `boards_dir = Boards` (Issue 112).
+- Windows und Umlaute im Benutzerprofil (z. B. `C:\Users\Jürgen`): Dateien, die Windows-Programme aufrufen (`pio.cmd`, Stapel- und `.cmd`-Dateien, Startdateien), nie mit `encoding='ascii', errors='replace'` schreiben. Das `?` ersetzt das Zeichen still, der Aufruf findet dann die Datei nicht (Issue 151). Pfade für Befehlsdateien über `GetShortPath` (Windows-API `GetShortPathNameW`) in die 8.3-Form bringen und mit `isascii()` prüfen; ist der Pfad nicht ASCII, lieber einen Fehler melden. Tests dazu in `python/test_pio_umlaut.py`.
 - Die DCC-Testtasten senden `@<Adresse> <Richtung> 01`. Der rote Taster, der nach dem Einschalten erst beim zweiten Druck reagiert, ist ein **Firmware-Fehler** (ENABLE_STORE_STATUS, Jürgen Winkler, ab 10.12. wieder da), nicht im Studio.
 
 ## Offene Punkte (Stand 6.05)
