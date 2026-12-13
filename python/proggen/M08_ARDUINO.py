@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio (Issue 151). Zeilen mit '# v1.48'
+#   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 #   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
 #   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
@@ -607,6 +607,8 @@ def PIO_SAC_Shim(pio):  # v1.47
         python_8_3 = os.path.join(GetShortPath(scripts), 'python.exe')  # v1.48: 8.3-Form des Ordners (GetShortPath)
         if not python_8_3.isascii() or not os.path.isfile(python_8_3):  # v1.48: die Datei darf nur ASCII enthalten, sonst wird der Pfad im Stapel verfaelscht und pio.cmd findet python.exe nicht
             logging.warning("pio.cmd nicht angelegt: Pfad von python.exe nicht ASCII-sicher (%s), es bleibt bei %s", python_8_3, pio)  # v1.48
+            if os.path.isfile(shim):  # v1.48: eine alte, fehlerhafte pio.cmd entfernen, sonst findet "pio" sie zuerst (mll_bin steht im PATH vorn)
+                os.remove(shim)  # v1.48
             return pio  # v1.48
         text = '@echo off\r\nREM Erzeugt von MobaLedLib Studio (M08_ARDUINO.PIO_SAC_Shim): PlatformIO ohne pio.exe starten (Smart App Control)\r\n"' + python_8_3 + '" -m platformio %*\r\n'  # v1.47, v1.48
         old = ''  # v1.47

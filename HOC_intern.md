@@ -1,11 +1,44 @@
-Datei-Version: 1.215 (2026-12-12) - HOC_intern.md
-Stand: Version 6.26
+Datei-Version: 1.216 (2026-12-13) - HOC_intern.md
+Stand: Version 6.27
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.27 (2026-12-13): Pull Requests 150, 152 und 153
+
+Anlass: Pull Requests 150 (moosbewohner), 152 und 153 (Jueff), übernommen auf Wunsch von Harold („umsetzen“, 2026-12-13).
+
+**PR 150, Timeline-Editor:** Bei Start Grün oder Blau wurde die erste LED-Gruppe weiter als volle Dreiergruppe behandelt. Nummerierung, Gruppengrenzen, Farbzuordnung und Darstellung richten sich jetzt nach den tatsächlich verbleibenden Kanälen, danach folgen volle RGB-Gruppen. Das Kontextmenü der LED-Nummer bietet für volle RGB-Gruppen eine eigene gemeinsame oder separate Darstellung. Abweichungen von der Grundeinstellung werden in den Blattdaten gespeichert und durch ein Symbol unter der LED-Nummer gekennzeichnet (RGB-Verlauf bzw. orange-violett geteilt). Eine Kopie übernimmt die Auswahl, eine leere neue Timeline nicht. Im HSV-Modus gibt es die Einzelwahl nicht. Kanalwerte und Pattern-Code bleiben unverändert. Bilder unter der Timeline lassen sich über das Kontextmenü eine Spalte nach links oder rechts verschieben (Spalte 1 ist die Grenze, belegte Spalten gesperrt). Die Position wird in der Studio-Arbeitsmappe gespeichert und beim Ersetzen behalten, im alten Excel-Format nicht.
+
+**PR 152, Issue 151:** Mit 6.25 scheiterte das Hochladen zum Nano bei einem Windows-Benutzerprofil mit Umlaut („Das System kann den angegebenen Pfad nicht finden“). `pio.cmd` (seit M08 1.47) wurde als ASCII geschrieben, das „ü“ wurde zu „?“. `GetShortPath` gab den Pfad unverändert zurück. Jetzt liefert `GetShortPath` die 8.3-Form über `GetShortPathNameW`, und `PIO_SAC_Shim` schreibt `pio.cmd` nur mit ASCII-Pfad. **Ergänzt in 6.27:** Ist der Pfad nicht ASCII-sicher (zum Beispiel keine 8.3-Namen auf dem Laufwerk), wird eine vorhandene alte `pio.cmd` gelöscht, sonst fände `pio` sie weiter zuerst (`mll_bin` steht in den Startdateien vorn im PATH). **Nebenwirkung, zu beobachten:** `GetShortPath` kürzt jetzt wirklich. Nach dem ersten Hochladen steht `USERPROFILE` im laufenden Programm in der 8.3-Form (bei Profilnamen über 8 Zeichen, mit Leerzeichen oder Umlaut). Pfade über `~` erscheinen danach kurz, bleiben aber gültig (Checkliste 531).
+
+**PR 153:** CLAUDE.md, Hinweis zu Windows-Pfaden mit Umlaut.
+
+**Tests:** Syntax aller geänderten Python-Dateien; 171 Tests unter Linux bestanden (Timeline-Tests, `test_pio_sac_shim` mit neuem Test für das Löschen, `test_pico_driver`; `test_pio_umlaut` läuft nur unter Windows und wird unter Linux übersprungen). Laut PR: 127 Timeline-Tests unter Windows und Ubuntu, Upload mit Nano an Hardware unter Windows 11 mit Umlaut-Profil. Nicht geprüft: ESP32, Pico, macOS, Raspberry Pi, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.27 | VERSION, REQUIRED_FILES |
+| `_web/timeline_editor.py` | 1.09 | LED-Gruppen bei Start Grün/Blau, gemeinsame/separate RGB-Darstellung je LED, Symbole (PR 150) |
+| `_web/timeline_bridge.py` | 1.02 | Darstellungs-Ausnahmen je Timeline speichern und laden (PR 150) |
+| `_web/timeline_tabs.py` | 1.02 | leere Timeline ohne Ausnahmen (PR 150) |
+| `_web/timeline_pictures.py` | 1.01 | Bildspalten speichern, Verschieben prüfen, Position beim Ersetzen (PR 150) |
+| `_web/web_timeline.py` | 1.12 | Bildpositionen, Kontextmenü Verschieben (PR 150) |
+| `proggen/M08_ARDUINO.py` | 1.48 | `GetShortPath` mit 8.3-Form, `pio.cmd` nur mit ASCII-Pfad (PR 152); alte `pio.cmd` löschen (6.27) |
+| `csv/Web_Languages.csv` | – | 5 neue Texte in 7 Sprachen (PR 150) |
+| `install/ANLEITUNG_Installation.md` | 6.27 | Timeline: Darstellung je LED, Bilder verschieben (PR 150) |
+| `install/BETATEST_Checkliste.md` | 4.83 | Punkte 526 bis 531 |
+| `test_timeline_cells.py` | 1.06 | Startkanäle, gemischte Darstellung (PR 150) |
+| `test_timeline_pictures.py` | 1.01 | Bildverschiebung (PR 150) |
+| `test_timeline_v37.py` | 1.04 | Darstellungs-Ausnahmen (PR 150) |
+| `test_pio_umlaut.py` | 1.00 | neu (PR 152, nur Windows) |
+| `test_pio_sac_shim.py` | 1.01 | Test: alte `pio.cmd` wird gelöscht |
+| `CLAUDE.md` | – | Hinweis Windows-Pfade mit Umlaut (PR 153) |
 
 ---
 
