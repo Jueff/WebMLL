@@ -57,7 +57,7 @@ class FakePort:
 class PolicyTests(unittest.TestCase):
     def test_constants_match_excel_module(self):
         import proggen.M02_Public as M02
-        self.assertEqual((T.BOARD_NANO, T.BOARD_PICO), (M02.HT_AM328, M02.HT_PICO))
+        self.assertEqual((T.BOARD_NANO, T.BOARD_ESP32, T.BOARD_PICO), (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO))
         self.assertEqual(T.DEFAULT_TX_PAUSE_US, M02.DEFAULT_TX_PAUSE)                  # 5000 us: M02_Public.DEFAULT_TX_PAUSE
 
     def test_nano(self):
@@ -376,6 +376,79 @@ class OpenCloseTests(unittest.TestCase):
         T.close_port(None, False)                                    # kein Fehler
 
 
+class IdentSendTests(unittest.TestCase):
+    """M07_COM_Port_New._Ident_Send_Now ohne Hauptverbindung: ~MLLIDENT wie die DCC-Befehle (Nano zweimal mit Pause je Zeichen, ESP32 und Pico einmal ganze Zeile)"""
+
+    def _send(self, board, handshake):
+        import proggen.M07_COM_Port_New as M07New
+        import proggen.M30_Tools as M30
+        port = FakePort()
+        port.reset_input_buffer = lambda: None
+        port.close = lambda: port.events.append(("close",))
+        with mock.patch.object(M07New, "_Main_Connection", lambda p: (None, None)), mock.patch.object(M07New, "_Release_Main_Connection", lambda p: None), \
+                mock.patch.object(M07New, "_Open_Serial", lambda p, b, t: port), mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: handshake):
+            M07New._Ident_Send_Now("COM7", board, "~MLLIDENT 1")
+        return port
+
+    def test_nano_twice_char_by_char(self):
+        port = self._send("nano", False)
+        self.assertEqual(b"".join(port.writes()), b"~MLLIDENT 1\n~MLLIDENT 1\n")
+        self.assertEqual(len(port.writes()), 2 * len("~MLLIDENT 1\n"))
+        self.assertEqual(port.events[-2:], [("flush",), ("close",)])
+
+    def test_esp32_and_pico_once_whole_line(self):
+        for board in ("esp32", "pico"):
+            port = self._send(board, True)
+            self.assertEqual(port.writes(), [b"~MLLIDENT 1\n"], board)
+
+    def test_ask_nano_twice_esp32_once(self):
+        import proggen.M07_COM_Port_New as M07New
+        import proggen.M30_Tools as M30
+        for board, handshake, expected in (("nano", False, [bytes([c]) for c in b"~MLLINFO\n~MLLINFO\n"]), ("esp32", True, [b"~MLLINFO\n"])):
+            port = FakePort()
+            port.reset_input_buffer = lambda: None
+            port.readline = lambda: b"~MLLINFO type=LICHTMASCHINE ver=1\n"
+            with mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: handshake):
+                result = M07New._Ask(port, "~MLLINFO", "~MLLINFO ", 1.0, None, board)
+            self.assertEqual(port.writes(), expected, board)
+            self.assertEqual(result.get("type"), "LICHTMASCHINE")
+
+    def test_query_nano_info_sends_hash_question_and_hash_x_like_dcc(self):
+        import proggen.M07_COM_Port_New as M07New
+        import proggen.M30_Tools as M30
+        port = FakePort()
+        port.reset_input_buffer = lambda: None
+        port.close = lambda: None
+        port.in_waiting = 0
+        answer = [b"#?LEDs_AutoProg Ver 3: Nano 3.6.0 Dec 13 2026 12:00:00,10\n"]
+        port.read = lambda n=1: answer.pop() if answer and len(port.writes()) >= 4 else b""
+        with mock.patch.object(M07New, "_Main_Connection", lambda p: (None, None)), mock.patch.object(M07New, "_Release_Main_Connection", lambda p: None), \
+                mock.patch.object(M07New, "_Open_Serial", lambda p, b, t: port), mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: False):
+            result = M07New.Query_Nano_Info("COM7", Timeout=2.0)
+        self.assertIsNotNone(result)
+        data = b"".join(port.writes())
+        self.assertTrue(data.startswith(b"#?\r\n"))                      # nur einmal (die Schleife wartet auf die Antwort), Zeichen für Zeichen
+        self.assertEqual(data.count(b"#?\r\n"), 1)
+        self.assertTrue(data.endswith(b"#X\r\n#X\r\n"))                  # #X ohne Antwort: wie die DCC-Befehle zweimal
+        self.assertTrue(all(len(w) == 1 for w in port.writes()))
+
+    def test_item_repeat_override(self):
+        nano, esp = T.Policy.for_board("AM328", False), T.Policy.for_board("ESP32", True)
+        self.assertEqual((nano.item("p", "x\n").text, nano.item("p", "x\n", 1).text, nano.item("p", "x\n", 3).text, nano.item("p", "x\n", 0).text), ("x\nx\n", "x\n", "x\nx\nx\n", "x\n"))
+        self.assertEqual((esp.item("p", "x\n").text, esp.item("p", "x\n", 2).text), ("x\n", "x\nx\n"))
+        self.assertEqual((nano.item("p", "x").char_pause, esp.item("p", "x").char_pause), (0.005, 0.0))     # Pause je Zeichen bleibt die der Plattform
+
+    def test_policy_for_board_name_table_when_platform_unreadable(self):
+        import proggen.M30_Tools as M30
+
+        def boom(*a, **k):
+            raise RuntimeError("x")
+        with mock.patch.object(M30, "Get_Platform_Bool", boom):
+            self.assertEqual([T.policy_for_board_name(n).repeat for n in ("nano", "esp32", "ESP32", "pico", "PICO", None, "")], [2, 1, 1, 1, 1, 2, 2])
+            self.assertTrue(T.policy_for_board_name("pico").dtr_on_open)
+            self.assertFalse(T.policy_for_board_name("esp32").dtr_on_open)
+
+
 class DetectArduinoSequenceTests(unittest.TestCase):
     """M07_COM_Port._DetectArduino_once: DTR aus vor open(), RTS an, DTR-Puls, danach die Verbindung wieder zu (der Reset-Puls der Nano-Erkennung bleibt erhalten)"""
 
@@ -499,6 +572,21 @@ class SerialMixinSendTests(unittest.TestCase):
     def test_nano_general_twice_char_by_char(self):
         port = self._send("AM328", False)
         self.assertEqual(port.writes(), [bytes([c]) for c in b"@1 1\n@1 1\n"])
+
+    def test_nano_repeat_override_sends_once(self):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        ctl = self._ctl()
+        port = FakePort()
+        ctl.arduino = port
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: False), mock.patch.object(M02a, "Get_BoardTyp", lambda: "AM328"), \
+                mock.patch.object(T, "ensure_fine_timer", lambda: False):
+            ctl.send_to_ARDUINO("#?\n", repeat=1)
+            deadline = time.time() + 5
+            while time.time() < deadline and not (ctl.tx_idle() and port.events):
+                time.sleep(0.005)
+        ctl._tx_queue.put(None)
+        self.assertEqual(port.writes(), [bytes([c]) for c in b"#?\n"])         # einmal, aber weiter Zeichen für Zeichen mit Pause
 
     def test_esp32_general_once_whole_line(self):
         self.assertEqual(self._send("ESP32", True).writes(), [b"@1 1\n"])

@@ -46,8 +46,9 @@ import typing
 
 logger = logging.getLogger(__name__)
 
-# Boards wie M02_Public.HT_AM328 und HT_PICO (der Test prüft die Gleichheit); der ESP32 braucht keine eigene Regel (nicht Nano, nicht Pico)
+# Boards wie M02_Public.HT_AM328, HT_ESP32 und HT_PICO (der Test prüft die Gleichheit)
 BOARD_NANO = "AM328"
+BOARD_ESP32 = "ESP32"
 BOARD_PICO = "PICO"
 
 BAUDRATE = 115200                              # wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
@@ -100,6 +101,11 @@ class Policy:
         """Pause nach jedem Zeichen in Sekunden bei einer allgemeinen Nachricht (SendMLLCommand: DEFAULT_TX_PAUSE). 0: die ganze Zeile in einem Schreibvorgang."""
         return (HANDSHAKE_CHAR_PAUSE_US if self.handshake else DEFAULT_TX_PAUSE_US) / 1000000.0
 
+    def item(self, port, text, repeat=None) -> "TxItem":
+        """Sendeauftrag für text nach dieser Policy. repeat überschreibt die Wiederholung der Plattform: 1 für Nachrichten, auf die der Aufrufer ohnehin eine Antwort abwartet
+        (und bei Bedarf selbst wiederholt), sonst Policy.repeat (Nano 2, ESP32 und Pico 1)."""
+        return TxItem(port, str(text) * (self.repeat if repeat is None else max(1, int(repeat))), self.char_pause)
+
     @property
     def servo_bytewise(self) -> bool:
         """Servo Test: nur der Nano bekommt die Bytes einzeln (WriteFile je Byte, Interrupts gesperrt beim LED-Update)."""
@@ -111,6 +117,20 @@ class Policy:
         if not self.nano:
             return 0.0
         return (round((int(leds) * SERVO_US_PER_LED + 500) / 1000) + 1) / 1000.0
+
+
+def policy_for_board_name(name) -> Policy:
+    """Policy für ein Gerät, dessen Typ der Aufrufer kennt ('nano', 'esp32', 'pico' wie in der Geräteauswahl, auch HT_-Namen), unabhängig vom Board im Blatt.
+    UseHardwareHandshake kommt aus Platform_Parameters.csv (Nano false, ESP32 und Pico true); ist es nicht lesbar, gilt diese Tabelle."""
+    key = str(name or "").strip().upper()
+    board = BOARD_PICO if key == BOARD_PICO else BOARD_ESP32 if key == BOARD_ESP32 else BOARD_NANO
+    handshake = board != BOARD_NANO
+    try:
+        import proggen.M30_Tools as M30
+        handshake = bool(M30.Get_Platform_Bool(board, "UseHardwareHandshake", True))
+    except Exception:                                          # noqa: BLE001
+        logger.debug("UseHardwareHandshake für %s nicht lesbar: Tabelle", board, exc_info=True)
+    return Policy.for_board(board, handshake)
 
 
 _warned = {"unreadable": False}

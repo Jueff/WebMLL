@@ -513,7 +513,7 @@ class SerialMixin:
                 if self._tx_queue.empty():  # v1.40
                     self.send_active = False  # v1.40
 
-    def send_to_ARDUINO(self, message, arduino=None, comport=None, slowmode=False):
+    def send_to_ARDUINO(self, message, arduino=None, comport=None, slowmode=False, repeat=None):  # v1.40: repeat überschreibt die Wiederholung der Plattform (1: nur einmal senden, wenn auf eine Antwort gewartet wird)
         port = arduino if arduino is not None else self.arduino
         if not port:
             return
@@ -532,7 +532,7 @@ class SerialMixin:
             self._tx_queue.put(TxItem(port, str(message), (max(self.waittime_int, 1) / 1000.0) if slow else 0.0))  # v1.40
         else:  # v1.40: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand): Wiederholung und Pause je Zeichen je Plattform (Nano: zweimal, 5 ms je Zeichen; ESP32 und Pico: einmal, ganze Zeile)
             policy = current_policy()  # v1.40
-            self._tx_queue.put(TxItem(port, str(message) * policy.repeat, policy.char_pause))  # v1.40
+            self._tx_queue.put(policy.item(port, message, repeat))  # v1.40
 
     def _trim_tx_queue(self, message):  # v1.37
         """Schutz vor einer ueberfuellten Warteschlange: warten schon TX_QUEUE_MAX Nachrichten oder mehr, werden die aeltesten Werte-Nachrichten ('#L ...': Farben, Servo-Positionen)
