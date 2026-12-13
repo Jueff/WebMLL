@@ -312,7 +312,7 @@ def _win_own_dll():  # v1.13 Windows: eigene Bibliothek (g++) immer bevorzugt; o
     if dest is None and _sim_problem and _sim_has_ext:  # v1.13: Hinweis nur, wenn Extensions wirklich laufen sollen
         # v1.13: vorkompilierte Version ohne Extensions (Configuration\x64|x86\MobaLedLibWrapper.dll), Benutzer informieren
         _sim_warning = M09.Get_Language_Str('Die Extensions laufen im Simulator nicht. Es wird die vorkompilierte Version ohne Extensions verwendet.') + "\n" + _sim_problem  # v1.13
-        if not _fallback_notified:  # v1.13
+        if _sim_override == 3 or not _fallback_notified:  # v1.15: Setup simulieren zeigt Log und Dialog immer, sonst einmal pro Sitzung
             _fallback_notified = True  # v1.13
             Debug.Print(_sim_warning)  # v1.13
             _Log(_sim_warning, "Error")  # v1.13
@@ -607,6 +607,8 @@ def ReloadConfiguration():
 
 def UpdateSimulatorIfNeeded(CreateHeaderFile, AlwaysOpenWindow):
     Debug.Print("UpdateSimulatorIfNeeded")
+    if _sim_override != 3:  # v1.15: Setup uebertragen prueft den Simulator nicht (kein Bau, kein Cache, kein Log, kein Dialog)
+        return True  # v1.15
     fn_return_value = True
     if IsSimualtorAvailable():
         if AlwaysOpenWindow or IsLEDWindowVisible():
