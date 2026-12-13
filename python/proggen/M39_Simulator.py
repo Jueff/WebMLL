@@ -1,4 +1,4 @@
-# Datei-Version: 1.13 (2026-12-13) - M39_Simulator.py
+# Datei-Version: 1.14 (2026-12-13) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
@@ -22,6 +22,7 @@
 #   1.10  2026-11-16  Linux: Grund nennen, wenn der Simulator nicht verfuegbar ist (Bibliothek MobaLedLib fehlt, g++ fehlt, Bauen fehlgeschlagen)
 #   1.11  2026-11-16  Linux: eigene Configuration_linux.cpp mit Schraegstrichen statt der Windows-Pfade der mitgelieferten Configuration.cpp (Meldung 'The FastLED library must be installed')
 #   1.12  2026-11-22  Issue 45: Fensterlage des Simulators: ein minimiertes Fenster meldet Windows als -32000/-32000; diese Lage wird nicht mehr gespeichert, und ungueltige gespeicherte Werte werden beim Oeffnen durch 800/400 ersetzt (Fenster lag ausserhalb des Bildschirms)
+#   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 #   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -68,6 +69,8 @@ import subprocess  # v1.06
 import shutil  # v1.06
 import userdata  # v1.13: Logfile von webMLL (Serial des Simulators)
 import simulator_linux.build_simulator as BS  # v1.13: Simulator aus den Quellen bauen (Hash-Cache)
+import logging  # v1.14
+logger = logging.getLogger(__name__)  # v1.14
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
@@ -1158,3 +1161,18 @@ def __Create_Compile_Script():
 # VB2PY (UntranslatedCode) Private Declare Function IsLEDWindowVisible Lib "MobaLedLibWrapper.dll" () As Byte
 # VB2PY (UntranslatedCode) Private Declare Function GetLEDWindowRect Lib "MobaLedLibWrapper.dll" (lpRect As RECT) As Long
 # VB2PY (UntranslatedCode) Private Declare Function GetWrapperVersion Lib "MobaLedLibWrapper.dll" () As Long
+
+
+def ReleaseTestButton(addr):  # v1.14: Testtaste losgelassen: Simulator benachrichtigen; Fehler duerfen das Loslassen nicht verhindern
+    try:
+        ReleaseOnSimulator(addr)
+    except Exception:  # noqa: BLE001
+        logger.exception("Testtaste: Loslassen im Simulator")
+
+
+def PrepareCacheAtStart(config_dir):  # v1.14: Simulator-Caches beim Programmstart aufraeumen (nur den neuesten je Plattform)
+    try:
+        removed = BS.prune_at_start(config_dir)
+        logger.info("Simulator-Cache beim Start aufgeraeumt: %d Ordner entfernt", len(removed))
+    except Exception:  # noqa: BLE001
+        logger.exception("Simulator-Cache beim Start nicht aufgeraeumt")
