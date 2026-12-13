@@ -1,4 +1,5 @@
-# Datei-Version: 1.01 (2026-12-13) - test_simulator_build.py
+# Datei-Version: 1.02 (2026-12-13) - test_simulator_build.py
+# History: 1.02 2026-12-13 Test: ohne Erlaubnis kein Neubau (CacheMissing)
 # History: 1.01 2026-12-13 Tests fuer #ifdef-Schalter, #define ohne Wert und /* */-Kommentare
 # Tests fuer den Simulator-Bau: Quelltext der Extensions (sim_ext_gen) und Hash-Cache (build_simulator).
 # Die C++-Uebersetzung selbst wird hier nicht ausgefuehrt (braucht g++).
@@ -163,6 +164,18 @@ class TestHash(unittest.TestCase):
 
 
 class TestBuildErrors(unittest.TestCase):
+    def test_no_rebuild_without_permission(self):  # v1.02: Setup uebertragen darf den Simulator nicht neu bauen
+        tmp = tempfile.mkdtemp(prefix="test_sim_nobuild_")
+        wrapper = os.path.join(tmp, "wrapper.cpp")
+        ext = os.path.join(tmp, "ext.cpp")
+        for p in (wrapper, ext):
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("x")
+        with self.assertRaises(BS.CacheMissing):
+            BS.build(os.path.join(tmp, "lib"), os.path.join(tmp, "stub"), wrapper, ext, [], os.path.join(tmp, "out"),
+                     cxx=sys.executable, allow_build=False)
+        self.assertFalse(os.path.isdir(os.path.join(tmp, "out")))  # v1.02: nichts gebaut
+
     def test_missing_compiler_gives_build_error(self):
         with self.assertRaises(BS.BuildError) as cm:
             BS.build("lib", "stub", "wrapper.cpp", "ext.cpp", [], "out", cxx="no-such-compiler-webmll-test")

@@ -1,4 +1,4 @@
-# Datei-Version: 1.14 (2026-12-13) - M39_Simulator.py
+# Datei-Version: 1.15 (2026-12-13) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
@@ -23,6 +23,7 @@
 #   1.11  2026-11-16  Linux: eigene Configuration_linux.cpp mit Schraegstrichen statt der Windows-Pfade der mitgelieferten Configuration.cpp (Meldung 'The FastLED library must be installed')
 #   1.12  2026-11-22  Issue 45: Fensterlage des Simulators: ein minimiertes Fenster meldet Windows als -32000/-32000; diese Lage wird nicht mehr gespeichert, und ungueltige gespeicherte Werte werden beim Oeffnen durch 800/400 ersetzt (Fenster lag ausserhalb des Bildschirms)
 #   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
+#   1.15  2026-12-13  Setup uebertragen baut den Simulator nicht mehr neu; nur Setup simulieren (Knopf) darf neu bauen, sonst wird der vorhandene Cache genommen
 #   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -267,7 +268,8 @@ def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Qu
         return None  # v1.13
     outdir = cfg + ('win_' if os.name == 'nt' else 'linux_') + platform.machine().lower()  # v1.13
     try:  # v1.13
-        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogWarn, sheet=_sheet_name())  # v1.13/v1.18/v1.25/v1.32
+        explicit = _sim_override == 3  # v1.15: nur Setup simulieren (Knopf) baut den Simulator neu; Setup uebertragen nimmt den Cache
+        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogWarn, sheet=_sheet_name(), allow_build=explicit)  # v1.13/v1.18/v1.25/v1.32/v1.15
     except BS.BuildError as e:  # v1.13
         _sim_problem = str(e)  # v1.13
         Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
