@@ -269,7 +269,7 @@ def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Qu
     outdir = cfg + ('win_' if os.name == 'nt' else 'linux_') + platform.machine().lower()  # v1.13
     try:  # v1.13
         explicit = _sim_override == 3  # v1.15: nur Setup simulieren (Knopf) baut den Simulator neu; Setup uebertragen nimmt den Cache
-        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogWarn, sheet=_sheet_name(), allow_build=explicit)  # v1.13/v1.18/v1.25/v1.32/v1.15
+        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogBuildOnce, sheet=_sheet_name(), allow_build=explicit)  # v1.13/v1.18/v1.25/v1.32/v1.15
     except BS.BuildError as e:  # v1.13
         _sim_problem = str(e)  # v1.13
         Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
@@ -788,6 +788,14 @@ def SendToSimulator(Addr, Direction):
 def _LogWarn(text):  # v1.13: gelbe Zeile im Fenster Kompilieren und Hochladen
     _Log(text, "Warn")
 
+_sim_build_logged = set()  # v1.15: Bau-Meldungen pro Lauf: jede Meldung nur einmal (_build_simulator wird mehrfach aufgerufen)
+
+def _LogBuildOnce(text):  # v1.15
+    if text in _sim_build_logged:
+        return
+    _sim_build_logged.add(text)
+    _LogWarn(text)
+
 def _Log(text, highlight=None):  # v1.09 Meldung ins Fenster "Kompilieren und Hochladen" (Web); mit "OK" schliesst es sich nach einigen Sekunden von selbst
     try:
         weblog = getattr(PG.get_global_controller(), "weblog", None)
@@ -891,6 +899,7 @@ def _ask_unsupported_extensions():  # v1.13 aktive Extensions ohne "simulator": 
 
 def UploadToSimulator(CreateHeaderFiles):
     global _unsupported_answer  # v1.13
+    _sim_build_logged.clear()  # v1.15: jeder Lauf meldet den Bau-Stand einmal
     Debug.Print("UploadToSimulator")
     fn_return_value = False
     header_ok = True  # v1.13

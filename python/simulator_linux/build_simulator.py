@@ -171,6 +171,8 @@ def build(lib_src, stub_dir, wrapper, ext_file, ext_dirs, outdir, cxx="g++", not
     if os.path.isfile(dest):
         remember_cache(outdir, sheet, os.path.basename(os.path.dirname(dest)))  # v1.00
         prune_caches(outdir, os.path.dirname(dest))  # v1.00
+        if allow_build and notify is not None:  # v1.01: Setup simulieren: Hinweis, dass kein Neubau noetig war
+            notify("Simulator passt zu den aktuellen Quellen, der vorhandene Bau wird verwendet.")  # v1.01
         return dest
     if not allow_build:  # v1.01: nur Setup simulieren darf neu bauen
         raise CacheMissing("Der Simulator passt nicht zu den aktuellen Quellen und ist dafuer noch nicht gebaut. Mit Setup simulieren wird er neu gebaut.")  # v1.01
