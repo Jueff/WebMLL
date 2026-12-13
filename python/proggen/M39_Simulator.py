@@ -70,7 +70,7 @@ import shutil  # v1.06
 import userdata  # v1.13: Logfile von webMLL (Serial des Simulators)
 import simulator_linux.build_simulator as BS  # v1.13: Simulator aus den Quellen bauen (Hash-Cache)
 import logging  # v1.14
-logger = logging.getLogger(__name__)  # v1.14
+_sim_log = logging.getLogger(__name__)  # v1.14 (eigener Name: vb2py ueberschreibt logger)
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
@@ -1167,12 +1167,12 @@ def ReleaseTestButton(addr):  # v1.14: Testtaste losgelassen: Simulator benachri
     try:
         ReleaseOnSimulator(addr)
     except Exception:  # noqa: BLE001
-        logger.exception("Testtaste: Loslassen im Simulator")
+        _sim_log.exception("Testtaste: Loslassen im Simulator")
 
 
 def PrepareCacheAtStart(config_dir):  # v1.14: Simulator-Caches beim Programmstart aufraeumen (nur den neuesten je Plattform)
     try:
         removed = BS.prune_at_start(config_dir)
-        logger.info("Simulator-Cache beim Start aufgeraeumt: %d Ordner entfernt", len(removed))
+        _sim_log.info("Simulator-Cache beim Start aufgeraeumt: %d Ordner entfernt", len(removed))
     except Exception:  # noqa: BLE001
-        logger.exception("Simulator-Cache beim Start nicht aufgeraeumt")
+        _sim_log.exception("Simulator-Cache beim Start nicht aufgeraeumt")
