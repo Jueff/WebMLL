@@ -1,11 +1,15 @@
-# Datei-Version: 1.12 (2026-12-11) - web_timeline.py
+# # Datei-Version: 1.12 (2026-12-11) - web_timeline.py  # v1.13 (entfallen)
+# Datei-Version: 1.13 (2026-12-13) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.12
-# Last Update: 2026-12-11
+# # Version: 1.12  # v1.13 (entfallen)
+# # Last Update: 2026-12-11  # v1.13 (entfallen)
+# Version: 1.13
+# Last Update: 2026-12-13
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.13 2026-12-13 Nach Übertragen/Abrufen zum regulären Timeline-Reiter zurückkehren.
 #   1.12 2026-12-11 moosbewohner: Bild-Kontextmenü mit Verschiebung um eine Spalte ergänzen.
 #   1.11 2026-12-10 moosbewohner: Neue Timeline mit Auswahl leer/Kopie/Abbrechen. Mehrere Timelines mit Auswahl und abschließender Bestätigung löschen. Export alte Version als zweite Dateiformat-Auswahl für Excel. Produktname in der Exportauswahl/Meldung vereinheitlicht. Abrufen mit Ersetzen/Neues Blatt und expliziter Zielauswahl. Neue Importblätter initialisieren und Blattversion nach Neuladen synchronisieren. Timeline abrufen: nach abgeschlossener Zeilenauswahl das importierte Blatt laden. Spezialmodus-Kopfknopf auf Anwenderwunsch ausblenden. Neue Einzelicons für Timeline übertragen und abrufen verwenden. Neue Anwendericons, Beispiele statt Optionen und Spezialmodus zurück in der Kopfzeile. Goto-Kopfknopf entfernen, Spezialmodule unter Optionen erreichbar. Dateiimport und aktueller/ausgewählter Timeline-Export direkt in der Werkzeugleiste. v38-Aktivierungsfehler vor Simulation und Übertragen abweisen. Spezialmodule und originale Goto-Parameterdialoge an Timeline angebunden.
 #   1.10 2026-12-06 moosbewohner: Anbindung auf Original 6.13 im vorgesehenen Timeline-Editor2-Reiter; NiceGUI 4.
@@ -79,7 +83,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
     options_title='Beispiele'  # v1.11
     options_allow_delete=False  # v1.08
     options_show_files=False  # v1.11
-    exchange_tab="patt2"  # v1.11
+#     exchange_tab="patt2"  # v1.11  # v1.13 (entfallen)
+    exchange_tab="patt"  # v1.11  # v1.13
 
     def __init__(self,ctrl,page,grid_scale,offer_download=None):  # v1.00
         self.editor=None  # v1.00

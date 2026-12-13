@@ -1931,3 +1931,7 @@ Ein Rechtsklick auf die **LED-Nummer** bietet bei vollständigen RGB-Gruppen **R
 ### Bilder unter der Timeline verschieben
 
 Neue Bilder beginnen weiterhin unter Spalte 2, danach unter Spalte 4, 6 und so weiter. Ein Rechtsklick auf ein Bild bietet **Eine Spalte nach links** und **Eine Spalte nach rechts**. Nur dieses Bild wird bewegt; andere Bilder behalten ihre Position. Die linke Grenze ist Spalte 1. Bereits belegte Zielspalten sind gesperrt. Die Position wird mit der Timeline gespeichert und bleibt beim Ersetzen des Bildes erhalten. Diese individuelle Anordnung gehört zur gespeicherten Studio-Arbeitsmappe.
+
+### Ein gemeinsamer Timeline-Reiter
+
+Der Reiter **Timeline Editor** zeigt den neuen Editor an der bisherigen Stelle. Der zusätzliche Reiter „Timeline Editor2“ und die Einstellung „Timeline Editor2 anzeigen“ entfallen. Vorhandene Timeline-Daten werden weiterverwendet. Auch die bisherigen Direktadressen `/TimelineEditor2` und `/Patterngenerator` öffnen den regulären Timeline-Editor. Die allgemeine Regel für den Anfänger-Modus bleibt bestehen.

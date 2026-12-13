@@ -1078,7 +1078,8 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
 
 
 # MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09 (entfallen)
-MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2
+# MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28 (entfallen)
+MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28
 
 
 def monitor_left_for_sheet(old_tab, new_tab):  # v5.60
@@ -3142,7 +3143,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96 (entfallen)
         # patt_tab = ui.tab("patt", label="Patterngenerator")   # v1.39 / v2.96: im Anfaenger Modus ausgeblendet (entfallen v3.43)
         patt_tab = ui.tab("patt", label="Timeline Editor")   # v3.43 (vorher Patterngenerator); v1.39 / v2.96: im Anfaenger Modus ausgeblendet
-        patt2_tab = ui.tab("patt2", label="Timeline Editor2")   # v6.09: neue Implementierung des Timeline Editors zum Testen; im Anfaenger Modus ausgeblendet
+#         patt2_tab = ui.tab("patt2", label="Timeline Editor2")   # v6.09: neue Implementierung des Timeline Editors zum Testen; im Anfaenger Modus ausgeblendet  # v6.28 (entfallen)
         # progcfg_tab = ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96  # v3.92 (entfallen)
         progcfg_tab = ui.tab("progcfg", label=tr("Tabelle Färben"))  # v3.92: im Anfaenger Modus ausgeblendet
         ui.tab("farb", label="Farb Test")
@@ -3163,7 +3164,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab}               # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS)  # v2.05 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "progcfg": progcfg_tab}  # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS) oder im Anfaenger Modus (web_tabs.BEGINNER_HIDDEN_TABS)  # v2.96  # v4.51 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2
+#     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -3600,7 +3602,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     # Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen des Patterngenerators: Hinweisband ueber der Tabelle statt der Tk-Fenster
     from _web import web_form_exchange  # v1.46
-    web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value(name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46
+#     web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value(name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28 (entfallen)
+    web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28
 #                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb)  # v1.46  # v6.15 (entfallen)
                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: transfer_setup())  # v6.15
 
@@ -8955,33 +8958,33 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         with patt_container:  # v1.39
             try:  # v1.39
                 from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v1.39  erst hier: nach dem Laden der Excel-Schicht
-                from _web import web_pattgen  # v1.39
+#                 from _web import web_pattgen  # v1.39  # v6.28 (entfallen)
+                from _web import web_timeline  # v6.28  # v6.28
                 if _PATT["page"] is None:  # v1.39
                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v1.39
-                patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60
+#                 patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28 (entfallen)
+                patt_state["view"] = web_timeline.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28
             except Exception:  # noqa: BLE001  # v1.39
                 logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
                 ui.label("Der Timeline Editor konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe \u2192 Logfile anzeigen).").classes("text-negative")  # v1.39
-
-    # ---- Reiter Timeline Editor2 (Version 6.09): neue Implementierung des Timeline Editors zum Testen; die Seite /timeline2 im iframe (web_timeline2), erst beim ersten Oeffnen  # v6.09
-    patt2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v6.09
-    patt2_container.set_visibility(False)  # v6.09
-    patt2_state = {"view": None}  # v6.15
-
-    def build_patt2():  # v6.09
-#         """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09  # v6.15 (entfallen)
-        """Reiter Timeline Editor2: angebundener Timeline Editor mit der gemeinsamen Pattern-Arbeitsmappe (Beitrag moosbewohner)"""  # v6.15
-        from _web import web_timeline2  # v6.09
-        with patt2_container:  # v6.09
-#             web_timeline2.build(ui)  # v6.09  # v6.15 (entfallen)
-            try:  # v6.15
-                from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v6.15
-                if _PATT["page"] is None:  # v6.15
-                    _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v6.15
-                patt2_state["view"] = web_timeline2.build(ui, ctrl=ctrl, page=_PATT["page"], grid_scale=lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v6.15
-            except Exception:  # v6.15
-                logger.exception("Der Timeline Editor2 konnte nicht aufgebaut werden")  # v6.15
-                ui.label(tr("Der Timeline Editor2 konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).")).classes("text-negative")  # v6.15
+#     # ---- Reiter Timeline Editor2 (Version 6.09): neue Implementierung des Timeline Editors zum Testen; die Seite /timeline2 im iframe (web_timeline2), erst beim ersten Oeffnen  # v6.09  # v6.28 (entfallen)
+#     patt2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v6.09  # v6.28 (entfallen)
+#     patt2_container.set_visibility(False)  # v6.09  # v6.28 (entfallen)
+#     patt2_state = {"view": None}  # v6.15  # v6.28 (entfallen)
+#     def build_patt2():  # v6.09  # v6.28 (entfallen)
+# #         """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09  # v6.15 (entfallen)  # v6.28 (entfallen)
+#         """Reiter Timeline Editor2: angebundener Timeline Editor mit der gemeinsamen Pattern-Arbeitsmappe (Beitrag moosbewohner)"""  # v6.15  # v6.28 (entfallen)
+#         from _web import web_timeline2  # v6.09  # v6.28 (entfallen)
+#         with patt2_container:  # v6.09  # v6.28 (entfallen)
+# #             web_timeline2.build(ui)  # v6.09  # v6.15 (entfallen)  # v6.28 (entfallen)
+#             try:  # v6.15  # v6.28 (entfallen)
+#                 from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v6.15  # v6.28 (entfallen)
+#                 if _PATT["page"] is None:  # v6.15  # v6.28 (entfallen)
+#                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v6.15  # v6.28 (entfallen)
+#                 patt2_state["view"] = web_timeline2.build(ui, ctrl=ctrl, page=_PATT["page"], grid_scale=lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v6.15  # v6.28 (entfallen)
+#             except Exception:  # v6.15  # v6.28 (entfallen)
+#                 logger.exception("Der Timeline Editor2 konnte nicht aufgebaut werden")  # v6.15  # v6.28 (entfallen)
+#                 ui.label(tr("Der Timeline Editor2 konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).")).classes("text-negative")  # v6.15  # v6.28 (entfallen)
 
     # ---- Einstellungsseiten (aus MacroDef/MacroParamDef erzeugt): Programm, ProgGenerator, ARDUINO
     from _web import web_params
@@ -9159,7 +9162,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Seite beim ersten Oeffnen aufbauen (Einstellungsseiten, Farb Test, Servo Test 1 und 2); die Behaelter sind schon da"""  # v1.91
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or tab_name in settings_defs):  # v2.05 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2
+#         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -9178,8 +9182,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_z21()  # v2.05
         elif tab_name == "patt":  # v1.39
             build_patt()  # v1.39
-        elif tab_name == "patt2":  # v6.09
-            build_patt2()  # v6.09
+#         elif tab_name == "patt2":  # v6.09  # v6.28 (entfallen)
+#             build_patt2()  # v6.09  # v6.28 (entfallen)
         else:
             build_settings(tab_name)
         logger.info("Seite '%s' aufgebaut in %.1f s", tab_name, time.monotonic() - t_tab)
@@ -9214,7 +9218,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 cfg_page.save()
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or new_tab in settings_defs):  # v2.05 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2
+#         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -9228,9 +9233,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         dcc_container.set_visibility(new_tab == "dcc")  # v1.95
         z21_container.set_visibility(new_tab == "z21")  # v2.05
         patt_container.set_visibility(new_tab == "patt")  # v1.39
-        patt2_container.set_visibility(new_tab == "patt2")  # v6.09
-        if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15
-            patt2_state["view"].refresh()  # v6.15
+#         patt2_container.set_visibility(new_tab == "patt2")  # v6.09  # v6.28 (entfallen)
+#         if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15  # v6.28 (entfallen)
+#             patt2_state["view"].refresh()  # v6.15  # v6.28 (entfallen)
         if new_tab == "patt" and old_tab != "patt" and patt_state["view"] is not None:  # v1.39
             patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
         mon_container.set_visibility(new_tab == "mon")
@@ -9284,8 +9289,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16 (entfallen)
         if start_tab in _web_tabs.BEGINNER_HIDDEN_TABS and _web_tabs.is_beginner_mode(ctrl):  # v2.96
             ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
-        elif start_tab == "patt2":  # v6.10
-            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10
+#         elif start_tab == "patt2":  # v6.10  # v6.28 (entfallen)
+#             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10  # v6.28 (entfallen)
         else:  # v2.96
             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16
     elif start_tab != "pg":                                 # Adresse eines Reiters (zum Beispiel /Farbtest): wie ein Klick auf den Reiter  # v1.96
