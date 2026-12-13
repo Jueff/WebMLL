@@ -1,9 +1,9 @@
-Datei-Version: 1.31 (2026-12-12) - RELEASE_Hinweise_6.25.md
-Gilt für MobaLedLib Studio 6.25
+Datei-Version: 1.32 (2026-12-13) - RELEASE_Hinweise_6.27.md
+Gilt für MobaLedLib Studio 6.27
 
-# MobaLedLib Studio 6.25
+# MobaLedLib Studio 6.27
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.25) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.82).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.27) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.83).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,13 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.25)
+## Neu seit Version 3.93 (3.94 bis 6.27)
+
+**Neu seit 6.25 (6.26 bis 6.27):**
+- **Start unter Windows ohne Konsolenfenster (6.26):** Nach dem Start über das Desktop-Symbol bleibt kein schwarzes Fenster mehr offen; das Programm läuft im Hintergrund und wird mit dem Knopf „Beenden“ beendet. Die Ausgaben stehen in `webmobaledlib-console.log` im Datenordner, Fehler beim Start (zum Beispiel Port belegt) zeigt ein Meldungsfenster. Die neue Einstellung „Konsolenfenster anzeigen (Windows)“ in den Spezialeinstellungen holt das Fenster für die Fehlersuche zurück.
+- **Hochladen mit Umlaut im Windows-Benutzernamen (6.27, Issue 151, Pull Request 152 von Jueff):** Das Hochladen zum Nano brach mit „Das System kann den angegebenen Pfad nicht finden“ ab, wenn der Benutzername Umlaute enthält (zum Beispiel `C:\Users\Jürgen`). Die Pfade für `pio.cmd` stehen jetzt in der kurzen 8.3-Form; eine alte, fehlerhafte `pio.cmd` wird gelöscht.
+- **Timeline-Editor (6.27, Pull Request 150 von moosbewohner):** Bei Start Grün oder Blau stimmen erste LED-Gruppe, Nummerierung, Trennlinien und Farbzuordnung mit den verbleibenden Kanälen überein. Einzelne RGB-LEDs lassen sich per Rechtsklick auf die LED-Nummer gemeinsam oder separat darstellen, ein Symbol zeigt die Abweichung. Bilder unter der Timeline lassen sich über ihr Kontextmenü um eine Spalte verschieben.
+- **Offen:** Start ohne Konsolenfenster (6.26) nur unter Linux per Test geprüft, noch nicht unter echtem Windows (Start, Port belegt, Neustart nach Update, Intelligente App-Steuerung). Umlaut-Profil an Hardware nur mit Nano unter Windows 11 geprüft, nicht mit ESP32 oder Pico. Nach dem ersten Hochladen erscheinen Pfade über `~` in der kurzen 8.3-Form (Checkliste Punkte 526 bis 531).
 
 **Neu seit 6.23 (6.24 bis 6.25):**
 - **Arbeitsbereiche für mehrere Anlagenteile (6.24):** Menü Datei → Arbeitsbereich mit Wechseln, Neu, Duplizieren, Umbenennen, Löschen, Exportieren und Importieren (`.MLL_WAF`). Jeder Bereich hat eigene Tabellen, Bilder und Sicherungen im Datenordner unter `Arbeitsbereiche/<Name>`; die Programm Einstellungen gelten für alle gemeinsam. Der Name des aktiven Bereichs steht oben neben der Version und im Titel des Browser-Reiters.

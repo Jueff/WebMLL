@@ -1,0 +1,8 @@
+MobaLedLib Studio 6.27 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Neu seit 6.25:
+[list][*]Windows: Nach dem Start über das Desktop-Symbol bleibt kein schwarzes Fenster mehr offen. Beendet wird das Programm mit dem Knopf Beenden. Wer das Fenster zur Fehlersuche braucht, setzt in den Spezialeinstellungen den Haken „Konsolenfenster anzeigen (Windows)“.
+[*]Hochladen zum Nano funktioniert wieder, wenn der Windows-Benutzername Umlaute enthält (Fehler „Das System kann den angegebenen Pfad nicht finden“). Danke an Jueff für den Fix.
+[*]Timeline-Editor: Bei Start Grün oder Blau stimmen die erste LED-Gruppe und die Farbzuordnung. Einzelne RGB-LEDs lassen sich per Rechtsklick auf die LED-Nummer gemeinsam oder getrennt darstellen, und Bilder unter der Timeline lassen sich um eine Spalte verschieben. Danke an moosbewohner.[/list]
+
+Bitte testen: Start und Beenden unter Windows, Hochladen mit Umlaut im Benutzernamen auch mit ESP32 und Pico, Timeline mit Start Grün/Blau (Checkliste Punkte 526 bis 531).
