@@ -1,5 +1,5 @@
 // MobaLedLibWrapper fuer Linux (ohne Fenster)
-// Datei-Version: 1.00 (2026-11-15) - wrapper_linux.cpp
+// Datei-Version: 1.01 (2026-12-13) - wrapper_linux.cpp
 // Abgeleitet von Wrapper.cpp (Copyright (C) 2022 Juergen Winkler, LGPL 2.1 oder neuer).
 // Die Simulation ist unveraendert; das Win32-Fenster entfaellt, die LED-Farben holt der
 // Aufrufer ueber GetLedColor/GetLedColors und zeichnet sie selbst.
@@ -7,6 +7,10 @@
 #include <mutex>
 #include <cstring>
 #include <cstdlib>
+
+// v1.01: Extensions fuer den Simulator, erzeugt von sim_extensions.cpp (M38_Extensions / sim_ext_gen.py)
+void SimExtensionsSetup(MobaLedLib_C& m);  // v1.01
+void SimExtensionsLoop(MobaLedLib_C& m);  // v1.01
 
 #define EXPORT extern "C" __attribute__((visibility("default")))
 #define NUM_LEDS 256
@@ -77,6 +81,7 @@ EXPORT const unsigned char* CreateSampleConfig()
     memset(pLeds, 0, NUM_LEDS * sizeof(CRGB));
     if (pMobaLedLib != NULL) delete pMobaLedLib;
     pMobaLedLib = new MobaLedLib_C(pLeds, NUM_LEDS, Config, MyConfigRam, sizeof(MyConfigRam), NULL, NULL);
+    if (pMobaLedLib != NULL) SimExtensionsSetup(*pMobaLedLib);  // v1.01
     return &pLeds[0].r;
 }
 
@@ -92,6 +97,7 @@ EXPORT const unsigned char* CreateEx(unsigned char* config, int configLenght, un
     l2vConfigLength = led2varLength;
     if (pMobaLedLib != NULL) delete pMobaLedLib;
     pMobaLedLib = new MobaLedLib_C(pLeds, NUM_LEDS, (unsigned char*)myConfig, MyConfigRam, sizeof(MyConfigRam), NULL, NULL);
+    if (pMobaLedLib != NULL) SimExtensionsSetup(*pMobaLedLib);  // v1.01
     return &pLeds[0].r;
 }
 
@@ -101,6 +107,7 @@ EXPORT void Update()
 {
     std::lock_guard<std::recursive_mutex> g(lock_);
     if (pMobaLedLib != NULL) pMobaLedLib->Update();
+    if (pMobaLedLib != NULL) SimExtensionsLoop(*pMobaLedLib);  // v1.01
     Update_LED2Var();
 }
 
@@ -137,6 +144,8 @@ EXPORT unsigned char GetInput(unsigned char channel)
 }
 
 // Fensterfunktionen: es gibt kein Fenster; der Zustand wird nur gemerkt (die Anzeige macht der Aufrufer)
+// v1.02: Logdatei von webMLL fuer die Serial-Ausgabe der Extensions (nur Simulator-Bibliothek)
+EXPORT void SetSimLogFile(const char* path) { SimLogFile = path ? path : ""; }
 EXPORT void ShowLEDWindow(unsigned char, unsigned char, unsigned char, unsigned char, int, int, bool) { windowOpen = true; }
 EXPORT void CloseLEDWindow() { windowOpen = false; }
 EXPORT bool IsLEDWindowVisible() { return windowOpen; }

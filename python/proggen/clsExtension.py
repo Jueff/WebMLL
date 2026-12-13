@@ -1,14 +1,15 @@
-# Datei-Version: 1.01 (2026-10-21) - clsExtension.py
+# Datei-Version: 1.02 (2026-12-13) - clsExtension.py
 # ----------------------------------------------------------------------------------------------
 # Name:           clsExtension.py
 # Path:           proggen/clsExtension.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-10-21
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  MinimumMobaLedLibVersion (Extensions-Schnittstelle V2); CheckValid prueft self.Name mit M02.PAT_ExtensionName (vorher globale Variable und nicht importiertes Matches); Version K des Excel-Programms
+#   1.02  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
@@ -49,6 +50,7 @@ class clsExtension:
         self.Parameters = []
         self.Id = ""    
         self.MinimumMobaLedLibVersion = ""                  # Version K: Extensions-Schnittstelle V2 ab MobaLedLib 3.5.0  # v1.01
+        self.Simulator = False                              # v1.02: im Simulator lauffähig nur mit "simulator": true in MobaLedLib.properties
 
     # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: TypeName - ByVal 
     def GetConstructor(self, TypeName):

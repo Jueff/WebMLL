@@ -6691,10 +6691,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         M32.DCCSend()
 
     def tb_release(name):
-        if not name.startswith("S") or M28.Get_Num_Config_Var("GEN_BUTTON_RELEASE_COM") <= 0:
+        if not name.startswith("S"):  # v6.28: Loslassen auch an den Simulator (nur Taster 'S')
             return
-        M25.Make_sure_that_Col_Variables_match()
-        addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))
+        M25.Make_sure_that_Col_Variables_match()  # v6.28
+        addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))  # v6.28
+        try:  # v6.28
+            import proggen.M39_Simulator as M39sim  # v6.28
+            M39sim.ReleaseOnSimulator(addr)  # v6.28
+        except Exception:  # noqa: BLE001  v6.28 der Simulator darf das Loslassen nicht verhindern
+            logger.exception("Testtaste: Loslassen im Simulator")  # v6.28
+        if M28.Get_Num_Config_Var("GEN_BUTTON_RELEASE_COM") <= 0:  # v6.28
+            return  # v6.28
         direction = int(X02.val(name[6:8]))
         com = X02.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
         M32.send_command_to_ARDUINO("@" + (str(addr) + "   ")[:4] + " " + (str(direction) + " ")[:2] + " 00" + chr(10),
@@ -9898,6 +9905,12 @@ def main():
                 "title": "MobaLedLib Studio", "favicon": favicon if os.path.isfile(favicon) else None}
     if "reconnect_timeout" in inspect.signature(ui.run).parameters:      # aeltere NiceGUI-Versionen kennen den Parameter nicht
         run_args["reconnect_timeout"] = RECONNECT_TIMEOUT
+    try:  # v6.28: Cache-Ordner des Simulators aufraeumen (nur den neuesten je Plattform behalten)
+        import simulator_linux.build_simulator as _BS  # v6.28
+        _removed = _BS.prune_at_start(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration"))  # v6.28
+        logger.info("Simulator-Cache beim Start aufgeräumt: %d Ordner entfernt", len(_removed))  # v6.28
+    except Exception:  # v6.28
+        logger.exception("Simulator-Cache beim Start nicht aufgeräumt")  # v6.28
     try:  # v5.42
         ui.run(**run_args)
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)

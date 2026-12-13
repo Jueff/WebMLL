@@ -1,8 +1,8 @@
-# Datei-Version: 1.07 (2026-11-19) - M38_Extensions.py
+# Datei-Version: 1.08 (2026-12-13) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-11-19
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -15,6 +15,7 @@
 #   1.05  2026-11-18  MobaLedLib.properties wird tolerant gelesen (HE.load_properties): Dateien der Extensions mit Schluesseln ohne Anfuehrungszeichen oder fehlendem Komma (wie im Excel-Programm) werden akzeptiert
 #   1.06  2026-11-18  platformio.ini: Erweiterungen koennen Bibliotheken mit fester Version vorgeben (lib_deps in extensions_known.json), z.B. IRremote 4.x fuer InfraredMLX (mit IRremote 5.0 uebersetzt der Pico nicht, Issue 6)
 #   1.07  2026-11-19  platformio.ini: Pfad der Erweiterung ist der Ordner, nicht die Datei MobaLedLib.properties (unter Windows griff das Entfernen mit '/' nicht; Rueckmeldung Juergen, Issue 6); Einbindung mit symlink:// wie bei MobaLedLib, wo Verknuepfungen erlaubt sind
+#   1.08  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -83,6 +84,7 @@ import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
 import proggen.clsExtension as clsext
 import headless.headless_extensions as HE  # v1.04
+import simulator_linux.sim_ext_gen as SEG  # v1.08: sim_extensions.cpp fuer den Simulator
 import logging as _logging  # v1.03
 import os  # v1.06
 
@@ -334,6 +336,11 @@ def ConvertToCrLf(fileName):
         objTextFile.Write(newContent)
         objTextFile.Close()
 
+def __SimulatorCapable(JSONData):  # v1.08
+    value = JSONData.get('simulator', False)  # v1.08
+    return value is True or str(value).strip().lower() in ('true', '1', 'ja', 'yes')  # v1.08
+
+
 def __CollectExtensions():
     global Extensions
     #return #*HL
@@ -395,6 +402,7 @@ def __CollectExtensions():
                 Extension.Includes = JSONData.get('includes')
                 Extension.MacroIncludes = JSONData.get('macroIncludes')
                 Extension.MinimumMobaLedLibVersion = JSONData.get('minimumMobaLedLibVersion', '')                # Version K: Extensions-Schnittstelle V2  # v1.01
+                Extension.Simulator = __SimulatorCapable(JSONData)  # v1.08: fehlt die Angabe, ist die Extension nicht simulatortauglich
                 typeslist = JSONData.get("types", [])
                 #for Index in __ToIndexList('obj.types(#).TypeName'):
                 for Index in range(0, len(typeslist)):
@@ -683,6 +691,50 @@ def Write_PIO_Extension(fp):
                 VBFiles.writeText(fp, '    ' + dep, '\n')  # v1.06
     fn_return_value = True
     return fn_return_value
+
+def Get_Simulator_Problems():  # v1.08: Namen der aktiven Extensions, die im Simulator nicht lauffähig sind (keine Angabe "simulator": true)
+    return [Extension.Name for Extension in __ExtensionsActive.values() if not Extension.Simulator]
+
+
+def Get_Simulator_Extension_Info():  # v1.08
+    """Fuer den Simulator: Konstruktor-Zeilen, Header und Include-Ordner der aktiven Extensions mit Angabe "simulator": true.
+    problems = Namen aktiver Extensions ohne diese Angabe (sie werden im Simulator nicht ausgefuehrt)."""
+    info = {'ctors': [], 'includes': [], 'dirs': [], 'problems': [], 'v2': False}  # v1.08
+    for Index in sorted(__ExtensionLines.keys()):  # v1.08
+        line = __ExtensionLines[Index]  # v1.08
+        typename = line.split('(')[0].strip()  # v1.08
+        Extension = GetExtensionByTypeName(typename)  # v1.08
+        if Extension is None:  # v1.08
+            continue  # v1.08
+        if not Extension.Simulator:  # v1.08
+            if Extension.Name not in info['problems']:  # v1.08
+                info['problems'].append(Extension.Name)  # v1.08
+            continue  # v1.08
+        info['ctors'].append(line)  # v1.08
+        for header in SEG.split_includes(Extension.Includes):  # v1.08
+            if header not in info['includes']:  # v1.08
+                info['includes'].append(header)  # v1.08
+        src = os.path.join(Extension.Path, 'src')  # v1.08
+        folder = src if os.path.isdir(src) else Extension.Path  # v1.08
+        if folder not in info['dirs']:  # v1.08
+            info['dirs'].append(folder)  # v1.08
+        if M30.VersionStr_is_GreaterEqual(Extension.MinimumMobaLedLibVersion, '3.5.0'):  # v1.08
+            info['v2'] = True  # v1.08
+    return info  # v1.08
+
+def Write_Simulator_Extensions_File(path, config_header=None):  # v1.08: liefert die Info (siehe Get_Simulator_Extension_Info)
+    info = Get_Simulator_Extension_Info()  # v1.08
+    header_text = ""  # v1.08
+    if config_header and os.path.isfile(config_header):  # v1.08: erzeugte LEDs_AutoProg.h (Var1 ...)
+        with open(config_header, "r", encoding="utf-8", errors="replace") as fh:  # v1.08
+            header_text = fh.read()  # v1.08
+    defines = SEG.collect_defines(header_text, info['ctors'])  # v1.08
+    daynight = SEG.collect_daynight(header_text)  # v1.08: DayAndNightTimer -> SimDayAndNightUpdate
+    text = SEG.render_source(info['ctors'], info['includes'], info['v2'], defines, daynight)  # v1.08/v1.11
+    os.makedirs(os.path.dirname(path), exist_ok=True)  # v1.08
+    with open(path, 'w', encoding='utf-8', newline='\n') as fh:  # v1.08
+        fh.write(text)  # v1.08
+    return info  # v1.08
 
 def ExtensionsActiveCount():
     return len(__ExtensionsActive)

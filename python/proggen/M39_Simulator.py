@@ -1,8 +1,8 @@
-# Datei-Version: 1.12 (2026-11-22) - M39_Simulator.py
+# Datei-Version: 1.13 (2026-12-13) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.12
+# Version:        1.13
 # Last Update:    2026-11-22
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -22,6 +22,7 @@
 #   1.10  2026-11-16  Linux: Grund nennen, wenn der Simulator nicht verfuegbar ist (Bibliothek MobaLedLib fehlt, g++ fehlt, Bauen fehlgeschlagen)
 #   1.11  2026-11-16  Linux: eigene Configuration_linux.cpp mit Schraegstrichen statt der Windows-Pfade der mitgelieferten Configuration.cpp (Meldung 'The FastLED library must be installed')
 #   1.12  2026-11-22  Issue 45: Fensterlage des Simulators: ein minimiertes Fenster meldet Windows als -32000/-32000; diese Lage wird nicht mehr gespeichert, und ungueltige gespeicherte Werte werden beim Oeffnen durch 800/400 ersetzt (Fenster lag ausserhalb des Bildschirms)
+#   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -65,6 +66,8 @@ import atexit  # v1.05
 import platform  # v1.06
 import subprocess  # v1.06
 import shutil  # v1.06
+import userdata  # v1.13: Logfile von webMLL (Serial des Simulators)
+import simulator_linux.build_simulator as BS  # v1.13: Simulator aus den Quellen bauen (Hash-Cache)
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
@@ -214,45 +217,112 @@ sim_params = {}  # v1.06 Linux: Anzeigeeinstellungen (x, y, size, offset) fuer d
 def _linux():  # v1.06
     return platform.system() == "Linux"
 
-def _so_dir():  # v1.06
+def _linux_arch():  # v1.13 Ordnername der Bibliothek: x64, arm64 oder arm
     m = platform.machine().lower()
-    arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(m, "arm" if m.startswith("arm") else m)
-    return PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'linux_' + arch
+    return {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(m, "arm" if m.startswith("arm") else m)
+
+def _so_dir():  # v1.06
+    return PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'linux_' + _linux_arch()
+
+def _so_default():  # v1.13 mitgelieferte Bibliothek ohne Extensions (ohne g++ benutzt)
+    return PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/linux_' + _linux_arch()
 
 _sim_problem = ""  # v1.10 Grund, warum der Simulator unter Linux nicht verfuegbar ist (fuer die Meldung)
+_own_build = False  # v1.13 True, wenn die Bibliothek aus den Quellen gebaut wurde (Anzeige im Browser)
+_sim_warning = ""  # v1.13 Hinweis, z.B. Extensions ohne Angabe "simulator": true
+_sim_has_ext = False  # v1.13 True, wenn aktive Extensions in der Konfiguration stehen
 
 # def _so_file():  # v1.06 vorhandene Bibliothek, sonst einmal aus dem Quelltext bauen (g++ noetig)  # v1.10 (entfallen)
-def _so_file():  # v1.10 vorhandene Bibliothek, sonst einmal aus dem Quelltext bauen (g++ noetig); der Grund eines Fehlschlags steht in _sim_problem
-    global _sim_problem
-    _sim_problem = ""
-    sofile = _so_dir() + '/libMobaLedLibWrapper.so'
-    if os.path.isfile(sofile):
-        return sofile
-    script = PG.ThisWorkbook.Path + '/simulator_linux/build_simulator_linux.sh'
-    libsrc = PG.ThisWorkbook.Path + '/libraries/MobaLedLib/src'
-    if not os.path.isfile(script):
-        _sim_problem = "Datei fehlt: " + script
-    elif not os.path.isfile(libsrc + '/MobaLedLib.cpp'):
-        _sim_problem = "Die Bibliothek MobaLedLib wurde nicht gefunden (" + libsrc + "). Bitte erst Bibliotheken installieren."
-    elif shutil.which("g++") is None:
-        _sim_problem = "Der C++-Übersetzer fehlt. Bitte im Terminal eingeben: sudo apt install build-essential"
-    else:
-        try:
-            res = subprocess.run(["bash", script, libsrc, _so_dir()], capture_output=True, text=True, timeout=300)
-            Debug.Print("Simulator bauen: " + (res.stdout + res.stderr)[-400:])
-            if res.returncode != 0:
-                _sim_problem = "Der Simulator konnte nicht gebaut werden:\n" + "\n".join((res.stdout + res.stderr).strip().splitlines()[-8:])
-        except BaseException as e:
-            Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))
-            _sim_problem = "Der Simulator konnte nicht gebaut werden: " + str(e)
-    if os.path.isfile(sofile):
-        return sofile
-    if not _sim_problem:
-        _sim_problem = "Die Datei libMobaLedLibWrapper.so fehlt: " + sofile
-    return None
+def _sheet_name():  # v1.13: Name des aktiven Tabellenblatts fuer den Cache-Merker (None, wenn nicht ermittelbar)
+    try:
+        return str(PG.ThisWorkbook.ActiveSheet.Name)
+    except Exception:
+        return None
+
+
+def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Quellen bauen (mit Extensions, Cache nach Hash); Rueckgabe Pfad oder None (Grund in _sim_problem)
+    global _sim_problem, _sim_warning, _own_build, _sim_has_ext
+    _own_build = False  # v1.13: bei jedem Lauf neu entscheiden
+    import proggen.M38_Extensions as M38  # v1.13
+    _sim_problem = ""  # v1.13
+    _sim_warning = ""  # v1.13
+    sim = PG.ThisWorkbook.Path + '/simulator_linux'  # v1.13 Quellen: Wrapper, Stub, Build-Treiber
+    cfg = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED  # v1.13
+    libsrc = PG.ThisWorkbook.Path + '/libraries/MobaLedLib/src'  # v1.13
+    if not os.path.isfile(libsrc + '/MobaLedLib.cpp'):  # v1.13
+        libsrc = M30.DelLast(M02a.Get_Ardu_LibDir()) + '/MobaLedLib/src'  # v1.13
+    if not os.path.isfile(sim + '/wrapper_linux.cpp'):  # v1.13
+        _sim_problem = "Datei fehlt: " + sim + '/wrapper_linux.cpp'  # v1.13
+        return None  # v1.13
+    ext_file = cfg + 'build_src/sim_extensions.cpp'  # v1.13
+    info = M38.Write_Simulator_Extensions_File(ext_file, PG.ThisWorkbook.Path + '/' + M02.Ino_Dir_LED + 'LEDs_AutoProg.h')  # v1.13/v1.15: Defines aus der Konfiguration
+    if info['problems']:  # v1.13
+        _sim_warning = 'Im Simulator nicht lauffähig (fehlt "simulator": true in MobaLedLib.properties): ' + ', '.join(info['problems'])  # v1.13
+    _sim_has_ext = bool(info['ctors'])  # v1.13
+    if not os.path.isfile(libsrc + '/MobaLedLib.cpp'):  # v1.13
+        _sim_problem = "Die Bibliothek MobaLedLib wurde nicht gefunden (" + libsrc + "). Bitte erst Bibliotheken installieren."  # v1.13
+        return None  # v1.13
+    outdir = cfg + ('win_' if os.name == 'nt' else 'linux_') + platform.machine().lower()  # v1.13
+    try:  # v1.13
+        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogWarn, sheet=_sheet_name())  # v1.13/v1.18/v1.25/v1.32
+    except BS.BuildError as e:  # v1.13
+        _sim_problem = str(e)  # v1.13
+        Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
+        return None  # v1.13
+    _own_build = True  # v1.13
+    Debug.Print("Simulator: " + dest)  # v1.13
+    return dest  # v1.13
+
+def _so_file():  # v1.13 Linux: eigene Bibliothek aus den Quellen; v1.28: ohne g++ die mitgelieferte (ohne Extensions); Rueckgabe Pfad oder None
+    dest = _build_simulator()  # v1.13
+    if dest:  # v1.13
+        return dest  # v1.13
+    default = os.path.join(_so_default(), 'libMobaLedLibWrapper.so')  # v1.13
+    if not os.path.isfile(default):  # v1.13
+        return None  # v1.13
+    _notify_fallback()  # v1.13
+    return default  # v1.13
+
+def _default_so_exists():  # v1.13 mitgelieferte Linux-Bibliothek vorhanden? (ohne geoeffnete Arbeitsmappe: nein)
+    try:
+        return os.path.isfile(os.path.join(_so_default(), 'libMobaLedLibWrapper.so'))
+    except AttributeError:
+        return False
+
+def _notify_fallback():  # v1.13 wie unter Windows: Hinweis, wenn Extensions konfiguriert sind (einmal als Meldung)
+    global _sim_warning, _fallback_notified
+    if not _sim_has_ext:  # v1.13
+        return  # v1.13
+    _sim_warning = M09.Get_Language_Str('Die Extensions laufen im Simulator nicht. Es wird die vorkompilierte Version ohne Extensions verwendet.') + "\n" + _sim_problem  # v1.13
+    _Log(_sim_warning, "Error")  # v1.13
+    if not _fallback_notified:  # v1.13
+        _fallback_notified = True  # v1.13
+        P01.MsgBox(_sim_warning, vbExclamation, M09.Get_Language_Str('Simulator'))  # v1.13
+
+_fallback_notified = False  # v1.13 Hinweisfenster nur einmal pro Sitzung
+
+def _win_own_dll():  # v1.13 Windows: eigene Bibliothek (g++) immer bevorzugt; ohne g++ der Snapshot in Configuration/default/x64 (v1.27)
+    global _sim_warning, _fallback_notified  # v1.13
+    dest = _build_simulator()  # v1.13: immer, nicht nur mit Extensions
+    if dest is None and _sim_problem and _sim_has_ext:  # v1.13: Hinweis nur, wenn Extensions wirklich laufen sollen
+        # v1.13: vorkompilierte Version ohne Extensions (Configuration\x64|x86\MobaLedLibWrapper.dll), Benutzer informieren
+        _sim_warning = M09.Get_Language_Str('Die Extensions laufen im Simulator nicht. Es wird die vorkompilierte Version ohne Extensions verwendet.') + "\n" + _sim_problem  # v1.13
+        if not _fallback_notified:  # v1.13
+            _fallback_notified = True  # v1.13
+            Debug.Print(_sim_warning)  # v1.13
+            _Log(_sim_warning, "Error")  # v1.13
+            P01.MsgBox(_sim_warning, vbExclamation, M09.Get_Language_Str('Simulator'))  # v1.13
+    return dest  # v1.13
+
+def extensions_for_simulator():  # v1.13 True, wenn aktive Extensions im Simulator laufen koennen (ohne zu bauen)
+    import proggen.M38_Extensions as M38  # v1.13
+    return len(M38.Get_Simulator_Extension_Info()['ctors']) > 0  # v1.13
+
+def browser_view():  # v1.13 Anzeige im Browser: Linux oder eigene Bibliothek
+    return _linux() or os.name == "nt"  # v1.13: Windows immer im Browser (Snapshot und eigene Bibliothek ohne Fenster-DLL)
 
 def sim_frame():  # v1.06 Linux: eine Simulationsrunde, liefert die LED-Farben (RGB-Tripel) fuer die Anzeige im Browser
-    if not _linux() or MobaLedLibWrapper is None or not IsLEDWindowVisible():
+    if not browser_view() or MobaLedLibWrapper is None or not IsLEDWindowVisible() or not hasattr(MobaLedLibWrapper, 'GetLedColors'):  # v1.13/v1.20
         return None
     UpdateLeds()
     count = min(256, max(1, sim_params.get('x', 8) * sim_params.get('y', 8) + sim_params.get('offset', 0)))
@@ -275,17 +345,38 @@ def loaddll():
     #       print("MLL_DLL not found")
     #       return
     
+        own_dll = None if _linux() else _win_own_dll()  # v1.13: Windows mit Extensions
         if _linux():  # v1.06
             dllfilename = _so_file() or ''  # v1.06
+        elif own_dll:  # v1.13
+            dllfilename = own_dll  # v1.13
         elif F00.is_64bit():
-            dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x64/MobaLedLibWrapper.dll'
+            dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x64/MobaLedLibWrapper.dll'
         else:
-            dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x86/MobaLedLibWrapper.dll'
+            dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86/MobaLedLibWrapper.dll'
         
         Debug.Print("LoadDll:"+dllfilename)    
         if MobaLedLibWrapper is not None and _linux():  # v1.06 schon geladen
             return
+        os.environ['MLL_SIM_LOG'] = userdata.log_file()  # v1.13: Serial-Ausgabe der Simulator-Bibliothek ins Logfile
         MobaLedLibWrapper = ctypes.CDLL(dllfilename)
+        if os.name == "nt" or _linux():  # v1.13/v1.23: Snapshot und eigene Bibliothek kennen SetSimLogFile; alte DLL: Fehler wird abgefangen
+            try:  # v1.13
+                log_path = userdata.log_file()  # v1.13
+                open(log_path, "a").close()  # v1.13: Datei muss existieren (Kurzpfad)
+                if os.name == "nt":  # v1.13
+                    log_path = BS.short_path(log_path)  # v1.13: fopen der DLL nimmt den ANSI-Pfad
+                set_log = MobaLedLibWrapper.SetSimLogFile  # v1.13
+                set_log.argtypes = [ctypes.c_char_p]  # v1.13
+                set_log.restype = None  # v1.13
+                set_log(log_path.encode("utf-8"))  # v1.13
+            except BaseException as e:  # v1.13
+                Debug.Print("SetSimLogFile: " + str(e))  # v1.13
+        if os.name == "nt":  # v1.13/v1.23: Serial-Ausgabe der Extensions ist UTF-8; die Konsole zeigt sonst Codepage 850 (ü wird zu ├╝)
+            try:  # v1.13
+                ctypes.windll.kernel32.SetConsoleOutputCP(65001)  # v1.13
+            except BaseException as e:  # v1.13
+                Debug.Print("SetConsoleOutputCP: " + str(e))  # v1.13
 
     except OSError:
         Debug.Print("Unable to load MLL_DLL "+dllfilename)
@@ -368,21 +459,24 @@ def IsSimualtorAvailable():
             return fn_return_value
     if not P01.checkplatform("Windows"): # Simulator only in Windows available
         return fn_return_value
+    if _win_own_dll():  # v1.13 Windows mit Extensions: eigene Bibliothek
+        loaddll()  # v1.13
+        return Int(GetWrapperVersion() / 100) == 101  # v1.13
     
     if F00.is_64bit():
-        dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x64/MobaLedLibWrapper.dll'
+        dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x64/MobaLedLibWrapper.dll'
         Debug.Print("IsSimulatorAvailable:"+dllfilename)
         if Dir(dllfilename) == '':
             Debug.Print("IsSimulatorAvailable:"+dllfilename + " Not found")
             return fn_return_value
-        ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x64')
+        ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x64')
     else:
-        dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x86/MobaLedLibWrapper.dll'
+        dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86/MobaLedLibWrapper.dll'
         Debug.Print("IsSimulatorAvailable:"+dllfilename)
         if Dir(dllfilename) == '':
             Debug.Print("IsSimulatorAvailable:"+dllfilename + " Not found")
             return fn_return_value
-        ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'x86')
+        ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86')
     # VB2PY (UntranslatedCode) On Error GoTo SimError
     # call any function to test binding
     loaddll()
@@ -419,6 +513,7 @@ def OpenSimulator():
     Debug.Print("ShowLEDWindow",SimLedsX,SimLedsY,SimLedSize,SimOffset,SimPosX,SimPosY,SimOnTop)
     sim_params.update({'x': int(SimLedsX), 'y': int(SimLedsY), 'size': int(SimLedSize), 'offset': int(SimOffset)})  # v1.06
     ShowLEDWindow(SimLedsX,SimLedsY,SimLedSize,SimOffset,SimPosX,SimPosY,SimOnTop)
+    _remember_sheet()  # v1.13
     __register_close_at_exit()  # v1.05
     M30.Bring_Application_to_front()
     
@@ -496,6 +591,7 @@ def __LoadConfiguration():
             Address = Buffer[Index * 3 + 1]
             Address = 256 * Address + Buffer[Index * 3]
             __AddressMapping[Address] = Buffer[Index * 3 + 2]
+    _apply_start_values()  # v1.13 Startwerte der Ein/Aus-Tasten in den neuen Simulator
     return True  # v1.04
 
 def ReloadConfiguration():
@@ -529,6 +625,30 @@ def __register_close_at_exit():  # v1.05
         _close_registered = True
         atexit.register(__close_at_exit)
 
+_sim_sheet = None  # v1.13 Blatt, fuer das der Simulator geoeffnet wurde
+
+def _remember_sheet():  # v1.13
+    global _sim_sheet
+    try:
+        _sim_sheet = P01.ActiveSheet.Name
+    except BaseException:
+        _sim_sheet = None
+
+def CloseIfSheetChanged():  # v1.13: wird vom Timer der Web-Oberflaeche aufgerufen; schliesst nur das Fenster (kein Neubau)
+    global _sim_sheet
+    if _sim_sheet is None or MobaLedLibWrapper is None or IsLEDWindowVisible is None:
+        return
+    try:
+        if not IsLEDWindowVisible():
+            return
+        name = P01.ActiveSheet.Name
+    except BaseException:
+        return
+    if name != _sim_sheet:
+        __StorePosition()
+        CloseLEDWindow()
+        _sim_sheet = None
+
 def CloseSimulator():
     if IsSimualtorAvailable():
         __StorePosition()
@@ -555,6 +675,60 @@ def ToggleSimulator():
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Addr - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Direction - ByVal 
+def _sim_inputs():  # v1.13 Eingaenge in derselben Zaehlweise wie SendToSimulator: Liste (Adresse ohne Offset, Typ, Kanal)
+    result = []
+    if __AddressMapping is None:
+        return result
+    offset = P01.val(M28.Get_String_Config_Var("DCC_Offset"))
+    channel = 0
+    for key in __AddressMapping.keys():
+        address = int((key & 16383) - offset)
+        current = round((key & 49152) / 16385)
+        in_cnt = __AddressMapping[key]
+        for index2 in vbForRange(1, in_cnt):
+            result.append((address, current, channel))
+            if current == 0:
+                address = address + 1
+            elif current == 1:
+                current = 2
+            elif current == 2:
+                current = 1
+                address = address + 1
+            channel = channel + 1
+    return result
+
+def ReleaseOnSimulator(Addr):  # v1.13 Taste losgelassen: alle Eingaenge der Adresse auf 0 (wie die Meldung '@ Adresse Richtung 00')
+    fn_return_value = False
+    if SetInput is None or __AddressMapping is None or not IsLEDWindowVisible():
+        return fn_return_value
+    for address, kind, channel in _sim_inputs():
+        if address == int(Addr):
+            SetInput(channel, 0)
+            fn_return_value = True
+    return fn_return_value
+
+def _apply_start_values():  # v1.13 Startwerte (Spalte Startwert) der Ein/Aus-Tasten ('B...') in den Simulator uebernehmen
+    if SetInput is None or __AddressMapping is None:
+        return
+    try:
+        M25.Make_sure_that_Col_Variables_match()
+        shapes = [sh for sh in P01.ActiveSheet.Shapes if sh.OnAction == 'DCCSend' and sh.Name[:1] == 'B' and len(sh.Name) >= 9]
+        inputs = _sim_inputs()
+        offset = P01.val(M28.Get_String_Config_Var("DCC_Offset"))
+        for row in vbForRange(M02.FirstDat_Row, M30.LastUsedRow()):
+            if P01.Cells(row, M25.Start_V_Col) == '':
+                continue
+            value = 1 if P01.val(P01.Cells(row, M25.Start_V_Col)) > 0 else 0
+            for sh in shapes:
+                if sh.TopLeftCell_Row != row:
+                    continue
+                address = int(P01.val(sh.Name[1:5]) - offset)
+                for in_addr, kind, channel in inputs:
+                    if in_addr == address and kind == 0:
+                        SetInput(channel, value)
+    except BaseException as e:  # noqa: BLE001 Startwerte duerfen das Laden des Simulators nie verhindern
+        Debug.Print('_apply_start_values: ' + str(e))
+
 def SendToSimulator(Addr, Direction):
     global __AddressMapping
     Debug.Print("SendToSimulator:",Addr,Direction)
@@ -604,6 +778,9 @@ def SendToSimulator(Addr, Direction):
                 Channel = Channel + 1
     return fn_return_value
 
+def _LogWarn(text):  # v1.13: gelbe Zeile im Fenster Kompilieren und Hochladen
+    _Log(text, "Warn")
+
 def _Log(text, highlight=None):  # v1.09 Meldung ins Fenster "Kompilieren und Hochladen" (Web); mit "OK" schliesst es sich nach einigen Sekunden von selbst
     try:
         weblog = getattr(PG.get_global_controller(), "weblog", None)
@@ -612,20 +789,125 @@ def _Log(text, highlight=None):  # v1.09 Meldung ins Fenster "Kompilieren und Ho
     except BaseException:
         pass
 
+def _compiler():  # v1.13 g++ aus dem PATH oder der heruntergeladene Compiler (Windows)
+    import simulator_linux.compiler_install as CI  # v1.13
+    return CI.find_compiler() or CI.last_blocked_path() or "g++"  # v1.13: ein von Windows blockierter g++ wird trotzdem versucht, damit der Hinweis erscheint (v1.25)
+
+_PICK_PATH = 10  # v1.13 Rueckgabewert fuer den Knopf Pfad angeben (eigener Code, kein VBA-Wert)
+
+def _ask_compiler_choice(text, title, buttons, labels, extra):  # v1.13 Meldung mit Knoepfen im Browser; ohne Browser die Tk-Meldung
+    try:
+        from _web import web_dialogs as WD  # v1.13
+        return WD.web_msgbox_labelled(text, buttons, title, labels, extra or None)  # v1.13
+    except ImportError:  # v1.13
+        return P01.MsgBox(text, buttons, title)  # v1.13
+
+def _pick_compiler_path():  # v1.13 g++ mit dem Auswahlfenster suchen, pruefen und merken; True = weiter (mit oder ohne Extensions)
+    import simulator_linux.compiler_install as CI  # v1.13
+    path = CI.pick_path_dialog()  # v1.13
+    if not path:  # v1.13: Abbrechen im Auswahlfenster
+        return False  # v1.13
+    path = CI._ascii_path(path)  # v1.13: Umlaut im Benutzerpfad (C:\Users\Jürgen) als 8.3-Kurzpfad
+    if not CI.check_compiler(path):  # v1.13
+        _Log(M09.Get_Language_Str('Der gewählte Pfad ist kein g++, er wird nicht verwendet:') + ' ' + path, "Error")  # v1.13
+        return True  # v1.13: weiter, der Simulator nimmt dann die vorkompilierte Version
+    try:  # v1.13
+        CI.remember_path(path)  # v1.13
+    except CI.InstallError as e:  # v1.13
+        _Log(str(e), "Error")  # v1.13
+        return True  # v1.13
+    _Log(M09.Get_Language_Str('Compiler ist installiert.'), "OK")  # v1.13
+    return True  # v1.13
+
+def _ensure_compiler():  # v1.13 Extensions brauchen g++: Windows bietet den Download an, Linux und macOS zeigen den Befehl; False = Abbrechen
+    import simulator_linux.compiler_install as CI  # v1.13
+    import proggen.M38_Extensions as M38  # v1.13
+    if not M38.Get_Simulator_Extension_Info()['ctors']:  # v1.13: ohne Extensions kein Compiler noetig
+        return True  # v1.13
+    if CI.find_compiler():  # v1.13
+        return True  # v1.13
+    title = M09.Get_Language_Str('Simulator')  # v1.13
+    key = CI.platform_key()  # v1.13
+    if key not in CI.DOWNLOADS:  # v1.13: Linux, macOS: kein Download, nur der Befehl; v1.26: Pfad angeben; v1.28: mitgelieferte Bibliothek
+        text = M09.Get_Language_Str('Für Extensions im Simulator braucht webMLL den C++-Compiler g++. Er ist nicht installiert.') + "\n\n" + CI.install_hint()  # v1.13
+        if _default_so_exists():  # v1.13: ohne g++ die mitgelieferte Bibliothek (ohne Extensions)
+            text += "\n\n" + M09.Get_Language_Str('Ohne Compiler läuft der Simulator ohne Extensions.')  # v1.13
+            answer = _ask_compiler_choice(text, title, vbOKCancel + vbExclamation, {vbOK: M09.Get_Language_Str('Ohne Extensions'), vbCancel: M09.Get_Language_Str('Abbrechen')}, {_PICK_PATH: M09.Get_Language_Str('Pfad angeben')})  # v1.13
+            if answer == _PICK_PATH:  # v1.13
+                return _pick_compiler_path()  # v1.13
+            return answer == vbOK  # v1.13
+        if _ask_compiler_choice(text, title, vbOKCancel + vbExclamation, {vbOK: M09.Get_Language_Str('Pfad angeben'), vbCancel: M09.Get_Language_Str('Abbrechen')}, {}) == vbOK:  # v1.13
+            return _pick_compiler_path()  # v1.13
+        return False  # v1.13
+    text = (M09.Get_Language_Str('Für Extensions im Simulator braucht webMLL den C++-Compiler g++. Er ist nicht installiert.') + "\n\n"  # v1.13
+            + M09.Get_Language_Str('Herunterladen: WinLibs (GCC 15.2.0), ca. 268 MB von GitHub. Die Prüfsumme SHA-256 wird geprüft. Ohne Compiler läuft der Simulator ohne Extensions.'))  # v1.13
+    labels = {vbYes: M09.Get_Language_Str('Herunterladen'), vbNo: M09.Get_Language_Str('Ohne Extensions'), vbCancel: M09.Get_Language_Str('Abbrechen')}  # v1.13
+    answer = _ask_compiler_choice(text, title, vbYesNoCancel + vbQuestion, labels, {_PICK_PATH: M09.Get_Language_Str('Pfad angeben')})  # v1.13
+    if answer == vbCancel:  # v1.13
+        return False  # v1.13
+    if answer == _PICK_PATH:  # v1.13: g++ selbst suchen
+        return _pick_compiler_path()  # v1.13
+    if answer != vbYes:  # v1.13: Ohne Extensions: die vorkompilierte Version (Windows) wie bisher
+        return True  # v1.13
+    _Log(M09.Get_Language_Str('Der Compiler wird heruntergeladen (ca. 268 MB). Das kann einige Minuten dauern ...'))  # v1.13
+    try:  # v1.13
+        CI.install(key)  # v1.13
+    except CI.InstallError as e:  # v1.13
+        _Log(M09.Get_Language_Str('Der Compiler konnte nicht installiert werden:') + ' ' + str(e), "Error")  # v1.13
+        return True  # v1.13: der Simulator laeuft dann ohne Extensions
+    _Log(M09.Get_Language_Str('Compiler ist installiert.'), "OK")  # v1.13
+    return True  # v1.13
+
+_unsupported_answer = None  # v1.13 Antwort zu den nicht unterstuetzten Extensions: (Namen, True = Weiter, False = Abbrechen)
+
+def _ask_unsupported_extensions():  # v1.13 aktive Extensions ohne "simulator": true: Meldung mit Weiter/Abbrechen; Weiter baut ohne sie
+    global _unsupported_answer
+    import proggen.M38_Extensions as M38  # v1.13
+    names = tuple(M38.Get_Simulator_Problems())  # v1.13
+    if not names:  # v1.13
+        return True  # v1.13
+    if _unsupported_answer is not None and _unsupported_answer[0] == names:  # v1.13: im selben Lauf nicht noch einmal fragen
+        return _unsupported_answer[1]  # v1.13
+    text = (M09.Get_Language_Str('Diese Extensions laufen im Simulator nicht und werden übersprungen:') + "\n  " + "\n  ".join(names)  # v1.13
+            + "\n\n" + M09.Get_Language_Str('Weiter: Der Simulator wird ohne diese Extensions übersetzt. Abbrechen: Der Simulator wird nicht gestartet.'))  # v1.13
+    labels = {vbOK: M09.Get_Language_Str('Weiter'), vbCancel: M09.Get_Language_Str('Abbrechen')}  # v1.13
+    title = M09.Get_Language_Str('Simulator')  # v1.13
+    try:  # v1.13: im Browser mit den Knoepfen Weiter und Abbrechen
+        from _web import web_dialogs as WD  # v1.13
+        answer = WD.web_msgbox_labelled(text, vbOKCancel + vbExclamation, title, labels)  # v1.13
+    except ImportError:  # v1.13: ohne Web-Oberflaeche die Meldung wie bisher
+        answer = P01.MsgBox(text, vbOKCancel + vbExclamation, title)  # v1.13
+    ok = answer == vbOK  # v1.13
+    _unsupported_answer = (names, ok)  # v1.13
+    Debug.Print("Nicht unterstuetzte Extensions: " + ', '.join(names) + (" -> Weiter" if ok else " -> Abbrechen"))  # v1.13
+    return ok  # v1.13
+
 def UploadToSimulator(CreateHeaderFiles):
+    global _unsupported_answer  # v1.13
     Debug.Print("UploadToSimulator")
     fn_return_value = False
+    header_ok = True  # v1.13
+    _unsupported_answer = None  # v1.13: jeder Lauf fragt neu
+    if CreateHeaderFiles:  # v1.13: Header zuerst, der Simulator-Bau liest daraus die Defines (Var1 ...)
+        header_ok = M06.Create_HeaderFile(True)  # v1.13
+    if not header_ok:  # v1.13
+        return fn_return_value  # v1.13
+    if not _ask_unsupported_extensions():  # v1.13: Weiter (ohne die Extensions) oder Abbrechen
+        _Log(M09.Get_Language_Str('Der Simulator wurde abgebrochen.'), "Error")  # v1.13
+        return fn_return_value  # v1.13
+    if not _ensure_compiler():  # v1.13: g++ fehlt: Download anbieten (Windows) oder Befehl zeigen
+        _Log(M09.Get_Language_Str('Der Simulator wurde abgebrochen.'), "Error")  # v1.13
+        return fn_return_value  # v1.13
     if not IsSimualtorAvailable():
         _Log(M09.Get_Language_Str('Der Simulator ist nicht verfügbar.'), "Error")  # v1.09
         if _linux() and _sim_problem:  # v1.10: Grund nennen
             _Log(_sim_problem, "Error")  # v1.10
             P01.MsgBox(M09.Get_Language_Str('Der Simulator ist nicht verfügbar.') + vbCr + vbCr + _sim_problem, vbCritical, M09.Get_Language_Str('Simulator'))  # v1.10
         return fn_return_value
+    if _sim_warning:  # v1.13
+        _Log(_sim_warning, "Error")  # v1.13
     _Log(M09.Get_Language_Str('Konfiguration wird für den Simulator übersetzt ...'))  # v1.09
-    if CreateHeaderFiles:
-        fn_return_value = M06.Create_HeaderFile(True)
-    else:
-        fn_return_value = True
+    fn_return_value = True  # v1.13: Header wurde oben erzeugt
 
     if fn_return_value and _linux():  # v1.06 Linux: build_linux.sh mit bash, Ausgabe bei Fehler anzeigen
         fn_return_value = __Upload_Linux()  # v1.09
