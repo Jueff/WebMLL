@@ -73,6 +73,25 @@ class TestDefines(unittest.TestCase):
     def test_empty_header(self):
         self.assertEqual(SEG.collect_defines("", ["X(Var1)"]), [])
 
+    def test_define_without_value(self):  # v1.00: #define _PeterDebug ohne Wert
+        defs = SEG.collect_defines("#define _PeterDebug\n", ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_define_without_value_with_comment(self):  # v1.00
+        defs = SEG.collect_defines("#define _PeterDebug\t\t\t// allgemeiner Debug\n", ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_condition_names_from_extension_header(self):  # v1.00
+        text = "#if defined(_PeterDebug) || defined(_PeterDebugDuo_Intern)\n#ifdef _Other\n#ifndef _Third\n"
+        self.assertEqual(SEG.condition_names([text]), {"_PeterDebug", "_Other", "_Third"})
+
+    def test_switch_from_header_is_passed_through(self):  # v1.00: nicht als Argument, nur ueber den Extension-Header
+        defs = SEG.collect_defines("#define _PeterDebug\n#define Other 9\n", ["X(Var1)"], SEG.condition_names(["#ifdef _PeterDebug"]))
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_switch_not_in_header_is_ignored(self):  # v1.00
+        self.assertEqual(SEG.collect_defines("#define Other 9\n", ["X(Var1)"], {"_PeterDebug"}), [])
+
 
 class TestDayNight(unittest.TestCase):
     def test_off_without_period(self):
