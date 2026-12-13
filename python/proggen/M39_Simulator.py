@@ -791,6 +791,9 @@ def _LogWarn(text):  # v1.13: gelbe Zeile im Fenster Kompilieren und Hochladen
 _sim_build_logged = set()  # v1.15: Bau-Meldungen pro Lauf: jede Meldung nur einmal (_build_simulator wird mehrfach aufgerufen)
 
 def _LogBuildOnce(text):  # v1.15
+    if text.startswith("Simulator-DLL wird gebaut"):  # v1.15: nur ins Logfile, nicht ins Fenster Kompilieren und Hochladen
+        _sim_log.info(text)  # v1.15
+        return  # v1.15
     if text in _sim_build_logged:
         return
     _sim_build_logged.add(text)
