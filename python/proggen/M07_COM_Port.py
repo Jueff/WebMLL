@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26'
+#   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
 #   1.23  2026-12-11  Issue 129: DetectArduino (Nano) schreibt die Steuerleitungen (DTR, RTS, CTS ...) nach dem Öffnen, nach RTS an, nach dem DTR-Puls und vor dem Schließen ins Protokoll (nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.23'
@@ -90,45 +90,18 @@ from vb2py.vbdebug import *
 from vb2py.vbconstants import *
 logger = logging.getLogger(__name__)  # v1.18: vbdebug (import *) ueberschreibt logger mit dem Modul vb2py.logger
 
-
-#import proggen.M02_Public as M02
-#import ExcelAPI.X02_Workbook as P01
-#import proggen.M08_ARDUINO as M08
-#import proggen.M09_Language as M09
-#import proggen.M25_Columns as M25
-#import proggen.M30_Tools as M30
-#import mlpyproggen.U01_userform as U01
-
 import proggen.M02_Public as M02
 import proggen.M02a_Public as M02a
-#import proggen.M03_Dialog as M03
-#import proggen.M06_Write_Header_LED2Var as M06LED
-#import proggen.M06_Write_Header_Sound as M06Sound
-#import proggen.M06_Write_Header as M06
 import proggen.M07_COM_Port_New as M07New
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
-#import proggen.M09_Select_Macro as M09SM
-#import proggen.M09_SelectMacro_Treeview as M09SMT
-#import proggen.M10_Par_Description as M10
-#import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25
-#import proggen.M27_Sheet_Icons as M27
-#import proggen.M28_Diverse as M28
 import proggen.M30_Tools as M30
-#import proggen.M31_Sound as M31
-#import proggen.M37_Inst_Libraries as M37
-#import proggen.M60_CheckColors as M60
-#import proggen.M70_Exp_Libraries as M70
-#import proggen.M80_Create_Multiplexer as M80
-
-#import proggen.D08_Select_COM_Port_Userform as D08
 
 import ExcelAPI.XLA_Application as P01
 import  proggen.F00_mainbuttons as F00
 
 import mlpyproggen.Prog_Generator as PG
-
 
 Resp_STK_OK = b'\x10'
 Resp_STK_FAILED = b'\x11'
@@ -813,94 +786,6 @@ def getdeviceinformation():
     # return False, DeviceSignatur  # v1.05 (entfallen: gab immer False zurueck, auch wenn der Bootloader die Signatur lieferte)
     return Res, DeviceSignatur  # v1.05
     
-# def DetectArduino(port,baudrate, HWVersion=255, SWMajorVersion=255, SWMinorVersion=255, DeviceSignatur=- 1, Trials=3, PrintDebug=True, SleepTime=20):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     global Cmnd_STK_GET_SYNC, CheckCOMPort_Txt  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # protocol see application note 1AVR061 here http://ww1.microchip.com/downloads/en/Appnotes/doc2525.pdf  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # Result:  1: O.K  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #          0: Give up after n trials => if no arduino is detected  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -1: can't open com port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -2: can't close and assign port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -3: can't reset arduino  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     fn_return_value=0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     No_of_trials = Trials  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     logging.debug ("M07.detect_arduino: %s",port)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     no_port=None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try: # close the port if it is open and reopen it with DTR = False  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if PG.global_controller.arduino and PG.global_controller.arduino.is_open:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             PG.global_controller.arduino.close()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         # hack for Mac  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if P01.checkplatform("Darwin"):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             logging.debug("Hack for Mac: Set baudrate to 19200")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             baudrate=19200  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino = serial.Serial(no_port,baudrate=baudrate,timeout=0.2,write_timeout=1,parity=serial.PARITY_NONE,stopbits=serial.STOPBITS_ONE,bytesize=serial.EIGHTBITS)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.info("Serial-params: " + repr(PG.global_controller.arduino))  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error assigning port")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -2, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if type(port)==int:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         port_str="COM"+str(port)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         port_str = port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser = PG.global_controller.arduino  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if ser is None:                                     # die Verbindung wurde inzwischen getrennt (zum Beispiel nach einem Schreibfehler im Sendethread): kein Absturz  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Verbindung zum Arduino ist weg")  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -2, None  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser.port = port_str  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser.dtr = False  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         ser.open()  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error opening  port "+port_str)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -1, None             # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         ser.rts = True                                  # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino.dtr = True  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         time.sleep(0.250)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino.dtr = False  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)                   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -3, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # now get in sync  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     message = Cmnd_STK_GET_SYNC  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     fn_return_value = 0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if not(Left(CheckCOMPort_Txt, 18) == 'Arduino NANO Every'):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         fn_return_value = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         DeviceSignatur = 2004561  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         HWVersion = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         SWMajorVersion = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         SWMinorVersion = 7  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if baudrate == 115200:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             fn_return_value = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             fn_return_value = 0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         for i in range (No_of_trials):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             message = __transact(Cmnd_STK_GET_SYNC,2)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             if message == Resp_STK_INSYNC + Resp_STK_OK:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 DeviceSignatur = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 HWVersion = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 SWMajorVersion  = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 SWMinorVersion  = b''              # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 res,devicesignatur = getdeviceinformation()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 if res==True:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     fn_return_value=1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     PG.global_controller.arduino.close()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     return fn_return_value, devicesignatur  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if fn_return_value != 1:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             logging.debug("Give up after %s trials",No_of_trials)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     return fn_return_value, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
 
 # ---- Verbindung zum Arduino pruefen (v1.05) --------------------------------------------------------------------------------------
 _DETECT_LOCK = threading.RLock()  # v1.05: Zeitgeber der blinkenden LEDs, Pruefung und Hochladen duerfen den Anschluss nicht gleichzeitig benutzen
@@ -913,15 +798,6 @@ SYNC_ATTEMPTS = 10  # v1.07: Anzahl der GET_SYNC je Baudrate (jeweils neu gesend
 SYNC_RETRY_PAUSE = 0.1  # v1.07: Pause zwischen zwei GET_SYNC (dazu kommt das Lesen mit 0,2 s Zeitgrenze: etwa 0,3 s je Versuch)
 SYNC_BAUDRATES = (57600, 115200)  # v1.05: nur bei diesen Baudraten wird der Bootloader angesprochen (nicht beim Blinken mit 50 Baud)
 
-
-# def Detect_Bootloader_Enabled():  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     """Einstellung DetectBootloader (Programm Einstellungen, Spezialeinstellungen): Mit Haken wird der Bootloader des Nano angesprochen (STK500) und dadurch alt (57600) und  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     neu (115200) erkannt. Ohne Haken (Vorgabe) wird nur geprueft, ob sich der Anschluss oeffnen laesst; die Wahl des Benutzers bleibt, wie sie ist."""  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     try:  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#         value = PG.global_controller.getConfigData("DetectBootloader")  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     except Exception:                                                  # noqa: BLE001  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#         return False  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     return str(value if value is not None else "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on")  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
 
 
 BOOTLOADER_DETECTION_PARAM = "NanoBootloaderDetection"  # v1.08: Name der Einstellung (Programm Einstellungen, Spezialeinstellungen)
