@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-30) - test_hardware_dialog.py
+# Datei-Version: 1.03 (2026-12-15) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.02
-# Last Update:    2026-11-30
+# Version:        1.03
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-15  Offline-Zeile des gespeicherten Anschlusses nur ohne angeschlossenes waehlbares Geraet (web_form_comport 1.58). Zeilen mit '# v6.32'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Port-Tests an web_form_comport 1.52 angepasst (nur Geraete des Typs des Blattes); Ersatzwerte fuer die Firmware-Info (_info, _boot), die seit 1.18/1.43 fehlten
 #                     (die Port-Tests brachen vorher mit AttributeError ab). Zeilen mit '# v1.01'
@@ -100,7 +101,8 @@ class PortDialogTests(unittest.TestCase):
         form._stored_port = "COM7"
         form._compute_new()
         # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True), ("Pro", "COM9", False), ("Pico", "COM5", False)])  # v1.01 (entfallen)
-        self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True)])  # v1.01: nur Geraete des Typs des Blattes
+        # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True)])  # v1.01: nur Geraete des Typs des Blattes  # v6.32 (entfallen)
+        self.assertEqual(self.rows(form), [("Classic", "COM3", False)])  # v6.32: der gespeicherte, nicht angesteckte Anschluss COM7 steht nicht in der Liste
         # self.assertEqual(form._sel_dev, "COM7")                             # das Board des Blattes ist vorgewaehlt, auch offline  # v1.01 (entfallen)
         # self.assertEqual(FakeM07.CheckCOMPort, "999")                       # offline: nichts blinken lassen  # v1.01 (entfallen)
         self.assertEqual(form._sel_dev, "COM3")  # v1.01: seit web_form_comport 1.38 ist ein angeschlossenes Geraet des Typs vorgewaehlt, nicht der gespeicherte Anschluss offline
