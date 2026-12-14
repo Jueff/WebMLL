@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.28 (2026-12-13), gilt für Version 6.28*
+*Datei-Version: 6.29 (2026-12-14), gilt für Version 6.29*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -1054,7 +1054,7 @@ Der Reiter **Z21 Simulator** (`/Z21Simulator`) gibt sich gegenüber Modellbahn-S
 
   **Ohne g++** (oder wenn der Bau fehlschlägt) nimmt das Programm die mitgelieferte Bibliothek `Configuration/default/x64/MobaLedLibWrapper.dll` (ohne Extensions). Die Extensions laufen dann nicht, die übrigen LEDs schon. Das Programm nennt den Grund im Fenster „Kompilieren und Hochladen“ und einmal in einem Hinweisfenster, aber nur, wenn die Konfiguration Extensions enthält.
   Die Anzeige ist in beiden Fällen dieselbe Karte im Browser.
-- **Linux, Raspberry Pi:** Das Programm baut die Bibliothek `libMobaLedLibWrapper.so` beim ersten Klick auf *Setup simulieren* mit g++ aus `simulator_linux/`, ab 6.28 auch mit den Extensions, die das zulassen (P_ScheduleMLX, P_ScheduleDuoMLX). Eine fertige Linux-Bibliothek liegt nicht bei (dafür `sudo apt install build-essential` und die installierte Bibliothek MobaLedLib mit ihrem Quelltext). Fehlt etwas, nennt die Meldung den Grund. Auf einem Raspberry Pi mit PlatformIO bestätigt. Die LEDs erscheinen in einem schwebenden Feld im Browser. Übersetzt wird mit `avr-g++` aus PlatformIO (Pakete `toolchain-atmelavr`, `framework-arduino-avr` im Ordner `~/.platformio/packages`) oder der ARDUINO IDE; eigene Orte über die Umgebungsvariablen `MLL_AVR_BIN` und `MLL_AVR_PLATFORM`. macOS: noch nicht verfügbar.
+- **Linux, Raspberry Pi:** Das Programm baut die Bibliothek `libMobaLedLibWrapper.so` beim ersten Klick auf *Setup simulieren* mit g++ aus `simulator_linux/`, ab 6.28 auch mit den Extensions, die das zulassen (P_ScheduleMLX, P_ScheduleDuoMLX). Eine fertige Linux-Bibliothek liegt nicht bei (dafür `sudo apt install build-essential` und die installierte Bibliothek MobaLedLib mit ihrem Quelltext). Fehlt etwas, nennt die Meldung den Grund. Ab 6.29 baut nur *Setup simulieren* den Simulator neu; *Setup übertragen* prüft ihn nicht mehr und zeigt keine Simulator-Meldungen. Auf einem Raspberry Pi mit PlatformIO bestätigt. Die LEDs erscheinen in einem schwebenden Feld im Browser. Übersetzt wird mit `avr-g++` aus PlatformIO (Pakete `toolchain-atmelavr`, `framework-arduino-avr` im Ordner `~/.platformio/packages`) oder der ARDUINO IDE; eigene Orte über die Umgebungsvariablen `MLL_AVR_BIN` und `MLL_AVR_PLATFORM`. macOS: noch nicht verfügbar.
 - **Testtasten:** Ist der Simulator offen und keine LichtMaschine verbunden, schalten sie nur den Simulator; die Frage nach der Verbindung kommt höchstens einmal. Bei verbundener LichtMaschine gehen sie an beide.
 - Das Simulatorfenster schließt sich beim Beenden des Programms. Der Simulator zeigt nur LEDs (keine Servos, kein Sound).
 
