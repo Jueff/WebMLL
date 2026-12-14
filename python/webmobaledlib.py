@@ -1,8 +1,8 @@
-# Datei-Version: 6.30 (2026-12-14) - webmobaledlib.py
+# Datei-Version: 6.31 (2026-12-14) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.30
+# Version:        6.31
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -533,6 +533,7 @@
 #                     serielle Schicht im Modul serial_transport, Issue 164; Anschluss-Hinweis ueber Port_Hint_From_Value, gelbe Meldung bei
 #                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
+#   6.31  2026-12-14  Wiki zu 6.30 nachgezogen (pg_arduino, fehlersuche, seiten_update), nur VERSION. Zeile mit '# v6.31'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2357,7 +2358,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.27 (2026-12-13)"  # v6.27  # v6.28 (entfallen)
 # VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
 # VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
-VERSION = "6.30 (2026-12-14)"  # v6.30
+# VERSION = "6.30 (2026-12-14)"  # v6.30  # v6.31 (entfallen)
+VERSION = "6.31 (2026-12-14)"  # v6.31
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

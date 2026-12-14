@@ -1,11 +1,24 @@
-Datei-Version: 1.221 (2026-12-14) - HOC_intern.md
-Stand: Version 6.30
+Datei-Version: 1.222 (2026-12-14) - HOC_intern.md
+Stand: Version 6.31
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.31 (2026-12-14): Wiki zu 6.30
+
+Anlass: Harold („Ja bitte“, 2026-12-14): Die Wiki-Seiten sind online auf dem Stand des Pakets 6.30; die Neuerungen von 6.30 fehlten noch im Wiki, `seiten_update` soll die Änderungen seit Paket 6.30 zeigen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.31 | VERSION |
+| `../wiki/webmobaledlib/pg_arduino.txt` | 1.25 | Typwechsel öffnet die Geräteauswahl ohne Rückfrage, Verbinden und Trennen schneller, gelber Hinweis bei anderem Gerät, Anschluss-Hinweis `*COM3`, Wiederverbinden nach Fehlschlag, Zeilen für Kompilier- und Hochladefehler |
+| `../wiki/webmobaledlib/fehlersuche.txt` | 1.20 | Zeilen „Kompilieren fehlgeschlagen“, „Hochladen fehlgeschlagen“, gelber Hinweis bei anderem Gerät |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.26 | Spalte „Seit Paket 6.30“ mit den geänderten Seiten, Seitenstände und Titel aus den Dateien |
 
 ---
 
