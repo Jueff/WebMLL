@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-13) - headless_dyn_config.py
+# Datei-Version: 1.12 (2026-12-14) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.11
-# Last Update:    2026-12-13
+# Version:        1.12
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
 #   1.11  2026-12-13  Link öffnet und schließt über serial_transport (open_port, close_port): DTR und RTS vor open(), beim Schließen zuerst RTS, dann DTR (nie DTR=0 bei RTS=1). Zeilen mit '# v1.11'
 #   1.10  2026-11-30  find_avr_tools: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden). Zeilen mit '# v1.10'
 #   1.09  2026-11-27  Mainboard LEDs (ESP32/Pico) in der Konfigurationsdatei: Abschnitt .mllmb (Pin, LED-Nummer, Eingang) wird im Parameter-Block gepackt, BLOB_VERSION 8; main() verweist auf die Tabelle, sonst entfernt der Linker den Abschnitt (Mainboard LEDs waren immer aus). Zeilen mit '# v1.09'
@@ -79,6 +80,14 @@ HASH_SKIP_DIRS = {".git", ".pio", ".vs", "__pycache__", "examples", "extras", "d
 
 class DynConfigError(Exception):
     pass
+
+
+class DynConfigNoAnswer(DynConfigError):  # v1.12
+    """Auf einen DATA-Block kam keine Antwort (die Übertragung darf von vorn wiederholt werden)."""  # v1.12
+
+
+SEND_ATTEMPTS = 3  # v1.12: Versuche insgesamt für die Übertragung (1 + 2 Wiederholungen)
+SEND_RETRY_PAUSE = 0.2  # v1.12: Pause in Sekunden vor einer Wiederholung
 
 
 def short_path(path):
@@ -579,7 +588,21 @@ def query_info(link, timeout=8.0):
     return None
 
 
-def send_blob(link, blob, progress=None):
+def send_blob(link, blob, progress=None, attempts=None):  # v1.12
+    """Konfiguration übertragen. Bleibt die Antwort auf einen DATA-Block aus (zum Beispiel beim ersten Schreiben ins frisch angelegte Dateisystem), wird die ganze Übertragung wiederholt."""  # v1.12
+    log = logging.getLogger("dyn_cfg")  # v1.12
+    total = SEND_ATTEMPTS if attempts is None else max(1, int(attempts))  # v1.12
+    for attempt in range(1, total + 1):  # v1.12
+        try:  # v1.12
+            return _send_blob_once(link, blob, progress)  # v1.12
+        except DynConfigNoAnswer as e:  # v1.12
+            if attempt >= total:  # v1.12
+                raise  # v1.12
+            log.warning("Konfiguration: %s, Versuch %d von %d, die Übertragung beginnt von vorn", e, attempt, total)  # v1.12
+            time.sleep(SEND_RETRY_PAUSE)  # v1.12
+
+
+def _send_blob_once(link, blob, progress=None):  # v1.12
     import logging  # v1.03
     log = logging.getLogger("dyn_cfg")  # v1.03
 
@@ -604,7 +627,8 @@ def send_blob(link, blob, progress=None):
             msg = link.read("ACK", 5.0)
             log.debug("RX: %s", msg)  # v1.03
             if msg is None:
-                raise DynConfigError("Keine Antwort auf DATA %d" % pos)
+                # raise DynConfigError("Keine Antwort auf DATA %d" % pos)  # v1.12 (entfallen)
+                raise DynConfigNoAnswer("Keine Antwort auf DATA %d" % pos)  # v1.12
             if int(msg.split()[1]) != pos + len(chunk):
                 raise DynConfigError("Falsche Bestaetigung: " + msg)
             pos += len(chunk)
