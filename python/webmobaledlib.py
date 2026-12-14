@@ -8319,11 +8319,44 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
         await web_sim_ui.simulate_setup(run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28
 
+    def _open_connection():  # v6.30: die offene Verbindung (Anschluss oder WLAN-Adresse, Typ) oder None
+        try:  # v6.30
+            if not ctrl.is_connection_open():  # v6.30
+                return None  # v6.30
+            return {"target": str(getattr(ctrl, "ARDUINO_current_portname", "") or ""), "wlan": bool(getattr(ctrl, "ARDUINO_IP", False)), "type": _connected_type()}  # v6.30
+        except Exception:                                  # noqa: BLE001  # v6.30
+            logger.debug("Offene Verbindung nicht ermittelt", exc_info=True)  # v6.30
+            return None  # v6.30
+
+    async def restore_connection(before):  # v6.30
+        """Nach einem fehlgeschlagenen Kompilieren oder Hochladen: wieder mit derselben LichtMaschine verbinden (USB-Anschluss oder WLAN-Adresse wie vorher). Vor dem Vorgang
+        wird die Verbindung getrennt, damit der Anschluss frei ist; die LichtMaschine selbst wurde nicht veraendert."""  # v6.30
+        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v6.30
+            if not state["busy"]:  # v6.30
+                break  # v6.30
+            await asyncio.sleep(0.1)  # v6.30
+        target = before.get("target") or ""  # v6.30
+        if before.get("wlan") and target:  # v6.30
+            password = headless_esp32_ota.load_settings().get("password", "")  # v6.30
+            ok = await run.io_bound(_silent_connect, None, None, None, (target, password))  # v6.30
+        else:  # v6.30
+            ok = await run.io_bound(_silent_connect, target or None, False, True if before.get("type") == "Pico" else None)  # v6.30
+        logger.info("Nach dem fehlgeschlagenen Vorgang wieder verbunden: %s (%s)", "ja" if ok else "nein", target or "-")  # v6.30
+        if ok:  # v6.30
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=target or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v6.30
+            after_connect()  # v6.30
+        else:  # v6.30
+            ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v6.30
+
     async def transfer_setup():  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
         ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
+        was_open = _open_connection()  # v6.30: Verbindung vor dem Vorgang merken
         await _transfer_setup()  # v4.14
+        upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30
         await connect_after_upload()  # v4.14
+        if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine laeuft mit der alten Firmware weiter, die Verbindung wieder aufbauen
+            await restore_connection(was_open)  # v6.30
 
     async def _transfer_setup():  # v4.14 (vorher transfer_setup)
         board = esp32_board()
