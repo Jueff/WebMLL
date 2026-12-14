@@ -1,9 +1,9 @@
-# Datei-Version: 6.28 (2026-12-13) - webmobaledlib.py
+# Datei-Version: 6.29 (2026-12-14) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.28
-# Last Update:    2026-12-13
+# Version:        6.29
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -525,6 +525,9 @@
 #                     weiter activate(), Merker page_ready), 158 (moosbewohner: neuer Timeline Editor als einziger Reiter 'patt', Reiter
 #                     Timeline Editor2 und Schalter entfallen) und 159 (Jueff: Simulator mit Extensions, Compiler-Auswahl, Cache-Aufraeumung,
 #                     _web/web_sim_ui.py, Loslassen der Testtasten an den Simulator). VERSION und REQUIRED_FILES. Zeilen mit '# v6.28'
+#   6.29  2026-12-14  Pull Requests 162 (Jueff: Simulatorkarte mit dem Finger verschiebbar, #ifdef-Schalter der Extension-Header im
+#                     Simulator-Bau, Neubau nur mit Setup simulieren) und 165 (Jueff: sechs ungenutzte Altdateien entfernt), Issue 163
+#                     (Bau-Ergebnisse in Configuration aus Repo und webmobaledlib.zip entfernt). VERSION und REQUIRED_FILES. Zeilen mit '# v6.29'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -946,6 +949,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_tabs.py": "1.47", "_web/web_timeline.py": "1.13",  # v6.28 (Pull Request 158)
     "_web/web_log.py": "1.19", "_web/web_simulator.py": "1.01", "_web/web_sim_ui.py": "1.00", "proggen/M38_Extensions.py": "1.08", "proggen/M39_Simulator.py": "1.14", "proggen/clsExtension.py": "1.02",  # v6.28 (Pull Request 159)
     "simulator_linux/build_simulator.py": "1.00", "simulator_linux/build_snapshot.py": "1.00", "simulator_linux/compiler_install.py": "1.00", "simulator_linux/sim_ext_gen.py": "1.00",  # v6.28 (Pull Request 159)
+    "_web/web_simulator.py": "1.02", "proggen/M38_Extensions.py": "1.09", "proggen/M39_Simulator.py": "1.15", "simulator_linux/build_simulator.py": "1.01", "simulator_linux/sim_ext_gen.py": "1.01",  # v6.29 (Pull Request 162)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2342,7 +2346,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.25 (2026-12-12)"  # v6.25  # v6.26 (entfallen)
 # VERSION = "6.26 (2026-12-12)"  # v6.26  # v6.27 (entfallen)
 # VERSION = "6.27 (2026-12-13)"  # v6.27  # v6.28 (entfallen)
-VERSION = "6.28 (2026-12-13)"  # v6.28
+# VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
+VERSION = "6.29 (2026-12-14)"  # v6.29
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

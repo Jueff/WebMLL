@@ -1,9 +1,19 @@
-Datei-Version: 1.220 (2026-12-13) - HOC_Anwender.md
-Stand: Version 6.28
+Datei-Version: 1.221 (2026-12-14) - HOC_Anwender.md
+Stand: Version 6.29
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.29 (2026-12-14): Simulator auf dem iPad, Aufräumen
+
+Neue Funktionen:
+- Der Simulator wird nur noch mit „Setup simulieren“ neu gebaut; „Setup übertragen“ geht dadurch schneller und zeigt keine Simulator-Meldungen mehr.
+
+Korrekturen:
+- Die Simulatorkarte lässt sich auch auf dem iPad und iPhone mit dem Finger an der Titelzeile verschieben.
+- Schalter wie `#define _PeterDebug` aus dem Blatt wirken jetzt auch im Simulator, wenn sie in den Extension-Dateien abgefragt werden.
+- Ungenutzte alte Dateien und vom Programm erzeugte Zwischendateien sind nicht mehr im Programmpaket.
 
 ## Version 6.28 (2026-12-13): Simulator mit Extensions, ein Timeline Editor
 

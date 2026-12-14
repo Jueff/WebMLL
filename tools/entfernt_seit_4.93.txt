@@ -1,0 +1,26 @@
+# Datei-Version: 1.00 (2026-12-14) - entfernt_seit_4.93.txt
+# gilt für Version 6.29
+# Dateien, die aus dem Programm entfernt wurden (PR 165, Issue 163). tools/release_bauen.py übernimmt sie nicht aus dem vorigen Paket.
+# Eine Zeile je Datei, Pfad relativ zum Projektordner; Zeilen mit # sind Kommentare.
+python/Configuration/AddressConfig.bin
+python/Configuration/Configuration.cpp.d
+python/Configuration/Configuration.cpp.o
+python/Configuration/Configuration.elf
+python/Configuration/L2VConfig.bin
+python/Configuration/LEDConfig.bin
+python/Configuration/dyn/MLLAddressConfig.bin
+python/Configuration/dyn/MLLDynConfig.elf
+python/Configuration/dyn/MLLDynConfig.o
+python/Configuration/dyn/MLLL2VConfig.bin
+python/Configuration/dyn/MLLLedConfig.bin
+python/Configuration/dyn/MLLRamSize.bin
+python/Configuration/dyn/MLLStartConfig.bin
+python/Configuration/dyn/MLLStoreConfig.bin
+python/Configuration/dyn/mllcfg.bin
+python/Configuration/dyn/mllmb.bin
+python/canvas_image_zoom1.py
+python/logger/logger_setup1.py
+python/pattgen/T09_Tabelle9_old.py
+python/proggen/DieseArbeitsmappe1.py
+python/proggen/Userform_LEDColorAnim_old.py
+python/proggen/Userform_ServoAnim_old.py

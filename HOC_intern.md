@@ -1,11 +1,42 @@
-Datei-Version: 1.217 (2026-12-13) - HOC_intern.md
-Stand: Version 6.28
+Datei-Version: 1.218 (2026-12-14) - HOC_intern.md
+Stand: Version 6.29
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.29 (2026-12-14): Pull Requests 162 und 165, Issue 163
+
+Anlass: Pull Requests 162 und 165 (Jueff) und Issue 163 (Jueff), übernommen auf Wunsch von Harold („umsetzen“, 2026-12-14).
+
+**PR 162, Simulator-Nachtrag:** Die Simulatorkarte ließ sich auf dem iPad und iPhone nicht verschieben, weil nur Maus-Ereignisse ausgewertet wurden. Jetzt Pointer-Events für Maus, Stift und Finger, `touch-action: none` auf der Titelzeile. Der Simulator-Bau übernahm nur `#define`-Zeilen aus LEDs_AutoProg.h, deren Name als Konstruktor-Argument vorkommt; Schalter, die nur in den Extension-Headern per `#ifdef` abgefragt werden (z. B. `_PeterDebug`), fehlten. Jetzt liest `sim_ext_gen.condition_names` die Namen aus `#ifdef`, `#ifndef` und `#if defined`, `collect_defines` übernimmt sie; `#define` ohne Wert und `/* */`-Kommentare werden erkannt. Neubau des Simulators nur noch mit „Setup simulieren“ (`_sim_override == 3`, `build(..., allow_build=False)` meldet sonst `CacheMissing`); „Setup übertragen“ prüft den Simulator nicht mehr (kein Bau, kein Log, kein Dialog).
+
+**PR 165, Aufräumen:** Sechs ungenutzte Altdateien entfernt (`canvas_image_zoom1.py`, `logger/logger_setup1.py`, `pattgen/T09_Tabelle9_old.py`, `proggen/DieseArbeitsmappe1.py`, `proggen/Userform_ServoAnim_old.py`, `proggen/Userform_LEDColorAnim_old.py`). Per Textsuche geprüft: kein Import, keine Verwendung.
+
+**Issue 163, Bau-Ergebnisse im Repo:** Die vom Programm erzeugten Dateien in `Configuration` (`Configuration.cpp.d/.o/.elf`, `LEDConfig.bin`, `L2VConfig.bin`, `AddressConfig.bin`, `dyn/MLL*.bin`, `dyn/mllcfg.bin`, `dyn/mllmb.bin`, `dyn/MLLDynConfig.elf/.o`) sind aus dem Repo entfernt und stehen in `.gitignore`. `AddressConfig.bin` fehlte in der Liste des Issues, gehört aber zur selben Gruppe (gleicher Bau in `build.cmd`). `zip_erstellen.bat` 1.12 lässt sie über `SKIP_GEN` aus der `webmobaledlib.zip` heraus. Fehlende Dateien führen seit M39_Simulator 1.04 nicht zum Absturz. `Configuration.cpp`, `build.cmd`, `dyn/MLLDynConfig.cpp` und die DLLs unter `default/` bleiben. Neu: `tools/entfernt_seit_4.93.txt`; `tools/release_bauen.py` 1.01 übernimmt die dort genannten Dateien nicht mehr aus dem vorigen Paket. Hinweis: Das Update über ein Änderungs-ZIP löscht keine Dateien; bei bestehenden Installationen bleiben die entfernten Dateien liegen (harmlos).
+
+**Tests:** Syntax aller geänderten Python-Dateien; ganze Testsammlung unter Linux (66 Dateien): dieselben 4 Fehlschläge wie in 6.28 (`test_hardware_type`, `test_macro_edit`, `test_pio_core_dir`, `test_timeline_cells`); 73 Simulator-Tests grün. Laut PR 162: 73 Tests unter Windows. Nicht geprüft: Fingerbedienung auf iPad oder iPhone, Simulator-Bau mit `#define _PeterDebug`, `zip_erstellen.bat` (nur unter Windows lauffähig), macOS, Raspberry Pi, Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.29 | VERSION, REQUIRED_FILES |
+| `_web/web_simulator.py` | 1.02 | Karte per Pointer-Events verschiebbar (PR 162) |
+| `simulator_linux/sim_ext_gen.py` | 1.01 | Schalter aus `#ifdef` der Header, `#define` ohne Wert, `/* */` (PR 162) |
+| `simulator_linux/build_simulator.py` | 1.01 | `allow_build`, `CacheMissing` (PR 162) |
+| `proggen/M38_Extensions.py` | 1.09 | Schalter der Extension-Header an `collect_defines` (PR 162) |
+| `proggen/M39_Simulator.py` | 1.15 | Neubau nur mit Setup simulieren; Setup übertragen ohne Simulator (PR 162) |
+| `test_simulator_build.py` | 1.02 | neue Tests (PR 162) |
+| `install/BETATEST_Checkliste.md` | 4.85 | Punkte 537 bis 540 |
+| 6 Altdateien | – | gelöscht (PR 165) |
+| `Configuration/*.bin`, `.o`, `.elf`, `.cpp.d`, `dyn/*` | – | aus dem Repo entfernt (Issue 163) |
+| `../zip_erstellen.bat` | 1.12 | `SKIP_GEN`: Bau-Ergebnisse nicht ins ZIP (Issue 163) |
+| `../.gitignore` | – | Bau-Ergebnisse in `Configuration` (Issue 163) |
+| `../tools/release_bauen.py` | 1.01 | entfernte Dateien nicht aus dem vorigen Paket (Issue 163) |
+| `../tools/entfernt_seit_4.93.txt` | 1.00 | neu: Liste der entfernten Dateien |
 
 ---
 

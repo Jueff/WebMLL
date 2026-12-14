@@ -193,3 +193,12 @@ webmobaledlib_2.77.zip
 webmobaledlib_3.00.zip
 webmobaledlib_3.19.zip
 webmobaledlib_3.42.zip
+
+# Issue 163 (6.29): Bau-Ergebnisse im Ordner Configuration (Simulator, dynamische Konfiguration) gehoeren nicht ins Repo
+python/Configuration/*.cpp.d
+python/Configuration/*.cpp.o
+python/Configuration/*.elf
+python/Configuration/*.bin
+python/Configuration/dyn/*.bin
+python/Configuration/dyn/*.elf
+python/Configuration/dyn/*.o
