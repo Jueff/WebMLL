@@ -1098,6 +1098,16 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
     return "/".join(x for x in (typ, port) if x)  # v5.42
 
 
+async def autoconnect_wait_idle(state, wait=5.0, step=0.1):  # v6.32
+    """Wartet hoechstens 'wait' Sekunden, bis kein Vorgang (state['busy']: Laden, Kompilieren, Hochladen, ...) mehr laeuft. True = frei, False = noch ein Vorgang aktiv.
+    Der automatische Verbindungsaufbau beim Start verbindet nur bei True: ein offener Anschluss blockiert sonst den Upload (esptool: 'Could not open COM3')."""  # v6.32
+    for _ in range(max(1, int(wait / step))):  # v6.32
+        if not state.get("busy"):  # v6.32
+            return True  # v6.32
+        await asyncio.sleep(step)  # v6.32
+    return not state.get("busy")  # v6.32
+
+
 # MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09 (entfallen)
 # MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28 (entfallen)
 MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28
@@ -8104,10 +8114,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         2. sonst eine angeschlossene LichtMaschine (Nano, ESP32, Pico) suchen und, wenn es genau eine gibt, verbinden. Ohne Dialoge; abschaltbar in den Programm Einstellungen."""  # v4.14
         if not _web_tabs.is_auto_connect(ctrl) or ctrl.is_connection_open():  # v4.14
             return  # v4.14
-        for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14
-            if not state["busy"]:  # v4.14
-                break  # v4.14
-            await asyncio.sleep(0.1)  # v4.14
+        # for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14  # v6.32 (entfallen)
+        #     if not state["busy"]:  # v4.14  # v6.32 (entfallen)
+        #         break  # v4.14  # v6.32 (entfallen)
+        #     await asyncio.sleep(0.1)  # v4.14  # v6.32 (entfallen)
+        if not await autoconnect_wait_idle(state):  # v6.32: kurz warten, bis der Start (Laden der Datei) fertig ist (hoechstens 5 s); laeuft dann noch ein Vorgang (Kompilieren, Hochladen), nicht verbinden: der offene Anschluss blockiert den Upload
+            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
+            return  # v6.32
         last = str(ctrl.getConfigData("LastConnected") or "").strip() == "1"  # v4.14
         own_port, other_port = _stored_ports()  # v4.14
         target = None  # v4.14
@@ -8118,10 +8131,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.info("Automatisch verbinden: letzte Verbindung aktiv=%s, Anschluss '%s', LNet/DCC '%s', WLAN-Ziel %s", last, own_port, other_port, target[0] if target else "-")  # v4.14
         ok, what = False, ""  # v4.14
         hint = _port_hint_flag()  # v5.42
+        if state["busy"]:  # v6.32: der Anwender hat inzwischen einen Vorgang gestartet (zum Beispiel Hochladen): nicht verbinden
+            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
+            return  # v6.32
         if (last or hint) and (target or _port_present(own_port)):  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
             what = target[0] if target else own_port  # v4.14
             ok = await run.io_bound(_silent_connect, None if target else own_port, True if target else False, None, None, _connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
-        if not ok and not ctrl.is_connection_open() and not hint:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher)
+        if not ok and not ctrl.is_connection_open() and not hint and not state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
             # found = await run.io_bound(_search_lichtmaschine, own_port, other_port)  # v4.14  # v4.90 (entfallen)
             found = await run.io_bound(_search_lichtmaschine, own_port, other_port, _sheet_board_type())  # v4.90: Typ des Blatts beachten
             if found:  # v4.14
