@@ -599,6 +599,58 @@ class TypeMismatchTests(unittest.TestCase):
         self.assertFalse(T.type_mismatch(None, None))
 
 
+class StopReaderTests(unittest.TestCase):
+    """Trennen: _stop_reader holt den Empfangsthread mit cancel_read sofort aus dem wartenden read() (vorher bis zu 2 s, das Zeitlimit des Lesens)"""
+
+    class BlockingPort:
+        """read(1) wartet wie pyserial mit timeout=2, bis ein Byte kommt oder cancel_read gerufen wird"""
+        is_open = True
+        portstr = "COMTEST"
+
+        def __init__(self, cancelable=True):
+            self.wake = threading.Event()
+            self.cancelable = cancelable
+            if not cancelable:
+                self.cancel_read = None
+
+        def read(self, size=1):
+            self.wake.wait(2.0)
+            self.wake.clear()
+            return b""
+
+        def cancel_read(self):
+            self.wake.set()
+
+    def _ctl(self, port):
+        class Ctl(web_serial.SerialMixin):
+            def __init__(self):
+                self._serial_init()
+
+            def getConfigData(self, key):
+                return ""
+        ctl = Ctl()
+        ctl.arduino = port
+        return ctl
+
+    def test_stop_reader_returns_quickly(self):
+        port = self.BlockingPort()
+        ctl = self._ctl(port)
+        ctl._start_reader()
+        time.sleep(0.2)                                            # der Thread sitzt im read()
+        start = time.time()
+        ctl._stop_reader()
+        self.assertLess(time.time() - start, 0.5)
+        self.assertIsNone(ctl._rx_thread)
+
+    def test_stop_reader_without_cancel_read_still_ends(self):
+        port = self.BlockingPort(cancelable=False)                 # Port ohne cancel_read (TcpPort): endet mit dem Zeitlimit
+        ctl = self._ctl(port)
+        ctl._start_reader()
+        time.sleep(0.2)
+        ctl._stop_reader()
+        self.assertIsNone(ctl._rx_thread)
+
+
 class SerialMixinSendTests(unittest.TestCase):
     """Der echte SerialMixin sendet über den Sendethread mit der Policy der eingestellten Plattform"""
 

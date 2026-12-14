@@ -61,6 +61,7 @@
 #                     Gelöscht: toter Zweig 'burst' im Sendethread und ARDUINO_has_readbuffer (war immer False und wurde nicht mehr gelesen)
 #                     Verbinden: die feste Wartezeit von 1 s vor der ersten Anfrage '#?' entfällt (kein Reset beim Verbinden); der Reconnect dauert damit rund 1 s weniger.
 #                     Die Anfrage '#?' wird wie in Excel 3.6.0 alle 100 ms wiederholt, höchstens 20 Versuche (vorher alle 1 s, 4 Versuche)
+#                     Trennen: der Empfangsthread wird mit cancel_read sofort aus dem wartenden read() geholt (vorher bis zu 2 s Wartezeit bis zum Zeitlimit des Lesens)
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -490,7 +491,17 @@ class SerialMixin:
         self._rx_stop.set()
         t = self._rx_thread
         if t is not None and t.is_alive() and t is not threading.current_thread():
-            t.join(timeout=3.0)
+            # t.join(timeout=3.0)  # v1.40 (entfallen: der Empfangsthread sitzt in read(1) mit Zeitlimit 2 s, Trennen dauerte bis zu 2 s)
+            cancel = getattr(self.arduino, "cancel_read", None)  # v1.40: pyserial: ein wartendes read() sofort beenden (vom anderen Thread erlaubt)
+            for _ in range(30):  # v1.40: höchstens 3 s; cancel_read wiederholen, falls der Thread noch nicht im read() war
+                if cancel is not None:  # v1.40
+                    try:  # v1.40
+                        cancel()  # v1.40
+                    except Exception:                     # noqa: BLE001  # v1.40
+                        cancel = None  # v1.40
+                t.join(timeout=0.1)  # v1.40
+                if not t.is_alive():  # v1.40
+                    break  # v1.40
         self._rx_thread = None
 
     # ------------------------------------------------------------------ Senden
