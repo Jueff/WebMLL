@@ -59,6 +59,7 @@
 #                     unlesbare Plattform wird einmal als Warnung protokolliert; Windows mit Python 3.10: Zeitgeberauflösung 1 ms. Zeilen mit '# v1.40'
 #                     Senden nach dem tatsächlich verbundenen Gerät (Typ aus der Startmeldung, _send_policy), das Board im Blatt ist der Rückfall.
 #                     Gelöscht: toter Zweig 'burst' im Sendethread und ARDUINO_has_readbuffer (war immer False und wurde nicht mehr gelesen)
+#                     Verbinden: die feste Wartezeit von 1 s vor der ersten Anfrage '#?' entfällt (kein Reset beim Verbinden); der Reconnect dauert damit rund 1 s weniger
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -1092,8 +1093,8 @@ class SerialMixin:
                 self._start_reader()
                 return "ok", None
 
-            time.sleep(1)
-            logger.info("Verbinden %s: Steuerleitungen nach 1 s Wartezeit, vor der Anfrage '#?': %s", port, signal_text(self.arduino))  # v1.39
+            # time.sleep(1)  # v1.40 (entfallen: beim Verbinden gibt es keinen Reset (DTR/RTS wie open_port sie setzt), die Wartezeit war nur Verzögerung; bleibt die Antwort aus, wiederholt die Schleife die Anfrage '#?')
+            logger.info("Verbinden %s: Steuerleitungen vor der Anfrage '#?': %s", port, signal_text(self.arduino))  # v1.40
             self.send_to_ARDUINO_init_buffer(immediatly=True)
             try:
                 self.arduino.flush()
