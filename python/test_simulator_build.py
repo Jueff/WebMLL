@@ -1,4 +1,6 @@
-# Datei-Version: 1.00 (2026-12-13) - test_simulator_build.py
+# Datei-Version: 1.02 (2026-12-13) - test_simulator_build.py
+# History: 1.02 2026-12-13 Test: ohne Erlaubnis kein Neubau (CacheMissing)
+# History: 1.01 2026-12-13 Tests fuer #ifdef-Schalter, #define ohne Wert und /* */-Kommentare
 # Tests fuer den Simulator-Bau: Quelltext der Extensions (sim_ext_gen) und Hash-Cache (build_simulator).
 # Die C++-Uebersetzung selbst wird hier nicht ausgefuehrt (braucht g++).
 import os
@@ -73,6 +75,34 @@ class TestDefines(unittest.TestCase):
     def test_empty_header(self):
         self.assertEqual(SEG.collect_defines("", ["X(Var1)"]), [])
 
+    def test_define_without_value(self):  # v1.01: #define _PeterDebug ohne Wert
+        defs = SEG.collect_defines("#define _PeterDebug\n", ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_define_without_value_with_comment(self):  # v1.01
+        defs = SEG.collect_defines("#define _PeterDebug\t\t\t// allgemeiner Debug\n", ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_define_without_value_with_block_comment(self):  # v1.01: Zeile aus LEDs_AutoProg.h mit /* */
+        line = "  #define _PeterDebug                    /* Excel row 3 */\n"
+        defs = SEG.collect_defines(line, ["X(1)"], {"_PeterDebug"})
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_value_with_block_comment_is_cut(self):  # v1.01
+        defs = SEG.collect_defines("#define Var1 0 /* Eingang */\n", ["X(Var1)"])
+        self.assertEqual(defs, ["#ifndef Var1\n#define Var1 0\n#endif"])
+
+    def test_condition_names_from_extension_header(self):  # v1.01
+        text = "#if defined(_PeterDebug) || defined(_PeterDebugDuo_Intern)\n#ifdef _Other\n#ifndef _Third\n"
+        self.assertEqual(SEG.condition_names([text]), {"_PeterDebug", "_Other", "_Third"})
+
+    def test_switch_from_header_is_passed_through(self):  # v1.01: nicht als Argument, nur ueber den Extension-Header
+        defs = SEG.collect_defines("#define _PeterDebug\n#define Other 9\n", ["X(Var1)"], SEG.condition_names(["#ifdef _PeterDebug"]))
+        self.assertEqual(defs, ["#ifndef _PeterDebug\n#define _PeterDebug\n#endif"])
+
+    def test_switch_not_in_header_is_ignored(self):  # v1.01
+        self.assertEqual(SEG.collect_defines("#define Other 9\n", ["X(Var1)"], {"_PeterDebug"}), [])
+
 
 class TestDayNight(unittest.TestCase):
     def test_off_without_period(self):
@@ -134,6 +164,18 @@ class TestHash(unittest.TestCase):
 
 
 class TestBuildErrors(unittest.TestCase):
+    def test_no_rebuild_without_permission(self):  # v1.02: Setup uebertragen darf den Simulator nicht neu bauen
+        tmp = tempfile.mkdtemp(prefix="test_sim_nobuild_")
+        wrapper = os.path.join(tmp, "wrapper.cpp")
+        ext = os.path.join(tmp, "ext.cpp")
+        for p in (wrapper, ext):
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("x")
+        with self.assertRaises(BS.CacheMissing):
+            BS.build(os.path.join(tmp, "lib"), os.path.join(tmp, "stub"), wrapper, ext, [], os.path.join(tmp, "out"),
+                     cxx=sys.executable, allow_build=False)
+        self.assertFalse(os.path.isdir(os.path.join(tmp, "out")))  # v1.02: nichts gebaut
+
     def test_missing_compiler_gives_build_error(self):
         with self.assertRaises(BS.BuildError) as cm:
             BS.build("lib", "stub", "wrapper.cpp", "ext.cpp", [], "out", cxx="no-such-compiler-webmll-test")

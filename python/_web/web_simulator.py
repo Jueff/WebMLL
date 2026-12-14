@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-13) - web_simulator.py
+# Datei-Version: 1.02 (2026-12-13) - web_simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_simulator.py
 # Path:           _web/web_simulator.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-13
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-13  Karte mit Touch- und Stiftbedienung: Pointer-Events statt Maus-Ereignisse, touch-action none (iPad, iPhone verschieben die Karte)
 #   1.01  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.00  2026-11-15  Neu: Anzeige des LED-Simulators im Browser (Linux; unter Windows zeichnet die DLL ein eigenes Fenster)
 # ----------------------------------------------------------------------------------------------
@@ -80,7 +81,7 @@ window.mllSimMakeDraggable = function (id) {
   function applyGeo() {
     if (!geo) return;
     applying = true;
-    el.style.width = geo.width + "px";
+    el.style.width = "auto";  // v1.02: die Breite folgt dem Inhalt (Pixelgroesse); eine festgehaltene Breite lief bei groesseren Pixeln aus dem Hintergrund
     el.style.left = geo.left + "px";
     el.style.top = geo.top + "px";
     el.style.right = "auto";
@@ -105,21 +106,26 @@ window.mllSimMakeDraggable = function (id) {
       }
     } catch (err) { }
   }, 300);
-  handle.addEventListener("mousedown", function (e) {
-    if (e.target.closest("button,input,label")) return;
+  // v1.02: Pointer-Events statt Maus-Ereignisse, damit auch Finger (iPad, iPhone) die Karte ziehen; touch-action verhindert das Scrollen der Seite
+  handle.style.touchAction = "none";
+  handle.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("button,input,label") || e.button > 0) return;
     const r = el.getBoundingClientRect();
     down = true; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
     geo = { width: r.width, left: r.left, top: r.top };
     applyGeo();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { }
     e.preventDefault();
   });
-  document.addEventListener("mousemove", function (e) {
+  handle.addEventListener("pointermove", function (e) {
     if (!down) return;
     geo.left = ox + e.clientX - sx;
     geo.top = oy + e.clientY - sy;
     applyGeo();
   });
-  document.addEventListener("mouseup", function () { if (down) save(); down = false; });
+  function endDrag() { if (down) save(); down = false; }
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
 };
 </script>
 """

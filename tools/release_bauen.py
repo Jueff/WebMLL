@@ -1,5 +1,8 @@
-# Datei-Version: 1.00 (2026-12-03) - release_bauen.py
-# gilt für Version 6.05
+# Datei-Version: 1.01 (2026-12-14) - release_bauen.py
+# gilt für Version 6.29
+# History of Change
+#   1.00  2026-12-03  Neu
+#   1.01  2026-12-14  Entfernte Dateien (tools/entfernt_seit_4.93.txt) nicht mehr aus dem vorigen Paket übernehmen (PR 165, Issue 163)
 """Baut Release_Stand_<neu>.zip (das Lieferpaket, nicht das GitHub-Release; das baut zip_erstellen.bat).
 
 Aufruf (im Projektordner, neben python/ und wiki/):
@@ -9,6 +12,7 @@ Aufruf (im Projektordner, neben python/ und wiki/):
 Voraussetzungen:
   * Das vorige Release-Paket (--vorpaket): daraus kommen die alten Dateien und die alten Texte.
   * tools/geaendert_seit_4.93.txt: Liste der Dateien seit Stand 4.93 (pflegt tools/aenderungs_zips.py).
+  * tools/entfernt_seit_4.93.txt (optional): entfernte Dateien, die nicht mehr ins Dateien-ZIP kommen.  # v1.01
   * --notizen: Markdown-Abschnitt für RELEASE_Hinweise, beginnt mit '**Neu seit <vorige> (<erste> bis <neu>):**'.
   * --forum: Text für das Forum (Forum_Aenderungen_<neu>.txt).
   * pandoc und wkhtmltopdf für die beiden PDF (fehlen sie, werden die PDF des vorigen Releases übernommen, mit Warnung).
@@ -88,7 +92,14 @@ def main():
 
     # 1. Dateien-ZIP: alte Dateien, ersetzt durch die aktuellen Dateien der Liste
     zo = zipfile.ZipFile(os.path.join(pre, vorn(r"webmobaledlib_Dateien_Stand_.*\.zip")))
-    alt = [n for n in zo.namelist() if not n.endswith("/")]
+    # alt = [n for n in zo.namelist() if not n.endswith("/")]  # v1.01 (entfallen)
+    weg_liste = os.path.join(W, "tools", "entfernt_seit_4.93.txt")  # v1.01
+    weg = set()  # v1.01
+    if os.path.isfile(weg_liste):  # v1.01
+        weg = {z.strip() for z in open(weg_liste, encoding="utf-8") if z.strip() and not z.strip().startswith("#")}  # v1.01
+    alt = [n for n in zo.namelist() if not n.endswith("/") and n not in weg]  # v1.01: entfernte Dateien nicht übernehmen
+    if weg:  # v1.01
+        print("entfernt (nicht im Dateien-ZIP):", len([n for n in zo.namelist() if n in weg]))  # v1.01
     chg = [z.strip() for z in open(liste, encoding="utf-8") if z.strip().startswith("python/")]
     alle = list(dict.fromkeys(alt + chg))
     geaendert = []

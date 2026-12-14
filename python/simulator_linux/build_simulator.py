@@ -1,4 +1,4 @@
-# Datei-Version: 1.00 (2026-12-13) - build_simulator.py
+# Datei-Version: 1.01 (2026-12-13) - build_simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           build_simulator.py
 # Path:           simulator_linux/build_simulator.py
@@ -7,6 +7,7 @@
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-13  Neubau nur auf Anforderung (allow_build): ohne passenden Cache wird nicht gebaut, sondern CacheMissing gemeldet
 #   1.00  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #                     mit den Extensions; Ergebnis im Ordner cache_<Hash>, bei gleichem Hash kein Neubau
 # ----------------------------------------------------------------------------------------------
@@ -36,6 +37,10 @@ BLOCKED_WINERRORS = (1260, 4551)  # v1.00: Windows (Anwendungssteuerung, Smart A
 
 class BuildError(Exception):
     pass
+
+
+class CacheMissing(BuildError):  # v1.01: kein fertiger Bau fuer die aktuellen Quellen, und kein Neubau erlaubt
+    pass  # v1.01
 
 
 def lib_name():
@@ -142,7 +147,7 @@ def prune_at_start(config_dir):  # v1.00: beim Programmstart; je Plattform-Ordne
     return removed
 
 
-def build(lib_src, stub_dir, wrapper, ext_file, ext_dirs, outdir, cxx="g++", notify=None, sheet=None):  # v1.00: sheet = Tabellenblatt
+def build(lib_src, stub_dir, wrapper, ext_file, ext_dirs, outdir, cxx="g++", notify=None, sheet=None, allow_build=True):  # v1.00: sheet = Tabellenblatt; v1.01: allow_build=False baut nicht neu
     """Simulator bauen (oder den vorhandenen Cache nehmen). Rueckgabe: Pfad der fertigen Bibliothek."""
     tool = shutil.which(cxx)
     if tool is None:
@@ -166,7 +171,11 @@ def build(lib_src, stub_dir, wrapper, ext_file, ext_dirs, outdir, cxx="g++", not
     if os.path.isfile(dest):
         remember_cache(outdir, sheet, os.path.basename(os.path.dirname(dest)))  # v1.00
         prune_caches(outdir, os.path.dirname(dest))  # v1.00
+        if allow_build and notify is not None:  # v1.01: Setup simulieren: Hinweis, dass kein Neubau noetig war
+            notify("Simulator passt zu den aktuellen Quellen, der vorhandene Bau wird verwendet.")  # v1.01
         return dest
+    if not allow_build:  # v1.01: nur Setup simulieren darf neu bauen
+        raise CacheMissing("Der Simulator passt nicht zu den aktuellen Quellen und ist dafuer noch nicht gebaut. Mit Setup simulieren wird er neu gebaut.")  # v1.01
     if notify is not None:  # v1.00: nur bei einem Neubau, nicht bei einem Cache-Treffer
         notify("Der Simulator wird neu gebaut, weil sich die Quellen oder die Extensions geändert haben (einige Sekunden).")
         notify("Simulator-DLL wird gebaut: Compiler " + tool + " -> " + dest)  # v1.00

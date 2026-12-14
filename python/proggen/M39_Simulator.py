@@ -1,4 +1,4 @@
-# Datei-Version: 1.14 (2026-12-13) - M39_Simulator.py
+# Datei-Version: 1.15 (2026-12-13) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
@@ -23,6 +23,7 @@
 #   1.11  2026-11-16  Linux: eigene Configuration_linux.cpp mit Schraegstrichen statt der Windows-Pfade der mitgelieferten Configuration.cpp (Meldung 'The FastLED library must be installed')
 #   1.12  2026-11-22  Issue 45: Fensterlage des Simulators: ein minimiertes Fenster meldet Windows als -32000/-32000; diese Lage wird nicht mehr gespeichert, und ungueltige gespeicherte Werte werden beim Oeffnen durch 800/400 ersetzt (Fenster lag ausserhalb des Bildschirms)
 #   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
+#   1.15  2026-12-13  Setup uebertragen baut den Simulator nicht mehr neu; nur Setup simulieren (Knopf) darf neu bauen, sonst wird der vorhandene Cache genommen
 #   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -267,7 +268,8 @@ def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Qu
         return None  # v1.13
     outdir = cfg + ('win_' if os.name == 'nt' else 'linux_') + platform.machine().lower()  # v1.13
     try:  # v1.13
-        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogWarn, sheet=_sheet_name())  # v1.13/v1.18/v1.25/v1.32
+        explicit = _sim_override == 3  # v1.15: nur Setup simulieren (Knopf) baut den Simulator neu; Setup uebertragen nimmt den Cache
+        dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogBuildOnce, sheet=_sheet_name(), allow_build=explicit)  # v1.13/v1.18/v1.25/v1.32/v1.15
     except BS.BuildError as e:  # v1.13
         _sim_problem = str(e)  # v1.13
         Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
@@ -310,7 +312,7 @@ def _win_own_dll():  # v1.13 Windows: eigene Bibliothek (g++) immer bevorzugt; o
     if dest is None and _sim_problem and _sim_has_ext:  # v1.13: Hinweis nur, wenn Extensions wirklich laufen sollen
         # v1.13: vorkompilierte Version ohne Extensions (Configuration\x64|x86\MobaLedLibWrapper.dll), Benutzer informieren
         _sim_warning = M09.Get_Language_Str('Die Extensions laufen im Simulator nicht. Es wird die vorkompilierte Version ohne Extensions verwendet.') + "\n" + _sim_problem  # v1.13
-        if not _fallback_notified:  # v1.13
+        if _sim_override == 3 or not _fallback_notified:  # v1.15: Setup simulieren zeigt Log und Dialog immer, sonst einmal pro Sitzung
             _fallback_notified = True  # v1.13
             Debug.Print(_sim_warning)  # v1.13
             _Log(_sim_warning, "Error")  # v1.13
@@ -605,6 +607,8 @@ def ReloadConfiguration():
 
 def UpdateSimulatorIfNeeded(CreateHeaderFile, AlwaysOpenWindow):
     Debug.Print("UpdateSimulatorIfNeeded")
+    if _sim_override != 3:  # v1.15: Setup uebertragen prueft den Simulator nicht (kein Bau, kein Cache, kein Log, kein Dialog)
+        return True  # v1.15
     fn_return_value = True
     if IsSimualtorAvailable():
         if AlwaysOpenWindow or IsLEDWindowVisible():
@@ -784,6 +788,17 @@ def SendToSimulator(Addr, Direction):
 def _LogWarn(text):  # v1.13: gelbe Zeile im Fenster Kompilieren und Hochladen
     _Log(text, "Warn")
 
+_sim_build_logged = set()  # v1.15: Bau-Meldungen pro Lauf: jede Meldung nur einmal (_build_simulator wird mehrfach aufgerufen)
+
+def _LogBuildOnce(text):  # v1.15
+    if text.startswith("Simulator-DLL wird gebaut"):  # v1.15: nur ins Logfile, nicht ins Fenster Kompilieren und Hochladen
+        _sim_log.info(text)  # v1.15
+        return  # v1.15
+    if text in _sim_build_logged:
+        return
+    _sim_build_logged.add(text)
+    _LogWarn(text)
+
 def _Log(text, highlight=None):  # v1.09 Meldung ins Fenster "Kompilieren und Hochladen" (Web); mit "OK" schliesst es sich nach einigen Sekunden von selbst
     try:
         weblog = getattr(PG.get_global_controller(), "weblog", None)
@@ -887,6 +902,7 @@ def _ask_unsupported_extensions():  # v1.13 aktive Extensions ohne "simulator": 
 
 def UploadToSimulator(CreateHeaderFiles):
     global _unsupported_answer  # v1.13
+    _sim_build_logged.clear()  # v1.15: jeder Lauf meldet den Bau-Stand einmal
     Debug.Print("UploadToSimulator")
     fn_return_value = False
     header_ok = True  # v1.13

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-13) - sim_ext_gen.py
+# Datei-Version: 1.01 (2026-12-13) - sim_ext_gen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           sim_ext_gen.py
 # Path:           simulator_linux/sim_ext_gen.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-13
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-13  #ifdef-Schalter der Extension-Header (z.B. _PeterDebug) werden uebernommen; #define ohne Wert und /* */-Kommentare werden erkannt
 #   1.00  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
 """Erzeugt sim_extensions.cpp: die im Simulator lauffaehigen Extensions als Objekte, die der Wrapper
@@ -23,14 +24,28 @@ def split_includes(text):
     return [part.strip() for part in str(text).split(",") if part.strip()]
 
 
-_DEFINE = re.compile(r"^\s*#define\s+([A-Za-z_]\w*)\s+(.+?)\s*(?://.*)?$")
+_DEFINE = re.compile(r"^\s*#define\s+([A-Za-z_]\w*)(?:\s+(.*?))?\s*(?:/\*.*?\*/|//.*)?\s*$")  # v1.01: Wert optional (#define _PeterDebug); /* */ und // als Kommentar
 _IDENT = re.compile(r"[A-Za-z_]\w*")
+_COND = re.compile(r"^\s*#\s*(?:ifdef|ifndef|if\s+defined\s*\(?|if\s+!\s*defined\s*\(?)\s*([A-Za-z_]\w*)")  # v1.01
 
 
-def collect_defines(header_text, ctors):
-    """#define-Zeilen aus der erzeugten Konfigurationsdatei (LEDs_AutoProg.h), deren Namen in den Konstruktor-Argumenten vorkommen.
+def condition_names(header_texts):
+    """Namen, die in den Extension-Headern per #ifdef, #ifndef oder #if defined(...) abgefragt werden (z.B. _PeterDebug).
+    Nur diese Schalter bekommt der Simulator aus LEDs_AutoProg.h mit, auch wenn sie nicht als Argument vorkommen."""  # v1.01
+    names = set()  # v1.01
+    for text in header_texts:  # v1.01
+        for raw in (text or "").splitlines():  # v1.01
+            m = _COND.match(raw)  # v1.01
+            if m:  # v1.01
+                names.add(m.group(1))  # v1.01
+    return names  # v1.01
+
+
+def collect_defines(header_text, ctors, extra_names=()):
+    """#define-Zeilen aus der erzeugten Konfigurationsdatei (LEDs_AutoProg.h), deren Namen in den Konstruktor-Argumenten
+    oder in extra_names (Schalter aus den Extension-Headern, siehe condition_names) vorkommen.
     Rueckgabe: C++-Zeilen mit #ifndef-Schutz (z.B. Var1 steht dort als '#define Var1  0  // ...')."""
-    names = set()
+    names = set(extra_names)  # v1.01
     for line in ctors:
         if "(" in line:
             names.update(_IDENT.findall(line.split("(", 1)[1]))
@@ -40,8 +55,8 @@ def collect_defines(header_text, ctors):
     for raw in header_text.splitlines():
         m = _DEFINE.match(raw)
         if m and m.group(1) in names and m.group(1) not in [f[0] for f in found]:
-            found.append((m.group(1), m.group(2)))
-    return ["#ifndef %s\n#define %s %s\n#endif" % (n, n, v) for n, v in found]
+            found.append((m.group(1), m.group(2) or ""))  # v1.01: leerer Wert bleibt leer
+    return ["#ifndef %s\n#define %s%s\n#endif" % (n, n, (" " + v) if v else "") for n, v in found]  # v1.01
 
 
 DAYNIGHT_OFF = """void SimDayAndNightUpdate(MobaLedLib_C& m)

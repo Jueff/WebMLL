@@ -1,9 +1,9 @@
-# Datei-Version: 1.08 (2026-12-13) - M38_Extensions.py
+# Datei-Version: 1.09 (2026-12-13) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.08
-# Last Update:    2026-11-19
+# Version:        1.09
+# Last Update:    2026-12-13
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -16,6 +16,7 @@
 #   1.06  2026-11-18  platformio.ini: Erweiterungen koennen Bibliotheken mit fester Version vorgeben (lib_deps in extensions_known.json), z.B. IRremote 4.x fuer InfraredMLX (mit IRremote 5.0 uebersetzt der Pico nicht, Issue 6)
 #   1.07  2026-11-19  platformio.ini: Pfad der Erweiterung ist der Ordner, nicht die Datei MobaLedLib.properties (unter Windows griff das Entfernen mit '/' nicht; Rueckmeldung Juergen, Issue 6); Einbindung mit symlink:// wie bei MobaLedLib, wo Verknuepfungen erlaubt sind
 #   1.08  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
+#   1.09  2026-12-13  Simulator: Namen aus #ifdef/#if defined der Extension-Header an sim_ext_gen weitergeben (z.B. _PeterDebug)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -728,7 +729,13 @@ def Write_Simulator_Extensions_File(path, config_header=None):  # v1.08: liefert
     if config_header and os.path.isfile(config_header):  # v1.08: erzeugte LEDs_AutoProg.h (Var1 ...)
         with open(config_header, "r", encoding="utf-8", errors="replace") as fh:  # v1.08
             header_text = fh.read()  # v1.08
-    defines = SEG.collect_defines(header_text, info['ctors'])  # v1.08
+    ext_texts = []  # v1.09: Header der Extensions, auf #ifdef-Schalter wie _PeterDebug pruefen
+    for folder in info['dirs']:  # v1.09
+        for header in info['includes']:  # v1.09
+            if os.path.isfile(os.path.join(folder, header)):  # v1.09
+                with open(os.path.join(folder, header), "r", encoding="utf-8", errors="replace") as fh:  # v1.09
+                    ext_texts.append(fh.read())  # v1.09
+    defines = SEG.collect_defines(header_text, info['ctors'], SEG.condition_names(ext_texts))  # v1.09
     daynight = SEG.collect_daynight(header_text)  # v1.08: DayAndNightTimer -> SimDayAndNightUpdate
     text = SEG.render_source(info['ctors'], info['includes'], info['v2'], defines, daynight)  # v1.08/v1.11
     os.makedirs(os.path.dirname(path), exist_ok=True)  # v1.08

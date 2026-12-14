@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.84 (2026-12-13), gilt für Version 6.28*
+*Datei-Version: 4.85 (2026-12-14), gilt für Version 6.29*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -643,3 +643,7 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 534. **Simulator mit Extension (6.28, zu prüfen):** Programm mit P_ScheduleMLX öffnen, „Setup simulieren“, Schaltzeit abwarten. Erwartung: Die Karte im Browser zeigt die LEDs, im Protokoll erscheinen Zeilen der Extension. Die Karte lässt sich an der Titelzeile verschieben und erscheint nach dem Neuladen an derselben Stelle.
 535. **Compiler-Auswahl unter Windows (6.28, zu prüfen):** Simulator ohne g++ starten. Erwartung: Ein Hinweis bietet Herunterladen, „Pfad angeben“ und „Ohne Extensions“; mit einer gewählten g++.exe wird die Simulator-Bibliothek gebaut. Mit aktiver Smart App Control erscheint bei gesperrtem Compiler ein Hinweis statt eines stillen Fehlers.
 536. **Cache-Aufräumung und Testtasten im Simulator (6.28, zu prüfen):** Simulator für zwei Blätter benutzen, webMLL neu starten. Erwartung: Im Ordner `Configuration` bleibt nur der neueste Cache je Plattform. Ein Taster („S“) schaltet im Simulator beim Loslassen wieder aus.
+537. **Simulatorkarte auf dem iPad (6.29, zu prüfen):** Simulator öffnen, die Karte an der Titelzeile mit dem Finger ziehen. Erwartung: Die Karte folgt dem Finger, die Seite scrollt dabei nicht.
+538. **Schalter #define im Simulator (6.29, zu prüfen):** Im Blatt die Zeile `#define _PeterDebug` aktivieren, „Setup simulieren“. Erwartung: `build_src/sim_extensions.cpp` enthält `_PeterDebug`, die Debug-Ausgaben von P_Schedule erscheinen im Simulator-Log.
+539. **Simulator nur bei Setup simulieren (6.29, zu prüfen):** Quellen ändern (zum Beispiel einen Schalter im Blatt aktivieren), dann „Setup übertragen“. Erwartung: kein Simulator-Eintrag im Log, kein Dialog. Danach „Setup simulieren“. Erwartung: Neubau, Log und Dialog erscheinen.
+540. **Simulator ohne mitgelieferte Konfigurationsdateien (6.29, Issue 163, zu prüfen):** Frisch installiertes Release, im Ordner `Configuration` fehlen `LEDConfig.bin` und Co. „Setup simulieren“. Erwartung: Die Dateien werden erzeugt, kein Absturz.
