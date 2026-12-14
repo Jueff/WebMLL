@@ -1,12 +1,13 @@
-# Datei-Version: 1.95 (2026-12-11) - web_form_options.py
+# Datei-Version: 1.96 (2026-12-14) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.95
-# Last Update:    2026-12-11
+# Version:        1.96
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.96  2026-12-14  Aenderung der LichtMaschine im Reiter LichtMaschine: bei anderem Haupttyp erscheint die Geraeteauswahl sofort, die Rueckfrage 'Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?' entfaellt. Zeilen mit # v1.96
 #   1.95  2026-12-11  Version 6.21: Fehler beim Hinzufuegen einer Erweiterung steht auch im Protokoll; Meldung bleibt stehen, bis sie geschlossen wird
 #   1.94  2026-12-02  Importieren v. altem Prog.: das Hinweisfenster zeigt, welche Seite gerade uebernommen wird (Seite Nr von Anzahl). Zeilen mit # v1.94
 #   1.93  2026-12-02  Importieren v. altem Prog. (Issue 107): Hinweisfenster, Auswahl der Prog_Generator-Datei (.xlsm) und Import aller Daten-Tabellenblaetter (M17.Import_Data_Sheets_from_Excel_File) statt nur der Anleitung. Zeilen mit # v1.93
@@ -1127,9 +1128,10 @@ def make_class(Base):
                 logger.warning("Haupttyp: Board %s steht nicht in der Boardliste", board)  # v1.80
             self._web_board_changed(True)  # v1.80: Verbindung trennen, COM Port im Blatt zuruecksetzen
             logger.info("Optionen: Haupttyp %s -> %s (Build Optionen %r)", old_main, new_main, P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value)  # v1.80
-            if P01.MsgBox(tr("Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt.", typ=name) + "\n\n" +  # v1.80  # v5.74
-                          tr("Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?"), vbQuestion + vbYesNo, tr("Hardware Optionen")) == vbYes:  # v1.80  # v5.74
-                getattr(self, PFX + "__Detect_LED_Port_Button_Click")()  # v1.80: Geraeteauswahl (zeigt nur Geraete des neuen Typs)
+            # if P01.MsgBox(tr("Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt.", typ=name) + "\n\n" +  # v1.80  # v5.74  # v1.96 (entfallen)
+            #               tr("Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?"), vbQuestion + vbYesNo, tr("Hardware Optionen")) == vbYes:  # v1.80  # v5.74  # v1.96 (entfallen)
+            #     getattr(self, PFX + "__Detect_LED_Port_Button_Click")()  # v1.80: Geraeteauswahl (zeigt nur Geraete des neuen Typs)  # v1.96 (entfallen)
+            getattr(self, PFX + "__Detect_LED_Port_Button_Click")()  # v1.96: die Geraeteauswahl erscheint sofort, ohne Rueckfrage und ohne Knopf Suchen (zeigt nur Geraete des neuen Typs)
             return True  # v1.80
 
         def _is_nano_value(self, value):  # v1.06
