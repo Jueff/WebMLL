@@ -7,11 +7,11 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-13  Neu: Regeln und Werkzeuge der seriellen Verbindung (web_serial_transport 1.00, web_serial 1.40, M07_COM_Port_New 1.32, headless_dyn_config 1.11)
+#   1.00  2026-12-13  Neu: Regeln und Werkzeuge der seriellen Verbindung (serial_transport 1.00, web_serial 1.40, M07_COM_Port_New 1.32, headless_dyn_config 1.11)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_serial_transport.py   (läuft unter Windows, Linux und macOS; keine Hardware nötig)
 
-Prüft mit den echten Funktionen aus _web/web_serial_transport.py und dem echten SerialMixin (_web/web_serial.py):
+Prüft mit den echten Funktionen aus serial_transport.py und dem echten SerialMixin (_web/web_serial.py):
   * Policy je Plattform wie Excel 3.6.0 (Nano zweimal mit 5 ms je Zeichen, ESP32 und Pico einmal ohne Pause, DTR nur beim Pico),
   * die Pause nach dem Servo-Befehl (DynamicSleep) mit der Rundung von VBA (Integer-Zuweisung rundet auf gerade),
   * write_item: Zeichen für Zeichen mit Pause nach jedem Zeichen (auch dem letzten), ganze Zeile, Byte für Byte mit flush, Pause danach,
@@ -30,7 +30,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from _web import web_serial, web_serial_transport as T  # noqa: E402
+from _web import web_serial  # noqa: E402
+import serial_transport as T  # noqa: E402
 
 
 def vba_cint(value) -> int:
@@ -529,6 +530,58 @@ class FineTimerTests(unittest.TestCase):
         register.assert_called_once_with(winmm.timeEndPeriod, 1)
 
 
+class ConnectedDeviceTests(unittest.TestCase):
+    """Die Sendepolicy richtet sich nach dem verbundenen Gerät (Startmeldung), das Board im Blatt ist der Rückfall"""
+
+    def test_type_from_startmessage(self):
+        f = T.connected_type_from_startmessage
+        self.assertEqual(f("#?LEDs_AutoProg Ver 3: PICO 3.3.2 Dec 13 2026 12:00:00,10"), "PICO")
+        self.assertEqual(f("LEDs_AutoProg Ver 3: ESP32 3.3.2 Dec 13 2026 12:00:00,10,10"), "ESP32")
+        self.assertEqual(f("LEDs_AutoProg Ver 4: Type-3.3.2F5 FastLED 3.9.12 25.03.25 11:39,10"), "AM328")
+        self.assertEqual(f("LEDs_AutoProg Ver 3: Nano 3.3.2 Dec 13 2026,10"), "AM328")
+        for unknown in ("", None, "LEDs_AutoProg Ver 2: x,10", "nichts"):
+            self.assertEqual(f(unknown), "", repr(unknown))
+
+    def _policy(self, sheet_board, sheet_handshake, connected, table_handshake=None):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        table = {"AM328": False, "ESP32": True, "PICO": True} if table_handshake is None else table_handshake
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: sheet_handshake), mock.patch.object(M02a, "Get_BoardTyp", lambda: sheet_board), \
+                mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: table[key]):
+            return T.current_policy(connected)
+
+    def test_connected_device_beats_the_sheet(self):
+        p = self._policy("ESP32", True, "AM328")                    # Blatt ESP32, verbunden ein Nano: sicher senden wie zum Nano
+        self.assertEqual((p.repeat, p.char_pause, p.nano, p.dtr_on_open), (2, 0.005, True, False))
+        p = self._policy("AM328", False, "PICO")                    # Blatt Nano, verbunden ein Pico: einmal, ganze Zeile
+        self.assertEqual((p.repeat, p.char_pause, p.nano, p.pico), (1, 0.0, False, True))
+
+    def test_sheet_is_the_fallback(self):
+        p = self._policy("ESP32", True, "")
+        self.assertEqual((p.repeat, p.char_pause), (1, 0.0))
+        p = self._policy("AM328", False, "")
+        self.assertEqual((p.repeat, p.char_pause), (2, 0.005))
+
+    def test_connected_device_needs_no_readable_sheet(self):
+        import proggen.M30_Tools as M30
+
+        def boom(*a, **k):
+            raise RuntimeError("keine Arbeitsmappe")
+        T._warned["unreadable"] = False
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", boom), mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: key != "AM328"):
+            with self.assertNoLogs(T.logger, level="WARNING"):
+                p = T.current_policy("ESP32")
+        self.assertEqual((p.repeat, p.char_pause), (1, 0.0))
+
+    def test_mismatch_is_logged_once(self):
+        T._logged_mismatch["last"] = None
+        with self.assertLogs(T.logger, level="INFO") as cm:
+            self._policy("ESP32", True, "AM328")
+            self._policy("ESP32", True, "AM328")
+        self.assertEqual(len([r for r in cm.records if "verbundenen Gerät" in r.getMessage()]), 1)
+        self.assertIn("zweimal", cm.output[0])
+
+
 class SerialMixinSendTests(unittest.TestCase):
     """Der echte SerialMixin sendet über den Sendethread mit der Policy der eingestellten Plattform"""
 
@@ -572,6 +625,39 @@ class SerialMixinSendTests(unittest.TestCase):
     def test_nano_general_twice_char_by_char(self):
         port = self._send("AM328", False)
         self.assertEqual(port.writes(), [bytes([c]) for c in b"@1 1\n@1 1\n"])
+
+    def _send_connected(self, sheet_board, sheet_handshake, startmessage, servo=False, message="@1 1\n"):
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        ctl = self._ctl()
+        port = FakePort()
+        ctl.arduino = port
+        ctl.ARDUINO_startmessage = startmessage
+        with mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False: sheet_handshake), mock.patch.object(M02a, "Get_BoardTyp", lambda: sheet_board), \
+                mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: key != "AM328"), mock.patch.object(T, "ensure_fine_timer", lambda: False):
+            (ctl.send_to_ARDUINO_servo if servo else ctl.send_to_ARDUINO)(message)
+            deadline = time.time() + 5
+            while time.time() < deadline and not (ctl.tx_idle() and port.events):
+                time.sleep(0.005)
+        ctl._tx_queue.put(None)
+        return port
+
+    def test_sheet_esp32_but_nano_connected_sends_like_nano(self):
+        port = self._send_connected("ESP32", True, "#?LEDs_AutoProg Ver 3: Nano 3.3.2 Dec 13 2026,10")
+        self.assertEqual(port.writes(), [bytes([c]) for c in b"@1 1\n@1 1\n"])            # zweimal, Zeichen für Zeichen: der Nano verliert nichts
+
+    def test_sheet_nano_but_pico_connected_sends_whole_line(self):
+        port = self._send_connected("AM328", False, "#?LEDs_AutoProg Ver 3: PICO 3.3.2 Dec 13 2026,10")
+        self.assertEqual(port.writes(), [b"@1 1\n"])
+
+    def test_servo_sheet_esp32_but_nano_connected_goes_bytewise_with_flush(self):
+        message = "#L1 64 0 0 1\n"
+        port = self._send_connected("ESP32", True, "#?LEDs_AutoProg Ver 3: Nano 3.3.2 Dec 13 2026,10", servo=True, message=message)
+        self.assertEqual(port.writes(), [bytes([c]) for c in (message * 2).encode()])
+        self.assertEqual(port.events.count(("flush",)), len(message) * 2)
+
+    def test_no_startmessage_uses_the_sheet(self):
+        self.assertEqual(self._send_connected("ESP32", True, "").writes(), [b"@1 1\n"])
 
     def test_nano_repeat_override_sends_once(self):
         import proggen.M30_Tools as M30

@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.32  2026-12-13  _Open_Serial öffnet über web_serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
+#   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
 #   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.29  2026-11-26  Die Einordnung als 'Andere MobaLedLib Geraete' entscheidet wieder der type (nicht LICHTMASCHINE und keine Konfiguration); Platform_Is_Central und Is_Other_Device (v1.26, isCentral) entfallen. Zeilen mit '# v1.29'
@@ -288,7 +288,7 @@ def _Ident_Send_Cmd(Port, Board, Cmd):  # v1.05; v1.11: synchron (Stop beim Schl
 def _Open_Serial(Port, Board, Timeout):  # v1.13
     """Oeffnet den Anschluss ohne CPU-Reset, wie _open_serial in web_serial.py: die Eigenschaften werden VOR open() gesetzt.
     ESP32/Nano (alles ausser 'pico'): DTR und RTS aus (sonst starten sie neu). Pico: DTR bleibt an (sein serieller USB-Anschluss sendet nur mit DTR)."""
-    from _web import web_serial_transport as T  # v1.32: Öffnen mit DTR und RTS vor open() wie in web_serial (eine gemeinsame Stelle)
+    import serial_transport as T  # v1.32: Öffnen mit DTR und RTS vor open() wie in web_serial (eine gemeinsame Stelle)
     log = logging.getLogger(__name__)  # v1.32
 
     def before_open(ser):  # v1.32
@@ -303,7 +303,7 @@ def _Open_Serial(Port, Board, Timeout):  # v1.13
 def _Send(ser, text, Board, repeat=None):  # v1.32
     """Schreibt text wie die DCC-Befehle (Excel TransactMLLCommand): Wiederholung und Pause je Zeichen nach dem Typ des Geraets ('nano', 'esp32', 'pico'): Nano zweimal mit 5 ms
     je Zeichen, ESP32 und Pico einmal die ganze Zeile. repeat=1: nur einmal (wenn der Aufrufer auf eine Antwort wartet und bei Bedarf selbst wiederholt). Danach flush."""
-    from _web import web_serial_transport as T  # v1.32
+    import serial_transport as T  # v1.32
     T.write_item(T.policy_for_board_name(Board).item(ser, text, repeat))  # v1.32
     ser.flush()  # v1.32
 

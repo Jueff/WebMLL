@@ -1,7 +1,7 @@
-# Datei-Version: 1.00 (2026-12-13) - web_serial_transport.py
+# Datei-Version: 1.00 (2026-12-13) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_serial_transport.py
-# Path:           _web/web_serial_transport.py
+# Name:           serial_transport.py
+# Path:           serial_transport.py
 # Version:        1.00
 # Last Update:    2026-12-13
 # Author:         Jürgen Winkler
@@ -10,7 +10,7 @@
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
 #                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
-#                     esp32_reset_hint (Protokoll der Steuerleitungen), PORT_ACCESS_LOCK, ensure_fine_timer (Windows mit Python 3.10), pulse_esp32_reset (Neustart über RTS), make_port und open_prepared (Anlegen und Öffnen getrennt), pulse_nano_reset (Reset-Puls der Nano-Erkennung)
+#                     esp32_reset_hint (Protokoll der Steuerleitungen), PORT_ACCESS_LOCK, ensure_fine_timer (Windows mit Python 3.10), pulse_esp32_reset (Neustart über RTS), make_port und open_prepared (Anlegen und Öffnen getrennt), pulse_nano_reset (Reset-Puls der Nano-Erkennung), connected_type_from_startmessage (Sendepolicy nach dem verbundenen Gerät, Blatt als Rückfall)
 # ----------------------------------------------------------------------------------------------
 """Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine an einer Stelle.
 
@@ -39,6 +39,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import queue
+import re
 import sys
 import threading
 import time
@@ -133,11 +134,44 @@ def policy_for_board_name(name) -> Policy:
     return Policy.for_board(board, handshake)
 
 
+def _log_sheet_mismatch(connected_type, policy) -> None:
+    """Weicht das verbundene Gerät vom Board im Blatt ab, steht das einmal im Protokoll (danach erst wieder bei einer anderen Kombination)."""
+    try:
+        import proggen.M02a_Public as M02a
+        sheet = str(M02a.Get_BoardTyp())
+    except Exception:                                          # noqa: BLE001
+        return
+    key = (connected_type, sheet)
+    if sheet and sheet != connected_type and _logged_mismatch["last"] != key:
+        _logged_mismatch["last"] = key
+        logger.info("Senden nach dem verbundenen Gerät (%s), nicht nach dem Board im Blatt (%s): %s", connected_type, sheet,
+                    "einmal, ganze Zeile" if policy.repeat == 1 and policy.char_pause == 0 else "zweimal, %.0f ms je Zeichen" % (policy.char_pause * 1000))
+
+
 _warned = {"unreadable": False}
 
 
-def current_policy() -> Policy:
-    """Policy der eingestellten Plattform (Platform_Parameters.csv, Board im Blatt). Nicht lesbar: Policy.fallback() (einmal als Warnung ins Protokoll)."""
+def connected_type_from_startmessage(message) -> str:
+    """Typ des verbundenen Geräts aus der Startmeldung der LichtMaschine ('LEDs_AutoProg Ver 3: PICO ...'): 'PICO', 'ESP32' oder 'AM328' (jedes andere Gerät mit Typangabe,
+    wie in webmobaledlib._connected_type). '' wenn die Meldung keinen Typ nennt (Ver 2 oder älter, keine Meldung)."""
+    m = re.search(r"Ver (\d+): (\S+)", str(message or ""))
+    if not m or int(m.group(1)) < 3:
+        return ""
+    token = m.group(2).upper()
+    return BOARD_PICO if token == "PICO" else BOARD_ESP32 if token == "ESP32" else BOARD_NANO
+
+
+_logged_mismatch = {"last": None}
+
+
+def current_policy(connected_type="") -> Policy:
+    """Policy für das Senden. Ist das verbundene Gerät bekannt (connected_type: 'PICO', 'ESP32' oder 'AM328', siehe connected_type_from_startmessage), gilt sein Typ, denn das Gerät
+    bestimmt, wie schnell es Zeichen annimmt; UseHardwareHandshake kommt aus Platform_Parameters.csv für diesen Typ. Sonst gilt die eingestellte Plattform (Board im Blatt).
+    Nicht lesbar: Policy.fallback() (einmal als Warnung ins Protokoll)."""
+    if connected_type:
+        policy = policy_for_board_name(connected_type)
+        _log_sheet_mismatch(connected_type, policy)
+        return policy
     try:
         import proggen.M30_Tools as M30
         import proggen.M02a_Public as M02a

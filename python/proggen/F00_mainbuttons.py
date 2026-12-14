@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-11-26) - F00_mainbuttons.py
+# Datei-Version: 1.04 (2026-12-14) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.03
-# Last Update:    2026-11-26
+# Version:        1.04
+# Last Update:    2026-12-14
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +11,7 @@
 #   1.01  2026-10-27  PlatformIO: keine Pruefung der ARDUINO IDE und der Bibliotheken beim Start, Sketchbook-Pfad = Python-Ordner, Erweiterungen werden geladen
 #   1.02  2026-11-15  Simulator beim Start ueber M39.Sim_Autostart
 #   1.03  2026-11-26  port_is_available: eine Zahl kleiner oder gleich 0 im Anschluss (Excel setzt beim Hochladen -7 als Hinweis, 'Anschluss belegt') gilt als nicht vorhanden; vorher wurde daraus 'COM-7' und die Pruefung des Pico meldete 'kein PICO an COM-7'
+#   1.04  2026-12-14  port_set_busy schreibt den Hinweis einheitlich als *<Anschluss> (*COM3, */dev/ttyUSB0), auch aus Zahlen und alten Schreibweisen. Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -50,6 +51,7 @@ from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import tkinter as tk
 import sys
+import os  # v1.04
 
 import proggen.M06_Write_Header as M06
 import proggen.M06_Write_MLLConfig as M06cfg
@@ -446,11 +448,17 @@ def port_check_format(port):
         return strport
     
 def port_set_busy(port):
-    strport=str(port)
-    if strport.startswith("*") or strport.startswith("IP:"):
-        return(strport)
-    else:
-        return "*"+port
+    """Anschluss als Hinweis markieren: '*COM3' bzw. '*/dev/ttyUSB0' (ein '*' vor dem Namen, auf allen Plattformen gleich). Eine Zahl wird unter Windows zu COM<n>;
+    alte Schreibweisen ('*3', '-3' aus Excel) kommen dabei in die neue Form. 'IP:...' und leere Anschluesse bleiben unveraendert."""  # v1.04
+    strport = str(port).strip()  # v1.04
+    if strport.startswith("IP:") or strport == "":  # v1.04
+        return strport  # v1.04
+    name = strport.lstrip("*").strip()  # v1.04
+    if name.startswith("-") and name[1:].isdigit():  # v1.04: Excel: negative Zahl = COM<n>
+        name = name[1:]  # v1.04
+    if name.isdigit() and os.name == "nt":  # v1.04
+        name = "COM" + name  # v1.04
+    return "*" + name  # v1.04
     
    
 def is_64bit() -> bool:

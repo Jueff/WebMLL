@@ -14,7 +14,7 @@
 #   1.04  2026-11-28  Alle Servo-Nachrichten ueber send_to_ARDUINO_servo; kein Stau beim Konfigurieren und Wackeln; Abbrechen/Verlassen leeren die Warteschlange; servo_send_mode und Sendethread von web_serial wie im Excel-Dialog (web_servotest 2.16, web_serial 1.35)
 #   1.05  2026-11-30  Version 5.85: Tests fuer Nachrichtenform (Excel-Schreibweise), Keep-Alive, Wechsel der LED Nummer, Obergrenze der Sendewarteschlange, Nano Byte fuer Byte und das Pendeln bei der Geschwindigkeit (web_servotest 2.19, web_serial 1.37)
 #   1.06  2026-11-30  Version 5.85: Hilfetexte der Pfeiltasten mit Information zum Halten: Geschwindigkeit (stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen) und Position, Uebersetzungen (web_servotest 2.20)
-#   1.07  2026-12-13  web_serial_transport 1.00 / web_serial 1.40: Pause nach der Servo-Nachricht beim Nano wie VBA gerundet (344 LEDs: 13 statt 12 ms), Sendewarteschlange mit TxItem (after_pause statt Index 4). Zeilen mit '# v1.07'
+#   1.07  2026-12-13  serial_transport 1.00 / web_serial 1.40: Pause nach der Servo-Nachricht beim Nano wie VBA gerundet (344 LEDs: 13 statt 12 ms), Sendewarteschlange mit TxItem (after_pause statt Index 4). Zeilen mit '# v1.07'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_servo_slider.py
 

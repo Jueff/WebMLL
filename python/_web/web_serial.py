@@ -53,10 +53,11 @@
 #                     Korrektur (Protokoll des Testers: ESP32 am CP210x wurde beim automatischen Verbinden beim Start mit DTR und RTS an geöffnet und zurückgesetzt, weil im Blatt noch Pico stand):
 #                     DTR und RTS richten sich beim Öffnen nach dem Typ des Anschlusses laut USB-Kennung (Pico an, Nano/Uno und ESP32 aus) und erst danach nach dem Board im Blatt (_dtr_for_port);
 #                     Schließen schaltet RTS vor DTR aus (nie DTR=0 bei RTS=1) und folgt dem Zustand beim Öffnen (_dtr_on_open), nicht dem Blatt
-#   1.40  2026-12-13  Serielle Schicht vereinheitlicht (neues Modul web_serial_transport 1.00): Wiederholung, Pause je Zeichen und Pause nach der Nachricht je Plattform (Policy, current_policy), Sendeschritt (TxItem, write_item),
+#   1.40  2026-12-13  Serielle Schicht vereinheitlicht (neues Modul serial_transport 1.00): Wiederholung, Pause je Zeichen und Pause nach der Nachricht je Plattform (Policy, current_policy), Sendeschritt (TxItem, write_item),
 #                     Warteschlange (trim_value_messages, clear_queue), Öffnen und Schließen mit DTR und RTS (open_port, lines_off), signal_text und esp32_reset_hint wohnen dort (hier weiter importierbar).
 #                     Excel 3.6.0 genau: die Pause folgt auf jedes Zeichen, auch auf das letzte; DynamicSleep rundet ((LEDs * 33) + 500) / 1000 wie VBA auf eine ganze Millisekunde (vorher abgeschnitten, bis 1 ms zu kurz);
 #                     unlesbare Plattform wird einmal als Warnung protokolliert; Windows mit Python 3.10: Zeitgeberauflösung 1 ms. Zeilen mit '# v1.40'
+#                     Senden nach dem tatsächlich verbundenen Gerät (Typ aus der Startmeldung, _send_policy), das Board im Blatt ist der Rückfall.
 #                     Gelöscht: toter Zweig 'burst' im Sendethread und ARDUINO_has_readbuffer (war immer False und wurde nicht mehr gelesen)
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
@@ -95,7 +96,7 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-from _web.web_serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, current_policy, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+from serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40: Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 
 
@@ -496,9 +497,9 @@ class SerialMixin:
             self._tx_thread.start()
 
     def _tx_loop(self):
-        """Sendet die Nachrichten der Warteschlange wie Excel 3.6.0 (web_serial_transport.write_item): Beim Nano Zeichen fuer Zeichen mit 5 ms Pause, denn waehrend die LEDs
+        """Sendet die Nachrichten der Warteschlange wie Excel 3.6.0 (serial_transport.write_item): Beim Nano Zeichen fuer Zeichen mit 5 ms Pause, denn waehrend die LEDs
         aktualisiert werden, sperrt der Arduino die Interrupts und es darf hoechstens ein Byte ankommen; beim ESP32 und Pico die ganze Zeile."""  # v1.40
-        while True:  # v1.40: ein Sendeschritt je Nachricht in web_serial_transport.write_item (wie Excel DoTransactMLLCommand)
+        while True:  # v1.40: ein Sendeschritt je Nachricht in serial_transport.write_item (wie Excel DoTransactMLLCommand)
             item = self._tx_queue.get()  # v1.40
             if item is None:  # v1.40
                 return  # v1.40
@@ -531,7 +532,7 @@ class SerialMixin:
             slow = self.waittime_slowmode or slowmode  # v1.40
             self._tx_queue.put(TxItem(port, str(message), (max(self.waittime_int, 1) / 1000.0) if slow else 0.0))  # v1.40
         else:  # v1.40: wie Excel 3.6.0 SendMLLCommand (DoTransactMLLCommand): Wiederholung und Pause je Zeichen je Plattform (Nano: zweimal, 5 ms je Zeichen; ESP32 und Pico: einmal, ganze Zeile)
-            policy = current_policy()  # v1.40
+            policy = self._send_policy()  # v1.40
             self._tx_queue.put(policy.item(port, message, repeat))  # v1.40
 
     def _trim_tx_queue(self, message):  # v1.37
@@ -541,17 +542,21 @@ class SerialMixin:
             return 0  # v1.40
         return trim_value_messages(self._tx_queue, TX_QUEUE_MAX)  # v1.40
 
+    def _send_policy(self):  # v1.40
+        """Sendepolicy: nach dem tatsaechlich verbundenen Geraet (Typ aus der Startmeldung), wenn bekannt, sonst nach dem Board im Blatt (current_policy)."""  # v1.40
+        return current_policy(connected_type_from_startmessage(getattr(self, "ARDUINO_startmessage", "")))  # v1.40
+
     def _excel_platform(self):  # v1.37
         """(Hardware-Handshake, Nano) der Plattform wie in Excel 3.6.0: UseHardwareHandshake aus Platform_Parameters, Board HT_AM328.
         Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.37
-        policy = current_policy()  # v1.40: liest UseHardwareHandshake und das Board, bei Fehler wie Nano (Warnung einmal im Protokoll)
+        policy = self._send_policy()  # v1.40: nach dem verbundenen Gerät, sonst nach dem Board im Blatt; bei Fehler wie Nano (Warnung einmal im Protokoll)
         return policy.handshake, policy.nano  # v1.40
 
     def servo_send_mode(self):  # v1.35
         """(Wiederholungen, Pause nach der Nachricht in Sekunden) wie im Excel-Dialog Servo Test (UserForm_ServoPos, Excel 3.6.0): SendMLLCommandEx mit PauseBetweenCharsTime 0;
         DoTransactMLLCommand sendet ohne Hardware-Handshake (Plattform-Parameter UseHardwareHandshake: Nano false, ESP32 und Pico true) die Nachricht zweimal; DynamicSleep wartet
         nur beim Nano (HT_AM328) danach TotalLeds * 33 us + 1 ms. Ist die Plattform nicht lesbar, gilt der Nano (sicher fuer alle)."""  # v1.35
-        policy = current_policy()  # v1.40
+        policy = self._send_policy()  # v1.40
         return policy.repeat, policy.servo_after(self.get_maxLEDcnt())  # v1.40: Wiederholung und Pause nach der Nachricht (DynamicSleep, VBA rundet auf eine ganze Millisekunde)
 
     def send_to_ARDUINO_servo(self, message, arduino=None, comport=None, extra_pause=0.0):  # v1.01, v1.37: extra_pause
@@ -786,7 +791,7 @@ class SerialMixin:
         # if not self._board_needs_dtr():  # v1.38  # v1.39 (entfallen)
         needs_dtr = self._dtr_on_open if self._dtr_on_open is not None else self._board_needs_dtr()  # v1.39: wie beim Öffnen entschieden, nicht neu nach dem Blatt
         if not needs_dtr:  # v1.39
-            lines_off(ser)  # v1.40: zuerst RTS, dann DTR (web_serial_transport.lines_off)
+            lines_off(ser)  # v1.40: zuerst RTS, dann DTR (serial_transport.lines_off)
             logger.info("Schließen: DTR und RTS ausgeschaltet (%s), Steuerleitungen: %s", self._dtr_reason, signal_text(ser))  # v1.39
         else:  # v1.39
             logger.info("Schließen: DTR und RTS bleiben unverändert (%s)", self._dtr_reason)  # v1.39

@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.05  2026-12-14  _touch_1200 öffnet und schließt über web_serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
+#   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
 #   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
 #   1.00  2026-10-28  Neu: Pico-Firmware suchen, Pico im Bootmodus finden (Linux, macOS, Windows), UF2-Datei schreiben
 #   1.01  2026-10-28  Einhaengen mit udisksctl nach einem Fehlschlag erst nach 30 Sekunden noch einmal versuchen
@@ -356,7 +356,7 @@ def _touch_1200(port: str) -> None:
         HOOKS["touch"](port)
         return
     import serial
-    from _web import web_serial_transport as transport  # v1.05
+    import serial_transport as transport  # v1.05
     s = transport.open_port(serial, port, True, baudrate=1200, timeout=None)  # v1.05: wie serial.Serial(port, 1200): DTR und RTS bleiben, nur Öffnen und Schließen
     transport.close_port(s, True)  # v1.05
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-30) - test_port_hint.py
+# Datei-Version: 1.02 (2026-12-14) - test_port_hint.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_hint.py
 # Path:           test_port_hint.py
-# Version:        1.01
-# Last Update:    2026-11-30
+# Version:        1.02
+# Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-14  Hinweis einheitlich *<Anschluss> auf allen Plattformen (M07_COM_Port 1.26: Port_Hint, Force_Port_Dialog; F00_mainbuttons 1.04: port_set_busy); Tests mit -3 und COM<n> nur unter Windows
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-26  Neu: negative Zahl im Anschluss (-3 = Hinweis COM3) beim Hochladen und beim Setup uebertragen (M07_COM_Port 1.20: Resolve_Port_Hint)
 # ----------------------------------------------------------------------------------------------
@@ -35,7 +36,9 @@ def port(device, kind):
             "Pico": SimpleNamespace(device=device, description="USB Serial Device (%s)" % device, hwid="USB VID:PID=2E8A:000A", vid=0x2E8A)}[kind]
 
 
-@unittest.skipUnless(os.name == "nt", "Hinweis COM<n> gilt nur unter Windows")
+windows_only = unittest.skipUnless(os.name == "nt", "Hinweis -3 und *3 (Nummer = COM<n>) gelten nur unter Windows")
+
+
 class PortHintTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -79,11 +82,61 @@ class PortHintTests(unittest.TestCase):
     def set_cell(self, value):
         self.ws.CellDict[self.M02.SH_VARS_ROW, self.col] = value
 
-    def test_hint_number(self):
-        for value, number in (("-3", 3), ("*-12", 12), ("COM3", 0), ("3", 0), ("", 0), ("-", 0), ("COM?", 0)):
+    def test_hint_forms_on_all_platforms(self):
+        for value, name in (("*COM3", "COM3"), ("*/dev/ttyUSB0", "/dev/ttyUSB0"), ("*/dev/ttyACM1", "/dev/ttyACM1"), ("COM3", ""), ("/dev/ttyUSB0", ""), ("3", ""), ("", ""), ("-", ""), ("*", ""),
+                            ("COM?", ""), ("*COM?", ""), ("*NO DEVICE", ""), ("*IP:192.168.0.5", ""), ("IP:192.168.0.5", "")):
             self.set_cell(value)
-            self.assertEqual(self.M07.Port_Hint_Number(self.col), number, value)
+            self.assertEqual(self.M07.Port_Hint(self.col), name, value)
 
+    @windows_only
+    def test_hint_number_forms_windows(self):
+        for value, name in (("-3", "COM3"), ("*-12", "COM12"), ("*3", "COM3")):
+            self.set_cell(value)
+            self.assertEqual(self.M07.Port_Hint(self.col), name, value)
+
+    @unittest.skipIf(os.name == "nt", "Nummer = COM<n> nur unter Windows")
+    def test_hint_number_forms_without_com_numbers(self):
+        for value in ("-3", "*-12", "*3"):
+            self.set_cell(value)
+            self.assertEqual(self.M07.Port_Hint(self.col), "", value)
+
+    def test_set_busy_writes_one_form(self):
+        from proggen import F00_mainbuttons as F00
+        windows = os.name == "nt"
+        for value, expected in (("COM3", "*COM3"), ("*COM3", "*COM3"), ("/dev/ttyUSB0", "*/dev/ttyUSB0"), ("3", "*COM3" if windows else "*3"), ("*3", "*COM3" if windows else "*3"),
+                                ("-3", "*COM3" if windows else "*3"), ("IP:192.168.0.5", "IP:192.168.0.5"), ("", "")):
+            self.assertEqual(F00.port_set_busy(value), expected, value)
+        self.assertFalse(F00.port_is_available(F00.port_set_busy("COM3")))
+
+    def test_star_hint_with_device_found_enters_port(self):
+        name = "COM3" if os.name == "nt" else "/dev/ttyUSB0"
+        self.set_cell("*" + name)
+        self.attached(port(name, "Nano"))
+        self.assertTrue(self.M07.Check_USB_Port_with_Dialog(self.col))
+        self.assertEqual(self.cell(), name)
+        self.assertEqual(self.dialogs, [])
+
+    def test_star_hint_other_device_needs_detection(self):
+        name = "COM3" if os.name == "nt" else "/dev/ttyUSB0"
+        self.set_cell("*" + name)
+        self.attached(port(name, "ESP32"), port("COM4" if os.name == "nt" else "/dev/ttyUSB1", "Nano"))
+        self.assertFalse(self.M07.Check_USB_Port_with_Dialog(self.col))
+        self.assertEqual(self.cell(), "*" + name)
+        self.assertEqual(self.dialogs, [self.col])
+
+    def test_forced_dialog_is_not_resolved_silently_once(self):
+        name = "COM3" if os.name == "nt" else "/dev/ttyUSB0"
+        self.set_cell(name)
+        self.attached(port(name, "Nano"))
+        self.M07.Force_Port_Dialog(self.col)                                    # Hochladen zum rechten Arduino / Wiederholung: der Anwender soll waehlen
+        self.assertEqual(self.cell(), "*" + name)
+        self.assertFalse(self.M07.Check_USB_Port_with_Dialog(self.col))
+        self.assertEqual(self.dialogs, [self.col])                              # Dialog trotz passendem Geraet am Hinweis-Anschluss
+        self.dialogs.clear()
+        self.assertTrue(self.M07.Check_USB_Port_with_Dialog(self.col))          # danach loest der Hinweis wieder still auf
+        self.assertEqual((self.cell(), self.dialogs), (name, []))
+
+    @windows_only
     def test_hint_found_enters_port(self):
         self.set_cell("-3")
         self.attached(port("COM3", "Nano"))
@@ -91,6 +144,7 @@ class PortHintTests(unittest.TestCase):
         self.assertEqual(self.cell(), "COM3")
         self.assertEqual(self.dialogs, [])
 
+    @windows_only
     def test_hint_other_device_at_port_needs_detection(self):
         self.set_cell("-3")
         self.attached(port("COM3", "ESP32"), port("COM4", "Nano"))              # am Hinweis-Anschluss haengt ein ESP32, das Blatt ist ein Nano
@@ -98,6 +152,7 @@ class PortHintTests(unittest.TestCase):
         self.assertEqual(self.cell(), "-3")
         self.assertEqual(self.dialogs, [self.col])                             # der Anwender muss das Geraet erkennen lassen
 
+    @windows_only
     def test_hint_port_missing_needs_detection(self):
         self.set_cell("-3")
         self.attached(port("COM5", "Nano"))
@@ -105,6 +160,7 @@ class PortHintTests(unittest.TestCase):
         self.assertEqual(self.cell(), "-3")
         self.assertEqual(self.dialogs, [self.col])
 
+    @windows_only
     def test_ensure_with_hint_does_not_take_another_board(self):
         self.set_cell("-3")
         self.attached(port("COM5", "Nano"))                                     # genau ein passendes Board, aber an einem anderen Anschluss
@@ -114,6 +170,7 @@ class PortHintTests(unittest.TestCase):
         self.assertEqual(self.M07.Ensure_Existing_USB_Port(self.col), "COM3")
         self.assertEqual(self.cell(), "COM3")
 
+    @windows_only
     def test_without_hint_single_board_is_still_taken(self):
         self.set_cell("COM9")                                                   # kein Hinweis: bisheriges Verhalten (genau ein passendes Board)
         self.attached(port("COM5", "Nano"))

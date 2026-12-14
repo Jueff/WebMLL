@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.11  2026-12-13  Link öffnet und schließt über web_serial_transport (open_port, close_port): DTR und RTS vor open(), beim Schließen zuerst RTS, dann DTR (nie DTR=0 bei RTS=1). Zeilen mit '# v1.11'
+#   1.11  2026-12-13  Link öffnet und schließt über serial_transport (open_port, close_port): DTR und RTS vor open(), beim Schließen zuerst RTS, dann DTR (nie DTR=0 bei RTS=1). Zeilen mit '# v1.11'
 #   1.10  2026-11-30  find_avr_tools: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden). Zeilen mit '# v1.10'
 #   1.09  2026-11-27  Mainboard LEDs (ESP32/Pico) in der Konfigurationsdatei: Abschnitt .mllmb (Pin, LED-Nummer, Eingang) wird im Parameter-Block gepackt, BLOB_VERSION 8; main() verweist auf die Tabelle, sonst entfernt der Linker den Abschnitt (Mainboard LEDs waren immer aus). Zeilen mit '# v1.09'
 #   1.08  2026-11-27  normalize_header: die Namen der Eingangskanaele (INCH_xxx) werden auch aus den Zeilen zwischen //MLLDYN_BEGIN und //MLLDYN_END gelesen (dort stehen jetzt die Eingangskanal-Defines), sonst bliebe die Ersetzung durch die Nummer aus und eine Aenderung der Nummern ginge an der Signatur vorbei. Zeilen mit '# v1.08'
@@ -436,13 +436,13 @@ class Link:
         import serial                                     # erst hier: pyserial wird nur zum Senden gebraucht
         import logging  # v1.03
         self.log = logging.getLogger("dyn_cfg.link")  # v1.03
-        from _web.web_serial_transport import open_port  # v1.11
+        from serial_transport import open_port  # v1.11
         self._dtr = bool(dtr)  # v1.11: ESP32: aus, sonst startet das Geraet neu; Pico: ein, sonst sendet der USB-Anschluss nichts
         self.ser = open_port(serial, port, self._dtr, rts_on=False, baudrate=baud, timeout=0.1, write_timeout=3)  # v1.11: Eigenschaften vor open() setzen
         self.buf = b""
 
     def close(self):
-        from _web.web_serial_transport import close_port  # v1.11
+        from serial_transport import close_port  # v1.11
         try:
             close_port(self.ser, getattr(self, '_dtr', True))  # v1.11: ESP32: zuerst RTS, dann DTR aus, dann schließen; Pico und Netzwerk unverändert
         except Exception:                                  # noqa: BLE001

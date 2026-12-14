@@ -1,13 +1,14 @@
-# Datei-Version: 1.25 (2026-12-14) - M07_COM_Port.py
+# Datei-Version: 1.26 (2026-12-14) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.25
+# Version:        1.26
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über web_serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
+#   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26'
+#   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
 #   1.23  2026-12-11  Issue 129: DetectArduino (Nano) schreibt die Steuerleitungen (DTR, RTS, CTS ...) nach dem Öffnen, nach RTS an, nach dem DTR-Puls und vor dem Schließen ins Protokoll (nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.23'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -231,21 +232,44 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         logger.warning("Anschluss der aktiven Verbindung nicht uebernommen", exc_info=True)  # v1.13
         return False  # v1.13
 
-def Port_Hint_Number(ComPortColumn):  # v1.20
-    """Negative Zahl im Anschluss der Tabelle (zum Beispiel -3 = Hinweis: das Geraet war an COM3): die Nummer 3, sonst 0."""  # v1.20
-    raw = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)).strip().lstrip("*").strip()  # v1.20
-    m = re.fullmatch(r'-(\d+)', raw)  # v1.20
-    return int(m.group(1)) if m else 0  # v1.20
+_FORCE_DIALOG = set()  # v1.26: Spalten, deren Hinweis beim naechsten Pruefen nicht still aufgeloest werden soll (der Anwender waehlt das Geraet im Dialog)
+
+
+def Port_Hint(ComPortColumn, sheet=None):  # v1.26: sheet = Blatt, dessen Anschluss gelesen wird (Vorgabe: das Blatt der Anschluesse, ComPortPage())
+    """Hinweis im Anschluss der Tabelle (Port_Hint_From_Value): der Anschluss, an dem das Geraet zuletzt war ('COM3', '/dev/ttyUSB0'), sonst ''."""  # v1.26
+    return Port_Hint_From_Value(str((sheet if sheet is not None else ComPortPage()).Cells(M02.SH_VARS_ROW, ComPortColumn)))  # v1.26
+
+
+def Port_Hint_From_Value(value):  # v1.26
+    """Hinweis aus dem Wert des Anschlusses: der Anschluss, an dem das Geraet zuletzt war ('COM3', '/dev/ttyUSB0'), sonst ''.
+    Schreibweisen: '*COM3' und '*/dev/ttyUSB0' (neu, auf allen Plattformen), '*3' (alte Fassung) und '-3' (aus Excel importierte Dateien; die Zahl ist COM<n>, nur unter Windows)."""  # v1.26
+    raw = str(value).strip()  # v1.26
+    starred = raw.startswith("*")  # v1.26
+    name = raw.lstrip("*").strip()  # v1.26
+    if name.startswith("-") and name[1:].isdigit():  # v1.26
+        return ("COM" + name[1:]) if os.name == "nt" else ""  # v1.26
+    if not starred or name == "" or name.upper() in ("COM?", "NO DEVICE") or name.upper().startswith("IP:"):  # v1.26
+        return ""  # v1.26
+    if name.isdigit():  # v1.26
+        return ("COM" + name) if os.name == "nt" else ""  # v1.26
+    return name  # v1.26
+
+
+def Force_Port_Dialog(ComPortColumn):  # v1.26
+    """Der Anwender soll das Geraet beim naechsten Pruefen im Dialog waehlen (Hochladen zum rechten Arduino, Wiederholung nach einem Fehler): der Anschluss wird als Hinweis
+    markiert (*COM3, nicht mehr verfuegbar) und der Hinweis dabei einmal nicht still aufgeloest."""  # v1.26
+    value = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn).Value)  # v1.26
+    ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = F00.port_set_busy(value)  # v1.26
+    _FORCE_DIALOG.add(ComPortColumn)  # v1.26
 
 
 def Resolve_Port_Hint(ComPortColumn):  # v1.20
-    """Der Anschluss in der Tabelle ist eine negative Zahl (-3): COM3 ist der Hinweis, an welchem Anschluss das Geraet zuletzt war.
-    Ist COM3 am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird COM3 in die Tabelle
-    eingetragen: Rueckgabe True. Sonst False (der Aufrufer laesst den Anwender das Geraet erkennen). Nur unter Windows (dort steht die Zahl fuer COM<n>)."""  # v1.20
-    number = Port_Hint_Number(ComPortColumn)  # v1.20
-    if number <= 0 or os.name != 'nt':  # v1.20
-        return False  # v1.20
-    port = "COM" + str(number)  # v1.20
+    """Der Anschluss in der Tabelle ist ein Hinweis (*COM3, */dev/ttyUSB0, -3): dort war das Geraet zuletzt.
+    Ist der Anschluss am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird er
+    in die Tabelle eingetragen: Rueckgabe True. Sonst False (der Aufrufer laesst den Anwender das Geraet erkennen). Auf allen Plattformen."""  # v1.20  # v1.26
+    port = Port_Hint(ComPortColumn)  # v1.26
+    if not port:  # v1.26
+        return False  # v1.26
     if ComPortColumn == M25.COMPort_COL:  # v1.20
         cur = M02a.Get_BoardTyp()  # v1.20
         wanted = 'Pico' if cur == M02.HT_PICO else ('ESP32' if cur == M02.HT_ESP32 else 'Nano')  # v1.20
@@ -253,11 +277,11 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
         wanted = 'Nano'  # v1.20
     try:  # v1.20
         for cp in portlist.comports(include_links=False):  # v1.20
-            if str(cp.device).upper() == port:  # v1.20
+            if str(cp.device).upper() == port.upper():  # v1.26
                 if Classify_Port(cp) != wanted:  # v1.20
                     logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20
                     return False  # v1.20
-                ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = port  # v1.20
+                ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26
                 logger.info("Anschluss-Hinweis %s: das Geraet (%s) wurde dort gefunden, Anschluss in die Tabelle eingetragen", port, wanted)  # v1.20
                 return True  # v1.20
     except Exception:                                      # noqa: BLE001  # v1.20
@@ -351,11 +375,13 @@ def Check_USB_Port_with_Dialog(ComPortColumn):
     fn_return_value = False
     #---------------------------------------------------------------------------
     #if P01.val(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) <= 0:
+    forced = ComPortColumn in _FORCE_DIALOG  # v1.26: Force_Port_Dialog: der Anwender soll waehlen, der Hinweis wird dieses eine Mal nicht still aufgeloest
+    _FORCE_DIALOG.discard(ComPortColumn)  # v1.26
     if True: #HL not PG.global_controller.arduino or not PG.global_controller.arduino.is_open:
-        if not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Resolve_Port_Hint(ComPortColumn):  # v1.20: negative Zahl = Hinweis: das Geraet am selben Anschluss wiederfinden
+        if not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and not forced and Resolve_Port_Hint(ComPortColumn):  # v1.20: negative Zahl = Hinweis: das Geraet am selben Anschluss wiederfinden
             fn_return_value = True  # v1.20
             Mark_Port_Type_Checked(ComPortColumn)  # v1.24: Resolve_Port_Hint hat den Typ geprueft
-        elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Port_Hint_Number(ComPortColumn) == 0 and Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)  # v1.20: mit Hinweis nicht irgendeine aktive Verbindung eintragen
+        elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and (forced or not Port_Hint(ComPortColumn)) and Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)  # v1.20: mit Hinweis nicht irgendeine aktive Verbindung eintragen
             fn_return_value = True  # v1.13
             Mark_Port_Type_Checked(ComPortColumn)  # v1.24: der Anschluss der aktiven Verbindung passt zum Board
         elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)):  # v1.13
@@ -374,7 +400,7 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
     """Der in der Tabelle eingetragene USB-Anschluss muss am Rechner existieren (sonst scheitert das Hochladen erst nach dem langen Build mit 'port doesn't exist').
     Existiert er nicht und haengt genau ein Board des eingestellten Typs am Rechner, wird dessen Anschluss in die Tabelle eingetragen.
     Rueckgabe: Name des Anschlusses oder '' (kein passender Anschluss; der Aufrufer meldet das)."""  # v1.14
-    if Port_Hint_Number(ComPortColumn):  # v1.20: negative Zahl = Hinweis: nur dieser Anschluss; klappt das nicht, soll der Anwender das Geraet erkennen lassen (kein anderes Board eintragen)
+    if Port_Hint(ComPortColumn):  # v1.26: Hinweis (*COM3, -3): nur dieser Anschluss; klappt das nicht, soll der Anwender das Geraet erkennen lassen (kein anderes Board eintragen)
         if not Resolve_Port_Hint(ComPortColumn):  # v1.20
             return ""  # v1.20
     port = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)).strip().lstrip("*").strip()  # v1.14
@@ -979,7 +1005,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         if P01.checkplatform("Darwin"):  # v1.05
             logging.debug("Hack for Mac: Set baudrate to 19200")  # v1.05
             baudrate = 19200  # v1.05
-        from _web import web_serial_transport as T  # v1.25: Anlegen, Öffnen und Reset-Puls gemeinsam mit web_serial (DTR/RTS-Regeln an einer Stelle)
+        import serial_transport as T  # v1.25: Anlegen, Öffnen und Reset-Puls gemeinsam mit web_serial (DTR/RTS-Regeln an einer Stelle)
         ser = T.make_port(serial, None, baudrate, 0.2, 1)  # v1.25: 8N1, Zeitgrenzen wie bisher
         PG.global_controller.arduino = ser  # v1.05: __transact und getdeviceinformation arbeiten mit dieser Verbindung
         logging.info("Serial-params: " + repr(ser))  # v1.05
