@@ -307,3 +307,9 @@ python/test_simulator_inputs.py
 python/test_simulator_unsupported.py
 python/test_timeline_standard.py
 python/test_web_sim_ui.py
+python/proggen/M08_Install_FastBootLoader.py
+python/run_tests.py
+python/serial_transport.py
+python/test_build_upload_failure.py
+python/test_headless_contract.py
+python/test_serial_transport.py
