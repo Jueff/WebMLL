@@ -1,4 +1,4 @@
-Datei-Version: 1.220 (2026-12-14) - HOC_intern.md
+Datei-Version: 1.221 (2026-12-14) - HOC_intern.md
 Stand: Version 6.30
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -53,6 +53,7 @@ Anlass: Pull Requests 169, 170, 171 und 172 und Issue 168 (alle Jueff), übernom
 | `test_headless_contract.py` | 1.02 | bekannte Abweichung als erwartet (Issue 168) |
 | `test_timeline_cells.py` | 1.07 | `MLL_HEADLESS` vor den Importen, `unittest.main()` (Issue 168) |
 | `install/BETATEST_Checkliste.md` | 4.86 | Punkte 541 bis 547 |
+| `install/ANLEITUNG_Installation.md` | 6.30 | Datei-Version 6.30; Fehlersuche: „Kompilieren fehlgeschlagen“, „Hochladen fehlgeschlagen“ (Release) |
 
 ---
 

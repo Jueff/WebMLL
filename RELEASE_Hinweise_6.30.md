@@ -1,9 +1,9 @@
-Datei-Version: 1.34 (2026-12-14) - RELEASE_Hinweise_6.29.md
-Gilt für MobaLedLib Studio 6.29
+Datei-Version: 1.35 (2026-12-14) - RELEASE_Hinweise_6.30.md
+Gilt für MobaLedLib Studio 6.30
 
-# MobaLedLib Studio 6.29
+# MobaLedLib Studio 6.30
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.29) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.85).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.30) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.86).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,15 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.29)
+## Neu seit Version 3.93 (3.94 bis 6.30)
+
+**Neu seit 6.29 (6.30 bis 6.30):**
+- **Geräteauswahl nach Typwechsel (6.30, Pull Request 169 von Jueff):** Wer in den Hardware Optionen eine LichtMaschine mit anderem Haupttyp wählt (zum Beispiel Classic → Pro), bekommt die Geräteauswahl sofort, ohne Rückfrage.
+- **Wieder verbunden nach Fehlschlag (6.30, Pull Request 170):** Scheitert das Kompilieren oder Hochladen, verbindet sich das Programm danach selbst wieder mit der LichtMaschine, mit der es vorher verbunden war.
+- **Neue serielle Schicht (6.30, Pull Request 171, Issue 164):** Verbinden geht schneller, Trennen dauert nicht mehr fast zwei Sekunden. Gesendet wird passend zum tatsächlich verbundenen Gerät (Nano Zeichen für Zeichen, ESP32 und Pico ganze Zeilen); passt das Gerät nicht zum Typ im Blatt, erscheint ein gelber Hinweis. Der Anschluss steht im Blatt einheitlich als `*COM3` bzw. `*/dev/ttyUSB0`, alte Blätter bleiben lesbar.
+- **Verständliche Fehlermeldungen (6.30, Pull Request 172):** „Kompilieren fehlgeschlagen“ nennt die Anzahl der Fehler und zeigt auf Wunsch alle Fehlerzeilen in einem rollbaren Fenster; „Hochladen fehlgeschlagen“ sagt, dass das Kompilieren geklappt hat, und nennt die Meldung des Hochladens. Die Hinweise „Prüfung fehlgeschlagen“ und „not in sync“ erscheinen wieder.
+- **Tests (6.30, Issue 168):** Die automatischen Tests laufen auch unter Linux ohne Fehlschläge; neu ist `python/run_tests.py`.
+- **Offen:** WLAN-Zweig beim Wiederverbinden, Nano-Reset beim Verbinden unter Linux und Raspberry Pi, macOS und iPad nicht geprüft (Checkliste Punkte 541 bis 547).
 
 **Neu seit 6.28 (6.29 bis 6.29):**
 - **Simulator auf dem iPad (6.29, Pull Request 162 von Jueff):** Die Simulatorkarte lässt sich auch auf dem iPad und iPhone mit dem Finger an der Titelzeile verschieben.
