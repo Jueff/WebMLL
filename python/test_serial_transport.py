@@ -582,6 +582,23 @@ class ConnectedDeviceTests(unittest.TestCase):
         self.assertIn("zweimal", cm.output[0])
 
 
+class TypeMismatchTests(unittest.TestCase):
+    """type_mismatch: Hinweis, wenn das verbundene Gerät nicht zum Typ im Blatt passt (webmobaledlib after_connect)"""
+
+    def test_same_type_no_mismatch(self):
+        for c, s in (("Nano", "Nano"), ("ESP32", "ESP32"), ("Pico", "Pico"), ("AM328", "Nano"), ("PICO", "Pico"), ("esp32", "ESP32")):
+            self.assertFalse(T.type_mismatch(c, s), (c, s))
+
+    def test_different_type_is_mismatch(self):
+        for c, s in (("ESP32", "Nano"), ("Nano", "ESP32"), ("Pico", "ESP32"), ("AM328", "PICO"), ("Nano", "Pico")):
+            self.assertTrue(T.type_mismatch(c, s), (c, s))
+
+    def test_unknown_side_is_no_mismatch(self):
+        self.assertFalse(T.type_mismatch("ESP32", ""))     # Typ im Blatt nicht eingetragen
+        self.assertFalse(T.type_mismatch("", "Nano"))      # Gerät ohne Typangabe
+        self.assertFalse(T.type_mismatch(None, None))
+
+
 class SerialMixinSendTests(unittest.TestCase):
     """Der echte SerialMixin sendet über den Sendethread mit der Policy der eingestellten Plattform"""
 

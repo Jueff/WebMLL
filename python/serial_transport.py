@@ -161,6 +161,16 @@ def connected_type_from_startmessage(message) -> str:
     return BOARD_PICO if token == "PICO" else BOARD_ESP32 if token == "ESP32" else BOARD_NANO
 
 
+def type_mismatch(connected, sheet) -> bool:
+    """Weicht das verbundene Gerät vom Typ im Blatt ab? Beide als Name ('Nano', 'ESP32', 'Pico', 'AM328', 'PICO', Groß- und Kleinschreibung egal). Ist einer von beiden leer
+    (Typ im Blatt nicht eingetragen oder Gerät ohne Typangabe), gibt es keine Abweichung."""
+    def norm(name):
+        key = str(name or "").strip().upper()
+        return BOARD_NANO if key in ("NANO", BOARD_NANO) else key
+    c, s = norm(connected), norm(sheet)
+    return bool(c) and bool(s) and c != s
+
+
 _logged_mismatch = {"last": None}
 
 

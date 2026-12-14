@@ -7891,6 +7891,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             connected = False  # v2.01
         if not connected:  # v2.01
             return  # v2.01
+        try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
+            import serial_transport as _ST  # v6.30
+            conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
+            if _ST.type_mismatch(conn_t, sheet_t):  # v6.30
+                logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
+                ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
+        except Exception:                                  # noqa: BLE001  # v6.30
+            logger.debug("Typ des verbundenen Geräts nicht verglichen", exc_info=True)  # v6.30
         page = state.get(tabs.value)  # v2.01
         if page is not None and hasattr(page, "on_connected"):  # v2.01
             try:  # v2.01
