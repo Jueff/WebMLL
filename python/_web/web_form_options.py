@@ -1100,7 +1100,7 @@ def make_class(Base):
 
         def _web_change_main_type(self, new_key):  # v1.80
             """Andere LichtMaschine im Reiter LichtMaschine (key aus devices). Der key wird im Blatt gespeichert. Hat sie einen anderen Haupttyp (board): Build Optionen umstellen,
-            Verbindung trennen, COM Port im Blatt zuruecksetzen (auch Classic <-> Uno), danach fragen, ob nach der LichtMaschine gesucht werden soll (Ja: Geraeteauswahl, sie zeigt
+            Verbindung trennen, COM Port im Blatt zuruecksetzen (auch Classic <-> Uno), danach sofort die Geraeteauswahl oeffnen (v1.96, ohne Rueckfrage; sie zeigt
             nur Geraete des neuen Typs). True: Haupttyp gewechselt."""  # v1.80
             ent = device_entry(device_groups(), new_key)  # v1.80
             if ent is None:  # v1.80

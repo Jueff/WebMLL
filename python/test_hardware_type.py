@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'
+#   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'; Texte der Rueckfrage aus der Pruefung der Uebersetzungen entfernt
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Haupttyp der Lichtmaschine in den Hardware Optionen (web_form_options 1.80) und Geraeteauswahl nur mit Geraeten des eingestellten Typs (web_form_comport 1.52)
 # ----------------------------------------------------------------------------------------------
@@ -422,8 +422,7 @@ class MainTypeTests(Base):
 class TranslationTests(unittest.TestCase):
     TEXTS = ["Anderes MobaLedLib Gerät verwenden?", "Ja, verwenden",
              "An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?",  # v5.74
-             "Gerät", "keine Schnittstelle gewählt", "an {port}", "Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?",  # v5.74
-             "Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt."]  # v5.74
+             "Gerät", "keine Schnittstelle gewählt", "an {port}"]  # v1.02: die Texte der Rueckfrage nach dem Typwechsel entfallen (web_form_options 1.96)
 
     def test_all_languages(self):
         from _web import web_i18n as I
