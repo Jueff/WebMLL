@@ -1,12 +1,13 @@
-# Datei-Version: 1.32 (2026-12-13) - M07_COM_Port_New.py
+# Datei-Version: 1.33 (2026-12-14) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.32
-# Last Update:    2026-12-13
+# Version:        1.33
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-14  Abfragen der Geräteauswahl halten die Sperre nicht mehr ewig: flush() und close() laufen mit Frist (_Limited), wenn der Treiber (ESP32-S3 am nativen USB) sie nie beendet. Zeilen mit '# v1.33'
 #   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
 #   1.30  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -300,12 +301,27 @@ def _Open_Serial(Port, Board, Timeout):  # v1.13
     return T.open_port(serial, Port, T.board_needs_dtr(Board), timeout=Timeout, write_timeout=0.5, before_open=before_open, after_open=after_open)  # v1.32: nur der Pico behält DTR
 
 
+def _Limited(func, seconds=2.0):  # v1.33
+    """func() mit Frist aufrufen (flush() und close() koennen im Treiber nie zurueckkehren und die Sperre _SERIAL_LOCK ewig halten). Fehler und Fristende werden nur protokolliert."""  # v1.33
+    try:  # v1.33
+        from _web.web_serial import _call_limited  # v1.33
+        done, err = _call_limited(func, seconds)  # v1.33
+    except ImportError:                                        # noqa: BLE001  # v1.33
+        func()  # v1.33
+        return  # v1.33
+    if not done:  # v1.33
+        logging.getLogger(__name__).info("%s nach %.1f s nicht beendet, der Treiber nimmt keine Daten an oder gibt den Anschluss nicht frei", getattr(func, "__name__", "Aufruf"), seconds)  # v1.33
+    elif err is not None:  # v1.33
+        raise err  # v1.33
+
+
 def _Send(ser, text, Board, repeat=None):  # v1.32
     """Schreibt text wie die DCC-Befehle (Excel TransactMLLCommand): Wiederholung und Pause je Zeichen nach dem Typ des Geraets ('nano', 'esp32', 'pico'): Nano zweimal mit 5 ms
     je Zeichen, ESP32 und Pico einmal die ganze Zeile. repeat=1: nur einmal (wenn der Aufrufer auf eine Antwort wartet und bei Bedarf selbst wiederholt). Danach flush."""
     import serial_transport as T  # v1.32
     T.write_item(T.policy_for_board_name(Board).item(ser, text, repeat))  # v1.32
-    ser.flush()  # v1.32
+    # ser.flush()  # v1.32  # v1.33 (entfallen)
+    _Limited(ser.flush)  # v1.33: ohne Ende im Treiber haelt sonst die Sperre fest
 
 
 def _Ident_Send_Now(Port, Board, Cmd):  # v1.11
@@ -330,7 +346,7 @@ def _Ident_Send_Now(Port, Board, Cmd):  # v1.11
         finally:
             if ser is not None:
                 try:
-                    ser.close()
+                    _Limited(ser.close)  # v1.33
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -579,7 +595,7 @@ def Query_Info(Port, Board, Timeout=1.2):  # v1.11
             finally:
                 if ser is not None:
                     try:
-                        ser.close()
+                        _Limited(ser.close)  # v1.33
                     except Exception:  # noqa: BLE001
                         pass
     if con is not None:  # v1.25: aktive Verbindung benutzen (ausserhalb der Sperre: die Antwort dauert)
@@ -637,7 +653,7 @@ def Query_Nano_Info(Port, Timeout=1.5):  # v1.14
             finally:
                 if ser is not None:
                     try:
-                        ser.close()
+                        _Limited(ser.close)  # v1.33
                     except Exception:  # noqa: BLE001
                         pass
     if con is not None:  # v1.25
