@@ -7906,7 +7906,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
             import serial_transport as _ST  # v6.30
             conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
-            if _ST.type_mismatch(conn_t, sheet_t):  # v6.30
+            # if _ST.type_mismatch(conn_t, sheet_t):  # v6.30  # v6.32 (entfallen: ohne Typ in der Startmeldung galt das Gerät als Nano, z. B. ESP32 mit "no configuration")
+            if _ST.type_mismatch(_startmessage_type(), sheet_t):  # v6.32: Gerät ohne Typangabe (Startmeldung Ver 2 oder keine) gilt als unbekannt, keine Warnung
                 logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
                 ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
         except Exception:                                  # noqa: BLE001  # v6.30
@@ -8095,9 +8096,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         tok = m.group(1).upper() if m else ""  # v5.42
         return "ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano")  # v5.42
 
+    def _startmessage_type() -> str:  # v6.32: Typ laut Startmeldung ('PICO', 'ESP32', 'AM328') oder '' wenn die Meldung keinen Typ nennt (Ver 2 "no configuration", keine Meldung)
+        import serial_transport as _ST  # v6.32
+        return _ST.connected_type_from_startmessage(getattr(ctrl, "ARDUINO_startmessage", ""))  # v6.32
+
     def _connected_type_ok() -> bool:  # v5.42: passt der verbundene Typ zum Blatt?
         want = _sheet_board_type()  # v5.42
-        return (not want) or _connected_type() == want  # v5.42
+        # return (not want) or _connected_type() == want  # v5.42  # v6.32 (entfallen: Gerät ohne Typangabe in der Startmeldung galt als Nano und wurde am Hinweis-Anschluss getrennt)
+        import serial_transport as _ST  # v6.32
+        return not _ST.type_mismatch(_startmessage_type(), want)  # v6.32: unbekannter Typ (kein Ver 3) = passt, wie in _connected_type_known
 
     async def startup_autoconnect():  # v4.14
         """Beim Start (parallel zum Laden der Tabellen, im eigenen Thread): 1. die Verbindung wiederherstellen, die beim letzten Beenden aktiv war;
