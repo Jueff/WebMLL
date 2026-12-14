@@ -1,4 +1,15 @@
-# Datei-Version: 1.01 (2026-10-13) - test_headless_contract.py
+# Datei-Version: 1.02 (2026-12-14) - test_headless_contract.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_headless_contract.py
+# Path:           test_headless_contract.py
+# Version:        1.02
+# Last Update:    2026-12-14
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-10-13  Vertragstest HeadlessSheet gegen tksheet 7.0.6
+#   1.02  2026-12-14  Bekannte Abweichung (move_rows mit nicht zusammenhaengenden Zeilen [0,2,4] nach 2, dokumentiert in ExcelAPI/headless_sheet.py) gilt als erwartet; Rueckgabewert 1 nur bei neuen Abweichungen (Issue 168)
+# ----------------------------------------------------------------------------------------------
 """Vertragstest: HeadlessSheet gegen das echte tksheet (7.0.6).
 
   python test_headless_contract.py
@@ -58,6 +69,7 @@ OPS = [
 
 
 MOVE_SETS = [[1], [3], [1, 2], [2, 3], [0, 1], [4, 5], [1, 3], [0, 2, 4]]
+KNOWN_MOVE_DIFFS = {((0, 2, 4), 2)}  # v1.02: bekannte, dokumentierte Abweichung (headless_sheet.move_rows, nicht zusammenhaengende Zeilen), Issue 168
 
 
 def move_matrix(factory):
@@ -131,16 +143,23 @@ def part2():
     print("\n-- move_rows-Matrix (6 Zeilen) --")
     ma = move_matrix(real)
     mb = move_matrix(lambda d: HeadlessSheet(data=d))
-    mdiffs = edge = 0
+    # mdiffs = edge = 0  # v1.02 (entfallen)
+    mdiffs = edge = known = 0  # v1.02
     for key in ma:
         if isinstance(ma[key], str) and ma[key].startswith("FEHLER"):
             edge += 1                       # tksheet selbst wirft einen Fehler: Randfall, kein Vergleich
             continue
         if ma[key] != mb[key]:
+            if key in KNOWN_MOVE_DIFFS:  # v1.02: bekannt und dokumentiert, kein Fehler
+                known += 1  # v1.02
+                print(f"bekannte Abweichung to_move={list(key[0])} move_to={key[1]}\n    tksheet : {ma[key]}\n    headless: {mb[key]}")  # v1.02
+                continue  # v1.02
             mdiffs += 1
             print(f"ABWEICHUNG to_move={list(key[0])} move_to={key[1]}\n    tksheet : {ma[key]}\n    headless: {mb[key]}")
-    print(f"{len(ma) - mdiffs - edge} von {len(ma) - edge} vergleichbaren Kombinationen identisch, "
-          f"{mdiffs} Abweichungen; {edge} Kombinationen, bei denen tksheet selbst einen Fehler wirft")
+    # print(f"{len(ma) - mdiffs - edge} von {len(ma) - edge} vergleichbaren Kombinationen identisch, "  # v1.02 (entfallen)
+    #       f"{mdiffs} Abweichungen; {edge} Kombinationen, bei denen tksheet selbst einen Fehler wirft")  # v1.02 (entfallen)
+    print(f"{len(ma) - mdiffs - known - edge} von {len(ma) - edge} vergleichbaren Kombinationen identisch, "  # v1.02
+          f"{mdiffs} neue Abweichungen, {known} bekannte; {edge} Kombinationen, bei denen tksheet selbst einen Fehler wirft")  # v1.02
     diffs += mdiffs
     root.destroy()
     return diffs

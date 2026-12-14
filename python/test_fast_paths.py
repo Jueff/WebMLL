@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-11) - test_fast_paths.py
+# Datei-Version: 1.01 (2026-12-14) - test_fast_paths.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fast_paths.py
 # Path:           test_fast_paths.py
-# Version:        1.00
-# Last Update:    2026-12-11
+# Version:        1.01
+# Last Update:    2026-12-14
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-11  Makrosuche: DMX512 und ESP32-Erweiterung werden ueber den ganzen Text gefunden (Version 6.21)
+#   1.01  2026-12-14  test_esp32_extension: Zeilenenden vor dem Umwandeln in \r\n vereinheitlichen (Issue 168, Windows)
 # ----------------------------------------------------------------------------------------------
 """Tests fuer fast_paths.make_fast_find mit den echten Zeilen aus csv/Lib_Macros.csv"""
 import csv
@@ -54,7 +55,8 @@ class FastFindTests(unittest.TestCase):
         row = self.row_of("ESP_Extentions")
         text = self.rows[row - 1][MACRO_COL - 1]
         self.assertEqual(self.find(text), row)
-        self.assertEqual(self.find(text.replace("\n", "\r\n")), row)  # Zeilenenden aus der Tabelle
+        # self.assertEqual(self.find(text.replace("\n", "\r\n")), row)  # Zeilenenden aus der Tabelle  # v1.01 (entfallen)
+        self.assertEqual(self.find(text.replace("\r\n", "\n").replace("\n", "\r\n")), row)  # v1.01: Zeilenenden aus der Tabelle; vorher vereinheitlichen, die CSV kann schon \r\n enthalten (Issue 168)
 
     def test_normal_macro_unchanged(self):
         self.assertEqual(self.find("Const(#LED, C_ALL, SI_1, 0, 255)"), self.row_of("Const("))

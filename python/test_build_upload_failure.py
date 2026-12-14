@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-14) - test_build_upload_failure.py
+# Datei-Version: 1.01 (2026-12-14) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-14  Zeilenenden: M08_ARDUINO.py wird auf CRLF vereinheitlicht, Web_Languages.csv darf LF oder CRLF haben (nicht gemischt); unter Linux und im Cloud-Klon
+#                     scheiterten drei Tests (Issue 168). Zeilen mit '# v1.01'
 #   1.00  2026-12-14  Neu: Fehler beim Kompilieren und beim Hochladen werden unterschieden (M08_ARDUINO 1.49, Prog_Generator 1.14): Erkennung der Stufe, Fehlerzeilen des Compilers,
 #                     Meldungen mit Anzahl der Fehler und Fehlerliste, Ausgabe des Befehls in last_output, Übersetzungen in csv/Web_Languages.csv
 # ----------------------------------------------------------------------------------------------
@@ -120,7 +122,8 @@ def read(path):
         return fh.read()
 
 
-M08_SOURCE = read(M08_PATH)
+# M08_SOURCE = read(M08_PATH)  # v1.01 (entfallen)
+M08_SOURCE = read(M08_PATH).replace("\r\n", "\n").replace("\n", "\r\n")  # v1.01: Zeilenenden wie unter Windows, unabhaengig vom Auschecken (Git speichert LF; Linux, Cloud)
 
 
 def m08_namespace(**extra):
@@ -489,8 +492,10 @@ class TranslationTests(unittest.TestCase):
         with open(path, "rb") as fh:
             raw = fh.read()
         self.assertEqual(raw[:3], b"\xef\xbb\xbf")
-        self.assertTrue(raw.endswith(b"\r\n"))
-        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "gemischte Zeilenenden")
+        # self.assertTrue(raw.endswith(b"\r\n"))  # v1.01 (entfallen)
+        # self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "gemischte Zeilenenden")  # v1.01 (entfallen)
+        self.assertTrue(raw.endswith(b"\n"))  # v1.01: Windows-Auschecken CRLF, Linux LF (Git speichert LF)
+        self.assertIn(raw.count(b"\r\n"), (0, raw.count(b"\n")), "gemischte Zeilenenden")  # v1.01
         rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig")), delimiter=";"))
         keys = [r[0].replace("\r\n", "\n") for r in rows if r]
         for key in self.keys:

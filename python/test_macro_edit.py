@@ -1,14 +1,15 @@
-# Datei-Version: 1.02 (2026-11-27) - test_macro_edit.py  # v1.02
+# Datei-Version: 1.03 (2026-12-14) - test_macro_edit.py  # v1.03
 # Name: test_macro_edit.py
 # Path: test_macro_edit.py
-# Version: 1.02  # v1.02
-# Last Update: 2026-11-27
+# Version: 1.03  # v1.03
+# Last Update: 2026-12-14
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
 #   1.00  2026-11-19  Tests der Makro-Syntaxpruefung
 #   1.01  2026-11-19  Tests fuer das Neufuellen von LEDs, InCnt und LocInCh nach dem Aendern des Makros
 #   1.02  2026-11-27  Test fuer Makronamen mit Punkt (EX.IRReceiverNEC)
+#   1.03  2026-12-14  Attrappe M25 um LED_Cha_Col ergaenzt (Issue 168)
 """Tests for the syntax checks used by the configuration cell editor."""
 import ast
 import csv
@@ -246,8 +247,11 @@ class GridEditTests(unittest.IsolatedAsyncioTestCase):
             'event_col_id': lambda a: 'c11', 'M09': SimpleNamespace(CANONICAL_TOKENS=False),
             'typ_column': lambda ws: 4, 'undo_cell': lambda ws, r, c: self.data[r][c],
             'undo_row_count': lambda ws: len(self.data), 'M28': SimpleNamespace(Is_Data_Sheet=lambda ws: True),
-            'M25': SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,
-                                   InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3),  # v1.01
+            # 'M25': SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,  # v1.03 (entfallen)
+            #                        InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3),  # v1.01  # v1.03 (entfallen)
+            'M25': SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,  # v1.03
+                                   InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3,  # v1.03
+                                   LED_Cha_Col=0),  # v1.03: webmobaledlib liest seit 5.52 M25.LED_Cha_Col (Issue 168); 0 = Spalte nicht im Test
             'macro_field_values': lambda ws, text: self.field_result, 'apply_macro_fields': lambda ws, row, fields: self.applied.append((row, fields)),  # v1.01
             'macro_edit': macro_edit, 'run_in_worker': worker, 'validate_macro_text': lambda ws, text: parse_call(text),
             'correct_macro_text': correct, 'restore_grid_row': lambda ws, row: self.restored.append(('restore', row)),

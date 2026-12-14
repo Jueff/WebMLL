@@ -1,8 +1,8 @@
-# Datei-Version: 6.29 (2026-12-14) - webmobaledlib.py
+# Datei-Version: 6.30 (2026-12-14) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.29
+# Version:        6.30
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -528,6 +528,11 @@
 #   6.29  2026-12-14  Pull Requests 162 (Jueff: Simulatorkarte mit dem Finger verschiebbar, #ifdef-Schalter der Extension-Header im
 #                     Simulator-Bau, Neubau nur mit Setup simulieren) und 165 (Jueff: sechs ungenutzte Altdateien entfernt), Issue 163
 #                     (Bau-Ergebnisse in Configuration aus Repo und webmobaledlib.zip entfernt). VERSION und REQUIRED_FILES. Zeilen mit '# v6.29'
+#   6.30  2026-12-14  Pull Requests 169 (Jueff: Typwechsel oeffnet die Geraeteauswahl ohne Rueckfrage), 170 (Jueff: nach fehlgeschlagenem
+#                     Kompilieren oder Hochladen wieder mit derselben LichtMaschine verbinden, _open_connection/restore_connection), 171 (Jueff:
+#                     serielle Schicht im Modul serial_transport, Issue 164; Anschluss-Hinweis ueber Port_Hint_From_Value, gelbe Meldung bei
+#                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -950,6 +955,10 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_log.py": "1.19", "_web/web_simulator.py": "1.01", "_web/web_sim_ui.py": "1.00", "proggen/M38_Extensions.py": "1.08", "proggen/M39_Simulator.py": "1.14", "proggen/clsExtension.py": "1.02",  # v6.28 (Pull Request 159)
     "simulator_linux/build_simulator.py": "1.00", "simulator_linux/build_snapshot.py": "1.00", "simulator_linux/compiler_install.py": "1.00", "simulator_linux/sim_ext_gen.py": "1.00",  # v6.28 (Pull Request 159)
     "_web/web_simulator.py": "1.02", "proggen/M38_Extensions.py": "1.09", "proggen/M39_Simulator.py": "1.15", "simulator_linux/build_simulator.py": "1.01", "simulator_linux/sim_ext_gen.py": "1.01",  # v6.29 (Pull Request 162)
+    "serial_transport.py": "1.00", "_web/web_serial.py": "1.40", "proggen/M07_COM_Port_New.py": "1.32", "proggen/M07_COM_Port.py": "1.26",  # v6.30 (Pull Request 171, Issue 164)
+    "headless/headless_dyn_config.py": "1.11", "headless/headless_esp32_ota.py": "1.18", "headless/headless_pico.py": "1.05", "proggen/F00_mainbuttons.py": "1.04",  # v6.30 (Pull Request 171)
+    "proggen/M08_Install_FastBootLoader.py": "1.04", "_web/web_form_options.py": "1.96",  # v6.30 (Pull Requests 171, 169)
+    "proggen/M08_ARDUINO.py": "1.50", "mlpyproggen/Prog_Generator.py": "1.14", "_web/web_dialogs.py": "1.19", "headless/headless_pio_cache.py": "1.02",  # v6.30 (Pull Requests 171, 172, Issue 168)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2347,7 +2356,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.26 (2026-12-12)"  # v6.26  # v6.27 (entfallen)
 # VERSION = "6.27 (2026-12-13)"  # v6.27  # v6.28 (entfallen)
 # VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
-VERSION = "6.29 (2026-12-14)"  # v6.29
+# VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
+VERSION = "6.30 (2026-12-14)"  # v6.30
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

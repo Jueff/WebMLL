@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-14) - test_hardware_type.py
+# Datei-Version: 1.03 (2026-12-14) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-14  test_summary_has_devices_and_no_variants: Zusammenfassung auf Deutsch (use_language(0)), sonst haengt das Ergebnis von der eingestellten Sprache ab (Issue 168). Zeilen mit '# v1.03'
 #   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'; Texte der Rueckfrage aus der Pruefung der Uebersetzungen entfernt
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Haupttyp der Lichtmaschine in den Hardware Optionen (web_form_options 1.80) und Geraeteauswahl nur mit Geraeten des eingestellten Typs (web_form_comport 1.52)
@@ -411,7 +412,10 @@ class MainTypeTests(Base):
     def test_summary_has_devices_and_no_variants(self):
         import proggen.M02a_Public as M02a
         self.set_buildopt(self.M02.BOARD_UNO_NORM)
-        sm = self.opt._board_summary(M02a)
+        # sm = self.opt._board_summary(M02a)  # v1.03 (entfallen)
+        from _web import web_i18n as I  # v1.03
+        with I.use_language(0):                                                      # v1.03: Texte auf Deutsch, unabhaengig von der zuletzt eingestellten Sprache (Issue 168)
+            sm = self.opt._board_summary(M02a)  # v1.03
         self.assertEqual((sm["device"], sm["main_type"]), ("Uno", "Uno"))
         self.assertTrue(sm["device_groups"])
         self.assertIsNone(sm["variants"])

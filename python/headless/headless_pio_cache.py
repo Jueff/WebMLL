@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-30) - headless_pio_cache.py
+# Datei-Version: 1.02 (2026-12-14) - headless_pio_cache.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pio_cache.py
 # Path:           headless/headless_pio_cache.py
-# Version:        1.01
-# Last Update:    2026-11-30
+# Version:        1.02
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-14  core_dir: Laufwerk mit ntpath.splitdrive bestimmen (unter Windows gleich; so laesst sich der Windows-Zweig auch unter Linux pruefen, test_pio_core_dir, Issue 168). Zeile mit '# v1.02'
 #   1.01  2026-11-30  core_dir: unter Windows gilt wie in PlatformIO selbst (get_default_core_dir) der Ordner <Laufwerk>:\.platformio, wenn er existiert (zum Beispiel C:\.platformio
 #                     bei Umlauten im Benutzernamen); vorher wurde nur ~/.platformio gesucht und esptool.py, avrdude und die AVR-Werkzeuge nicht gefunden. Zeilen mit '# v1.01'
 #   1.00  2026-11-01  Neu: Zwischenspeicher von PlatformIO loeschen (Ordner .pio der Projekte, die dieses Programm angelegt hat, und der Download-Zwischenspeicher
@@ -27,6 +28,7 @@ ohne PlatformIO pruefbar.
 from __future__ import annotations
 
 import logging
+import ntpath  # v1.02
 import os
 import shutil
 import stat
@@ -51,7 +53,8 @@ def core_dir(env=None, home=None, windows=None, isdir=None) -> str:  # v1.01
     path = os.path.join(home if home is not None else os.path.expanduser("~"), ".platformio")  # v1.01
     windows = (os.name == "nt") if windows is None else windows  # v1.01
     if windows:  # v1.01: PlatformIO nimmt unter Windows C:\.platformio, sobald es den Ordner gibt (auch neben ~/.platformio)
-        win_core = os.path.splitdrive(path)[0] + "\\.platformio"  # v1.01
+        # win_core = os.path.splitdrive(path)[0] + "\\.platformio"  # v1.01  # v1.02 (entfallen)
+        win_core = ntpath.splitdrive(path)[0] + "\\.platformio"  # v1.02: Windows-Schreibweise auch beim Test unter Linux
         if (isdir or os.path.isdir)(win_core):  # v1.01
             return win_core  # v1.01
     return path  # v1.01
