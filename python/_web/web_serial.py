@@ -59,7 +59,8 @@
 #                     unlesbare Plattform wird einmal als Warnung protokolliert; Windows mit Python 3.10: Zeitgeberauflösung 1 ms. Zeilen mit '# v1.40'
 #                     Senden nach dem tatsächlich verbundenen Gerät (Typ aus der Startmeldung, _send_policy), das Board im Blatt ist der Rückfall.
 #                     Gelöscht: toter Zweig 'burst' im Sendethread und ARDUINO_has_readbuffer (war immer False und wurde nicht mehr gelesen)
-#                     Verbinden: die feste Wartezeit von 1 s vor der ersten Anfrage '#?' entfällt (kein Reset beim Verbinden); der Reconnect dauert damit rund 1 s weniger
+#                     Verbinden: die feste Wartezeit von 1 s vor der ersten Anfrage '#?' entfällt (kein Reset beim Verbinden); der Reconnect dauert damit rund 1 s weniger.
+#                     Die Anfrage '#?' wird wie in Excel 3.6.0 alle 100 ms wiederholt, höchstens 20 Versuche (vorher alle 1 s, 4 Versuche)
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -427,6 +428,8 @@ class SerialMixin:
 
     reconnect_interval = 1.0   # v1.27: Sekunden zwischen zwei Blicken in die Portliste
     reconnect_settle = 1.5     # v1.27: Wartezeit, nachdem der Anschluss wieder da ist (der Treiber braucht einen Moment)
+    connect_retry_interval = 0.1  # v1.40: Anfrage '#?' beim Verbinden wie Excel 3.6.0 (M07_COM_Port_New: Sleep 100 zwischen den Versuchen)
+    connect_max_tries = 20  # v1.40: wie Excel MaxTries = 20 (einschliesslich der ersten Anfrage)
     reconnect_max_wait = 1800  # v1.27: so lange (Sekunden) wird gewartet
 
     def _start_reconnect_watch(self, port, monitor):  # v1.27
@@ -1108,7 +1111,8 @@ class SerialMixin:
             trials, start = 0, time.time()
             t_query = start  # v1.39
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
-                while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt
+                # while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt  # v1.40 (entfallen)
+                while True:                                   # v1.40: wie Excel 3.6.0: Anfrage alle 100 ms, höchstens 20 Versuche
                     if self.arduino.in_waiting > 0:
                         while "\n" in txt:
                             txt = txt.split("\n")[-1]
@@ -1126,9 +1130,11 @@ class SerialMixin:
                                 self.queue.put(txt)
                                 self.determine_ARDUINO_Properties_from_Startmessage(txt)
                                 break
-                    if time.time() - start >= 1:
+                    # if time.time() - start >= 1:  # v1.40 (entfallen)
+                    if time.time() - start >= self.connect_retry_interval:  # v1.40
                         trials += 1
-                        if trials > 3:
+                        # if trials > 3:  # v1.40 (entfallen)
+                        if trials >= self.connect_max_tries:  # v1.40
                             read_error = True
                             break
                         start = time.time()
