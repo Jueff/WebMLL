@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-11-27) - Prog_Generator.py
+# Datei-Version: 1.14 (2026-12-14) - Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Prog_Generator.py
 # Path:           mlpyproggen/Prog_Generator.py
-# Version:        1.13
-# Last Update:    2026-11-27
-# Author:         Harold Linke
+# Version:        1.14
+# Last Update:    2026-12-14
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-14  execute_shell_cmd merkt die Ausgabe des letzten Befehls in last_output (Klartext). M08 wertet sie aus, um Fehler beim Kompilieren und beim Hochladen zu unterscheiden (das Log-Fenster hat seit web_log 1.16 keine Zeilenliste mehr). Zeilen mit '# v1.14'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-20  ESP32: Hinweis auf die Taste BOOT in der Meldung vor dem Hochladen (start_ARDUINO_program_cmd)
 #   1.02  2026-10-21  execute_shell_cmd: Ausgabe vollstaendig lesen (der Rest nach dem Ende des Prozesses ging verloren, zum Beispiel der Traceback von esptool); Zeichen, die nicht UTF-8 sind, ersetzen statt die Zeile zu verlieren
@@ -1152,6 +1153,7 @@ class Prog_GeneratorPage(tk.Frame):
     
     def execute_shell_cmd(self,cmd_str,message1,empty_text=True):
         self.userbreak = False
+        self.last_output = ""  # v1.14: Ausgabe dieses Befehls (fuer die Auswertung nach einem Fehler, M08.Failure_Stage)
         self.arduinoMonitorPage=self.controller.getFramebyName ("ARDUINOMonitorPage")
         if empty_text:
             self.arduinoMonitorPage.delete_text_from_textwindow()
@@ -1230,9 +1232,10 @@ class Prog_GeneratorPage(tk.Frame):
                     time.sleep(3)  # v1.03
                     continue  # v1.03
                 break  # v1.03
-            
+
+            self.last_output = "".join(collected)  # v1.14: Ausgabe des letzten Versuchs
             self.arduinoMonitorPage.update()
-            
+
             if self.userbreak:
                 rc = M40.UserBreak
             

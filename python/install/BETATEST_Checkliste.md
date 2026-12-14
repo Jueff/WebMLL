@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.85 (2026-12-14), gilt für Version 6.29*
+*Datei-Version: 4.86 (2026-12-14), gilt für Version 6.30*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -647,3 +647,10 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 538. **Schalter #define im Simulator (6.29, zu prüfen):** Im Blatt die Zeile `#define _PeterDebug` aktivieren, „Setup simulieren“. Erwartung: `build_src/sim_extensions.cpp` enthält `_PeterDebug`, die Debug-Ausgaben von P_Schedule erscheinen im Simulator-Log.
 539. **Simulator nur bei Setup simulieren (6.29, zu prüfen):** Quellen ändern (zum Beispiel einen Schalter im Blatt aktivieren), dann „Setup übertragen“. Erwartung: kein Simulator-Eintrag im Log, kein Dialog. Danach „Setup simulieren“. Erwartung: Neubau, Log und Dialog erscheinen.
 540. **Simulator ohne mitgelieferte Konfigurationsdateien (6.29, Issue 163, zu prüfen):** Frisch installiertes Release, im Ordner `Configuration` fehlen `LEDConfig.bin` und Co. „Setup simulieren“. Erwartung: Die Dateien werden erzeugt, kein Absturz.
+541. **Typwechsel öffnet die Geräteauswahl (6.30, zu prüfen):** Hardware Optionen → Reiter LichtMaschine → LichtMaschine mit anderem Haupttyp wählen (zum Beispiel Classic → Pro). Erwartung: Die Geräteauswahl erscheint sofort ohne Rückfrage und zeigt nur Geräte des neuen Typs; der COM Port ist zurückgesetzt. Bei Classic → Mini erscheint kein Dialog, der Port bleibt.
+542. **Verbindung nach fehlgeschlagenem Vorgang (6.30, zu prüfen):** Mit der LichtMaschine verbinden, dann „Setup übertragen“ (F5) mit einem Makro, das nicht kompiliert (bei ESP32 über WLAN auch: OTA mit falschem Passwort). Fehlerdialog schließen. Erwartung: Das Programm verbindet sich selbst wieder mit derselben LichtMaschine, „Mit der LichtMaschine verbunden“ erscheint, der Verbinden-Knopf ist grün.
+543. **Typ von Blatt und Gerät passt nicht (6.30, zu prüfen):** Blatt auf „Classic“ stellen, ESP32 verbinden (und umgekehrt). Erwartung: gelbe Meldung „Verbunden ist ein … das Blatt ist aber für … eingestellt“; Testtaste und Servo Test funktionieren. Bei passendem Gerät keine Meldung.
+544. **Verbinden und Trennen (6.30, zu prüfen):** Nano, ESP32 und Pico verbinden. Erwartung: Verbinden unter einer Sekunde, im Protokoll „Startmeldung erhalten nach … s“; Trennen schaltet den Knopf nach etwa 0,2 s auf Rot. Auf Linux und Raspberry Pi prüfen, ob der Nano beim Verbinden zurückgesetzt wird.
+545. **Anschluss-Hinweis im Blatt (6.30, zu prüfen):** Anschluss im Dialog wählen. Erwartung: im Blatt steht `*COM3` bzw. `*/dev/ttyUSB0`. Ein Blatt mit altem Hinweis `-3` (Import aus Excel, Windows) verbindet weiter mit COM3.
+546. **Fehler beim Kompilieren (6.30, zu prüfen):** In einer Makrozeile einen ungültigen Aufruf eintragen, „Zur LichtMaschine schicken“. Erwartung: Dialog „Kompilieren fehlgeschlagen“ mit Anzahl der Fehler; ab zwei Fehlern öffnet „Fehlerliste anzeigen“ ein rollbares Fenster mit allen Fehlerzeilen.
+547. **Fehler beim Hochladen (6.30, zu prüfen):** Einen nicht vorhandenen USB-Anschluss eintragen oder die LichtMaschine während des Hochladens abziehen. Erwartung: Dialog „Hochladen fehlgeschlagen“ mit dem Hinweis, dass das Programm erfolgreich kompiliert wurde, und der Meldung des Hochladens.

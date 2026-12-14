@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-11) - test_connection_signals.py
+# Datei-Version: 1.01 (2026-12-14) - test_connection_signals.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_connection_signals.py
 # Path:           test_connection_signals.py
-# Version:        1.00
-# Last Update:    2026-12-11
+# Version:        1.01
+# Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-14  Verbinden ohne feste Wartezeit von 1 s: Text des Protokolls 'Steuerleitungen vor der Anfrage' (web_serial 1.40). Zeilen mit '# v1.01'
 #   1.00  2026-12-11  Neu: Steuerleitungen (DTR, RTS, CTS, DSR, RI, CD) im Verbindungsprotokoll (Issue 129, web_serial 1.39)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_connection_signals.py  (mit dem Python von venv_web: braucht pyserial)
@@ -341,7 +342,8 @@ class HandshakeLogTests(unittest.TestCase):
             ctl.disconnect()
         text = "\n".join(cm.output)
         self.assertEqual((status, ok), ("ok", True))
-        self.assertIn("Steuerleitungen nach 1 s Wartezeit, vor der Anfrage '#?': DTR=0 RTS=0", text)
+        # self.assertIn("Steuerleitungen nach 1 s Wartezeit, vor der Anfrage '#?': DTR=0 RTS=0", text)  # v1.01 (entfallen)
+        self.assertIn("Steuerleitungen vor der Anfrage '#?': DTR=0 RTS=0", text)  # v1.01
         self.assertIn("Reset-Meldung des ESP32 (Boot-ROM", text)                  # Grund des Resets und Startmodus stehen im Protokoll
         self.assertIn("rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)", text)
         self.assertIn("Startmeldung erhalten nach", text)

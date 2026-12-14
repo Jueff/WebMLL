@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-12-02) - web_dialogs.py
+# Datei-Version: 1.19 (2026-12-14) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.18
-# Last Update:    2026-12-02
+# Version:        1.19
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-14  Neu: web_msgbox_scroll (X02.MsgBoxScroll): Meldung mit rollbarem Text fuer lange Listen (Fehlerliste beim Kompilieren, M08_ARDUINO 1.49). Zeilen mit # v1.19
 #   1.18  2026-12-02  Neu: update_busy(handle, text) aendert den Text des Hinweisfensters von show_busy waehrend die Aktion laeuft (Fortschrittsanzeige beim Importieren v. altem Prog.). Zeilen mit # v1.18
 #   1.17  2026-11-30  Seiten waehlen: Knoepfe Alle auswaehlen / Keine auswaehlen statt des Hakens 'Daten aus allen Seiten uebernehmen' (Wunsch aus dem Forum). Zeilen mit '# v1.17'
 #   1.16  2026-11-30  Neu: web_select_sheets (Dialog Seiten waehlen mit 'Daten aus allen Seiten uebernehmen', fuer MLL_PGF speichern). Zeilen mit '# v1.16'
@@ -332,6 +333,33 @@ def web_msgbox_labelled(ErrorMessage, msg_type=vbOKOnly, ErrorTitle="", labels=N
     return _original["MsgBox"](ErrorMessage, msg_type, ErrorTitle)
 
 
+async def _msgbox_scroll_async(prompt, msg_type, title):  # v1.19
+    from nicegui import ui  # v1.19
+    client = _bridge["client"]  # v1.19
+    with client:  # v1.19
+        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-[96vw]"):  # v1.19
+            with ui.row().classes("items-center"):  # v1.19
+                icon = icon_for(msg_type)  # v1.19
+                if icon:  # v1.19
+                    ui.icon(icon[0], color=icon[1]).classes("text-3xl")  # v1.19
+                ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.19
+            with ui.scroll_area().classes("w-full").style("height: 50vh"):  # v1.19: lange Texte rollen
+                ui.label(clean_text(prompt)).style("white-space: pre-wrap; font-family: monospace; font-size: 12px")  # v1.19
+            with ui.row().classes("justify-end w-full"):  # v1.19
+                ui.button("Schließen", on_click=lambda: dlg.submit(vbOK)).classes("mll-default mll-cancel")  # v1.19
+        result = await dlg  # v1.19
+        safe_delete(dlg)  # v1.19
+    return result  # v1.19
+
+
+def web_msgbox_scroll(ErrorMessage, msg_type=vbOKOnly, ErrorTitle=""):  # v1.19
+    """Wie MsgBox mit einem Knopf, aber der Text rollt (lange Listen)."""  # v1.19
+    _log_msgbox(ErrorMessage, ErrorTitle)  # v1.19
+    if bridge_usable():  # v1.19
+        return call_in_loop(_msgbox_scroll_async, ErrorMessage, msg_type, ErrorTitle, default=vbOK)  # v1.19
+    return _original["MsgBox"](ErrorMessage, msg_type, ErrorTitle)  # v1.19
+
+
 def web_inputbox(Message, Title="", Default=""):
     """VBA-InputBox: liefert den Text, bei Abbrechen einen leeren String."""
     if bridge_usable():
@@ -377,6 +405,7 @@ def install():
     X02.Shell = web_shell
     X02.MsgBox = web_msgbox
     X02.MsgBoxLabelled = web_msgbox_labelled  # v1.10
+    X02.MsgBoxScroll = web_msgbox_scroll  # v1.19
     install_filedialogs()
     G00.InputBox = web_inputbox
     logger.info("Web-Dialoge installiert (MsgBox, InputBox)")

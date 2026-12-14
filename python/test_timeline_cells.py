@@ -1,11 +1,12 @@
-# Datei-Version: 1.06 (2026-12-11) - test_timeline_cells.py
+# Datei-Version: 1.07 (2026-12-14) - test_timeline_cells.py
 # Name: test_timeline_cells.py
 # Path: test_timeline_cells.py
-# Version: 1.06
-# Last Update: 2026-12-11
+# Version: 1.07
+# Last Update: 2026-12-14
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.07 2026-12-14 Harold Linke: MLL_HEADLESS=1 vor allen Importen (die Zelltests laden ExcelAPI.XLA_Application vor webmobaledlib, ohne HEADLESS fehlte CWorkbook.ActiveSheet in WorkbookColorTests); unittest.main() am Ende (Issue 168)
 #   1.06 2026-12-11 moosbewohner: Physische Kanalgruppen, gemischte Ansichten und unveränderte Daten prüfen.
 #   1.05 2026-12-10 moosbewohner: Gruppenfarbe über LED-Nummer als eine Änderung prüfen. Separate RGB-Kanäle, Startfarben und Ansichtswechsel prüfen. RGB-Grafikgruppen, Startfarben und unveränderte Kanalwerte prüfen. HSV-Umschaltung mit Goto-Punkten und 15 Kanälen. RGB-Nummerierung bei allen Startkanälen und unvollständigen LEDs. Farbvorlagen speichern die Bezeichnung und behalten RGB-Werte; sieben Sprachen.
 #   1.04 2026-12-06 moosbewohner: Sofortige RGB/HSV-Umschaltung und Aktualisierungsreihenfolge prüfen.
@@ -13,6 +14,8 @@
 #   1.02 2026-12-06 moosbewohner: HSV-Werte, Gruppen und Vorschau prüfen.
 #   1.01 2026-12-06 moosbewohner: Fokusverlust darf Menü und Eingaben nicht löschen.
 #   1.00 2026-12-06 moosbewohner: RGB-Zellwerte, Bitstufen, Undo, Einfügen und Originalberechnung prüfen.
+import os  # v1.07
+os.environ['MLL_HEADLESS']='1'  # v1.07: vor allen Importen wie in webmobaledlib; die Zelltests laden ExcelAPI.XLA_Application zuerst (Issue 168)
 import unittest,csv  # v1.00
 from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
@@ -325,3 +328,7 @@ class WorkbookColorTests(unittest.TestCase):  # v1.00
         self.assertIsNotNone(loaded,(text[:200],self.ws.Name,[s.Name for s in self.page.workbook.sheets]))  # v1.00
         self.assertEqual(read_pattern(self.page,loaded).steps[0].values[:3],['15']*3)  # v1.00
         self.assertIn('Pattern',str(loaded.Cells(20,5).Value))  # v1.00
+
+
+if __name__=='__main__':  # v1.07
+    unittest.main()  # v1.07

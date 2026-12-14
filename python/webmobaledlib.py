@@ -1,8 +1,8 @@
-# Datei-Version: 6.29 (2026-12-14) - webmobaledlib.py
+# Datei-Version: 6.30 (2026-12-14) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.29
+# Version:        6.30
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -528,6 +528,11 @@
 #   6.29  2026-12-14  Pull Requests 162 (Jueff: Simulatorkarte mit dem Finger verschiebbar, #ifdef-Schalter der Extension-Header im
 #                     Simulator-Bau, Neubau nur mit Setup simulieren) und 165 (Jueff: sechs ungenutzte Altdateien entfernt), Issue 163
 #                     (Bau-Ergebnisse in Configuration aus Repo und webmobaledlib.zip entfernt). VERSION und REQUIRED_FILES. Zeilen mit '# v6.29'
+#   6.30  2026-12-14  Pull Requests 169 (Jueff: Typwechsel oeffnet die Geraeteauswahl ohne Rueckfrage), 170 (Jueff: nach fehlgeschlagenem
+#                     Kompilieren oder Hochladen wieder mit derselben LichtMaschine verbinden, _open_connection/restore_connection), 171 (Jueff:
+#                     serielle Schicht im Modul serial_transport, Issue 164; Anschluss-Hinweis ueber Port_Hint_From_Value, gelbe Meldung bei
+#                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -950,6 +955,10 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_log.py": "1.19", "_web/web_simulator.py": "1.01", "_web/web_sim_ui.py": "1.00", "proggen/M38_Extensions.py": "1.08", "proggen/M39_Simulator.py": "1.14", "proggen/clsExtension.py": "1.02",  # v6.28 (Pull Request 159)
     "simulator_linux/build_simulator.py": "1.00", "simulator_linux/build_snapshot.py": "1.00", "simulator_linux/compiler_install.py": "1.00", "simulator_linux/sim_ext_gen.py": "1.00",  # v6.28 (Pull Request 159)
     "_web/web_simulator.py": "1.02", "proggen/M38_Extensions.py": "1.09", "proggen/M39_Simulator.py": "1.15", "simulator_linux/build_simulator.py": "1.01", "simulator_linux/sim_ext_gen.py": "1.01",  # v6.29 (Pull Request 162)
+    "serial_transport.py": "1.00", "_web/web_serial.py": "1.40", "proggen/M07_COM_Port_New.py": "1.32", "proggen/M07_COM_Port.py": "1.26",  # v6.30 (Pull Request 171, Issue 164)
+    "headless/headless_dyn_config.py": "1.11", "headless/headless_esp32_ota.py": "1.18", "headless/headless_pico.py": "1.05", "proggen/F00_mainbuttons.py": "1.04",  # v6.30 (Pull Request 171)
+    "proggen/M08_Install_FastBootLoader.py": "1.04", "_web/web_form_options.py": "1.96",  # v6.30 (Pull Requests 171, 169)
+    "proggen/M08_ARDUINO.py": "1.50", "mlpyproggen/Prog_Generator.py": "1.14", "_web/web_dialogs.py": "1.19", "headless/headless_pio_cache.py": "1.02",  # v6.30 (Pull Requests 171, 172, Issue 168)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2347,7 +2356,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.26 (2026-12-12)"  # v6.26  # v6.27 (entfallen)
 # VERSION = "6.27 (2026-12-13)"  # v6.27  # v6.28 (entfallen)
 # VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
-VERSION = "6.29 (2026-12-14)"  # v6.29
+# VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
+VERSION = "6.30 (2026-12-14)"  # v6.30
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -7891,6 +7901,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             connected = False  # v2.01
         if not connected:  # v2.01
             return  # v2.01
+        try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
+            import serial_transport as _ST  # v6.30
+            conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
+            if _ST.type_mismatch(conn_t, sheet_t):  # v6.30
+                logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
+                ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
+        except Exception:                                  # noqa: BLE001  # v6.30
+            logger.debug("Typ des verbundenen Geräts nicht verglichen", exc_info=True)  # v6.30
         page = state.get(tabs.value)  # v2.01
         if page is not None and hasattr(page, "on_connected"):  # v2.01
             try:  # v2.01
@@ -8046,16 +8064,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             own = ""  # v4.14
         # return own or one(M25.COMPort_COL), one(M25.COMPrtR_COL)  # v4.14  # v4.90 (entfallen: die globale Einstellung stand vor dem Blatt)
         if _port_hint_flag():  # v5.42: negative Zahl im Blatt = Hinweis: zuerst dieser Anschluss (COM<n>)
-            hint = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v5.42
-            return ("COM" + hint[1:]) if os.name == "nt" else "", one(M25.COMPrtR_COL)  # v5.42
+            import proggen.M07_COM_Port as _M07h  # v6.30
+            return _M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)), one(M25.COMPrtR_COL)  # v6.30: Hinweis *COM3, */dev/ttyUSB0 oder -3 (Excel) auf allen Plattformen
         return one(M25.COMPort_COL) or own, one(M25.COMPrtR_COL)  # v4.90 (Issue 59): der Anschluss des aktiven Blatts hat Vorrang vor der globalen Einstellung
 
     def _port_hint_flag() -> bool:  # v5.42: Blatt hat im Anschluss der Lichtmaschine eine negative Zahl (Hinweis fuer den Auto-Reconnect)
         try:  # v5.42
-            raw = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v5.42
+            import proggen.M07_COM_Port as _M07h  # v6.30
+            return bool(_M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)))  # v6.30: *COM3, */dev/ttyUSB0 oder -3 (Excel)
         except Exception:                                  # noqa: BLE001  # v5.42
             return False  # v5.42
-        return raw.startswith("-") and raw[1:].isdigit()  # v5.42
 
     def _store_hint_port(port=""):  # v5.50: Der Anschluss im Blatt war eine negative Zahl (Hinweis) und die Verbindung ist zustande gekommen: den gefundenen Anschluss (COM3) ins Blatt eintragen
         try:  # v5.50
@@ -8319,11 +8337,44 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
         await web_sim_ui.simulate_setup(run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28
 
+    def _open_connection():  # v6.30: die offene Verbindung (Anschluss oder WLAN-Adresse, Typ) oder None
+        try:  # v6.30
+            if not ctrl.is_connection_open():  # v6.30
+                return None  # v6.30
+            return {"target": str(getattr(ctrl, "ARDUINO_current_portname", "") or ""), "wlan": bool(getattr(ctrl, "ARDUINO_IP", False)), "type": _connected_type()}  # v6.30
+        except Exception:                                  # noqa: BLE001  # v6.30
+            logger.debug("Offene Verbindung nicht ermittelt", exc_info=True)  # v6.30
+            return None  # v6.30
+
+    async def restore_connection(before):  # v6.30
+        """Nach einem fehlgeschlagenen Kompilieren oder Hochladen: wieder mit derselben LichtMaschine verbinden (USB-Anschluss oder WLAN-Adresse wie vorher). Vor dem Vorgang
+        wird die Verbindung getrennt, damit der Anschluss frei ist; die LichtMaschine selbst wurde nicht veraendert."""  # v6.30
+        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v6.30
+            if not state["busy"]:  # v6.30
+                break  # v6.30
+            await asyncio.sleep(0.1)  # v6.30
+        target = before.get("target") or ""  # v6.30
+        if before.get("wlan") and target:  # v6.30
+            password = headless_esp32_ota.load_settings().get("password", "")  # v6.30
+            ok = await run.io_bound(_silent_connect, None, None, None, (target, password))  # v6.30
+        else:  # v6.30
+            ok = await run.io_bound(_silent_connect, target or None, False, True if before.get("type") == "Pico" else None)  # v6.30
+        logger.info("Nach dem fehlgeschlagenen Vorgang wieder verbunden: %s (%s)", "ja" if ok else "nein", target or "-")  # v6.30
+        if ok:  # v6.30
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=target or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v6.30
+            after_connect()  # v6.30
+        else:  # v6.30
+            ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v6.30
+
     async def transfer_setup():  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
         ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
+        was_open = _open_connection()  # v6.30: Verbindung vor dem Vorgang merken
         await _transfer_setup()  # v4.14
+        upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30
         await connect_after_upload()  # v4.14
+        if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine laeuft mit der alten Firmware weiter, die Verbindung wieder aufbauen
+            await restore_connection(was_open)  # v6.30
 
     async def _transfer_setup():  # v4.14 (vorher transfer_setup)
         board = esp32_board()

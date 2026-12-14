@@ -1,12 +1,14 @@
-# Datei-Version: 1.24 (2026-12-12) - M07_COM_Port.py
+# Datei-Version: 1.26 (2026-12-14) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.24
-# Last Update:    2026-12-12
+# Version:        1.26
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
+#   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
 #   1.23  2026-12-11  Issue 129: DetectArduino (Nano) schreibt die Steuerleitungen (DTR, RTS, CTS ...) nach dem Öffnen, nach RTS an, nach dem DTR-Puls und vor dem Schließen ins Protokoll (nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.23'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -88,117 +90,18 @@ from vb2py.vbdebug import *
 from vb2py.vbconstants import *
 logger = logging.getLogger(__name__)  # v1.18: vbdebug (import *) ueberschreibt logger mit dem Modul vb2py.logger
 
-
-#import proggen.M02_Public as M02
-#import ExcelAPI.X02_Workbook as P01
-#import proggen.M08_ARDUINO as M08
-#import proggen.M09_Language as M09
-#import proggen.M25_Columns as M25
-#import proggen.M30_Tools as M30
-#import mlpyproggen.U01_userform as U01
-
 import proggen.M02_Public as M02
 import proggen.M02a_Public as M02a
-#import proggen.M03_Dialog as M03
-#import proggen.M06_Write_Header_LED2Var as M06LED
-#import proggen.M06_Write_Header_Sound as M06Sound
-#import proggen.M06_Write_Header as M06
 import proggen.M07_COM_Port_New as M07New
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
-#import proggen.M09_Select_Macro as M09SM
-#import proggen.M09_SelectMacro_Treeview as M09SMT
-#import proggen.M10_Par_Description as M10
-#import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25
-#import proggen.M27_Sheet_Icons as M27
-#import proggen.M28_Diverse as M28
 import proggen.M30_Tools as M30
-#import proggen.M31_Sound as M31
-#import proggen.M37_Inst_Libraries as M37
-#import proggen.M60_CheckColors as M60
-#import proggen.M70_Exp_Libraries as M70
-#import proggen.M80_Create_Multiplexer as M80
-
-#import proggen.D08_Select_COM_Port_Userform as D08
 
 import ExcelAPI.XLA_Application as P01
 import  proggen.F00_mainbuttons as F00
 
 import mlpyproggen.Prog_Generator as PG
-
-
-class DCB:
-    def __init__(self):
-        self.DCBlength = int()
-        self.BaudRate = int()
-        self.fBitFields = int()
-        self.wReserved = Integer()
-        self.XonLim = Integer()
-        self.XoffLim = Integer()
-        self.ByteSize = Byte()
-        self.Parity = Byte()
-        self.StopBits = Byte()
-        self.XonChar = Byte()
-        self.XoffChar = Byte()
-        self.ErrorChar = Byte()
-        self.EofChar = Byte()
-        self.EvtChar = Byte()
-        self.wReserved1 = Integer()
-
-class COMMCONFIG:
-    def __init__(self):
-        self.dwSize = int()
-        self.wVersion = Integer()
-        self.wReserved = Integer()
-        self.dcbx = DCB()
-        self.dwProviderSubType = int()
-        self.dwProviderOffset = int()
-        self.dwProviderSize = int()
-        self.wcProviderData = Byte()
-
-class COMMTIMEOUTS:
-    def __init__(self):
-        self.ReadIntervalTimeout = int()
-        self.ReadTotalTimeoutMultiplier = int()
-        self.ReadTotalTimeoutConstant = int()
-        self.WriteTotalTimeoutMultiplier = int()
-        self.WriteTotalTimeoutConstant = int()
-
-__ERROR_IO_INCOMPLETE = 996
-__ERROR_IO_PENDING = 997
-__GENERIC_READ = 0x80000000
-__GENERIC_WRITE = 0x40000000
-__FILE_ATTRIBUTE_NORMAL = 0x80
-__FILE_FLAG_OVERLAPPED = 0x40000000
-__FORMAT_MESSAGE_FROM_SYSTEM = 0x1000
-__OPEN_EXISTING = 3
-__COM_SETXOFF = 1
-__COM_SETXON = 2
-__COM_SETRTS = 3
-__COM_CLRRTS = 4
-__COM_SETDTR = 5
-__COM_CLRDTR = 6
-__COM_SETBREAK = 8
-__COM_CLRBREAK = 9
-__MS_CTS_ON = 0x10
-__MS_DSR_ON = 0x20
-__MS_RING_ON = 0x40
-__MS_RLSD_ON = 0x80
-__PURGE_RXABORT = 0x2
-__PURGE_RXCLEAR = 0x8
-__PURGE_TXABORT = 0x1
-__PURGE_TXCLEAR = 0x4
-__Resp_STK_OK = 0x10
-__Resp_STK_FAILED = 0x11
-__Resp_STK_INSYNC = 0x14
-__Sync_CRC_EOP = 0x20
-__Cmnd_STK_GET_PARAMETER = 0x41
-__Cmnd_STK_GET_SYNC = 0x30
-__STK_READ_SIGN = 0x75
-__Parm_STK_HW_VER = 0x80
-__Parm_STK_SW_MAJOR = 0x81
-__Parm_STK_SW_MINOR = 0x82
 
 Resp_STK_OK = b'\x10'
 Resp_STK_FAILED = b'\x11'
@@ -213,59 +116,6 @@ Parm_STK_SW_MINOR = b'\x82'
 
 CheckCOMPort_Txt = ""
 CheckCOMPort = " "#0
-
-def __Test_Get_COM():
-    Res = String()
-
-    Line = Variant()
-    #-------------------------
-    Res = F_shellExec('cmd /c mode')
-    for Line in Split(Res, vbCr):
-        Debug.Print(Line)
-
-def __Get_USB_Ports():
-    fn_return_value = None
-    Res = String()
-
-    Lines = Variant()
-
-    Line = Variant()
-
-    p = int()
-
-    ResStr = String()
-
-    Cnt = int()
-
-    ResSplit = Variant()
-
-    ResArray = vbObjectInitialize(objtype=Long)
-
-    i = int()
-    #------------------------------------------
-    # The function returns an long array with COM numbers
-    # COM-10 is allways added because otherwise the array may be empty if no other com port is detected
-    # The "find" function dosen't work on Norberts computer => Therefore it's replaced by an own find algo
-    Res = M30.F_shellExec('cmd /c mode')
-    # Achtung: Der Mode Befehl schickt einen Reset zu allen Ports
-    if Res == '':
-        # No COM port available ?
-        P01.MsgBox(M09.Get_Language_Str('Fehler: Das Abfragen der COM Ports ist fehlgeschlagen ;-('), vbCritical, M09.Get_Language_Str('Fehler beim abfragen der COM Ports'))
-        M30.EndProg()
-    Res = Replace(Res, ':', '')
-    ResStr = '-10 '
-    for Line in Split(Res, vbCr):
-        p = InStr(Line, 'COM')
-        if p > 0:
-            ResStr = ResStr + Trim(Mid(Line, p + Len('COM'), 255)) + ' '
-            Cnt = Cnt + 1
-    ResStr = M30.DelLast(ResStr)
-    ResSplit = Split(ResStr, ' ')
-    ResArray = vbObjectInitialize((Cnt,), Variant)
-    for i in vbForRange(0, Cnt):
-        ResArray[i] = P01.val(ResSplit(i))
-    fn_return_value = ResArray
-    return fn_return_value
 
 def Detect_Com_Port_and_Save_Result(Right):
     ComPortColumn = int()
@@ -297,10 +147,6 @@ def Detect_Com_Port_and_Save_Result(Right):
         DeviceSignature = 0        
         Fn_res, BuildOptions, DeviceSignature = M08.Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature) #*HL Buildoption and devicesignature are return values
         P01.Unload(F00.StatusMsg_UserForm)
-
-def __TestDetect_Com_Port():
-    #UT------------------------------
-    M07New.Detect_Com_Port(False, 'LED')
 
 def ComPortPage():
     fn_return_value = None
@@ -359,21 +205,44 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         logger.warning("Anschluss der aktiven Verbindung nicht uebernommen", exc_info=True)  # v1.13
         return False  # v1.13
 
-def Port_Hint_Number(ComPortColumn):  # v1.20
-    """Negative Zahl im Anschluss der Tabelle (zum Beispiel -3 = Hinweis: das Geraet war an COM3): die Nummer 3, sonst 0."""  # v1.20
-    raw = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)).strip().lstrip("*").strip()  # v1.20
-    m = re.fullmatch(r'-(\d+)', raw)  # v1.20
-    return int(m.group(1)) if m else 0  # v1.20
+_FORCE_DIALOG = set()  # v1.26: Spalten, deren Hinweis beim naechsten Pruefen nicht still aufgeloest werden soll (der Anwender waehlt das Geraet im Dialog)
+
+
+def Port_Hint(ComPortColumn, sheet=None):  # v1.26: sheet = Blatt, dessen Anschluss gelesen wird (Vorgabe: das Blatt der Anschluesse, ComPortPage())
+    """Hinweis im Anschluss der Tabelle (Port_Hint_From_Value): der Anschluss, an dem das Geraet zuletzt war ('COM3', '/dev/ttyUSB0'), sonst ''."""  # v1.26
+    return Port_Hint_From_Value(str((sheet if sheet is not None else ComPortPage()).Cells(M02.SH_VARS_ROW, ComPortColumn)))  # v1.26
+
+
+def Port_Hint_From_Value(value):  # v1.26
+    """Hinweis aus dem Wert des Anschlusses: der Anschluss, an dem das Geraet zuletzt war ('COM3', '/dev/ttyUSB0'), sonst ''.
+    Schreibweisen: '*COM3' und '*/dev/ttyUSB0' (neu, auf allen Plattformen), '*3' (alte Fassung) und '-3' (aus Excel importierte Dateien; die Zahl ist COM<n>, nur unter Windows)."""  # v1.26
+    raw = str(value).strip()  # v1.26
+    starred = raw.startswith("*")  # v1.26
+    name = raw.lstrip("*").strip()  # v1.26
+    if name.startswith("-") and name[1:].isdigit():  # v1.26
+        return ("COM" + name[1:]) if os.name == "nt" else ""  # v1.26
+    if not starred or name == "" or name.upper() in ("COM?", "NO DEVICE") or name.upper().startswith("IP:"):  # v1.26
+        return ""  # v1.26
+    if name.isdigit():  # v1.26
+        return ("COM" + name) if os.name == "nt" else ""  # v1.26
+    return name  # v1.26
+
+
+def Force_Port_Dialog(ComPortColumn):  # v1.26
+    """Der Anwender soll das Geraet beim naechsten Pruefen im Dialog waehlen (Hochladen zum rechten Arduino, Wiederholung nach einem Fehler): der Anschluss wird als Hinweis
+    markiert (*COM3, nicht mehr verfuegbar) und der Hinweis dabei einmal nicht still aufgeloest."""  # v1.26
+    value = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn).Value)  # v1.26
+    ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = F00.port_set_busy(value)  # v1.26
+    _FORCE_DIALOG.add(ComPortColumn)  # v1.26
 
 
 def Resolve_Port_Hint(ComPortColumn):  # v1.20
-    """Der Anschluss in der Tabelle ist eine negative Zahl (-3): COM3 ist der Hinweis, an welchem Anschluss das Geraet zuletzt war.
-    Ist COM3 am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird COM3 in die Tabelle
-    eingetragen: Rueckgabe True. Sonst False (der Aufrufer laesst den Anwender das Geraet erkennen). Nur unter Windows (dort steht die Zahl fuer COM<n>)."""  # v1.20
-    number = Port_Hint_Number(ComPortColumn)  # v1.20
-    if number <= 0 or os.name != 'nt':  # v1.20
-        return False  # v1.20
-    port = "COM" + str(number)  # v1.20
+    """Der Anschluss in der Tabelle ist ein Hinweis (*COM3, */dev/ttyUSB0, -3): dort war das Geraet zuletzt.
+    Ist der Anschluss am Rechner vorhanden und passt das Geraet dort zum Typ des Blatts (LichtMaschine: Nano, ESP32 oder Pico laut Build Optionen; rechter Arduino: Nano), wird er
+    in die Tabelle eingetragen: Rueckgabe True. Sonst False (der Aufrufer laesst den Anwender das Geraet erkennen). Auf allen Plattformen."""  # v1.20  # v1.26
+    port = Port_Hint(ComPortColumn)  # v1.26
+    if not port:  # v1.26
+        return False  # v1.26
     if ComPortColumn == M25.COMPort_COL:  # v1.20
         cur = M02a.Get_BoardTyp()  # v1.20
         wanted = 'Pico' if cur == M02.HT_PICO else ('ESP32' if cur == M02.HT_ESP32 else 'Nano')  # v1.20
@@ -381,11 +250,11 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
         wanted = 'Nano'  # v1.20
     try:  # v1.20
         for cp in portlist.comports(include_links=False):  # v1.20
-            if str(cp.device).upper() == port:  # v1.20
+            if str(cp.device).upper() == port.upper():  # v1.26
                 if Classify_Port(cp) != wanted:  # v1.20
                     logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20
                     return False  # v1.20
-                ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = port  # v1.20
+                ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26
                 logger.info("Anschluss-Hinweis %s: das Geraet (%s) wurde dort gefunden, Anschluss in die Tabelle eingetragen", port, wanted)  # v1.20
                 return True  # v1.20
     except Exception:                                      # noqa: BLE001  # v1.20
@@ -479,11 +348,13 @@ def Check_USB_Port_with_Dialog(ComPortColumn):
     fn_return_value = False
     #---------------------------------------------------------------------------
     #if P01.val(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) <= 0:
+    forced = ComPortColumn in _FORCE_DIALOG  # v1.26: Force_Port_Dialog: der Anwender soll waehlen, der Hinweis wird dieses eine Mal nicht still aufgeloest
+    _FORCE_DIALOG.discard(ComPortColumn)  # v1.26
     if True: #HL not PG.global_controller.arduino or not PG.global_controller.arduino.is_open:
-        if not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Resolve_Port_Hint(ComPortColumn):  # v1.20: negative Zahl = Hinweis: das Geraet am selben Anschluss wiederfinden
+        if not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and not forced and Resolve_Port_Hint(ComPortColumn):  # v1.20: negative Zahl = Hinweis: das Geraet am selben Anschluss wiederfinden
             fn_return_value = True  # v1.20
             Mark_Port_Type_Checked(ComPortColumn)  # v1.24: Resolve_Port_Hint hat den Typ geprueft
-        elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and Port_Hint_Number(ComPortColumn) == 0 and Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)  # v1.20: mit Hinweis nicht irgendeine aktive Verbindung eintragen
+        elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)) and (forced or not Port_Hint(ComPortColumn)) and Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)  # v1.20: mit Hinweis nicht irgendeine aktive Verbindung eintragen
             fn_return_value = True  # v1.13
             Mark_Port_Type_Checked(ComPortColumn)  # v1.24: der Anschluss der aktiven Verbindung passt zum Board
         elif not F00.port_is_available(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)):  # v1.13
@@ -502,7 +373,7 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
     """Der in der Tabelle eingetragene USB-Anschluss muss am Rechner existieren (sonst scheitert das Hochladen erst nach dem langen Build mit 'port doesn't exist').
     Existiert er nicht und haengt genau ein Board des eingestellten Typs am Rechner, wird dessen Anschluss in die Tabelle eingetragen.
     Rueckgabe: Name des Anschlusses oder '' (kein passender Anschluss; der Aufrufer meldet das)."""  # v1.14
-    if Port_Hint_Number(ComPortColumn):  # v1.20: negative Zahl = Hinweis: nur dieser Anschluss; klappt das nicht, soll der Anwender das Geraet erkennen lassen (kein anderes Board eintragen)
+    if Port_Hint(ComPortColumn):  # v1.26: Hinweis (*COM3, -3): nur dieser Anschluss; klappt das nicht, soll der Anwender das Geraet erkennen lassen (kein anderes Board eintragen)
         if not Resolve_Port_Hint(ComPortColumn):  # v1.20
             return ""  # v1.20
     port = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn)).strip().lstrip("*").strip()  # v1.14
@@ -523,11 +394,6 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
     return ""  # v1.14
 
 
-def __Test_Check_USB_Port_with_Dialog():
-    # 30.12.19:
-    #UT------------------------------------------
-    M25.Make_sure_that_Col_Variables_match()
-    Debug.Print(Check_USB_Port_with_Dialog(M25.COMPort_COL))
     # Left Arduino
     #Debug.Print Check_USB_Port_with_Dialog(COMPrtR_COL)   ' Right Arduino
     # Right Arduino
@@ -553,156 +419,16 @@ def Get_USB_Port_with_Dialog(right=VBMissingArgument):
     fn_return_value = with_0.Value
     return fn_return_value
 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Port - ByVal 
-def InitComPort(Port, Settings):
-    #-------------------------------------------------------------
-    if NativeInitComPort(Port, Settings, 100):
-        return
-    # if previous method failed use command shell and mode command to set serial options
-    F_shellRun('cmd /c mode com' + Port + ' ' + Settings, 0, True)
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Port - ByVal 
-def NativeInitComPort(Port, Settings, readTimeout):
-    fn_return_value = None
-    DCB = DCB()
-
-    Result = Variant()
-
-    handle = int()
-    #------------------------------------------------------------------------------------------------
-    handle = 0
-    Result = 0
-    # VB2PY (UntranslatedCode) On Error GoTo NativeError
-    handle = CreateFile('\\\\.\\COM' + Port, 0, 0, 0, __OPEN_EXISTING, __FILE_ATTRIBUTE_NORMAL, 0)
-    if handle > 0:
-        Result = BuildCommDCB(Settings, DCB)
-        if Result == 1:
-            Result = SetCommState(handle, DCB)
-        if Result == 1:
-            if GetCommTimeouts(handle, cts) == 1:
-                cts.ReadIntervalTimeout = readTimeout
-                cts.ReadTotalTimeoutConstant = readTimeout
-                cts.ReadTotalTimeoutMultiplier = 0
-                SetCommTimeouts(handle, cts)
-                fn_return_value = True
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    if handle > 0:
-        CloseHandle(( handle ))
-    return fn_return_value
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ResNames - ByRef 
-def EnumComPorts_old(Show_Unknown, ResNames, PrintDebug=True):
-    fn_return_value = None
-    Ports = vbObjectInitialize((50,), Byte)
-
-    NumberOfPorts = Byte()
-
-    Names = vbObjectInitialize((50,), String)
-
-    CountOnly = Boolean()
-
-    objItem = Variant()
-
-    ESP_Inst = Boolean()
-
-    PICO_Inst = Boolean()
-
-    Result = vbObjectInitialize(objtype=Byte)
-    #------------------------------------------------------------------------------------------------------------------------------
-    # Generate a list of COM ports which have
-    # "CH340" or "Arduino" in there name
-    # Doesn't check if the COM Port is used by an other program
-    CountOnly = True
-    NumberOfPorts = 0
-    ESP_Inst = ( M02a.Get_BoardTyp() == M02.HT_ESP32 )
-    PICO_Inst = ( M02a.Get_BoardTyp() == M02.HT_PICO )
-    for objItem in GetObject('winmgmts:\\\\.\\root\\CIMV2').ExecQuery('SELECT * FROM Win32_PnPEntity WHERE ClassGuid="{4d36e978-e325-11ce-bfc1-08002be10318}"', VBGetMissingArgument(GetObject.ExecQuery, 1), 48):
-        # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(objItem.Caption, 'CH340') > 0 or InStr(objItem.Caption, 'Arduino') > 0 or InStr(objItem.Caption, 'USB Serial Port') > 0 ) ) or ( ESP_Inst == True and InStr(objItem.Caption, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and InStr(objItem.Path_.Path, 'USB\\\\VID_2E8A&PID_000A\\') > 0 ):  # v1.02 (entfallen)
-        if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(objItem.Caption, 'CH340') > 0 or InStr(objItem.Caption, 'Arduino') > 0 or InStr(objItem.Caption, 'USB Serial Port') > 0 ) ) or ( ESP_Inst == True and InStr(objItem.Caption, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and ( InStr(objItem.Path_.Path, 'USB\\\\VID_2E8A&PID_') > 0 or InStr(objItem.Path_.Path, 'USB\\\\VID_239A&PID_813D') > 0 ) ):  # v1.02
-            # 10.11.20: Added: "Silicon Labs CP210x" for the ESP32  02.05.20: Added: "USB Serial Port" for original Nano (Frank)
-            # 21.04.21: Added: "Silicon Labs CP210x" for the PICO
-            if PrintDebug:
-                Debug.Print(objItem.Caption)
-            idx1 = InStr(objItem.Caption, '(COM')
-            if idx1 > 0:
-                idx2 = InStr(idx1 + 3, objItem.Caption, ')')
-                if idx2 > 0:
-                    portNumber = P01.val(Mid(objItem.Caption, idx1 + 4, idx2 - idx1 - 4))
-                    Ports[NumberOfPorts] = portNumber
-                    Names[NumberOfPorts] = objItem.Caption
-                    NumberOfPorts = NumberOfPorts + 1
-                    if NumberOfPorts >= UBound(Ports):
-                        break
-        else:
-            Debug.Print('Other device (Not added to result): ' + objItem.Caption)
-            # Example: "Silicon Labs CP210x USB to UART Bridge (COM10)"
-    if NumberOfPorts > 0:
-        Result = vbObjectInitialize((NumberOfPorts - 1,), Variant)
-        ResNames = vbObjectInitialize((NumberOfPorts - 1,), Variant)
-        for idx1 in vbForRange(0, NumberOfPorts - 1):
-            Result[idx1] = Ports(idx1)
-        M30.Array_BubbleSort(Result)
-        # Sort the Ports
-        # find the matching names
-        for idx1 in vbForRange(0, NumberOfPorts - 1):
-            for idx2 in vbForRange(0, NumberOfPorts - 1):
-                if Result(idx1) == Ports(idx2):
-                    ResNames[idx1] = Names(idx2)
-                    break
-        fn_return_value = Result
-    return fn_return_value
-
 import socket
 import struct
 import time
 
 sock = None
-MCAST_GRP = "224.0.0.251"
-MCAST_PORT = 5353
 query = b"\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00"  # DNS query header
 query += b"\x09_railmail\x04_tcp\x05local\x00"  # Query for _railmail._tcp.local
 query += b"\x00\x0C\x00\x01"  # Type PTR, Class IN
 
-def init_socket():
-    global sock
-    
-    # Get local IP address of the active network interface
-    try:
-        hostname = socket.gethostname()
-        local_ip = socket.gethostbyname(hostname)
-    except BaseException as e:
-        local_ip = ""
-        logging.debug(e)
-    
-    if not PG.global_controller.getConfigData("UseHostAdapter"):
-        local_ip = ""
-    
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    
-    sock.bind((local_ip, MCAST_PORT))
-    if local_ip != "":
-        mreq = struct.pack("4s4s", socket.inet_aton(MCAST_GRP), socket.inet_aton(local_ip))
-    else:
-        mreq = struct.pack("4sl", socket.inet_aton(MCAST_GRP), socket.INADDR_ANY)
-    
-    sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-
 # Funktion zum Leeren des Sockets
-def clear_socket(sock):
-    
-    sock.setblocking(False)  # Setze Socket auf non-blocking Modus
-    try:
-        while True:
-            data, addr = sock.recvfrom(1024)  # Versuche, alte Pakete zu lesen
-            #print(f"Verworfen: {addr[0]} → {data}")  # Debug-Ausgabe
-    except socket.error:
-        pass  # Keine weiteren Daten mehr im Puffer
-    finally:
-        sock.setblocking(True)  # Setze Socket zurück auf normalen Modus
-
-
-
 #starttime = time.time()
 #while True:
     #data, addr = sock.recvfrom(1024)
@@ -717,38 +443,6 @@ def clear_socket(sock):
         #starttime = time.time()
         #sock.sendto(query, (MCAST_GRP, MCAST_PORT))
 
-
-def find_devices2():
-    global sock
-    
-    init_socket()
-    clear_socket(sock)
-    
-    sock.sendto(query, (MCAST_GRP, MCAST_PORT))
-    
-    sock.settimeout(1.0) # Timeout auf 1 Sekunde setzen
-    
-    starttime = time.time()
-    
-    devices = []
-    
-    while int(time.time() - starttime) < 1:
-        try:
-            data, addr = sock.recvfrom(1024)
-            currtime = time.time() - starttime
-    
-            # Decode the binary response properly
-            decoded_response = data.decode(errors="ignore")
-            #print(f"{currtime} - Response from {addr[0]}: {decoded_response}")
-        
-            # Apply stricter filtering based on structure and presence of RailMail service name
-            if "RailMail-" in decoded_response:
-                print(f"{currtime} - Valid RailMail Response from {addr[0]}: {decoded_response}")
-                description = decoded_response[decoded_response.index("RailMail-"):-10]
-                devices.append(["IP:" + addr[0], description])
-        except:
-            pass
-    return devices
 
 # Key: instance name (string)
 # Value: dict with resolved info (e.g. host, port, [ips])
@@ -882,8 +576,6 @@ def _UD():  # v1.21: Auswerter der USB-Regeln (headless_usb_detect), erst beim A
     from headless import headless_usb_detect  # v1.21
     return headless_usb_detect  # v1.21
 
-NANO_LIKE_VIDS = (0x1A86, 0x0403, 0x2341, 0x2A03)                        # CH340/CH341, FTDI, Arduino: Hersteller der Anschluesse, an denen ein Nano oder Uno haengt (nicht: 0x10C4 Silicon Labs CP210x der ESP32, 0x2E8A Raspberry Pi)  # v1.04  # v1.21: nicht mehr benutzt (Regeln in csv/Lichtmaschinen_prop.json, detectionRules)
-
 SERVO_PORTS = {}  # v1.15: Anschluss -> Version, an denen ein PicoServo-Tiny (Servo-Modul, kein Lichtmaschinen-Board) antwortet (Query_Servo_Info)
 
 def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32 / "") anhand VID und Beschreibung, wie die Excel-Anzeige "Andere Typen"
@@ -964,70 +656,6 @@ def Check_If_Port_is_Available_And_Get_Name(PortNr, BoardType=None):  # v1.09: B
     if Res >= 0:
         fn_return_value = ResNames[Res]
     return fn_return_value
-
-def __Test_Check_If_Port_is_Available():
-    #UT------------------------------------------
-    Debug.Print(Check_If_Port_is_Available(3))
-
-def __TestDetect():
-    Ports = vbObjectInitialize(objtype=Byte)
-
-    Start = Variant()
-
-    SWMajorVersion = Byte()
-
-    SWMinorVersion = Byte()
-
-    HWVersion = Byte()
-
-    DeviceSignatur = int()
-
-    BaudRate = int()
-
-    i = Integer()
-
-    ComPort = Variant()
-
-    ComPorts = vbObjectInitialize(objtype=Byte)
-
-    Names = vbObjectInitialize(objtype=String)
-
-    Ub = int()
-    #UT---------------------
-    Start = Time
-    ComPorts, Names = EnumComPorts(False, Names)
-    # VB2PY (UntranslatedCode) On Error GoTo IsEmpty
-    Ub = UBound(ComPorts)
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    for ComPort in ComPorts:
-        for i in vbForRange(1, 2):
-            if i == 1:
-                BaudRate = 57600
-            else:
-                BaudRate = 115200
-            Debug.Print('Trying COM' + ComPort + ' with Baudrate ' + BaudRate)
-            select_0, DeviceSignatur = DetectArduino(ComPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur)
-            if (select_0 == 1):
-                Debug.Print('  Serial Port     : COM' + ComPort)
-                Debug.Print('  Serial Baudrate : ' + BaudRate)
-                Debug.Print('  Hardware Version: ' + HWVersion)
-                Debug.Print('  Firmware Version: ' + SWMajorVersion + '.' + SWMinorVersion)
-                Debug.Print('  Device signature: ')
-                if DeviceSignatur == 2004239:
-                    Debug.Print('ATMega328 ')
-                if DeviceSignatur == 0x1E9651:
-                    Debug.Print('ATMega4809 ')
-                    # 28.10.20: Jürgen
-                Debug.Print('0x' + Right('00000' + Hex(DeviceSignatur), 6) + vbCr)
-                break
-            elif (select_0 == 0):
-                pass
-            else:
-                break
-    Debug.Print('End')
-    Debug.Print('Check duration: ' + Format(Time - Start, 'hh:mm:ss'))
-    return
-    P01.MsgBox('No Arduino detected')
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignatur - ByRef 
@@ -1138,19 +766,6 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             SleepTime = 150
     return fn_return_value
 
-def __Test_Get_Arduino_Baudrate():
-    Start = Variant()
-
-    DeviceSignatur = int()
-
-    FirmwareVer = String()
-    #UT------------------------------------
-    Start = Time
-    #Debug.Print "Get_Arduino_Baudrate=" & Get_Arduino_Baudrate(6, 115200, DeviceSignatur, FirmwareVer, True)
-    Debug.Print('Get_Arduino_Baudrate=' + Get_Arduino_Baudrate(6, 57600, DeviceSignatur, FirmwareVer, True))
-    #Debug.Print "Get_Arduino_Baudrate=" & Get_Arduino_Baudrate(8, 115200, DeviceSignatur, FirmwareVer, True)  ' Matching Baudrate 3 Sec, Not matching 6 Sek
-    Debug.Print('Check duration: ' + Format(Time - Start, 'hh:mm:ss'))
-    
 def getdeviceinformation():
     logging.debug("getdeviceinformation")
     DeviceSignatur = b''
@@ -1171,94 +786,6 @@ def getdeviceinformation():
     # return False, DeviceSignatur  # v1.05 (entfallen: gab immer False zurueck, auch wenn der Bootloader die Signatur lieferte)
     return Res, DeviceSignatur  # v1.05
     
-# def DetectArduino(port,baudrate, HWVersion=255, SWMajorVersion=255, SWMinorVersion=255, DeviceSignatur=- 1, Trials=3, PrintDebug=True, SleepTime=20):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     global Cmnd_STK_GET_SYNC, CheckCOMPort_Txt  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # protocol see application note 1AVR061 here http://ww1.microchip.com/downloads/en/Appnotes/doc2525.pdf  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # Result:  1: O.K  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #          0: Give up after n trials => if no arduino is detected  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -1: can't open com port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -2: can't close and assign port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     #         -3: can't reset arduino  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     fn_return_value=0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     No_of_trials = Trials  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     logging.debug ("M07.detect_arduino: %s",port)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     no_port=None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try: # close the port if it is open and reopen it with DTR = False  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if PG.global_controller.arduino and PG.global_controller.arduino.is_open:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             PG.global_controller.arduino.close()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         # hack for Mac  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if P01.checkplatform("Darwin"):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             logging.debug("Hack for Mac: Set baudrate to 19200")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             baudrate=19200  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino = serial.Serial(no_port,baudrate=baudrate,timeout=0.2,write_timeout=1,parity=serial.PARITY_NONE,stopbits=serial.STOPBITS_ONE,bytesize=serial.EIGHTBITS)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.info("Serial-params: " + repr(PG.global_controller.arduino))  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error assigning port")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -2, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if type(port)==int:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         port_str="COM"+str(port)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         port_str = port  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser = PG.global_controller.arduino  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if ser is None:                                     # die Verbindung wurde inzwischen getrennt (zum Beispiel nach einem Schreibfehler im Sendethread): kein Absturz  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Verbindung zum Arduino ist weg")  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -2, None  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser.port = port_str  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     ser.dtr = False  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         ser.open()  # v1.01  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error opening  port "+port_str)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -1, None             # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         ser.rts = True                                  # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)  # v1.02  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     try:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino.dtr = True  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         time.sleep(0.250)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         PG.global_controller.arduino.dtr = False  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     except BaseException as e:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug(e, exc_info=True)                   # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         return -3, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     # now get in sync  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     message = Cmnd_STK_GET_SYNC  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     fn_return_value = 0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     if not(Left(CheckCOMPort_Txt, 18) == 'Arduino NANO Every'):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         fn_return_value = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         DeviceSignatur = 2004561  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         HWVersion = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         SWMajorVersion = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         SWMinorVersion = 7  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if baudrate == 115200:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             fn_return_value = 1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             fn_return_value = 0  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     else:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         for i in range (No_of_trials):  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             message = __transact(Cmnd_STK_GET_SYNC,2)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             if message == Resp_STK_INSYNC + Resp_STK_OK:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 DeviceSignatur = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 HWVersion = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 SWMajorVersion  = b''  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 SWMinorVersion  = b''              # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 res,devicesignatur = getdeviceinformation()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                 if res==True:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     fn_return_value=1  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     PG.global_controller.arduino.close()  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#                     return fn_return_value, devicesignatur  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#         if fn_return_value != 1:  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#             logging.debug("Give up after %s trials",No_of_trials)  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
-#     return fn_return_value, None  # v1.05 (entfallen: ersetzt durch _DetectArduino_once und den Rahmen DetectArduino)
 
 # ---- Verbindung zum Arduino pruefen (v1.05) --------------------------------------------------------------------------------------
 _DETECT_LOCK = threading.RLock()  # v1.05: Zeitgeber der blinkenden LEDs, Pruefung und Hochladen duerfen den Anschluss nicht gleichzeitig benutzen
@@ -1271,15 +798,6 @@ SYNC_ATTEMPTS = 10  # v1.07: Anzahl der GET_SYNC je Baudrate (jeweils neu gesend
 SYNC_RETRY_PAUSE = 0.1  # v1.07: Pause zwischen zwei GET_SYNC (dazu kommt das Lesen mit 0,2 s Zeitgrenze: etwa 0,3 s je Versuch)
 SYNC_BAUDRATES = (57600, 115200)  # v1.05: nur bei diesen Baudraten wird der Bootloader angesprochen (nicht beim Blinken mit 50 Baud)
 
-
-# def Detect_Bootloader_Enabled():  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     """Einstellung DetectBootloader (Programm Einstellungen, Spezialeinstellungen): Mit Haken wird der Bootloader des Nano angesprochen (STK500) und dadurch alt (57600) und  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     neu (115200) erkannt. Ohne Haken (Vorgabe) wird nur geprueft, ob sich der Anschluss oeffnen laesst; die Wahl des Benutzers bleibt, wie sie ist."""  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     try:  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#         value = PG.global_controller.getConfigData("DetectBootloader")  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     except Exception:                                                  # noqa: BLE001  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#         return False  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
-#     return str(value if value is not None else "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on")  # v1.05  # v1.08 (entfallen: Vorgabe war aus, Name DetectBootloader)
 
 
 BOOTLOADER_DETECTION_PARAM = "NanoBootloaderDetection"  # v1.08: Name der Einstellung (Programm Einstellungen, Spezialeinstellungen)
@@ -1363,7 +881,8 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         if P01.checkplatform("Darwin"):  # v1.05
             logging.debug("Hack for Mac: Set baudrate to 19200")  # v1.05
             baudrate = 19200  # v1.05
-        ser = serial.Serial(None, baudrate=baudrate, timeout=0.2, write_timeout=1, parity=serial.PARITY_NONE, stopbits=serial.STOPBITS_ONE, bytesize=serial.EIGHTBITS)  # v1.05
+        import serial_transport as T  # v1.25: Anlegen, Öffnen und Reset-Puls gemeinsam mit web_serial (DTR/RTS-Regeln an einer Stelle)
+        ser = T.make_port(serial, None, baudrate, 0.2, 1)  # v1.25: 8N1, Zeitgrenzen wie bisher
         PG.global_controller.arduino = ser  # v1.05: __transact und getdeviceinformation arbeiten mit dieser Verbindung
         logging.info("Serial-params: " + repr(ser))  # v1.05
     except BaseException as e:                                         # noqa: BLE001  # v1.05
@@ -1374,22 +893,15 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
     try:  # v1.05: ab hier wird die Verbindung in jedem Fall wieder geschlossen
         try:  # v1.05
             ser.port = port_str  # v1.05
-            ser.dtr = False  # v1.05
-            ser.open()  # v1.05
+            T.open_prepared(ser, False, rts_on=True)  # v1.25: DTR aus vor open(), RTS bleibt beim pyserial-Standard (an)
             logging.info("M07.detect_arduino %s: nach open() (DTR aus, RTS nach pyserial-Standard): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug("M07.detect_arduino: Error opening  port " + str(port_str))  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
             return -1, None  # v1.05
         try:  # v1.05
-            ser.rts = True                                  # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen  # v1.05
-            logging.info("M07.detect_arduino %s: RTS an: %s", port_str, _Signals(ser))  # v1.23
-        except BaseException as e:                                     # noqa: BLE001  # v1.05
-            logging.debug(e, exc_info=True)  # v1.05
-        try:  # v1.05
-            ser.dtr = True  # v1.05
-            time.sleep(0.250)  # v1.05
-            ser.dtr = False  # v1.05
+            # 11.02.26: Version K - manche Module brauchen RTS high, um senden zu duerfen; danach DTR-Puls von 250 ms (der Reset-Puls der Erkennung bleibt wie in Excel)
+            T.pulse_nano_reset(ser, 0.250, time.sleep, lambda s: logging.info("M07.detect_arduino %s: RTS an: %s", port_str, _Signals(s)))  # v1.25
             logging.info("M07.detect_arduino %s: nach dem DTR-Puls (RTS bleibt an): %s", port_str, _Signals(ser))  # v1.23
         except BaseException as e:                                     # noqa: BLE001  # v1.05
             logging.debug(e, exc_info=True)  # v1.05
@@ -1437,102 +949,6 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
         logging.info("M07.detect_arduino %s: vor dem Schließen: %s", port_str, _Signals(ser))  # v1.23
         _Close_Quiet(ser)  # v1.05
 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Port - ByVal 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: BaudRate - ByVal 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: HWVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: SWMajorVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: SWMinorVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignatur=- 1 - ByRef 
-def DetectArduino_old(Port, BaudRate, HWVersion=255, SWMajorVersion=255, SWMinorVersion=255, DeviceSignatur=- 1, Trials=3, PrintDebug=True, SleepTime=20):
-    fn_return_value = None
-    handle = int()
-
-    i = Integer()
-
-    Result = Boolean()
-    #---------------------------------------------------------------------------
-    # protocol see application note 1AVR061 here http://ww1.microchip.com/downloads/en/Appnotes/doc2525.pdf
-    # Result:  1: O.K
-    #          0: Give up after n trials => if no arduino is detected
-    #         -1: can't open com port
-    #         -2: can't create com port file
-    #         -3: can't reset arduino
-    
-    return 1 #*HL
-
-    handle = 0
-    fn_return_value = 0
-    if PrintDebug:
-        Debug.Print('SleepTime=' + str(SleepTime))
-    if not NativeInitComPort(Port, 'BAUD=' + BaudRate + ' PARITY=N DATA=8 STOP=1 dtr=off', 500):
-        if PrintDebug:
-            Debug.Print('can\'t open com port')
-        fn_return_value = - 1
-        return fn_return_value
-    # VB2PY (UntranslatedCode) On Error GoTo NativeError
-    handle = CreateFile('\\\\.\\COM' + str(Port), __GENERIC_READ or __GENERIC_WRITE, 0, 0, __OPEN_EXISTING, __FILE_ATTRIBUTE_NORMAL, 0)
-    if handle <= 0:
-        if PrintDebug:
-            Debug.Print('can\'t create com port file')
-        fn_return_value = - 2
-        return fn_return_value
-    #if PrintDebug then Debug.Print "reset arduino"
-    Result = EscapeCommFunction(handle, __COM_SETDTR)
-    if Result:
-        DoEvents()
-        Sleep(( SleepTime )      )
-        # Bei einem meiner Arduinos funktioniert die Erkennung nicht zuverlässig mit 10 ms.    13.10.20:
-        # Mit 150ms geht es gut. Aber nur dann wenn die Konfiguration groß ist
-        # (Mainboard Test: "MB Test 1 DCC" 66 LEDs)
-        # Bei einer kleinen Konfiguration mit nur 2 LEDs geht es aber nicht mit 150 ms.
-        # Dann müssen 20 ms verwendet werden
-        # => Ich habe eine umschaltung der Wartetzeit in Get_Arduino_Baudrate() eingebaut.
-        #    Jetzt werden jeweils zwei versoche mit jeder Baudrate mit 20 ms gemacht und
-        #    danach 2 mit 150 ms.
-        #    Damit scheint es zu Funktionieren. Getestet mit 2 verschiedenen Arduinos.
-        #    Zwei mit neuem BL und einer mit altem BL.
-        #  - Zusätzlich habe ic "Trials" von 5 auf 3 reduziert weil ich beobachtet habe,
-        #    dass der Arduino entweder beim ersten oder zweiten Versuch erkannt wird
-        #    oder gar nicht erkannt wird.
-        Result = EscapeCommFunction(handle, __COM_CLRDTR)
-    if Result == False:
-        if PrintDebug:
-            Debug.Print('can\'t reset arduino')
-            # I never get this message ?
-        CloseHandle(( handle ))
-        fn_return_value = - 3
-        return fn_return_value
-    DoEvents()
-    if Left(CheckCOMPort_Txt, 18) == 'Arduino NANO Every':
-        fn_return_value = 1
-        DeviceSignatur = 2004561
-        HWVersion = 1
-        SWMajorVersion = 1
-        SWMinorVersion = 7
-        if BaudRate == 115200:
-            fn_return_value = 1
-        else:
-            fn_return_value = 0
-    else:
-        for i in vbForRange(1, Trials):
-            message = __Transact(handle, Chr(__Cmnd_STK_GET_SYNC), 2)
-            if UBound(message) == 1:
-                if message(0) == __Resp_STK_INSYNC and message(1) == __Resp_STK_OK:
-                    #if PrintDebug then Debug.Print "in sync with arduino"
-                    if __GetDeviceInformation(handle, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur):
-                        fn_return_value = 1
-                        if PrintDebug:
-                            Debug.Print('Detected after ' + i + ' trials')
-                        break
-                    #Exit For                                                           ' 13.10.20: Old position
-    if DetectArduino() != 1:
-        if PrintDebug:
-            Debug.Print('Give up after ' + Trials + ' trials')
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    if handle > 0:
-        CloseHandle(( handle ))
-    return fn_return_value
-
 def __transact(bytemessage,nNumberOfBytesToRead=10, Reads=10):  # v1.07: Reads = Anzahl der Lesevorgaenge je Senden (Vorgabe wie bisher 10)
     
     bytemessage += Sync_CRC_EOP
@@ -1557,181 +973,3 @@ def __transact(bytemessage,nNumberOfBytesToRead=10, Reads=10):  # v1.07: Reads =
             return read_data
     logging.debug("M07.transact: gesendet %s, keine passende Antwort; erste empfangene Bytes: %s (%s Lesevorgaenge, %.2f s)", bytemessage.hex(" "), first_seen.hex(" ") if first_seen else "keine", no_of_trials, time.time() - started)  # v1.06
     return b''
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: handle - ByVal 
-def __Transact_old(handle, message, nNumberOfBytesToRead=10):
-    fn_return_value = None
-    CbWritten = Variant()
-
-    CbRead = Variant()
-
-    ToSend = Variant()
-
-    j = int()
-
-    Buffer = vbObjectInitialize(objtype=Byte)
-
-    Response = vbObjectInitialize(((0, 9),), Byte)
-
-    EmptyResp = vbObjectInitialize((0,), Byte)
-
-    Rc = int()
-    #-----------------------------------------------------------------------------------------------------------------------
-    message = message + Chr(__Sync_CRC_EOP)
-    ToSend = Len(message)
-    Buffer = vbObjectInitialize((ToSend,), Variant)
-    for j in vbForRange(0, ToSend - 1):
-        Buffer[j] = Asc(Mid(message, j + 1, 1))
-    #Debug.Print "nNumberOfBytesToRead = 10"
-    #nNumberOfBytesToRead = 10
-    PurgeComm(handle, __PURGE_TXABORT or __PURGE_RXABORT or __PURGE_TXCLEAR or __PURGE_RXCLEAR)
-    if WriteFile(handle, Buffer(0), ToSend, CbWritten, 0) == 0:
-        return fn_return_value
-    if CbWritten != ToSend:
-        return fn_return_value
-    fn_return_value = EmptyResp
-    while 1:
-        Rc = ReadFile(handle, Response(0), nNumberOfBytesToRead, CbRead, 0)
-        if Rc == 0 or CbRead < 1:
-            return fn_return_value
-        DoEvents()
-        if Response(0) == __Resp_STK_INSYNC and Response(CbRead - 1) == __Resp_STK_OK or Response(CbRead - 1) == __Resp_STK_FAILED:
-            resp = vbObjectInitialize(((0, CbRead - 1),), Variant)
-            for j in vbForRange(0, CbRead - 1):
-                resp[j] = Response(j)
-            fn_return_value = resp
-            return fn_return_value
-        #Debug.Print "invalid packet"
-        return fn_return_value
-    return fn_return_value
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: handle - ByVal 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: HWVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: SWMajorVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: SWMinorVersion=255 - ByRef 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DeviceSignatur=- 1 - ByRef 
-def __GetDeviceInformation(handle, HWVersion=255, SWMajorVersion=255, SWMinorVersion=255, DeviceSignatur=- 1):
-    fn_return_value = None
-    data = vbObjectInitialize(objtype=Byte)
-
-    Tmp = int()
-    #--------------------------------------------------------------------------------------------------------------------
-    # Added option to speed up by not requesting all values                     ' 04.05.20:
-    # 1 sec instead of 3 if only the DeviceSignatur is requested
-    # Attention: At least one value has to be requested
-    fn_return_value = False
-    if DeviceSignatur != - 1:
-        data = __Transact(handle, Chr(__STK_READ_SIGN), 5)
-        if UBound(data) != 4:
-            return fn_return_value
-        if data(4) != __Resp_STK_OK:
-            return fn_return_value
-        Tmp = data(1)
-        DeviceSignatur = Tmp * 65536
-        Tmp = data(2)
-        DeviceSignatur = DeviceSignatur + Tmp * 256
-        Tmp = data(3)
-        DeviceSignatur = DeviceSignatur + Tmp
-    if HWVersion != 255:
-        data = __Transact(handle, Chr(__Cmnd_STK_GET_PARAMETER) + Chr(__Parm_STK_HW_VER), 3)
-        if UBound(data) != 2:
-            return fn_return_value
-        if data(2) != __Resp_STK_OK:
-            return fn_return_value
-        HWVersion = data(1)
-    if SWMinorVersion != 255:
-        data = __Transact(handle, Chr(__Cmnd_STK_GET_PARAMETER) + Chr(__Parm_STK_SW_MAJOR), 3)
-        if UBound(data) != 2:
-            return fn_return_value
-        if data(2) != __Resp_STK_OK:
-            return fn_return_value
-        SWMajorVersion = data(1)
-    if SWMinorVersion != 255:
-        data = __Transact(handle, Chr(__Cmnd_STK_GET_PARAMETER) + Chr(__Parm_STK_SW_MINOR), 3)
-        if UBound(data) != 2:
-            return fn_return_value
-        if data(2) != __Resp_STK_OK:
-            return fn_return_value
-        SWMinorVersion = data(1)
-    fn_return_value = True
-    return fn_return_value
-
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort - ByVal 
-def SendMLLCommand(ComPort, message, UseHardwareHandshake, ShowResult):
-    fn_return_value = False
-    handle = int()
-
-    CbWritten = Variant()
-
-    CbRead = int()
-
-    t = Variant()
-
-    Repeat = Integer()
-
-    by = Byte()
-
-    Msg = String()
-    # VB2PY (UntranslatedCode) On Error GoTo serialError
-    if UseHardwareHandshake:
-        InitComPort(ComPort, 'BAUD=115200 PARITY=N DATA=8 STOP=1 dtr=off octs=on')
-    else:
-        if M02a.Get_BoardTyp() != M02.HT_PICO:
-            InitComPort(ComPort, 'BAUD=115200 PARITY=N DATA=8 STOP=1 dtr=off octs=off')
-        else:
-            InitComPort(ComPort, 'BAUD=115200 PARITY=N DATA=8 STOP=1 dtr=on octs=off')
-    UseHardwareHandshake = M30.Get_Current_Platform_Bool('UseHardwareHandshake')
-    handle = CreateFile('\\\\.\\COM' + ComPort, __GENERIC_READ or __GENERIC_WRITE, 0, 0, __OPEN_EXISTING, __FILE_ATTRIBUTE_NORMAL, 0)
-    if handle < 0:
-        Err.Raise(1, VBGetMissingArgument(Err.Raise, 1), '')
-    if M02a.Get_BoardTyp() == M02.HT_PICO:
-        EscapeCommFunction(handle, __COM_SETDTR)
-    if UseHardwareHandshake:
-        Repeat = 1
-    else:
-        Repeat = 2
-        # 03.04.20: Old: to 10
-    if DEBUG_DCCSEND:
-        Debug.Print(Format(Time, 'hh.mm.ss') + ' sending ' + Repeat + ' times to receiver: \'' + message + '\'')
-        # Debug
-    # The interrupts in the Arduino are locked while the LEDs are updatet
-    # => To avoid loosing bits maximal one byte could be send over the RS232 while the interrupts are locked
-    # The delay is calculated by:
-    # 0.9 + 0.35us + 0.3 us = 1.55us / Bit
-    # 24 Bit / LED
-    # Resttime > 50 us
-    # 256 LEDs => Delay 10 ms
-    # Send duration 11 * 10 ms = 110 ms
-    while Repeat > 0:
-        Repeat = Repeat - 1
-        for t in vbForRange(1, Len(message)):
-            by = Asc(Mid(message, t, 1))
-            WriteFile(handle, by, 1, CbWritten, 0)
-            if UseHardwareHandshake == False:
-                Sleep(10)()
-                # 03.04.20: Added delay
-    # write response(s) to the debug output
-    if 1 & ShowResult:
-        while 1:
-            by = 0
-            if ReadFile(handle, by, 1, CbRead, 0):
-                Msg = Msg + Chr(by)
-            if not (by > 0):
-                break
-        if Len(Msg) > 0:
-            Debug.Print(Format(Time, 'hh.mm.ss') + ' Response from Arduino:       \'' + Replace(Msg, vbLf, '\\n') + '\'')
-    #Close #1
-    if handle > 0:
-        CloseHandle(( handle ))
-    fn_return_value = True
-    return fn_return_value
-    if handle > 0:
-        CloseHandle(( handle ))
-    Msg = Err.Description
-    if DEBUG_DCCSEND:
-        Debug.Print(Format(Time, 'hh.mm.ss') + ' send to receiver failed with ' + Msg)
-    MsgBox(Get_Language_Str('Fehler beim senden an die serielle Schnittstelle COM') + ComPort + ':' + vbCr + '  \'' + Get_Language_Str(Msg) + '\'' + vbCr + Get_Language_Str('Eventuell ist der serielle Monitor noch offen'), vbCritical, Get_Language_Str('Fehler: Decoder senden fehlgeschlagen'))
-    # VB2PY (UntranslatedCode) On Error GoTo 0
-    fn_return_value = False
-    return fn_return_value
-

@@ -1,9 +1,26 @@
-Datei-Version: 1.221 (2026-12-14) - HOC_Anwender.md
-Stand: Version 6.29
+Datei-Version: 1.222 (2026-12-14) - HOC_Anwender.md
+Stand: Version 6.30
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.30 (2026-12-14): Verbindung und Fehlermeldungen
+
+Neue Funktionen:
+- Wenn Sie in den Hardware Optionen eine andere LichtMaschine wählen (zum Beispiel von Classic auf Pro), erscheint die Geräteauswahl sofort, ohne Rückfrage.
+- Die Verbindung mit der LichtMaschine baut sich schneller auf, und das Trennen dauert nicht mehr fast zwei Sekunden.
+- Passt das verbundene Gerät nicht zum Typ im Blatt (zum Beispiel ESP32 verbunden, Blatt für Nano), erscheint nach dem Verbinden ein Hinweis; gesendet wird passend zum verbundenen Gerät.
+- Der Anschluss im Blatt wird einheitlich als `*COM3` (Linux: `*/dev/ttyUSB0`) gespeichert; ältere Blätter bleiben lesbar.
+- Nach einem Fehler beim Kompilieren zeigt MobaLedLib Studio die Anzahl der Fehler und den ersten Fehler; mit „Fehlerliste anzeigen“ erscheinen alle Fehlerzeilen in einem rollbaren Fenster.
+- Scheitert nur das Hochladen, sagt die Meldung, dass das Programm erfolgreich kompiliert wurde, und nennt die Meldung des Hochladens mit Hilfen.
+
+Korrekturen:
+- Schlägt das Kompilieren oder Hochladen fehl, verbindet sich das Programm danach wieder mit der LichtMaschine, mit der es vorher verbunden war.
+- Das Senden an ESP32 und Pico nutzt nicht mehr die Pause je Zeichen, die nur für den Nano nötig ist.
+- Die allgemeine Fehlermeldung nennt nicht mehr den „rechten Arduino“.
+- Die Hinweise „Prüfung fehlgeschlagen“ und „Keine Antwort (not in sync)“ erscheinen wieder.
+- Die automatischen Tests laufen auch unter Linux ohne Fehlschläge.
 
 ## Version 6.29 (2026-12-14): Simulator auf dem iPad, Aufräumen
 

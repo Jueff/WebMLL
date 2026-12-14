@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-11-03) - M08_Install_FastBootLoader.py
+# Datei-Version: 1.04 (2026-12-14) - M08_Install_FastBootLoader.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_Install_FastBootLoader.py
 # Path:           proggen/M08_Install_FastBootLoader.py
-# Version:        1.03
-# Last Update:    2026-11-03
+# Version:        1.04
+# Last Update:    2026-12-14
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +11,7 @@
 #   1.01  2026-10-28  M02a.Get_BoardTyp und M02a.Get_SrcDirInLib (standen faelschlich bei M02); der nicht uebernommene Dialog meldet sich mit einem Hinweis statt abzustuerzen
 #   1.02  2026-11-03  Schneller Bootloader mit PlatformIO: Hinweis zu den Jumpern, ArduinoISP als fertige .hex hochladen, Bootloader mit dem avrdude von PlatformIO schreiben, danach wieder das Programm auf den rechten Arduino
 #   1.03  2026-11-03  Jeder Schritt hat im Fenster des Arduino-Monitors eine eigene Ueberschrift (Schritt 1 bis 3)
+#   1.04  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -319,7 +320,7 @@ def __Install_ArduinoISP_hex_to_Right_Arduino():  # v1.02
         M08.Show_Hex_Missing(HI.ISP_INO)  # v1.02
         return fn_return_value  # v1.02
     if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.02
-        M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value = F00.port_set_busy(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value)  # v1.02
+        M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.04
     # if M08.Compile_and_Upload_Prog_to_Arduino(HI.ISP_INO, M25.COMPrtR_COL, M25.BUILDOpRCOL, os.path.dirname(HexFile) + '/', HexFile=HexFile):  # v1.03 (entfallen)
     if M08.Compile_and_Upload_Prog_to_Arduino(HI.ISP_INO, M25.COMPrtR_COL, M25.BUILDOpRCOL, os.path.dirname(HexFile) + '/', HexFile=HexFile, StepTitle=M09.Get_Language_Str('Schritt 1 von 3: ArduinoISP auf den rechten Arduino laden')):  # v1.03
         P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R ISP'  # v1.02

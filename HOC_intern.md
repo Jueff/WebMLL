@@ -1,11 +1,58 @@
-Datei-Version: 1.219 (2026-12-14) - HOC_intern.md
-Stand: Version 6.29
+Datei-Version: 1.220 (2026-12-14) - HOC_intern.md
+Stand: Version 6.30
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.30 (2026-12-14): Pull Requests 169 bis 172, Issue 168
+
+Anlass: Pull Requests 169, 170, 171 und 172 und Issue 168 (alle Jueff), übernommen auf Wunsch von Harold („umsetzen“, 2026-12-14).
+
+**PR 169, Typwechsel:** Beim Wechsel der LichtMaschine auf einen anderen Haupttyp (Classic, Uno, Pro, Pico) in den Hardware Optionen fragte das Programm erst „Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?“. In `_web_change_main_type` (web_form_options 1.96) entfällt die Rückfrage, die Geräteauswahl öffnet sich sofort über den Handler von „Suchen“. Bei gleichem Haupttyp (zum Beispiel Classic → Mini) bleibt alles wie bisher. Zwei nicht mehr verwendete Texte aus `Web_Languages.csv` entfernt.
+
+**PR 170, Verbindung nach Fehlschlag:** Vor dem Kompilieren und Hochladen trennt `M08_ARDUINO` die Verbindung; wieder verbunden wurde nur nach erfolgreichem Upload (`connect_after_upload`, `Last_Upload["ok"]`). `transfer_setup` merkt sich jetzt die offene Verbindung (`_open_connection`: Anschluss oder WLAN-Adresse, Typ) und verbindet bei einem Fehlschlag mit `restore_connection` still wieder (USB: gleicher Anschluss, Pico mit DTR; WLAN: ESP32 mit gespeichertem Passwort), auch bei ausgeschaltetem AutoConnect.
+
+**PR 171, serielle Schicht (Issue 164):** Neues Modul `serial_transport.py` (im Ordner `python`, weil auch `headless` und `proggen` es brauchen) bündelt Sendepolicy (Nano Zeichen für Zeichen mit 5 ms Pause und zweimal; ESP32 und Pico ganze Zeile einmal ohne Pause), Servo-Test-Pausen wie VBA, Warteschlange, Öffnen und Schließen (DTR/RTS je Plattform), Reset-Pulse und `type_mismatch`. Die Policy richtet sich nach dem tatsächlich verbundenen Gerät (Startmeldung ab Ver 3), das Board im Blatt gilt als Rückfall; passt beides nicht zusammen, erscheint nach dem Verbinden eine gelbe Meldung (neuer Text). Verbinden ohne feste Wartezeit, `#?` alle 100 ms (höchstens 20 Versuche wie Excel); Trennen beendet den Empfangsthread mit `cancel_read` sofort. Anschluss-Hinweis im Blatt einheitlich `*<Anschluss>` (`Port_Hint`, `Port_Hint_From_Value`, `Force_Port_Dialog`), die Excel-Schreibweise (`*3`, `-3`) wird unter Windows weiter gelesen. Rund 860 Zeilen toter Code in `M07_COM_Port.py` gelöscht. Neu: `run_tests.py` (jede Testdatei in einem eigenen Prozess; mehrere Testmodule in einem Prozess melden „protocol 'loop' not known“, Ursache nicht untersucht). `release_manifest.json` ist nicht angepasst.
+
+**PR 172, Kompilier- und Hochladefehler:** `Prog_Generator.execute_shell_cmd` legt die Ausgabe in `last_output`. `M08_ARDUINO` wertet sie nach einem Fehler aus (`Failure_Stage`, `Build_Error_Lines`, `Upload_Error_Line`) und zeigt „Kompilieren fehlgeschlagen“ mit Anzahl der Fehler und rollbarer Fehlerliste (`web_msgbox_scroll`, web_dialogs 1.19) oder „Hochladen fehlgeschlagen“ mit der Meldung des Hochladens. Die alte Meldung mit dem „rechten Arduino“ entfällt. Nebenwirkung: `_lines` war seit web_log 1.16 immer leer; „Prüfung fehlgeschlagen“, „not in sync“ und die Umstellung des Pico auf mbed laufen jetzt wieder. 24 neue Texte. Beim Zusammenführen mit PR 171 trug `M08_ARDUINO.py` in beiden die Version 1.49: die Änderungen aus PR 172 sind auf 1.50 umnummeriert (Kopf und Zeilenmarken).
+
+**Issue 168, Tests:** Alle Korrekturen in den Tests, bis auf eine Zeile in `headless_pio_cache.py`. `test_fast_paths` vereinheitlicht die Zeilenenden vor dem Umwandeln in CRLF. `test_macro_edit`: die Attrappe `M25` kennt `LED_Cha_Col`. `test_headless_contract`: die dokumentierte Abweichung von tksheet (`move_rows([0,2,4], 2)`) gilt als erwartet, Rückgabewert 1 nur bei neuen Abweichungen. `test_timeline_cells`: Ursache war die Reihenfolge der Importe, nicht `XLA_Application.py`. Die Zelltests laden `ExcelAPI.XLA_Application` vor `webmobaledlib`, `HEADLESS` war dadurch `False`; nur `ActiveSheet` vor die Bedingung zu ziehen hätte nicht gereicht (danach fehlt `Selection`). Der Test setzt jetzt `MLL_HEADLESS=1` vor allen Importen und hat `unittest.main()`; `XLA_Application.py` bleibt unverändert. Zusätzlich für Linux: `test_hardware_type` prüft die Zusammenfassung auf Deutsch (`use_language(0)`), `headless_pio_cache.core_dir` nimmt das Laufwerk mit `ntpath.splitdrive` (unter Windows gleich, `test_pio_core_dir` läuft so auch unter Linux), `test_build_upload_failure` vereinheitlicht die Zeilenenden (Git speichert LF).
+
+**Tests:** Syntax aller geänderten Python-Dateien. Ganze Testsammlung unter Linux (68 Dateien, ohne tkinter): keine Fehlschläge mehr in den Unittests. Laut PRs unter Windows 11: `test_hardware_type` (27), `test_serial_transport` (69), `test_build_upload_failure` (48). Am Gerät (Jürgen): Nano, ESP32 und Pico Verbinden, Senden, Servo Test, Typ von Blatt und Gerät passt nicht (PR 171); Pico per USB mit Kompilierfehler (PR 170). Nicht geprüft: WLAN-Zweig von PR 170, Anschluss-Hinweis am Gerät, echte Läufe für PR 172, macOS, Raspberry Pi, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.30 | VERSION, REQUIRED_FILES; `_open_connection`, `restore_connection` (PR 170); Anschluss-Hinweis, gelbe Meldung bei anderem Gerätetyp (PR 171) |
+| `serial_transport.py` | 1.00 | neu: gemeinsames Transportmodul (PR 171) |
+| `_web/web_serial.py` | 1.40 | nutzt das Transportmodul, schnelleres Verbinden und Trennen (PR 171) |
+| `_web/web_form_options.py` | 1.96 | Geräteauswahl ohne Rückfrage nach Typwechsel (PR 169) |
+| `_web/web_dialogs.py` | 1.19 | `web_msgbox_scroll` (PR 172) |
+| `proggen/M07_COM_Port.py` | 1.26 | `DetectArduino` über das Transportmodul, `Port_Hint`, toter Code gelöscht (PR 171) |
+| `proggen/M07_COM_Port_New.py` | 1.32 | gleicher Sendeweg für `~MLLIDENT`, `#?`, `#X` (PR 171) |
+| `proggen/M08_ARDUINO.py` | 1.49, 1.50 | `Force_Port_Dialog` (PR 171); Kompilier- und Hochladefehler (PR 172) |
+| `proggen/M08_Install_FastBootLoader.py` | 1.04 | `Force_Port_Dialog` (PR 171) |
+| `proggen/F00_mainbuttons.py` | 1.04 | Anschluss-Hinweis `*<Anschluss>` (PR 171) |
+| `mlpyproggen/Prog_Generator.py` | 1.14 | `last_output` (PR 172) |
+| `headless/headless_dyn_config.py` | 1.11 | `open_port`, `close_port` (PR 171) |
+| `headless/headless_esp32_ota.py` | 1.18 | `open_port`, `pulse_esp32_reset` (PR 171) |
+| `headless/headless_pico.py` | 1.05 | 1200-Baud-Berührung über `open_port` (PR 171) |
+| `headless/headless_pio_cache.py` | 1.02 | `ntpath.splitdrive` (Issue 168) |
+| `csv/Web_Languages.csv` | – | 2 Texte entfernt (PR 169), 1 neu (PR 171), 24 neu (PR 172) |
+| `run_tests.py` | 1.00 | neu: alle Testdateien, je eine in eigenem Prozess (PR 171) |
+| `test_serial_transport.py` | 1.00 | neu, 69 Tests (PR 171) |
+| `test_build_upload_failure.py` | 1.01 | neu, 48 Tests (PR 172); Zeilenenden (Issue 168) |
+| `test_port_hint.py`, `test_servo_slider.py`, `test_connection_signals.py` | 1.02, 1.07, 1.01 | angepasst (PR 171) |
+| `test_hardware_type.py` | 1.02, 1.03 | angepasst (PR 169); Zusammenfassung auf Deutsch (Issue 168) |
+| `test_fast_paths.py` | 1.01 | Zeilenenden (Issue 168) |
+| `test_macro_edit.py` | 1.03 | `M25.LED_Cha_Col` in der Attrappe (Issue 168) |
+| `test_headless_contract.py` | 1.02 | bekannte Abweichung als erwartet (Issue 168) |
+| `test_timeline_cells.py` | 1.07 | `MLL_HEADLESS` vor den Importen, `unittest.main()` (Issue 168) |
+| `install/BETATEST_Checkliste.md` | 4.86 | Punkte 541 bis 547 |
 
 ---
 

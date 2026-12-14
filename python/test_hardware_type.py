@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-11-30) - test_hardware_type.py
+# Datei-Version: 1.03 (2026-12-14) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.01
-# Last Update:    2026-11-30
+# Version:        1.03
+# Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-14  test_summary_has_devices_and_no_variants: Zusammenfassung auf Deutsch (use_language(0)), sonst haengt das Ergebnis von der eingestellten Sprache ab (Issue 168). Zeilen mit '# v1.03'
+#   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'; Texte der Rueckfrage aus der Pruefung der Uebersetzungen entfernt
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Haupttyp der Lichtmaschine in den Hardware Optionen (web_form_options 1.80) und Geraeteauswahl nur mit Geraeten des eingestellten Typs (web_form_comport 1.52)
 # ----------------------------------------------------------------------------------------------
@@ -334,15 +336,17 @@ class MainTypeTests(Base):
         self.assertTrue(self.opt._web_change_main_type("Pro"))
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)
         self.assertEqual(self.port_cell(), "")                                        # COM Port zurueckgesetzt
-        self.assertEqual(len(self.questions), 1)                                      # Rueckfrage zur Suche
-        self.assertIn("LichtMaschine Pro", self.questions[0])                          # Name aus devices  # v5.74
-        self.assertEqual(self.detects, [])                                            # Nein: keine Suche
+        # self.assertEqual(len(self.questions), 1)                                      # Rueckfrage zur Suche  # v1.02 (entfallen)
+        # self.assertIn("LichtMaschine Pro", self.questions[0])                          # Name aus devices  # v5.74  # v1.02 (entfallen)
+        # self.assertEqual(self.detects, [])                                            # Nein: keine Suche  # v1.02 (entfallen)
+        self.assertEqual(self.questions, [])                                          # v1.02: keine Rueckfrage
+        self.assertEqual(self.detects, [self.M02.BOARD_ESP32])                        # v1.02: die Geraeteauswahl erscheint sofort
         self.assertEqual(self.opt.boardlist[self.opt.rb_res["_L"].get()], self.M02.BOARD_ESP32)  # Auswahl des Formulars folgt
         self.assertEqual(self.P01.ActiveSheet.esp32_options.get("device"), "Pro")    # key im Blatt
 
     def test_change_with_search(self):
         self.set_buildopt(self.M02.BOARD_ESP32)
-        self.answer = 6                                                              # vbYes
+        # self.answer = 6                                                              # vbYes  # v1.02 (entfallen)
         self.assertTrue(self.opt._web_change_main_type("MoLLi"))
         self.assertEqual(self.detects, [self.M02.BOARD_PICO])                         # Geraeteauswahl mit dem neuen Typ
         self.assertEqual(self.opt._web_device()[0], "MoLLi")                          # das Menue zeigt die gewaehlte Lichtmaschine
@@ -408,7 +412,10 @@ class MainTypeTests(Base):
     def test_summary_has_devices_and_no_variants(self):
         import proggen.M02a_Public as M02a
         self.set_buildopt(self.M02.BOARD_UNO_NORM)
-        sm = self.opt._board_summary(M02a)
+        # sm = self.opt._board_summary(M02a)  # v1.03 (entfallen)
+        from _web import web_i18n as I  # v1.03
+        with I.use_language(0):                                                      # v1.03: Texte auf Deutsch, unabhaengig von der zuletzt eingestellten Sprache (Issue 168)
+            sm = self.opt._board_summary(M02a)  # v1.03
         self.assertEqual((sm["device"], sm["main_type"]), ("Uno", "Uno"))
         self.assertTrue(sm["device_groups"])
         self.assertIsNone(sm["variants"])
@@ -419,8 +426,7 @@ class MainTypeTests(Base):
 class TranslationTests(unittest.TestCase):
     TEXTS = ["Anderes MobaLedLib Gerät verwenden?", "Ja, verwenden",
              "An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?",  # v5.74
-             "Gerät", "keine Schnittstelle gewählt", "an {port}", "Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?",  # v5.74
-             "Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt."]  # v5.74
+             "Gerät", "keine Schnittstelle gewählt", "an {port}"]  # v1.02: die Texte der Rueckfrage nach dem Typwechsel entfallen (web_form_options 1.96)
 
     def test_all_languages(self):
         from _web import web_i18n as I
