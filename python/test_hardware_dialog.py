@@ -112,6 +112,19 @@ class PortDialogTests(unittest.TestCase):
         self.assertEqual(form._sel_dev, "COM7")  # v1.01: dann der gespeicherte (offline)
         self.assertEqual(FakeM07.CheckCOMPort, "999")  # v1.01: offline: nichts blinken lassen
 
+    def test_offline_row_follows_plug_and_unplug(self):  # v6.32: Geraet waehrend des offenen Dialogs ein-/ausstecken
+        form = make_form()
+        form._stored_port = "COM7"
+        all_ports = list(FakeM07.ports)
+        for plugged, expected in (([], [("Classic", "COM7", True)]),
+                                  (["COM3"], [("Classic", "COM3", False)]),
+                                  ([], [("Classic", "COM7", True)]),
+                                  (["COM3"], [("Classic", "COM3", False)])):
+            FakeM07.ports = [p for p in all_ports if p.device in plugged]
+            form._compute_new()
+            self.assertEqual(self.rows(form), expected, plugged)
+            self.assertEqual(form._sel_dev, expected[0][1], plugged)  # das angeschlossene Geraet bzw. der gespeicherte Anschluss ist gewaehlt
+
     def test_unknown_ports_only_with_checkbox(self):
         form = make_form()
         form._compute_new()
