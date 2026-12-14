@@ -301,7 +301,8 @@ class DialogTests(unittest.TestCase):
         calls = self.run_build(COMPILE_ERROR, answer=1)
         self.assertEqual([c[0] for c in calls], ["labelled", "scroll"])
         self.assertEqual(calls[1][3], "Fehlerliste")
-        self.assertEqual(calls[1][1].split("\r"), ["main.cpp:21:5: error: 'Foo' was not declared in this scope", "Bar.h:12:10: fatal error: Baz.h: No such file or directory"])
+        self.assertEqual(calls[1][1].split("\r"), ["src\\main.cpp:21:5: error: 'Foo' was not declared in this scope",
+                                                    "C:\\Users\\Jürgen\\Documents\\Arduino\\libraries\\MobaLedLib\\src\\Bar.h:12:10: fatal error: Baz.h: No such file or directory"])  # volle Pfade in der Liste
 
     def test_close_shows_no_list(self):
         self.assertEqual(len(self.run_build(COMPILE_ERROR, answer=2)), 1)

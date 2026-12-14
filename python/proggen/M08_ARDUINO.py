@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.49  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.49' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Zeilen mit '# v1.49'
+#   1.49  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.49' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.49'
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 #   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
@@ -2557,12 +2557,14 @@ def Short_Error_Line(Line):  # v1.49
     return Short if len(Short) <= ERROR_LINE_MAX else Short[:ERROR_LINE_MAX - 3] + '...'  # v1.49
 
 
-def Build_Error_Lines(Output):  # v1.49
+# def Build_Error_Lines(Output):  # v1.49 (entfallen)
+def Build_Error_Lines(Output, Full=False):  # v1.49
     # Die Fehlerzeilen des Compilers und Linkers (Datei:Zeile: error: ..., undefined reference, Speicher zu klein, Error: von PlatformIO), jede nur einmal, in der Reihenfolge der Ausgabe  # v1.49
     Found = []  # v1.49
     for Line in _As_Lines(Output):  # v1.49
         if Line.strip() and BUILD_ERROR_RE.search(Line):  # v1.49
-            Short = Short_Error_Line(Line)  # v1.49
+            # Short = Short_Error_Line(Line)  # v1.49 (entfallen)
+            Short = Line.strip() if Full else Short_Error_Line(Line)  # v1.49
             if Short not in Found:  # v1.49
                 Found.append(Short)  # v1.49
     return Found  # v1.49
@@ -2617,17 +2619,18 @@ def Show_Build_Failed(Output):  # v1.49
         Head = Replace(M09.Get_Language_Str('Beim Kompilieren wurden #1# Fehler gefunden.'), '#1#', str(len(Errors)))  # v1.49
     Msg = Head + vbCr + vbCr + M09.Get_Language_Str('Erster Fehler:') + vbCr + Errors[0] + vbCr + vbCr + Tail + vbCr + vbCr + Forum  # v1.49
     Labelled = getattr(P01, 'MsgBoxLabelled', None)  # v1.49
+    Full = Build_Error_Lines(Output, True)  # v1.49
     if len(Errors) == 1:  # v1.49
         P01.MsgBox(Msg, vbCritical, Title)  # v1.49
     elif Labelled is None:  # v1.49
-        P01.MsgBox(Msg + vbCr + vbCr + Error_List_Text(Errors), vbCritical, Title)  # v1.49
+        P01.MsgBox(Msg + vbCr + vbCr + Error_List_Text(Full), vbCritical, Title)  # v1.49
     elif Labelled(Msg, vbOKCancel + vbCritical, Title, {vbOK: M09.Get_Language_Str('Fehlerliste anzeigen'), vbCancel: M09.Get_Language_Str('Schließen')}) == vbOK:  # v1.49
         # P01.MsgBox(Error_List_Text(Errors), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.49 (entfallen)
         Scroll = getattr(P01, 'MsgBoxScroll', None)  # v1.49
         if Scroll is not None:  # v1.49
-            Scroll(Error_List_Text(Errors, len(Errors)), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.49
+            Scroll(Error_List_Text(Full, len(Full)), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.49
         else:  # v1.49
-            P01.MsgBox(Error_List_Text(Errors), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.49
+            P01.MsgBox(Error_List_Text(Full), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.49
 
 
 def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.49
