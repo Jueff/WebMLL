@@ -1,12 +1,13 @@
-# Datei-Version: 1.49 (2026-12-14) - M08_ARDUINO.py
+# Datei-Version: 1.50 (2026-12-14) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.49
+# Version:        1.50
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 #   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
@@ -2512,6 +2513,149 @@ def Upload_Failed_Only_in_Verify(Lines):  # v1.13
     return any(m in text for m in UPLOAD_READ_MARKERS) and not any(m in text for m in UPLOAD_EARLY_MARKERS)  # v1.13
 
 
+# ---- Auswertung der Ausgabe eines gescheiterten Laufs: Kompilieren oder Hochladen? Welche Fehler hat der Compiler gemeldet?  # v1.50
+_ANSI_RE = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][0-9A-Za-z]')  # v1.50
+BUILD_DONE_RE = re.compile(r'Checking size|Building\s+\S*firmware\.(hex|bin|uf2)|\[SUCCESS\]|^\s*(RAM|Flash):\s+\[|Sketch uses|Der Sketch verwendet', re.I)  # v1.50
+UPLOAD_STAGE_RE = re.compile(r'^\s*(Configuring upload protocol|Looking for upload port|Uploading\s|Auto-detected:|Using manually specified:|Forcing reset|avrdude\b|esptool|picotool|Error during upload|Fehler beim Hochladen)', re.I)  # v1.50
+BUILD_ERROR_RE = re.compile(r':\d+(:\d+)?: (fatal )?error:|undefined reference to|multiple definition of|cannot find -l|region\b.*\boverflowed|will not fit in region|^\s*(fatal )?error:|UnknownPackageError', re.I)  # v1.50
+UPLOAD_ERROR_RE = re.compile(r"can'?t open|cannot open|could not open|unable to|failed|fatal|not in sync|not responding|timed out|timeout|no such|not found|permission denied|access is denied|error", re.I)  # v1.50
+_ERROR_PATH_RE = re.compile(r'^(?:[A-Za-z]:)?(?:[^:\n]*[\\/])?(?=[^\\/:\n]+:\d+)')  # v1.50
+ERROR_LIST_MAX = 12  # v1.50
+ERROR_LINE_MAX = 240  # v1.50
+
+
+def Output_Lines(Output):  # v1.50
+    # Ausgabe eines Laufs (Text) als Liste von Zeilen im Klartext: ohne Farbcodes, bei Fortschrittsanzeigen (CR) gilt die letzte Fassung der Zeile  # v1.50
+    Text = _ANSI_RE.sub('', str(Output or ''))  # v1.50
+    Lines = []  # v1.50
+    for Raw in Text.replace('\r\n', '\n').split('\n'):  # v1.50
+        Parts = [p for p in Raw.split('\r') if p.strip()]  # v1.50
+        Lines.append(Parts[-1].rstrip() if Parts else '')  # v1.50
+    return Lines  # v1.50
+
+
+def _As_Lines(Output):  # v1.50
+    # Zeilen (Texte oder Paare wie frueher in WebLog.lines) oder die ganze Ausgabe als Text  # v1.50
+    if isinstance(Output, (list, tuple)):  # v1.50
+        return [str(l[0] if isinstance(l, (tuple, list)) else l) for l in Output]  # v1.50
+    return Output_Lines(Output)  # v1.50
+
+
+def Failure_Stage(Output, HexOnly=False):  # v1.50
+    # Wo ist der Lauf gescheitert? 'build': das Programm konnte nicht gebaut werden (nichts wurde hochgeladen); 'upload': das Programm war gebaut, das Hochladen scheiterte;  # v1.50
+    # '': in der Ausgabe ist nichts zu erkennen. HexOnly: eine fertige .hex-Datei wurde hochgeladen, es wurde nichts kompiliert.  # v1.50
+    Lines = _As_Lines(Output)  # v1.50
+    if HexOnly:  # v1.50
+        return 'upload'  # v1.50
+    if any(UPLOAD_STAGE_RE.search(l) or BUILD_DONE_RE.search(l) for l in Lines):  # v1.50
+        return 'upload'  # v1.50
+    return 'build' if any(l.strip() for l in Lines) else ''  # v1.50
+
+
+def Short_Error_Line(Line):  # v1.50
+    # Fehlerzeile ohne den langen Ordnerpfad vor dem Dateinamen (der volle Pfad steht im Protokoll)  # v1.50
+    Short = _ERROR_PATH_RE.sub('', str(Line).strip(), count=1)  # v1.50
+    return Short if len(Short) <= ERROR_LINE_MAX else Short[:ERROR_LINE_MAX - 3] + '...'  # v1.50
+
+
+# def Build_Error_Lines(Output):  # v1.50 (entfallen)
+def Build_Error_Lines(Output, Full=False):  # v1.50
+    # Die Fehlerzeilen des Compilers und Linkers (Datei:Zeile: error: ..., undefined reference, Speicher zu klein, Error: von PlatformIO), jede nur einmal, in der Reihenfolge der Ausgabe  # v1.50
+    Found = []  # v1.50
+    for Line in _As_Lines(Output):  # v1.50
+        if Line.strip() and BUILD_ERROR_RE.search(Line):  # v1.50
+            # Short = Short_Error_Line(Line)  # v1.50 (entfallen)
+            Short = Line.strip() if Full else Short_Error_Line(Line)  # v1.50
+            if Short not in Found:  # v1.50
+                Found.append(Short)  # v1.50
+    return Found  # v1.50
+
+
+def Upload_Error_Line(Output, HexOnly=False):  # v1.50
+    # Die erste Fehlermeldung des Hochladens (nach dem Beginn des Hochladens bzw. nach dem fertigen Programm), '' wenn keine zu erkennen ist  # v1.50
+    Started = HexOnly  # v1.50
+    for Line in _As_Lines(Output):  # v1.50
+        Started = Started or bool(UPLOAD_STAGE_RE.search(Line) or BUILD_DONE_RE.search(Line))  # v1.50
+        if Started and Line.strip() and not Line.lstrip().startswith('***') and UPLOAD_ERROR_RE.search(Line):  # v1.50
+            return Short_Error_Line(Line)  # v1.50
+    return ''  # v1.50
+
+
+# def Error_List_Text(Errors):  # v1.50 (entfallen)
+def Error_List_Text(Errors, Limit=ERROR_LIST_MAX):  # v1.50
+    # Text fuer den Dialog Fehlerliste: die ersten Fehler, danach die Anzahl der weiteren  # v1.50
+    # Shown = Errors[:ERROR_LIST_MAX]  # v1.50 (entfallen)
+    Shown = Errors[:Limit]  # v1.50
+    Text = vbCr.join(Shown)  # v1.50
+    if len(Errors) > len(Shown):  # v1.50
+        Text += vbCr + vbCr + Replace(M09.Get_Language_Str('... und #1# weitere. Alle stehen im Protokoll (Hilfe → Logfile anzeigen).'), '#1#', str(len(Errors) - len(Shown)))  # v1.50
+    return Text  # v1.50
+
+
+def _Clear_Last_Output():  # v1.50
+    try:  # v1.50
+        PG.dialog_parent.last_output = ''  # v1.50
+    except Exception:  # v1.50
+        pass  # v1.50
+
+
+def _Last_Output():  # v1.50
+    return getattr(PG.dialog_parent, 'last_output', '') or ''  # v1.50
+
+
+def Show_Build_Failed(Output):  # v1.50
+    # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
+    Errors = Build_Error_Lines(Output)  # v1.50
+    Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
+    Tail = M09.Get_Language_Str('Das Programm konnte nicht gebaut werden. Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.') + vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
+    Forum = M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.')  # v1.50
+    if len(Errors) == 0:  # v1.50
+        upload_logger.warning('Kompilieren fehlgeschlagen: in der Ausgabe wurde keine Fehlerzeile erkannt.')  # v1.50
+        P01.MsgBox(M09.Get_Language_Str('Das Kompilieren ist fehlgeschlagen.') + vbCr + M09.Get_Language_Str('In der Ausgabe wurde keine einzelne Fehlerzeile erkannt.') + vbCr + vbCr + Tail + vbCr + vbCr + Forum, vbCritical, Title)  # v1.50
+        return  # v1.50
+    upload_logger.warning('Kompilieren fehlgeschlagen: %d Fehler, der erste: %s', len(Errors), Errors[0])  # v1.50
+    if len(Errors) == 1:  # v1.50
+        Head = M09.Get_Language_Str('Beim Kompilieren wurde 1 Fehler gefunden.')  # v1.50
+    else:  # v1.50
+        Head = Replace(M09.Get_Language_Str('Beim Kompilieren wurden #1# Fehler gefunden.'), '#1#', str(len(Errors)))  # v1.50
+    Msg = Head + vbCr + vbCr + M09.Get_Language_Str('Erster Fehler:') + vbCr + Errors[0] + vbCr + vbCr + Tail + vbCr + vbCr + Forum  # v1.50
+    Labelled = getattr(P01, 'MsgBoxLabelled', None)  # v1.50
+    Full = Build_Error_Lines(Output, True)  # v1.50
+    if len(Errors) == 1:  # v1.50
+        P01.MsgBox(Msg, vbCritical, Title)  # v1.50
+    elif Labelled is None:  # v1.50
+        P01.MsgBox(Msg + vbCr + vbCr + Error_List_Text(Full), vbCritical, Title)  # v1.50
+    elif Labelled(Msg, vbOKCancel + vbCritical, Title, {vbOK: M09.Get_Language_Str('Fehlerliste anzeigen'), vbCancel: M09.Get_Language_Str('Schließen')}) == vbOK:  # v1.50
+        # P01.MsgBox(Error_List_Text(Errors), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.50 (entfallen)
+        Scroll = getattr(P01, 'MsgBoxScroll', None)  # v1.50
+        if Scroll is not None:  # v1.50
+            Scroll(Error_List_Text(Full, len(Full)), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.50
+        else:  # v1.50
+            P01.MsgBox(Error_List_Text(Full), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.50
+
+
+def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
+    # Meldung: das Programm war gebaut (oder fertig), das Hochladen scheiterte. Right: der Arduino fuer DCC, Selectrix oder LNet.  # v1.50
+    Line = Output and Upload_Error_Line(Output, HexOnly) or ''  # v1.50
+    Msg = M09.Get_Language_Str('Das Programm konnte nicht hochgeladen werden.' if HexOnly else 'Das Programm wurde erfolgreich kompiliert, konnte aber nicht hochgeladen werden.')  # v1.50
+    if Line != '':  # v1.50
+        Msg += vbCr + vbCr + M09.Get_Language_Str('Meldung des Hochladens:') + vbCr + Line  # v1.50
+    Msg += vbCr + vbCr + M09.Get_Language_Str('Mögliche Ursachen und Hilfen:') + vbCr  # v1.50
+    Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
+    Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
+    Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
+    Msg += vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
+    Msg += vbCr + vbCr + M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.')  # v1.50
+    upload_logger.warning('Hochladen fehlgeschlagen (das Programm war gebaut): %s', Line)  # v1.50
+    P01.MsgBox(Msg, vbInformation, M09.Get_Language_Str('Hochladen fehlgeschlagen'))  # v1.50
+
+
+def Show_Failed_Generic():  # v1.50
+    # Meldung, wenn in der Ausgabe nichts zu erkennen ist (zum Beispiel wurde der Befehl nicht gestartet)  # v1.50
+    upload_logger.warning('Kompilieren oder Hochladen fehlgeschlagen: keine Ausgabe zum Auswerten.')  # v1.50
+    P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(') + vbCr + vbCr + M09.Get_Language_Str('Das Kompilieren oder Hochladen ist fehlgeschlagen, in der Ausgabe war keine Meldung zu erkennen. Zur Fehlersuche kann man die letzten Änderungen rückgängig machen und es noch einmal versuchen.') + vbCr + vbCr + M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.50
+
+
 def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, SrcDir,CreateFilesOnly=False, LEDsInUse=None, HexFile='', StepTitle=''): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files  # v1.12
     ComPort = String()
 
@@ -2664,6 +2808,7 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     
     Start = P01.Time()
     Last_Upload.update(ok=False, host='')  # v1.24
+    _Clear_Last_Output()  # v1.50
     # if Dir(SrcDir + InoName) == '':  # v1.09 (entfallen)
     if HexFile == '' and Dir(SrcDir + InoName) == '':  # v1.09
         P01.Unload(F00.StatusMsg_UserForm)
@@ -2745,7 +2890,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             Failed = True
     
     if Failed:
-        _lines = getattr(PG.global_controller.getFramebyName("ARDUINOMonitorPage"), 'lines', [])  # v1.13: Ausgabe dieses Laufs (Web); sonst leer
+        # _lines = getattr(PG.global_controller.getFramebyName("ARDUINOMonitorPage"), 'lines', [])  # v1.13: Ausgabe dieses Laufs (Web); sonst leer  # v1.50 (entfallen)
+        _lines = Output_Lines(_Last_Output())  # v1.50: Ausgabe dieses Laufs (Prog_Generator.last_output)
         if sys.platform.startswith('win') and M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Failed_Unable_To_Connect(_lines):  # v1.44: picotool findet den Pico nicht (Treiber WinUSB): beim naechsten Hochladen mbed, ohne Meldung
             _PICO_DRIVER["force_mbed"] = True  # v1.44
             upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
@@ -2756,7 +2902,14 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falsche Bootloader-Einstellung (old oder neue Version), USB-Kabel oder Anschluss.')  # v1.14
             P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LED ARDUINO, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
         else:  # v1.13
-            P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)
+            # P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)  # v1.50 (entfallen)
+            _stage = Failure_Stage(_lines, HexFile != '')  # v1.50
+            if _stage == 'build':  # v1.50
+                Show_Build_Failed(_lines)  # v1.50
+            elif _stage == 'upload':  # v1.50
+                Show_Upload_Failed(_lines, HexFile != '', Mode == 'Right')  # v1.50
+            else:  # v1.50
+                Show_Failed_Generic()  # v1.50
         M30.EndProg()
         return False
     else:
