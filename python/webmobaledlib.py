@@ -7891,6 +7891,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             connected = False  # v2.01
         if not connected:  # v2.01
             return  # v2.01
+        try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
+            import serial_transport as _ST  # v6.30
+            conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
+            if _ST.type_mismatch(conn_t, sheet_t):  # v6.30
+                logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
+                ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
+        except Exception:                                  # noqa: BLE001  # v6.30
+            logger.debug("Typ des verbundenen Geräts nicht verglichen", exc_info=True)  # v6.30
         page = state.get(tabs.value)  # v2.01
         if page is not None and hasattr(page, "on_connected"):  # v2.01
             try:  # v2.01
@@ -8046,16 +8054,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             own = ""  # v4.14
         # return own or one(M25.COMPort_COL), one(M25.COMPrtR_COL)  # v4.14  # v4.90 (entfallen: die globale Einstellung stand vor dem Blatt)
         if _port_hint_flag():  # v5.42: negative Zahl im Blatt = Hinweis: zuerst dieser Anschluss (COM<n>)
-            hint = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v5.42
-            return ("COM" + hint[1:]) if os.name == "nt" else "", one(M25.COMPrtR_COL)  # v5.42
+            import proggen.M07_COM_Port as _M07h  # v6.30
+            return _M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)), one(M25.COMPrtR_COL)  # v6.30: Hinweis *COM3, */dev/ttyUSB0 oder -3 (Excel) auf allen Plattformen
         return one(M25.COMPort_COL) or own, one(M25.COMPrtR_COL)  # v4.90 (Issue 59): der Anschluss des aktiven Blatts hat Vorrang vor der globalen Einstellung
 
     def _port_hint_flag() -> bool:  # v5.42: Blatt hat im Anschluss der Lichtmaschine eine negative Zahl (Hinweis fuer den Auto-Reconnect)
         try:  # v5.42
-            raw = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v5.42
+            import proggen.M07_COM_Port as _M07h  # v6.30
+            return bool(_M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)))  # v6.30: *COM3, */dev/ttyUSB0 oder -3 (Excel)
         except Exception:                                  # noqa: BLE001  # v5.42
             return False  # v5.42
-        return raw.startswith("-") and raw[1:].isdigit()  # v5.42
 
     def _store_hint_port(port=""):  # v5.50: Der Anschluss im Blatt war eine negative Zahl (Hinweis) und die Verbindung ist zustande gekommen: den gefundenen Anschluss (COM3) ins Blatt eintragen
         try:  # v5.50

@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-12-12) - headless_esp32_ota.py
+# Datei-Version: 1.18 (2026-12-14) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.17
-# Last Update:    2026-12-12
+# Version:        1.18
+# Last Update:    2026-12-14
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-14  wifi_usb öffnet über serial_transport.open_port (DTR und RTS vor open() aus) und löst den Neustart über transport.pulse_esp32_reset aus. Zeilen mit '# v1.18'
 #   1.17  2026-12-12  _esptool_tools: pio kann unter Windows pio.cmd im Ordner penv\mll_bin sein (Smart App Control, M08_ARDUINO 1.47); python.exe wird dann in penv\Scripts gesucht. Zeilen mit '# v1.17'
 #   1.16  2026-11-30  platformio_packages: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden); vorher Meldung 'esptool.py fehlt im PlatformIO-ESP32-Paket.', obwohl es installiert war. Zeilen mit '# v1.16'
 #   1.15  2026-11-27  run_streaming liest blockweise (read1, UTF-8) statt zeilenweise: Fortschrittsanzeigen mit CR kommen sofort und bleiben als Text erhalten (das Log-Fenster wertet sie aus, _web/web_ansi.py). Zeilen mit '# v1.15'
@@ -655,9 +656,8 @@ def wifi_usb(port, ssid=None, password=""):
             raise ValueError("Ungültiger WLAN-Name oder WLAN-Schlüssel.")
         command = f"!MLLWIFI JOIN {name.hex()} {key.hex()}"
 
-    device = serial.Serial(port=None, baudrate=115200, timeout=0.4, write_timeout=2)
-    device.port = port
-    device.dtr = device.rts = False
+    import serial_transport as transport  # v1.18
+    device = transport.open_port(serial, port, False, timeout=0.4, write_timeout=2)  # v1.18: DTR und RTS vor open() aus (gemeinsam mit web_serial); die Verbindung wird unten vom with-Block geschlossen
     networks = {}
     with device:
         # v1.01: Beim Oeffnen des Anschlusses startet der ESP32 oft neu (CP210x/Windows). Bis er wieder laeuft,
@@ -665,10 +665,7 @@ def wifi_usb(port, ssid=None, password=""):
         # bis die erste Antwort kommt. JOIN wird nur einmal gesendet (er wuerde bei jeder Wiederholung neu verbinden).
         received = []
         try:                                                        # v1.03: Neustart ueber RTS (EN-Leitung), DTR bleibt aus (GPIO0 = normaler Start)
-            device.dtr = False
-            device.rts = True
-            time.sleep(0.15)
-            device.rts = False
+            transport.pulse_esp32_reset(device)  # v1.18: DTR aus, RTS 150 ms an, dann aus
         except (OSError, ValueError, serial.SerialException):
             pass
         boot_end = time.monotonic() + 3.0                          # Start des ESP32 mitlesen (ROM-Meldungen, Firmware, Abstuerze)

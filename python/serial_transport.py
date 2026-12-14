@@ -1,0 +1,440 @@
+# Datei-Version: 1.00 (2026-12-13) - serial_transport.py
+# ----------------------------------------------------------------------------------------------
+# Name:           serial_transport.py
+# Path:           serial_transport.py
+# Version:        1.00
+# Last Update:    2026-12-13
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
+#                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
+#                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
+#                     esp32_reset_hint (Protokoll der Steuerleitungen), PORT_ACCESS_LOCK, ensure_fine_timer (Windows mit Python 3.10), pulse_esp32_reset (Neustart über RTS), make_port und open_prepared (Anlegen und Öffnen getrennt), pulse_nano_reset (Reset-Puls der Nano-Erkennung), connected_type_from_startmessage (Sendepolicy nach dem verbundenen Gerät, Blatt als Rückfall)
+# ----------------------------------------------------------------------------------------------
+"""Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine an einer Stelle.
+
+Vorlage ist Excel 3.6.0 (Prog_Generator_MobaLedLib.xlsm: M07_COM_Port.DoTransactMLLCommand und UserForm_ServoPos.DynamicSleep). Die Plattform kommt aus dem Parameter
+UseHardwareHandshake (csv/Platform_Parameters.csv: Nano false, ESP32 und Pico true) und dem Board (M02a.Get_BoardTyp); current_policy() liest beides.
+
+Was Excel tut und was hier daraus wird:
+
+  * Wiederholung: UseHardwareHandshake gesetzt: einmal senden, sonst zweimal (Repeat = 1 oder 2)                       -> Policy.repeat
+  * Pause je Zeichen: SendMLLCommand gibt DEFAULT_TX_PAUSE (5000 us) an, SendMLLCommandEx im Servo Test 0; die Pause folgt auf jedes Byte, auch auf das letzte
+                                                                                                                         -> Policy.char_pause, write_item
+  * Servo Test: Pause 0 je Zeichen (der Nano bekommt jedes Byte einzeln, WriteFile je Byte), danach DynamicSleep nur beim Nano (Get_BoardTyp = HT_AM328):
+    sleepTime = ((TotalLeds * 33) + 500) / 1000 wird in eine Integer-Variable gerundet (VBA rundet, kaufmännisch auf gerade), dann Sleep sleepTime + 1 -> Policy.servo_after
+  * DTR: der Pico bekommt DTR an (EscapeCommFunction SETDTR, "pico serial USB port needs DTR to be on"), alle anderen dtr=off (InitComPort "dtr=off octs=off") -> Policy.dtr_on_open
+  * Kein CTS-Handshake: SendDCCAccessoryCommand setzt UseHardwareHandshake = False, also nie "octs=on". Hier bleibt rtscts aus.
+
+Abweichung von Excel (Absicht, siehe CLAUDE.local.md "Serielles Senden"): Excel wartet auch beim ESP32 und Pico 5 ms je Zeichen (DoTransactMLLCommand prüft UseHardwareHandshake
+nicht, wenn es die Pause ausführt). Hier senden ESP32 und Pico die ganze Zeile ohne Pause (HANDSHAKE_CHAR_PAUSE_US = 0), wie in webMLL seit 5.85. Ein Wert größer 0 stellt Excel her.
+
+Plattformen: Windows, Linux (auch Raspberry Pi) und macOS verwenden pyserial. Unter Windows setzt pyserial DTR und RTS beim Öffnen so, wie vor open() eingestellt. Unter Linux und macOS
+setzt der Treiber DTR und RTS beim open() kurz selbst; pyserial schaltet sie danach aus. Ein Nano kann dadurch beim Verbinden einmal zurückgesetzt werden (wie in der Arduino IDE);
+das lässt sich in Python nicht verhindern. Windows mit Python 3.10 hat für time.sleep nur 15,6 ms Auflösung; ensure_fine_timer() stellt 1 ms ein (ab Python 3.11 nicht nötig).
+"""
+from __future__ import annotations
+
+import dataclasses
+import logging
+import queue
+import re
+import sys
+import threading
+import time
+import typing
+
+logger = logging.getLogger(__name__)
+
+# Boards wie M02_Public.HT_AM328, HT_ESP32 und HT_PICO (der Test prüft die Gleichheit)
+BOARD_NANO = "AM328"
+BOARD_ESP32 = "ESP32"
+BOARD_PICO = "PICO"
+
+BAUDRATE = 115200                              # wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
+DEFAULT_TX_PAUSE_US = 5000                     # Excel M02_Public.DEFAULT_TX_PAUSE: 5 ms je Zeichen zum ATMEGA
+HANDSHAKE_CHAR_PAUSE_US = 0                    # Pause je Zeichen bei UseHardwareHandshake (ESP32, Pico); Excel: wie DEFAULT_TX_PAUSE_US (siehe Kopf)
+SERVO_US_PER_LED = 33                          # UserForm_ServoPos.DynamicSleep: 100 LEDs brauchen etwa 3,3 ms
+TX_QUEUE_MAX = 20                              # hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
+
+# Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
+# (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
+PORT_ACCESS_LOCK = threading.RLock()
+
+
+# ------------------------------------------------------------------------------------------ Plattform
+def board_needs_dtr(board) -> bool:
+    """Bleibt DTR (und RTS) beim Öffnen an? Nur beim Pico: sein serieller USB-Anschluss sendet nur mit DTR. Nano, Uno und ESP32 werden von DTR zurückgesetzt.
+    Nimmt 'PICO' (M02.HT_PICO) und 'pico' (Geräteauswahl) gleich an."""
+    return str(board or "").strip().upper() == BOARD_PICO
+
+
+@dataclasses.dataclass(frozen=True)
+class Policy:
+    """Sendeplan einer Plattform wie in Excel 3.6.0. handshake = UseHardwareHandshake, nano = Board HT_AM328, pico = Board HT_PICO, known = Plattform war lesbar."""
+    handshake: bool
+    nano: bool
+    pico: bool = False
+    known: bool = True
+
+    @classmethod
+    def for_board(cls, board, handshake: bool) -> "Policy":
+        board = str(board or "")
+        return cls(handshake=bool(handshake), nano=board == BOARD_NANO, pico=board == BOARD_PICO)
+
+    @classmethod
+    def fallback(cls) -> "Policy":
+        """Plattform nicht lesbar: wie der Nano (sicher für alle: langsamer, aber ohne Verlust)."""
+        return cls(handshake=False, nano=True, pico=False, known=False)
+
+    @property
+    def dtr_on_open(self) -> bool:
+        return self.pico
+
+    @property
+    def repeat(self) -> int:
+        """Wie oft die Nachricht gesendet wird: If UseHardwareHandshake Then Repeat = 1 Else Repeat = 2"""
+        return 1 if self.handshake else 2
+
+    @property
+    def char_pause(self) -> float:
+        """Pause nach jedem Zeichen in Sekunden bei einer allgemeinen Nachricht (SendMLLCommand: DEFAULT_TX_PAUSE). 0: die ganze Zeile in einem Schreibvorgang."""
+        return (HANDSHAKE_CHAR_PAUSE_US if self.handshake else DEFAULT_TX_PAUSE_US) / 1000000.0
+
+    def item(self, port, text, repeat=None) -> "TxItem":
+        """Sendeauftrag für text nach dieser Policy. repeat überschreibt die Wiederholung der Plattform: 1 für Nachrichten, auf die der Aufrufer ohnehin eine Antwort abwartet
+        (und bei Bedarf selbst wiederholt), sonst Policy.repeat (Nano 2, ESP32 und Pico 1)."""
+        return TxItem(port, str(text) * (self.repeat if repeat is None else max(1, int(repeat))), self.char_pause)
+
+    @property
+    def servo_bytewise(self) -> bool:
+        """Servo Test: nur der Nano bekommt die Bytes einzeln (WriteFile je Byte, Interrupts gesperrt beim LED-Update)."""
+        return self.nano
+
+    def servo_after(self, leds: int) -> float:
+        """Pause nach einer Servo-Nachricht in Sekunden (DynamicSleep): nur beim Nano ((LEDs * 33 + 500) / 1000 gerundet) + 1 ms, sonst 0.
+        VBA wandelt das Ergebnis der Division beim Zuweisen an eine Integer-Variable durch Runden (nicht Abschneiden); Python round() rundet ebenso auf gerade."""
+        if not self.nano:
+            return 0.0
+        return (round((int(leds) * SERVO_US_PER_LED + 500) / 1000) + 1) / 1000.0
+
+
+def policy_for_board_name(name) -> Policy:
+    """Policy für ein Gerät, dessen Typ der Aufrufer kennt ('nano', 'esp32', 'pico' wie in der Geräteauswahl, auch HT_-Namen), unabhängig vom Board im Blatt.
+    UseHardwareHandshake kommt aus Platform_Parameters.csv (Nano false, ESP32 und Pico true); ist es nicht lesbar, gilt diese Tabelle."""
+    key = str(name or "").strip().upper()
+    board = BOARD_PICO if key == BOARD_PICO else BOARD_ESP32 if key == BOARD_ESP32 else BOARD_NANO
+    handshake = board != BOARD_NANO
+    try:
+        import proggen.M30_Tools as M30
+        handshake = bool(M30.Get_Platform_Bool(board, "UseHardwareHandshake", True))
+    except Exception:                                          # noqa: BLE001
+        logger.debug("UseHardwareHandshake für %s nicht lesbar: Tabelle", board, exc_info=True)
+    return Policy.for_board(board, handshake)
+
+
+def _log_sheet_mismatch(connected_type, policy) -> None:
+    """Weicht das verbundene Gerät vom Board im Blatt ab, steht das einmal im Protokoll (danach erst wieder bei einer anderen Kombination)."""
+    try:
+        import proggen.M02a_Public as M02a
+        sheet = str(M02a.Get_BoardTyp())
+    except Exception:                                          # noqa: BLE001
+        return
+    key = (connected_type, sheet)
+    if sheet and sheet != connected_type and _logged_mismatch["last"] != key:
+        _logged_mismatch["last"] = key
+        logger.info("Senden nach dem verbundenen Gerät (%s), nicht nach dem Board im Blatt (%s): %s", connected_type, sheet,
+                    "einmal, ganze Zeile" if policy.repeat == 1 and policy.char_pause == 0 else "zweimal, %.0f ms je Zeichen" % (policy.char_pause * 1000))
+
+
+_warned = {"unreadable": False}
+
+
+def connected_type_from_startmessage(message) -> str:
+    """Typ des verbundenen Geräts aus der Startmeldung der LichtMaschine ('LEDs_AutoProg Ver 3: PICO ...'): 'PICO', 'ESP32' oder 'AM328' (jedes andere Gerät mit Typangabe,
+    wie in webmobaledlib._connected_type). '' wenn die Meldung keinen Typ nennt (Ver 2 oder älter, keine Meldung)."""
+    m = re.search(r"Ver (\d+): (\S+)", str(message or ""))
+    if not m or int(m.group(1)) < 3:
+        return ""
+    token = m.group(2).upper()
+    return BOARD_PICO if token == "PICO" else BOARD_ESP32 if token == "ESP32" else BOARD_NANO
+
+
+def type_mismatch(connected, sheet) -> bool:
+    """Weicht das verbundene Gerät vom Typ im Blatt ab? Beide als Name ('Nano', 'ESP32', 'Pico', 'AM328', 'PICO', Groß- und Kleinschreibung egal). Ist einer von beiden leer
+    (Typ im Blatt nicht eingetragen oder Gerät ohne Typangabe), gibt es keine Abweichung."""
+    def norm(name):
+        key = str(name or "").strip().upper()
+        return BOARD_NANO if key in ("NANO", BOARD_NANO) else key
+    c, s = norm(connected), norm(sheet)
+    return bool(c) and bool(s) and c != s
+
+
+_logged_mismatch = {"last": None}
+
+
+def current_policy(connected_type="") -> Policy:
+    """Policy für das Senden. Ist das verbundene Gerät bekannt (connected_type: 'PICO', 'ESP32' oder 'AM328', siehe connected_type_from_startmessage), gilt sein Typ, denn das Gerät
+    bestimmt, wie schnell es Zeichen annimmt; UseHardwareHandshake kommt aus Platform_Parameters.csv für diesen Typ. Sonst gilt die eingestellte Plattform (Board im Blatt).
+    Nicht lesbar: Policy.fallback() (einmal als Warnung ins Protokoll)."""
+    if connected_type:
+        policy = policy_for_board_name(connected_type)
+        _log_sheet_mismatch(connected_type, policy)
+        return policy
+    try:
+        import proggen.M30_Tools as M30
+        import proggen.M02a_Public as M02a
+        handshake = bool(M30.Get_Current_Platform_Bool("UseHardwareHandshake", True))
+        board = M02a.Get_BoardTyp()
+        return Policy.for_board(board, handshake)
+    except Exception as ex:                                    # noqa: BLE001
+        if not _warned["unreadable"]:
+            _warned["unreadable"] = True
+            logger.warning("Plattform für das Senden nicht lesbar (%s: %s): sende wie der Nano (zweimal, 5 ms je Zeichen)", type(ex).__name__, ex)
+        logger.debug("Plattform nicht lesbar: wie Nano", exc_info=True)
+        return Policy.fallback()
+
+
+# ------------------------------------------------------------------------------------------ Sendeschritt
+class TxItem(typing.NamedTuple):
+    """Eine Nachricht in der Sendewarteschlange (ein Tupel mit Namen: Index 0 Port, 1 Text wie bisher). text enthält die Wiederholungen schon (Nano: Zeile zweimal).
+    char_pause > 0: Zeichen für Zeichen mit dieser Pause danach (Sekunden), sonst die ganze Zeile in einem Schreibvorgang.
+    bytewise: Byte für Byte mit flush (Excel WriteFile je Byte). after_pause: Pause nach der ganzen Nachricht."""
+    port: object
+    text: str
+    char_pause: float = 0.0
+    after_pause: float = 0.0
+    bytewise: bool = False
+
+    @property
+    def is_value(self) -> bool:
+        """Wert-Nachricht ('#L ...': Farbe, Servo-Position): der zuletzt gesendete Wert gilt, ältere dürfen verfallen. Befehle (@, $, #?, #X ...) nie."""
+        return is_value_text(self.text)
+
+
+def is_value_text(text) -> bool:
+    return str(text).lstrip().startswith("#L")
+
+
+def _port_is_open(port) -> bool:
+    return port is not None and bool(getattr(port, "is_open", False))
+
+
+def write_item(item: TxItem, sleep=time.sleep) -> None:
+    """Sendet eine Nachricht wie DoTransactMLLCommand. Schreibfehler gehen an den Aufrufer (Sendethread schließt dann die Verbindung)."""
+    port = item.port
+    if not _port_is_open(port):
+        return
+    if item.char_pause > 0:                                    # Zeichen für Zeichen, nach jedem Zeichen die Pause (auch nach dem letzten wie in Excel: das nächste Telegramm folgt nie sofort)
+        for c in item.text:
+            if not _port_is_open(port):
+                break
+            port.write(c.encode())
+            sleep(item.char_pause)
+    elif item.bytewise:                                        # jedes Byte einzeln bis zum Ende der Übertragung (flush), sonst gehen 26 Bytes ohne Lücke hinaus und der Nano verliert Zeichen
+        flush = getattr(port, "flush", None)
+        for byte in item.text.encode():
+            port.write(bytes([byte]))
+            if flush is not None:
+                flush()
+    else:
+        port.write(item.text.encode())
+    if item.after_pause > 0:
+        sleep(item.after_pause)
+
+
+# ------------------------------------------------------------------------------------------ Warteschlange
+def _item_text(item):
+    text = getattr(item, "text", None)
+    if text is None and isinstance(item, tuple) and len(item) > 1:
+        text = item[1]
+    return text
+
+
+def trim_value_messages(q: "queue.Queue", max_items: int = TX_QUEUE_MAX) -> int:
+    """Schutz vor einer überfüllten Warteschlange: warten schon max_items Nachrichten oder mehr, werden die ältesten Wert-Nachrichten ('#L ...') verworfen, denn der zuletzt
+    gesendete Wert gilt. Befehle werden nie verworfen. Rückgabe: Zahl der verworfenen. Aufrufen nur, wenn die neue Nachricht selbst ein Wert ist."""
+    dropped = 0
+    with q.mutex:
+        pending = q.queue
+        while len(pending) >= max_items:
+            for index, item in enumerate(pending):
+                text = _item_text(item)
+                if item is not None and text is not None and is_value_text(text):
+                    del pending[index]
+                    dropped += 1
+                    break
+            else:                                              # nur Befehle in der Warteschlange: nichts verwerfen
+                break
+    if dropped:
+        logger.debug("Sendewarteschlange voll (mehr als %d): %d aelteste Werte verworfen", max_items, dropped)
+    return dropped
+
+
+def clear_queue(q: "queue.Queue") -> int:
+    """Noch nicht gesendete Nachrichten verwerfen. Die Ende-Kennung (None) des Sendethreads bleibt erhalten. Rückgabe: Zahl der verworfenen."""
+    dropped = 0
+    while True:
+        try:
+            item = q.get_nowait()
+        except queue.Empty:
+            break
+        if item is None:
+            q.put(None)
+            break
+        dropped += 1
+    if dropped:
+        logger.debug("Sendewarteschlange geleert: %d Nachricht(en) verworfen", dropped)
+    return dropped
+
+
+# ------------------------------------------------------------------------------------------ Öffnen und Schließen
+def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_timeout=None):
+    """Serielle Verbindung anlegen, noch nicht geöffnet (port darf None sein und später gesetzt werden). 8N1 wie InitComPort."""
+    ser = serial_module.Serial()                               # ohne Port, noch nicht geöffnet
+    ser.port = port
+    ser.baudrate = baudrate
+    ser.timeout = timeout
+    if write_timeout is not None:
+        ser.write_timeout = write_timeout
+    ser.parity = serial_module.PARITY_NONE
+    ser.stopbits = serial_module.STOPBITS_ONE
+    ser.bytesize = serial_module.EIGHTBITS
+    return ser
+
+
+def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = BAUDRATE, timeout=2, write_timeout=None, before_open=None, after_open=None):
+    """Serielle Verbindung öffnen: erst alle Eigenschaften setzen, DTR und RTS (außer beim Pico) AUS, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR beim Öffnen
+    und setzt den Nano zurück. 8N1 wie InitComPort. rts_on: Vorgabe wie dtr_on, ausnahmsweise abweichend (headless_dyn_config: Pico mit DTR an, RTS aus).
+    before_open(ser) und after_open(ser, Millisekunden) erlauben dem Aufrufer eigene Protokollzeilen."""
+    return open_prepared(make_port(serial_module, port, baudrate, timeout, write_timeout), dtr_on, rts_on=rts_on, before_open=before_open, after_open=after_open)
+
+
+def open_prepared(ser, dtr_on: bool, *, rts_on=None, before_open=None, after_open=None):
+    """Eine mit make_port angelegte Verbindung öffnen (DTR und RTS wie bei open_port). rts_on=True lässt RTS unverändert (pyserial-Standard: an), auch wenn dtr_on False ist."""
+    if not dtr_on:
+        ser.dtr = False
+    if not (dtr_on if rts_on is None else rts_on):
+        ser.rts = False
+    if before_open is not None:
+        before_open(ser)
+    t_open = time.monotonic()
+    ser.open()
+    if after_open is not None:
+        after_open(ser, (time.monotonic() - t_open) * 1000)
+    return ser
+
+
+def pulse_esp32_reset(ser, hold: float = 0.15, sleep=time.sleep) -> None:
+    """Neustart des ESP32 über die Auto-Reset-Schaltung: DTR aus (GPIO0 hoch, normaler Start), RTS für hold Sekunden an (EN niedrig), dann RTS aus. Fehler gehen an den Aufrufer."""
+    ser.dtr = False
+    ser.rts = True
+    sleep(hold)
+    ser.rts = False
+
+
+def pulse_nano_reset(ser, hold: float = 0.250, sleep=time.sleep, on_rts=None) -> None:
+    """Reset-Puls für die Nano-Erkennung (Excel M07_COM_Port: Version K): zuerst RTS an (manche Module brauchen RTS high, um senden zu dürfen; ein Fehler dabei wird nur
+    protokolliert), dann DTR für hold Sekunden an und wieder aus (steigende Flanke setzt den Arduino zurück, die fallende wird ignoriert). RTS bleibt an. Ein Fehler beim
+    DTR-Puls geht an den Aufrufer (Erkennung: -3, Arduino nicht zurücksetzbar). on_rts(ser) wird nach dem Einschalten von RTS aufgerufen (Protokollzeile)."""
+    try:
+        ser.rts = True
+    except Exception:                                          # noqa: BLE001
+        logger.debug("RTS vor dem Reset-Puls nicht eingeschaltet", exc_info=True)
+    else:
+        if on_rts is not None:
+            on_rts(ser)
+    ser.dtr = True
+    sleep(hold)
+    ser.dtr = False
+
+
+def lines_off(ser) -> bool:
+    """RTS und DTR ausschalten, zuerst RTS, dann DTR: nie DTR=0 bei RTS=1 (das hält den ESP32 im Reset). Fehler werden nur protokolliert. Rückgabe: ob es gelang."""
+    try:
+        ser.rts = False
+        ser.dtr = False
+        return True
+    except Exception:                                          # noqa: BLE001
+        logger.debug("DTR/RTS vor dem Schliessen nicht ausgeschaltet", exc_info=True)
+        return False
+
+
+def close_port(ser, dtr_on: bool) -> None:
+    """Anschluss schließen. Vorher DTR und RTS ausschalten (außer beim Pico): der Treiber behält den letzten Pegel nach dem Schließen eventuell bei (Issue 129)."""
+    if ser is None:
+        return
+    if not dtr_on:
+        lines_off(ser)
+    ser.close()
+
+
+# ------------------------------------------------------------------------------------------ Protokoll der Steuerleitungen
+def _level(value) -> str:
+    return "?" if value is None else ("1" if value else "0")
+
+
+def esp32_reset_hint(dtr, rts) -> str:
+    """Wirkung von DTR und RTS an der üblichen Auto-Reset-Schaltung des ESP32 (zwei Transistoren, wie auf den Entwicklungsplatinen):
+    RTS=1 bei DTR=0 hält den Chip im Reset (EN niedrig), DTR=1 bei RTS=0 zieht GPIO0 nach unten (Download-Modus beim nächsten Reset), sonst läuft er.
+    Gilt nur für Platinen mit dieser Schaltung; der Pegel am Chip ist daraus abgeleitet, nicht gemessen."""
+    if dtr is None or rts is None:
+        return ""
+    if rts and not dtr:
+        return "  => ESP32 (übliche Schaltung): Reset wird gehalten (EN niedrig)"
+    if dtr and not rts:
+        return "  => ESP32 (übliche Schaltung): GPIO0 niedrig (Download-Modus beim nächsten Reset)"
+    return "  => ESP32 (übliche Schaltung): läuft"
+
+
+def signal_text(ser) -> str:
+    """Zustand der Steuerleitungen eines seriellen Anschlusses als Text für das Protokoll, zum Beispiel
+    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0  => ESP32 (übliche Schaltung): läuft'.
+    DTR und RTS sind die Werte, die das Programm gesetzt hat (pyserial merkt sie sich); was der Treiber beim Öffnen und Schließen wirklich an die Leitungen legt,
+    sieht man daran nicht. CTS, DSR, RI und CD liest pyserial vom Anschluss (nur bei offenem Anschluss, sonst '?'). 1 = Leitung aktiv (im RS232-Sinn; am Pin liegt dann Low).
+    Netzwerkverbindungen (WLAN) haben keine Steuerleitungen."""
+    if ser is None:
+        return "kein Anschluss"
+    if not hasattr(type(ser), "cts"):                          # TcpPort, telnetlib; nicht hasattr(ser, ...): bei einem geschlossenen Anschluss löst die Eigenschaft einen Fehler aus
+        return "keine Steuerleitungen (Netzwerkverbindung)"
+    values = {}
+    for name in ("dtr", "rts"):
+        try:
+            values[name] = bool(getattr(ser, name))
+        except Exception:                                      # noqa: BLE001
+            values[name] = None
+    is_open = bool(getattr(ser, "is_open", False))
+    for name in ("cts", "dsr", "ri", "cd"):
+        try:
+            values[name] = bool(getattr(ser, name)) if is_open else None
+        except Exception:                                      # noqa: BLE001
+            values[name] = None
+    return "DTR=%s RTS=%s | CTS=%s DSR=%s RI=%s CD=%s%s" % (
+        _level(values["dtr"]), _level(values["rts"]), _level(values["cts"]), _level(values["dsr"]), _level(values["ri"]), _level(values["cd"]),
+        esp32_reset_hint(values["dtr"], values["rts"]))
+
+
+# ------------------------------------------------------------------------------------------ Zeitgeber
+_timer = {"done": False}
+
+
+def ensure_fine_timer() -> bool:
+    """Windows mit Python 3.10: time.sleep hat nur 15,6 ms Auflösung, eine Pause von 5 ms je Zeichen würde dreimal so lang. Stellt die Zeitgeberauflösung auf 1 ms
+    (winmm.timeBeginPeriod). Ab Python 3.11 hat time.sleep auf Windows einen hochauflösenden Zeitgeber, Linux und macOS brauchen nichts. Einmal je Programmlauf; Rückgabe: ob eingestellt."""
+    if _timer["done"]:
+        return False
+    _timer["done"] = True
+    if sys.platform != "win32" or sys.version_info >= (3, 11):
+        return False
+    try:
+        import atexit
+        import ctypes
+        winmm = ctypes.windll.winmm
+        if winmm.timeBeginPeriod(1) == 0:
+            atexit.register(winmm.timeEndPeriod, 1)
+            logger.debug("Zeitgeberauflösung 1 ms eingestellt (Python %d.%d unter Windows)", sys.version_info[0], sys.version_info[1])
+            return True
+    except Exception:                                          # noqa: BLE001
+        logger.debug("Zeitgeberauflösung nicht eingestellt", exc_info=True)
+    return False
