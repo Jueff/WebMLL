@@ -1,4 +1,4 @@
-Datei-Version: 1.218 (2026-12-14) - HOC_intern.md
+Datei-Version: 1.219 (2026-12-14) - HOC_intern.md
 Stand: Version 6.29
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -31,6 +31,7 @@ Anlass: Pull Requests 162 und 165 (Jueff) und Issue 163 (Jueff), übernommen auf
 | `proggen/M39_Simulator.py` | 1.15 | Neubau nur mit Setup simulieren; Setup übertragen ohne Simulator (PR 162) |
 | `test_simulator_build.py` | 1.02 | neue Tests (PR 162) |
 | `install/BETATEST_Checkliste.md` | 4.85 | Punkte 537 bis 540 |
+| `install/ANLEITUNG_Installation.md` | 6.29 | Datei-Version 6.29; Simulator: Neubau nur mit „Setup simulieren“ |
 | 6 Altdateien | – | gelöscht (PR 165) |
 | `Configuration/*.bin`, `.o`, `.elf`, `.cpp.d`, `dyn/*` | – | aus dem Repo entfernt (Issue 163) |
 | `../zip_erstellen.bat` | 1.12 | `SKIP_GEN`: Bau-Ergebnisse nicht ins ZIP (Issue 163) |

@@ -1,9 +1,9 @@
-Datei-Version: 1.33 (2026-12-13) - RELEASE_Hinweise_6.28.md
-Gilt für MobaLedLib Studio 6.28
+Datei-Version: 1.34 (2026-12-14) - RELEASE_Hinweise_6.29.md
+Gilt für MobaLedLib Studio 6.29
 
-# MobaLedLib Studio 6.28
+# MobaLedLib Studio 6.29
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.11 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.28) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.84).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.29) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.85).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,14 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.28)
+## Neu seit Version 3.93 (3.94 bis 6.29)
+
+**Neu seit 6.28 (6.29 bis 6.29):**
+- **Simulator auf dem iPad (6.29, Pull Request 162 von Jueff):** Die Simulatorkarte lässt sich auch auf dem iPad und iPhone mit dem Finger an der Titelzeile verschieben.
+- **Schalter im Simulator (6.29, Pull Request 162):** Schalter wie `#define _PeterDebug` aus dem Blatt wirken jetzt auch im Simulator, wenn sie nur in den Extension-Dateien abgefragt werden.
+- **Simulator nur bei „Setup simulieren“ (6.29, Pull Request 162):** Der Simulator wird nur noch mit „Setup simulieren“ neu gebaut; „Setup übertragen“ geht dadurch schneller und zeigt keine Simulator-Meldungen mehr.
+- **Aufräumen (6.29, Pull Request 165 und Issue 163 von Jueff):** Sechs ungenutzte alte Python-Dateien sind entfernt. Die vom Programm erzeugten Zwischendateien im Ordner `Configuration` (`*.bin`, `*.o`, `*.elf`, `*.cpp.d`, `dyn/*`) sind nicht mehr im Programmpaket; das Programm legt sie bei Bedarf selbst an. Bei bestehenden Installationen bleiben die alten Dateien nach dem Update liegen, das ist harmlos.
+- **Offen:** Fingerbedienung auf iPad und iPhone, Simulator mit `#define _PeterDebug` und frische Installation ohne die Zwischendateien noch nicht an echter Hardware geprüft (Checkliste Punkte 537 bis 540).
 
 **Neu seit 6.27 (6.28 bis 6.28):**
 - **Simulator mit Extensions (6.28, Pull Request 159 von Jueff):** Der Simulator zeigt auch die Extensions P_ScheduleMLX und P_ScheduleDuoMLX. Dazu baut er seine Bibliothek bei Bedarf mit g++; unter Windows lässt sich der Compiler im Hinweisfenster herunterladen oder über „Pfad angeben“ wählen. Ohne g++ läuft der Simulator wie bisher, aber ohne Extensions. Die LEDs erscheinen unter Windows und Linux in einer verschiebbaren Karte im Browser, auch auf anderen Rechnern im Netz. Alte Simulator-Zwischenstände werden beim Start aufgeräumt, die Testtasten schalten beim Loslassen auch im Simulator aus.
