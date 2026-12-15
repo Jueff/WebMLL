@@ -1,9 +1,18 @@
-Datei-Version: 1.224 (2026-12-15) - HOC_Anwender.md
-Stand: Version 6.32
+Datei-Version: 1.225 (2026-12-15) - HOC_Anwender.md
+Stand: Version 6.33
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.33 (2026-12-15): Leertaste schaltet Zeilen wieder um
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Nach einer Fehlermeldung beim Übertragen startet die Leertaste nicht mehr das Hochladen neu, sondern schaltet wieder die Haken der markierten Zeilen um (Issue 187).
+- Der Haken in einer sonst leeren Zeile lässt sich mit der Leertaste und mit „Zeilen aktivieren/deaktivieren“ wieder entfernen (Issue 187).
 
 ## Version 6.32 (2026-12-15): Verbinden und Konfiguration robuster
 

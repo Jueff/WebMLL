@@ -18,3 +18,5 @@ python/test_led_nr_inaktiv.py
 python/test_sheet_connection.py
 python/test_typwarnung_unbekannt.py
 python/webmobaledlib.py
+python/_web/web_toolbar.py
+python/test_issue187_space.py

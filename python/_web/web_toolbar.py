@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-11-03) - web_toolbar.py
+# Datei-Version: 1.04 (2026-12-15) - web_toolbar.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_toolbar.py
 # Path:           _web/web_toolbar.py
-# Version:        1.03
-# Last Update:    2026-11-03
+# Version:        1.04
+# Last Update:    2026-12-15
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,10 @@
 #   1.01  2026-11-01  translate_label: Uebersetzung auch fuer Knopftexte, die im Blatt Languages mit anderem Zeilenumbruch oder gar nicht stehen
 #   1.02  2026-11-03  clean_label: '|' ist ein Zeilenumbruch (Blatt Languages, Spalte Daenisch), leere Zeilen entfallen: alle Beschriftungen zweizeilig
 #   1.03  2026-11-03  hidden_tables_on: Knopf Alle Spalten nur mit der Einstellung 'versteckte Tabellen anzeigen'
+#   1.04  2026-12-15  Issue 187: Die Knoepfe nehmen beim Mausklick keinen Tastaturfokus mehr an (NO_FOCUS_JS, wie das Excel-Menueband). Vorher behielt z. B.
+#                     Setup uebertragen den Fokus, nach einer Fehlermeldung gab der Dialog ihn an den Knopf zurueck und die Leertaste startete das
+#                     Hochladen neu, statt die Haken der markierten Zeilen umzuschalten. Neuer Parameter after: wird nach dem Ende des Befehls
+#                     aufgerufen (Programm Generator: Fokus zurueck in die Tabelle). Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 """Knoepfe der Werkzeugleiste des Programm Generators.
 
@@ -36,6 +40,7 @@ OLD_RATIO = 80 / 101                          # Breite zu Hoehe der alten Bilder
 LABEL_FACTOR = 0.14                           # Schriftgroesse der Beschriftung im Verhaeltnis zur Breite des Symbols
 URL_NEW = "/mll_images_btn"
 URL_OLD = "/mll_images"
+NO_FOCUS_JS = "(e) => { if (e.button === 0) e.preventDefault(); }"  # v1.04: mousedown ohne Standardverhalten: der Knopf bekommt den Fokus nicht, der Klick (click) kommt trotzdem
 
 
 def clean_label(text) -> str:
@@ -83,9 +88,11 @@ def image_for(icon, new_dir, old_dir, isfile=None):
     return None, False
 
 
-def build_tool_button(ui, icon, text, tooltip, handler, new_dir, old_dir, icon_images, tool_labels, isfile=None):
+# def build_tool_button(ui, icon, text, tooltip, handler, new_dir, old_dir, icon_images, tool_labels, isfile=None):  # v1.04 (entfallen)
+def build_tool_button(ui, icon, text, tooltip, handler, new_dir, old_dir, icon_images, tool_labels, isfile=None, after=None):  # v1.04
     """Einen Knopf der Werkzeugleiste anlegen (im aktuellen Behaelter). handler ist der Befehl (async oder normal): Waehrend er laeuft, hat der Knopf die Klasse mll-pressed
     (wird auch bei einem Fehler wieder entfernt). icon_images und tool_labels sammeln Bild und Beschriftung, damit die Groesse (Einstellung PGIconSize) nachgefuehrt werden kann.
+    Der Knopf nimmt beim Mausklick keinen Tastaturfokus an (Issue 187); after (optional) wird nach dem Ende des Befehls aufgerufen.  # v1.04
     Rueckgabe: der Knopf."""
     label = clean_label(text)
     holder = {}
@@ -99,10 +106,16 @@ def build_tool_button(ui, icon, text, tooltip, handler, new_dir, old_dir, icon_i
                 await result
         finally:
             button.classes(remove=PRESSED)
+            if after is not None:  # v1.04
+                try:  # v1.04
+                    after()  # v1.04
+                except Exception:                    # noqa: BLE001  # v1.04
+                    logger.debug("Nacharbeit nach dem Knopf fehlgeschlagen", exc_info=True)  # v1.04
 
     url, baked = image_for(icon, new_dir, old_dir, isfile)
     with ui.button(on_click=on_click).props("flat no-caps dense").classes("items-center mll-tool") as button:
         holder["button"] = button
+        button.on("mousedown", js_handler=NO_FOCUS_JS)  # v1.04: kein Fokus beim Mausklick (Issue 187)
         if url:
             icon_images.append(ui.image(url).props("ratio=%.4f" % (OLD_RATIO if baked else ICON_RATIO)).classes("mll-tool-img"))
             tool_labels.append(ui.label(label).classes("mll-tool-text" + (" mll-hide-normal" if baked else "")).style("white-space: pre-line"))
