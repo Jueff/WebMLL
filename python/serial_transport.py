@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-13) - serial_transport.py
+# Datei-Version: 1.01 (2026-12-15) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.00
-# Last Update:    2026-12-13
+# Version:        1.01
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
 #                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
@@ -14,21 +15,22 @@
 # ----------------------------------------------------------------------------------------------
 """Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine an einer Stelle.
 
-Vorlage ist Excel 3.6.0 (Prog_Generator_MobaLedLib.xlsm: M07_COM_Port.DoTransactMLLCommand und UserForm_ServoPos.DynamicSleep). Die Plattform kommt aus dem Parameter
-UseHardwareHandshake (csv/Platform_Parameters.csv: Nano false, ESP32 und Pico true) und dem Board (M02a.Get_BoardTyp); current_policy() liest beides.
+Die Werte je Plattform stehen in csv/Platform_Parameters.csv (eine Spalte je Plattform: AM328 = Nano, ESP32, PICO); platform_values() liest sie, current_policy() wählt die
+Plattform (verbundenes Gerät, sonst Board im Blatt, M02a.Get_BoardTyp). Fehlt ein Parameter (ältere Datei), gilt PLATFORM_FALLBACK mit denselben Werten.
 
-Was Excel tut und was hier daraus wird:
+Parameter und was daraus wird:
 
-  * Wiederholung: UseHardwareHandshake gesetzt: einmal senden, sonst zweimal (Repeat = 1 oder 2)                       -> Policy.repeat
-  * Pause je Zeichen: SendMLLCommand gibt DEFAULT_TX_PAUSE (5000 us) an, SendMLLCommandEx im Servo Test 0; die Pause folgt auf jedes Byte, auch auf das letzte
-                                                                                                                         -> Policy.char_pause, write_item
-  * Servo Test: Pause 0 je Zeichen (der Nano bekommt jedes Byte einzeln, WriteFile je Byte), danach DynamicSleep nur beim Nano (Get_BoardTyp = HT_AM328):
-    sleepTime = ((TotalLeds * 33) + 500) / 1000 wird in eine Integer-Variable gerundet (VBA rundet, kaufmännisch auf gerade), dann Sleep sleepTime + 1 -> Policy.servo_after
-  * DTR: der Pico bekommt DTR an (EscapeCommFunction SETDTR, "pico serial USB port needs DTR to be on"), alle anderen dtr=off (InitComPort "dtr=off octs=off") -> Policy.dtr_on_open
-  * Kein CTS-Handshake: SendDCCAccessoryCommand setzt UseHardwareHandshake = False, also nie "octs=on". Hier bleibt rtscts aus.
-
-Abweichung von Excel (Absicht, siehe CLAUDE.local.md "Serielles Senden"): Excel wartet auch beim ESP32 und Pico 5 ms je Zeichen (DoTransactMLLCommand prüft UseHardwareHandshake
-nicht, wenn es die Pause ausführt). Hier senden ESP32 und Pico die ganze Zeile ohne Pause (HANDSHAKE_CHAR_PAUSE_US = 0), wie in webMLL seit 5.85. Ein Wert größer 0 stellt Excel her.
+  * UseHardwareHandshake: Hardware-Handshake der Plattform (Nano false, ESP32 und Pico true)                                  -> Policy.handshake
+  * TxRepeat: wie oft eine Nachricht gesendet wird (Nano 2, ESP32 und Pico 1)                                                  -> Policy.repeat
+  * TxCharPauseUs: Pause nach jedem Zeichen in us (Nano 5000, ESP32 und Pico 0 = ganze Zeile in einem Schreibvorgang); die Pause folgt auf jedes Zeichen, auch auf das letzte
+                                                                                                                              -> Policy.char_pause, write_item
+  * Servo Test: Pause 0 je Zeichen; ServoBytewise: jedes Byte einzeln mit flush (Nano true, sonst false)                       -> Policy.servo_bytewise
+    ServoSleepUsPerLed: Pause nach der Nachricht sleepTime = ((LEDs * Wert) + 500) / 1000, auf eine ganze Zahl gerundet (kaufmännisch auf gerade), dann + 1 ms;
+    Nano 33, ESP32 und Pico 0 = keine Pause                                                                                   -> Policy.servo_after
+  * DtrOnOpen: DTR (und RTS) beim Öffnen an (Pico true: sein serieller USB-Anschluss sendet nur mit DTR; Nano und ESP32 false, DTR setzt sie zurück) -> Policy.dtr_on_open
+  * Verbinden: ConnectRetryIntervalMs (100) und ConnectMaxTries (20): Abstand und Höchstzahl der Anfragen '#?'; AskBootPico: im Anschlussdialog nach einem Pico im Bootmodus fragen -> connect_values, ask_boot_pico  # v1.01
+  * TxQueueMax (20): Höchstzahl wartender Nachrichten, SerialBaudrate (115200): Baudrate, 8N1; ServoLedChangePauseMs (200): Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer  # v1.01
+  * Kein CTS-Handshake: rtscts bleibt aus.
 
 Plattformen: Windows, Linux (auch Raspberry Pi) und macOS verwenden pyserial. Unter Windows setzt pyserial DTR und RTS beim Öffnen so, wie vor open() eingestellt. Unter Linux und macOS
 setzt der Treiber DTR und RTS beim open() kurz selbst; pyserial schaltet sie danach aus. Ein Nano kann dadurch beim Verbinden einmal zurückgesetzt werden (wie in der Arduino IDE);
@@ -52,11 +54,11 @@ BOARD_NANO = "AM328"
 BOARD_ESP32 = "ESP32"
 BOARD_PICO = "PICO"
 
-BAUDRATE = 115200                              # wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
-DEFAULT_TX_PAUSE_US = 5000                     # Excel M02_Public.DEFAULT_TX_PAUSE: 5 ms je Zeichen zum ATMEGA
-HANDSHAKE_CHAR_PAUSE_US = 0                    # Pause je Zeichen bei UseHardwareHandshake (ESP32, Pico); Excel: wie DEFAULT_TX_PAUSE_US (siehe Kopf)
-SERVO_US_PER_LED = 33                          # UserForm_ServoPos.DynamicSleep: 100 LEDs brauchen etwa 3,3 ms
-TX_QUEUE_MAX = 20                              # hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
+BAUDRATE = 115200                              # Rückfall für SerialBaudrate (Platform_Parameters.csv); wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
+# DEFAULT_TX_PAUSE_US = 5000                   # v1.01 (entfallen: TxCharPauseUs in Platform_Parameters.csv)
+# HANDSHAKE_CHAR_PAUSE_US = 0                  # v1.01 (entfallen: TxCharPauseUs in Platform_Parameters.csv)
+# SERVO_US_PER_LED = 33                        # v1.01 (entfallen: ServoSleepUsPerLed in Platform_Parameters.csv)
+TX_QUEUE_MAX = 20                              # Rückfall für TxQueueMax (Platform_Parameters.csv): hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
 
 # Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
@@ -64,43 +66,119 @@ PORT_ACCESS_LOCK = threading.RLock()
 
 
 # ------------------------------------------------------------------------------------------ Plattform
+# Rückfall, falls ein Parameter in Platform_Parameters.csv fehlt (zum Beispiel eine ältere Datei im Datenordner): dieselben Werte wie die Datei  # v1.01
+PLATFORM_FALLBACK = {  # v1.01
+    BOARD_NANO:  {"UseHardwareHandshake": False, "TxRepeat": 2, "TxCharPauseUs": 5000, "ServoSleepUsPerLed": 33, "ServoBytewise": True,  "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
+    BOARD_ESP32: {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
+    BOARD_PICO:  {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": True,  "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
+}
+
+
+def board_key(name) -> str:  # v1.01
+    """Spaltenname der Plattform in Platform_Parameters.csv ('AM328', 'ESP32', 'PICO') für einen Namen aus dem Blatt (HT_*) oder der Geräteauswahl ('nano', 'esp32', 'pico'); '' wenn unbekannt."""
+    key = str(name or "").strip().upper()
+    return BOARD_NANO if key in ("NANO", BOARD_NANO) else key if key in (BOARD_ESP32, BOARD_PICO) else ""
+
+
+def _read_platform_value(board, name, default):  # v1.01
+    """Parameter name der Plattform board aus Platform_Parameters.csv, im Typ von default (bool oder int). Fehlt er, ist er leer oder ungültig (oder ist die Tabelle nicht geladen): default."""
+    try:
+        import proggen.M30_Tools as M30
+        text = str(M30.Get_Platform_String(board, name, True, True)).strip()  # Silent: keine Fehlermeldung bei fehlendem Parameter (ältere Datei)
+    except Exception:                                          # noqa: BLE001
+        logger.debug("Plattformparameter %s für %s nicht lesbar: Rückfall", name, board, exc_info=True)
+        return default
+    if not text:
+        return default
+    if isinstance(default, bool):
+        return True if text.lower() in ("true", "1") else False if text.lower() in ("false", "0") else default
+    try:
+        return int(float(text))
+    except ValueError:
+        return default
+
+
+def platform_values(board, handshake=None) -> dict:  # v1.01
+    """Alle Sendeparameter der Plattform board ('AM328', 'ESP32', 'PICO' oder ein Name wie in board_key) aus Platform_Parameters.csv, Rückfall PLATFORM_FALLBACK.
+    Ist die Plattform unbekannt, gilt die Spalte nach handshake: True ESP32, sonst Nano (sicher: langsamer, aber ohne Verlust)."""
+    key = board_key(board) or (BOARD_ESP32 if handshake else BOARD_NANO)
+    return {name: _read_platform_value(key, name, default) for name, default in PLATFORM_FALLBACK[key].items()}
+
+
+def _sheet_platform_values() -> dict:  # v1.01
+    """platform_values der eingestellten Plattform (Board im Blatt, M02a.Get_BoardTyp); nicht lesbar oder unbekannt: Nano."""
+    try:
+        import proggen.M02a_Public as M02a
+        board = M02a.Get_BoardTyp()
+    except Exception:                                          # noqa: BLE001
+        board = ""
+    return platform_values(board, False)
+
+
+def sheet_value(name):  # v1.01
+    """Wert des Plattformparameters name für die eingestellte Plattform (Board im Blatt); Rückfall PLATFORM_FALLBACK (Nano)."""
+    return _sheet_platform_values()[name]
+
+
+def connect_values() -> tuple:  # v1.01
+    """(Abstand der Anfragen '#?' beim Verbinden in Sekunden, höchste Zahl der Anfragen einschließlich der ersten) der eingestellten Plattform (ConnectRetryIntervalMs, ConnectMaxTries)."""
+    v = _sheet_platform_values()
+    return max(1, v["ConnectRetryIntervalMs"]) / 1000.0, max(1, v["ConnectMaxTries"])
+
+
+def ask_boot_pico() -> bool:  # v1.01
+    """Soll der Anschlussdialog nach einem Pico im Bootmodus fragen (Parameter AskBootPico der eingestellten Plattform)?"""
+    return bool(_sheet_platform_values()["AskBootPico"])
+
+
 def board_needs_dtr(board) -> bool:
-    """Bleibt DTR (und RTS) beim Öffnen an? Nur beim Pico: sein serieller USB-Anschluss sendet nur mit DTR. Nano, Uno und ESP32 werden von DTR zurückgesetzt.
-    Nimmt 'PICO' (M02.HT_PICO) und 'pico' (Geräteauswahl) gleich an."""
-    return str(board or "").strip().upper() == BOARD_PICO
+    """Bleibt DTR (und RTS) beim Öffnen an? Parameter DtrOnOpen der Plattform (Pico true: sein serieller USB-Anschluss sendet nur mit DTR; Nano, Uno und ESP32 werden von DTR zurückgesetzt).
+    Nimmt 'PICO' (M02.HT_PICO) und 'pico' (Geräteauswahl) gleich an; unbekanntes Board: aus."""
+    key = board_key(board)  # v1.01
+    return bool(platform_values(key)["DtrOnOpen"]) if key else False  # v1.01
 
 
 @dataclasses.dataclass(frozen=True)
 class Policy:
-    """Sendeplan einer Plattform wie in Excel 3.6.0. handshake = UseHardwareHandshake, nano = Board HT_AM328, pico = Board HT_PICO, known = Plattform war lesbar."""
+    """Sendeplan einer Plattform nach Platform_Parameters.csv. handshake = UseHardwareHandshake, nano = Board HT_AM328, pico = Board HT_PICO, known = Plattform war lesbar.
+    Die übrigen Felder sind die Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise und DtrOnOpen (Vorgabe: Nano)."""
     handshake: bool
     nano: bool
     pico: bool = False
     known: bool = True
+    tx_repeat: int = 2  # v1.01
+    char_pause_us: int = 5000  # v1.01
+    servo_us_per_led: int = 33  # v1.01
+    servo_bytewise_on: bool = True  # v1.01
+    dtr_on: bool = False  # v1.01
 
     @classmethod
     def for_board(cls, board, handshake: bool) -> "Policy":
         board = str(board or "")
-        return cls(handshake=bool(handshake), nano=board == BOARD_NANO, pico=board == BOARD_PICO)
+        v = platform_values(board, handshake)  # v1.01: Werte der Plattform aus Platform_Parameters.csv
+        return cls(handshake=bool(handshake), nano=board == BOARD_NANO, pico=board == BOARD_PICO, tx_repeat=max(1, v["TxRepeat"]), char_pause_us=max(0, v["TxCharPauseUs"]),  # v1.01
+                   servo_us_per_led=max(0, v["ServoSleepUsPerLed"]), servo_bytewise_on=v["ServoBytewise"], dtr_on=v["DtrOnOpen"])  # v1.01
 
     @classmethod
     def fallback(cls) -> "Policy":
         """Plattform nicht lesbar: wie der Nano (sicher für alle: langsamer, aber ohne Verlust)."""
-        return cls(handshake=False, nano=True, pico=False, known=False)
+        v = PLATFORM_FALLBACK[BOARD_NANO]  # v1.01: nicht lesbar: auch die Tabelle, nicht die Datei
+        return cls(handshake=False, nano=True, pico=False, known=False, tx_repeat=v["TxRepeat"], char_pause_us=v["TxCharPauseUs"], servo_us_per_led=v["ServoSleepUsPerLed"],  # v1.01
+                   servo_bytewise_on=v["ServoBytewise"], dtr_on=v["DtrOnOpen"])  # v1.01
 
     @property
     def dtr_on_open(self) -> bool:
-        return self.pico
+        return self.dtr_on  # v1.01: Parameter DtrOnOpen (vorher: nur der Pico)
 
     @property
     def repeat(self) -> int:
-        """Wie oft die Nachricht gesendet wird: If UseHardwareHandshake Then Repeat = 1 Else Repeat = 2"""
-        return 1 if self.handshake else 2
+        """Wie oft die Nachricht gesendet wird: Parameter TxRepeat (Nano 2, ESP32 und Pico 1)"""
+        return self.tx_repeat  # v1.01 (vorher: 1 mit UseHardwareHandshake, sonst 2)
 
     @property
     def char_pause(self) -> float:
-        """Pause nach jedem Zeichen in Sekunden bei einer allgemeinen Nachricht (SendMLLCommand: DEFAULT_TX_PAUSE). 0: die ganze Zeile in einem Schreibvorgang."""
-        return (HANDSHAKE_CHAR_PAUSE_US if self.handshake else DEFAULT_TX_PAUSE_US) / 1000000.0
+        """Pause nach jedem Zeichen in Sekunden bei einer allgemeinen Nachricht (Parameter TxCharPauseUs). 0: die ganze Zeile in einem Schreibvorgang."""
+        return self.char_pause_us / 1000000.0  # v1.01 (vorher: feste Werte je Handshake)
 
     def item(self, port, text, repeat=None) -> "TxItem":
         """Sendeauftrag für text nach dieser Policy. repeat überschreibt die Wiederholung der Plattform: 1 für Nachrichten, auf die der Aufrufer ohnehin eine Antwort abwartet
@@ -109,23 +187,23 @@ class Policy:
 
     @property
     def servo_bytewise(self) -> bool:
-        """Servo Test: nur der Nano bekommt die Bytes einzeln (WriteFile je Byte, Interrupts gesperrt beim LED-Update)."""
-        return self.nano
+        """Servo Test: Parameter ServoBytewise (nur der Nano: jedes Byte einzeln, Interrupts gesperrt beim LED-Update)."""
+        return self.servo_bytewise_on  # v1.01 (vorher: self.nano)
 
     def servo_after(self, leds: int) -> float:
-        """Pause nach einer Servo-Nachricht in Sekunden (DynamicSleep): nur beim Nano ((LEDs * 33 + 500) / 1000 gerundet) + 1 ms, sonst 0.
-        VBA wandelt das Ergebnis der Division beim Zuweisen an eine Integer-Variable durch Runden (nicht Abschneiden); Python round() rundet ebenso auf gerade."""
-        if not self.nano:
+        """Pause nach einer Servo-Nachricht in Sekunden: Parameter ServoSleepUsPerLed (Nano 33): (LEDs * Wert + 500) / 1000 auf eine ganze Zahl gerundet + 1 ms; 0 (ESP32, Pico): keine Pause.
+        Gerundet wird kaufmännisch auf gerade (Python round(), wie die Integer-Zuweisung in VBA), nicht abgeschnitten."""
+        if self.servo_us_per_led <= 0:  # v1.01 (vorher: if not self.nano)
             return 0.0
-        return (round((int(leds) * SERVO_US_PER_LED + 500) / 1000) + 1) / 1000.0
+        return (round((int(leds) * self.servo_us_per_led + 500) / 1000) + 1) / 1000.0  # v1.01
 
 
 def policy_for_board_name(name) -> Policy:
     """Policy für ein Gerät, dessen Typ der Aufrufer kennt ('nano', 'esp32', 'pico' wie in der Geräteauswahl, auch HT_-Namen), unabhängig vom Board im Blatt.
-    UseHardwareHandshake kommt aus Platform_Parameters.csv (Nano false, ESP32 und Pico true); ist es nicht lesbar, gilt diese Tabelle."""
+    Alle Parameter kommen aus Platform_Parameters.csv; sind sie nicht lesbar, gilt PLATFORM_FALLBACK."""
     key = str(name or "").strip().upper()
     board = BOARD_PICO if key == BOARD_PICO else BOARD_ESP32 if key == BOARD_ESP32 else BOARD_NANO
-    handshake = board != BOARD_NANO
+    handshake = PLATFORM_FALLBACK[board]["UseHardwareHandshake"]  # v1.01 (vorher: board != BOARD_NANO)
     try:
         import proggen.M30_Tools as M30
         handshake = bool(M30.Get_Platform_Bool(board, "UseHardwareHandshake", True))
@@ -200,7 +278,7 @@ def current_policy(connected_type="") -> Policy:
 class TxItem(typing.NamedTuple):
     """Eine Nachricht in der Sendewarteschlange (ein Tupel mit Namen: Index 0 Port, 1 Text wie bisher). text enthält die Wiederholungen schon (Nano: Zeile zweimal).
     char_pause > 0: Zeichen für Zeichen mit dieser Pause danach (Sekunden), sonst die ganze Zeile in einem Schreibvorgang.
-    bytewise: Byte für Byte mit flush (Excel WriteFile je Byte). after_pause: Pause nach der ganzen Nachricht."""
+    bytewise: Byte für Byte mit flush (ein Schreibvorgang je Byte). after_pause: Pause nach der ganzen Nachricht."""
     port: object
     text: str
     char_pause: float = 0.0
@@ -226,7 +304,7 @@ def write_item(item: TxItem, sleep=time.sleep) -> None:
     port = item.port
     if not _port_is_open(port):
         return
-    if item.char_pause > 0:                                    # Zeichen für Zeichen, nach jedem Zeichen die Pause (auch nach dem letzten wie in Excel: das nächste Telegramm folgt nie sofort)
+    if item.char_pause > 0:                                    # Zeichen für Zeichen, nach jedem Zeichen die Pause (auch nach dem letzten: das nächste Telegramm folgt nie sofort)
         for c in item.text:
             if not _port_is_open(port):
                 break
@@ -252,9 +330,11 @@ def _item_text(item):
     return text
 
 
-def trim_value_messages(q: "queue.Queue", max_items: int = TX_QUEUE_MAX) -> int:
+def trim_value_messages(q: "queue.Queue", max_items: int = None) -> int:  # v1.01: None = Parameter TxQueueMax
     """Schutz vor einer überfüllten Warteschlange: warten schon max_items Nachrichten oder mehr, werden die ältesten Wert-Nachrichten ('#L ...') verworfen, denn der zuletzt
     gesendete Wert gilt. Befehle werden nie verworfen. Rückgabe: Zahl der verworfenen. Aufrufen nur, wenn die neue Nachricht selbst ein Wert ist."""
+    if max_items is None:  # v1.01
+        max_items = max(1, int(sheet_value("TxQueueMax")))  # v1.01
     dropped = 0
     with q.mutex:
         pending = q.queue
@@ -290,11 +370,11 @@ def clear_queue(q: "queue.Queue") -> int:
 
 
 # ------------------------------------------------------------------------------------------ Öffnen und Schließen
-def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_timeout=None):
+def make_port(serial_module, port, baudrate: int = None, timeout=2, write_timeout=None):  # v1.01: baudrate None = Parameter SerialBaudrate
     """Serielle Verbindung anlegen, noch nicht geöffnet (port darf None sein und später gesetzt werden). 8N1 wie InitComPort."""
     ser = serial_module.Serial()                               # ohne Port, noch nicht geöffnet
     ser.port = port
-    ser.baudrate = baudrate
+    ser.baudrate = baudrate if baudrate else max(1, int(sheet_value("SerialBaudrate")))  # v1.01 (vorher: baudrate = BAUDRATE)
     ser.timeout = timeout
     if write_timeout is not None:
         ser.write_timeout = write_timeout
@@ -304,7 +384,7 @@ def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_ti
     return ser
 
 
-def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = BAUDRATE, timeout=2, write_timeout=None, before_open=None, after_open=None):
+def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = None, timeout=2, write_timeout=None, before_open=None, after_open=None):
     """Serielle Verbindung öffnen: erst alle Eigenschaften setzen, DTR und RTS (außer beim Pico) AUS, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR beim Öffnen
     und setzt den Nano zurück. 8N1 wie InitComPort. rts_on: Vorgabe wie dtr_on, ausnahmsweise abweichend (headless_dyn_config: Pico mit DTR an, RTS aus).
     before_open(ser) und after_open(ser, Millisekunden) erlauben dem Aufrufer eigene Protokollzeilen."""

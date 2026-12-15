@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-13) - test_servo_slider.py
+# Datei-Version: 1.08 (2026-12-15) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.07
-# Last Update:    2026-12-13
+# Version:        1.08
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-15  Byte für Byte oder ganze Zeile folgt dem Plattform-Parameter ServoBytewise (serial_transport 1.01, web_serial 1.42): die Tests setzen dazu die Sendepolicy (_send_policy). Zeilen mit '# v1.08'
 #   1.00  2026-11-28  Neu: Regler der Seite Servo Einstellungen sendet nur die neueste Position, mit der normalen Pause, ohne Stau (web_servotest 2.12)
 #   1.01  2026-11-28  Anschluss ueber 2 / unter 0 geht zur naechsten / vorigen LED Nummer (web_servotest 2.13)
 #   1.02  2026-11-28  Mit echtem NiceGUI (Client, ui.number): nach dem Weiterschalten geht der neue Anschluss (0 bzw. 2) an den Browser, nicht 3 oder -1 (web_servotest 2.14)
@@ -263,7 +264,8 @@ class SerialServoSendTests(unittest.TestCase):
         ctl = self._ctl()
         port = Port()
         ctl.arduino = port
-        with mock.patch.object(type(ctl), "servo_send_mode", lambda self: (2, 0.0)):
+        from serial_transport import Policy  # v1.08
+        with mock.patch.object(type(ctl), "servo_send_mode", lambda self: (2, 0.0)), mock.patch.object(type(ctl), "_send_policy", lambda self: Policy.for_board("ESP32", True)):  # v1.08: ganze Zeile (ServoBytewise false)
             start = time.time()
             ctl.send_to_ARDUINO_servo("#L 0001 00 6e 00 01\n")
             for _ in range(200):
@@ -427,7 +429,9 @@ class NanoByteWiseTests(unittest.TestCase):  # 1.05
         port = self.Port()
         ctl.arduino = port
         text = '#L1 64 0 0 1' + chr(10)
-        with mock.patch.object(type(ctl), 'servo_send_mode', lambda self: mode):
+        from serial_transport import Policy  # v1.08
+        policy = Policy.for_board("AM328", False) if mode[1] > 0 else Policy.for_board("ESP32", True)  # v1.08: Nano (ServoBytewise true) oder ESP32 (false)
+        with mock.patch.object(type(ctl), 'servo_send_mode', lambda self: mode), mock.patch.object(type(ctl), '_send_policy', lambda self: policy):  # v1.08
             ctl.send_to_ARDUINO_servo(text)
             for _ in range(400):
                 if ctl.tx_idle() and port.writes:

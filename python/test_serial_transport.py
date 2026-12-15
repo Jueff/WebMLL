@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-13) - test_serial_transport.py
+# Datei-Version: 1.01 (2026-12-15) - test_serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_serial_transport.py
 # Path:           test_serial_transport.py
-# Version:        1.00
-# Last Update:    2026-12-13
+# Version:        1.01
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-15  Plattformwerte aus Platform_Parameters.csv (serial_transport 1.01): die Konstanten DEFAULT_TX_PAUSE_US entfallen, die Tabelle PLATFORM_FALLBACK wird mit der Datei verglichen; Wiederholung und Pause folgen der Plattform, nicht UseHardwareHandshake. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: Regeln und Werkzeuge der seriellen Verbindung (serial_transport 1.00, web_serial 1.40, M07_COM_Port_New 1.32, headless_dyn_config 1.11)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_serial_transport.py   (läuft unter Windows, Linux und macOS; keine Hardware nötig)
@@ -59,7 +60,7 @@ class PolicyTests(unittest.TestCase):
     def test_constants_match_excel_module(self):
         import proggen.M02_Public as M02
         self.assertEqual((T.BOARD_NANO, T.BOARD_ESP32, T.BOARD_PICO), (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO))
-        self.assertEqual(T.DEFAULT_TX_PAUSE_US, M02.DEFAULT_TX_PAUSE)                  # 5000 us: M02_Public.DEFAULT_TX_PAUSE
+        self.assertEqual(T.PLATFORM_FALLBACK[T.BOARD_NANO]["TxCharPauseUs"], M02.DEFAULT_TX_PAUSE)  # v1.01: 5000 us: M02_Public.DEFAULT_TX_PAUSE
 
     def test_nano(self):
         p = T.Policy.for_board("AM328", False)
@@ -73,10 +74,10 @@ class PolicyTests(unittest.TestCase):
         p = T.Policy.for_board("PICO", True)
         self.assertEqual((p.repeat, p.char_pause, p.dtr_on_open, p.servo_bytewise, p.servo_after(344)), (1, 0.0, True, False, 0.0))
 
-    def test_repeat_follows_handshake_not_board(self):
-        p = T.Policy.for_board("ESP32", False)                       # UseHardwareHandshake false: wie Excel zweimal, mit Pause
-        self.assertEqual((p.repeat, p.char_pause), (2, 0.005))
-        self.assertEqual(p.servo_after(100), 0.0)                    # DynamicSleep nur beim Nano
+    def test_repeat_follows_board_parameters(self):  # v1.01 (vorher: folgte UseHardwareHandshake)
+        p = T.Policy.for_board("ESP32", False)                       # UseHardwareHandshake aus der Tabelle nur im Feld handshake, Wiederholung und Pause je Plattform
+        self.assertEqual((p.repeat, p.char_pause, p.handshake), (1, 0.0, False))
+        self.assertEqual(p.servo_after(100), 0.0)                    # Pause nach dem Servo-Befehl nur beim Nano
 
     def test_fallback_is_nano(self):
         p = T.Policy.fallback()
