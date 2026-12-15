@@ -1,11 +1,29 @@
-Datei-Version: 1.224 (2026-12-15) - HOC_intern.md
-Stand: Version 6.33
+Datei-Version: 1.225 (2026-12-15) - HOC_intern.md
+Stand: Version 6.34
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.34 (2026-12-15): Pull Request 189, Pin-Listen ohne Leerzeichen am Anfang und Ende
+
+Anlass: Pull Request 189 (Jueff), übernommen auf Wunsch von Harold (2026-12-15). Die Pin-Listen in `csv/Platform_Parameters.csv` (`SPI_Pins`, `A_Pins`, `I_Pins`, `O_Pins`, `OV_Pins`, `Pu_Pins`) brauchten ein Leerzeichen am Anfang und am Ende, weil der Code mit `InStr(Liste, ' ' + Pin + ' ')` suchte und `SPI_Pins` ohne Trenner vor die Liste setzte.
+
+Umsetzung: Neue Funktion `Pin_In_List` in `M06_Write_Header_SW` teilt die Liste an Leerzeichen und vergleicht ganze Einträge („1“ steht nicht in „10 11“). `Set_PinNrLst_if_Matching` und `_Board_Hint` nutzen sie; `SPI_Pins` wird mit einem Leerzeichen vor die Liste der Plattform gesetzt. Die Werte in der CSV bleiben unverändert und funktionieren mit und ohne Leerzeichen; nur der Hinweis „list must have leading & trailing blanks“ entfällt in sechs Kommentaren.
+
+**Geprüft:** neue Tests (7, beide Schreibweisen, echte Listen aus der CSV), `ast.parse`, ganze Testsammlung im Cloud-Container (Linux): bis auf `test_firmware_dblclick_page` und `test_headless_contract` ohne Fehler; diese beiden scheitern auf main 6.33 genauso (kein Browser bzw. kein tkinter im Container). **Nicht geprüft:** Erzeugen einer vollständigen Konfiguration, Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.34 | VERSION, REQUIRED_FILES |
+| `proggen/M06_Write_Header_SW.py` | 1.20 | `Pin_In_List` (ganze Einträge); `Set_PinNrLst_if_Matching` und `_Board_Hint` nutzen sie; `SPI_Pins` mit Leerzeichen vor der Liste |
+| `proggen/M30_Tools.py` | 1.03 | Kommentar in `Test_Get_Platform_String` ohne den Hinweis |
+| `csv/Platform_Parameters.csv` | – | Hinweis „list must have leading & trailing blanks“ in 6 Zeilen entfernt, Werte unverändert |
+| `test_pinlisten.py` | 1.00 | neu: 7 Tests |
 
 ---
 

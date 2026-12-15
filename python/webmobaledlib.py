@@ -1,8 +1,8 @@
-# Datei-Version: 6.33 (2026-12-15) - webmobaledlib.py
+# Datei-Version: 6.34 (2026-12-15) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.33
+# Version:        6.34
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -546,6 +546,8 @@
 #                     vorher als ganz leer und blieb unveraendert). Menueleiste (Datei, Tabelle, ...): Knoepfe ohne Fokus beim Mausklick, Menues
 #                     mit no-refocus, beim Schliessen Fokus zurueck in die Tabelle (nach Klick in die Tabelle oeffnete die Leertaste das
 #                     Menue wieder). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
+#   6.34  2026-12-15  Pull Request 189 (Jueff): Pin-Listen der Plattformparameter brauchen keine Leerzeichen am Anfang und Ende mehr
+#                     (M06_Write_Header_SW 1.20, M30_Tools 1.03, csv/Platform_Parameters.csv). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -975,6 +977,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M20_PageEvents_a_Functions.py": "1.22", "_web/web_form_comport.py": "1.58", "headless/headless_dyn_config.py": "1.12",  # v6.32 (Pull Requests 177, 178, 179)
     "proggen/M42_Dyn_Config.py": "1.17", "proggen/M08_ARDUINO.py": "1.51", "_web/web_serial.py": "1.41", "proggen/M07_COM_Port_New.py": "1.33",  # v6.32 (Pull Requests 179, 181, 183)
     "_web/web_toolbar.py": "1.04",  # v6.33 (Issue 187)
+    "proggen/M06_Write_Header_SW.py": "1.20", "proggen/M30_Tools.py": "1.03",  # v6.34 (Pull Request 189)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2391,7 +2394,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.30 (2026-12-14)"  # v6.30  # v6.31 (entfallen)
 # VERSION = "6.31 (2026-12-14)"  # v6.31  # v6.32 (entfallen)
 # VERSION = "6.32 (2026-12-15)"  # v6.32  # v6.33 (entfallen)
-VERSION = "6.33 (2026-12-15)"  # v6.33
+# VERSION = "6.33 (2026-12-15)"  # v6.33  # v6.34 (entfallen)
+VERSION = "6.34 (2026-12-15)"  # v6.34
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
