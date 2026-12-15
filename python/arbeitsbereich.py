@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-12) - arbeitsbereich.py
+# Datei-Version: 1.01 (2026-12-15) - arbeitsbereich.py
 # ----------------------------------------------------------------------------------------------
 # Name:           arbeitsbereich.py
 # Path:           arbeitsbereich.py
-# Version:        1.00
-# Last Update:    2026-12-12
+# Version:        1.01
+# Last Update:    2026-12-15
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-15  Die WLAN/OTA-Vorgabe des ESP32 (esp32_wlan_vorgabe.json) gehoert zum Bereich: wird beim Duplizieren und Exportieren
+#                     mitgenommen (Issue 191). Zeilen mit '# v1.01'
 #   1.00  2026-12-12  Neu: MLL-Arbeitsbereiche (Wunsch eines Anwenders: mehrere unabhaengige Anlagenteile mit je eigener LichtMaschine,
 #                     bisher je eine Excel-Datei). Anlegen, Duplizieren, Umbenennen, Loeschen, Wechseln, Export und Import als .MLL_WAF
 # ----------------------------------------------------------------------------------------------
@@ -51,7 +53,8 @@ FORMAT = "MobaLedLib-Arbeitsbereich"
 MANIFEST = "mll_arbeitsbereich.json"
 BACKUP_DIR = "Sicherungen"
 AREA_DIRS = ("pattern_pictures",)                 # Ordner, die zum Bereich gehoeren (Sicherungen nur auf Wunsch)
-AREA_FILE_PREFIXES = ("tabellenabgleich",)       # Dateien des Tabellenabgleichs (web_table_sync)
+# AREA_FILE_PREFIXES = ("tabellenabgleich",)       # Dateien des Tabellenabgleichs (web_table_sync)  # v1.01 (entfallen)
+AREA_FILE_PREFIXES = ("tabellenabgleich", "esp32_wlan_vorgabe")  # Tabellenabgleich (web_table_sync), WLAN/OTA-Vorgabe des ESP32 (headless_esp32_ota)  # v1.01
 MAX_NAME = 60
 MAX_TOTAL = 500 * 1024 * 1024                    # Obergrenze fuer den entpackten Inhalt einer .MLL_WAF
 _BAD_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')

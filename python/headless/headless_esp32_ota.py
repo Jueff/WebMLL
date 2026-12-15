@@ -1,12 +1,15 @@
-# Datei-Version: 1.18 (2026-12-14) - headless_esp32_ota.py
+# Datei-Version: 1.19 (2026-12-15) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.18
-# Last Update:    2026-12-14
+# Version:        1.19
+# Last Update:    2026-12-15
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-15  Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen (wifi, ota, hostname) je Arbeitsbereich in esp32_wlan_vorgabe.json
+#                     im Ordner des Bereichs statt global in esp32-ota.json; ohne Vorgabe ist WLAN/OTA aus (die alten globalen Werte gelten nur
+#                     noch im Bereich Standard). Fehler: WLAN/OTA eines Bereichs galt nach dem Wechsel auch im anderen. Zeilen mit '# v1.19'
 #   1.18  2026-12-14  wifi_usb öffnet über serial_transport.open_port (DTR und RTS vor open() aus) und löst den Neustart über transport.pulse_esp32_reset aus. Zeilen mit '# v1.18'
 #   1.17  2026-12-12  _esptool_tools: pio kann unter Windows pio.cmd im Ordner penv\mll_bin sein (Smart App Control, M08_ARDUINO 1.47); python.exe wird dann in penv\Scripts gesucht. Zeilen mit '# v1.17'
 #   1.16  2026-11-30  platformio_packages: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden); vorher Meldung 'esptool.py fehlt im PlatformIO-ESP32-Paket.', obwohl es installiert war. Zeilen mit '# v1.16'
@@ -575,6 +578,50 @@ def network_of(settings):  # v1.12
     return validate_network(settings) if settings.get("wifi") else None
 
 
+DEFAULTS_FILE = "esp32_wlan_vorgabe.json"  # v1.19: Vorgabe je Arbeitsbereich (arbeitsbereich.AREA_FILE_PREFIXES nimmt sie mit)
+DEFAULT_KEYS = ("wifi", "ota", "hostname", "address")  # v1.19
+
+
+def _area_dir():  # v1.19
+    """Ordner des laufenden Arbeitsbereichs (Standard: der Datenordner) und ob es der Bereich Standard ist"""
+    import userdata
+    try:
+        import arbeitsbereich
+        return Path(arbeitsbereich.current_dir()), arbeitsbereich.is_standard(arbeitsbereich.current_name())
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).debug("Arbeitsbereich nicht ermittelt: Datenordner", exc_info=True)
+        return Path(userdata.data_dir()), True
+
+
+def _read_area_defaults():  # v1.19
+    """Vorgabe des Arbeitsbereichs; fehlt sie, im Bereich Standard die alten globalen Werte aus esp32-ota.json (bis 6.34), sonst leer (WLAN/OTA aus)"""
+    import json
+    directory, standard = _area_dir()
+    try:
+        data = json.loads((directory / DEFAULTS_FILE).read_text(encoding="utf8"))
+        if isinstance(data, dict):
+            return {k: data[k] for k in DEFAULT_KEYS if k in data}
+    except (OSError, ValueError):
+        pass
+    if standard:
+        store = _read_store()
+        return {k: store[k] for k in DEFAULT_KEYS if k in store}
+    return {}
+
+
+def _write_json(directory, name, data):  # v1.19
+    import json
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", dir=directory, delete=False) as file:
+        path = Path(file.name)
+        json.dump(data, file)
+    try:
+        path.replace(directory / name)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def load_settings(sheet=None):
     store = _read_store()
     sheet = sheet or _sheet()
@@ -582,8 +629,9 @@ def load_settings(sheet=None):
     # base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": ""}  # v1.12 (entfallen)
     base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": "",
             "ip_mode": "dhcp", "ip": "", "gateway": "", "mask": "255.255.255.0", "dns1": "", "dns2": ""}  # v1.12
-    # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)
-    legacy = {k: store[k] for k in ("wifi", "ota", "hostname", "address") if k in store}
+    # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)  # v1.19 (entfallen)
+    # legacy = {k: store[k] for k in ("wifi", "ota", "hostname", "address") if k in store}  # v1.19 (entfallen)
+    legacy = _read_area_defaults()  # v1.19: Vorgabe fuer Blaetter ohne eigene Werte: die des Arbeitsbereichs
     values = base | legacy | (own if isinstance(own, dict) else {})
     values["hostname"] = values.get("hostname") or "mobaledlib"
     passwords = store.get("passwords") if isinstance(store.get("passwords"), dict) else {}
@@ -623,22 +671,30 @@ def save_settings(settings, sheet=None):
     store.pop("password", None)  # altes Einzelpasswort: jetzt je Geraet
     # own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address")}  # v1.12 (entfallen)
     own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address") + NET_KEYS}  # v1.12
-    if sheet is not None:
-        sheet.esp32_wlan = own
-        for key in ("wifi", "ota", "hostname", "address"):   # Vorgabe fuer neue Blaetter (ohne Adresse)
-            if key != "address":
-                store[key] = own[key]
-        store.pop("address", None)
-    else:
-        store.update(own)
-    directory = Path(userdata.data_dir())
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", dir=directory, delete=False) as file:
-        path = Path(file.name)
-        json.dump(store, file)
-    try:
-        path.replace(directory / "esp32-ota.json")
-    finally:
-        path.unlink(missing_ok=True)
+    # if sheet is not None:  # v1.19 (entfallen)
+    #     sheet.esp32_wlan = own  # v1.19 (entfallen)
+    #     for key in ("wifi", "ota", "hostname", "address"):   # Vorgabe fuer neue Blaetter (ohne Adresse)  # v1.19 (entfallen)
+    #         if key != "address":  # v1.19 (entfallen)
+    #             store[key] = own[key]  # v1.19 (entfallen)
+    #     store.pop("address", None)  # v1.19 (entfallen)
+    # else:  # v1.19 (entfallen)
+    #     store.update(own)  # v1.19 (entfallen)
+    if sheet is not None:  # v1.19
+        sheet.esp32_wlan = own  # v1.19
+        defaults = {k: own[k] for k in ("wifi", "ota", "hostname")}  # v1.19: Vorgabe fuer neue Blaetter dieses Arbeitsbereichs (ohne Adresse)
+    else:  # v1.19
+        defaults = {k: own[k] for k in DEFAULT_KEYS}  # v1.19
+    store.pop("address", None)  # v1.19
+    _write_json(_area_dir()[0], DEFAULTS_FILE, defaults)  # v1.19: WLAN/OTA nicht mehr global (galt sonst in allen Arbeitsbereichen)
+    # directory = Path(userdata.data_dir())  # v1.19 (entfallen: _write_json)
+    # with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", dir=directory, delete=False) as file:  # v1.19 (entfallen)
+    #     path = Path(file.name)  # v1.19 (entfallen)
+    #     json.dump(store, file)  # v1.19 (entfallen)
+    # try:  # v1.19 (entfallen)
+    #     path.replace(directory / "esp32-ota.json")  # v1.19 (entfallen)
+    # finally:  # v1.19 (entfallen)
+    #     path.unlink(missing_ok=True)  # v1.19 (entfallen)
+    _write_json(userdata.data_dir(), "esp32-ota.json", store)  # v1.19: Passwoerter je Geraet bleiben global (gehoeren zum Rechner)
 
 
 def wifi_usb(port, ssid=None, password=""):

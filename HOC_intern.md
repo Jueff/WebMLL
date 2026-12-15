@@ -1,11 +1,30 @@
-Datei-Version: 1.225 (2026-12-15) - HOC_intern.md
-Stand: Version 6.34
+Datei-Version: 1.226 (2026-12-15) - HOC_intern.md
+Stand: Version 6.35
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.35 (2026-12-15): WLAN/OTA des ESP32 je Arbeitsbereich (Issue 191)
+
+Anlass: Meldung von Harold (Issue 191). Arbeitsbereich Test_Peter_ESP32 mit WLAN/OTA aus, Kopie Test_Peter_ESP32_WLAN mit WLAN/OTA an. Nach dem Wechsel zurück war auch im ersten Bereich WLAN/OTA an.
+
+Ursache: Die WLAN-Einstellungen gehören seit 3.40 zum Blatt (`esp32_wlan`, in der Arbeitsmappe gesichert). `save_settings` schrieb aber zusätzlich WLAN, OTA und Hostname als „Vorgabe für neue Blätter“ in `esp32-ota.json` im globalen Datenordner. `load_settings` nahm diese Vorgabe für jedes Blatt ohne eigene Werte, zum Beispiel wenn der Dialog im Bereich nie gespeichert wurde und „aus“ nur der Standard war. So galt die zuletzt gespeicherte Einstellung in allen Arbeitsbereichen.
+
+Umsetzung: Die Vorgabe steht jetzt in `esp32_wlan_vorgabe.json` im Ordner des Arbeitsbereichs (`arbeitsbereich.current_dir`) und wird beim Duplizieren, Exportieren und Importieren mitgenommen (`AREA_FILE_PREFIXES`). Ohne Vorgabe ist WLAN/OTA aus. Nur im Bereich Standard gelten, solange er keine eigene Vorgabe hat, die alten globalen Werte (Installationen bis 6.34). Die Passwörter je Gerät bleiben in `esp32-ota.json` (gehören zum Rechner). Außerdem gehört `esp32_wlan` jetzt zur Signatur der Arbeitsmappe (`workbook_signature`): eine Änderung im WLAN/OTA-Dialog löst die Zwischensicherung aus und zählt beim Beenden als Änderung.
+
+**Geprüft:** neuer Test `test_esp32_wlan_bereich.py` (4 Tests, genau der Ablauf aus Issue 191), `test_arbeitsbereich`, `test_quit_unchanged`, `ast.parse`, ganze Testsammlung im Cloud-Container: dieselben Dateien scheitern wie auf 6.34 (kein tkinter bzw. kein Browser im Container), keine neuen Fehler. **Nicht geprüft:** im Programm mit echten Arbeitsbereichen und am ESP32.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.35 | VERSION, REQUIRED_FILES, `workbook_signature` mit `esp32_wlan` |
+| `headless/headless_esp32_ota.py` | 1.19 | Vorgabe je Arbeitsbereich (`esp32_wlan_vorgabe.json`, `_area_dir`, `_read_area_defaults`, `_write_json`), ohne Vorgabe WLAN/OTA aus |
+| `arbeitsbereich.py` | 1.01 | `esp32_wlan_vorgabe` in `AREA_FILE_PREFIXES` |
+| `test_esp32_wlan_bereich.py` | 1.00 | neu: 4 Tests |
 
 ---
 
