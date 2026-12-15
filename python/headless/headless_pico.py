@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.06  2026-12-15  Fehlt ein Programmteil (ImportError, zum Beispiel serial_transport.py neben headless_pico.py), kommt eine klare Meldung statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
+#   1.06  2026-12-15  Fehlt ein Programmteil (ImportError, zum Beispiel das Modul serial_transport), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
 #   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
 #   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
 #   1.00  2026-10-28  Neu: Pico-Firmware suchen, Pico im Bootmodus finden (Linux, macOS, Windows), UF2-Datei schreiben
@@ -371,8 +371,9 @@ def _is_permission_error(ex: BaseException) -> bool:  # v1.02
 
 
 def _missing_module_error(ex: BaseException) -> RuntimeError:  # v1.06
-    """Ein Programmteil fehlt (ImportError): das ist kein Weckruf des Pico, sondern ein unvollstaendiger Ordner python"""  # v1.06
-    return RuntimeError("Ein Programmteil fehlt, der Pico wurde nicht in den Bootmodus versetzt. Bitte den Ordner python vollstaendig installieren (die Datei serial_transport.py gehoert neben headless_pico.py). Technische Meldung: " + str(ex))  # v1.06
+    """Ein Programmteil fehlt (ImportError): das ist kein Weckruf des Pico, sondern ein unvollständiger Programmordner"""  # v1.06
+    name = getattr(ex, "name", None) or "unbekannt"  # v1.06
+    return RuntimeError("Ein Programmteil fehlt (Modul " + name + "), der Pico wurde nicht in den Bootmodus versetzt. Bitte das Programm vollständig installieren bzw. den Ordner python vollständig kopieren. Technische Meldung: " + str(ex))  # v1.06
 
 
 def copy_to_drive(uf2_path: str, drive: str) -> str:

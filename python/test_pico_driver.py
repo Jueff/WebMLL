@@ -325,7 +325,7 @@ class BootModeTests(unittest.TestCase):
     def test_missing_module_is_reported_not_as_restart(self):  # v1.02
         """Fehlt serial_transport.py neben headless_pico.py, ist das ein Installationsfehler und kein Weckruf"""  # v1.02
         def touch(port):
-            raise ImportError("No module named 'serial_transport'")
+            raise ModuleNotFoundError("No module named 'serial_transport'", name="serial_transport")
         patches, _ = self.hooks([[], ["E:/"]], touch=touch)
         with self.assertRaises(RuntimeError) as ctx:
             self.run_with(patches, lambda: HP.enter_boot_mode("COM7"))
