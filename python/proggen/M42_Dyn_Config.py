@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-12-14) - M42_Dyn_Config.py
+# Datei-Version: 1.17 (2026-12-15) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.16
-# Last Update:    2026-12-14
+# Version:        1.17
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-15  Konfiguration uebertragen: Wartezeit zwischen den Versuchen von 500 ms auf 100 ms verkuerzt. Zeilen mit '# v1.17'
 #   1.16  2026-12-14  Passt die Firmware im Geraet und scheitert nur die Uebertragung der Konfiguration (auch nach den Wiederholungen in send_blob), faellt Try_Config_Only nicht mehr auf das ganze Programm zurueck: Meldung mit Grund, Send_Failed() liefert den Text fuer M08 (kein Build). USB und WLAN. Zeilen mit '# v1.16'
 #   1.15  2026-11-27  _open_output leert das Ausgabefenster nicht mehr: der Starttext von Setup uebertragen (Vorbereitung des Programms gestartet) blieb sonst nicht stehen. Zeilen mit '# v1.15'
 #   1.14  2026-11-27  Fallback_Text: der Grund fuer den Rueckfall auf das ganze Programm (die Zeilen, die der schnelle Weg ins Ausgabefenster geschrieben hat) geht an M08 und wird nach dem Leeren des Fensters wieder angezeigt. Zeilen mit '# v1.14'
@@ -566,8 +567,10 @@ def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, exp
                     link.close()  # v1.06
                     link = None  # v1.06
                 if attempt < 4:  # v1.06
-                    log.info("Konfiguration: Versuch %d fehlgeschlagen, warte 500ms: %s", attempt + 1, e)  # v1.06
-                    time.sleep(0.5)  # v1.06
+                    # v1.17 (entfallen): log.info("Konfiguration: Versuch %d fehlgeschlagen, warte 500ms: %s", attempt + 1, e)
+                    # v1.17 (entfallen): time.sleep(0.5)
+                    log.info("Konfiguration: Versuch %d fehlgeschlagen, warte 100ms: %s", attempt + 1, e)  # v1.17
+                    time.sleep(0.1)  # v1.17
                 else:  # v1.06
                     log.warning("Konfiguration getrennt: Anschluss %s nicht bereit nach 5 Versuchen: %s", port, e)  # v1.06
                     _out(_t("Der Anschluss {port} lässt sich nicht öffnen ({reason}). Die Konfiguration wurde nicht übertragen.", port=port, reason=e), "Error")  # v1.06: vorhandener Text (Uebersetzungen)
