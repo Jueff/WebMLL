@@ -1,9 +1,23 @@
-Datei-Version: 1.223 (2026-12-14) - HOC_Anwender.md
-Stand: Version 6.31
+Datei-Version: 1.224 (2026-12-15) - HOC_Anwender.md
+Stand: Version 6.32
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.32 (2026-12-15): Verbinden und Konfiguration robuster
+
+Neue Funktionen:
+- Bleibt die Antwort der LichtMaschine beim Übertragen der Konfiguration einmal aus, wird die Übertragung bis zu zweimal automatisch von vorn wiederholt, bevor eine Fehlermeldung erscheint.
+
+Korrekturen:
+- Wird eine Zeile auf inaktiv gesetzt, verschwindet jetzt auch ihre Start-LED-Nummer. Dieselbe Nummer erscheint nicht mehr doppelt.
+- In der Geräteauswahl der LichtMaschine wird ein nicht angestecktes Gerät nicht mehr als „offline“ aufgeführt, solange andere Geräte angeschlossen sind.
+- Passt die Firmware in der LichtMaschine und scheitert nur die Übertragung der Konfiguration, wird nicht mehr das ganze Programm neu übersetzt und hochgeladen. Eine Meldung nennt den Grund; das Programm in der LichtMaschine bleibt unverändert.
+- Klickt man gleich nach dem Start auf „Kompilieren und Hochladen“, blockiert die automatische Verbindung zur LichtMaschine den Upload nicht mehr.
+- Das Verbinden mit einer LichtMaschine bleibt nicht mehr dauerhaft hängen, wenn der USB-Treiber das Senden nicht abschließt; nach wenigen Sekunden erscheint eine Meldung und die Oberfläche lässt sich wieder bedienen.
+- Nach dem Hochladen auf eine LichtMaschine mit ESP32 erscheint nicht mehr fälschlich die gelbe Warnung „Verbunden ist ein Nano“.
+- Ein fehlgeschlagener Versuch, die Konfiguration nach dem Hochladen zu übertragen, wird schneller wiederholt (nach 100 ms statt nach 500 ms).
 
 ## Version 6.31 (2026-12-14): Wiki zu 6.30
 

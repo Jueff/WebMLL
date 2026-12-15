@@ -1,9 +1,9 @@
-# Datei-Version: 6.31 (2026-12-14) - webmobaledlib.py
+# Datei-Version: 6.32 (2026-12-15) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.31
-# Last Update:    2026-12-14
+# Version:        6.32
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -534,6 +534,11 @@
 #                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
 #   6.31  2026-12-14  Wiki zu 6.30 nachgezogen (pg_arduino, fehlersuche, seiten_update), nur VERSION. Zeile mit '# v6.31'
+#   6.32  2026-12-15  Pull Requests 177 bis 183 (Jueff): Start-LED-Nummer inaktiver Zeilen leeren (177), Offline-Zeile der Geraeteauswahl
+#                     nur ohne angeschlossenes Geraet (178), Konfiguration uebertragen wiederholen und ohne Rueckfall auf das ganze Programm
+#                     (179), automatisch verbinden nicht waehrend Kompilieren und Hochladen (180, autoconnect_wait_idle), Zeitlimit fuer
+#                     Schreiben, flush() und close() beim Verbinden (181), Geraet ohne Typangabe gilt als unbekannt (182, _startmessage_type),
+#                     100 ms zwischen den Versuchen (183). VERSION und REQUIRED_FILES. Zeilen mit '# v6.32'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -960,6 +965,8 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_dyn_config.py": "1.11", "headless/headless_esp32_ota.py": "1.18", "headless/headless_pico.py": "1.05", "proggen/F00_mainbuttons.py": "1.04",  # v6.30 (Pull Request 171)
     "proggen/M08_Install_FastBootLoader.py": "1.04", "_web/web_form_options.py": "1.96",  # v6.30 (Pull Requests 171, 169)
     "proggen/M08_ARDUINO.py": "1.50", "mlpyproggen/Prog_Generator.py": "1.14", "_web/web_dialogs.py": "1.19", "headless/headless_pio_cache.py": "1.02",  # v6.30 (Pull Requests 171, 172, Issue 168)
+    "proggen/M20_PageEvents_a_Functions.py": "1.22", "_web/web_form_comport.py": "1.58", "headless/headless_dyn_config.py": "1.12",  # v6.32 (Pull Requests 177, 178, 179)
+    "proggen/M42_Dyn_Config.py": "1.17", "proggen/M08_ARDUINO.py": "1.51", "_web/web_serial.py": "1.41", "proggen/M07_COM_Port_New.py": "1.33",  # v6.32 (Pull Requests 179, 181, 183)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2369,7 +2376,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
 # VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
 # VERSION = "6.30 (2026-12-14)"  # v6.30  # v6.31 (entfallen)
-VERSION = "6.31 (2026-12-14)"  # v6.31
+# VERSION = "6.31 (2026-12-14)"  # v6.31  # v6.32 (entfallen)
+VERSION = "6.32 (2026-12-15)"  # v6.32
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
