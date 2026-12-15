@@ -547,7 +547,9 @@
 #                     mit no-refocus, beim Schliessen Fokus zurueck in die Tabelle (nach Klick in die Tabelle oeffnete die Leertaste das
 #                     Menue wieder). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
 #   6.34  2026-12-15  Pull Request 189 (Jueff): Pin-Listen der Plattformparameter brauchen keine Leerzeichen am Anfang und Ende mehr
-#                     (M06_Write_Header_SW 1.20, M30_Tools 1.03, csv/Platform_Parameters.csv). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
+#                     (M06_Write_Header_SW 1.20, M30_Tools 1.03, csv/Platform_Parameters.csv). Pull Request 186 (Jueff): Sende- und Verbindungsparameter
+#                     der LichtMaschine je Plattform aus csv/Platform_Parameters.csv (serial_transport 1.01, web_serial 1.42, web_servotest 2.21,
+#                     M07_COM_Port_New 1.34). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -978,6 +980,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M42_Dyn_Config.py": "1.17", "proggen/M08_ARDUINO.py": "1.51", "_web/web_serial.py": "1.41", "proggen/M07_COM_Port_New.py": "1.33",  # v6.32 (Pull Requests 179, 181, 183)
     "_web/web_toolbar.py": "1.04",  # v6.33 (Issue 187)
     "proggen/M06_Write_Header_SW.py": "1.20", "proggen/M30_Tools.py": "1.03",  # v6.34 (Pull Request 189)
+    "serial_transport.py": "1.01", "_web/web_serial.py": "1.42", "proggen/M07_COM_Port_New.py": "1.34", "_web/web_servotest.py": "2.21",  # v6.34 (Pull Request 186)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 

@@ -9,20 +9,31 @@ Pfade beziehen sich auf den Ordner `python`.
 
 ---
 
-## 6.34 (2026-12-15): Pull Request 189, Pin-Listen ohne Leerzeichen am Anfang und Ende
+## 6.34 (2026-12-15): Pull Requests 189 und 186, Plattformparameter
 
-Anlass: Pull Request 189 (Jueff), übernommen auf Wunsch von Harold (2026-12-15). Die Pin-Listen in `csv/Platform_Parameters.csv` (`SPI_Pins`, `A_Pins`, `I_Pins`, `O_Pins`, `OV_Pins`, `Pu_Pins`) brauchten ein Leerzeichen am Anfang und am Ende, weil der Code mit `InStr(Liste, ' ' + Pin + ' ')` suchte und `SPI_Pins` ohne Trenner vor die Liste setzte.
+Anlass: Pull Requests 189 und 186 (beide Jueff), übernommen auf Wunsch von Harold (2026-12-15).
+
+**PR 189, Pin-Listen ohne Leerzeichen:** Die Pin-Listen in `csv/Platform_Parameters.csv` (`SPI_Pins`, `A_Pins`, `I_Pins`, `O_Pins`, `OV_Pins`, `Pu_Pins`) brauchten ein Leerzeichen am Anfang und am Ende, weil der Code mit `InStr(Liste, ' ' + Pin + ' ')` suchte und `SPI_Pins` ohne Trenner vor die Liste setzte.
 
 Umsetzung: Neue Funktion `Pin_In_List` in `M06_Write_Header_SW` teilt die Liste an Leerzeichen und vergleicht ganze Einträge („1“ steht nicht in „10 11“). `Set_PinNrLst_if_Matching` und `_Board_Hint` nutzen sie; `SPI_Pins` wird mit einem Leerzeichen vor die Liste der Plattform gesetzt. Die Werte in der CSV bleiben unverändert und funktionieren mit und ohne Leerzeichen; nur der Hinweis „list must have leading & trailing blanks“ entfällt in sechs Kommentaren.
 
-**Geprüft:** neue Tests (7, beide Schreibweisen, echte Listen aus der CSV), `ast.parse`, ganze Testsammlung im Cloud-Container (Linux): bis auf `test_firmware_dblclick_page` und `test_headless_contract` ohne Fehler; diese beiden scheitern auf main 6.33 genauso (kein Browser bzw. kein tkinter im Container). **Nicht geprüft:** Erzeugen einer vollständigen Konfiguration, Hardware.
+**PR 186, Sendeparameter aus der Plattformtabelle:** Die Sende- und Verbindungsparameter der LichtMaschine standen fest in `serial_transport.py` und waren aus den Regeln des Excel-Programms 3.6.0 abgeleitet. Excel ist keine Vorlage mehr. Elf neue Zeilen in `csv/Platform_Parameters.csv` je Plattform (Nano = AM328, ESP32, Pico): `TxRepeat` (2/1/1), `TxCharPauseUs` (5000/0/0), `ServoSleepUsPerLed` (33/0/0), `ServoBytewise` (true/false/false), `DtrOnOpen` (false/false/true), `ConnectRetryIntervalMs` (100), `ConnectMaxTries` (20), `AskBootPico` (true), `TxQueueMax` (20), `SerialBaudrate` (115200), `ServoLedChangePauseMs` (200). `serial_transport.platform_values` liest sie über `M30.Get_Platform_String` (leise); fehlt ein Wert (ältere CSV im Datenordner) oder ist er ungültig, gilt `PLATFORM_FALLBACK` mit denselben Werten. `Policy`, `board_needs_dtr`, `trim_value_messages`, `make_port` und `open_port` nutzen die Werte; die Verbindungswerte, die Warteschlangengrenze, die Baudrate und die Servo-Pause gelten für die im Blatt eingestellte Plattform (`connect_values`, `ask_boot_pico`, `sheet_value`). Die Konstanten `DEFAULT_TX_PAUSE_US`, `HANDSHAKE_CHAR_PAUSE_US`, `SERVO_US_PER_LED` und die ungenutzte Funktion `_excel_platform` in `web_serial` entfallen. Bei unveränderter CSV ändert sich das Verhalten nicht. Hinweis: Wiederholung und Pause folgen jetzt `TxRepeat` und `TxCharPauseUs`, nicht mehr `UseHardwareHandshake`.
+
+**Geprüft:** neue Tests (`test_pinlisten.py` 7, `test_plattform_csv.py` 16), angepasste Tests `test_serial_transport.py` und `test_servo_slider.py`, `ast.parse`, ganze Testsammlung im Cloud-Container (Linux): bis auf `test_firmware_dblclick_page` und `test_headless_contract` ohne Fehler; diese beiden scheitern auf main 6.33 genauso (kein Browser bzw. kein tkinter im Container). **Nicht geprüft:** Erzeugen einer vollständigen Konfiguration, Hardware (Nano, ESP32, Pico: Testtasten, Servo Test, Verbinden), Lesen der Werte aus dem geladenen Blatt (die Tests setzen die Werte aus der CSV-Datei ein).
 
 | Datei | Version | Änderung |
 |---|---|---|
 | `webmobaledlib.py` | 6.34 | VERSION, REQUIRED_FILES |
+| `serial_transport.py` | 1.01 | `platform_values`, `PLATFORM_FALLBACK`, `connect_values`, `ask_boot_pico`, `sheet_value`; `Policy`, `board_needs_dtr`, Warteschlange und Baudrate nach den Parametern (PR 186) |
+| `_web/web_serial.py` | 1.42 | Servo byteweise nach `ServoBytewise`, Anfragen beim Verbinden nach `connect_values`, Warteschlangengrenze `TxQueueMax`, `_excel_platform` entfällt (PR 186) |
+| `_web/web_servotest.py` | 2.21 | Pause beim Wechsel der LED-Nummer aus `ServoLedChangePauseMs` (PR 186) |
+| `proggen/M07_COM_Port_New.py` | 1.34 | `AskBootPico` aus der CSV (PR 186) |
+| `test_plattform_csv.py` | 1.00 | neu: 16 Tests (PR 186) |
+| `test_serial_transport.py` | 1.01 | an die CSV angepasst (PR 186) |
+| `test_servo_slider.py` | 1.08 | zwei Tests setzen die Sendepolicy (PR 186) |
 | `proggen/M06_Write_Header_SW.py` | 1.20 | `Pin_In_List` (ganze Einträge); `Set_PinNrLst_if_Matching` und `_Board_Hint` nutzen sie; `SPI_Pins` mit Leerzeichen vor der Liste |
 | `proggen/M30_Tools.py` | 1.03 | Kommentar in `Test_Get_Platform_String` ohne den Hinweis |
-| `csv/Platform_Parameters.csv` | – | Hinweis „list must have leading & trailing blanks“ in 6 Zeilen entfernt, Werte unverändert |
+| `csv/Platform_Parameters.csv` | – | Hinweis „list must have leading & trailing blanks“ in 6 Zeilen entfernt, Werte unverändert (PR 189); 11 neue Sendeparameter (PR 186) |
 | `test_pinlisten.py` | 1.00 | neu: 7 Tests |
 
 ---
