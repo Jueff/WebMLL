@@ -32,3 +32,5 @@ python/test_servo_slider.py
 python/headless/headless_esp32_ota.py
 python/arbeitsbereich.py
 python/test_esp32_wlan_bereich.py
+python/install/BETATEST_Checkliste.md
+python/install/ANLEITUNG_Installation.md

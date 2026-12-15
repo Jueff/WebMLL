@@ -1,4 +1,4 @@
-Datei-Version: 1.226 (2026-12-15) - HOC_intern.md
+Datei-Version: 1.227 (2026-12-15) - HOC_intern.md
 Stand: Version 6.35
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -25,6 +25,10 @@ Umsetzung: Die Vorgabe steht jetzt in `esp32_wlan_vorgabe.json` im Ordner des Ar
 | `headless/headless_esp32_ota.py` | 1.19 | Vorgabe je Arbeitsbereich (`esp32_wlan_vorgabe.json`, `_area_dir`, `_read_area_defaults`, `_write_json`), ohne Vorgabe WLAN/OTA aus |
 | `arbeitsbereich.py` | 1.01 | `esp32_wlan_vorgabe` in `AREA_FILE_PREFIXES` |
 | `test_esp32_wlan_bereich.py` | 1.00 | neu: 4 Tests |
+| `install/BETATEST_Checkliste.md` | 4.87 | Release 6.35: Punkte 548 bis 561 (6.32 bis 6.35) |
+| `install/ANLEITUNG_Installation.md` | 6.35 | Release 6.35: Datei-Version |
+
+**Release 6.35** (2026-12-15): `Release_Stand_6.35.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.30. Harold hat 6.35 getestet („funktioniert“).
 
 ---
 

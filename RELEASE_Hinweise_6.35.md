@@ -1,9 +1,9 @@
-Datei-Version: 1.35 (2026-12-14) - RELEASE_Hinweise_6.30.md
-Gilt für MobaLedLib Studio 6.30
+Datei-Version: 1.36 (2026-12-15) - RELEASE_Hinweise_6.35.md
+Gilt für MobaLedLib Studio 6.35
 
-# MobaLedLib Studio 6.30
+# MobaLedLib Studio 6.35
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.30) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.86).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.35) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.87).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,18 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.30)
+## Neu seit Version 3.93 (3.94 bis 6.35)
+
+**Neu seit 6.30 (6.31 bis 6.35):**
+- **Wiki zu 6.30 (6.31):** Die Seiten „Verbinden und Übertragen“ und „Fehlersuche“ beschreiben die Neuerungen von 6.30.
+- **Start-LED-Nummer inaktiver Zeilen (6.32, Pull Request 177 von Jueff):** Wird eine Zeile auf inaktiv gesetzt, verschwindet auch ihre Start-LED-Nummer; dieselbe Nummer steht nicht mehr doppelt.
+- **Geräteauswahl (6.32, Pull Request 178):** Ein nicht angestecktes Gerät erscheint nur noch als „offline“, wenn kein anderes wählbares Gerät angeschlossen ist.
+- **Konfiguration übertragen (6.32, Pull Requests 179 und 183):** Bleibt die Antwort der LichtMaschine aus, wird die Übertragung bis zu zweimal wiederholt. Passt die Firmware und scheitert nur die Übertragung, wird nicht mehr das ganze Programm neu gebaut; eine Meldung nennt den Grund.
+- **Verbinden robuster (6.32, Pull Requests 180, 181 und 182):** Das automatische Verbinden stört einen gleich nach dem Start begonnenen Upload nicht mehr; das Verbinden hängt nicht mehr dauerhaft, wenn der USB-Treiber nicht antwortet (ESP32-S3); nach dem Hochladen auf einen ESP32 kommt keine falsche Warnung „Verbunden ist ein Nano“ mehr.
+- **Leertaste schaltet Zeilen wieder um (6.33, Issue 187):** Nach einer Fehlermeldung oder einem geöffneten Menü startet die Leertaste nicht mehr das Hochladen neu bzw. öffnet das Menü nicht wieder, sondern schaltet die Haken der markierten Zeilen um. Ein Haken in einer sonst leeren Zeile lässt sich wieder entfernen.
+- **Plattformparameter (6.34, Pull Requests 189 und 186 von Jueff):** Die Pin-Listen brauchen keine Leerzeichen mehr am Anfang und Ende; die Sendeeinstellungen für Nano, ESP32 und Pico stehen jetzt in `csv/Platform_Parameters.csv`. Das Verhalten ändert sich nicht.
+- **WLAN/OTA je Arbeitsbereich (6.35, Issue 191):** Die WLAN/OTA-Einstellung des ESP32 gilt je Arbeitsbereich; das Einschalten in einem Bereich ändert die anderen nicht mehr. Eine Änderung im WLAN/OTA-Dialog wird wie eine Tabellenänderung zwischengesichert.
+- **Offen:** Hardwaretests mit ESP32-S3 und Pico (Übertragung, Verbinden), Testtasten und Servo Test mit Nano, ESP32 und Pico, WLAN/OTA mit echten Arbeitsbereichen am ESP32 (Checkliste Punkte 548 bis 561).
 
 **Neu seit 6.29 (6.30 bis 6.30):**
 - **Geräteauswahl nach Typwechsel (6.30, Pull Request 169 von Jueff):** Wer in den Hardware Optionen eine LichtMaschine mit anderem Haupttyp wählt (zum Beispiel Classic → Pro), bekommt die Geräteauswahl sofort, ohne Rückfrage.
