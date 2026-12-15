@@ -1,9 +1,18 @@
-Datei-Version: 1.225 (2026-12-15) - HOC_Anwender.md
-Stand: Version 6.33
+Datei-Version: 1.226 (2026-12-15) - HOC_Anwender.md
+Stand: Version 6.34
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.34 (2026-12-15): Plattformparameter aufgeräumt
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Intern: Die Pin-Listen der Plattformparameter brauchen keine Leerzeichen am Anfang und Ende mehr.
+- Intern: Die Sendeeinstellungen der LichtMaschine (Nano, ESP32, Pico) stehen jetzt in der Tabelle der Plattform-Parameter; das Verhalten ändert sich nicht.
 
 ## Version 6.33 (2026-12-15): Leertaste schaltet Zeilen wieder um
 

@@ -1,9 +1,9 @@
-# Datei-Version: 2.20 (2026-11-30) - web_servotest.py
+# Datei-Version: 2.21 (2026-12-15) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.20
-# Last Update:    2026-11-30
+# Version:        2.21
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -29,6 +29,7 @@
 #   2.16  2026-11-28  Version 5.84 (Tester-Log ESP32 344 LEDs: Programmieren und Abbrechen minutenlang verzoegert): alle Servo-Nachrichten gehen wie im Excel-Dialog ueber send_to_ARDUINO_servo (web_serial 1.35, fast entfaellt); Zeitgeber beim Konfigurieren und beim Wackeln sendet nur bei leerer Sendewarteschlange (Excel sendet blockierend); Konfigurieren, Speichern, nicht speichern und Verlassen leeren zuerst die Warteschlange (clear_tx_queue), damit sie sofort wirken
 #   2.19  2026-11-30  Version 5.85: wie im Excel-Dialog 3.6.0: Nachricht in Excel-Schreibweise ('#L1 64 0 0 1' statt '#L 0001 64 00 00 01'); Keep-Alive ueber send_to_ARDUINO_servo; beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED, danach 200 ms Pause (Warteschlange vorher leeren); Geschwindigkeit einstellen ohne Taste: abwechselnd 100 und 101, damit die Firmware (ServoConfigurator readSpeed) den Servo selbst zwischen min und max pendeln laesst (readSpeed laeuft nur bei geaendertem Wert, bei dauernd 100 faehrt er nur einmal). Zeilen mit '# v2.19'
 #   2.20  2026-11-30  Version 5.85: Pfeiltasten beim Einstellen der Geschwindigkeit: Hilfetexte stark verlangsamen (<<), verlangsamen (<), beschleunigen (>), stark beschleunigen (>>), bei Minimal- und Maximalposition Position stark verringern, verringern, erhoehen, stark erhoehen (statt Wert und Schrittweite), jeweils mit der Information zum Halten; die Texte wechseln mit dem Schritt (arrow_tip, SPEED_TIPS); Uebersetzungen in Web_Languages.csv
+#   2.21  2026-12-15  Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer aus dem Plattform-Parameter ServoLedChangePauseMs (Platform_Parameters.csv, serial_transport 1.01), Rückfall SRV_WAIT_TIME_CMD. Zeilen mit '# v2.21'
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -97,7 +98,7 @@ POSITION_TICK = 0.05                  # Zeitgeber fuer die wartende Reglerpositi
 HOLD_STAGES = ((0.4, 1), (1.5, 2), (3.0, 5))  # v2.15: ab 0,4 s 20 je Sekunde, ab 1,5 s 40, ab 3 s 100
 TICK = 0.1                            # Zeitgeber (StartTimer Me, 100)
 
-SRV_WAIT_TIME_CMD = 0.2               # Pause zwischen den Befehlen (Sleep 200)
+SRV_WAIT_TIME_CMD = 0.2               # Pause zwischen den Befehlen (Sleep 200); Rückfall für ServoLedChangePauseMs (Platform_Parameters.csv)  # v2.21
 SRV_POS_DEFAULT = 100                 # Ruhewert beim Konfigurieren
 SRV_WIGG_MIN, SRV_WIGG_MAX = 110, 120
 SRV_WIGG_TIME = 0.5                   # Sekunden zwischen den Wackel-Schritten
@@ -405,7 +406,7 @@ class ServoModel:
         if previous is not None:  # v2.19
             if not self.tx_idle():  # v2.19: Excel sendet blockierend; hier vorher aufraeumen, damit sich bei schnellem Wechseln keine Pausen stapeln
                 self.clear_queue()  # v2.19
-            self.send_value(int(self.ctrl.get_lednum_offset_for_channel(self.channel)) + previous, self.module, 0, pause_after=SRV_WAIT_TIME_CMD)  # v2.19
+            self.send_value(int(self.ctrl.get_lednum_offset_for_channel(self.channel)) + previous, self.module, 0, pause_after=srv_wait_time_cmd())  # v2.21  # v2.19
         self.address = max(0, min(self.address_max(), _to_int(address, self.address)))
         self.last_address = self.address  # v2.19
         self._persist("ServoAddress", self.address)
@@ -591,7 +592,7 @@ class ServoModel:
             self.busy = False  # v2.03
 
     async def _pause(self, epoch):  # v2.03
-        await self.sleep(SRV_WAIT_TIME_CMD)
+        await self.sleep(srv_wait_time_cmd())  # v2.21 (vorher: SRV_WAIT_TIME_CMD)
         if epoch != self._epoch:                       # der Reiter oder die Seite wurde verlassen: nichts mehr senden  # v2.03
             raise _Aborted()  # v2.03
 
@@ -784,6 +785,15 @@ class ServoModel:
         self.reset_buttons()  # v2.03
 
     tab_unselected = leave  # v2.03
+
+
+def srv_wait_time_cmd():  # v2.21
+    """Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer in Sekunden: Parameter ServoLedChangePauseMs der Plattform, Rückfall SRV_WAIT_TIME_CMD."""
+    try:
+        import serial_transport
+        return max(0, int(serial_transport.sheet_value("ServoLedChangePauseMs"))) / 1000.0
+    except Exception:                                          # noqa: BLE001
+        return SRV_WAIT_TIME_CMD
 
 
 # --------------------------------------------------------------------------- Oberflaeche (NiceGUI)

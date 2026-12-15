@@ -2,18 +2,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 Settings Name;Comment;AM328;ESP32;PICO;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SPI_Pins;"SPI Pins
-list must have leading & trailing blanks
 The Pins are added to A_Pins, I_Pins & Pu_Pins if no CAN bus is used"; 10 11 12; 5 19 23 ; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-A_Pins;"Analog pins
-list must have leading & trailing blanks"; A0 A1 A2 A3 A4 A5 A6 A7 ; 0 2 4 12 13 14 15 25 26 27 32 33 34 35 36 39 ; 26 27 28 29;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-I_Pins;"Digital input pins
-list must have leading & trailing blanks"; 2 3 4 5 6 7 8 9 A0 A1 A2 A3 A4 A5 A6 A7 ; 0 1 2 3 4 5 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-O_Pins;"Digital output pins
-list must have leading & trailing blanks"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-OV_Pins;"Digital output pins + virtual pin
-list must have leading & trailing blanks"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 V ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 V ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 V ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-Pu_Pins;"Digital input pins with pull up
-list must have leading & trailing blanks"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+A_Pins;"Analog pins"; A0 A1 A2 A3 A4 A5 A6 A7 ; 0 2 4 12 13 14 15 25 26 27 32 33 34 35 36 39 ; 26 27 28 29;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+I_Pins;"Digital input pins"; 2 3 4 5 6 7 8 9 A0 A1 A2 A3 A4 A5 A6 A7 ; 0 1 2 3 4 5 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+O_Pins;"Digital output pins"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+OV_Pins;"Digital output pins + virtual pin"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 V ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 34 35 36 39 V ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 V ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+Pu_Pins;"Digital input pins with pull up"; 2 3 4 5 6 7 8 9 13 A0 A1 A2 A3 A4 A5 ; 0 1 2 3 4 5 12 13 14 15 16 17 18 19 21 22 23 25 26 27 32 33 ; 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 26 27 28 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 LED_Pins;List of Pins for Led Channel 0…9;6 A4;27 32 16 14 18 19 23 0 17;0 1 2 3 4 5 16;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 LDR_Pin;The pin where a light sensor may be attached;A7;35;26;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SwitchA_Pins;List of Pins for analog switches;A6;36;26;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -132,6 +126,17 @@ MaxLed;The maximum number of LEDs in the configuration;256;16384;16384;;;;;;;;;;
 MaxInput;The maximum number of inputs (variables) in the configuration;250;2000;2000;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 NeedLedArduino;do we need a seperate Arduino for DCC?;true;false;false;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 UseHardwareHandshake;Enable hardware handshake for serial communication;false;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+TxRepeat;How often a message is sent to the LichtMaschine (1 = once, 2 = twice);2;1;1;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+TxCharPauseUs;Pause after each character in us when sending (0 = whole line at once);5000;0;0;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ServoSleepUsPerLed;Servo test: pause after a message = (LEDs * value + 500) / 1000 ms + 1 ms (0 = no pause);33;0;0;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ServoBytewise;Servo test: send byte by byte with flush;true;false;false;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+DtrOnOpen;DTR (and RTS) stay on when the port is opened (the USB port of the Pico needs DTR);false;false;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ConnectRetryIntervalMs;Connecting: time in ms between two '#?' requests;100;100;100;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ConnectMaxTries;Connecting: maximum number of '#?' requests (including the first);20;20;20;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+AskBootPico;Port dialog: ask whether a Pico in boot mode (drive RPI-RP2) should be initialized;true;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+TxQueueMax;Send queue: maximum number of waiting messages - above it the oldest value messages (#L ...) are dropped, commands never;20;20;20;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+SerialBaudrate;Baud rate of the serial connection to the LichtMaschine (8N1);115200;115200;115200;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ServoLedChangePauseMs;Servo test: pause in ms after the value 0 sent to the previous LED when the LED number changes;200;200;200;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;Von Hardi ergänze Zeilen;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SupportsDCC;;true;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
