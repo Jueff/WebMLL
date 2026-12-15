@@ -1,5 +1,7 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.07 (2026-12-14, Jürgen Winkler): Die Antworten ~MLLCFG INFO, READY, ACK und OK senden ueber MllReplyLine (ein write mit flush, MLLAdminCommunication.h 1.01): die USB-Seriell/JTAG-
+//                            Schnittstelle des ESP32-S3 hat bei stueckweisem print/println Teile der Antwort verloren. Entfallen: port.println/port.print der Antworten. Zeilen mit '// v1.07'.
 // Version 1.06 (2026-11-27): Mainboard LEDs (ESP32 und Pico) kommen aus der Konfigurationsdatei: der Abschnitt Parameter enthaelt die Tabelle
 //                            Pin, LED-Nummer (1..3) und Eingangskanal (Dateiformat 8). Set_Mainboard_LEDs() liest sie (MllMainboardUpdate). Der ESP32 schaltet die
 //                            Status LEDs (Pin 255) ueber MllStatusLedSet() am LED Kanal 7. Zeilen mit '// v1.06'.
@@ -425,7 +427,7 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
      {
      char s[120];
      sprintf(s, "~MLLCFG INFO proto=2 sig=%s cfg=%08lx valid=%d free=%lu", MLL_FIRMWARE_SIG, (unsigned long)mllDyn.id, mllDyn.valid ? 1 : 0, (unsigned long)(MllFsBegin() ? MllFsFreeBytes() : 0));
-     port.println(s); // v1.03
+     MllReplyLine(port, s);  // v1.07
      }
   else if (strncmp(Line, "BEGIN ", 6) == 0)
      {
@@ -440,7 +442,7 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
      if (!mllRxFile)                                  { MllCommunicationError(port, F("open"));  return; }  // v1.05
      mllRxActive = true;
      mllRxSize = Size; mllRxCrcExp = Crc; mllRxPos = 0; mllRxCrc = 0;
-     port.println(F("~MLLCFG READY")); // v1.03
+     MllReplyLine(port, "~MLLCFG READY");  // v1.07
      }
   else if (strncmp(Line, "DATA ", 5) == 0)
      {
@@ -468,8 +470,9 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
      for (size_t i = 0; i < n && mllRxPos + i < MLL_CFG_HEADER_SIZE; i++) mllRxHead[mllRxPos + i] = Buf[i];
      mllRxCrc = MllCrc32(mllRxCrc, Buf, n);
      mllRxPos += n;
-     port.print(F("~MLLCFG ACK ")); // v1.03
-     port.println(mllRxPos); // v1.03
+     char Ack[32];  // v1.07
+     snprintf(Ack, sizeof(Ack), "~MLLCFG ACK %lu", (unsigned long)mllRxPos);  // v1.07
+     MllReplyLine(port, Ack);  // v1.07
      }
   else if (strcmp(Line, "END") == 0)
      {
@@ -487,14 +490,13 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
         }
      LittleFS.remove(MLL_CFG_PATH);
      if (!LittleFS.rename(MLL_CFG_TMP, MLL_CFG_PATH))   { LittleFS.remove(MLL_CFG_TMP); MllCommunicationError(port, F("rename")); return; }  // v1.05
-     port.println(F("~MLLCFG OK")); // v1.03
+     MllReplyLine(port, "~MLLCFG OK");  // v1.07
      MllRestart(port); // v1.03
      }
   else if (strcmp(Line, "ABORT") == 0)
      {
      MllRxAbort();
-     port.println(F("~MLLCFG OK")); // v1.03
-     port.flush();  // v1.05
+     MllReplyLine(port, "~MLLCFG OK");  // v1.07: flush ist in MllReplyLine
      }
   else MllCommunicationError(port, F("MLLCFG"));  // v1.05
 }

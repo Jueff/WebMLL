@@ -45,6 +45,8 @@
                                 //              Select the entry and click "Install"                                         Gefundenen Eintrag auswaehlen und "Install" anklicken
 
 #endif
+#else  // v6.36: CONFIG_ONLY ohne FastLED: CRGB nur ankuendigen (frueher legte 'struct CRGB*' in den Konstruktoren den Namen an)
+struct CRGB;  // v6.36
 #endif
 #include "Dprintf.h"            // Debug Ausgaben
 
@@ -1323,15 +1325,15 @@ public:
 
 #if _USE_STORE_STATUS                                                                                         // 19.05.20: Juergen
   #if _USE_EXT_PROC                                                                                         // 19.05.20: Juergen
-                    MobaLedLib_C(struct CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, Callback_t Function, ExtProc_t Processor); // Konstruktor mit 2xcallback
+                    MobaLedLib_C(CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, Callback_t Function, ExtProc_t Processor); // Konstruktor mit 2xcallback  // v6.36: CRGB statt struct CRGB (FastLED 3.10)
   #else
-                    MobaLedLib_C(struct CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, Callback_t Function); // Konstruktor mit callback
+                    MobaLedLib_C(CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, Callback_t Function); // Konstruktor mit callback  // v6.36: CRGB statt struct CRGB (FastLED 3.10)
   #endif
 #else
   #if _USE_EXT_PROC                                                                                         // 19.05.20: Juergen
-                    MobaLedLib_C(struct CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, ExtProc_t Processor); // Konstruktor mit callback
+                    MobaLedLib_C(CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize, ExtProc_t Processor); // Konstruktor mit callback  // v6.36: CRGB statt struct CRGB (FastLED 3.10)
   #else
-                    MobaLedLib_C(struct CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize); // Konstruktor OHNE callback
+                    MobaLedLib_C(CRGB* _leds, uint16_t Num_Leds, const uint8_t Config[], uint8_t RAM[], uint16_t RamSize); // Konstruktor OHNE callback  // v6.36: CRGB statt struct CRGB (FastLED 3.10)
   #endif
 #endif
 #if _USE_USE_GLOBALVAR

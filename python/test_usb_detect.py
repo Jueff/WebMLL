@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-11-30) - test_usb_detect.py
+# Datei-Version: 1.04 (2026-12-14) - test_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_detect.py
 # Path:           test_usb_detect.py
-# Version:        1.03
-# Last Update:    2026-11-30
+# Version:        1.04
+# Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-14  ESP32-S3 am nativen USB (303A:1001) gilt als ESP32 (Regel-Set ESP32, LichtMaschine Pro, Chip ESP32S3), nicht mehr als schwacher Nano: gewollte Abweichung vom Excel-Programm; Filterfeld not (Ausschluss) und der CH343 (1A86:55D3) ist kein Nano. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  devices.detect verweist auf Regel-Sets (headless_usb_detect 1.02): Verweise, Geraete und Plattformen; die Datei enthaelt die eingebauten Sets
 #   1.01  2026-11-27  Vergleich mit der Erkennung des Excel-Programms (EnumComPorts, Ver_3.5.0/Source/M07_COM_Port.bas) an Windows-Bezeichnungen; schwache Regel
@@ -82,7 +83,8 @@ class RuleTests(unittest.TestCase):
 
     def test_same_result_as_fixed_rules_until_5_60(self):
         for p in SAMPLES:
-            self.assertEqual(UD.legacy_type(UD.platform_for_port(p, rules=self.rules)), old_classify(p), p)
+            # self.assertEqual(UD.legacy_type(UD.platform_for_port(p, rules=self.rules)), old_classify(p), p)  # v1.04 (entfallen)
+            self.assertEqual(UD.legacy_type(UD.platform_for_port(p, rules=self.rules)), "ESP32" if p.vid == 0x303A else old_classify(p), p)  # v1.04: 303A (ESP32-S3) war bis 5.60 unbekannt und ist jetzt eine LichtMaschine Pro (gewollte Abweichung)
 
     def test_json_rules_contain_builtin_rules(self):
         with open(os.path.join(ROOT, UD.RULES_FILE), encoding="utf-8") as fh:
@@ -176,7 +178,7 @@ class ExcelComparisonTests(unittest.TestCase):
             win("USB-SERIAL CH340 (COM7)", 0x1A86, 0x7523),                     # ESP32 mit CH340: in beiden 'Nano' (an USB nicht unterscheidbar)
             win("Serielles USB-Gerät (COM8)", 0x2E8A, 0x000A), win("USB Serial Device (COM8)", 0x2E8A, 0x000A),
             win("Serielles USB-Gerät (COM8)", 0x239A, 0x813D), win("USB Serial Port (COM13)", 0x0403, 0x6015),
-            win("Serielles USB-Gerät (COM7)", 0x303A, 0x1001),                  # ESP32-S3 nativ: in beiden schwach 'Nano'
+            # win("Serielles USB-Gerät (COM7)", 0x303A, 0x1001),                  # ESP32-S3 nativ: in beiden schwach 'Nano'  # v1.04 (entfallen: jetzt gewollte Abweichung, siehe test_known_differences)
             win("Serielles USB-Gerät (COM12)", 0x1234, 0x0001),                 # unbekanntes Geraet: in beiden schwach 'Nano'
             win("Standardmäßige Seriell-über-Bluetooth-Verbindung (COM14)", None, None)]
 
@@ -191,6 +193,38 @@ class ExcelComparisonTests(unittest.TestCase):
         self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True)), ("", "AM328"))
         cap, path, p = win("USB-Enhanced-SERIAL CH9102 (COM3)", 0x1A86, 0x55D4)   # VID 1A86 ohne CH340 im Namen
         self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True)), ("", "AM328"))
+        cap, path, p = win("Serielles USB-Gerät (COM7)", 0x303A, 0x1001)          # ESP32-S3 am nativen USB: Excel kennt nur 'Nano', hier ESP32 (LichtMaschine Pro)  # v1.04
+        self.assertEqual((vba_type(cap, path), UD.platform_for_port(p, weak=True), UD.devices_for_port(p, weak=True)), ("Nano", "ESP32", ["Pro"]))  # v1.04
+        self.assertEqual(UD.chip_for_port(p), "ESP32S3_USB")  # v1.04: der Chip kommt aus der Liste chips
+
+    def test_ch343_is_definitely_not_a_nano(self):  # v1.04
+        ch343 = port(0x1A86, 0x55D3, "USB-Enhanced-SERIAL CH343 (COM25)", "USB VID:PID=1A86:55D3 SER=5909023776")  # v1.04
+        for weak in (False, True):  # v1.04
+            self.assertEqual(UD.rule_sets_for_port(ch343, weak=weak), ["ESP32"])  # v1.04: eine LichtMaschine Pro, weder Uno noch AM328
+            self.assertEqual(UD.devices_for_port(ch343, weak=weak), ["Pro"])  # v1.04
+        self.assertEqual(UD.platforms_for_port(ch343, rules=UD.normalize_rules(UD.DEFAULT_RULES), weak=True), ["ESP32"])  # v1.04: auch die eingebauten Regeln
+        ch340 = port(0x1A86, 0x7523, "USB-SERIAL CH340 (COM3)", "USB VID:PID=1A86:7523")  # v1.04
+        self.assertEqual(UD.platforms_for_port(ch340), ["AM328"])  # v1.04: andere WCH-Chips bleiben Nano
+        ch9102 = port(0x1A86, 0x55D4, "USB-Enhanced-SERIAL CH9102 (COM3)", "USB VID:PID=1A86:55D4")  # v1.04
+        self.assertEqual(UD.platforms_for_port(ch9102), ["AM328"])  # v1.04
+
+    def test_chip_for_port(self):  # v1.04
+        self.assertEqual(UD.chip_for_port(port(0x303A, 0x1001, "Serielles USB-Gerät (COM24)", "USB VID:PID=303A:1001")), "ESP32S3_USB")  # v1.04: nativer USB-Anschluss: Serial ueber USB
+        self.assertEqual(UD.chip_for_port(port(0x10C4, 0xEA60, "Silicon Labs CP210x USB to UART Bridge (COM4)", "USB VID:PID=10C4:EA60")), "ESP32")  # v1.04
+        self.assertEqual(UD.chip_for_port(port(0x1A86, 0x55D3, "USB-Enhanced-SERIAL CH343 (COM25)", "USB VID:PID=1A86:55D3")), "ESP32S3")  # v1.04: CH343 am UART-Anschluss des ESP32-S3-DevKits: Serial ueber UART
+        self.assertEqual(UD.chip_for_port(port(0x1A86, 0x7523, "USB-SERIAL CH340 (COM3)", "USB VID:PID=1A86:7523")), "")  # v1.04: CH340: Chip unbekannt
+        self.assertEqual(UD.chip_for_port(port(0x2E8A, 0x000A, "USB Serial Device (COM8)", "USB VID:PID=2E8A:000A")), "")  # v1.04
+        self.assertEqual(UD.chip_for_device("COM24", comports=lambda include_links=False: [port(0x303A, 0x1001, "x", "USB VID:PID=303A:1001")]), "")  # v1.04: anderer Anschluss
+        self.assertEqual(UD.chip_for_device("COM7", comports=lambda include_links=False: [SimpleNamespace(device="COM7", description="x", manufacturer="", product="", vid=0x303A, pid=0x1001, hwid="USB VID:PID=303A:1001")]), "ESP32S3_USB")  # v1.04
+
+    def test_not_field(self):  # v1.04
+        rules = UD.normalize_rules({"X": {"priority": 1, "filters": [{"vid": "1A86", "not": [{"pid": "55D3"}, {"text": "CH9102"}]}]}})  # v1.04
+        hits = lambda p: UD.rule_sets_for_port(p, rules=rules)  # v1.04
+        self.assertEqual(hits(port(0x1A86, 0x7523, "CH340", "USB VID:PID=1A86:7523")), ["X"])  # v1.04
+        self.assertEqual(hits(port(0x1A86, 0x55D3, "CH343", "USB VID:PID=1A86:55D3")), [])  # v1.04: Liste von Ausschluessen, einer genuegt
+        self.assertEqual(hits(port(0x1A86, 0x55D4, "USB-Enhanced-SERIAL CH9102", "USB VID:PID=1A86:55D4")), [])  # v1.04
+        only_not = UD.normalize_rules({"X": {"priority": 1, "filters": [{"not": {"pid": "55D3"}}]}})  # v1.04
+        self.assertEqual(UD.rule_sets_for_port(port(0x1A86, 0x7523, "CH340", "USB VID:PID=1A86:7523"), rules=only_not), [])  # v1.04: ein Filter nur mit not passt nie
 
     def test_weak_cdc_name_only_without_other_match(self):
         unknown = port(0x1234, 0x0001, "Serielles USB-Gerät (COM12)", "USB VID:PID=1234:0001")

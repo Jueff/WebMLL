@@ -7937,6 +7937,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         host = web_esp32_ota.target_address(wanted)
         return (host, wanted["password"]) if wanted["wifi"] and wanted["ota"] and host and wanted["password"] else None
     ctrl.wifi_target_provider = wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01
+    try:  # v6.36: Einstellung 'ESP32-S3 Unterstützung (experimentell)' (Programm Einstellungen, Spezialeinstellungen): schaltet alle ESP32-S3-Funktionen (headless_usb_detect.s3_enabled)
+        import headless.headless_usb_detect as _UDs  # v6.36
+        from _web import web_tabs as _wts  # v6.36
+        _UDs.S3_PROVIDER = lambda: _wts.is_esp32s3_support(ctrl)  # v6.36
+    except Exception:                                  # noqa: BLE001  # v6.36
+        logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 
     def after_connect():  # v2.01
         """Nach dem Verbinden (Knopf oder Menue): ein offener Reiter mit Direktmodus (Servo Einstellungen, DM Servo Einstellungen, Sound Test) startet ihn neu"""  # v2.01

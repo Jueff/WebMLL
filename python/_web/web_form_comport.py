@@ -1,12 +1,13 @@
-# Datei-Version: 1.58 (2026-12-15) - web_form_comport.py
+# Datei-Version: 1.59 (2026-12-15) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.58
+# Version:        1.59
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.59  2026-12-15  LichtMaschine Pro mit ESP32-S3: bei OK stellt _apply_esp32_chip die Build-Optionen nach dem Chip des gewaehlten Anschlusses ein (USB-Kennung, headless_usb_detect.chip_for_port); der Anwender waehlt weiter nur LichtMaschine Pro; die Spalte Typ der Geraeteauswahl zeigt ESP32-S3 statt ESP32: nach platform=ESP32S3 in ~MLLINFO (Firmware), sonst nach der USB-Kennung 303A (_port_chips); bei einem Wechsel des Anschlusses prueft esptool den Chip einmal (_verify_esp32_chip). Zeilen mit '# v1.59'
 #   1.58  2026-12-15  Geraeteauswahl der Lichtmaschine: der gespeicherte Anschluss steht nur noch als Zeile 'offline' in der Liste, wenn kein waehlbares Geraet angeschlossen ist (sonst verwirrt ein nicht angestecktes Geraet). Zeilen mit '# v6.32'
 #   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
@@ -322,6 +323,8 @@ async def _comport_async_new(form, spec):  # v1.11
                                     ui.badge(spec["offline_text"]).props("color=grey-7")
                                 else:
                                     ui.label(r["desc"]).classes("text-caption text-grey-7")  # v1.17: USB Kennung (Name des Anschlusses)
+                                    if r.get("block_hint"):  # v1.59: gesperrte Zeile (ESP32-S3 am USB-Stecker): der andere Stecker gilt
+                                        ui.label(r["block_hint"]).classes("text-caption text-negative")  # v1.59
 
             def refresh_view():  # Bild, Text und roter Hinweis zum aktuellen Board
                 try:
@@ -408,6 +411,11 @@ async def _comport_async_new(form, spec):  # v1.11
                         return  # v1.54
                 if not form._fw_mode:  # v1.45
                     form._apply_nano_bootloader()  # v1.43: Bootloader des gewaehlten Nano in die Geraeteoptionen eintragen
+                    if form._needs_chip_check(row):  # v1.59: Wechsel des Anschlusses: esptool liest den Chip einmal (ESP32 oder ESP32-S3)
+                        ui.notify(_wtr("Der CPU Type wird geprüft ..."), type="info", timeout=8000)  # v1.59
+                        import asyncio  # v1.59
+                        await asyncio.get_running_loop().run_in_executor(None, form._verify_esp32_chip, form._sel_dev)  # v1.59
+                    form._apply_esp32_chip()  # v1.59: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach dem Chip des Anschlusses
                 dlg.submit(3)
 
             chk.on_value_change(on_unknown)
@@ -628,6 +636,8 @@ def make_class(Base):
 
         def _is_selectable(self, r):  # v1.45: Servo-Module (andere MobaLedLib Geraete) sind als Lichtmaschine nicht waehlbar, als Ziel der Firmware-Installation schon
             # return self._fw_mode or r["typ"] != "Servo"  # v1.54 (entfallen)
+            if not self._fw_mode and str(getattr(self, "_port_chips", {}).get(r["dev"], "")) == "ESP32S3_USB":  # v1.59: ESP32-S3 am USB-Stecker ist gesperrt (der Treiber verliert Daten), der UART-Stecker gilt
+                return False  # v1.59
             return self._fw_mode or r["typ"] != "Servo" or self._sheet_group() == "Pico"  # v1.54: bei der Lichtmaschine Pico waehlbar (OK fragt nach, needs_confirm)
 
         def _needs_confirm(self, r):  # v1.54: OK mit einem anderen MobaLedLib Geraet als Lichtmaschine: Sicherheitsabfrage
@@ -668,6 +678,7 @@ def make_class(Base):
             from headless import headless_usb_detect as UD  # v1.52
             res = []
             sets_ = {}  # v1.56: Anschluss -> passende Regel-Sets (klein, mit schwachen Regeln)
+            chips_ = {}  # v1.59: Anschluss -> Chip der LichtMaschine Pro (ESP32, ESP32S3, ESP32S3_USB; leer = unbekannt)
             try:
                 for cp in M07.portlist.comports(include_links=False):
                     if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):
@@ -685,9 +696,11 @@ def make_class(Base):
                         desc = "%s %s" % (desc, sn)
                     res.append((grp, str(cp.device), desc, usb))
                     sets_[str(cp.device)] = {s.lower() for s in UD.rule_sets_for_port(cp, weak=True)}  # v1.56
+                    chips_[str(cp.device)] = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.59: mit der esptool-Pruefung
             except Exception:                                               # noqa: BLE001
                 logger.debug("Anschluesse konnten nicht gelesen werden", exc_info=True)
             self._port_sets = sets_  # v1.56
+            self._port_chips = chips_  # v1.59
             return res
 
         def _detect_sets(self):  # v1.56: Regel-Sets (devices.detect) der Lichtmaschinen mit dem Haupttyp des Blattes, zum Beispiel {'uno'} oder {'am328'}; leer = keine Einschraenkung
@@ -711,6 +724,7 @@ def make_class(Base):
             all_devs = {d for _t, d, _n, _u in found}
             wanted_sets = set() if self._fw_mode else self._detect_sets()  # v1.56
             rows = []
+            from headless import headless_usb_detect as _UDshow  # v1.59
             for typ, dev, desc, usb in found:
                 ent = self._info.get(dev)
                 if dev == stored and typ == "unbekannt":
@@ -730,14 +744,22 @@ def make_class(Base):
                         if info_.get("kind") == "nano":
                             shown = "Nano" + self._boot_suffix(dev)  # v1.43: mit Bootloader (alt/neu/Full)
                         else:
-                            shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")
+                            # shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59 (entfallen)
+                            shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59: ESP32S3 meldet die Firmware seit MLLAdminCommunication.h 1.01
+                            if shown == "ESP32-S3" and not _UDshow.s3_enabled():  # v1.59: ohne die Einstellung ESP32-S3 Unterstuetzung steht dort ESP32
+                                shown = "ESP32"  # v1.59
+                            if shown == "ESP32" and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: Firmware ohne Chipangabe: der native USB-Anschluss (303A) gehoert zu einem ESP32-S3, den klassischen ESP32 gibt es dort nicht
+                                shown = "ESP32-S3"  # v1.59
+                if typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: gesperrt (nicht waehlbar)
+                    shown = "ESP32-S3 (gesperrt)"  # v1.59
                 if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano
                     shown = "Nano" + self._boot_suffix(dev)
                 if typ == "Servo" and ent is not None and ent[1] is not None and ent[1].get("kind") in ("servo", "other"):  # v1.40/v1.41: der type-String des Geraets ist der Typ (bekannte Namen uebersetzt)
                     shown = OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type")) or None
                 if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt"):  # v1.52: Haupttyp Uno: nicht 'Nano'
                     shown = "Uno"  # v1.52
-                rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False})
+                block_hint = _wtr("Bitte den anderen USB-Stecker des Boards verwenden.") if (typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB") else ""  # v1.59: Hinweis in der gesperrten Zeile
+                rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": block_hint})  # v1.59
             # if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32 (entfallen)
             if stored and stored not in all_devs and not self._fw_mode and not any(self._is_selectable(r) for r in rows):  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32: auch nicht, wenn ein anderes waehlbares Geraet angeschlossen ist
                 rows.append({"typ": sheet, "dev": stored, "desc": "", "usb": "", "offline": True})   # das Board des Blattes steht immer in der Liste
@@ -960,6 +982,64 @@ def make_class(Base):
                 logger.info("Geraeteauswahl: Bootloader des Nano an %s ermittelt, Board %s eingetragen (vorher %r)", dev, board, old)
             except Exception:                                               # noqa: BLE001
                 logger.exception("Board des Nano nicht eingetragen")
+
+        def _needs_chip_check(self, row):  # v1.59
+            """Soll esptool den Chip pruefen? Nur bei einer LichtMaschine Pro, bei einem Wechsel des Anschlusses (nicht der gespeicherte), nicht bei WLAN und einmal je Anschluss und Programmlauf"""  # v1.59
+            from headless import headless_usb_detect as UD  # v1.59
+            dev = str(self._sel_dev or "")  # v1.59
+            if not UD.s3_enabled() or self._fw_mode or row is None or row["typ"] != "Pro" or not dev or dev.upper().startswith("IP:") or dev.upper() in UD.VERIFIED:  # v1.59: nur mit der Einstellung ESP32-S3 Unterstuetzung
+                return False  # v1.59
+            if dev.upper() == str(self._stored_port or "").strip().upper():  # v1.59: derselbe Anschluss wie vorher: kein Wechsel
+                return False  # v1.59
+            return str(getattr(self, "_port_chips", {}).get(dev, "")) != "ESP32S3_USB"  # v1.59: der USB-Stecker des ESP32-S3 ist gesperrt, dort gibt es nichts zu pruefen
+
+        def _verify_esp32_chip(self, dev):  # v1.59
+            """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und fuer diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Laeuft im Hintergrund.
+            Der Anschluss wird vorher getrennt, falls das Programm damit verbunden ist (esptool braucht ihn). Schlaegt die Pruefung fehl, gilt weiter die USB-Kennung. True, wenn der Chip bestaetigt wurde."""  # v1.59
+            try:  # v1.59
+                from headless import headless_usb_detect as UD  # v1.59
+                from headless import headless_esp32_ota as OTA  # v1.59
+                try:  # v1.59
+                    import mlpyproggen.Prog_Generator as PG  # v1.59
+                    c = PG.global_controller  # v1.59
+                    if c.is_connection_open() and str(getattr(c, "ARDUINO_current_portname", "") or "").upper() == str(dev).upper():  # v1.59
+                        c.disconnect()  # v1.59
+                except Exception:                                      # noqa: BLE001  # v1.59
+                    logger.debug("Trennen vor der Chip-Pruefung fehlgeschlagen", exc_info=True)  # v1.59
+                import proggen.M28_Diverse as M28  # v1.59
+                import proggen.M08_ARDUINO as M08  # v1.59
+                pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.59
+                chip = OTA.detect_chip(dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.59
+                logger.info("Chip-Pruefung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.59
+                UD.set_verified_chip(dev, chip)  # v1.59
+                return bool(chip)  # v1.59
+            except Exception:                                          # noqa: BLE001  # v1.59
+                logger.exception("Chip-Pruefung mit esptool fehlgeschlagen")  # v1.59
+                return False  # v1.59
+
+        def _apply_esp32_chip(self):  # v1.59: bei OK die Build-Optionen nach dem Chip des gewaehlten Anschlusses (ESP32 oder ESP32-S3) in die Geraeteoptionen eintragen
+            """Der Anwender waehlt immer LichtMaschine Pro. Ist der gewaehlte Anschluss ein ESP32-S3 (USB-Kennung 303A, csv/Lichtmaschinen_prop.json chips), gelten die Build Optionen BOARD_ESP32S3, bei einem
+            klassischen ESP32 (CP210x) BOARD_ESP32. Ein Anschluss ohne bekannten Chip (zum Beispiel eine USB-UART-Bruecke CH343) laesst die Einstellung unveraendert. True, wenn die Option geaendert wurde."""  # v1.59
+            dev = self._sel_dev  # v1.59
+            row = self._row(dev) if dev else None  # v1.59
+            if row is None or row["typ"] != "Pro" or self._fw_mode:  # v1.59
+                return False  # v1.59
+            try:  # v1.59
+                from headless import headless_usb_detect as UD  # v1.59
+                chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.59: ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)
+                if UD.s3_enabled() and self._device_platform(dev) == "ESP32S3" and not str(chip).startswith("ESP32S3"):  # v1.59: nur mit der Einstellung ESP32-S3 Unterstuetzung; die Firmware meldet ESP32S3, die USB-Kennung nicht: S3 am UART-Anschluss (USB-UART-Bruecke)
+                    chip = "ESP32S3"  # v1.59
+                want = M02.ESP32_Board_for_chip(chip)  # v1.59
+                cur = self._read_buildopt()  # v1.59
+                if not want or M02.Same_ESP32_Option(cur, want):  # v1.59: das Blatt hat schon den richtigen Chip und Weg
+                    return False  # v1.59
+                self._remember_variant(cur)  # v1.59
+                self._write_buildopt(want)  # v1.59
+                logger.info("Geraeteauswahl: Chip an %s ist %s, Build Optionen %r (vorher %r)", dev, ("ESP32-S3 (USB)" if M02.Is_ESP32S3_USB(want) else "ESP32-S3 (UART)") if M02.Is_ESP32S3(want) else "ESP32", want, cur)  # v1.59
+                return True  # v1.59
+            except Exception:                                               # noqa: BLE001  # v1.59
+                logger.exception("Chip des ESP32 nicht eingetragen")  # v1.59
+                return False  # v1.59
 
         def _info_version(self, dev):  # v1.21: Version fuer die Spalte (webMLL-Version aus ~MLLINFO)
             import proggen.M07_COM_Port_New as _M07B  # v1.39

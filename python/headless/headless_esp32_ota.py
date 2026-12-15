@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-15) - headless_esp32_ota.py
+# Datei-Version: 1.20 (2026-12-15) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.19
+# Version:        1.20
 # Last Update:    2026-12-15
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-15  erase_filesystem: Parameter chip (Standard esp32), fuer den ESP32-S3 esp32s3 statt fest --chip esp32; neu detect_chip (Chip des Anschlusses mit esptool chip_id) und chip_from_esptool_output. Zeilen mit '# v1.20'
 #   1.19  2026-12-15  Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen (wifi, ota, hostname) je Arbeitsbereich in esp32_wlan_vorgabe.json
 #                     im Ordner des Bereichs statt global in esp32-ota.json; ohne Vorgabe ist WLAN/OTA aus (die alten globalen Werte gelten nur
 #                     noch im Bereich Standard). Fehler: WLAN/OTA eines Bereichs galt nach dem Wechsel auch im anderen. Zeilen mit '# v1.19'
@@ -424,7 +425,41 @@ def _esptool_tools(pio=None):  # v1.14
     return core, [str(tools[0])]  # v1.14
 
 
-def erase_filesystem(port, report, *, pio=None):  # v1.14
+def chip_from_esptool_output(text):  # v1.20
+    """Chip aus der Ausgabe von esptool ('Chip is ESP32-S3 (revision v0.2)', 'Detecting chip type... ESP32-D0WDQ6'): 'ESP32S3', 'ESP32' (klassisch) oder '' (anderer oder unbekannter Chip)"""  # v1.20
+    m = re.search(r"(?:Chip is|Detecting chip type\.\.\.)\s+(ESP32[A-Za-z0-9-]*)", str(text or ""))  # v1.20
+    if not m:  # v1.20
+        return ""  # v1.20
+    name = m.group(1).upper()  # v1.20
+    if name.startswith("ESP32-S3"):  # v1.20
+        return "ESP32S3"  # v1.20
+    if name == "ESP32" or re.match(r"ESP32-(D0|D2|PICO|U4|S0|V3)", name):  # v1.20: ESP32-D0WDQ6, ESP32-PICO-D4, ESP32-U4WDH ...
+        return "ESP32"  # v1.20
+    return ""  # v1.20: ESP32-S2, -C3, -C6 ... sind keine LichtMaschine Pro
+
+
+def detect_chip(port, report, *, pio=None, timeout=25):  # v1.20
+    """Chip des ESP32 an diesem Anschluss mit esptool (chip_id, Chip 'auto'): 'ESP32S3', 'ESP32' oder '' (anderer Chip, esptool findet den Chip nicht, Fehler, Zeitueberschreitung).
+    esptool versetzt den Chip dabei in den Bootloader und startet ihn danach neu (Reset ueber DTR und RTS); der Anschluss darf nicht belegt sein."""  # v1.20
+    port = (port or "").strip()  # v1.20
+    if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.20
+        return ""  # v1.20
+    port = port.upper() if port[:3].upper() == "COM" else port  # v1.20
+    try:  # v1.20
+        _core, tool = _esptool_tools(pio)  # v1.20
+        result = subprocess.run([*tool, "--chip", "auto", "--port", port, "--baud", "115200", "--connect-attempts", "2", "chip_id"], capture_output=True, text=True, errors="replace", timeout=timeout)  # v1.20
+    except (ValueError, OSError, subprocess.SubprocessError) as ex:  # v1.20
+        report(str(ex))  # v1.20
+        return ""  # v1.20
+    text = (result.stdout or "") + (result.stderr or "")  # v1.20
+    chip = chip_from_esptool_output(text)  # v1.20
+    if not chip:  # v1.20
+        report(text)  # v1.20
+    return chip  # v1.20
+
+
+# def erase_filesystem(port, report, *, pio=None):  # v1.14  # v1.20 (entfallen)
+def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20: chip fuer esptool (esp32 oder esp32s3)
     """Loescht die Dateisystem-Partition (LittleFS) des ESP32. Ein altes Dateisystem anderer Groesse an derselben Stelle laesst die Firmware beim
     Mounten abstuerzen ('assert failed: lfs_fs_grow_'): Neustart ohne Ende. Die Konfiguration (/mllcfg.bin) wird danach neu uebertragen,
     WLAN-Zugangsdaten (NVS) bleiben erhalten. Rueckgabe: True wenn geloescht."""  # v1.14
@@ -433,7 +468,8 @@ def erase_filesystem(port, report, *, pio=None):  # v1.14
         return False  # v1.14
     port = port.upper() if port[:3].upper() == "COM" else port  # v1.14
     _core, tool = _esptool_tools(pio)  # v1.14
-    base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]  # v1.14
+    # base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]  # v1.14  # v1.20 (entfallen)
+    base = [*tool, "--chip", chip, "--port", port, "--baud", "460800"]  # v1.14  # v1.20
     with tempfile.TemporaryDirectory(prefix="webmll-fs-") as folder:  # v1.14
         table_file = Path(folder) / "partitions.bin"  # v1.14
         result = subprocess.run([*base, "read_flash", "0x8000", "0xC00", str(table_file)], capture_output=True, text=True, errors="replace", timeout=60)  # v1.14

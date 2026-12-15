@@ -1,12 +1,13 @@
-# Datei-Version: 1.96 (2026-12-14) - web_form_options.py
+# Datei-Version: 1.97 (2026-12-14) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.96
+# Version:        1.97
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.97  2026-12-14  LichtMaschine Pro mit ESP32-S3: Board und USB Port erkennen stellt bei einem Anschluss mit ESP32-S3 (USB-Kennung 303A) BOARD_ESP32S3 ein; ein eingestellter ESP32-S3 bleibt bei unbekanntem Chip erhalten. Zeilen mit '# v1.97'
 #   1.96  2026-12-14  Aenderung der LichtMaschine im Reiter LichtMaschine: bei anderem Haupttyp erscheint die Geraeteauswahl sofort, die Rueckfrage 'Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?' entfaellt. Zeilen mit # v1.96
 #   1.95  2026-12-11  Version 6.21: Fehler beim Hinzufuegen einer Erweiterung steht auch im Protokoll; Meldung bleibt stehen, bis sie geschlossen wird
 #   1.94  2026-12-02  Importieren v. altem Prog.: das Hinweisfenster zeigt, welche Seite gerade uebernommen wird (Seite Nr von Anzahl). Zeilen mit # v1.94
@@ -1596,7 +1597,17 @@ def make_class(Base):
             own = [c for c in cands if own_port and c[0].upper() == own_port.upper()]  # v1.34: der gespeicherte eigene Anschluss hat Vorrang
             dev, typ = (own or cands)[0]  # v1.34
             if typ == "ESP32":  # v1.26
-                new_board = M02.BOARD_ESP32  # v1.26
+                # new_board = M02.BOARD_ESP32  # v1.26  # v1.97 (entfallen)
+                from headless import headless_usb_detect as UD  # v1.97
+                chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung
+                if chip == "ESP32S3_USB":  # v1.97: ESP32-S3 am nativen USB-Anschluss
+                    new_board = M02.BOARD_ESP32S3_USB  # v1.97
+                elif chip == "ESP32S3":  # v1.97: ESP32-S3 am UART-Anschluss
+                    new_board = M02.BOARD_ESP32S3  # v1.97
+                elif not chip and left and M02.Is_ESP32S3(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value):  # v1.97: unbekannter Chip: der eingestellte S3 bleibt
+                    new_board = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.97
+                else:  # v1.97
+                    new_board = M02.BOARD_ESP32  # v1.97
             elif typ == "Pico":  # v1.26
                 new_board = M02.BOARD_PICO  # v1.26
             else:  # v1.26: Nano: Bootloader ansprechen

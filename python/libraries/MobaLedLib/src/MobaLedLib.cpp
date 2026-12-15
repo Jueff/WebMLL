@@ -663,7 +663,7 @@ const PROGMEM uint8_t Default_Room_Col_Tab[ROOM_COL_CNT*3] = // 51 Byte FLASH
 
 //------------------------------------------------------------------------------------------------------------------------------
 MobaLedLib_C::MobaLedLib_C(
-    struct CRGB* _leds,
+    CRGB* _leds,  // v6.36: FastLED 3.10: CRGB ist ein Alias (using CRGB = fl::CRGB), 'struct CRGB' geht dort nicht
     uint16_t Num_Leds,
     const unsigned char Config[],
     uint8_t RAM[],
