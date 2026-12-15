@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-12) - test_pico_driver.py
+# Datei-Version: 1.02 (2026-12-15) - test_pico_driver.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_driver.py
 # Path:           test_pico_driver.py
-# Version:        1.01
-# Last Update:    2026-12-12
+# Version:        1.02
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-15  Test: fehlendes Modul (ImportError) wird als Programmteil-Fehler gemeldet (headless_pico 1.06). Zeile mit '# v1.02'
 #   1.00  2026-11-30  Neu: Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung des Treibers (headless_pico 1.04), Entscheidung picotool oder mbed, platformio.ini mit
 #                     upload_protocol = mbed, Befehl mit Bootmodus vor dem Hochladen, Protokollzeile (M08_ARDUINO 1.44)
 #   1.01  2026-12-12  __Create_PIO_Build_cmd ruft PIO_Add_To_Path auf (M08_ARDUINO 1.47, Smart App Control): Funktion mit in den Namensraum. Zeile mit '# v1.01'
@@ -320,6 +321,16 @@ class BootModeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as ctx:
             self.run_with(patches, lambda: HP.enter_boot_mode("COM7"))
         self.assertIn("ließ sich nicht öffnen", str(ctx.exception))
+
+    def test_missing_module_is_reported_not_as_restart(self):  # v1.02
+        """Fehlt serial_transport.py neben headless_pico.py, ist das ein Installationsfehler und kein Weckruf"""  # v1.02
+        def touch(port):
+            raise ImportError("No module named 'serial_transport'")
+        patches, _ = self.hooks([[], ["E:/"]], touch=touch)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_with(patches, lambda: HP.enter_boot_mode("COM7"))
+        self.assertIn("Ein Programmteil fehlt", str(ctx.exception))
+        self.assertIn("serial_transport", str(ctx.exception))
 
     def test_no_drive_after_waiting(self):
         patches, _ = self.hooks([[]] + [[]] * 60)

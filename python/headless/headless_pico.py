@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-14) - headless_pico.py
+# Datei-Version: 1.06 (2026-12-15) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.05
-# Last Update:    2026-12-14
+# Version:        1.06
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-15  Fehlt ein Programmteil (ImportError, zum Beispiel serial_transport.py neben headless_pico.py), kommt eine klare Meldung statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
 #   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
 #   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
 #   1.00  2026-10-28  Neu: Pico-Firmware suchen, Pico im Bootmodus finden (Linux, macOS, Windows), UF2-Datei schreiben
@@ -369,6 +370,11 @@ def _is_permission_error(ex: BaseException) -> bool:  # v1.02
     return any(s in text for s in ("permission denied", "zugriff verweigert", "access is denied", "zugriff wurde verweigert"))  # v1.02
 
 
+def _missing_module_error(ex: BaseException) -> RuntimeError:  # v1.06
+    """Ein Programmteil fehlt (ImportError): das ist kein Weckruf des Pico, sondern ein unvollstaendiger Ordner python"""  # v1.06
+    return RuntimeError("Ein Programmteil fehlt, der Pico wurde nicht in den Bootmodus versetzt. Bitte den Ordner python vollstaendig installieren (die Datei serial_transport.py gehoert neben headless_pico.py). Technische Meldung: " + str(ex))  # v1.06
+
+
 def copy_to_drive(uf2_path: str, drive: str) -> str:
     """Kopiert die UF2-Datei auf das Laufwerk; der Pico startet nach dem Schreiben sofort neu und das Laufwerk verschwindet, das ist kein Fehler"""
     dest = os.path.join(drive, os.path.basename(uf2_path))
@@ -400,6 +406,8 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
             _touch_1200(ports[0])
         except Exception as ex:                                        # noqa: BLE001
             # raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.02 (entfallen)
+            if isinstance(ex, ImportError):  # v1.06
+                raise _missing_module_error(ex) from ex  # v1.06
             if _is_permission_error(ex):  # v1.02
                 raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.02
             # Der Pico startet im Moment des Oeffnens neu und das Geraet verschwindet mitten in der Einstellung (Windows zum Beispiel: 'Ein nicht vorhandenes Geraet wurde angegeben'):
@@ -466,6 +474,8 @@ def enter_boot_mode(serial_port=None, wait_s: float = 20.0, log=None) -> str:  #
     try:  # v1.04
         _touch_1200(ports[0])  # v1.04
     except Exception as ex:                                            # noqa: BLE001  # v1.04
+        if isinstance(ex, ImportError):  # v1.06
+            raise _missing_module_error(ex) from ex  # v1.06
         if _is_permission_error(ex):  # v1.04
             raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.04
         touch_error = ex                                               # der Pico startet beim Oeffnen neu, das Geraet verschwindet (siehe flash_uf2)  # v1.04
