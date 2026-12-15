@@ -543,7 +543,9 @@
 #                     Zeilen umzuschalten (der Knopf Setup uebertragen behielt den Fokus, der Dialog gab ihn beim Schliessen an den Knopf zurueck).
 #                     Knoepfe der Werkzeugleiste nehmen keinen Fokus mehr an (web_toolbar 1.04), nach dem Befehl Fokus zurueck in die Tabelle
 #                     (refocus_table). plan_active_toggle: eine leere Zeile, in der nur der Haken steht, laesst sich wieder abschalten (zaehlte
-#                     vorher als ganz leer und blieb unveraendert). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
+#                     vorher als ganz leer und blieb unveraendert). Menueleiste (Datei, Tabelle, ...): Knoepfe ohne Fokus beim Mausklick, Menues
+#                     mit no-refocus, beim Schliessen Fokus zurueck in die Tabelle (nach Klick in die Tabelle oeffnete die Leertaste das
+#                     Menue wieder). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -8899,13 +8901,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     if SHUTDOWN_ALLOWED:
         MENU["Datei"] += [None, ("Raspberry Pi herunterfahren ...", lambda: power_action(False)),
                           ("Raspberry Pi neu starten ...", lambda: power_action(True))]
+    from _web import web_toolbar  # v6.33: NO_FOCUS_JS fuer die Menueknoepfe (Issue 187)
     with menu_slot:
         for title, items in MENU.items():
             # with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm"):  # v5.49 (entfallen)
             with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm") as menu_button:  # v5.49
                 if title == "Werkzeuge":  # v5.49: das ganze Menue im Anfaenger Modus ausblenden (apply_optional_tabs)
                     menu_elems["werkzeuge"] = menu_button  # v5.49
-                with ui.menu():
+                menu_button.on("mousedown", js_handler=web_toolbar.NO_FOCUS_JS)  # v6.33: Issue 187: der Menueknopf nimmt beim Mausklick keinen Fokus an
+                # with ui.menu():  # v6.33 (entfallen)
+                with ui.menu().props("no-refocus").on("hide", js_handler="() => { if (window.mllRefocusLater) window.mllRefocusLater(); }"):  # v6.33: Issue 187: beim Schliessen (Klick in die Tabelle) bekommt der Menueknopf den Fokus nicht zurueck (sonst oeffnete die Leertaste das Menue wieder), sondern die zuletzt benutzte Zelle
                     for entry in items:
                         if entry is None:
                             ui.separator()
@@ -8913,7 +8918,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                             with ui.menu_item(entry[0], auto_close=False):  # v6.24
                                 with ui.item_section().props("side"):  # v6.24
                                     ui.icon("keyboard_arrow_right")  # v6.24
-                                with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24
+                                # with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24  # v6.33 (entfallen)
+                                with ui.menu().props('anchor="top end" self="top start" auto-close no-refocus'):  # v6.24, v6.33
                                     for sub in entry[1]:  # v6.24
                                         if sub is None:  # v6.24
                                             ui.separator()  # v6.24

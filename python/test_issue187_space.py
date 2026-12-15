@@ -8,7 +8,8 @@
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-15  Neu (Issue 187): Leertaste schaltet auch Zeilen um, in denen nur der Haken steht (plan_active_toggle);
-#                     Knoepfe der Werkzeugleiste nehmen beim Mausklick keinen Fokus an und rufen nach dem Befehl after auf (web_toolbar 1.04)
+#                     Knoepfe der Werkzeugleiste nehmen beim Mausklick keinen Fokus an und rufen nach dem Befehl after auf (web_toolbar 1.04);
+#                     Menueleiste ohne Fokus und mit no-refocus
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_issue187_space.py"""
 import ast
@@ -145,6 +146,12 @@ class ToolbarTests(unittest.TestCase):
         src = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
         self.assertIn("after=refocus_table)", src)
         self.assertIn('window.mllRefocusLater', src)
+
+    def test_menu_bar_no_refocus(self):
+        src = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
+        self.assertIn('menu_button.on("mousedown", js_handler=web_toolbar.NO_FOCUS_JS)', src)
+        self.assertIn('ui.menu().props("no-refocus").on("hide"', src)
+        self.assertIn("auto-close no-refocus", src)
 
 
 if __name__ == "__main__":

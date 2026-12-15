@@ -19,13 +19,15 @@ Anlass: Issue 187 (Harold): Die Umschaltung des Hakens in Spalte Aktiv mit der L
 
 **2. Haken in sonst leeren Zeilen ließ sich nicht entfernen:** `plan_active_toggle` ließ „ganz leere“ Zeilen unverändert; gezählt wurde der Inhalt ohne die Spalte Aktiv. Eine Zeile, in der nur der Haken steht (Bildschirmfoto: Zeilen 63 bis 73), galt damit als leer, die Leertaste und das Kontextmenü taten nichts. Jetzt zählt eine Zeile mit Haken als benutzt (`used`): der Haken wird entfernt. Zeilen ganz ohne Inhalt und ohne Haken bleiben wie bisher unverändert.
 
+**3. Menü öffnete sich mit der Leertaste wieder:** Menü „Datei“ öffnen, in eine Zelle klicken (Menü schließt), Leertaste: das Menü ging wieder auf. Gleiche Ursache wie 1: der Menüknopf hatte den Fokus, und Quasar gibt ihn beim Schließen des Menüs an den Knopf zurück. Jetzt nehmen die Knöpfe der Menüleiste (Datei, Tabelle, Einstellungen, Hilfe, ...) beim Mausklick keinen Fokus an (`NO_FOCUS_JS`), die Menüs und das Untermenü Arbeitsbereich haben `no-refocus`, und beim Schließen (`hide`) bekommt die zuletzt benutzte Zelle den Fokus (`mllRefocusLater`). Im Browser geprüft (NiceGUI 3 und 4): alt öffnet die Leertaste das Menü wieder, neu bleibt es zu und die Leertaste schaltet den Haken der angeklickten Zeile um.
+
 **Geprüft:** im Browser (Chromium, NiceGUI 3.19 und 4.1, altes gegen neues Verhalten): nur Haken, Leertaste: alt unverändert, neu entfernt; Werkzeugknopf „Delete table“, Abbrechen, Leertaste: alt Fokus auf `body` und keine Wirkung, neu Fokus in der Zelle und die Haken der markierten Zeilen werden umgeschaltet. **Nicht geprüft:** der Ablauf mit echter Fehlermeldung beim Hochladen an Harolds PC (im Cloud-Container läuft kein Hochladen bis zum Fehler).
 
 | Datei | Version | Änderung |
 |---|---|---|
-| `webmobaledlib.py` | 6.33 | VERSION, REQUIRED_FILES, `refocus_table` an den Knöpfen der Werkzeugleiste, `plan_active_toggle` zählt Zeilen mit nur dem Haken |
+| `webmobaledlib.py` | 6.33 | VERSION, REQUIRED_FILES, `refocus_table` an den Knöpfen der Werkzeugleiste, `plan_active_toggle` zählt Zeilen mit nur dem Haken, Menüleiste ohne Fokus und mit `no-refocus` |
 | `_web/web_toolbar.py` | 1.04 | Knöpfe ohne Fokus beim Mausklick (`NO_FOCUS_JS`), Parameter `after` |
-| `test_issue187_space.py` | 1.00 | neu: 9 Tests (Regel der Leertaste, kein Fokus, `after` auch bei Fehler, Einbindung) |
+| `test_issue187_space.py` | 1.00 | neu: 10 Tests (Regel der Leertaste, kein Fokus, `after` auch bei Fehler, Einbindung, Menüleiste) |
 
 ---
 
