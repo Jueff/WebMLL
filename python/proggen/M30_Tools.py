@@ -1,8 +1,8 @@
-# Datei-Version: 1.03 (2026-12-15) - M30_Tools.py
+# Datei-Version: 1.04 (2026-12-15) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-15
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -11,6 +11,7 @@
 #   1.01  2026-10-21  Neu: IsValidVariableName (Muster PAT_LEDVariableName) und VersionStr_is_GreaterEqual (Version K des Excel-Programms)
 #   1.02  2026-10-28  enum_disk_drives: Pico im Bootmodus mit headless_pico.find_boot_drives (Linux: /proc/mounts, /media, /run/media, nicht eingehaengte Laufwerke)
 #   1.03  2026-12-15  Kommentar in Test_Get_Platform_String: Pin-Listen brauchen keine Leerzeichen am Anfang und Ende mehr (M06_Write_Header_SW 1.20). Zeile mit '# v1.03'
+#   1.04  2026-12-15  Pin-Listen (*_Pins) in Platform_Parameters.csv duerfen Bereiche x-y enthalten (Expand_Pin_Ranges), fuer alle Plattformen. Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1458,6 +1459,24 @@ def Get_Current_Platform_Int(ParName, Silent=False):
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: EmptyCheck=False - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Silent=False - ByVal 
+def Expand_Pin_Ranges(ParName, Value):  # v1.04
+    # In den Pin-Listen (Parameter *_Pins) steht ein Bereich x-y fuer alle Pins von x bis y: ' 1-3 7 10-12 ' ergibt ' 1 2 3 7 10 11 12 '.  # v1.04
+    # Fuehrende und abschliessende Leerzeichen bleiben erhalten, alle anderen Teile (zum Beispiel A0, V) bleiben unveraendert. Ein Bereich wie 5-3 zaehlt abwaerts.  # v1.04
+    if not isinstance(Value, str) or not ParName.endswith('_Pins') or '-' not in Value:  # v1.04
+        return Value  # v1.04
+    import re  # v1.04
+    lead = Value[:len(Value) - len(Value.lstrip())]  # v1.04
+    trail = Value[len(Value.rstrip()):]  # v1.04
+    parts = []  # v1.04
+    for tok in Value.split():  # v1.04
+        m = re.fullmatch(r'(\d+)-(\d+)', tok)  # v1.04
+        if m:  # v1.04
+            a, b = int(m.group(1)), int(m.group(2))  # v1.04
+            parts.extend(str(n) for n in (range(a, b + 1) if a <= b else range(a, b - 1, -1)))  # v1.04
+        else:  # v1.04
+            parts.append(tok)  # v1.04
+    return lead + ' '.join(parts) + trail  # v1.04
+
 def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     #Offs = int()
 
@@ -1495,7 +1514,7 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
         if not Silent:
             Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)
         return fn_return_value
-    fn_return_value = Sh.Cells(f.Row, Platform_COL)
+    fn_return_value = Expand_Pin_Ranges(ParName, Sh.Cells(f.Row, Platform_COL))  # v1.04: Bereiche x-y in Pin-Listen
     # values starting with "=" indicate an indirection, get the referenced value
     if Left(fn_return_value, 1) == r'=': #*HL
         fn_return_value = Get_Platform_String(PlatformKey, Mid(fn_return_value, 2), EmptyCheck, Silent) #*HL
