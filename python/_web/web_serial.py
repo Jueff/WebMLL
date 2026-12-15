@@ -1,9 +1,9 @@
-# Datei-Version: 1.40 (2026-12-13) - web_serial.py
+# Datei-Version: 1.41 (2026-12-14) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.40
-# Last Update:    2026-12-13
+# Version:        1.41
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -62,6 +62,9 @@
 #                     Verbinden: die feste Wartezeit von 1 s vor der ersten Anfrage '#?' entfällt (kein Reset beim Verbinden); der Reconnect dauert damit rund 1 s weniger.
 #                     Die Anfrage '#?' wird wie in Excel 3.6.0 alle 100 ms wiederholt, höchstens 20 Versuche (vorher alle 1 s, 4 Versuche)
 #                     Trennen: der Empfangsthread wird mit cancel_read sofort aus dem wartenden read() geholt (vorher bis zu 2 s Wartezeit bis zum Zeitlimit des Lesens)
+#   1.41  2026-12-14  Verbinden hängt nicht mehr, wenn der Treiber write() oder flush() nie beendet (ESP32-S3 am nativen USB, COM24): Zeitlimit für Schreiben beim Verbinden
+#                     (connect_write_timeout, 2 s, nur während des Handshakes, danach wie vorher), flush() und Schließen nach einem Fehler mit Frist (_call_limited);
+#                     ein blockiertes Schreiben endet mit 'dropped', der Anschluss wird geschlossen, die Protokollzeile nennt den Grund. Zeilen mit '# v1.41'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -101,6 +104,22 @@ logger = logging.getLogger(__name__)
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 from serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40: Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+
+
+def _call_limited(func, seconds):  # v1.41
+    """func() in einem eigenen Thread mit Frist aufrufen (flush() oder close() koennen im Treiber nie zurueckkehren). Rueckgabe (fertig, Fehler); fertig False: nach seconds nicht beendet."""  # v1.41
+    result = {"error": None}  # v1.41
+
+    def worker():  # v1.41
+        try:  # v1.41
+            func()  # v1.41
+        except Exception as ex:                           # noqa: BLE001  # v1.41
+            result["error"] = ex  # v1.41
+
+    t = threading.Thread(target=worker, name="serial-limited", daemon=True)  # v1.41
+    t.start()  # v1.41
+    t.join(seconds)  # v1.41
+    return (not t.is_alive()), result["error"]  # v1.41
 
 
 def _const(name: str, default):
@@ -781,6 +800,8 @@ class SerialMixin:
             logger.debug("USB-Daten des Anschlusses nicht gelesen", exc_info=True)  # v1.39
         return "USB-Daten nicht lesbar"  # v1.39
 
+    connect_write_timeout = 2.0  # v1.41: Zeitlimit fuer write() waehrend des Verbindens (Sekunden): ein Treiber, der das Schreiben nie beendet, haelt das Verbinden nicht auf
+
     def _open_serial(self, serial_module, port):  # v1.06
         """Serielle Verbindung oeffnen: erst die Eigenschaften setzen, DTR und RTS (ausser beim Pico) AUSschalten, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR
         beim Oeffnen und setzt den Nano zurueck (Rueckmeldung des Excel-Entwicklers: Verbinden loest einen Reset aus, das verzoegert den Aufbau und unterbricht die Anlagensteuerung)."""  # v1.06
@@ -1076,6 +1097,12 @@ class SerialMixin:
             return self._open_and_handshake_core(port)  # v1.24
         finally:
             self.connecting = False  # v1.24
+            ser = self.arduino  # v1.41: das Zeitlimit gilt nur fuer das Verbinden, danach wie vorher (ohne Zeitlimit)
+            if getattr(ser, "is_open", False) and getattr(ser, "write_timeout", None) == self.connect_write_timeout:  # v1.41
+                try:  # v1.41
+                    ser.write_timeout = None  # v1.41
+                except Exception:                         # noqa: BLE001  # v1.41
+                    logger.debug("Zeitlimit fuer Schreiben nicht zurueckgesetzt", exc_info=True)  # v1.41
 
     def _open_and_handshake_core(self, port):  # v1.20: aus _connect verschoben; Ergebnis (Status, Fehler), Status: ok, open_error, dropped, read_error
         """Oeffnet den Anschluss und liest die Startmeldung ('#?'). Alles unter PORT_ACCESS_LOCK: Die Abfragen der Geraeteauswahl und die Erkennung greifen nicht dazwischen
@@ -1087,6 +1114,10 @@ class SerialMixin:
                 # self.arduino = serial.Serial(port, baudrate=115200, timeout=2, parity=serial.PARITY_NONE,  # v1.06 (entfallen: oeffnete mit DTR an: Reset des Nano)
                 #                              stopbits=serial.STOPBITS_ONE, bytesize=serial.EIGHTBITS)  # v1.06 (entfallen)
                 self.arduino = self._open_serial(serial, port)  # v1.06
+                try:  # v1.41: Schreiben mit Zeitlimit (pyserial: SerialTimeoutException, eine OSError); am Ende des Verbindens wieder zurueckgesetzt (_open_and_handshake)
+                    self.arduino.write_timeout = self.connect_write_timeout  # v1.41
+                except Exception:                         # noqa: BLE001  # v1.41
+                    logger.debug("Zeitlimit fuer Schreiben nicht gesetzt", exc_info=True)  # v1.41
                 self.ARDUINO_startmessage = ""  # v1.18: Startmeldung des vorherigen Geraets verwerfen
                 self._evaluated_startmsg = None  # v1.19: neue Verbindung, neue Auswertung
             except BaseException as e:                    # noqa: BLE001
@@ -1110,10 +1141,14 @@ class SerialMixin:
             # time.sleep(1)  # v1.40 (entfallen: beim Verbinden gibt es keinen Reset (DTR/RTS wie open_port sie setzt), die Wartezeit war nur Verzögerung; bleibt die Antwort aus, wiederholt die Schleife die Anfrage '#?')
             logger.info("Verbinden %s: Steuerleitungen vor der Anfrage '#?': %s", port, signal_text(self.arduino))  # v1.40
             self.send_to_ARDUINO_init_buffer(immediatly=True)
-            try:
-                self.arduino.flush()
-            except Exception:                             # noqa: BLE001
-                pass
+            ser = self.arduino  # v1.41
+            # try:  # v1.41 (entfallen)
+            #     self.arduino.flush()  # v1.41 (entfallen)
+            # except Exception:                             # noqa: BLE001  # v1.41 (entfallen)
+            #     pass  # v1.41 (entfallen)
+            done, _err = _call_limited(ser.flush, self.connect_write_timeout)  # v1.41: flush() ohne Ende (Treiber leert den Ausgang nie) haelt das Verbinden nicht auf
+            if not done:  # v1.41
+                logger.info("Verbinden %s: flush() nach %.1f s nicht beendet, der Treiber nimmt keine Daten an", port, self.connect_write_timeout)  # v1.41
             self.send_to_ARDUINO("#?\r\n")
             self._wait_sent(2.0)
             txt, read_error = "", False
@@ -1151,8 +1186,16 @@ class SerialMixin:
                         start = time.time()
                         self.arduino.write(b"#?\n")
                     time.sleep(0.01)
-            except (AttributeError, OSError):  # v1.17
-                logger.info("Verbindung zu %s wurde waehrend des Verbindens getrennt", port)
+            except (AttributeError, OSError) as ex:  # v1.17, v1.41
+                if isinstance(ex, OSError):  # v1.41: Schreib- oder Lesefehler (zum Beispiel SerialTimeoutException: Treiber nimmt keine Daten an), nicht nur getrennt
+                    logger.info("Verbinden %s: Schreiben oder Lesen fehlgeschlagen (%s: %s), der Anschluss wird geschlossen", port, type(ex).__name__, ex)  # v1.41
+                    if getattr(ser, "is_open", False):  # v1.41: noch offen (der Sendethread hat ihn nicht schon geschlossen)
+                        done, _err = _call_limited(lambda: self._close_serial(ser, "Schreiben beim Verbinden fehlgeschlagen"), self.connect_write_timeout)  # v1.41
+                        if not done:  # v1.41
+                            logger.info("Verbinden %s: Schliessen nach %.1f s nicht beendet, der Anschluss wird aufgegeben", port, self.connect_write_timeout)  # v1.41
+                else:  # v1.41
+                    logger.info("Verbindung zu %s wurde waehrend des Verbindens getrennt", port)
+                # logger.info("Verbindung zu %s wurde waehrend des Verbindens getrennt", port)  # v1.41 (entfallen)
                 return "dropped", None  # v1.20
             logger.info("Verbinden %s: %s nach %.2f s (%d Wiederholung(en) der Anfrage), Steuerleitungen: %s", port, "keine Startmeldung" if read_error else "Startmeldung erhalten", time.time() - t_query, trials, signal_text(self.arduino))  # v1.39
             self.send_to_ARDUINO("#X\r\n")
