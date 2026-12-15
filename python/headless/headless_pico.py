@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.06  2026-12-15  Fehlt ein Programmteil (ImportError, zum Beispiel das Modul serial_transport), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
+#   1.06  2026-12-15  Aufruf als Datei (python headless_pico.py boot): der Ordner python wird in sys.path aufgenommen, damit serial_transport gefunden wird (vorher schlug der Bootmodus-Schritt fehl). Fehlt ein Programmteil (ImportError), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
 #   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
 #   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
 #   1.00  2026-10-28  Neu: Pico-Firmware suchen, Pico im Bootmodus finden (Linux, macOS, Windows), UF2-Datei schreiben
@@ -35,6 +35,11 @@ import re
 import shutil
 import subprocess
 import time
+import sys as _sys  # v1.06
+# v1.06: Aufruf als Datei (python headless_pico.py boot): sys.path zeigt sonst nur auf den Ordner headless, dort liegt serial_transport nicht.
+_PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # v1.06: Ordner python
+if _PROJEKT not in _sys.path:  # v1.06
+    _sys.path.insert(0, _PROJEKT)  # v1.06
 
 logger = logging.getLogger(__name__)
 
