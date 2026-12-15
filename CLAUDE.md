@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.01 (2026-12-03), gilt für Version 6.05*
+*Datei-Version: 1.02 (2026-12-15), gilt für Version 6.32*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -17,11 +17,11 @@ Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programm
 
 ## Lieferung nach jeder Änderung
 Skripte im Ordner `tools/` (Projektordner, neben `python/`):
-- `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_4.93.txt`.
+- `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_6.31.txt` (Basis des kumulativen ZIPs, Option `--basis`) sowie `tools/geaendert_seit_4.93.txt` (für `release_bauen.py`).
 - `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). Kopfzeile der Skripte lesen.
 
 Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei ZIPs, in der Struktur der `webmobaledlib.zip`:
-1. `Aenderungen_seit_Stand_4.93_Stand_<neu>.zip` (kumulativ, alle Änderungen)
+1. `Aenderungen_seit_Stand_6.31_Stand_<neu>.zip` (kumulativ, alle Änderungen seit 6.31; bis 6.31 hieß es `…seit_Stand_4.93…`, Harold 2026-12-15)
 2. `Aenderungen_seit_Stand_<vorige>_Stand_<neu>.zip` (nur seit der letzten Version)
 
 Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib/*.txt`, `HOC_intern.md` und `HOC_Anwender.md` im Hauptordner.
