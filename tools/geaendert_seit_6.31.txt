@@ -29,3 +29,6 @@ python/_web/web_servotest.py
 python/test_plattform_csv.py
 python/test_serial_transport.py
 python/test_servo_slider.py
+python/headless/headless_esp32_ota.py
+python/arbeitsbereich.py
+python/test_esp32_wlan_bereich.py

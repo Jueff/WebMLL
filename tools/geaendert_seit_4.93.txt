@@ -325,3 +325,4 @@ python/proggen/M30_Tools.py
 python/csv/Platform_Parameters.csv
 python/test_pinlisten.py
 python/test_plattform_csv.py
+python/test_esp32_wlan_bereich.py

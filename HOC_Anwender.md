@@ -1,9 +1,18 @@
-Datei-Version: 1.226 (2026-12-15) - HOC_Anwender.md
-Stand: Version 6.34
+Datei-Version: 1.227 (2026-12-15) - HOC_Anwender.md
+Stand: Version 6.35
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.35 (2026-12-15): WLAN/OTA je Arbeitsbereich
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die WLAN/OTA-Einstellung des ESP32 gilt jetzt je Arbeitsbereich: Wird sie in einem Bereich eingeschaltet, bleibt sie in den anderen Bereichen unverändert (Issue 191).
+- Eine Änderung der WLAN/OTA-Einstellungen wird jetzt wie eine Änderung der Tabellen zwischengesichert.
 
 ## Version 6.34 (2026-12-15): Plattformparameter aufgeräumt
 

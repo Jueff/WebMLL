@@ -1,8 +1,8 @@
-# Datei-Version: 6.34 (2026-12-15) - webmobaledlib.py
+# Datei-Version: 6.35 (2026-12-15) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.34
+# Version:        6.35
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -550,6 +550,7 @@
 #                     (M06_Write_Header_SW 1.20, M30_Tools 1.03, csv/Platform_Parameters.csv). Pull Request 186 (Jueff): Sende- und Verbindungsparameter
 #                     der LichtMaschine je Plattform aus csv/Platform_Parameters.csv (serial_transport 1.01, web_serial 1.42, web_servotest 2.21,
 #                     M07_COM_Port_New 1.34). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
+#   6.35  2026-12-15  Issue 191: WLAN/OTA des ESP32 je Arbeitsbereich. Die Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen lag global und galt nach dem Wechsel auch im anderen Bereich; jetzt im Ordner des Bereichs (esp32_wlan_vorgabe.json, wird mit dupliziert und exportiert), ohne Vorgabe ist WLAN/OTA aus. Eine Aenderung im WLAN/OTA-Dialog zaehlt als Aenderung der Arbeitsmappe (Zwischensicherung) (headless_esp32_ota 1.19, arbeitsbereich 1.01)
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -981,6 +982,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_toolbar.py": "1.04",  # v6.33 (Issue 187)
     "proggen/M06_Write_Header_SW.py": "1.20", "proggen/M30_Tools.py": "1.03",  # v6.34 (Pull Request 189)
     "serial_transport.py": "1.01", "_web/web_serial.py": "1.42", "proggen/M07_COM_Port_New.py": "1.34", "_web/web_servotest.py": "2.21",  # v6.34 (Pull Request 186)
+    "headless/headless_esp32_ota.py": "1.19", "arbeitsbereich.py": "1.01",  # v6.35 (Issue 191)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2398,7 +2400,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.31 (2026-12-14)"  # v6.31  # v6.32 (entfallen)
 # VERSION = "6.32 (2026-12-15)"  # v6.32  # v6.33 (entfallen)
 # VERSION = "6.33 (2026-12-15)"  # v6.33  # v6.34 (entfallen)
-VERSION = "6.34 (2026-12-15)"  # v6.34
+# VERSION = "6.34 (2026-12-15)"  # v6.34
+VERSION = "6.35 (2026-12-15)"  # v6.35
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -7475,7 +7478,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or [])) for s in list(wb.sheets))  # v2.40 (entfallen)
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0)) for s in list(wb.sheets))  # v2.63 (entfallen)
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", "")) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94 (entfallen)
-        return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94
+        # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94  # v6.35 (entfallen)
+        return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items())), tuple(sorted((getattr(s, "esp32_wlan", None) or {}).items()))) for s in list(wb.sheets))  # v6.35: auch die WLAN/OTA-Einstellungen (Issue 191)
 
     def nothing_to_save() -> bool:  # v6.22
         """Beenden: Seit dem Laden bzw. dem letzten dauerhaften Speichern (Strg+S) wurde an den Tabellen nichts geaendert und es laeuft kein Vorgang: dann entfaellt die Rueckfrage.
