@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
+#   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
 #                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
@@ -29,6 +29,7 @@ Parameter und was daraus wird:
     Nano 33, ESP32 und Pico 0 = keine Pause                                                                                   -> Policy.servo_after
   * DtrOnOpen: DTR (und RTS) beim Öffnen an (Pico true: sein serieller USB-Anschluss sendet nur mit DTR; Nano und ESP32 false, DTR setzt sie zurück) -> Policy.dtr_on_open
   * Verbinden: ConnectRetryIntervalMs (100) und ConnectMaxTries (20): Abstand und Höchstzahl der Anfragen '#?'; AskBootPico: im Anschlussdialog nach einem Pico im Bootmodus fragen -> connect_values, ask_boot_pico  # v1.01
+  * TxQueueMax (20): Höchstzahl wartender Nachrichten, SerialBaudrate (115200): Baudrate, 8N1; ServoLedChangePauseMs (200): Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer  # v1.01
   * Kein CTS-Handshake: rtscts bleibt aus.
 
 Plattformen: Windows, Linux (auch Raspberry Pi) und macOS verwenden pyserial. Unter Windows setzt pyserial DTR und RTS beim Öffnen so, wie vor open() eingestellt. Unter Linux und macOS
@@ -53,11 +54,11 @@ BOARD_NANO = "AM328"
 BOARD_ESP32 = "ESP32"
 BOARD_PICO = "PICO"
 
-BAUDRATE = 115200                              # wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
+BAUDRATE = 115200                              # Rückfall für SerialBaudrate (Platform_Parameters.csv); wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
 # DEFAULT_TX_PAUSE_US = 5000                   # v1.01 (entfallen: TxCharPauseUs in Platform_Parameters.csv)
 # HANDSHAKE_CHAR_PAUSE_US = 0                  # v1.01 (entfallen: TxCharPauseUs in Platform_Parameters.csv)
 # SERVO_US_PER_LED = 33                        # v1.01 (entfallen: ServoSleepUsPerLed in Platform_Parameters.csv)
-TX_QUEUE_MAX = 20                              # hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
+TX_QUEUE_MAX = 20                              # Rückfall für TxQueueMax (Platform_Parameters.csv): hoechstens so viele Nachrichten warten in der Sendewarteschlange (Werte '#L': die neuesten gewinnen)
 
 # Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
@@ -67,9 +68,9 @@ PORT_ACCESS_LOCK = threading.RLock()
 # ------------------------------------------------------------------------------------------ Plattform
 # Rückfall, falls ein Parameter in Platform_Parameters.csv fehlt (zum Beispiel eine ältere Datei im Datenordner): dieselben Werte wie die Datei  # v1.01
 PLATFORM_FALLBACK = {  # v1.01
-    BOARD_NANO:  {"UseHardwareHandshake": False, "TxRepeat": 2, "TxCharPauseUs": 5000, "ServoSleepUsPerLed": 33, "ServoBytewise": True,  "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
-    BOARD_ESP32: {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
-    BOARD_PICO:  {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": True,  "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
+    BOARD_NANO:  {"UseHardwareHandshake": False, "TxRepeat": 2, "TxCharPauseUs": 5000, "ServoSleepUsPerLed": 33, "ServoBytewise": True,  "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
+    BOARD_ESP32: {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
+    BOARD_PICO:  {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": True,  "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True, "TxQueueMax": TX_QUEUE_MAX, "SerialBaudrate": BAUDRATE, "ServoLedChangePauseMs": 200},  # v1.01
 }
 
 
@@ -112,6 +113,11 @@ def _sheet_platform_values() -> dict:  # v1.01
     except Exception:                                          # noqa: BLE001
         board = ""
     return platform_values(board, False)
+
+
+def sheet_value(name):  # v1.01
+    """Wert des Plattformparameters name für die eingestellte Plattform (Board im Blatt); Rückfall PLATFORM_FALLBACK (Nano)."""
+    return _sheet_platform_values()[name]
 
 
 def connect_values() -> tuple:  # v1.01
@@ -324,9 +330,11 @@ def _item_text(item):
     return text
 
 
-def trim_value_messages(q: "queue.Queue", max_items: int = TX_QUEUE_MAX) -> int:
+def trim_value_messages(q: "queue.Queue", max_items: int = None) -> int:  # v1.01: None = Parameter TxQueueMax
     """Schutz vor einer überfüllten Warteschlange: warten schon max_items Nachrichten oder mehr, werden die ältesten Wert-Nachrichten ('#L ...') verworfen, denn der zuletzt
     gesendete Wert gilt. Befehle werden nie verworfen. Rückgabe: Zahl der verworfenen. Aufrufen nur, wenn die neue Nachricht selbst ein Wert ist."""
+    if max_items is None:  # v1.01
+        max_items = max(1, int(sheet_value("TxQueueMax")))  # v1.01
     dropped = 0
     with q.mutex:
         pending = q.queue
@@ -362,11 +370,11 @@ def clear_queue(q: "queue.Queue") -> int:
 
 
 # ------------------------------------------------------------------------------------------ Öffnen und Schließen
-def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_timeout=None):
+def make_port(serial_module, port, baudrate: int = None, timeout=2, write_timeout=None):  # v1.01: baudrate None = Parameter SerialBaudrate
     """Serielle Verbindung anlegen, noch nicht geöffnet (port darf None sein und später gesetzt werden). 8N1 wie InitComPort."""
     ser = serial_module.Serial()                               # ohne Port, noch nicht geöffnet
     ser.port = port
-    ser.baudrate = baudrate
+    ser.baudrate = baudrate if baudrate else max(1, int(sheet_value("SerialBaudrate")))  # v1.01 (vorher: baudrate = BAUDRATE)
     ser.timeout = timeout
     if write_timeout is not None:
         ser.write_timeout = write_timeout
@@ -376,7 +384,7 @@ def make_port(serial_module, port, baudrate: int = BAUDRATE, timeout=2, write_ti
     return ser
 
 
-def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = BAUDRATE, timeout=2, write_timeout=None, before_open=None, after_open=None):
+def open_port(serial_module, port, dtr_on: bool, *, rts_on=None, baudrate: int = None, timeout=2, write_timeout=None, before_open=None, after_open=None):
     """Serielle Verbindung öffnen: erst alle Eigenschaften setzen, DTR und RTS (außer beim Pico) AUS, dann open(). Beim klassischen serial.Serial(port, ...) steigt DTR beim Öffnen
     und setzt den Nano zurück. 8N1 wie InitComPort. rts_on: Vorgabe wie dtr_on, ausnahmsweise abweichend (headless_dyn_config: Pico mit DTR an, RTS aus).
     before_open(ser) und after_open(ser, Millisekunden) erlauben dem Aufrufer eigene Protokollzeilen."""

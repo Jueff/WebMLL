@@ -65,7 +65,7 @@
 #   1.41  2026-12-14  Verbinden hängt nicht mehr, wenn der Treiber write() oder flush() nie beendet (ESP32-S3 am nativen USB, COM24): Zeitlimit für Schreiben beim Verbinden
 #                     (connect_write_timeout, 2 s, nur während des Handshakes, danach wie vorher), flush() und Schließen nach einem Fehler mit Frist (_call_limited);
 #                     ein blockiertes Schreiben endet mit 'dropped', der Anschluss wird geschlossen, die Protokollzeile nennt den Grund. Zeilen mit '# v1.41'
-#   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
+#   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values), Grenze der Sendewarteschlange (TxQueueMax); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -575,7 +575,7 @@ class SerialMixin:
         verworfen, denn der zuletzt gesendete Wert gilt. Befehle (@, $, #?, #X ...) werden nie verworfen. Nur wenn die neue Nachricht ein Wert ist. Rueckgabe: Zahl der verworfenen"""  # v1.37
         if not is_value_text(message):  # v1.40
             return 0  # v1.40
-        return trim_value_messages(self._tx_queue, TX_QUEUE_MAX)  # v1.40
+        return trim_value_messages(self._tx_queue)  # v1.40, v1.42: Grenze aus dem Parameter TxQueueMax (Rückfall TX_QUEUE_MAX)
 
     def _send_policy(self):  # v1.40
         """Sendepolicy: nach dem tatsaechlich verbundenen Geraet (Typ aus der Startmeldung), wenn bekannt, sonst nach dem Board im Blatt (current_policy)."""  # v1.40

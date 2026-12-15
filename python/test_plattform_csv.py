@@ -12,7 +12,7 @@
 """Aufruf: python test_plattform_csv.py   (läuft unter Windows, Linux und macOS; keine Hardware nötig)
 
 Liest csv/Platform_Parameters.csv mit dem csv-Modul und prüft mit den echten Funktionen aus serial_transport.py (platform_values, Policy, board_needs_dtr, policy_for_board_name):
-  * die Datei enthält TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries und AskBootPico für AM328, ESP32 und PICO,
+  * die Datei enthält TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate und ServoLedChangePauseMs für AM328, ESP32 und PICO,
   * die Werte aus der Datei ergeben das bisherige Verhalten (Nano: zweimal, 5 ms je Zeichen, Servo Byte für Byte mit Pause nach der Nachricht;
     ESP32 und Pico: einmal, ganze Zeile, keine Pause; DTR nur beim Pico),
   * die Tabelle PLATFORM_FALLBACK stimmt mit der Datei überein,
@@ -29,7 +29,7 @@ sys.path.insert(0, HERE)
 import serial_transport as T                                     # noqa: E402
 import proggen.M30_Tools as M30                                  # noqa: E402
 
-PARAMS = ("UseHardwareHandshake", "TxRepeat", "TxCharPauseUs", "ServoSleepUsPerLed", "ServoBytewise", "DtrOnOpen", "ConnectRetryIntervalMs", "ConnectMaxTries", "AskBootPico")
+PARAMS = ("UseHardwareHandshake", "TxRepeat", "TxCharPauseUs", "ServoSleepUsPerLed", "ServoBytewise", "DtrOnOpen", "ConnectRetryIntervalMs", "ConnectMaxTries", "AskBootPico", "TxQueueMax", "SerialBaudrate", "ServoLedChangePauseMs")
 
 
 def read_table():
@@ -121,6 +121,40 @@ class BehaviourFromFileTests(unittest.TestCase):
                 self.assertFalse(T.ask_boot_pico())
             with mock.patch.object(M02a, "Get_BoardTyp", lambda: "PICO"):
                 self.assertEqual(T.connect_values(), (0.1, 20))                  # ungültig: Rückfall
+
+    def test_queue_baud_and_servo_pause(self):
+        import queue
+        import _web.web_servotest as S1
+        self.assertEqual(T.sheet_value("TxQueueMax"), T.TX_QUEUE_MAX)
+        self.assertEqual(T.sheet_value("SerialBaudrate"), 115200)
+        self.assertAlmostEqual(S1.srv_wait_time_cmd(), 0.2)
+        ser = T.make_port(mock.MagicMock(Serial=lambda: type("S", (), {})()), "COM1")
+        self.assertEqual(ser.baudrate, 115200)
+        q = queue.Queue()
+        for n in range(30):
+            q.put(T.TxItem("p", "#L1 %X 0 0 1\n" % n))
+        self.assertGreater(T.trim_value_messages(q), 0)
+        self.assertLessEqual(q.qsize(), 20)
+
+    def test_queue_baud_and_servo_pause_from_file(self):
+        import queue
+        import _web.web_servotest as S1
+        table = read_table()
+        table[("AM328", "TxQueueMax")] = "5"
+        table[("AM328", "SerialBaudrate")] = "57600"
+        table[("AM328", "ServoLedChangePauseMs")] = "350"
+        with patched(table):
+            self.assertEqual(T.sheet_value("TxQueueMax"), 5)
+            self.assertEqual(T.sheet_value("SerialBaudrate"), 57600)
+            self.assertAlmostEqual(S1.srv_wait_time_cmd(), 0.35)
+            ser = T.make_port(mock.MagicMock(Serial=lambda: type("S", (), {})()), "COM1")
+            self.assertEqual(ser.baudrate, 57600)
+            self.assertEqual(T.make_port(mock.MagicMock(Serial=lambda: type("S", (), {})()), "COM1", 1200).baudrate, 1200)   # ausdrücklich gewählt
+            q = queue.Queue()
+            for n in range(12):
+                q.put(T.TxItem("p", "#L1 %X 0 0 1\n" % n))
+            T.trim_value_messages(q)
+            self.assertLessEqual(q.qsize(), 5)
 
     def test_connected_type_decides(self):
         p = T.current_policy(T.connected_type_from_startmessage("LEDs_AutoProg Ver 3: PICO FastLED 3.9.12 25.03.25 11:39,150"))
