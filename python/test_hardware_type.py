@@ -190,6 +190,34 @@ class DeviceListTests(Base):
             UD.VERIFIED.clear()  # v1.04
             self.form._stored_port = ""  # v1.04
 
+    def test_no_esptool_when_firmware_reports_the_chip(self):  # v1.04: ~MLLINFO platform= ersetzt die esptool-Pruefung (schneller, ohne Reset); ohne Antwort bleibt esptool der Fallback
+        import headless.headless_usb_detect as UD
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        UD.VERIFIED.clear()  # v1.04
+        try:  # v1.04
+            self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+            self.form._stored_port = "COM4"  # v1.04
+            self.devs()  # v1.04
+            self.form._sel_dev = "COM25"  # v1.04
+            row = self.form._row("COM25")  # v1.04
+            self.assertTrue(self.form._needs_chip_check(row))  # v1.04: noch keine Antwort der Firmware: esptool
+            self.form._info["COM25"] = (0, {"platform": "ESP32S3", "ver": "6.36"}, 1)  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04: die Firmware hat den Chip gemeldet
+            self.assertEqual(UD.VERIFIED.get("COM25"), "ESP32S3")  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._info["COM25"] = (0, {"platform": "ESP32", "ver": "6.36"}, 1)  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04
+            self.assertEqual(UD.VERIFIED.get("COM25"), "ESP32")  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._info["COM25"] = (0, {"platform": "PICO", "ver": "6.36"}, 1)  # v1.04: andere Plattform: keine Aussage zum ESP32-Chip
+            self.assertTrue(self.form._needs_chip_check(row))  # v1.04
+            self.assertNotIn("COM25", UD.VERIFIED)  # v1.04
+        finally:  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._stored_port = ""  # v1.04
+            self.form._info.pop("COM25", None)  # v1.04
+
     def test_no_chip_check_when_the_s3_setting_is_off(self):  # v1.04
         import headless.headless_usb_detect as UD
         bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04

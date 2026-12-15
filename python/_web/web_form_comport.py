@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.59  2026-12-15  LichtMaschine Pro mit ESP32-S3: bei OK stellt _apply_esp32_chip die Build-Optionen nach dem Chip des gewaehlten Anschlusses ein (USB-Kennung, headless_usb_detect.chip_for_port); der Anwender waehlt weiter nur LichtMaschine Pro; die Spalte Typ der Geraeteauswahl zeigt ESP32-S3 statt ESP32: nach platform=ESP32S3 in ~MLLINFO (Firmware), sonst nach der USB-Kennung 303A (_port_chips); bei einem Wechsel des Anschlusses prueft esptool den Chip einmal (_verify_esp32_chip). Zeilen mit '# v1.59'
+#   1.59  2026-12-15  LichtMaschine Pro mit ESP32-S3: bei OK stellt _apply_esp32_chip die Build-Optionen nach dem Chip des gewaehlten Anschlusses ein (USB-Kennung, headless_usb_detect.chip_for_port); der Anwender waehlt weiter nur LichtMaschine Pro; die Spalte Typ der Geraeteauswahl zeigt ESP32-S3 statt ESP32: nach platform=ESP32S3 in ~MLLINFO (Firmware), sonst nach der USB-Kennung 303A (_port_chips); bei einem Wechsel des Anschlusses prueft esptool den Chip einmal (_verify_esp32_chip); hat die Firmware schon auf ~MLLINFO geantwortet (platform=ESP32 oder ESP32S3), entfaellt esptool, es bleibt der Fallback ohne Antwort. Zeilen mit '# v1.59'
 #   1.58  2026-12-15  Geraeteauswahl der Lichtmaschine: der gespeicherte Anschluss steht nur noch als Zeile 'offline' in der Liste, wenn kein waehlbares Geraet angeschlossen ist (sonst verwirrt ein nicht angestecktes Geraet). Zeilen mit '# v6.32'
 #   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
@@ -991,7 +991,14 @@ def make_class(Base):
                 return False  # v1.59
             if dev.upper() == str(self._stored_port or "").strip().upper():  # v1.59: derselbe Anschluss wie vorher: kein Wechsel
                 return False  # v1.59
-            return str(getattr(self, "_port_chips", {}).get(dev, "")) != "ESP32S3_USB"  # v1.59: der USB-Stecker des ESP32-S3 ist gesperrt, dort gibt es nichts zu pruefen
+            if str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: der USB-Stecker des ESP32-S3 ist gesperrt, dort gibt es nichts zu pruefen
+                return False  # v1.59
+            plat = self._device_platform(dev).upper()  # v1.59: hat die Firmware schon auf ~MLLINFO geantwortet, steht der Chip in platform= (ohne Reset, ohne die ca. 2 s von esptool)
+            if plat in ("ESP32", "ESP32S3"):  # v1.59
+                UD.set_verified_chip(dev, plat)  # v1.59
+                logger.info("Chip-Pruefung an %s: %s laut ~MLLINFO, esptool nicht noetig", dev, plat)  # v1.59
+                return False  # v1.59
+            return True  # v1.59: ohne Antwort der Firmware (aeltere Firmware, Bootloader, leerer Chip) prueft esptool
 
         def _verify_esp32_chip(self, dev):  # v1.59
             """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und fuer diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Laeuft im Hintergrund.
