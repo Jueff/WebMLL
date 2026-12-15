@@ -1,8 +1,8 @@
-# Datei-Version: 6.32 (2026-12-15) - webmobaledlib.py
+# Datei-Version: 6.33 (2026-12-15) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.32
+# Version:        6.33
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -539,6 +539,13 @@
 #                     (179), automatisch verbinden nicht waehrend Kompilieren und Hochladen (180, autoconnect_wait_idle), Zeitlimit fuer
 #                     Schreiben, flush() und close() beim Verbinden (181), Geraet ohne Typangabe gilt als unbekannt (182, _startmessage_type),
 #                     100 ms zwischen den Versuchen (183). VERSION und REQUIRED_FILES. Zeilen mit '# v6.32'
+#   6.33  2026-12-15  Issue 187: Die Leertaste startete nach einer Fehlermeldung beim Uebertragen das Hochladen neu, statt die Haken der markierten
+#                     Zeilen umzuschalten (der Knopf Setup uebertragen behielt den Fokus, der Dialog gab ihn beim Schliessen an den Knopf zurueck).
+#                     Knoepfe der Werkzeugleiste nehmen keinen Fokus mehr an (web_toolbar 1.04), nach dem Befehl Fokus zurueck in die Tabelle
+#                     (refocus_table). plan_active_toggle: eine leere Zeile, in der nur der Haken steht, laesst sich wieder abschalten (zaehlte
+#                     vorher als ganz leer und blieb unveraendert). Menueleiste (Datei, Tabelle, ...): Knoepfe ohne Fokus beim Mausklick, Menues
+#                     mit no-refocus, beim Schliessen Fokus zurueck in die Tabelle (nach Klick in die Tabelle oeffnete die Leertaste das
+#                     Menue wieder). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -967,6 +974,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M08_ARDUINO.py": "1.50", "mlpyproggen/Prog_Generator.py": "1.14", "_web/web_dialogs.py": "1.19", "headless/headless_pio_cache.py": "1.02",  # v6.30 (Pull Requests 171, 172, Issue 168)
     "proggen/M20_PageEvents_a_Functions.py": "1.22", "_web/web_form_comport.py": "1.58", "headless/headless_dyn_config.py": "1.12",  # v6.32 (Pull Requests 177, 178, 179)
     "proggen/M42_Dyn_Config.py": "1.17", "proggen/M08_ARDUINO.py": "1.51", "_web/web_serial.py": "1.41", "proggen/M07_COM_Port_New.py": "1.33",  # v6.32 (Pull Requests 179, 181, 183)
+    "_web/web_toolbar.py": "1.04",  # v6.33 (Issue 187)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1146,11 +1154,16 @@ def plan_active_toggle(rows, active_of, has_content, hook="*"):  # v2.93
     Massgeblich ist die oberste markierte Zeile mit Inhalt: hat sie einen Haken, wird er bei allen entfernt, sonst bei allen gesetzt.
     Rueckgabe: (neuer Wert, Zeilen, die geschrieben werden muessen)"""  # v2.93
     rows = sorted(set(rows))  # v2.93
-    first = next((r for r in rows if has_content(r)), None)  # v2.93
+
+    def used(r):  # v6.33: Issue 187: eine sonst leere Zeile, in der nur der Haken steht, zaehlt mit (der Haken liess sich vorher nicht entfernen)
+        return has_content(r) or str(active_of(r)).strip() != ""  # v6.33
+    # first = next((r for r in rows if has_content(r)), None)  # v2.93  # v6.33 (entfallen)
+    first = next((r for r in rows if used(r)), None)  # v6.33
     if first is None:  # v2.93
         return hook, []  # v2.93
     target = "" if str(active_of(first)).strip() != "" else hook  # v2.93
-    todo = [r for r in rows if has_content(r) and (str(active_of(r)).strip() != "") != (target != "")]  # v2.93
+    # todo = [r for r in rows if has_content(r) and (str(active_of(r)).strip() != "") != (target != "")]  # v2.93  # v6.33 (entfallen)
+    todo = [r for r in rows if used(r) and (str(active_of(r)).strip() != "") != (target != "")]  # v6.33
     return target, todo  # v2.93
 
 
@@ -2377,7 +2390,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
 # VERSION = "6.30 (2026-12-14)"  # v6.30  # v6.31 (entfallen)
 # VERSION = "6.31 (2026-12-14)"  # v6.31  # v6.32 (entfallen)
-VERSION = "6.32 (2026-12-15)"  # v6.32
+# VERSION = "6.32 (2026-12-15)"  # v6.32  # v6.33 (entfallen)
+VERSION = "6.33 (2026-12-15)"  # v6.33
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -8887,13 +8901,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     if SHUTDOWN_ALLOWED:
         MENU["Datei"] += [None, ("Raspberry Pi herunterfahren ...", lambda: power_action(False)),
                           ("Raspberry Pi neu starten ...", lambda: power_action(True))]
+    from _web import web_toolbar  # v6.33: NO_FOCUS_JS fuer die Menueknoepfe (Issue 187)
     with menu_slot:
         for title, items in MENU.items():
             # with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm"):  # v5.49 (entfallen)
             with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm") as menu_button:  # v5.49
                 if title == "Werkzeuge":  # v5.49: das ganze Menue im Anfaenger Modus ausblenden (apply_optional_tabs)
                     menu_elems["werkzeuge"] = menu_button  # v5.49
-                with ui.menu():
+                menu_button.on("mousedown", js_handler=web_toolbar.NO_FOCUS_JS)  # v6.33: Issue 187: der Menueknopf nimmt beim Mausklick keinen Fokus an
+                # with ui.menu():  # v6.33 (entfallen)
+                with ui.menu().props("no-refocus").on("hide", js_handler="() => { if (window.mllRefocusLater) window.mllRefocusLater(); }"):  # v6.33: Issue 187: beim Schliessen (Klick in die Tabelle) bekommt der Menueknopf den Fokus nicht zurueck (sonst oeffnete die Leertaste das Menue wieder), sondern die zuletzt benutzte Zelle
                     for entry in items:
                         if entry is None:
                             ui.separator()
@@ -8901,7 +8918,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                             with ui.menu_item(entry[0], auto_close=False):  # v6.24
                                 with ui.item_section().props("side"):  # v6.24
                                     ui.icon("keyboard_arrow_right")  # v6.24
-                                with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24
+                                # with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24  # v6.33 (entfallen)
+                                with ui.menu().props('anchor="top end" self="top start" auto-close no-refocus'):  # v6.24, v6.33
                                     for sub in entry[1]:  # v6.24
                                         if sub is None:  # v6.24
                                             ui.separator()  # v6.24
@@ -8959,6 +8977,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     toolbar_icons = []                                 # Symbole der Funktionsknoepfe (Groesse aus PGIconSize)
     toolbar_labels = []                                # Beschriftungen der Funktionsknoepfe (Schriftgroesse folgt der Groesse der Symbole)  # v2.68
 
+    def refocus_table():  # v6.33
+        """Nach einem Befehl der Werkzeugleiste: Tastaturfokus zurueck in die zuletzt benutzte Zelle (Issue 187: sonst wirkt die Leertaste nicht auf die Zeilen)"""  # v6.33
+        ui.run_javascript("if (window.mllRefocusLater) window.mllRefocusLater();")  # v6.33
+
     def apply_icon_size():
         px = int(round(TOOLBAR_ICON_PX * icon_scale(ctrl)))
         # for img in toolbar_icons:  # v3.20 (entfallen)
@@ -8986,8 +9008,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 # else:  # v2.68 (entfallen)
                     # ui.label(label).classes("text-xs text-center mll-tool-text").style("white-space: pre-line")  # v2.68 (entfallen)
             # b.tooltip(M09.Get_Language_Str(tooltip))  # v2.68 (entfallen)
-            b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58
-                                              os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68
+            # b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33 (entfallen)
+            #                                   os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68  # v6.33 (entfallen)
+            b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33
+                                              os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels,  # v6.33
+                                              after=refocus_table)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft; danach Fokus zurueck in die Tabelle (Issue 187)  # v2.68, v6.33
             if icon == "Btn_Simulate.png":  # v3.58
                 web_sim_ui.register_button(b)  # v3.58, v6.28
                 apply_sim_select()  # v3.58

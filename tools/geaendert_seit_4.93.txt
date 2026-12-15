@@ -319,3 +319,5 @@ python/test_dyn_config_nofallback.py
 python/test_dyn_config_retry.py
 python/test_led_nr_inaktiv.py
 python/test_typwarnung_unbekannt.py
+python/_web/web_toolbar.py
+python/test_issue187_space.py
