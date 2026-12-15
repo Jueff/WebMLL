@@ -137,6 +137,9 @@ TxCharPauseUs;Pause after each character in us when sending (0 = whole line at o
 ServoSleepUsPerLed;Servo test: pause after a message = (LEDs * value + 500) / 1000 ms + 1 ms (0 = no pause);33;0;0;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ServoBytewise;Servo test: send byte by byte with flush;true;false;false;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 DtrOnOpen;DTR (and RTS) stay on when the port is opened (the USB port of the Pico needs DTR);false;false;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ConnectRetryIntervalMs;Connecting: time in ms between two '#?' requests;100;100;100;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ConnectMaxTries;Connecting: maximum number of '#?' requests (including the first);20;20;20;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+AskBootPico;Port dialog: ask whether a Pico in boot mode (drive RPI-RP2) should be initialized;true;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;Von Hardi ergänze Zeilen;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SupportsDCC;;true;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
+#   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
 #                     trim_value_messages und clear_queue (Sendewarteschlange), open_port, lines_off und close_port (Öffnen und Schließen mit DTR und RTS), signal_text und
@@ -28,6 +28,7 @@ Parameter und was daraus wird:
     ServoSleepUsPerLed: Pause nach der Nachricht sleepTime = ((LEDs * Wert) + 500) / 1000, auf eine ganze Zahl gerundet (kaufmännisch auf gerade), dann + 1 ms;
     Nano 33, ESP32 und Pico 0 = keine Pause                                                                                   -> Policy.servo_after
   * DtrOnOpen: DTR (und RTS) beim Öffnen an (Pico true: sein serieller USB-Anschluss sendet nur mit DTR; Nano und ESP32 false, DTR setzt sie zurück) -> Policy.dtr_on_open
+  * Verbinden: ConnectRetryIntervalMs (100) und ConnectMaxTries (20): Abstand und Höchstzahl der Anfragen '#?'; AskBootPico: im Anschlussdialog nach einem Pico im Bootmodus fragen -> connect_values, ask_boot_pico  # v1.01
   * Kein CTS-Handshake: rtscts bleibt aus.
 
 Plattformen: Windows, Linux (auch Raspberry Pi) und macOS verwenden pyserial. Unter Windows setzt pyserial DTR und RTS beim Öffnen so, wie vor open() eingestellt. Unter Linux und macOS
@@ -66,9 +67,9 @@ PORT_ACCESS_LOCK = threading.RLock()
 # ------------------------------------------------------------------------------------------ Plattform
 # Rückfall, falls ein Parameter in Platform_Parameters.csv fehlt (zum Beispiel eine ältere Datei im Datenordner): dieselben Werte wie die Datei  # v1.01
 PLATFORM_FALLBACK = {  # v1.01
-    BOARD_NANO:  {"UseHardwareHandshake": False, "TxRepeat": 2, "TxCharPauseUs": 5000, "ServoSleepUsPerLed": 33, "ServoBytewise": True,  "DtrOnOpen": False},  # v1.01
-    BOARD_ESP32: {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": False},  # v1.01
-    BOARD_PICO:  {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": True},  # v1.01
+    BOARD_NANO:  {"UseHardwareHandshake": False, "TxRepeat": 2, "TxCharPauseUs": 5000, "ServoSleepUsPerLed": 33, "ServoBytewise": True,  "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
+    BOARD_ESP32: {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": False, "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
+    BOARD_PICO:  {"UseHardwareHandshake": True,  "TxRepeat": 1, "TxCharPauseUs": 0,    "ServoSleepUsPerLed": 0,  "ServoBytewise": False, "DtrOnOpen": True,  "ConnectRetryIntervalMs": 100, "ConnectMaxTries": 20, "AskBootPico": True},  # v1.01
 }
 
 
@@ -101,6 +102,27 @@ def platform_values(board, handshake=None) -> dict:  # v1.01
     Ist die Plattform unbekannt, gilt die Spalte nach handshake: True ESP32, sonst Nano (sicher: langsamer, aber ohne Verlust)."""
     key = board_key(board) or (BOARD_ESP32 if handshake else BOARD_NANO)
     return {name: _read_platform_value(key, name, default) for name, default in PLATFORM_FALLBACK[key].items()}
+
+
+def _sheet_platform_values() -> dict:  # v1.01
+    """platform_values der eingestellten Plattform (Board im Blatt, M02a.Get_BoardTyp); nicht lesbar oder unbekannt: Nano."""
+    try:
+        import proggen.M02a_Public as M02a
+        board = M02a.Get_BoardTyp()
+    except Exception:                                          # noqa: BLE001
+        board = ""
+    return platform_values(board, False)
+
+
+def connect_values() -> tuple:  # v1.01
+    """(Abstand der Anfragen '#?' beim Verbinden in Sekunden, höchste Zahl der Anfragen einschließlich der ersten) der eingestellten Plattform (ConnectRetryIntervalMs, ConnectMaxTries)."""
+    v = _sheet_platform_values()
+    return max(1, v["ConnectRetryIntervalMs"]) / 1000.0, max(1, v["ConnectMaxTries"])
+
+
+def ask_boot_pico() -> bool:  # v1.01
+    """Soll der Anschlussdialog nach einem Pico im Bootmodus fragen (Parameter AskBootPico der eingestellten Plattform)?"""
+    return bool(_sheet_platform_values()["AskBootPico"])
 
 
 def board_needs_dtr(board) -> bool:

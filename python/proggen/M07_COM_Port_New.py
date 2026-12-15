@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-12-14) - M07_COM_Port_New.py
+# Datei-Version: 1.34 (2026-12-15) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.33
-# Last Update:    2026-12-14
+# Version:        1.34
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv: AskBootPico im Anschlussdialog (serial_transport 1.01). Zeilen mit '# v1.34'
 #   1.33  2026-12-14  Abfragen der Geräteauswahl halten die Sperre nicht mehr ewig: flush() und close() laufen mit Frist (_Limited), wenn der Treiber (ESP32-S3 am nativen USB) sie nie beendet. Zeilen mit '# v1.33'
 #   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
 #   1.31  2026-12-11  Issue 129: _Open_Serial schreibt die Steuerleitungen (DTR, RTS, CTS ...) vor und nach open() ins Protokoll (die Abfragen der Geräteauswahl öffnen den Anschluss, das kann einen ESP32 zurücksetzen; nur Protokoll, Verhalten unverändert). Zeilen mit '# v1.31'
@@ -853,7 +854,9 @@ def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort - ByRef 
 def Show_USB_Port_Dialog(ComPortColumn, ComPort):
-    M08.AskBootPico = True                         # wie im Excel-Programm: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen  # v1.01
+    import serial_transport as T  # v1.34
+    # M08.AskBootPico = True                         # wie im Excel-Programm: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen  # v1.01  # v1.34 (entfallen)
+    M08.AskBootPico = T.ask_boot_pico()            # v1.34: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen (Parameter AskBootPico, Platform_Parameters.csv)
     fn_return_value = False
     Res = Long()
 

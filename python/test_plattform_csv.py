@@ -7,12 +7,12 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-15  Neu: Die Sendewerte je Plattform kommen aus csv/Platform_Parameters.csv (serial_transport 1.01)
+#   1.00  2026-12-15  Neu: Die Sende- und Verbindungswerte je Plattform kommen aus csv/Platform_Parameters.csv (serial_transport 1.01)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_plattform_csv.py   (läuft unter Windows, Linux und macOS; keine Hardware nötig)
 
 Liest csv/Platform_Parameters.csv mit dem csv-Modul und prüft mit den echten Funktionen aus serial_transport.py (platform_values, Policy, board_needs_dtr, policy_for_board_name):
-  * die Datei enthält TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise und DtrOnOpen für AM328, ESP32 und PICO,
+  * die Datei enthält TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries und AskBootPico für AM328, ESP32 und PICO,
   * die Werte aus der Datei ergeben das bisherige Verhalten (Nano: zweimal, 5 ms je Zeichen, Servo Byte für Byte mit Pause nach der Nachricht;
     ESP32 und Pico: einmal, ganze Zeile, keine Pause; DTR nur beim Pico),
   * die Tabelle PLATFORM_FALLBACK stimmt mit der Datei überein,
@@ -29,7 +29,7 @@ sys.path.insert(0, HERE)
 import serial_transport as T                                     # noqa: E402
 import proggen.M30_Tools as M30                                  # noqa: E402
 
-PARAMS = ("UseHardwareHandshake", "TxRepeat", "TxCharPauseUs", "ServoSleepUsPerLed", "ServoBytewise", "DtrOnOpen")
+PARAMS = ("UseHardwareHandshake", "TxRepeat", "TxCharPauseUs", "ServoSleepUsPerLed", "ServoBytewise", "DtrOnOpen", "ConnectRetryIntervalMs", "ConnectMaxTries", "AskBootPico")
 
 
 def read_table():
@@ -100,6 +100,27 @@ class BehaviourFromFileTests(unittest.TestCase):
             with mock.patch.object(M02a, "Get_BoardTyp", lambda b=board: b), mock.patch.object(M30, "Get_Current_Platform_Bool", lambda name, silent=False, b=board: read_table()[(b, name)] == "true"):
                 p = T.current_policy()
                 self.assertEqual((p.repeat, p.char_pause), (repeat, pause), board)
+
+    def test_connect_values_and_boot_pico(self):
+        import proggen.M02a_Public as M02a
+        for board in ("AM328", "ESP32", "PICO"):
+            with mock.patch.object(M02a, "Get_BoardTyp", lambda b=board: b):
+                self.assertEqual(T.connect_values(), (0.1, 20), board)           # wie bisher: 100 ms, 20 Anfragen
+                self.assertTrue(T.ask_boot_pico(), board)
+
+    def test_connect_values_changed_and_invalid(self):
+        import proggen.M02a_Public as M02a
+        table = read_table()
+        table[("ESP32", "ConnectRetryIntervalMs")] = "250"
+        table[("ESP32", "ConnectMaxTries")] = "5"
+        table[("ESP32", "AskBootPico")] = "false"
+        table[("PICO", "ConnectMaxTries")] = "x"
+        with patched(table):
+            with mock.patch.object(M02a, "Get_BoardTyp", lambda: "ESP32"):
+                self.assertEqual(T.connect_values(), (0.25, 5))
+                self.assertFalse(T.ask_boot_pico())
+            with mock.patch.object(M02a, "Get_BoardTyp", lambda: "PICO"):
+                self.assertEqual(T.connect_values(), (0.1, 20))                  # ungültig: Rückfall
 
     def test_connected_type_decides(self):
         p = T.current_policy(T.connected_type_from_startmessage("LEDs_AutoProg Ver 3: PICO FastLED 3.9.12 25.03.25 11:39,150"))

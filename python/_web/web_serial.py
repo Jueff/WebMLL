@@ -65,7 +65,7 @@
 #   1.41  2026-12-14  Verbinden hängt nicht mehr, wenn der Treiber write() oder flush() nie beendet (ESP32-S3 am nativen USB, COM24): Zeitlimit für Schreiben beim Verbinden
 #                     (connect_write_timeout, 2 s, nur während des Handshakes, danach wie vorher), flush() und Schließen nach einem Fehler mit Frist (_call_limited);
 #                     ein blockiertes Schreiben endet mit 'dropped', der Anschluss wird geschlossen, die Protokollzeile nennt den Grund. Zeilen mit '# v1.41'
-#   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
+#   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -103,7 +103,7 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-from serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+from serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40: Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 
 
@@ -449,8 +449,8 @@ class SerialMixin:
 
     reconnect_interval = 1.0   # v1.27: Sekunden zwischen zwei Blicken in die Portliste
     reconnect_settle = 1.5     # v1.27: Wartezeit, nachdem der Anschluss wieder da ist (der Treiber braucht einen Moment)
-    connect_retry_interval = 0.1  # v1.40: Anfrage '#?' beim Verbinden wie Excel 3.6.0 (M07_COM_Port_New: Sleep 100 zwischen den Versuchen)
-    connect_max_tries = 20  # v1.40: wie Excel MaxTries = 20 (einschliesslich der ersten Anfrage)
+    # connect_retry_interval = 0.1  # v1.40  # v1.42 (entfallen: Parameter ConnectRetryIntervalMs in Platform_Parameters.csv)
+    # connect_max_tries = 20  # v1.40  # v1.42 (entfallen: Parameter ConnectMaxTries in Platform_Parameters.csv)
     reconnect_max_wait = 1800  # v1.27: so lange (Sekunden) wird gewartet
 
     def _start_reconnect_watch(self, port, monitor):  # v1.27
@@ -1149,10 +1149,11 @@ class SerialMixin:
             self._rx_info = (0, False)  # v1.33: (Anzahl empfangener Bytes, unlesbare Zeichen dabei)
             t1 = _const("SerialIF_teststring1", "#?LEDs_AutoProg")
             trials, start = 0, time.time()
+            retry_interval, max_tries = connect_values()  # v1.42: Abstand und Höchstzahl der Anfragen '#?' aus Platform_Parameters.csv (100 ms, 20)
             t_query = start  # v1.39
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
                 # while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt  # v1.40 (entfallen)
-                while True:                                   # v1.40: wie Excel 3.6.0: Anfrage alle 100 ms, höchstens 20 Versuche
+                while True:                                   # v1.40, v1.42: Anfrage im Abstand retry_interval, höchstens max_tries Versuche (Plattform-Parameter)
                     if self.arduino.in_waiting > 0:
                         while "\n" in txt:
                             txt = txt.split("\n")[-1]
@@ -1171,10 +1172,10 @@ class SerialMixin:
                                 self.determine_ARDUINO_Properties_from_Startmessage(txt)
                                 break
                     # if time.time() - start >= 1:  # v1.40 (entfallen)
-                    if time.time() - start >= self.connect_retry_interval:  # v1.40
+                    if time.time() - start >= retry_interval:  # v1.40, v1.42
                         trials += 1
                         # if trials > 3:  # v1.40 (entfallen)
-                        if trials >= self.connect_max_tries:  # v1.40
+                        if trials >= max_tries:  # v1.40, v1.42
                             read_error = True
                             break
                         start = time.time()
