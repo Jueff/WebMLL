@@ -1,9 +1,9 @@
-# Datei-Version: 6.31 (2026-12-14) - webmobaledlib.py
+# Datei-Version: 6.32 (2026-12-15) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.31
-# Last Update:    2026-12-14
+# Version:        6.32
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -534,6 +534,11 @@
 #                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
 #   6.31  2026-12-14  Wiki zu 6.30 nachgezogen (pg_arduino, fehlersuche, seiten_update), nur VERSION. Zeile mit '# v6.31'
+#   6.32  2026-12-15  Pull Requests 177 bis 183 (Jueff): Start-LED-Nummer inaktiver Zeilen leeren (177), Offline-Zeile der Geraeteauswahl
+#                     nur ohne angeschlossenes Geraet (178), Konfiguration uebertragen wiederholen und ohne Rueckfall auf das ganze Programm
+#                     (179), automatisch verbinden nicht waehrend Kompilieren und Hochladen (180, autoconnect_wait_idle), Zeitlimit fuer
+#                     Schreiben, flush() und close() beim Verbinden (181), Geraet ohne Typangabe gilt als unbekannt (182, _startmessage_type),
+#                     100 ms zwischen den Versuchen (183). VERSION und REQUIRED_FILES. Zeilen mit '# v6.32'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -960,6 +965,8 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_dyn_config.py": "1.11", "headless/headless_esp32_ota.py": "1.18", "headless/headless_pico.py": "1.05", "proggen/F00_mainbuttons.py": "1.04",  # v6.30 (Pull Request 171)
     "proggen/M08_Install_FastBootLoader.py": "1.04", "_web/web_form_options.py": "1.96",  # v6.30 (Pull Requests 171, 169)
     "proggen/M08_ARDUINO.py": "1.50", "mlpyproggen/Prog_Generator.py": "1.14", "_web/web_dialogs.py": "1.19", "headless/headless_pio_cache.py": "1.02",  # v6.30 (Pull Requests 171, 172, Issue 168)
+    "proggen/M20_PageEvents_a_Functions.py": "1.22", "_web/web_form_comport.py": "1.58", "headless/headless_dyn_config.py": "1.12",  # v6.32 (Pull Requests 177, 178, 179)
+    "proggen/M42_Dyn_Config.py": "1.17", "proggen/M08_ARDUINO.py": "1.51", "_web/web_serial.py": "1.41", "proggen/M07_COM_Port_New.py": "1.33",  # v6.32 (Pull Requests 179, 181, 183)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1096,6 +1103,16 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
         logger.debug("Typ der LichtMaschine fuer die Verbindungsmeldung nicht lesbar", exc_info=True)  # v5.42  # v5.74
         typ = ""  # v5.42
     return "/".join(x for x in (typ, port) if x)  # v5.42
+
+
+async def autoconnect_wait_idle(state, wait=5.0, step=0.1):  # v6.32
+    """Wartet hoechstens 'wait' Sekunden, bis kein Vorgang (state['busy']: Laden, Kompilieren, Hochladen, ...) mehr laeuft. True = frei, False = noch ein Vorgang aktiv.
+    Der automatische Verbindungsaufbau beim Start verbindet nur bei True: ein offener Anschluss blockiert sonst den Upload (esptool: 'Could not open COM3')."""  # v6.32
+    for _ in range(max(1, int(wait / step))):  # v6.32
+        if not state.get("busy"):  # v6.32
+            return True  # v6.32
+        await asyncio.sleep(step)  # v6.32
+    return not state.get("busy")  # v6.32
 
 
 # MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09 (entfallen)
@@ -2359,7 +2376,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.28 (2026-12-13)"  # v6.28  # v6.29 (entfallen)
 # VERSION = "6.29 (2026-12-14)"  # v6.29  # v6.30 (entfallen)
 # VERSION = "6.30 (2026-12-14)"  # v6.30  # v6.31 (entfallen)
-VERSION = "6.31 (2026-12-14)"  # v6.31
+# VERSION = "6.31 (2026-12-14)"  # v6.31  # v6.32 (entfallen)
+VERSION = "6.32 (2026-12-15)"  # v6.32
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -7906,7 +7924,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
             import serial_transport as _ST  # v6.30
             conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
-            if _ST.type_mismatch(conn_t, sheet_t):  # v6.30
+            # if _ST.type_mismatch(conn_t, sheet_t):  # v6.30  # v6.32 (entfallen: ohne Typ in der Startmeldung galt das Gerät als Nano, z. B. ESP32 mit "no configuration")
+            if _ST.type_mismatch(_startmessage_type(), sheet_t):  # v6.32: Gerät ohne Typangabe (Startmeldung Ver 2 oder keine) gilt als unbekannt, keine Warnung
                 logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
                 ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
         except Exception:                                  # noqa: BLE001  # v6.30
@@ -8095,19 +8114,28 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         tok = m.group(1).upper() if m else ""  # v5.42
         return "ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano")  # v5.42
 
+    def _startmessage_type() -> str:  # v6.32: Typ laut Startmeldung ('PICO', 'ESP32', 'AM328') oder '' wenn die Meldung keinen Typ nennt (Ver 2 "no configuration", keine Meldung)
+        import serial_transport as _ST  # v6.32
+        return _ST.connected_type_from_startmessage(getattr(ctrl, "ARDUINO_startmessage", ""))  # v6.32
+
     def _connected_type_ok() -> bool:  # v5.42: passt der verbundene Typ zum Blatt?
         want = _sheet_board_type()  # v5.42
-        return (not want) or _connected_type() == want  # v5.42
+        # return (not want) or _connected_type() == want  # v5.42  # v6.32 (entfallen: Gerät ohne Typangabe in der Startmeldung galt als Nano und wurde am Hinweis-Anschluss getrennt)
+        import serial_transport as _ST  # v6.32
+        return not _ST.type_mismatch(_startmessage_type(), want)  # v6.32: unbekannter Typ (kein Ver 3) = passt, wie in _connected_type_known
 
     async def startup_autoconnect():  # v4.14
         """Beim Start (parallel zum Laden der Tabellen, im eigenen Thread): 1. die Verbindung wiederherstellen, die beim letzten Beenden aktiv war;
         2. sonst eine angeschlossene LichtMaschine (Nano, ESP32, Pico) suchen und, wenn es genau eine gibt, verbinden. Ohne Dialoge; abschaltbar in den Programm Einstellungen."""  # v4.14
         if not _web_tabs.is_auto_connect(ctrl) or ctrl.is_connection_open():  # v4.14
             return  # v4.14
-        for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14
-            if not state["busy"]:  # v4.14
-                break  # v4.14
-            await asyncio.sleep(0.1)  # v4.14
+        # for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14  # v6.32 (entfallen)
+        #     if not state["busy"]:  # v4.14  # v6.32 (entfallen)
+        #         break  # v4.14  # v6.32 (entfallen)
+        #     await asyncio.sleep(0.1)  # v4.14  # v6.32 (entfallen)
+        if not await autoconnect_wait_idle(state):  # v6.32: kurz warten, bis der Start (Laden der Datei) fertig ist (hoechstens 5 s); laeuft dann noch ein Vorgang (Kompilieren, Hochladen), nicht verbinden: der offene Anschluss blockiert den Upload
+            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
+            return  # v6.32
         last = str(ctrl.getConfigData("LastConnected") or "").strip() == "1"  # v4.14
         own_port, other_port = _stored_ports()  # v4.14
         target = None  # v4.14
@@ -8118,10 +8146,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.info("Automatisch verbinden: letzte Verbindung aktiv=%s, Anschluss '%s', LNet/DCC '%s', WLAN-Ziel %s", last, own_port, other_port, target[0] if target else "-")  # v4.14
         ok, what = False, ""  # v4.14
         hint = _port_hint_flag()  # v5.42
+        if state["busy"]:  # v6.32: der Anwender hat inzwischen einen Vorgang gestartet (zum Beispiel Hochladen): nicht verbinden
+            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
+            return  # v6.32
         if (last or hint) and (target or _port_present(own_port)):  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
             what = target[0] if target else own_port  # v4.14
             ok = await run.io_bound(_silent_connect, None if target else own_port, True if target else False, None, None, _connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
-        if not ok and not ctrl.is_connection_open() and not hint:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher)
+        if not ok and not ctrl.is_connection_open() and not hint and not state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
             # found = await run.io_bound(_search_lichtmaschine, own_port, other_port)  # v4.14  # v4.90 (entfallen)
             found = await run.io_bound(_search_lichtmaschine, own_port, other_port, _sheet_board_type())  # v4.90: Typ des Blatts beachten
             if found:  # v4.14

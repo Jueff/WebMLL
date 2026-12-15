@@ -313,3 +313,9 @@ python/serial_transport.py
 python/test_build_upload_failure.py
 python/test_headless_contract.py
 python/test_serial_transport.py
+python/test_autoconnect_busy.py
+python/test_connect_write_timeout.py
+python/test_dyn_config_nofallback.py
+python/test_dyn_config_retry.py
+python/test_led_nr_inaktiv.py
+python/test_typwarnung_unbekannt.py

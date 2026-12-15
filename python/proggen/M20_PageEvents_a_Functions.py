@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-01) - M20_PageEvents_a_Functions.py
+# Datei-Version: 1.22 (2026-12-14) - M20_PageEvents_a_Functions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M20_PageEvents_a_Functions.py
 # Path:           proggen/M20_PageEvents_a_Functions.py
-# Version:        1.21
-# Last Update:    2026-12-01
+# Version:        1.22
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-14  Clear_LED_Nr_Columns: die LED-Nummer einer inaktiven Zeile wird geleert (.Formula = '=""' aendert den Zellwert in der Web-Umsetzung nicht, die alte Nummer blieb stehen)
 #   1.21  2026-12-01  Version 5.90 (Fehlermeldung): Get_LEDNr_from_Set_LEDNrMacro lieferte '15)' statt 15 (die Klammer des Makros // Set_LEDNr(15) blieb im Text, Val der Excel-Fassung ignoriert Text nach der Zahl); die Anzahl der LEDs wurde falsch berechnet. Jetzt nur der Text vor der schliessenden Klammer
 #   1.20  2026-11-27  Sync_Toggle_Buttons_by_Address (Issue 68) tat nichts: Richtung und Adresse im Namen der Taste wurden als Text '00'/'01' verglichen, der Name enthaelt aber ' 0'/' 1' (Format mit Leerzeichen). Jetzt Vergleich der Zahlen: nach dem Zuruecksetzen (zum Beispiel nach Setup uebertragen) sind alle Ein/Aus-Tasten einer Adresse mit Startwert 1 eingeschaltet. Zeilen mit '# v1.20'
 #   1.19  2026-11-26  DCC, LNet, CAN: Pruefung im Adressfeld (Check_Address_Input): Adresse 0 und kleiner sind nicht erlaubt. Selectrix: Channel 1 bis 99 (vorher 0 bis 99), Bitposition 1 bis 8. Bei einem ungueltigen Wert Meldung und die Zelle wird geleert. Zeilen mit '# v1.19'
@@ -33,7 +34,7 @@
 #
 #         Write header
 #
-# * Version: 1.21
+# * Version: 1.22
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -465,8 +466,10 @@ def Clear_LED_Nr_Columns(r, ExceptCol=-1):
         Col = Get_LED_Nr_Column(Nr)
         if Col != ExceptCol:
             if Col == M25.LED_Nr__Col:
-                if P01.Cells(r, Col).Formula != '=""':
-                    P01.Cells(r, Col).Formula = '=""'
+                # if P01.Cells(r, Col).Formula != '=""':  # v1.22 (entfallen)
+                #     P01.Cells(r, Col).Formula = '=""'  # v1.22 (entfallen)
+                if P01.Cells(r, Col).Value != '':  # v1.22
+                    P01.Cells(r, Col).Value = ''  # v1.22
                     # 30.04.20: Using the formula ="" to prevent overlapping texts from the left cell
             else:
                 pass

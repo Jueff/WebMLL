@@ -1,11 +1,53 @@
-Datei-Version: 1.222 (2026-12-14) - HOC_intern.md
-Stand: Version 6.31
+Datei-Version: 1.223 (2026-12-15) - HOC_intern.md
+Stand: Version 6.32
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.32 (2026-12-15): Pull Requests 177 bis 183
+
+Anlass: Pull Requests 177 bis 183 (alle Jueff), übernommen auf Wunsch von Harold (2026-12-15).
+
+**PR 177, Start-LED-Nummer inaktiver Zeilen (Forum 1349):** Nach dem Entfernen des Aktiv-Hakens blieb die Start-LED-Nummer der Zeile stehen, dieselbe Nummer stand dadurch doppelt. `Clear_LED_Nr_Columns` leerte die Zelle mit `.Formula = '=""'` (Excel-Weg); `P01.Cells` liefert in der Web-Umsetzung bei jedem Aufruf ein neues CRange-Objekt, `Formula` wirkt dort nicht auf den Zellwert. Jetzt wird der Zellwert direkt auf '' gesetzt. Neuer Test `test_led_nr_inaktiv.py`.
+
+**PR 178, Offline-Zeile der Geräteauswahl:** Der gespeicherte Anschluss („Pro COM24 offline“) stand auch neben angeschlossenen Geräten in der Liste. `web_form_comport` hängt die Offline-Zeile nur noch an, wenn kein wählbares Gerät angeschlossen ist (gleiche Logik wie die Vorauswahl seit 1.38).
+
+**PR 179, Konfiguration übertragen:** Beim Test mit der LichtMaschine Pro (ESP32-S3, frisch hochgeladen, Dateisystem gelöscht) blieb die Antwort auf `DATA 96` aus, der zweite Durchlauf mit denselben Daten lief sofort. `send_blob` (headless_dyn_config 1.12) wiederholt jetzt die ganze Übertragung bis zu zweimal, wenn die Antwort auf einen DATA-Block ausbleibt (`DynConfigNoAnswer`; vorher `~MLLCFG ABORT`, 0,2 s Pause). Nicht wiederholt werden Fehler vom Gerät, falsche Bestätigung, fehlende Antwort auf BEGIN oder END. **Geänderte Regel:** Passt die Firmware (Signatur aus INFO) und scheitert nur die Übertragung, fällt `Try_Config_Only` nicht mehr auf das ganze Programm zurück (M42 1.16: `ConfigSendError`, `_send_failed`, `Send_Failed()`); M08 1.51 zeigt eine Meldung statt zu bauen, `Last_Upload.ok=False`. USB und WLAN. Rückfall bleibt bei fehlender INFO-Antwort, nicht zu öffnendem Anschluss und falscher Signatur. Ein verlorenes END-OK gilt jetzt ebenfalls als gescheiterte Übertragung ohne Build. 1 neuer Text. Neue Tests `test_dyn_config_retry.py`, `test_dyn_config_nofallback.py`.
+
+**PR 180, Auto-Connect während Upload:** Ein Klick auf „Kompilieren und Hochladen“ kurz nach dem Start: `startup_autoconnect` wartete höchstens 5 s auf `state["busy"]` und öffnete danach den Anschluss auch bei laufendem Build (esptool: „Could not open COM3“). Neu `autoconnect_wait_idle`; läuft nach der Wartezeit noch ein Vorgang, wird übersprungen (Protokollzeile), zusätzlich Prüfung direkt vor Verbinden und Suche. Neuer Test `test_autoconnect_busy.py`.
+
+**PR 181, Zeitlimit beim Verbinden:** ESP32-S3 am nativen USB: Verbinden hing nach „#?“ dauerhaft. `web_serial` 1.41 setzt während des Handshakes `write_timeout = 2 s` (`connect_write_timeout`), `flush()` und Schließen laufen mit Frist (`_call_limited`), ein Schreib- oder Lesefehler schließt den Anschluss und steht im Protokoll. `M07_COM_Port_New` 1.33: `flush()` und `close()` der Geräteabfragen mit Frist (`_Limited`), sonst hielt ein hängender Treiber `PORT_ACCESS_LOCK` (Tester: 79 s). Ursache beim ESP32-S3 nicht bewiesen. Neuer Test `test_connect_write_timeout.py`.
+
+**PR 182, Typ-Warnung:** Nach dem Hochladen auf einen ESP32 erschien „Verbunden ist ein Nano …“: eine Firmware ohne Konfiguration meldet `LEDs_AutoProg: no configuration,0` ohne Typ, `_connected_type()` machte daraus „Nano“. Neu `_startmessage_type()` (über `serial_transport.connected_type_from_startmessage`); `after_connect` und `_connected_type_ok` vergleichen damit, ein unbekannter Typ löst keine Warnung und keine Trennung am Hinweis-Anschluss aus. Beim Zusammenführen: `test_sheet_connection.py` (1.02) liest `_startmessage_type` mit aus, sonst schlugen zwei Tests fehl.
+
+**PR 183, Wartezeit:** In `After_Full_Flash` 100 ms statt 500 ms zwischen den fünf Versuchen. Beim Zusammenführen mit PR 179 trug `M42_Dyn_Config.py` in beiden die Version 1.16: die Änderung aus PR 183 ist auf 1.17 umnummeriert (Kopf und Zeilenmarken).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.32 | VERSION, REQUIRED_FILES, `autoconnect_wait_idle` und Prüfungen in `startup_autoconnect` (PR 180), `_startmessage_type` in `after_connect` und `_connected_type_ok` (PR 182) |
+| `proggen/M20_PageEvents_a_Functions.py` | 1.22 | `Clear_LED_Nr_Columns` leert den Zellwert (PR 177) |
+| `_web/web_form_comport.py` | 1.58 | Offline-Zeile nur ohne wählbares angeschlossenes Gerät (PR 178) |
+| `headless/headless_dyn_config.py` | 1.12 | `send_blob` mit bis zu drei Versuchen, `DynConfigNoAnswer`, `_send_blob_once` (PR 179) |
+| `proggen/M42_Dyn_Config.py` | 1.16, 1.17 | kein Rückfall bei passender Firmware (PR 179); 100 ms zwischen den Versuchen (PR 183) |
+| `proggen/M08_ARDUINO.py` | 1.51 | bei `M42.Send_Failed()` Meldung statt Build (PR 179) |
+| `csv/Web_Languages.csv` | – | 1 neuer Text (PR 179) |
+| `_web/web_serial.py` | 1.41 | Zeitlimit für Schreiben, `flush()` und Schließen beim Verbinden (PR 181) |
+| `proggen/M07_COM_Port_New.py` | 1.33 | `flush()` und `close()` der Geräteabfragen mit Frist (PR 181) |
+| `test_led_nr_inaktiv.py` | 1.00 | neu (PR 177) |
+| `test_hardware_dialog.py` | 1.03 | an PR 178 angepasst |
+| `test_dyn_config_retry.py`, `test_dyn_config_nofallback.py` | 1.00 | neu (PR 179) |
+| `test_dyn_config_wlan.py` | 1.07 | `ConfigSendError`, `Send_Failed`, ein neuer Test (PR 179) |
+| `test_autoconnect_busy.py` | 1.00 | neu (PR 180) |
+| `test_connect_write_timeout.py` | 1.01 | neu (PR 181) |
+| `test_typwarnung_unbekannt.py` | 1.00 | neu (PR 182) |
+| `test_sheet_connection.py` | 1.02 | `_startmessage_type` mit auslesen (Zusammenführen PR 182) |
+
+**Tests:** Syntax aller geänderten Python-Dateien. Unter Linux (Cloud, ohne tkinter, mit `no_tk`): alle Testdateien der Sammlung ohne neue Fehlschläge; `test_headless_contract` scheitert in dieser Umgebung schon auf main 6.31 (tksheet braucht Tk), die Timeline- und Browser-Tests wurden nicht gestartet. Laut PRs unter Windows: die neuen Tests und `test_dyn_config`, `test_serial_transport`, `test_connection_signals`, `test_single_connection`. Nicht geprüft: Hardware (ESP32-S3, ESP32, Pico, Nano), Oberfläche, macOS, Raspberry Pi, iPad.
 
 ---
 

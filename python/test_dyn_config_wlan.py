@@ -1,11 +1,12 @@
-# Datei-Version: 1.06 (2026-11-26) - test_dyn_config_wlan.py
+# Datei-Version: 1.07 (2026-12-14) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.06
-# Last Update: 2026-11-26
+# Version: 1.07
+# Last Update: 2026-12-14
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.07 2026-12-14 RetryTests: Testumgebung um ConfigSendError und _send_failed ergaenzt (M42 1.16); UploadFlowTests: Send_Failed (kein Build bei passender Firmware).
 #   1.06 2026-11-26 Testumgebung von Compile_and_Upload_ESP32_Setup um Ensure_Git und subprocess ergaenzt (seit M08_ARDUINO 1.33 gebraucht); vorher 3 Fehler in UploadFlowTests.
 #   1.05 2026-11-22 Drei WLAN-Versuche, Erfolg im dritten Versuch, Abbruch nach drei Fehlern.
 #   1.04 2026-11-22 Verzoegerten Firmware-Neustart absichern; insgesamt 14 Tests.
@@ -130,7 +131,7 @@ class RetryTests(unittest.TestCase):
         operation = MagicMock(side_effect=outcomes)
         fallback = MagicMock(return_value=False)
         clock = MagicMock()
-        env = dict(DC=DC, _out=MagicMock(), _t=lambda text, **kw: text.format(**kw), time=clock, _fallback=fallback)
+        env = dict(DC=DC, _out=MagicMock(), _t=lambda text, **kw: text.format(**kw), time=clock, _fallback=fallback, ConfigSendError=type("ConfigSendError", (DC.DynConfigError,), {}), _send_failed=MagicMock(return_value=False))  # v1.07: M42 1.16
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), env)
         result = env["_wlan_attempts"](operation, after_flash=after_flash)
         return result, operation, fallback, clock
@@ -254,7 +255,7 @@ class HeaderForwardingTests(unittest.TestCase):
 
 
 class UploadFlowTests(unittest.TestCase):
-    def run_upload(self, matched=True, flash_result=0, config_result=True):
+    def run_upload(self, matched=True, flash_result=0, config_result=True, send_failed=""):  # v1.07
         import ast
         from types import SimpleNamespace
         from unittest.mock import MagicMock
@@ -264,6 +265,7 @@ class UploadFlowTests(unittest.TestCase):
         events = []
         dyn = MagicMock()
         dyn.Active.return_value = True
+        dyn.Send_Failed.return_value = send_failed  # v1.07
         dyn.Try_Config_Only.side_effect = lambda *a, **k: events.append("config-only") or matched
         dyn.After_Full_Flash.side_effect = lambda *a, **k: events.append("after-flash") or config_result
         backend = MagicMock()
@@ -289,6 +291,11 @@ class UploadFlowTests(unittest.TestCase):
         self.assertTrue(env["Last_Upload"]["ok"])
         self.assertEqual(dyn.Try_Config_Only.call_args.kwargs["password"], "old")
         self.assertTrue(header.Create_HeaderFile.call_args.kwargs["DynamicConfig"])
+
+    def test_send_failed_skips_build(self):  # v1.07: Firmware passt, Uebertragung scheitert: kein Build, Upload gilt als fehlgeschlagen
+        events, env, dyn, header = self.run_upload(matched=False, send_failed="Fehler")
+        self.assertEqual(events, ["config-only"])
+        self.assertFalse(env["Last_Upload"]["ok"])
 
     def test_fallback_and_new_password(self):
         events, env, dyn, header = self.run_upload(matched=False)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.57 (2026-11-30) - web_form_comport.py
+# Datei-Version: 1.58 (2026-12-15) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.57
-# Last Update:    2026-11-30
+# Version:        1.58
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.58  2026-12-15  Geraeteauswahl der Lichtmaschine: der gespeicherte Anschluss steht nur noch als Zeile 'offline' in der Liste, wenn kein waehlbares Geraet angeschlossen ist (sonst verwirrt ein nicht angestecktes Geraet). Zeilen mit '# v6.32'
 #   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.56  2026-11-28  Geraeteauswahl der Lichtmaschine: zusaetzlich zur Plattform muss der Anschluss zu einem Regel-Set passen, auf das eine Lichtmaschine mit dem Haupttyp des
 #                     Blattes verweist (devices.detect; zum Beispiel beim Uno nur das Set Uno, bei Classic AM328). Der gespeicherte Anschluss bleibt immer in der Liste.
@@ -737,7 +738,8 @@ def make_class(Base):
                 if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt"):  # v1.52: Haupttyp Uno: nicht 'Nano'
                     shown = "Uno"  # v1.52
                 rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False})
-            if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste
+            # if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32 (entfallen)
+            if stored and stored not in all_devs and not self._fw_mode and not any(self._is_selectable(r) for r in rows):  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32: auch nicht, wenn ein anderes waehlbares Geraet angeschlossen ist
                 rows.append({"typ": sheet, "dev": stored, "desc": "", "usb": "", "offline": True})   # das Board des Blattes steht immer in der Liste
 
             def key(r):

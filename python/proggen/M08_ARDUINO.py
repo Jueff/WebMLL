@@ -1,12 +1,13 @@
-# Datei-Version: 1.50 (2026-12-14) - M08_ARDUINO.py
+# Datei-Version: 1.51 (2026-12-14) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.50
+# Version:        1.51
 # Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
@@ -2823,6 +2824,12 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         if not Shared:  # v1.40
             PG.global_controller.disconnect()  # v1.25
         DynDone = M42.Try_Config_Only(ComPort, shared=Shared)  # v1.25, v1.40
+        SendFailed = '' if DynDone else M42.Send_Failed()  # v1.51: Firmware passt, nur die Uebertragung scheiterte: kein Build
+        if SendFailed:  # v1.51
+            Stop_Compile_Time_Display()  # v1.51
+            P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
+            PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
+            return False  # v1.51: Last_Upload.ok ist schon False
     Failed = not M39.UpdateSimulatorIfNeeded(False, (M39.Get_Sim_Mode() in (2,3)))  # v1.20
 
     if not Failed and not DynDone:  # v1.25
@@ -3019,6 +3026,9 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             if M42.Try_Config_Only(host or port, host=host, password=upload_password):  # v1.29
                 Last_Upload.update(ok=True, host=host or '')  # v1.29
                 return  # v1.29
+            if M42.Send_Failed():  # v1.51: Firmware passt, nur die Uebertragung scheiterte (Meldung steht im Protokoll): kein Build
+                Last_Upload.update(ok=False, host='')  # v1.51
+                return  # v1.51
         log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))  # v1.22
         pio = None  # v1.22
         if M28.Is_PlatformIO():  # v1.22

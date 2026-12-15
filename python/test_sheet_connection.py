@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-30) - test_sheet_connection.py
+# Datei-Version: 1.02 (2026-12-15) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.01
-# Last Update:    2026-11-30
+# Version:        1.02
+# Last Update:    2026-12-15
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-15  _startmessage_type mit auslesen: _connected_type_ok nutzt sie seit webmobaledlib 6.32 (Pull Request 182). Zeilen mit '# v1.02'
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Blattwechsel baut die Verbindung des Blatts auf (webmobaledlib 5.70, sync_connection_to_sheet): anderer Anschluss, gleicher Anschluss, Anschluss fehlt,
 #                     Blatt ohne eigene Verbindung und anderer Typ, Hinweis-Anschluss (negative Zahl), Warnung bei anderem Typ, beschaeftigt, WLAN
@@ -32,8 +33,10 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
 
-NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",
-         "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet")
+# NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02 (entfallen)
+#          "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet")  # v1.02 (entfallen)
+NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02
+         "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet", "_startmessage_type")  # v1.02: _connected_type_ok braucht _startmessage_type
 
 T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have})."  # v5.74
 T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken."  # v5.74
