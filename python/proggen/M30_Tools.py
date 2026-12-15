@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-10-28) - M30_Tools.py
+# Datei-Version: 1.03 (2026-12-15) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.02
-# Last Update:    2026-10-28
+# Version:        1.03
+# Last Update:    2026-12-15
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: IsValidVariableName (Muster PAT_LEDVariableName) und VersionStr_is_GreaterEqual (Version K des Excel-Programms)
 #   1.02  2026-10-28  enum_disk_drives: Pico im Bootmodus mit headless_pico.find_boot_drives (Linux: /proc/mounts, /media, /run/media, nicht eingehaengte Laufwerke)
+#   1.03  2026-12-15  Kommentar in Test_Get_Platform_String: Pin-Listen brauchen keine Leerzeichen am Anfang und Ende mehr (M06_Write_Header_SW 1.20). Zeile mit '# v1.03'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1551,7 +1552,8 @@ def Show_Missing_Platform_Parameter_Error(PlatformKey, ParName):
 
 def Test_Get_Platform_String():
     # Test values for parameter sheet
-    #   SPI_Pins    Pin list must have leading & trailing blanks    10 11 12    5 19 23
+    #   SPI_Pins    Pin list must have leading & trailing blanks    10 11 12    5 19 23  # v1.03 (entfallen)
+    #   SPI_Pins    Pin list    10 11 12    5 19 23  # v1.03
     #   a       Test
     #   TRUE        TRUE
     #   TRue        TRue

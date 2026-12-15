@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-11) - M06_Write_Header_SW.py
+# Datei-Version: 1.20 (2026-12-15) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.19
-# Last Update:    2026-12-11
+# Version:        1.20
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-15  Pin-Listen der Plattformparameter (SPI_Pins, A_Pins, I_Pins, O_Pins, OV_Pins, Pu_Pins) brauchen keine Leerzeichen am Anfang und am Ende mehr: Pin_In_List vergleicht die Einträge der Liste statt nach ' Pin ' zu suchen; SPI_Pins und die Liste der Plattform werden mit einem Leerzeichen verbunden. Zeilen mit '# v1.20'
 #   1.19  2026-12-11  Issue 134: Im Modus MLL_DYNAMIC_CONFIG steht der Block '//*** Output Channels ***' (START_VARIABLES und die #define-Zeilen der Zielvariablen) zwischen //MLLDYN_BEGIN und //MLLDYN_END, weil die Nummern der Ausgangskanäle zur Konfiguration gehören und nicht zur Firmware; sie ändern die Firmware-Signatur nicht mehr, der schnelle Upload bleibt möglich. Zeilen mit '# v1.19'
 #   1.18  2026-12-02  Issue 111: #include "DMXInterface.h" mit der Schreibweise der Bibliotheksdatei (vorher DmxInterface.h: unter Linux und macOS nicht gefunden, Windows merkt den Unterschied nicht). Zeile mit # v1.18
 #   1.17  2026-11-27  Check_one_Switch_Lists_for_SPI_Pins und Check_Switch_Lists_for_SPI_Pins entfernt (SPI wird nicht mehr unterstuetzt). Zeilen mit '# v1.17'
@@ -498,6 +499,12 @@ def Test():
     # _fn_return_value = True  # v1.17 (entfallen)
     # return _fn_return_value  # v1.17 (entfallen)
 
+def Pin_In_List(PinList, Pin):  # v1.20
+    """Steht Pin in der Pin-Liste PinList (Einträge durch Leerzeichen getrennt, zum Beispiel '2 3 A0 A1')? Die Liste braucht keine Leerzeichen am Anfang und am Ende.
+    Verglichen werden ganze Einträge (Groß- und Kleinschreibung zählt), nie Teile: '1' steht nicht in '10 11'. Leerer Pin: nie enthalten."""  # v1.20
+    return str(Pin).strip() != '' and str(Pin).strip() in str(PinList).split()  # v1.20
+
+
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Dest_InpLst - ByRef 
 def Set_PinNrLst_if_Matching(line, Name, Dest_InpLst, PinTyp, MaxCnt):
     _fn_return_value = False
@@ -524,7 +531,8 @@ def Set_PinNrLst_if_Matching(line, Name, Dest_InpLst, PinTyp, MaxCnt):
             # ~08.10.21: Juergen: New function to handle the valid pins. Prior this was handled here
     ValidPins = M30.Get_Current_Platform_String(PinTyp + '_Pins', True)
     # ~08.10.21: Juergen:    "
-    ValidPins = SPI_Pins + ValidPins
+    # ValidPins = SPI_Pins + ValidPins  # v1.20 (entfallen: setzte Leerzeichen am Ende von SPI_Pins voraus)
+    ValidPins = SPI_Pins + ' ' + ValidPins  # v1.20
     if Left(line, Len(Name)) == Name:
         p = InStr(line, ')')
         if p == 0:
@@ -547,7 +555,8 @@ def Set_PinNrLst_if_Matching(line, Name, Dest_InpLst, PinTyp, MaxCnt):
         # Check if valid pins names / numbers are used
         NrStr = ''
         for OnePin in NrArr:
-            if InStr(ValidPins, ' ' + M30.AliasToPin(OnePin) + ' ') == 0:
+            # if InStr(ValidPins, ' ' + M30.AliasToPin(OnePin) + ' ') == 0:  # v1.20 (entfallen)
+            if not Pin_In_List(ValidPins, M30.AliasToPin(OnePin)):  # v1.20
                 # P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", OnePin), '#2#', Replace(line, '// ', '')), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.05 (entfallen)
                 P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", OnePin), '#2#', Replace(line, '// ', '')) + _Board_Hint(OnePin, PinTyp), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.05: mit Hinweis auf die eingestellte Zentrale
                 return _fn_return_value, Dest_InpLst
@@ -583,7 +592,8 @@ def _Board_Hint(Pin, PinTyp):  # v1.05
         buildopt = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.05
         others = []  # v1.05
         for key in (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO):  # v1.05
-            if key != cur and InStr(M30.Get_Platform_String(key, PinTyp + '_Pins', False, True), ' ' + str(Pin) + ' ') > 0:  # v1.05
+            # if key != cur and InStr(M30.Get_Platform_String(key, PinTyp + '_Pins', False, True), ' ' + str(Pin) + ' ') > 0:  # v1.05  # v1.20 (entfallen)
+            if key != cur and Pin_In_List(M30.Get_Platform_String(key, PinTyp + '_Pins', False, True), Pin):  # v1.20
                 others.append(names[key])  # v1.05
         logging.getLogger(__name__).warning("Pin %s ungueltig fuer %s (Build-Optionen der Zentrale: %r); passt zu: %s", Pin, names.get(cur, cur), buildopt, others or "keiner anderen Zentrale")  # v1.05
         txt = vbCr + vbCr + Replace(M09.Get_Language_Str('Eingestellte Zentrale: #1#'), '#1#', names.get(cur, str(cur)))  # v1.05
