@@ -3221,6 +3221,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         z21_tab = ui.tab("z21", label="Z21 Simulator")  # v2.05
         # ui.tab("mon", label="Serial Monitor")  # v5.53 (entfallen)
         ui.tab("mon", label="Serieller Monitor")  # v5.53
+        platform_tab = ui.tab("platform", label="Plattform Parameter")  # v6.36: Anzeige der Tabelle Platform_Parameters.csv, nur mit der Einstellung ShowPlatformParams, nicht im Anfänger Modus
         # ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51 (entfallen: Reiter ohne Kopf, Aufruf ueber die Optionen / Hardware Optionen)
         # ui.tab("config", label="Programm Einstellungen")  # v4.51 (entfallen: Aufruf ueber das Menue Einstellungen)
         arduinocfg_tab = ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51
@@ -3232,7 +3233,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "progcfg": progcfg_tab}  # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS) oder im Anfaenger Modus (web_tabs.BEGINNER_HIDDEN_TABS)  # v2.96  # v4.51 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
 #     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -9276,6 +9278,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     z21_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v2.05
     z21_container.set_visibility(False)  # v2.05
 
+    platform_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v6.36
+    platform_container.set_visibility(False)  # v6.36
+
+    def build_platform():  # v6.36
+        from _web import web_platform_params  # v6.36
+        with platform_container:  # v6.36
+            state["platform"] = web_platform_params.build(ctrl, is_active=lambda: tabs.value == "platform")  # v6.36
+
     def build_z21():  # v2.05
         with z21_container:  # v2.05
             state["z21"] = web_z21.build(ctrl, is_active=lambda: tabs.value == "z21")            # der Simulator selbst gehoert dem Programm und laeuft beim Wechsel des Reiters weiter  # v2.05
@@ -9296,7 +9306,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or tab_name in settings_defs):  # v2.05 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -9313,6 +9324,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_dcc()  # v1.95
         elif tab_name == "z21":  # v2.05
             build_z21()  # v2.05
+        elif tab_name == "platform":  # v6.36
+            build_platform()  # v6.36
         elif tab_name == "patt":  # v1.39
             build_patt()  # v1.39
 #         elif tab_name == "patt2":  # v6.09  # v6.28 (entfallen)
@@ -9323,7 +9336,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     if not LAZY_TABS:                                  # MLL_LAZY_TABS=0: alles gleich aufbauen
         # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc"):  # v2.05 (entfallen)
-        for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05
+        # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05  # v6.36 (entfallen)
+        for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21", "platform"):  # v2.05  # v6.36
             ensure_built(tab_name)
     tab_state = {"cur": "pg"}
 
@@ -9352,7 +9366,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or new_tab in settings_defs):  # v2.05 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -9365,6 +9380,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         sound_container.set_visibility(new_tab == "sound")  # v1.95
         dcc_container.set_visibility(new_tab == "dcc")  # v1.95
         z21_container.set_visibility(new_tab == "z21")  # v2.05
+        platform_container.set_visibility(new_tab == "platform")  # v6.36
         patt_container.set_visibility(new_tab == "patt")  # v1.39
 #         patt2_container.set_visibility(new_tab == "patt2")  # v6.09  # v6.28 (entfallen)
 #         if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15  # v6.28 (entfallen)
@@ -9424,6 +9440,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
 #         elif start_tab == "patt2":  # v6.10  # v6.28 (entfallen)
 #             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10  # v6.28 (entfallen)
+        elif start_tab == "platform":  # v6.36
+            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Plattform Parameter anzeigen (Entwickler)".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.36
         else:  # v2.96
             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16
     elif start_tab != "pg":                                 # Adresse eines Reiters (zum Beispiel /Farbtest): wie ein Klick auf den Reiter  # v1.96
