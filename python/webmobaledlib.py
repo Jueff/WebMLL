@@ -3162,6 +3162,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.exception("Uebernahme der Seite Config in die Programm Einstellungen fehlgeschlagen")  # v3.91
     # state["ws"] = state["sheets"].get("DCC") or wb.sheets[0]  # v3.24 (entfallen: immer das erste DCC-Blatt)
     state["ws"] = state["sheets"].get(str(ctrl.getConfigData("LastSheet") or "")) or state["sheets"].get("DCC") or wb.sheets[0]  # v3.24: das zuletzt benutzte Blatt (Konfiguration LastSheet), sonst DCC
+    try:  # v6.37: das gewaehlte Blatt auch zum aktiven Blatt machen (Verbindungsanzeige und Blattbefehle lesen ActiveSheet, sonst bleibt DCC aktiv)
+        state["ws"].Activate()  # v6.37
+    except Exception:                                  # noqa: BLE001  # v6.37
+        logger.exception("Start-Blatt nicht aktiviert")  # v6.37
 
     with ui.row().classes("items-center w-full mll-header") as header_row:    # Kopfzeile: gilt fuer alle Registerkarten
         with ui.row().classes("items-baseline gap-2 no-wrap mll-titlebox"):
