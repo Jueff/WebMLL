@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-14) - test_hardware_type.py
+# Datei-Version: 1.05 (2026-12-16) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.05
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-16  Geräteauswahl: mit 'Unbekannte Ports anzeigen' erscheinen auch die Geräte anderer Typen (web_form_comport 1.60); die Erwartung in test_unknown_ports_with_checkbox ist angepasst. Zeilen mit '# v6.37'
 #   1.04  2026-12-14  LichtMaschine Pro mit ESP32-S3: die Geraeteauswahl stellt bei OK die Build-Optionen nach dem Chip des Anschlusses ein (web_form_comport 1.58), der Anwender waehlt nur LichtMaschine Pro. Zeilen mit '# v1.04'
 #   1.03  2026-12-14  test_summary_has_devices_and_no_variants: Zusammenfassung auf Deutsch (use_language(0)), sonst haengt das Ergebnis von der eingestellten Sprache ab (Issue 168). Zeilen mit '# v1.03'
 #   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'; Texte der Rueckfrage aus der Pruefung der Uebersetzungen entfernt
@@ -393,7 +394,8 @@ class DeviceListTests(Base):
     def test_unknown_ports_with_checkbox(self):
         self.set_buildopt(self.M02.BOARD_ESP32)
         self.form._show_unknown = True
-        self.assertEqual(self.devs(), [("Pro", "COM4"), ("unbekannt", "COM8")])
+        # v6.37: mit 'Unbekannte Ports anzeigen' kommen die Geraete anderer Typen und die unbekannten Anschluesse dazu
+        self.assertEqual(self.devs(), [("Classic", "COM3"), ("Classic", "COM7"), ("Pro", "COM4"), ("Pico", "COM5"), ("Pico", "COM6"), ("unbekannt", "COM8")])
 
     def test_stored_unknown_port_counts_as_sheet_type(self):
         self.set_buildopt(self.M02.BOARD_PICO)
