@@ -1,11 +1,63 @@
-Datei-Version: 1.227 (2026-12-15) - HOC_intern.md
-Stand: Version 6.35
+Datei-Version: 1.228 (2026-12-16) - HOC_intern.md
+Stand: Version 6.36
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.36 (2026-12-16): Pull Requests 195 bis 199 (Jueff)
+
+Anlass: Pull Requests 195 bis 199 von Jueff, übernommen auf Wunsch von Harold (2026-12-16). Zusammengeführt in der Reihenfolge 195, 198, 199, 196, 197. Konflikte: `M30_Tools.py` (195 und 197 bringen beide `Expand_Pin_Ranges`; die Fassung aus 195 mit `isinstance`-Prüfung bleibt, Kopf aus 197, der beides beschreibt), `web_tabs.py` (196 und 197 beide 1.48; ein gemeinsamer History-Eintrag 1.48), `csv/Web_Languages.csv` (beide Textblöcke übernommen).
+
+**PR 195, Pin-Bereiche:** Die Pin-Listen in `csv/Platform_Parameters.csv` (`*_Pins`) dürfen Bereiche `x-y` enthalten (zum Beispiel `1-2 4-18 21`). `M30.Get_Platform_String` löst sie für alle Plattformen auf, bevor der Wert zwischengespeichert wird. Nur Parameter auf `_Pins`, nur Teile der Form `Zahl-Zahl`, `5-3` zählt abwärts, `A0`, `V` usw. bleiben unverändert.
+
+**PR 196, Reiter Plattform Parameter:** Neuer, schreibgeschützter Reiter „Plattform Parameter“ (Adresse `/Plattformparameter`, Modul `_web/web_platform_params.py`) für Entwickler. Er liest die CSV direkt (das Blatt lädt nur die Spalten A bis E), Plattformspalten aus der Kopfzeile („Settings Name“), Verweise `=Name` aufgelöst, Rückfälle aus `serial_transport.PLATFORM_FALLBACK` kursiv und gelb, Zeile `Parent` getrennt. Nur mit der neuen Einstellung `ShowPlatformParams` (Spezialeinstellungen, Vorgabe aus), im Anfänger Modus nie sichtbar.
+
+**PR 197, ESP32-S3 (experimentell):** ESP32-S3 als Untertyp der LichtMaschine Pro hinter der neuen Einstellung `ESP32S3Support` („ESP32-S3 Unterstützung (experimentell)“, Spezialeinstellungen, Vorgabe aus). Erkennung über USB-ID mit Chipprüfung (esptool) nach dem Portwechsel, eigene PlatformIO-Umgebungen `esp32s3`/`esp32s3usb` mit FastLED 3.10.10 nur dort, Spalte ESP32S3 und Zeile `Parent` in `csv/Platform_Parameters.csv` (Werte der Eltern-Plattform für leere Zellen, Plattformen nur in der CSV über `Csv_Platform_Value`). Der native USB-Stecker des S3 ist gesperrt (HWCDC verliert Daten), es gilt der Stecker mit USB-Seriell-Wandler. `webmobaledlib.py` verbindet `headless_usb_detect.S3_PROVIDER` mit `web_tabs.is_esp32s3_support`. **Achtung:** Firmware (`LEDs_AutoProg`: Antworten als eine Zeile, `setTxTimeoutMs`) und Bibliothek (`libraries/MobaLedLib`: `CRGB*` statt `struct CRGB*`, S3-Zweig im AnalogScanner, CAN auf dem S3 ausgeschlossen) wirken auf alle Boards. Die Pins der Spalte ESP32S3 stammen aus der Espressif-Dokumentation, nicht aus dem Board-Layout.
+
+**PR 198, Hänger-Wächter:** `web_logging` prüft einen Herzschlag der Ereignisschleife in einem eigenen Faden. Steht sie über 5 s still, schreibt er einmal je Hänger einen Kopf und die Aufrufe aller Threads in `webmobaledlib-crash.log` (faulthandler schreibt nur bei einem Absturz). Der fehlende Dateikopf nach den Regeln wurde ergänzt.
+
+**PR 199, Pico-Bootmodus:** Der Aufruf `python headless_pico.py boot` (mbed-Upload ohne WinUSB-Treiber) fand `serial_transport` nicht, weil `sys.path` nur den Ordner `headless` enthielt; gemeldet wurde „Der Pico meldet sich nicht im Bootmodus“. Jetzt wird der Ordner `python` in `sys.path` aufgenommen, ein fehlendes Modul wird mit Modulnamen gemeldet (`flash_uf2`, `enter_boot_mode`).
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, ohne tkinter über `no_tk`):** `ast.parse` aller geänderten Python-Dateien; ganze Testsammlung (82 Dateien, je Datei ein Prozess): alle grün außer `test_headless_contract` (braucht echtes tkinter, scheitert auf 6.35 genauso) und `test_firmware_dblclick_page` (hängt, startet einen Server; auch bei Jueff nicht ausgewertet). `test_esp32s3` und `test_hardware_type` erwarten deutsche Texte und laufen nur mit deutscher Systemsprache (`LANG=de_DE.UTF-8`) grün, mit englischer Vorgabe scheitern je ein Test an der Übersetzung. `web_i18n.py check`: keine neuen fehlenden Texte. **Nicht geprüft:** Hardware (ESP32-S3-Board, Nano, klassischer ESP32 und Pico mit der geänderten Firmware und Bibliothek, Pico-Upload ohne Treiber), Darstellung des Reiters Plattform Parameter im Browser, Dunkler Modus, macOS, Raspberry Pi, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.36 | VERSION, REQUIRED_FILES; Reiter Plattform Parameter (PR 196); Einstellung ESP32-S3 an die Erkennung anbinden (PR 197) |
+| `proggen/M30_Tools.py` | 1.04 | `Expand_Pin_Ranges` (PR 195), Spalte nach `Get_PlatformKey`, `Csv_Platform_Value` mit Zeile `Parent` (PR 197) |
+| `_web/web_platform_params.py` | 1.00 | neu: Reiter Plattform Parameter (PR 196) |
+| `_web/web_tabs.py` | 1.48 | Einstellungen `ShowPlatformParams` (PR 196) und `ESP32S3Support`, `is_esp32s3_support` (PR 197) |
+| `_web/web_logging.py` | 1.07 | Hänger-Wächter (PR 198), Kopf ergänzt |
+| `headless/headless_pico.py` | 1.06 | `sys.path` beim Aufruf als Datei, Meldung bei fehlendem Modul (PR 199) |
+| `proggen/M02_Public.py` | 1.07 | Build-Optionen ESP32-S3, `Is_ESP32S3`, `S3_Enabled` (PR 197) |
+| `proggen/M02a_Public.py` | 1.03 | `Get_PlatformKey` (PR 197) |
+| `proggen/M06_Write_Header.py` | 1.28 | Sperre des USB-Steckers, Chip nach Anschluss (PR 197) |
+| `proggen/M06_Write_Header_SW.py` | 1.21 | Hinweis „andere Plattform“ kennt ESP32S3 (PR 197) |
+| `proggen/M08_ARDUINO.py` | 1.52 | PlatformIO-Umgebungen `esp32s3`, `esp32s3usb` (PR 197) |
+| `proggen/M42_Dyn_Config.py` | 1.18 | Umgebung für schnellen Upload (PR 197) |
+| `proggen/UserForm_Options.py` | 1.07 | Optionsfelder für den S3 (PR 197) |
+| `_web/web_form_comport.py` | 1.59 | Spalte Typ, gesperrte Zeile, CPU-Prüfung nach Portwechsel (PR 197) |
+| `_web/web_form_options.py` | 1.97 | Board erkennen (PR 197) |
+| `_web/web_serial.py` | 1.43 | Verbinden am USB-Stecker gesperrt (PR 197) |
+| `headless/headless_usb_detect.py` | 1.04 | Erkennungsregeln mit `not` und Schalter `s3` (PR 197) |
+| `headless/headless_esp32_ota.py` | 1.20 | `detect_chip`, `erase_filesystem` für den S3 (PR 197) |
+| `csv/Platform_Parameters.csv` | – | Spalte ESP32S3, Zeile Parent (PR 197) |
+| `csv/Lichtmaschinen_prop.json` | – | Erkennungsregeln (PR 197) |
+| `csv/Web_Languages.csv` | – | 14 neue Texte (PR 196), 10 neue Texte (PR 197) |
+| `LEDs_AutoProg/LEDs_AutoProg.ino`, `MLLAdminCommunication.h`, `MLLDynConfig.h` | – | Antworten als eine Zeile, `setTxTimeoutMs`, Plattform ESP32S3 (PR 197) |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp`, `MobaLedLib.h`, `AnalogScannerESP32.cpp`, `MLL_CAN/ESP32SJA1000.cpp` | – | S3-Zweig, CAN auf dem S3 aus, `CRGB*` (PR 197) |
+| `test_pinbereiche.py` | 1.00 | neu: 3 Tests (PR 195) |
+| `test_plattform_ansicht.py` | 1.00 | neu: 17 Tests (PR 196) |
+| `test_esp32s3.py` | 1.00 | neu (PR 197) |
+| `test_hardware_type.py`, `test_usb_detect.py` | 1.04 | S3-Fälle (PR 197) |
+| `test_haenger_waechter.py` | 1.00 | neu: 6 Tests (PR 198) |
+| `test_pico_driver.py` | 1.02 | Test für fehlendes Modul (PR 199) |
+
+**Für die Checkliste (nächstes Release):** Pin-Bereiche in `A_Pins` (PR 195); Reiter Plattform Parameter mit Einstellung und im Anfänger Modus (PR 196); Einstellung ESP32-S3, alle bisherigen Geräte einmal verbinden, bauen und hochladen, ESP32-S3 mit Hardware (PR 197); Pico-Upload ohne WinUSB-Treiber und mit fehlendem Programmteil (PR 199). Texte stehen in den PR-Beschreibungen.
 
 ---
 

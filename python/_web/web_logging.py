@@ -1,5 +1,15 @@
-# Datei-Version: 1.07 (2026-12-15) - web_logging.py  # v1.07: Haenger-Waechter: steht die Ereignisschleife ueber 5 s still, schreibt er die Aufrufe aller Threads in webmobaledlib-crash.log (faulthandler schreibt nur bei einem Absturz)
-# v1.06: die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
+# Datei-Version: 1.07 (2026-12-15) - web_logging.py
+# ----------------------------------------------------------------------------------------------
+# Name:           web_logging.py
+# Path:           _web/web_logging.py
+# Version:        1.07
+# Last Update:    2026-12-16
+# Author:         Harold Linke, Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.06  2026-11-26  Die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
+#   1.07  2026-12-15  (PR 198, Jueff) Haenger-Waechter: steht die Ereignisschleife ueber 5 s still, schreibt er einmal je Haenger die Aufrufe aller Threads in webmobaledlib-crash.log (faulthandler schreibt nur bei einem Absturz); eigener Faden. Kopf nach den Regeln ergaenzt (2026-12-16). Zeilen mit '# v1.07'
+# ----------------------------------------------------------------------------------------------
 """Protokoll (Logging) der Web-Oberflaeche, im gleichen Stil wie im Original pyMobaLedLib.py.
 
 Die Originalmodule benutzen den Standard-Logger (logging.getLogger(__name__)) und schreiben bis zur Stufe DEBUG. Damit dieses Protokoll

@@ -1,9 +1,9 @@
-# Datei-Version: 6.35 (2026-12-15) - webmobaledlib.py
+# Datei-Version: 6.36 (2026-12-16) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.35
-# Last Update:    2026-12-15
+# Version:        6.36
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -551,6 +551,11 @@
 #                     der LichtMaschine je Plattform aus csv/Platform_Parameters.csv (serial_transport 1.01, web_serial 1.42, web_servotest 2.21,
 #                     M07_COM_Port_New 1.34). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
 #   6.35  2026-12-15  Issue 191: WLAN/OTA des ESP32 je Arbeitsbereich. Die Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen lag global und galt nach dem Wechsel auch im anderen Bereich; jetzt im Ordner des Bereichs (esp32_wlan_vorgabe.json, wird mit dupliziert und exportiert), ohne Vorgabe ist WLAN/OTA aus. Eine Aenderung im WLAN/OTA-Dialog zaehlt als Aenderung der Arbeitsmappe (Zwischensicherung) (headless_esp32_ota 1.19, arbeitsbereich 1.01)
+#   6.36  2026-12-16  Pull Requests 195 bis 199 (Jueff): Pin-Bereiche x-y in den Pin-Listen der Plattformparameter (M30_Tools 1.04);
+#                     optionaler Reiter Plattform Parameter fuer Entwickler (web_platform_params 1.00, web_tabs 1.48, Einstellung
+#                     ShowPlatformParams); ESP32-S3 als Untertyp der LichtMaschine Pro, experimentell hinter der Einstellung ESP32S3Support
+#                     (Schalter an headless_usb_detect.S3_PROVIDER); Haenger-Waechter in web_logging 1.07; Pico-Bootmodus findet
+#                     serial_transport beim Aufruf als Datei (headless_pico 1.06). VERSION und REQUIRED_FILES. Zeilen mit '# v6.36'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -983,6 +988,10 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M06_Write_Header_SW.py": "1.20", "proggen/M30_Tools.py": "1.03",  # v6.34 (Pull Request 189)
     "serial_transport.py": "1.01", "_web/web_serial.py": "1.42", "proggen/M07_COM_Port_New.py": "1.34", "_web/web_servotest.py": "2.21",  # v6.34 (Pull Request 186)
     "headless/headless_esp32_ota.py": "1.19", "arbeitsbereich.py": "1.01",  # v6.35 (Issue 191)
+    "proggen/M30_Tools.py": "1.04", "_web/web_tabs.py": "1.48", "_web/web_platform_params.py": "1.00", "_web/web_logging.py": "1.07", "headless/headless_pico.py": "1.06",  # v6.36 (Pull Requests 195, 196, 198, 199)
+    "_web/web_form_comport.py": "1.59", "_web/web_form_options.py": "1.97", "_web/web_serial.py": "1.43", "headless/headless_esp32_ota.py": "1.20", "headless/headless_usb_detect.py": "1.04",  # v6.36 (Pull Request 197)
+    "proggen/M02_Public.py": "1.07", "proggen/M02a_Public.py": "1.03", "proggen/M06_Write_Header.py": "1.28", "proggen/M06_Write_Header_SW.py": "1.21", "proggen/M08_ARDUINO.py": "1.52",  # v6.36 (Pull Request 197)
+    "proggen/M42_Dyn_Config.py": "1.18", "proggen/UserForm_Options.py": "1.07",  # v6.36 (Pull Request 197)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2401,7 +2410,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.32 (2026-12-15)"  # v6.32  # v6.33 (entfallen)
 # VERSION = "6.33 (2026-12-15)"  # v6.33  # v6.34 (entfallen)
 # VERSION = "6.34 (2026-12-15)"  # v6.34
-VERSION = "6.35 (2026-12-15)"  # v6.35
+# VERSION = "6.35 (2026-12-15)"  # v6.35  # v6.36 (entfallen)
+VERSION = "6.36 (2026-12-16)"  # v6.36
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
