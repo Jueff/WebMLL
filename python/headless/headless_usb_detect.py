@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-14) - headless_usb_detect.py
+# Datei-Version: 1.05 (2026-12-16) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.05
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-16  Neu: display_name(chip): Anzeigename der LichtMaschine aus dem Chip (ESP32S3 und ESP32S3_USB -> Pro-S3, ESP32 -> Pro), ANZEIGENAME-Tabelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  Neues Filterfeld not (Ausschluss): ein Filter passt nicht, wenn die Felder von not (Filter oder Liste von Filtern) passen. Nano und Uno schliessen den CH343 (1A86:55D3) aus, die schwachen Filter den ESP32-S3 (303A). Neu: Chip einer LichtMaschine Pro (csv/Lichtmaschinen_prop.json, Liste chips): chip_for_port, chip_for_device, load_chips; der ESP32-S3 (303A) gehoert zum Regel-Set ESP32 (LichtMaschine Pro); set_verified_chip/apply_verified: mit esptool bestaetigter Chip eines Anschlusses (Vorrang vor der USB-Kennung, ausser beim nativen USB 303A); s3_enabled/S3_PROVIDER: Einstellung ESP32-S3 Unterstuetzung (experimentell): Filter, Ausschluesse und Chips mit "s3": true gelten nur bei eingeschalteter Einstellung. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  Planaenderung des Entwicklers: die Schluessel von detectionRules sind Namen von Regel-Sets, auf die devices.detect verweist (zum Beispiel AM328, Uno,
@@ -300,6 +301,14 @@ def chip_for_device(device, base_dir=None, comports=None):  # v1.04
     except Exception:                                                  # noqa: BLE001  # v1.04
         logger.debug("Chip von %s nicht ermittelt", device, exc_info=True)  # v1.04
     return ""  # v1.04
+
+
+ANZEIGENAME = {"ESP32S3": "Pro-S3", "ESP32S3_USB": "Pro-S3", "ESP32": "Pro"}  # v1.05: Chip -> Name in Statusmeldungen ('Verbunden mit Pro-S3/COM25')
+
+
+def display_name(chip, fallback=""):  # v1.05
+    """Anzeigename der LichtMaschine zum Chip (chip_for_device): 'Pro-S3' fuer den ESP32-S3, 'Pro' fuer den ESP32. Unbekannter oder leerer Chip: fallback"""  # v1.05
+    return ANZEIGENAME.get(str(chip or "").upper(), fallback)  # v1.05
 
 
 def legacy_type(platform):

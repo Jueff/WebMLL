@@ -1124,6 +1124,9 @@ def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
         import proggen.M02_Public as _M02  # v5.42
         bt = _M02a.Get_BoardTyp()  # v5.42
         typ = "Pro" if bt == _M02.HT_ESP32 else ("Pico" if bt == _M02.HT_PICO else "Classic")  # v5.42
+        if typ == "Pro" and port:  # v6.37: der Chip am Anschluss bestimmt den Namen (ESP32-S3: Pro-S3)
+            import headless.headless_usb_detect as _UD  # v6.37
+            typ = _UD.display_name(_UD.chip_for_device(port), typ)  # v6.37
     except Exception:                                                      # noqa: BLE001  # v5.42
         logger.debug("Typ der LichtMaschine fuer die Verbindungsmeldung nicht lesbar", exc_info=True)  # v5.42  # v5.74
         typ = ""  # v5.42
