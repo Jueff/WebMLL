@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-14) - headless_usb_detect.py
+# Datei-Version: 1.05 (2026-12-16) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.05
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-16  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  Neues Filterfeld not (Ausschluss): ein Filter passt nicht, wenn die Felder von not (Filter oder Liste von Filtern) passen. Nano und Uno schliessen den CH343 (1A86:55D3) aus, die schwachen Filter den ESP32-S3 (303A). Neu: Chip einer LichtMaschine Pro (csv/Lichtmaschinen_prop.json, Liste chips): chip_for_port, chip_for_device, load_chips; der ESP32-S3 (303A) gehoert zum Regel-Set ESP32 (LichtMaschine Pro); set_verified_chip/apply_verified: mit esptool bestaetigter Chip eines Anschlusses (Vorrang vor der USB-Kennung, ausser beim nativen USB 303A); s3_enabled/S3_PROVIDER: Einstellung ESP32-S3 Unterstuetzung (experimentell): Filter, Ausschluesse und Chips mit "s3": true gelten nur bei eingeschalteter Einstellung. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  Planaenderung des Entwicklers: die Schluessel von detectionRules sind Namen von Regel-Sets, auf die devices.detect verweist (zum Beispiel AM328, Uno,
@@ -70,7 +71,8 @@ DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_
     # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)
     "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True}]},  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
     # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},  # v1.04 (entfallen)
-    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3", "s3": True}},  # v1.04: der CH343 ist kein Nano (mit eingeschalteter Einstellung ESP32-S3)
+    # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3", "s3": True}},  # v1.04 (entfallen v1.05)
+    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3"}},  # v1.05: der CH343 ist kein Nano, auch ohne Einstellung ESP32-S3
                                          {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
                                          {"hwid": "VID:PID=0403:"},
                                          # {"text": ["USB Serial Port", "tty"], "weak": True}]},  # v1.01 (entfallen)
@@ -176,7 +178,8 @@ def match_filter(flt, data):
     if not keys or any(k not in FIELDS for k in keys):
         return False
     for excl in _as_list(flt.get("not")):  # v1.04: Ausschluss: passt einer der Filter von not, passt dieser Filter nicht
-        if isinstance(excl, dict) and not (excl.get("s3") and not s3_enabled()) and match_filter(excl, data):  # v1.04: ein Ausschluss mit s3 gilt nur mit eingeschalteter Einstellung
+        # if isinstance(excl, dict) and not (excl.get("s3") and not s3_enabled()) and match_filter(excl, data):  # v1.04 (entfallen v1.05)
+        if isinstance(excl, dict) and match_filter(excl, data):  # v1.05: der Ausschluss gilt auch ohne die Einstellung ESP32-S3 (der CH343 ist kein Nano)
             return False  # v1.04
     for key in keys:
         values = _as_list(flt[key])
