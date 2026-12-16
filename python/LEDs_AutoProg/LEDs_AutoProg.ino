@@ -1,3 +1,5 @@
+// Datei-Version: USB 1.00 (2026-12-14, Jürgen Winkler): ESP32-S3 mit Serial am nativen USB (HWCDC, ARDUINO_USB_CDC_ON_BOOT=1, ARDUINO_USB_MODE=1): setup() setzt Serial.setTxTimeoutMs(1000).
+//                Der Treiber verwirft sonst nach 100 ms ohne Abholen durch den Rechner (connected = false) Teile der Antwortzeilen. Zeilen mit '// v6.36'. Entfallen: nichts.
 // Datei-Version: Identify 1.07 (2026-12-11, Jürgen Winkler): ESP32/Pico ohne Konfigurationsdatei (kein schnelles Update): MLL_IDENTIFY schaltet ~MLLIDENT und ~MLLINFO ein
 //                (MLLAdminCommunication.h wird auch ohne MLL_DYNAMIC_CONFIG eingebunden, Empfang und MllIdentUpdate() wie dort). Zeilen mit '// v1.07'. Entfallen: nichts.
 // Datei-Version: Restore 1.00 (2026-12-11, Jueff, Pull Request 128, Studio 6.21): Handle_Restore_Status setzt die Eingaenge ueber Set_Input(); der gespeicherte Pulse-Taster wird
@@ -1509,6 +1511,9 @@ void setup(){
 //-----------
   #if !defined(NO_SERIAL_OPTPUT)                                                                              // 17.03.26:
   Serial.begin(SERIAL_BAUD); // Communication with the DCC-Arduino must be fast
+  #if defined(ARDUINO_USB_CDC_ON_BOOT) && (ARDUINO_USB_CDC_ON_BOOT == 1) && defined(ARDUINO_USB_MODE) && (ARDUINO_USB_MODE == 1)  // v6.36: ESP32-S3, Serial = HWCDC (USB-Serial/JTAG)
+  Serial.setTxTimeoutMs(1000);  // v6.36: auf den Rechner warten statt nach 100 ms Teile der Antwort zu verwerfen
+  #endif  // v6.36
   #endif
   PERSISTENCE_SETUP(EEPROM_SIZE);
 #if defined(ESP32)

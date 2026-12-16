@@ -1,16 +1,17 @@
-# Datei-Version: 1.03 (2026-12-15) - M30_Tools.py
+# Datei-Version: 1.04 (2026-12-15) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-15
-# Author:         Harold Linke
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: IsValidVariableName (Muster PAT_LEDVariableName) und VersionStr_is_GreaterEqual (Version K des Excel-Programms)
 #   1.02  2026-10-28  enum_disk_drives: Pico im Bootmodus mit headless_pico.find_boot_drives (Linux: /proc/mounts, /media, /run/media, nicht eingehaengte Laufwerke)
 #   1.03  2026-12-15  Kommentar in Test_Get_Platform_String: Pin-Listen brauchen keine Leerzeichen am Anfang und Ende mehr (M06_Write_Header_SW 1.20). Zeile mit '# v1.03'
+#   1.04  2026-12-15  Get_Current_Platform_String/Bool/Int lesen die Spalte nach M02a.Get_PlatformKey (ESP32S3 hat eigene Pins); Plattformen, die im Blatt Platform_Parameters fehlen (ESP32S3), werden aus csv/Platform_Parameters.csv gelesen (Csv_Platform_Value); die Zeile Parent nennt die Eltern-Plattform (ESP32S3: ESP32), deren Wert fuer jede leere Zelle gilt. Pin-Listen (*_Pins) duerfen Bereiche x-y enthalten (Expand_Pin_Ranges). Zeilen mit '# v1.04'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1437,27 +1438,90 @@ def Test_Select_LastusedCol():
 def Clear_Platform_Parameter_Cache():
     global PlatformParams
     PlatformParams = None
+    _Csv_Platform_Rows.clear()  # v1.04
+
+_Csv_Platform_Rows = {}  # v1.04: Inhalt von csv/Platform_Parameters.csv: {'header': [Spaltenkoepfe], 'rows': {Name: [Felder]}}
+
+def _Csv_Platform_Load():  # v1.04: liest csv/Platform_Parameters.csv einmal (Cache bis Clear_Platform_Parameter_Cache)
+    import csv  # v1.04
+    import os  # v1.04
+    if not _Csv_Platform_Rows:  # v1.04
+        _Csv_Platform_Rows['header'] = []  # v1.04
+        _Csv_Platform_Rows['rows'] = {}  # v1.04
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'csv', 'Platform_Parameters.csv')  # v1.04
+        try:  # v1.04
+            with open(path, 'r', encoding='utf-8-sig', newline='') as fh:  # v1.04
+                for rec in csv.reader(fh, delimiter=';'):  # v1.04
+                    if rec and rec[0] == 'Settings Name':  # v1.04
+                        _Csv_Platform_Rows['header'] = rec  # v1.04
+                    elif rec and rec[0] != '':  # v1.04
+                        _Csv_Platform_Rows['rows'][rec[0]] = rec  # v1.04
+        except (OSError, csv.Error, UnicodeError):  # v1.04
+            Debug.Print(r'csv/Platform_Parameters.csv nicht gelesen')  # v1.04
+
+def Csv_Platform_Value(PlatformKey, ParName):  # v1.04
+    # Wert einer Plattform, die nur in csv/Platform_Parameters.csv steht (zum Beispiel ESP32S3: das Blatt Platform_Parameters in Prog_Generator_MobaLedLib.xlsm hat nur AM328, ESP32 und PICO).
+    # Rueckgabe: der Text der Zelle, None wenn es die Spalte oder den Parameter nicht gibt. Ist die Zelle leer und hat die Plattform in der Zeile Parent eine Eltern-Plattform (ESP32S3: ESP32), gilt der Wert der Eltern-Plattform (auch ueber mehrere Stufen).  # v1.04
+    # Ein Wert mit = wird erst in Get_Platform_String aufgeloest, und zwar in der Plattform, nach der gefragt wurde (nicht in der Eltern-Plattform).  # v1.04
+    _Csv_Platform_Load()  # v1.04
+    header = _Csv_Platform_Rows['header']  # v1.04
+    visited = []  # v1.04: Plattformen, die schon befragt wurden (Schutz gegen Parent-Schleifen)
+    key = PlatformKey  # v1.04
+    while key and key not in visited:  # v1.04
+        if key not in header or ParName not in _Csv_Platform_Rows['rows']:  # v1.04
+            return None  # v1.04
+        visited.append(key)  # v1.04
+        col = header.index(key)  # v1.04
+        rec = _Csv_Platform_Rows['rows'][ParName]  # v1.04
+        value = rec[col] if col < len(rec) else ''  # v1.04
+        if value.strip() != '':  # v1.04
+            return Expand_Pin_Ranges(ParName, value)  # v1.04: Bereiche 'x-y' in Pin-Listen
+        # Zelle leer: Wert der Eltern-Plattform (Zeile Parent), falls eine eingetragen ist  # v1.04
+        parent_rec = _Csv_Platform_Rows['rows'].get('Parent')  # v1.04
+        key = parent_rec[col].strip() if parent_rec is not None and col < len(parent_rec) else ''  # v1.04
+    return ''  # v1.04
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: EmptyCheck=False - ByVal 
 def Get_Current_Platform_String(ParName, EmptyCheck=False, Silent=False):
-    fn_return_value = Get_Platform_String(M02a.Get_BoardTyp(), ParName, EmptyCheck, Silent)
+    # fn_return_value = Get_Platform_String(M02a.Get_BoardTyp(), ParName, EmptyCheck, Silent)  # v1.04 (entfallen)
+    fn_return_value = Get_Platform_String(M02a.Get_PlatformKey(), ParName, EmptyCheck, Silent)  # v1.04
     return fn_return_value
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 def Get_Current_Platform_Bool(ParName, Silent=False):
-    fn_return_value = Get_Platform_Bool(M02a.Get_BoardTyp(), ParName, Silent)
+    # fn_return_value = Get_Platform_Bool(M02a.Get_BoardTyp(), ParName, Silent)  # v1.04 (entfallen)
+    fn_return_value = Get_Platform_Bool(M02a.Get_PlatformKey(), ParName, Silent)  # v1.04
     return fn_return_value
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 def Get_Current_Platform_Int(ParName, Silent=False):
-    fn_return_value = Get_Platform_Int(M02a.Get_BoardTyp(), ParName, Silent)
+    # fn_return_value = Get_Platform_Int(M02a.Get_BoardTyp(), ParName, Silent)  # v1.04 (entfallen)
+    fn_return_value = Get_Platform_Int(M02a.Get_PlatformKey(), ParName, Silent)  # v1.04
     return fn_return_value
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: PlatformKey - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: EmptyCheck=False - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Silent=False - ByVal 
+def Expand_Pin_Ranges(ParName, Value):  # v1.04
+    # In den Pin-Listen (Parameter *_Pins) steht ein Bereich x-y fuer alle Pins von x bis y: ' 1-3 7 10-12 ' ergibt ' 1 2 3 7 10 11 12 '.  # v1.04
+    # Fuehrende und abschliessende Leerzeichen bleiben erhalten, alle anderen Teile (zum Beispiel A0, V) bleiben unveraendert. Ein Bereich wie 5-3 zaehlt abwaerts.  # v1.04
+    if not isinstance(Value, str) or not ParName.endswith('_Pins') or '-' not in Value:  # v1.04
+        return Value  # v1.04
+    import re  # v1.04
+    lead = Value[:len(Value) - len(Value.lstrip())]  # v1.04
+    trail = Value[len(Value.rstrip()):]  # v1.04
+    parts = []  # v1.04
+    for tok in Value.split():  # v1.04
+        m = re.fullmatch(r'(\d+)-(\d+)', tok)  # v1.04
+        if m:  # v1.04
+            a, b = int(m.group(1)), int(m.group(2))  # v1.04
+            parts.extend(str(n) for n in (range(a, b + 1) if a <= b else range(a, b - 1, -1)))  # v1.04
+        else:  # v1.04
+            parts.append(tok)  # v1.04
+    return lead + ' '.join(parts) + trail  # v1.04
+
 def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     #Offs = int()
 
@@ -1479,6 +1543,17 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     r = Sh.Range(Sh.Cells(PlatformKey_ROW, PlatformKey_COL), Sh.Cells(PlatformKey_ROW, PlatformKey_COL + 99))
     f = r.Find(What= PlatformKey, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
     if f is None:
+        csv_value = Csv_Platform_Value(PlatformKey, ParName)  # v1.04: Plattform nur in csv/Platform_Parameters.csv (ESP32S3)
+        if csv_value is not None:  # v1.04
+            if EmptyCheck and csv_value == r'':  # v1.04
+                Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')  # v1.04
+                if not Silent:  # v1.04
+                    Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)  # v1.04
+                return fn_return_value  # v1.04
+            if Left(csv_value, 1) == r'=':  # v1.04: Verweis auf einen anderen Parameter derselben Plattform
+                csv_value = Get_Platform_String(PlatformKey, Mid(csv_value, 2), EmptyCheck, Silent)  # v1.04
+            PlatformParams[PlatformKey + r'|' + ParName] = csv_value  # v1.04
+            return csv_value  # v1.04
         Debug.Print(r'Fehlende Plattform ' + PlatformKey)
         if not Silent:
             P01.MsgBox(Replace(M09.Get_Language_Str(r'Fehler: Die Plattform "#1#" ist nicht definiert.'), r'#1#', PlatformKey), vbCritical, M09.Get_Language_Str(r'Internal Error'))
@@ -1495,7 +1570,7 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
         if not Silent:
             Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)
         return fn_return_value
-    fn_return_value = Sh.Cells(f.Row, Platform_COL)
+    fn_return_value = Expand_Pin_Ranges(ParName, Sh.Cells(f.Row, Platform_COL))  # v1.04: Bereiche x-y in Pin-Listen
     # values starting with "=" indicate an indirection, get the referenced value
     if Left(fn_return_value, 1) == r'=': #*HL
         fn_return_value = Get_Platform_String(PlatformKey, Mid(fn_return_value, 2), EmptyCheck, Silent) #*HL

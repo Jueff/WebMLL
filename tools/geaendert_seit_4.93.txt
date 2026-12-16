@@ -326,3 +326,13 @@ python/csv/Platform_Parameters.csv
 python/test_pinlisten.py
 python/test_plattform_csv.py
 python/test_esp32_wlan_bereich.py
+python/_web/web_platform_params.py
+python/libraries/MobaLedLib/src/AnalogScannerESP32.cpp
+python/libraries/MobaLedLib/src/MLL_CAN/ESP32SJA1000.cpp
+python/libraries/MobaLedLib/src/MobaLedLib.cpp
+python/proggen/M02a_Public.py
+python/proggen/UserForm_Options.py
+python/test_esp32s3.py
+python/test_haenger_waechter.py
+python/test_pinbereiche.py
+python/test_plattform_ansicht.py

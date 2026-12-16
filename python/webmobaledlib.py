@@ -1,9 +1,9 @@
-# Datei-Version: 6.35 (2026-12-15) - webmobaledlib.py
+# Datei-Version: 6.36 (2026-12-16) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.35
-# Last Update:    2026-12-15
+# Version:        6.36
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -551,6 +551,11 @@
 #                     der LichtMaschine je Plattform aus csv/Platform_Parameters.csv (serial_transport 1.01, web_serial 1.42, web_servotest 2.21,
 #                     M07_COM_Port_New 1.34). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
 #   6.35  2026-12-15  Issue 191: WLAN/OTA des ESP32 je Arbeitsbereich. Die Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen lag global und galt nach dem Wechsel auch im anderen Bereich; jetzt im Ordner des Bereichs (esp32_wlan_vorgabe.json, wird mit dupliziert und exportiert), ohne Vorgabe ist WLAN/OTA aus. Eine Aenderung im WLAN/OTA-Dialog zaehlt als Aenderung der Arbeitsmappe (Zwischensicherung) (headless_esp32_ota 1.19, arbeitsbereich 1.01)
+#   6.36  2026-12-16  Pull Requests 195 bis 199 (Jueff): Pin-Bereiche x-y in den Pin-Listen der Plattformparameter (M30_Tools 1.04);
+#                     optionaler Reiter Plattform Parameter fuer Entwickler (web_platform_params 1.00, web_tabs 1.48, Einstellung
+#                     ShowPlatformParams); ESP32-S3 als Untertyp der LichtMaschine Pro, experimentell hinter der Einstellung ESP32S3Support
+#                     (Schalter an headless_usb_detect.S3_PROVIDER); Haenger-Waechter in web_logging 1.07; Pico-Bootmodus findet
+#                     serial_transport beim Aufruf als Datei (headless_pico 1.06). VERSION und REQUIRED_FILES. Zeilen mit '# v6.36'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -983,6 +988,10 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M06_Write_Header_SW.py": "1.20", "proggen/M30_Tools.py": "1.03",  # v6.34 (Pull Request 189)
     "serial_transport.py": "1.01", "_web/web_serial.py": "1.42", "proggen/M07_COM_Port_New.py": "1.34", "_web/web_servotest.py": "2.21",  # v6.34 (Pull Request 186)
     "headless/headless_esp32_ota.py": "1.19", "arbeitsbereich.py": "1.01",  # v6.35 (Issue 191)
+    "proggen/M30_Tools.py": "1.04", "_web/web_tabs.py": "1.48", "_web/web_platform_params.py": "1.00", "_web/web_logging.py": "1.07", "headless/headless_pico.py": "1.06",  # v6.36 (Pull Requests 195, 196, 198, 199)
+    "_web/web_form_comport.py": "1.59", "_web/web_form_options.py": "1.97", "_web/web_serial.py": "1.43", "headless/headless_esp32_ota.py": "1.20", "headless/headless_usb_detect.py": "1.04",  # v6.36 (Pull Request 197)
+    "proggen/M02_Public.py": "1.07", "proggen/M02a_Public.py": "1.03", "proggen/M06_Write_Header.py": "1.28", "proggen/M06_Write_Header_SW.py": "1.21", "proggen/M08_ARDUINO.py": "1.52",  # v6.36 (Pull Request 197)
+    "proggen/M42_Dyn_Config.py": "1.18", "proggen/UserForm_Options.py": "1.07",  # v6.36 (Pull Request 197)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2401,7 +2410,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.32 (2026-12-15)"  # v6.32  # v6.33 (entfallen)
 # VERSION = "6.33 (2026-12-15)"  # v6.33  # v6.34 (entfallen)
 # VERSION = "6.34 (2026-12-15)"  # v6.34
-VERSION = "6.35 (2026-12-15)"  # v6.35
+# VERSION = "6.35 (2026-12-15)"  # v6.35  # v6.36 (entfallen)
+VERSION = "6.36 (2026-12-16)"  # v6.36
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -3221,6 +3231,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         z21_tab = ui.tab("z21", label="Z21 Simulator")  # v2.05
         # ui.tab("mon", label="Serial Monitor")  # v5.53 (entfallen)
         ui.tab("mon", label="Serieller Monitor")  # v5.53
+        platform_tab = ui.tab("platform", label="Plattform Parameter")  # v6.36: Anzeige der Tabelle Platform_Parameters.csv, nur mit der Einstellung ShowPlatformParams, nicht im Anfänger Modus
         # ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51 (entfallen: Reiter ohne Kopf, Aufruf ueber die Optionen / Hardware Optionen)
         # ui.tab("config", label="Programm Einstellungen")  # v4.51 (entfallen: Aufruf ueber das Menue Einstellungen)
         arduinocfg_tab = ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51
@@ -3232,7 +3243,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "progcfg": progcfg_tab}  # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS) oder im Anfaenger Modus (web_tabs.BEGINNER_HIDDEN_TABS)  # v2.96  # v4.51 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
 #     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -7937,6 +7949,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         host = web_esp32_ota.target_address(wanted)
         return (host, wanted["password"]) if wanted["wifi"] and wanted["ota"] and host and wanted["password"] else None
     ctrl.wifi_target_provider = wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01
+    try:  # v6.36: Einstellung 'ESP32-S3 Unterstützung (experimentell)' (Programm Einstellungen, Spezialeinstellungen): schaltet alle ESP32-S3-Funktionen (headless_usb_detect.s3_enabled)
+        import headless.headless_usb_detect as _UDs  # v6.36
+        from _web import web_tabs as _wts  # v6.36
+        _UDs.S3_PROVIDER = lambda: _wts.is_esp32s3_support(ctrl)  # v6.36
+    except Exception:                                  # noqa: BLE001  # v6.36
+        logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 
     def after_connect():  # v2.01
         """Nach dem Verbinden (Knopf oder Menue): ein offener Reiter mit Direktmodus (Servo Einstellungen, DM Servo Einstellungen, Sound Test) startet ihn neu"""  # v2.01
@@ -9276,6 +9294,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     z21_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v2.05
     z21_container.set_visibility(False)  # v2.05
 
+    platform_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v6.36
+    platform_container.set_visibility(False)  # v6.36
+
+    def build_platform():  # v6.36
+        from _web import web_platform_params  # v6.36
+        with platform_container:  # v6.36
+            state["platform"] = web_platform_params.build(ctrl, is_active=lambda: tabs.value == "platform")  # v6.36
+
     def build_z21():  # v2.05
         with z21_container:  # v2.05
             state["z21"] = web_z21.build(ctrl, is_active=lambda: tabs.value == "z21")            # der Simulator selbst gehoert dem Programm und laeuft beim Wechsel des Reiters weiter  # v2.05
@@ -9296,7 +9322,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or tab_name in settings_defs):  # v2.05 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -9313,6 +9340,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_dcc()  # v1.95
         elif tab_name == "z21":  # v2.05
             build_z21()  # v2.05
+        elif tab_name == "platform":  # v6.36
+            build_platform()  # v6.36
         elif tab_name == "patt":  # v1.39
             build_patt()  # v1.39
 #         elif tab_name == "patt2":  # v6.09  # v6.28 (entfallen)
@@ -9323,7 +9352,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     if not LAZY_TABS:                                  # MLL_LAZY_TABS=0: alles gleich aufbauen
         # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc"):  # v2.05 (entfallen)
-        for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05
+        # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05  # v6.36 (entfallen)
+        for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21", "platform"):  # v2.05  # v6.36
             ensure_built(tab_name)
     tab_state = {"cur": "pg"}
 
@@ -9352,7 +9382,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or new_tab in settings_defs):  # v2.05 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -9365,6 +9396,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         sound_container.set_visibility(new_tab == "sound")  # v1.95
         dcc_container.set_visibility(new_tab == "dcc")  # v1.95
         z21_container.set_visibility(new_tab == "z21")  # v2.05
+        platform_container.set_visibility(new_tab == "platform")  # v6.36
         patt_container.set_visibility(new_tab == "patt")  # v1.39
 #         patt2_container.set_visibility(new_tab == "patt2")  # v6.09  # v6.28 (entfallen)
 #         if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15  # v6.28 (entfallen)
@@ -9424,6 +9456,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
 #         elif start_tab == "patt2":  # v6.10  # v6.28 (entfallen)
 #             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10  # v6.28 (entfallen)
+        elif start_tab == "platform":  # v6.36
+            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Plattform Parameter anzeigen (Entwickler)".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.36
         else:  # v2.96
             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16
     elif start_tab != "pg":                                 # Adresse eines Reiters (zum Beispiel /Farbtest): wie ein Klick auf den Reiter  # v1.96

@@ -1,12 +1,13 @@
-# Datei-Version: 1.47 (2026-12-13) - web_tabs.py
+# Datei-Version: 1.48 (2026-12-16) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.47
-# Last Update:    2026-12-13
-# Author:         Harold Linke, moosbewohner
+# Version:        1.48
+# Last Update:    2026-12-16
+# Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.48  2026-12-16  (PR 196) Neuer Reiter Plattform Parameter (web_platform_params 1.00, Adresse /Plattformparameter): Anzeige der Tabelle csv/Platform_Parameters.csv für Entwickler, nur mit der neuen Einstellung ShowPlatformParams (Spezialeinstellungen, Vorgabe aus; OPTIONAL_TABS, PARAM_ADDITIONS), im Anfänger Modus nicht sichtbar (BEGINNER_HIDDEN_TABS). (PR 197) Neue Einstellung ESP32S3Support 'ESP32-S3 Unterstützung (experimentell)' (Spezialeinstellungen, Vorgabe aus) und is_esp32s3_support: schaltet alle ESP32-S3-Funktionen. Zeilen mit '# v1.48'
 #   1.47 2026-12-13 Neuer Timeline-Editor ersetzt den bisherigen Reiter; alte Adresse bleibt gültig, separater Sichtbarkeitsschalter entfällt.
 #   1.46  2026-12-12  Neue Einstellung ShowConsoleWindow (Spezialeinstellungen, nur Windows, Vorgabe aus): Konsolenfenster beim Start anzeigen (win_console 1.00, webmobaledlib 6.26). Zeilen mit '# v1.46'
 #   1.45  2026-12-05  Wunsch Harold: Reiter Timeline Editor2 nur mit der neuen Einstellung ShowTimelineEditor2 (Spezialeinstellungen, Vorgabe aus; OPTIONAL_TABS, PARAM_ADDITIONS). Zeilen mit '# v1.45'
@@ -85,13 +86,15 @@ TAB_URLS = {                                  # Adresse -> Schluessel des Reiter
     "Z21Simulator": "z21",  # v1.05
     "SerialMonitor": "mon",
     # "ARDUINOEinstellungen": "arduinocfg",  # v1.35 (entfallen)
+    "Plattformparameter": "platform",  # v1.48
     "ProgrammEinstellungen": "config",
 }
 # TAB_TITLES = {"pg": "Programm Generator", "patt": "Patterngenerator", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "mon": "Serial Monitor",  # v1.05 (entfallen)
 # TAB_TITLES = {"pg": "Programm Generator", "patt": "Patterngenerator", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serial Monitor",  # v1.05  # v3.43 (entfallen)
 # TAB_TITLES = {"pg": "Programm Generator", "patt": "Timeline Editor", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serial Monitor",  # v1.05  # v1.16  # v1.23 (entfallen)
 TAB_TITLES = {"pg": "Programm Generator", "patt": "Timeline Editor", "progcfg": "Tabelle Färben", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serieller Monitor",  # v1.05  # v1.16  # v1.23  # v1.40: Serieller Monitor
-              "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen"}
+#              "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen"}  # v1.48 (entfallen)
+              "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen", "platform": "Plattform Parameter"}  # v1.48
 # TAB_TITLES["patt2"] = "Timeline Editor2"  # v1.44  # v1.47 (entfallen)
 _LOWER = {name.lower(): name for name in TAB_URLS}
 
@@ -99,7 +102,8 @@ _LOWER = {name.lower(): name for name in TAB_URLS}
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator"}  # v1.05 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "patt2": "ShowTimelineEditor2"}  # v1.05  # v1.45: Timeline Editor2  # v1.47 (entfallen)
-OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45: Timeline Editor2  # v1.47
+# OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48 (entfallen)
+OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter
 # Die Option ShowProgramGenerator (im Original "Programmgenerator anzeigen", im Web ohne Wirkung) schaltet jetzt den Reiter DM Servo Einstellungen: neuer Text
 PARAM_OVERRIDES = {"ShowProgramGenerator": {"Input Text": "DM Servo Einstellungen anzeigen",  # v1.04
                                             # "Hint": "Der Reiter DM Servo Einstellungen (Servos im Direct Mode) wird angezeigt"}}  # v1.05 (entfallen)
@@ -180,6 +184,10 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                     # "Hint": "Mit Haken erscheint über der Tabelle die Auswahl Kein Simulator, Nur Simulator, Mit Simulator. Sie gilt statt der Option Simulator der Konfigurationsseite (die dann nicht mehr beachtet wird)."},  # v1.18  # v1.19 (entfallen)
                                     "Hint": "Mit Haken erscheint neben Setup übertragen der Knopf Setup simulieren (nur Simulator, ohne LichtMaschine). Die Option Simulator der Konfigurationsseite wird dann nicht mehr beachtet."},  # v1.19  # v5.74
                                    "NanoBootloaderDetection"),  # v1.18
+                 "ESP32S3Support": ({"ParName": "ESP32S3Support", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ESP32S3Support", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.48: Vorgabe aus
+                                     "Input Text": "ESP32-S3 Unterstützung (experimentell)",  # v1.48
+                                     "Hint": "Mit Haken unterstützt das Programm die LichtMaschine Pro mit ESP32-S3 (experimentell): Erkennung des Boards, Prüfung des CPU Typs beim Wechsel des Anschlusses, Bauen und Hochladen mit PlatformIO. Der USB-Stecker des Boards ist gesperrt, es gilt der andere USB-Stecker. Ohne Haken (Vorgabe) verhält sich das Programm wie bisher und zeigt nichts vom ESP32-S3."},  # v1.48
+                                    "NanoBootloaderDetection"),  # v1.48
                  "BeginnerMode": ({"ParName": "BeginnerMode", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "BeginnerMode", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.12
                                    "Input Text": "Anfänger Modus",  # v1.12
                                    "Hint": "Mit Haken (Anfänger Modus) werden Funktionen ausgeblendet, die für den Einstieg nicht nötig sind: die Reiter Timeline Editor, Z21 Simulator, ProgGenerator Einstellungen, Servo Einstellungen, Sound Test, DCC Keyboard, Serieller Monitor und ARDUINO Einstellungen, der Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl, der Knopf Zeilen Färben und einige Makros in der Makroauswahl. Ohne Haken (Experten Modus) ist alles sichtbar. Eine neue Installation startet im Anfänger Modus."},  # v1.12
@@ -233,6 +241,10 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
 #                                          "Hint": "Der Reiter Timeline Editor2 wird angezeigt (sofort nach dem Speichern, ohne Neustart). Er enthält eine neue Fassung des Timeline Editors zum Testen; der bisherige Timeline Editor bleibt unverändert."},  # v1.45  # v1.47 (entfallen)
 #                                         # "ShowZ21Simulator")}  # v1.45  # v1.46 (entfallen)  # v1.47 (entfallen)
 #                                         "ShowZ21Simulator"),  # v1.46  # v1.47 (entfallen)
+                 "ShowPlatformParams": ({"ParName": "ShowPlatformParams", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowPlatformParams", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.48
+                                         "Input Text": "Plattform Parameter anzeigen (Entwickler)",  # v1.48
+                                         "Hint": "Der Reiter Plattform Parameter wird angezeigt (sofort nach dem Speichern, ohne Neustart). Er zeigt die Tabelle csv/Platform_Parameters.csv mit einer Spalte je Plattform, nur zum Lesen, für Entwickler. Im Anfänger Modus gibt es den Reiter nicht."},  # v1.48
+                                        "ShowZ21Simulator"),  # v1.48
                  "ShowConsoleWindow": ({"ParName": "ShowConsoleWindow", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowConsoleWindow", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.46
                                        "Input Text": "Konsolenfenster anzeigen (Windows)",  # v1.46
                                        "Hint": "Ohne Haken (Vorgabe) startet das Programm über das Desktop-Symbol ohne das schwarze Konsolenfenster. Die Ausgaben stehen dann in der Datei webmobaledlib-console.log im Datenordner, Fehler beim Start zeigt ein Meldungsfenster. Beenden: Knopf Beenden oben rechts. Mit Haken erscheint wieder ein Konsolenfenster (zur Fehlersuche); es darf nicht geschlossen werden, solange das Programm läuft. Die Änderung gilt ab dem nächsten Start."},  # v1.46
@@ -257,6 +269,18 @@ def is_enabled(value) -> bool:  # v1.04
 AUTO_CONNECT_PARAM = "AutoConnect"  # v1.24
 
 
+ESP32S3_PARAM = "ESP32S3Support"  # v1.48
+
+
+def is_esp32s3_support(ctrl) -> bool:  # v1.48
+    """Einstellung ESP32S3Support (Spezialeinstellungen): VORGABE AUS. Nur mit Haken gelten die ESP32-S3-Funktionen (Erkennung, CPU Type, Sperre des USB-Steckers, Bauen). Ohne Eintrag, leer oder bei einem Fehler: aus."""  # v1.48
+    try:  # v1.48
+        value = ctrl.getConfigData(ESP32S3_PARAM)  # v1.48
+    except Exception:                                  # noqa: BLE001  # v1.48
+        return False  # v1.48
+    return str(value if value is not None else "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on")  # v1.48
+
+
 def is_auto_connect(ctrl) -> bool:  # v1.24
     """Einstellung AutoConnect (Allgemeine Einstellungen): VORGABE AN. Ohne Eintrag oder leer: an."""  # v1.24
     try:  # v1.24
@@ -271,7 +295,8 @@ BEGINNER_PARAM = "BeginnerMode"  # v1.12
 # BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21")  # v1.12: im Anfaenger Modus nicht sichtbar (Patterngenerator, ProgGenerator Einstellungen, Z21 Simulator)  # v1.17 (entfallen)
 # BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44 (entfallen)
 # BEGINNER_HIDDEN_TABS = ("patt", "patt2", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47 (entfallen)
-BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47
+# BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47  # v1.48 (entfallen)
+BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg", "platform")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter
 
 
 def is_beginner_mode(ctrl) -> bool:  # v1.12

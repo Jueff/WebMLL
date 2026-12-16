@@ -1,4 +1,15 @@
-# Datei-Version: 1.06 (2026-11-26) - web_logging.py  # v1.06: die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
+# Datei-Version: 1.07 (2026-12-15) - web_logging.py
+# ----------------------------------------------------------------------------------------------
+# Name:           web_logging.py
+# Path:           _web/web_logging.py
+# Version:        1.07
+# Last Update:    2026-12-16
+# Author:         Harold Linke, Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.06  2026-11-26  Die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
+#   1.07  2026-12-15  (PR 198, Jueff) Haenger-Waechter: steht die Ereignisschleife ueber 5 s still, schreibt er einmal je Haenger die Aufrufe aller Threads in webmobaledlib-crash.log (faulthandler schreibt nur bei einem Absturz); eigener Faden. Kopf nach den Regeln ergaenzt (2026-12-16). Zeilen mit '# v1.07'
+# ----------------------------------------------------------------------------------------------
 """Protokoll (Logging) der Web-Oberflaeche, im gleichen Stil wie im Original pyMobaLedLib.py.
 
 Die Originalmodule benutzen den Standard-Logger (logging.getLogger(__name__)) und schreiben bis zur Stufe DEBUG. Damit dieses Protokoll
@@ -42,7 +53,7 @@ QUIET_LIBRARIES = {"engineio": logging.WARNING, "socketio": logging.WARNING, "uv
                    "httpcore": logging.WARNING, "multipart": logging.WARNING, "watchfiles": logging.WARNING,
                    "markdown_it": logging.WARNING, "charset_normalizer": logging.WARNING}
 
-_state: dict = {"file_handler": None, "crash_file": None, "lag_task": None}
+_state: dict = {"file_handler": None, "crash_file": None, "lag_task": None, "heartbeat": None, "stall_reported": False}  # v1.07: heartbeat, stall_reported
 
 
 def setup(argv=None) -> dict:
@@ -207,14 +218,59 @@ def install_crash_hooks() -> None:
     atexit.register(lambda: logging.getLogger("webmobaledlib.exit").info("Prozess %s ordnungsgemaess beendet", os.getpid()))  # v1.06: eigener Name, nicht webmobaledlib.crash
 
 
+HAENGER_LIMIT = 5.0  # v1.07: Sekunden ohne Herzschlag der Ereignisschleife, ab denen die Aufrufe der Threads geschrieben werden
+
+
+def pruefe_haenger(now: float, limit: float = HAENGER_LIMIT) -> bool:  # v1.07
+    """Prueft den Herzschlag der Ereignisschleife (vom Ueberwachungsprozess gesetzt, siehe _lag_monitor). Steht er laenger als limit
+    Sekunden still, wird einmal je Haenger in webmobaledlib-crash.log geschrieben, was alle Threads gerade tun (faulthandler). Das
+    geschieht auch ohne Absturz, zum Beispiel bei einem Deadlock, den sonst niemand bemerkt. Rueckgabe: True, wenn in diesem Aufruf geschrieben wurde."""
+    hb = _state.get("heartbeat")
+    if hb is None:                                                          # Ereignisschleife noch nicht gestartet
+        return False
+    if now - hb <= limit:
+        _state["stall_reported"] = False                                    # wieder lebendig: nächster Haenger wird erneut gemeldet
+        return False
+    if _state.get("stall_reported"):
+        return False
+    _state["stall_reported"] = True
+    log = logging.getLogger("webmobaledlib.loop")
+    log.critical("Die Ereignisschleife haengt seit %.0f s (kein Herzschlag). Aufrufe aller Threads stehen in webmobaledlib-crash.log", now - hb)
+    crash_file = _state.get("crash_file")
+    if crash_file is None:
+        log.error("Keine Absturzdatei offen: die Aufrufe der Threads werden nicht geschrieben")
+        return True
+    try:
+        crash_file.write(f"\n===== Haenger erkannt {time.strftime('%Y-%m-%d %H:%M:%S')}, seit {now - hb:.0f} s ohne Herzschlag =====\n")
+        faulthandler.dump_traceback(file=crash_file, all_threads=True)
+    except (OSError, ValueError) as ex:
+        log.error("Aufrufe der Threads nicht geschrieben: %s", ex)
+    return True
+
+
+def start_haenger_waechter(interval: float = 1.0) -> threading.Thread:  # v1.07
+    """Eigener Faden, der jede Sekunde pruefe_haenger aufruft. Er laeuft weiter, wenn die Ereignisschleife haengt (eine Aufgabe in der Schleife kann das nicht)."""
+    def watch():
+        while True:
+            time.sleep(interval)
+            try:
+                pruefe_haenger(time.monotonic())
+            except Exception:                                               # noqa: BLE001
+                logging.getLogger("webmobaledlib.loop").exception("Haenger-Waechter")
+    thread = threading.Thread(target=watch, name="haenger-waechter", daemon=True)
+    thread.start()
+    return thread
+
+
 async def _lag_monitor(interval: float = 1.0, warn_after: float = 1.0) -> None:
     """Meldet, wenn die Ereignisschleife des Servers blockiert war: Dann antwortet der Server dem Browser nicht mehr rechtzeitig, und
-    die Oberflaeche zeigt "Connection lost" (Verbindung verloren) und laedt neu."""
+    die Oberflaeche zeigt "Connection lost" (Verbindung verloren) und laedt neu. Setzt dabei den Herzschlag fuer den Haenger-Waechter (v1.07)."""
     log = logging.getLogger("webmobaledlib.loop")
     last = time.monotonic()
     while True:
         await asyncio.sleep(interval)
         now = time.monotonic()
+        _state["heartbeat"] = now                                           # v1.07
         lag = now - last - interval
         last = now
         if lag > warn_after:
@@ -230,4 +286,6 @@ async def attach_loop_diagnostics() -> None:
         log.error("Fehler in der Ereignisschleife: %s", context.get("message", ""), exc_info=context.get("exception"))
 
     loop.set_exception_handler(handler)
+    _state["heartbeat"] = time.monotonic()                                  # v1.07
     _state["lag_task"] = loop.create_task(_lag_monitor())                  # Verweis behalten, sonst wird die Aufgabe eingesammelt
+    start_haenger_waechter()                                                # v1.07

@@ -1,4 +1,7 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.01 (2026-12-14, Jürgen Winkler): ESP32-S3: MLL_PLATFORM liefert ESP32S3 (CONFIG_IDF_TARGET_ESP32S3), ~MLLINFO meldet platform=ESP32S3. MllReplyLine sendet jede Antwortzeile
+//                            mit einem einzigen write und flush: die USB-Seriell/JTAG-Schnittstelle (HWCDC) des ESP32-S3 hat bei stueckweisem print/println Teile der Antwort verloren oder erst
+//                            spaeter gesendet ('~MLLCFG AC', '~MLLCF'). Entfallen: print/println der Fehler- und Info-Antworten. Zeilen mit '// v1.01'.
 // Version 1.00 (2026-11-23): Neu: gemeinsame Empfangsroutine fuer die Protokolle MLLCFG und MLLIDENT (alle Zeilen beginnen mit '~'), Fehler als '~MLLERR <Grund>'
 // Author: Jürgen Winkler
 //
@@ -36,10 +39,24 @@
 #endif
 
 //----------------------------------------
+// Eine Antwortzeile (ohne Zeilenende) senden: ein einziges write mit '\r\n' und danach flush  // v1.01
+static void MllReplyLine(Stream &port, const char *Text)  // v1.01
+{
+  char Buf[MLL_CFG_LINE_MAX];  // v1.01
+  size_t n = snprintf(Buf, sizeof(Buf) - 2, "%s", Text);  // v1.01
+  if (n > sizeof(Buf) - 3) n = sizeof(Buf) - 3;  // v1.01
+  Buf[n++] = '\r';  // v1.01
+  Buf[n++] = '\n';  // v1.01
+  port.write((const uint8_t *)Buf, n);  // v1.01
+  port.flush();  // v1.01
+}
+
+//----------------------------------------
 static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reason)
 {
-  port.print(F("~MLLERR "));
-  port.println(Reason);
+  char s[64];  // v1.01
+  snprintf(s, sizeof(s), "~MLLERR %s", (const char *)Reason);  // v1.01: nur ESP32 und Pico, dort ist F() ein normaler Zeiger
+  MllReplyLine(port, s);  // v1.01
 }
 
 #include "MLLDynConfig.h"
@@ -50,7 +67,12 @@ static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reaso
 #endif
 
 #if defined(ESP32)
-  #define MLL_PLATFORM "ESP32"
+  #include "sdkconfig.h"  // v1.01: CONFIG_IDF_TARGET_ESP32S3
+  #if defined(CONFIG_IDF_TARGET_ESP32S3)  // v1.01
+    #define MLL_PLATFORM "ESP32S3"  // v1.01
+  #else  // v1.01
+    #define MLL_PLATFORM "ESP32"
+  #endif  // v1.01
 #elif defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)
   #define MLL_PLATFORM "PICO"
 #else
@@ -63,8 +85,7 @@ static void MllInfoReply(Stream &port)
 // Antwort auf '~MLLINFO' (Lichtmaschine ESP32/Pico): "~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>".
 // webMLL erkennt damit das Board, die Plattform und die Version, mit der die Firmware gebaut wurde.
 {
-  port.print(F("~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver="));
-  port.println(F(MLL_FW_VERSION));
+  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=" MLL_FW_VERSION);  // v1.01
 }
 
 #if !defined(MLL_DYNAMIC_CONFIG)

@@ -120,6 +120,22 @@ int AnalogScannerESP32::getValue(int pin) {
 // internal functions
 
 // high speed read of analog value
+#if CONFIG_IDF_TARGET_ESP32S3  // v6.36: ESP32-S3: der ADC1 hat andere Register (SENS.sar_meas1_ctrl2), nur Kanal 0..9 (ADC1, GPIO1..10); noch nicht an der Hardware geprueft
+int IRAM_ATTR local_adc1_read(int channel) {  // v6.36
+    uint16_t adc_value;  // v6.36
+    if (channel > 9) return 0;  // v6.36: Kanal des ADC2 (kein Zugriff im Timer-Interrupt)
+    SENS.sar_meas1_ctrl2.sar1_en_pad_force = 1;  // v6.36: der Pad wird per Software gewaehlt
+    SENS.sar_meas1_ctrl2.meas1_start_force = 1;  // v6.36: Start per Software
+    SENS.sar_meas1_ctrl2.sar1_en_pad = (1 << channel); // only one channel is selected  // v6.36
+    while (SENS.sar_slave_addr1.meas_status != 0);  // v6.36
+    SENS.sar_meas1_ctrl2.meas1_start_sar = 0;  // v6.36
+    SENS.sar_meas1_ctrl2.meas1_start_sar = 1;  // v6.36
+    while (SENS.sar_meas1_ctrl2.meas1_done_sar == 0);  // v6.36
+    adc_value = SENS.sar_meas1_ctrl2.meas1_data_sar;  // v6.36
+    return adc_value;  // v6.36
+}
+#else  // v6.36: klassischer ESP32 wie bisher
+// high speed read of analog value
 int IRAM_ATTR local_adc1_read(int channel) {
     uint16_t adc_value;
     SENS.sar_meas_start1.sar1_en_pad = (1 << channel); // only one channel is selected
@@ -130,6 +146,7 @@ int IRAM_ATTR local_adc1_read(int channel) {
     adc_value = SENS.sar_meas_start1.meas1_data_sar;
     return adc_value;
 }
+#endif  // v6.36
 
 // task handling callbacks asynchonously
 void AnalogScannerESP32::onADCValues(void *param) {

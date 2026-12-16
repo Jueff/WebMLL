@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-11) - M06_Write_Header.py
+# Datei-Version: 1.28 (2026-12-14) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.27
-# Last Update:    2026-12-11
+# Version:        1.28
+# Last Update:    2026-12-14
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-14  Write_Header_File_and_Upload_to_Arduino: vor dem Erzeugen der Kopfdatei stellt M08.Adapt_ESP32_Chip_To_Port die Build-Optionen nach dem Chip des Anschlusses ein (ESP32 oder ESP32-S3, USB-ID). Zeilen mit '# v1.28'
 #   1.27  2026-12-11  ESP32/Pico ohne schnelles Update (Konfiguration in der Firmware): die Zeilen #define Mainboard_LEDn bleiben in der Kopfdatei (Remove_Mainboard_LED_Defines nur noch bei Konfigurationsdatei), ausserdem schreibt Write_Identify_Defines #define MLL_IDENTIFY (bisher nur mit Konfigurationsdatei), MLL_FW_VERSION, beim ESP32 MLL_STATUS_LED_OFFSET (Pixel der Status LEDs) und beim Pico MLL_LED_BUS_PINS (Pins der LED Busse). Zeilen mit '# v1.27'
 #   1.26  2026-11-27  Pico: auch hier keine Mainboard_LED Defines in der Kopfdatei (Firmware): Remove_Mainboard_LED_Defines gilt fuer ESP32 und Pico, Write_Pico_Mainboard_LED_Defines (SI_0) entfaellt. Die Pins kommen aus der Tabelle der Konfigurationsdatei, das Blinken (MLLIdentify.h 1.01) setzt die Pins selbst als Ausgang. Zeilen mit '# v1.26'
 #   1.25  2026-11-27  SPI (USE_SPI_COM) entfernt: die Blatteinstellung USE_SPI_Communication wird nicht mehr gelesen, #define USE_SPI_COM und Check_Switch_Lists_for_SPI_Pins entfallen. Zeilen mit '# v1.25'
@@ -1620,6 +1621,9 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     #----------------------------------------------------
     
     # ErrorText=""   # v1.14 (entfallen): loeschte die Fehler aus ProcessSheet (Init_HeaderFile_Generation setzt ErrorText schon zu Beginn zurueck)
+    if M08.Block_ESP32S3_USB():  # v1.28: ESP32-S3 am USB-Stecker: gesperrt (Meldung kommt von M08), der Anwender muss den UART-Stecker waehlen
+        return False  # v1.28
+    M08.Adapt_ESP32_Chip_To_Port()  # v1.28: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
     MaxLed = M30.Get_Current_Platform_Int('MaxLed')
     MaxInput = M30.Get_Current_Platform_Int("MaxInput")            #26.11.25: Juergen, max Inputs depends on board type
     for Nr in vbForRange(0, M02.LED_CHANNELS - 1):
