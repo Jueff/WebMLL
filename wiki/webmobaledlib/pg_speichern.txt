@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Speichern und Laden ======
-//Seitenstand 1.13 (2026-12-12), gilt für Version 6.24//
+//Seitenstand 1.14 (2026-12-16), gilt für Version 6.36//
 
 Das Programm speichert deine Arbeit **automatisch**. Zusätzlich kannst du sie als **Datei** sichern, weitergeben und wieder laden.
 
@@ -103,6 +103,8 @@ Alles steht im Menü //Datei → Arbeitsbereich//:
 **Wo die Daten liegen:** Standard im Datenordner selbst (unter Windows //%APPDATA%\webMobaLedLib//), jeder weitere Bereich im Unterordner //Arbeitsbereiche\<Name>//. Das Fenster //Hilfe → Über …// zeigt den aktiven Bereich und seinen Ordner.
 
 **Gut zu wissen:** //Einstellungen übernehmen// mit Tabellen schreibt die Tabellen in den **aktiven** Bereich.
+
+**WLAN und OTA des ESP32 (seit 6.35):** Die Einstellungen im Reiter **WLAN (OTA)** (WLAN aktivieren, OTA erlauben, Hostname, Adresse) gelten **je Arbeitsbereich**. Schaltest du WLAN/OTA in einem Bereich ein, bleiben die anderen Bereiche unverändert. Ein neuer Bereich beginnt mit WLAN/OTA **aus**; der Bereich Standard behält nach dem Update deine bisherige Einstellung. Die **Passwörter** (OTA-Passwort je Hostname) gelten dagegen für **alle** Bereiche gemeinsam. Siehe auch [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
 
 ===== Beispiele =====
 

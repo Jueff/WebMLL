@@ -59,3 +59,7 @@ python/test_pico_driver.py
 python/test_pinbereiche.py
 python/test_plattform_ansicht.py
 python/test_usb_detect.py
+wiki/webmobaledlib/pg_speichern.txt
+wiki/webmobaledlib/ota.txt
+wiki/webmobaledlib/wz_programm_einstellungen.txt
+wiki/webmobaledlib/seiten_update.txt

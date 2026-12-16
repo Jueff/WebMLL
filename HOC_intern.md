@@ -1,4 +1,4 @@
-Datei-Version: 1.228 (2026-12-16) - HOC_intern.md
+Datei-Version: 1.229 (2026-12-16) - HOC_intern.md
 Stand: Version 6.36
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -56,8 +56,16 @@ Anlass: Pull Requests 195 bis 199 von Jueff, übernommen auf Wunsch von Harold (
 | `test_hardware_type.py`, `test_usb_detect.py` | 1.04 | S3-Fälle (PR 197) |
 | `test_haenger_waechter.py` | 1.00 | neu: 6 Tests (PR 198) |
 | `test_pico_driver.py` | 1.02 | Test für fehlendes Modul (PR 199) |
+| `install/BETATEST_Checkliste.md` | 4.88 | Release 6.36: Punkte 562 bis 570 |
+| `install/ANLEITUNG_Installation.md` | 6.36 | Release 6.36: Datei-Version |
+| `wiki/webmobaledlib/pg_speichern.txt` | 1.14 | Arbeitsbereiche: WLAN/OTA gilt je Arbeitsbereich, Passwörter für alle (Wunsch Harold vom 2026-12-15) |
+| `wiki/webmobaledlib/ota.txt` | 1.11 | Hinweis auf Arbeitsbereiche |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.28 | Spezialeinstellungen: Plattform Parameter anzeigen, ESP32-S3 Unterstützung, Konsolenfenster anzeigen; Timeline Editor2 entfernt (seit 6.28 weg) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.27 | Spalte „Seit Paket 6.35“ |
 
 **Für die Checkliste (nächstes Release):** Pin-Bereiche in `A_Pins` (PR 195); Reiter Plattform Parameter mit Einstellung und im Anfänger Modus (PR 196); Einstellung ESP32-S3, alle bisherigen Geräte einmal verbinden, bauen und hochladen, ESP32-S3 mit Hardware (PR 197); Pico-Upload ohne WinUSB-Treiber und mit fehlendem Programmteil (PR 199). Texte stehen in den PR-Beschreibungen.
+
+**Release 6.36** (2026-12-16): `Release_Stand_6.36.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.35. Harold hat Pico, Nano und ESP32 mit 6.36 getestet (ok).
 
 ---
 
