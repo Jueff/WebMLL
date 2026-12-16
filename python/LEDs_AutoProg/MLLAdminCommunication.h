@@ -1,4 +1,6 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.02 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs wie dprintf und formatiert direkt in seinen Puffer.
+//                            Die Aufrufer bauen keine eigenen Puffer mehr (entfallen: die sprintf-Puffer in MllCfgProcessLine und MllCommunicationError). Zeilen mit '// v1.02'.
 // Version 1.01 (2026-12-14, Jürgen Winkler): ESP32-S3: MLL_PLATFORM liefert ESP32S3 (CONFIG_IDF_TARGET_ESP32S3), ~MLLINFO meldet platform=ESP32S3. MllReplyLine sendet jede Antwortzeile
 //                            mit einem einzigen write und flush: die USB-Seriell/JTAG-Schnittstelle (HWCDC) des ESP32-S3 hat bei stueckweisem print/println Teile der Antwort verloren oder erst
 //                            spaeter gesendet ('~MLLCFG AC', '~MLLCF'). Entfallen: print/println der Fehler- und Info-Antworten. Zeilen mit '// v1.01'.
@@ -38,25 +40,31 @@
 #define MLL_CFG_LINE_MAX     260
 #endif
 
+#include <stdarg.h>  // v1.02
+
 //----------------------------------------
-// Eine Antwortzeile (ohne Zeilenende) senden: ein einziges write mit '\r\n' und danach flush  // v1.01
-static void MllReplyLine(Stream &port, const char *Text)  // v1.01
+// Eine Antwortzeile senden, Format und Argumente wie bei dprintf (printf-Format mit Varargs), z. B.
+//   MllReplyLine(port, "~MLLCFG ACK %lu", (unsigned long)Pos);
+// Die Zeile geht als ein einziges write mit '\r\n' und danach flush.  // v1.02
+static void MllReplyLine(Stream &port, const char *Fmt, ...)  // v1.02
 {
-  char Buf[MLL_CFG_LINE_MAX];  // v1.01
-  size_t n = snprintf(Buf, sizeof(Buf) - 2, "%s", Text);  // v1.01
-  if (n > sizeof(Buf) - 3) n = sizeof(Buf) - 3;  // v1.01
-  Buf[n++] = '\r';  // v1.01
-  Buf[n++] = '\n';  // v1.01
-  port.write((const uint8_t *)Buf, n);  // v1.01
-  port.flush();  // v1.01
+  char Buf[MLL_CFG_LINE_MAX];  // v1.02: einziger Puffer fuer Antwortzeilen
+  va_list Args;  // v1.02
+  va_start(Args, Fmt);  // v1.02
+  int n = vsnprintf(Buf, sizeof(Buf) - 2, Fmt, Args);  // v1.02
+  va_end(Args);  // v1.02
+  if (n < 0) n = 0;  // v1.02
+  if ((size_t)n > sizeof(Buf) - 3) n = sizeof(Buf) - 3;  // v1.02
+  Buf[n++] = '\r';  // v1.02
+  Buf[n++] = '\n';  // v1.02
+  port.write((const uint8_t *)Buf, n);  // v1.02
+  port.flush();  // v1.02
 }
 
 //----------------------------------------
 static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reason)
 {
-  char s[64];  // v1.01
-  snprintf(s, sizeof(s), "~MLLERR %s", (const char *)Reason);  // v1.01: nur ESP32 und Pico, dort ist F() ein normaler Zeiger
-  MllReplyLine(port, s);  // v1.01
+  MllReplyLine(port, "~MLLERR %s", (const char *)Reason);  // v1.02: nur ESP32 und Pico, dort ist F() ein normaler Zeiger
 }
 
 #include "MLLDynConfig.h"
@@ -85,7 +93,7 @@ static void MllInfoReply(Stream &port)
 // Antwort auf '~MLLINFO' (Lichtmaschine ESP32/Pico): "~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>".
 // webMLL erkennt damit das Board, die Plattform und die Version, mit der die Firmware gebaut wurde.
 {
-  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=" MLL_FW_VERSION);  // v1.01
+  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION);  // v1.02
 }
 
 #if !defined(MLL_DYNAMIC_CONFIG)

@@ -1,5 +1,7 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.08 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs (MLLAdminCommunication.h 1.02). ~MLLCFG INFO und ACK werden direkt formatiert,
+//                            ohne eigene Puffer (entfallen: s[120] und Ack[32]). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-14, Jürgen Winkler): Die Antworten ~MLLCFG INFO, READY, ACK und OK senden ueber MllReplyLine (ein write mit flush, MLLAdminCommunication.h 1.01): die USB-Seriell/JTAG-
 //                            Schnittstelle des ESP32-S3 hat bei stueckweisem print/println Teile der Antwort verloren. Entfallen: port.println/port.print der Antworten. Zeilen mit '// v1.07'.
 // Version 1.06 (2026-11-27): Mainboard LEDs (ESP32 und Pico) kommen aus der Konfigurationsdatei: der Abschnitt Parameter enthaelt die Tabelle
@@ -425,9 +427,7 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
 {
   if (strcmp(Line, "INFO") == 0)
      {
-     char s[120];
-     sprintf(s, "~MLLCFG INFO proto=2 sig=%s cfg=%08lx valid=%d free=%lu", MLL_FIRMWARE_SIG, (unsigned long)mllDyn.id, mllDyn.valid ? 1 : 0, (unsigned long)(MllFsBegin() ? MllFsFreeBytes() : 0));
-     MllReplyLine(port, s);  // v1.07
+     MllReplyLine(port, "~MLLCFG INFO proto=2 sig=%s cfg=%08lx valid=%d free=%lu", MLL_FIRMWARE_SIG, (unsigned long)mllDyn.id, mllDyn.valid ? 1 : 0, (unsigned long)(MllFsBegin() ? MllFsFreeBytes() : 0));  // v1.08
      }
   else if (strncmp(Line, "BEGIN ", 6) == 0)
      {
@@ -470,9 +470,7 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
      for (size_t i = 0; i < n && mllRxPos + i < MLL_CFG_HEADER_SIZE; i++) mllRxHead[mllRxPos + i] = Buf[i];
      mllRxCrc = MllCrc32(mllRxCrc, Buf, n);
      mllRxPos += n;
-     char Ack[32];  // v1.07
-     snprintf(Ack, sizeof(Ack), "~MLLCFG ACK %lu", (unsigned long)mllRxPos);  // v1.07
-     MllReplyLine(port, Ack);  // v1.07
+     MllReplyLine(port, "~MLLCFG ACK %lu", (unsigned long)mllRxPos);  // v1.08
      }
   else if (strcmp(Line, "END") == 0)
      {

@@ -1,3 +1,6 @@
+// ESP32DeviceConnection.h - Anmeldung ueber WLAN (TCP-Port 2323, nur ESP32 mit MLL_OTA_SAVED_WIFI und USE_OTA)
+// Version 1.01 (2026-12-15, Jürgen Winkler): Nonce und OK gehen ueber MllReplyLine (ein write mit flush) statt println.
+//                            Entfallen: die println-Aufrufe. Zeilen mit '// v1.01'. Kopf neu eingefuegt; der Stand davor hatte keinen Kopf.
 #pragma once
 
 #include <mbedtls/md.h>
@@ -38,7 +41,7 @@ void MllDevicePoll()
         mllDeviceClient = mllDeviceServer.available();
         for (size_t i = 0; i < 32; i += 8)
             snprintf(mllDeviceNonce + i, 9, "%08lx", static_cast<unsigned long>(esp_random()));
-        mllDeviceClient.println(mllDeviceNonce);
+        MllReplyLine(mllDeviceClient, "%s", mllDeviceNonce);  // v1.01
         mllDeviceDeadline = millis() + 5000;
         mllDeviceResponseSize = 0;
     }
@@ -70,7 +73,7 @@ void MllDevicePoll()
                 {
                     mllDeviceAuthenticated = true;
                     mllDeviceNewSession = true;
-                    mllDeviceClient.println("OK");
+                    MllReplyLine(mllDeviceClient, "OK");  // v1.01
                     return;
                 }
             }
