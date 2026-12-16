@@ -1,10 +1,10 @@
-# Datei-Version: 1.06 (2026-11-18) - UserForm_Options.py
+# Datei-Version: 1.07 (2026-12-14) - UserForm_Options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           UserForm_Options.py
 # Path:           proggen/UserForm_Options.py
-# Version:        1.06
-# Last Update:    2026-11-18
-# Author:         Harold Linke
+# Version:        1.07
+# Last Update:    2026-12-14
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -14,6 +14,7 @@
 #   1.04  2026-11-13  Schreibfehler im Titel: 'Optionen und spezielle Funktionen' (vorher 'Funktionien')
 #   1.05  2026-11-16  ESP32 eingetragen, aber ESP32-Paket der ARDUINO IDE fehlt: eigene Meldung (statt 'Unbekannte Board Option') mit Hilfe: PlatformIO waehlen oder Paket installieren
 #   1.06  2026-11-18  Knopf Kopiere von Seite zu Seite entfernt (ersetzt durch Seite duplizieren); Knopf Importieren v. altem Prog. zeigt im Web eine Anleitung
+#   1.07  2026-12-14  boardlist um BOARD_ESP32S3 ergaenzt (Auswahl des Formulars beim Wechsel Pro <-> Pro S3); Auswahlfelder ESP32S3_L und ESP32S3_USB_L: der ESP32-S3 gilt nicht mehr als 'Unbekannte Board Option' (mit PlatformIO), sonst eigene Meldung. Zeilen mit '# v1.07'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -130,6 +131,8 @@ class CUserForm_Options:
                                  "Board_IDE_L"  : {"text":M09.Get_Language_Str("Typ von Arduino IDE benutzen"), "value": 5,"board": ''},
                                  "ESP32_L"      : {"text":M09.Get_Language_Str("ESP32 Wroom"), "value": 6,"board": M02.BOARD_ESP32, "command": self.__ESP32_L_Click},
                                  "PICO_L"       : {"text":M09.Get_Language_Str("Raspberry Pico"), "value": 7,"board": M02.BOARD_PICO, "command": self.__Pico_L_Click},
+                                 "ESP32S3_L"    : {"text":"ESP32-S3", "value": 9,"board": M02.BOARD_ESP32S3, "command": self.__ESP32S3_L_Click},  # v1.07
+                                 "ESP32S3_USB_L": {"text":"ESP32-S3 (USB)", "value": 10,"board": M02.BOARD_ESP32S3_USB, "command": self.__ESP32S3_USB_L_Click},  # v1.07
                                  "PICO_WLAN_L"    : {"text":M09.Get_Language_Str("Raspberry Pico-WLAN-mDNS (Experimental)"), "value": 8,"board": M02.BOARD_PICO_WL, "command": self.__PICO_WLAN_L_Click},
                                  "Nano_Normal_R": {"text":M09.Get_Language_Str("Nano Normal (old Bootloader)"), "value": 1,"board": M02.BOARD_NANO_OLD},
                                  "Nano_New_R"   : {"text":M09.Get_Language_Str("Nano (neue Version)"), "value": 2,"board":  M02.BOARD_NANO_NEW},
@@ -145,6 +148,8 @@ class CUserForm_Options:
                                  "Board_IDE_L"  : {"text":M09.Get_Language_Str("Typ von Arduino IDE benutzen"), "value": 5,"board": ''},
                                  "ESP32_L"      : {"text":M09.Get_Language_Str("ESP32 Wroom"), "value": 6,"board": M02.BOARD_ESP32},
                                  "PICO_L"       : {"text":M09.Get_Language_Str("Raspberry Pico"), "value": 7,"board": M02.BOARD_PICO},
+                                 "ESP32S3_L"    : {"text":"ESP32-S3", "value": 9,"board": M02.BOARD_ESP32S3},  # v1.07
+                                 "ESP32S3_USB_L": {"text":"ESP32-S3 (USB)", "value": 10,"board": M02.BOARD_ESP32S3_USB},  # v1.07
                                  "Nano_Normal_R": {"text":M09.Get_Language_Str("Nano Normal (old Bootloader)"), "value": 1,"board": M02.BOARD_NANO_OLD},
                                  "Nano_New_R"   : {"text":M09.Get_Language_Str("Nano (neue Version)"), "value": 2,"board":  M02.BOARD_NANO_NEW},
                                  "Nano_Full_R"  : {"text":M09.Get_Language_Str("Nano (Full memory)"), "value": 3,"board": M02.BOARD_NANO_FULL},
@@ -152,7 +157,8 @@ class CUserForm_Options:
                                  "Board_IDE_R"  : {"text":M09.Get_Language_Str("Typ von Arduino IDE benutzen"), "value": 5,"board": ''},
                                  }        
         
-        self.boardlist = ("dummy",M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM,'', M02.BOARD_ESP32, M02.BOARD_PICO, M02.BOARD_PICO_WL)
+        # self.boardlist = ("dummy",M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM,'', M02.BOARD_ESP32, M02.BOARD_PICO, M02.BOARD_PICO_WL)  # v1.07 (entfallen)
+        self.boardlist = ("dummy",M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM,'', M02.BOARD_ESP32, M02.BOARD_PICO, M02.BOARD_PICO_WL, M02.BOARD_ESP32S3, M02.BOARD_ESP32S3_USB)  # v1.07
         
         self.defaultboard = 7
         self.default_font = self.controller.defaultfontnormal
@@ -302,6 +308,14 @@ class CUserForm_Options:
         self.Change_Board(True, M02.BOARD_ESP32)
         self.Autodetect_Typ_L_CheckBox_var.set(False)
     
+    def __ESP32S3_USB_L_Click(self):  # v1.07
+        self.Change_Board(True, M02.BOARD_ESP32S3_USB)  # v1.07
+        self.Autodetect_Typ_L_CheckBox_var.set(False)  # v1.07
+    
+    def __ESP32S3_L_Click(self):  # v1.07
+        self.Change_Board(True, M02.BOARD_ESP32S3)  # v1.07
+        self.Autodetect_Typ_L_CheckBox_var.set(False)  # v1.07
+    
     def __Pico_L_Click(self):
         self.Change_Board(True, M02.BOARD_PICO)
         self.Autodetect_Typ_L_CheckBox_var.set(False)
@@ -403,6 +417,12 @@ class CUserForm_Options:
             return
         # if InStr(str(BuildOpt), M02.BOARD_NANO_EVERY) > 0:  # v1.03 (entfallen)
         #     return  # v1.03 (entfallen)
+        if Side == 'L' and 'esp32s3' in str(BuildOpt).lower() and not M02.S3_Enabled():  # v1.07: Einstellung ESP32-S3 Unterstuetzung aus: das Blatt geht zurueck auf den klassischen ESP32
+            P01.CellDict[M02.SH_VARS_ROW, Col] = M02.BOARD_ESP32  # v1.07
+            BuildOpt = M02.BOARD_ESP32  # v1.07
+        if InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0 and Side == 'L' and M28.Is_PlatformIO():  # v1.07: ESP32-S3 (LichtMaschine Pro S3), nur mit PlatformIO
+            self.Controls['ESP32S3_USB_L' if M02.Is_ESP32S3_USB(BuildOpt) else 'ESP32S3_L'].Value = True  # v1.07
+            return  # v1.07
         # if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and Side == 'L' and M37.ESP32_Lib_Installed():  # v1.02 (entfallen)
         if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and Side == 'L' and ( M37.ESP32_Lib_Installed() or M28.Is_PlatformIO() ):             # PlatformIO braucht das ESP32-Paket der IDE nicht  # v1.02
             self.Controls['ESP32_L'].Value = True
@@ -425,9 +445,14 @@ class CUserForm_Options:
                 self.Controls['ESP32_L'].Value = False
             if Side == 'L':
                 self.Controls['PICO_L'].Value = False
+            if Side == 'L' and 'ESP32S3_L' in self.Controls:  # v1.07
+                self.Controls['ESP32S3_L'].Value = False  # v1.07
+                self.Controls['ESP32S3_USB_L'].Value = False  # v1.07
             # P01.MsgBox(M09.Get_Language_Str('Unbekannte Board Option: ') + vbCr + BuildOpt, vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.05 (entfallen)
             if Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32) > 0:  # v1.05: ESP32 ist eingetragen, aber das Paket der ARDUINO IDE fehlt (und PlatformIO ist nicht eingestellt)
                 P01.MsgBox(M09.Get_Language_Str('Als Zentrale ist ESP32 eingetragen, aber das ESP32-Paket der ARDUINO IDE ist nicht installiert.') + vbCr + vbCr + M09.Get_Language_Str('Bitte in den Optionen unter Entwicklungsumgebung PlatformIO wählen oder in der ARDUINO IDE im Boardverwalter das Paket "esp32" von Espressif Systems installieren. Solange das fehlt, wird die Zentrale wie ein Nano behandelt und die ESP32-Pins werden abgelehnt.'), vbInformation, M09.Get_Language_Str('ESP32-Paket fehlt'))  # v1.05
+            elif Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0:  # v1.07: ESP32-S3, aber nicht PlatformIO
+                P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine Pro S3 (ESP32-S3) braucht PlatformIO.') + vbCr + vbCr + M09.Get_Language_Str('Bitte in den Optionen unter Entwicklungsumgebung PlatformIO wählen.'), vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.07
             else:  # v1.05
                 P01.MsgBox(M09.Get_Language_Str('Unbekannte Board Option: ') + vbCr + BuildOpt, vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.05
         self.Controls['Board_IDE_' + Side].Value = True

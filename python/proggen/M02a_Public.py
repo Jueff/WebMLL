@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-10-27) - M02a_Public.py
+# Datei-Version: 1.03 (2026-12-14) - M02a_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02a_Public.py
 # Path:           proggen/M02a_Public.py
-# Version:        1.02
-# Last Update:    2026-10-27
-# Author:         Harold Linke
+# Version:        1.03
+# Last Update:    2026-12-14
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Get_FirmwareDir (Ordner der fertigen Firmware-Dateien, Version K des Excel-Programms; die Konstante FirmwareDir steht in M02_Public)
 #   1.02  2026-10-27  PlatformIO ohne ARDUINO IDE: Der Sketchbook-Pfad ist der Python-Ordner (Get_Project_Dir), preferences.txt wird nicht gelesen; Wechsel der Entwicklungsumgebung wird erkannt
+#   1.03  2026-12-14  Neu: Get_PlatformKey (Spalte der Tabelle Platform_Parameters; ESP32S3 fuer die LichtMaschine Pro mit ESP32-S3, sonst Get_BoardTyp). Zeilen mit '# v1.03'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -190,6 +191,12 @@ def Get_BoardTyp():
     # Other types:
     # "Every"           ' Nano Every
     return fn_return_value
+
+def Get_PlatformKey():  # v1.03
+    # Schluessel der Plattform in der Tabelle Platform_Parameters: ESP32S3 bei den Build-Optionen des ESP32-S3, sonst der Typ der Platine (AM328, ESP32, PICO)
+    if M02.Is_ESP32S3(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL)):  # v1.03
+        return M02.PLATFORM_KEY_ESP32S3  # v1.03
+    return Get_BoardTyp()  # v1.03
 
 # VB2PY (UntranslatedCode) Option Explicit
 

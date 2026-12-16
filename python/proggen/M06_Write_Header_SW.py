@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-15) - M06_Write_Header_SW.py
+# Datei-Version: 1.21 (2026-12-15) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.20
+# Version:        1.21
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
 #   1.20  2026-12-15  Pin-Listen der Plattformparameter (SPI_Pins, A_Pins, I_Pins, O_Pins, OV_Pins, Pu_Pins) brauchen keine Leerzeichen am Anfang und am Ende mehr: Pin_In_List vergleicht die Einträge der Liste statt nach ' Pin ' zu suchen; SPI_Pins und die Liste der Plattform werden mit einem Leerzeichen verbunden. Zeilen mit '# v1.20'
 #   1.19  2026-12-11  Issue 134: Im Modus MLL_DYNAMIC_CONFIG steht der Block '//*** Output Channels ***' (START_VARIABLES und die #define-Zeilen der Zielvariablen) zwischen //MLLDYN_BEGIN und //MLLDYN_END, weil die Nummern der Ausgangskanäle zur Konfiguration gehören und nicht zur Firmware; sie ändern die Firmware-Signatur nicht mehr, der schnelle Upload bleibt möglich. Zeilen mit '# v1.19'
 #   1.18  2026-12-02  Issue 111: #include "DMXInterface.h" mit der Schreibweise der Bibliotheksdatei (vorher DmxInterface.h: unter Linux und macOS nicht gefunden, Windows merkt den Unterschied nicht). Zeile mit # v1.18
@@ -587,11 +588,14 @@ def _Board_Hint(Pin, PinTyp):  # v1.05
     der Zentrale enthalten kein esp32, dann gilt der Nano). Schreibt die Build-Optionen ausserdem ins Protokoll."""  # v1.05
     try:  # v1.05
         import logging  # v1.05
-        names = {M02.HT_AM328: 'Nano / Uno', M02.HT_ESP32: 'ESP32', M02.HT_PICO: 'Pico'}  # v1.05
-        cur = M02a.Get_BoardTyp()  # v1.05
+        # names = {M02.HT_AM328: 'Nano / Uno', M02.HT_ESP32: 'ESP32', M02.HT_PICO: 'Pico'}  # v1.05  # v1.21 (entfallen)
+        names = {M02.HT_AM328: 'Nano / Uno', M02.HT_ESP32: 'ESP32', M02.HT_PICO: 'Pico', M02.PLATFORM_KEY_ESP32S3: 'ESP32-S3'}  # v1.05  # v1.21
+        # cur = M02a.Get_BoardTyp()  # v1.05  # v1.21 (entfallen)
+        cur = M02a.Get_PlatformKey()  # v1.05  # v1.21: ESP32S3 ist eine eigene Plattform
         buildopt = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.05
         others = []  # v1.05
-        for key in (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO):  # v1.05
+        # for key in (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO):  # v1.05  # v1.21 (entfallen)
+        for key in (M02.HT_AM328, M02.HT_ESP32, M02.HT_PICO, M02.PLATFORM_KEY_ESP32S3):  # v1.05  # v1.21
             # if key != cur and InStr(M30.Get_Platform_String(key, PinTyp + '_Pins', False, True), ' ' + str(Pin) + ' ') > 0:  # v1.05  # v1.20 (entfallen)
             if key != cur and Pin_In_List(M30.Get_Platform_String(key, PinTyp + '_Pins', False, True), Pin):  # v1.20
                 others.append(names[key])  # v1.05

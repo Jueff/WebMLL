@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-14) - test_hardware_type.py
+# Datei-Version: 1.04 (2026-12-14) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-14  LichtMaschine Pro mit ESP32-S3: die Geraeteauswahl stellt bei OK die Build-Optionen nach dem Chip des Anschlusses ein (web_form_comport 1.58), der Anwender waehlt nur LichtMaschine Pro. Zeilen mit '# v1.04'
 #   1.03  2026-12-14  test_summary_has_devices_and_no_variants: Zusammenfassung auf Deutsch (use_language(0)), sonst haengt das Ergebnis von der eingestellten Sprache ab (Issue 168). Zeilen mit '# v1.03'
 #   1.02  2026-12-14  Wechsel des Haupttyps: die Geraeteauswahl erscheint ohne Rueckfrage (web_form_options 1.96). Zeilen mit '# v1.02'; Texte der Rueckfrage aus der Pruefung der Uebersetzungen entfernt
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -101,6 +102,199 @@ class DeviceListTests(Base):
     def test_classic_shows_only_nano_like_ports(self):
         self.set_buildopt(self.M02.BOARD_NANO_NEW)
         self.assertEqual(self.devs(), [("Classic", "COM3"), ("Classic", "COM7")])   # kein ESP32, kein Pico, keine andere Gruppe
+
+    def test_s3_port_is_a_pro_and_sets_the_chip(self):  # v1.04
+        s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04: ESP32-S3 am nativen USB
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [s3]  # v1.04
+        self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+        self.assertEqual(self.devs(), [("Pro", "COM4"), ("Pro", "COM24")])  # v1.04: beides ist eine LichtMaschine Pro
+        self.form._sel_dev = "COM4"  # v1.04
+        self.assertFalse(self.form._apply_esp32_chip())  # v1.04: klassischer ESP32 auf klassischem ESP32: nichts zu tun
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04
+        self.form._sel_dev = "COM24"  # v1.04
+        self.assertTrue(self.form._apply_esp32_chip())  # v1.04
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3_USB)  # v1.04: nativer USB-Anschluss: Serial ueber USB
+        self.assertEqual(self.devs(), [("Pro", "COM4"), ("Pro", "COM24")])  # v1.04: auch mit den Build Optionen des S3 bleibt es eine LichtMaschine Pro
+        self.form._sel_dev = "COM24"  # v1.04: devs() waehlt wegen der Sperre einen anderen Anschluss vor
+        self.assertFalse(self.form._apply_esp32_chip())  # v1.04: schon richtig
+        self.form._sel_dev = "COM4"  # v1.04
+        self.assertTrue(self.form._apply_esp32_chip())  # v1.04: zurueck auf den klassischen ESP32 (CP210x)
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04
+
+    def test_type_column_shows_esp32_s3(self):  # v1.04: die Spalte Typ der Geraeteauswahl
+        s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [s3, bridge]  # v1.04
+        self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+        for dev in ("COM4", "COM24", "COM25"):  # v1.04: die Firmware hat geantwortet (Plattform ESP32)
+            self.form._info[dev] = (0, {"platform": "ESP32", "ver": "6.30"}, 1)  # v1.04
+        self.devs()  # v1.04
+        shown = {r["dev"]: r["shown"] for r in self.form._rows}  # v1.04
+        self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32"})  # v1.04: COM24: nativer USB (303A) = S3, gesperrt; COM25 (CH343): Firmware ohne Chipangabe, bleibt ESP32
+        sel = {r["dev"]: self.form._is_selectable(r) for r in self.form._rows}  # v1.04
+        self.assertEqual(sel, {"COM4": True, "COM24": False, "COM25": True})  # v1.04: der USB-Stecker des ESP32-S3 ist nicht waehlbar
+        hints = {r["dev"]: r.get("block_hint", "") for r in self.form._rows}  # v1.04
+        self.assertEqual([d for d, h in hints.items() if h], ["COM24"])  # v1.04: nur die gesperrte Zeile hat den Hinweis
+        self.assertIn("anderen USB-Stecker", hints["COM24"])  # v1.04
+        self.assertIn("anderen USB-Stecker", hints["COM24"])  # v1.04
+        self.form._info["COM25"] = (0, {"platform": "ESP32S3", "ver": "6.32"}, 1)  # v1.04: neue Firmware meldet ~MLLINFO ... platform=ESP32S3
+        self.form._info["COM4"] = (0, {"platform": "ESP32", "ver": "6.32"}, 1)  # v1.04
+        self.devs()  # v1.04
+        shown = {r["dev"]: r["shown"] for r in self.form._rows}  # v1.04
+        self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32-S3"})  # v1.04: die Firmware entscheidet, auch an einer USB-UART-Bruecke; COM24 bleibt gesperrt
+        self.form._sel_dev = "COM25"  # v1.04
+        self.assertTrue(self.form._apply_esp32_chip())  # v1.04: platform=ESP32S3 ueber die Bruecke: S3 am UART-Anschluss
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3)  # v1.04
+
+    def test_esptool_check_once_after_port_change(self):  # v1.04: nach einem Wechsel des Anschlusses liest esptool den Chip einmal
+        import headless.headless_usb_detect as UD
+        from headless import headless_esp32_ota as OTA
+        import proggen.M28_Diverse as M28
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04: die USB-Kennung sagt ESP32-S3 (UART), es kann aber auch ein klassischer ESP32 sein
+        s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge, s3]  # v1.04
+        UD.VERIFIED.clear()  # v1.04
+        calls = []  # v1.04
+        saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
+        OTA.detect_chip = lambda dev, report, pio=None, timeout=25: (calls.append(dev), "ESP32")[1]  # v1.04: esptool sagt: klassischer ESP32
+        M28.Is_PlatformIO = lambda *a, **k: False  # v1.04
+        try:  # v1.04
+            self.set_buildopt(self.M02.BOARD_ESP32S3)  # v1.04: das Blatt steht (nach der USB-Kennung) auf dem S3
+            self.form._stored_port = "COM4"  # v1.04: vorher war ein anderer Anschluss eingetragen
+            self.devs()  # v1.04
+            self.form._sel_dev = "COM25"  # v1.04
+            row = self.form._row("COM25")  # v1.04
+            self.assertTrue(self.form._needs_chip_check(row))  # v1.04: Wechsel auf COM25
+            self.assertTrue(self.form._verify_esp32_chip("COM25"))  # v1.04
+            self.assertEqual(calls, ["COM25"])  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04: einmal je Anschluss und Programmlauf
+            self.assertTrue(self.form._apply_esp32_chip())  # v1.04
+            self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04: esptool hat die USB-Kennung korrigiert
+            self.assertEqual(UD.chip_for_device("COM25", comports=self.M07.portlist.comports), "ESP32")  # v1.04
+            self.devs()  # v1.04
+            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM25"], "unbekannt")  # v1.04: die Anzeige folgt dem bestaetigten Chip (hier ohne Firmware-Antwort)
+            self.form._stored_port = "COM25"  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04: derselbe Anschluss wie vorher: kein Wechsel
+            self.form._stored_port = "COM4"  # v1.04
+            self.form._sel_dev = "COM24"  # v1.04
+            self.assertFalse(self.form._needs_chip_check(self.form._row("COM24")))  # v1.04: gesperrter USB-Stecker
+            self.form._fw_mode = True  # v1.04
+            self.form._sel_dev = "COM25"  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04: Firmware-Auswahl
+            self.form._fw_mode = False  # v1.04
+            self.form._sel_dev = "COM3"  # v1.04
+            self.assertFalse(self.form._needs_chip_check(self.form._row("COM3")) if self.form._row("COM3") else False)  # v1.04: Nano (CH340) ist keine LichtMaschine Pro
+        finally:  # v1.04
+            OTA.detect_chip, M28.Is_PlatformIO = saved  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._stored_port = ""  # v1.04
+
+    def test_no_esptool_when_firmware_reports_the_chip(self):  # v1.04: ~MLLINFO platform= ersetzt die esptool-Pruefung (schneller, ohne Reset); ohne Antwort bleibt esptool der Fallback
+        import headless.headless_usb_detect as UD
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        UD.VERIFIED.clear()  # v1.04
+        try:  # v1.04
+            self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+            self.form._stored_port = "COM4"  # v1.04
+            self.devs()  # v1.04
+            self.form._sel_dev = "COM25"  # v1.04
+            row = self.form._row("COM25")  # v1.04
+            self.assertTrue(self.form._needs_chip_check(row))  # v1.04: noch keine Antwort der Firmware: esptool
+            self.form._info["COM25"] = (0, {"platform": "ESP32S3", "ver": "6.36"}, 1)  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04: die Firmware hat den Chip gemeldet
+            self.assertEqual(UD.VERIFIED.get("COM25"), "ESP32S3")  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._info["COM25"] = (0, {"platform": "ESP32", "ver": "6.36"}, 1)  # v1.04
+            self.assertFalse(self.form._needs_chip_check(row))  # v1.04
+            self.assertEqual(UD.VERIFIED.get("COM25"), "ESP32")  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._info["COM25"] = (0, {"platform": "PICO", "ver": "6.36"}, 1)  # v1.04: andere Plattform: keine Aussage zum ESP32-Chip
+            self.assertTrue(self.form._needs_chip_check(row))  # v1.04
+            self.assertNotIn("COM25", UD.VERIFIED)  # v1.04
+        finally:  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+            self.form._stored_port = ""  # v1.04
+            self.form._info.pop("COM25", None)  # v1.04
+
+    def test_no_chip_check_when_the_s3_setting_is_off(self):  # v1.04
+        import headless.headless_usb_detect as UD
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        saved = UD.S3_PROVIDER  # v1.04
+        try:  # v1.04
+            UD.S3_PROVIDER = lambda: False  # v1.04: Einstellung ESP32-S3 Unterstuetzung aus
+            self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+            self.form._stored_port = "COM4"  # v1.04
+            self.devs()  # v1.04
+            self.form._sel_dev = "COM25"  # v1.04
+            self.assertFalse(self.form._needs_chip_check(self.form._row("COM25")) if self.form._row("COM25") else False)  # v1.04: keine Pruefung ohne die Einstellung
+            self.assertNotIn("COM25", {r["dev"] for r in self.form._rows})  # v1.04: beim Blatt LichtMaschine Pro gehoert der CH343 ohne die Einstellung nicht mehr dazu
+            self.assertFalse(any(r.get("block_hint") for r in self.form._rows))  # v1.04: keine gesperrte Zeile
+            self.set_buildopt(self.M02.BOARD_NANO_NEW)  # v1.04
+            rows = {r["dev"]: r for r in (self.devs() and self.form._rows)}  # v1.04
+            self.assertEqual(rows["COM25"]["typ"], "Classic")  # v1.04: der CH343 gilt ohne die Einstellung wieder als Nano (wie bis 6.31)
+        finally:  # v1.04
+            UD.S3_PROVIDER = saved  # v1.04
+            self.form._stored_port = ""  # v1.04
+
+    def test_firmware_platform_esp32s3_is_not_shown_or_applied_when_off(self):  # v1.04
+        import headless.headless_usb_detect as UD
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        saved = UD.S3_PROVIDER  # v1.04
+        try:  # v1.04
+            self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+            self.form._info["COM4"] = (0, {"platform": "ESP32S3", "ver": "6.32"}, 1)  # v1.04: eine Firmware, die platform=ESP32S3 meldet (am CP210x)
+            UD.S3_PROVIDER = lambda: False  # v1.04: Einstellung aus
+            self.devs()  # v1.04
+            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32")  # v1.04: ohne die Einstellung steht dort ESP32
+            self.form._sel_dev = "COM4"  # v1.04
+            self.form._apply_esp32_chip()  # v1.04
+            self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04: keine S3-Build-Option
+            UD.S3_PROVIDER = lambda: True  # v1.04: Einstellung an
+            self.devs()  # v1.04
+            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32-S3")  # v1.04
+        finally:  # v1.04
+            UD.S3_PROVIDER = saved  # v1.04
+
+    def test_esptool_failure_keeps_usb_id(self):  # v1.04
+        import headless.headless_usb_detect as UD
+        from headless import headless_esp32_ota as OTA
+        import proggen.M28_Diverse as M28
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        UD.VERIFIED.clear()  # v1.04
+        saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
+        OTA.detect_chip = lambda dev, report, pio=None, timeout=25: ""  # v1.04: esptool findet den Chip nicht
+        M28.Is_PlatformIO = lambda *a, **k: False  # v1.04
+        try:  # v1.04
+            self.assertFalse(self.form._verify_esp32_chip("COM25"))  # v1.04
+            self.assertEqual(UD.chip_for_device("COM25", comports=self.M07.portlist.comports), "ESP32S3")  # v1.04: es gilt weiter die USB-Kennung
+            OTA.detect_chip = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom"))  # v1.04
+            self.assertFalse(self.form._verify_esp32_chip("COM25"))  # v1.04: auch ein Fehler im Hintergrund ist kein Abbruch
+        finally:  # v1.04
+            OTA.detect_chip, M28.Is_PlatformIO = saved  # v1.04
+            UD.VERIFIED.clear()  # v1.04
+
+    def test_ch343_uart_port_is_the_s3(self):  # v1.04
+        bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04: UART-Anschluss des ESP32-S3-DevKits (USB-Kennung 1A86:55D3)
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
+        self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
+        self.assertIn(("Pro", "COM25"), self.devs())  # v1.04: eine LichtMaschine Pro
+        self.form._sel_dev = "COM25"  # v1.04
+        self.assertTrue(self.form._apply_esp32_chip())  # v1.04
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3)  # v1.04: UART-Anschluss: Serial ueber UART (nicht die USB-Variante)
+        self.assertFalse(self.M02.Is_ESP32S3_USB(self.buildopt()))  # v1.04
+
+    def test_unknown_chip_keeps_the_setting(self):  # v1.04
+        self.M07.portlist.comports = lambda include_links=False: list(PORTS)  # v1.04
+        self.set_buildopt(self.M02.BOARD_ESP32S3)  # v1.04
+        self.devs()  # v1.04
+        self.form._sel_dev = "COM3"  # v1.04: CH340 (Nano): Chip unbekannt, kein Pro-Eintrag
+        self.assertFalse(self.form._apply_esp32_chip())  # v1.04
+        self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3)  # v1.04
 
     def test_pro_shows_only_esp32(self):
         self.set_buildopt(self.M02.BOARD_ESP32)

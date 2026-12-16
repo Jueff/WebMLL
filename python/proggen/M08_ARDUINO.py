@@ -1,12 +1,13 @@
-# Datei-Version: 1.51 (2026-12-14) - M08_ARDUINO.py
+# Datei-Version: 1.52 (2026-12-15) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.51
-# Last Update:    2026-12-14
+# Version:        1.52
+# Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
@@ -477,12 +478,17 @@ def Create_PIO_Build_cmd(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDi
                 __Environment = 'nano_full'
             elif InStr(BuildOptions, M02.BOARD_PICO):
                 __Environment = "pico"
-            elif InStr(BuildOptions, M02.BOARD_ESP32):
+            elif M02.Is_ESP32S3_USB(BuildOptions):  # v1.52
+                __Environment = "esp32s3usb"  # v1.52
+            elif M02.Is_ESP32S3(BuildOptions):  # v1.52
+                __Environment = "esp32s3"  # v1.52
+            elif InStr(BuildOptions, M02.BOARD_ESP32) or 'esp32' in str(BuildOptions).lower():  # v1.52: auch eine S3-Option ohne die Einstellung ESP32-S3 Unterstuetzung
                 __Environment = "esp32"                
     if __Environment == 'pico' and not Pico_Udev_Ok():  # v1.03
         if P01.MsgBox(__Pico_Udev_Message(), vbQuestion + vbYesNo + vbDefaultButton2, 'PlatformIO') != vbYes:  # v1.03
             return ''  # v1.03
-    if __Environment in ('pico', 'esp32') and not Ensure_Git(__Environment):  # v1.33: PlatformIO braucht git fuer diese Platinen
+    # if __Environment in ('pico', 'esp32') and not Ensure_Git(__Environment):  # v1.33  # v1.52 (entfallen)
+    if __Environment in ('pico', 'esp32', 'esp32s3', 'esp32s3usb') and not Ensure_Git(__Environment):  # v1.33  # v1.52: PlatformIO braucht git fuer diese Platinen
         return ''  # v1.33
     # cmd = __Create_PIO_Build_cmd(__Environment, ResultName, ComPort, SrcDir)  # v1.44 (entfallen)
     Mbed = (__Environment == 'pico' and Pico_Use_Mbed())  # v1.44
@@ -504,7 +510,11 @@ def PIO_Environment(BuildOptions):  # v1.09
                 Environment = 'nano_full'  # v1.09
             elif InStr(BuildOptions, M02.BOARD_PICO):  # v1.09
                 Environment = "pico"  # v1.09
-            elif InStr(BuildOptions, M02.BOARD_ESP32):  # v1.09
+            elif M02.Is_ESP32S3_USB(BuildOptions):  # v1.52
+                Environment = "esp32s3usb"  # v1.52
+            elif M02.Is_ESP32S3(BuildOptions):  # v1.52
+                Environment = "esp32s3"  # v1.52
+            elif InStr(BuildOptions, M02.BOARD_ESP32) or 'esp32' in str(BuildOptions).lower():  # v1.52
                 Environment = "esp32"  # v1.09
     return Environment  # v1.09
 
@@ -1026,6 +1036,30 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'build_unflags = -Wall', '\n')
     VBFiles.writeText(fp2, '', '\n')
     
+    if M02.S3_Enabled():  # v1.52: die Umgebungen fuer den ESP32-S3 nur mit der Einstellung ESP32-S3 Unterstuetzung (experimentell)
+        VBFiles.writeText(fp2, '[env:esp32s3]', '\n')  # v1.52: LichtMaschine Pro mit ESP32-S3 (erbt Plattform, Bibliotheken und Optionen von esp32)
+        VBFiles.writeText(fp2, 'extends = env:esp32', '\n')  # v1.52
+        VBFiles.writeText(fp2, 'Board = esp32-s3-devkitc-1', '\n')  # v1.52
+        VBFiles.writeText(fp2, 'lib_deps =', '\n')  # v1.52: eigene Liste (ersetzt die von esp32 geerbte): aktuelle FastLED-Version fuer den ESP32-S3, sonst dieselben Bibliotheken wie [env] und [env:esp32]
+        VBFiles.writeText(fp2, '    FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.52
+        VBFiles.writeText(fp2, '    NmraDcc', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    MobaLedLib=' + Lib_Link_Scheme() + '://libraries/MobaLedLib@' + (M02.Lib_Version_Nr if M02.Test_Suffix == '' else '3.5.0-' + M02.Test_Suffix), '\n')  # v1.52: wie in [env]
+        if not M38.Write_PIO_Extension(fp2):  # v1.52: die Erweiterungen wie in [env]
+            VBFiles.closeFile(fp2)  # v1.52
+            return fn_return_value  # v1.52
+        VBFiles.writeText(fp2, '    WiFiManager=https://github.com/tzapu/WiFiManager.git', '\n')  # v1.52: wie [env:esp32]
+        VBFiles.writeText(fp2, '    EspSoftwareSerial@^8.1.0', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    LocoNet2=https://github.com/Jueff/LocoNet2/archive/refs/tags/master.zip', '\n')  # v1.52
+        VBFiles.writeText(fp2, 'build_flags =', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    -DARDUINO_USB_MODE=1', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=0', '\n')  # v1.52: Serial am UART-Anschluss (USB-UART-Bruecke)
+        VBFiles.writeText(fp2, '', '\n')  # v1.52
+        VBFiles.writeText(fp2, '[env:esp32s3usb]', '\n')  # v1.52: wie esp32s3, aber Serial am nativen USB-Anschluss (USB-Serial/JTAG, COM mit 303A)
+        VBFiles.writeText(fp2, 'extends = env:esp32s3', '\n')  # v1.52
+        VBFiles.writeText(fp2, 'build_flags =', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    -DARDUINO_USB_MODE=1', '\n')  # v1.52
+        VBFiles.writeText(fp2, '    -DARDUINO_USB_CDC_ON_BOOT=1', '\n')  # v1.52
+        VBFiles.writeText(fp2, '', '\n')  # v1.52
     VBFiles.writeText(fp2, "[env:pico]", '\n') # 
     VBFiles.writeText(fp2, "platform = https://github.com/maxgerhardt/platform-raspberrypi.git", '\n')
     VBFiles.writeText(fp2, "Board = pico", '\n')
@@ -2657,6 +2691,56 @@ def Show_Failed_Generic():  # v1.50
     P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(') + vbCr + vbCr + M09.Get_Language_Str('Das Kompilieren oder Hochladen ist fehlgeschlagen, in der Ausgabe war keine Meldung zu erkennen. Zur Fehlersuche kann man die letzten Änderungen rückgängig machen und es noch einmal versuchen.') + vbCr + vbCr + M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.50
 
 
+def Block_ESP32S3_USB():  # v1.52
+    """ESP32-S3 am USB-Stecker (303A, Serial am USB): dort verliert der Treiber des Chips (HWCDC) Daten. Hochladen und Verbinden sind gesperrt, der Anwender muss den UART-Stecker waehlen.
+    True (mit Meldung), wenn der Anschluss im Blatt der USB-Stecker eines ESP32-S3 ist; dann darf nicht hochgeladen werden."""  # v1.52
+    try:  # v1.52
+        if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.52
+            return False  # v1.52
+        port = str(F00.port_check_format(str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value or '').strip().lstrip('*')) or '').strip()  # v1.52
+        if port == '' or InStr(port, 'IP:') > 0:  # v1.52
+            return False  # v1.52
+        import headless.headless_usb_detect as UD  # v1.52
+        import proggen.M07_COM_Port as M07  # v1.52
+        if UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.52
+            return False  # v1.52
+    except Exception:                                      # noqa: BLE001  # v1.52
+        logging.getLogger(__name__).debug('Chip des ESP32 nicht ermittelt', exc_info=True)  # v1.52
+        return False  # v1.52
+    logging.warning('Hochladen gesperrt: ESP32-S3 am USB-Stecker (%s)', port)  # v1.52
+    P01.MsgBox(Replace(M09.Get_Language_Str('Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.'), '#1#', str(port)), vbExclamation, M09.Get_Language_Str('ESP32-S3: USB-Stecker'))  # v1.52
+    return True  # v1.52
+
+
+def Adapt_ESP32_Chip_To_Port():  # v1.52
+    """Vor dem Erzeugen der Kopfdatei und dem Hochladen: Ist der Anschluss im Blatt ein ESP32-S3 (USB-ID, headless_usb_detect.chip_for_port), stellt es die Build-Optionen auf den S3 ein,
+    am nativen USB-Anschluss (303A) mit Serial ueber USB, an einer USB-UART-Bruecke (CH343) mit Serial ueber UART; ein klassischer ESP32 (CP210x) bekommt BOARD_ESP32. Der Anwender waehlt
+    immer nur LichtMaschine Pro. Unbekannter Chip, WLAN oder kein ESP32 im Blatt: nichts aendern. True, wenn die Build-Optionen geaendert wurden."""  # v1.52
+    try:  # v1.52
+        if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.52
+            return False  # v1.52
+        _cur0 = str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or '')  # v1.52
+        if 'esp32s3' in _cur0.lower() and not M02.S3_Enabled():  # v1.52: Einstellung ESP32-S3 Unterstuetzung aus: das Blatt geht zurueck auf den klassischen ESP32
+            P01.CellDict[M02.SH_VARS_ROW, M25.BUILDOP_COL] = M02.BOARD_ESP32  # v1.52
+            logging.info('ESP32-S3 Unterstuetzung ist aus: Build Optionen %r -> ESP32', _cur0)  # v1.52
+        port = str(F00.port_check_format(str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value or '').strip().lstrip('*')) or '').strip()  # v1.52: '*' = belegt, 24 -> COM24
+        if port == '' or InStr(port, 'IP:') > 0:  # v1.52
+            return False  # v1.52
+        import headless.headless_usb_detect as UD  # v1.52
+        import proggen.M07_COM_Port as M07  # v1.52
+        want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=M07.portlist.comports))  # v1.52
+        cur = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.52
+        if not want or M02.Same_ESP32_Option(cur, want):  # v1.52
+            return False  # v1.52
+        P01.CellDict[M02.SH_VARS_ROW, M25.BUILDOP_COL] = want  # v1.52
+        logging.info('Hochladen: Chip an %s, Build Optionen %r (vorher %r)', port, want, cur)  # v1.52
+        return True  # v1.52
+    except Exception:                                      # noqa: BLE001  # v1.52
+        logging.getLogger(__name__).debug('Chip des ESP32 nicht ermittelt', exc_info=True)  # v1.52
+        return False  # v1.52
+
+
+
 def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, SrcDir,CreateFilesOnly=False, LEDsInUse=None, HexFile='', StepTitle=''): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files  # v1.12
     ComPort = String()
 
@@ -2964,7 +3048,9 @@ def __Erase_ESP32_Filesystem(ComPort):  # v1.32
         from headless import headless_esp32_ota  # v1.32
         pio = Find_PIO() if M28.Is_PlatformIO() else None  # v1.32
         M42._out(M42._t("Das Dateisystem des ESP32 wird zurückgesetzt ..."))  # v1.32
-        if not headless_esp32_ota.erase_filesystem(ComPort, lambda text: upload_logger.info("%s", str(text).strip()), pio=pio):  # v1.32
+        # if not headless_esp32_ota.erase_filesystem(ComPort, lambda text: upload_logger.info("%s", str(text).strip()), pio=pio):  # v1.32  # v1.52 (entfallen)
+        if not headless_esp32_ota.erase_filesystem(ComPort, lambda text: upload_logger.info("%s", str(text).strip()), pio=pio,
+                                                   chip="esp32s3" if M02.Is_ESP32S3(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value) else "esp32"):  # v1.52: esptool braucht den Chip
             upload_logger.warning("Dateisystem des ESP32 nicht geloescht")  # v1.32
     except Exception:                                      # noqa: BLE001  # v1.32
         upload_logger.warning("Dateisystem des ESP32 nicht geloescht", exc_info=True)  # v1.32

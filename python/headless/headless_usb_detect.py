@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-11-30) - headless_usb_detect.py
+# Datei-Version: 1.04 (2026-12-14) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.03
-# Last Update:    2026-11-30
+# Version:        1.04
+# Last Update:    2026-12-14
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-14  Neues Filterfeld not (Ausschluss): ein Filter passt nicht, wenn die Felder von not (Filter oder Liste von Filtern) passen. Nano und Uno schliessen den CH343 (1A86:55D3) aus, die schwachen Filter den ESP32-S3 (303A). Neu: Chip einer LichtMaschine Pro (csv/Lichtmaschinen_prop.json, Liste chips): chip_for_port, chip_for_device, load_chips; der ESP32-S3 (303A) gehoert zum Regel-Set ESP32 (LichtMaschine Pro); set_verified_chip/apply_verified: mit esptool bestaetigter Chip eines Anschlusses (Vorrang vor der USB-Kennung, ausser beim nativen USB 303A); s3_enabled/S3_PROVIDER: Einstellung ESP32-S3 Unterstuetzung (experimentell): Filter, Ausschluesse und Chips mit "s3": true gelten nur bei eingeschalteter Einstellung. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  Planaenderung des Entwicklers: die Schluessel von detectionRules sind Namen von Regel-Sets, auf die devices.detect verweist (zum Beispiel AM328, Uno,
 #                     ESP32, Pico; Gross-/Kleinschreibung egal). rule_sets_for_port liefert die passenden Sets, devices_for_port die Lichtmaschinen, platforms_for_port deren
@@ -28,6 +29,8 @@ Regeln (csv/Lichtmaschinen_prop.json, Liste detectionRules, Schluessel = Name ei
             vid, pid  USB-Kennung hexadezimal ("2E8A") oder Liste davon
             text      Teiltext in Beschreibung, Hersteller oder Produkt (Gross-/Kleinschreibung egal), Text oder Liste (einer davon genuegt)
             hwid      Teiltext der Hardware-Kennung (zum Beispiel "VID:PID=2E8A:"), Text oder Liste
+            not       Ausschluss (v1.04): ein Filter (mit denselben Feldern) oder eine Liste von Filtern; der Filter passt NICHT, wenn einer davon zu den USB-Daten passt.
+                      Beispiel: {"vid": "1A86", "not": {"pid": "55D3"}} = jeder Chip von WCH ausser dem CH343.
             weak      true: schwacher Filter. Er zaehlt nur, wenn schwache Treffer erlaubt sind (weak=True) und keine Plattform mit einem normalen Filter passt.
 Ein Filter ohne bekanntes Feld oder mit einem unbekannten Feld passt nie.
 
@@ -46,20 +49,42 @@ import os
 logger = logging.getLogger(__name__)
 
 RULES_FILE = os.path.join("csv", "Lichtmaschinen_prop.json")
-FIELDS = ("vid", "pid", "text", "hwid", "weak")
+# FIELDS = ("vid", "pid", "text", "hwid", "weak")  # v1.04 (entfallen)
+FIELDS = ("vid", "pid", "text", "hwid", "weak", "not", "s3")  # v1.04
+
+S3_PROVIDER = None  # v1.04: Funktion ohne Argument, liefert die Einstellung ESP32-S3 Unterstuetzung (webmobaledlib setzt sie); ohne Funktion (Tests, headless) gilt: an
+
+
+def s3_enabled():  # v1.04
+    """Einstellung ESP32-S3 Unterstuetzung (experimentell): True, wenn die ESP32-S3-Funktionen gelten. Ohne S3_PROVIDER: True; scheitert die Funktion: False (sicher: wie vor dem ESP32-S3)."""  # v1.04
+    if S3_PROVIDER is None:  # v1.04
+        return True  # v1.04
+    try:  # v1.04
+        return bool(S3_PROVIDER())  # v1.04
+    except Exception:                                                  # noqa: BLE001  # v1.04
+        return False  # v1.04
 
 DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_Nano_Like_Device, web_serial.port_type, web_form_comport._classify_group
     "PICO": {"priority": 1, "filters": [{"vid": "2E8A"}, {"vid": "239A", "pid": "813D"},
                                         {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}]},
-    "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},
-    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},
+    # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)
+    "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True}]},  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
+    # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},  # v1.04 (entfallen)
+    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3", "s3": True}},  # v1.04: der CH343 ist kein Nano (mit eingeschalteter Einstellung ESP32-S3)
                                          {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
                                          {"hwid": "VID:PID=0403:"},
                                          # {"text": ["USB Serial Port", "tty"], "weak": True}]},  # v1.01 (entfallen)
-                                         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True}]},  # v1.01: Windows-Name eines USB-Seriell-Geraets ohne eigenen Treiber (deutsch, englisch)
+                                         # {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True}]},  # v1.01:  # v1.04 (entfallen)
+                                         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True, "not": {"vid": "303A", "s3": True}}]},  # v1.01:  # v1.04: Espressif (ESP32-S3) ist kein Nano
+                                         # (v1.01 weiter: Windows-Name eines USB-Seriell-Geraets ohne eigenen Treiber (deutsch, englisch)
 }
 
 LEGACY_TYPES = {"AM328": "Nano", "ESP32": "ESP32", "PICO": "Pico"}
+
+DEFAULT_CHIPS = {"ESP32S3_USB": {"filters": [{"vid": "303A"}], "s3": True},  # v1.04: ESP32-S3 am nativen USB (Serial ueber USB)
+                 "ESP32S3": {"filters": [{"vid": "1A86", "pid": "55D3"}], "s3": True},  # v1.04: ESP32-S3 am UART-Anschluss (CH343)
+                 # v1.04: Chip der LichtMaschine Pro nach den USB-Daten (csv/Lichtmaschinen_prop.json, Liste chips)
+                 "ESP32": {"filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]}}  # v1.04
 
 # _cache = {"path": None, "mtime": None, "rules": None}  # v1.02 (entfallen)
 _cache = {"path": None, "mtime": None, "rules": None, "links": None}  # v1.02: links = Set (klein) -> [(key, Plattform)] aus devices.detect
@@ -146,9 +171,13 @@ def port_data(port):
 
 def match_filter(flt, data):
     """Passt ein Filter (alle Felder) zu den USB-Daten (port_data)?"""
-    keys = [k for k in flt if k != "weak"]
+    # keys = [k for k in flt if k != "weak"]  # v1.04 (entfallen)
+    keys = [k for k in flt if k not in ("weak", "not", "s3")]  # v1.04: not und s3 sind keine Felder, die passen muessen
     if not keys or any(k not in FIELDS for k in keys):
         return False
+    for excl in _as_list(flt.get("not")):  # v1.04: Ausschluss: passt einer der Filter von not, passt dieser Filter nicht
+        if isinstance(excl, dict) and not (excl.get("s3") and not s3_enabled()) and match_filter(excl, data):  # v1.04: ein Ausschluss mit s3 gilt nur mit eingeschalteter Einstellung
+            return False  # v1.04
     for key in keys:
         values = _as_list(flt[key])
         if key in ("vid", "pid"):
@@ -172,6 +201,8 @@ def rule_sets_for_port(port, weak=False, rules=None, base_dir=None):  # v1.02 (I
     strong, weak_hits = [], []
     for plat, ent in rules.items():
         for flt in ent["filters"]:
+            if flt.get("s3") and not s3_enabled():  # v1.04: Filter fuer den ESP32-S3 nur mit eingeschalteter Einstellung
+                continue  # v1.04
             if match_filter(flt, data):
                 (weak_hits if flt.get("weak") else strong).append(plat)
                 if not flt.get("weak"):
@@ -209,6 +240,66 @@ def platform_for_port(port, weak=False, rules=None, base_dir=None):
     """Erste passende Plattform oder ''"""
     plats = platforms_for_port(port, weak=weak, rules=rules, base_dir=base_dir)
     return plats[0] if plats else ""
+
+
+def load_chips(base_dir=None):  # v1.04
+    """Chips aus csv/Lichtmaschinen_prop.json (Liste chips: {Name: {"filters": [...]}}, Eintraege mit _ am Anfang sind Hinweise); fehlt die Liste: DEFAULT_CHIPS"""  # v1.04
+    path = os.path.join(base_dir or _base_dir(), RULES_FILE)  # v1.04
+    raw = None  # v1.04
+    try:  # v1.04
+        with open(path, "r", encoding="utf-8") as fh:  # v1.04
+            raw = json.load(fh).get("chips")  # v1.04
+    except Exception:                                                  # noqa: BLE001  # v1.04
+        logger.debug("%s nicht gelesen (chips), eingebaute Chips benutzt", RULES_FILE, exc_info=True)  # v1.04
+    chips = {}  # v1.04
+    for name, ent in (raw if isinstance(raw, dict) else DEFAULT_CHIPS).items():  # v1.04
+        if not str(name).startswith("_") and isinstance(ent, dict) and not (ent.get("s3") and not s3_enabled()):  # v1.04: Chips fuer den ESP32-S3 nur mit eingeschalteter Einstellung
+            chips[str(name).strip()] = [f for f in _as_list(ent.get("filters")) if isinstance(f, dict)]  # v1.04
+    return chips or {k: v["filters"] for k, v in DEFAULT_CHIPS.items()}  # v1.04
+
+
+def chip_for_port(port, base_dir=None):  # v1.04
+    """Chip der LichtMaschine Pro an diesem Anschluss nach den USB-Daten (zum Beispiel ESP32S3 bei 303A, ESP32 beim CP210x); '' wenn unbekannt (zum Beispiel eine USB-UART-Bruecke CH340/CH343)"""  # v1.04
+    data = port_data(port)  # v1.04
+    for chip, filters in load_chips(base_dir).items():  # v1.04
+        if any(match_filter(flt, data) for flt in filters):  # v1.04
+            return chip  # v1.04
+    return ""  # v1.04
+
+
+VERIFIED = {}  # v1.04: Anschluss (gross) -> mit esptool bestaetigter Chip (ESP32 oder ESP32S3) fuer diesen Programmlauf
+
+
+def set_verified_chip(device, chip):  # v1.04
+    """Chip eines Anschlusses, den esptool bestaetigt hat ('ESP32' oder 'ESP32S3'); leer oder None loescht den Eintrag"""  # v1.04
+    key = str(device or "").upper()  # v1.04
+    if chip in ("ESP32", "ESP32S3"):  # v1.04
+        VERIFIED[key] = chip  # v1.04
+    else:  # v1.04
+        VERIFIED.pop(key, None)  # v1.04
+
+
+def apply_verified(device, rule_chip):  # v1.04
+    """Chip eines Anschlusses unter Beruecksichtigung der esptool-Pruefung: der bestaetigte Chip gilt statt des Ergebnisses der USB-Kennung. Ausnahme: ESP32S3_USB (nativer USB-Stecker, 303A)
+    bleibt, denn dort entscheidet der Stecker (gesperrt), nicht der Chip."""  # v1.04
+    verified = VERIFIED.get(str(device or "").upper(), "")  # v1.04
+    if verified and rule_chip != "ESP32S3_USB" and s3_enabled():  # v1.04
+        return verified  # v1.04
+    return rule_chip  # v1.04
+
+
+def chip_for_device(device, base_dir=None, comports=None):  # v1.04
+    """chip_for_port zum Namen eines Anschlusses (COM24, /dev/ttyACM0), mit der esptool-Pruefung (apply_verified); '' wenn der Anschluss nicht gefunden wird. comports: Funktion, die die Anschlussliste liefert (Standard: pyserial)"""  # v1.04
+    try:  # v1.04
+        if comports is None:  # v1.04
+            from serial.tools import list_ports  # v1.04
+            comports = list_ports.comports  # v1.04
+        for cp in comports(include_links=False):  # v1.04
+            if str(cp.device).upper() == str(device).upper():  # v1.04
+                return apply_verified(cp.device, chip_for_port(cp, base_dir))  # v1.04
+    except Exception:                                                  # noqa: BLE001  # v1.04
+        logger.debug("Chip von %s nicht ermittelt", device, exc_info=True)  # v1.04
+    return ""  # v1.04
 
 
 def legacy_type(platform):

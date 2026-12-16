@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-12-15) - M42_Dyn_Config.py
+# Datei-Version: 1.18 (2026-12-15) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.17
+# Version:        1.18
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-15  Umgebungen esp32s3 und esp32s3usb fuer die LichtMaschine Pro mit ESP32-S3. Zeilen mit '# v1.18'
 #   1.17  2026-12-15  Konfiguration uebertragen: Wartezeit zwischen den Versuchen von 500 ms auf 100 ms verkuerzt. Zeilen mit '# v1.17'
 #   1.16  2026-12-14  Passt die Firmware im Geraet und scheitert nur die Uebertragung der Konfiguration (auch nach den Wiederholungen in send_blob), faellt Try_Config_Only nicht mehr auf das ganze Programm zurueck: Meldung mit Grund, Send_Failed() liefert den Text fuer M08 (kein Build). USB und WLAN. Zeilen mit '# v1.16'
 #   1.15  2026-11-27  _open_output leert das Ausgabefenster nicht mehr: der Starttext von Setup uebertragen (Vorbereitung des Programms gestartet) blieb sonst nicht stehen. Zeilen mit '# v1.15'
@@ -173,7 +174,8 @@ def Decide(CreateFilesOnly, HeaderOnly, firmware_key=""):  # v1.02
     if why:
         log.warning("Konfiguration getrennt von der Firmware ist eingeschaltet, aber %s - es wird das ganze Programm hochgeladen", why)
         return False
-    _state.update(active=True, env="pico" if board == M02.HT_PICO else "esp32", pico=(board == M02.HT_PICO), sig="", blob=None, output=False)  # v1.01
+    # _state.update(active=True, env="pico" if board == M02.HT_PICO else "esp32", pico=(board == M02.HT_PICO), sig="", blob=None, output=False)  # v1.01  # v1.18 (entfallen)
+    _state.update(active=True, env="pico" if board == M02.HT_PICO else (("esp32s3usb" if M02.Is_ESP32S3_USB(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value) else "esp32s3") if M02a.Get_PlatformKey() == M02.PLATFORM_KEY_ESP32S3 else "esp32"), pico=(board == M02.HT_PICO), sig="", blob=None, output=False)  # v1.18
     return True
 
 

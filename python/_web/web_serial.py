@@ -1,8 +1,8 @@
-# Datei-Version: 1.42 (2026-12-15) - web_serial.py
+# Datei-Version: 1.43 (2026-12-15) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.42
+# Version:        1.43
 # Last Update:    2026-12-15
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -66,6 +66,7 @@
 #                     (connect_write_timeout, 2 s, nur während des Handshakes, danach wie vorher), flush() und Schließen nach einem Fehler mit Frist (_call_limited);
 #                     ein blockiertes Schreiben endet mit 'dropped', der Anschluss wird geschlossen, die Protokollzeile nennt den Grund. Zeilen mit '# v1.41'
 #   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values), Grenze der Sendewarteschlange (TxQueueMax); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
+#   1.43  2026-12-15  ESP32-S3: keine Antwort beim Verbinden an einem USB-Stecker (USB oder UART): der Hinweis nennt den anderen USB-Stecker des Boards (_s3_cable_hint). Zeilen mit '# v1.43'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -112,7 +113,7 @@ def _call_limited(func, seconds):  # v1.41
     result = {"error": None}  # v1.41
 
     def worker():  # v1.41
-        try:  # v1.41
+        try:  # v1.43
             func()  # v1.41
         except Exception as ex:                           # noqa: BLE001  # v1.41
             result["error"] = ex  # v1.41
@@ -885,6 +886,10 @@ class SerialMixin:
         port = str(port or "")                         # kann eine Zelle (CRange) sein
         if port.isdigit():
             port = "COM" + port                        # wie F00.port_check_format
+        if self._s3_usb_blocked(port):  # v1.43: ESP32-S3 am USB-Stecker: gesperrt, der UART-Stecker gilt
+            logger.info("Verbinden %s gesperrt: ESP32-S3 am USB-Stecker", port)  # v1.43
+            self._msg(tr("Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.").replace("#1#", port), tr("ESP32-S3: USB-Stecker"))  # v1.43 (beim stillen Verbinden nur ins Protokoll)
+            return self._fail_connect()  # v1.43
         if port.startswith("IP:"):
             ok = self.connectIP(IPAdresse=port[3:])  # v1.20
             if not ok:  # v1.20: wie bisher bleibt ARDUINO_IP nach einem Fehlschlag aus
@@ -967,12 +972,36 @@ class SerialMixin:
             _hint = tr("Vom Gerät kommt keine Antwort. Prüfe Anschluss und Kabel und ob der richtige Port gewählt ist.")  # v1.33
         else:  # v1.33
             _hint = tr("Das Gerät antwortet, aber nicht mit der erwarteten Startmeldung.")  # v1.33
+        _cable = self._s3_cable_hint(port) if rx_n == 0 else ""  # v1.43: ESP32-S3 mit zwei USB-Steckern
+        if _cable:  # v1.43
+            _hint = _hint + "\n\n" + _cable  # v1.43
         self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33
                   + tr("Prüfe, ob das richtige MobaLedLib-Programm auf das Gerät geladen ist. Es muss mit dem Compilerschalter") + "\n  #define RECEIVE_LED_COLOR_PER_RS232\n"  # v1.33
                   + tr("übersetzt sein. Das Programm kann mit dem Knopf 'Zum Arduino schicken' geladen werden.") + "\n\n"  # v1.33
                   + tr("Ein Uno ist von einem Nano mit neuem Bootloader nicht zu unterscheiden. Bei einem Uno muss im Reiter LichtMaschine der Optionen das Board Uno eingestellt sein, bevor das Programm geladen wird."),  # v1.33  # v5.74
                   tr("Fehler beim Lesen der Antwort des Geräts"))  # v1.33
         return False  # v1.20
+
+    @staticmethod
+    def _s3_usb_blocked(port):  # v1.43
+        """True, wenn der Anschluss der USB-Stecker eines ESP32-S3 ist (USB-Kennung 303A, headless_usb_detect.chip_for_device): dort verliert der Treiber des Chips Daten, Verbinden ist gesperrt."""  # v1.43
+        try:  # v1.43
+            from headless import headless_usb_detect as UD  # v1.43
+            return UD.chip_for_device(port) == "ESP32S3_USB"  # v1.43
+        except Exception:                                  # noqa: BLE001  # v1.43
+            return False  # v1.43
+
+    @staticmethod
+    def _s3_cable_hint(port):  # v1.43
+        """Keine Antwort beim Verbinden an einem ESP32-S3 am UART-Stecker (USB-UART-Bruecke, Umgebung esp32s3): oft laeuft auf dem Board noch eine Firmware fuer den USB-Stecker (esp32s3usb).
+        Der Hinweis raet, die Firmware ueber diesen Stecker neu hochzuladen; leer bei allen anderen Geraeten."""  # v1.43
+        try:  # v1.43
+            from headless import headless_usb_detect as UD  # v1.43
+            if UD.chip_for_device(port) == "ESP32S3":  # v1.43
+                return tr("Der ESP32-S3 antwortet nicht. Auf dem Board läuft vielleicht noch eine Firmware für den anderen USB-Stecker. Bitte die Firmware über diesen Stecker neu hochladen.")  # v1.43
+        except Exception:                                  # noqa: BLE001  # v1.43
+            pass  # v1.43
+        return ""  # v1.43
 
     @staticmethod
     def _monitor_dtr(port):  # v1.23

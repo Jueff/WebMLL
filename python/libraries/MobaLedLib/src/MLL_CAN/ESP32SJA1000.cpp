@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 // 10.07.22:  - Corrected the baud rate prescaler if ESP32 with chip revision >= 2 is used.
+// v6.36: ESP32-S3: dieser Treiber nutzt die Register des klassischen ESP32 (DPORT, REG_BASE 0x3ff6b000); fuer den S3 (TWAI) nicht uebersetzt. CAN auf dem S3 ist noch nicht unterstuetzt.
 #ifdef ARDUINO_ARCH_ESP32
+#include "sdkconfig.h"  // v6.36: CONFIG_IDF_TARGET_ESP32S3 ist erst nach sdkconfig.h bekannt
+#ifndef CONFIG_IDF_TARGET_ESP32S3  // v6.36
 
 
 #include "esp_version.h"
@@ -449,4 +452,5 @@ void ESP32SJA1000Class::onInterrupt(void* arg)
 
 ESP32SJA1000Class CAN;
 
+#endif  // v6.36 CONFIG_IDF_TARGET_ESP32S3
 #endif

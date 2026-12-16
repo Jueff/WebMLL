@@ -1,10 +1,10 @@
-# Datei-Version: 1.06 (2026-11-26) - M02_Public.py
+# Datei-Version: 1.07 (2026-12-14) - M02_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02_Public.py
 # Path:           proggen/M02_Public.py
-# Version:        1.06
-# Last Update:    2026-11-26
-# Author:         Harold Linke
+# Version:        1.07
+# Last Update:    2026-12-14
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -14,6 +14,7 @@
 #   1.04  2026-11-12  Excel-Programm 3.5.0L3: Support fuer den Arduino Nano Every (ATmega4809) entfernt (Jürgen, 09.11.26)
 #   1.05  2026-11-12  Excel-Programm 3.5.0L3: Test_Suffix L3 (Bibliothek MobaLedLib 3.5.0-L3)
 #   1.06  2026-11-26  Offizielles Release MobaLedLib 3.6.0: Lib_Version_Nr 3.6.0, Test_Suffix leer
+#   1.07  2026-12-14  ESP32-S3 als Untertyp der LichtMaschine Pro: BOARD_ESP32S3 (Serial am UART-Anschluss), BOARD_ESP32S3_USB (Serial am nativen USB-Anschluss, CDCOnBoot=cdc), Is_ESP32S3, Is_ESP32S3_USB, Same_ESP32_Option, ESP32_Board_for_chip, FASTLED_VERSION_ESP32S3. Zeilen mit '# v1.07'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -275,6 +276,32 @@ BOARD_UNO_NORM = '--board arduino:avr:uno'
 BOARD_ESP32 = '--board esp32:esp32:esp32:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none'
 BOARD_PICO = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None'
 BOARD_PICO_WL = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None,WLAN=Yes'
+BOARD_ESP32S3 = '--board esp32:esp32:esp32s3:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashSize=8M,UploadSpeed=921600,DebugLevel=none'  # v1.07: nur ueber PlatformIO (Umgebung esp32s3); die Platine esp32:esp32 1.0.4 der ARDUINO IDE kennt den S3 nicht
+PLATFORM_KEY_ESP32S3 = 'ESP32S3'  # v1.07: Spalte der Tabelle Platform_Parameters (Get_BoardTyp liefert fuer den S3 weiter HT_ESP32)
+FASTLED_VERSION_ESP32S3 = '3.10.10'  # v1.07: FastLED fuer den ESP32-S3 (die anderen Umgebungen bleiben bei 3.9.13); 3.10.10 ist die Version der PlatformIO-Registry vom 20.11.2026
+BOARD_ESP32S3_USB = BOARD_ESP32S3 + ',CDCOnBoot=cdc'  # v1.07: wie BOARD_ESP32S3, aber Serial am nativen USB-Anschluss (PlatformIO-Umgebung esp32s3usb, -DARDUINO_USB_CDC_ON_BOOT=1); BOARD_ESP32S3 ist der Anfang dieser Zeichenkette
+
+
+def S3_Enabled():  # v1.07
+    # Einstellung ESP32-S3 Unterstuetzung (experimentell, Programm Einstellungen, Spezialeinstellungen); ohne die Einstellung (Standard) gibt es keine ESP32-S3-Funktionen
+    import headless.headless_usb_detect as UD  # v1.07
+    return UD.s3_enabled()  # v1.07
+
+
+def Is_ESP32S3(buildopt):  # v1.07: nur mit eingeschalteter Einstellung ESP32-S3 Unterstuetzung, sonst gilt eine S3-Option wie der klassische ESP32
+    return 'esp32s3' in str(buildopt or '').lower() and S3_Enabled()  # v1.07
+
+
+def Is_ESP32S3_USB(buildopt):  # v1.07: ESP32-S3 mit Serial am nativen USB-Anschluss (CDCOnBoot=cdc)
+    return Is_ESP32S3(buildopt) and 'cdconboot=cdc' in str(buildopt or '').lower()  # v1.07
+
+
+def ESP32_Board_for_chip(chip):  # v1.07: Build-Option zum Chip eines Anschlusses (headless_usb_detect.chip_for_port: ESP32, ESP32S3, ESP32S3_USB); None, wenn der Chip unbekannt ist
+    return {'ESP32S3_USB': BOARD_ESP32S3_USB, 'ESP32S3': BOARD_ESP32S3, 'ESP32': BOARD_ESP32}.get(chip)  # v1.07
+
+
+def Same_ESP32_Option(a, b):  # v1.07: gleicher Chip und gleicher Weg der seriellen Schnittstelle (klassischer ESP32, ESP32-S3 am UART-Anschluss, ESP32-S3 am USB-Anschluss)
+    return ('esp32' in str(a or '').lower() and 'esp32' in str(b or '').lower() and Is_ESP32S3(a) == Is_ESP32S3(b) and Is_ESP32S3_USB(a) == Is_ESP32S3_USB(b))  # v1.07
 AUTODETECT_STR = 'AutoDet'
 DEFARDPROG_STR = '--pref programmer=arduino:arduinoisp'
 
