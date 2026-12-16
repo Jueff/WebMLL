@@ -1,9 +1,9 @@
-Datei-Version: 1.36 (2026-12-15) - RELEASE_Hinweise_6.35.md
-Gilt für MobaLedLib Studio 6.35
+Datei-Version: 1.37 (2026-12-16) - RELEASE_Hinweise_6.36.md
+Gilt für MobaLedLib Studio 6.36
 
-# MobaLedLib Studio 6.35
+# MobaLedLib Studio 6.36
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.35) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.87).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.36) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.88).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,16 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.35)
+## Neu seit Version 3.93 (3.94 bis 6.36)
+
+**Neu seit 6.35 (6.36 bis 6.36):**
+- **ESP32-S3, experimentell (6.36, Pull Request 197 von Jueff):** Mit der neuen Einstellung „ESP32-S3 Unterstützung (experimentell)“ (Programm Einstellungen, Spezialeinstellungen, Vorgabe aus) erkennt das Programm die LichtMaschine Pro mit ESP32-S3, baut und lädt sie mit PlatformIO hoch. Benutzt wird der Stecker mit dem USB-Seriell-Wandler, der native USB-Stecker des S3 ist gesperrt. Ohne Haken zeigt das Programm nichts vom S3. Firmware und Bibliothek wurden dafür auch für die anderen Boards angepasst.
+- **Reiter Plattform Parameter (6.36, Pull Request 196):** Für Entwickler zeigt der Reiter die Tabelle der Plattformparameter mit einer Spalte je Plattform (nur Anzeige). Einschalten mit „Plattform Parameter anzeigen (Entwickler)“ in den Spezialeinstellungen; im Anfänger Modus gibt es ihn nicht.
+- **Pin-Bereiche (6.36, Pull Request 195):** Pin-Listen in den Plattformparametern dürfen Bereiche wie `4-18` enthalten.
+- **Hänger-Wächter (6.36, Pull Request 198):** Bleibt das Programm länger als 5 Sekunden stehen, steht in `webmobaledlib-crash.log`, woran es hing.
+- **Pico ohne WinUSB-Treiber (6.36, Pull Request 199):** Das Hochladen brach mit „Der Pico meldet sich nicht im Bootmodus“ ab, weil eine Hilfsdatei nicht gefunden wurde. Behoben; fehlt ein Programmteil, nennt die Meldung jetzt das Modul.
+- **Wiki:** Die Seiten Speichern und Laden sowie ESP32 per WLAN und OTA erklären, dass WLAN/OTA je Arbeitsbereich gilt (Passwörter für alle Bereiche gemeinsam); die Seite Programm Einstellungen beschreibt die neuen Spezialeinstellungen.
+- **Offen:** ESP32-S3 nur an einem S3 Mini (Blinken der LED) geprüft, die Pins der Spalte ESP32S3 sind noch nicht mit dem Board-Layout abgeglichen. Nano, ESP32 und Pico mit der geänderten Firmware von Harold geprüft; Pico-Upload ohne WinUSB-Treiber noch nicht an Hardware (Checkliste Punkte 562 bis 570).
 
 **Neu seit 6.30 (6.31 bis 6.35):**
 - **Wiki zu 6.30 (6.31):** Die Seiten „Verbinden und Übertragen“ und „Fehlersuche“ beschreiben die Neuerungen von 6.30.

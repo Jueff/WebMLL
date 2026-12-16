@@ -1,4 +1,4 @@
-Datei-Version: 1.228 (2026-12-16) - HOC_Anwender.md
+Datei-Version: 1.229 (2026-12-16) - HOC_Anwender.md
 Stand: Version 6.36
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -12,6 +12,7 @@ Neue Funktionen:
 - Neue Einstellung „Plattform Parameter anzeigen (Entwickler)“ (Programm Einstellungen, Spezialeinstellungen): zeigt den Reiter „Plattform Parameter“ mit der Tabelle der Plattformparameter (nur Anzeige). Im Anfänger Modus gibt es den Reiter nicht.
 - LichtMaschine Pro mit ESP32-S3 (experimentell): Mit „ESP32-S3 Unterstützung (experimentell)“ in den Spezialeinstellungen erkennt das Programm den S3, baut und lädt ihn über den Stecker mit dem USB-Seriell-Wandler hoch.
 - Hängt das Programm länger als 5 Sekunden, steht jetzt in der Absturzdatei, woran es hing.
+- Wiki: Die Seiten Speichern und Laden sowie ESP32 per WLAN und OTA erklären, dass WLAN/OTA je Arbeitsbereich gilt; die Seite Programm Einstellungen beschreibt die neuen Spezialeinstellungen.
 
 Korrekturen:
 - Der Pico lässt sich jetzt auch ohne WinUSB-Treiber hochladen. Der Schritt, der den Pico in den Bootmodus versetzt, fand bisher eine Hilfsdatei nicht und brach ab.

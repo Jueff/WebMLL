@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – ESP32 per WLAN und OTA ======
-//Seitenstand 1.10 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.11 (2026-12-16), gilt für Version 6.36//
 
 Mit einer **LichtMaschine ESP32** musst du das USB-Kabel nicht mehr dauernd benutzen. Das Programm kann den ESP32 über das **WLAN** verbinden, die **Einstellungen** und die **Firmware** übertragen (**OTA**, //Over the Air//) und die Testseiten (Farb Test, Servo, Sound, Testschalter) ohne Kabel bedienen. Das **erste Mal** brauchst du das USB-Kabel, danach geht alles über das WLAN.
 
@@ -33,6 +33,8 @@ Darunter stehen vier Knöpfe in der Reihenfolge der Arbeitsschritte (rechts dane
   - **Verbindung testen**
 
 **Die Einstellungen gelten für das Blatt.** Hat jedes deiner Tabellenblätter einen anderen ESP32, trägst du bei jedem Blatt seinen Namen und seine Adresse ein. Sie werden mit der Arbeitsmappe gespeichert, **Blatt kopieren** übernimmt sie. Das **Passwort** steht **nicht** in der Arbeitsmappe, sondern nur auf deinem Rechner, je Hostname. Gibst du eine Arbeitsmappe weiter, geht dein Passwort also nicht mit.
+
+**Mit mehreren Arbeitsbereichen (seit 6.35):** Die Einstellungen für WLAN und OTA gelten je Arbeitsbereich, das Passwort für alle Bereiche gemeinsam. Siehe [[anleitungen:mobaledlibstudio:pg_speichern#arbeitsbereiche_seit_624|Arbeitsbereiche]].
 
 ===== Der Reiter ESP Einstellungen =====
 
