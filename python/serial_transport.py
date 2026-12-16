@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-15) - serial_transport.py
+# Datei-Version: 1.02 (2026-12-16) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.01
-# Last Update:    2026-12-15
+# Version:        1.02
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-16  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v6.37'
 #   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
@@ -53,6 +54,7 @@ logger = logging.getLogger(__name__)
 BOARD_NANO = "AM328"
 BOARD_ESP32 = "ESP32"
 BOARD_PICO = "PICO"
+BOARD_ESP32S3 = "ESP32S3"                      # v6.37: ESP32-S3 meldet sich in der Startmeldung als ESP32S3
 
 BAUDRATE = 115200                              # Rückfall für SerialBaudrate (Platform_Parameters.csv); wie InitComPort "BAUD=115200 PARITY=N DATA=8 STOP=1"
 # DEFAULT_TX_PAUSE_US = 5000                   # v1.01 (entfallen: TxCharPauseUs in Platform_Parameters.csv)
@@ -77,7 +79,7 @@ PLATFORM_FALLBACK = {  # v1.01
 def board_key(name) -> str:  # v1.01
     """Spaltenname der Plattform in Platform_Parameters.csv ('AM328', 'ESP32', 'PICO') für einen Namen aus dem Blatt (HT_*) oder der Geräteauswahl ('nano', 'esp32', 'pico'); '' wenn unbekannt."""
     key = str(name or "").strip().upper()
-    return BOARD_NANO if key in ("NANO", BOARD_NANO) else key if key in (BOARD_ESP32, BOARD_PICO) else ""
+    return BOARD_NANO if key in ("NANO", BOARD_NANO) else key if key in (BOARD_ESP32, BOARD_PICO, BOARD_ESP32S3) else ""
 
 
 def _read_platform_value(board, name, default):  # v1.01
@@ -98,11 +100,15 @@ def _read_platform_value(board, name, default):  # v1.01
         return default
 
 
+def fallback_key(board) -> str:  # v6.37: Rueckfall-Spalte: der ESP32-S3 nimmt die Werte des ESP32 (in der CSV erbt die Spalte ESP32S3 sie ueber Parent)
+    return BOARD_ESP32 if board == BOARD_ESP32S3 else board
+
+
 def platform_values(board, handshake=None) -> dict:  # v1.01
     """Alle Sendeparameter der Plattform board ('AM328', 'ESP32', 'PICO' oder ein Name wie in board_key) aus Platform_Parameters.csv, Rückfall PLATFORM_FALLBACK.
     Ist die Plattform unbekannt, gilt die Spalte nach handshake: True ESP32, sonst Nano (sicher: langsamer, aber ohne Verlust)."""
     key = board_key(board) or (BOARD_ESP32 if handshake else BOARD_NANO)
-    return {name: _read_platform_value(key, name, default) for name, default in PLATFORM_FALLBACK[key].items()}
+    return {name: _read_platform_value(key, name, default) for name, default in PLATFORM_FALLBACK[fallback_key(key)].items()}  # v6.37: fallback_key
 
 
 def _sheet_platform_values() -> dict:  # v1.01
@@ -202,8 +208,8 @@ def policy_for_board_name(name) -> Policy:
     """Policy für ein Gerät, dessen Typ der Aufrufer kennt ('nano', 'esp32', 'pico' wie in der Geräteauswahl, auch HT_-Namen), unabhängig vom Board im Blatt.
     Alle Parameter kommen aus Platform_Parameters.csv; sind sie nicht lesbar, gilt PLATFORM_FALLBACK."""
     key = str(name or "").strip().upper()
-    board = BOARD_PICO if key == BOARD_PICO else BOARD_ESP32 if key == BOARD_ESP32 else BOARD_NANO
-    handshake = PLATFORM_FALLBACK[board]["UseHardwareHandshake"]  # v1.01 (vorher: board != BOARD_NANO)
+    board = BOARD_PICO if key == BOARD_PICO else BOARD_ESP32S3 if key == BOARD_ESP32S3 else BOARD_ESP32 if key == BOARD_ESP32 else BOARD_NANO  # v6.37
+    handshake = PLATFORM_FALLBACK[fallback_key(board)]["UseHardwareHandshake"]  # v6.37: fallback_key  # v1.01 (vorher: board != BOARD_NANO)
     try:
         import proggen.M30_Tools as M30
         handshake = bool(M30.Get_Platform_Bool(board, "UseHardwareHandshake", True))
@@ -236,7 +242,7 @@ def connected_type_from_startmessage(message) -> str:
     if not m or int(m.group(1)) < 3:
         return ""
     token = m.group(2).upper()
-    return BOARD_PICO if token == "PICO" else BOARD_ESP32 if token == "ESP32" else BOARD_NANO
+    return BOARD_PICO if token == "PICO" else BOARD_ESP32S3 if token == "ESP32S3" else BOARD_ESP32 if token == "ESP32" else BOARD_NANO  # v6.37
 
 
 def type_mismatch(connected, sheet) -> bool:
@@ -244,6 +250,8 @@ def type_mismatch(connected, sheet) -> bool:
     (Typ im Blatt nicht eingetragen oder Gerät ohne Typangabe), gibt es keine Abweichung."""
     def norm(name):
         key = str(name or "").strip().upper()
+        if key == BOARD_ESP32S3:  # v6.37: der S3 ist ein ESP32 (Blatt: HT_ESP32)
+            return BOARD_ESP32
         return BOARD_NANO if key in ("NANO", BOARD_NANO) else key
     c, s = norm(connected), norm(sheet)
     return bool(c) and bool(s) and c != s

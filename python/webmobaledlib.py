@@ -8155,7 +8155,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         msg = str(getattr(ctrl, "ARDUINO_startmessage", "") or "")  # v5.42: ARDUINO_boardtype ist immer leer
         m = re.search(r"Ver \d+: (\S+)", msg)  # v5.42
         tok = m.group(1).upper() if m else ""  # v5.42
-        return "ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano")  # v5.42
+        return "ESP32S3" if tok == "ESP32S3" else ("ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano"))  # v5.42  # v6.37: ESP32S3 eigener Typ
 
     def _startmessage_type() -> str:  # v6.32: Typ laut Startmeldung ('PICO', 'ESP32', 'AM328') oder '' wenn die Meldung keinen Typ nennt (Ver 2 "no configuration", keine Meldung)
         import serial_transport as _ST  # v6.32
