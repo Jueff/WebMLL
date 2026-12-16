@@ -1,9 +1,9 @@
-# Datei-Version: 1.43 (2026-12-15) - web_serial.py
+# Datei-Version: 1.44 (2026-12-16) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.43
-# Last Update:    2026-12-15
+# Version:        1.44
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -67,6 +67,7 @@
 #                     ein blockiertes Schreiben endet mit 'dropped', der Anschluss wird geschlossen, die Protokollzeile nennt den Grund. Zeilen mit '# v1.41'
 #   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values), Grenze der Sendewarteschlange (TxQueueMax); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
 #   1.43  2026-12-15  ESP32-S3: keine Antwort beim Verbinden an einem USB-Stecker (USB oder UART): der Hinweis nennt den anderen USB-Stecker des Boards (_s3_cable_hint). Zeilen mit '# v1.43'
+#   1.44  2026-12-16  Verbinden nach der Geräteauswahl (connect_silent(chip_check=True)): bleibt die Info (Startmeldung) aus, prüft esptool einmalig den Chip (chip_check_needed, verify_esp32_chip, unter PORT_ACCESS_LOCK, höchstens einmal je Anschluss und Programmlauf); die Geräteauswahl nutzt dieselbe Funktion. Zeilen mit '# v1.44'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -286,6 +287,48 @@ def port_type(p) -> str:
     # return ""  # v1.32 (entfallen)
     from headless import headless_usb_detect as UD  # v1.32: Regeln detectionRules statt fester Regeln
     return {"AM328": "Nano/Uno", "ESP32": "ESP32", "PICO": "Pico"}.get(UD.platform_for_port(p), "")  # v1.32
+
+
+_CHIP_CHECKED = set()  # v1.44: Anschlüsse (groß), an denen esptool in diesem Programmlauf den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je Anschluss
+
+
+def chip_check_needed(port) -> bool:  # v1.44
+    """Soll esptool den Chip prüfen, weil das Verbinden keine Info (Startmeldung) bekam? Nur bei einem Anschluss, den die Regeln als ESP32 erkennen, mit der Einstellung ESP32-S3 Unterstützung,
+    nicht per WLAN, nicht am gesperrten USB-Stecker des ESP32-S3 (303A), nicht wenn der Chip schon bestätigt ist und höchstens einmal je Anschluss und Programmlauf."""  # v1.44
+    key = str(port or "").strip().upper()  # v1.44
+    if not key or key.startswith("IP:") or key in _CHIP_CHECKED:  # v1.44
+        return False  # v1.44
+    try:  # v1.44
+        from headless import headless_usb_detect as UD  # v1.44
+        if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
+            return False  # v1.44
+        from serial.tools import list_ports  # v1.44
+        for p in list_ports.comports(include_links=False):  # v1.44
+            if str(p.device).upper() == key:  # v1.44
+                return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44
+    except Exception:                                      # noqa: BLE001  # v1.44
+        logger.debug("Chip-Prüfung: Anschluss %s nicht beurteilt", port, exc_info=True)  # v1.44
+    return False  # v1.44
+
+
+def verify_esp32_chip(dev) -> bool:  # v1.44
+    """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und für diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Läuft unter PORT_ACCESS_LOCK
+    (kein gleichzeitiger Zugriff von Ident oder Verbinden: sonst 'Zugriff verweigert'). Der Anschluss darf nicht offen sein, der Aufrufer schließt ihn vorher. True, wenn der Chip bestätigt wurde."""  # v1.44
+    _CHIP_CHECKED.add(str(dev or "").strip().upper())  # v1.44
+    try:  # v1.44
+        import serial_transport as _ST  # v1.44
+        from headless import headless_usb_detect as UD  # v1.44
+        from headless import headless_esp32_ota as OTA  # v1.44
+        import proggen.M28_Diverse as M28  # v1.44
+        import proggen.M08_ARDUINO as M08  # v1.44
+        pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.44
+        chip = _ST.locked_call(OTA.detect_chip, dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.44
+        logger.info("Chip-Prüfung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.44
+        UD.set_verified_chip(dev, chip)  # v1.44
+        return bool(chip)  # v1.44
+    except Exception:                                      # noqa: BLE001  # v1.44
+        logger.exception("Chip-Prüfung mit esptool fehlgeschlagen")  # v1.44
+        return False  # v1.44
 
 
 def describe_port(p) -> str:
@@ -631,6 +674,7 @@ class SerialMixin:
 
     # ------------------------------------------------------------------ Meldungen
     quiet = False  # v1.12: stilles Verbinden (automatisch beim Start oder nach dem Hochladen): Fehler nur ins Protokoll, kein Dialog
+    chip_check = False  # v1.44: True nur im Ablauf der Geräteauswahl (connect_silent(chip_check=True)): bleibt die Info aus, prüft esptool einmalig den Chip
     dtr_override = None  # v1.12: True/False ueberschreibt _board_needs_dtr (zum Beispiel ein beim Start gefundener Pico, obwohl ein anderes Board eingestellt ist)
 
     def _msg(self, text: str, title: str, kind: int = 16):
@@ -956,6 +1000,9 @@ class SerialMixin:
             return self._fail_connect()  # v1.20
         # status == "read_error"  # v1.20
         self._fail_connect()  # v1.20: erst Status und Anschluss freigeben, dann der Dialog
+        if self.chip_check and chip_check_needed(port):  # v1.44: nur im Ablauf der Geräteauswahl; keine Info: einmalig den Chip mit esptool prüfen (der Anschluss ist jetzt geschlossen, esptool läuft unter der Anschluss-Sperre)
+            logger.info("Verbinden %s: keine Info, esptool prüft den Chip", port)  # v1.44
+            verify_esp32_chip(port)  # v1.44
         # self._msg("Falsche oder keine Antwort vom ARDUINO.\n\nPrüfe, ob das richtige MobaLedLib-Programm auf den "  # v1.16 (entfallen)
         # "Arduino geladen ist. Es muss mit dem Compilerschalter\n  #define RECEIVE_LED_COLOR_PER_RS232\n"  # v1.16 (entfallen)
         # "übersetzt sein. Das Programm kann mit dem Knopf 'Z. Arduino schicken' geladen werden.",  # v1.16 (entfallen)
@@ -1363,14 +1410,15 @@ class SerialMixin:
             if got:  # v1.20
                 self._conn_lock.release()  # v1.20
 
-    def connect_silent(self, port=None, wlan=None, dtr=None, esp32=None, verify=None):  # v1.20
+    def connect_silent(self, port=None, wlan=None, dtr=None, esp32=None, verify=None, chip_check=False):  # v1.20  # v1.44: chip_check
         """Verbinden ohne Dialoge (Autoconnect beim Start, nach dem Hochladen, Blattwechsel). quiet und dtr_override gelten nur fuer diesen Aufruf und werden unter _conn_lock gesetzt
         und zurueckgenommen (vorher setzte der Aufrufer sie ungeschuetzt: zwei gleichzeitige Aufrufe stoerten sich). Eine schon offene Verbindung bleibt unberuehrt (Rueckgabe True,
         kein Trennen, kein erneutes Oeffnen); zum Wechseln erst disconnect() unter derselben Sperre aufrufen. verify: Funktion ohne Argument; liefert sie False, wird wieder getrennt."""
         with self._conn_lock:  # v1.20
             if self.is_connection_open():  # v1.20
                 return True  # v1.20
-            self.quiet, self.dtr_override = True, dtr  # v1.20
+            # self.quiet, self.dtr_override = True, dtr  # v1.20  # v1.44 (entfallen)
+            self.quiet, self.dtr_override, self.chip_check = True, dtr, bool(chip_check)  # v1.44
             try:  # v1.20
                 if esp32:  # v1.20
                     self.connect_esp32(esp32[0], esp32[1])  # v1.20
@@ -1382,4 +1430,5 @@ class SerialMixin:
                     return False  # v1.20
                 return ok  # v1.20
             finally:  # v1.20
-                self.quiet, self.dtr_override = False, None  # v1.20
+                # self.quiet, self.dtr_override = False, None  # v1.20  # v1.44 (entfallen)
+                self.quiet, self.dtr_override, self.chip_check = False, None, False  # v1.44
