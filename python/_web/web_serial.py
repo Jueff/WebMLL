@@ -1,9 +1,9 @@
-# Datei-Version: 1.49 (2026-12-24) - web_serial.py
+# Datei-Version: 1.50 (2026-12-26) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.49
-# Last Update:    2026-12-24
+# Version:        1.50
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -55,6 +55,7 @@
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
 #   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 #   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.50  2026-12-26  Erkennung eines Anschlusses: Empfang beenden und Senden abwarten, dann schließen (release_for_detect). Vorher schloss die Erkennung den Port direkt, während Lese- und Sendethread darauf zugriffen. Zeilen mit '# v1.44' Zeilen mit '# v1.50'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -582,6 +583,19 @@ class SerialMixin:
                 if not t.is_alive():  # v1.40
                     break  # v1.40
         self._rx_thread = None
+
+    def release_for_detect(self):  # v1.50
+        """Anschluss für die Erkennung freigeben: Empfang beenden, Senden abwarten, dann schließen. Läuft unter PORT_ACCESS_LOCK, aber nicht unter _conn_lock (die Reihenfolge der Sperren verlangt das)."""  # v1.50
+        self._stop_reader()  # v1.50
+        self._wait_sent(3.0)  # v1.50: Schreiben im Sendethread (Nachricht gerade in write_item) zu Ende bringen, bevor der Anschluss schließt
+        if self.arduino is not None:  # v1.50
+            try:  # v1.50
+                self._close_serial(self.arduino, "Erkennung eines Anschlusses")  # v1.50
+            except Exception:                             # noqa: BLE001  # v1.50
+                logger.debug("Erkennung: Schließen fehlgeschlagen", exc_info=True)  # v1.50
+        self.arduino = None  # v1.50
+        self.ARDUINO_current_portname = ""  # v1.50
+        self.ARDUINO_status = ""  # v1.50
 
     # ------------------------------------------------------------------ Senden
     def _ensure_tx_thread(self):
