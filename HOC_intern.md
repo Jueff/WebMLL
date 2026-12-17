@@ -1,11 +1,28 @@
-Datei-Version: 1.233 (2026-12-17) - HOC_intern.md
-Stand: Version 6.39
+Datei-Version: 1.234 (2026-12-17) - HOC_intern.md
+Stand: Version 6.40
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.40 (2026-12-17): Eigene Meldung, wenn am Anschluss keine LichtMaschine steckt (PicoServo-Tiny)
+
+Anlass: Fehlermeldung eines Testers (2026-12-17, Linux, 6.39): „Studio kann keine Verbindung zum RP2040 / Pico-Zero mehr herstellen, Board wird erkannt, auch am richtigen Port.“ Das Protokoll zeigt: Am 15.12. wurde über Optionen → Firmware installieren `PicoServo-Tiny-V1.2.uf2` auf den Pico geschrieben. Die Geräteauswahl meldet `PICOSERVO V1.2 MLL512V1`, auf `#?` kommen 0 Byte. Kein Fehler im Studio, aber die Meldung „Falsche oder keine Antwort … RECEIVE_LED_COLOR_PER_RS232“ führte in die Irre.
+
+**Änderung:** Kommt beim Verbinden keine Startmeldung und hat die Geräteauswahl am Anschluss ein anderes MobaLedLib-Gerät erkannt (`M07_COM_Port_New.OTHER_TYPES`, aus `~MLLINFO`), erscheint „Keine LichtMaschine an diesem Anschluss“ mit dem Gerätetyp und dem Weg zurück (Programm mit „Zum Arduino schicken“ neu aufspielen, BOOTSEL-Taste). Ist der Typ nicht bekannt (Geräteauswahl in diesem Programmlauf nicht geöffnet), bekommt ein Pico (USB-Kennung 2E8A) ohne Antwort im allgemeinen Text einen Hinweis auf eine andere Firmware und BOOTSEL. Beim stillen Verbinden bleibt es wie bisher beim Protokolleintrag.
+
+**Geprüft (Cloud-Container, Linux, Python 3.13):** `test_other_device_connect.py` (5 Tests, neu), `test_connection_signals`, `test_port_labels`, `test_pico_device_dialog`, `test_i18n_tooltip`, `test_plattform_csv`: grün. `test_esp32s3` und `test_hardware_type` je 1 Fehlschlag, auf 6.39 ohne die Änderung genauso (englische Texte im Container). `web_i18n check`: 1301 Texte, alle übersetzt. Nicht geprüft: echte Hardware (Pico mit PicoServo-Tiny).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.40 | VERSION, REQUIRED_FILES |
+| `_web/web_serial.py` | 1.45 | Eigene Meldung bei anderem MobaLedLib-Gerät (`_other_device_type`), Pico-Hinweis (`_pico_no_answer_hint`) |
+| `csv/Web_Languages.csv` | | 4 neue Texte in allen 7 Sprachen |
+| `test_other_device_connect.py` | 1.00 | Neu |
 
 ---
 

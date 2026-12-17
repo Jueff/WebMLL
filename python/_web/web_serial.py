@@ -1,9 +1,9 @@
-# Datei-Version: 1.44 (2026-12-16) - web_serial.py
+# Datei-Version: 1.45 (2026-12-17) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.44
-# Last Update:    2026-12-16
+# Version:        1.45
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -68,6 +68,9 @@
 #   1.42  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv (serial_transport 1.01): Abstand und Höchstzahl der Anfragen '#?' beim Verbinden (connect_values), Grenze der Sendewarteschlange (TxQueueMax); Kommentare ohne Excel-Bezug; die ungenutzte Funktion _excel_platform entfällt. Zeilen mit '# v1.42'
 #   1.43  2026-12-15  ESP32-S3: keine Antwort beim Verbinden an einem USB-Stecker (USB oder UART): der Hinweis nennt den anderen USB-Stecker des Boards (_s3_cable_hint). Zeilen mit '# v1.43'
 #   1.44  2026-12-16  Verbinden nach der Geräteauswahl (connect_silent(chip_check=True)): bleibt die Info (Startmeldung) aus, prüft esptool einmalig den Chip (chip_check_needed, verify_esp32_chip, unter PORT_ACCESS_LOCK, höchstens einmal je Anschluss und Programmlauf); die Geräteauswahl nutzt dieselbe Funktion. Zeilen mit '# v1.44'
+#   1.45  2026-12-17  Version 6.40: Keine Startmeldung von einem Gerät, das die Geräteauswahl als anderes MobaLedLib-Gerät erkannt hat (~MLLINFO, zum Beispiel PICOSERVO = PicoServo-Tiny):
+#                     eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des allgemeinen Textes (RECEIVE_LED_COLOR_PER_RS232); ein Pico ohne Antwort bekommt den Hinweis auf eine andere
+#                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -1013,6 +1016,13 @@ class SerialMixin:
         # "Fehler beim Lesen der Antwort des Geräts")  # v1.16  # v1.33 (entfallen)
         rx_n, rx_bad = getattr(self, "_rx_info", (0, False))  # v1.33
         logger.info("Verbinden %s: keine gueltige Startmeldung, empfangen: %d Byte(s)%s", port, rx_n, ", unlesbare Zeichen" if rx_bad else "")  # v1.33
+        _other = self._other_device_type(port)  # v1.45: die Geräteauswahl hat hier ein anderes MobaLedLib-Gerät erkannt (PicoServo-Tiny ...)
+        if _other:  # v1.45
+            logger.info("Verbinden %s: am Anschluss ist ein anderes MobaLedLib-Geraet (%s), keine LichtMaschine", port, _other)  # v1.45
+            self._msg(tr("Am Anschluss {port} ist ein anderes MobaLedLib-Gerät angeschlossen ({typ}), keine LichtMaschine. Auf ihm läuft eine eigene Firmware, zum Beispiel PicoServo-Tiny für Servos. Mit ihm kann sich das Studio nicht als LichtMaschine verbinden.", port=port, typ=_other) + "\n\n"  # v1.45
+                      + tr("Soll das Gerät wieder als LichtMaschine arbeiten, das MobaLedLib-Programm mit dem Knopf 'Zum Arduino schicken' neu aufspielen. Findet das Hochladen den Pico nicht, den Pico mit gedrückter BOOTSEL-Taste anstecken."),  # v1.45
+                      tr("Keine LichtMaschine an diesem Anschluss"))  # v1.45
+            return False  # v1.45
         if rx_bad:  # v1.33: Zeichen kommen an, sind aber unlesbar: anderes Programm auf dem Geraet oder falsche Baudrate
             _hint = tr("Das Gerät sendet unlesbare Zeichen. Wahrscheinlich läuft darauf ein anderes Programm oder es verwendet eine andere Baudrate (erwartet: 115200).")  # v1.33
         elif rx_n == 0:  # v1.33
@@ -1020,6 +1030,8 @@ class SerialMixin:
         else:  # v1.33
             _hint = tr("Das Gerät antwortet, aber nicht mit der erwarteten Startmeldung.")  # v1.33
         _cable = self._s3_cable_hint(port) if rx_n == 0 else ""  # v1.43: ESP32-S3 mit zwei USB-Steckern
+        if rx_n == 0 and not _cable:  # v1.45
+            _cable = self._pico_no_answer_hint(port)  # v1.45: Pico ohne Antwort: vielleicht läuft eine andere Firmware (PicoServo-Tiny)
         if _cable:  # v1.43
             _hint = _hint + "\n\n" + _cable  # v1.43
         self._msg(tr("Falsche oder keine Antwort vom Gerät.") + "\n\n" + _hint + "\n\n"  # v1.33
@@ -1037,6 +1049,34 @@ class SerialMixin:
             return UD.chip_for_device(port) == "ESP32S3_USB"  # v1.43
         except Exception:                                  # noqa: BLE001  # v1.43
             return False  # v1.43
+
+    @staticmethod
+    def _other_device_type(port):  # v1.45
+        """type laut '~MLLINFO' (M07_COM_Port_New.OTHER_TYPES, zum Beispiel 'PICOSERVO'), wenn die Geräteauswahl am Anschluss ein anderes MobaLedLib-Gerät als eine LichtMaschine erkannt hat; sonst ''."""  # v1.45
+        try:  # v1.45
+            import sys  # v1.45
+            other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.45
+            key = str(port or "").strip().upper()  # v1.45
+            for dev, typ in other.items():  # v1.45: Groß-/Kleinschreibung des Anschlusses egal (COM6/com6)
+                if str(dev).strip().upper() == key and str(typ or "").strip():  # v1.45
+                    return str(typ).strip()  # v1.45
+        except Exception:                                  # noqa: BLE001  # v1.45
+            pass  # v1.45
+        return ""  # v1.45
+
+    @staticmethod
+    def _pico_no_answer_hint(port):  # v1.45
+        """Hinweis, wenn ein Pico (USB-Kennung 2E8A) beim Verbinden nicht antwortet: auf ihm läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny); leer bei allen anderen Geräten."""  # v1.45
+        try:  # v1.45
+            from serial.tools import list_ports  # v1.45
+            for p in list_ports.comports():  # v1.45
+                if str(p.device).upper() == str(port).upper():  # v1.45
+                    if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45
+                        return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45
+                    return ""  # v1.45
+        except Exception:                                  # noqa: BLE001  # v1.45
+            pass  # v1.45
+        return ""  # v1.45
 
     @staticmethod
     def _s3_cable_hint(port):  # v1.43
