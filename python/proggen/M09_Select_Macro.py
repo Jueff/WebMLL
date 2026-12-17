@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.02 (2026-11-27) - M09_Select_Macro.py
+# Datei-Version: 1.03 (2026-12-17) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.02
-# Last Update:    2026-11-27
-# Author:         Harold Linke
+# Version:        1.03
+# Last Update:    2026-12-17
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03 2026-12-17 Multiplexer-Parameterdialog anbinden, Adresse und lokale Eingänge übernehmen.
 #   1.01  2026-11-26  Makro aus der Tabelle Lib_Macros ohne den Kommentar der Zelle (Text nach dem §) lesen: Fehler 'Parameter Val1§Duration 0 not possible nicht gefunden' beim Makro Button; Kopf eingefuegt, davor nicht erfasst
 #   1.02  2026-11-27  Version 5.55: Bei einem neuen Makro wird der LM-Ausgang (LED/Sound Kanal) mit dem der naechsten Zeile darueber voreingestellt, wenn das Makro keinen eigenen Vorgabewert hat
 # ----------------------------------------------------------------------------------------------
@@ -196,8 +197,12 @@ def __Proc_General_With_Other_Par(Macro, Description, LedChannels, Show_Channel,
     Param = Split(Parts(1), ',')
     # IF statement added by Misha 18-4-2020                                   ' 14.06.20: Added from Mishas version
     if Left(Macro, Len('Multiplexer')) == 'Multiplexer':
-        UserForm_Create_Multiplexer = D07.UserForm_Other() #*HL dummy - multiplexer not implemented
-        UserForm_Create_Multiplexer.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels,LED_Channel) # Added LED_Channel by Misha 30-01-2025)
+#         UserForm_Create_Multiplexer = D07.UserForm_Other() #*HL dummy - multiplexer not implemented  # v1.03 (entfallen)
+#         UserForm_Create_Multiplexer.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels,LED_Channel) # Added LED_Channel by Misha 30-01-2025)  # v1.03 (entfallen)
+        global Userform_Res_Address  # v1.03
+        from _web.web_multiplexer import show_parameters  # v1.03
+        result, Userform_Res_Address = show_parameters(str(P01.Cells(P01.ActiveCell().Row, M25.Config__Col).Value), str(P01.Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), str(P01.Cells(P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col).Value), LED_Channel)  # v1.03
+        return result  # v1.03
     else:
         UserForm_Other = D07.UserForm_Other()
         UserForm_Other.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels, Show_Channel, LED_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
@@ -658,9 +663,11 @@ def __SelectMacros_Sub():
             # Changed by Misha 18-4-2020                                       ' 14.06.20: Added from Mishas version
             Parts = Split(Res, ',')
             if Left(MacroName, Len('Multiplexer')) == 'Multiplexer':  # mulitplexer not supported yet
-                P01.CellDict[DstRow, M25.LocInCh_Col] = M80.__Count_Ones(P01.val(Parts(5))) + 1
+#                 P01.CellDict[DstRow, M25.LocInCh_Col] = M80.__Count_Ones(P01.val(Parts(5))) + 1  # v1.03 (entfallen)
+                P01.CellDict[DstRow, M25.LocInCh_Col] = M80.MUX.local_count(Res)  # v1.03
                 # 10.02.21: 20210206 Misha, Added + 1 because there is an zero pattern added.
-                P01.CellDict[P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col].Value = Userform_Res_Address
+#                 P01.CellDict[P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col].Value = Userform_Res_Address  # v1.03 (entfallen)
+                P01.CellDict[DstRow, M25.DCC_or_CAN_Add_Col].Value = Userform_Res_Address  # v1.03
             else:
                 P01.CellDict[DstRow, M25.LocInCh_Col] = P01.val(_with2.Cells(SelRow, M02.SM_LocInCCOL))
             # End Changed by Misha 18-4-2020

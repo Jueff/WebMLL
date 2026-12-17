@@ -1,0 +1,33 @@
+====== Multiplexer im Timeline-Editor ======
+
+Datei-Version: 1.00 (2026-12-17), gilt für MobaLedLib Studio 6.38 mit Multiplexer-Erweiterung.
+
+===== Gruppen zusammenstellen =====
+
+Im Timeline-Editor öffnet die Schaltfläche **Multiplexer** den Editor. **Timeline-Blätter auswählen** übernimmt Kopien aus den sichtbaren Timeline-Blättern. Änderungen an einer solchen Kopie verändern das ursprüngliche Timeline-Blatt nicht.
+
+Eine Gruppe enthält bis zu acht Muster. Alle Muster einer Gruppe benötigen dieselbe Kanalzahl und denselben Startkanal. Bei einem Modul, das mit Grün oder Blau beginnt, muss der Startkanal deshalb in allen zugehörigen Timelines übereinstimmen.
+
+**Timeline laden** akzeptiert MLL_pcf-Dateien und ZIP-Archive. Aus ZIP-Archiven werden nur MLL_pcf-Dateien gelesen. Anschließend können die gewünschten Einträge ausgewählt werden. Bestehende Gruppen bleiben erhalten. Die Dateigröße ist auf 10 MB begrenzt; ZIP-Archive dürfen höchstens 100 Dateien mit zusammen 20 MB entpackter Größe enthalten.
+
+Goto-Muster und einmalige Abläufe werden in dieser Version nicht unterstützt. Deaktivierte Goto-Markierungen eines Timeline-Blatts werden bei der Übergabe nicht als aktive Sprünge behandelt; der Code wird aus den aktuellen Timeline-Einstellungen erzeugt.
+
+===== Synchrone Gruppen und Kombinationen =====
+
+**Synchrone Gruppen** wiederholt dieselbe Musterliste auf weiteren LED-Blöcken. Beispiel: vier LEDs je Gruppe und vier synchrone Gruppen belegen insgesamt 16 LEDs. Die einstellbare Anzahl ist auf 50 begrenzt; zusätzlich gelten die LED- und Kanalgrenzen des Zielsystems.
+
+**An Studio senden** bietet die aktuelle Gruppe oder eine Kombination mehrerer Gruppen an. Bei einer Kombination hat jede ausgewählte Gruppe ihre eigene Musterliste und Umschaltzeit. Alle Gruppen teilen sich eine Freigabe. Der Name ist editierbar, das Präfix **Multiplexer_** bleibt fest.
+
+===== Simulation und Verwaltung =====
+
+**Simulieren** startet die aktuelle Gruppe. Die Wiedergabeschaltfläche einer Musterzeile testet nur dieses Muster; dieselbe Schaltfläche stoppt den Test wieder. Beim Start eines anderen Musters wird die laufende Simulation beendet. Die Vorschau kommuniziert nicht mit einer LichtMaschine. Analoge Übergänge sind vereinfacht dargestellt und ersetzen keinen Hardwaretest.
+
+Änderungen werden automatisch im Datenordner des aktiven Studio-Arbeitsbereichs in **Multiplexer.ini** gesichert. **Speichern** sichert den Arbeitsstand ausdrücklich. **Import / Export** übernimmt oder exportiert Multiplexer-INI-Dateien, einschließlich gespeicherter Kombinationen. Dieser INI-Import ist vom Laden einzelner Timeline-Dateien getrennt.
+
+**Gespeicherte Multiplexer** verwaltet die Einträge, die auch in der Makroauswahl verfügbar sind. Beim Löschen eines gespeicherten Eintrags wird eine INI-Sicherung angelegt. Tabellen, die dieses Makro verwenden, benötigen den Eintrag weiterhin.
+
+Die Gruppenreiter unten bieten ein Kontextmenü zum Umbenennen, Duplizieren, Verschieben, Verstecken und Ändern der Reiterfarbe.
+
+===== An die LichtMaschine übertragen =====
+
+Nach **An Studio senden** steht das erzeugte Multiplexer-Makro im Programmgenerator zur Verfügung. Dort werden Zielzeile und gegebenenfalls DCC-Adresse oder Schalter festgelegt. Die eigentliche Übertragung erfolgt über die vorhandenen Studio-Funktionen und die ausgewählte LichtMaschine.

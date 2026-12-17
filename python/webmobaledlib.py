@@ -9141,6 +9141,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v1.39
 #                 patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28 (entfallen)
                 patt_state["view"] = web_timeline.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28
+                patt_state["view"].mux_to_generator = lambda: tabs.set_value("pg")  # v6.39
             except Exception:  # noqa: BLE001  # v1.39
                 logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
                 ui.label("Der Timeline Editor konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe \u2192 Logfile anzeigen).").classes("text-negative")  # v1.39
@@ -10018,6 +10019,7 @@ def main():
               f"  netsh advfirewall firewall add rule name=\"webMobaLedLib\" dir=in action=allow protocol=TCP localport={args.port} profile=private\n")  # v1.66
     # for url, folder in (("/mll_images", "images"), ("/mll_icons", "icons")):     # Symbole fuer Toolbar und Makrobaum  # v2.57 (entfallen)
     # for url, folder in (("/mll_images", "images"), ("/mll_icons", "icons"), ("/mll_icons_gross", "icons_gross")):     # Symbole fuer Toolbar und Makrobaum  # v2.68 (entfallen)
+    nicegui_app.add_static_files("/mux-icons", os.path.join(here, "_web", "mux_icons"))  # v6.39
     for url, folder in (("/mll_images", "images"), ("/mll_images_btn", "images_btn"), ("/mll_icons", "icons"), ("/mll_icons_gross", "icons_gross")):     # Symbole fuer Toolbar und Makrobaum  # v2.68
         if os.path.isdir(os.path.join(here, folder)):
             nicegui_app.add_static_files(url, os.path.join(here, folder))

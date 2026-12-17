@@ -1,11 +1,12 @@
-# Datei-Version: 1.13 (2026-12-13) - web_timeline.py
+# Datei-Version: 1.14 (2026-12-17) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.13
-# Last Update: 2026-12-13
+# Version: 1.14
+# Last Update: 2026-12-17
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.14 2026-12-17 Multiplexer-Code aus aktuellen Timeline-Einstellungen statt gespeichertem Ergebnis erzeugen.
 #   1.13 2026-12-13 Nach Übertragen/Abrufen zum regulären Timeline-Reiter zurückkehren.
 #   1.12 2026-12-11 moosbewohner: Bild-Kontextmenü mit Verschiebung um eine Spalte ergänzen.
 #   1.11 2026-12-10 moosbewohner: Neue Timeline mit Auswahl leer/Kopie/Abbrechen. Mehrere Timelines mit Auswahl und abschließender Bestätigung löschen. Export alte Version als zweite Dateiformat-Auswahl für Excel. Produktname in der Exportauswahl/Meldung vereinheitlicht. Abrufen mit Ersetzen/Neues Blatt und expliziter Zielauswahl. Neue Importblätter initialisieren und Blattversion nach Neuladen synchronisieren. Timeline abrufen: nach abgeschlossener Zeilenauswahl das importierte Blatt laden. Spezialmodus-Kopfknopf auf Anwenderwunsch ausblenden. Neue Einzelicons für Timeline übertragen und abrufen verwenden. Neue Anwendericons, Beispiele statt Optionen und Spezialmodus zurück in der Kopfzeile. Goto-Kopfknopf entfernen, Spezialmodule unter Optionen erreichbar. Dateiimport und aktueller/ausgewählter Timeline-Export direkt in der Werkzeugleiste. v38-Aktivierungsfehler vor Simulation und Übertragen abweisen. Spezialmodule und originale Goto-Parameterdialoge an Timeline angebunden.
@@ -33,6 +34,7 @@ import logging  # v1.00
 from nicegui import ui  # v1.00
 from _web import web_pattgen  # v1.00
 from _web.timeline_editor import TimelineEditor  # v1.00
+from _web.timeline_editor import GotoActivation  # v1.14
 from _web.timeline_bridge import read_pattern, write_pattern, fingerprint  # v1.00
 from _web.web_i18n import tr  # v1.00
 
@@ -72,6 +74,7 @@ TIMELINE_TOOLS = (  # v1.02
     ('Export','Timeline_export.png','','','export_timeline_file'),  # v1.11
 #     ('Optionen','Btn_Options.png','','','on_options'),  # v1.11  # v1.11 (entfallen)
     ('Beispiele','Examples_load.png','','','on_examples'),  # v1.11
+    ('Multiplexer','Timeline_multiplexer.png','','','on_multiplexer'),  # v1.14
 )  # v1.02
 
 # class TimelineView(web_pattgen.PatternView):  # v1.00  # v1.09 (entfallen)
@@ -513,6 +516,44 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 #             await self.timeline_modules()  # v1.11  # v1.11 (entfallen)
 #         ui.separator()  # v1.11  # v1.11 (entfallen)
 #         ui.button(tr('Spezialmodule'),on_click=open_modules).props('outline no-caps')  # v1.11  # v1.11 (entfallen)
+
+    def mux_sheets(self):  # v1.14
+        if self.editor is not None:  # v1.14
+            self.editor.commit()  # v1.14
+        names = set(self.timeline_names())  # v1.14
+        with self.page.activated():  # v1.14
+            for name in self.visible_names():  # v1.14
+                if name not in names:  # v1.14
+                    continue  # v1.14
+                ws = self.page.find_sheet(name)  # v1.14
+                if ws is not None:  # v1.14
+                    try:  # v1.14
+                        model = read_pattern(self.page, ws)  # v1.14
+                        if model.goto_mode == GotoActivation.NONE:  # v1.14
+                            for step in model.steps:  # v1.14
+                                step.goto = ""  # v1.14
+                        compiler = object.__new__(TimelineEditor)  # v1.14
+                        compiler.pattern, compiler.result_provider = model, None  # v1.14
+                        code = compiler.result_text()  # v1.14
+                    finally:  # v1.14
+                        self.page.use(self.ws)  # v1.14
+                    yield name, name == self.ws.Name, code  # v1.14
+
+    def on_multiplexer(self):  # v1.14
+        if not hasattr(self, 'mux_dialog'):  # v1.14
+            from _web import multiplexer_app  # v1.14
+            ui.add_css(multiplexer_app.CSS)  # v1.14
+            def transfer():  # v1.14
+                self.mux_dialog.close()  # v1.14
+                self.mux_to_generator()  # v1.14
+            with ui.dialog().props('maximized') as dialog:  # v1.14
+                with ui.card().classes('mux-editor no-wrap gap-2').style('overflow:auto'):  # v1.14
+                    ui.button(tr('Timeline Editor'), icon='arrow_back', on_click=dialog.close).props('no-caps outline').classes('self-start shrink-0')  # v1.14
+                    editor = multiplexer_app.Editor(transfer, self.mux_sheets)  # v1.14
+                    editor.view.style('flex-shrink:0')  # v1.14
+                    dialog.on('hide', editor.stop)  # v1.14
+            self.mux_dialog = dialog  # v1.14
+        self.mux_dialog.open()  # v1.14
 
     def on_examples(self):  # v1.11
         self.on_options()  # v1.11
