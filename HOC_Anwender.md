@@ -1,9 +1,15 @@
-Datei-Version: 1.233 (2026-12-17) - HOC_Anwender.md
-Stand: Version 6.39
+Datei-Version: 1.234 (2026-12-17) - HOC_Anwender.md
+Stand: Version 6.40
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.40 (2026-12-17): Meldung bei Pico mit anderer Firmware
+
+Korrekturen:
+- Steckt am gewählten Anschluss keine LichtMaschine, sondern ein anderes MobaLedLib-Gerät (zum Beispiel ein Pico mit der Servo-Firmware PicoServo-Tiny), sagt die Meldung beim Verbinden das jetzt deutlich und nennt den Weg zurück zur LichtMaschine.
+- Antwortet ein Pico beim Verbinden nicht, weist die Meldung auf eine mögliche andere Firmware und die BOOTSEL-Taste hin.
 
 ## Version 6.39 (2026-12-17): Übersetzungen
 

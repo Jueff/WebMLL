@@ -346,3 +346,4 @@ python/test_simulator_hinweis.py
 python/test_verbindungstyp_s3.py
 python/_web/web_i18n.py
 python/test_i18n_tooltip.py
+python/test_other_device_connect.py
