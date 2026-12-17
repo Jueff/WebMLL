@@ -1,4 +1,10 @@
+// ESP32WifiUsb.h - WLAN-Einrichtung ueber die USB-Schnittstelle (Zeilen mit '!' Praefix, nur ESP32 mit MLL_OTA_SAVED_WIFI)
+// Version 1.01 (2026-12-15, Jürgen Winkler): #include <WiFi.h> eingefuegt (die Datei braucht WiFi nicht mehr vom OTA-Prefix). Die Antworten (!MLLWIFI ...) gehen ueber MllReplyLine (MLLAdminCommunication.h): jede Zeile ein einziges write mit flush.
+//                            Vorher wurden die Zeilen in Teilen per print/println gesendet (entfallen: die Einzelausgaben und der Hex-printf je Byte). Zeilen mit '// v1.01'.
+//                            Kopf neu eingefuegt; der Stand davor hatte keinen Kopf.
 #pragma once
+
+#include <WiFi.h>  // v1.01
 
 // USB-only provisioning. Hex encoding keeps SSIDs and passwords out of the line framing.
 static char wifiUsbLine[210];
@@ -48,15 +54,15 @@ static bool WifiUsbReceive(char ch)
         {
             String ssid = WiFi.SSID(i);
             if (!ssid.length()) continue;
-            Serial.print("!MLLWIFI NET ");
-            Serial.print(WiFi.RSSI(i));
-            Serial.print(' ');
-            for (size_t j = 0; j < ssid.length(); ++j)
-                Serial.printf("%02x", static_cast<unsigned char>(ssid[j]));
-            Serial.println();
+            char Hex[65];  // v1.01: SSID als Hex, hoechstens 32 Bytes
+            size_t j = 0;  // v1.01
+            for (; j < ssid.length() && j < 32; ++j)  // v1.01
+                snprintf(Hex + 2 * j, 3, "%02x", static_cast<unsigned char>(ssid[j]));  // v1.01
+            Hex[2 * j] = 0;  // v1.01
+            MllReplyLine(Serial, "!MLLWIFI NET %d %s", WiFi.RSSI(i), Hex);  // v1.01
         }
         WiFi.scanDelete();
-        Serial.println(count < 0 ? "!MLLWIFI ERROR Scan" : "!MLLWIFI DONE");
+        MllReplyLine(Serial, "%s", count < 0 ? "!MLLWIFI ERROR Scan" : "!MLLWIFI DONE");  // v1.01
     }
     else if (!wifiUsbOverflow && !strncmp(wifiUsbLine, "MLLWIFI JOIN ", 13) && !wifiUsbDeadline)
     {
@@ -75,7 +81,7 @@ static bool WifiUsbReceive(char ch)
                 memset(password, 0, sizeof(password));
             }
         }
-        if (!wifiUsbDeadline) Serial.println("!MLLWIFI ERROR Eingabe");
+        if (!wifiUsbDeadline) MllReplyLine(Serial, "!MLLWIFI ERROR Eingabe");  // v1.01
     }
     memset(wifiUsbLine, 0, sizeof(wifiUsbLine));
     return true;
@@ -86,11 +92,10 @@ static void WifiUsbPoll()
     if (!wifiUsbDeadline) return;
     if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0))
     {
-        Serial.print("!MLLWIFI IP ");
-        Serial.println(WiFi.localIP());
+        MllReplyLine(Serial, "!MLLWIFI IP %s", WiFi.localIP().toString().c_str());  // v1.01
     }
     else if (static_cast<int32_t>(millis() - wifiUsbDeadline) >= 0)
-        Serial.println("!MLLWIFI ERROR Keine WLAN-Verbindung");
+        MllReplyLine(Serial, "!MLLWIFI ERROR Keine WLAN-Verbindung");  // v1.01
     else return;
     wifiUsbDeadline = 0;
 }
