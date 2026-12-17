@@ -1,5 +1,7 @@
+// Datei-Version: ExtLoop 1.00 (2026-12-17, Jürgen Winkler): extensions.loop() läuft am Ende von MLLMainLoop() im Thread von MobaLedLib.Update() (Nano/Pico: aus loop(), ESP32: im MLLTask),
+//                extensions.loop2() läuft nur auf dem ESP32 in loop() (Kern 1). Vorher: loop() in loop(), loop2() im MLLTask. Zeilen mit '// v6.38'. Entfallen: die alten Aufrufe.
 // Datei-Version: ShowColor 1.00 (2026-12-16, Jürgen Winkler): controller.clearLeds(256) im Zweig ohne SETUP_FASTLED durch controller.showColor(CRGB(0, 0, 0), 256, 0) ersetzt.
-//                Zeilen mit '// v6.37'. Entfallen: clearLeds(256).
+//                Zeilen mit '// v6.38'. Entfallen: clearLeds(256).
 // Datei-Version: USB 1.00 (2026-12-14, Jürgen Winkler): ESP32-S3 mit Serial am nativen USB (HWCDC, ARDUINO_USB_CDC_ON_BOOT=1, ARDUINO_USB_MODE=1): setup() setzt Serial.setTxTimeoutMs(1000).
 //                Der Treiber verwirft sonst nach 100 ms ohne Abholen durch den Rechner (connected = false) Teile der Antwortzeilen. Zeilen mit '// v6.36'. Entfallen: nichts.
 // Datei-Version: Identify 1.07 (2026-12-11, Jürgen Winkler): ESP32/Pico ohne Konfigurationsdatei (kein schnelles Update): MLL_IDENTIFY schaltet ~MLLIDENT und ~MLLINFO ein
@@ -1575,7 +1577,7 @@ void setup(){
 		CLEDController& controller = FastLED.addLeds<NEOPIXEL, LED_DO_PIN>(leds, NUM_LEDS); // Initialize the FastLED library
 	#endif
 
-    controller.showColor(CRGB(0, 0, 0), 256, 0);   // v6.37: löscht die LED-Kette ohne leds[] (statt clearLeds(256))
+    controller.showColor(CRGB(0, 0, 0), 256, 0);   // v6.38: löscht die LED-Kette ohne leds[] (statt clearLeds(256))
 
     #ifdef COLOR_CORRECTION                                                                                   // 17.04.20:  New feature from Juergen
       controller.setCorrection(COLOR_CORRECTION); // Attention: Can't be used with Servos, Sound Modules, Charliplexing, ...
@@ -2148,8 +2150,8 @@ void loop(){
 #ifdef Additional_Loop_Proc2						// 08.10.21: Juergen: add low priority loop, on multi core platforms running on separate core
   Additional_Loop_Proc2();                                                                                        // 26.09.21: Juergen
 #endif
-#if defined(MLL_EXTENSIONS_COUNT)
-  extensions.loop(MobaLedLib);
+#if defined(ESP32) && defined(MLL_EXTENSIONS_COUNT)                                                           // v6.38: loop2() der Erweiterungen auf Kern 1 (ESP32), also nicht im Thread von MobaLedLib.Update()
+  extensions.loop2(MobaLedLib);
 #endif
 }
 
@@ -2166,9 +2168,6 @@ void MLLTask( void * parameter )
 #endif
     yield();
     delay (1);
-#if defined(MLL_EXTENSIONS_COUNT)
-    extensions.loop2(MobaLedLib);
-#endif
   }
 }
 #endif
@@ -2252,4 +2251,8 @@ void MLLMainLoop(){
   #if defined SEND_INPUTS                                                                                     // 28.11.20: Juergen 21.03.23: move after Update_LED2Var to avoid sending two changes
      Send_Inputs('*', false);
   #endif
+
+#if defined(MLL_EXTENSIONS_COUNT)                                                                             // v6.38: loop() der Erweiterungen im Thread von MobaLedLib.Update() (ESP32: MLLTask, Nano/Pico: loop())
+  extensions.loop(MobaLedLib);
+#endif
 }
