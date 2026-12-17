@@ -81,3 +81,6 @@ python/csv/PA_Languages.csv
 python/test_i18n_tooltip.py
 wiki/webmobaledlib/pg_arduino.txt
 python/test_other_device_connect.py
+python/_web/web_log.py
+python/_web/web_dialogs.py
+python/test_schon_uebertragen.py
