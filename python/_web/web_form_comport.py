@@ -1,12 +1,13 @@
-# Datei-Version: 1.59 (2026-12-15) - web_form_comport.py
+# Datei-Version: 1.60 (2026-12-16) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.59
-# Last Update:    2026-12-15
+# Version:        1.60
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.60  2026-12-16  Chip-Prüfung (esptool) über die gemeinsame Funktion web_serial.verify_esp32_chip (unter der Anschluss-Sperre, einmal je Anschluss; dieselbe Prüfung macht das Verbinden, wenn die Info ausbleibt): kein PermissionError mehr, wenn gleichzeitig ein Befehl an den Anschluss geht. Zeilen mit '# v1.60'
 #   1.59  2026-12-15  LichtMaschine Pro mit ESP32-S3: bei OK stellt _apply_esp32_chip die Build-Optionen nach dem Chip des gewaehlten Anschlusses ein (USB-Kennung, headless_usb_detect.chip_for_port); der Anwender waehlt weiter nur LichtMaschine Pro; die Spalte Typ der Geraeteauswahl zeigt ESP32-S3 statt ESP32: nach platform=ESP32S3 in ~MLLINFO (Firmware), sonst nach der USB-Kennung 303A (_port_chips); bei einem Wechsel des Anschlusses prueft esptool den Chip einmal (_verify_esp32_chip); hat die Firmware schon auf ~MLLINFO geantwortet (platform=ESP32 oder ESP32S3), entfaellt esptool, es bleibt der Fallback ohne Antwort. Zeilen mit '# v1.59'
 #   1.58  2026-12-15  Geraeteauswahl der Lichtmaschine: der gespeicherte Anschluss steht nur noch als Zeile 'offline' in der Liste, wenn kein waehlbares Geraet angeschlossen ist (sonst verwirrt ein nicht angestecktes Geraet). Zeilen mit '# v6.32'
 #   1.57  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -1004,8 +1005,8 @@ def make_class(Base):
             """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und fuer diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Laeuft im Hintergrund.
             Der Anschluss wird vorher getrennt, falls das Programm damit verbunden ist (esptool braucht ihn). Schlaegt die Pruefung fehl, gilt weiter die USB-Kennung. True, wenn der Chip bestaetigt wurde."""  # v1.59
             try:  # v1.59
-                from headless import headless_usb_detect as UD  # v1.59
-                from headless import headless_esp32_ota as OTA  # v1.59
+                # from headless import headless_usb_detect as UD  # v1.59  # v1.60 (entfallen)
+                # from headless import headless_esp32_ota as OTA  # v1.59  # v1.60 (entfallen)
                 try:  # v1.59
                     import mlpyproggen.Prog_Generator as PG  # v1.59
                     c = PG.global_controller  # v1.59
@@ -1013,13 +1014,15 @@ def make_class(Base):
                         c.disconnect()  # v1.59
                 except Exception:                                      # noqa: BLE001  # v1.59
                     logger.debug("Trennen vor der Chip-Pruefung fehlgeschlagen", exc_info=True)  # v1.59
-                import proggen.M28_Diverse as M28  # v1.59
-                import proggen.M08_ARDUINO as M08  # v1.59
-                pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.59
-                chip = OTA.detect_chip(dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.59
-                logger.info("Chip-Pruefung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.59
-                UD.set_verified_chip(dev, chip)  # v1.59
-                return bool(chip)  # v1.59
+                # import proggen.M28_Diverse as M28  # v1.59  # v1.60 (entfallen)
+                # import proggen.M08_ARDUINO as M08  # v1.59  # v1.60 (entfallen)
+                # pio = M08.Find_PIO() if M28.Is_PlatformIO() else None  # v1.59  # v1.60 (entfallen)
+                # chip = OTA.detect_chip(dev, lambda text: logger.info("esptool: %s", str(text).strip()[:400]), pio=pio)  # v1.59  # v1.60 (entfallen)
+                # logger.info("Chip-Pruefung mit esptool an %s: %s", dev, chip or "nicht bestimmt (es gilt die USB-Kennung)")  # v1.59  # v1.60 (entfallen)
+                # UD.set_verified_chip(dev, chip)  # v1.59  # v1.60 (entfallen)
+                # return bool(chip)  # v1.59  # v1.60 (entfallen)
+                from _web import web_serial as WS  # v1.60
+                return WS.verify_esp32_chip(dev)  # v1.60: dieselbe Prüfung wie beim Verbinden, unter der Anschluss-Sperre
             except Exception:                                          # noqa: BLE001  # v1.59
                 logger.exception("Chip-Pruefung mit esptool fehlgeschlagen")  # v1.59
                 return False  # v1.59

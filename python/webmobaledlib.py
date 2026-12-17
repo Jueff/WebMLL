@@ -8009,7 +8009,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
         with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
-            await _connect_usb_command()  # v4.26
+            # await _connect_usb_command()  # v4.26  # v6.37 (entfallen: zeigte bei Fehlern den Dialog 'Falsche oder keine Antwort', obwohl niemand verbinden wollte)
+            await run.io_bound(lambda: _silent_connect(None, False, chip_check=True))  # v6.37: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
             after_connect()  # v4.26
 
     web_dialogs._bridge["auto_connect"] = auto_connect_after_detect  # v4.04
@@ -8075,12 +8076,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except Exception:                                  # noqa: BLE001  # v4.14
             return False  # v4.14
 
-    def _silent_connect(port=None, wlan=None, dtr=None, esp32=None, verify=None):  # v4.14, v5.42
+    def _silent_connect(port=None, wlan=None, dtr=None, esp32=None, verify=None, chip_check=False):  # v4.14, v5.42  # v6.37: chip_check
         """Im Hintergrund-Thread: ohne Dialoge verbinden (ctrl.connect_silent: unter der Verbindungs-Sperre; eine schon offene Verbindung bleibt, es entsteht nie eine zweite).
         esp32=(Adresse, Passwort): per WLAN, sonst USB (port) bzw. wie ctrl.connect. verify: Funktion ohne Argument, False = wieder trennen."""  # v4.14, v5.42
         # ctrl.quiet, ctrl.dtr_override = True, dtr  # v4.14  # v5.42 (entfallen: gemeinsame Attribute, zwei gleichzeitige Aufrufe stoerten sich; jetzt in ctrl.connect_silent unter der Sperre)
         try:  # v4.14
-            return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify))  # v5.42
+            # return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify))  # v5.42  # v6.37 (entfallen)
+            return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify, chip_check=chip_check))  # v6.37
         except Exception:                                  # noqa: BLE001  # v4.14
             logger.info("Stilles Verbinden fehlgeschlagen", exc_info=True)  # v4.14
             return False  # v4.14

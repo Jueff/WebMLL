@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-15) - serial_transport.py
+# Datei-Version: 1.02 (2026-12-16) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.01
-# Last Update:    2026-12-15
+# Version:        1.02
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-16  locked_call: Aufruf unter PORT_ACCESS_LOCK (Chip-Prüfung mit esptool in der Geräteauswahl, web_form_comport 1.60). Ident, Verbinden und Chip-Prüfung teilen sich damit eine Sperre. Zeilen mit '# v1.02'
 #   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: gemeinsame Regeln und Werkzeuge der seriellen Verbindung zur LichtMaschine, aus web_serial.py und M07_COM_Port_New.py herausgelöst:
 #                     Policy (Wiederholung, Pause je Zeichen, Pause nach der Nachricht, DTR beim Öffnen je Plattform wie Excel 3.6.0), TxItem und write_item (der Sendeschritt),
@@ -63,6 +64,12 @@ TX_QUEUE_MAX = 20                              # Rückfall für TxQueueMax (Plat
 # Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 PORT_ACCESS_LOCK = threading.RLock()
+
+
+def locked_call(func, *args, **kwargs):  # v1.02: Aufruf unter PORT_ACCESS_LOCK, zum Beispiel esptool (Chip-Prüfung der Geräteauswahl) neben MLLIDENT und Verbinden: nie zwei Zugriffe auf denselben Anschluss
+    """func(*args, **kwargs) unter PORT_ACCESS_LOCK ausführen. Reihenfolge der Sperren beachten: zuerst SerialMixin._conn_lock, dann diese Sperre."""  # v1.02
+    with PORT_ACCESS_LOCK:  # v1.02
+        return func(*args, **kwargs)  # v1.02
 
 
 # ------------------------------------------------------------------------------------------ Plattform
