@@ -1,9 +1,9 @@
-# Datei-Version: 1.15 (2026-12-13) - M39_Simulator.py
+# Datei-Version: 1.16 (2026-12-16) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.14
-# Last Update:    2026-12-13
+# Version:        1.16
+# Last Update:    2026-12-16
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -25,6 +25,7 @@
 #   1.13  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.15  2026-12-13  Setup uebertragen baut den Simulator nicht mehr neu; nur Setup simulieren (Knopf) darf neu bauen, sonst wird der vorhandene Cache genommen
 #   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
+#   1.16  2026-12-16  Hinweis zu Extensions ohne Simulator (_win_own_dll): Log und Dialog nur bei Setup simulieren (Knopf); die Pruefung beim Start und AnAus melden ihn nicht mehr, ein Hinweisfenster erscheint also nicht mehr einmal je Sitzung beim Start. Zeilen mit '# v1.16'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -312,7 +313,8 @@ def _win_own_dll():  # v1.13 Windows: eigene Bibliothek (g++) immer bevorzugt; o
     if dest is None and _sim_problem and _sim_has_ext:  # v1.13: Hinweis nur, wenn Extensions wirklich laufen sollen
         # v1.13: vorkompilierte Version ohne Extensions (Configuration\x64|x86\MobaLedLibWrapper.dll), Benutzer informieren
         _sim_warning = M09.Get_Language_Str('Die Extensions laufen im Simulator nicht. Es wird die vorkompilierte Version ohne Extensions verwendet.') + "\n" + _sim_problem  # v1.13
-        if _sim_override == 3 or not _fallback_notified:  # v1.15: Setup simulieren zeigt Log und Dialog immer, sonst einmal pro Sitzung
+        # if _sim_override == 3 or not _fallback_notified:  # v1.15: Setup simulieren zeigt Log und Dialog immer, sonst einmal pro Sitzung  # v1.16 (entfallen)
+        if _sim_override == 3:  # v1.16: nur Setup simulieren zeigt Log und Dialog; die Pruefung beim Start (IsSimualtorAvailable) und AnAus nicht. Ohne Dialog meldet UploadToSimulator den Hinweis im Log, wenn der Simulator laeuft.  # v1.16
             _fallback_notified = True  # v1.13
             Debug.Print(_sim_warning)  # v1.13
             _Log(_sim_warning, "Error")  # v1.13
