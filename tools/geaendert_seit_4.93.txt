@@ -337,3 +337,10 @@ python/test_haenger_waechter.py
 python/test_pinbereiche.py
 python/test_plattform_ansicht.py
 python/test_goto_act_workbook.py
+python/LEDs_AutoProg/ESP32DeviceConnection.h
+python/LEDs_AutoProg/ESP32WifiUsb.h
+python/test_chip_lock.py
+python/test_esp32s3_startmeldung.py
+python/test_geraeteauswahl_typwechsel.py
+python/test_simulator_hinweis.py
+python/test_verbindungstyp_s3.py

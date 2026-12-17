@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-11-30) - web_usb_list.py
+# Datei-Version: 1.02 (2026-12-16) - web_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_usb_list.py
 # Path:           _web/web_usb_list.py
-# Version:        1.01
-# Last Update:    2026-11-30
+# Version:        1.02
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-16  Fix: Umlaute in den Namen der USB-Geraete (Windows) waren kaputt ('Standardm„áige', 'Eingabeger„t'). PowerShell schreibt in der
+#                     OEM-Codepage (cp850), text=True las mit cp1252. Jetzt schreibt PowerShell UTF-8-Bytes und die Ausgabe wird als UTF-8 gelesen. Zeilen mit '# v1.02'
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-28  Neu: Menue Werkzeuge, Liste der USB Geraete: die seriellen USB-Anschluesse mit den Daten, nach denen detectionRules (csv/Lichtmaschinen_prop.json)
 #                     filtert (VID, PID, Beschreibung, Hersteller, Produkt, Hardware-Kennung), Seriennummer, den passenden Regel-Sets und Lichtmaschinen
@@ -72,10 +74,14 @@ def _int16(text):
 
 def _windows_usb():
     """Windows: PnP-Geraete mit einer Kennung USB\\VID_xxxx&PID_xxxx (Hubs und Controller ohne VID fehlen)"""
-    cmd = ("Get-CimInstance Win32_PnPEntity | Where-Object { $_.DeviceID -like 'USB\\VID_*' } | "
-           "Select-Object Name, DeviceID, Manufacturer | ConvertTo-Json -Compress")
-    out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, text=True, timeout=TIMEOUT,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    # v1.02: Ausgabe als UTF-8-Bytes direkt auf den Standardausgang schreiben (unabhaengig von der Konsolen-Codepage)
+    cmd = ("$json = Get-CimInstance Win32_PnPEntity | Where-Object { $_.DeviceID -like 'USB\\VID_*' } | "  # v1.02
+           "Select-Object Name, DeviceID, Manufacturer | ConvertTo-Json -Compress; "  # v1.02
+           "$bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$json); "  # v1.02
+           "$stdout = [Console]::OpenStandardOutput(); $stdout.Write($bytes, 0, $bytes.Length); $stdout.Flush()")  # v1.02
+    raw = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=TIMEOUT,  # v1.02
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout  # v1.02
+    out = raw.decode("utf-8", errors="replace")  # v1.02: text=True haette mit cp1252 gelesen (ä wurde zu „, ß zu á)
     data = json.loads(out) if out.strip() else []
     res = []
     for e in (data if isinstance(data, list) else [data]):

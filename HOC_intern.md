@@ -1,11 +1,73 @@
-Datei-Version: 1.230 (2026-12-17) - HOC_intern.md
-Stand: Version 6.37
+Datei-Version: 1.231 (2026-12-17) - HOC_intern.md
+Stand: Version 6.38
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.38 (2026-12-17): Pull Requests 202 bis 213 (Jueff)
+
+Anlass: Pull Requests 202 bis 213 von Jueff, übernommen auf Wunsch von Harold (2026-12-17). Zusammengeführt in der Reihenfolge 202 bis 213. Alle PRs gingen von 6.36 aus und markierten mit `# v6.37`; da 6.37 schon vergeben ist, sind die Zeilen in `webmobaledlib.py` und `LEDs_AutoProg.ino` auf `v6.38` umgestellt, in den übrigen Dateien auf die Dateiversion. Konflikte: `headless/headless_usb_detect.py` (204 und 206 beide 1.05: 206 wird 1.06), `_web/web_form_comport.py` (208 und 209 beide 1.60: 209 wird 1.61), `serial_transport.py` (208 und 210 beide 1.02: 210 wird 1.03), `LEDs_AutoProg.ino` (Kopfzeilen von 211 und 213 beide übernommen).
+
+**PR 202, Simulator-Hinweis:** Der Hinweis „Die Extensions laufen im Simulator nicht“ (Extensions konfiguriert, kein Simulator mit Extensions baubar) erscheint nur noch bei „Setup simulieren“ (`_sim_override == 3`), nicht mehr beim Start oder beim Ein- und Ausschalten.
+
+**PR 203, Startblatt aktivieren:** Beim Start wird das zuletzt benutzte Blatt nicht nur gewählt, sondern auch aktiviert (`state["ws"].Activate()`). Vorher blieb ActiveSheet auf DCC und die Statusanzeige zeigte dessen Typ (zum Beispiel „Pico“ statt ESP32-S3).
+
+**PR 204, Pro-S3:** Neu `headless_usb_detect.display_name`. Bei Typ „Pro“ und bekanntem Anschluss bestimmt der Chip den Namen in der Statusanzeige („Verbunden mit Pro-S3/COM25“), nur mit der Einstellung ESP32-S3 Unterstützung.
+
+**PR 205, Umlaute in der Liste der USB Geräte:** PowerShell schreibt das JSON als UTF-8-Bytes, Python liest UTF-8 (vorher cp850 gegen cp1252: „Eingabeger„t“).
+
+**PR 206, CH343 kein Nano:** Der Ausschluss des CH343 (1A86:55D3) bei Nano (AM328) und Uno gilt auch ohne die Einstellung ESP32-S3 (`csv/Lichtmaschinen_prop.json` 1.16, `DEFAULT_RULES`). Ohne Einstellung steht der Anschluss unter „unbekannt“. **Bei der Übernahme geändert:** Der PR hatte in `match_filter` die s3-Bedingung für alle Ausschlüsse entfernt; damit galt auch der Ausschluss des nativen USB (303A) bei den schwachen Filtern immer, entgegen der PR-Beschreibung, und `test_esp32s3` schlug fehl. Die Bedingung bleibt; der CH343-Ausschluss hat kein `s3` mehr und gilt damit immer. Tests `test_esp32s3` (1.02) und `test_hardware_type` (1.06) auf das neue Verhalten angepasst.
+
+**PR 207, MllReplyLine (Firmware):** `MllReplyLine(port, Format, ...)` baut die Zeile selbst mit `vsnprintf` (ein Puffer `MLL_CFG_LINE_MAX`, ein `write` mit `flush`). INFO/ACK in `MLLDynConfig.h`, alle `!MLLWIFI`-Antworten in `ESP32WifiUsb.h` (neu `#include <WiFi.h>`) und Nonce/OK in `ESP32DeviceConnection.h` nutzen sie. Hinweis von Jueff: Die OTA-Variante des ESP32 linkte in seiner isolierten Kopie nicht (setup/loop fehlen), Ursache offen.
+
+**PR 208, Autoconnect ohne Dialog, Chip-Prüfung unter der Sperre:** Nach „Board und USB Port erkennen“ verbindet das Programm still (`_silent_connect(None, False, chip_check=True)`) statt über den Befehl Verbinden mit Dialogen. Neu `web_serial.chip_check_needed` und `verify_esp32_chip` (esptool unter `PORT_ACCESS_LOCK` über `serial_transport.locked_call`, höchstens einmal je Anschluss und Programmlauf); die Geräteauswahl nutzt dieselbe Funktion. **Bei der Übernahme geändert:** `_silent_connect` übergibt `chip_check` nur, wenn es gesetzt ist (sonst scheiterte `test_sheet_connection`, dessen Ersatz-Controller das Argument nicht kennt; die übrigen Aufrufe bleiben unverändert).
+
+**PR 209, Geräte anderer Typen in der Geräteauswahl:** Mit „Unbekannte Ports anzeigen“ erscheinen auch Geräte anderer Typen (Classic, Pro, Pico) und unbekannte Anschlüsse. Bei OK mit einem Gerät eines anderen Typs fragt ein Dialog, welche LichtMaschine es ist (Auswahl nach `devices.detect`, Namen wie im Menü der Hardware Optionen); OK stellt das Board um und speichert das Gerät im Blatt. Neu `web_form_options.device_list`, `store_sheet_device`, gemeinsamer Dialograhmen `ask_dialog`.
+
+**PR 210, Startmeldung ESP32S3:** Der Generator schreibt bei einem S3-Blatt `ESP32S3` in die Startmeldung. `serial_transport` kennt `BOARD_ESP32S3`, nimmt die Sendeparameter über `fallback_key` vom ESP32, und `type_mismatch` sieht ESP32 und ESP32S3 als eine Familie. `_connected_type` liefert `ESP32S3`. Ersetzte Zeilen bei der Übernahme als `(entfallen)` ergänzt.
+
+**PR 211, showColor:** Die LED-Kette wird beim Start ohne `SETUP_FASTLED` mit `controller.showColor(CRGB(0,0,0), 256, 0)` gelöscht statt mit `clearLeds(256)` (soll mit FastLED 3.10 über `leds[]` hinaus schreiben).
+
+**PR 212, MLLIDENT nur an ESP32 und Pico:** `_Ident_Send_Now` sendet nur bei Board `esp32` oder `pico`, nicht an einen Nano oder ohne Board.
+
+**PR 213, Extensions-Loop:** `extensions.loop()` läuft am Ende von `MLLMainLoop()` im Thread von `MobaLedLib.Update()` (ESP32: MLLTask), `extensions.loop2()` nur auf dem ESP32 am Ende von `loop()`. Vorher konnte ein `Set_Input()` aus `loop()` mitten in `Update()` treffen.
+
+**Geprüft (Cloud-Container, Linux, ohne tkinter über `no_tk`):** `ast.parse` aller geänderten Python-Dateien; alle Testdateien einzeln (86 Dateien): grün bis auf `test_esp32s3` und `test_hardware_type` mit je einem Fehlschlag, der deutsche Texte erwartet (im Container keine deutsche Locale; auf main 6.37 genauso). REQUIRED_FILES gegen die Dateiköpfe geprüft. **Nicht geprüft:** Firmware übersetzt (ESP32, ESP32-S3, Pico, Nano, OTA-Variante), Hardware, Oberfläche (neuer Dialog der Geräteauswahl, stiller Autoconnect), Windows (PowerShell-Ausgabe).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.38 | VERSION, REQUIRED_FILES; Startblatt aktivieren (203); Statusanzeige Pro-S3 (204); stiller Autoconnect nach der Geräteauswahl, `_silent_connect(chip_check)` (208); `_connected_type` ESP32S3 (210) |
+| `proggen/M39_Simulator.py` | 1.16 | Hinweis zu fehlenden Extensions nur bei Setup simulieren (202) |
+| `headless/headless_usb_detect.py` | 1.05, 1.06 | `display_name` (204); CH343-Ausschluss ohne s3 (206) |
+| `csv/Lichtmaschinen_prop.json` | 1.16 | CH343-Ausschluss bei AM328 und Uno ohne s3 (206) |
+| `_web/web_usb_list.py` | 1.02 | PowerShell-Ausgabe als UTF-8 (205) |
+| `_web/web_serial.py` | 1.44 | `chip_check_needed`, `verify_esp32_chip`, `connect_silent(chip_check)` (208) |
+| `_web/web_form_comport.py` | 1.60, 1.61 | Chip-Prüfung über `web_serial` (208); Geräte anderer Typen, Abfrage der LichtMaschine, `ask_dialog` (209) |
+| `_web/web_form_options.py` | 1.98 | `device_list`, `store_sheet_device` (209) |
+| `serial_transport.py` | 1.02, 1.03 | `locked_call` (208); `BOARD_ESP32S3`, `fallback_key`, `type_mismatch` (210) |
+| `proggen/M06_Write_Header.py` | 1.29 | Startmeldung ESP32S3 (210) |
+| `proggen/M07_COM_Port_New.py` | 1.35 | MLLIDENT nur an ESP32 und Pico (212) |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | ShowColor 1.00, ExtLoop 1.00 | showColor statt clearLeds (211); extensions.loop() im Thread von Update() (213) |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.02 | `MllReplyLine` mit Format und Varargs (207) |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.08 | INFO und ACK ohne eigene Puffer (207) |
+| `LEDs_AutoProg/ESP32WifiUsb.h` | 1.01 | WLAN-Antworten über `MllReplyLine` (207) |
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.01 | Nonce und OK über `MllReplyLine` (207) |
+| `test_simulator_hinweis.py` | 1.00 | neu (202) |
+| `test_verbindungstyp_s3.py` | 1.00 | neu (204) |
+| `test_usb_detect.py` | 1.05 | CH343 ohne Einstellung kein Nano (206) |
+| `test_esp32s3.py` | 1.01, 1.02 | Antwortzeilen (207); Erwartung CH343 angepasst (Übernahme) |
+| `test_chip_lock.py` | 1.00 | neu (208) |
+| `test_geraeteauswahl_typwechsel.py` | 1.00 | neu (209) |
+| `test_hardware_type.py` | 1.05, 1.06 | andere Typen mit „Unbekannte Ports anzeigen“ (209); CH343 beim Blatt Nano (Übernahme) |
+| `test_esp32s3_startmeldung.py` | 1.00 | neu (210) |
+| `test_serial_transport.py` | – | Nano, None und leer bekommen kein MLLIDENT (212) |
+
+Neue Punkte für die Betatest-Checkliste (aus den PRs, beim nächsten Release eintragen): Simulator ohne Extensions-Bau (Hinweis nur bei Setup simulieren); Start mit einem Blatt außerhalb DCC zeigt dessen Typ; Anzeige „Pro-S3“; Umlaute in der Liste der USB Geräte; CH343 nicht als Nano (mit und ohne Einstellung); WLAN über USB (Scan, Anmeldung), Geräteverbindung, Konfiguration INFO/ACK; neue LichtMaschine ohne Firmware nach „Board und USB Port erkennen“ ohne Dialog; Geräteauswahl mit Gerät eines anderen Typs und Typwechsel; Startmeldung „ESP32S3“; Start nach Firmware-Update mit FastLED 3.10 (LEDs dunkel); Nano bei der Geräteauswahl ohne MLLIDENT; Erweiterung mit Zeitschaltung (P_Schedule) auf ESP32.
 
 ---
 

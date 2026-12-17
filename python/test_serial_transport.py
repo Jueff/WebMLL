@@ -392,11 +392,11 @@ class IdentSendTests(unittest.TestCase):
             M07New._Ident_Send_Now("COM7", board, "~MLLIDENT 1")
         return port
 
-    def test_nano_twice_char_by_char(self):
-        port = self._send("nano", False)
-        self.assertEqual(b"".join(port.writes()), b"~MLLIDENT 1\n~MLLIDENT 1\n")
-        self.assertEqual(len(port.writes()), 2 * len("~MLLIDENT 1\n"))
-        self.assertEqual(port.events[-2:], [("flush",), ("close",)])
+    def test_nano_and_unknown_get_no_ident(self):
+        # v1.35: MLLIDENT nur an ESP32 und Pico; der Nano bekommt nichts (auch wenn der Dialog kein Board liefert)
+        for board in ("nano", None, ""):
+            port = self._send(board, False)
+            self.assertEqual(port.writes(), [], board)
 
     def test_esp32_and_pico_once_whole_line(self):
         for board in ("esp32", "pico"):
