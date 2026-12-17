@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-14) - test_usb_detect.py
+# Datei-Version: 1.05 (2026-12-16) - test_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_detect.py
 # Path:           test_usb_detect.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.05
+# Last Update:    2026-12-16
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-16  Neuer Test: der CH343 ist auch ohne die Einstellung ESP32-S3 Unterstuetzung kein Nano. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  ESP32-S3 am nativen USB (303A:1001) gilt als ESP32 (Regel-Set ESP32, LichtMaschine Pro, Chip ESP32S3), nicht mehr als schwacher Nano: gewollte Abweichung vom Excel-Programm; Filterfeld not (Ausschluss) und der CH343 (1A86:55D3) ist kein Nano. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-28  devices.detect verweist auf Regel-Sets (headless_usb_detect 1.02): Verweise, Geraete und Plattformen; die Datei enthaelt die eingebauten Sets
@@ -207,6 +208,20 @@ class ExcelComparisonTests(unittest.TestCase):
         self.assertEqual(UD.platforms_for_port(ch340), ["AM328"])  # v1.04: andere WCH-Chips bleiben Nano
         ch9102 = port(0x1A86, 0x55D4, "USB-Enhanced-SERIAL CH9102 (COM3)", "USB VID:PID=1A86:55D4")  # v1.04
         self.assertEqual(UD.platforms_for_port(ch9102), ["AM328"])  # v1.04
+
+    def test_ch343_not_nano_without_s3_setting(self):  # v1.05
+        ch343 = port(0x1A86, 0x55D3, "USB-Enhanced-SERIAL CH343 (COM25)", "USB VID:PID=1A86:55D3 SER=5909023776")  # v1.05
+        saved = UD.S3_PROVIDER
+        UD.S3_PROVIDER = lambda: False  # v1.05: Einstellung ESP32-S3 Unterstuetzung aus (Vorgabe)
+        try:
+            for weak in (False, True):  # v1.05
+                self.assertEqual(UD.rule_sets_for_port(ch343, weak=weak), [])  # v1.05: weder AM328 noch Uno; der ESP32-Filter ist s3 und fehlt ohne Einstellung
+                self.assertEqual(UD.platforms_for_port(ch343, weak=weak), [])  # v1.05
+            self.assertEqual(UD.platforms_for_port(ch343, rules=UD.normalize_rules(UD.DEFAULT_RULES), weak=True), [])  # v1.05: auch die eingebauten Regeln
+            ch340 = port(0x1A86, 0x7523, "USB-SERIAL CH340 (COM3)", "USB VID:PID=1A86:7523")  # v1.05
+            self.assertEqual(UD.platforms_for_port(ch340), ["AM328"])  # v1.05: andere WCH-Chips bleiben Nano
+        finally:
+            UD.S3_PROVIDER = saved  # v1.05
 
     def test_chip_for_port(self):  # v1.04
         self.assertEqual(UD.chip_for_port(port(0x303A, 0x1001, "Serielles USB-Gerät (COM24)", "USB VID:PID=303A:1001")), "ESP32S3_USB")  # v1.04: nativer USB-Anschluss: Serial ueber USB
