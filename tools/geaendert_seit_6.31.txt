@@ -74,3 +74,8 @@ python/test_esp32s3_startmeldung.py
 python/test_geraeteauswahl_typwechsel.py
 python/test_simulator_hinweis.py
 python/test_verbindungstyp_s3.py
+python/_web/web_i18n.py
+python/_web/timeline_editor.py
+python/_web/web_timeline.py
+python/csv/PA_Languages.csv
+python/test_i18n_tooltip.py

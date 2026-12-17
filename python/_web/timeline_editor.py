@@ -1,11 +1,12 @@
-# Datei-Version: 1.09 (2026-12-11) - timeline_editor.py
+# Datei-Version: 1.10 (2026-12-17) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.09
-# Last Update: 2026-12-11
+# Version: 1.10
+# Last Update: 2026-12-17
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.10 2026-12-17 Harold Linke: Version 6.39: Einträge des Kontextmenüs der Goto-Zeile (Neuer Startpunkt, Sprungziel, Springen zu …, Sequenz beenden) laufen durch tr(); vorher standen sie mit dem Zeichen davor nie in der Sprache der Oberfläche.
 #   1.09 2026-12-11 moosbewohner: Verkürzte erste LED-Gruppe bei Start Grün/Blau; gemischte Darstellung per Kontextmenü und Ausnahmesymbole.
 #   1.08 2026-12-10 moosbewohner: Codeanzeige nach dem Speichern einer Checkbox-/Feldänderung erneut aktualisieren.
 #   1.08 2026-12-10 moosbewohner: Rote Syntaxrahmen um gültige #-Platzhalter nur in der Codeanzeige entfernen. Enter schließt die Eingabe des Makronamens ab. Excel-Hinweis aus der sichtbaren Goto-Byte-Angabe entfernen. Michael (raily74), moosbewohner: Flash-Bedarf aus Beitrag 1.29 integrieren; Excel-Summe, Einzelanteile, separate Goto-Bytes, Warnung ab 2000 Bytes. 10 px Abstand zwischen Startpunkt-Checkboxen und Abschaltzeit; mehrzeilige Beschriftungen berücksichtigen. Einstellkarten und Eingabefelder kompakt begrenzen, einschließlich Goto. Nur Ergebniskopf kurz, aufgeklappter Code volle Breite und ein Kopierknopf. Zusätzliches Rohtextfeld Zähler-Flags ausblenden; Checkboxen und importierte Flags erhalten. Editor-Titel entfernen, kompakte Ergebniszeile mit Einstellungsumschalter daneben. Unterzeilen bündig zu 25-px-Datenzeilen, fortlaufende Kanalnummern neben LED-Nummer. Gemeinsame Sprungziele mit einer Pfeilspitze, kurze Rückläufe innen. Rote Sprunglinien mit Startpunkt, gerundeten Ecken und getrennten Höhen/Anschlüssen. v38-Aktivierungsbedienung, Zeitangaben und Übergabevorschau integriert; Studio-Anbindung erhalten. Goto-Sprünge als gebogene SVG-Verbindungen zu ihren P-Zielen. Originale Goto-Dialoge und Spezialmodule über den Host erreichbar. LED-Nummer mit Unterkanälen 1/2/3 und gemeinsamem Farbmenü. Fortlaufende Zeilennummern ohne Farbkanalzusätze, LED Nr. und Trennlinien bleiben. Separate RGB-Vorschau mit Standardfarben und geordneter Ansichtsumschaltung. Gemeinsame RGB-Grafik innerhalb angezeigter LED-Dreiergruppen ausrichten. Goto-Flags/Timeout, kombinierte Markierungen und Fehlerprüfung. Goto-Nummerierung überschreibt nicht mehr die Ergebnis-Aktualisierung. Gruppierte RGB-Nummern als LED Nr. beschriften. Nummerierungsgruppen immer ab erster Zeile, Startkanal dreht nur R/G/B. LED-Nummer einmal je RGB-Gruppe, Farbkanäle und Gruppentrenner. Vorgegebene Menüfarben und schwarze Rahmen nur um Farbfelder. Vier direkte Bezeichnungsfarben mit Speicherung und Rückgängig.
@@ -654,14 +655,18 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         state = self.parse_goto_token(self.pattern.steps[index].goto)  # v1.00
         with ui.context_menu():  # v1.00
             with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'start')):  # v1.00
-                self.menu_row(('✓ ' if state['start'] else '⚑ ') + 'Neuer Startpunkt', 'S')  # v1.00
+#                 self.menu_row(('✓ ' if state['start'] else '⚑ ') + 'Neuer Startpunkt', 'S')  # v1.00  # v1.10 (entfallen)
+                self.menu_row(('✓ ' if state['start'] else '⚑ ') + tr('Neuer Startpunkt'), 'S')  # v1.10
             with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'position')):  # v1.00
-                self.menu_row(('✓ ' if state['position'] else '⦿ ') + 'Sprungziel', 'P')  # v1.00
+#                 self.menu_row(('✓ ' if state['position'] else '⦿ ') + 'Sprungziel', 'P')  # v1.00  # v1.10 (entfallen)
+                self.menu_row(('✓ ' if state['position'] else '⦿ ') + tr('Sprungziel'), 'P')  # v1.10
             with ui.menu_item(on_click=lambda i=index: self.choose_jump_target(i)):  # v1.00
-                jump_label = tr('Springen zu Sprungziel {number}',number=state['jump']) if state['jump'] else 'Springen zu …'  # v1.00
+#                 jump_label = tr('Springen zu Sprungziel {number}',number=state['jump']) if state['jump'] else 'Springen zu …'  # v1.00  # v1.10 (entfallen)
+                jump_label = tr('Springen zu Sprungziel {number}',number=state['jump']) if state['jump'] else tr('Springen zu …')  # v1.10
                 self.menu_row('⤶ ' + jump_label, 'G')  # v1.00
             with ui.menu_item(on_click=lambda i=index: self.set_goto_action(i, 'end')):  # v1.00
-                self.menu_row(('✓ ' if state['end'] else '■ ') + 'Sequenz beenden', 'E')  # v1.00
+#                 self.menu_row(('✓ ' if state['end'] else '■ ') + 'Sequenz beenden', 'E')  # v1.00  # v1.10 (entfallen)
+                self.menu_row(('✓ ' if state['end'] else '■ ') + tr('Sequenz beenden'), 'E')  # v1.10
 
 #     def goto_value(self, token, index):  # v1.08 (entfallen)
 #         t = (token or '').strip().upper()  # v1.08 (entfallen)

@@ -1,9 +1,9 @@
-# Datei-Version: 1.11 (2026-11-10) - web_i18n.py
+# Datei-Version: 1.12 (2026-12-17) - web_i18n.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_i18n.py
 # Path:           _web/web_i18n.py
-# Version:        1.11
-# Last Update:    2026-11-10
+# Version:        1.12
+# Last Update:    2026-12-17
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -18,6 +18,8 @@
 #   1.08  2026-11-05  Neu description_text(): Beschreibungstext einer Seite (MacroDef) von Wagenruecklaeufen befreien und uebersetzen (Programm Einstellungen, Farb Test, Servo, Sound, DCC Keyboard, Z21)
 #   1.09  2026-11-09  Die Auswahlfelder (ui.select) uebersetzen auch ihre Eintraege (Standardansicht Tabelle/Grafik/Beides, Kompaktes Layout: Aus/Ein/Automatisch); der gespeicherte Wert bleibt der urspruengliche Text; die Liste der Sprachen bleibt unuebersetzt
 #   1.10  2026-11-10  ui.item_label wird uebersetzt (Eintraege der Kontextmenues der Tabelle und des Patterngenerators standen vorher deutsch)
+#   1.12  2026-12-17  Version 6.39: Mouseover-Texte (element.tooltip('...')) wurden nie uebersetzt: nicegui hat kein Attribut Element, der Ersatz griff nicht. Jetzt nicegui.element.Element und alle
+#                     Elemente mit eigener tooltip-Methode (ui.select); Auszug: die Namen der Menues in MENU (ein Wort, zum Beispiel Werkzeuge) werden mit eingesammelt
 #   1.11  2026-11-10  tr_ctx(text, context): Uebersetzung fuer gleiche deutsche Woerter mit verschiedener Bedeutung (Katalogeintrag 'Text [Kontext]', sonst wie tr); Deutsch bleibt unveraendert
 # ----------------------------------------------------------------------------------------------
 """Mehrsprachige Web-Oberflaeche (Konzept siehe HOC_intern.md, Version 2.14).
@@ -281,6 +283,37 @@ def _subclass(cls, positions, keywords):
     return Translated
 
 
+def _tooltip_owners(ui) -> list:  # v1.12
+    """Die Klassen, deren Methode tooltip(text) den Mouseover-Text anlegt: nicegui.element.Element und jede Klasse von ui.*, die tooltip selbst festlegt (zum Beispiel Select)"""  # v1.12
+    owners = []  # v1.12
+    try:  # v1.12
+        from nicegui.element import Element  # v1.12
+        owners.append(Element)  # v1.12
+    except Exception:                                                  # noqa: BLE001  # v1.12
+        logger.debug("web_i18n: nicegui.element.Element nicht gefunden", exc_info=True)  # v1.12
+    for name in dir(ui):  # v1.12
+        cls = getattr(ui, name, None)  # v1.12
+        if isinstance(cls, type):  # v1.12
+            for base in cls.__mro__:  # v1.12
+                if "tooltip" in vars(base) and callable(vars(base)["tooltip"]) and base not in owners and base.__module__.startswith("nicegui"):  # v1.12
+                    owners.append(base)  # v1.12
+    return owners  # v1.12
+
+
+def _wrap_tooltip(owner) -> None:  # v1.12
+    """owner.tooltip(text) uebersetzt den Text vor dem Anlegen (einmal je Klasse)"""  # v1.12
+    original = vars(owner).get("tooltip")  # v1.12
+    if original is None or getattr(original, "_mll_translated", False):  # v1.12
+        return  # v1.12
+
+    def tooltip(self, text, *args, **kwargs):  # v1.12
+        return original(self, tr(text) if isinstance(text, str) else text, *args, **kwargs)  # v1.12
+    tooltip._mll_translated = True  # v1.12
+    tooltip.__doc__ = original.__doc__  # v1.12
+    _installed["originals"].append((owner, "tooltip", original))  # v1.12
+    owner.tooltip = tooltip  # v1.12
+
+
 def install(ui) -> bool:
     """Die Texte der Elemente von nicegui.ui werden beim Aufbau uebersetzt (einmal aufrufen, vor dem Aufbau der Seiten). Rueckgabe: True, wenn jetzt installiert."""
     if _installed["done"]:
@@ -301,14 +334,15 @@ def install(ui) -> bool:
             return notify(tr(message) if isinstance(message, str) else message, *args, **kwargs)
         _installed["originals"].append((ui, "notify", notify))
         ui.notify = translated_notify
-    element = getattr(sys.modules.get("nicegui"), "Element", None)
-    if element is not None and callable(getattr(element, "tooltip", None)):
-        original = element.tooltip
-
-        def tooltip(self, text):
-            return original(self, tr(text) if isinstance(text, str) else text)
-        _installed["originals"].append((element, "tooltip", original))
-        element.tooltip = tooltip
+    # element = getattr(sys.modules.get("nicegui"), "Element", None)  # v1.12 (entfallen: nicegui hat kein Attribut Element, die Mouseover-Texte blieben deutsch)
+    # if element is not None and callable(getattr(element, "tooltip", None)):  # v1.12 (entfallen)
+    #     original = element.tooltip  # v1.12 (entfallen)
+    #     def tooltip(self, text):  # v1.12 (entfallen)
+    #         return original(self, tr(text) if isinstance(text, str) else text)  # v1.12 (entfallen)
+    #     _installed["originals"].append((element, "tooltip", original))  # v1.12 (entfallen)
+    #     element.tooltip = tooltip  # v1.12 (entfallen)
+    for owner in _tooltip_owners(ui):  # v1.12: Element und jede Klasse mit eigener tooltip-Methode (ui.select)
+        _wrap_tooltip(owner)  # v1.12
     _installed["done"] = True
     return True
 
@@ -396,6 +430,11 @@ def extract_file(path: str):
             for sub in ast.walk(node.value):
                 if isinstance(sub, ast.Constant) and isinstance(sub.value, str) and GERMAN_HINT.search(sub.value) or (isinstance(sub, ast.Constant) and isinstance(sub.value, str) and sub.value[:1].isupper() and " " in sub.value):
                     add(sub)
+            for sub in ast.walk(node.value):  # v1.12: die Namen der Menues (Schluessel, ein Wort wie Werkzeuge) fehlten im Auszug
+                if isinstance(sub, ast.Dict):  # v1.12
+                    for key in sub.keys:  # v1.12
+                        if isinstance(key, ast.Constant) and isinstance(key.value, str) and key.value[:1].isupper():  # v1.12
+                            add(key)  # v1.12
     return keys, fstrings
 
 

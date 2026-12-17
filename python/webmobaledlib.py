@@ -1,8 +1,8 @@
-# Datei-Version: 6.38 (2026-12-17) - webmobaledlib.py
+# Datei-Version: 6.39 (2026-12-17) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.38
+# Version:        6.39
 # Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -564,6 +564,10 @@
 #                     Geraete anderer Typen in der Geraeteauswahl (web_form_comport 1.61, web_form_options 1.98); Startmeldung ESP32S3 (M06 1.29,
 #                     serial_transport 1.03); showColor statt clearLeds; MLLIDENT nur an ESP32 und Pico (M07_COM_Port_New 1.35); extensions.loop()
 #                     im Thread von Update(). VERSION und REQUIRED_FILES. Zeilen mit '# v6.38'
+#   6.39  2026-12-17  Fehlende Uebersetzungen: Mouseover-Texte wurden nie uebersetzt (web_i18n 1.12), Menue Werkzeuge mit Wartung und Firmware installieren,
+#                     Fenster Erweiterungen (web_form_options 1.99), Kontextmenue der Goto-Zeile (timeline_editor 1.10), Standardbeschreibung der Blaetter im
+#                     Timeline Editor (web_timeline 1.14, csv/PA_Languages.csv), 39 neue Texte und 255 fehlende Uebersetzungen in csv/Web_Languages.csv.
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.39'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1004,6 +1008,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M39_Simulator.py": "1.16", "headless/headless_usb_detect.py": "1.06", "_web/web_usb_list.py": "1.02", "_web/web_serial.py": "1.44",  # v6.38 (Pull Requests 202, 204, 205, 206, 208)
     "_web/web_form_comport.py": "1.61", "_web/web_form_options.py": "1.98", "serial_transport.py": "1.03", "proggen/M06_Write_Header.py": "1.29",  # v6.38 (Pull Requests 208, 209, 210)
     "proggen/M07_COM_Port_New.py": "1.35",  # v6.38 (Pull Request 212)
+    "_web/web_i18n.py": "1.12", "_web/timeline_editor.py": "1.10", "_web/web_timeline.py": "1.14", "_web/web_form_options.py": "1.99",  # v6.39 (Uebersetzungen)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2428,7 +2433,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.35 (2026-12-15)"  # v6.35  # v6.36 (entfallen)
 # VERSION = "6.36 (2026-12-16)"  # v6.36  # v6.37 (entfallen)
 # VERSION = "6.37 (2026-12-17)"  # v6.37  # v6.38 (entfallen)
-VERSION = "6.38 (2026-12-17)"  # v6.38
+# VERSION = "6.38 (2026-12-17)"  # v6.38  # v6.39 (entfallen)
+VERSION = "6.39 (2026-12-17)"  # v6.39
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

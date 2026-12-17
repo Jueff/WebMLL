@@ -1,11 +1,12 @@
-# Datei-Version: 1.13 (2026-12-13) - web_timeline.py
+# Datei-Version: 1.14 (2026-12-17) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.13
-# Last Update: 2026-12-13
+# Version: 1.14
+# Last Update: 2026-12-17
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.14 2026-12-17 Harold Linke: Version 6.39: Die Standardbeschreibung der Blätter („Mit diesem Blatt kann die Konfiguration …“, steht deutsch in den .MLL_pcf-Dateien) erscheint in der Sprache der Oberfläche (Übersetzungen aus csv/PA_Languages.csv); gespeichert wird sie nur, wenn man sie ändert.
 #   1.13 2026-12-13 Nach Übertragen/Abrufen zum regulären Timeline-Reiter zurückkehren.
 #   1.12 2026-12-11 moosbewohner: Bild-Kontextmenü mit Verschiebung um eine Spalte ergänzen.
 #   1.11 2026-12-10 moosbewohner: Neue Timeline mit Auswahl leer/Kopie/Abbrechen. Mehrere Timelines mit Auswahl und abschließender Bestätigung löschen. Export alte Version als zweite Dateiformat-Auswahl für Excel. Produktname in der Exportauswahl/Meldung vereinheitlicht. Abrufen mit Ersetzen/Neues Blatt und expliziter Zielauswahl. Neue Importblätter initialisieren und Blattversion nach Neuladen synchronisieren. Timeline abrufen: nach abgeschlossener Zeilenauswahl das importierte Blatt laden. Spezialmodus-Kopfknopf auf Anwenderwunsch ausblenden. Neue Einzelicons für Timeline übertragen und abrufen verwenden. Neue Anwendericons, Beispiele statt Optionen und Spezialmodus zurück in der Kopfzeile. Goto-Kopfknopf entfernen, Spezialmodule unter Optionen erreichbar. Dateiimport und aktueller/ausgewählter Timeline-Export direkt in der Werkzeugleiste. v38-Aktivierungsfehler vor Simulation und Übertragen abweisen. Spezialmodule und originale Goto-Parameterdialoge an Timeline angebunden.
@@ -35,6 +36,37 @@ from _web import web_pattgen  # v1.00
 from _web.timeline_editor import TimelineEditor  # v1.00
 from _web.timeline_bridge import read_pattern, write_pattern, fingerprint  # v1.00
 from _web.web_i18n import tr  # v1.00
+from _web import web_i18n  # v1.14
+import csv  # v1.14
+import os  # v1.14
+import re  # v1.14
+
+_STD_DESC = {"rows": None}  # v1.14: Zeile der Standardbeschreibung aus csv/PA_Languages.csv (Spalte 2 Deutsch, 3 English, 4 Nederlands, 5 Francais, 6 Italiano, 7 Espanol, 8 Dansk)
+
+
+def _norm_desc(text):  # v1.14
+    """Text fuer den Vergleich: ohne Format ({Attrib}), Leerraum, Zeilenumbrueche und Anfuehrungszeichen (die Blaetter haben 'Min' statt "Min" und andere Umbrueche)"""  # v1.14
+    return re.sub(r"[\s|\"'„“”]", "", str(text or "").split("{Attrib}")[0])  # v1.14
+
+
+def shown_description(text):  # v1.14
+    """Die Standardbeschreibung eines Blatts (deutsch in den .MLL_pcf-Dateien) in der Sprache der Oberflaeche; jeder andere Text bleibt, wie er ist"""  # v1.14
+    if _STD_DESC["rows"] is None:  # v1.14
+        _STD_DESC["rows"] = []  # v1.14
+        try:  # v1.14
+            path = os.path.join(web_i18n.PROJECT, "csv", "PA_Languages.csv")  # v1.14
+            with open(path, encoding="utf-8-sig", newline="") as fh:  # v1.14
+                _STD_DESC["rows"] = [r for r in csv.reader(fh, delimiter=";") if len(r) > 3 and r[1] == "Mit diesem Blatt kann die Konfiguration"]  # v1.14
+        except OSError:  # v1.14
+            logger.debug("PA_Languages.csv nicht gelesen", exc_info=True)  # v1.14
+    lang = web_i18n.current_language()  # v1.14
+    if not text or not _STD_DESC["rows"] or not 0 < lang < 7:  # v1.14: Deutsch und Testsprache: unveraendert
+        return text  # v1.14
+    row = _STD_DESC["rows"][0]  # v1.14
+    if _norm_desc(text) != _norm_desc(row[2]):  # v1.14
+        return text  # v1.14
+    chosen = (row[2 + lang] if len(row) > 2 + lang else "").strip() or row[3].strip()  # v1.14: ohne Uebersetzung English
+    return chosen.split("{Attrib}")[0].replace("\r", "").replace("|", "\n").rstrip() or text  # v1.14
 
 logger=logging.getLogger(__name__)  # v1.00
 
@@ -128,7 +160,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 self.desc_expansion=ui.expansion('Beschreibung',icon='info').props('dense').classes('w-full')  # v1.00
                 with self.desc_expansion:  # v1.00
 #                     self.desc_input=ui.textarea(value=self.page.description(self.ws),on_change=self.on_description_change).props('outlined dense autogrow').classes('w-full')  # v1.00  # v1.09 (entfallen)
-                    self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09
+#                     self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09  # v1.14 (entfallen)
+                    self.desc_input=ui.textarea(value=shown_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.14
                     self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.09
                 self.editor_area=ui.column().classes('w-full no-wrap')  # v1.00
 #             self.picture_area=ui.element('div').classes('w-full').style('position:relative;margin-top:24px;flex-shrink:0')  # v1.00  # v1.01 (entfallen)
@@ -232,6 +265,9 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
     def update_description(self, ws=None):  # v1.09
         super().update_description(ws)  # v1.09
         self.desc_input.props('readonly')  # v1.09
+        shown=shown_description(self.desc_input.value)  # v1.14: Standardbeschreibung in der Sprache der Oberflaeche
+        if shown!=self.desc_input.value:  # v1.14
+            self.desc_input.set_value(shown)  # v1.14
         if hasattr(self,'description_edit_button'):  # v1.09
             self.description_edit_button.set_enabled(self.page.is_data_sheet(ws or self.ws))  # v1.09
 
@@ -239,7 +275,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         target=self.ws  # v1.09
         if self.busy or not self.page.is_data_sheet(target):  # v1.09
             return  # v1.09
-        initial=self.page.description(target)  # v1.09
+#         initial=self.page.description(target)  # v1.09  # v1.14 (entfallen)
+        initial=shown_description(self.page.description(target))  # v1.14
         with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[800px] max-w-full'):  # v1.09
             ui.label(tr('Beschreibung bearbeiten')).classes('text-h6')  # v1.09
             entry=ui.textarea(value=initial).props('outlined autofocus').classes('w-full').style('min-height:240px')  # v1.09
@@ -248,7 +285,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 ui.button(tr('Speichern'),on_click=lambda:dialog.submit(entry.value)).props('color=primary')  # v1.09
         text=await dialog  # v1.09
         web_dialogs.safe_delete(dialog)  # v1.09
-        if text is not None and self.ws is target and target in self.page.workbook.sheets:  # v1.09
+#         if text is not None and self.ws is target and target in self.page.workbook.sheets:  # v1.09  # v1.14 (entfallen)
+        if text is not None and text!=initial and self.ws is target and target in self.page.workbook.sheets:  # v1.14: unveraendert (auch die uebersetzte Standardbeschreibung): nichts speichern
             await self.action(lambda ws:self.page.set_description(target,text) if ws is target else None)  # v1.09
 
 

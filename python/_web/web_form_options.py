@@ -1,12 +1,13 @@
-# Datei-Version: 1.98 (2026-12-16) - web_form_options.py
+# Datei-Version: 1.99 (2026-12-17) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.98
-# Last Update:    2026-12-16
+# Version:        1.99
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.99  2026-12-17  Version 6.39: Fenster Erweiterungen: die Zusatzhardware (zum Beispiel IR-Empfänger) wird uebersetzt; Namen und Beschreibungen der bekannten Erweiterungen stehen jetzt im Katalog. Zeilen mit '# v1.99'
 #   1.98  2026-12-16  Neu: device_list (alle Eintraege von device_groups als flache Liste) und store_sheet_device (key der LichtMaschine im Blatt speichern), fuer die Geraeteauswahl (web_form_comport 1.61); device_entry und der Wechsel des Haupttyps nutzen sie. Zeilen mit '# v1.98'
 #   1.97  2026-12-14  LichtMaschine Pro mit ESP32-S3: Board und USB Port erkennen stellt bei einem Anschluss mit ESP32-S3 (USB-Kennung 303A) BOARD_ESP32S3 ein; ein eingestellter ESP32-S3 bleibt bei unbekanntem Chip erhalten. Zeilen mit '# v1.97'
 #   1.96  2026-12-14  Aenderung der LichtMaschine im Reiter LichtMaschine: bei anderem Haupttyp erscheint die Geraeteauswahl sofort, die Rueckfrage 'Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?' entfaellt. Zeilen mit # v1.96
@@ -414,7 +415,8 @@ def ext_panel(vals):  # v1.41 (vorher in _options_async, Reiter Erweiterungen)  
                             # ui.label(ent.get("description", "")).classes("text-caption text-grey-8")  # v1.31  # v1.38 (entfallen)
                             ui.label(lib_info.get("description") or ent.get("description", "")).classes("text-caption text-grey-8")  # v1.38
                             if ent.get("hardware"):  # v1.31
-                                ui.label(tr("Braucht Zusatzhardware: {hardware}", hardware=ent["hardware"])).classes("text-caption text-orange-9")  # v1.31
+                                # ui.label(tr("Braucht Zusatzhardware: {hardware}", hardware=ent["hardware"])).classes("text-caption text-orange-9")  # v1.31  # v1.99 (entfallen)
+                                ui.label(tr("Braucht Zusatzhardware: {hardware}", hardware=tr(ent["hardware"]))).classes("text-caption text-orange-9")  # v1.99: Hardware in der Sprache der Oberflaeche
                         if group == "custom":  # v1.32
                             def remove(ent=ent):  # v1.32
                                 HE.remove_custom(ent["id"])  # v1.32
