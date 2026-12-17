@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-13) - web_log.py
+# Datei-Version: 1.20 (2026-12-17) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.19
-# Last Update:    2026-12-13
+# Version:        1.20
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-17  Neu hold_open(seconds): das Fenster bleibt mindestens so lange offen, auch wenn die Einstellung 'Fenster nach Erfolg schliessen' kuerzer ist (schnelles Update, Konfiguration schon aktuell). Ein neuer Lauf hebt es auf. Zeilen mit '# v1.20'
 #   1.19  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.18  2026-11-30  Pull Request 102 (Jueff, dort 1.17), Version 5.81: Fenster Kompilieren und Hochladen: nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (mark_finished); vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster nach 5 s von selbst schloss. Zeilen mit '# v1.17'
 #   1.17  2026-11-30  Log-Fenster nach Neuladen der Seite (Setup uebertragen): ValueError beim Loeschen der Zeilen eines nicht mehr vorhandenen Clients wird wie RuntimeError behandelt, kein Fehler mehr in der Ereignisschleife (Fehlermeldung eines Testers, Ubuntu). Zeilen mit '# v1.17'
@@ -150,6 +151,7 @@ class WebLog:
         self._flush_scheduled = False  # v1.15
         self._dragging = False  # v1.15: der Anwender verschiebt gerade das Fenster
         self._drag_since = 0.0  # v1.15
+        self._hold_until = 0.0  # v1.20: vorher schliesst sich das Fenster nicht von selbst (hold_open)
 
     # ------------------------------------------------------------------ Schnittstelle der Tk-Seite
     def delete_text_from_textwindow(self):
@@ -162,6 +164,7 @@ class WebLog:
         self._idle_polls = 0  # v1.13: Zaehler der ruhigen Abfragen neu beginnen
         self._last_activity = time.monotonic()  # v1.13
         self.run_id += 1  # v1.09
+        self._hold_until = 0.0  # v1.20: neuer Lauf, kein Mindestzeitraum mehr
         self._on_loop(self._apply_running)  # v1.08
         self._on_loop(self._cancel_close)
         self._on_loop(self._request_flush)  # v1.16: die Anzeige leert sich beim naechsten Abgleich
@@ -343,6 +346,10 @@ class WebLog:
             if delay is not None:
                 self.close_later(delay)
 
+    def hold_open(self, seconds):  # v1.20
+        """Das Fenster bleibt ab jetzt mindestens seconds Sekunden offen (close_later wartet so lange; 'nie' bleibt nie)."""  # v1.20
+        self._hold_until = max(self._hold_until, time.monotonic() + max(0, seconds))  # v1.20
+
     def close_later(self, seconds=None):
         """Nach einem erfolgreichen Lauf: Fenster nach einigen Sekunden schliessen (Zeit zum Lesen)."""
         if seconds is None:
@@ -351,6 +358,9 @@ class WebLog:
             seconds = max(0, seconds)
         if seconds is None:
             return
+        hold = self._hold_until - time.monotonic()  # v1.20
+        if hold > 0:  # v1.20: hold_open: nicht vorher schliessen
+            seconds = max(seconds, int(hold + 0.999))  # v1.20
         note = tr('Dieses Fenster schließt sich in {seconds} Sekunden.', seconds=seconds) if seconds > 0 else None
         if note is not None and self._close_note == note and self._close_handle is not None:
             return

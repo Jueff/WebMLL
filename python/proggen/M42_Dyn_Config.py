@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-12-15) - M42_Dyn_Config.py
+# Datei-Version: 1.19 (2026-12-17) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.18
-# Last Update:    2026-12-15
+# Version:        1.19
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-17  Schnelles Update: ist die Konfiguration im Geraet schon aktuell, merkt sich Try_Config_Only das (Already_Current, einmal lesbar); M08 zeigt dann den Hinweis 'Schon übertragen' und laesst das Fenster laenger offen. Zeilen mit '# v1.19'
 #   1.18  2026-12-15  Umgebungen esp32s3 und esp32s3usb fuer die LichtMaschine Pro mit ESP32-S3. Zeilen mit '# v1.18'
 #   1.17  2026-12-15  Konfiguration uebertragen: Wartezeit zwischen den Versuchen von 500 ms auf 100 ms verkuerzt. Zeilen mit '# v1.17'
 #   1.16  2026-12-14  Passt die Firmware im Geraet und scheitert nur die Uebertragung der Konfiguration (auch nach den Wiederholungen in send_blob), faellt Try_Config_Only nicht mehr auf das ganze Programm zurueck: Meldung mit Grund, Send_Failed() liefert den Text fuer M08 (kein Build). USB und WLAN. Zeilen mit '# v1.16'
@@ -58,7 +59,8 @@ log = logging.getLogger("webmobaledlib.arduino")
 OPTION_KEY = "serial_cfg"
 
 # _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False}  # v1.01  # v1.14 (entfallen)
-_state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": ""}  # v1.01  # v1.14  # v1.16
+# _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": ""}  # v1.01  # v1.14  # v1.16  # v1.19 (entfallen)
+_state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": "", "already_current": False}  # v1.01  # v1.14  # v1.16  # v1.19
 
 
 def Option_Enabled():
@@ -319,6 +321,13 @@ class ConfigSendError(DC.DynConfigError):  # v1.16
     """Die Firmware im Geraet passt, aber die Uebertragung der Konfiguration ist gescheitert (kein Grund fuer ein neues Programm)."""  # v1.16
 
 
+def Already_Current():  # v1.19
+    """True, wenn beim letzten Try_Config_Only die Konfiguration im Geraet schon aktuell war (nichts uebertragen). Wird einmal geliefert."""  # v1.19
+    current = _state["already_current"]  # v1.19
+    _state["already_current"] = False  # v1.19
+    return current  # v1.19
+
+
 def Send_Failed():  # v1.16
     """Text der Meldung, wenn bei passender Firmware nur die Uebertragung der Konfiguration scheiterte (dann kein Build); leer sonst. Wird einmal geliefert."""  # v1.16
     text = _state["send_failed"]  # v1.16
@@ -374,6 +383,7 @@ def Reuse_Connection(ComPort):  # v1.13
 
 def Try_Config_Only(ComPort, *, host="", password="", shared=False):  # v1.05  # v1.13
     _state["send_failed"] = ""  # v1.16
+    _state["already_current"] = False  # v1.19
     _open_output()  # v1.05
     if host:  # v1.05
         return _wlan_attempts(lambda: _try_config_once(ComPort, host=host, password=password))  # v1.05
@@ -446,6 +456,7 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
         if info.get("valid") == "1" and info.get("cfg") == "%08x" % DC.blob_crc(blob):
             log.info("Konfiguration getrennt: die Konfiguration im Geraet ist schon aktuell")
             _out(_t("Die Konfiguration im Gerät ist schon aktuell. Es muss nichts übertragen werden."), "OK")  # v1.01
+            _state["already_current"] = True  # v1.19: M08 zeigt den Hinweis 'Schon übertragen'
             return True
         _status("Die Konfiguration wird uebertragen ...")
         _out(_t("Die Firmware im Gerät passt. Das Programm wird nicht neu hochgeladen, es wird nur die Konfiguration übertragen ({n} Bytes).", n=len(blob)))  # v1.01

@@ -1,12 +1,13 @@
-# Datei-Version: 1.52 (2026-12-15) - M08_ARDUINO.py
+# Datei-Version: 1.53 (2026-12-17) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.52
-# Last Update:    2026-12-15
+# Version:        1.53
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
 #   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
@@ -3007,6 +3008,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         Stop_Compile_Time_Display()
         Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
         if DynDone:  # v1.25
+            if M42.Already_Current():  # v1.53: nichts uebertragen: Hinweis und Fenster laenger offen
+                Show_Already_Current()  # v1.53
             M30.Show_Status_for_a_while(M09.Get_Language_Str('Nur die Konfiguration wurde übertragen. Das Programm in der LichtMaschine ist unverändert. Dauer ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.25  # v5.74
         else:  # v1.25
             # if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34 (entfallen)
@@ -3022,6 +3025,24 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         fn_return_value = True                                                         # VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.10
         return fn_return_value  # v1.10
         
+ALREADY_CURRENT_SECONDS = 10  # v1.53: so lange bleiben Hinweis und Fenster stehen
+
+
+def Show_Already_Current():  # v1.53
+    """Schnelles Update: die Konfiguration in der LichtMaschine war schon aktuell. Das Fenster Kompilieren und Hochladen bleibt
+    ALREADY_CURRENT_SECONDS offen (auch wenn es nach Erfolg sofort schliessen soll) und eine Meldung 'Schon übertragen' erscheint so lange."""  # v1.53
+    text = M09.Get_Language_Str('Schon übertragen: Die Konfiguration in der LichtMaschine ist schon aktuell. Es wurde nichts übertragen.')  # v1.53
+    upload_logger.info('Schnelles Update: die Konfiguration im Geraet ist schon aktuell, nichts uebertragen')  # v1.53
+    try:  # v1.53
+        weblog = getattr(PG.global_controller, "weblog", None)  # v1.53
+        if weblog is not None and hasattr(weblog, "hold_open"):  # v1.53
+            weblog.hold_open(ALREADY_CURRENT_SECONDS)  # v1.53
+        from _web import web_dialogs  # v1.53
+        web_dialogs.notify(text, type="positive", seconds=ALREADY_CURRENT_SECONDS)  # v1.53
+    except Exception:                                      # noqa: BLE001  # v1.53: ein fehlender Hinweis darf das Hochladen nicht stoeren
+        upload_logger.debug("Hinweis 'Schon übertragen' nicht anzeigbar", exc_info=True)  # v1.53
+
+
 def __Write_Back_New_ComPort(ComPortColumn, OldPort):  # v1.36
     """Pico: Nach dem Hochladen den neu gefundenen COM Port ins Blatt eintragen (nur Windows-Namen COMn). Eine Markierung '*' (belegt) bleibt erhalten."""  # v1.36
     new_port = M42.Found_Port()  # v1.36
@@ -3110,6 +3131,8 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
         if M42.Active() and getattr(ctrl, "execute_upload", True):  # v1.29
             ctrl.disconnect()  # v1.29
             if M42.Try_Config_Only(host or port, host=host, password=upload_password):  # v1.29
+                if M42.Already_Current():  # v1.53: nichts uebertragen: Hinweis und Fenster laenger offen
+                    Show_Already_Current()  # v1.53
                 Last_Upload.update(ok=True, host=host or '')  # v1.29
                 return  # v1.29
             if M42.Send_Failed():  # v1.51: Firmware passt, nur die Uebertragung scheiterte (Meldung steht im Protokoll): kein Build
