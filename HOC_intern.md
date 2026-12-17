@@ -1,4 +1,4 @@
-Datei-Version: 1.232 (2026-12-17) - HOC_intern.md
+Datei-Version: 1.233 (2026-12-17) - HOC_intern.md
 Stand: Version 6.39
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -35,6 +35,12 @@ Anlass: Fehlermeldung von Harold (2026-12-17, Bildschirmfotos eines Testers auf 
 | `csv/Web_Languages.csv` | | 39 neue Texte, 255 Übersetzungen ergänzt |
 | `csv/PA_Languages.csv` | | Standardbeschreibung: IT, ES, DA neu; EN, NL, FR korrigiert |
 | `test_i18n_tooltip.py` | 1.00 | Neu: Tooltips, Menünamen, Katalog vollständig, Standardbeschreibung |
+| `install/BETATEST_Checkliste.md` | 4.89 | Release 6.39: Punkte 571 bis 585 (6.37, PRs 202 bis 213, Übersetzungen) |
+| `install/ANLEITUNG_Installation.md` | 6.39 | Release 6.39: Datei-Version |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.26 | Geräteauswahl: Geräte anderer Typen mit „Unbekannte Ports anzeigen“, Frage nach der LichtMaschine (PR 209) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.28 | Spalte „Seit Paket 6.36“ |
+
+**Release 6.39** (2026-12-17): `Release_Stand_6.39.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.36. Enthält 6.37, 6.38 und 6.39.
 
 ---
 

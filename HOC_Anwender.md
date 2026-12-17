@@ -1,4 +1,4 @@
-Datei-Version: 1.232 (2026-12-17) - HOC_Anwender.md
+Datei-Version: 1.233 (2026-12-17) - HOC_Anwender.md
 Stand: Version 6.39
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -9,6 +9,7 @@ Gilt ab Version 1.39. Neueste Version oben.
 
 Neue Funktionen:
 - Die Beschreibung der Blätter im Timeline Editor erscheint in der eingestellten Sprache (auch Italienisch, Spanisch und Dänisch).
+- Wiki: Die Seite Verbinden und Übertragen beschreibt die Geräteauswahl mit Geräten anderer Typen.
 
 Korrekturen:
 - Die Mouseover-Texte erscheinen im ganzen Programm in der eingestellten Sprache, vorher standen viele (zum Beispiel im Timeline Editor) auf Deutsch.

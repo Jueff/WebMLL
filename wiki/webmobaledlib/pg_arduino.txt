@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.25 (2026-12-14), gilt für Version 6.31//
+//Seitenstand 1.26 (2026-12-17), gilt für Version 6.39//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
@@ -11,6 +11,7 @@ Das Programm muss wissen, **welche LichtMaschine** du hast und **an welchem USB-
   - Klicke in der Werkzeugleiste auf **Hardware Optionen** und öffne den Reiter **LichtMaschine**.
   - Wähle in der Zeile **Gerät:** deine **LichtMaschine** aus dem Menü (seit 5.61). Das Menü ist nach **Plattform** gruppiert (ESP32, Raspberry Pico, ATMega) und enthält zum Beispiel **Classic**, **Mini**, **Pro**, **Pico Zero**, **MoLLi** und **Uno**. Das **Bild** zeigt die gewählte LichtMaschine. Ist für das Blatt noch nichts gewählt, schlägt das Programm **Pico Zero** (Pico) oder **Classic** (Nano) vor.
   - Mit dem Knopf **Suchen** rechts in der Zeile **Gerät:** sucht das Programm an **allen USB-Anschlüssen** nach der LichtMaschine. Die **Geräteauswahl** zeigt nur Geräte, die zur eingestellten LichtMaschine passen. Ein Klick auf ein Gerät **stellt den Typ nicht um**: Die LichtMaschine wählst du im Menü. Steht noch kein Anschluss in der Tabelle, steht dort **keine Schnittstelle gewählt**.
+  - Mit dem Haken **Unbekannte Ports anzeigen** zeigt die Geräteauswahl auch Geräte **anderer Typen** (Classic, Pro, Pico) und unbekannte Anschlüsse (seit 6.38). Wählst du so ein Gerät und klickst **OK**, fragt das Programm, **welche LichtMaschine** es ist. **OK** stellt das Blatt auf diese LichtMaschine um und trägt den Anschluss ein, **Abbrechen** führt zurück zur Geräteauswahl.
   - **Wechselst du auf einen anderen Haupttyp** (Classic, Uno, Pro, Pico; zum Beispiel von Classic auf Pro), setzt das Programm den **COM Port zurück** und öffnet **sofort die Geräteauswahl** mit den passenden Geräten, ohne Rückfrage (seit 6.30). Bei einem Wechsel innerhalb des Haupttyps (zum Beispiel von Classic auf Mini) bleibt der Anschluss, es erscheint kein Dialog.
   - Findet das Programm kein Gerät, kommt ein Hinweis (USB-Kabel prüfen, noch einmal klicken).
   - Bei der **LichtMaschine Pico** lassen sich in der Geräteauswahl auch **andere MobaLedLib Geräte** (zum Beispiel ein Servo-Modul) wählen. Bei **OK** fragt das Programm nach, ob du dieses Gerät **wirklich als LichtMaschine** verwenden willst, weil die Hardware dafür vielleicht nicht geeignet ist.
