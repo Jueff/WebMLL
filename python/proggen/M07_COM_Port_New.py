@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-15) - M07_COM_Port_New.py
+# Datei-Version: 1.35 (2026-12-17) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.34
-# Last Update:    2026-12-15
+# Version:        1.35
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-17  ~MLLIDENT wird nur an ESP32 und Pico gesendet (MLL_IDENTIFY), nicht an einen Nano oder ein unbekanntes Geraet (auch ohne Board aus dem Dialog). Zeilen mit '# v1.35'
 #   1.34  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv: AskBootPico im Anschlussdialog (serial_transport 1.01). Zeilen mit '# v1.34'
 #   1.33  2026-12-14  Abfragen der Geräteauswahl halten die Sperre nicht mehr ewig: flush() und close() laufen mit Frist (_Limited), wenn der Treiber (ESP32-S3 am nativen USB) sie nie beendet. Zeilen mit '# v1.33'
 #   1.32  2026-12-13  _Open_Serial öffnet über serial_transport.open_port, _Send (policy_for_board_name, write_item) sendet ~MLLIDENT, ~MLLCFG INFO, ~MLLINFO, '#?' und '#X' wie die DCC-Befehle (gemeinsam mit web_serial und headless_dyn_config: DTR und RTS vor open(), nur der Pico behält DTR; 'pico' und 'PICO' gleich). Zeilen mit '# v1.32' Gelöscht: ungenutzte _test_is_pico_in_boot_mode_alt
@@ -327,6 +328,8 @@ def _Send(ser, text, Board, repeat=None):  # v1.32
 
 def _Ident_Send_Now(Port, Board, Cmd):  # v1.11
     """Sendet Cmd an Port (Anschluss exklusiv, _SERIAL_LOCK). Fehler werden nur protokolliert."""
+    if str(Board or "").strip().lower() not in ("esp32", "pico"):  # v1.35: MLLIDENT gibt es nur bei ESP32 und Pico (MLL_IDENTIFY); Nano oder unbekannt bekommt nichts
+        return  # v1.35
     con, _ser = _Main_Connection(Port)
     if con is not None:  # v1.18: der Anschluss ist mit dem Hauptprogramm verbunden: ueber diese Verbindung senden, nicht trennen
         con.send_to_ARDUINO(Cmd + "\n")
