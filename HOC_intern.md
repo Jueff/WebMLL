@@ -1,11 +1,46 @@
-Datei-Version: 1.231 (2026-12-17) - HOC_intern.md
-Stand: Version 6.38
+Datei-Version: 1.233 (2026-12-17) - HOC_intern.md
+Stand: Version 6.39
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.39 (2026-12-17): Fehlende Übersetzungen (Timeline Editor, Menü Werkzeuge, Erweiterungen)
+
+Anlass: Fehlermeldung von Harold (2026-12-17, Bildschirmfotos eines Testers auf Niederländisch): Im Timeline Editor sind die meisten Mouseover-Texte und die Beschreibung deutsch, im Hauptmenü „Werkzeuge“, „Wartung“ und das Fenster Einstellungen/Erweiterungen.
+
+**Ursache 1, Mouseover-Texte im ganzen Programm:** `web_i18n.install` ersetzte `element.tooltip` über `getattr(sys.modules["nicegui"], "Element")`. Diesen Namen gibt es in NiceGUI 3 und 4 nicht, der Ersatz griff also nie. Alle Tooltips der Form `.tooltip('deutscher Text')` blieben deutsch, obwohl die Übersetzungen im Katalog standen; nur Stellen mit `.tooltip(tr(...))` waren übersetzt. Jetzt werden `nicegui.element.Element.tooltip` und jede Klasse von `ui.*` mit eigener `tooltip`-Methode (in NiceGUI 4 `Select`) umhüllt (`_tooltip_owners`, `_wrap_tooltip`, einmal je Klasse, `uninstall` stellt sie wieder her).
+
+**Ursache 2, Menü:** Der Auszug (`extract`) sammelte in `MENU` nur Texte mit Leerzeichen oder Umlaut; die Menünamen (Schlüssel, ein Wort wie „Werkzeuge“) fehlten im Katalog. Jetzt werden die Schlüssel mit eingesammelt. Neu im Katalog: Werkzeuge, Wartung, Wartung …, Firmware installieren, Firmware installieren … (auch Titel der Fenster).
+
+**Ursache 3, Beschreibung im Timeline Editor:** Die Standardbeschreibung („Mit diesem Blatt kann die Konfiguration …“) steht deutsch in den `.MLL_pcf`-Dateien (Main, Beispiele). Neu `web_timeline.shown_description`: Ist der Text die Standardbeschreibung (Vergleich ohne Leerraum, Zeilenumbrüche, Anführungszeichen und `{Attrib}`), zeigt das Feld die Übersetzung aus `csv/PA_Languages.csv` (ohne Übersetzung English). Der Bearbeiten-Dialog zeigt sie ebenso; gespeichert wird nur, wenn man den Text ändert. In `PA_Languages.csv` für diese Zeile Italienisch, Spanisch und Dänisch ergänzt, `??` (Zeichensatzfehler) in EN/NL/FR entfernt und das Satzende im Französischen korrigiert.
+
+**Weitere Stellen:** Kontextmenü der Goto-Zeile (Neuer Startpunkt, Sprungziel, Springen zu …, Sequenz beenden) lief nicht durch `tr()`, weil das Zeichen davor im Text stand. Fenster Erweiterungen: Namen und Beschreibungen aus `extensions_known.json` und die Zusatzhardware (`tr(ent["hardware"])`) im Katalog. Einstellung „Automatisch verbinden“.
+
+**Katalog (`csv/Web_Languages.csv`):** 39 neue Texte, 255 leere Spalten gefüllt (unter anderem der Bedingungs-Editor, „Spalte LM-Ausgang in der Tabelle änderbar“, die bisher 20 fehlenden Texte). `python _web/web_i18n.py check`: 1297 Texte, alle Sprachen 100 %. Die Übersetzungen ins Niederländische, Französische, Italienische, Spanische und Dänische sind Vorschläge von Claude und sollten von Muttersprachlern geprüft werden.
+
+**Geprüft (Cloud-Container, Linux, NiceGUI 4.1.0, Python 3.13):** Oberfläche auf Niederländisch mit Playwright: Menü „Gereedschap“ mit „Firmware installeren …“ und „Onderhoud …“, Fenster Onderhoud und Uitbreidingen, Mouseover-Texte im Timeline Editor, Standardbeschreibung. Neuer Test `test_i18n_tooltip.py` (6 Tests, grün mit NiceGUI 4.1.0 und 3.19.0). `run_tests.py`: 70 von 88 Dateien grün, die übrigen 18 schlagen im Container schon vor der Änderung genauso fehl (kein tkinter, deutsche Locale). **Nicht geprüft:** Oberfläche mit NiceGUI 3, Windows, Raspberry Pi.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.39 | VERSION, REQUIRED_FILES |
+| `_web/web_i18n.py` | 1.12 | Tooltips werden übersetzt (Element und Select); Auszug mit den Menünamen |
+| `_web/timeline_editor.py` | 1.10 | Kontextmenü der Goto-Zeile über `tr()` |
+| `_web/web_timeline.py` | 1.14 | `shown_description`: Standardbeschreibung in der Sprache der Oberfläche |
+| `_web/web_form_options.py` | 1.99 | Zusatzhardware der Erweiterungen übersetzt |
+| `csv/Web_Languages.csv` | | 39 neue Texte, 255 Übersetzungen ergänzt |
+| `csv/PA_Languages.csv` | | Standardbeschreibung: IT, ES, DA neu; EN, NL, FR korrigiert |
+| `test_i18n_tooltip.py` | 1.00 | Neu: Tooltips, Menünamen, Katalog vollständig, Standardbeschreibung |
+| `install/BETATEST_Checkliste.md` | 4.89 | Release 6.39: Punkte 571 bis 585 (6.37, PRs 202 bis 213, Übersetzungen) |
+| `install/ANLEITUNG_Installation.md` | 6.39 | Release 6.39: Datei-Version |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.26 | Geräteauswahl: Geräte anderer Typen mit „Unbekannte Ports anzeigen“, Frage nach der LichtMaschine (PR 209) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.28 | Spalte „Seit Paket 6.36“ |
+
+**Release 6.39** (2026-12-17): `Release_Stand_6.39.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.36. Enthält 6.37, 6.38 und 6.39.
 
 ---
 

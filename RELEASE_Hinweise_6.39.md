@@ -1,9 +1,9 @@
-Datei-Version: 1.37 (2026-12-16) - RELEASE_Hinweise_6.36.md
-Gilt für MobaLedLib Studio 6.36
+Datei-Version: 1.38 (2026-12-17) - RELEASE_Hinweise_6.39.md
+Gilt für MobaLedLib Studio 6.39
 
-# MobaLedLib Studio 6.36
+# MobaLedLib Studio 6.39
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.36) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.88).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.39) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.89).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,17 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.36)
+## Neu seit Version 3.93 (3.94 bis 6.39)
+
+**Neu seit 6.36 (6.37 bis 6.39):**
+- **Übertragen aus dem Timeline Editor (6.37):** Im Goto Mode mit einem Startpunkt kam nach „Übertragen“ immer „Seite gewechselt während der Eingabe in einer Zelle“ und der Eintrag wurde nicht geschrieben. Behoben.
+- **Geräteauswahl (6.38, Pull Requests 208, 209 und 212 von Jueff):** Mit „Unbekannte Ports anzeigen“ erscheinen auch Geräte anderer Typen; bei OK fragt das Programm, welche LichtMaschine es ist, und stellt das Blatt um. Nach „Board und USB Port erkennen“ verbindet das Programm still, eine LichtMaschine ohne Firmware bringt keinen Fehlerdialog mehr. Ein Nano bekommt keine Identifikationsbefehle mehr.
+- **ESP32-S3 (6.38, Pull Requests 204, 206 und 210):** Die Statusanzeige zeigt „Pro-S3“, die Startmeldung nennt „ESP32S3“, ein Board mit CH343-Wandler gilt nicht mehr als Nano.
+- **Weitere Korrekturen (6.38, Pull Requests 202, 203 und 205):** Der Simulator-Hinweis zu fehlenden Extensions erscheint nur bei „Setup simulieren“; beim Start zeigt die Statusanzeige den Typ des zuletzt benutzten Blattes; die Liste der USB Geräte zeigt Umlaute richtig.
+- **Firmware (6.38, Pull Requests 207, 211 und 213):** Antwortzeilen der LichtMaschine in einem Stück (WLAN über USB, Konfiguration), LED-Kette beim Start mit FastLED 3.10 sicher gelöscht, Erweiterungen laufen im Thread der MobaLedLib.
+- **Übersetzungen (6.39):** Mouseover-Texte erscheinen im ganzen Programm in der eingestellten Sprache (vorher blieben viele deutsch). Menü Werkzeuge, Wartung, Firmware installieren, Fenster Erweiterungen, Kontextmenü der Goto-Zeile und die Standardbeschreibung im Timeline Editor sind übersetzt; alle Sprachen sind vollständig. Die Übersetzungen ins Niederländische, Französische, Italienische, Spanische und Dänische sind Vorschläge und sollten von Muttersprachlern geprüft werden.
+- **Wiki:** Die Seite Verbinden und Übertragen beschreibt die Geräteauswahl mit Geräten anderer Typen.
+- **Offen:** Firmware-Änderungen von 6.38 sind nicht an Hardware geprüft (ESP32, ESP32-S3, Pico, Nano, OTA-Variante des ESP32), ebenso der neue Dialog der Geräteauswahl (Checkliste Punkte 571 bis 585).
 
 **Neu seit 6.35 (6.36 bis 6.36):**
 - **ESP32-S3, experimentell (6.36, Pull Request 197 von Jueff):** Mit der neuen Einstellung „ESP32-S3 Unterstützung (experimentell)“ (Programm Einstellungen, Spezialeinstellungen, Vorgabe aus) erkennt das Programm die LichtMaschine Pro mit ESP32-S3, baut und lädt sie mit PlatformIO hoch. Benutzt wird der Stecker mit dem USB-Seriell-Wandler, der native USB-Stecker des S3 ist gesperrt. Ohne Haken zeigt das Programm nichts vom S3. Firmware und Bibliothek wurden dafür auch für die anderen Boards angepasst.
