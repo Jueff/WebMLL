@@ -336,3 +336,4 @@ python/test_esp32s3.py
 python/test_haenger_waechter.py
 python/test_pinbereiche.py
 python/test_plattform_ansicht.py
+python/test_goto_act_workbook.py

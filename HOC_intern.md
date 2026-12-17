@@ -1,11 +1,29 @@
-Datei-Version: 1.229 (2026-12-16) - HOC_intern.md
-Stand: Version 6.36
+Datei-Version: 1.230 (2026-12-17) - HOC_intern.md
+Stand: Version 6.37
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.37 (2026-12-17): Übertragen aus dem Timeline Editor im Goto Mode
+
+Anlass: Harold (2026-12-16, Bildschirmfoto und Log): Nach „Übertragen“ im Timeline Editor und Klick auf die Zielzeile im Programm Generator kommt immer „Fehler: Seite gewechselt während der Eingabe in einer Zelle“, der Eintrag wird nicht geschrieben.
+
+**Ursache:** `pattgen/M13_Goto_Act.Get_Additional_Goto_Activation_Macro` aktiviert bei eingeschaltetem Goto Mode den Patterngenerator (`PG.ThisWorkbook.Activate()`), um die Pfeile zu zeichnen. Gibt es nur einen Startpunkt (`Goto_Start_Points <= 1`), kehrte die Funktion zurück, ohne das vorher aktive Arbeitsbuch (Programm Generator) wieder zu aktivieren. `M50.Get_Description_Range_from_Act_Row` und `M25.Make_sure_that_Col_Variables_match` lasen danach das Blatt „Main“ des Patterngenerators (Page_ID `*`) und meldeten den Blattwechsel. Im Log: `Copy_Pattern: PatternWorkbook Main`, danach `Seitenname: Main Page_ID: *`.
+
+**Korrektur:** Auch beim frühen Rücksprung `X02.activate_workbook(ActWB)`. Die anderen Rücksprünge taten das schon.
+
+**Geprüft (Cloud-Container, Linux, ohne tkinter über `no_tk`):** `ast.parse` der geänderten Dateien; neuer Test `test_goto_act_workbook.py` scheitert ohne die Korrektur und ist mit ihr grün; `test_timeline_transfer.py` und weitere Timeline-Tests grün. **Nicht geprüft:** Übertragen am PC mit echtem Muster im Goto Mode.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.37 | VERSION, REQUIRED_FILES |
+| `pattgen/M13_Goto_Act.py` | 1.01 | Goto Mode mit einem Startpunkt: vorher aktives Arbeitsbuch wieder aktivieren |
+| `test_goto_act_workbook.py` | 1.00 | neu: Test dazu |
 
 ---
 

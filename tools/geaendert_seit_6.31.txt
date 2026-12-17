@@ -63,3 +63,5 @@ wiki/webmobaledlib/pg_speichern.txt
 wiki/webmobaledlib/ota.txt
 wiki/webmobaledlib/wz_programm_einstellungen.txt
 wiki/webmobaledlib/seiten_update.txt
+python/pattgen/M13_Goto_Act.py
+python/test_goto_act_workbook.py
