@@ -1,3 +1,5 @@
+// Datei-Version: ShowColor 1.00 (2026-12-16, Jürgen Winkler): controller.clearLeds(256) im Zweig ohne SETUP_FASTLED durch controller.showColor(CRGB(0, 0, 0), 256, 0) ersetzt.
+//                Zeilen mit '// v6.37'. Entfallen: clearLeds(256).
 // Datei-Version: USB 1.00 (2026-12-14, Jürgen Winkler): ESP32-S3 mit Serial am nativen USB (HWCDC, ARDUINO_USB_CDC_ON_BOOT=1, ARDUINO_USB_MODE=1): setup() setzt Serial.setTxTimeoutMs(1000).
 //                Der Treiber verwirft sonst nach 100 ms ohne Abholen durch den Rechner (connected = false) Teile der Antwortzeilen. Zeilen mit '// v6.36'. Entfallen: nichts.
 // Datei-Version: Identify 1.07 (2026-12-11, Jürgen Winkler): ESP32/Pico ohne Konfigurationsdatei (kein schnelles Update): MLL_IDENTIFY schaltet ~MLLIDENT und ~MLLINFO ein
@@ -1573,7 +1575,7 @@ void setup(){
 		CLEDController& controller = FastLED.addLeds<NEOPIXEL, LED_DO_PIN>(leds, NUM_LEDS); // Initialize the FastLED library
 	#endif
 
-    controller.clearLeds(256);                                                                                // 13.04.20: Uses only 12 Bytes!
+    controller.showColor(CRGB(0, 0, 0), 256, 0);   // v6.37: löscht die LED-Kette ohne leds[] (statt clearLeds(256))
 
     #ifdef COLOR_CORRECTION                                                                                   // 17.04.20:  New feature from Juergen
       controller.setCorrection(COLOR_CORRECTION); // Attention: Can't be used with Servos, Sound Modules, Charliplexing, ...
