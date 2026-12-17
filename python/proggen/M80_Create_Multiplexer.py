@@ -1,3 +1,12 @@
+# Datei-Version: 1.22 (2026-12-17) - M80_Create_Multiplexer.py
+# Name: M80_Create_Multiplexer.py
+# Path: proggen/M80_Create_Multiplexer.py
+# Version: 1.22
+# Last Update: 2026-12-17
+# Author: Harold Linke, Misha van der Stam, moosbewohner
+# Licence: GPL V3
+# History of Change:
+#   1.22 2026-12-17 Originale Makroanbindung, RandMux-Steuerung und unabhängige Playlists reparieren.
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -34,6 +43,27 @@
 
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
+from pathlib import Path  # v1.22
+import ExcelAPI.XLA_Application as X02  # v1.22
+import ExcelAPI.XLA_Application as P01  # v1.22
+import proggen.M02_Public as M02  # v1.22
+import proggen.M09_Language as M09  # v1.22
+import proggen.M25_Columns as M25  # v1.22
+import proggen.M30_Tools as M30  # v1.22
+from headless import headless_multiplexer as MUX  # v1.22
+def Cells(*args):  # v1.22
+    return X02.Cells(*args)  # v1.22
+
+def val(value):  # v1.22
+    return P01.val(value)  # v1.22
+def Get_Language_Str(value):  # v1.22
+    return M09.Get_Language_Str(value)  # v1.22
+def AddSpaceToLen(*args):  # v1.22
+    return M30.AddSpaceToLen(*args)  # v1.22
+
+def Add_Variable_to_DstVar_List(name):  # v1.22
+    from proggen.M06_Write_Header_SW import Add_Variable_to_DstVar_List as register  # v1.22
+    return register(name)  # v1.22
 
 """----------------------------------------------------------------
  Module made by Misha 21-4-2020, Bug 'Brightness' fixed 3-5-2020 by Misha.
@@ -58,8 +88,11 @@ MltPlxr = int()
 __FirstOneInGroup = Boolean()
 
 def Get_Multiplexer_Group(Res, Description, Row):
+#     _ret = ""  # v1.22 (entfallen)
+#     LStr = String()  # v1.22 (entfallen)
+    global __FirstOneInGroup  # v1.22
     _ret = ""
-    LStr = String()
+    LStr = String()  # v1.22
 
     RStr = String()
 
@@ -87,10 +120,26 @@ def Get_Multiplexer_Group(Res, Description, Row):
     RStr = Mid(Res, InStr(Res, ')') + 1)
     Cmd = Left(Res, InStr(Res, '('))
     Parts = Split(Mid(LStr, Len(Cmd) + 1, Len(Res) - Len(RStr) - 1), ',')
+    from multiplexer_parallel import MODE, Layout  # v1.22
+    if Parts(8).strip() == MODE:  # v1.22
+        _, params = MUX.split_call(Res)  # v1.22
+        section = 'Multiplexer_' + str(Cells(Row,M25.Descrip_Col).Value)  # v1.22
+        plan = Layout.load(MUX.read_ini(),section)  # v1.22
+        if (int(params[5]),int(params[9]),int(params[10])) != (plan.inputs,int(plan.section()[1]['ControlNr']),plan.count):  # v1.22
+            raise ValueError('Multiplexer: ' + section)  # v1.22
+        if int(val(Cells(Row,M25.LocInCh_Col).Value)) != plan.inputs:  # v1.22
+            raise ValueError('Multiplexer: LocInCh')  # v1.22
+        enable = Parts(1).strip()  # v1.22
+        if enable == '[Multiplexer]':  # v1.22
+            enable = 'SI_1'  # v1.22
+        return ''.join(__Add_Description('  '+line,section,True) for line in plan.commands(int(params[0]),params[2],enable))  # v1.22
+    MUX.validate_selection(MUX.read_ini(), "Multiplexer_" + str(Cells(Row, M25.Descrip_Col).Value), int(val(Parts(5))))  # v1.22
     LEDCnt = val(Parts(0))
     Groups = val(Parts(4))
     Options = val(Parts(5))
-    LedsInGroup = val(__ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Number_Of_LEDs'))
+#     LedsInGroup = val(__ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Number_Of_LEDs'))  # v1.22 (entfallen)
+#     LedsInGroup = val(__ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22 (entfallen)
+    LedsInGroup = val(ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22
     # Added: "val" to prevent crash
     __FirstOneInGroup = True
     for i in vbForRange(1, Groups):
@@ -100,6 +149,7 @@ def Get_Multiplexer_Group(Res, Description, Row):
     return _ret
 
 def __Create_Multiplexer(Res, LEDCnt, Description, Row):
+    global MltPlxr  # v1.22
     _ret = ""
     ProgDir = Variant()
 
@@ -159,10 +209,12 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
     #---------------------------------------------------------------------------------------------------------------
     #  Dim INCH_RND As String, ReadLines() As String, Line As Variant, LastLine As Long, FoundCmd As Boolean
     #    IniFileName = Get_MyExampleDir() & "\" & Multiplexer_INI_FILE_NAME
-    Map = Environ(M02.Env_USERPROFILE) + '\\Documents\\' + 'MyPattern_Config_Examples'
-    IniFileName = Map + '\\' + Multiplexer_INI_FILE_NAME
+#     Map = Environ(M02.Env_USERPROFILE) + '\\Documents\\' + 'MyPattern_Config_Examples'  # v1.22 (entfallen)
+#     IniFileName = Map + '\\' + Multiplexer_INI_FILE_NAME  # v1.22 (entfallen)
+    IniFileName = str(MUX.ini_path())  # v1.22
     ProgDir = IniFileName
-    if Dir(ProgDir, vbDirectory) == '':
+#     if Dir(ProgDir, vbDirectory) == '':  # v1.22 (entfallen)
+    if not Path(ProgDir).is_file():  # v1.22
         MsgBox(Get_Language_Str('Fehler das Verzeichnis existiert nicht:') + vbCr + '  \'' + ProgDir + '\'', vbCritical, Get_Language_Str('Multiplexer Verzeichnis nicht vorhanden'))
         return _ret
     if not Dir(IniFileName) != '':
@@ -176,7 +228,8 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
     #                Param: 0      1      2         3           4       5          6           7         8         9        10
     InCh = Parts(1)
     # Input Channel
-    if InCh == ' [Multiplexer]':
+#     if InCh == ' [Multiplexer]':  # v1.22 (entfallen)
+    if InCh.strip() == '[Multiplexer]':  # v1.22
         InCh = ' SI_1'
         # 10.02.21: Misha
     LocInCh = Parts(2)
@@ -199,30 +252,27 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
     # KeyName = "Option 1 Name"                     ' Variable Name
     # Value   = ReadIniFileString(Section, KeyName) ' Variable Value
     #---------------------------------------------------------------------------------------------------------------
-    # Create Multiplexer Line with Random() and Counter()
+    # Create Multiplexer Line with RandMux()  # v1.22
     #---------------------------------------------------------------------------------------------------------------
-    Description = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Description')
-    ReadStr = ReadStr + vbCrLf + __Add_Description('  // ' + Res, '- Excel row ' + Row + ' - ' + Description, True)
+#     Description = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Description')  # v1.22 (entfallen)
+#     ReadStr = ReadStr + vbCrLf + __Add_Description('  // ' + Res, '- Excel row ' + Row + ' - ' + Description, True)  # v1.22 (entfallen)
+#     Description = __ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Description')  # v1.22 (entfallen)
+    Description = ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Description')  # v1.22
+    ReadStr = ReadStr + vbCrLf + __Add_Description('  // ' + Res, '- Excel row ' + str(Row) + ' - ' + Description, True)  # v1.22
     # Comment about Multiplexer
     if __FirstOneInGroup:
-        # Random( DstVar, InCh, RandMode, MinTime, MaxTime, MinOn, MaxOn)
-        # Parts(x)  0       1      2         3        4       5      6
-        #        DstVar = "MltPlxr" & Int((999 - 300 + 1) * Rnd + 300)                                        ' Random Number for DstVar between 300-999
-        # Random Number for DstVar between 300-999
-        DstVar = 'MltPlxr' + MltPlxr
-        MltPlxr = MltPlxr + 1
-        Tmp = Add_Variable_to_DstVar_List(DstVar)
-        RandomDescription = 'Trigger for Counter in ' + Cmd + ' with Destination Variable : ' + DstVar
-        #        ReadStr = ReadStr & Add_Description("  Random(" & DstVar & ", SI_1, RF_SEQ," & Parts(6) & "," & Parts(7) & ", 5 Sec, 5 Sec)", RandomDescription, True)
-        ReadStr = ReadStr + __Add_Description('  Random(' + DstVar + ',' + InCh + ', RF_SEQ,' + Parts(6) + ',' + Parts(7) + ', 5 Sec, 5 Sec)', RandomDescription, True)
-        # 10.02.21: Misha
-        # Counter(CtrMode, InCh, Enable, TimeOut, ...)
-        # Parts(x)  0        1      2       3      4
-        # Counter(CF_ROTATE|CF_SKIP0, #INCH_RND, SI_1, 0 Sek, #LOC_INCH)     Opties: CF_ROTATE|CF_SKIP0 and CF_RANDOM|CF_SKIP0
-        ReadStr = ReadStr + __Add_Description('  Counter(' + Trim(Parts(8)) + ',' + DstVar + ',' + InCh + ', 0 Sek' + __Options_INCH(LocInCh, ParOpt) + ')', RandomDescription, False)
-        # 10.02.21: Misha: Using InCh instead og SI_1
-        # How to implement the DCC InCh ?????       !!!!! 31-3-2020 Hardi HELP !!!!!
-        #        ReadStr = ReadStr & Add_Description("  Counter(" & Trim(Parts(8)) & "," & "INCH_DCC_22_GREEN" & ", SI_1, 0 Sek" & Options_INCH(LocInCh, ParOpt) & ")", RandomDescription, False)
+        # DstVar = 'MltPlxr' + MltPlxr  # v1.22 (entfallen)
+#         DstVar = 'MltPlxr' + str(MltPlxr)  # v1.22  # v1.22 (entfallen)
+#         MltPlxr = MltPlxr + 1  # v1.22 (entfallen)
+#         Tmp = Add_Variable_to_DstVar_List(DstVar)  # v1.22 (entfallen)
+#         RandomDescription = 'Trigger for Counter in ' + Cmd + ' with Destination Variable : ' + DstVar  # v1.22 (entfallen)
+#         ReadStr = ReadStr + __Add_Description('  Random(' + DstVar + ',' + InCh + ', RF_SEQ,' + Parts(6) + ',' + Parts(7) + ', 5 Sec, 5 Sec)', RandomDescription, True)  # v1.22 (entfallen)
+#         ReadStr = ReadStr + __Add_Description('  Counter(' + Trim(Parts(8)) + ',' + DstVar + ',' + InCh + ', 0 Sek' + __Options_INCH(LocInCh, ParOpt) + ')', RandomDescription, False)  # v1.22 (entfallen)
+        # Ausgang 0 schaltet aus. Die gewählten Muster belegen lückenlos die Ausgänge 1 bis ParOpt.  # v1.22
+        mode = '0' if 'CF_RANDOM' in Parts(8) else 'RF_SEQ'  # v1.22
+        first = LocInCh.strip()  # v1.22
+        line = f'  RandMux({first}+0, {first}+{int(ParOpt)}, {InCh.strip()}, {mode}, {Parts(6).strip()}, {Parts(7).strip()})'  # v1.22
+        ReadStr += __Add_Description(line, Description, True)  # v1.22
     #---------------------------------------------------------------------------------------------------------------
     # Create Pattern Lines
     #---------------------------------------------------------------------------------------------------------------
@@ -233,41 +283,56 @@ def __Create_Multiplexer(Res, LEDCnt, Description, Row):
     OptionPattern = 'XPatternT1(#LED,4,LOC_INCH0+0,12,0,128,0,PM_NORMAL,1 sec,0,0,0)'
     RdCmd = Left(OptionPattern, InStr(OptionPattern, '('))
     Parts = Split(Mid(OptionPattern, InStr(OptionPattern, '(') + 1, Len(OptionPattern)), ',')
-    PartsCount = UBound(Parts())
+#     PartsCount = UBound(Parts())  # v1.22 (entfallen)
+    PartsCount = UBound(Parts)  # v1.22
     RestPartsFrom6 = ''
     for PartNr in vbForRange(6, PartsCount):
         RestPartsFrom6 = RestPartsFrom6 + Parts(PartNr)
         if PartNr < PartsCount:
             RestPartsFrom6 = RestPartsFrom6 + ','
     ReadStr = ReadStr + __Add_Description('  /* ' + OptionName + ' */ ', Description, False)
-    ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)
+#     ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)  # v1.22 (entfallen)
+    ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22
     OptionNr = OptionNr + 1
     for Nr in vbForRange(1, 8):
-        OptionName = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Option ' + Nr + ' Name')
-        OptionPattern = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Option ' + Nr + ' Pattern')
+#         OptionName = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Option ' + Nr + ' Name')  # v1.22 (entfallen)
+#         OptionPattern = __ReadIniFileString('Multiplexer_' + Cells(Row, Descrip_Col).Value, 'Option ' + Nr + ' Pattern')  # v1.22 (entfallen)
+#         OptionName = __ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Option ' + str(Nr) + ' Name')  # v1.22 (entfallen)
+        OptionName = ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Option ' + str(Nr) + ' Name')  # v1.22
+#         OptionPattern = __ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Option ' + str(Nr) + ' Pattern')  # v1.22 (entfallen)
+        OptionPattern = ReadIniFileString('Multiplexer_' + str(Cells(Row, M25.Descrip_Col).Value), 'Option ' + str(Nr) + ' Pattern')  # v1.22
         RdCmd = Left(OptionPattern, InStr(OptionPattern, '('))
         Parts = Split(Mid(OptionPattern, InStr(OptionPattern, '(') + 1, Len(OptionPattern)), ',')
-        PartsCount = UBound(Parts())
+#         PartsCount = UBound(Parts())  # v1.22 (entfallen)
+        PartsCount = UBound(Parts)  # v1.22
         RestPartsFrom6 = ''
         for PartNr in vbForRange(6, PartsCount):
             RestPartsFrom6 = RestPartsFrom6 + Parts(PartNr)
             if PartNr < PartsCount:
                 RestPartsFrom6 = RestPartsFrom6 + ','
         binOptions = __DecToBin(MltplxrOptions)
-        if Right(binOptions, 1) == 1:
+#         if Right(binOptions, 1) == 1:  # v1.22 (entfallen)
+        if Right(binOptions, 1) == "1":  # v1.22
             # LSB = 1
-            ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)
-            ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)
+#             ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)  # v1.22 (entfallen)
+#             ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + LEDCnt + ',' + Parts(1) + ',' + LocInCh + '+' + OptionNr + ',' + Parts(3) + ',' + Parts(4) + ',' + Brightness + ',' + RestPartsFrom6 ), Description, False)  # v1.22 (entfallen)
+            ReadStr = ReadStr + __Add_Description('  /* Option ' + str(Nr) + ' - ' + OptionName + ' */ ', Description, False)  # v1.22
+            ReadStr = ReadStr + __Add_Description(( '  ' + RdCmd + str(LEDCnt) + ',' + Parts(1) + ',' + LocInCh + '+' + str(OptionNr) + ',' + Parts(3) + ',' + Parts(4) + ',' + str(Brightness) + ',' + RestPartsFrom6 ), Description, False)  # v1.22
             OptionNr = OptionNr + 1
         else:
-            ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)
-            ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - NOT selected! */ ', Description, False)
-        MltplxrOptions = Application.WorksheetFunction.Bitrshift(MltplxrOptions, 1)
+#             ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - ' + OptionName + ' */ ', Description, False)  # v1.22 (entfallen)
+#             ReadStr = ReadStr + __Add_Description('  /* Option ' + Nr + ' - NOT selected! */ ', Description, False)  # v1.22 (entfallen)
+#         MltplxrOptions = Application.WorksheetFunction.Bitrshift(MltplxrOptions, 1)  # v1.22 (entfallen)
+            ReadStr = ReadStr + __Add_Description('  /* Option ' + str(Nr) + ' - ' + OptionName + ' */ ', Description, False)  # v1.22
+            ReadStr = ReadStr + __Add_Description('  /* Option ' + str(Nr) + ' - NOT selected! */ ', Description, False)  # v1.22
+        MltplxrOptions = (int(MltplxrOptions) >> 1)  # v1.22
         # Shift to right for next bit (next Multiplexer option)
     _ret = ReadStr
     return _ret
 
 def __Add_Description(Cmd, Description, AddDescription):
+    if not AddDescription and Description == "":  # v1.22
+        return Cmd + vbCr  # v1.22: Ohne zusätzlichen Kommentar kein zusätzliches Kommentar-Ende.
     _ret = ""
     #--------------------------------------------------------------------------------------------
     if AddDescription:
@@ -279,24 +344,27 @@ def __Add_Description(Cmd, Description, AddDescription):
     _ret = Cmd + vbCr
     return _ret
 
-def __Count_Ones(Waarde):
-    _ret = 0
-    t = Integer()
-
-    binOptions = String()
-
-    Count = Integer()
-    #--------------------------------------------------------------------------------------------
-    for t in vbForRange(1, 8):
-        binOptions = __DecToBin(Waarde)
-        #        Debug.Print Waarde, " / ", binOptions
-        if Right(binOptions, 1) == 1:
-            # LSB = 1
-            Count = Count + 1
-        Waarde = Application.WorksheetFunction.Bitrshift(Waarde, 1)
-    _ret = Count
-    #    Debug.Print "Count_Ones    = ", Count
-    return _ret
+# def __Count_Ones(Waarde):  # v1.22 (entfallen)
+#     _ret = 0  # v1.22 (entfallen)
+#     t = Integer()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     binOptions = String()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     Count = Integer()  # v1.22 (entfallen)
+#     #--------------------------------------------------------------------------------------------  # v1.22 (entfallen)
+#     for t in vbForRange(1, 8):  # v1.22 (entfallen)
+#         binOptions = __DecToBin(Waarde)  # v1.22 (entfallen)
+#         #        Debug.Print Waarde, " / ", binOptions  # v1.22 (entfallen)
+# #         if Right(binOptions, 1) == 1:  # v1.22 (entfallen)  # v1.22 (entfallen)
+#         if Right(binOptions, 1) == "1":  # v1.22  # v1.22 (entfallen)
+#             # LSB = 1  # v1.22 (entfallen)
+#             Count = Count + 1  # v1.22 (entfallen)
+#         Waarde = Application.WorksheetFunction.Bitrshift(Waarde, 1)  # v1.22 (entfallen)
+#     _ret = Count  # v1.22 (entfallen)
+#     #    Debug.Print "Count_Ones    = ", Count  # v1.22 (entfallen)
+#     return _ret  # v1.22 (entfallen)
+def __Count_Ones(Waarde):  # v1.22
+    return (int(Waarde) & 255).bit_count()  # v1.22
 
 def __Test_Count_Ones():
     Options = Integer()
@@ -313,18 +381,20 @@ def __Test_Count_Ones():
     #    Debug.Print "Count         = ", Count
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DecimalIn - ByVal 
-def __DecToBin(DecimalIn):
-    _ret = 0
-    #--------------------------------------------------------------------------------------------
-    # The DecimalIn argument is limited to 79228162514264337593543950245
-    # (approximately 96-bits) - large numerical values must be entered
-    # as a String value to prevent conversion to scientific notation.
-    _ret = ''
-    DecimalIn = CDec(DecimalIn)
-    while DecimalIn != 0:
-        _ret = Trim(Str(DecimalIn - 2 * Int(DecimalIn / 2))) + __DecToBin()
-        DecimalIn = Int(DecimalIn / 2)
-    return _ret
+# def __DecToBin(DecimalIn):  # v1.22 (entfallen)
+#     _ret = 0  # v1.22 (entfallen)
+#     #--------------------------------------------------------------------------------------------  # v1.22 (entfallen)
+#     # The DecimalIn argument is limited to 79228162514264337593543950245  # v1.22 (entfallen)
+#     # (approximately 96-bits) - large numerical values must be entered  # v1.22 (entfallen)
+#     # as a String value to prevent conversion to scientific notation.  # v1.22 (entfallen)
+#     _ret = ''  # v1.22 (entfallen)
+#     DecimalIn = CDec(DecimalIn)  # v1.22 (entfallen)
+#     while DecimalIn != 0:  # v1.22 (entfallen)
+#         _ret = Trim(Str(DecimalIn - 2 * Int(DecimalIn / 2))) + __DecToBin()  # v1.22 (entfallen)
+#         DecimalIn = Int(DecimalIn / 2)  # v1.22 (entfallen)
+#     return _ret  # v1.22 (entfallen)
+def __DecToBin(DecimalIn):  # v1.22
+    return format(int(DecimalIn), "b") if int(DecimalIn) else ""  # v1.22
 
 def __Options_INCH(InCh, Options):
     _ret = ""
@@ -362,26 +432,37 @@ def Special_Multiplexer_Ext(Res, LEDs):
     #   Calculate number of used LEDs for the Multiplexer command
     # Multiplexer_<Value>(#LED, #InCh, #LocInCh, Brightness, Groups, Options, RndMinTime, RndMaxTime, CtrMode, ControlNr, NumOfLEDs)
     #                Param: 0      1      2         3           4       5          6           7         8         9        10
-    Parts = Split(Replace(Res, ')', ''), '(')
+#     Parts = Split(Replace(Res, ')', ''), '(')  # v1.22 (entfallen)
+    Parts = Split(Replace(Res.partition('$')[0], ')', ''), '(')  # v1.22
     Param = Split(Parts(1), ',')
     #    Param = Split(Parts(1), " ")                                           ' 10.02.21: Misha
     # 10.02.21: Misha
     Cmd = Left(Res, InStr(Res, '('))
     Ret = Cmd + Trim(Param(0)) + ', ' + Trim(Param(1)) + ', ' + Trim(Param(2)) + ', ' + Trim(Param(3)) + ', ' + Trim(Param(4)) + ', ' + Trim(Param(5)) + ', ' + Trim(Param(6)) + ', ' + Trim(Param(7)) + ', ' + Trim(Param(8)) + ', ' + Trim(Param(9)) + ', ' + Trim(Param(10)) + ')'
-    _ret = Ret
-    if Cells(ActiveCell.Row, DCC_or_CAN_Add_Col).Value == '':
-        P01.CellDict[ActiveCell.Row, DCC_or_CAN_Add_Col].Value = '[Multiplexer]'
-    LedsInGroup = val(__ReadIniFileString('Multiplexer_' + Cells(ActiveCell.Row, Descrip_Col).Value, 'Number_Of_LEDs'))
+#     if Cells(ActiveCell.Row, DCC_or_CAN_Add_Col).Value == '':  # v1.22 (entfallen)
+#         P01.CellDict[ActiveCell.Row, DCC_or_CAN_Add_Col].Value = '[Multiplexer]'  # v1.22 (entfallen)
+#     LedsInGroup = val(__ReadIniFileString('Multiplexer_' + Cells(ActiveCell.Row, Descrip_Col).Value, 'Number_Of_LEDs'))  # v1.22 (entfallen)
+#     _ret = Ret  # v1.22 (entfallen)
+#     if Cells  # v1.22 (entfallen)
+    _ret = Ret + ("$" + Res.rsplit("$", 1)[1] if "$" in Res else "")  # v1.22
+    if Cells(P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col).Value == '':  # v1.22
+        P01.CellDict[P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col].Value = '[Multiplexer]'  # v1.22
+#     LedsInGroup = val(__ReadIniFileString('Multiplexer_' + str(Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22 (entfallen)
+    LedsInGroup = val(ReadIniFileString('Multiplexer_' + str(Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), 'Number_Of_LEDs'))  # v1.22
     # 14.06.20: Added "val" to prevent crash
     # 10.02.21: 20201025 Misha. Assingning the right number of LEDs for Single and RGB LEDs.
-    LedType = __ReadIniFileString('Multiplexer_' + Cells(ActiveCell.Row, Descrip_Col).Value, 'LED_Type')
+#     LedType = __ReadIniFileString('Multiplexer_' + Cells(ActiveCell.Row, Descrip_Col).Value, 'LED_Type')  # v1.22 (entfallen)
+#     LedType = __ReadIniFileString('Multiplexer_' + str(Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), 'LED_Type')  # v1.22 (entfallen)
+    LedType = ReadIniFileString('Multiplexer_' + str(Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), 'LED_Type')  # v1.22
     if LedType == 'Single LEDs':
         # LedType = "Single LEDs"
-        LEDs = 'C1-' + Trim(Param(4)) * LedsInGroup
+#         LEDs = 'C1-' + Trim(Param(4)) * LedsInGroup  # v1.22 (entfallen)
+        LEDs = 'C1-' + str(int(val(Param(4))) * LedsInGroup)  # v1.22
         #   Calculate number of used Single LEDs for this command
     else:
         # LedType = "RGB LEDs"
-        LEDs = Trim(Param(4)) * LedsInGroup
+#         LEDs = Trim(Param(4)) * LedsInGroup  # v1.22 (entfallen)
+        LEDs = str(int(val(Param(4))) * LedsInGroup)  # v1.22
         #   Calculate number of used RGB LEDs for this command
     return _ret, LEDs #*HL ByRef
 
@@ -409,14 +490,16 @@ def LedCount(Cmd):
     OldSheet.Activate()
     return _ret
 
-def IniFileName():
-    _ret = ""
-    Dir = String()
-    #--------------------------------------------------------------------------------------------
-    #    IniFileName = ThisWorkbook.Path & "\" & Multiplexer_DIR & "\Multiplexer.ini"
-    Dir = Environ(M02.Env_USERPROFILE) + '/Documents/' + 'MyPattern_Config_Examples'
-    _ret = Dir + '/' + Multiplexer_INI_FILE_NAME
-    return _ret
+# def IniFileName():  # v1.22 (entfallen)
+#     _ret = ""  # v1.22 (entfallen)
+#     Dir = String()  # v1.22 (entfallen)
+#     #--------------------------------------------------------------------------------------------  # v1.22 (entfallen)
+#     #    IniFileName = ThisWorkbook.Path & "\" & Multiplexer_DIR & "\Multiplexer.ini"  # v1.22 (entfallen)
+#     Dir = Environ(M02.Env_USERPROFILE) + '/Documents/' + 'MyPattern_Config_Examples'  # v1.22 (entfallen)
+#     _ret = Dir + '/' + Multiplexer_INI_FILE_NAME  # v1.22 (entfallen)
+#     return _ret  # v1.22 (entfallen)
+def IniFileName():  # v1.22
+    return str(MUX.ini_path())  # v1.22
 
 def __Test_ReadIniFileString():
     Value = Variant()
@@ -427,47 +510,52 @@ def __Test_ReadIniFileString():
     #--------------------------------------------------------------------------------------------
     Section = 'Test_Multiplexer_RGB_Ext4'
     KeyName = 'Description'
-    Value = __ReadIniFileString(Section, KeyName)
+#     Value = __ReadIniFileString(Section, KeyName)  # v1.22 (entfallen)
+    Value = ReadIniFileString(Section, KeyName)  # v1.22
     Debug.Print(Value)
     Section = 'Test_Multiplexer_RGB_Ext4'
     KeyName = 'Option 1 Name'
-    Value = __ReadIniFileString(Section, KeyName)
+#     Value = __ReadIniFileString(Section, KeyName)  # v1.22 (entfallen)
+    Value = ReadIniFileString(Section, KeyName)  # v1.22
     Debug.Print(Value)
     Section = 'Test_Multiplexer_RGB_Ext4'
     KeyName = 'Option 7 Pattern'
-    Value = __ReadIniFileString(Section, KeyName)
+#     Value = __ReadIniFileString(Section, KeyName)  # v1.22 (entfallen)
+    Value = ReadIniFileString(Section, KeyName)  # v1.22
     Debug.Print(Value)
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Section - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: KeyName - ByVal 
-def ReadIniFileString(Section, KeyName):
-    _ret = ""
-    iNoOfCharInIni = int()
-
-    sIniString = Variant()
-
-    sProfileString = String()
-
-    Worked = int()
-
-    RetStr = FixedString(1500)
-
-    StrSize = int()
-    #--------------------------------------------------------------------------------------------
-    iNoOfCharInIni = 0
-    sIniString = ''
-    if Section == '' or KeyName == '':
-        MsgBox('Section Or Key To Read Not Specified !!!', vbExclamation, 'INI')
-    else:
-        sProfileString = ''
-        RetStr = Space(1500)
-        StrSize = Len(RetStr)
-        Worked = GetPrivateProfileString(Section, KeyName, '', RetStr, StrSize, IniFileName())
-        if Worked:
-            iNoOfCharInIni = Worked
-            sIniString = Left(RetStr, Worked)
-    _ret = sIniString
-    return _ret
+# def ReadIniFileString(Section, KeyName):  # v1.22 (entfallen)
+#     _ret = ""  # v1.22 (entfallen)
+#     iNoOfCharInIni = int()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     sIniString = Variant()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     sProfileString = String()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     Worked = int()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     RetStr = FixedString(1500)  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     StrSize = int()  # v1.22 (entfallen)
+#     #--------------------------------------------------------------------------------------------  # v1.22 (entfallen)
+#     iNoOfCharInIni = 0  # v1.22 (entfallen)
+#     sIniString = ''  # v1.22 (entfallen)
+#     if Section == '' or KeyName == '':  # v1.22 (entfallen)
+#         MsgBox('Section Or Key To Read Not Specified !!!', vbExclamation, 'INI')  # v1.22 (entfallen)
+#     else:  # v1.22 (entfallen)
+#         sProfileString = ''  # v1.22 (entfallen)
+#         RetStr = Space(1500)  # v1.22 (entfallen)
+#         StrSize = Len(RetStr)  # v1.22 (entfallen)
+#         Worked = GetPrivateProfileString(Section, KeyName, '', RetStr, StrSize, IniFileName())  # v1.22 (entfallen)
+#         if Worked:  # v1.22 (entfallen)
+#             iNoOfCharInIni = Worked  # v1.22 (entfallen)
+#             sIniString = Left(RetStr, Worked)  # v1.22 (entfallen)
+#     _ret = sIniString  # v1.22 (entfallen)
+#     return _ret  # v1.22 (entfallen)
+def ReadIniFileString(Section, KeyName):  # v1.22
+    return MUX.read_value(Section, KeyName)  # v1.22
 
 def __Test_WriteIniFileString():
     Test = Variant()
@@ -522,25 +610,27 @@ def __Test_WriteIniFileString():
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Section - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: KeyName - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Wstr - ByVal 
-def __WriteIniFileString(Section, KeyName, Wstr):
-    _ret = ""
-    iNoOfCharInIni = Variant()
-
-    Worked = int()
-
-    sIniString = String()
-    #--------------------------------------------------------------------------------------------
-    iNoOfCharInIni = 0
-    sIniString = ''
-    if Section == '' or KeyName == '':
-        MsgBox('Section Or Key To Write Not Specified !!!', vbExclamation, 'INI')
-    else:
-        Worked = WritePrivateProfileString(Section, KeyName, Wstr, IniFileName())
-        if Worked:
-            iNoOfCharInIni = Worked
-            sIniString = Wstr
-        _ret = sIniString
-    return _ret
+# def __WriteIniFileString(Section, KeyName, Wstr):  # v1.22 (entfallen)
+#     _ret = ""  # v1.22 (entfallen)
+#     iNoOfCharInIni = Variant()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     Worked = int()  # v1.22 (entfallen)
+#   # v1.22 (entfallen)
+#     sIniString = String()  # v1.22 (entfallen)
+#     #--------------------------------------------------------------------------------------------  # v1.22 (entfallen)
+#     iNoOfCharInIni = 0  # v1.22 (entfallen)
+#     sIniString = ''  # v1.22 (entfallen)
+#     if Section == '' or KeyName == '':  # v1.22 (entfallen)
+#         MsgBox('Section Or Key To Write Not Specified !!!', vbExclamation, 'INI')  # v1.22 (entfallen)
+#     else:  # v1.22 (entfallen)
+#         Worked = WritePrivateProfileString(Section, KeyName, Wstr, IniFileName())  # v1.22 (entfallen)
+#         if Worked:  # v1.22 (entfallen)
+#             iNoOfCharInIni = Worked  # v1.22 (entfallen)
+#             sIniString = Wstr  # v1.22 (entfallen)
+#         _ret = sIniString  # v1.22 (entfallen)
+#     return _ret  # v1.22 (entfallen)
+def __WriteIniFileString(Section, KeyName, Wstr):  # v1.22
+    return MUX.write_value(Section, KeyName, Wstr)  # v1.22
 
 # VB2PY (UntranslatedCode) Option Explicit
 # VB2PY (UntranslatedCode) Declare PtrSafe Function GetPrivateProfileString Lib "kernel32" Alias "GetPrivateProfileStringA" (ByVal lpApplicationName As String, ByVal lpKeyName As Any, ByVal lpDefault As String, ByVal lpReturnedString As String, ByVal nSize As Long, ByVal lpFileName As String) As Long

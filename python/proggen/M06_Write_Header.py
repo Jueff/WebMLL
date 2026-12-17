@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-12-16) - M06_Write_Header.py
+# Datei-Version: 1.30 (2026-12-17) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.29
-# Last Update:    2026-12-16
-# Author:         Harold Linke, Jürgen Winkler
+# Version:        1.30
+# Last Update:    2026-12-17
+# Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30 2026-12-17 Multiplexer-Zähler beim Erzeugen jeder Kopfdatei zurücksetzen.
 #   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v1.29'
 #   1.28  2026-12-14  Write_Header_File_and_Upload_to_Arduino: vor dem Erzeugen der Kopfdatei stellt M08.Adapt_ESP32_Chip_To_Port die Build-Optionen nach dem Chip des Anschlusses ein (ESP32 oder ESP32-S3, USB-ID). Zeilen mit '# v1.28'
 #   1.27  2026-12-11  ESP32/Pico ohne schnelles Update (Konfiguration in der Firmware): die Zeilen #define Mainboard_LEDn bleiben in der Kopfdatei (Remove_Mainboard_LED_Defines nur noch bei Konfigurationsdatei), ausserdem schreibt Write_Identify_Defines #define MLL_IDENTIFY (bisher nur mit Konfigurationsdatei), MLL_FW_VERSION, beim ESP32 MLL_STATUS_LED_OFFSET (Pixel der Status LEDs) und beim Pico MLL_LED_BUS_PINS (Pins der LED Busse). Zeilen mit '# v1.27'
@@ -211,6 +212,7 @@ def Init_HeaderFile_Generation():
     
     # Erase(AddrList)  # v1.21 (entfallen: setzte nur Nullen)
     del AddrList[:]  # v1.21
+    M80.MltPlxr = 0  # v1.30
     M25.Make_sure_that_Col_Variables_match()
     LocInChNr = 0
     CurrentCounterId = 0

@@ -1,11 +1,49 @@
-Datei-Version: 1.235 (2026-12-17) - HOC_intern.md
-Stand: Version 6.41
+Datei-Version: 1.236 (2026-12-17) - HOC_intern.md
+Stand: Version 6.42
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.42 (2026-12-17): Multiplexer-Editor im Timeline Editor (Pull Request 216 von moosbewohner)
+
+Anlass: Pull Request 216 von moosbewohner (Basis 6.38). Harold hat die Übernahme am 2026-12-17 freigegeben („umsetzen“). Version 6.42 setzt auf 6.41 auf.
+
+**Inhalt (aus dem Pull Request):** Der Multiplexer-Editor wird aus dem Timeline Editor geöffnet (Knopf Multiplexer). Er verwendet die originale Multiplexer-Makroanbindung und eine gemeinsame `Multiplexer.ini` im aktiven Datenordner (der alte Ort `Dokumente/MyPattern_Config_Examples` wird weiter gelesen). Der Arbeitsstand einschließlich Bibliothek, Reiterzustand und Kombinationen wird automatisch gesichert; der getrennte INI-Import ergänzt vorhandene Einträge. Gespeicherte Einzelgruppen und Kombinationen sind über die vorhandene Makroauswahl nutzbar (Parameterdialog `web_multiplexer`, statt des Platzhalters in `M09`).
+
+Synchrone Gruppen wiederholen dieselbe Musterliste auf weiteren LED-Blöcken (bis 50, unter Beachtung der Kanal- und LED-Grenzen). Kombinationen erzeugen unabhängige Playlists mit gemeinsamem Freigabeeingang. **`M80` erzeugt jetzt `RandMux` statt `Random` + `Counter`**, übernimmt den Kanalversatz und setzt den Multiplexer-Zähler vor jeder Kopfdatei zurück (`M06`). Das ändert auch den erzeugten Code vorhandener Multiplexer-Zeilen (zum Beispiel aus Excel-Importen).
+
+Die Timeline-Auswahl im Multiplexer erzeugt Code aus den aktuellen Blatteinstellungen. Deaktivierte Goto-Reste werden nur in der übernommenen Kopie ignoriert; das Quellblatt bleibt erhalten und bleibt aktiv. Der Ladedialog des Multiplexers erlaubt nur MLL_pcf und ZIP (INI über den getrennten Import); der normale Ladedialog des Timeline Editors ist unverändert. Aktive Goto-Muster und einmalige Abläufe bleiben ausgeschlossen.
+
+**Beim Übernehmen angepasst:** Konflikt in `web_timeline.py` (6.39 hatte schon 1.14): Teil aus dem Pull Request als 1.15, Zeilen mit `# v1.15`. Doppelte Zeile „Speichern“ in `csv/Web_Languages.csv` entfernt (gab es seit 6.39). Marker in `webmobaledlib.py` von `# v6.39` auf `# v6.42`. Wiki-Seitenköpfe auf „gilt für Version 6.42“. Fehlende Übersetzung „Pattern-Code“ (Feld im Mustereditor des Multiplexers) ergänzt, `test_i18n_tooltip` meldete sie. `test_timeline_toolbar` und `test_timeline_standard` an den neuen Knopf und `mux_to_generator` angepasst. Lizenzzeilen der neuen Dateien unverändert übernommen: `web_multiplexer.py`, `headless_multiplexer.py` und `test_multiplexer_original.py` tragen „GPL V3“ (Rückfrage an moosbewohner offen), `M80` ist GPL wie das Original.
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, NiceGUI 4.1.0):** Syntax aller geänderten Python-Dateien; `test_multiplexer` (23), `test_multiplexer_editor` (28), `test_multiplexer_original` (23), `test_multiplexer_registry` (12), `test_timeline_transfer` (16), `test_timeline_v37` (48), `test_goto_act_workbook` (1), `test_macro_edit` (18), `test_i18n_tooltip`, `test_timeline_standard`, jeweils einzeln, grün. Alle übrigen Testdateien einzeln: gleiche Fehler wie auf main 6.41 (Umgebung ohne Hardware/tkinter, zwei bekannte Fehler in `test_timeline_toolbar`). Studio startet ohne Traceback, `/mux-icons` liefert die Symbole; der Multiplexer-Editor baut sich im Browser fehlerfrei auf. Hinweis: `test_timeline_transfer` und `test_timeline_v37` im selben pytest-Aufruf ergeben 34 Fehler (`ActiveSheet`), das ist schon auf main so (Isolationsproblem der Tests). Von moosbewohner: Windows, Python 3.13, Studio-Start mit frischem Datenordner. **Nicht geprüft:** Übertragung auf Hardware (Nano, Pico, ESP32), Firmware-Build, macOS, iPad, Übersetzungen durch Muttersprachler.
+
+**Neue Punkte für die Betatest-Checkliste (beim nächsten Release):** Timeline mit deaktiviertem Goto und alten E/S-Markierungen in den Multiplexer übernehmen (keine Goto-Ablehnung, Kanalzahl, Startkanal, Ablauflänge, Quellblatt bleibt aktiv); Ladedialog des Multiplexers mit PCF, ZIP, TXT, INI; Neustart mit geänderter Gruppe und Bibliothek (Arbeitsstand bleibt); Simulation Einzelmuster und Wechsel; vier LEDs mit vier synchronen Gruppen (16 LEDs); unabhängige Kombination zweier Gruppen; gespeicherten Multiplexer öffnen, exportieren, löschen (INI-Sicherung); Multiplexer-Makro auf Nano, Pico und ESP32 übertragen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.42 | VERSION, REQUIRED_FILES; Rückkehr zum Programmgenerator, statische Symbole `/mux-icons` |
+| `_web/multiplexer_app.py` | 1.00 | Neu: Editor, Reiter-Kontextmenü, Simulation, Bibliothek, INI-Import/-Export, Makroverwaltung |
+| `_web/web_multiplexer.py` | 1.00 | Neu: Parameterdialog der Multiplexer-Makroauswahl |
+| `headless/headless_multiplexer.py` | 1.00 | Neu: Arbeitsstand und Makroeinträge in `Multiplexer.ini`, atomisches Speichern, Sicherung vor Löschen |
+| `multiplexer_core.py` | 1.00 | Neu: Pattern-/PCF-Import, Kanalprüfung, Vorschau |
+| `multiplexer_parallel.py` | 1.00 | Neu: Kombinationen unabhängiger Playlists |
+| `_web/web_timeline.py` | 1.15 | Knopf Multiplexer, Blätter für den Multiplexer kompilieren, Goto-Reste ignorieren, aktives Blatt erhalten |
+| `proggen/M06_Write_Header.py` | 1.30 | Multiplexer-Zähler vor jeder Kopfdatei zurücksetzen |
+| `proggen/M09_Select_Macro.py` | 1.03 | Multiplexer-Parameterdialog, Adresse und lokale Eingänge übernehmen |
+| `proggen/M80_Create_Multiplexer.py` | 1.22 | Python-Port repariert, `RandMux`, unabhängige Playlists, INI im Datenordner |
+| `csv/Web_Languages.csv` | | 132 neue Texte aus dem Pull Request plus „Pattern-Code“, in sieben Sprachen |
+| `_web/mux_icons/*`, `images_btn/Timeline_multiplexer.png` | | Neu: Symbole |
+| `test_multiplexer.py`, `test_multiplexer_editor.py`, `test_multiplexer_original.py`, `test_multiplexer_registry.py` | 1.00 | Neu |
+| `test_timeline_toolbar.py` | 1.05 | Knopf Multiplexer am Ende der Werkzeugleiste |
+| `test_timeline_standard.py` | 1.01 | `build_patt` setzt `mux_to_generator` |
+| `wiki/webmobaledlib/patterngenerator.txt` | 1.08 | Abschnitt Multiplexer mit Verweis |
+| `wiki/webmobaledlib/timeline_multiplexer.txt` | 1.00 | Neu: Bedienung, Gruppentypen, Datensicherung, Einschränkungen |
 
 ---
 

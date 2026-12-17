@@ -1,11 +1,12 @@
-# Datei-Version: 1.04 (2026-12-10) - test_timeline_toolbar.py
+# Datei-Version: 1.05 (2026-12-17) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.04
-# Last Update: 2026-12-10
-# Author: moosbewohner
+# Version: 1.05
+# Last Update: 2026-12-17
+# Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.05 2026-12-17 Harold Linke: Version 6.42: Knopf Multiplexer (Pull Request 216) am Ende der Werkzeugleiste erwartet. Zeilen mit '# v1.05'
 #   1.04 2026-12-10 moosbewohner: Mehrfachlöschung schützt Hilfsblätter und nicht ausgewählte Timelines; Abbruch prüfen. Neue Einzelicons für Übertragen und Abrufen prüfen. Beispiele-Knopf und neue unveränderte Anwendericons prüfen. Dateiimport/-export neben Neuer Timeline und Platzhaltericons prüfen.
 #   1.03 2026-12-04 moosbewohner: Regression der ungültigen Auswahl auf Blattreiter umstellen.
 #   1.02 2026-12-04 moosbewohner: Hilfsblätter und veraltete Blattauswahl abfangen.
@@ -36,8 +37,10 @@ def delete_method():  # v1.00
 class ToolbarTests(unittest.TestCase):  # v1.00
     def test_confirmed_order_and_existing_function_mapping(self):  # v1.00
         rows=tools()  # v1.00
-        self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Import','Export','Beispiele'])  # v1.04
-        self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples'])  # v1.04
+#       self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Import','Export','Beispiele'])  # v1.04  # v1.05 (entfallen)
+        self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Import','Export','Beispiele','Multiplexer'])  # v1.05
+#       self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples'])  # v1.04  # v1.05 (entfallen)
+        self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples','on_multiplexer'])  # v1.05
 #         self.assertEqual([r[2] for r in rows[:2]],['upload','download'])  # v1.00  # v1.01 (entfallen)
         self.assertEqual([r[1] for r in rows[:2]],['Timeline_send.png','Timeline_retrieve.png'])  # v1.04
         self.assertEqual([r[2] for r in rows[:2]],['',''])  # v1.01
