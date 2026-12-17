@@ -1,9 +1,17 @@
-Datei-Version: 1.229 (2026-12-16) - HOC_Anwender.md
-Stand: Version 6.36
+Datei-Version: 1.230 (2026-12-17) - HOC_Anwender.md
+Stand: Version 6.37
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.37 (2026-12-17): Übertragen aus dem Timeline Editor
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Übertragen aus dem Timeline Editor mit eingeschaltetem Goto Mode und nur einem Startpunkt meldet nicht mehr „Seite gewechselt während der Eingabe in einer Zelle“; das Makro wird in die gewählte Zeile geschrieben.
 
 ## Version 6.36 (2026-12-16): ESP32-S3 (experimentell), Plattform Parameter, Pico-Bootmodus
 

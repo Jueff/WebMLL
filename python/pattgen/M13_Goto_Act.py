@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-10) - M13_Goto_Act.py
+# Datei-Version: 1.01 (2026-12-17) - M13_Goto_Act.py
 # Name: M13_Goto_Act.py
 # Path: pattgen/M13_Goto_Act.py
-# Version: 1.00
-# Last Update: 2026-12-10
+# Version: 1.01
+# Last Update: 2026-12-17
 # Author: Harold Linke, moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-17 Harold Linke: Goto Mode mit nur einem Startpunkt: vorher aktives Arbeitsbuch (Programm Generator) wieder aktivieren. Sonst meldete das Übertragen aus dem Timeline Editor 'Seite gewechselt während der Eingabe in einer Zelle'.
 #   1.00 2026-12-10 moosbewohner: Goto-Startpunktanzahl bei Counter und Zufallsaktivierungen als Text einsetzen.
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
@@ -164,6 +165,7 @@ def Get_Additional_Goto_Activation_Macro(Act_Macro, InCnt, Loc_InCh):
         # Do we have more than the start point 0 ?
         _fn_return_value = True
         # No => Noting to do, Exit
+        X02.activate_workbook(ActWB)  # v1.01
         return _fn_return_value,Act_Macro, InCnt, Loc_InCh #*HL ByRef
     Bin_Start_Points = Get_BinSize(pattgen.M06_Goto_Graph.Goto_Start_Points)
     while Act_Macro == '':
