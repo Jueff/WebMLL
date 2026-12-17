@@ -1,12 +1,13 @@
-# Datei-Version: 1.97 (2026-12-14) - web_form_options.py
+# Datei-Version: 1.98 (2026-12-16) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.97
-# Last Update:    2026-12-14
+# Version:        1.98
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.98  2026-12-16  Neu: device_list (alle Eintraege von device_groups als flache Liste) und store_sheet_device (key der LichtMaschine im Blatt speichern), fuer die Geraeteauswahl (web_form_comport 1.61); device_entry und der Wechsel des Haupttyps nutzen sie. Zeilen mit '# v1.98'
 #   1.97  2026-12-14  LichtMaschine Pro mit ESP32-S3: Board und USB Port erkennen stellt bei einem Anschluss mit ESP32-S3 (USB-Kennung 303A) BOARD_ESP32S3 ein; ein eingestellter ESP32-S3 bleibt bei unbekanntem Chip erhalten. Zeilen mit '# v1.97'
 #   1.96  2026-12-14  Aenderung der LichtMaschine im Reiter LichtMaschine: bei anderem Haupttyp erscheint die Geraeteauswahl sofort, die Rueckfrage 'Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?' entfaellt. Zeilen mit # v1.96
 #   1.95  2026-12-11  Version 6.21: Fehler beim Hinzufuegen einer Erweiterung steht auch im Protokoll; Meldung bleibt stehen, bis sie geschlossen wird
@@ -269,8 +270,24 @@ def device_groups(base_dir=None):  # v1.80
     return [(name, items) for _p, name, items in sorted(out, key=lambda g: (-g[0], g[1].lower()))]  # v1.83
 
 
+def device_list(groups=None):  # v1.98
+    """Alle Eintraege von device_groups als flache Liste [(key, Name, Haupttyp)], in der Reihenfolge des Menues"""
+    return [d for _g, items in (groups if groups is not None else device_groups()) for d in items]  # v1.98
+
+
 def device_entry(groups, key):  # v1.80: (key, Name, Haupttyp) zu einem key oder None
-    return next((d for _g, items in groups for d in items if d[0] == key), None)  # v1.80
+    # return next((d for _g, items in groups for d in items if d[0] == key), None)  # v1.80  # v1.98 (entfallen)
+    return next((d for d in device_list(groups) if d[0] == key), None)  # v1.98
+
+
+def store_sheet_device(sheet, key):  # v1.98
+    """Die gewaehlte LichtMaschine (key aus devices) im Blatt speichern (esp32_options['device']); True, wenn sich der key geaendert hat"""
+    opts = dict(getattr(sheet, "esp32_options", None) or {})  # v1.98
+    if opts.get("device") == key:  # v1.98
+        return False  # v1.98
+    opts["device"] = key  # v1.98
+    sheet.esp32_options = opts  # v1.98
+    return True  # v1.98
 
 
 def default_devices(base_dir=None):  # v1.81
@@ -1106,10 +1123,11 @@ def make_class(Base):
             ent = device_entry(device_groups(), new_key)  # v1.80
             if ent is None:  # v1.80
                 return False  # v1.80
-            opts = dict(getattr(P01.ActiveSheet, "esp32_options", None) or {})  # v1.80
-            if opts.get("device") != new_key:  # v1.80
-                opts["device"] = new_key  # v1.80
-                P01.ActiveSheet.esp32_options = opts  # v1.80
+            # opts = dict(getattr(P01.ActiveSheet, "esp32_options", None) or {})  # v1.80  # v1.98 (entfallen)
+            # if opts.get("device") != new_key:  # v1.80  # v1.98 (entfallen)
+            #     opts["device"] = new_key  # v1.80  # v1.98 (entfallen)
+            #     P01.ActiveSheet.esp32_options = opts  # v1.80  # v1.98 (entfallen)
+            store_sheet_device(P01.ActiveSheet, new_key)  # v1.98
             new_main, name = ent[2], ent[1]  # v1.80
             old_main = self._web_main_type()  # v1.80
             board = main_type_board(new_main, M02)  # v1.80
