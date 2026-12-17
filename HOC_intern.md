@@ -1,11 +1,34 @@
-Datei-Version: 1.234 (2026-12-17) - HOC_intern.md
-Stand: Version 6.40
+Datei-Version: 1.235 (2026-12-17) - HOC_intern.md
+Stand: Version 6.41
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.41 (2026-12-17): Schnelles Update, Hinweis „Schon übertragen“
+
+Anlass: Rückmeldung an Harold (2026-12-17): Beim ESP32 mit schnellem Update geht beim zweiten Setup übertragen (ohne Änderung) das Kompilierfenster nur ganz kurz auf und wieder zu. Gewünscht: Fenster länger offen und eine Meldung wie „Schon übertragen“ für etwa 10 Sekunden. Version 6.41 setzt auf 6.40 (PR 219, Hinweis PicoServo beim Verbinden) auf.
+
+**Ursache:** War die Konfiguration im Gerät schon aktuell, schrieb `M42._try_config_once` nur eine grüne Zeile ins Fenster; M08 schaltete sofort zurück (`showFramebyName("ProgGeneratorPage")` → `weblog.close_later()`), danach schloss `close_later_if_ok` das Fenster nach der Einstellung „Fenster nach Erfolg schließen“ (bei „sofort“ sofort).
+
+**Änderung:** `M42` merkt sich den Fall (`_state["already_current"]`, `Already_Current()` liefert ihn einmal, `Try_Config_Only` setzt ihn zurück). `M08.Show_Already_Current` ruft `weblog.hold_open(10)` und zeigt mit `web_dialogs.notify` die Meldung „Schon übertragen: Die Konfiguration in der LichtMaschine ist schon aktuell. Es wurde nichts übertragen.“ für 10 s (Mitte des Bildschirms, Knopf OK). Gilt für alle Geräte mit schnellem Update (ESP32 und Pico, `M42.Upload_Possible`). Aufgerufen in `Compile_and_Upload_Prog_to_Arduino` (USB) und `Compile_and_Upload_ESP32_Setup` (USB und WLAN). `WebLog.hold_open`: `close_later` wartet mindestens bis zum Ende der Haltezeit (auch bei „sofort“; „nie“ bleibt nie); ein neuer Lauf (`delete_text_from_textwindow`) hebt sie auf.
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, ohne tkinter mit `no_tk`):** neuer Test `test_schon_uebertragen.py` (7 Tests: Merker nur bei „schon aktuell“ und einmal lesbar, Haltezeit gegen „sofort“ und gegen längere Einstellung, neuer Lauf, Meldung und Haltezeit aus M08, beide Aufrufstellen, Übersetzung in allen Sprachen); `test_dyn_config`, `test_dyn_config_wlan` (20 Tests), `test_upload_output`, `test_log_finished`, `test_log_drag`, `test_i18n_tooltip` grün; `web_i18n check` 100 %. **Nicht geprüft:** im Browser mit echtem ESP32 oder Pico.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.41 | VERSION, REQUIRED_FILES |
+| `proggen/M08_ARDUINO.py` | 1.53 | `Show_Already_Current`, Aufruf nach dem schnellen Update (USB und ESP32-Setup) |
+| `proggen/M42_Dyn_Config.py` | 1.19 | Merker `already_current`, `Already_Current()` |
+| `_web/web_log.py` | 1.20 | `hold_open(seconds)`: Fenster bleibt mindestens so lange offen |
+| `_web/web_dialogs.py` | 1.20 | `notify(text, type, seconds)` aus dem Worker-Thread |
+| `csv/Web_Languages.csv` | | 1 neuer Text in allen Sprachen |
+| `test_schon_uebertragen.py` | 1.00 | Neu |
+| `test_dyn_config_wlan.py` | 1.08 | Testumgebung um `Already_Current`/`Show_Already_Current` ergänzt, neuer Test |
 
 ---
 

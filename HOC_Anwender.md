@@ -1,9 +1,14 @@
-Datei-Version: 1.234 (2026-12-17) - HOC_Anwender.md
-Stand: Version 6.40
+Datei-Version: 1.235 (2026-12-17) - HOC_Anwender.md
+Stand: Version 6.41
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.41 (2026-12-17): Hinweis „Schon übertragen“
+
+Neue Funktionen:
+- Schnelles Update (alle LichtMaschinen, die es unterstützen, also ESP32 und Pico): Drückt man ein zweites Mal Setup übertragen, ohne etwas zu ändern, erscheint für 10 Sekunden die Meldung „Schon übertragen“ und das Fenster Kompilieren und Hochladen bleibt so lange offen.
 
 ## Version 6.40 (2026-12-17): Meldung bei Pico mit anderer Firmware
 

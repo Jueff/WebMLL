@@ -1,8 +1,8 @@
-# Datei-Version: 6.40 (2026-12-17) - webmobaledlib.py
+# Datei-Version: 6.41 (2026-12-17) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.40
+# Version:        6.41
 # Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -570,6 +570,9 @@
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.39'
 #   6.40  2026-12-17  Verbinden mit einem Pico, auf dem eine andere Firmware laeuft (PicoServo-Tiny): eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des
 #                     allgemeinen Textes, Hinweis auf BOOTSEL (web_serial 1.45, csv/Web_Languages.csv, test_other_device_connect 1.00). VERSION und REQUIRED_FILES. Zeilen mit '# v6.40'
+#   6.41  2026-12-17  Schnelles Update (ESP32/Pico): zweites Setup uebertragen ohne Aenderung: das Fenster Kompilieren und Hochladen bleibt 10 s offen und
+#                     die Meldung 'Schon übertragen' erscheint fuer 10 s (M08_ARDUINO 1.53, M42_Dyn_Config 1.19, web_log 1.20, web_dialogs 1.20, Web_Languages.csv).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.41'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1012,6 +1015,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M07_COM_Port_New.py": "1.35",  # v6.38 (Pull Request 212)
     "_web/web_i18n.py": "1.12", "_web/timeline_editor.py": "1.10", "_web/web_timeline.py": "1.14", "_web/web_form_options.py": "1.99",  # v6.39 (Uebersetzungen)
     "_web/web_serial.py": "1.45",  # v6.40 (Meldung bei anderem MobaLedLib-Geraet, PicoServo-Tiny)
+    "proggen/M08_ARDUINO.py": "1.53", "proggen/M42_Dyn_Config.py": "1.19", "_web/web_log.py": "1.20", "_web/web_dialogs.py": "1.20",  # v6.41 (Schon übertragen)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2438,7 +2442,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.37 (2026-12-17)"  # v6.37  # v6.38 (entfallen)
 # VERSION = "6.38 (2026-12-17)"  # v6.38  # v6.39 (entfallen)
 # VERSION = "6.39 (2026-12-17)"  # v6.39  # v6.40 (entfallen)
-VERSION = "6.40 (2026-12-17)"  # v6.40
+# VERSION = "6.40 (2026-12-17)"  # v6.40  # v6.41 (entfallen)
+VERSION = "6.41 (2026-12-17)"  # v6.41
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

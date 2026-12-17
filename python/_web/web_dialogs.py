@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-14) - web_dialogs.py
+# Datei-Version: 1.20 (2026-12-17) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.19
-# Last Update:    2026-12-14
+# Version:        1.20
+# Last Update:    2026-12-17
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-17  Neu: notify(text, type, seconds) zeigt aus dem Worker-Thread eine Meldung am Bildschirmrand, die nach einigen Sekunden verschwindet (schnelles Update: 'Schon übertragen'). Zeilen mit # v1.20
 #   1.19  2026-12-14  Neu: web_msgbox_scroll (X02.MsgBoxScroll): Meldung mit rollbarem Text fuer lange Listen (Fehlerliste beim Kompilieren, M08_ARDUINO 1.49). Zeilen mit # v1.19
 #   1.18  2026-12-02  Neu: update_busy(handle, text) aendert den Text des Hinweisfensters von show_busy waehrend die Aktion laeuft (Fortschrittsanzeige beim Importieren v. altem Prog.). Zeilen mit # v1.18
 #   1.17  2026-11-30  Seiten waehlen: Knoepfe Alle auswaehlen / Keine auswaehlen statt des Hakens 'Daten aus allen Seiten uebernehmen' (Wunsch aus dem Forum). Zeilen mit '# v1.17'
@@ -218,6 +219,22 @@ def hide_busy(handle) -> None:  # v1.08
         handle.close()  # v1.08
         safe_delete(handle)  # v1.08
     call_in_loop(_close)  # v1.08
+
+
+def notify(text, type="info", seconds=10) -> bool:  # v1.20
+    """Meldung am Bildschirmrand, die nach seconds Sekunden verschwindet (nur aus dem Worker-Thread, ohne Warten). True, wenn der Browser sie bekam."""  # v1.20
+    async def _go():  # v1.20
+        from nicegui import ui  # v1.20
+        with _bridge["client"]:  # v1.20
+            ui.notify(clean_text(text), type=type, timeout=int(seconds * 1000), multi_line=True, close_button="OK", position="center")  # v1.20
+        return True  # v1.20
+    if not _bridge.get("loop") or not _bridge.get("client"):  # v1.20
+        return False  # v1.20
+    try:  # v1.20
+        return bool(call_in_loop(_go, default=False))  # v1.20
+    except Exception:  # noqa: BLE001  # v1.20: eine fehlende Meldung darf den Vorgang nie abbrechen
+        logger.debug("notify", exc_info=True)  # v1.20
+        return False  # v1.20
 
 
 def open_url(url) -> bool:  # v1.07
