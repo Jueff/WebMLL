@@ -65,3 +65,12 @@ wiki/webmobaledlib/wz_programm_einstellungen.txt
 wiki/webmobaledlib/seiten_update.txt
 python/pattgen/M13_Goto_Act.py
 python/test_goto_act_workbook.py
+python/LEDs_AutoProg/ESP32DeviceConnection.h
+python/LEDs_AutoProg/ESP32WifiUsb.h
+python/_web/web_usb_list.py
+python/proggen/M39_Simulator.py
+python/test_chip_lock.py
+python/test_esp32s3_startmeldung.py
+python/test_geraeteauswahl_typwechsel.py
+python/test_simulator_hinweis.py
+python/test_verbindungstyp_s3.py

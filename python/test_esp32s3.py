@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-16) - test_esp32s3.py
+# Datei-Version: 1.02 (2026-12-17) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.01
-# Last Update:    2026-12-16
+# Version:        1.02
+# Last Update:    2026-12-17
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-17  Erwartung angepasst: der CH343 (1A86:55D3) ist auch ohne die Einstellung ESP32-S3 kein Nano (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.02'
 #   1.01  2026-12-16  MllReplyLine mit Format und Varargs (MLLAdminCommunication.h 1.02), WLAN-Antworten ueber MllReplyLine (ESP32WifiUsb.h, ESP32DeviceConnection.h): Tests fuer die Antwortzeilen
 #   1.00  2026-12-14  Neu: LichtMaschine Pro S3 (ESP32-S3) als Untertyp von Pro: Build-Option, Plattformschluessel und Spalte ESP32S3 in Platform_Parameters, PlatformIO-Umgebung esp32s3,
 #                     Chip ESP32S3 aus der USB-Kennung 303A (die LichtMaschine bleibt LichtMaschine Pro)
@@ -274,18 +275,21 @@ class S3SwitchTests(Base):
         self.on[0] = False
         self.assertEqual(UD.rule_sets_for_port(s3, weak=True), ["Uno", "AM328"])                       # nur ein schwacher Treffer, wie bis 6.31
         self.assertEqual(UD.rule_sets_for_port(s3), [])
-        self.assertEqual(UD.rule_sets_for_port(ch343), ["Uno", "AM328"])                                # der CH343 gilt wieder als Nano
+        # self.assertEqual(UD.rule_sets_for_port(ch343), ["Uno", "AM328"])                                # der CH343 gilt wieder als Nano  # v1.02 (entfallen)
+        self.assertEqual(UD.rule_sets_for_port(ch343), [])  # v1.02: der CH343 ist auch ohne die Einstellung kein Nano (headless_usb_detect 1.06)
         self.assertEqual((UD.chip_for_port(s3), UD.chip_for_port(ch343)), ("", ""))                     # keine S3-Chips
         self.assertEqual(UD.rule_sets_for_port(cp), ["ESP32"])                                          # der klassische ESP32 bleibt
         self.assertEqual(UD.chip_for_port(cp), "ESP32")
-        self.assertEqual(UD.platforms_for_port(ch343), ["AM328"])
+        # self.assertEqual(UD.platforms_for_port(ch343), ["AM328"])  # v1.02 (entfallen)
+        self.assertEqual(UD.platforms_for_port(ch343), [])  # v1.02
 
     def test_built_in_rules_follow_the_setting_too(self):
         UD = self.UD
         rules = UD.normalize_rules(UD.DEFAULT_RULES)
         ch343 = self.port("COM25", 0x1A86, 0x55D3)
         self.on[0] = False
-        self.assertEqual(UD.rule_sets_for_port(ch343, rules=rules), ["AM328"])
+        # self.assertEqual(UD.rule_sets_for_port(ch343, rules=rules), ["AM328"])  # v1.02 (entfallen)
+        self.assertEqual(UD.rule_sets_for_port(ch343, rules=rules), [])  # v1.02: auch die eingebauten Regeln: der CH343 ist kein Nano
         self.on[0] = True
         self.assertEqual(UD.rule_sets_for_port(ch343, rules=rules), ["ESP32"])
 

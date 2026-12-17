@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.06  2026-12-17  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Zeilen mit '# v1.06'
+#   1.06  2026-12-17  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Die Ausschluesse mit s3 (303A) bleiben an die Einstellung gebunden (match_filter unveraendert). Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Neu: display_name(chip): Anzeigename der LichtMaschine aus dem Chip (ESP32S3 und ESP32S3_USB -> Pro-S3, ESP32 -> Pro), ANZEIGENAME-Tabelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  Neues Filterfeld not (Ausschluss): ein Filter passt nicht, wenn die Felder von not (Filter oder Liste von Filtern) passen. Nano und Uno schliessen den CH343 (1A86:55D3) aus, die schwachen Filter den ESP32-S3 (303A). Neu: Chip einer LichtMaschine Pro (csv/Lichtmaschinen_prop.json, Liste chips): chip_for_port, chip_for_device, load_chips; der ESP32-S3 (303A) gehoert zum Regel-Set ESP32 (LichtMaschine Pro); set_verified_chip/apply_verified: mit esptool bestaetigter Chip eines Anschlusses (Vorrang vor der USB-Kennung, ausser beim nativen USB 303A); s3_enabled/S3_PROVIDER: Einstellung ESP32-S3 Unterstuetzung (experimentell): Filter, Ausschluesse und Chips mit "s3": true gelten nur bei eingeschalteter Einstellung. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -179,8 +179,7 @@ def match_filter(flt, data):
     if not keys or any(k not in FIELDS for k in keys):
         return False
     for excl in _as_list(flt.get("not")):  # v1.04: Ausschluss: passt einer der Filter von not, passt dieser Filter nicht
-        # if isinstance(excl, dict) and not (excl.get("s3") and not s3_enabled()) and match_filter(excl, data):  # v1.04 (entfallen v1.06)
-        if isinstance(excl, dict) and match_filter(excl, data):  # v1.06: der Ausschluss gilt auch ohne die Einstellung ESP32-S3 (der CH343 ist kein Nano)
+        if isinstance(excl, dict) and not (excl.get("s3") and not s3_enabled()) and match_filter(excl, data):  # v1.04  # v1.06: bleibt; der CH343-Ausschluss hat kein s3 mehr und gilt damit immer, der Ausschluss des 303A (s3) weiter nur mit der Einstellung
             return False  # v1.04
     for key in keys:
         values = _as_list(flt[key])

@@ -1,9 +1,28 @@
-Datei-Version: 1.230 (2026-12-17) - HOC_Anwender.md
-Stand: Version 6.37
+Datei-Version: 1.231 (2026-12-17) - HOC_Anwender.md
+Stand: Version 6.38
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.38 (2026-12-17): Geräteauswahl, ESP32-S3, Firmware
+
+Neue Funktionen:
+- Die Statusanzeige nennt bei einer LichtMaschine mit ESP32-S3 den Typ „Pro-S3“, zum Beispiel „Verbunden mit Pro-S3/COM25“.
+- Geräteauswahl: Mit „Unbekannte Ports anzeigen“ erscheinen auch angeschlossene Geräte eines anderen Typs. Wählt man eines aus, fragt ein Dialog, welche LichtMaschine es ist; der Typ im Blatt wird dann umgestellt und der Anschluss eingetragen.
+- Der ESP32-S3 meldet sich mit seinem eigenen Typ ESP32S3, MobaLedLib Studio erkennt ihn daran.
+
+Korrekturen:
+- Simulator: Der Hinweis, dass die Extensions im Simulator nicht laufen, erscheint nur noch bei „Setup simulieren“.
+- Beim Start zeigt die Statusanzeige den Typ des zuletzt benutzten Blattes statt immer den des Startblattes DCC.
+- In der Liste der USB Geräte stehen die Gerätenamen unter Windows wieder mit richtigen Umlauten.
+- Ein ESP32-S3 an einer USB-UART-Brücke CH343 erscheint in der Geräteauswahl nicht mehr als Arduino Nano.
+- Die Antworten der LichtMaschine über USB und WLAN kommen vollständig und Zeile für Zeile an.
+- Nach „Board und USB Port erkennen“ mit einer neuen LichtMaschine ohne Programm erscheint keine Fehlermeldung „Falsche oder keine Antwort vom Gerät“ mehr; die Meldung „Zugriff verweigert“ bei der Chip-Prüfung ist behoben.
+- Für den ESP32-S3 gibt es keinen falschen Hinweis mehr, dass die LichtMaschine nicht zum Blatt passt.
+- Beim Start werden die LEDs mit einer Funktion gelöscht, die den Speicher hinter der LED-Liste nicht mehr überschreibt.
+- Die Geräteauswahl sendet keine Identifikationsbefehle mehr an einen Nano.
+- Erweiterungen schalten Ausgänge auf dem ESP32 zuverlässiger, weil sie nicht mehr zeitgleich mit der LED-Berechnung laufen.
 
 ## Version 6.37 (2026-12-17): Übertragen aus dem Timeline Editor
 

@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v6.37'
+#   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v1.29'
 #   1.28  2026-12-14  Write_Header_File_and_Upload_to_Arduino: vor dem Erzeugen der Kopfdatei stellt M08.Adapt_ESP32_Chip_To_Port die Build-Optionen nach dem Chip des Anschlusses ein (ESP32 oder ESP32-S3, USB-ID). Zeilen mit '# v1.28'
 #   1.27  2026-12-11  ESP32/Pico ohne schnelles Update (Konfiguration in der Firmware): die Zeilen #define Mainboard_LEDn bleiben in der Kopfdatei (Remove_Mainboard_LED_Defines nur noch bei Konfigurationsdatei), ausserdem schreibt Write_Identify_Defines #define MLL_IDENTIFY (bisher nur mit Konfigurationsdatei), MLL_FW_VERSION, beim ESP32 MLL_STATUS_LED_OFFSET (Pixel der Status LEDs) und beim Pico MLL_LED_BUS_PINS (Pins der LED Busse). Zeilen mit '# v1.27'
 #   1.26  2026-11-27  Pico: auch hier keine Mainboard_LED Defines in der Kopfdatei (Firmware): Remove_Mainboard_LED_Defines gilt fuer ESP32 und Pico, Write_Pico_Mainboard_LED_Defines (SI_0) entfaellt. Die Pins kommen aus der Tabelle der Konfigurationsdatei, das Blinken (MLLIdentify.h 1.01) setzt die Pins selbst als Ausgang. Zeilen mit '# v1.26'
@@ -1706,8 +1706,9 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     # VBFiles.writeText(fp, '#define START_MSG "LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + M02.Test_Suffix + " " + P01.Format(P01.Date_str(), 'dd.mm.yy') + ' ' + P01.Format(P01.Time_str(), 'hh:mm') + '"', '\n')  # v1.03 (entfallen)
     # Start_Msg = 'LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + " " + P01.Format(P01.Date_str(), 'dd.mm.yy') + ' ' + P01.Format(P01.Time_str(), 'hh:mm')  # v1.12  # v1.16 (entfallen: Date_str liefert je nach Rechner das US-Format)
     import datetime as _dt  # v1.16
-    Start_Typ = 'ESP32S3' if M02.Is_ESP32S3(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or '')) else M02a.Get_BoardTyp()  # v6.37: ESP32-S3 meldet sich als ESP32S3
-    Start_Msg = 'LEDs_AutoProg Ver 3: ' + Start_Typ + " " + M37.Get_Lib_Version("MobaLedLib") + " " + _dt.datetime.now().strftime("%d.%m.%y %H:%M")  # v1.16: TT.MM.JJ hh:mm, unabhaengig von der Sprache des Rechners
+    Start_Typ = 'ESP32S3' if M02.Is_ESP32S3(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or '')) else M02a.Get_BoardTyp()  # v1.29: ESP32-S3 meldet sich als ESP32S3
+    # Start_Msg = 'LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + " " + _dt.datetime.now().strftime("%d.%m.%y %H:%M")  # v1.16  # v1.29 (entfallen)
+    Start_Msg = 'LEDs_AutoProg Ver 3: ' + Start_Typ + " " + M37.Get_Lib_Version("MobaLedLib") + " " + _dt.datetime.now().strftime("%d.%m.%y %H:%M")  # v1.16: TT.MM.JJ hh:mm, unabhaengig von der Sprache des Rechners  # v1.29: Start_Typ
     if not DynMode:  # v1.12: ESP32/Pico mit Konfigurationsdatei: der Text steht in der Konfigurationsdatei (siehe unten)
         VBFiles.writeText(fp, '#define START_MSG "' + Start_Msg + '"', '\n')  # v1.03
     # The version could be read out in a future version of this tool
