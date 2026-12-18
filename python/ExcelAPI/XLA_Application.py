@@ -2,11 +2,12 @@
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.27
-# Last Update:    2026-12-10
-# Author:         Harold Linke, moosbewohner
+# Version:        1.28
+# Last Update:    2026-12-18
+# Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
 #   1.01  2026-10-17  getSelectedRow/getSelectedColumn liefern Datenindizes (Selection.Row und Selection.Column waren bei ausgeblendeten Zeilen/Spalten verschoben); davor 1.00 (2026-10-12), nicht erfasst
 #   1.02  2026-10-17  setSelectedCells rechnet Datenindizes in angezeigte um (CRange.Select() setzte die Auswahl bei ausgeblendeten Zeilen zu tief)
@@ -5194,6 +5195,18 @@ locale2msoid={"de":msoLanguageIDGerman,
               }
 msoid_list = ("de","en","nl","fr","it","es","da")
 
+def _system_sprachcode():  # v1.28
+    """Sprachcode des Systems, z. B. 'de_AT' oder 'de-AT', sonst None. Ersatz für locale.getdefaultlocale() (ab Python 3.13 veraltet)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(85)
+            if ctypes.windll.kernel32.GetUserDefaultLocaleName(buf, 85) and buf.value:
+                return buf.value
+        except Exception:
+            pass
+    return locale.getlocale()[0]  # v1.28
+
 class CLanguageSettings(object):
     def __init__(self):
         id = -1
@@ -5206,10 +5219,12 @@ class CLanguageSettings(object):
             else:
                 lngconfnum= int(lngconfstr)
             if lngconfnum==0:
-                loc = locale.getdefaultlocale()
-                locstr=loc[0]
+                #loc = locale.getdefaultlocale()  # v1.28 (entfallen)
+                #locstr=loc[0]  # v1.28 (entfallen)
+                locstr=_system_sprachcode()  # v1.28
                 if locstr != None:
-                    locstr=loc[0][:2]
+                    #locstr=loc[0][:2]  # v1.28 (entfallen)
+                    locstr=locstr[:2]  # v1.28
                 else:
                     locstr="de"
                 msoid = locale2msoid.get(locstr,msoLanguageIDEnglishUK)
