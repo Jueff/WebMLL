@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-27) - web_ansi.py
+# Datei-Version: 1.01 (2026-12-18) - web_ansi.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_ansi.py
 # Path:           _web/web_ansi.py
-# Version:        1.00
-# Last Update:    2026-11-27
+# Version:        1.01
+# Last Update:    2026-12-18
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-18  Fortschritts- und Compiler-Zeilen (Compiling ..., Loading into Flash, Verifying Flash) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
 #   1.00  2026-11-27  Neu: Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen). Farben (SGR, 16, 256 und RGB), Zeilenruecklauf (CR), Cursor (A, B, C, D, G) und Loeschen (K, J) werden ausgewertet, andere Steuerfolgen ignoriert
 # ----------------------------------------------------------------------------------------------
 """Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen).
@@ -112,6 +113,60 @@ class _Row:
         self.cells = []   # Liste aus (Zeichen, Stil); Stil = (Vordergrund, Hintergrund, fett, Klasse)
         self.html = None  # zwischengespeichertes HTML (None = neu erzeugen)
         self.nul = False  # Zeile enthielt NUL-Zeichen (Paketinhalt der IDE)
+
+
+OVERWRITE_PREFIXES = ("Compiling ", "Loading into Flash", "Verifying Flash")  # v1.01: Zeilen, die die naechste gleichartige Zeile im Fenster ersetzen
+_STRIP_CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")  # v1.01: Farb- und Steuerfolgen
+
+
+def plain_text(text):  # v1.01
+    """Klartext einer Zeile ohne Farb- und Steuerfolgen"""  # v1.01
+    return _STRIP_CSI.sub("", str(text)).replace("\r", "").rstrip("\n")  # v1.01
+
+
+def is_overwrite_line(text):  # v1.01
+    """True fuer Zeilen, die im Fenster die vorige gleichartige Zeile ersetzen (Compiler-Meldung und Fortschritt beim Hochladen)"""  # v1.01
+    return plain_text(text).startswith(OVERWRITE_PREFIXES)  # v1.01
+
+
+def rewrite_overwrite_lines(txt, open_line=False):  # v1.01
+    """Vor dem Terminal-Emulator: das Zeilenende (LF) von Compiler- und Fortschrittszeilen wird ein CR mit Loeschen bis zum Zeilenende,
+    damit die naechste Zeile dieser Art sie ersetzt. Andere Zeilen bleiben unveraendert; folgt auf eine ersetzbare Zeile eine andere,
+    wird sie vorher mit einem LF abgeschlossen.
+
+    Rueckgabe (Text, open_line, protokoll, schliessen):
+      Text: fuer AnsiScreen.write
+      open_line: True, solange die letzte Zeile noch ersetzt werden kann
+      protokoll: Klartext der ersetzbaren Zeilen. Sie erreichen das Protokoll nicht ueber _on_line_end (kein LF), also schreibt sie der Aufrufer
+      schliessen: Zahl der zusaetzlichen LF, die eine ersetzbare Zeile abschliessen. _on_line_end meldet sie dann noch einmal; der Aufrufer ueberspringt sie
+    """  # v1.01
+    out = []  # v1.01
+    logged = []  # v1.01
+    closed = 0  # v1.01
+    for part in re.split(r"(?<=\n)", txt):  # v1.01
+        if not part:  # v1.01
+            continue  # v1.01
+        if part.endswith("\n"):  # v1.01
+            body = part[:-1]  # v1.01
+            if body.endswith("\r"):  # v1.01
+                body = body[:-1]  # v1.01
+            if is_overwrite_line(body):  # v1.01
+                out.append(body + "\x1b[K\r")  # v1.01: Zeile, dann Loeschen bis Zeilenende und an den Anfang
+                logged.append(plain_text(body))  # v1.01
+                open_line = True  # v1.01
+                continue  # v1.01
+            if open_line:  # v1.01
+                out.append("\n")  # v1.01: die ersetzbare Zeile abschliessen
+                closed += 1  # v1.01
+                open_line = False  # v1.01
+            out.append(part)  # v1.01
+        else:  # v1.01: Rest ohne Zeilenende (Block endet mitten in der Zeile): wie bisher
+            if open_line:  # v1.01
+                out.append("\n")  # v1.01
+                closed += 1  # v1.01
+                open_line = False  # v1.01
+            out.append(part)  # v1.01
+    return "".join(out), open_line, logged, closed  # v1.01
 
 
 class AnsiScreen:

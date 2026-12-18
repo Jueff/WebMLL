@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-17) - web_log.py
+# Datei-Version: 1.21 (2026-12-18) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.20
-# Last Update:    2026-12-17
+# Version:        1.21
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-18  Compiler-Zeilen (Compiling ...) und Fortschritt beim Hochladen (Loading into Flash, Verifying Flash) ersetzen im Fenster die vorige Zeile statt untereinander zu stehen; das Protokoll enthaelt weiterhin jede Zeile (rewrite_overwrite_lines in web_ansi 1.01). Zeilen mit '# v1.21'
 #   1.20  2026-12-17  Neu hold_open(seconds): das Fenster bleibt mindestens so lange offen, auch wenn die Einstellung 'Fenster nach Erfolg schliessen' kuerzer ist (schnelles Update, Konfiguration schon aktuell). Ein neuer Lauf hebt es auf. Zeilen mit '# v1.20'
 #   1.19  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.18  2026-11-30  Pull Request 102 (Jueff, dort 1.17), Version 5.81: Fenster Kompilieren und Hochladen: nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (mark_finished); vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster nach 5 s von selbst schloss. Zeilen mit '# v1.17'
@@ -42,7 +43,7 @@ import threading  # v1.16
 import time  # v1.13
 
 from _web import web_dialogs as wd
-from _web.web_ansi import AnsiScreen  # v1.16: Terminal-Emulator (Farben, CR, Cursor)
+from _web.web_ansi import AnsiScreen, rewrite_overwrite_lines  # v1.16: Terminal-Emulator (Farben, CR, Cursor); v1.21: Zeilen ersetzen
 try:  # v1.05
     from _web.web_i18n import tr  # v1.05
 except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.05
@@ -134,6 +135,8 @@ class WebLog:
         self._view = []  # v1.16: HTML der Zeilen, die im Browser stehen
         self._elems = []  # v1.16: die dazu gehoerenden Elemente
         self._client = None  # v1.16: Browser-Sitzung des Fensters (zum Rollen)
+        self._overwrite_open = False  # v1.21: die letzte Compiler- oder Fortschrittszeile kann noch ersetzt werden
+        self._skip_log = 0  # v1.21: LF, die eine ersetzte Zeile abschliessen; ihre Zeile ist schon protokolliert
         self._noise_count = 0  # v1.06
         self._log = None
         self._dialog = None
@@ -158,6 +161,8 @@ class WebLog:
         # self.lines.clear()  # v1.16 (entfallen)
         with self._lock:  # v1.16
             self._screen.clear()  # v1.16: neuer Lauf, leerer Inhalt
+            self._overwrite_open = False  # v1.21
+            self._skip_log = 0  # v1.21
         self._noise_count = 0  # v1.06
         arduino_log.info("----- %s: neuer Lauf -----", self.title)
         self._running = True  # v1.08: neuer Lauf
@@ -195,6 +200,10 @@ class WebLog:
         # v1.16: der Text geht durch den Terminal-Emulator: Farben, CR (Fortschritt ueberschreibt die Zeile), Cursor und Loeschen.
         # Zeilen, die mit LF enden, werden in _on_line_end protokolliert bzw. ausgeblendet (Netzwerkmeldungen der IDE).
         with self._lock:
+            txt, self._overwrite_open, logged, closed = rewrite_overwrite_lines(txt, self._overwrite_open)  # v1.21: Compiler- und Fortschrittszeilen ersetzen die vorige Zeile
+            for line in logged:  # v1.21: diese Zeilen haben kein LF, also protokolliert hier
+                arduino_log.info("%s", line)  # v1.21
+            self._skip_log += closed  # v1.21
             self._screen.write(txt, classes)
         self._on_loop(self._request_flush)  # v1.16
 
@@ -472,6 +481,9 @@ class WebLog:
             logger.debug("Log-Fenster: Rollen nicht moeglich", exc_info=True)
 
     def _on_line_end(self, text, is_error):  # v1.16: eine Zeile ist fertig (Worker-Thread, unter der Sperre). True: Zeile nicht zeigen
+        if self._skip_log > 0:  # v1.21: die ersetzte Zeile ist schon protokolliert
+            self._skip_log -= 1  # v1.21
+            return False  # v1.21
         if is_ide_network_noise(text):  # v1.06: Netzwerkmeldungen der IDE nicht anzeigen und nicht protokollieren
             self._noise_count = getattr(self, "_noise_count", 0) + 1
             if self._noise_count == 1:
