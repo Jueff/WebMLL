@@ -1,4 +1,4 @@
-Datei-Version: 1.239 (2026-12-18) - HOC_Anwender.md
+Datei-Version: 1.240 (2026-12-18) - HOC_Anwender.md
 Stand: Version 6.44
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -6,6 +6,9 @@ Stand: Version 6.44
 Gilt ab Version 1.39. Neueste Version oben.
 
 ## Version 6.44 (2026-12-18): WLAN-Verbindung zum ESP32
+
+Neue Funktionen:
+- Wiki: Fehlersuche erklärt das beschädigte ESP32-Paket von PlatformIO und den Abbruch der Konfiguration über WLAN.
 
 Korrekturen:
 - Die Konfiguration lässt sich wieder über WLAN auf den ESP32 übertragen, die WLAN-Verbindung bleibt stabil. Die Firmware muss dafür einmal neu hochgeladen werden.

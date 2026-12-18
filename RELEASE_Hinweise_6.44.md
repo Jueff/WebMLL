@@ -1,9 +1,9 @@
-Datei-Version: 1.39 (2026-12-18) - RELEASE_Hinweise_6.42.md
-Gilt für MobaLedLib Studio 6.42
+Datei-Version: 1.40 (2026-12-18) - RELEASE_Hinweise_6.44.md
+Gilt für MobaLedLib Studio 6.44
 
-# MobaLedLib Studio 6.42
+# MobaLedLib Studio 6.44
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.42) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.90).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.44) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.91).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,15 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.42)
+## Neu seit Version 3.93 (3.94 bis 6.44)
+
+**Neu seit 6.42 (6.43 bis 6.44):**
+- **WLAN-Verbindung zum ESP32 (6.44, Issue 225):** Beim Übertragen der Konfiguration über WLAN kamen nach einigen Blöcken keine Antworten mehr („Keine Antwort auf DATA …“), danach war keine stabile WLAN-Verbindung mehr möglich. Ursache war ein `flush()` in der Firmware, das beim WLAN den Empfangspuffer leerte (seit 6.36). Behoben. Die Firmware muss dafür **einmal neu hochgeladen** werden, am einfachsten per USB.
+- **Minimale ESP32-Firmware (6.43):** Die minimale Firmware im Reiter OTA ließ sich seit 6.38 nicht mehr kompilieren („'MllReplyLine' was not declared in this scope“). Behoben.
+- **Typwechsel beim Hochladen (6.43):** Wird beim Hochladen in der Geräteauswahl ein anderer Typ gewählt (zum Beispiel Blatt für Pico, angeschlossen ist ein ESP32), wird das Programm jetzt für den neuen Typ erzeugt. Vorher kam „Invalid pin specified“.
+- **Beschädigtes ESP32-Paket von PlatformIO (6.43):** Meldet der Linker „undefined reference to esp_bt_controller_mem_release“, liegt der Fehler im Paket `framework-arduinoespressif32` auf dem PC. Die Fehlermeldung nennt jetzt den Ordner, den man löschen muss; PlatformIO lädt das Paket dann neu.
+- **Wiki:** Fehlersuche ergänzt (beschädigtes ESP32-Paket, Abbruch über WLAN). Die Seite Seiten Update markiert alle Seiten, die seit Paket 6.35 geändert oder neu sind (9 von 42).
+- **Offen:** Minimale Firmware, Typwechsel und Hinweis zum beschädigten Paket nicht an Hardware geprüft (Checkliste Punkte 596 bis 599). Die WLAN-Korrektur hat Harold am ESP32 geprüft.
 
 **Neu seit 6.39 (6.40 bis 6.42):**
 - **Multiplexer im Timeline Editor (6.42, Pull Request 216 von moosbewohner):** Der neue Knopf Multiplexer öffnet einen Editor, mit dem sich mehrere Timelines zu wechselnden LED-Abläufen zusammenstellen und simulieren lassen. Synchrone Gruppen wiederholen eine Musterliste auf weiteren LED-Blöcken, Kombinationen lassen mehrere Gruppen unabhängig mit gemeinsamem Freigabeeingang laufen. Mit „An Studio senden“ entsteht ein Multiplexer-Makro im Programmgenerator. Der Arbeitsstand wird automatisch in `Multiplexer.ini` im Datenordner gesichert, INI-Dateien lassen sich importieren und exportieren.
