@@ -272,7 +272,7 @@ if os.path.isdir(CONFIG_DIR):
         if _file.lower().endswith(".mll_pgf"):
             _stem = re.sub(r"\W", "_", os.path.splitext(_file)[0])
             for _variant, _fast, _ota in CONFIG_VARIANTS:
-                setattr(ConfigurationBuildTests, "test_konfig_%s_%s" % (_stem, _variant),
+                setattr(ConfigurationBuildTests, "test_config_%s_%s" % (_stem, _variant),
                         make_config_test(os.path.join(CONFIG_DIR, _file), _variant, _fast, _ota))
 
 
@@ -282,7 +282,7 @@ if os.path.isdir(CONFIG_DIR):
 PARALLEL_GROUPS = {
     "A": ["nano", "pico"],
     "B": ["esp32_"],
-    "C": ["esp32s3", "konfig"],
+    "C": ["esp32s3", "config"],
 }
 
 

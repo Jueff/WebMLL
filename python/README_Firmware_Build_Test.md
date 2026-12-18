@@ -53,7 +53,7 @@ python test_firmware_build.py --seriell
 ```powershell
 python test_firmware_build.py -k esp32s3
 python test_firmware_build.py test_nano_new
-python test_firmware_build.py -v -k konfig
+python test_firmware_build.py -v -k config
 ```
 
 Mit `-v` steht bei jedem Test das Ergebnis in einer eigenen Zeile.
@@ -74,7 +74,7 @@ Die Builds liegen im Temp-Ordner unter `mll_fw_build_cache` (parallel: mit Suffi
 
 ## Eigene Konfiguration testen
 
-Eine `.MLL_pgf`-Datei in den Ordner `testConfigurations/` legen. Der Test nimmt sie beim nächsten Lauf automatisch mit, als `test_konfig_<Dateiname>_schnell`. Die Datei muss eine Zeile `Board` mit einem `--board`-Eintrag enthalten (also aus einem Blatt mit Protokoll DCC exportiert sein).
+Eine `.MLL_pgf`-Datei in den Ordner `testConfigurations/` legen. Der Test nimmt sie beim nächsten Lauf automatisch mit, als `test_config_<Dateiname>_schnell`. Die Datei muss eine Zeile `Board` mit einem `--board`-Eintrag enthalten (also aus einem Blatt mit Protokoll DCC exportiert sein).
 
 ## Was nicht geprüft wird
 
