@@ -26,9 +26,15 @@ class RewriteOverwriteLinesTest(unittest.TestCase):
 
     def test_compile_lines_replace_each_other_then_normal_line(self):
         txt, open_line, logged, closed = rewrite_overwrite_lines("Compiling a.o\nCompiling bb.o\nArchiving x.a\n")
-        self.assertEqual(txt, "Compiling a.o\x1b[K\rCompiling bb.o\x1b[K\r\nArchiving x.a\n")
+        self.assertEqual(txt, "Compiling a.o\x1b[K\rCompiling bb.o\x1b[K\rArchiving x.a\x1b[K\r")
+        self.assertTrue(open_line)
+        self.assertEqual(logged, ["Compiling a.o", "Compiling bb.o", "Archiving x.a"])
+        self.assertEqual(closed, 0)
+
+    def test_normal_line_after_overwrite_line_gets_line_end(self):
+        txt, open_line, logged, closed = rewrite_overwrite_lines("Compiling a.o\nGenerating linkerscript x.ld\n")
+        self.assertEqual(txt, "Compiling a.o\x1b[K\r\nGenerating linkerscript x.ld\n")
         self.assertFalse(open_line)
-        self.assertEqual(logged, ["Compiling a.o", "Compiling bb.o"])
         self.assertEqual(closed, 1)
 
     def test_flash_progress_lines_are_overwrite_lines(self):
@@ -67,11 +73,11 @@ class RewriteOverwriteLinesTest(unittest.TestCase):
 class ScreenResultTest(unittest.TestCase):
 
     def test_screen_shows_only_latest_compile_line(self):
-        txt, open_line, _, closed = rewrite_overwrite_lines("Compiling aaaaaaaaaaaaaa.o\nCompiling b.o\nArchiving x.a\n")
+        txt, open_line, _, closed = rewrite_overwrite_lines("Compiling aaaaaaaaaaaaaa.o\nCompiling b.o\nGenerating linkerscript x.ld\n")
         screen = AnsiScreen()
         screen.write(txt)
         self.assertEqual(row_texts(screen)[0], "Compiling b.o")
-        self.assertEqual(row_texts(screen)[1], "Archiving x.a")
+        self.assertEqual(row_texts(screen)[1], "Generating linkerscript x.ld")
 
 
 class ChunkedInputTest(unittest.TestCase):
@@ -87,13 +93,13 @@ class ChunkedInputTest(unittest.TestCase):
         return row_texts(screen)
 
     def test_block_boundaries_inside_a_line_do_not_break_replacement(self):
-        data = "".join("Compiling lib%03d.o\n" % i for i in range(30)) + "Archiving libx.a\n"
+        data = "".join(("Compiling lib%03d.o\n" if i % 2 == 0 else "Archiving lib%03d.a\n") % i for i in range(30)) + "Generating linkerscript x.ld\n"
         for size in (1, 3, 7, 4096):
             chunks = [data[i:i + size] for i in range(0, len(data), size)]
             rows = self._run(chunks)
-            self.assertEqual([r for r in rows if r.startswith("Compiling")], ["Compiling lib029.o"], size)
-            self.assertEqual(rows[0], "Compiling lib029.o", size)
-            self.assertEqual(rows[1], "Archiving libx.a", size)
+            self.assertEqual(len([r for r in rows if r.startswith(("Compiling", "Archiving"))]), 1, size)
+            self.assertEqual(rows[0], "Archiving lib029.a", size)
+            self.assertEqual(rows[1], "Generating linkerscript x.ld", size)
 
     def test_block_boundary_between_cr_and_lf(self):
         bars = ["Loading into Flash: [%-30s]  %d%%" % ("=" * (p // 3), p) for p in (0, 3, 6, 9, 12, 85)]

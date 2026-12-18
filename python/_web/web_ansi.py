@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-18  split_overwrite_tail: unvollstaendige Zeile am Blockende wird bis zu ihrem Zeilenende gehalten (Blockgrenzen mitten in der Zeile oder zwischen CR und LF verhinderten das Ersetzen). Fortschritts- und Compiler-Zeilen (Compiling ..., Loading into Flash, Verifying Flash) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
+#   1.01  2026-12-18  split_overwrite_tail: unvollstaendige Zeile am Blockende wird bis zu ihrem Zeilenende gehalten (Blockgrenzen mitten in der Zeile oder zwischen CR und LF verhinderten das Ersetzen). Fortschritts- und Compiler-Zeilen (Compiling ..., Archiving ..., Loading into Flash, Verifying Flash) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
 #   1.00  2026-11-27  Neu: Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen). Farben (SGR, 16, 256 und RGB), Zeilenruecklauf (CR), Cursor (A, B, C, D, G) und Loeschen (K, J) werden ausgewertet, andere Steuerfolgen ignoriert
 # ----------------------------------------------------------------------------------------------
 """Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen).
@@ -115,7 +115,7 @@ class _Row:
         self.nul = False  # Zeile enthielt NUL-Zeichen (Paketinhalt der IDE)
 
 
-OVERWRITE_PREFIXES = ("Compiling ", "Loading into Flash", "Verifying Flash")  # v1.01: Zeilen, die die naechste gleichartige Zeile im Fenster ersetzen
+OVERWRITE_PREFIXES = ("Compiling ", "Archiving ", "Loading into Flash", "Verifying Flash")  # v1.01: Zeilen, die die naechste gleichartige Zeile im Fenster ersetzen
 _STRIP_CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")  # v1.01: Farb- und Steuerfolgen
 
 
