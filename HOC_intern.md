@@ -1,4 +1,4 @@
-Datei-Version: 1.239 (2026-12-18) - HOC_intern.md
+Datei-Version: 1.240 (2026-12-18) - HOC_intern.md
 Stand: Version 6.44
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -26,6 +26,12 @@ Anlass: Harold mit 6.43, Log `webmobaledlib (64).log`: Nach „ESP32-Setup über
 | `webmobaledlib.py` | 6.44 | VERSION |
 | `LEDs_AutoProg/MLLAdminCommunication.h` | 1.04 | `flush()` nur für `Serial` |
 | `test_esp32_build_fix.py` | 1.01 | Test: kein flush für andere Streams |
+| `install/BETATEST_Checkliste.md` | 4.91 | Release 6.44: Punkte 596 bis 599 (6.43, 6.44) |
+| `install/ANLEITUNG_Installation.md` | 6.44 | Release 6.44: Datei-Version |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.22 | ESP32: beschädigtes PlatformIO-Paket (6.43), Abbruch der Konfiguration über WLAN (6.44) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.30 | Spalte „Seit Paket 6.35“ (9 von 42 Seiten geändert oder neu) |
+
+**Release 6.44** (2026-12-18): `Release_Stand_6.44.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.42. Enthält 6.43 und 6.44. Forum-Text und Wiki-Spalte fassen auf Harolds Wunsch die Änderungen seit Paket 6.35 zusammen.
 
 ---
 

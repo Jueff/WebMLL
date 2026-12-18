@@ -1,0 +1,31 @@
+MobaLedLib Studio 6.44 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Hier alle Änderungen seit 6.35 auf einen Blick.
+
+Neu in 6.43 und 6.44:
+[list][*]ESP32: Die Konfiguration lässt sich wieder zuverlässig über WLAN übertragen, die WLAN-Verbindung bleibt stabil. Wichtig: Die Firmware einmal neu hochladen (am einfachsten per USB).
+[*]Die minimale ESP32-Firmware (Reiter OTA) lässt sich wieder kompilieren.
+[*]Wird beim Hochladen in der Geräteauswahl ein anderer Typ gewählt (zum Beispiel ESP32 statt Pico), wird das Programm für den neuen Typ erzeugt.
+[*]Ist das ESP32-Paket von PlatformIO beschädigt (Fehler „esp_bt_controller_mem_release“), nennt die Meldung den Ordner, den man löschen muss.[/list]
+
+Neu in 6.40 bis 6.42:
+[list][*]Timeline Editor: neuer Multiplexer-Editor (Knopf Multiplexer). Mehrere Muster zu wechselnden LED-Abläufen zusammenstellen, simulieren, als Makro an den Programmgenerator senden. Das Multiplexer-Makro erzeugt wieder lauffähigen Code (jetzt mit RandMux).
+[*]Schnelles Update (ESP32, Pico): Ist nichts geändert, erscheint 10 Sekunden lang „Schon übertragen“.
+[*]Steckt am Anschluss ein anderes MobaLedLib-Gerät (zum Beispiel ein Pico mit PicoServo-Firmware), sagt die Meldung beim Verbinden das deutlich.[/list]
+
+Neu in 6.37 bis 6.39:
+[list][*]Timeline Editor: „Übertragen“ im Goto Mode schreibt den Eintrag wieder.
+[*]Geräteauswahl: Mit „Unbekannte Ports anzeigen“ lassen sich auch Geräte anderer Typen wählen; „Board und USB Port erkennen“ verbindet ohne Fehlerdialog.
+[*]Firmware: robustere Antworten, Start mit FastLED 3.10, Erweiterungen im Thread der MobaLedLib.
+[*]Übersetzungen: Mouseover-Texte, Menüs und Timeline Editor jetzt in allen Sprachen.[/list]
+
+Neu in 6.36:
+[list][*]LichtMaschine Pro mit ESP32-S3 (experimentell, in den Spezialeinstellungen einschalten).
+[*]Reiter „Plattform Parameter“ für Entwickler, Pin-Bereiche wie 4-18, Hänger-Wächter.
+[*]Pico-Upload ohne WinUSB-Treiber funktioniert wieder.[/list]
+
+Wiki: neue Seite „Multiplexer im Timeline-Editor“; Verbinden und Übertragen, Fehlersuche, Speichern und Laden, ESP32 per WLAN und OTA sowie Programm Einstellungen ergänzt.
+
+Danke an Jueff (Pull Requests 195 bis 213) und moosbewohner (Multiplexer-Editor, Pull Request 216).
+
+Bitte testen: ESP32 nach dem Update einmal per USB hochladen und danach die Konfiguration über WLAN übertragen; die minimale ESP32-Firmware im Reiter OTA (Checkliste Punkte 596 bis 599).
