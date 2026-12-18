@@ -118,3 +118,5 @@ wiki/webmobaledlib/patterngenerator.txt
 wiki/webmobaledlib/timeline_multiplexer.txt
 wiki/webmobaledlib/fehlersuche.txt
 wiki/webmobaledlib/einfuehrung.txt
+python/test_esp32_build_fix.py
+python/test_build_upload_failure.py

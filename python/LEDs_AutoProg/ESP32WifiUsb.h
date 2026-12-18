@@ -1,10 +1,13 @@
 // ESP32WifiUsb.h - WLAN-Einrichtung ueber die USB-Schnittstelle (Zeilen mit '!' Praefix, nur ESP32 mit MLL_OTA_SAVED_WIFI)
+// Version 1.02 (2026-12-18, Harold Linke): #include "MLLAdminCommunication.h" (MllReplyLine): die minimale ESP32-Firmware (Reiter OTA) hat weder MLL_DYNAMIC_CONFIG noch MLL_IDENTIFY,
+//                            dort fehlte MllReplyLine. Zeilen mit '// v1.02'.
 // Version 1.01 (2026-12-15, Jürgen Winkler): #include <WiFi.h> eingefuegt (die Datei braucht WiFi nicht mehr vom OTA-Prefix). Die Antworten (!MLLWIFI ...) gehen ueber MllReplyLine (MLLAdminCommunication.h): jede Zeile ein einziges write mit flush.
 //                            Vorher wurden die Zeilen in Teilen per print/println gesendet (entfallen: die Einzelausgaben und der Hex-printf je Byte). Zeilen mit '// v1.01'.
 //                            Kopf neu eingefuegt; der Stand davor hatte keinen Kopf.
 #pragma once
 
 #include <WiFi.h>  // v1.01
+#include "MLLAdminCommunication.h"  // v1.02: MllReplyLine (auch ohne MLL_DYNAMIC_CONFIG und MLL_IDENTIFY)
 
 // USB-only provisioning. Hex encoding keeps SSIDs and passwords out of the line framing.
 static char wifiUsbLine[210];

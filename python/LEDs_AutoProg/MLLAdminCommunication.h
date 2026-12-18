@@ -1,4 +1,7 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.03 (2026-12-18, Harold Linke): MllReplyLine steht vor der Abfrage MLL_DYNAMIC_CONFIG/MLL_IDENTIFY und ist damit immer da, wenn die Datei eingebunden ist.
+//                            ESP32WifiUsb.h und ESP32DeviceConnection.h binden die Datei selbst ein: die minimale ESP32-Firmware (Reiter OTA) hat weder MLL_DYNAMIC_CONFIG
+//                            noch MLL_IDENTIFY, dort fehlte MllReplyLine ('MllReplyLine was not declared in this scope'). Zeilen mit '// v1.03'.
 // Version 1.02 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs wie dprintf und formatiert direkt in seinen Puffer.
 //                            Die Aufrufer bauen keine eigenen Puffer mehr (entfallen: die sprintf-Puffer in MllCfgProcessLine und MllCommunicationError). Zeilen mit '// v1.02'.
 // Version 1.01 (2026-12-14, Jürgen Winkler): ESP32-S3: MLL_PLATFORM liefert ESP32S3 (CONFIG_IDF_TARGET_ESP32S3), ~MLLINFO meldet platform=ESP32S3. MllReplyLine sendet jede Antwortzeile
@@ -34,9 +37,8 @@
 #ifndef __MLL_ADMIN_COMMUNICATION_H__
 #define __MLL_ADMIN_COMMUNICATION_H__
 
-#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)
 
-#ifndef MLL_CFG_LINE_MAX
+#ifndef MLL_CFG_LINE_MAX  // v1.03: vor der Abfrage (MllReplyLine braucht es immer)
 #define MLL_CFG_LINE_MAX     260
 #endif
 
@@ -60,6 +62,9 @@ static void MllReplyLine(Stream &port, const char *Fmt, ...)  // v1.02
   port.write((const uint8_t *)Buf, n);  // v1.02
   port.flush();  // v1.02
 }
+
+// #if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03 (entfallen: stand vor MllReplyLine)
+#if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03: ab hier nur mit Konfigurationsdatei oder Identify
 
 //----------------------------------------
 static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reason)

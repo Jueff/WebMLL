@@ -1,12 +1,13 @@
-# Datei-Version: 1.53 (2026-12-17) - M08_ARDUINO.py
+# Datei-Version: 1.54 (2026-12-18) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.53
-# Last Update:    2026-12-17
+# Version:        1.54
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
 #   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
 #   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
@@ -2639,11 +2640,46 @@ def _Last_Output():  # v1.50
     return getattr(PG.dialog_parent, 'last_output', '') or ''  # v1.50
 
 
+def Broken_ESP32_Framework(Output):  # v1.54
+    """True, wenn der Linker Funktionen der Bluetooth-Bibliothek des ESP32-Pakets nicht findet (undefined reference to esp_bt_controller_mem_release, btdm_...).
+    Das kommt aus dem Paket framework-arduinoespressif32 von PlatformIO (beschaedigt oder gemischt), nicht aus dem Programm."""  # v1.54
+    for Line in _As_Lines(Output):  # v1.54
+        if 'undefined reference to' in Line and ('esp_bt_controller' in Line or 'btdm_' in Line):  # v1.54
+            return True  # v1.54
+    return False  # v1.54
+
+
+def Broken_ESP32_Framework_Dir():  # v1.54
+    """Ordner des ESP32-Pakets von PlatformIO (zum Loeschen, PlatformIO installiert es beim naechsten Build neu)."""  # v1.54
+    Core = os.environ.get('PLATFORMIO_CORE_DIR') or os.path.join(os.path.expanduser('~'), '.platformio')  # v1.54
+    return os.path.join(Core, 'packages', 'framework-arduinoespressif32')  # v1.54
+
+
+def Broken_ESP32_Framework_Hint():  # v1.54
+    """Hinweis fuer den Anwender: das ESP32-Paket von PlatformIO neu installieren lassen."""  # v1.54
+    return Replace(M09.Get_Language_Str('Der Fehler liegt nicht im Programm, sondern im ESP32-Paket von PlatformIO auf diesem PC (die Bluetooth-Bibliothek des Pakets passt nicht). Abhilfe: den Ordner #1# löschen und noch einmal hochladen. PlatformIO lädt das Paket dann neu herunter (einige Minuten).'), '#1#', Broken_ESP32_Framework_Dir())  # v1.54
+
+
+class Build_Watch:  # v1.54
+    """Gibt die Ausgabe des Builds weiter (report) und merkt sich, ob der Linkerfehler des ESP32-Pakets vorkam (broken)."""  # v1.54
+    def __init__(self, report):  # v1.54
+        self.report = report  # v1.54
+        self.broken = False  # v1.54
+
+    def __call__(self, text, *args, **kwargs):  # v1.54
+        if not self.broken and Broken_ESP32_Framework(str(text)):  # v1.54
+            self.broken = True  # v1.54
+        return self.report(text, *args, **kwargs)  # v1.54
+
+
 def Show_Build_Failed(Output):  # v1.50
     # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
     Errors = Build_Error_Lines(Output)  # v1.50
     Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
     Tail = M09.Get_Language_Str('Das Programm konnte nicht gebaut werden. Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.') + vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
+    if Broken_ESP32_Framework(Output):  # v1.54: Linkerfehler im ESP32-Paket von PlatformIO (nicht im Programm)
+        upload_logger.warning('Kompilieren fehlgeschlagen: Linkerfehler im ESP32-Paket von PlatformIO (esp_bt_controller/btdm), das Paket ist vermutlich beschaedigt')  # v1.54
+        Tail = Broken_ESP32_Framework_Hint() + vbCr + vbCr + Tail  # v1.54
     Forum = M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.')  # v1.50
     if len(Errors) == 0:  # v1.50
         upload_logger.warning('Kompilieren fehlgeschlagen: in der Ausgabe wurde keine Fehlerzeile erkannt.')  # v1.50
@@ -2742,6 +2778,29 @@ def Adapt_ESP32_Chip_To_Port():  # v1.52
 
 
 
+_Board_Restart_Running = False  # v1.54: verhindert eine Schleife beim Neuerzeugen der Kopfdatei
+
+
+def Board_Changed_Restart(BoardBefore, ComPortColumn, CreateFilesOnly=False, HexFile=''):  # v1.54
+    """True, wenn in der Geraeteauswahl der Typ der LichtMaschine umgestellt wurde (zum Beispiel Pico -> ESP32).
+    Die Kopfdatei (Pins, Konfigurationsdatei, Signatur) gehoert dann zum alten Typ und muss neu erzeugt werden;
+    sonst baut PlatformIO die Pico-Kopfdatei fuer den ESP32 (FastLED: 'Invalid pin specified')."""  # v1.54
+    if CreateFilesOnly or HexFile != '' or ComPortColumn != M25.COMPort_COL or _Board_Restart_Running:  # v1.54
+        return False  # v1.54
+    return M02a.Get_BoardTyp() != BoardBefore  # v1.54
+
+
+def Restart_With_New_Board(BoardBefore):  # v1.54
+    """Kopfdatei fuer den neuen Typ erzeugen und noch einmal hochladen (M06.Create_HeaderFile ruft wieder Compile_and_Upload_Prog_to_Arduino)."""  # v1.54
+    global _Board_Restart_Running  # v1.54
+    upload_logger.info('Typ der LichtMaschine in der Geraeteauswahl von %s auf %s umgestellt: die Kopfdatei wird fuer den neuen Typ neu erzeugt', BoardBefore, M02a.Get_BoardTyp())  # v1.54
+    _Board_Restart_Running = True  # v1.54
+    try:  # v1.54
+        return bool(M06.Create_HeaderFile())  # v1.54
+    finally:  # v1.54
+        _Board_Restart_Running = False  # v1.54
+
+
 def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, SrcDir,CreateFilesOnly=False, LEDsInUse=None, HexFile='', StepTitle=''): # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files  # v1.12
     ComPort = String()
 
@@ -2790,10 +2849,14 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     #P01.Unload(UserForm_Options) # already done
     F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), "#1#", GetArduName()) + vbCr + M30.FileNameExt(InoName), '...')
     
+    BoardBefore = M02a.Get_BoardTyp()  # v1.54: Typ der LichtMaschine, fuer den die Kopfdatei erzeugt wurde
     Fn_result, BuildOptions, DeviceSignature = Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, BuildOptColumn, BuildOptions, DeviceSignature,CreateFilesOnly=CreateFilesOnly)
     if Fn_result == False:
         Stop_Compile_Time_Display()
         return fn_return_value
+    if Board_Changed_Restart(BoardBefore, ComPortColumn, CreateFilesOnly, HexFile):  # v1.54: in der Geraeteauswahl auf einen anderen Typ umgestellt: Kopfdatei neu erzeugen
+        Stop_Compile_Time_Display()  # v1.54
+        return Restart_With_New_Board(BoardBefore)  # v1.54
     CPUType = GetCPUTypeFromSignature(DeviceSignature, '')
     if CPUType != '':
         F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1# '), '#1#', GetArduName()) + vbCr + M30.FileNameExt(InoName) + vbCr + CPUType, '...')
@@ -3108,6 +3171,7 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
     log.set_title(tr("ESP32-Setup über WLAN übertragen") if host else tr("ESP32-Setup über USB übertragen"))  # v1.22
     log.delete_text_from_textwindow()  # v1.22
     log.show()  # v1.22
+    watch = Build_Watch(log.add_text_to_textwindow)  # v1.54: Ausgabe des Builds ins Fenster, merkt sich den Linkerfehler des ESP32-Pakets
     try:  # v1.22
         if not host:  # v1.27 (Issue 50): USB: Anschluss vor dem langen Build pruefen; leer: aktive Verbindung uebernehmen oder Dialog Board und USB Port erkennen
             if not M07.Check_USB_Port_with_Dialog(M25.COMPort_COL):  # v1.27
@@ -3146,7 +3210,8 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
                 raise RuntimeError(tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))  # v1.33
             log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))  # v1.22
             image, partitions = headless_esp32_ota.build_platformio_project(  # v1.22
-                sketch, pio, password, log.add_text_to_textwindow,  # v1.22
+                # sketch, pio, password, log.add_text_to_textwindow,  # v1.22  # v1.54 (entfallen)
+                sketch, pio, password, watch,  # v1.54: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets
                 lambda path: Write_PIO_Project("esp32", path),  # v1.22
                 hostname=hostname, ota=ota, network=network,  # v1.22  # v1.30
             )  # v1.22
@@ -3181,6 +3246,8 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
         Last_Upload.update(ok=config_ok, host=host if config_ok else '')  # v1.24  # v1.29
     except ValueError as error:  # v1.22
         log.add_text_to_textwindow(tr(str(error)), highlight="Error")  # v1.22
+        if watch is not None and watch.broken:  # v1.54: Linkerfehler im ESP32-Paket von PlatformIO
+            log.add_text_to_textwindow(Broken_ESP32_Framework_Hint(), highlight="Error")  # v1.54
     except (OSError, subprocess.TimeoutExpired):  # v1.22
         log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")  # v1.22
 

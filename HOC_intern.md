@@ -1,11 +1,37 @@
-Datei-Version: 1.237 (2026-12-18) - HOC_intern.md
-Stand: Version 6.42
+Datei-Version: 1.238 (2026-12-18) - HOC_intern.md
+Stand: Version 6.43
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.43 (2026-12-18): ESP32-Kompilierung mit PlatformIO repariert (Tester-Log 6.42)
+
+Anlass: Log eines Testers mit 6.42 (Windows, PlatformIO, espressif32 6.9.0), Meldung „ESP32-Kompilierung mit PlatformIO fehlgeschlagen“. Im Log stehen drei verschiedene Fehler:
+
+1. **Minimale ESP32-Firmware (Reiter OTA):** `'MllReplyLine' was not declared in this scope` in `ESP32WifiUsb.h` und `ESP32DeviceConnection.h`. Seit 6.32 (PR von Jueff) antworten die WLAN-Zeilen über `MllReplyLine`; die Funktion stand in `MLLAdminCommunication.h` nur bei `MLL_DYNAMIC_CONFIG` oder `MLL_IDENTIFY`. Die minimale Firmware (`headless_esp32_ota.minimal_header`) hat keins von beiden. Jetzt steht `MllReplyLine` vor dieser Abfrage, und beide WLAN-Dateien binden `MLLAdminCommunication.h` selbst ein (Include-Wächter, kein doppelter Code).
+2. **Typwechsel in der Geräteauswahl:** Blatt für Pico, angeschlossen ESP32. Beim Hochladen wurde in der Geräteauswahl auf ESP32 umgestellt, gebaut wurde aber die schon erzeugte Pico-Kopfdatei (`MLL_LED_PINS` mit Pin 6 und 7): FastLED `static assertion failed: Invalid pin specified`. Vorher ging auch die Pico-Konfigurationsdatei ans schnelle Update. Jetzt erkennt `Compile_and_Upload_Prog_to_Arduino` den Typwechsel und erzeugt die Kopfdatei für den neuen Typ neu (`M06.Create_HeaderFile`, ein Durchlauf, keine Schleife).
+3. **Linkerfehler `undefined reference to esp_bt_controller_mem_release`** (`esp32-hal-misc.c:253`, mehrmals, auch im ESP32-Setup). Der Fehler liegt im PlatformIO-Paket `framework-arduinoespressif32` auf dem PC (Bluetooth-Bibliothek passt nicht zum Kern, beschädigt oder gemischt), nicht im Studio. Abhilfe laut PlatformIO-Forum: Paket neu installieren. Das Studio erkennt die Zeile jetzt (`Broken_ESP32_Framework`) und nennt in der Fehlermeldung den Ordner, der gelöscht werden soll (Kompilieren und Hochladen, ESP32-Setup, minimale Firmware).
+
+**Geprüft (Cloud-Container, Linux, Python 3.13):** Syntax der geänderten Python-Dateien; `MLLAdminCommunication.h` ohne `MLL_DYNAMIC_CONFIG`/`MLL_IDENTIFY` mit g++ und Ersatz-`Stream` übersetzt und ausgeführt; neu `test_esp32_build_fix` (9), `test_build_upload_failure` (48), `test_dyn_config_wlan` (20), `test_dyn_config` (175 Prüfungen), `test_dyn_config_retry`, `test_dyn_config_nofallback`, `test_identify` (25), `test_esp32_build_directory` grün. `test_esp32s3`: 1 Fehler, auch auf main 6.42 (Text englisch im Container). **Nicht geprüft:** echter ESP32-Build mit PlatformIO, Hochladen, Hardware.
+
+**Neue Punkte für die Betatest-Checkliste:** Minimale ESP32-Firmware über USB übertragen (PlatformIO); Blatt für Pico, ESP32 anschließen, Setup übertragen und in der Geräteauswahl ESP32 wählen (baut und lädt für ESP32).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.43 | VERSION, REQUIRED_FILES; minimale Firmware: Hinweis bei beschädigtem ESP32-Paket |
+| `proggen/M08_ARDUINO.py` | 1.54 | Kopfdatei nach Typwechsel neu (`Board_Changed_Restart`, `Restart_With_New_Board`); `Broken_ESP32_Framework`, `Build_Watch`, Hinweis in `Show_Build_Failed` und im ESP32-Setup |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.03 | `MllReplyLine` immer vorhanden (vor der Abfrage `MLL_DYNAMIC_CONFIG`/`MLL_IDENTIFY`) |
+| `LEDs_AutoProg/ESP32WifiUsb.h` | 1.02 | bindet `MLLAdminCommunication.h` ein |
+| `LEDs_AutoProg/ESP32DeviceConnection.h` | 1.02 | bindet `MLLAdminCommunication.h` ein |
+| `csv/Web_Languages.csv` | | Hinweistext beschädigtes ESP32-Paket, sieben Sprachen |
+| `test_esp32_build_fix.py` | 1.00 | Neu |
+| `test_build_upload_failure.py` | 1.02 | neue Hilfsfunktionen in der Testumgebung |
+| `test_dyn_config_wlan.py` | 1.09 | `Build_Watch` in der Testumgebung |
 
 ---
 

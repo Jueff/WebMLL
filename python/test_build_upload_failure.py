@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-14) - test_build_upload_failure.py
+# Datei-Version: 1.02 (2026-12-18) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.01
-# Last Update:    2026-12-14
+# Version:        1.02
+# Last Update:    2026-12-18
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Zeilenenden: M08_ARDUINO.py wird auf CRLF vereinheitlicht, Web_Languages.csv darf LF oder CRLF haben (nicht gemischt); unter Linux und im Cloud-Klon
 #                     scheiterten drei Tests (Issue 168). Zeilen mit '# v1.01'
 #   1.00  2026-12-14  Neu: Fehler beim Kompilieren und beim Hochladen werden unterschieden (M08_ARDUINO 1.49, Prog_Generator 1.14): Erkennung der Stufe, Fehlerzeilen des Compilers,
@@ -39,7 +40,9 @@ M08_PATH = os.path.join(ROOT, "proggen", "M08_ARDUINO.py")
 PG_PATH = os.path.join(ROOT, "mlpyproggen", "Prog_Generator.py")
 NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "Build_Error_Lines", "Upload_Error_Line", "Error_List_Text",
              "_Clear_Last_Output", "_Last_Output", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",
-             "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")
+             # "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")  # v1.02 (entfallen)
+             "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync",  # v1.02
+             "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint")  # v1.02
 NEW_CONSTANTS = ("UPLOAD_NOSYNC_MARKERS", "UPLOAD_READ_MARKERS", "UPLOAD_EARLY_MARKERS", "_ANSI_RE", "BUILD_DONE_RE", "UPLOAD_STAGE_RE", "BUILD_ERROR_RE", "UPLOAD_ERROR_RE",
                  "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX")
 
@@ -463,7 +466,8 @@ class TranslationTests(unittest.TestCase):
         tree = ast.parse(M08_SOURCE)
         cls.keys = set()
         for fn in tree.body:
-            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic"):
+            # if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic"):  # v1.02 (entfallen)
+            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint"):  # v1.02
                 for node in ast.walk(fn):
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Get_Language_Str":
                         for sub in ast.walk(node.args[0]):

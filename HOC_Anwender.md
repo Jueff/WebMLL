@@ -1,9 +1,18 @@
-Datei-Version: 1.237 (2026-12-18) - HOC_Anwender.md
-Stand: Version 6.42
+Datei-Version: 1.238 (2026-12-18) - HOC_Anwender.md
+Stand: Version 6.43
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.43 (2026-12-18): ESP32-Kompilierung
+
+Neue Funktionen:
+- Ist das ESP32-Paket von PlatformIO auf dem PC beschädigt (Fehler „esp_bt_controller_mem_release“), nennt die Fehlermeldung den Ordner, den man löschen muss, damit PlatformIO das Paket neu lädt.
+
+Korrekturen:
+- Die minimale ESP32-Firmware (Reiter OTA) lässt sich wieder kompilieren.
+- Wird beim Hochladen in der Geräteauswahl ein anderer Typ der LichtMaschine gewählt (zum Beispiel ESP32 statt Pico), wird das Programm jetzt für den neuen Typ erzeugt.
 
 ## Version 6.42 (2026-12-17): Multiplexer im Timeline Editor
 

@@ -1,11 +1,12 @@
-# Datei-Version: 1.08 (2026-12-17) - test_dyn_config_wlan.py
+# Datei-Version: 1.09 (2026-12-18) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.08
-# Last Update: 2026-12-17
+# Version: 1.09
+# Last Update: 2026-12-18
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.09 2026-12-18 UploadFlowTests: Testumgebung um Build_Watch und Broken_ESP32_Framework_Hint ergaenzt (M08 1.54). Zeilen mit '# v1.09'
 #   1.08 2026-12-17 UploadFlowTests: Testumgebung um Already_Current und Show_Already_Current ergaenzt (M08 1.53); neuer Test: schon aktuell zeigt den Hinweis. Zeilen mit '# v1.08'
 #   1.07 2026-12-14 RetryTests: Testumgebung um ConfigSendError und _send_failed ergaenzt (M42 1.16); UploadFlowTests: Send_Failed (kein Build bei passender Firmware).
 #   1.06 2026-11-26 Testumgebung von Compile_and_Upload_ESP32_Setup um Ensure_Git und subprocess ergaenzt (seit M08_ARDUINO 1.33 gebraucht); vorher 3 Fehler in UploadFlowTests.
@@ -282,7 +283,9 @@ class UploadFlowTests(unittest.TestCase):
                    # M28=MagicMock(), os=__import__("os"), GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock())  # v1.06 (entfallen)
                    M28=MagicMock(), os=__import__("os"), GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock(),  # v1.06
                    # Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"))  # v1.06  # v1.08 (entfallen)
-                   Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"), Show_Already_Current=MagicMock())  # v1.06  # v1.08
+                   # Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"), Show_Already_Current=MagicMock())  # v1.06  # v1.08  # v1.09 (entfallen)
+                   Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"), Show_Already_Current=MagicMock(),  # v1.06  # v1.08
+                   Build_Watch=lambda report: SimpleNamespace(broken=False), Broken_ESP32_Framework_Hint=lambda: "hint")  # v1.09
         code = compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec")
         with patch("proggen.M06_Write_Header.Create_HeaderFile", header.Create_HeaderFile), patch("headless.headless_esp32_ota.build_platformio_project", backend.build_platformio_project), patch("headless.headless_esp32_ota.upload", backend.upload):
             exec(code, env)

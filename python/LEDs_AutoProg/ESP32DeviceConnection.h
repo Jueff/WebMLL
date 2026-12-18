@@ -1,10 +1,12 @@
 // ESP32DeviceConnection.h - Anmeldung ueber WLAN (TCP-Port 2323, nur ESP32 mit MLL_OTA_SAVED_WIFI und USE_OTA)
+// Version 1.02 (2026-12-18, Harold Linke): #include "MLLAdminCommunication.h" (MllReplyLine), wie ESP32WifiUsb.h 1.02 (minimale ESP32-Firmware ohne MLL_IDENTIFY). Zeilen mit '// v1.02'.
 // Version 1.01 (2026-12-15, Jürgen Winkler): Nonce und OK gehen ueber MllReplyLine (ein write mit flush) statt println.
 //                            Entfallen: die println-Aufrufe. Zeilen mit '// v1.01'. Kopf neu eingefuegt; der Stand davor hatte keinen Kopf.
 #pragma once
 
 #include <mbedtls/md.h>
 #include <esp_system.h>
+#include "MLLAdminCommunication.h"  // v1.02: MllReplyLine (auch ohne MLL_DYNAMIC_CONFIG und MLL_IDENTIFY)
 
 WiFiServer mllDeviceServer(2323);
 WiFiClient mllDeviceClient;
