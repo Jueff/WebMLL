@@ -95,6 +95,13 @@ class ChunkedInputTest(unittest.TestCase):
             self.assertEqual(rows[0], "Compiling lib029.o", size)
             self.assertEqual(rows[1], "Archiving libx.a", size)
 
+    def test_block_boundary_between_cr_and_lf(self):
+        bars = ["Loading into Flash: [%-30s]  %d%%" % ("=" * (p // 3), p) for p in (0, 3, 6, 9, 12, 85)]
+        data = "".join(b + "\r\n" for b in bars)
+        for i in range(1, len(data)):
+            rows = self._run([data[:i], data[i:]])
+            self.assertEqual(len([r for r in rows if r.startswith("Loading")]), 1, i)
+
     def test_split_tail_keeps_only_possible_overwrite_start(self):
         self.assertEqual(split_overwrite_tail("Hallo\nComp"), ("Hallo\n", "Comp"))
         self.assertEqual(split_overwrite_tail("Hallo\nCompiler"), ("Hallo\nCompiler", ""))
