@@ -376,3 +376,4 @@ python/test_multiplexer_editor.py
 python/test_multiplexer_original.py
 python/test_multiplexer_registry.py
 wiki/webmobaledlib/timeline_multiplexer.txt
+python/test_esp32_build_fix.py

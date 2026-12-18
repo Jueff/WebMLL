@@ -1,9 +1,9 @@
-# Datei-Version: 6.42 (2026-12-17) - webmobaledlib.py
+# Datei-Version: 6.44 (2026-12-18) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.42
-# Last Update:    2026-12-17
+# Version:        6.44
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -575,6 +575,12 @@
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.41'
 #   6.42  2026-12-17  Multiplexer-Editor im Timeline Editor (Pull Request 216 von moosbewohner): Rueckkehr zum Programmgenerator (mux_to_generator) und
 #                     statische Symbole /mux-icons. VERSION und REQUIRED_FILES. Zeilen mit '# v6.42'
+#   6.43  2026-12-18  ESP32-Kompilierung (Tester-Log 6.42): minimale ESP32-Firmware baut wieder (MllReplyLine fehlte ohne MLL_IDENTIFY: MLLAdminCommunication.h 1.03,
+#                     ESP32WifiUsb.h 1.02, ESP32DeviceConnection.h 1.02); Typwechsel in der Geraeteauswahl beim Hochladen erzeugt die Kopfdatei fuer den neuen Typ neu
+#                     (M08_ARDUINO 1.54, vorher Pico-Pins im ESP32-Build: 'Invalid pin specified'); Hinweis bei beschaedigtem ESP32-Paket von PlatformIO
+#                     (esp_bt_controller_mem_release, M08 Build_Watch, auch in der minimalen Firmware), Web_Languages.csv. VERSION und REQUIRED_FILES. Zeilen mit '# v6.43'
+#   6.44  2026-12-18  WLAN-Verbindung zum ESP32 (Firmware): MllReplyLine rief flush() auch fuer den WLAN-Stream auf, WiFiClient::flush() verwirft dort die schon
+#                     empfangenen Zeilen; Konfiguration ueber WLAN blieb haengen (MLLAdminCommunication.h 1.04, flush nur fuer Serial). Nur VERSION. Zeilen mit '# v6.44'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1020,6 +1026,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M08_ARDUINO.py": "1.53", "proggen/M42_Dyn_Config.py": "1.19", "_web/web_log.py": "1.20", "_web/web_dialogs.py": "1.20",  # v6.41 (Schon übertragen)
     "_web/multiplexer_app.py": "1.00", "_web/web_multiplexer.py": "1.00", "headless/headless_multiplexer.py": "1.00", "multiplexer_core.py": "1.00", "multiplexer_parallel.py": "1.00",  # v6.42 (Multiplexer-Editor, Pull Request 216)
     "_web/web_timeline.py": "1.15", "proggen/M06_Write_Header.py": "1.30", "proggen/M09_Select_Macro.py": "1.03", "proggen/M80_Create_Multiplexer.py": "1.22",  # v6.42 (Multiplexer-Editor, Pull Request 216)
+    "proggen/M08_ARDUINO.py": "1.54",  # v6.43 (ESP32-Kompilierung: Typwechsel beim Hochladen, Hinweis ESP32-Paket)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2448,7 +2455,9 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.39 (2026-12-17)"  # v6.39  # v6.40 (entfallen)
 # VERSION = "6.40 (2026-12-17)"  # v6.40  # v6.41 (entfallen)
 # VERSION = "6.41 (2026-12-17)"  # v6.41  # v6.42 (entfallen)
-VERSION = "6.42 (2026-12-17)"  # v6.42
+# VERSION = "6.42 (2026-12-17)"  # v6.42  # v6.43 (entfallen)
+# VERSION = "6.43 (2026-12-18)"  # v6.43  # v6.44 (entfallen)
+VERSION = "6.44 (2026-12-18)"  # v6.44
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -8603,6 +8612,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             log.show()
             header = None
             saved = None
+            watch = ota_arduino.Build_Watch(log.add_text_to_textwindow)  # v6.43
             try:
                 import proggen.M07_COM_Port as _M07p  # v4.95
                 _found = _M07p.Ensure_Existing_USB_Port(M25.COMPort_COL)  # v4.95: der Anschluss muss am Rechner existieren
@@ -8627,7 +8637,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         raise ValueError(tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))  # v4.98
                     log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))
                     image, partitions = headless_esp32_ota.build_platformio_project(
-                        sketch, pio, password, log.add_text_to_textwindow,
+                        # sketch, pio, password, log.add_text_to_textwindow,  # v6.43 (entfallen)
+                        sketch, pio, password, watch,  # v6.43: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets (M08 Build_Watch)
                         lambda path: ota_arduino.Write_PIO_Project("esp32", path),
                         # hostname=settings["hostname"], ota=True,  # v4.95 (entfallen)
                         hostname=settings["hostname"], ota=True, network=network,  # v4.95
@@ -8648,6 +8659,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 log.add_text_to_textwindow(tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
             except ValueError as error:
                 log.add_text_to_textwindow(tr(str(error)), highlight="Error")
+                if watch.broken:  # v6.43: Linkerfehler im ESP32-Paket von PlatformIO
+                    log.add_text_to_textwindow(ota_arduino.Broken_ESP32_Framework_Hint(), highlight="Error")  # v6.43
             except (OSError, subprocess.TimeoutExpired):
                 log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")
             finally:
