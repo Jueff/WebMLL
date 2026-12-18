@@ -1,3 +1,6 @@
+// v6.43: port_t ist jetzt uint32_t statt volatile RwReg (vier typedef-Zeilen ersetzt). Grund: GCC
+//        warnt bei volatile-qualifizierten Parametern und Rückgabetypen (-Wvolatile, C++20). Die
+//        Registerzugriffe selbst bleiben volatile (mPort, sPort, port_ptr_t).
 #ifndef __INC_FASTPIN_H
 #define __INC_FASTPIN_H
 
@@ -56,7 +59,7 @@ public:
 	Pin(int pin) : mPin(pin) { _init(); }
 
 	typedef volatile RwReg * port_ptr_t;
-	typedef RwReg port_t;
+	typedef uint32_t port_t; // v6.43
 
 	inline void setOutput() { pinMode(mPin, OUTPUT); }
 	inline void setInput() { pinMode(mPin, INPUT); }
@@ -115,7 +118,7 @@ public:
 	void setPin(int pin) { mPin = pin; _init(); }
 
 	typedef volatile RwReg * port_ptr_t;
-	typedef RwReg port_t;
+	typedef uint32_t port_t; // v6.43
 
 	inline void setOutput() { /* TODO: Set pin output */ }
 	inline void setInput() { /* TODO: Set pin input */ }
@@ -183,7 +186,7 @@ template<uint8_t PIN> class FastPin {
 
 public:  
 	typedef volatile RwReg * port_ptr_t;
-	typedef RwReg port_t;
+	typedef uint32_t port_t; // v6.43
 
 	inline static void setOutput() { _init(); pinMode(PIN, OUTPUT); }
 	inline static void setInput() { _init(); pinMode(PIN, INPUT); }
@@ -222,7 +225,7 @@ template<uint8_t PIN> class FastPin {
 
 public:
 	typedef volatile RwReg * port_ptr_t;
-	typedef RwReg port_t;
+	typedef uint32_t port_t; // v6.43
 
 	inline static void setOutput() { }
 	inline static void setInput() { }
