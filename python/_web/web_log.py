@@ -43,7 +43,7 @@ import threading  # v1.16
 import time  # v1.13
 
 from _web import web_dialogs as wd
-from _web.web_ansi import AnsiScreen, rewrite_overwrite_lines  # v1.16: Terminal-Emulator (Farben, CR, Cursor); v1.21: Zeilen ersetzen
+from _web.web_ansi import AnsiScreen, rewrite_overwrite_lines, split_overwrite_tail  # v1.16: Terminal-Emulator (Farben, CR, Cursor); v1.21: Zeilen ersetzen
 try:  # v1.05
     from _web.web_i18n import tr  # v1.05
 except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.05
@@ -137,6 +137,7 @@ class WebLog:
         self._client = None  # v1.16: Browser-Sitzung des Fensters (zum Rollen)
         self._overwrite_open = False  # v1.21: die letzte Compiler- oder Fortschrittszeile kann noch ersetzt werden
         self._skip_log = 0  # v1.21: LF, die eine ersetzte Zeile abschliessen; ihre Zeile ist schon protokolliert
+        self._tail = ""  # v1.21: unvollstaendiger Anfang einer Compiler- oder Fortschrittszeile, Rest folgt im naechsten Block
         self._noise_count = 0  # v1.06
         self._log = None
         self._dialog = None
@@ -163,6 +164,7 @@ class WebLog:
             self._screen.clear()  # v1.16: neuer Lauf, leerer Inhalt
             self._overwrite_open = False  # v1.21
             self._skip_log = 0  # v1.21
+            self._tail = ""  # v1.21
         self._noise_count = 0  # v1.06
         arduino_log.info("----- %s: neuer Lauf -----", self.title)
         self._running = True  # v1.08: neuer Lauf
@@ -200,6 +202,7 @@ class WebLog:
         # v1.16: der Text geht durch den Terminal-Emulator: Farben, CR (Fortschritt ueberschreibt die Zeile), Cursor und Loeschen.
         # Zeilen, die mit LF enden, werden in _on_line_end protokolliert bzw. ausgeblendet (Netzwerkmeldungen der IDE).
         with self._lock:
+            txt, self._tail = split_overwrite_tail(self._tail + txt)  # v1.21: Block endet mitten in einer Zeile: Rest merken
             txt, self._overwrite_open, logged, closed = rewrite_overwrite_lines(txt, self._overwrite_open)  # v1.21: Compiler- und Fortschrittszeilen ersetzen die vorige Zeile
             for line in logged:  # v1.21: diese Zeilen haben kein LF, also protokolliert hier
                 arduino_log.info("%s", line)  # v1.21

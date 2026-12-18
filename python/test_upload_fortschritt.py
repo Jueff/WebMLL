@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-18  Neu: Tests fuer rewrite_overwrite_lines (web_ansi 1.01): Compiler- und Fortschrittszeilen ersetzen die vorige Zeile im Log-Fenster
+#   1.00  2026-12-18  Neu: Tests fuer rewrite_overwrite_lines und split_overwrite_tail (web_ansi 1.01): Compiler- und Fortschrittszeilen ersetzen die vorige Zeile im Log-Fenster
 # ----------------------------------------------------------------------------------------------
 # Tests fuer die Zeilen, die im Log-Fenster die vorige Zeile ersetzen. Aufruf: python test_upload_fortschritt.py
 import os
@@ -15,7 +15,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _web.web_ansi import AnsiScreen, rewrite_overwrite_lines, is_overwrite_line  # noqa: E402
+from _web.web_ansi import AnsiScreen, rewrite_overwrite_lines, is_overwrite_line, split_overwrite_tail  # noqa: E402
 
 
 def row_texts(screen):
@@ -72,6 +72,33 @@ class ScreenResultTest(unittest.TestCase):
         screen.write(txt)
         self.assertEqual(row_texts(screen)[0], "Compiling b.o")
         self.assertEqual(row_texts(screen)[1], "Archiving x.a")
+
+
+class ChunkedInputTest(unittest.TestCase):
+
+    def _run(self, chunks):
+        tail, out, open_line = "", "", False
+        for c in chunks:
+            head, tail = split_overwrite_tail(tail + c)
+            txt, open_line, _, _ = rewrite_overwrite_lines(head, open_line)
+            out += txt
+        screen = AnsiScreen()
+        screen.write(out)
+        return row_texts(screen)
+
+    def test_block_boundaries_inside_a_line_do_not_break_replacement(self):
+        data = "".join("Compiling lib%03d.o\n" % i for i in range(30)) + "Archiving libx.a\n"
+        for size in (1, 3, 7, 4096):
+            chunks = [data[i:i + size] for i in range(0, len(data), size)]
+            rows = self._run(chunks)
+            self.assertEqual([r for r in rows if r.startswith("Compiling")], ["Compiling lib029.o"], size)
+            self.assertEqual(rows[0], "Compiling lib029.o", size)
+            self.assertEqual(rows[1], "Archiving libx.a", size)
+
+    def test_split_tail_keeps_only_possible_overwrite_start(self):
+        self.assertEqual(split_overwrite_tail("Hallo\nComp"), ("Hallo\n", "Comp"))
+        self.assertEqual(split_overwrite_tail("Hallo\nCompiler"), ("Hallo\nCompiler", ""))
+        self.assertEqual(split_overwrite_tail("Hallo\n"), ("Hallo\n", ""))
 
 
 if __name__ == "__main__":

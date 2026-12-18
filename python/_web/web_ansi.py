@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-18  Fortschritts- und Compiler-Zeilen (Compiling ..., Loading into Flash, Verifying Flash) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
+#   1.01  2026-12-18  split_overwrite_tail: unvollstaendige Zeile am Blockende wird bis zu ihrem Zeilenende gehalten (Blockgrenzen mitten in der Zeile verhinderten das Ersetzen). Fortschritts- und Compiler-Zeilen (Compiling ..., Loading into Flash, Verifying Flash) ueberschreiben im Fenster die vorige Zeile statt untereinander zu stehen: rewrite_overwrite_lines macht aus dem Zeilenende ein CR mit Loeschen bis zum Zeilenende. Protokoll: web_log 1.21. Zeilen mit '# v1.01'
 #   1.00  2026-11-27  Neu: Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen). Farben (SGR, 16, 256 und RGB), Zeilenruecklauf (CR), Cursor (A, B, C, D, G) und Loeschen (K, J) werden ausgewertet, andere Steuerfolgen ignoriert
 # ----------------------------------------------------------------------------------------------
 """Mini-Terminal fuer das Log-Fenster (Kompilieren und Hochladen).
@@ -167,6 +167,16 @@ def rewrite_overwrite_lines(txt, open_line=False):  # v1.01
                 open_line = False  # v1.01
             out.append(part)  # v1.01
     return "".join(out), open_line, logged, closed  # v1.01
+
+
+def split_overwrite_tail(txt):  # v1.01
+    """Haelt den Rest hinter dem letzten LF zurueck, wenn er der Anfang einer ersetzbaren Zeile sein kann (der Block endet mitten in 'Compiling ...' oder 'Loading into Flash').
+    Sonst wuerde die Zeile in zwei Teile zerfallen, und der Teil mit dem Zeilenende wuerde nicht ersetzt. Rueckgabe (Text zum Verarbeiten, Rest)."""  # v1.01
+    cut = txt.rfind("\n") + 1  # v1.01
+    tail = txt[cut:]  # v1.01
+    if tail and "\r" not in tail and "\x1b" not in tail and any(p.startswith(tail) or tail.startswith(p) for p in OVERWRITE_PREFIXES):  # v1.01
+        return txt[:cut], tail  # v1.01
+    return txt, ""  # v1.01
 
 
 class AnsiScreen:
