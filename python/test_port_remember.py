@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-18  Neu: serportname folgt dem offenen USB-Anschluss (web_serial 1.46, _remember_port); Meldungen nennen den offenen Anschluss (webmobaledlib 6.43, _open_portname)
+#   1.00  2026-12-18  Neu: serportname folgt dem offenen USB-Anschluss (web_serial 1.46, _remember_port); Meldungen nennen den offenen Anschluss (webmobaledlib 6.45, _open_portname)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_port_remember.py
 
