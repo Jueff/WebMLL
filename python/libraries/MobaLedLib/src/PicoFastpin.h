@@ -1,6 +1,7 @@
-// v6.43: port_t ist jetzt uint32_t statt volatile RwReg (vier typedef-Zeilen ersetzt). Grund: GCC
-//        warnt bei volatile-qualifizierten Parametern und Rückgabetypen (-Wvolatile, C++20). Die
-//        Registerzugriffe selbst bleiben volatile (mPort, sPort, port_ptr_t).
+// v6.43: GCC warnt im C++20-Modus (-Wvolatile) bei volatile-Parametern, volatile-Rückgabetypen und
+//        zusammengesetzten Zuweisungen auf volatile (|=, &=). Daher: port_t ist uint32_t statt
+//        volatile RwReg (vier typedef-Zeilen), und |= / &= auf Registern sind als a = a | b bzw.
+//        a = a & ~b geschrieben. Die Registerzugriffe selbst bleiben volatile (mPort, sPort, port_ptr_t).
 #ifndef __INC_FASTPIN_H
 #define __INC_FASTPIN_H
 
@@ -64,14 +65,14 @@ public:
 	inline void setOutput() { pinMode(mPin, OUTPUT); }
 	inline void setInput() { pinMode(mPin, INPUT); }
 
-	inline void hi() __attribute__ ((always_inline)) { *mPort |= mPinMask; }
-	inline void lo() __attribute__ ((always_inline)) { *mPort &= ~mPinMask; }
+	inline void hi() __attribute__ ((always_inline)) { *mPort = *mPort | mPinMask; }
+	inline void lo() __attribute__ ((always_inline)) { *mPort = *mPort & ~mPinMask; }
 
 	inline void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
 	inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; }
 
-	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port |= mPinMask; }
-	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port &= ~mPinMask; }
+	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | mPinMask; }
+	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~mPinMask; }
 	inline void set(port_t val) __attribute__ ((always_inline)) { *mPort = val; }
 
 	inline void fastset(port_ptr_t port, port_t val) __attribute__ ((always_inline)) { *port  = val; }
@@ -123,14 +124,14 @@ public:
 	inline void setOutput() { /* TODO: Set pin output */ }
 	inline void setInput() { /* TODO: Set pin input */ }
 
-	inline void hi() __attribute__ ((always_inline)) { *mPort |= mPinMask; }
-	inline void lo() __attribute__ ((always_inline)) { *mPort &= ~mPinMask; }
+	inline void hi() __attribute__ ((always_inline)) { *mPort = *mPort | mPinMask; }
+	inline void lo() __attribute__ ((always_inline)) { *mPort = *mPort & ~mPinMask; }
 
 	inline void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
 	inline void toggle() __attribute__ ((always_inline)) { *mInPort = mPinMask; }
 
-	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port |= mPinMask; }
-	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port &= ~mPinMask; }
+	inline void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | mPinMask; }
+	inline void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~mPinMask; }
 	inline void set(port_t val) __attribute__ ((always_inline)) { *mPort = val; }
 
 	inline void fastset(port_ptr_t port, port_t val) __attribute__ ((always_inline)) { *port  = val; }
@@ -191,15 +192,15 @@ public:
 	inline static void setOutput() { _init(); pinMode(PIN, OUTPUT); }
 	inline static void setInput() { _init(); pinMode(PIN, INPUT); }
 
-	inline static void hi() __attribute__ ((always_inline)) { *sPort |= sPinMask; }
-	inline static void lo() __attribute__ ((always_inline)) { *sPort &= ~sPinMask; }
+	inline static void hi() __attribute__ ((always_inline)) { *sPort = *sPort | sPinMask; }
+	inline static void lo() __attribute__ ((always_inline)) { *sPort = *sPort & ~sPinMask; }
 
 	inline static void strobe() __attribute__ ((always_inline)) { toggle(); toggle(); }
 
 	inline static void toggle() __attribute__ ((always_inline)) { *sInPort = sPinMask; }
 
-	inline static void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port |= sPinMask; }
-	inline static void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port &= ~sPinMask; }
+	inline static void hi(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port | sPinMask; }
+	inline static void lo(port_ptr_t port) __attribute__ ((always_inline)) { *port = *port & ~sPinMask; }
 	inline static void set(port_t val) __attribute__ ((always_inline)) { *sPort = val; }
 
 	inline static void fastset(port_ptr_t port, port_t val) __attribute__ ((always_inline)) { *port  = val; }
