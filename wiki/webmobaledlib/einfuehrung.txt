@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Einführung ======
-//Seitenstand 1.14 (2026-12-07), gilt für Version 6.20//
+//Seitenstand 1.15 (2026-12-18), gilt für Version 6.42//
 
 ===== Was ist MobaLedLib Studio? =====
 
@@ -46,6 +46,7 @@ Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt ei
   - [[anleitungen:mobaledlibstudio:programmgenerator|Der Programmgenerator]]: So bedienst du die Tabelle.
   - [[anleitungen:mobaledlibstudio:modus|Anfänger Modus und Experten Modus]]: Warum fehlen manche Reiter und Makros?
   - [[anleitungen:mobaledlibstudio:patterngenerator|Der Timeline Editor]]: Eigene Lichtmuster entwerfen und mit **Test Pattern** ansehen.
+  - [[anleitungen:mobaledlibstudio:timeline_multiplexer|Multiplexer im Timeline-Editor]]: Mehrere Muster zu wechselnden LED-Abläufen zusammenstellen (seit 6.42).
   - [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]: Die LEDs ansehen, ohne LichtMaschine.
   - [[anleitungen:mobaledlibstudio:aktualisieren|Das Programm aktualisieren]]: Neue Version einspielen.
   - [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]: Wenn etwas nicht klappt.

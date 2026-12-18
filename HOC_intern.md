@@ -1,4 +1,4 @@
-Datei-Version: 1.236 (2026-12-17) - HOC_intern.md
+Datei-Version: 1.237 (2026-12-18) - HOC_intern.md
 Stand: Version 6.42
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -44,6 +44,14 @@ Die Timeline-Auswahl im Multiplexer erzeugt Code aus den aktuellen Blatteinstell
 | `test_timeline_standard.py` | 1.01 | `build_patt` setzt `mux_to_generator` |
 | `wiki/webmobaledlib/patterngenerator.txt` | 1.08 | Abschnitt Multiplexer mit Verweis |
 | `wiki/webmobaledlib/timeline_multiplexer.txt` | 1.00 | Neu: Bedienung, Gruppentypen, Datensicherung, Einschränkungen |
+| `install/BETATEST_Checkliste.md` | 4.90 | Release 6.42: Punkte 586 bis 595 (6.40, 6.41, Multiplexer) |
+| `install/ANLEITUNG_Installation.md` | 6.42 | Release 6.42: Datei-Version |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.27 | Schnelles Update: Meldung „Schon übertragen“ (6.41) |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.21 | Meldung „Keine LichtMaschine an diesem Anschluss“ (6.40) |
+| `wiki/webmobaledlib/einfuehrung.txt` | 1.15 | Verweis auf die Seite Multiplexer im Timeline-Editor |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.29 | Spalte „Seit Paket 6.39“, neue Seite timeline_multiplexer (42 Seiten) |
+
+**Release 6.42** (2026-12-18): `Release_Stand_6.42.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.39. Enthält 6.40, 6.41 und 6.42.
 
 ---
 

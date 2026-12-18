@@ -1,9 +1,9 @@
-Datei-Version: 1.38 (2026-12-17) - RELEASE_Hinweise_6.39.md
-Gilt für MobaLedLib Studio 6.39
+Datei-Version: 1.39 (2026-12-18) - RELEASE_Hinweise_6.42.md
+Gilt für MobaLedLib Studio 6.42
 
-# MobaLedLib Studio 6.39
+# MobaLedLib Studio 6.42
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.39) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.89).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.42) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.90).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,15 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.39)
+## Neu seit Version 3.93 (3.94 bis 6.42)
+
+**Neu seit 6.39 (6.40 bis 6.42):**
+- **Multiplexer im Timeline Editor (6.42, Pull Request 216 von moosbewohner):** Der neue Knopf Multiplexer öffnet einen Editor, mit dem sich mehrere Timelines zu wechselnden LED-Abläufen zusammenstellen und simulieren lassen. Synchrone Gruppen wiederholen eine Musterliste auf weiteren LED-Blöcken, Kombinationen lassen mehrere Gruppen unabhängig mit gemeinsamem Freigabeeingang laufen. Mit „An Studio senden“ entsteht ein Multiplexer-Makro im Programmgenerator. Der Arbeitsstand wird automatisch in `Multiplexer.ini` im Datenordner gesichert, INI-Dateien lassen sich importieren und exportieren.
+- **Multiplexer-Makro (6.42):** Das Makro der Makroauswahl hat wieder einen eigenen Parameterdialog und erzeugt lauffähigen Code. Der erzeugte Code nutzt jetzt `RandMux`; das ändert auch den Code vorhandener Multiplexer-Zeilen (zum Beispiel aus Excel-Importen).
+- **Schon übertragen (6.41):** Beim schnellen Update (ESP32 und Pico) erscheint beim zweiten Setup übertragen ohne Änderung für 10 Sekunden die Meldung „Schon übertragen“, das Fenster Kompilieren und Hochladen bleibt so lange offen.
+- **Keine LichtMaschine an diesem Anschluss (6.40):** Steckt am Anschluss ein anderes MobaLedLib-Gerät (zum Beispiel ein Pico mit der Servo-Firmware PicoServo-Tiny), sagt das die Meldung beim Verbinden deutlich und nennt den Weg zurück (Zum Arduino schicken, BOOTSEL-Taste).
+- **Wiki:** Neue Seite „Multiplexer im Timeline-Editor“; Timeline Editor, Einführung, Fehlersuche und Verbinden und Übertragen ergänzt.
+- **Offen:** Multiplexer-Makro nicht an Hardware geprüft (Nano, Pico, ESP32), ebenso die Meldungen von 6.40 und 6.41 (Checkliste Punkte 586 bis 595). Die Übersetzungen der neuen Texte sind Vorschläge.
 
 **Neu seit 6.36 (6.37 bis 6.39):**
 - **Übertragen aus dem Timeline Editor (6.37):** Im Goto Mode mit einem Startpunkt kam nach „Übertragen“ immer „Seite gewechselt während der Eingabe in einer Zelle“ und der Eintrag wurde nicht geschrieben. Behoben.
