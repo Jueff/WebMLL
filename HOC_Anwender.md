@@ -1,9 +1,14 @@
-Datei-Version: 1.238 (2026-12-18) - HOC_Anwender.md
-Stand: Version 6.43
+Datei-Version: 1.239 (2026-12-18) - HOC_Anwender.md
+Stand: Version 6.44
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.44 (2026-12-18): WLAN-Verbindung zum ESP32
+
+Korrekturen:
+- Die Konfiguration lässt sich wieder über WLAN auf den ESP32 übertragen, die WLAN-Verbindung bleibt stabil. Die Firmware muss dafür einmal neu hochgeladen werden.
 
 ## Version 6.43 (2026-12-18): ESP32-Kompilierung
 

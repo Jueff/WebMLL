@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-18) - test_esp32_build_fix.py
+# Datei-Version: 1.01 (2026-12-18) - test_esp32_build_fix.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_build_fix.py
 # Path:           test_esp32_build_fix.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-18
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-18  6.44: MllReplyLine ruft flush() nur fuer Serial (WiFiClient::flush verwirft empfangene Daten): Test mit zweitem Stream. Zeilen mit '# v1.01'
 #   1.00  2026-12-18  Neu (6.43): MllReplyLine auch ohne MLL_DYNAMIC_CONFIG/MLL_IDENTIFY (minimale ESP32-Firmware), Kopfdatei neu nach Typwechsel
 #                     in der Geraeteauswahl (M08 Board_Changed_Restart), Erkennung des beschaedigten ESP32-Pakets (M08 Broken_ESP32_Framework, Build_Watch)
 # ----------------------------------------------------------------------------------------------
@@ -50,6 +51,12 @@ class Firmware(unittest.TestCase):
         self.assertLess(h.index("#define MLL_CFG_LINE_MAX"), guard)
         self.assertGreater(h.index("static void MllCommunicationError"), guard)
 
+    def test_flush_only_serial(self):  # v1.01
+        h = read(os.path.join(SKETCH, "MLLAdminCommunication.h"))  # v1.01
+        body = h[h.index("static void MllReplyLine"):h.index("// #if defined(MLL_DYNAMIC_CONFIG)")]  # v1.01
+        self.assertIn("if (&port == &Serial) port.flush();", body)  # v1.01
+        self.assertNotIn("\n  port.flush();", body)  # v1.01
+
     def test_wifi_headers_include_admin(self):
         for name in ("ESP32WifiUsb.h", "ESP32DeviceConnection.h"):
             self.assertIn('#include "MLLAdminCommunication.h"', read(os.path.join(SKETCH, name)), name)
@@ -60,13 +67,17 @@ class Firmware(unittest.TestCase):
         src = os.path.join(folder, "t.cpp")
         with open(src, "w", encoding="utf-8") as handle:
             handle.write('#include <cstdio>\n#include <cstdint>\n#include <cstddef>\n'
-                         'struct Stream { size_t write(const uint8_t*b,size_t n){return fwrite(b,1,n,stdout);} void flush(){} };\n'
-                         'Stream Serial;\n#include "MLLAdminCommunication.h"\n#include "MLLAdminCommunication.h"\n'
-                         'int main(){ MllReplyLine(Serial, "!MLLWIFI NET %d %s", -50, "ab"); return 0; }\n')
+                         # 'struct Stream { size_t write(const uint8_t*b,size_t n){return fwrite(b,1,n,stdout);} void flush(){} };\n'  # v1.01 (entfallen)
+                         'struct Stream { int flushes = 0; size_t write(const uint8_t*b,size_t n){return fwrite(b,1,n,stdout);} void flush(){ flushes++; } };\n'  # v1.01
+                         'Stream Serial;\nStream Client;\n#include "MLLAdminCommunication.h"\n#include "MLLAdminCommunication.h"\n'  # v1.01
+                         # 'int main(){ MllReplyLine(Serial, "!MLLWIFI NET %d %s", -50, "ab"); return 0; }\n')  # v1.01 (entfallen)
+                         'int main(){ MllReplyLine(Serial, "!MLLWIFI NET %d %s", -50, "ab"); MllReplyLine(Client, "OK");\n'  # v1.01
+                         '  return Serial.flushes == 1 && Client.flushes == 0 ? 0 : 3; }\n')  # v1.01: flush nur fuer Serial
         exe = os.path.join(folder, "t")
         subprocess.run(["g++", "-I", SKETCH, src, "-o", exe], check=True, capture_output=True)
         out = subprocess.run([exe], check=True, capture_output=True).stdout
-        self.assertEqual(out, b"!MLLWIFI NET -50 ab\r\n")
+        # self.assertEqual(out, b"!MLLWIFI NET -50 ab\r\n")  # v1.01 (entfallen)
+        self.assertEqual(out, b"!MLLWIFI NET -50 ab\r\nOK\r\n")  # v1.01
 
 
 class BoardChange(unittest.TestCase):

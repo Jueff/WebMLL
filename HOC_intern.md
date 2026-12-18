@@ -1,11 +1,31 @@
-Datei-Version: 1.238 (2026-12-18) - HOC_intern.md
-Stand: Version 6.43
+Datei-Version: 1.239 (2026-12-18) - HOC_intern.md
+Stand: Version 6.44
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.44 (2026-12-18): WLAN-Verbindung zum ESP32 wieder stabil
+
+Anlass: Harold mit 6.43, Log `webmobaledlib (64).log`: Nach „ESP32-Setup über WLAN übertragen“ (ganzes Programm per OTA, danach Konfiguration über WLAN) kamen nach einigen `~MLLCFG ACK` keine Antworten mehr („Keine Antwort auf DATA 960“, dreimal je drei Versuche), einmal WinError 10054. Danach keine stabile WLAN-Verbindung, auch „ESP32 über WLAN verbinden“ meldete „keine gueltige Antwort“.
+
+**Ursache:** `MllReplyLine` (seit `MLLAdminCommunication.h` 1.01, PR von Jueff in 6.32) ruft nach jeder Antwort `port.flush()`. Für `Serial` heißt das „warten, bis gesendet ist“ (deswegen eingebaut, ESP32-S3). Beim WLAN-Stream ist `port` aber der `WiFiClient` (Port 2323), und dort leert `WiFiClient::flush()` im ESP32-Kern 2.0.x den **Empfangs**puffer (Quelltext arduino-esp32 2.0.17, `WiFiClient.cpp`: „seems that in Arduino it also means to clear RX“). Die schon angekommenen nächsten Zeilen (`~MLLCFG DATA`, `#?` nach der Anmeldung) wurden weggeworfen. Über USB tritt der Fehler nicht auf, deshalb fiel er bei den Tests über USB nicht auf. Nicht durch 6.43 entstanden, sondern seit 6.32 in der Firmware; sichtbar wird er, sobald eine Firmware ab 6.32 per WLAN angesprochen wird.
+
+**Änderung:** `flush()` nur noch, wenn `port` die serielle Schnittstelle `Serial` ist.
+
+**Geprüft (Cloud-Container):** `MLLAdminCommunication.h` mit g++ und zwei Ersatz-Streams (Serial wird geflusht, der andere nicht); `test_esp32_build_fix` (10), `test_identify` (25) grün; `test_esp32s3` mit dem bekannten Fehler wie auf main. **Nicht geprüft:** ESP32 über WLAN (Firmware muss einmal neu gebaut und hochgeladen werden, am einfachsten über USB).
+
+**Neuer Punkt für die Betatest-Checkliste:** ESP32 mit Konfigurationsdatei: Setup über WLAN übertragen (Konfiguration mit mehreren kB) und danach über WLAN verbinden.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.44 | VERSION |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.04 | `flush()` nur für `Serial` |
+| `test_esp32_build_fix.py` | 1.01 | Test: kein flush für andere Streams |
 
 ---
 

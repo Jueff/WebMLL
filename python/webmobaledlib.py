@@ -1,8 +1,8 @@
-# Datei-Version: 6.43 (2026-12-18) - webmobaledlib.py
+# Datei-Version: 6.44 (2026-12-18) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.43
+# Version:        6.44
 # Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -579,6 +579,8 @@
 #                     ESP32WifiUsb.h 1.02, ESP32DeviceConnection.h 1.02); Typwechsel in der Geraeteauswahl beim Hochladen erzeugt die Kopfdatei fuer den neuen Typ neu
 #                     (M08_ARDUINO 1.54, vorher Pico-Pins im ESP32-Build: 'Invalid pin specified'); Hinweis bei beschaedigtem ESP32-Paket von PlatformIO
 #                     (esp_bt_controller_mem_release, M08 Build_Watch, auch in der minimalen Firmware), Web_Languages.csv. VERSION und REQUIRED_FILES. Zeilen mit '# v6.43'
+#   6.44  2026-12-18  WLAN-Verbindung zum ESP32 (Firmware): MllReplyLine rief flush() auch fuer den WLAN-Stream auf, WiFiClient::flush() verwirft dort die schon
+#                     empfangenen Zeilen; Konfiguration ueber WLAN blieb haengen (MLLAdminCommunication.h 1.04, flush nur fuer Serial). Nur VERSION. Zeilen mit '# v6.44'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2454,7 +2456,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.40 (2026-12-17)"  # v6.40  # v6.41 (entfallen)
 # VERSION = "6.41 (2026-12-17)"  # v6.41  # v6.42 (entfallen)
 # VERSION = "6.42 (2026-12-17)"  # v6.42  # v6.43 (entfallen)
-VERSION = "6.43 (2026-12-18)"  # v6.43
+# VERSION = "6.43 (2026-12-18)"  # v6.43  # v6.44 (entfallen)
+VERSION = "6.44 (2026-12-18)"  # v6.44
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
