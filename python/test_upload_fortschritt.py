@@ -51,6 +51,11 @@ class RewriteOverwriteLinesTest(unittest.TestCase):
         self.assertEqual(logged, [])
         self.assertEqual(closed, 0)
 
+    def test_blank_line_after_overwrite_line_is_dropped(self):
+        txt, open_line, _, closed = rewrite_overwrite_lines("Loading into Flash: [=] 100%\n \nVerifying Flash: [=] 100%\n  OK\n")
+        self.assertEqual(txt, "Loading into Flash: [=] 100%\x1b[K\rVerifying Flash: [=] 100%\x1b[K\r\n  OK\n")
+        self.assertEqual(closed, 1)
+
     def test_partial_line_closes_open_overwrite_line(self):
         txt, open_line, logged, closed = rewrite_overwrite_lines("Compiling a.o\n")
         txt2, open2, _, closed2 = rewrite_overwrite_lines("Comp", open_line)
