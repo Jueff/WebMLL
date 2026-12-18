@@ -56,6 +56,11 @@ class RewriteOverwriteLinesTest(unittest.TestCase):
         self.assertEqual(txt, "Loading into Flash: [=] 100%\x1b[K\rVerifying Flash: [=] 100%\x1b[K\r\n  OK\n")
         self.assertEqual(closed, 1)
 
+    def test_esp32_erase_and_write_lines_are_overwrite_lines(self):
+        self.assertTrue(is_overwrite_line("Flash will be erased from 0x00001000 to 0x00005fff..."))
+        self.assertTrue(is_overwrite_line("Writing at 0x00010000... (7 %)"))
+        self.assertFalse(is_overwrite_line("Wrote 376512 bytes (214156 compressed) at 0x00010000 in 5.5 seconds"))
+
     def test_partial_line_closes_open_overwrite_line(self):
         txt, open_line, logged, closed = rewrite_overwrite_lines("Compiling a.o\n")
         txt2, open2, _, closed2 = rewrite_overwrite_lines("Comp", open_line)
