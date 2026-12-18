@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-13) - test_timeline_standard.py
+# Datei-Version: 1.01 (2026-12-17) - test_timeline_standard.py
 # Name: test_timeline_standard.py
 # Path: test_timeline_standard.py
-# Version: 1.00
-# Last Update: 2026-12-13
-# Author: moosbewohner
+# Version: 1.01
+# Last Update: 2026-12-17
+# Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-17 Harold Linke: Version 6.42: build_patt setzt mux_to_generator (Rückkehr zum Programmgenerator aus dem Multiplexer, Pull Request 216). Zeilen mit '# v1.01'
 #   1.00 2026-12-13 Einziger Timeline-Reiter, alte Adresse, entfernte Sichtbarkeitsoption und neuer Host.
 import ast  # v1.00
 import unittest  # v1.00
@@ -52,13 +53,19 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
         tree=ast.parse((ROOT/'webmobaledlib.py').read_text(encoding='utf-8'))  # v1.00
         function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='build_patt')  # v1.00
         page,ctrl=object(),object()  # v1.00
-        scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock()}  # v1.00
-        with patch.object(web_timeline,'build',return_value='new-view') as build:  # v1.00
+#       scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock()}  # v1.00  # v1.01 (entfallen)
+        scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock(),'tabs':Mock()}  # v1.01
+        view=SimpleNamespace()  # v1.01: build_patt setzt view.mux_to_generator (6.42)
+#       with patch.object(web_timeline,'build',return_value='new-view') as build:  # v1.00  # v1.01 (entfallen)
+        with patch.object(web_timeline,'build',return_value=view) as build:  # v1.01
             exec(compile(ast.Module(body=[function],type_ignores=[]),'webmobaledlib.py','exec'),scope)  # v1.00
             scope['build_patt']()  # v1.00
         build.assert_called_once()  # v1.00
         self.assertIs(build.call_args.args[1],page)  # v1.00
-        self.assertEqual(scope['patt_state']['view'],'new-view')  # v1.00
+#       self.assertEqual(scope['patt_state']['view'],'new-view')  # v1.00  # v1.01 (entfallen)
+        self.assertIs(scope['patt_state']['view'],view)  # v1.01
+        scope['patt_state']['view'].mux_to_generator()  # v1.01
+        scope['tabs'].set_value.assert_called_once_with('pg')  # v1.01
         self.assertEqual(build.call_args.args[2](),1.25)  # v1.00
         scope['logger'].exception.assert_not_called()  # v1.00
 

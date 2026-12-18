@@ -1,9 +1,21 @@
-Datei-Version: 1.235 (2026-12-17) - HOC_Anwender.md
-Stand: Version 6.41
+Datei-Version: 1.236 (2026-12-17) - HOC_Anwender.md
+Stand: Version 6.42
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.42 (2026-12-17): Multiplexer im Timeline Editor
+
+Neue Funktionen:
+- Im Timeline Editor lassen sich mit dem Knopf Multiplexer mehrere Muster zu wechselnden LED-Abläufen zusammenstellen und simulieren.
+- Synchrone Wiederholungen und unabhängige Gruppenkombinationen können als Multiplexer-Makro an den Programmgenerator gesendet werden.
+- Multiplexer-Gruppen werden automatisch gespeichert und lassen sich über INI-Dateien importieren, exportieren und verwalten.
+- Wiki: neue Seite „Multiplexer im Timeline-Editor“.
+
+Korrekturen:
+- Das Multiplexer-Makro der Makroauswahl hat wieder einen eigenen Parameterdialog und erzeugt lauffähigen Code.
+- Deaktivierte Goto-Reste führen beim Übernehmen eines Timeline-Blatts in den Multiplexer nicht mehr zur falschen Ablehnung.
 
 ## Version 6.41 (2026-12-17): Hinweis „Schon übertragen“
 
