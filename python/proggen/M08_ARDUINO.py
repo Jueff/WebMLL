@@ -1,12 +1,13 @@
-# Datei-Version: 1.53 (2026-12-17) - M08_ARDUINO.py
+# Datei-Version: 1.54 (2026-12-18) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.53
-# Last Update:    2026-12-17
+# Version:        1.54
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.54  2026-12-18  Gerätetyp-Prüfung vor dem Übertragen (Setup übertragen, Hochladen): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Gerät am eingetragenen Anschluss passen, sonst wird nichts übertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Gerät am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geräteauswahl öffnen), Weiter und Abbrechen. Zeilen mit '# v1.54'
 #   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
 #   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
@@ -2711,6 +2712,55 @@ def Block_ESP32S3_USB():  # v1.52
     logging.warning('Hochladen gesperrt: ESP32-S3 am USB-Stecker (%s)', port)  # v1.52
     P01.MsgBox(Replace(M09.Get_Language_Str('Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.'), '#1#', str(port)), vbExclamation, M09.Get_Language_Str('ESP32-S3: USB-Stecker'))  # v1.52
     return True  # v1.52
+
+
+def Device_Type_Of_Port(port):  # v1.54: Typ des Geraets an einem Anschluss: 'Nano', 'ESP32' (ESP32 und ESP32-S3), 'Pico', 'Servo' oder '' (kein Geraet)
+    import headless.headless_usb_detect as UD  # v1.54
+    import proggen.M07_COM_Port as M07  # v1.54
+    for cp in M07.portlist.comports(include_links=False):  # v1.54
+        if str(cp.device).upper() == str(port).upper():  # v1.54
+            chip = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.54: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)
+            if chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB'):  # v1.54
+                return 'ESP32'  # v1.54
+            return M07.Classify_Port(cp) or ''  # v1.54
+    return ''  # v1.54
+
+
+def Check_Device_Type_For_Sheet():  # v1.54: Der Typ des Blattes muss zum Geraet am eingetragenen Anschluss passen (ESP32 und ESP32-S3 sind beide ESP32). Falsch: Meldung, False
+    if M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.54
+        sheet_type = 'Pico'  # v1.54
+    elif M02a.Get_BoardTyp() == M02.HT_ESP32:  # v1.54
+        sheet_type = 'ESP32'  # v1.54
+    else:  # v1.54
+        sheet_type = 'Nano'  # v1.54
+    port = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value or '').strip().lstrip('*').strip()  # v1.54
+    if port == '' or InStr(port, 'IP:') > 0 or InStr(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or ''), 'WLAN') > 0:  # v1.54: WLAN und IP sind nicht pruefbar
+        return True  # v1.54
+    port = str(F00.port_check_format(port) or '').strip()  # v1.54
+    found = Device_Type_Of_Port(port)  # v1.54
+    if found == sheet_type:  # v1.54
+        return True  # v1.54
+    if found == '':  # v1.54: kein Geraet am Anschluss: die bisherige Meldung mit Suchen / Weiter / Abbrechen (wie in Check_If_Arduino_could_be_programmed_and_set_Board_type)
+        Msg = Replace(Replace(M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.'), '#1#', port), '#2#', sheet_type)  # v1.54
+        Title_ = Replace(M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen #2#'), '#2#', sheet_type)  # v1.54
+        if getattr(P01, 'MsgBoxLabelled', None) is not None:  # v1.54
+            Msg = Msg + vbCr + vbCr + Replace(M09.Get_Language_Str("Mit 'Suchen' wird mit einem anderen #2# oder einem anderen COM Port noch einmal gesucht."), '#2#', sheet_type) + vbCr + Replace(M09.Get_Language_Str("Mit 'Weiter' wird die Meldung ignoriert und versucht den #2# trotzdem zu programmieren."), '#2#', sheet_type) + vbCr + M09.Get_Language_Str("Mit 'Abbrechen' wird der Vorgang beendet.")  # v1.54
+            answer = P01.MsgBoxLabelled(Msg, vbYesNoCancel + vbQuestion, Title_, {vbYes: M09.Get_Language_Str('Suchen'), vbNo: M09.Get_Language_Str('Weiter'), vbCancel: M09.Get_Language_Str('Abbrechen')})  # v1.54
+        else:  # v1.54
+            Msg = Msg + vbCr + vbCr + Replace(M09.Get_Language_Str("Wollen sie es noch mal mit einem anderen #2# oder einem anderen COM Port versuchen?"), '#2#', sheet_type) + vbCr + Replace(M09.Get_Language_Str("Mit 'Nein' wird die Meldung ignoriert und versucht den #2# trotzdem zu programmieren."), '#2#', sheet_type)  # v1.54
+            answer = P01.MsgBox(Msg, vbYesNoCancel + vbQuestion, Title_)  # v1.54
+        if answer == vbYes:  # v1.54: Suchen: den Suchdialog (Geraeteauswahl) oeffnen, danach Typ erneut pruefen
+            import proggen.M07_COM_Port_New as M07New  # v1.54: lokal wegen des Kreisimports (M07_COM_Port_New importiert M08)
+            if M07New.USB_Port_Dialog(M25.COMPort_COL):  # v1.54
+                return Check_Device_Type_For_Sheet()  # v1.54
+            return False  # v1.54: Dialog abgebrochen
+        return answer == vbNo  # v1.54: Weiter: ohne Geraet mit dem Typ des Blattes weiter; Abbrechen: Vorgang beendet
+    msg = M09.Get_Language_Str('Der Typ im Blatt (#1#) passt nicht zum Gerät am Anschluss #2#. Gefunden: #3#. Bitte ein Gerät des Typs #1# anschließen oder den passenden Anschluss wählen und dann erneut übertragen.')  # v1.54
+    msg = Replace(msg, '#1#', sheet_type)  # v1.54
+    msg = Replace(msg, '#2#', port)  # v1.54
+    msg = Replace(msg, '#3#', found)  # v1.54
+    P01.MsgBox(msg, vbCritical, M09.Get_Language_Str('Gerätetyp passt nicht zum Blatt'))  # v1.54
+    return False  # v1.54
 
 
 def Adapt_ESP32_Chip_To_Port():  # v1.52
