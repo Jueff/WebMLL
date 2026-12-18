@@ -1,9 +1,9 @@
-# Datei-Version: 1.07 (2026-12-14) - M02_Public.py
+# Datei-Version: 1.08 (2026-12-18) - M02_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02_Public.py
 # Path:           proggen/M02_Public.py
-# Version:        1.07
-# Last Update:    2026-12-14
+# Version:        1.08
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -15,6 +15,7 @@
 #   1.05  2026-11-12  Excel-Programm 3.5.0L3: Test_Suffix L3 (Bibliothek MobaLedLib 3.5.0-L3)
 #   1.06  2026-11-26  Offizielles Release MobaLedLib 3.6.0: Lib_Version_Nr 3.6.0, Test_Suffix leer
 #   1.07  2026-12-14  ESP32-S3 als Untertyp der LichtMaschine Pro: BOARD_ESP32S3 (Serial am UART-Anschluss), BOARD_ESP32S3_USB (Serial am nativen USB-Anschluss, CDCOnBoot=cdc), Is_ESP32S3, Is_ESP32S3_USB, Same_ESP32_Option, ESP32_Board_for_chip, FASTLED_VERSION_ESP32S3. Zeilen mit '# v1.07'
+#   1.08  2026-12-18  FastLED fuer den ESP32-S3 auf 3.9.13 wie fuer alle Plattformen (3.10.10 loescht mit clearLeds(256) den Speicher hinter leds[]). Zeilen mit '# v1.08'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -278,7 +279,8 @@ BOARD_PICO = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Dis
 BOARD_PICO_WL = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None,WLAN=Yes'
 BOARD_ESP32S3 = '--board esp32:esp32:esp32s3:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashSize=8M,UploadSpeed=921600,DebugLevel=none'  # v1.07: nur ueber PlatformIO (Umgebung esp32s3); die Platine esp32:esp32 1.0.4 der ARDUINO IDE kennt den S3 nicht
 PLATFORM_KEY_ESP32S3 = 'ESP32S3'  # v1.07: Spalte der Tabelle Platform_Parameters (Get_BoardTyp liefert fuer den S3 weiter HT_ESP32)
-FASTLED_VERSION_ESP32S3 = '3.10.10'  # v1.07: FastLED fuer den ESP32-S3 (die anderen Umgebungen bleiben bei 3.9.13); 3.10.10 ist die Version der PlatformIO-Registry vom 20.11.2026
+# FASTLED_VERSION_ESP32S3 = '3.10.10'  # v1.07 (entfallen)  # v1.08 (entfallen)
+FASTLED_VERSION_ESP32S3 = '3.9.13'  # v1.08: FastLED fuer den ESP32-S3 wie fuer alle Plattformen 3.9.13 (3.10.10 loescht mit clearLeds(256) den Speicher hinter leds[]; Fix showColor)
 BOARD_ESP32S3_USB = BOARD_ESP32S3 + ',CDCOnBoot=cdc'  # v1.07: wie BOARD_ESP32S3, aber Serial am nativen USB-Anschluss (PlatformIO-Umgebung esp32s3usb, -DARDUINO_USB_CDC_ON_BOOT=1); BOARD_ESP32S3 ist der Anfang dieser Zeichenkette
 
 

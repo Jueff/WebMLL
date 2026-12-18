@@ -1,12 +1,13 @@
-# Datei-Version: 1.54 (2026-12-18) - M08_ARDUINO.py
+# Datei-Version: 1.55 (2026-12-18) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.54
+# Version:        1.55
 # Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
 #   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
 #   1.53  2026-12-17  Schnelles Update (ESP32/Pico): ist die Konfiguration in der LichtMaschine schon aktuell (zweites Setup uebertragen ohne Aenderung), bleibt das Fenster Kompilieren und Hochladen mindestens 10 s offen und eine Meldung 'Schon übertragen' erscheint fuer 10 s (Show_Already_Current; USB und WLAN). Zeilen mit '# v1.53'
 #   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
@@ -1004,7 +1005,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, 'framework = arduino', '\n')
     VBFiles.writeText(fp2, 'build_src_flags =', '\n')   # ' 24.09.24: Hardi: Old:  "src_build_flags = "
     VBFiles.writeText(fp2, 'lib_deps =', '\n')
-    VBFiles.writeText(fp2, '    FastLED@=3.9.13', '\n') # ' 24.04.25: Jürgen: Change minimal version to 3.9.13 - a stable version without FastLED blocks
+    # VBFiles.writeText(fp2, '    FastLED@=3.9.13', '\n') # v1.55 (entfallen)
+    VBFiles.writeText(fp2, '    fastled/FastLED@=3.9.13', '\n') # v1.55: mit Besitzer (Library Manager findet sonst mehrere FastLED-Pakete)  # ' 24.04.25: Jürgen: Change minimal version to 3.9.13 - a stable version without FastLED blocks
     VBFiles.writeText(fp2, '    NmraDcc', '\n')         # '                  Ini syntax see: https://docs.platformio.org/en/stable/core/userguide/lib/cmd_uninstall.html
     if M02.Test_Suffix == "":    
         #VBFiles.writeText(fp2, '    MobaLedLib=file://../../libraries/MobaLedLib@3.5.0', '\n')
@@ -1043,7 +1045,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
         VBFiles.writeText(fp2, 'extends = env:esp32', '\n')  # v1.52
         VBFiles.writeText(fp2, 'Board = esp32-s3-devkitc-1', '\n')  # v1.52
         VBFiles.writeText(fp2, 'lib_deps =', '\n')  # v1.52: eigene Liste (ersetzt die von esp32 geerbte): aktuelle FastLED-Version fuer den ESP32-S3, sonst dieselben Bibliotheken wie [env] und [env:esp32]
-        VBFiles.writeText(fp2, '    FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.52
+        # VBFiles.writeText(fp2, '    FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.52 (entfallen)
+        VBFiles.writeText(fp2, '    fastled/FastLED@=' + M02.FASTLED_VERSION_ESP32S3, '\n')  # v1.55: mit Besitzer
         VBFiles.writeText(fp2, '    NmraDcc', '\n')  # v1.52
         VBFiles.writeText(fp2, '    MobaLedLib=' + Lib_Link_Scheme() + '://libraries/MobaLedLib@' + (M02.Lib_Version_Nr if M02.Test_Suffix == '' else '3.5.0-' + M02.Test_Suffix), '\n')  # v1.52: wie in [env]
         if not M38.Write_PIO_Extension(fp2):  # v1.52: die Erweiterungen wie in [env]
