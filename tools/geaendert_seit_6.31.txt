@@ -116,3 +116,5 @@ python/test_timeline_standard.py
 python/test_timeline_toolbar.py
 wiki/webmobaledlib/patterngenerator.txt
 wiki/webmobaledlib/timeline_multiplexer.txt
+wiki/webmobaledlib/fehlersuche.txt
+wiki/webmobaledlib/einfuehrung.txt

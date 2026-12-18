@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.26 (2026-12-17), gilt für Version 6.39//
+//Seitenstand 1.27 (2026-12-18), gilt für Version 6.42//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
@@ -95,7 +95,7 @@ Die LichtMaschine **behält** das Programm, auch wenn du ihn vom Computer trenns
 
 Bei einer **ESP32**- oder **Pico**-LichtMaschine kann das Programm die **Firmware** (den festen Teil) und die **Konfiguration** (deine Tabelle: Makros, LEDs, Adressen) getrennt behandeln (seit 4.36). Schalte dazu in **Hardware Optionen**, Reiter **Entwicklungsumgebung**, **PlatformIO** und den Haken **Schnelles Update: nur geänderte Konfiguration übertragen** ein.
 
-  * Das Programm lädt die Firmware **nur hoch, wenn sie sich geändert hat**. Sonst geht nur die Konfiguration zur LichtMaschine, das dauert wenige Sekunden. Ändert sich nichts, wird nichts übertragen.
+  * Das Programm lädt die Firmware **nur hoch, wenn sie sich geändert hat**. Sonst geht nur die Konfiguration zur LichtMaschine, das dauert wenige Sekunden. Ändert sich nichts, wird nichts übertragen. Dann erscheint für 10 Sekunden die Meldung **Schon übertragen**, und das Fenster **Kompilieren und Hochladen** bleibt so lange offen (seit 6.41).
   * Auch die Zahl der LEDs, die Zuordnung der LED-Pins und LED-Gruppen, der Starttext und die Send-Inputs gehören zur Konfiguration (4.36, 4.37). Das Hinzufügen oder Abschalten einer Makrozeile löst deshalb keinen vollständigen Upload mehr aus. Ein **neuer oder entfallener LED-Kanal** und andere **Pins** ändern weiterhin die Firmware.
   * **ESP32 über WLAN** (seit 4.71, Beitrag von moosbewohner): Das Programm prüft bei jeder Übertragung die Firmware im Gerät. Passt sie, wird nur die Konfiguration gesendet und der ESP32 startet neu. Bei einem Übertragungsfehler gibt es bis zu drei Versuche, danach wird das ganze Programm hochgeladen. Ändern sich **Hostname, OTA-Passwort, OTA-Schalter oder die Netzwerkeinstellungen (feste IP)**, wird die Firmware ebenfalls neu übertragen. Einmalig muss die Firmware mit der Empfangsfunktion auf den ESP32 (USB oder WLAN).
   * Bei **Unsicherheit** lädt das Programm immer **alles** hoch. **Nano** und **Uno** ändern sich nicht.

@@ -1,4 +1,4 @@
-Datei-Version: 1.236 (2026-12-17) - HOC_Anwender.md
+Datei-Version: 1.237 (2026-12-18) - HOC_Anwender.md
 Stand: Version 6.42
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -12,6 +12,7 @@ Neue Funktionen:
 - Synchrone Wiederholungen und unabhängige Gruppenkombinationen können als Multiplexer-Makro an den Programmgenerator gesendet werden.
 - Multiplexer-Gruppen werden automatisch gespeichert und lassen sich über INI-Dateien importieren, exportieren und verwalten.
 - Wiki: neue Seite „Multiplexer im Timeline-Editor“.
+- Wiki: Fehlersuche erklärt die Meldung „Keine LichtMaschine an diesem Anschluss“, Verbinden und Übertragen die Meldung „Schon übertragen“.
 
 Korrekturen:
 - Das Multiplexer-Makro der Makroauswahl hat wieder einen eigenen Parameterdialog und erzeugt lauffähigen Code.

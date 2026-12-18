@@ -1,0 +1,12 @@
+MobaLedLib Studio 6.42 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Neu seit 6.39:
+[list][*]Timeline Editor: neuer Multiplexer-Editor (Knopf Multiplexer). Mehrere Muster zu wechselnden LED-Abläufen zusammenstellen, simulieren, synchrone Gruppen und unabhängige Kombinationen, als Makro an den Programmgenerator senden.
+[*]Das Multiplexer-Makro in der Makroauswahl hat wieder einen eigenen Dialog und erzeugt lauffähigen Code (jetzt mit RandMux).
+[*]Schnelles Update (ESP32, Pico): Ist nichts geändert, erscheint 10 Sekunden lang „Schon übertragen“.
+[*]Steckt am Anschluss ein anderes MobaLedLib-Gerät (zum Beispiel ein Pico mit PicoServo-Firmware), sagt die Meldung beim Verbinden das jetzt deutlich.
+[*]Wiki: neue Seite „Multiplexer im Timeline-Editor“.[/list]
+
+Danke an moosbewohner für den Multiplexer-Editor (Pull Request 216).
+
+Bitte testen: den Multiplexer im Timeline Editor und ein Multiplexer-Makro auf Nano, Pico oder ESP32 hochladen (Checkliste Punkte 586 bis 595).
