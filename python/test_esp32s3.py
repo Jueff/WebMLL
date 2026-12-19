@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-17) - test_esp32s3.py
+# Datei-Version: 1.03 (2026-12-18) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.02
-# Last Update:    2026-12-17
+# Version:        1.03
+# Last Update:    2026-12-18
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-18  FastLED-Eintraege mit Besitzer (fastled/FastLED@=...); ESP32-S3 erwartet FastLED 3.9.13 (M02 1.08). Zeilen mit '# v1.03'
 #   1.02  2026-12-17  Erwartung angepasst: der CH343 (1A86:55D3) ist auch ohne die Einstellung ESP32-S3 kein Nano (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.02'
 #   1.01  2026-12-16  MllReplyLine mit Format und Varargs (MLLAdminCommunication.h 1.02), WLAN-Antworten ueber MllReplyLine (ESP32WifiUsb.h, ESP32DeviceConnection.h): Tests fuer die Antwortzeilen
 #   1.00  2026-12-14  Neu: LichtMaschine Pro S3 (ESP32-S3) als Untertyp von Pro: Build-Option, Plattformschluessel und Spalte ESP32S3 in Platform_Parameters, PlatformIO-Umgebung esp32s3,
@@ -153,11 +154,10 @@ class PlatformIOTests(Base):
         cfg = configparser.ConfigParser(interpolation=None, strict=False)
         cfg.read_string(ini)
         deps = lambda sec, key="lib_deps": [l.strip() for l in cfg[sec][key].splitlines() if l.strip()]
-        self.assertIn("FastLED@=3.9.13", deps("env"))                                          # alle anderen Umgebungen: wie bisher
-        self.assertNotIn("FastLED@=" + self.M02.FASTLED_VERSION_ESP32S3, deps("env"))
+        self.assertIn("fastled/FastLED@=3.9.13", deps("env"))  # v1.03                                          # alle anderen Umgebungen: wie bisher
         s3 = deps("env:esp32s3")
-        self.assertEqual(self.M02.FASTLED_VERSION_ESP32S3, "3.10.10")
-        self.assertEqual([d for d in s3 if d.startswith("FastLED")], ["FastLED@=3.10.10"])      # genau eine FastLED-Angabe, die aktuelle
+        self.assertEqual(self.M02.FASTLED_VERSION_ESP32S3, "3.9.13")  # v1.03
+        self.assertEqual([d for d in s3 if d.startswith("fastled/FastLED")], ["fastled/FastLED@=3.9.13"])  # v1.03      # genau eine FastLED-Angabe, die aktuelle
         for needed in ("NmraDcc", "EspSoftwareSerial@^8.1.0"):
             self.assertIn(needed, s3)
         self.assertTrue(any(d.startswith("MobaLedLib=") for d in s3))
@@ -392,7 +392,7 @@ class S3SwitchTests(Base):
         off = out[False]
         for word in ("esp32s3", "esp32-s3", "3.10.10", "CDC_ON_BOOT"):
             self.assertNotIn(word, off, word)
-        for kept in ("[env:esp32]", "[env:pico]", "[env:nano_new]", "FastLED@=3.9.13"):
+        for kept in ("[env:esp32]", "[env:pico]", "[env:nano_new]", "fastled/FastLED@=3.9.13"):  # v1.03
             self.assertIn(kept, off, kept)
         self.assertIn("[env:esp32s3]", out[True])                                                       # mit der Einstellung: wie vorher
 
