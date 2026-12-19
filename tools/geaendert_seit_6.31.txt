@@ -120,3 +120,17 @@ wiki/webmobaledlib/fehlersuche.txt
 wiki/webmobaledlib/einfuehrung.txt
 python/test_esp32_build_fix.py
 python/test_build_upload_failure.py
+python/ExcelAPI/XLA_Application.py
+python/README_Firmware_Build_Test.md
+python/_web/web_ansi.py
+python/csv/Languages.csv
+python/libraries/MobaLedLib/src/PicoFastpin.h
+python/platformio.ini
+python/testConfigurations/Test_102b.MLL_pgf
+python/test_clear_controller.py
+python/test_firmware_build.py
+python/test_geraetetyp.py
+python/test_minimal_header.py
+python/test_port_remember.py
+python/test_sprachcode.py
+python/test_upload_fortschritt.py

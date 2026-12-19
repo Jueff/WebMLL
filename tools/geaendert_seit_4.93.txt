@@ -377,3 +377,13 @@ python/test_multiplexer_original.py
 python/test_multiplexer_registry.py
 wiki/webmobaledlib/timeline_multiplexer.txt
 python/test_esp32_build_fix.py
+python/README_Firmware_Build_Test.md
+python/libraries/MobaLedLib/src/PicoFastpin.h
+python/testConfigurations/Test_102b.MLL_pgf
+python/test_clear_controller.py
+python/test_firmware_build.py
+python/test_geraetetyp.py
+python/test_minimal_header.py
+python/test_port_remember.py
+python/test_sprachcode.py
+python/test_upload_fortschritt.py
