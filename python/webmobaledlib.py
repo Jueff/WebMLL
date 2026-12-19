@@ -8212,6 +8212,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # return "ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano")  # v5.42  # v6.38 (entfallen)
         return "ESP32S3" if tok == "ESP32S3" else ("ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano"))  # v5.42  # v6.38: ESP32S3 eigener Typ
 
+    def _open_portname(fallback="") -> str:  # v6.45: Anschluss (COM25, /dev/ttyUSB0) bzw. Adresse der offenen Verbindung für Meldungen; nicht die Einstellung serportname (stand nach einem Gerätewechsel noch auf dem früheren Anschluss)
+        return str(getattr(ctrl, "ARDUINO_current_portname", "") or fallback or "")  # v6.45
+
     def _startmessage_type() -> str:  # v6.32: Typ laut Startmeldung ('PICO', 'ESP32', 'AM328') oder '' wenn die Meldung keinen Typ nennt (Ver 2 "no configuration", keine Meldung)
         import serial_transport as _ST  # v6.32
         return _ST.connected_type_from_startmessage(getattr(ctrl, "ARDUINO_startmessage", ""))  # v6.32
@@ -8447,7 +8450,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     break  # v4.14
                 await asyncio.sleep(2)  # v4.14
         if ok:  # v4.14
-            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14  # v5.74
+            # ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14  # v5.74  # v6.45 (entfallen: serportname konnte ein früheres Gerät nennen)
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=_open_portname(host)), type="positive")  # v6.45
             after_connect()  # v4.14
         else:  # v4.14
             ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v4.14  # v5.74
@@ -8492,7 +8496,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ok = await run.io_bound(_silent_connect, target or None, False, True if before.get("type") == "Pico" else None)  # v6.30
         logger.info("Nach dem fehlgeschlagenen Vorgang wieder verbunden: %s (%s)", "ja" if ok else "nein", target or "-")  # v6.30
         if ok:  # v6.30
-            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=target or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v6.30
+            # ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=target or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v6.30  # v6.45 (entfallen: serportname konnte ein früheres Gerät nennen)
+            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=_open_portname(target)), type="positive")  # v6.45
             after_connect()  # v6.30
         else:  # v6.30
             ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v6.30

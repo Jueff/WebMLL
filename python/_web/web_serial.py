@@ -1,9 +1,9 @@
-# Datei-Version: 1.45 (2026-12-17) - web_serial.py
+# Datei-Version: 1.46 (2026-12-18) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.45
-# Last Update:    2026-12-17
+# Version:        1.46
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -71,6 +71,7 @@
 #   1.45  2026-12-17  Version 6.40: Keine Startmeldung von einem Gerät, das die Geräteauswahl als anderes MobaLedLib-Gerät erkannt hat (~MLLINFO, zum Beispiel PICOSERVO = PicoServo-Tiny):
 #                     eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des allgemeinen Textes (RECEIVE_LED_COLOR_PER_RS232); ein Pico ohne Antwort bekommt den Hinweis auf eine andere
 #                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
+#   1.46  2026-12-18  Jeder erfolgreich geöffnete USB-Anschluss wird als Einstellung serportname gemerkt (_remember_port; bei durchgefallener Prüfung in connect_silent wieder der alte Wert): sie stand nach einem Gerätewechsel noch auf dem früheren Anschluss. Zeilen mit '# v1.46'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -895,6 +896,18 @@ class SerialMixin:
         self._set_connect_status("Nicht Verbunden", "black")
         return False
 
+    def _remember_port(self, port):  # v1.46
+        """Den offenen USB-Anschluss als Einstellung serportname merken: sie ist der Rueckfall fuer Blaetter ohne eigenen Anschluss und stand sonst auf einem frueheren
+        Geraet (Meldung 'verbunden (COM7)' bei offenem COM25, Wiederverbinden nach dem Hochladen am alten Anschluss). Nur im Speicher (setConfigData), wie die anderen Stellen."""  # v1.46
+        port = str(port or "").strip()  # v1.46
+        if not port or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v1.46
+            return  # v1.46
+        try:  # v1.46
+            if str(self.getConfigData("serportname") or "").strip().upper() != port.upper():  # v1.46
+                self.setConfigData("serportname", port)  # v1.46
+        except Exception:                                      # noqa: BLE001  # v1.46
+            logger.debug("Anschluss nicht als serportname gemerkt", exc_info=True)  # v1.46
+
     sheet_port_provider = None  # v1.14 (Issue 59): Funktion ohne Argument, liefert den USB-Anschluss des aktiven Blatts (oder None): hat Vorrang vor der globalen Einstellung serportname
 
     wifi_target_provider = None  # v1.09: Funktion ohne Argument, liefert (Adresse, Passwort) der eingetragenen ESP32-WLAN-Verbindung des aktiven Blatts oder None (setzt webmobaledlib.py)
@@ -957,6 +970,7 @@ class SerialMixin:
             logger.debug("Dialog-Zustand nicht lesbar", exc_info=True)
         if self._is_connected_to(port):  # v1.19, v1.20: schon offen am selben Anschluss: wiederverwenden, nicht neu oeffnen (Reset)
             logger.info("Verbindung zu %s besteht schon, sie wird wiederverwendet", port)  # v1.19
+            self._remember_port(port)  # v1.46
             return True  # v1.19
         self.ARDUINO_IP = False  # v1.20 (stand vorher am Anfang von _connect)
         if self.is_connection_open():
@@ -969,6 +983,7 @@ class SerialMixin:
         self._set_connect_status(tr('Versuch sich mit dem Gerät am Port ') + port + " zu verbinden ...", "red")  # v1.16: Gerät statt ARDUINO
         status, err = self._open_and_handshake(port)  # v1.20: Oeffnen und Handshake exklusiv (PORT_ACCESS_LOCK)
         if status == "ok":  # v1.20
+            self._remember_port(port)  # v1.46
             return True  # v1.20
         if status == "open_error":  # v1.20: Fehlerdialog AUSSERHALB der Sperre (der Dialog Geraeteauswahl braucht sie fuer seine Abfragen)
             macro = self.MacroDef.data.get("StartPage", {}) if getattr(self, "MacroDef", None) else {}
@@ -1458,6 +1473,10 @@ class SerialMixin:
             if self.is_connection_open():  # v1.20
                 return True  # v1.20
             # self.quiet, self.dtr_override = True, dtr  # v1.20  # v1.44 (entfallen)
+            try:  # v1.46: serportname vor dem Verbinden merken: besteht die Pruefung (verify) nicht, gilt wieder der bisherige Wert
+                previous_port = self.getConfigData("serportname")  # v1.46
+            except Exception:                                  # noqa: BLE001  # v1.46
+                previous_port = None  # v1.46
             self.quiet, self.dtr_override, self.chip_check = True, dtr, bool(chip_check)  # v1.44
             try:  # v1.20
                 if esp32:  # v1.20
@@ -1467,6 +1486,8 @@ class SerialMixin:
                 ok = bool(self.is_connection_open())  # v1.20
                 if ok and verify is not None and not verify():  # v1.20
                     self.disconnect()  # v1.20
+                    if previous_port is not None:  # v1.46: die Verbindung wurde wieder getrennt: serportname nicht auf dem abgelehnten Geraet stehen lassen
+                        self.setConfigData("serportname", previous_port)  # v1.46
                     return False  # v1.20
                 return ok  # v1.20
             finally:  # v1.20
