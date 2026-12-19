@@ -1,11 +1,12 @@
-# Datei-Version: 1.09 (2026-12-18) - test_dyn_config_wlan.py
+# Datei-Version: 1.10 (2026-12-19) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.09
-# Last Update: 2026-12-18
+# Version: 1.10
+# Last Update: 2026-12-19
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.10 2026-12-19 Issue 239: RetryTests um _not_supported ergaenzt (M42 1.20); 'MLLCFG not supported' wird nicht wiederholt, vor dem Flashen Rueckfall, nach dem Flashen nur Meldung; Leser erkennt die Antwort (DynConfigNotSupported). Zeilen mit '# v1.10'
 #   1.09 2026-12-18 UploadFlowTests: Testumgebung um Build_Watch und Broken_ESP32_Framework_Hint ergaenzt (M08 1.54). Zeilen mit '# v1.09'
 #   1.08 2026-12-17 UploadFlowTests: Testumgebung um Already_Current und Show_Already_Current ergaenzt (M08 1.53); neuer Test: schon aktuell zeigt den Hinweis. Zeilen mit '# v1.08'
 #   1.07 2026-12-14 RetryTests: Testumgebung um ConfigSendError und _send_failed ergaenzt (M42 1.16); UploadFlowTests: Send_Failed (kein Build bei passender Firmware).
@@ -129,12 +130,16 @@ class RetryTests(unittest.TestCase):
         import ast
         from unittest.mock import MagicMock
         source = Path(__file__).with_name("proggen") / "M42_Dyn_Config.py"
-        node = next(n for n in ast.parse(source.read_text(encoding="utf-8")).body if isinstance(n, ast.FunctionDef) and n.name == "_wlan_attempts")
+        tree = ast.parse(source.read_text(encoding="utf-8"))  # v1.10
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_wlan_attempts")
+        helper = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_not_supported")  # v1.10
         operation = MagicMock(side_effect=outcomes)
         fallback = MagicMock(return_value=False)
         clock = MagicMock()
         env = dict(DC=DC, _out=MagicMock(), _t=lambda text, **kw: text.format(**kw), time=clock, _fallback=fallback, ConfigSendError=type("ConfigSendError", (DC.DynConfigError,), {}), _send_failed=MagicMock(return_value=False))  # v1.07: M42 1.16
-        exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), env)
+        env.update(log=MagicMock(), NOT_SUPPORTED_MSG="nicht unterstuetzt")  # v1.10: M42 1.20
+        exec(compile(ast.Module(body=[helper, node], type_ignores=[]), str(source), "exec"), env)  # v1.10
+        self.env = env  # v1.10
         result = env["_wlan_attempts"](operation, after_flash=after_flash)
         return result, operation, fallback, clock
 
@@ -156,6 +161,31 @@ class RetryTests(unittest.TestCase):
         self.assertFalse(result)
         op.assert_called_once()
         clock.sleep.assert_not_called()
+
+    def test_not_supported_not_retried(self):  # v1.10: Issue 239
+        result, op, fallback, clock = self.run_attempts([DC.DynConfigNotSupported("Fehler vom Geraet: MLLCFG not supported"), True])
+        self.assertFalse(result)
+        op.assert_called_once()
+        clock.sleep.assert_not_called()
+        fallback.assert_called_once_with("nicht unterstuetzt")
+
+    def test_not_supported_after_flash_no_fallback(self):  # v1.10: Issue 239
+        result, op, fallback, clock = self.run_attempts([DC.DynConfigNotSupported("MLLCFG not supported")], after_flash=True)
+        self.assertFalse(result)
+        op.assert_called_once()
+        fallback.assert_not_called()
+
+    def test_reader_detects_not_supported(self):  # v1.10: Issue 239
+        from unittest.mock import MagicMock
+        link = DC.Link.__new__(DC.Link)
+        link.buf = b"~MLLERR MLLCFG not supported\r\n"
+        link.log = MagicMock()
+        with self.assertRaises(DC.DynConfigNotSupported):
+            link.read("INFO", 0.1)
+        link.buf = b"~MLLERR Signatur falsch\n"
+        with self.assertRaises(DC.DynConfigError) as ctx:
+            link.read("INFO", 0.1)
+        self.assertNotIsInstance(ctx.exception, DC.DynConfigNotSupported)
 
     def test_after_flash_failure_does_not_flash_again(self):
         result, op, fallback, clock = self.run_attempts([OSError("TCP")] * 3, after_flash=True)

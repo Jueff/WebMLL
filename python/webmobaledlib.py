@@ -1,8 +1,8 @@
-# Datei-Version: 6.45 (2026-12-19) - webmobaledlib.py
+# Datei-Version: 6.46 (2026-12-19) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.45
+# Version:        6.46
 # Last Update:    2026-12-19
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -587,6 +587,10 @@
 #                     web_log 1.21), offener Anschluss in den Meldungen (web_serial 1.46, _open_portname), Sprachcode ohne getdefaultlocale (XLA_Application 1.28),
 #                     PicoFastpin.h ohne volatile-Warnungen, Firmware-Build-Tests (test_firmware_build.py); Issue 232: Warnung opentelemetry._logs unterdrueckt.
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.45'
+#   6.46  2026-12-19  Issues 237-239 von Jueff: Antwort 'MLLCFG not supported' wird ueber WLAN nicht dreimal versucht, sofort das ganze Programm mit verstaendlicher
+#                     Meldung (M42_Dyn_Config 1.20, headless_dyn_config 1.13); OTA-Fortschritt am LichtMaschine-Display (ESP32Extensions.h 1.02, U8G2UserInterface.h 1.3,
+#                     UserInterface.h/.cpp 1.01); Installer warnen bei Python 3.10 (install_windows 1.17, install_linux 1.13, install_mac 1.17, install_pi 1.15).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.46'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1035,6 +1039,8 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M08_ARDUINO.py": "1.54",  # v6.43 (ESP32-Kompilierung: Typwechsel beim Hochladen, Hinweis ESP32-Paket)
     "proggen/M08_ARDUINO.py": "1.56", "proggen/M06_Write_Header.py": "1.31", "proggen/M06_Write_Header_SW.py": "1.22", "proggen/M02_Public.py": "1.08",  # v6.45 (Pull Requests 224, 227, 233)
     "_web/web_ansi.py": "1.01", "_web/web_log.py": "1.21", "_web/web_serial.py": "1.46", "ExcelAPI/XLA_Application.py": "1.28", "headless/headless_esp32_ota.py": "1.21",  # v6.45 (Pull Requests 228, 229, 231, 235)
+    "proggen/M42_Dyn_Config.py": "1.20", "headless/headless_dyn_config.py": "1.13",  # v6.46 (Issue 239: MLLCFG not supported nicht wiederholen)
+    "install/install_windows.bat": "1.17", "install/install_linux.sh": "1.13", "install/install_mac.command": "1.17", "pi/install_pi.sh": "1.15",  # v6.46 (Issue 237: Warnung bei Python 3.10)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2468,7 +2474,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.42 (2026-12-17)"  # v6.42  # v6.43 (entfallen)
 # VERSION = "6.43 (2026-12-18)"  # v6.43  # v6.44 (entfallen)
 # VERSION = "6.44 (2026-12-18)"  # v6.44  # v6.45 (entfallen)
-VERSION = "6.45 (2026-12-19)"  # v6.45
+# VERSION = "6.45 (2026-12-19)"  # v6.45  # v6.46 (entfallen)
+VERSION = "6.46 (2026-12-19)"  # v6.46
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

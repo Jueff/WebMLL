@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-17) - M42_Dyn_Config.py
+# Datei-Version: 1.20 (2026-12-19) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.19
-# Last Update:    2026-12-17
+# Version:        1.20
+# Last Update:    2026-12-19
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-19  Issue 239: Meldet die Firmware 'MLLCFG not supported' (DynConfigNotSupported), wird ueber WLAN nicht mehr dreimal versucht: sofort Rueckfall auf das ganze Programm mit verstaendlicher Meldung (USB und WLAN gleich). Nach dem Flashen nur eine Fehlermeldung. Zeilen mit '# v1.20'
 #   1.19  2026-12-17  Schnelles Update: ist die Konfiguration im Geraet schon aktuell, merkt sich Try_Config_Only das (Already_Current, einmal lesbar); M08 zeigt dann den Hinweis 'Schon übertragen' und laesst das Fenster laenger offen. Zeilen mit '# v1.19'
 #   1.18  2026-12-15  Umgebungen esp32s3 und esp32s3usb fuer die LichtMaschine Pro mit ESP32-S3. Zeilen mit '# v1.18'
 #   1.17  2026-12-15  Konfiguration uebertragen: Wartezeit zwischen den Versuchen von 500 ms auf 100 ms verkuerzt. Zeilen mit '# v1.17'
@@ -353,10 +354,24 @@ def _fallback(text, **values):  # v1.01
     return False  # v1.01
 
 
+NOT_SUPPORTED_MSG = "Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht. Es wird das ganze Programm hochgeladen."  # v1.20
+
+
+def _not_supported(error, *, after_flash=False):  # v1.20
+    """Die Firmware kennt ~MLLCFG nicht: kein weiterer Versuch. Vor dem Flashen das ganze Programm hochladen, nach dem Flashen nur melden."""  # v1.20
+    log.info("Konfiguration getrennt: %s - Firmware ohne schnelle Konfiguration", error)  # v1.20
+    if after_flash:  # v1.20: das Programm ist schon hochgeladen, nicht noch einmal flashen
+        _out(_t("Die Konfiguration konnte nicht übertragen werden ({reason}).", reason=error), "Error")  # v1.20: vorhandener Text
+        return False  # v1.20
+    return _fallback(NOT_SUPPORTED_MSG)  # v1.20
+
+
 def _wlan_attempts(operation, *, after_flash=False):  # v1.05
     for attempt in range(1, 4):  # v1.05: drei Versuche insgesamt
         try:  # v1.05
             return operation()  # v1.05: Signaturfehler wird nicht wiederholt
+        except DC.DynConfigNotSupported as error:  # v1.20: endgueltige Antwort der Firmware, nicht wiederholen
+            return _not_supported(error, after_flash=after_flash)  # v1.20
         except (DC.DynConfigError, OSError) as error:  # v1.05
             _out(_t("WLAN-Konfiguration: Versuch {attempt} von {total} fehlgeschlagen ({reason}).", attempt=attempt, total=3, reason=error))  # v1.05
             if attempt < 3:  # v1.05
@@ -467,6 +482,10 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
         return True
     # except DC.DynConfigError as e:  # v1.02 (entfallen)
     except (DC.DynConfigError, OSError) as e:  # v1.02
+        if isinstance(e, DC.DynConfigNotSupported):  # v1.20: Firmware ohne ~MLLCFG
+            if host:  # v1.20
+                raise  # v1.20: _wlan_attempts wiederholt nicht und faellt zurueck
+            return _not_supported(e)  # v1.20: USB, gleiche Meldung
         if host:  # v1.05
             if sig_ok and not isinstance(e, ConfigSendError):  # v1.16
                 raise ConfigSendError(str(e)) from e  # v1.16: aeussere Schleife wiederholt, am Ende kein ganzes Programm

@@ -24,6 +24,8 @@
  ~~~~~~~~~~~~~~~~~
  currently no release deployed, still under construction
  v1.01 (2026-11-24): gesamte Datei nur fuer ESP32 (#if defined(ESP32)); der Pico-Build bindet sie nicht ein. Zeilen mit 'v1.01'
+ v1.02 (2026-12-19): Issue 238: OTA-Fortschritt am LichtMaschine-Display (nur mit USE_UI): Balken mit Prozent ab onStart, am Ende 'Fertig, Neustart' oder die Fehlermeldung;
+                     Prozent ohne Division durch null (kleine Dateien). Ohne Display laeuft das Update unveraendert. Zeilen mit 'v1.02'
 
 */
 
@@ -119,16 +121,26 @@ void setConnected(bool connected)
 
 			// NOTE: if updating SPIFFS this would be the place to unmount SPIFFS using SPIFFS.end()
 			Serial.println("Start updating " + type);
+#ifdef USE_UI
+			ui.otaProgress(0, NULL);                                                // v1.02: Balken bei 0 %
+#endif
 
 
 		})
 		.onEnd([]() {
 			Serial.println("\nOTA abgeschlossen, Neustart folgt.");
+#ifdef USE_UI
+			ui.otaProgress(100, "Fertig, Neustart");                                // v1.02
+			ui.otaFinished(true);                                                   // v1.02
+#endif
                         otaRestartPending = true;
                         isInOTA = false;
 		})
 		.onProgress([](unsigned int progress, unsigned int total) {
 			//Serial.printf("Progress: %u%%\r", (progress / (total / 100)));
+#ifdef USE_UI
+			if (total) ui.otaProgress(int((uint64_t)progress * 100 / total), NULL); // v1.02: zeichnet nur bei geaendertem Prozentwert, blockiert nicht
+#endif
 		})
 		.onError([](ota_error_t error) {
 			Serial.printf("Error[%u]: ", error);
@@ -137,6 +149,18 @@ void setConnected(bool connected)
 			else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
 			else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
 			else if (error == OTA_END_ERROR) Serial.println("End Failed");
+#ifdef USE_UI
+			{                                                                       // v1.02: Fehler am Display, nach 4 s wieder die normale Anzeige
+				const char *msg = "Fehler";
+				if (error == OTA_AUTH_ERROR) msg = "Fehler: Passwort";
+				else if (error == OTA_BEGIN_ERROR) msg = "Fehler: Start";
+				else if (error == OTA_CONNECT_ERROR) msg = "Fehler: Verbindung";
+				else if (error == OTA_RECEIVE_ERROR) msg = "Fehler: Empfang";
+				else if (error == OTA_END_ERROR) msg = "Fehler: Abschluss";
+				ui.otaProgress(-1, msg);
+				ui.otaFinished(false);
+			}
+#endif
                         isInOTA = false;
 
 		});

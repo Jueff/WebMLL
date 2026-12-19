@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.14 (2026-12-05) - install_pi.sh
+# Datei-Version: 1.15 (2026-12-19) - install_pi.sh
+# 1.15: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 # 1.14: Pakete mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI)
 # 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # Installiert die Web-Oberflaeche von webMobaLedLib als Dienst (systemd) auf einem Raspberry Pi (Raspberry Pi OS Bookworm/Trixie)
@@ -86,6 +87,12 @@ for pkg in libxtst6 libxrender1 libxi6 libfontconfig1; do
 done
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' || { echo "Python 3.10 oder neuer ist noetig."; exit 1; }
 echo "Python:        $(python3 --version)"
+if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then  # 1.15: Issue 237
+  echo "WARNUNG: Python 3.10 bekommt seit Oktober 2026 keine Sicherheitsupdates mehr."
+  echo "Raspberry Pi OS Bookworm oder neuer bringt Python 3.11 mit; aeltere Systeme bitte aktualisieren."
+  echo "Eine spaetere Version von MobaLedLib Studio wird mindestens Python 3.11 brauchen."
+  echo
+fi
 
 echo; echo "== 2/8  Python-Umgebung $APPDIR/venv"
 sudo -u "$SERVICE_USER" python3 -m venv "$APPDIR/venv"

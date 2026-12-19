@@ -387,3 +387,6 @@ python/test_minimal_header.py
 python/test_port_remember.py
 python/test_sprachcode.py
 python/test_upload_fortschritt.py
+python/LEDs_AutoProg/U8G2UserInterface.h
+python/LEDs_AutoProg/UserInterface.h
+python/LEDs_AutoProg/UserInterface.cpp

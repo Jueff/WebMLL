@@ -1,11 +1,45 @@
-Datei-Version: 1.241 (2026-12-19) - HOC_intern.md
-Stand: Version 6.45
+Datei-Version: 1.242 (2026-12-19) - HOC_intern.md
+Stand: Version 6.46
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.46 (2026-12-19): Issues 237 bis 239 von Jueff
+
+Anlass: Harold, Issues 237, 238 und 239 von Jueff. Entscheidung von Harold: 239 und 238 umsetzen, bei 237 nur warnen (Mindestversion bleibt Python 3.10).
+
+- **Issue 239 „MLLCFG not supported“ nicht wiederholen:** Meldet die LichtMaschine `~MLLERR MLLCFG not supported` (Firmware ohne `MLL_DYNAMIC_CONFIG`, Stub in `MLLAdminCommunication.h`), löst `Link.read` die neue Ausnahme `DynConfigNotSupported` (Unterklasse von `DynConfigError`) aus. `_try_config_once` fällt bei USB sofort zurück, über WLAN gibt es die Ausnahme an `_wlan_attempts` weiter, das sie nicht wiederholt (`_not_supported`). Meldung: „Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht. Es wird das ganze Programm hochgeladen.“ Nach dem Flashen (After_Full_Flash über WLAN) nur die Fehlermeldung, kein zweites Flashen. Wiederholt wird weiter bei Verbindungsproblemen (keine Antwort, Zeitüberschreitung, OSError).
+- **Issue 238 OTA-Fortschritt am Display:** Nur mit Display (`USE_UI`). `ArduinoOTA.onStart` zeigt „OTA-Update“ mit Balken bei 0 %, `onProgress` den Prozentwert (64-Bit-Rechnung, keine Division durch null), `onEnd` „Fertig, Neustart“, `onError` den Fehler (Passwort, Start, Verbindung, Empfang, Abschluss) für 4 s, dann die normale Anzeige. Gezeichnet wird nur bei geändertem Prozentwert, höchstens alle 250 ms, und nur die unteren fünf Kachelzeilen (`updateDisplayArea`), kein `delay()`. Während des Updates ruht die normale Anzeige (`otaActive`). Neue virtuelle Methoden `otaProgress`/`otaFinished` in `UserInterface`. Es gibt nur ArduinoOTA, keinen Web-Upload.
+- **Issue 237 Python 3.10:** Die vier Installer warnen bei Python 3.10 (keine Sicherheitsupdates seit Oktober 2026), die Installation läuft weiter. Mindestversion, Anleitungen, `constraints-web.txt` und Checkliste Punkt 498 unverändert; das Anheben auf 3.11 ist für einen späteren Release vorgesehen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_dyn_config.py` | 1.13 | `DynConfigNotSupported`, `NOT_SUPPORTED_TEXT`; `Link.read` erkennt die Antwort |
+| `proggen/M42_Dyn_Config.py` | 1.20 | `_not_supported`, `NOT_SUPPORTED_MSG`; `_wlan_attempts` und `_try_config_once` wiederholen nicht |
+| `csv/Web_Languages.csv` | – | Neuer Text „Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht …“ (7 Sprachen, Vorschläge von Claude) |
+| `test_dyn_config_wlan.py` | 1.10 | Tests: nicht wiederholt, nach dem Flashen kein Rückfall, Leser erkennt die Antwort |
+| `test_dyn_config_nofallback.py` | 1.01 | Tests: WLAN nur ein Versuch, USB gleiche Meldung |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.02 | OTA-Callbacks rufen die Anzeige (nur `USE_UI`) |
+| `LEDs_AutoProg/U8G2UserInterface.h` | 1.3 | `otaProgress`, `otaFinished`, normale Anzeige ruht während OTA |
+| `LEDs_AutoProg/UserInterface.h`, `UserInterface.cpp` | 1.01 | Virtuelle Methoden `otaProgress`, `otaFinished` |
+| `install/install_windows.bat` | 1.17 | Warnung bei Python 3.10 |
+| `install/install_linux.sh` | 1.13 | Warnung bei Python 3.10 (Hinweis deadsnakes, pyenv) |
+| `install/install_mac.command` | 1.17 | Warnung bei Python 3.10 |
+| `pi/install_pi.sh` | 1.15 | Warnung bei Python 3.10 |
+| `webmobaledlib.py` | 6.46 | VERSION, Kopf, REQUIRED_FILES |
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, no_tk):** 100 Testdateien außer `test_firmware_build`, `test_headless_contract`, `test_firmware_dblclick_page`: 2 Fehlschläge wie auf main 6.45 (`test_esp32s3`, `test_hardware_type`: englische Texte im Container); neu grün die Tests zu Issue 239 (5). PlatformIO-Build `esp32` mit Display (Anzeige 4 und OTA, Anzeige 1 mit OLED_TYP 1 und OTA, Anzeige 5 ohne OTA, jeweils Schnelles Update): fehlerfrei (im Container ohne LocoNet2, Download gesperrt). Syntaxprüfung der Python-Dateien, `bash -n` der Shell-Installer. **Nicht geprüft:** LichtMaschine mit Display und echtem OTA-Upload, Firmware ohne Schnelles Update über WLAN, Installer mit Python 3.10, Windows, macOS, Raspberry Pi.
+
+**Neue Punkte für die Betatest-Checkliste (beim nächsten Release):**
+- ESP32 mit Firmware ohne Schnelles Update über WLAN, Schnelles Update im Blatt an: Setup übertragen. Erwartung: ein Versuch, Meldung „Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht …“, dann das ganze Programm.
+- ESP32 mit Display (Anzeige 1 bis 5) über WLAN (OTA) hochladen: Balken läuft von 0 bis 100 %, am Ende „Fertig, Neustart“; der Upload dauert nicht spürbar länger.
+- OTA mit Display abbrechen (WLAN trennen oder falsches Passwort): Fehlermeldung am Display, nach etwa 4 s wieder die normale Anzeige.
+- Installer mit Python 3.10 (Ubuntu 22.04): Warnung erscheint, die Installation läuft weiter.
 
 ---
 
