@@ -1,12 +1,13 @@
-# Datei-Version: 1.30 (2026-12-17) - M06_Write_Header.py
+# Datei-Version: 1.31 (2026-12-18) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.30
-# Last Update:    2026-12-17
+# Version:        1.31
+# Last Update:    2026-12-18
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-18  Gerätetyp-Prüfung vor dem Hochladen: M08.Check_Device_Type_For_Sheet vor dem Erzeugen der Kopfdatei (nicht beim Erzeugen nur der Dateien). Zeilen mit '# v1.31'
 #   1.30 2026-12-17 Multiplexer-Zähler beim Erzeugen jeder Kopfdatei zurücksetzen.
 #   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v1.29'
 #   1.28  2026-12-14  Write_Header_File_and_Upload_to_Arduino: vor dem Erzeugen der Kopfdatei stellt M08.Adapt_ESP32_Chip_To_Port die Build-Optionen nach dem Chip des Anschlusses ein (ESP32 oder ESP32-S3, USB-ID). Zeilen mit '# v1.28'
@@ -1626,6 +1627,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     # ErrorText=""   # v1.14 (entfallen): loeschte die Fehler aus ProcessSheet (Init_HeaderFile_Generation setzt ErrorText schon zu Beginn zurueck)
     if M08.Block_ESP32S3_USB():  # v1.28: ESP32-S3 am USB-Stecker: gesperrt (Meldung kommt von M08), der Anwender muss den UART-Stecker waehlen
         return False  # v1.28
+    if not CreateFilesOnly and not HeaderOnly and not M08.Check_Device_Type_For_Sheet():  # v1.31: Typ des Blattes passt nicht zum Geraet am Anschluss: nichts uebertragen (Meldung kommt von M08)
+        return False  # v1.31
     M08.Adapt_ESP32_Chip_To_Port()  # v1.28: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
     MaxLed = M30.Get_Current_Platform_Int('MaxLed')
     MaxInput = M30.Get_Current_Platform_Int("MaxInput")            #26.11.25: Juergen, max Inputs depends on board type
