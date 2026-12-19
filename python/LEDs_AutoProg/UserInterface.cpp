@@ -25,6 +25,7 @@
  Revision History :
 ~~~~~~~~~~~~~~~~~
 10.11.20:  Versions 1.0 (Jürgen)
+19.12.26:  Version 1.01 (Harold, Issue 238): otaProgress/otaFinished weiterreichen. Zeilen mit 'v1.01'
 
 */
 #ifdef ESP32
@@ -62,5 +63,15 @@ void UserInterface::setIPAddress(String adress)
 void UserInterface::setCounters(int delayCount, int reviveCount)
 {
 	if (ui) ui->setCounters(delayCount, reviveCount);
+}
+
+void UserInterface::otaProgress(int percent, const char *text)  // v1.01
+{
+	if (ui) ui->otaProgress(percent, text);  // v1.01
+}
+
+void UserInterface::otaFinished(bool ok)  // v1.01
+{
+	if (ui) ui->otaFinished(ok);  // v1.01
 }
 #endif

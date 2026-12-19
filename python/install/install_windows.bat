@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.16 (2026-12-12) - install_windows.bat
+REM Datei-Version: 1.17 (2026-12-19) - install_windows.bat
+REM 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 REM 1.16: PlatformIO wird mit "python.exe -m platformio" geprueft und aufgerufen statt mit pio.exe: Smart App Control (Windows 11)
 REM       blockt pio.exe, den unsignierten Starter von pip (WinError 4551). Das Programm legt dafuer penv\mll_bin\pio.cmd an (M08_ARDUINO 1.47).
 REM 1.15: Als Administrator gestartet: am Ende bekommt der angemeldete Benutzer volle Rechte auf Programm-, Daten- und PlatformIO-Ordner
@@ -104,6 +105,14 @@ goto :fehler
 echo Gefunden: %PY%
 %PY% --version
 echo.
+REM 1.17: Python 3.10 ohne Sicherheitsupdates: warnen, aber weiter installieren
+%PY% -c "import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)" >nul 2>&1
+if not errorlevel 1 goto :python_aktuell
+echo WARNUNG: Python 3.10 bekommt seit Oktober 2026 keine Sicherheitsupdates mehr.
+echo Bitte nach Moeglichkeit Python 3.12 installieren und dieses Skript noch einmal starten.
+echo Eine spaetere Version von MobaLedLib Studio wird mindestens Python 3.11 brauchen.
+echo.
+:python_aktuell
 
 REM --- 2. Python-Umgebung und Pakete
 echo [1/4] Python-Umgebung anlegen: %VENV%

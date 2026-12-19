@@ -28,6 +28,7 @@
 Revision History :
 ~~~~~~~~~~~~~~~~~
 10.11.20:  Versions 1.0 (Jürgen)
+19.12.26:  Version 1.01 (Harold, Issue 238): otaProgress/otaFinished fuer den Fortschritt eines OTA-Updates am Display. Zeilen mit 'v1.01'
 	
 */
 
@@ -51,6 +52,8 @@ public:
 	virtual void setConnected(bool connected);
 	virtual void setIPAddress(String adress);
 	virtual void setCounters(int delayCount, int reviveCount);
+	virtual void otaProgress(int percent, const char *text);  // v1.01: OTA-Update: Balken mit Prozentwert (percent < 0: nur Text, z. B. Fehler)
+	virtual void otaFinished(bool ok);                        // v1.01: OTA-Update beendet; ok=false: Fehlertext bleibt kurz stehen, dann normale Anzeige
 };
 
 UserInterface* getUserInterface() __attribute__((weak));

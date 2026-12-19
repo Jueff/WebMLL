@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-14) - headless_dyn_config.py
+# Datei-Version: 1.13 (2026-12-19) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.12
-# Last Update:    2026-12-14
+# Version:        1.13
+# Last Update:    2026-12-19
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
 #   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
 #   1.11  2026-12-13  Link öffnet und schließt über serial_transport (open_port, close_port): DTR und RTS vor open(), beim Schließen zuerst RTS, dann DTR (nie DTR=0 bei RTS=1). Zeilen mit '# v1.11'
 #   1.10  2026-11-30  find_avr_tools: Kernordner von PlatformIO über headless_pio_cache.core_dir (Windows: C:\.platformio, wenn vorhanden). Zeilen mit '# v1.10'
@@ -84,6 +85,13 @@ class DynConfigError(Exception):
 
 class DynConfigNoAnswer(DynConfigError):  # v1.12
     """Auf einen DATA-Block kam keine Antwort (die Übertragung darf von vorn wiederholt werden)."""  # v1.12
+
+
+class DynConfigNotSupported(DynConfigError):  # v1.13
+    """Die Firmware im Geraet kennt das Protokoll ~MLLCFG nicht (~MLLERR MLLCFG not supported). Endgueltig: ein neuer Versuch bringt dieselbe Antwort."""  # v1.13
+
+
+NOT_SUPPORTED_TEXT = "MLLCFG not supported"  # v1.13: Antwort der Firmware ohne MLL_DYNAMIC_CONFIG (MLLAdminCommunication.h)
 
 
 SEND_ATTEMPTS = 3  # v1.12: Versuche insgesamt für die Übertragung (1 + 2 Wiederholungen)
@@ -481,6 +489,8 @@ class Link:
                 if p_err >= 0:  # v1.03
                     err_msg = line[p_err + 7:].strip() or "unbekannter Fehler"  # v1.03, v1.04: auch ohne Text nach ~MLLERR
                     self.log.error("ERR: %s", err_msg)  # v1.03
+                    if NOT_SUPPORTED_TEXT.lower() in err_msg.lower():  # v1.13
+                        raise DynConfigNotSupported("Fehler vom Geraet: " + err_msg)  # v1.13
                     raise DynConfigError("Fehler vom Geraet: " + err_msg)  # v1.03
                 p = line.find("~MLLCFG ")
                 if p < 0:

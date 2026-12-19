@@ -33,6 +33,9 @@ Revision History :
 10.11.20:  Version 1.0 (Jürgen)
 18.01.25:  Version 1.1 (Jürgen)
 30.03.25:  Version 1.2 (Peter)
+19.12.26:  Version 1.3 (Harold, Issue 238): Fortschritt eines OTA-Updates (Balken und Prozent, am Ende 'Fertig, Neustart...' oder Fehler).
+           Waehrend des Updates ruht die normale Anzeige (otaActive); gezeichnet wird nur bei geaendertem Prozentwert, hoechstens alle 250 ms,
+           und nur der Bereich von Balken und Prozentwert (updateDisplayArea). Kein delay(). Nach einem Fehler steht die Meldung 4 s, dann die normale Anzeige. Zeilen mit 'v1.3'
 	 
 */
 #ifdef ESP32
@@ -56,6 +59,27 @@ class U8G2UserInterface : public UserInterface
 	int lastReviveCount = 0;    
 	int lastDarkness = -1;    // Peter
   U8G2* dsp;
+	bool otaActive = false;          // v1.3: OTA-Update laeuft oder Meldung steht noch: normale Anzeige ruht
+	int otaLastPercent = -2;         // v1.3: zuletzt gezeichneter Prozentwert
+	uint32_t otaLastDraw = 0;        // v1.3: Zeit der letzten Zeichnung (millis)
+	uint32_t otaHoldUntil = 0;       // v1.3: bis dahin bleibt die Schlussmeldung stehen (0 = keine)
+
+	void otaRedrawNormal()           // v1.3: normale Anzeige beim naechsten loop() vollstaendig neu zeichnen
+	{
+		otaActive = false;
+		otaHoldUntil = 0;
+		otaLastPercent = -2;
+		update = true;
+		lastUIUpdate = 0;
+		lastDarkness = -1;
+		lastDelayCount = -2;
+	}
+
+	void otaCenter(uint8_t y, const char *text)  // v1.3
+	{
+		const int x = (int(dsp->getDisplayWidth()) - int(dsp->getStrWidth(text))) / 2;
+		dsp->drawStr(x > 0 ? x : 0, y, text);
+	}
   
 public:		
 	U8G2UserInterface(U8G2* display)
@@ -93,8 +117,70 @@ public:
     this->reviveCount = reviveCount;
     update = true;
   }
+
+	// v1.3: OTA-Fortschritt. percent 0..100: Balken und Prozentwert; percent < 0: nur der Text (Fehler)
+	void otaProgress(int percent, const char *text)
+	{
+		const uint32_t now = millis();
+		const bool start = !otaActive || otaHoldUntil != 0;
+		const bool hasText = text && *text;                                         // Schlussmeldung immer zeichnen
+		if (!start && !hasText)
+		{
+			if (percent == otaLastPercent) return;                                  // nur bei Aenderung zeichnen
+			if (percent >= 0 && percent < 100 && now - otaLastDraw < 250) return;   // Display-Bus nicht dauernd belegen
+		}
+		if (percent > 100) percent = 100;
+		otaActive = true;
+		otaHoldUntil = 0;
+		otaLastPercent = percent;
+		otaLastDraw = now;
+		const int w = dsp->getDisplayWidth();
+		dsp->setFontPosTop();
+		if (start)                                                                  // Rahmen und Ueberschrift nur einmal
+		{
+			dsp->clearBuffer();
+			dsp->setFont(u8g2_font_7x13_tf);
+			otaCenter(2, "OTA-Update");
+			dsp->sendBuffer();
+		}
+		// Zeilen 3 bis 7 (y 24..63): Balken, Prozentwert bzw. Text
+		dsp->setDrawColor(0);
+		dsp->drawBox(0, 24, w, 40);
+		dsp->setDrawColor(1);
+		dsp->setFont(u8g2_font_7x13_tf);
+		if (percent >= 0)
+		{
+			dsp->drawFrame(4, 26, w - 8, 12);
+			const int fill = (int32_t(w - 12) * percent) / 100;
+			if (fill > 0) dsp->drawBox(6, 28, fill, 8);
+			char line[24];
+			if (hasText)
+				snprintf(line, sizeof(line), "%s", text);
+			else
+				snprintf(line, sizeof(line), "%d %%", percent);
+			otaCenter(44, line);
+		}
+		else
+		{
+			otaCenter(30, text ? text : "");
+		}
+		dsp->updateDisplayArea(0, 3, dsp->getBufferTileWidth(), dsp->getBufferTileHeight() - 3);
+	}
+
+	// v1.3: OTA beendet. ok: Meldung bleibt bis zum Neustart; Fehler: Meldung 4 s, dann normale Anzeige
+	void otaFinished(bool ok)
+	{
+		if (!otaActive) return;
+		otaHoldUntil = ok ? 0 : (millis() + 4000) | 1;
+		if (ok) otaRedrawNormal();                                                  // kommt kein Neustart, zeigt loop() wieder die normale Anzeige
+	}
 	void loop() 
 	{
+		if (otaActive)                                                              // v1.3: waehrend OTA und solange die Meldung steht
+		{
+			if (otaHoldUntil == 0 || int32_t(millis() - otaHoldUntil) < 0) return;  // v1.3
+			otaRedrawNormal();                                                        // v1.3: normale Anzeige wiederherstellen
+		}
 // Peter Beginn
 #if UI_MLLTime == 1 				// MLL-Uhrzeit anzeigen
     if (lastDarkness != Darkness) 

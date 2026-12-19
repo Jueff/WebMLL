@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.12 (2026-12-05) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# Datei-Version: 1.13 (2026-12-19) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# 1.13: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung mit Hinweis auf deadsnakes oder pyenv; die Installation laeuft weiter
 # 1.12: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.11: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # 1.10: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
@@ -105,6 +106,12 @@ if [ -z "$PY" ]; then
   fail
 fi
 echo "Python: $PY ($("$PY" --version 2>&1))"
+if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then  # 1.13: Issue 237
+  echo "WARNUNG: Python 3.10 bekommt seit Oktober 2026 keine Sicherheitsupdates mehr."
+  echo "Bitte nach Moeglichkeit Python 3.11 oder neuer installieren (Paketverwaltung, deadsnakes oder pyenv) und dieses Skript noch einmal starten."
+  echo "Eine spaetere Version von MobaLedLib Studio wird mindestens Python 3.11 brauchen."
+  echo
+fi
 
 # --- 3. Python-Umgebung und Pakete
 echo; echo "[1/5] Python-Umgebung anlegen: $VENV"

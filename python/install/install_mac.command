@@ -1,5 +1,6 @@
 #!/bin/bash
-# Datei-Version: 1.16 (2026-12-05) - install_mac.command
+# Datei-Version: 1.17 (2026-12-19) - install_mac.command
+# 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 # 1.16: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.15: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
 # 1.14: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
@@ -90,6 +91,12 @@ if [ -z "$PY" ]; then
 fi
 echo "Gefunden: $PY ($("$PY" --version 2>&1))"
 echo
+if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then  # 1.17: Issue 237
+  echo "WARNUNG: Python 3.10 bekommt seit Oktober 2026 keine Sicherheitsupdates mehr."
+  echo "Bitte nach Moeglichkeit Python 3.12 installieren (https://www.python.org/downloads/macos/ oder: brew install python@3.12) und dieses Skript noch einmal starten."
+  echo "Eine spaetere Version von MobaLedLib Studio wird mindestens Python 3.11 brauchen."
+  echo
+fi
 
 # --- 2. Python-Umgebung und Pakete
 echo "[1/4] Python-Umgebung anlegen: $VENV"
