@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-15) - M06_Write_Header_SW.py
+# Datei-Version: 1.22 (2026-12-16) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.21
-# Last Update:    2026-12-15
+# Version:        1.22
+# Last Update:    2026-12-16
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
 #   1.20  2026-12-15  Pin-Listen der Plattformparameter (SPI_Pins, A_Pins, I_Pins, O_Pins, OV_Pins, Pu_Pins) brauchen keine Leerzeichen am Anfang und am Ende mehr: Pin_In_List vergleicht die Einträge der Liste statt nach ' Pin ' zu suchen; SPI_Pins und die Liste der Plattform werden mit einem Leerzeichen verbunden. Zeilen mit '# v1.20'
 #   1.19  2026-12-11  Issue 134: Im Modus MLL_DYNAMIC_CONFIG steht der Block '//*** Output Channels ***' (START_VARIABLES und die #define-Zeilen der Zielvariablen) zwischen //MLLDYN_BEGIN und //MLLDYN_END, weil die Nummern der Ausgangskanäle zur Konfiguration gehören und nicht zur Firmware; sie ändern die Firmware-Signatur nicht mehr, der schnelle Upload bleibt möglich. Zeilen mit '# v1.19'
@@ -1252,6 +1253,19 @@ def Get_LED_Controller_List():  # v1.11
         Offset = Offset + Cnt
     return Res
 
+def Write_Clear_Ctrl_Macros(fp):  # v1.22
+    """MLL_CLEAR_CONTROLLER(Zeiger auf den Controller) loescht beim Start die ganze LED Kette, auch physisch angeschlossene, nicht konfigurierte LEDs (alle Plattformen, beide Modi)."""
+    VBFiles.writeText(fp, '// Number of LEDs which are cleared at startup', '\n')  # v1.22
+    VBFiles.writeText(fp, '#if defined(LONG_LED_ADDR)', '\n')  # v1.22
+    VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 1000', '\n')  # v1.22
+    VBFiles.writeText(fp, '#else', '\n')  # v1.22
+    VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 256', '\n')  # v1.22
+    VBFiles.writeText(fp, '#endif', '\n')  # v1.22
+    VBFiles.writeText(fp, '// showColor() sends black pixels without using the data array. The LED chain is not cleared with clearLeds(): it is limited to the', '\n')  # v1.22
+    VBFiles.writeText(fp, '// configured LEDs, and since FastLED 3.10 it clears 256 entries of leds[] and overwrites the variables behind the array.', '\n')  # v1.22
+    VBFiles.writeText(fp, '#define MLL_CLEAR_CONTROLLER(c) (c)->showColor(CRGB(0, 0, 0), MLL_CLEAR_LED_CNT, 0)', '\n')  # v1.22
+
+
 def Get_FastLED_Pin_List(Controllers):  # v1.11
     """Pins, fuer die die Firmware einen FastLED-Controller enthaelt: alle Ausgangs-Pins der Plattform (fest, aendert die Firmware-Signatur nicht) und die benutzten Pins"""
     Pins = set(int(Tok) for Tok in str(M30.Get_Current_Platform_String('OV_Pins', True)).split() if Tok.isdigit())
@@ -1457,19 +1471,20 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
                 VBFiles.writeText(fp, '#define MLL_ADD_LEDS(Pin, Data, Cnt) FastLED.addLeds<WS2811, Pin, RGB>(Data, Cnt)', '\n')  # v1.11
             else:  # v1.11
                 VBFiles.writeText(fp, '#define MLL_ADD_LEDS(Pin, Data, Cnt) FastLED.addLeds<NEOPIXEL, Pin>(Data, Cnt)', '\n')  # v1.11
-        if DynLed:  # v1.12
-            VBFiles.writeText(fp, '// Number of LEDs which are cleared at startup', '\n')  # v1.12
-            VBFiles.writeText(fp, '#if defined(LONG_LED_ADDR)', '\n')  # v1.12
-            VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 1000', '\n')  # v1.12
-            VBFiles.writeText(fp, '#else', '\n')  # v1.12
-            VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 256', '\n')  # v1.12
-            VBFiles.writeText(fp, '#endif', '\n')  # v1.12
-            VBFiles.writeText(fp, '// Pico: an older PicoFastLED.h has no showColor(), then clearLeds() is used (only the configured LEDs are cleared)', '\n')  # v1.13
-            VBFiles.writeText(fp, '#if defined(ARDUINO_ARCH_RP2040) && !defined(MLL_HAS_SHOWCOLOR)', '\n')  # v1.13
-            VBFiles.writeText(fp, '  #define MLL_CLEAR_CONTROLLER(c) (c)->clearLeds(256)', '\n')  # v1.13
-            VBFiles.writeText(fp, '#else', '\n')  # v1.13
-            VBFiles.writeText(fp, '  #define MLL_CLEAR_CONTROLLER(c) (c)->showColor(CRGB(0, 0, 0), MLL_CLEAR_LED_CNT, 0)', '\n')  # v1.13
-            VBFiles.writeText(fp, '#endif', '\n')  # v1.13
+        # if DynLed:  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '// Number of LEDs which are cleared at startup', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#if defined(LONG_LED_ADDR)', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 1000', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#else', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '  #define MLL_CLEAR_LED_CNT 256', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#endif', '\n')  # v1.12  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '// Pico: an older PicoFastLED.h has no showColor(), then clearLeds() is used (only the configured LEDs are cleared)', '\n')  # v1.13  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#if defined(ARDUINO_ARCH_RP2040) && !defined(MLL_HAS_SHOWCOLOR)', '\n')  # v1.13  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '  #define MLL_CLEAR_CONTROLLER(c) (c)->clearLeds(256)', '\n')  # v1.13  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#else', '\n')  # v1.13  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '  #define MLL_CLEAR_CONTROLLER(c) (c)->showColor(CRGB(0, 0, 0), MLL_CLEAR_LED_CNT, 0)', '\n')  # v1.13  # v1.22 (entfallen)
+        #     VBFiles.writeText(fp, '#endif', '\n')  # v1.13  # v1.22 (entfallen)
+        Write_Clear_Ctrl_Macros(fp)  # v1.22: gleiche Makros fuer beide Modi, alle Plattformen mit showColor (kein clearLeds)
         VBFiles.writeText(fp, '/*********************/', '\n')
         VBFiles.writeText(fp, '#define SETUP_FASTLED()                                                      \\', '\n')
         VBFiles.writeText(fp, '/*********************/                                                      \\', '\n')
@@ -1521,7 +1536,8 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
             for LEDCh in vbForRange(0, M02.LED_CHANNELS - 1):
                 if M06.LEDs_per_Channel(LEDCh) > 0 and LEDCh <= UBound(LED_PINNr_Arr) and  ( LEDCh != DMX_LedChan ) :
                     if LED_PINNr_Arr(LEDCh) != M09.Virtual_Channel_T:   #  ' 18.02.22 Juergen Virtual Channel
-                        VBFiles.writeText(fp, '  controller' + str(LEDCh) + '.clearLeds(256);                                                \\', '\n')
+                        # VBFiles.writeText(fp, '  controller' + str(LEDCh) + '.clearLeds(256);                                                \\', '\n')  # v1.22 (entfallen)
+                        VBFiles.writeText(fp, ('  MLL_CLEAR_CONTROLLER(&controller' + str(LEDCh) + ');').ljust(77) + '\\', '\n')  # v1.22: ganze Kette loeschen, ohne leds[] zu beschreiben
         VBFiles.writeText(fp, '  FastLED.setDither(DISABLE_DITHER);       // avoid sending slightly modified brightness values', '\n')
         VBFiles.writeText(fp, '/*End*/', '\n')
         VBFiles.writeText(fp, '', '\n')
