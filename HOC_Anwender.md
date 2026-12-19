@@ -1,4 +1,4 @@
-Datei-Version: 1.242 (2026-12-19) - HOC_Anwender.md
+Datei-Version: 1.243 (2026-12-19) - HOC_Anwender.md
 Stand: Version 6.46
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -10,6 +10,7 @@ Gilt ab Version 1.39. Neueste Version oben.
 Neue Funktionen:
 - ESP32 mit Display: Beim Hochladen über WLAN (OTA) zeigt das Display einen Balken mit Prozentwert, am Ende „Fertig, Neustart“ oder den Fehler. Die Firmware muss dafür einmal neu hochgeladen werden.
 - Die Installer warnen, wenn sie Python 3.10 finden: Es bekommt keine Sicherheitsupdates mehr. Die Installation läuft trotzdem weiter.
+- Wiki: Verbinden und Übertragen, ESP32 per WLAN und OTA, Fehlersuche und Linux beschreiben die Neuerungen von 6.45 und 6.46.
 
 Korrekturen:
 - Kann die Firmware in der LichtMaschine das Schnelle Update nicht, wird über WLAN nicht mehr dreimal versucht. Eine klare Meldung erscheint und das ganze Programm wird sofort hochgeladen.

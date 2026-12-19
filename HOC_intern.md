@@ -1,4 +1,4 @@
-Datei-Version: 1.242 (2026-12-19) - HOC_intern.md
+Datei-Version: 1.243 (2026-12-19) - HOC_intern.md
 Stand: Version 6.46
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -32,6 +32,15 @@ Anlass: Harold, Issues 237, 238 und 239 von Jueff. Entscheidung von Harold: 239 
 | `install/install_mac.command` | 1.17 | Warnung bei Python 3.10 |
 | `pi/install_pi.sh` | 1.15 | Warnung bei Python 3.10 |
 | `webmobaledlib.py` | 6.46 | VERSION, Kopf, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 4.92 | Release 6.46: Punkte 600 bis 613 (6.45, 6.46) |
+| `install/ANLEITUNG_Installation.md` | 6.46 | Release 6.46: Datei-Version |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.28 | Gerätetyp-Prüfung vor dem Übertragen, Fortschrittszeilen (6.45); kein Wiederholen ohne schnelle Konfiguration (6.46) |
+| `wiki/webmobaledlib/ota.txt` | 1.12 | OTA-Fortschritt am Display, kein Wiederholen ohne schnelle Konfiguration (6.46) |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.23 | „Gerätetyp passt nicht zum Blatt“, kein Gerät am Anschluss (6.45), Firmware ohne schnelle Konfiguration (6.46) |
+| `wiki/webmobaledlib/linux.txt` | 1.10 | Warnung bei Python 3.10 (6.46) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.31 | Spalte „Seit Paket 6.35“ (10 von 42 Seiten geändert oder neu) |
+
+**Release 6.46** (2026-12-19): `Release_Stand_6.46.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.44. Enthält 6.45 und 6.46. Die Wiki-Spalte bleibt „Seit Paket 6.35“ (Stand des Online-Wikis laut Release 6.44).
 
 **Geprüft (Cloud-Container, Linux, Python 3.13, no_tk):** 100 Testdateien außer `test_firmware_build`, `test_headless_contract`, `test_firmware_dblclick_page`: 2 Fehlschläge wie auf main 6.45 (`test_esp32s3`, `test_hardware_type`: englische Texte im Container); neu grün die Tests zu Issue 239 (5). PlatformIO-Build `esp32` mit Display (Anzeige 4 und OTA, Anzeige 1 mit OLED_TYP 1 und OTA, Anzeige 5 ohne OTA, jeweils Schnelles Update): fehlerfrei (im Container ohne LocoNet2, Download gesperrt). Syntaxprüfung der Python-Dateien, `bash -n` der Shell-Installer. **Nicht geprüft:** LichtMaschine mit Display und echtem OTA-Upload, Firmware ohne Schnelles Update über WLAN, Installer mit Python 3.10, Windows, macOS, Raspberry Pi.
 
