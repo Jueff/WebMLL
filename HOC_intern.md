@@ -1,11 +1,62 @@
-Datei-Version: 1.240 (2026-12-18) - HOC_intern.md
-Stand: Version 6.44
+Datei-Version: 1.241 (2026-12-19) - HOC_intern.md
+Stand: Version 6.45
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.45 (2026-12-19): Pull Requests 224 bis 236 von Jueff übernommen
+
+Anlass: Harold, neue Pull Requests 224, 226, 227, 228, 229, 231, 233, 235, 236 von Jueff und die Issues 232 und 234. Die PRs 224, 226, 227 und 228 setzten auf 6.42 auf, die übrigen auf 6.44. Zusammengeführt in einem Sammel-PR.
+
+- **PR 224 Gerätetyp vor dem Übertragen prüfen:** `M08.Check_Device_Type_For_Sheet` (aufgerufen in `M06.Write_Header_File_and_Upload_to_Arduino`, nicht bei CreateFilesOnly/HeaderOnly) vergleicht den Typ im Blatt mit dem Gerät am eingetragenen Anschluss (`Device_Type_Of_Port`: USB-Erkennung, ESP32 mit esptool-Prüfung; ESP32 und ESP32-S3 gelten als ESP32). Kein Gerät: bekannte Meldung mit Suchen (Geräteauswahl), Weiter, Abbrechen. Anderes Gerät: „Gerätetyp passt nicht zum Blatt“, nichts wird übertragen. WLAN und IP werden nicht geprüft. Anlass: Forum (https://forum.mobaledlib.de/viewtopic.php?p=12062#p12062), `Invalid pin specified` mit S3-Pins an einem klassischen ESP32. **Bei der Übernahme geändert:** M08 wird 1.56 statt 1.54 (1.54 war schon durch 6.43 vergeben, 1.55 kommt aus PR 233); **Blatt ESP32 und gefunden Nano sperrt nicht**, weil ein USB-Seriell-Wandler (CH340, FTDI) auch auf ESP32-Platinen sitzt und dann als Nano erkannt wird (sonst hätten solche ESP32 nicht mehr übertragen können). Test dazu in `test_geraetetyp.py` 1.01. Die drei neuen Texte stehen in `csv/Languages.csv` (M09.Get_Language_Str), nicht in Web_Languages.csv.
+- **PR 226 PicoFastpin.h:** `port_t` ist `uint32_t` statt `volatile RwReg`, `|=`/`&=` auf Registern als `a = a | b`; keine `-Wvolatile`-Warnungen mehr beim Pico-Build. Registerzugriffe bleiben volatile.
+- **PR 227 und 235 LED-Kette mit showColor löschen:** FastLED 3.10 löscht mit `clearLeds(256)` 256 Einträge von `leds[]` und überschreibt dahinter liegende Variablen (ESP32-S3 ohne Schnelles Update: Absturz, Neustart in Schleife). Die Kopfdatei erzeugt `MLL_CLEAR_CONTROLLER` mit `showColor` für alle Plattformen und beide Modi (`M06_Write_Header_SW` 1.22), die Erst-Firmware ebenso (`headless_esp32_ota` 1.21).
+- **PR 228 Log-Fenster:** Zeilen „Compiling“, „Archiving“, „Loading into Flash“, „Verifying Flash“, „Flash will be erased from“, „Writing at“ ersetzen die vorige Zeile dieser Art (`web_ansi.rewrite_overwrite_lines`, `split_overwrite_tail`); das Protokoll behält jede Zeile (`web_log` 1.21).
+- **PR 229 offener Anschluss:** `web_serial._remember_port` merkt jeden geöffneten USB-Anschluss als `serportname` (bei fehlgeschlagener verify-Prüfung bleibt der alte Wert); die Meldung „Mit der LichtMaschine verbunden (…)“ nach dem Hochladen nennt `ARDUINO_current_portname` (`_open_portname` in `webmobaledlib.py`).
+- **PR 231 Sprachcode:** `XLA_Application._system_sprachcode()` statt `locale.getdefaultlocale()` (veraltet ab Python 3.13); unter Windows `GetUserDefaultLocaleName`. Bei der Übernahme die Kopfzeile `Datei-Version` von 1.27 auf 1.28 gesetzt (der PR hatte nur `Version:` geändert, der Updater liest aber die erste Zeile).
+- **PR 233 FastLED mit Besitzer:** `platformio.ini` nennt `fastled/FastLED@=…` in `[env]` und `[env:esp32s3]` (Library Manager fand sonst mehrere Pakete und brach ab); `FASTLED_VERSION_ESP32S3` wieder 3.9.13 (`M02_Public` 1.08, `M08` 1.55).
+- **PR 236 Firmware-Build-Tests:** `test_firmware_build.py` baut alle Firmware-Varianten mit PlatformIO (Nano, Pico, ESP32, ESP32-S3; DMX, Selectrix, LNet, CAN, OTA), parallel nach Umgebung, rund 8 Minuten. Ohne `pio` übersprungen. Hinweis: `run_tests.py` nimmt die Datei mit, auf einem PC mit PlatformIO dauert der ganze Testlauf dann entsprechend länger.
+- **Issue 232:** Die DeprecationWarning `opentelemetry._logs` (aus FastAPI) wird vor dem Import von NiceGUI mit `warnings.filterwarnings` unterdrückt.
+- **Issue 234** (webmobaledlib.py aufteilen): nicht umgesetzt, Antwortentwurf für Harold.
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, ohne tkinter mit no_tk):** alle Testdateien außer `test_headless_contract`, `test_firmware_dblclick_page` und `test_firmware_build` (kein pio): 1253 Tests, 2 Fehlschläge wie auf main 6.44 (`test_esp32s3`, `test_hardware_type`: englische Texte im Container). Neu grün: `test_geraetetyp` (13), `test_clear_controller`, `test_upload_fortschritt`, `test_port_remember`, `test_sprachcode`, `test_minimal_header`. Syntaxprüfung aller geänderten Python-Dateien. **Nicht geprüft:** Builds mit PlatformIO, Hardware (Nano, Pico, ESP32, ESP32-S3), Oberfläche, Windows, macOS, Raspberry Pi.
+
+**Neue Punkte für die Betatest-Checkliste (beim nächsten Release):**
+- Gerätetyp am Blatt: Blatt auf Pico, LichtMaschine Pro (ESP32) anschließen, Setup übertragen. Erwartung: Meldung „Gerätetyp passt nicht zum Blatt“, nichts wird übertragen.
+- Fehlendes Gerät: Blatt auf ESP32, eingetragenen Anschluss abziehen, Setup übertragen. Erwartung: Meldung „Es ist kein ESP32 an COM Port … angeschlossen“ mit Suchen, Weiter, Abbrechen; Suchen öffnet die Geräteauswahl.
+- ESP32 mit CH340: Blatt ESP32, ESP32-Platine mit CH340 anschließen, Setup übertragen. Erwartung: keine Sperre.
+- ESP32-S3 ohne Schnelles Update: Programm übertragen, verbinden. Erwartung: Startmeldung, kein Neustart in Schleife.
+- Nano mit weniger LEDs konfiguriert als angeschlossen: nach dem Start sind alle übrigen LEDs aus.
+- Minimale Firmware (Reiter OTA) auf ESP32 und ESP32-S3: Build läuft, Heartbeat blinkt.
+- FastLED mit Besitzer: ESP32 und ESP32-S3 übersetzen, keine Meldung „More than one package has been found“; am S3 leuchten alle LEDs in der Testfarbe.
+- Pico-Build ohne `-Wvolatile`-Warnungen, LEDs am Pico wie bisher.
+- Fortschritt im Fenster Kompilieren und Hochladen (Pico, ESP32): je eine Zeile, die sich ändert; Protokoll vollständig.
+- Anschluss nach Gerätewechsel: Pico verbinden, dann ESP32-S3 an anderem Anschluss hochladen. Erwartung: grüne Meldung nennt den Anschluss des ESP32-S3.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.45 | VERSION, REQUIRED_FILES; `_open_portname` (PR 229); Warnung opentelemetry unterdrückt (Issue 232) |
+| `proggen/M08_ARDUINO.py` | 1.56 | FastLED mit Besitzer (1.55, PR 233); Gerätetyp-Prüfung (PR 224), CH340 am ESP32-Blatt sperrt nicht |
+| `proggen/M06_Write_Header.py` | 1.31 | Aufruf der Gerätetyp-Prüfung (PR 224) |
+| `proggen/M06_Write_Header_SW.py` | 1.22 | `MLL_CLEAR_CONTROLLER` mit showColor (PR 227) |
+| `proggen/M02_Public.py` | 1.08 | `FASTLED_VERSION_ESP32S3` 3.9.13 (PR 233) |
+| `headless/headless_esp32_ota.py` | 1.21 | Erst-Firmware mit showColor (PR 235) |
+| `_web/web_ansi.py` | 1.01 | Fortschrittszeilen ersetzen sich (PR 228) |
+| `_web/web_log.py` | 1.21 | dazu Protokoll der ersetzten Zeilen (PR 228) |
+| `_web/web_serial.py` | 1.46 | offener Anschluss als serportname (PR 229) |
+| `ExcelAPI/XLA_Application.py` | 1.28 | `_system_sprachcode` (PR 231) |
+| `libraries/MobaLedLib/src/PicoFastpin.h` | – | ohne volatile-Warnungen (PR 226) |
+| `platformio.ini` | – | FastLED mit Besitzer (PR 233) |
+| `csv/Languages.csv` | – | 3 Texte (PR 224) |
+| `test_geraetetyp.py` | 1.01 | neu (PR 224), CH340-Fall |
+| `test_clear_controller.py`, `test_upload_fortschritt.py`, `test_port_remember.py`, `test_sprachcode.py`, `test_minimal_header.py` | 1.00 | neu (PRs 227, 228, 229, 231, 235) |
+| `test_esp32s3.py` | 1.03 | FastLED mit Besitzer, 3.9.13 (PR 233) |
+| `test_firmware_build.py`, `README_Firmware_Build_Test.md`, `testConfigurations/Test_102b.MLL_pgf` | 1.00 | neu (PR 236) |
 
 ---
 

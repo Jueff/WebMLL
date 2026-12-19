@@ -1,4 +1,4 @@
-# Datei-Version: 1.27 (2026-12-10) - XLA_Application.py
+# Datei-Version: 1.28 (2026-12-18) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py

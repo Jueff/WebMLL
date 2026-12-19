@@ -1,9 +1,9 @@
-# Datei-Version: 6.44 (2026-12-18) - webmobaledlib.py
+# Datei-Version: 6.45 (2026-12-19) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.44
-# Last Update:    2026-12-18
+# Version:        6.45
+# Last Update:    2026-12-19
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -581,6 +581,12 @@
 #                     (esp_bt_controller_mem_release, M08 Build_Watch, auch in der minimalen Firmware), Web_Languages.csv. VERSION und REQUIRED_FILES. Zeilen mit '# v6.43'
 #   6.44  2026-12-18  WLAN-Verbindung zum ESP32 (Firmware): MllReplyLine rief flush() auch fuer den WLAN-Stream auf, WiFiClient::flush() verwirft dort die schon
 #                     empfangenen Zeilen; Konfiguration ueber WLAN blieb haengen (MLLAdminCommunication.h 1.04, flush nur fuer Serial). Nur VERSION. Zeilen mit '# v6.44'
+#   6.45  2026-12-19  Pull Requests 224, 226-229, 231, 233, 235, 236 von Jueff: Geraetetyp-Pruefung vor dem Uebertragen (M08_ARDUINO 1.56, M06_Write_Header 1.31; CH340 am
+#                     ESP32-Blatt sperrt nicht), LED-Kette mit showColor statt clearLeds loeschen (M06_Write_Header_SW 1.22, headless_esp32_ota 1.21), FastLED mit Besitzer
+#                     fastled/FastLED und 3.9.13 auch fuer den ESP32-S3 (M08 1.55, M02_Public 1.08), Fortschrittszeilen im Log-Fenster ersetzen sich (web_ansi 1.01,
+#                     web_log 1.21), offener Anschluss in den Meldungen (web_serial 1.46, _open_portname), Sprachcode ohne getdefaultlocale (XLA_Application 1.28),
+#                     PicoFastpin.h ohne volatile-Warnungen, Firmware-Build-Tests (test_firmware_build.py); Issue 232: Warnung opentelemetry._logs unterdrueckt.
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.45'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1027,6 +1033,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/multiplexer_app.py": "1.00", "_web/web_multiplexer.py": "1.00", "headless/headless_multiplexer.py": "1.00", "multiplexer_core.py": "1.00", "multiplexer_parallel.py": "1.00",  # v6.42 (Multiplexer-Editor, Pull Request 216)
     "_web/web_timeline.py": "1.15", "proggen/M06_Write_Header.py": "1.30", "proggen/M09_Select_Macro.py": "1.03", "proggen/M80_Create_Multiplexer.py": "1.22",  # v6.42 (Multiplexer-Editor, Pull Request 216)
     "proggen/M08_ARDUINO.py": "1.54",  # v6.43 (ESP32-Kompilierung: Typwechsel beim Hochladen, Hinweis ESP32-Paket)
+    "proggen/M08_ARDUINO.py": "1.56", "proggen/M06_Write_Header.py": "1.31", "proggen/M06_Write_Header_SW.py": "1.22", "proggen/M02_Public.py": "1.08",  # v6.45 (Pull Requests 224, 227, 233)
+    "_web/web_ansi.py": "1.01", "_web/web_log.py": "1.21", "_web/web_serial.py": "1.46", "ExcelAPI/XLA_Application.py": "1.28", "headless/headless_esp32_ota.py": "1.21",  # v6.45 (Pull Requests 228, 229, 231, 235)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1245,6 +1253,8 @@ _hidden_root = no_tk.real_tk_root() if os.environ.get("MLL_TK_ROOT", "0") == "1"
 if _hidden_root is None:
     no_tk.install()
 
+import warnings  # v6.45  # noqa: E402
+warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
 from nicegui import app as nicegui_app, context, run, ui               # noqa: E402
 try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Web_Languages.csv, _web/web_i18n.py)  # v2.14
     from _web import web_i18n                                            # noqa: E402  # v2.14
@@ -2457,7 +2467,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.41 (2026-12-17)"  # v6.41  # v6.42 (entfallen)
 # VERSION = "6.42 (2026-12-17)"  # v6.42  # v6.43 (entfallen)
 # VERSION = "6.43 (2026-12-18)"  # v6.43  # v6.44 (entfallen)
-VERSION = "6.44 (2026-12-18)"  # v6.44
+# VERSION = "6.44 (2026-12-18)"  # v6.44  # v6.45 (entfallen)
+VERSION = "6.45 (2026-12-19)"  # v6.45
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

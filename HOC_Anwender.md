@@ -1,9 +1,23 @@
-Datei-Version: 1.240 (2026-12-18) - HOC_Anwender.md
-Stand: Version 6.44
+Datei-Version: 1.241 (2026-12-19) - HOC_Anwender.md
+Stand: Version 6.45
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.45 (2026-12-19): Gerätetyp prüfen, LED-Kette sicher löschen
+
+Neue Funktionen:
+- Vor dem Übertragen wird geprüft, ob das angeschlossene Gerät zum Typ im Blatt passt. Passt es nicht, wird nichts übertragen und eine Meldung nennt das gefundene Gerät.
+- Fehlt das Gerät am eingetragenen Anschluss, öffnet „Suchen“ in der Meldung die Geräteauswahl.
+- Im Fenster Kompilieren und Hochladen ersetzen die Fortschrittszeilen die vorige Zeile, das Fenster bleibt übersichtlich. Das Protokoll enthält weiter jede Zeile.
+
+Korrekturen:
+- ESP32-S3 ohne Schnelles Update: Das Gerät startete nach der Startmeldung immer wieder neu. Das ist behoben.
+- Beim Start werden alle angeschlossenen LEDs ausgeschaltet, auch wenn weniger LEDs konfiguriert sind; die minimale Erst-Firmware macht es ebenso.
+- ESP32 und ESP32-S3: PlatformIO bricht nicht mehr mit „mehrere FastLED-Pakete gefunden“ ab. Der ESP32-S3 nutzt wieder FastLED 3.9.13.
+- Nach dem Hochladen nennt die Meldung „Mit der LichtMaschine verbunden“ den richtigen Anschluss.
+- Keine Warnungen mehr beim Start (opentelemetry) und bei der Sprache des Systems (Python 3.13) sowie beim Pico-Build (volatile).
 
 ## Version 6.44 (2026-12-18): WLAN-Verbindung zum ESP32
 
