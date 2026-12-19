@@ -1,10 +1,10 @@
-# Datei-Version: 1.16 (2026-12-16) - M39_Simulator.py
+# Datei-Version: 1.17 (2026-12-19) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.16
-# Last Update:    2026-12-16
-# Author:         Harold Linke
+# Version:        1.17
+# Last Update:    2026-12-19
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -26,6 +26,7 @@
 #   1.15  2026-12-13  Setup uebertragen baut den Simulator nicht mehr neu; nur Setup simulieren (Knopf) darf neu bauen, sonst wird der vorhandene Cache genommen
 #   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 #   1.16  2026-12-16  Hinweis zu Extensions ohne Simulator (_win_own_dll): Log und Dialog nur bei Setup simulieren (Knopf); die Pruefung beim Start und AnAus melden ihn nicht mehr, ein Hinweisfenster erscheint also nicht mehr einmal je Sitzung beim Start. Zeilen mit '# v1.16'
+#   1.17  2026-12-19  Testtasten ohne Simulator: IsSimulatorActive und SendToSimulator prüfen nur noch, ob das Simulatorfenster offen ist (kein Build-Check und kein Laden der DLL je Taste); loaddll lädt eine schon geladene DLL nicht erneut; die Meldung 'Simulator bauen fehlgeschlagen' erscheint nur noch bei geänderter Ursache. Zeilen mit '# v1.17'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -235,6 +236,9 @@ def _so_default():  # v1.13 mitgelieferte Bibliothek ohne Extensions (ohne g++ b
 _sim_problem = ""  # v1.10 Grund, warum der Simulator unter Linux nicht verfuegbar ist (fuer die Meldung)
 _own_build = False  # v1.13 True, wenn die Bibliothek aus den Quellen gebaut wurde (Anzeige im Browser)
 _sim_warning = ""  # v1.13 Hinweis, z.B. Extensions ohne Angabe "simulator": true
+_last_build_fail = None  # v1.17 letzte Meldung von 'Simulator bauen fehlgeschlagen' (nicht wiederholen)
+_loaded_dll = None  # v1.17 Pfad der geladenen Bibliothek
+_UNSET = object()  # v1.17
 _sim_has_ext = False  # v1.13 True, wenn aktive Extensions in der Konfiguration stehen
 
 # def _so_file():  # v1.06 vorhandene Bibliothek, sonst einmal aus dem Quelltext bauen (g++ noetig)  # v1.10 (entfallen)
@@ -246,7 +250,7 @@ def _sheet_name():  # v1.13: Name des aktiven Tabellenblatts fuer den Cache-Merk
 
 
 def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Quellen bauen (mit Extensions, Cache nach Hash); Rueckgabe Pfad oder None (Grund in _sim_problem)
-    global _sim_problem, _sim_warning, _own_build, _sim_has_ext
+    global _sim_problem, _sim_warning, _own_build, _sim_has_ext, _last_build_fail  # v1.17
     _own_build = False  # v1.13: bei jedem Lauf neu entscheiden
     import proggen.M38_Extensions as M38  # v1.13
     _sim_problem = ""  # v1.13
@@ -273,7 +277,9 @@ def _build_simulator(need_extensions_only=False):  # v1.13 Bibliothek aus den Qu
         dest = BS.build(libsrc, sim + '/Arduino-stub', sim + '/wrapper_linux.cpp', ext_file, info['dirs'], outdir, cxx=_compiler(), notify=_LogBuildOnce, sheet=_sheet_name(), allow_build=explicit)  # v1.13/v1.18/v1.25/v1.32/v1.15
     except BS.BuildError as e:  # v1.13
         _sim_problem = str(e)  # v1.13
-        Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
+        if str(e) != _last_build_fail:  # v1.17: die Prüfung läuft oft; gleiche Meldung nur einmal ins Log
+            Debug.Print("Simulator bauen fehlgeschlagen: " + str(e))  # v1.13
+        _last_build_fail = str(e)  # v1.17
         return None  # v1.13
     _own_build = True  # v1.13
     Debug.Print("Simulator: " + dest)  # v1.13
@@ -337,8 +343,8 @@ def sim_frame():  # v1.06 Linux: eine Simulationsrunde, liefert die LED-Farben (
     n = MobaLedLibWrapper.GetLedColors(ctypes.c_ubyte(0), count, buf)
     return list(buf)[:3 * n]
 
-def loaddll():
-    global MobaLedLibWrapper, CreateSampleConfig, CreateSimulator, CreateSimulatorEx, SetInput, UpdateLeds, GetInput, ShowLEDWindow, CloseLEDWindow, IsLEDWindowVisible, GetLEDWindowRect, GetWrapperVersion 
+def loaddll(win_dll=_UNSET):  # v1.17 win_dll: schon ermittelte eigene Bibliothek (None: keine), sonst wird sie ermittelt
+    global _loaded_dll, MobaLedLibWrapper, CreateSampleConfig, CreateSimulator, CreateSimulatorEx, SetInput, UpdateLeds, GetInput, ShowLEDWindow, CloseLEDWindow, IsLEDWindowVisible, GetLEDWindowRect, GetWrapperVersion 
 
     #if platform.system() == "Windows":
     #    MLL_DLL = ctypes.util.find_library("MobaLedLibWrapper")
@@ -352,7 +358,7 @@ def loaddll():
     #       print("MLL_DLL not found")
     #       return
     
-        own_dll = None if _linux() else _win_own_dll()  # v1.13: Windows mit Extensions
+        own_dll = None if _linux() else (_win_own_dll() if win_dll is _UNSET else win_dll)  # v1.13/v1.17: Windows mit Extensions
         if _linux():  # v1.06
             dllfilename = _so_file() or ''  # v1.06
         elif own_dll:  # v1.13
@@ -363,10 +369,11 @@ def loaddll():
             dllfilename = PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86/MobaLedLibWrapper.dll'
         
         Debug.Print("LoadDll:"+dllfilename)    
-        if MobaLedLibWrapper is not None and _linux():  # v1.06 schon geladen
+        if MobaLedLibWrapper is not None and (_linux() or _loaded_dll == dllfilename):  # v1.06 schon geladen  # v1.17 auch unter Windows
             return
         os.environ['MLL_SIM_LOG'] = userdata.log_file()  # v1.13: Serial-Ausgabe der Simulator-Bibliothek ins Logfile
         MobaLedLibWrapper = ctypes.CDLL(dllfilename)
+        _loaded_dll = dllfilename  # v1.17
         if os.name == "nt" or _linux():  # v1.13/v1.23: Snapshot und eigene Bibliothek kennen SetSimLogFile; alte DLL: Fehler wird abgefangen
             try:  # v1.13
                 log_path = userdata.log_file()  # v1.13
@@ -466,8 +473,9 @@ def IsSimualtorAvailable():
             return fn_return_value
     if not P01.checkplatform("Windows"): # Simulator only in Windows available
         return fn_return_value
-    if _win_own_dll():  # v1.13 Windows mit Extensions: eigene Bibliothek
-        loaddll()  # v1.13
+    own_dll = _win_own_dll()  # v1.17 nur einmal ermitteln
+    if own_dll:  # v1.13 Windows mit Extensions: eigene Bibliothek
+        loaddll(own_dll)  # v1.13/v1.17
         return Int(GetWrapperVersion() / 100) == 101  # v1.13
     
     if F00.is_64bit():
@@ -486,7 +494,7 @@ def IsSimualtorAvailable():
         ChDir(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'default/x86')
     # VB2PY (UntranslatedCode) On Error GoTo SimError
     # call any function to test binding
-    loaddll()
+    loaddll(own_dll)  # v1.17
     WrapperVersion = GetWrapperVersion()
     # major.minor.revision e.g. 10000 = 01.00.00
     # in case the exported function interface changes you need to increase major/and or minor version
@@ -664,9 +672,10 @@ def CloseSimulator():
         CloseLEDWindow()
 
 def IsSimulatorActive():
-    fn_return_value = None
-    if IsSimualtorAvailable():
-        fn_return_value = IsLEDWindowVisible()  # v1.03
+    fn_return_value = False  # v1.17
+    # if IsSimualtorAvailable():  # v1.17 (entfallen)
+    if MobaLedLibWrapper is not None and IsLEDWindowVisible is not None:  # v1.17: Fenster kann nur offen sein, wenn die Bibliothek geladen ist; kein Build-Check je Aufruf
+        fn_return_value = bool(IsLEDWindowVisible())  # v1.03/v1.17
     Debug.Print("IsSimulatorActive:",fn_return_value)
     return fn_return_value
 
@@ -742,7 +751,8 @@ def SendToSimulator(Addr, Direction):
     global __AddressMapping
     Debug.Print("SendToSimulator:",Addr,Direction)
     fn_return_value = False
-    if not IsSimualtorAvailable():
+    # if not IsSimualtorAvailable():  # v1.17 (entfallen)
+    if not IsSimulatorActive():  # v1.17: ohne offenes Simulatorfenster nichts tun (Testtasten ohne Simulator)
         return fn_return_value
     if __AddressMapping is None:
         return fn_return_value
