@@ -1,9 +1,9 @@
-Datei-Version: 1.40 (2026-12-18) - RELEASE_Hinweise_6.44.md
-Gilt für MobaLedLib Studio 6.44
+Datei-Version: 1.41 (2026-12-19) - RELEASE_Hinweise_6.46.md
+Gilt für MobaLedLib Studio 6.46
 
-# MobaLedLib Studio 6.44
+# MobaLedLib Studio 6.46
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.44) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.91).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.46) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.92).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,21 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.44)
+## Neu seit Version 3.93 (3.94 bis 6.46)
+
+**Neu seit 6.44 (6.45 bis 6.46):**
+- **Gerätetyp vor dem Übertragen prüfen (6.45, Pull Request 224 von Jueff):** Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum Typ im Blatt passt. Passt es nicht, erscheint „Gerätetyp passt nicht zum Blatt“ mit dem gefundenen Gerät, und es wird nichts übertragen. Fehlt das Gerät, öffnet „Suchen“ in der Meldung die Geräteauswahl. Ein ESP32 mit CH340 oder FTDI wird nicht gesperrt. Über WLAN wird nicht geprüft.
+- **ESP32-S3 ohne Schnelles Update (6.45, Pull Requests 227 und 235):** Der ESP32-S3 startete nach der Startmeldung immer wieder neu, weil das Löschen der LED-Kette mit FastLED 3.10 Speicher überschrieb. Behoben; beim Start werden alle angeschlossenen LEDs ausgeschaltet, auch wenn weniger konfiguriert sind, die minimale Erst-Firmware ebenso.
+- **FastLED mit Besitzer (6.45, Pull Request 233):** PlatformIO bricht beim ESP32 und ESP32-S3 nicht mehr mit „More than one package has been found“ ab. Der ESP32-S3 nutzt wieder FastLED 3.9.13.
+- **Übersichtliches Fenster Kompilieren und Hochladen (6.45, Pull Request 228):** Fortschrittszeilen wie „Compiling …“ oder „Writing at …“ ersetzen die vorige Zeile dieser Art. Das Protokoll enthält weiter jede Zeile.
+- **Richtiger Anschluss in der Meldung (6.45, Pull Request 229):** Nach dem Hochladen nennt „Mit der LichtMaschine verbunden (…)“ den Anschluss, an dem tatsächlich hochgeladen wurde.
+- **Weniger Warnungen (6.45, Pull Requests 226 und 231, Issue 232):** Keine Warnungen mehr beim Start (opentelemetry), bei der Systemsprache unter Python 3.13 und beim Pico-Build (volatile).
+- **Firmware-Build-Tests (6.45, Pull Request 236):** `test_firmware_build.py` baut alle Firmware-Varianten mit PlatformIO (rund 8 Minuten, ohne PlatformIO übersprungen). Harold hat alle 16 Varianten auf seinem PC gebaut.
+- **Schnelles Update ohne Wiederholung (6.46, Issue 239):** Kann die Firmware im ESP32 das schnelle Update nicht, wird über WLAN nicht mehr dreimal versucht. Die Meldung „Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht. Es wird das ganze Programm hochgeladen.“ erscheint, und das ganze Programm wird sofort hochgeladen.
+- **OTA-Fortschritt am Display (6.46, Issue 238):** Bei einem ESP32 mit Display zeigt die Anzeige beim Hochladen über WLAN einen Balken mit Prozentwert, am Ende „Fertig, Neustart“ oder den Fehler. Die Firmware muss dafür einmal neu hochgeladen werden.
+- **Warnung bei Python 3.10 (6.46, Issue 237):** Die Installer warnen, weil Python 3.10 keine Sicherheitsupdates mehr bekommt; die Installation läuft weiter. Eine spätere Version wird Python 3.11 oder neuer brauchen.
+- **Wiki:** Verbinden und Übertragen, ESP32 per WLAN und OTA, Fehlersuche und Linux ergänzt. Die Seite Seiten Update markiert alle Seiten, die seit Paket 6.35 geändert oder neu sind (10 von 42).
+- **Offen:** Gerätetyp-Prüfung, ESP32-S3, OTA-Balken am Display und Installer mit Python 3.10 nicht an Hardware geprüft (Checkliste Punkte 600 bis 613). Die Firmware-Builds hat Harold geprüft.
 
 **Neu seit 6.42 (6.43 bis 6.44):**
 - **WLAN-Verbindung zum ESP32 (6.44, Issue 225):** Beim Übertragen der Konfiguration über WLAN kamen nach einigen Blöcken keine Antworten mehr („Keine Antwort auf DATA …“), danach war keine stabile WLAN-Verbindung mehr möglich. Ursache war ein `flush()` in der Firmware, das beim WLAN den Empfangspuffer leerte (seit 6.36). Behoben. Die Firmware muss dafür **einmal neu hochgeladen** werden, am einfachsten per USB.

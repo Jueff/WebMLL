@@ -1,11 +1,11 @@
 ====== MobaLedLib Studio – Installation unter Linux ======
-//Seitenstand 1.09 (2026-12-05), gilt für Version 6.05//
+//Seitenstand 1.10 (2026-12-19), gilt für Version 6.46//
 
 Diese Seite gilt für **Linux mit Desktop**, zum Beispiel Linux Mint, Ubuntu, Debian, Fedora, Arch und openSUSE. Für die Installation öffnest du **einmal das Terminal**. Die Schritte dafür stehen unten Schritt für Schritt. Unter **Fedora** brauchst du ein paar Schritte mehr, siehe [[#fedora_installation|FEDORA Installation]].
 
 ===== Das brauchst du =====
 
-  * Ein **Linux, das Python 3.10 oder neuer** liefert: **Linux Mint 21 und 22, Ubuntu 22.04 und neuer, Debian 12 und neuer** (auch Fedora, Arch, Manjaro, openSUSE). Das Installationsskript **installiert Python und die anderen nötigen Systempakete selbst** (Python mit venv und pip, curl, xz, git) mit der Paketverwaltung deines Linux (apt, dnf, pacman oder zypper). Mint 20 und Debian 11 sind zu alt: Das Skript meldet dann, dass Python zu alt ist.
+  * Ein **Linux, das Python 3.10 oder neuer** liefert: **Linux Mint 21 und 22, Ubuntu 22.04 und neuer, Debian 12 und neuer** (auch Fedora, Arch, Manjaro, openSUSE). Das Installationsskript **installiert Python und die anderen nötigen Systempakete selbst** (Python mit venv und pip, curl, xz, git) mit der Paketverwaltung deines Linux (apt, dnf, pacman oder zypper). Mint 20 und Debian 11 sind zu alt: Das Skript meldet dann, dass Python zu alt ist. Findet das Skript **Python 3.10** (zum Beispiel Ubuntu 22.04, Mint 21), warnt es seit 6.46, dass diese Version keine Sicherheitsupdates mehr bekommt; die Installation läuft trotzdem weiter. Eine spätere Version wird Python 3.11 oder neuer brauchen.
   * Ein Benutzerkonto, das das **sudo-Passwort** kennt (das ist normalerweise dein Anmelde-Passwort). Es wird nur für wenige Systempakete und für den USB-Zugriff gebraucht.
   * **Internet** und etwa **2 GB** freien Platz.
 

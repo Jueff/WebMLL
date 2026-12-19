@@ -1,0 +1,17 @@
+MobaLedLib Studio 6.46 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Neu in 6.45 und 6.46:
+[list][*]Vor dem Übertragen wird geprüft, ob das angeschlossene Gerät zum Typ im Blatt passt. Passt es nicht, wird nichts übertragen und die Meldung nennt das gefundene Gerät. Fehlt das Gerät, öffnet „Suchen“ die Geräteauswahl.
+[*]ESP32-S3 ohne Schnelles Update startet nicht mehr in einer Schleife neu. Beim Start werden alle angeschlossenen LEDs ausgeschaltet.
+[*]ESP32 und ESP32-S3: Kein Abbruch mehr mit „More than one package has been found“ (FastLED).
+[*]Das Fenster Kompilieren und Hochladen bleibt übersichtlich: Fortschrittszeilen ersetzen die vorige Zeile, das Protokoll enthält weiter alles.
+[*]Kann die Firmware im ESP32 das schnelle Update nicht, wird über WLAN nicht mehr dreimal versucht, sondern gleich das ganze Programm hochgeladen.
+[*]ESP32 mit Display: Beim Hochladen über WLAN (OTA) zeigt das Display einen Fortschrittsbalken. Dafür die Firmware einmal neu hochladen.
+[*]Die Installer warnen bei Python 3.10 (keine Sicherheitsupdates mehr), die Installation läuft weiter.
+[*]Weniger Warnungen beim Start und beim Pico-Build.[/list]
+
+Wiki: Verbinden und Übertragen, ESP32 per WLAN und OTA, Fehlersuche und Linux ergänzt.
+
+Danke an Jueff (Pull Requests 224 bis 236, Issues 237 bis 239).
+
+Bitte testen: Setup übertragen mit einem Gerät, das nicht zum Blatt passt; ESP32-S3; ESP32 mit Display über WLAN hochladen (Checkliste Punkte 600 bis 613).

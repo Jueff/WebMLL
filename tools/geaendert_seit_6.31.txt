@@ -142,3 +142,4 @@ python/install/install_windows.bat
 python/install/install_linux.sh
 python/install/install_mac.command
 python/pi/install_pi.sh
+wiki/webmobaledlib/linux.txt
