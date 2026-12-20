@@ -1,8 +1,8 @@
-# Datei-Version: 6.49 (2026-12-20) - webmobaledlib.py
+# Datei-Version: 6.50 (2026-12-20) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.49
+# Version:        6.50
 # Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -600,6 +600,8 @@
 #                     Harold, gleiche Groesse 214 x 164, keine Codeaenderung). VERSION. Zeilen mit '# v6.48'
 #   6.49  2026-12-20  Issue 254: neue Versionen der Extensions P_Schedule 0.34 (P_ScheduleMLX) und P_ScheduleDuo 0.27 (P_ScheduleDuoMLX) unter libraries/
 #                     (von Harold getestet); "simulator": true in P_ScheduleDuoMLX/MobaLedLib.properties wieder eingetragen. VERSION. Zeilen mit '# v6.49'
+#   6.50  2026-12-20  Pull Request 260 (moosbewohner): Zugzielanzeiger-Firmware liess sich unter Linux nicht kompilieren (Include Wstring.h statt WString.h in
+#                     zugzielanzeiger/firmware/src/Dprintf.h 1.01). VERSION und REQUIRED_FILES. Zeilen mit '# v6.50'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1054,6 +1056,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_tabs.py": "1.49", "_web/web_zugziel.py": "1.00", "_web/web_zugziel_tools.py": "1.00", "_web/web_zugziel_messages.py": "1.00",  # v6.47 (Pull Request 247, Zugzielanzeiger)
     "headless/headless_zugziel.py": "1.00", "headless/headless_zugziel_device.py": "1.00", "headless/headless_zugziel_stations.py": "1.00",  # v6.47 (Pull Request 247)
     "headless/headless_firmware_identity.py": "1.00", "proggen/M08_ARDUINO.py": "1.57", "headless/headless_esp32_ota.py": "1.22",  # v6.47 (Pull Request 247)
+    "zugzielanzeiger/firmware/src/Dprintf.h": "1.01",  # v6.50 (Pull Request 260, WString.h unter Linux)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2491,7 +2494,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.46 (2026-12-19)"  # v6.46  # v6.47 (entfallen)
 # VERSION = "6.47 (2026-12-20)"  # v6.47  # v6.48 (entfallen)
 # VERSION = "6.48 (2026-12-20)"  # v6.48  # v6.49 (entfallen)
-VERSION = "6.49 (2026-12-20)"  # v6.49
+# VERSION = "6.49 (2026-12-20)"  # v6.49  # v6.50 (entfallen)
+VERSION = "6.50 (2026-12-20)"  # v6.50
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

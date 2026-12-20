@@ -1,11 +1,24 @@
-Datei-Version: 1.247 (2026-12-20) - HOC_intern.md
-Stand: Version 6.49
+Datei-Version: 1.248 (2026-12-20) - HOC_intern.md
+Stand: Version 6.50
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.50 (2026-12-20): Zugzielanzeiger-Firmware unter Linux kompilierbar (Pull Request 260)
+
+Anlass: Pull Request 260 von moosbewohner. Der ESP32-Build des Zugzielanzeigers brach unter Linux mit `fatal error: Wstring.h: No such file or directory` ab. Der Arduino-Header heißt `WString.h`; Windows unterscheidet bei Dateinamen nicht zwischen Groß- und Kleinschreibung, Linux schon. Der Include ist korrigiert. Keine Änderung an Firmwarelogik, Gerätekennung oder Netzwerkfunktionen. Der Fehler entsteht beim Kompilieren und betrifft USB- und WLAN-Übertragung gleichermaßen. Getestet von moosbewohner: Stationsbuild in einer Linux-VM (PlatformIO espressif32 6.9.0) erfolgreich, Tests `test_zugziel*.py` unter Windows grün; kein Hardwaretest. Hinweis: `libraries/MobaLedLib/src/Serial_Inputs.h` enthält denselben Schreibfehler, wird aber von keinem Build eingebunden (Datei der MobaLedLib, nicht geändert).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `zugzielanzeiger/firmware/src/Dprintf.h` | 1.01 | `#include <WString.h>` statt `<Wstring.h>`, Versionskopf |
+| `webmobaledlib.py` | 6.50 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkt beim nächsten Release: Zugzielanzeiger unter Linux: Stationsprojekt neu erzeugen und Firmware kompilieren; Erwartung: kein Fehler zu Wstring.h, Firmware wird erstellt.
 
 ---
 

@@ -1,9 +1,14 @@
-Datei-Version: 1.247 (2026-12-20) - HOC_Anwender.md
-Stand: Version 6.49
+Datei-Version: 1.248 (2026-12-20) - HOC_Anwender.md
+Stand: Version 6.50
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.50 (2026-12-20): Zugzielanzeiger unter Linux
+
+Korrekturen:
+- Die Firmware des Zugzielanzeigers lässt sich jetzt auch unter Linux kompilieren (Pull Request 260).
 
 ## Version 6.49 (2026-12-20): Neue Versionen P_Schedule und P_ScheduleDuo
 
