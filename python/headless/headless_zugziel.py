@@ -1,10 +1,13 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: headless_zugziel.py | Version: 1.00 | Author: moosbewohner
+# Datei-Version: 1.01 (2026-12-20)
+# Name: headless_zugziel.py | Version: 1.01 | Author: moosbewohner, Jürgen Winkler
 # Path: headless/headless_zugziel.py | Last Update: 2026-12-20
 # Licence: LGPL V2.1
 # History: 1.00 2026-12-16 JSON-kompatibler Zugzielanzeiger und ESP32-PlatformIO-Projekt.
 #   2026-12-20 Lauftext auf 100 Zeichen begrenzen, Layout lokal halten und Eingaben vor Übernahme prüfen.
 #   2026-12-18 Neue Bahnhöfe starten mit leeren Zugzielen und Gleiszuordnungen statt Beispieldaten.
+#   1.01 2026-12-20 USB-Anschlussliste (Upload und Gerätestand) zeigt nur ESP32 an, erkannt wie bei der LichtMaschine; ESP32-S3 und andere Geräte fallen weg. Zeilen mit '# v1.01'
+#   Geräteauswahl wie bei der LichtMaschine (1.01): usb_port_rows liefert auch ESP32-S3 (nicht wählbar), unbekannte Anschlüsse und identifizierte Geräte anderer Hardware (Nano, Pico; gesperrt, Gruppe 'MobaLedLib Geräte mit anderer Plattform').
+#   PlatformIO-Aufrufe (1.01) mit eigenem Arbeitsbereich im Projekt (pio_env): die Umgebungsvariable PLATFORMIO_WORKSPACE_DIR des Anwenders (zum Beispiel C:\Users\NAME~1) ließ libdeps und build mit der LichtMaschine zusammenfallen (Bibliotheken wurden gegenseitig gelöscht, die Firmware lag nicht in .pio/build). Zeilen mit '# v1.01'
 """Datenadapter zum TextMessages Tool v4 von raily74; kein Tk und kein Display nötig.
 
 Original: github.com/raily74/MobaLedLib/OLED/Zugzielanzeiger/Sketch.
@@ -394,6 +397,18 @@ def project_zip(project):  # v1.00
     return stream.getvalue()  # v1.00
 
 
+def pio_env(folder):  # v1.01
+    """Umgebung für PlatformIO-Aufrufe im Projektordner: libdeps und build liegen im Projekt (folder/.pio), nie in einem gemeinsamen Ordner.
+    Ist PLATFORMIO_WORKSPACE_DIR gesetzt (zum Beispiel auf den Benutzerordner, dann gilt es für jedes Projekt), teilte sich der Zugzielanzeiger
+    libdeps/esp32 mit der LichtMaschine: PlatformIO entfernt dort die Bibliotheken des anderen Projekts, und der Build brach ab."""  # v1.01
+    env = dict(os.environ)  # v1.01
+    from headless.headless_dyn_config import short_path  # v1.01: Windows: 8.3-Name wie bei der LichtMaschine, Umlaute im Benutzerordner machen PlatformIO Probleme
+    env['PLATFORMIO_WORKSPACE_DIR'] = str(Path(short_path(str(folder)))/'.pio')  # v1.01
+    for key in ('PLATFORMIO_BUILD_DIR', 'PLATFORMIO_LIBDEPS_DIR'):  # v1.01: würden den Arbeitsbereich wieder umleiten
+        env.pop(key, None)  # v1.01
+    return env  # v1.01
+
+
 def pio_command(pio=None):  # v1.00
     # Studio gibt seine bereits gefundene Installation vor; keine zweite Installation anlegen.
     if pio is not None:  # v1.00
@@ -433,7 +448,8 @@ def build(project, folder, report, *, pio=None):  # v1.00
         # Derselbe bewährte Prozessleser wie beim Studio-Upload, auch für CR-Fortschritt.
         from headless.headless_esp32_ota import run_streaming  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'], report, 900,  # v1.00
-                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)))  # v1.00
+                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)),  # v1.00
+                             env=pio_env(folder))  # v1.01
         return code  # v1.00
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
@@ -479,7 +495,7 @@ def upload_wlan(project, folder, host, ota_password, report, *, pio=None):  # v1
         secrets = tuple(str(v) for v in (project['config'].get('ssid'),  # v1.00
                         project['config'].get('password'), project['config'].get('ota_password'), ota_password) if v)  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'],  # v1.00
-                             report, 900, secrets)  # v1.00
+                             report, 900, secrets, env=pio_env(folder))  # v1.00  # v1.01
         if code:  # v1.00
             return code  # Bei fehlgeschlagenem Build niemals eine alte Binärdatei senden.  # v1.00
         firmware = folder/'.pio/build/esp32/firmware.bin'  # v1.00
@@ -492,16 +508,51 @@ def upload_wlan(project, folder, host, ota_password, report, *, pio=None):  # v1
         BUILD_LOCK.release()  # v1.00
 
 
-def usb_ports():  # v1.00
-    """Anschlüsse nur auflisten, niemals öffnen oder dabei ein Board zurücksetzen."""  # v1.00
-    from serial.tools import list_ports  # v1.00
-    return {p.device: f'{p.device} · {p.description or "USB"}'  # v1.00
-            for p in sorted(list_ports.comports(), key=lambda p: p.device)}  # v1.00
+def esp32_port(port):  # v1.01
+    """Nur klassische ESP32 zulassen, erkannt wie bei der LichtMaschine (headless_usb_detect): USB-Kennung und Chip. ESP32-S3 und unbekannte Anschlüsse nicht."""  # v1.01
+    from headless import headless_usb_detect as UD  # v1.01
+    return UD.platform_for_port(port) == 'ESP32' and UD.chip_for_port(port) not in ('ESP32S3', 'ESP32S3_USB')  # v1.01
+
+
+def usb_port_list():  # v1.01
+    """ESP32-Anschlüsse als Liste (Anschluss, Beschreibung), nur auflisten, niemals öffnen oder dabei ein Board zurücksetzen."""  # v1.01
+    from serial.tools import list_ports  # v1.01
+    return [(p.device, p.description or 'USB') for p in sorted((p for p in list_ports.comports() if esp32_port(p)), key=lambda p: p.device)]  # v1.01
+
+
+def port_kind(port):  # v1.01
+    """'ESP32' (klassisch, wählbar), 'ESP32S3' (gleiche Hardware, aber die Firmware ist nur für den klassischen ESP32), 'unknown' (keine Plattform erkannt)
+    oder 'Nano' beziehungsweise 'Pico' (identifiziertes Gerät anderer Hardware: der CPU Typ passt nicht, in der Auswahl gesperrt).
+    Erkennung wie bei der LichtMaschine, inklusive der schwachen Regeln."""  # v1.01
+    from headless import headless_usb_detect as UD  # v1.01
+    if esp32_port(port):  # v1.01
+        return 'ESP32'  # v1.01
+    platform = UD.legacy_type(UD.platform_for_port(port, weak=True))  # v1.01
+    if platform == 'ESP32':  # v1.01
+        return 'ESP32S3'  # v1.01
+    return platform or 'unknown'  # v1.01: Nano, Pico oder unknown
+
+
+def usb_port_rows():  # v1.01
+    """Alle Anschlüsse, die die Geräteauswahl zeigen darf: [(Anschluss, Beschreibung, Art)], Art siehe port_kind. Nur auflisten, nie öffnen."""  # v1.01
+    from serial.tools import list_ports  # v1.01
+    rows = []  # v1.01
+    for p in sorted(list_ports.comports(), key=lambda p: p.device):  # v1.01
+        rows.append((p.device, p.description or 'USB', port_kind(p)))  # v1.01
+    return rows  # v1.01
+
+
+def usb_ports(selectable=False):  # v1.00
+    """Anschlüsse nur auflisten, niemals öffnen oder dabei ein Board zurücksetzen. Angeboten werden nur ESP32 (v1.01).
+    selectable=True: auch unbekannte Anschlüsse, die der Anwender in der Geräteauswahl wählen darf (Prüfung vor dem Hochladen)."""  # v1.00  # v1.01
+    if selectable:  # v1.01
+        return {device: f'{device} · {description}' for device, description, kind in usb_port_rows() if kind in ('ESP32', 'unknown')}  # v1.01
+    return {device: f'{device} · {description}' for device, description in usb_port_list()}  # v1.01
 
 
 def upload_usb(project, folder, port, report, *, pio=None):  # v1.00
     port = str(port).strip()  # v1.00
-    if not port or port not in usb_ports():  # v1.00
+    if not port or port not in usb_ports(selectable=True):  # v1.00  # v1.01: auch ein unbekannter Anschluss, den der Anwender gewählt hat
         raise ValueError('Der ausgewählte USB-Anschluss ist nicht mehr verfügbar.')  # v1.00
     if not BUILD_LOCK.acquire(blocking=False):  # v1.00
         raise ValueError('PlatformIO ist bereits beschäftigt.')  # v1.00
@@ -511,14 +562,14 @@ def upload_usb(project, folder, port, report, *, pio=None):  # v1.00
         command = [*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32']  # v1.00
         secrets = tuple(str(project['config'].get(k, '')) for k in ('ssid','password','ota_password')  # v1.00
                         if project['config'].get(k))  # v1.00
-        code = run_streaming(command, report, 900, secrets)  # v1.00
+        code = run_streaming(command, report, 900, secrets, env=pio_env(folder))  # v1.00  # v1.01
         if code:  # v1.00
             return code  # v1.00
         # v1.00: Kein automatisches Ausweichen auf einen anderen angeschlossenen ESP32.
-        if port not in usb_ports():  # v1.00
+        if port not in usb_ports(selectable=True):  # v1.00  # v1.01
             raise ValueError('Der ausgewählte USB-Anschluss ist nicht mehr verfügbar.')  # v1.00
         ensure_target(port, 'ZUGZIELANZEIGER', report=report)  # v1.00
-        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets)  # v1.00
+        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets, env=pio_env(folder))  # v1.00  # v1.01
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
 

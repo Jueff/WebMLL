@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-14) - M07_COM_Port.py
+# Datei-Version: 1.27 (2026-12-20) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.26
-# Last Update:    2026-12-14
+# Version:        1.27
+# Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-20  Check_Port_Type_Once fragt nicht noch einmal, wenn der Anwender das andere Gerät am eingetragenen Anschluss schon in der Geräteauswahl bestätigt hat ('Anderes MobaLedLib Gerät verwenden?', headless_firmware_identity.has_confirmed_foreign): der Dialog Board und USB Port erkennen erschien sonst ein zweites Mal. Zeilen mit '# v1.27'
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
@@ -337,6 +338,11 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
     if typ == "" or typ == wanted:  # v1.24
         _Port_Type_Done().add(ComPortColumn)  # v1.24
         return True  # v1.24
+    from headless.headless_firmware_identity import has_confirmed_foreign  # v1.27
+    if ComPortColumn == M25.COMPort_COL and has_confirmed_foreign(port, 'LICHTMASCHINE'):  # v1.27: schon in der Geräteauswahl bestätigt (Identität des Geräts ändern): nicht noch einmal fragen
+        logger.info("Anschluss %s: anderes Geraet (%s statt %s) wurde in der Geraeteauswahl bestaetigt", port, typ, wanted)  # v1.27
+        _Port_Type_Done().add(ComPortColumn)  # v1.27
+        return True  # v1.27
     logger.info("Anschluss %s: dort haengt ein anderes Geraet (%s statt %s), Dialog Board und USB Port erkennen", port, typ, wanted)  # v1.24
     res = M07New.USB_Port_Dialog(ComPortColumn)  # v1.24
     if res:  # v1.24

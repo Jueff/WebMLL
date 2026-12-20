@@ -1,9 +1,10 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: web_zugziel_tools.py | Version: 1.00 | Author: moosbewohner
-# Path: _web/web_zugziel_tools.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-21)
+# Name: web_zugziel_tools.py | Version: 1.01 | Author: moosbewohner, Jürgen Winkler
+# Path: _web/web_zugziel_tools.py | Last Update: 2026-12-21
 # Licence: LGPL V2.1
 # History: 1.00 2026-12-18 Kleine Kontextvorschau, Hardwarediagnose und Gerätekonfiguration.
 #   2026-12-20 Gemeinsames Plattformbild für Gerätesuche und Kanalauswahl verwenden.
+#   1.01 2026-12-21 Gerätestand-Dialog: Anschluss über die gemeinsame Geräteauswahl wählen (nur Zugzielanzeiger, allow_foreign=False: Status, Blinken und Abrufen gibt es nur für ihn). Zeilen mit '# v1.01'
 from __future__ import annotations  # v1.00
 
 import base64  # v1.00
@@ -15,6 +16,7 @@ from nicegui import ui, run  # v1.00
 from _web.web_i18n import tr  # v1.00
 from _web.web_zugziel_messages import error_text  # v1.00
 from _web.web_startpage import platform_image  # v1.00
+from _web.web_zugziel_port import choose_esp32_port  # v1.01
 from headless import headless_zugziel as data  # v1.00
 from headless import headless_zugziel_device as device  # v1.00
 
@@ -161,11 +163,21 @@ class DeviceTools:  # v1.00
             ui.label(tr(titles[operation])).classes('text-h6')  # v1.00
             ui.label(tr('Diese Funktionen benötigen die ZZA-Test-Firmware 1.02 oder neuer.')).classes('text-sm')  # v1.00
             mode = ui.toggle({'usb': 'USB', 'wlan': 'WLAN'}, value=defaults['mode'])  # v1.00
-            port = ui.select(ports, value=defaults['port'], label=tr('USB-Anschluss')).props('outlined dense').classes('w-full')  # v1.00
+            # port = ui.select(ports, value=defaults['port'], label=tr('USB-Anschluss')).props('outlined dense').classes('w-full')  # v1.00  # v1.01 (entfallen)
+            port_state = {'value': defaults['port'] if defaults['port'] in ports else None}  # v1.01: gewählter Anschluss (Geräteauswahl-Dialog)
+            async def pick_port():  # v1.01: derselbe Dialog wie beim Übertragen, nur ESP32
+                chosen = await choose_esp32_port(ui.context.client, await run.io_bound(data.usb_port_list), preselect=port_state['value'], allow_foreign=False)  # v1.01  # v1.01: nur Zugzielanzeiger, kein anderes Gerät
+                if chosen:  # v1.01
+                    port_state['value'] = chosen  # v1.01
+                    port_text.set_text(chosen)  # v1.01
+            port_row = ui.row().classes('w-full items-center no-wrap')  # v1.01
+            with port_row:  # v1.01
+                port_text = ui.label(port_state['value'] or tr('Kein ESP32 gewählt')).classes('grow')  # v1.01
+                ui.button(tr('Gerät wählen'), on_click=pick_port).props('outline dense')  # v1.01
             host = ui.input(tr('IP-Adresse oder Hostname'), value=defaults['host']).props('outlined dense').classes('w-full')  # v1.00
             secret = ui.input(tr('Aktuelles OTA-Passwort (falls gesetzt)'), password=True, password_toggle_button=True,  # v1.00
                               value=defaults['password']).props('outlined dense').classes('w-full')  # v1.00
-            port.bind_visibility_from(mode, 'value', lambda value: value == 'usb')  # v1.00
+            port_row.bind_visibility_from(mode, 'value', lambda value: value == 'usb')  # v1.01
             host.bind_visibility_from(mode, 'value', lambda value: value == 'wlan')  # v1.00
             secret.bind_visibility_from(mode, 'value', lambda value: value == 'wlan')  # v1.00
             selected_channel = {int(channel)} if channel is not None and 0 <= int(channel) <= 31 else {0}  # v1.00
@@ -178,7 +190,7 @@ class DeviceTools:  # v1.00
                 nonlocal identify_run  # v1.00
                 if self.building:return  # v1.00
                 if station_id != self.station_id:return  # v1.00
-                target = str(host.value or '').strip() if mode.value == 'wlan' else str(port.value or '')  # v1.00
+                target = str(host.value or '').strip() if mode.value == 'wlan' else str(port_state['value'] or '')  # v1.00  # v1.01: Anschluss aus dem Geräteauswahl-Dialog
                 if not target:  # v1.00
                     ui.notify(tr('Bitte ein Zielgerät auswählen.'), type='warning')  # v1.00
                     return  # v1.00

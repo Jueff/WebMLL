@@ -1,8 +1,9 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: test_zugziel.py | Version: 1.00 | Author: moosbewohner
+# Datei-Version: 1.01 (2026-12-20)
+# Name: test_zugziel.py | Version: 1.01 | Author: moosbewohner, Jürgen Winkler
 # Path: test_zugziel.py | Last Update: 2026-12-20
 # Licence: LGPL V2.1
 # History: 1.00 2026-12-16 JSON, C++-Export, Zuordnung und PlatformIO-Projekt prüfen.
+#   1.01 2026-12-20 Bestehende LichtMaschine-Verbindung wird vor dem USB-Upload des Zugzielanzeigers getrennt (statt abgelehnt). Zeilen mit '# v1.01'
 import copy  # v1.00
 import io  # v1.00
 import json  # v1.00
@@ -379,25 +380,68 @@ class EditorTests(unittest.IsolatedAsyncioTestCase):  # v1.00
             editor.transfer_close.enable.assert_called_once()  # v1.00
             self.assertFalse(editor.building)  # v1.00
 
-    async def test_connected_lightmachine_usb_port_is_not_uploaded(self):  # v1.00
+    async def test_connected_lightmachine_usb_port_is_disconnected_before_the_upload(self):  # v1.00  # v1.01
         from _web.web_zugziel import Editor  # v1.00
         editor = object.__new__(Editor)  # v1.00
         editor.controller = Mock(ARDUINO_current_portname='COM3', is_connection_open=Mock(return_value=True))  # v1.00
         editor.transfer = AsyncMock()  # v1.00
-        with patch('_web.web_zugziel.ui.notify'):  # v1.00
-            await editor.transfer_usb('COM3')  # v1.00
-        editor.transfer.assert_not_awaited()  # v1.00
-        await editor.transfer_usb('COM7')  # v1.00
+        await editor.transfer_usb('COM7')  # v1.01: anderer Anschluss: die Verbindung bleibt
+        editor.controller.disconnect.assert_not_called()  # v1.01
         editor.transfer.assert_awaited_once_with('usb','COM7')  # v1.00
+        editor.transfer.reset_mock()  # v1.01
+        async def direct(function, *args):  # v1.01: ohne Arbeits-Thread (test_log_finished ersetzt nicegui.run durch eine Attrappe)
+            return function(*args)
+        with patch('_web.web_zugziel.ui.notify') as notify, patch('_web.web_zugziel.run.io_bound', direct):  # v1.01
+            await editor.transfer_usb('*com3')  # v1.01: derselbe Anschluss, auch mit '*' und anderer Schreibweise
+        editor.controller.disconnect.assert_called_once()  # v1.01: die Verbindung zur LichtMaschine wird vor dem Upload getrennt
+        editor.transfer.assert_awaited_once_with('usb','*com3')  # v1.01
+        self.assertEqual([c.kwargs.get('type') for c in notify.call_args_list], ['info'])  # v1.01: nur ein Hinweis, keine Ablehnung
 
-    async def test_connected_lightmachine_wlan_address_is_not_uploaded(self):  # v1.00
+    async def test_without_connection_nothing_is_disconnected(self):  # v1.01
+        from _web.web_zugziel import Editor  # v1.01
+        editor = object.__new__(Editor)  # v1.01
+        editor.controller = Mock(ARDUINO_current_portname='COM3', is_connection_open=Mock(return_value=False))  # v1.01
+        editor.transfer = AsyncMock()  # v1.01
+        await editor.transfer_usb('COM3')  # v1.01
+        editor.controller.disconnect.assert_not_called()  # v1.01
+        editor.transfer.assert_awaited_once_with('usb','COM3')  # v1.01
+        editor.controller = None  # v1.01: eingebettet ohne Steuerung
+        editor.transfer.reset_mock()  # v1.01
+        await editor.transfer_usb('COM3')  # v1.01
+        editor.transfer.assert_awaited_once_with('usb','COM3')  # v1.01
+
+    async def test_connected_lightmachine_wlan_target_needs_confirmation_then_is_disconnected(self):  # v1.00  # v1.01
         from _web.web_zugziel import Editor  # v1.00
-        editor = object.__new__(Editor)  # v1.00
-        editor.controller = Mock(ARDUINO_current_portname='192.0.2.1', is_connection_open=Mock(return_value=True))  # v1.00
-        editor.transfer = AsyncMock()  # v1.00
-        with patch('_web.web_zugziel.run.io_bound', new=AsyncMock(return_value=True)), patch('_web.web_zugziel.ui.notify'):  # v1.00
-            await editor.transfer_wlan('lichtmaschine.local','')  # v1.00
-        editor.transfer.assert_not_awaited()  # v1.00
+        for answer in (False, True):  # v1.01
+            editor = object.__new__(Editor)  # v1.00
+            editor.controller = Mock(ARDUINO_current_portname='192.0.2.1', is_connection_open=Mock(return_value=True))  # v1.00
+            editor.transfer = AsyncMock()  # v1.00
+            confirm = AsyncMock(return_value=answer)  # v1.01: die Sicherheitsabfrage 'Anderes MobaLedLib Gerät verwenden?'
+            io = AsyncMock(side_effect=lambda function, *args: function(*args) if callable(function) else function)  # v1.01
+            with patch('_web.web_zugziel.run.io_bound', new=io), patch('_web.web_zugziel.ui.notify'), patch('_web.web_zugziel.ui.context'), \
+                    patch.object(data, 'same_wlan_target', return_value=True), patch.object(data, 'ota_target', return_value='192.0.2.1'), \
+                    patch('_web.web_zugziel.confirm_other_device', confirm):  # v1.01
+                await editor.transfer_wlan('lichtmaschine.local', 'geheim')  # v1.01
+            self.assertEqual(confirm.await_args.args[1:3], ('192.0.2.1', 'LICHTMASCHINE'))  # v1.01: Prüfschlüssel ist die aufgelöste Adresse
+            if answer:  # v1.01
+                editor.controller.disconnect.assert_called_once()  # v1.01: wie ProgGen vor dem Upload
+                editor.transfer.assert_awaited_once_with('wlan', 'lichtmaschine.local', 'geheim')  # v1.01
+            else:  # v1.01: Nein: nichts wird getrennt oder übertragen
+                editor.controller.disconnect.assert_not_called()  # v1.01
+                editor.transfer.assert_not_awaited()  # v1.01
+
+    async def test_wlan_without_connection_to_that_device_is_not_asked(self):  # v1.01
+        from _web.web_zugziel import Editor  # v1.01
+        editor = object.__new__(Editor)  # v1.01
+        editor.controller = Mock(ARDUINO_current_portname='COM3', is_connection_open=Mock(return_value=True))  # v1.01
+        editor.transfer = AsyncMock()  # v1.01
+        confirm = AsyncMock(return_value=True)  # v1.01
+        io = AsyncMock(side_effect=lambda function, *args: function(*args))  # v1.01
+        with patch('_web.web_zugziel.run.io_bound', new=io), patch.object(data, 'same_wlan_target', return_value=False), patch('_web.web_zugziel.confirm_other_device', confirm):  # v1.01
+            await editor.transfer_wlan('zza.local', '')  # v1.01
+        confirm.assert_not_awaited()  # v1.01
+        editor.controller.disconnect.assert_not_called()  # v1.01
+        editor.transfer.assert_awaited_once_with('wlan', 'zza.local', '')  # v1.01
 
     async def test_ota_progress_with_carriage_returns_and_result_in_log(self):  # v1.00
         import queue  # v1.00

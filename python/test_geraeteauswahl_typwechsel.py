@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-16) - test_geraeteauswahl_typwechsel.py
+# Datei-Version: 1.01 (2026-12-20) - test_geraeteauswahl_typwechsel.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraeteauswahl_typwechsel.py
 # Path:           test_geraeteauswahl_typwechsel.py
-# Version:        1.00
-# Last Update:    2026-12-16
+# Version:        1.01
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-20  Der Dialog liegt in web_device_select (die Pruefungen des OK-Ablaufs lesen dort); Geraete anderer Hardware stehen mit 'Unbekannte Ports anzeigen' in der Gruppe 'MobaLedLib Geraete mit anderer Plattform' (web_form_comport 1.63). Zeilen mit '# v1.01'
 #   1.00  2026-12-16  Neu: Geräteauswahl der LichtMaschine (web_form_comport 1.60, web_form_options 1.98): Geräte anderer Typen mit 'Unbekannte Ports anzeigen', bei OK die Abfrage der LichtMaschine laut USB-Kennung; device_list und store_sheet_device mit echten Aufrufen
 # ----------------------------------------------------------------------------------------------
 """Die Oberfläche (NiceGUI) lässt sich hier nicht starten; für den Dialog wird der Aufbau des Quelltexts geprüft, device_list und store_sheet_device mit echten Aufrufen."""
@@ -23,6 +24,14 @@ def _source():
         return f.read()
 
 
+DEV_SRC = os.path.join(HERE, "_web", "web_device_select.py")  # v1.01: der generische Dialog
+
+
+def _dev_source():  # v1.01
+    with open(DEV_SRC, encoding="utf-8") as f:
+        return f.read()
+
+
 class TestGeraeteauswahlTypwechsel(unittest.TestCase):
 
     def test_syntax(self):
@@ -33,6 +42,7 @@ class TestGeraeteauswahlTypwechsel(unittest.TestCase):
         names = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
         self.assertIn("_is_other_type", names)
         self.assertIn("_needs_confirm", names)
+        self.assertIn("_apply_group", names)  # v1.01
 
     def test_other_types_not_filtered_out(self):
         # Die alte Ausblend-Regel (continue bei typ != sheet) ist nur noch auskommentiert.
@@ -44,12 +54,22 @@ class TestGeraeteauswahlTypwechsel(unittest.TestCase):
                 'typ != sheet and not (typ == "Servo"' in stripped and stripped.endswith("continue"),
                 "Geraete anderer Typen werden noch ausgeblendet: " + stripped)
 
-    def test_on_ok_asks_type_for_other_type(self):
+    def test_other_platform_devices_have_their_own_group(self):  # v1.01
         src = _source()
-        self.assertIn('if form._is_other_type(row):', src)
-        self.assertIn('key_ = await ask_type(row["dev"], row["typ"], opts_)', src)
+        self.assertIn('"Fremd": tr("MobaLedLib Geräte mit anderer Plattform")', src)
+        self.assertIn('"group": "Fremd" if other else typ', src)
+        self.assertIn("if other and not self._show_unknown:", src)  # ohne Kontrollkaestchen nur die gleiche Hardware
+        self.assertIn('grp = r.get("group", r["typ"])', _dev_source())  # der Dialog setzt den Gruppenkopf aus 'group'
+
+    def test_on_ok_asks_type_for_other_type(self):
+        src = _dev_source()  # v1.01: OK-Ablauf steht im generischen Dialog
+        self.assertIn('if source._is_other_type(row):', src)
+        self.assertIn('key_ = await ask_type(row["dev"], row.get("hw") or row["typ"], opts_)', src)
         self.assertIn('if key_ is None:', src)
-        self.assertIn('form._apply_device(key_, main_)', src)
+        self.assertIn('source._set_type(key_, main_)', src)
+        # die LichtMaschine speichert den Typ im Blatt
+        self.assertIn('def _set_type(self, key, main):', _source())
+        self.assertIn('return self._apply_device(key, main)', _source())
 
     def test_type_options_come_from_usb_id(self):
         src = _source()
@@ -59,10 +79,16 @@ class TestGeraeteauswahlTypwechsel(unittest.TestCase):
         self.assertIn("def _type_options(self, dev):", src)
         self.assertIn("types_[str(cp.device)] = _possible_devices(cp)", src)
 
+    def test_image_follows_the_list_after_the_device_query(self):  # v1.01: Bild stimmt schon beim Öffnen, nicht erst nach einem Klick
+        src = _dev_source()
+        body = src.split("def render_list():", 1)[1].split("def refresh_view", 1)[0]
+        self.assertIn("refresh_view()", body)  # die Liste zeichnet auch Bild, Text und Hinweis neu, wenn sich Zeilen oder Auswahl ändern
+        self.assertIn("view_sig", src)  # nur Änderungen werden gesetzt
+
     def test_auto_select_never_picks_other_type(self):
         src = _source()
         self.assertIn("not self._not_auto(r)", src)
-        self.assertIn("def ask_dialog", src)
+        self.assertIn("def ask_dialog", _dev_source())  # v1.01: im generischen Dialog
 
 
 class TestGenerischeFunktionen(unittest.TestCase):

@@ -8782,6 +8782,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         finally:
             minimal_state["running"] = False
             minimal_state["done_id"] = ctrl.weblog.run_id  # v4.27: Lauf im Log-Fenster ist zu Ende, auch wenn das Formular noch busy ist
+            try:  # v6.52: wie nach jedem Befehl: das Fenster nach Erfolg nach der Einstellung schliessen, nach einem Fehler nach der Einstellung bei Fehler; die Leiste wird gruen oder rot
+                ctrl.weblog.close_later_if_ok(on_error=True)  # v6.52
+            except Exception:  # noqa: BLE001  # v6.52
+                logger.debug("Log-Fenster der minimalen Firmware nicht geschlossen", exc_info=True)  # v6.52
 
     web_esp32_ota.minimal_firmware_handler = minimal_firmware  # v3.39
 

@@ -3664,3 +3664,35 @@ Es posible que este hardware no sea adecuado para {name}. El programa de {name} 
 Denne hardware er muligvis uegnet til {name}. Programmet til {name} kan overskrive enhedens firmware.
 
 Vil du virkelig bruge denne enhed som {name}?"
+Zugzielanzeiger (ESP32);Destination display (ESP32);Bestemmingsanzeiger (ESP32);Afficheur de destination (ESP32);Display di destinazione (ESP32);Indicador de destino (ESP32);Destinationsskilt (ESP32)
+Gerät wählen;Select device;Apparaat kiezen;Choisir l’appareil;Scegli dispositivo;Elegir dispositivo;Vælg enhed
+Kein ESP32 gewählt;No ESP32 selected;Geen ESP32 gekozen;Aucun ESP32 sélectionné;Nessun ESP32 selezionato;Ningún ESP32 seleccionado;Ingen ESP32 valgt
+Zugzielanzeiger über USB übertragen;Destination display: transfer via USB;Bestemmingsanzeiger via USB overdragen;Transférer l’afficheur de destination par USB;Trasferisci indicatore di destinazione via USB;Transferir indicador de destino por USB;Overfør destinationsskilt via USB
+Zugzielanzeiger über WLAN übertragen;Destination display: transfer via WLAN;Bestemmingsanzeiger via WLAN overdragen;Transférer l’afficheur de destination par WLAN;Trasferisci indicatore di destinazione via WLAN;Transferir indicador de destino por WLAN;Overfør destinationsskilt via WLAN
+Unbekannte Ports zeigen;Show unknown ports;Toon onbekende poorten;Afficher les ports inconnus;Mostra porte sconosciute;Mostrar puertos desconocidos;Vis ukendte porte
+"An %1 ist kein Zugzielanzeiger angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).
+Die Firmware dieses Geräts wird durch die Firmware des Zugzielanzeigers ersetzt.
+
+Soll dieses Gerät wirklich als Zugzielanzeiger verwendet werden?";"No destination display is connected to %1, but another MobaLedLib device (%2).
+The firmware of this device will be replaced by the firmware of the destination display.
+
+Do you really want to use this device as a destination display?";"Op %1 is geen bestemmingsdisplay aangesloten, maar een ander MobaLedLib-apparaat (%2).
+De firmware van dit apparaat wordt vervangen door de firmware van het bestemmingsdisplay.
+
+Wilt u dit apparaat echt als bestemmingsdisplay gebruiken?";"Sur %1, ce n’est pas un afficheur de destination qui est connecté, mais un autre appareil MobaLedLib (%2).
+Le micrologiciel de cet appareil sera remplacé par celui de l’afficheur de destination.
+
+Voulez-vous vraiment utiliser cet appareil comme afficheur de destination ?";"Su %1 non è collegato un indicatore di destinazione, ma un altro dispositivo MobaLedLib (%2).
+Il firmware di questo dispositivo verrà sostituito da quello dell’indicatore di destinazione.
+
+Usare davvero questo dispositivo come indicatore di destinazione?";"En %1 no hay conectado un indicador de destino, sino otro dispositivo MobaLedLib (%2).
+El firmware de este dispositivo se sustituirá por el del indicador de destino.
+
+¿Realmente desea usar este dispositivo como indicador de destino?";"På %1 er der ikke tilsluttet et destinationsskilt, men en anden MobaLedLib-enhed (%2).
+Enhedens firmware erstattes af destinationsskiltets firmware.
+
+Skal denne enhed virkelig bruges som destinationsskilt?"
+Der Zugzielanzeiger läuft nur auf dem klassischen ESP32.;The destination display only runs on the classic ESP32.;De bestemmingsanzeiger werkt alleen op de klassieke ESP32.;L’afficheur de destination ne fonctionne que sur l’ESP32 classique.;L’indicatore di destinazione funziona solo con l’ESP32 classico.;El indicador de destino solo funciona con el ESP32 clásico.;Destinationsskiltet fungerer kun på den klassiske ESP32.
+MobaLedLib Geräte mit anderer Plattform;MobaLedLib devices with another platform;MobaLedLib-apparaten met een ander platform;Appareils MobaLedLib d’une autre plateforme;Dispositivi MobaLedLib di un’altra piattaforma;Dispositivos MobaLedLib de otra plataforma;MobaLedLib-enheder med en anden platform
+Der Zugzielanzeiger läuft nur auf dem ESP32.;The destination display only runs on the ESP32.;De bestemmingsanzeiger werkt alleen op de ESP32.;L’afficheur de destination ne fonctionne que sur l’ESP32.;L’indicatore di destinazione funziona solo con l’ESP32.;El indicador de destino solo funciona con el ESP32.;Destinationsskiltet fungerer kun på ESP32.
+Die Verbindung zur LichtMaschine wird für die Übertragung getrennt.;The connection to the LichtMaschine is closed for the transfer.;De verbinding met de LichtMaschine wordt voor de overdracht verbroken.;La connexion à la LichtMaschine est coupée pour le transfert.;La connessione alla LichtMaschine viene interrotta per il trasferimento.;La conexión con la LichtMaschine se cierra para la transferencia.;Forbindelsen til LichtMaschine afbrydes under overførslen.

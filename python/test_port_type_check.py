@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-11) - test_port_type_check.py
+# Datei-Version: 1.01 (2026-12-20) - test_port_type_check.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_type_check.py
 # Path:           test_port_type_check.py
-# Version:        1.00
-# Last Update:    2026-12-11
+# Version:        1.01
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-20  Ein in der Geraeteauswahl bestaetigtes anderes Geraet (Anderes MobaLedLib Geraet verwenden?) loest den Dialog Board und USB Port erkennen nicht noch einmal aus (M07_COM_Port 1.27). Zeilen mit '# v1.01'
 #   1.00  2026-12-11  Neu: Typpruefung des Anschlusses einmal je Blatt (M07_COM_Port 1.24, Check_Port_Type_Once) und Typ je Anschluss fuer alle Blaetter; der Start macht die Anschluesse nicht mehr negativ (M28 1.04)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_port_type_check.py
@@ -120,6 +121,25 @@ class PortTypeCheckTests(unittest.TestCase):
         self.dialog_result = True
         self.assertTrue(self.check())
         self.assertEqual(self.dialogs, [self.col])
+
+    def test_other_device_confirmed_in_the_device_dialog_is_not_asked_again(self):  # v1.01
+        from headless import headless_firmware_identity as identity  # v1.01
+        identity._CONFIRMED.clear()  # v1.01
+        try:  # v1.01
+            self.set_port("COM3")  # v1.01
+            self.attached(port("COM3", "ESP32"))  # v1.01: anderes Geraet als das Blatt (Nano)
+            identity.confirm_foreign("COM3", "LICHTMASCHINE", "ZUGZIELANZEIGER")  # v1.01: 'Ja, verwenden' in der Geraeteauswahl
+            self.dialog_result = True  # v1.01
+            self.assertTrue(self.check())  # v1.01
+            self.assertEqual(self.dialogs, [])  # v1.01: kein zweiter Dialog
+            self.assertTrue(self.check())  # v1.01: auch bei der naechsten Pruefung nicht
+            self.assertEqual(self.dialogs, [])  # v1.01
+            identity._CONFIRMED.clear()  # v1.01: ohne Bestaetigung fragt der Dialog wie bisher (anderes Blatt, gleicher Anschluss)
+            self.set_port("COM3", self.ws2)  # v1.01
+            self.assertTrue(self.check(self.ws2))  # v1.01
+            self.assertEqual(self.dialogs, [self.col])  # v1.01
+        finally:  # v1.01
+            identity._CONFIRMED.clear()  # v1.01
 
     def test_checked_once_per_sheet(self):
         self.set_port("COM3")

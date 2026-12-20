@@ -1,8 +1,9 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: web_zugziel.py | Version: 1.00 | Author: moosbewohner
-# Path: _web/web_zugziel.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-21)
+# Name: web_zugziel.py | Version: 1.01 | Author: moosbewohner, Jürgen Winkler
+# Path: _web/web_zugziel.py | Last Update: 2026-12-21
 # Licence: LGPL V2.1
 # History: 1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
+#   1.01 2026-12-21 Über USB übertragen nutzt die gemeinsame Geräteauswahl (web_device_select) mit dem ZZA-Bild (web_zugziel_port: gleiche Hardware, mit dem Kontrollkästchen unbekannte Anschlüsse, andere Plattform gesperrt, andere MobaLedLib Geräte mit Sicherheitsabfrage). Die Übertragung läuft im Fenster Kompilieren und Hochladen (web_log) mit Fortschrittsleiste. Eine bestehende LichtMaschine-Verbindung wird vor dem USB- und WLAN-Upload getrennt (WLAN nach der Sicherheitsabfrage). Zeilen mit '# v1.01'
 #   2026-12-20 Spaltenbreiten je Bahnhof und Tabelle speichern, Eingabefelder begrenzen und DCC-Adressübersicht benennen.
 #   Bahnhof-Export ohne WLAN-/OTA-Daten; DCC-Adressübersicht in der Bereichsleiste.
 #   Mehrfachauswahl mit Mausrahmen; Kopien auf freie DCC-Plätze einfügen, vorhandene Zuordnungen erhalten.
@@ -27,6 +28,7 @@ from headless import headless_zugziel as data  # v1.00
 from headless.headless_zugziel_stations import Stations  # v1.00
 import userdata  # v1.00
 from _web.web_zugziel_tools import DeviceTools  # v1.00
+from _web.web_zugziel_port import choose_esp32_port, confirm_other_device  # v1.01  # v1.01
 
 COLUMN_WIDTH_EVENT = "e=>{if(e.finished && ['uiColumnResized','autosizeColumns'].includes(e.source))e.api.dispatchEvent({type:'zzaColumnWidths',data:{widths:Object.fromEntries(e.api.getColumnState().map(c=>[c.colId,c.width]))}});}"  # v1.00
 
@@ -794,43 +796,25 @@ class Editor(DeviceTools):  # v1.00
     async def usb_dialog(self):  # v1.00
         if self.building:  # v1.00
             return  # v1.00
-        ports = await run.io_bound(data.usb_ports)  # v1.00
-        defaults = data.connection_defaults(self.project, ports)  # v1.00
+        ports = await run.io_bound(data.usb_port_rows)  # v1.01: Geräteauswahl wie bei der LichtMaschine (gleiche Hardware, mit dem Kontrollkästchen auch unbekannte Anschlüsse)
+        defaults = data.connection_defaults(self.project, {device: description for device, description, kind in ports if kind == 'ESP32'})  # v1.01
         station_id = self.station_id  # v1.00
-        with ui.dialog() as dialog, ui.card().classes('w-full max-w-lg'):  # v1.00
-            ui.label(tr('Über USB übertragen')).classes('text-h6')  # v1.00
-            ui.label(tr('ESP32 per USB anschließen und den passenden Anschluss auswählen.')).classes('text-sm')  # v1.00
-            selected = defaults['port']  # v1.00
-            port = ui.select(ports, value=selected, label=tr('USB-Anschluss')).props('outlined dense').classes('w-full')  # v1.00
-            hint = ui.label(tr('Keine USB-Anschlüsse gefunden.') if not ports else '').classes('text-sm')  # v1.00
-            async def refresh():  # v1.00
-                available = await run.io_bound(data.usb_ports)  # v1.00
-                current = port.value if port.value in available else next(iter(available)) if len(available) == 1 else None  # v1.00
-                port.set_options(available, value=current)  # v1.00
-                hint.set_text(tr('Keine USB-Anschlüsse gefunden.') if not available else '')  # v1.00
-            ui.button(tr('Anschlüsse aktualisieren'), icon='refresh', on_click=refresh).props('flat no-caps')  # v1.00
-            ui.label(tr('Die Firmware auf dem ausgewählten ESP32 wird ersetzt.')).classes('text-sm')  # v1.00
-            async def send():  # v1.00
-                if not port.value:  # v1.00
-                    ui.notify(tr('Bitte einen USB-Anschluss auswählen.'), type='warning')  # v1.00
-                    return  # v1.00
-                target = str(port.value)  # v1.00
-                if station_id != self.station_id:return  # v1.00
-                data.remember_connection(self.project, 'usb', target)  # v1.00
-                dialog.close()  # v1.00
-                await self.transfer_usb(target)  # v1.00
-            with ui.row().classes('w-full justify-end'):  # v1.00
-                ui.button(tr('Abbrechen'), on_click=dialog.close).props('flat no-caps')  # v1.00
-                ui.button(tr('Übertragen'), icon='usb', on_click=send).props('no-caps')  # v1.00
-        self.add_hints(dialog)  # v1.00
-        dialog.open()  # v1.00
+        port = await choose_esp32_port(ui.context.client, ports, preselect=defaults['port'], connected=self.connected_port())  # v1.01  # v1.01: der verbundene Anschluss gilt als LichtMaschine
+        if not port or station_id != self.station_id:  # v1.01: Abbrechen oder anderer Bahnhof
+            return  # v1.01
+        data.remember_connection(self.project, 'usb', port)  # v1.00
+        await self.transfer_usb(port)  # v1.00
+
+    def connected_port(self):  # v1.01: Anschluss der bestehenden LichtMaschine-Verbindung ('' ohne Verbindung)
+        if self.controller is not None and self.controller.is_connection_open():  # v1.01
+            return str(getattr(self.controller, 'ARDUINO_current_portname', '') or '')  # v1.01
+        return ''  # v1.01
 
     async def transfer_usb(self, port):  # v1.00
-        if self.controller is not None and self.controller.is_connection_open():  # v1.00
-            current = str(getattr(self.controller, 'ARDUINO_current_portname', '') or '')  # v1.00
-            if current.lstrip('*').casefold() == str(port).lstrip('*').casefold():  # v1.00
-                ui.notify(tr('Dieser Anschluss ist mit der LichtMaschine verbunden. Bitte den Zugzielanzeiger-Anschluss wählen.'), type='warning')  # v1.00
-                return  # v1.00
+        current = self.connected_port()  # v1.01
+        if current and current.lstrip('*').casefold() == str(port).lstrip('*').casefold():  # v1.01: die Verbindung zur LichtMaschine belegt den Anschluss: vor dem Upload trennen (wie ProgGen)
+            ui.notify(tr('Die Verbindung zur LichtMaschine wird für die Übertragung getrennt.'), type='info')  # v1.01
+            await run.io_bound(self.controller.disconnect)  # v1.01
         await self.transfer('usb', port)  # v1.00
 
     def wlan_dialog(self):  # v1.00
@@ -863,11 +847,16 @@ class Editor(DeviceTools):  # v1.00
         dialog.open()  # v1.00
 
     async def transfer_wlan(self, host, password):  # v1.00
-        if self.controller is not None and self.controller.is_connection_open():  # v1.00
-            current = str(getattr(self.controller, 'ARDUINO_current_portname', '') or '')  # v1.00
-            if current and await run.io_bound(data.same_wlan_target, current, host):  # v1.00
-                ui.notify(tr('Dieses Gerät ist mit der LichtMaschine verbunden. Bitte den Zugzielanzeiger wählen.'), type='warning')  # v1.00
-                return  # v1.00
+        current = self.connected_port()  # v1.01
+        if current and await run.io_bound(data.same_wlan_target, current, host):  # v1.01: dasselbe Gerät ist per WLAN mit der LichtMaschine verbunden
+            try:  # v1.01: die Geräteprüfung beim Hochladen arbeitet mit der aufgelösten Adresse
+                address = await run.io_bound(data.ota_target, host)  # v1.01
+            except ValueError:  # v1.01
+                address = str(host).strip()  # v1.01
+            if not await confirm_other_device(ui.context.client, address, 'LICHTMASCHINE', shown=str(host).strip()):  # v1.01: wie in der Geräteauswahl
+                return  # v1.01
+            ui.notify(tr('Die Verbindung zur LichtMaschine wird für die Übertragung getrennt.'), type='info')  # v1.01
+            await run.io_bound(self.controller.disconnect)  # v1.01: wie ProgGen vor dem Upload
         await self.transfer('wlan', host, password)  # v1.00
 
     async def execute_job(self, function, *args):  # v1.00
@@ -905,6 +894,9 @@ class Editor(DeviceTools):  # v1.00
     async def transfer(self, mode, target, password=''):  # v1.00
         if self.building or not await self.save():  # v1.00
             return  # v1.00
+        log = getattr(getattr(self, 'controller', None), 'weblog', None)  # v1.01: Fenster Kompilieren und Hochladen, wie bei der LichtMaschine
+        if log is not None:  # v1.01
+            return await self.transfer_in_log(log, mode, target, password)  # v1.01
         self.building = True  # v1.00
         self.upload_button.disable()  # v1.00
         self.start_transfer_output(mode)  # v1.00: Eigenes Fenster, aktuelle Tabelle bleibt erhalten.
@@ -946,6 +938,70 @@ class Editor(DeviceTools):  # v1.00
             self.progress.set_text_color('positive' if successful else 'negative')  # v1.00
             self.progress.props('track-color=green-2' if successful else 'track-color=red-2')  # v1.00
             if successful:self.progress.set_value(1)  # v1.00
+
+    async def transfer_in_log(self, log, mode, target, password=''):  # v1.01
+        """Übertragung im Fenster Kompilieren und Hochladen (web_log): Ausgabe wie bei der LichtMaschine,
+        Compiler- und Fortschrittszeilen ersetzen die vorige Zeile, Vorgang abbrechen und Schliessen."""
+        self.building = True  # v1.01
+        self.upload_button.disable()  # v1.01
+        while not self.messages.empty():self.messages.get_nowait()  # v1.01: Fortschritt und Ergebnis laufen über drain() in die Seite
+        self._usb_progress = data.UsbFlashProgress() if mode == 'usb' else None  # v1.01
+        self._last_progress = -1  # v1.01
+        self.progress.set_value(0)  # v1.01: Fortschrittsleiste unter den Knöpfen wie bisher
+        self.progress.set_visibility(True)  # v1.01
+        self.progress.set_text_color('primary')  # v1.01
+        self.progress.props('track-color=grey-3')  # v1.01
+        self.progress.props('indeterminate rounded', remove='stripe reverse query')  # v1.01
+        self.progress_label.set_text('')  # v1.01
+        self.status.set_text(tr('USB-Übertragung läuft. Bitte warten.') if mode == 'usb' else tr('WLAN-Übertragung läuft. Bitte warten.'))  # v1.01
+        success = tr('USB-Übertragung erfolgreich.') if mode == 'usb' else tr('WLAN-Übertragung erfolgreich.')  # v1.01
+        failure = tr('USB-Übertragung fehlgeschlagen.') if mode == 'usb' else tr('WLAN-Übertragung fehlgeschlagen.')  # v1.01
+        title = tr('Zugzielanzeiger über USB übertragen') if mode == 'usb' else tr('Zugzielanzeiger über WLAN übertragen')  # v1.01
+        def report(text):  # v1.01: läuft im Worker-Thread; Zeilen ohne Zeilenende bekommen eins
+            text = str(text)  # v1.01
+            log.add_text_to_textwindow(text if text[-1:] in ('\r', '\n') else text + '\n')  # v1.01
+            self.messages.put(text)  # v1.01: drain() zeigt Fortschritt und Meldungen auf der Seite
+        def run_upload(project, folder, target_, *, pio=None):  # v1.01: läuft im Worker-Thread (das Fenster braucht dessen Bruecke)
+            log.set_title(title)  # v1.01
+            log.delete_text_from_textwindow()  # v1.01: neuer Lauf
+            log.show()  # v1.01
+            log.set_progress(0, '', indeterminate=True)  # v1.01: Fortschrittsleiste im Fenster, animiert bis zum ersten Wert
+            if mode == 'usb':  # v1.01
+                return data.upload_usb(project, folder, target_, report, pio=pio)  # v1.01
+            return data.upload_wlan(project, folder, target_, password, report, pio=pio)  # v1.01
+        result = None  # v1.01
+        try:  # v1.01
+            args = (copy.deepcopy(self.project), self.path.parent/'PlatformIO', target)  # v1.01
+            result = await self.execute_job(run_upload, *args)  # v1.01
+            outcome = success if result == 0 else failure  # v1.01
+            if result == 0:  # v1.01
+                self.project['config']['current_ota_password'] = str(self.project['config'].get('ota_password') or '')  # v1.01
+                if getattr(self, 'stations', None) is not None:  # v1.01
+                    try:self.stations.save(self.station_id, self.project)  # v1.01
+                    except (ValueError, OSError) as error:ui.notify(error_text(error), type='warning')  # v1.01
+            self.status.set_text(outcome)  # v1.01
+            self.messages.put('=== '+outcome+' ===')  # v1.01
+            log.add_text_to_textwindow('=== '+outcome+' ===\n', highlight='OK' if result == 0 else 'Error')  # v1.01
+        except AddressChangeCancelled:  # v1.01
+            return False  # v1.01
+        except (ValueError, OSError) as error:  # v1.01
+            message = error_text(error, context='device', wlan=mode == 'wlan')  # v1.01
+            ui.notify(message, type='negative')  # v1.01
+            self.status.set_text(failure)  # v1.01
+            self.messages.put(message)  # v1.01
+            self.messages.put('=== '+failure+' ===')  # v1.01
+            log.add_text_to_textwindow(message+'\n', highlight='Error')  # v1.01
+            log.add_text_to_textwindow('=== '+failure+' ===\n', highlight='Error')  # v1.01
+        finally:  # v1.01
+            self.building = False  # v1.01
+            self.upload_button.enable()  # v1.01
+            self.drain()  # v1.01: Fortschritt vor dem Abschluss verarbeiten
+            self.progress.props(remove='indeterminate')  # v1.01
+            successful = result == 0  # v1.01
+            self.progress.set_text_color('positive' if successful else 'negative')  # v1.01
+            self.progress.props('track-color=green-2' if successful else 'track-color=red-2')  # v1.01
+            if successful:self.progress.set_value(1)  # v1.01
+            log.close_later_if_ok(on_error=not successful)  # v1.01: nach Erfolg nach der Einstellung schliessen, nach Fehler nur bei eingestellter Zeit
 
     def drain(self):  # v1.00
         while not self.messages.empty():  # v1.00
