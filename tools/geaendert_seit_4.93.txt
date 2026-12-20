@@ -446,3 +446,4 @@ python/libraries/P_ScheduleDuoMLX/library.properties
 python/libraries/P_ScheduleMLX/P_Schedule.pdf
 python/libraries/P_ScheduleMLX/README.md
 python/libraries/P_ScheduleMLX/library.properties
+python/test_ota_log_zeilen.py
