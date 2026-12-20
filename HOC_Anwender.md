@@ -1,9 +1,14 @@
-Datei-Version: 1.244 (2026-12-20) - HOC_Anwender.md
-Stand: Version 6.47
+Datei-Version: 1.245 (2026-12-20) - HOC_Anwender.md
+Stand: Version 6.48
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.48 (2026-12-20): Neue Knopf-Symbole
+
+Neue Funktionen:
+- Programm Generator: Die Knöpfe „Setup übertragen“ und „Setup simulieren“ haben neue Symbole.
 
 ## Version 6.47 (2026-12-20): Zugzielanzeiger, Bild für Sound/Servo
 

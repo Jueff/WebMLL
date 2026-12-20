@@ -1,11 +1,23 @@
-Datei-Version: 1.244 (2026-12-20) - HOC_intern.md
-Stand: Version 6.47
+Datei-Version: 1.245 (2026-12-20) - HOC_intern.md
+Stand: Version 6.48
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.48 (2026-12-20): Neue Symbole für Setup übertragen und Setup simulieren
+
+Anlass: Harold, neue Icons für die Knöpfe im Programm Generator (Buttons_new.zip). Gleiche Größe wie bisher (214 x 164, RGBA), keine Codeänderung. Das neue Symbol für Setup simulieren ist dasselbe wie `Timeline_simulate.png` (Timeline Editor).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `images_btn/Btn_Send_to_ARDUINO.png` | – | neues Symbol Setup übertragen |
+| `images_btn/Btn_Simulate.png` | – | neues Symbol Setup simulieren |
+| `webmobaledlib.py` | 6.48 | VERSION, History |
 
 ---
 

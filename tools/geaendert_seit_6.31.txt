@@ -197,3 +197,5 @@ python/zugzielanzeiger/firmware/src/tpss_t_german.h
 python/zugzielanzeiger/firmware/src/tpss_tf.h
 python/zugzielanzeiger/firmware/src/tpssb_t_german.h
 python/zugzielanzeiger/firmware/src/tpssb_tf.h
+python/images_btn/Btn_Send_to_ARDUINO.png
+python/images_btn/Btn_Simulate.png
