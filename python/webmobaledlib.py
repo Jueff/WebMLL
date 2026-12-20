@@ -1,8 +1,8 @@
-# Datei-Version: 6.47 (2026-12-20) - webmobaledlib.py
+# Datei-Version: 6.48 (2026-12-20) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.47
+# Version:        6.48
 # Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -596,6 +596,8 @@
 #                     optionaler Reiter Zugzielanzeiger (web_zugziel, headless_zugziel*, Firmware unter zugzielanzeiger/, Einstellung ShowZugzielanzeiger, Menue Werkzeuge),
 #                     Geraetekennung vor ESP32-Upload (headless_firmware_identity 1.00, M08_ARDUINO 1.57, headless_esp32_ota 1.22); Doppelklick und Leertaste nur in der
 #                     Tabelle des Programm Generators (Klasse mll-proggen-grid). VERSION und REQUIRED_FILES. Zeilen mit '# v6.47'
+#   6.48  2026-12-20  Neue Symbole der Knoepfe Setup uebertragen und Setup simulieren im Programm Generator (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png;
+#                     Harold, gleiche Groesse 214 x 164, keine Codeaenderung). VERSION. Zeilen mit '# v6.48'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2485,7 +2487,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.44 (2026-12-18)"  # v6.44  # v6.45 (entfallen)
 # VERSION = "6.45 (2026-12-19)"  # v6.45  # v6.46 (entfallen)
 # VERSION = "6.46 (2026-12-19)"  # v6.46  # v6.47 (entfallen)
-VERSION = "6.47 (2026-12-20)"  # v6.47
+# VERSION = "6.47 (2026-12-20)"  # v6.47  # v6.48 (entfallen)
+VERSION = "6.48 (2026-12-20)"  # v6.48
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
