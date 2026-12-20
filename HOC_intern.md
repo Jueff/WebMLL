@@ -1,11 +1,27 @@
-Datei-Version: 1.248 (2026-12-20) - HOC_intern.md
-Stand: Version 6.50
+Datei-Version: 1.249 (2026-12-20) - HOC_intern.md
+Stand: Version 6.51
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.51 (2026-12-20): OTA-Fehlerzeile in der Logdatei
+
+Anlass: Log eines Testers (Raspberry Pi 400 und Pi 4B, 6.49). Am Pi 4B brachen 7 von 9 OTA-Uploads zum ESP32 mitten in der Übertragung ab (0 bis 58 %). In der Logdatei stand danach nur „Uploading……“, weder die Fehlerzeile von espota noch „OTA-Upload fehlgeschlagen.“. Ursache: `headless_esp32_ota.upload` gibt die Ausgabe mit `strip()` zurück, sie endet also ohne Zeilenende; `M08_ARDUINO` schrieb sie und das Ergebnis ohne Zeilenende ins Protokollfenster. `web_log` schreibt eine Zeile erst beim Zeilenende in die Logdatei, die letzte Zeile (`[ERROR]: Error Uploading`) und das Ergebnis blieben deshalb hängen. Bei Erfolg standen sie zusammengeklebt („SuccessOTA-Upload erfolgreich.“) erst später im Log. Jetzt bekommen die Meldung „Firmware wird per WLAN übertragen …“, die espota-Ausgabe, der Firewall-Hinweis und das Ergebnis je ein Zeilenende. Keine Änderung am Ablauf des Uploads (Harold: vor V4.0.0 keine Änderungen an zentralen Abläufen).
+
+Ursache der Abbrüche selbst (nicht geändert, für später): espota bricht ab, wenn das ESP32 10 s kein OK schickt; ArduinoOTA im ESP32 wartet je Block nur 1 s (3 Wiederholungen). Die Daten kamen nur mit 11 bis 28 KB/s an, der Datenstrom zwischen Pi 4B und ESP32 stockt (WLAN-Stromsparmodus des Pi oder Last). Weitere Befunde aus dem Log, nicht umgesetzt: Nach einem gelungenen OTA fragt `M42.After_Full_Flash` (WLAN) sofort nach und bekommt noch die Antwort der alten Firmware („passt nicht, ganzes Programm“); beim Classic fand die Prüfung einen Optiboot 4.4 mit 115200 Baud, hochgeladen wurde mit `nano_old` (avrdude: not in sync); die Firmware aus Blatt DCC_PICO_RC5 stürzt auf dem ESP32 ohne Konfiguration in einer Schleife ab (Interrupt-Watchdog). Vorschläge: automatische Wiederholung des OTA, `ArduinoOTA.setTimeout`, Warten auf den Neustart, Hinweis bei abweichender Bootloader-Baudrate.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.58 | OTA-Upload per WLAN: Meldung, espota-Ausgabe, Firewall-Hinweis und Ergebnis mit Zeilenende |
+| `test_ota_log_zeilen.py` | 1.00 | Neu: schickt die OTA-Ausgaben durch das echte Protokollfenster und prüft die Zeilen der Logdatei (4 Tests) |
+| `webmobaledlib.py` | 6.51 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkt beim nächsten Release: ESP32 per WLAN mit absichtlich gestörtem OTA (ESP32 während des Uploads ausschalten); Erwartung: in `webmobaledlib.log` stehen „Error Uploading“ und „OTA-Upload fehlgeschlagen.“ in eigenen Zeilen.
 
 ---
 

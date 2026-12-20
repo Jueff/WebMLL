@@ -1,9 +1,14 @@
-Datei-Version: 1.248 (2026-12-20) - HOC_Anwender.md
-Stand: Version 6.50
+Datei-Version: 1.249 (2026-12-20) - HOC_Anwender.md
+Stand: Version 6.51
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.51 (2026-12-20): OTA-Fehler im Protokoll
+
+Korrekturen:
+- Scheitert ein OTA-Upload zum ESP32, stehen der Grund und „OTA-Upload fehlgeschlagen.“ jetzt auch in der Logdatei.
 
 ## Version 6.50 (2026-12-20): Zugzielanzeiger unter Linux
 

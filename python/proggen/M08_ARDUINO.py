@@ -1,12 +1,14 @@
-# Datei-Version: 1.57 (2026-12-19) - M08_ARDUINO.py
+# Datei-Version: 1.58 (2026-12-20) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.57
-# Last Update:    2026-12-19
+# Version:        1.58
+# Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
+#                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
 #   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
 #   1.56  2026-12-19  Geraetetyp-Pruefung vor dem Uebertragen (PR 224, Juergen Winkler): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Geraet am eingetragenen Anschluss passen, sonst wird nichts uebertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Geraet am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geraeteauswahl oeffnen), Weiter und Abbrechen. Ein USB-Seriell-Wandler wie der CH340 gilt als unsicher (auch auf ESP32-Platinen): Blatt ESP32 und gefunden Nano sperrt nicht. Zeilen mit '# v1.56'
 #   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
@@ -3298,13 +3300,17 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             config_ok = not M42.Active() or M42.After_Full_Flash(port)  # v1.29
             Last_Upload.update(ok=config_ok, host='')  # v1.29
             return  # v1.22
-        log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22
+        # log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22  # v1.58 (entfallen)
+        log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"), "\n")  # v1.58: eigene Zeile, nicht an die espota-Ausgabe angehaengt
         result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio)  # v1.22
-        log.add_text_to_textwindow(output)  # v1.22
+        # log.add_text_to_textwindow(output)  # v1.22  # v1.58 (entfallen)
+        log.add_text_to_textwindow(output, "\n")  # v1.58: mit Zeilenende, sonst erreicht die letzte Zeile (z. B. 'Error Uploading') die Logdatei nicht
         if result and headless_esp32_ota.NO_RESPONSE in output:  # v3.38  # v1.22
-            log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22
+            # log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22  # v1.58 (entfallen)
+            log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), "\n", highlight="Error")  # v1.58
         log.add_text_to_textwindow(  # v1.22
             tr("OTA-Upload erfolgreich.") if result == 0 else tr("OTA-Upload fehlgeschlagen."),  # v1.22
+            "\n",  # v1.58: Ergebniszeile mit Zeilenende, damit sie sofort in der Logdatei steht
             highlight="OK" if result == 0 else "Error",  # v1.22
         )  # v1.22
         # Last_Upload.update(ok=(result == 0), host=host if result == 0 else '')  # v1.24  # v1.29 (entfallen)
