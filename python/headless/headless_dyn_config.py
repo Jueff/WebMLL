@@ -663,13 +663,14 @@ def _send_blob_once(link, blob, progress=None):  # v1.12
 
 
 def list_port_names():
-    """Liefert Liste von (device, vid, pid, serial_number, location) für alle seriellen Anschlüsse."""
+    """Liefert Liste von (device, vid, pid, serial_number, location) für alle seriellen Anschlüsse (serial_transport.list_com_ports, mit den com0com-Testports)."""
     try:
-        import serial.tools.list_ports as lp
+        from serial_transport import list_com_ports  # Testordner: eine Quelle der Anschlussliste (mit den com0com-Testports)
         # return [(p.device, p.vid) for p in lp.comports()]  # v1.03 (entfallen)
-        return [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in lp.comports()]  # v1.03
+        ports = [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in list_com_ports()]  # v1.03
     except Exception:                                      # noqa: BLE001
         return []
+    return ports
 
 
 def wait_for_port(port, pico, timeout=5.0, expected_serial=None, expected_location=None):

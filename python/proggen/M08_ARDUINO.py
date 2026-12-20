@@ -153,6 +153,7 @@ import proggen.M39_Simulator as M39
 import proggen.M40_ShellandWait as M40
 import proggen.M42_Dyn_Config as M42  # v1.25
 import headless.headless_dyn_config as DC  # für Pico serial/location Ermittlung  # v1.34
+import serial_transport as ST  # Testordner: eine Quelle der Anschlussliste (list_com_ports)
 #import proggen.M60_CheckColors as M60
 #import proggen.M70_Exp_Libraries as M70
 #import proggen.M80_Create_Multiplexer as M80
@@ -2743,7 +2744,7 @@ def Block_ESP32S3_USB():  # v1.52
             return False  # v1.52
         import headless.headless_usb_detect as UD  # v1.52
         import proggen.M07_COM_Port as M07  # v1.52
-        if UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.52
+        if UD.chip_for_device(port, comports=ST.list_com_ports) != 'ESP32S3_USB':  # v1.52
             return False  # v1.52
     except Exception:                                      # noqa: BLE001  # v1.52
         logging.getLogger(__name__).debug('Chip des ESP32 nicht ermittelt', exc_info=True)  # v1.52
@@ -2756,8 +2757,10 @@ def Block_ESP32S3_USB():  # v1.52
 def Device_Type_Of_Port(port):  # v1.56: Typ des Geraets an einem Anschluss: 'Nano', 'ESP32' (ESP32 und ESP32-S3), 'Pico', 'Servo' oder '' (kein Geraet)
     import headless.headless_usb_detect as UD  # v1.56
     import proggen.M07_COM_Port as M07  # v1.56
-    for cp in M07.portlist.comports(include_links=False):  # v1.56
+    for cp in ST.list_com_ports():  # v1.56  # Testordner: eine Quelle der Anschlussliste
         if str(cp.device).upper() == str(port).upper():  # v1.56
+            if str(getattr(cp, "hwid", "")).lower() == "com0com":  # Testordner: Fake-Anschluss ohne esptool; Typ nach den Regeln wie in der Geraeteauswahl
+                return 'Pico' if 'PICO' in UD.platforms_for_port(cp) else ''
             chip = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.56: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)
             if chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB'):  # v1.56
                 return 'ESP32'  # v1.56
@@ -2820,7 +2823,7 @@ def Adapt_ESP32_Chip_To_Port():  # v1.52
             return False  # v1.52
         import headless.headless_usb_detect as UD  # v1.52
         import proggen.M07_COM_Port as M07  # v1.52
-        want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=M07.portlist.comports))  # v1.52
+        want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=ST.list_com_ports))  # v1.52
         cur = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.52
         if not want or M02.Same_ESP32_Option(cur, want):  # v1.52
             return False  # v1.52
@@ -3033,6 +3036,10 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
             PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
             return False  # v1.51: Last_Upload.ok ist schon False
+        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and str(ComPort).strip().upper() in ST.testfake_ports():  # Testordner: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
+            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)
+            Stop_Compile_Time_Display()
+            return False
     Failed = not M39.UpdateSimulatorIfNeeded(False, (M39.Get_Sim_Mode() in (2,3)))  # v1.20
 
     if not Failed and not DynDone:  # v1.25

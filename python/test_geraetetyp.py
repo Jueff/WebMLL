@@ -1,10 +1,11 @@
-# Datei-Version: 1.01 (2026-12-19) - test_geraetetyp.py
+# Datei-Version: 1.02 (2026-12-20) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.01
-# Last Update:    2026-12-19
+# Version:        1.02
+# Last Update:    2026-12-20
 # History of Change:
+#   1.02  2026-12-20  Die Anschlussliste kommt aus serial_transport.list_com_ports (eine Quelle): der Test ersetzt sie dort statt in M07.portlist (unter 'unittest discover' ersetzen andere Testmodule sys.modules['serial.tools.list_ports']). Zeilen mit '# v1.02'
 #   1.01  2026-12-19  Blatt ESP32, gefunden Nano (CH340): nicht gesperrt (M08 1.56). Zeilen mit '# v1.01'
 #   1.00  2026-12-18  Neu: Typpruefung vor dem Schreiben der Kopfdatei (M08 1.53 Check_Device_Type_For_Sheet): Blatttyp gegen das Geraet am eingetragenen Anschluss; ESP32 und ESP32-S3 gelten beide als ESP32. Zeilen mit '# v1.53'
 # ----------------------------------------------------------------------------------------------
@@ -78,7 +79,7 @@ class CheckDeviceType(unittest.TestCase):
              mock.patch.object(M08.M02a, "Get_BoardTyp", return_value=boardtyp), \
              mock.patch.object(M08.P01, "Cells", side_effect=cell), \
              mock.patch.object(M08.P01, "MsgBox", side_effect=fake.MsgBox), \
-             mock.patch.object(M08.M07.portlist, "comports", return_value=list_), \
+             mock.patch.object(M08.ST, "list_com_ports", return_value=list_), \
              mock.patch("headless.headless_usb_detect.chip_for_port", side_effect=chip_for_port), \
              mock.patch("headless.headless_usb_detect.apply_verified", side_effect=lambda d, c: c), \
              mock.patch.object(M08.M07, "Classify_Port", side_effect=classify), \

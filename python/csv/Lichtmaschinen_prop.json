@@ -14,7 +14,8 @@
     "PICO": {"priority": 1, "filters": [
       {"vid": "2E8A"},
       {"vid": "239A", "pid": "813D"},
-      {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}
+      {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]},
+      {"text": ["Raspberry Pi Pico"]}
     ]},
     "ESP32": {"priority": 2, "filters": [
       {"vid": "10C4"},

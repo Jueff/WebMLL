@@ -62,6 +62,7 @@ from tkinter import ttk,messagebox
 from tkcolorpicker.spinbox import Spinbox
 from tkcolorpicker.limitvar import LimitVar
 import serial.tools.list_ports as portlist
+import serial_transport as ST  # Testordner: eine Quelle der Anschlussliste (list_com_ports)
 from scrolledFrame.ScrolledFrame import VerticalScrolledFrame,HorizontalScrolledFrame,ScrolledFrame
 
 
@@ -220,7 +221,7 @@ class ARDUINOConfigPage(tk.Frame):
             self.controller.disconnect()
             if self.arduino_portlist == {}:
                 logging.debug("Create Portlist")
-                self.comports=portlist.comports(include_links=False)
+                self.comports=ST.list_com_ports()  # Testordner: eine Quelle der Anschlussliste
                 self.old_ports=[]
                 conarduino_str = ""
                 for comport in self.comports:
@@ -437,7 +438,7 @@ class ARDUINOConfigPage(tk.Frame):
         
         logging.debug("on_update_ARDUINO_data")
         if self.monitor_arduino_ports:
-            temp_comports_list=portlist.comports(include_links=False)
+            temp_comports_list=ST.list_com_ports()  # Testordner: eine Quelle der Anschlussliste
             
             new_ports_list,removed_ports_list = self.determine_new_and_removed_ports(temp_comports_list)
             

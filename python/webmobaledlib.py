@@ -8129,8 +8129,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not port or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v4.14
             return False  # v4.14
         try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            return any(str(cp.device).upper() == port.upper() for cp in _lp.comports(include_links=False))  # v4.14
+            from serial_transport import list_com_ports as _lcp  # v4.14  # Testordner: eine Quelle der Anschlussliste
+            return any(str(cp.device).upper() == port.upper() for cp in _lcp())  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14
             return False  # v4.14
 
@@ -8162,8 +8162,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         import proggen.M07_COM_Port as _M07  # v4.14
         cands = []  # v4.14
         try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            for cp in _lp.comports(include_links=False):  # v4.14
+            from serial_transport import list_com_ports as _lcp  # v4.14  # Testordner: eine Quelle der Anschlussliste
+            for cp in _lcp():  # v4.14
                 if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v4.14
                     continue  # v4.14
                 t = _M07.Classify_Port(cp)  # v4.14

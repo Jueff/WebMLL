@@ -1,0 +1,316 @@
+# Datei-Version: 1.06 (2026-12-19) - fake_start.py
+# 1.06: Durchsicht von Design und Umsetzung:
+#       - Die Schleife, die den Anschluss bedient, endet bei einem Fehler mit Meldung und Traceback (vorher starb der Thread still, das
+#         Fake blieb als stummer Prozess stehen). Ein Anschluss, der sich nicht oeffnen laesst, meldet das im Klartext.
+#       - Die Signatur aus Configuration/dyn/mllcfg.bin wird nur uebernommen, wenn seit dem letzten Reset wirklich Flash beschrieben wurde
+#         (sig_nach_flash). Vorher geschah das bei jeder RTS-Flanke, auch beim blossen Oeffnen durch webMLL: dann passte die Firmware immer
+#         und der Weg 'Firmware weicht ab, Programm wird hochgeladen' liess sich nicht pruefen. Neue Signatur zum Testen: --sig oder neu starten.
+#       - Ein DTR-Reset (Gegenseite oeffnet den Anschluss) wirkt nur bei Nano und ESP32/S3 (Geraete mit Auto-Reset), nicht beim Pico.
+#       - Das ROM-Protokoll (0xC0) gilt nur bei ESP32/S3 (vorher auch beim Pico: ein 0xC0 im Text schaltete ihn auf SLIP).
+#       - com0com meldet die Baudrate der Gegenseite nicht (gemessen: sie bleibt 115200). Das Fake prueft sie deshalb nicht: der Bootloader
+#         des Nano antwortet auf jede Baudrate (vorher antwortete nano_old ueber com0com nie, nano_new auch bei falscher Baudrate).
+#       - --guru nur bei ESP32-Arten. Beim Beenden (Strg+C, Strg+Pause, SIGTERM) wird der eigene Eintrag in com0com_test_namen.json entfernt.
+# 1.05: --fw ungeprueft: der Wert wird als type in ~MLLINFO gemeldet (Standard LICHTMASCHINE). Servo-Software: --fw PICOSERVO.
+# 1.04: Der Pico bekommt den Namen 'Raspberry Pi Pico (com0com, nur Test)' im Partnerport (Erkennung wie ein echter Pico).
+#   python fake_start.py --type pico --port COM40                 (LichtMaschine, Standard)
+#   python fake_start.py --type pico --port COM40 --fw PICOSERVO  (Servo-Software)
+#   python fake_start.py --type pico --port COM40 --fw MEINGERAET (beliebiger Typ)
+# 1.03: Ohne --sig liest das Fake die Signatur bei jedem RTS-Reset (Hochladen, Hard Reset) neu aus Configuration/dyn/mllcfg.bin.
+#       Aendert sich die Signatur, wird die gespeicherte Konfiguration geloescht (wie nach dem Neu-Hochladen mit Dateisystem-Reset).
+#       Vorher hatte das Fake die Signatur des Starts behalten: nach einem neuen Hochladen passte sie nicht mehr.
+# 1.02: ESP32: RTS-Flanke der Gegenseite (com0com: RTS -> CTS) setzt das ROM-Protokoll zurueck. Nach dem Hochladen
+#       (esptool Hard Reset ueber RTS) blieb das Fake sonst im SLIP-Modus und antwortete nicht auf ~MLLCFG INFO.
+# 1.01 (2026-12-16) - fake_start.py
+# 1.01: --sig: Signatur der Firmware fuer ~MLLCFG INFO. Ohne Angabe wird sie aus Configuration/dyn/mllcfg.bin gelesen (Offset 36, 16 Zeichen),
+#       weil die Firmware dieselbe Signatur im Konfigurationskopf verlangt.
+# Testwerkzeug (nur Testordner, nicht fuer einen PR): startet ein Fake-Geraet an einem COM-Port (z. B. COM40 eines
+# com0com-Paares). Das Gegenstueck (z. B. avrdude oder webMLL) spricht auf dem anderen Ende des Paares (COM41).
+# Beenden mit Strg+C.
+#   python fake_start.py --type nano_new --port COM40
+#   python fake_start.py --type esp32 --port COM40 --ver 6.36
+import argparse
+import os
+import signal
+import sys
+import threading
+import time
+import traceback
+
+import serial
+
+import fake_geraete as FG
+
+
+def hexdump(richtung, data):
+    """Hexdump wie im Debugger: je Zeile 16 Bytes als Hex, dahinter die ASCII-Zeichen (nicht druckbar: Punkt)."""
+    zeilen = []
+    for start in range(0, len(data), 16):
+        teil = bytes(data[start:start + 16])
+        hexteil = " ".join("%02x" % b for b in teil)
+        ascii_teil = "".join(chr(b) if 32 <= b < 127 else "." for b in teil)
+        zeilen.append("%s %04x  %-47s  %s" % (richtung, start, hexteil, ascii_teil))
+    return "\n".join(zeilen)
+
+
+# v1.02: Absturzmeldung eines ESP32 (Guru Meditation, danach Reset mit der Boot-ROM-Zeile) wie auf dem UART
+ABSTURZ_TEXT = (b"\r\nGuru Meditation Error: Core 1 panic'ed (LoadProhibited). Exception was unhandled.\r\n"
+                b"Core 1 register dump:\r\n"
+                b"PC      : 0x400d1234  PS      : 0x00060330  A0      : 0x800d5678  A1      : 0x3ffb1f70\r\n"
+                b"Backtrace: 0x400d1234:0x3ffb1f50 0x400d5678:0x3ffb1f70\r\n"
+                b"\r\nrst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\n")
+
+NAMEN_JE_ART = {  # v1.01: Beschreibung des Partnerports fuer webMLL (Erkennung wie bei einem echten Geraet)
+    "nano": "USB-SERIAL CH340 (com0com, nur Test)",
+    "esp32": "CP2102 USB to UART (com0com, nur Test)",
+    "pico": "Raspberry Pi Pico (com0com, nur Test)",  # v1.04
+}
+
+
+def _art_gruppe(art):
+    """nano_old, nano_new, nano_full -> 'nano'; esp32, esp32s3, esp32_ohne_cfg -> 'esp32'; pico -> 'pico'; sonst None (kein Eintrag)."""
+    if art.startswith("nano"):
+        return "nano"
+    if art.startswith("esp32"):
+        return "esp32"
+    if art == "pico":  # v1.04
+        return "pico"
+    return None
+
+
+def _partner_port(port):
+    """Der Partner im com0com-Paar: CNCA<n> (COM40) gehoert zu CNCB<n> (COM41). Liefert None, wenn kein Paar gefunden wird."""
+    import json
+    import re
+    import subprocess
+    befehl = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+              "Get-CimInstance Win32_SerialPort | Select-Object DeviceID, Name | ConvertTo-Json -Compress")
+    try:
+        lauf = subprocess.run(["powershell", "-NoProfile", "-Command", befehl],
+                              capture_output=True, timeout=20)
+        ausgabe = (lauf.stdout or b"").decode("utf-8", errors="replace")  # Windows-Ausgabe: Umlaute nicht cp1252-kompatibel
+        eintraege = json.loads(ausgabe) if ausgabe.strip() else []
+    except Exception as e:  # noqa: BLE001
+        print("Partnerport nicht ermittelt: %s" % e, flush=True)
+        return None
+    if isinstance(eintraege, dict):
+        eintraege = [eintraege]
+    for e in eintraege:
+        m = re.search(r"CNC([AB])(\d+)\s*\((COM\d+)\)", str(e.get("Name", "")))
+        if m and m.group(3).upper() == port.upper():
+            seite = "B" if m.group(1) == "A" else "A"
+            for f in eintraege:
+                m2 = re.search(r"CNC%s%s\s*\((COM\d+)\)" % (seite, m.group(2)), str(f.get("Name", "")))
+                if m2:
+                    return m2.group(1).upper()
+    return None
+
+
+def _namen_datei():
+    """Datei com0com_test_namen.json im Datenordner von webMLL (userdata.data_dir: MLL_DATA_DIR, sonst der Standardordner)."""
+    import userdata
+    return os.path.join(userdata.data_dir(), "com0com_test_namen.json")
+
+
+def _namen_eintragen(partner, text):
+    """Setzt den Eintrag fuer den Partnerport in com0com_test_namen.json (andere Eintraege bleiben). Gibt True bei Erfolg."""
+    import json
+    datei = _namen_datei()
+    if not datei or not partner:
+        return False
+    namen = {}
+    if os.path.isfile(datei):
+        try:
+            with open(datei, encoding="utf-8") as f:
+                namen = json.load(f)
+        except Exception:  # noqa: BLE001
+            namen = {}
+    if text is None:
+        namen.pop(partner, None)
+    else:
+        namen[partner] = text
+    tmp = datei + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
+        json.dump(namen, f, ensure_ascii=False)
+    os.replace(tmp, datei)
+    return True
+
+
+CFG_BLOB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration", "dyn", "mllcfg.bin")
+
+
+def _sig_aus_blob(pfad=CFG_BLOB):
+    """Signatur aus dem Konfigurationskopf (Offset 36, 16 Zeichen), None wenn die Datei fehlt oder zu kurz ist."""
+    try:
+        with open(pfad, "rb") as f:
+            kopf = f.read(FG.CFG_SIG_OFS + FG.CFG_SIG_LEN)
+    except OSError:
+        return None
+    if len(kopf) < FG.CFG_SIG_OFS + FG.CFG_SIG_LEN:
+        return None
+    return kopf[FG.CFG_SIG_OFS:].decode("ascii", errors="replace")
+
+
+def sig_nach_flash(dev, sig_fest, laden=None):
+    """Nach dem Hochladen (seit dem letzten Reset wurde Flash beschrieben) laeuft die neue Firmware: ihre Signatur steht in mllcfg.bin.
+    Ohne --sig (sig_fest leer) uebernimmt das Fake sie; die gespeicherte Konfiguration ist dann weg (Dateisystem der neuen Firmware).
+    Ohne beschriebenen Flash aendert sich nichts. Gibt die neue Signatur zurueck, sonst None."""
+    if not dev.esp_geschrieben:
+        return None
+    dev.esp_geschrieben = False
+    if sig_fest:
+        return None
+    sig_neu = (laden or _sig_aus_blob)()
+    if sig_neu and sig_neu != dev.sig:
+        dev.sig = sig_neu
+        dev.cfg_store = None
+        return sig_neu
+    return None
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Fake-Geraet an einem COM-Port starten")
+    parser.add_argument("--type", dest="art", default="nano_new", choices=sorted(FG.KINDS), help="Art des Geraets")
+    parser.add_argument("--port", required=True, help="COM-Port des Fake, z. B. COM40")
+    parser.add_argument("--ver", default="6.36", help="Firmware-Version, die das Fake meldet")
+    parser.add_argument("--boot-window", type=float, default=None,
+                        help="Sekunden des Bootloader-Fensters nach dem Start (Standard %s)" % FG.BOOT_WINDOW)
+    parser.add_argument("--boot", action="store_true",
+                        help="Bootloader-Pakete als Hex protokollieren (ohne diesen Schalter keine Hex-Ausgabe)")
+    parser.add_argument("--fw", default="LICHTMASCHINE",
+                        help="Nur Pico: Typ in ~MLLINFO, ungeprueft uebernommen. Standard LICHTMASCHINE; Servo-Software: PICOSERVO")  # v1.04/v1.05
+    parser.add_argument("--sig", default=None,
+                        help="Signatur der Firmware (16 Zeichen). Standard: aus Configuration/dyn/mllcfg.bin, sonst FAKE")
+    parser.add_argument("--guru", dest="absturz", action="store_true",
+                        help="ESP32: nach der ersten Antwort auf ~MLLINFO/~MLLCFG eine Absturzmeldung (Guru Meditation) senden und danach stumm bleiben")
+    args = parser.parse_args(argv)
+
+    if args.boot_window is not None:
+        FG.BOOT_WINDOW = args.boot_window
+    sig = args.sig or _sig_aus_blob()
+    if sig and len(sig) != FG.CFG_SIG_LEN:
+        parser.error("--sig braucht genau %d Zeichen" % FG.CFG_SIG_LEN)
+    if args.fw != "LICHTMASCHINE" and args.art != "pico":  # v1.04
+        parser.error("--fw gilt nur fuer --type pico")
+    if args.absturz and not args.art.startswith("esp32"):  # v1.06
+        parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_ohne_cfg)")
+    dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw)  # v1.04/v1.05: --fw ungeprueft
+    gruppe = _art_gruppe(args.art)  # v1.06: vor der Schleife, die ihn braucht
+    if args.art.startswith("esp32") or (args.art == "pico" and dev.fw == "LICHTMASCHINE"):
+        print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard FAKE"), flush=True)
+    try:
+        seite = serial.Serial(args.port, 115200, timeout=0.05)
+    except serial.SerialException as e:  # v1.06: Klartext statt Traceback (Port belegt, nicht vorhanden)
+        print("Anschluss %s laesst sich nicht oeffnen: %s" % (args.port, e), file=sys.stderr, flush=True)
+        return 1
+    print("Fake '%s' (%s) auf %s, Version %s (Strg+C beendet)" % (args.art, dev.fw, args.port, args.ver), flush=True)  # v1.04: Firmwaretyp
+    if dev.nano:
+        print("Hinweis: com0com meldet die Baudrate der Gegenseite nicht, das Fake prueft sie nicht (Bootloader %d Baud)." % dev.speed, flush=True)
+
+    abgestuerzt = [False]  # v1.02: --absturz: nach der Absturzmeldung antwortet das Fake nicht mehr
+    letzte = bytearray()  # v1.03: die letzten Bytes des Empfangs (webMLL sendet den Befehl Zeichen fuer Zeichen)
+    beenden = threading.Event()  # v1.06: die Schleife ist zu Ende (Fehler); das Hauptprogramm beendet sich dann
+
+    def schleife():
+        letzter_dsr = False
+        letzter_cts = False
+        boot_antwort = True  # die Boot-ROM-Zeile 'rst:...' beim Start gehoert zu den Boot-Meldungen
+        while not beenden.is_set():
+            # DTR der Gegenseite (COM41) erscheint hier als DSR: steigende Flanke = Reset wie beim echten Nano (Bootloader-Fenster).
+            # Nur Geraete mit Auto-Reset (Nano, ESP32/S3) reagieren, der Pico nicht.
+            dsr = bool(seite.dsr)
+            if dsr and not letzter_dsr and (dev.nano or dev.reset_on_open):
+                print("DTR-Reset erkannt%s" % (": Bootloader-Fenster" if dev.nano else ""), flush=True)
+                dev.reset()
+                boot_antwort = True  # die Boot-ROM-Zeile nach dem Reset ist eine Boot-Meldung
+            letzter_dsr = dsr
+            # RTS der Gegenseite erscheint hier als CTS (com0com): esptool setzt damit den ESP32 zurueck (Hard Reset nach dem Hochladen).
+            # Nur nach esptool-Verkehr (ROM-Bootloader aktiv oder Flash beschrieben); das blosse Oeffnen durch webMLL setzt nichts zurueck.
+            cts = bool(seite.cts)
+            if cts != letzter_cts and not dev.nano and (dev.esp_rom or dev.esp_geschrieben):
+                sig_neu = sig_nach_flash(dev, args.sig)  # v1.06: nur nach beschriebenem Flash
+                if sig_neu:
+                    print("Signatur der Firmware jetzt %s (aus mllcfg.bin), gespeicherte Konfiguration geloescht" % sig_neu, flush=True)
+                print("RTS-Reset erkannt: ROM-Bootloader verlassen, Anwendung startet", flush=True)
+                dev.reset()
+                boot_antwort = True
+            letzter_cts = cts
+            # pyserial read(n) wartet auf n Bytes oder den Timeout: nur lesen, was schon da ist (sonst 50 ms je Paket)
+            wartend = seite.in_waiting
+            data = seite.read(wartend if wartend else 1)
+            if data and abgestuerzt[0]:
+                continue  # nach dem Absturz antwortet das Geraet nicht mehr
+            if data:
+                # Bootloader: Nano im STK500-Fenster, ESP32 im ROM-Bootloader (SLIP-Rahmen 0xC0 oder schon aktiv)
+                boot = dev.in_bootloader() or dev.esp_rom or (dev.is_esp and b"\xc0" in data)
+                if boot:
+                    time.sleep(0.005)  # Pause je Bootloader-Paket: simuliert das Schreiben ins Flash
+                # Bootloader-Pakete nur mit --boot ausgeben, den Rest der Kommunikation immer
+                if args.boot or not boot:
+                    print(hexdump("<-", data), flush=True)
+                # die Baudrate der Gegenseite ist ueber com0com nicht zu sehen: der Bootloader nimmt die eigene (v1.06)
+                dev.receive(data, dev.speed or seite.baudrate)
+                letzte.extend(data); del letzte[:-64]  # v1.03
+                boot_antwort = boot
+            if dev.rx:
+                if args.boot or not boot_antwort:
+                    print(hexdump("->", bytes(dev.rx)), flush=True)
+                seite.write(bytes(dev.rx))
+                dev.rx.clear()
+                # v1.02: --absturz: die Verbindung ist mit der Antwort auf ~MLLINFO/~MLLCFG hergestellt, danach der Absturz
+                if args.absturz and gruppe == "esp32" and not abgestuerzt[0] and (b"~MLLINFO" in letzte or b"~MLLCFG" in letzte):  # v1.03
+                    abgestuerzt[0] = True
+                    time.sleep(0.2)
+                    seite.write(ABSTURZ_TEXT)
+                    print("Guru-Meldung gesendet (--guru): das Geraet antwortet nicht mehr", flush=True)
+
+    fehler = []  # v1.06: gefuellt, wenn die Schleife mit einem Fehler endet (Rueckgabewert 1)
+
+    def pumpe():
+        try:
+            schleife()
+        except Exception as e:  # noqa: BLE001
+            fehler.append(e)
+            print("FEHLER im Fake, es beendet sich:", flush=True)  # v1.06: nicht mehr still als Zombie weiterlaufen
+            traceback.print_exc()
+        finally:
+            beenden.set()
+
+    # Beschreibung des Partnerports eintragen, damit webMLL das Fake als Nano, ESP32 oder Pico erkennt
+    partner = None
+    eingetragen = False
+    if gruppe:
+        partner = _partner_port(args.port)
+        if partner:
+            eingetragen = _namen_eintragen(partner, NAMEN_JE_ART[gruppe])
+            print("webMLL-Anschluss %s: Name '%s' eingetragen (%s)" % (partner, NAMEN_JE_ART[gruppe], _namen_datei()), flush=True)
+        else:
+            print("Kein com0com-Partner zu %s gefunden: kein Name eingetragen" % args.port, flush=True)
+
+    def _beenden_signal(signum, frame):
+        raise KeyboardInterrupt  # v1.06: wie Strg+C, damit der Name wieder entfernt wird
+
+    for signame in ("SIGTERM", "SIGBREAK"):
+        if hasattr(signal, signame):
+            try:
+                signal.signal(getattr(signal, signame), _beenden_signal)
+            except ValueError:  # nicht im Hauptthread
+                pass
+
+    threading.Thread(target=pumpe, daemon=True).start()
+    dev.reset()  # Bootloader-Fenster frisch oeffnen, wie nach einem Reset
+    try:
+        while not beenden.wait(0.5):
+            pass
+    except KeyboardInterrupt:
+        print("beendet", flush=True)
+    finally:
+        beenden.set()
+        seite.close()
+        if eingetragen:
+            _namen_eintragen(partner, None)  # eigenen Eintrag wieder entfernen
+            print("Name fuer %s entfernt" % partner, flush=True)
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,12 +1,14 @@
-# Datei-Version: 1.03 (2026-12-17) - serial_transport.py
+# Datei-Version: 1.05 (2026-12-20) - serial_transport.py (Testordner)
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.03
-# Last Update:    2026-12-17
+# Version:        1.05
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-20  Testordner: list_com_ports ist die einzige Quelle der Anschlussliste (pyserial plus com0com-Testports aus der Registry, nur mit com0com_test_namen.json); com0com_registry, com0com_names, com0com_extra, testfake_ports. Zeilen mit '# v1.05'
+#   1.04  2026-12-20  signal_text haengt den ESP32-Hinweis nicht mehr an (fuer Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
 #   1.02  2026-12-16  locked_call: Aufruf unter PORT_ACCESS_LOCK (Chip-Prüfung mit esptool in der Geräteauswahl, web_form_comport 1.60). Ident, Verbinden und Chip-Prüfung teilen sich damit eine Sperre. Zeilen mit '# v1.02'
 #   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
@@ -42,6 +44,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import os  # v1.05
 import queue
 import re
 import sys
@@ -470,6 +473,88 @@ def close_port(ser, dtr_on: bool) -> None:
     ser.close()
 
 
+# ------------------------------------------------------------------------------------------ Anschlussliste (eine Quelle)  # v1.05
+def com0com_registry() -> dict:  # v1.05
+    """Anschluesse aus HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM, {Name: 'COMn'}. pyserial zaehlt die com0com-Ports nicht auf, die Registry schon. Nur Windows, sonst {}."""  # v1.05
+    if os.name != "nt":  # v1.05
+        return {}  # v1.05
+    try:  # v1.05
+        import winreg  # v1.05
+        werte = {}  # v1.05
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:  # v1.05
+            i = 0  # v1.05
+            while True:  # v1.05
+                try:  # v1.05
+                    name, value, _typ = winreg.EnumValue(key, i)  # v1.05
+                except OSError:  # v1.05
+                    break  # v1.05
+                werte[str(name)] = str(value)  # v1.05
+                i += 1  # v1.05
+        return werte  # v1.05
+    except OSError:  # v1.05
+        return {}  # v1.05
+
+
+def com0com_names() -> dict:  # v1.05
+    """Beschreibungen der Testanschluesse aus com0com_test_namen.json im Datenordner {COMn: Text}; fehlt die Datei oder ist sie leer, {} (dann ist die Testfunktion aus)."""  # v1.05
+    import json  # v1.05
+    try:  # v1.05
+        import userdata  # v1.05
+        with open(os.path.join(userdata.data_dir(), "com0com_test_namen.json"), encoding="utf-8") as f:  # v1.05
+            daten = json.load(f)  # v1.05
+    except Exception:                                          # noqa: BLE001  # v1.05
+        return {}  # v1.05
+    if not isinstance(daten, dict):  # v1.05
+        return {}  # v1.05
+    return {str(k).upper(): str(v) for k, v in daten.items()}  # v1.05
+
+
+def com0com_extra(known) -> list:  # v1.05
+    """com0com-Ports der Registry, die in known (Liste von ListPortInfo) fehlen, als ListPortInfo. Nur mit Eintraegen in com0com_test_namen.json, sonst []."""  # v1.05
+    paare = sorted((k, str(v).upper()) for k, v in com0com_registry().items() if "com0com" in k.lower())  # v1.05: zuerst die Registry (billig, ohne Nebenwirkung): ohne com0com bleibt es bei pyserial
+    if not paare:  # v1.05
+        return []  # v1.05
+    namen = com0com_names()  # v1.05: erst jetzt der Datenordner (userdata.data_dir legt ihn an)
+    if not namen:  # v1.05
+        return []  # v1.05
+    from serial.tools.list_ports_common import ListPortInfo  # v1.05
+    vorhanden = {str(p.device).upper() for p in known}  # v1.05
+    res = []  # v1.05
+    for key, port in paare:  # v1.05
+        if port in vorhanden:  # v1.05
+            continue  # v1.05
+        info = ListPortInfo(port, skip_link_detection=True)  # v1.05
+        info.description = namen.get(port, "com0com (virtuell)")  # v1.05
+        info.hwid = "com0com"  # v1.05: keine USB-Kennung (vid None): nur mit 'Unbekannte Ports anzeigen'
+        res.append(info)  # v1.05
+        vorhanden.add(port)  # v1.05
+    return res  # v1.05
+
+
+def testfake_ports() -> set:  # v1.05
+    """Ports aus com0com_test_namen.json, die in der Registry wirklich zu com0com gehoeren (webMLL-Seite der Fake-Paare). Ein veralteter Eintrag trifft nie ein echtes Geraet."""  # v1.05
+    try:  # v1.05: im Upload-Ablauf darf die Testfunktion nie einen Fehler ausloesen
+        com0com = {str(v).upper() for k, v in com0com_registry().items() if "com0com" in k.lower()}  # v1.05: zuerst die Registry (ohne com0com: sofort leer, kein Zugriff auf den Datenordner)
+        if not com0com:  # v1.05
+            return set()  # v1.05
+        return set(com0com_names()) & com0com  # v1.05
+    except Exception:                                          # noqa: BLE001  # v1.05
+        return set()  # v1.05
+
+
+def list_com_ports(include_links=False) -> list:  # v1.05
+    """Die Anschlussliste von webMLL (ListPortInfo): pyserial plus die com0com-Testports. Die einzige Stelle, die Anschluesse ermittelt; ohne com0com_test_namen.json genau pyserial."""  # v1.05
+    modul = sys.modules.get("serial.tools.list_ports")  # v1.05: das geladene Modul, nicht 'from serial.tools import ...' (Tests ersetzen sys.modules['serial'] durch einen Platzhalter und patchen das echte Modul)
+    if modul is None:  # v1.05
+        import serial.tools.list_ports as modul  # v1.05
+    echte = list(modul.comports(include_links=include_links))  # v1.05: Zugriff beim Aufruf (Tests ersetzen comports)
+    try:  # v1.05: die Testfunktion darf die Liste der echten Anschluesse nie stoeren
+        return echte + com0com_extra(echte)  # v1.05
+    except Exception:                                          # noqa: BLE001  # v1.05
+        logger.debug("com0com-Testports nicht ermittelt", exc_info=True)  # v1.05
+        return echte  # v1.05
+
+
 # ------------------------------------------------------------------------------------------ Protokoll der Steuerleitungen
 def _level(value) -> str:
     return "?" if value is None else ("1" if value else "0")
@@ -490,7 +575,7 @@ def esp32_reset_hint(dtr, rts) -> str:
 
 def signal_text(ser) -> str:
     """Zustand der Steuerleitungen eines seriellen Anschlusses als Text für das Protokoll, zum Beispiel
-    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0  => ESP32 (übliche Schaltung): läuft'.
+    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0'.  # v1.04
     DTR und RTS sind die Werte, die das Programm gesetzt hat (pyserial merkt sie sich); was der Treiber beim Öffnen und Schließen wirklich an die Leitungen legt,
     sieht man daran nicht. CTS, DSR, RI und CD liest pyserial vom Anschluss (nur bei offenem Anschluss, sonst '?'). 1 = Leitung aktiv (im RS232-Sinn; am Pin liegt dann Low).
     Netzwerkverbindungen (WLAN) haben keine Steuerleitungen."""
@@ -510,9 +595,8 @@ def signal_text(ser) -> str:
             values[name] = bool(getattr(ser, name)) if is_open else None
         except Exception:                                      # noqa: BLE001
             values[name] = None
-    return "DTR=%s RTS=%s | CTS=%s DSR=%s RI=%s CD=%s%s" % (
-        _level(values["dtr"]), _level(values["rts"]), _level(values["cts"]), _level(values["dsr"]), _level(values["ri"]), _level(values["cd"]),
-        esp32_reset_hint(values["dtr"], values["rts"]))
+    return "DTR=%s RTS=%s | CTS=%s DSR=%s RI=%s CD=%s" % (  # v1.04: ohne ESP32-Hinweis
+        _level(values["dtr"]), _level(values["rts"]), _level(values["cts"]), _level(values["dsr"]), _level(values["ri"]), _level(values["cd"]))
 
 
 # ------------------------------------------------------------------------------------------ Zeitgeber

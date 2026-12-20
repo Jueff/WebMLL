@@ -53,8 +53,8 @@ def _hex4(value):
 
 def _ports():
     try:
-        from serial.tools import list_ports
-        return list(list_ports.comports(include_links=False))
+        from serial_transport import list_com_ports  # Testordner: eine Quelle der Anschlussliste
+        return list_com_ports()
     except Exception:                                  # noqa: BLE001
         logger.warning("Liste der USB Geraete: Anschluesse nicht lesbar", exc_info=True)
         return []

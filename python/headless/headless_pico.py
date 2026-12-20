@@ -350,7 +350,7 @@ def find_boot_drives(print_debug: bool = False, automount: bool = True) -> list:
 def find_pico_serial_ports() -> list:
     """Serielle Anschluesse von Geraeten mit der Hersteller-Kennung des Raspberry Pi (0x2E8A), zum Beispiel /dev/ttyACM0"""
     try:
-        ports = HOOKS["list_ports"]() if HOOKS["list_ports"] else __import__("serial.tools.list_ports", fromlist=["comports"]).comports()
+        ports = HOOKS["list_ports"]() if HOOKS["list_ports"] else __import__("serial_transport").list_com_ports()
     except Exception:                                                  # noqa: BLE001
         return []
     return [p.device for p in ports if getattr(p, "vid", None) == 0x2E8A]

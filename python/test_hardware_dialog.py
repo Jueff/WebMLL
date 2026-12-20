@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-15) - test_hardware_dialog.py
+# Datei-Version: 1.04 (2026-12-20) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.03
-# Last Update:    2026-12-15
+# Version:        1.04
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-20  Die Anschlussliste kommt aus serial_transport.list_com_ports (eine Quelle): der Test ersetzt sie dort, sonst sieht der Dialog die echten Anschluesse des Rechners. Zeilen mit '# die Anschlussliste hat eine Quelle'
 #   1.03  2026-12-15  Offline-Zeile des gespeicherten Anschlusses nur ohne angeschlossenes waehlbares Geraet (web_form_comport 1.58). Zeilen mit '# v6.32'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Port-Tests an web_form_comport 1.52 angepasst (nur Geraete des Typs des Blattes); Ersatzwerte fuer die Firmware-Info (_info, _boot), die seit 1.18/1.43 fehlten
@@ -84,7 +85,8 @@ class PortDialogTests(unittest.TestCase):
         import proggen.M07_COM_Port_New as N
         self.patches = [mock.patch.object(N, "Ident_Send_Keepalive", lambda p: None),
                         mock.patch.object(N, "_Ident_Send_Cmd", lambda *a: None),
-                        mock.patch.object(N, "_Ident_Board", lambda: None)]
+                        mock.patch.object(N, "_Ident_Board", lambda: None),
+                        mock.patch("serial_transport.list_com_ports", lambda include_links=False: FakeM07.ports)]  # die Anschlussliste hat eine Quelle (serial_transport.list_com_ports): ohne diese Zeile sieht der Dialog die echten Anschluesse des Rechners
         for p in self.patches:
             p.start()
         FakeM07.ports = [port("COM3", 0x1A86), port("COM5", 0x2E8A), port("COM9", 0x10C4), port("COM12", 0x9999)]

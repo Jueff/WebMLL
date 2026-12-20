@@ -1201,8 +1201,8 @@ def make_class(Base):
             offline = False
             if port:
                 try:  # ist der gespeicherte Anschluss gerade am USB zu finden?
-                    from serial.tools import list_ports as _lp
-                    offline = port.upper() not in {str(c.device).upper() for c in _lp.comports(include_links=False)}
+                    import serial_transport as _ST  # Testordner: eine Quelle der Anschlussliste
+                    offline = port.upper() not in {str(c.device).upper() for c in _ST.list_com_ports()}
                 except Exception:                                  # noqa: BLE001
                     logger.debug("Anschlussliste nicht lesbar", exc_info=True)
             if not port:
@@ -1574,8 +1574,8 @@ def make_class(Base):
                 logger.debug("Trennen vor dem Erkennen fehlgeschlagen", exc_info=True)  # v1.25
             cands = []  # v1.26: [(Anschluss, Typ)]
             try:  # v1.26
-                from serial.tools import list_ports as portlist  # v1.26
-                for cp in portlist.comports(include_links=False):  # v1.26
+                import serial_transport as _ST  # v1.26  # Testordner: eine Quelle der Anschlussliste
+                for cp in _ST.list_com_ports():  # v1.26
                     if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.26
                         continue  # v1.26
                     t = M07.Classify_Port(cp)  # v1.26
@@ -1619,7 +1619,8 @@ def make_class(Base):
             if typ == "ESP32":  # v1.26
                 # new_board = M02.BOARD_ESP32  # v1.26  # v1.97 (entfallen)
                 from headless import headless_usb_detect as UD  # v1.97
-                chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung
+                import serial_transport as _ST  # Testordner
+                chip = UD.chip_for_device(dev, comports=_ST.list_com_ports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung
                 if chip == "ESP32S3_USB":  # v1.97: ESP32-S3 am nativen USB-Anschluss
                     new_board = M02.BOARD_ESP32S3_USB  # v1.97
                 elif chip == "ESP32S3":  # v1.97: ESP32-S3 am UART-Anschluss

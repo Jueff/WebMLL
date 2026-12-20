@@ -1,4 +1,5 @@
 # Datei-Version: 1.21 (2026-12-19) - headless_esp32_ota.py
+# 1.21: Testordner: Fake-Geraete (com0com_test_namen.json) ohne Loeschen des Dateisystems; Zeilen mit '# v1.21'
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
@@ -469,6 +470,10 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
     if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.14
         return False  # v1.14
     port = port.upper() if port[:3].upper() == "COM" else port  # v1.14
+    import serial_transport as _ST  # v1.21 (Testordner)
+    if port.upper() in _ST.testfake_ports():  # v1.21 (Testordner): ein Fake hat kein Dateisystem, das esptool loeschen kann (erase_region/read_flash brauchen den Stub)
+        report("Testgeraet (Fake): Dateisystem wird nicht geloescht")  # v1.21
+        return False  # v1.21
     _core, tool = _esptool_tools(pio)  # v1.14
     # base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]  # v1.14  # v1.20 (entfallen)
     base = [*tool, "--chip", chip, "--port", port, "--baud", "460800"]  # v1.14  # v1.20

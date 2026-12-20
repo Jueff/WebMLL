@@ -111,6 +111,7 @@ import textwrap
 import threading  # v1.30
 
 from _web import web_dialogs as wd
+import serial_transport as ST  # Testordner: eine Quelle der Anschlussliste (list_com_ports)
 try:  # v1.54
     from _web.web_i18n import tr as _wtr  # v1.54: Uebersetzer der Oberflaeche (Katalog csv/Web_Languages.csv) fuer neue Texte
 except ImportError:                                   # aeltere Installation ohne web_i18n.py  # v1.54
@@ -724,7 +725,7 @@ def make_class(Base):
             chips_ = {}  # v1.59: Anschluss -> Chip der LichtMaschine Pro (ESP32, ESP32S3, ESP32S3_USB; leer = unbekannt)
             types_ = {}  # v1.61: Anschluss -> Typen laut USB-Kennung
             try:
-                for cp in M07.portlist.comports(include_links=False):
+                for cp in ST.list_com_ports():  # Testordner: eine Quelle der Anschlussliste
                     if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):
                         continue                                            # Linux: Platzhalter ohne Geraet
                     usb = ("%04X:%04X" % (cp.vid, cp.pid)) if cp.vid is not None and cp.pid is not None else ""  # v1.20: USB-ID wie VID:PID
@@ -1084,7 +1085,7 @@ def make_class(Base):
                 return False  # v1.59
             try:  # v1.59
                 from headless import headless_usb_detect as UD  # v1.59
-                chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.59: ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)
+                chip = UD.chip_for_device(dev, comports=ST.list_com_ports)  # v1.59: ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)
                 if UD.s3_enabled() and self._device_platform(dev) == "ESP32S3" and not str(chip).startswith("ESP32S3"):  # v1.59: nur mit der Einstellung ESP32-S3 Unterstuetzung; die Firmware meldet ESP32S3, die USB-Kennung nicht: S3 am UART-Anschluss (USB-UART-Bruecke)
                     chip = "ESP32S3"  # v1.59
                 want = M02.ESP32_Board_for_chip(chip)  # v1.59

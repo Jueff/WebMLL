@@ -68,7 +68,7 @@ def s3_enabled():  # v1.04
 
 DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_Nano_Like_Device, web_serial.port_type, web_form_comport._classify_group
     "PICO": {"priority": 1, "filters": [{"vid": "2E8A"}, {"vid": "239A", "pid": "813D"},
-                                        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}]},
+                                        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}, {"text": ["Raspberry Pi Pico"]}]},  # Testordner: Textfilter wie bei ESP32 (com0com-Namen)
     # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)
     "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True}]},  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
     # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},  # v1.04 (entfallen)
@@ -295,8 +295,8 @@ def chip_for_device(device, base_dir=None, comports=None):  # v1.04
     """chip_for_port zum Namen eines Anschlusses (COM24, /dev/ttyACM0), mit der esptool-Pruefung (apply_verified); '' wenn der Anschluss nicht gefunden wird. comports: Funktion, die die Anschlussliste liefert (Standard: pyserial)"""  # v1.04
     try:  # v1.04
         if comports is None:  # v1.04
-            from serial.tools import list_ports  # v1.04
-            comports = list_ports.comports  # v1.04
+            from serial_transport import list_com_ports  # v1.04  # Testordner: eine Quelle der Anschlussliste
+            comports = list_com_ports  # v1.04
         for cp in comports(include_links=False):  # v1.04
             if str(cp.device).upper() == str(device).upper():  # v1.04
                 return apply_verified(cp.device, chip_for_port(cp, base_dir))  # v1.04

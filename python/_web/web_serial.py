@@ -247,8 +247,8 @@ class TcpPort:
 def list_serial_ports() -> list[tuple[str, str]]:
     """[(Port, Beschreibung)] der angeschlossenen seriellen Geraete."""
     try:
-        from serial.tools import list_ports
-        return [(p.device, p.description or "") for p in list_ports.comports()]
+        from serial_transport import list_com_ports
+        return [(p.device, p.description or "") for p in list_com_ports()]
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -306,8 +306,8 @@ def chip_check_needed(port) -> bool:  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
             return False  # v1.44
-        from serial.tools import list_ports  # v1.44
-        for p in list_ports.comports(include_links=False):  # v1.44
+        from serial_transport import list_com_ports  # v1.44
+        for p in list_com_ports():  # v1.44
             if str(p.device).upper() == key:  # v1.44
                 return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44
     except Exception:                                      # noqa: BLE001  # v1.44
@@ -354,8 +354,8 @@ def describe_port(p) -> str:
 def list_serial_ports_typed() -> list[tuple[str, str]]:
     """[(Port, Text)] mit bekanntem Typ und Untertyp (describe_port); Reihenfolge wie list_serial_ports"""
     try:
-        from serial.tools import list_ports
-        return [(p.device, describe_port(p)) for p in list_ports.comports()]
+        from serial_transport import list_com_ports
+        return [(p.device, describe_port(p)) for p in list_com_ports()]
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -512,8 +512,8 @@ class SerialMixin:
 
     def _port_present(self, port):  # v1.27
         try:
-            from serial.tools import list_ports
-            return any(str(p.device).upper() == str(port).upper() for p in list_ports.comports())
+            from serial_transport import list_com_ports
+            return any(str(p.device).upper() == str(port).upper() for p in list_com_ports())
         except Exception:                                          # noqa: BLE001
             return False
 
@@ -835,8 +835,8 @@ class SerialMixin:
     def _port_info_text(port) -> str:  # v1.39
         """USB-Daten des Anschlusses für das Protokoll (Typ, Chip, USB-Kennung, Beschreibung des Treibers), zum Beispiel 'COM3 – ESP32 (CP2102, 10C4:EA60); Silicon Labs CP210x USB to UART Bridge (COM3)'."""  # v1.39
         try:  # v1.39
-            from serial.tools import list_ports  # v1.39
-            for p in list_ports.comports():  # v1.39
+            from serial_transport import list_com_ports  # v1.39
+            for p in list_com_ports():  # v1.39
                 if str(p.device).upper() == str(port).upper():  # v1.39
                     return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39
         except Exception:                                      # noqa: BLE001  # v1.39
@@ -1083,8 +1083,8 @@ class SerialMixin:
     def _pico_no_answer_hint(port):  # v1.45
         """Hinweis, wenn ein Pico (USB-Kennung 2E8A) beim Verbinden nicht antwortet: auf ihm läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny); leer bei allen anderen Geräten."""  # v1.45
         try:  # v1.45
-            from serial.tools import list_ports  # v1.45
-            for p in list_ports.comports():  # v1.45
+            from serial_transport import list_com_ports  # v1.45
+            for p in list_com_ports():  # v1.45
                 if str(p.device).upper() == str(port).upper():  # v1.45
                     if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45
                         return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45
@@ -1110,8 +1110,8 @@ class SerialMixin:
         """DTR (und RTS) fuer den Serial Monitor nach dem Geraet am Anschluss: True beim Pico (sein serieller USB-Anschluss sendet nur mit DTR), False bei Nano, Uno und ESP32 (DTR setzt sie
         zurueck), None wenn der Typ nicht erkennbar ist (dann gilt das Board im Blatt wie beim normalen Verbinden)."""
         try:
-            from serial.tools import list_ports
-            for p in list_ports.comports():
+            from serial_transport import list_com_ports
+            for p in list_com_ports():
                 if str(p.device).upper() == str(port).upper():
                     typ = port_type(p)
                     if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:

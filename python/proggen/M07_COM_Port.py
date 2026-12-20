@@ -1,4 +1,6 @@
-# Datei-Version: 1.26 (2026-12-14) - M07_COM_Port.py
+# Datei-Version: 1.27 (2026-12-19) - M07_COM_Port.py (Testordner)
+# 1.27: Testordner: com0com-Ports aus der Registry (SERIALCOMM) in der Anschlussliste (EnumComPorts, Other_Type_Port_List), nur wenn
+#       com0com_test_namen.json im Datenordner Eintraege hat. Beschreibung aus der Datei. Zeilen mit '# v1.27'
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
@@ -70,7 +72,8 @@
 # CHANGELOG:
 # 2020-12-23 v4.01 HL: - Inital Version converted by VB2PY based on MLL V3.1.0
 # 2021-01-07 v4.02 HL: - Else: check done, first PoC release
-import serial.tools.list_ports as portlist
+import serial.tools.list_ports as portlist  # nur noch fuer Tests (sie ersetzen hier die Anschlussliste); die Liste liefert serial_transport.list_com_ports
+import serial_transport as ST  # v1.27: eine Quelle der Anschlussliste (list_com_ports)
 import logging
 logger = logging.getLogger(__name__)  # v1.13
 import os  # v1.03
@@ -174,7 +177,7 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
             return False  # v1.13
         typ = ""  # v1.13: Typ der aktiven Verbindung und Anzahl der angeschlossenen Boards
         count = 0  # v1.13
-        for cp in portlist.comports(include_links=False):  # v1.13
+        for cp in ST.list_com_ports():  # v1.13  # v1.27
             if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(cp.device)) and str(cp.hwid).strip().lower() in ('n/a', ''):  # v1.13
                 continue  # v1.13
             t = Classify_Port(cp)  # v1.13
@@ -249,7 +252,7 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
     else:  # v1.20: rechter Arduino
         wanted = 'Nano'  # v1.20
     try:  # v1.20
-        for cp in portlist.comports(include_links=False):  # v1.20
+        for cp in ST.list_com_ports():  # v1.20  # v1.27
             if str(cp.device).upper() == port.upper():  # v1.26
                 if Classify_Port(cp) != wanted:  # v1.20
                     logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20
@@ -324,7 +327,7 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
     typ = _PORT_TYPE_CACHE.get(port.upper())  # v1.24: schon ermittelt (anderes Blatt, gleicher Anschluss)
     if typ is None:  # v1.24
         try:  # v1.24
-            for cp in portlist.comports(include_links=False):  # v1.24
+            for cp in ST.list_com_ports():  # v1.24  # v1.27
                 if str(cp.device).upper() == port.upper():  # v1.24
                     typ = Classify_Port(cp) or ""  # v1.24
                     break  # v1.24
@@ -381,7 +384,7 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
         port = "COM" + port  # v1.14
     if port.upper().startswith("IP:"):  # v1.14
         return port  # v1.14
-    comports = list(portlist.comports(include_links=False))  # v1.14
+    comports = ST.list_com_ports()  # v1.14  # v1.27
     if port and port.upper() in [str(cp.device).upper() for cp in comports]:  # v1.14
         return port  # v1.14
     cur = M02a.Get_BoardTyp()  # v1.14
@@ -508,7 +511,7 @@ def find_devices():
     return devices
 
 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ResNames - ByRef 
+# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ResNames - ByRef
 def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1.09: BoardType (Excel 3.5.0L3): der Board-Typ, fuer den die Anschluesse gesucht werden; ohne Angabe der Board-Typ des Blatts
     Ports = vbObjectInitialize((50,), Byte)
     BoardType = BoardType or M02a.Get_BoardTyp()  # v1.09
@@ -531,8 +534,8 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
             Ports = ["Fehler"]
             ResNames = ["Achtung:Module Zeroconf nicht gefunden"]
     else:
-        temp_comports_list = portlist.comports(include_links=False)
-        
+        temp_comports_list = ST.list_com_ports()  # v1.27: eine Quelle der Anschlussliste
+
         Debug.Print("EnumComPorts:"+repr(temp_comports_list))
     
         NumberOfPorts = len(temp_comports_list)
@@ -591,6 +594,8 @@ def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32
     # if vid in NANO_LIKE_VIDS or 'CH340' in desc or 'Arduino' in desc or 'FT232' in desc or 'USB2.0-Ser' in desc or 'VID:PID=0403:' in hwid:  # v1.21 (entfallen)
     # return 'Nano'  # v1.21 (entfallen)
     # return ''  # v1.21 (entfallen)
+    if str(getattr(comport, 'hwid', '') or '').lower() == 'com0com':  # Testordner: Fake-Anschluss (Name aus com0com_test_namen.json), Typ wie in der Geraeteauswahl
+        return 'Pico' if 'PICO' in _UD().platforms_for_port(comport) else ''
     return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''
 
 
@@ -599,7 +604,7 @@ def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v
     mine = 'Pico' if BoardType == M02.HT_PICO else ('ESP32' if BoardType == M02.HT_ESP32 else 'Nano')
     res = []
     try:
-        for comport in portlist.comports(include_links=False):
+        for comport in ST.list_com_ports():  # v1.27
             if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):
                 continue
             t = Classify_Port(comport)
@@ -624,7 +629,7 @@ def Find_Nano_Like_Device(PortNr):  # v1.04
     Gebraucht, wenn ein Pico oder ESP32 eingestellt ist: Die Liste der Anschluesse enthaelt dann nur dessen Geraete, und die Pruefung meldete
     'kein PICO angeschlossen', obwohl der Anschluss stimmt und ein Nano daran haengt."""
     try:  # v1.04
-        for comport in portlist.comports():  # v1.04
+        for comport in ST.list_com_ports():  # v1.04  # v1.27
             if str(comport.device) != str(PortNr):  # v1.04
                 continue  # v1.04
             vid = getattr(comport, "vid", None)  # v1.04
