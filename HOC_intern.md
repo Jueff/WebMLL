@@ -1,11 +1,25 @@
-Datei-Version: 1.245 (2026-12-20) - HOC_intern.md
-Stand: Version 6.48
+Datei-Version: 1.246 (2026-12-20) - HOC_intern.md
+Stand: Version 6.49
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.49 (2026-12-20): Neue Versionen P_Schedule 0.34 und P_ScheduleDuo 0.27 (Issue 254)
+
+Anlass: Issue 254, neue Versionen der Extensions von Peter (P_Schedule, P_ScheduleDuo). Harold hat sie in seinen Ordner `libraries/P_ScheduleMLX` und `libraries/P_ScheduleDuoMLX` kopiert und getestet. Übernommen aus Harolds Ordner. Nicht übernommen: die alte Datei `P_ScheduleMLX/P_ScheduleMLX.h` im Hauptordner der Extension (Stand 0.21, die gültige liegt unter `src/`) und `.gitattributes`. Die neue `P_ScheduleDuoMLX/MobaLedLib.properties` hatte die Angabe `"simulator": true` (eingetragen in 6.28, PR 159) nicht mehr; wieder eingetragen. Die Datei ist kein strenges JSON (Kommas), wird aber von `HE.load_properties` gelesen. Simulator-Bau mit beiden Extensions (g++, Linux) übersetzt fehlerfrei. Grundlage für die Firmware ist die `LEDs_AutoProg.ino` aus PR 213 (seit 6.38 enthalten).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/P_ScheduleMLX/` (`src/P_ScheduleMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_Schedule.pdf`) | 0.34 | neue Version von Peter |
+| `libraries/P_ScheduleDuoMLX/` (`src/P_ScheduleDuoMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_ScheduleDuo.pdf`) | 0.27 | neue Version von Peter, `"simulator": true` wieder eingetragen |
+| `webmobaledlib.py` | 6.49 | VERSION, History |
+
+Checklistenpunkte beim nächsten Release: P_Schedule und P_ScheduleDuo auf Nano, ESP32 und Pico übertragen und Schaltzeiten prüfen; beide im Simulator.
 
 ---
 

@@ -440,3 +440,9 @@ python/zugzielanzeiger/firmware/src/tpss_t_german.h
 python/zugzielanzeiger/firmware/src/tpss_tf.h
 python/zugzielanzeiger/firmware/src/tpssb_t_german.h
 python/zugzielanzeiger/firmware/src/tpssb_tf.h
+python/libraries/P_ScheduleDuoMLX/P_ScheduleDuo.pdf
+python/libraries/P_ScheduleDuoMLX/README.md
+python/libraries/P_ScheduleDuoMLX/library.properties
+python/libraries/P_ScheduleMLX/P_Schedule.pdf
+python/libraries/P_ScheduleMLX/README.md
+python/libraries/P_ScheduleMLX/library.properties

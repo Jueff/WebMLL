@@ -1,8 +1,8 @@
-# Datei-Version: 6.48 (2026-12-20) - webmobaledlib.py
+# Datei-Version: 6.49 (2026-12-20) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.48
+# Version:        6.49
 # Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -598,6 +598,8 @@
 #                     Tabelle des Programm Generators (Klasse mll-proggen-grid). VERSION und REQUIRED_FILES. Zeilen mit '# v6.47'
 #   6.48  2026-12-20  Neue Symbole der Knoepfe Setup uebertragen und Setup simulieren im Programm Generator (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png;
 #                     Harold, gleiche Groesse 214 x 164, keine Codeaenderung). VERSION. Zeilen mit '# v6.48'
+#   6.49  2026-12-20  Issue 254: neue Versionen der Extensions P_Schedule 0.34 (P_ScheduleMLX) und P_ScheduleDuo 0.27 (P_ScheduleDuoMLX) unter libraries/
+#                     (von Harold getestet); "simulator": true in P_ScheduleDuoMLX/MobaLedLib.properties wieder eingetragen. VERSION. Zeilen mit '# v6.49'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2488,7 +2490,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.45 (2026-12-19)"  # v6.45  # v6.46 (entfallen)
 # VERSION = "6.46 (2026-12-19)"  # v6.46  # v6.47 (entfallen)
 # VERSION = "6.47 (2026-12-20)"  # v6.47  # v6.48 (entfallen)
-VERSION = "6.48 (2026-12-20)"  # v6.48
+# VERSION = "6.48 (2026-12-20)"  # v6.48  # v6.49 (entfallen)
+VERSION = "6.49 (2026-12-20)"  # v6.49
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

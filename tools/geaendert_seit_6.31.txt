@@ -199,3 +199,13 @@ python/zugzielanzeiger/firmware/src/tpssb_t_german.h
 python/zugzielanzeiger/firmware/src/tpssb_tf.h
 python/images_btn/Btn_Send_to_ARDUINO.png
 python/images_btn/Btn_Simulate.png
+python/libraries/P_ScheduleDuoMLX/MobaLedLib.properties
+python/libraries/P_ScheduleDuoMLX/P_ScheduleDuo.pdf
+python/libraries/P_ScheduleDuoMLX/README.md
+python/libraries/P_ScheduleDuoMLX/library.properties
+python/libraries/P_ScheduleDuoMLX/src/P_ScheduleDuoMLX.h
+python/libraries/P_ScheduleMLX/MobaLedLib.properties
+python/libraries/P_ScheduleMLX/P_Schedule.pdf
+python/libraries/P_ScheduleMLX/README.md
+python/libraries/P_ScheduleMLX/library.properties
+python/libraries/P_ScheduleMLX/src/P_ScheduleMLX.h
