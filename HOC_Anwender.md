@@ -1,9 +1,20 @@
-Datei-Version: 1.243 (2026-12-19) - HOC_Anwender.md
-Stand: Version 6.46
+Datei-Version: 1.244 (2026-12-20) - HOC_Anwender.md
+Stand: Version 6.47
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.47 (2026-12-20): Zugzielanzeiger, Bild für Sound/Servo
+
+Neue Funktionen:
+- Zugzielanzeiger (optional, Einstellung „Zugzielanzeiger anzeigen“ oder Menü Werkzeuge): eigener Reiter für Zugziele mehrerer Bahnhöfe, Gleiszuordnung und Übertragen an einen eigenen ESP32 mit Display.
+- Vor dem Hochladen auf einen ESP32 wird die Gerätekennung geprüft. Ist dort ein anderes Gerät (zum Beispiel ein Zugzielanzeiger), wird nichts übertragen.
+- Geräteauswahl: Sound-, Servo- und 2x3-Module zeigen ein eigenes Bild.
+
+Korrekturen:
+- Testtasten ohne Simulator lösen keine unnötigen Simulator-Prüfungen mehr aus; das Log bleibt übersichtlich.
+- Das Protokoll der Steuerleitungen zeigt bei Pico und Nano keinen ESP32-Hinweis mehr.
 
 ## Version 6.46 (2026-12-19): OTA-Fortschritt am Display, schneller Rückfall
 

@@ -1,5 +1,5 @@
 {
-  "_Datei-Version": "1.16 (2026-12-16) - Lichtmaschinen_prop.json",
+  "_Datei-Version": "1.17 (2026-12-20) - Lichtmaschinen_prop.json",
   "_Hinweis": "devices (sortPriority = Reihenfolge der Kacheln auf der Startseite, die groesste Zahl zuerst; seit 1.14 Pro 50, Classic 40, PicoZero 30, MoLLi 20, Mini 10, Uno 5) = Eigenschaften aller LichtMaschinen-Produkte. Ein neues Produkt wird nur hier als weiterer Eintrag ergaenzt (die Startseite zeigt jeden Eintrag als eigene Kachel). Felder: key = eindeutiger Kurzname (auch Teil des Dateinamens des Startprogramms, wenn program fehlt), name = Anzeigename, platform = Plattform (AM328, ESP32, PICO), board = einzustellendes Board (Nano, ESP32, Pico), protocols = unterstuetzte Protokolle (DCC, Selectrix, LNet, CAN; leere Liste: kein Protokoll, dann ohne Protokollauswahl und ohne DCC/Selectrix/LNet Arduino), text = Kurztext der Kachel, program = Name des Startprogramms im Ordner Startprogramme (ohne .MLL_pgf), image = Bild im Ordner images (leer oder nicht gefunden: leere Flaeche), sortPriority = Reihenfolge im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), detect = Name des Regel-Sets in detectionRules, mit dem das Geraet am USB erkannt wird (zum Beispiel AM328, Uno, ESP32, Pico; Gross-/Kleinschreibung egal), leer: nicht erkennbar. platforms = Plattformen anderer MobaLedLib Geraete (keine LichtMaschinen), so wie das Geraet sie mit ~MLLINFO meldet und wie sie in den Firmware-Beschreibungen (.desc) stehen: platform, name = Anzeigename (Ueberschrift in der Firmware-Auswahl), text = Kurztext, image = Bild im Ordner images (fehlt es, zeigt die Geraeteauswahl keines), sortPriority = Reihenfolge der Gruppen im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), defaultDevice = key der LichtMaschine aus devices, die die Hardware Optionen fuer diese Plattform zeigen, solange im Blatt noch keine gewaehlt ist (nur, wenn ihr board zum Board des Blattes passt; sonst der erste Eintrag).",
   "devices": [
     {"key": "Classic", "name": "LichtMaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "AM328", "sortPriority": 40},
@@ -46,7 +46,8 @@
     {"platform": "AM328", "name": "ATMega", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Classic", "sortPriority": 30},
     {"platform": "ESP32", "name": "ESP32", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Pro", "sortPriority": 50},
     {"platform": "PICO", "name": "Raspberry Pico", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "PicoZero", "sortPriority": 40},
-    {"platform": "MLL512V1", "name": "Sound/Servo", "text": "Sound- und Servomodul", "image": ""},
-    {"platform": "MLLS88GWV1", "name": "S88 Gateway", "text": "S88-Melder Gateway", "image": ""}
+    {"platform": "MLL512V1", "name": "Sound/Servo", "text": "Sound- und Servomodul", "image": "SoundServo_image.jpg"},
+    {"platform": "MLLS88GWV1", "name": "S88 Gateway", "text": "S88-Melder Gateway", "image": ""},
+    {"platform": "ZZA", "name": "Zugzielanzeiger", "text": "ESP32-Displaysteuerung", "image": "ZZA_image.png"}
   ]
 }

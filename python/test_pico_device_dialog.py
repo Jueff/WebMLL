@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-30) - test_pico_device_dialog.py
+# Datei-Version: 1.03 (2026-12-20) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.02
-# Last Update:    2026-11-30
-# Author:         Jürgen Winkler
+# Version:        1.03
+# Last Update:    2026-12-20
+# Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-20  Eigene ZZA-Plattform und Bild in der Gerätesuche prüfen (Pull Request 247); Bild SoundServo_image.jpg für MLL512V1 (Pull Request 250). Zeilen mit '# v1.03'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Normaler Modus (web_form_comport 1.52): nur Geraete des Typs des Blattes; platforms der Lichtmaschinen_prop.json 1.06 enthaelt auch AM328, ESP32, PICO;
 #                     load_platforms liefert auch defaultDevice (web_startpage 1.14). Zeilen mit '# v1.01'
@@ -167,7 +168,8 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}
         # self.assertEqual(set(platforms), {"MLL512V1", "MLLS88GWV1"})  # v1.01 (entfallen)
-        self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1"})  # v1.01: Lichtmaschinen_prop.json 1.06 nennt auch die Plattformen der Lichtmaschinen (Namen der Gruppen in den Hardware Optionen)
+        # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1"})  # v1.01: Lichtmaschinen_prop.json 1.06 nennt auch die Plattformen der Lichtmaschinen (Namen der Gruppen in den Hardware Optionen)  # v1.03 (entfallen)
+        self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.03
         for entry in platforms.values():
             # self.assertEqual(set(entry), {"platform", "name", "text", "image"})  # v1.01 (entfallen)
             self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15
@@ -198,6 +200,10 @@ class FirmwareDeviceTests(unittest.TestCase):
             self.assertIsNone(SP.platform_image("PICO", base))                           # devices haben hier kein Plattform-Bild
             self.assertIsNone(SP.platform_image("", base))
 
+    def test_sound_servo_platform_has_image(self):  # v1.03
+        from _web import web_startpage as SP  # v1.03
+        self.assertEqual(SP.platform_image("MLL512V1"), "SoundServo_image.jpg")    # Lichtmaschinen_prop.json, platforms: Sound/Servo/2x3  # v1.03
+
     def test_dialog_image_comes_from_platforms_when_available(self):
         from _web import web_startpage as SP
         original = SP.platform_image
@@ -215,6 +221,16 @@ class FirmwareDeviceTests(unittest.TestCase):
             self.assertTrue(self.form._board_view()["image"])                                       # Pico: Bild des Boards
         finally:
             SP.platform_image = original
+
+    def test_zza_platform_image_in_device_search_keeps_lightmachine_selection_blocked(self):  # v1.03
+        self.M07.SERVO_PORTS["COM6"] = "1.03"  # v1.03
+        self.form._info["COM6"] = (0, {"kind": "other", "type": "ZUGZIELANZEIGER", "ver": "1.03", "platform": "ZZA"}, 1)  # v1.03
+        self.form._compute_new()  # v1.03
+        self.form._sel_dev = "COM6"  # v1.03
+        self.assertEqual(self.form._device_platform("COM6"), "ZZA")  # v1.03
+        self.assertEqual(self.form._board_view()["image"], "/mll_images/ZZA_image.png")  # v1.03
+        self.form._fw_mode = False  # v1.03
+        self.assertFalse(self.form._is_selectable(self.form._row("COM6")))  # v1.03
 
     def test_other_mobaledlib_devices_are_selectable(self):
         self.M07.SERVO_PORTS["COM6"] = "Servo"                                         # als Servo-Modul erkannt
