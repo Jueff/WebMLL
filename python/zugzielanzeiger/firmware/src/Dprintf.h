@@ -1,5 +1,7 @@
-// Datei-Version: 1.00 (2026-12-19) - Dprintf.h
+// Datei-Version: 1.01 (2026-12-20) - Dprintf.h
 // Übernommene Originaldatei; Urheber- und Lizenzangaben bleiben erhalten.
+// Author: moosbewohner
+// History: 1.01 2026-12-20: Wstring.h durch WString.h ersetzt; Linux-Build korrigiert.
 /*
  Dprintf.h
 
@@ -29,7 +31,7 @@
 
 
 #include <stdarg.h>
-#include <Wstring.h>
+#include <WString.h> // v1.01
 
 void Dprintf_proc(const __FlashStringHelper *format, ...);
 
