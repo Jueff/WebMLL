@@ -209,3 +209,5 @@ python/libraries/P_ScheduleMLX/P_Schedule.pdf
 python/libraries/P_ScheduleMLX/README.md
 python/libraries/P_ScheduleMLX/library.properties
 python/libraries/P_ScheduleMLX/src/P_ScheduleMLX.h
+wiki/webmobaledlib/werkzeuge.txt
+wiki/webmobaledlib/erweiterungen.txt

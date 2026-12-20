@@ -1,4 +1,4 @@
-Datei-Version: 1.246 (2026-12-20) - HOC_Anwender.md
+Datei-Version: 1.247 (2026-12-20) - HOC_Anwender.md
 Stand: Version 6.49
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -9,6 +9,7 @@ Gilt ab Version 1.39. Neueste Version oben.
 
 Neue Funktionen:
 - Die Erweiterungen P_Schedule (Version 0.34) und P_ScheduleDuo (Version 0.27) liegen in neuer Version bei (Issue 254).
+- Wiki: Die Werkzeug-Reiter, Programm Einstellungen und Erweiterungen beschreiben den Zugzielanzeiger und die neuen Versionen von P_Schedule.
 
 Korrekturen:
 - P_ScheduleDuo bleibt im Simulator nutzbar.

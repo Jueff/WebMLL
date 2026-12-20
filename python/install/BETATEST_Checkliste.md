@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.92 (2026-12-19), gilt für Version 6.46*
+*Datei-Version: 4.93 (2026-12-20), gilt für Version 6.49*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -720,3 +720,14 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 611. **OTA-Fortschritt am Display (6.46, Issue 238, zu prüfen, mit Hardware):** ESP32 mit Display (Anzeige 1 bis 5), Firmware einmal neu hochladen, dann über WLAN (OTA) hochladen. Erwartung: Der Balken läuft von 0 bis 100 %, am Ende „Fertig, Neustart“; der Upload dauert nicht spürbar länger.
 612. **OTA-Fehler am Display (6.46, Issue 238, zu prüfen, mit Hardware):** OTA mit Display abbrechen (WLAN trennen oder falsches Passwort). Erwartung: Fehlermeldung am Display, nach etwa 4 Sekunden wieder die normale Anzeige.
 613. **Installer mit Python 3.10 (6.46, Issue 237, zu prüfen, Linux):** Installation unter Ubuntu 22.04 (Python 3.10). Erwartung: Warnung, dass Python 3.10 keine Sicherheitsupdates mehr bekommt; die Installation läuft weiter.
+614. **Testtasten ohne Simulator (6.47, Pull Request 246, zu prüfen, mit Hardware):** Blatt DCC, ohne „Setup simulieren“ einige Testtasten drücken. Erwartung: Die LichtMaschine reagiert ohne Verzögerung, im Log steht kein „Simulator bauen fehlgeschlagen“.
+615. **Testtasten mit Simulator (6.47, Pull Request 246, zu prüfen):** „Setup simulieren“ starten, dann im Blatt DCC Testtasten drücken. Erwartung: Die LEDs im Simulator reagieren auf jede Taste.
+616. **Protokoll der Steuerleitungen (6.47, Pull Request 248, zu prüfen, mit Hardware):** Mit Pico und Nano verbinden und das Protokoll der Steuerleitungen ansehen (Hilfe → Logfile anzeigen). Erwartung: Die Zeilen enden mit DTR, RTS, CTS, DSR, RI, CD, ohne den Zusatz „ESP32 (übliche Schaltung)“.
+617. **Bild für Sound-, Servo- und 2x3-Modul (6.47, Pull Request 250, zu prüfen, mit Hardware):** Ein Sound-, Servo- oder 2x3-Modul anschließen und die Geräteauswahl öffnen. Erwartung: Das Modul erscheint mit seinem eigenen Bild.
+618. **ESP32-Upload mit Gerätekennung (6.47, Pull Request 247, zu prüfen, mit Hardware):** Eine ESP32-LichtMaschine über USB und über WLAN hochladen. Erwartung: Der Upload läuft wie bisher und dauert nicht spürbar länger. Ist am Anschluss ein Zugzielanzeiger, wird das LichtMaschinen-Programm nicht übertragen.
+619. **Zugzielanzeiger einschalten (6.47, Pull Request 247, zu prüfen):** Menü Werkzeuge → Zugzielanzeiger anzeigen (oder Einstellungen → Spezial). Erwartung: Der Reiter Zugzielanzeiger erscheint rechts neben Serieller Monitor. Einen Bahnhof anlegen, Zugziele eintragen, speichern, Programm neu starten: Die Daten sind noch da. Derselbe Menüpunkt blendet den Reiter wieder aus.
+620. **Zugzielanzeiger übertragen (6.47, Pull Request 247, zu prüfen, mit Hardware):** Einen ESP32 mit Display als Zugzielanzeiger über USB übertragen, danach über WLAN. Erwartung: Bauen und Hochladen ohne Fehler, die Zugziele erscheinen am Display; die Vorschau (Rechtsklick auf eine Zugzielzeile) zeigt dasselbe.
+621. **Doppelklick und Leertaste in der Tabelle (6.47, Pull Request 247, zu prüfen):** Im Programm Generator auf eine Makrozelle doppelklicken und eine Zeile mit der Leertaste bearbeiten. Erwartung: Wie bisher öffnet sich der Dialog. In den anderen Reitern (zum Beispiel Zugzielanzeiger) löst Doppelklick keinen Makrodialog aus.
+622. **Neue Knopf-Symbole (6.48, zu prüfen):** Programm Generator, Werkzeugleiste ansehen. Erwartung: Die Knöpfe „Setup übertragen“ und „Setup simulieren“ zeigen die neuen Symbole, in der gleichen Größe wie die übrigen Knöpfe.
+623. **P_Schedule und P_ScheduleDuo übertragen (6.49, Issue 254, zu prüfen, mit Hardware):** Eine Zeile mit P_Schedule und eine mit P_ScheduleDuo (zwei Zeitbereiche) auf Nano, ESP32 und Pico übertragen. Erwartung: Übersetzen ohne Fehler, die Ausgänge schalten zu den eingestellten Zeiten.
+624. **P_Schedule und P_ScheduleDuo im Simulator (6.49, Issue 254, zu prüfen):** Dieselben Zeilen mit „Setup simulieren“ ansehen. Erwartung: Der Simulator baut ohne Fehler, die LEDs schalten wie auf der Anlage.

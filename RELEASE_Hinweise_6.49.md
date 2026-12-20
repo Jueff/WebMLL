@@ -1,9 +1,9 @@
-Datei-Version: 1.41 (2026-12-19) - RELEASE_Hinweise_6.46.md
-Gilt für MobaLedLib Studio 6.46
+Datei-Version: 1.42 (2026-12-20) - RELEASE_Hinweise_6.49.md
+Gilt für MobaLedLib Studio 6.49
 
-# MobaLedLib Studio 6.46
+# MobaLedLib Studio 6.49
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.46) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.92).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.49) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.93).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,18 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.46)
+## Neu seit Version 3.93 (3.94 bis 6.49)
+
+**Neu seit 6.46 (6.47 bis 6.49):**
+- **Zugzielanzeiger (6.47, Pull Request 247 von moosbewohner):** Neuer optionaler Reiter „Zugzielanzeiger“ rechts neben Serieller Monitor (Menü Werkzeuge → Zugzielanzeiger anzeigen oder Einstellungen → Spezial, Vorgabe aus). Zugziele für mehrere Bahnhöfe mit Gleiszuordnung und eigenen Verbindungsdaten; die Firmware für einen eigenen ESP32 mit Display wird mit PlatformIO gebaut und über USB oder WLAN (OTA) hochgeladen. Gespeichert wird beim Reiterwechsel, beim Beenden und mit Strg+S.
+- **Gerätekennung vor dem ESP32-Upload (6.47, Pull Request 247):** Vor jedem Hochladen auf einen ESP32 (USB und WLAN) fragt das Programm die Gerätekennung ab. Meldet das Gerät einen anderen Typ, zum Beispiel einen Zugzielanzeiger, wird nichts übertragen. Ohne Kennung (alte Firmware, Erstinstallation) läuft der Upload wie bisher.
+- **Testtasten ohne Simulator (6.47, Pull Request 246 von Jueff):** Die Testtasten prüfen nur noch, ob das Simulatorfenster offen ist. Keine Verzögerung je Taste, „Simulator bauen fehlgeschlagen“ steht nur einmal im Log.
+- **Protokoll der Steuerleitungen (6.47, Pull Request 248 von Jueff):** Bei Pico und Nano erscheint kein ESP32-Hinweis mehr.
+- **Bild für Sound-, Servo- und 2x3-Modul (6.47, Pull Request 250 von Jueff):** Die Geräteauswahl zeigt für diese Module ein eigenes Bild.
+- **Neue Knopf-Symbole (6.48):** „Setup übertragen“ und „Setup simulieren“ im Programm Generator haben neue Symbole.
+- **P_Schedule 0.34 und P_ScheduleDuo 0.27 (6.49, Issue 254):** Neue Versionen der Erweiterungen von Peter. P_ScheduleDuo bleibt im Simulator nutzbar.
+- **Wiki:** Die Werkzeug-Reiter (neuer Abschnitt Zugzielanzeiger), Programm Einstellungen und Erweiterungen ergänzt. Die Seite Seiten Update markiert alle Seiten, die seit Paket 6.35 geändert oder neu sind (12 von 42).
+- **Offen:** Zugzielanzeiger, Gerätekennung beim ESP32-Upload, Testtasten, Modulbilder und die neuen P_Schedule-Versionen nicht an Hardware geprüft (Checkliste Punkte 614 bis 624). Den Simulator-Bau mit P_Schedule und P_ScheduleDuo hat Claude unter Linux geprüft, Harold hat beide Erweiterungen auf seinem PC getestet.
 
 **Neu seit 6.44 (6.45 bis 6.46):**
 - **Gerätetyp vor dem Übertragen prüfen (6.45, Pull Request 224 von Jueff):** Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum Typ im Blatt passt. Passt es nicht, erscheint „Gerätetyp passt nicht zum Blatt“ mit dem gefundenen Gerät, und es wird nichts übertragen. Fehlt das Gerät, öffnet „Suchen“ in der Meldung die Geräteauswahl. Ein ESP32 mit CH340 oder FTDI wird nicht gesperrt. Über WLAN wird nicht geprüft.

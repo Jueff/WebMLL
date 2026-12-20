@@ -1,0 +1,15 @@
+MobaLedLib Studio 6.49 ist da (Update über Hilfe → Update MobaLedLib Studio …).
+
+Neu in 6.47 bis 6.49:
+[list][*]Zugzielanzeiger: Neuer Reiter (Menü Werkzeuge → Zugzielanzeiger anzeigen) für die Zugziele mehrerer Bahnhöfe. Die Firmware für einen eigenen ESP32 mit Display wird gebaut und über USB oder WLAN hochgeladen. Danke an moosbewohner.
+[*]Vor dem Hochladen auf einen ESP32 wird die Gerätekennung geprüft. Hängt dort ein anderes Gerät (zum Beispiel ein Zugzielanzeiger), wird nichts übertragen.
+[*]Testtasten ohne Simulator reagieren ohne Verzögerung, das Log bleibt übersichtlich.
+[*]Sound-, Servo- und 2x3-Module haben in der Geräteauswahl ein eigenes Bild.
+[*]Neue Symbole für „Setup übertragen“ und „Setup simulieren“.
+[*]Neue Versionen der Erweiterungen P_Schedule (0.34) und P_ScheduleDuo (0.27). Danke an Peter.[/list]
+
+Wiki: Die Werkzeug-Reiter, Programm Einstellungen und Erweiterungen ergänzt.
+
+Danke an Jueff (Pull Requests 246, 248 bis 250) und moosbewohner (Pull Request 247).
+
+Bitte testen: Zugzielanzeiger anlegen und auf einen ESP32 übertragen; ESP32-LichtMaschine über USB und WLAN hochladen; P_Schedule und P_ScheduleDuo auf Nano, ESP32 und Pico (Checkliste Punkte 614 bis 624).
