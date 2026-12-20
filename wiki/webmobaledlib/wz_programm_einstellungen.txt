@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Programm Einstellungen ======
-//Seitenstand 1.28 (2026-12-16), gilt für Version 6.36//
+//Seitenstand 1.29 (2026-12-20), gilt für Version 6.49//
 
 Im Menü **Einstellungen** (seit 4.51, vorher der Reiter **Programm Einstellungen**) passt du das Programm an dich an: die **Sprache**, die **Schriftgröße**, die **Darstellung** und einiges mehr. Die Einstellungen werden **gespeichert**, wenn du auf **Geänderte Einstellungen übernehmen** (bzw. **Speichern**) klickst, und gelten danach für das Programm auf diesem Rechner. Einige wirken **sofort**, andere erst nach einem **Neustart** des Programms. Das steht bei der jeweiligen Einstellung als Hinweis, wenn du mit der Maus darauf zeigst.
 
@@ -81,6 +81,7 @@ Hier steht alles andere. Normalerweise brauchst du nichts davon.
 ^ Einstellung ^ Bedeutung ^
 | **DM Servo Einstellungen anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_dmservo|DM Servo Einstellungen]]. |
 | **Z21 Simulator anzeigen** | Zeigt den Reiter [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]]. |
+| **Zugzielanzeiger anzeigen** (seit 6.47, Vorgabe aus) | Zeigt den Reiter **Zugzielanzeiger** rechts neben Serial Monitor. Siehe [[anleitungen:mobaledlibstudio:werkzeuge#zugzielanzeiger_seit_647|Zugzielanzeiger]]. Auch über das Menü **Werkzeuge**. |
 | **Plattform Parameter anzeigen (Entwickler)** (seit 6.36, Vorgabe aus) | Zeigt den Reiter **Plattform Parameter** mit der Tabelle der Plattformparameter (''csv/Platform_Parameters.csv''), eine Spalte je Plattform, nur zum Lesen. Für Entwickler und die Fehlersuche. Wirkt sofort nach dem Speichern; im Anfänger Modus gibt es den Reiter nicht. |
 | **ESP32-S3 Unterstützung (experimentell)** (seit 6.36, Vorgabe aus) | Das Programm unterstützt die LichtMaschine Pro mit **ESP32-S3**: Es erkennt das Board, prüft beim Wechsel des Anschlusses den Chip und baut und lädt mit PlatformIO. Benutze den USB-Stecker mit dem **USB-Seriell-Wandler**; der native USB-Stecker des S3 ist gesperrt. Ohne Haken verhält sich das Programm wie bisher und zeigt nichts vom ESP32-S3. |
 | **Konsolenfenster anzeigen (Windows)** (seit 6.26, Vorgabe aus) | Zeigt beim Start unter Windows wieder das schwarze Konsolenfenster, zum Beispiel für die Fehlersuche. Gilt nach einem Neustart. Ohne Haken stehen die Ausgaben in ''webmobaledlib-console.log'' im Datenordner. |

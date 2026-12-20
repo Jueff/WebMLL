@@ -1,4 +1,4 @@
-Datei-Version: 1.246 (2026-12-20) - HOC_intern.md
+Datei-Version: 1.247 (2026-12-20) - HOC_intern.md
 Stand: Version 6.49
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -18,8 +18,16 @@ Anlass: Issue 254, neue Versionen der Extensions von Peter (P_Schedule, P_Schedu
 | `libraries/P_ScheduleMLX/` (`src/P_ScheduleMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_Schedule.pdf`) | 0.34 | neue Version von Peter |
 | `libraries/P_ScheduleDuoMLX/` (`src/P_ScheduleDuoMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_ScheduleDuo.pdf`) | 0.27 | neue Version von Peter, `"simulator": true` wieder eingetragen |
 | `webmobaledlib.py` | 6.49 | VERSION, History |
+| `install/BETATEST_Checkliste.md` | 4.93 | Release 6.49: Punkte 614 bis 624 (6.47 bis 6.49) |
+| `install/ANLEITUNG_Installation.md` | 6.49 | Release 6.49: Datei-Version |
+| `wiki/webmobaledlib/werkzeuge.txt` | 1.17 | Reiter Zugzielanzeiger (6.47) |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.29 | Spezialeinstellung Zugzielanzeiger anzeigen (6.47) |
+| `wiki/webmobaledlib/erweiterungen.txt` | 1.06 | P_Schedule 0.34, P_ScheduleDuo 0.27 (6.49) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.32 | Spalte „Seit Paket 6.35“ (12 von 42 Seiten geändert oder neu), Hinweis auf die Symbole von 6.48 |
 
-Checklistenpunkte beim nächsten Release: P_Schedule und P_ScheduleDuo auf Nano, ESP32 und Pico übertragen und Schaltzeiten prüfen; beide im Simulator.
+Checklistenpunkte beim nächsten Release: P_Schedule und P_ScheduleDuo auf Nano, ESP32 und Pico übertragen und Schaltzeiten prüfen; beide im Simulator. Erledigt mit Release 6.49 (Punkte 623 und 624).
+
+**Release 6.49** (2026-12-20): `Release_Stand_6.49.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.46. Enthält 6.47, 6.48 und 6.49. Die offenen Checklistenpunkte aus 6.47 stehen als Punkte 614 bis 621, 6.48 als 622. Die Wiki-Spalte bleibt „Seit Paket 6.35“ (Online-Wiki noch auf Stand 6.35). Gebaut auf Harolds PC (Windows) in einer eigenen Kopie von main; dort fehlen pandoc und wkhtmltopdf, daher wurden die beiden PDF mit markdown2 und Microsoft Edge (Drucken als PDF, A4, Ränder 15 mm) erzeugt, mit demselben Stil.
 
 ---
 

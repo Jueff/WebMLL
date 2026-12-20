@@ -1,11 +1,11 @@
 ====== Seiten Update ======
-//Seitenstand 1.31 (2026-12-19), gilt für Version 6.46//
+//Seitenstand 1.32 (2026-12-20), gilt für Version 6.49//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
-**Stand des Pakets:** MobaLedLib Studio 6.46. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
+**Stand des Pakets:** MobaLedLib Studio 6.49. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
 
-===== Seiten (42, davon 10 geändert oder neu seit Paket 6.35) =====
+===== Seiten (42, davon 12 geändert oder neu seit Paket 6.35) =====
 
 ^ Seite ^ Titel ^ Seitenstand ^ Seit Paket 6.35 ^ Bearbeiten ^
 | [[anleitungen:mobaledlibstudio:aktualisieren|aktualisieren]] | MobaLedLib Studio – Das Programm aktualisieren | 1.06 | – | [[anleitungen:mobaledlibstudio:aktualisieren?do=edit|bearbeiten]] |
@@ -31,12 +31,12 @@
 | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | MobaLedLib Studio – Die Werkzeugleiste | 1.18 | – | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:programmgenerator|programmgenerator]] | MobaLedLib Studio – Der Programmgenerator | 1.14 | – | [[anleitungen:mobaledlibstudio:programmgenerator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:raspberrypi|raspberrypi]] | MobaLedLib Studio – Installation auf dem Raspberry Pi | 1.08 | – | [[anleitungen:mobaledlibstudio:raspberrypi?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.31 | **geändert** (Spalte seit Paket 6.35) | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.32 | **geändert** (Spalte seit Paket 6.35) | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:servo_animation|servo_animation]] | MobaLedLib Studio – Servo Animation | 1.09 | – | [[anleitungen:mobaledlibstudio:servo_animation?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:startseite|startseite]] | MobaLedLib Studio – Die Startseite für Einsteiger | 1.05 | – | [[anleitungen:mobaledlibstudio:startseite?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:simulator|simulator]] | MobaLedLib Studio – LED Simulator | 1.05 | – | [[anleitungen:mobaledlibstudio:simulator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:einfuehrung|einfuehrung]] | MobaLedLib Studio – Einführung | 1.15 | **geändert** (Verweis auf die neue Seite Multiplexer im Timeline-Editor) | [[anleitungen:mobaledlibstudio:einfuehrung?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:werkzeuge|werkzeuge]] | MobaLedLib Studio – Die Werkzeug-Reiter | 1.16 | – | [[anleitungen:mobaledlibstudio:werkzeuge?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:werkzeuge|werkzeuge]] | MobaLedLib Studio – Die Werkzeug-Reiter | 1.17 | **geändert** (neuer Reiter Zugzielanzeiger) | [[anleitungen:mobaledlibstudio:werkzeuge?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:windows|windows]] | MobaLedLib Studio – Installation unter Windows | 1.10 | – | [[anleitungen:mobaledlibstudio:windows?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_arduino_einstellungen|wz_arduino_einstellungen]] | MobaLedLib Studio – ARDUINO-IDE Einstellungen | 1.10 | – | [[anleitungen:mobaledlibstudio:wz_arduino_einstellungen?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_datenuebertragung|wz_datenuebertragung]] | MobaLedLib Studio – Datenübertragung zwischen Rechnern | 1.06 | – | [[anleitungen:mobaledlibstudio:wz_datenuebertragung?do=edit|bearbeiten]] |
@@ -45,11 +45,11 @@
 | [[anleitungen:mobaledlibstudio:wz_farbtest|wz_farbtest]] | MobaLedLib Studio – Farb Test | 1.10 | – | [[anleitungen:mobaledlibstudio:wz_farbtest?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_monitor|wz_monitor]] | MobaLedLib Studio – Serial Monitor | 1.09 | – | [[anleitungen:mobaledlibstudio:wz_monitor?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_netzwerk|wz_netzwerk]] | MobaLedLib Studio – Zugriff aus dem Netz | 1.08 | – | [[anleitungen:mobaledlibstudio:wz_netzwerk?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|wz_programm_einstellungen]] | MobaLedLib Studio – Programm Einstellungen | 1.28 | **geändert** (Spezialeinstellungen: neu Plattform Parameter anzeigen, ESP32-S3 Unterstützung, Konsolenfenster anzeigen; Timeline Editor2 entfällt) | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|wz_programm_einstellungen]] | MobaLedLib Studio – Programm Einstellungen | 1.29 | **geändert** (Spezialeinstellungen: neu Plattform Parameter anzeigen, ESP32-S3 Unterstützung, Konsolenfenster anzeigen; Timeline Editor2 entfällt; Zugzielanzeiger anzeigen) | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_servo|wz_servo]] | MobaLedLib Studio – Servo Einstellungen | 1.15 | – | [[anleitungen:mobaledlibstudio:wz_servo?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_sound|wz_sound]] | MobaLedLib Studio – Sound Test | 1.11 | – | [[anleitungen:mobaledlibstudio:wz_sound?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_z21|wz_z21]] | MobaLedLib Studio – Z21 Simulator | 1.09 | – | [[anleitungen:mobaledlibstudio:wz_z21?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:erweiterungen|erweiterungen]] | MobaLedLib Studio – Erweiterungen (MLX) | 1.05 | – | [[anleitungen:mobaledlibstudio:erweiterungen?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:erweiterungen|erweiterungen]] | MobaLedLib Studio – Erweiterungen (MLX) | 1.06 | **geändert** (P_Schedule 0.34, P_ScheduleDuo 0.27) | [[anleitungen:mobaledlibstudio:erweiterungen?do=edit|bearbeiten]] |
 
 Die Namen der Dateien im Paket sind die Seitennamen mit der Endung ''.txt'' (zum Beispiel ''pg_arduino.txt'').
 
@@ -57,7 +57,7 @@ Die Namen der Dateien im Paket sind die Seitennamen mit der Endung ''.txt'' (zum
 
 Die Bilder liegen im Namensraum ''bilder:anleitungen:mobaledlibstudio''. Der Link auf den Bildnamen öffnet das Bild. **Neue** Bilder gibt es noch nicht: Der Link führt dann ins Leere, bis du das Bild hochgeladen hast (Medien-Manager).
 
-**Bilder neu aufnehmen (Stand 6.20):** //pg_03_werkzeugleiste.png// zeigt noch die alten Symbole von **Setup übertragen** und **Setup simulieren** (neu seit 6.14) und die drei Ansicht-Knöpfe (seit 6.07 ein Knopf). Bilder mit der Tabelle zeigen über der Spalte **Icon** noch das Wort statt des Symbols (seit 6.16). **Bilder neu aufnehmen (Stand 4.79):** Diese Bilder zeigen noch den alten Stand der Oberfläche und sollten neu aufgenommen werden: //erst_04_optionen.png// und //pg_03_werkzeugleiste.png// (Knopf **Hardware Optionen**, neue Reiter), //pg_09_verbinden.png// (Status direkt neben dem Knopf, Pfeil), //pg_08_dateimenue.png// (neue Menüpunkte), //wz_07_programm_einstellungen.png// (jetzt Fenster je Gruppe), //wz_06_arduino_einstellungen.png// (Fenster mit Speichern und Abbrechen) und //pg_01_fenster.png// (Menü **Einstellungen**, kein Menü **LichtMaschine**). Neue Bilder für den Reiter **ESP Einstellungen** und die Auswahl **DHCP / Statische IP-Adresse** im Reiter **WLAN (OTA)** gibt es noch nicht.
+**Bilder neu aufnehmen (Stand 6.20):** //pg_03_werkzeugleiste.png// zeigt noch die alten Symbole von **Setup übertragen** und **Setup simulieren** (neu seit 6.14, erneut neu seit 6.48) und die drei Ansicht-Knöpfe (seit 6.07 ein Knopf). Bilder mit der Tabelle zeigen über der Spalte **Icon** noch das Wort statt des Symbols (seit 6.16). **Bilder neu aufnehmen (Stand 4.79):** Diese Bilder zeigen noch den alten Stand der Oberfläche und sollten neu aufgenommen werden: //erst_04_optionen.png// und //pg_03_werkzeugleiste.png// (Knopf **Hardware Optionen**, neue Reiter), //pg_09_verbinden.png// (Status direkt neben dem Knopf, Pfeil), //pg_08_dateimenue.png// (neue Menüpunkte), //wz_07_programm_einstellungen.png// (jetzt Fenster je Gruppe), //wz_06_arduino_einstellungen.png// (Fenster mit Speichern und Abbrechen) und //pg_01_fenster.png// (Menü **Einstellungen**, kein Menü **LichtMaschine**). Neue Bilder für den Reiter **ESP Einstellungen** und die Auswahl **DHCP / Statische IP-Adresse** im Reiter **WLAN (OTA)** gibt es noch nicht.
 
 ^ Bild ^ Seite ^ Inhalt ^ Seit Paket 2.96 ^
 | {{:bilder:anleitungen:mobaledlibstudio:akt_01_update.png?linkonly|akt_01_update.png}} | [[anleitungen:mobaledlibstudio:aktualisieren|aktualisieren]] | Das Fenster Update webMobaLedLib | **neu** |

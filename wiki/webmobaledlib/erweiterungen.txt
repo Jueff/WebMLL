@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Erweiterungen (MLX) ======
-//Seitenstand 1.05 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.06 (2026-12-20), gilt für Version 6.49//
 
 **Erweiterungen** (englisch //MobaLedLib Extensions//, kurz **MLX**) bringen **zusätzliche Makros** in die Makroauswahl, zum Beispiel einen **Zeitplan**, ein **Kaminfeuer** oder den Empfang von **Infrarot-Fernbedienungen**. Sie gehören nicht zum Kern der MobaLedLib, sondern sind kleine Programmpakete, die jemand zusätzlich geschrieben hat. Du schaltest sie im Fenster **Erweiterungen** (Menü **Einstellungen, Erweiterungen …**) im Reiter **Erweiterungen** ein und aus.
 
@@ -21,8 +21,8 @@ Die Haken gelten **für alle Dateien** und bleiben beim [[anleitungen:mobaledlib
 Das Fenster zeigt drei Gruppen. Neben jeder Erweiterung steht, ob sie **im Programmpaket**, schon **geladen** oder **noch nicht geladen** ist.
 
 ^ Gruppe ^ Erweiterung ^ Wofür ^
-| **Standard** (vorab eingeschaltet, im Programmpaket) | **P_ScheduleMLX** | Schaltet Beleuchtungen nach der **Uhrzeit** (ein Zeitbereich). |
-| ::: | **P_ScheduleDuoMLX** | Wie oben, mit **zwei getrennten Zeitbereichen** A und B. |
+| **Standard** (vorab eingeschaltet, im Programmpaket) | **P_ScheduleMLX** | Schaltet Beleuchtungen nach der **Uhrzeit** (ein Zeitbereich). Seit 6.49 Version 0.34. |
+| ::: | **P_ScheduleDuoMLX** | Wie oben, mit **zwei getrennten Zeitbereichen** A und B. Seit 6.49 Version 0.27, auch im Simulator. |
 | **Optional** (vorab ausgeschaltet) | **AddressLearnMLX** | **Adressen einlernen**, zum Beispiel für den Verkehrssicherungsanhänger. |
 | ::: | **FireplaceMLX** | **Kaminfeuer** mit einer RGB-LED. |
 | ::: | **InfraredMLX** | Steuern mit einer **Infrarot-Fernbedienung** (RC5 und NEC). Braucht einen **IR-Empfänger**. |
