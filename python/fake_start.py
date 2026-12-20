@@ -1,4 +1,6 @@
-# Datei-Version: 1.06 (2026-12-19) - fake_start.py
+# Datei-Version: 1.08 (2026-12-20) - fake_start.py
+# 1.08: Die Art des Nano-Fake (nano_old, nano_new, nano_full) steht im Datenordner in com0com_test_arten.json (Anschluss der Gegenseite
+#       -> Art). webMLL liest sie: die Bootloader-Abfrage laeuft wie bisher, die Baudrate meldet es nach der Art (57600 alt, sonst 115200).
 # 1.06: Durchsicht von Design und Umsetzung:
 #       - Die Schleife, die den Anschluss bedient, endet bei einem Fehler mit Meldung und Traceback (vorher starb der Thread still, das
 #         Fake blieb als stummer Prozess stehen). Ein Anschluss, der sich nicht oeffnen laesst, meldet das im Klartext.
@@ -131,6 +133,55 @@ def _namen_eintragen(partner, text):
     tmp = datei + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
         json.dump(namen, f, ensure_ascii=False)
+    os.replace(tmp, datei)
+    return True
+
+
+def _art_eintragen(partner, art):
+    """Art des Fake (z. B. nano_old) zum Partnerport in com0com_test_arten.json im Datenordner eintragen oder (art None) entfernen.
+    Andere Eintraege bleiben. Gibt True bei Erfolg."""
+    import json
+    datei = os.path.join(os.path.dirname(_namen_datei()), "com0com_test_arten.json")
+    daten = {}
+    if os.path.isfile(datei):
+        try:
+            with open(datei, encoding="utf-8") as f:
+                daten = json.load(f)
+        except Exception:  # noqa: BLE001
+            daten = {}
+    if not isinstance(daten, dict):
+        daten = {}
+    if art is None:
+        daten.pop(partner, None)
+    else:
+        daten[partner] = art
+    tmp = datei + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
+        json.dump(daten, f, ensure_ascii=False)
+    os.replace(tmp, datei)
+    return True
+
+
+def _offen_eintragen(port, an):
+    """Fake-Anschluss (die Seite, an der das Fake laeuft) in com0com_fake_offen.json im Datenordner merken oder wieder entfernen.
+    webMLL zeigt diese Anschluesse in der Geraeteauswahl als gesperrt. Andere Eintraege bleiben. Gibt True bei Erfolg."""
+    import json
+    datei = os.path.join(os.path.dirname(_namen_datei()), "com0com_fake_offen.json")
+    liste = []
+    if os.path.isfile(datei):
+        try:
+            with open(datei, encoding="utf-8") as f:
+                liste = [str(x).upper() for x in json.load(f)]
+        except Exception:  # noqa: BLE001
+            liste = []
+    port = str(port).upper()
+    if an and port not in liste:
+        liste.append(port)
+    if not an:
+        liste = [x for x in liste if x != port]
+    tmp = datei + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
+        json.dump(sorted(set(liste)), f)
     os.replace(tmp, datei)
     return True
 
@@ -283,8 +334,11 @@ def main(argv=None):
         if partner:
             eingetragen = _namen_eintragen(partner, NAMEN_JE_ART[gruppe])
             print("webMLL-Anschluss %s: Name '%s' eingetragen (%s)" % (partner, NAMEN_JE_ART[gruppe], _namen_datei()), flush=True)
+            if eingetragen and gruppe == "nano":  # v1.08: die Art (alt/neu/Full) fuer webMLL
+                _art_eintragen(partner, args.art)
         else:
             print("Kein com0com-Partner zu %s gefunden: kein Name eingetragen" % args.port, flush=True)
+    _offen_eintragen(args.port, True)  # v1.07: die eigene Seite ist belegt (webMLL zeigt sie als gesperrt)
 
     def _beenden_signal(signum, frame):
         raise KeyboardInterrupt  # v1.06: wie Strg+C, damit der Name wieder entfernt wird
@@ -306,8 +360,10 @@ def main(argv=None):
     finally:
         beenden.set()
         seite.close()
+        _offen_eintragen(args.port, False)  # v1.07: der Anschluss ist wieder frei
         if eingetragen:
             _namen_eintragen(partner, None)  # eigenen Eintrag wieder entfernen
+            _art_eintragen(partner, None)  # v1.08: und die Art
             print("Name fuer %s entfernt" % partner, flush=True)
     return 1 if fehler else 0
 

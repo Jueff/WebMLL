@@ -1,4 +1,5 @@
-# Datei-Version: 1.27 (2026-12-19) - M07_COM_Port.py (Testordner)
+# Datei-Version: 1.28 (2026-12-20) - M07_COM_Port.py (Testordner)
+# 1.28: Testordner: bei einem Nano-Fake (com0com_test_arten.json) kommt die Baudrate aus seiner Art (nano_old 57600, sonst 115200). Die Bootloader-Abfrage laeuft wie bisher (Firmware und Signatur). Zeilen mit '# v1.28'
 # 1.27: Testordner: com0com-Ports aus der Registry (SERIALCOMM) in der Anschlussliste (EnumComPorts, Other_Type_Port_List), nur wenn
 #       com0com_test_namen.json im Datenordner Eintraege hat. Beschreibung aus der Datei. Zeilen mit '# v1.27'
 # ----------------------------------------------------------------------------------------------
@@ -595,6 +596,8 @@ def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32
     # return 'Nano'  # v1.21 (entfallen)
     # return ''  # v1.21 (entfallen)
     if str(getattr(comport, 'hwid', '') or '').lower() == 'com0com':  # Testordner: Fake-Anschluss (Name aus com0com_test_namen.json), Typ wie in der Geraeteauswahl
+        if str(ST.testfake_art(comport.device) or '').startswith('nano'):  # v1.28: Nano-Fake (Art aus com0com_test_arten.json)
+            return 'Nano'  # v1.28
         return 'Pico' if 'PICO' in _UD().platforms_for_port(comport) else ''
     return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''
 
@@ -693,6 +696,7 @@ def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, D
 
 def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.17 (vorher Get_Arduino_Baudrate)
     _LAST_INFO["signature"], _LAST_INFO["firmware"] = 0, ""  # v1.12
+    _art = ST.testfake_art(ComPort)  # v1.28 (Testordner): bei einem Nano-Fake kommt die Baudrate aus seiner Art; die Bootloader-Abfrage laeuft trotzdem
     import time as _time  # v1.16
     _cached = BOOTLOADER_CACHE.pop(str(ComPort).upper(), None)  # v1.16: die Geraeteauswahl hat den Bootloader dieses Anschlusses eben ermittelt: nicht noch einmal zuruecksetzen und abfragen
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
@@ -769,6 +773,8 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             # Check again with the other baud rate
         if i == 4:
             SleepTime = 150
+    if _art and _art.startswith("nano") and fn_return_value > 0:  # v1.28 (Testordner): Baudrate des Nano-Fake aus seiner Art (com0com gibt die Gegenseite nicht preis)
+        fn_return_value = 57600 if _art == "nano_old" else 115200  # v1.28
     return fn_return_value
 
 def getdeviceinformation():

@@ -1,4 +1,6 @@
-# Datei-Version: 1.05 (2026-12-20) - test_com0com_ports.py
+# Datei-Version: 1.07 (2026-12-20) - test_com0com_ports.py
+# 1.07: Art eines Nano-Fake (com0com_test_arten.json): die Baudrate kommt aus der Art (57600 alt, 115200 neu), die Bootloader-Abfrage laeuft.
+# 1.06: Gesperrte Fake-Anschluesse (com0com_fake_offen.json): nur Ports, die in der Registry zu com0com gehoeren.
 # 1.05: Ein Fehler in den com0com-Zusaetzen stoert weder die Anschlussliste noch den Upload.
 # 1.04: Ohne com0com in der Registry wird der Datenordner nie angefasst (keine Nebenwirkung fuer Anwender ohne com0com).
 # 1.03: Die Anschlussliste hat eine Quelle (serial_transport.list_com_ports, 1.05); Test, dass kein anderer Produktionscode pyserial direkt abfragt.
@@ -88,6 +90,66 @@ class Com0comRegistry(DatenordnerTest):
             self.skipTest("kein com0com-Paar in der Registry")
         zusatz = [p.device for p in ST.com0com_extra([])]
         self.assertEqual(sorted(zusatz), sorted(com0com))
+
+
+class NanoFakeArt(DatenordnerTest):
+    """com0com_test_arten.json: die Art eines Nano-Fake bestimmt die Baudrate, ohne den Bootloader abzufragen."""
+
+    def _arten(self, arten, serialcomm=SERIALCOMM_BEISPIEL):
+        import json
+        with open(os.path.join(os.environ["MLL_DATA_DIR"], "com0com_test_arten.json"), "w", encoding="utf-8") as f:
+            json.dump(arten, f)
+        with open(os.path.join(os.environ["MLL_DATA_DIR"], "com0com_test_namen.json"), "w", encoding="utf-8") as f:
+            json.dump({"COM41": "CH340 (com0com, nur Test)"}, f)
+        return mock.patch.object(ST, "com0com_registry", return_value=serialcomm)
+
+    def test_art_nur_fuer_fake_anschluss(self):
+        with self._arten({"COM41": "nano_old", "COM9": "nano_old"}):
+            self.assertEqual(ST.testfake_art("com41"), "nano_old")
+            self.assertIsNone(ST.testfake_art("COM9"))       # kein com0com-Port der Registry
+            self.assertIsNone(ST.testfake_art("COM6"))
+
+    def test_ohne_datei_keine_art(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as leer:
+            os.environ["MLL_DATA_DIR"] = leer
+            with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
+                self.assertIsNone(ST.testfake_art("COM41"))
+
+    def test_baudrate_je_art_bootloader_wird_trotzdem_abgefragt(self):
+        # Die Abfrage antwortet wie ein Fake (auf jede Baudrate): sie wird gestartet, die Baudrate kommt aus der Art
+        abfragen = []
+
+        def antwort(port, baud, *args, **kwargs):
+            abfragen.append(baud)
+            return 1, 0x1E9516
+
+        for art, baud in (("nano_old", 57600), ("nano_new", 115200), ("nano_full", 115200)):
+            abfragen.clear()
+            with self._arten({"COM41": art}), mock.patch.object(ST, "testfake_art", return_value=art), \
+                    mock.patch.object(M07, "DetectArduino", side_effect=antwort):
+                self.assertEqual(M07.Get_Arduino_Baudrate("COM41", 115200, 0, ""), baud, art)
+            self.assertTrue(abfragen, art)  # die Bootloader-Abfrage lief
+
+    def test_fake_ohne_antwort_bleibt_null(self):
+        with mock.patch.object(ST, "testfake_art", return_value="nano_old"), \
+                mock.patch.object(M07, "DetectArduino", return_value=(0, 0)), \
+                mock.patch.object(M07, "Detect_Bootloader_Enabled", return_value=False):
+            self.assertEqual(M07.Get_Arduino_Baudrate("COM41", 115200, 0, "", False), 0)
+
+    def test_nano_fake_ist_nano_fuer_den_upload_check(self):
+        info = ListPortInfo("COM41", skip_link_detection=True)
+        info.hwid = "com0com"
+        with mock.patch.object(ST, "testfake_art", return_value="nano_old"):
+            self.assertEqual(M07.Classify_Port(info), "Nano")
+        with mock.patch.object(ST, "testfake_art", return_value=None):
+            self.assertEqual(M07.Classify_Port(info), "")
+
+    def test_echter_anschluss_wird_wie_vorher_abgefragt(self):
+        with mock.patch.object(ST, "testfake_art", return_value=None), \
+                mock.patch.object(M07, "DetectArduino", return_value=(0, 0)), \
+                mock.patch.object(M07, "Detect_Bootloader_Enabled", return_value=False):
+            self.assertEqual(M07.Get_Arduino_Baudrate("COM6", 115200, 0, "", False), 0)
 
 
 class EchteGeraeteUnveraendert(DatenordnerTest):
@@ -188,6 +250,21 @@ class EineQuelleDerAnschlussliste(unittest.TestCase):
             self.assertEqual([p.device for p in ST.list_com_ports()], [p.device for p in lp.comports()])
         with mock.patch.object(ST, "com0com_registry", side_effect=RuntimeError("kaputt")):
             self.assertEqual(ST.testfake_ports(), set())         # der Upload-Ablauf bekommt nie einen Fehler
+
+    def test_gesperrte_fake_anschluesse(self):
+        import json
+        import userdata
+        datei = os.path.join(userdata.data_dir(), "com0com_fake_offen.json")
+        with open(datei, "w", encoding="utf-8") as f:
+            json.dump(["COM40", "COM9"], f)                     # COM9 ist kein com0com-Port
+        try:
+            with mock.patch.object(ST, "com0com_registry", return_value={r"\\Device\\com0com10": "COM40", r"\\Device\\Serial0": "COM6"}):
+                self.assertEqual(ST.com0com_fake_ports(), {"COM40"})
+            with mock.patch.object(ST, "com0com_registry", return_value={r"\\Device\\Serial0": "COM6"}):
+                self.assertEqual(ST.com0com_fake_ports(), set())    # ohne com0com: nichts gesperrt
+        finally:
+            os.remove(datei)
+        self.assertEqual(ST.com0com_fake_ports(), set())        # ohne Datei: nichts gesperrt
 
     def test_kein_produktionscode_fragt_pyserial_direkt_ab(self):
         import re

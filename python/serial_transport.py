@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-20) - serial_transport.py (Testordner)
+# Datei-Version: 1.06 (2026-12-20) - serial_transport.py (Testordner)
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-20  Testordner: testfake_art liest die Art eines Fake-Nano (nano_old, nano_new, nano_full) aus com0com_test_arten.json; nur fuer Fake-Anschluesse. Zeilen mit '# v1.06'
 #   1.05  2026-12-20  Testordner: list_com_ports ist die einzige Quelle der Anschlussliste (pyserial plus com0com-Testports aus der Registry, nur mit com0com_test_namen.json); com0com_registry, com0com_names, com0com_extra, testfake_ports. Zeilen mit '# v1.05'
 #   1.04  2026-12-20  signal_text haengt den ESP32-Hinweis nicht mehr an (fuer Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
@@ -538,6 +539,39 @@ def testfake_ports() -> set:  # v1.05
         if not com0com:  # v1.05
             return set()  # v1.05
         return set(com0com_names()) & com0com  # v1.05
+    except Exception:                                          # noqa: BLE001  # v1.05
+        return set()  # v1.05
+
+
+def testfake_art(port):  # v1.06
+    """Art des Fake am Anschluss (nano_old, nano_new, nano_full, ...) aus com0com_test_arten.json im Datenordner; nur fuer Fake-Anschluesse (testfake_ports). Sonst None."""  # v1.06
+    try:  # v1.06
+        key = str(port).upper()  # v1.06
+        if key not in testfake_ports():  # v1.06: ohne com0com in der Registry kein Zugriff auf den Datenordner
+            return None  # v1.06
+        import json  # v1.06
+        import userdata  # v1.06
+        with open(os.path.join(userdata.data_dir(), "com0com_test_arten.json"), encoding="utf-8") as f:  # v1.06
+            daten = json.load(f)  # v1.06
+        if not isinstance(daten, dict):  # v1.06
+            return None  # v1.06
+        art = daten.get(key)  # v1.06
+        return str(art) if art else None  # v1.06
+    except Exception:                                          # noqa: BLE001  # v1.06
+        return None  # v1.06
+
+
+def com0com_fake_ports() -> set:  # v1.05
+    """Fake-Anschluesse, an denen ein Fake laeuft (com0com_fake_offen.json im Datenordner), nur wenn sie in der Registry zu com0com gehoeren. Sie sind in der Geraeteauswahl gesperrt. Fehler: leere Menge."""
+    try:  # v1.05
+        import json  # v1.05
+        import userdata  # v1.05
+        com0com = {str(v).upper() for k, v in com0com_registry().items() if "com0com" in k.lower()}  # v1.05
+        if not com0com:  # v1.05
+            return set()  # v1.05
+        with open(os.path.join(userdata.data_dir(), "com0com_fake_offen.json"), encoding="utf-8") as f:  # v1.05
+            liste = json.load(f)  # v1.05
+        return {str(x).upper() for x in liste} & com0com  # v1.05
     except Exception:                                          # noqa: BLE001  # v1.05
         return set()  # v1.05
 
