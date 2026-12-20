@@ -1,12 +1,13 @@
-# Datei-Version: 1.58 (2026-12-20) - M08_ARDUINO.py
+# Datei-Version: 1.59 (2026-12-20) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.58
+# Version:        1.59
 # Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.59  2026-12-20 Nano (Classic, Mini) beim Hochladen: der Bootloader am Anschluss (57600 Baud alt, 115200 Baud neu oder Full) wird geprueft und die Board-Option passend gestellt, wenn sie nicht passt. Ein Uno bleibt immer ein Uno. Vorher blieb eine alte Nano-Variante stehen (Mini nach Classic: avrdude 'not in sync'). Zeilen mit '# v1.59'
 #   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
 #                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
 #   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
@@ -2459,7 +2460,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
             elif (select_variable_ == vbNo):
                 BaudRate = Start_Baudrate
         else:
-            if AutoDetect:
+            if AutoDetect or Nano_Bootloader_Check_Needed(M02a.Get_BoardTyp(), BuildOptions, CheckCOMPort_Txt):  # v1.59: auch ohne Automatisch erkennen den Bootloader eines Nano pruefen
                 LeftArduino = ( ComPortColumn == M25.COMPort_COL )
                 if InStr(CheckCOMPort_Txt, 'Silicon Labs CP210x') > 0:
                     NewBrd = M02.BOARD_ESP32
@@ -2531,6 +2532,14 @@ def _Board_Text(Board):  # v1.14
     names = {M02.BOARD_NANO_OLD: 'Nano Normal (old Bootloader)', M02.BOARD_NANO_NEW: 'Nano (neue Version)', M02.BOARD_NANO_FULL: 'Nano (Full memory)', M02.BOARD_ESP32: 'ESP32'}  # v1.14
     name = names.get(Board, Board)  # v1.14
     return M09.Get_Language_Str(name) if Board in names else name  # v1.14
+
+
+def Nano_Bootloader_Check_Needed(BoardTyp, BuildOptions, PortText):  # v1.59
+    """Soll der Bootloader des angeschlossenen Nano geprueft und die Board-Option (alt, neu, Full) passend gestellt werden?
+    Ja bei einem Nano (Classic, Mini) mit einer Nano-Board-Option. Nein bei Uno, ESP32, Pico und bei einem CP210x (ESP32). Ein Uno bleibt immer ein Uno."""  # v1.59
+    if BoardTyp != M02.HT_AM328 or 'Silicon Labs CP210x' in str(PortText):  # v1.59
+        return False  # v1.59
+    return _Board_Option_of(BuildOptions) in (M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL)  # v1.59
 
 
 UPLOAD_NOSYNC_MARKERS = ('stk500_getsync', 'programmer is not responding')  # v1.14: der Bootloader antwortet nicht (falscher Bootloader, Kabel, Anschluss)
@@ -3119,11 +3128,11 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             _PICO_DRIVER["force_mbed"] = True  # v1.44
             upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
         if Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
-            upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Nano Normal (old Bootloader) probieren), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
-            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Probiere beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“ (Hardware Optionen, Reiter LED ARDUINO).\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
+            upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
+            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
         elif Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
-            upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falsche Bootloader-Einstellung (old oder neue Version), USB-Kabel oder Anschluss.')  # v1.14
-            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LED ARDUINO, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
+            upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falscher Bootloader am Gerät, USB-Kabel oder Anschluss.')  # v1.14
+            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
         else:  # v1.13
             # P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)  # v1.50 (entfallen)
             _stage = Failure_Stage(_lines, HexFile != '')  # v1.50
