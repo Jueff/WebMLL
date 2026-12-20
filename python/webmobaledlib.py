@@ -8697,7 +8697,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     with open(header, "rb") as handle:
                         saved = handle.read()
                 with open(header, "w", encoding="utf-8", newline="\n") as handle:  # nur fuer diesen Build; danach wird die eigene Konfiguration wiederhergestellt
-                    handle.write(headless_esp32_ota.minimal_header())
+                    # handle.write(headless_esp32_ota.minimal_header())  # v6.52 (entfallen)
+                    handle.write(headless_esp32_ota.minimal_header(VERSION.split()[0]))  # v6.52: Version fuer die Antwort auf ~MLLINFO
                 log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))
                 pio = None
                 if ota_options.Is_PlatformIO():
