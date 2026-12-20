@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-19) - headless_esp32_ota.py
+# Datei-Version: 1.22 (2026-12-19) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.21
+# Version:        1.22
 # Last Update:    2026-12-19
-# Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler
+# Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22 2026-12-19 Bekannte fremde Gerätetypen vor ESP32-USB- und WLAN-Firmware-Upload sperren.
 #   1.21  2026-12-19  _MINIMAL_HEADER: die LED-Kette wird mit controller0.showColor(CRGB(0, 0, 0), 256, 0) gelöscht statt mit clearLeds(256) (FastLED 3.10 überschreibt mit clearLeds(256) Speicher hinter leds[]). Zeile mit '# v1.21'
 #   1.20  2026-12-15  erase_filesystem: Parameter chip (Standard esp32), fuer den ESP32-S3 esp32s3 statt fest --chip esp32; neu detect_chip (Chip des Anschlusses mit esptool chip_id) und chip_from_esptool_output. Zeilen mit '# v1.20'
 #   1.19  2026-12-15  Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen (wifi, ota, hostname) je Arbeitsbereich in esp32_wlan_vorgabe.json
@@ -193,6 +194,8 @@ def upload(host, password, filename, image, *, pio=None):
         address = None
     if address is None:
         raise ValueError("IP-Adresse oder Hostname des ESP32 ist ungültig oder nicht erreichbar.")
+    from headless.headless_firmware_identity import ensure_target  # v1.22
+    ensure_target(address, 'LICHTMASCHINE', wlan=True, password=password)  # v1.22
     if pio:
         script = platformio_packages() / "framework-arduinoespressif32/tools/espota.py"
         if not script.is_file():
@@ -514,6 +517,8 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
     #     if not tools:  # v1.14 (entfallen)
     #         raise ValueError("esptool fehlt im installierten ESP32-Board-Core.")  # v1.14 (entfallen)
     #     tool = [str(tools[0])]  # v1.14 (entfallen)
+    from headless.headless_firmware_identity import ensure_target  # v1.22
+    ensure_target(port, 'LICHTMASCHINE', report=report)  # v1.22
     core, tool = _esptool_tools(pio)  # v1.14
     base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]
     with tempfile.TemporaryDirectory(prefix="webmll-ota-usb-") as folder:

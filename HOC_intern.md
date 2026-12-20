@@ -1,11 +1,57 @@
-Datei-Version: 1.243 (2026-12-19) - HOC_intern.md
-Stand: Version 6.46
+Datei-Version: 1.244 (2026-12-20) - HOC_intern.md
+Stand: Version 6.47
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.47 (2026-12-20): Pull Requests 246 bis 250 (Jueff, moosbewohner)
+
+Anlass: Harold, Pull Requests 246, 248, 249, 250 von Jueff und 247 von moosbewohner (alle auf main 6.46). Entscheidung von Harold: alle fünf übernehmen. Zusammengeführt in einem Sammel-PR.
+
+- **PR 246 Testtasten ohne Simulator:** `IsSimulatorActive` und `SendToSimulator` prüfen nur noch, ob die Bibliothek geladen und das Simulatorfenster offen ist (kein Build-Check, kein DLL-Laden je Taste, vorher etwa 60 ms je Prüfung). `loaddll(win_dll)` lädt eine schon geladene DLL nicht erneut. „Simulator bauen fehlgeschlagen“ steht nur bei geänderter Ursache erneut im Log. Hinweis von Jueff: Ein Tester meldete danach, dass der Simulator nicht auf Testtasten reagierte; im Log sah es richtig aus, Ursache nicht gefunden. Beim Betatest prüfen.
+- **PR 247 Zugzielanzeiger:** Optionaler Reiter „Zugzielanzeiger“ (rechts neben Serieller Monitor, Einstellung `ShowZugzielanzeiger`, Vorgabe aus; Schalter auch im Menü Werkzeuge). Mehrere Bahnhöfe mit eigenen Zugzielen, Gleiszuordnungen und Verbindungsdaten; PlatformIO-Build und Upload (USB, OTA) der eigenen ESP32-Firmware unter `zugzielanzeiger/firmware` (portiert aus raily74/MobaLedLib, LGPL; Schriften Public Domain bzw. orgdot). Die Firmware meldet `type=ZUGZIELANZEIGER platform=ZZA`; Plattform ZZA mit Bild in `csv/Lichtmaschinen_prop.json`. Speichern beim Reiterwechsel, Beenden und Strg+S; gemeinsamer Worker. **Neu für alle ESP32-Uploads:** vor USB-Upload (M08, `flash_usb`) und OTA-Upload fragt `headless_firmware_identity.ensure_target` die Gerätekennung ab (USB `~MLLINFO`, Zeitlimit 0,6 s; WLAN über den Gerätekanal, 1,5 s). Meldet das Gerät einen fremden Typ (z. B. Zugzielanzeiger), wird nicht übertragen; ohne Kennung (alte Firmware, Erstinstallation) läuft der Upload weiter. Doppelklick und Leertaste der Tabelle wirken nur noch im Programm Generator (Klasse `mll-proggen-grid`, `on_dblmacro` nur im Reiter pg). 217 neue Texte in sieben Sprachen. **Bei der Übernahme geändert:** Markierung `v6.42` der JavaScript-Zeilen in `v6.47`, alte Zeilen als Kommentar; Tests `test_quit_unchanged` und `test_symbol_doppelklick` an die neuen Namen angepasst; Konflikt in `Lichtmaschinen_prop.json` mit PR 250 gelöst.
+- **PR 248 Protokoll Steuerleitungen:** `signal_text` hängt den Zusatz „ESP32 (übliche Schaltung): läuft“ nicht mehr an (er erschien auch bei Pico und Nano). `esp32_reset_hint` bleibt.
+- **PR 249 CLAUDE.md:** `test_firmware_build.py` läuft nur beim Release oder von Hand.
+- **PR 250 Bild Sound/Servo:** Plattform MLL512V1 bekommt `SoundServo_image.jpg` in der Geräteauswahl. Ob 2x3-Module dieselbe Plattform melden, ist nicht an Hardware geprüft.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M39_Simulator.py` | 1.17 | PR 246: Prüfung ohne Build-Check, DLL nicht erneut laden, Logmeldung einmalig |
+| `test_simulator_pruefung.py` | 1.00 | PR 246: neu, 4 Tests |
+| `_web/web_tabs.py` | 1.49 | PR 247: Reiter Zugzielanzeiger, Einstellung ShowZugzielanzeiger |
+| `_web/web_zugziel.py`, `_web/web_zugziel_tools.py`, `_web/web_zugziel_messages.py` | 1.00 | PR 247: neu, Oberfläche, Steuerung-Menü, Meldungen |
+| `headless/headless_zugziel.py`, `headless_zugziel_device.py`, `headless_zugziel_stations.py` | 1.00 | PR 247: neu, Daten, Header, Build, Upload, Geräteprotokoll, Bahnhöfe |
+| `headless/headless_firmware_identity.py` | 1.00 | PR 247: neu, Gerätekennung vor dem Upload prüfen |
+| `proggen/M08_ARDUINO.py` | 1.57 | PR 247: ESP32-Upload gesperrt, wenn das Gerät einen fremden Typ meldet |
+| `headless/headless_esp32_ota.py` | 1.22 | PR 247: Gerätekennung vor USB- und WLAN-Upload |
+| `csv/Lichtmaschinen_prop.json` | 1.17 | PR 247: Plattform ZZA; PR 250: Bild für MLL512V1 |
+| `csv/Web_Languages.csv` | – | PR 247: 217 neue Texte (7 Sprachen) |
+| `images/ZZA_image.png`, `images/SoundServo_image.jpg`, `images_btn/station_*.png`, `images_btn/zza_switch.svg` | – | PR 247, 250: neue Bilder |
+| `zugzielanzeiger/…` (README, platformio.ini, src/*.ino, *.h) | 1.00–1.03 | PR 247: Firmware des Zugzielanzeigers |
+| `serial_transport.py` | 1.04 | PR 248: `signal_text` ohne ESP32-Hinweis |
+| `test_connection_signals.py` | 1.02 | PR 248: Erwartungen angepasst, neuer Test |
+| `test_pico_device_dialog.py` | 1.03 | PR 247, 250: Plattform ZZA, Bild Sound/Servo |
+| `test_firmware_identity.py`, `test_zugziel*.py` (12 Dateien) | 1.00 | PR 247: neu |
+| `test_quit_unchanged.py` | 1.01 | Ersatz `zugziel_state` |
+| `test_symbol_doppelklick.py` | 1.01 | Ersatz `tabs`, Ersatzzelle kennt `.mll-proggen-grid` |
+| `../CLAUDE.md` | 1.03 | PR 249: Regel zu `test_firmware_build.py` |
+| `webmobaledlib.py` | 6.47 | PR 247: Reiter, Menü, Speichern, Tabellenereignisse; VERSION, Kopf, REQUIRED_FILES |
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, ohne tkinter):** alle Testdateien außer `test_firmware_build`: gleiche Ergebnisse wie auf main 6.46, neu grün 11 Testdateien zum Zugzielanzeiger und `test_connection_signals`; `test_simulator_pruefung`, `test_firmware_identity` und `test_zugziel_platform` brauchen tkinter und liefen hier nicht (laut PRs unter Windows grün). Syntaxprüfung aller geänderten Python-Dateien. **Nicht geprüft:** Firmware-Build des Zugzielanzeigers, Hardware (Zugzielanzeiger, ESP32-Upload mit Gerätekennung über USB und WLAN, Sound/Servo/2x3), Windows, macOS, Raspberry Pi.
+
+**Neue Punkte für die Betatest-Checkliste (beim nächsten Release):**
+- Testtasten ohne Simulator (Blatt DCC): kein „Simulator bauen fehlgeschlagen“ im Log, Tasten ohne Verzögerung.
+- Testtasten mit Simulator („Setup simulieren“): die LEDs im Simulator reagieren.
+- Protokoll Steuerleitungen mit Pico und Nano: Zeilen enden mit DTR, RTS, CTS, DSR, RI, CD, ohne „ESP32 (übliche Schaltung)“.
+- Sound-, Servo- und 2x3-Modul in der Geräteauswahl: Bild `SoundServo_image.jpg` erscheint.
+- ESP32-LichtMaschine über USB und WLAN hochladen: Upload läuft wie bisher, nicht spürbar langsamer; mit angeschlossenem Zugzielanzeiger wird der LichtMaschinen-Upload gesperrt.
+- Einstellung „Zugzielanzeiger anzeigen“: Reiter erscheint rechts neben Serieller Monitor; Bahnhof anlegen, Zugziele eintragen, speichern, Programm neu starten: Daten sind da.
+- Doppelklick und Leertaste in der Tabelle des Programm Generators funktionieren wie bisher.
 
 ---
 

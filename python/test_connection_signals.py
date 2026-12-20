@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-14) - test_connection_signals.py
+# Datei-Version: 1.02 (2026-12-20) - test_connection_signals.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_connection_signals.py
 # Path:           test_connection_signals.py
-# Version:        1.01
-# Last Update:    2026-12-14
+# Version:        1.02
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-20  Erwartungen an signal_text ohne ESP32-Hinweis (serial_transport 1.04), neuer Test für DTR=1 und RTS=1 am Pico. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Verbinden ohne feste Wartezeit von 1 s: Text des Protokolls 'Steuerleitungen vor der Anfrage' (web_serial 1.40). Zeilen mit '# v1.01'
 #   1.00  2026-12-11  Neu: Steuerleitungen (DTR, RTS, CTS, DSR, RI, CD) im Verbindungsprotokoll (Issue 129, web_serial 1.39)
 # ----------------------------------------------------------------------------------------------
@@ -71,18 +72,16 @@ class SignalTextTests(unittest.TestCase):
         ser = serial.serial_for_url("loop://")
         self.addCleanup(ser.close)
         ser.dtr, ser.rts = False, False
-        self.assertEqual(signal_text(ser), "DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=1  => ESP32 (übliche Schaltung): läuft")  # loop://: CD ist immer 1
+        self.assertEqual(signal_text(ser), "DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=1")  # loop://: CD ist immer 1
         ser.dtr, ser.rts = False, True
-        self.assertTrue(signal_text(ser).startswith("DTR=0 RTS=1 | CTS=1 DSR=0 RI=0 CD=1"))  # loop://: CTS folgt RTS
-        self.assertIn("Reset wird gehalten", signal_text(ser))
+        self.assertEqual(signal_text(ser), "DTR=0 RTS=1 | CTS=1 DSR=0 RI=0 CD=1")  # loop://: CTS folgt RTS, kein ESP32-Hinweis mehr (serial_transport 1.04)
         ser.dtr, ser.rts = True, False
-        self.assertTrue(signal_text(ser).startswith("DTR=1 RTS=0 | CTS=0 DSR=1"))              # loop://: DSR folgt DTR
-        self.assertIn("GPIO0 niedrig", signal_text(ser))
+        self.assertEqual(signal_text(ser), "DTR=1 RTS=0 | CTS=0 DSR=1 RI=0 CD=1")  # loop://: DSR folgt DTR
 
     def test_closed_port_reads_nothing(self):
         ser = serial.serial_for_url("loop://", do_not_open=True)
         ser.dtr, ser.rts = False, False
-        self.assertEqual(signal_text(ser), "DTR=0 RTS=0 | CTS=? DSR=? RI=? CD=?  => ESP32 (übliche Schaltung): läuft")
+        self.assertEqual(signal_text(ser), "DTR=0 RTS=0 | CTS=? DSR=? RI=? CD=?")
 
     def test_network_connection_has_no_signals(self):
         tcp = web_serial.TcpPort.__new__(web_serial.TcpPort)
@@ -99,7 +98,17 @@ class SignalTextTests(unittest.TestCase):
             def cts(self):
                 raise OSError("Treiber antwortet nicht")
             dsr = ri = cd = False
-        self.assertEqual(signal_text(Broken()), "DTR=1 RTS=0 | CTS=? DSR=0 RI=0 CD=0  => ESP32 (übliche Schaltung): GPIO0 niedrig (Download-Modus beim nächsten Reset)")
+        self.assertEqual(signal_text(Broken()), "DTR=1 RTS=0 | CTS=? DSR=0 RI=0 CD=0")
+
+    def test_pico_lines_have_no_esp32_hint(self):
+        # serial_transport 1.04: DTR=1 RTS=1 am Pico hieß vorher fälschlich 'ESP32 ... läuft'
+        class Pico:
+            is_open = True
+            dtr = True
+            rts = True
+            cts = dsr = ri = cd = False
+        self.assertEqual(signal_text(Pico()), "DTR=1 RTS=1 | CTS=0 DSR=0 RI=0 CD=0")
+        self.assertNotIn("ESP32", signal_text(Pico()))
 
     def test_esp32_hint_four_states(self):
         self.assertIn("läuft", esp32_reset_hint(False, False))
@@ -141,7 +150,8 @@ class OpenCloseLogTests(unittest.TestCase):
         text = "\n".join(cm.output)
         self.assertFalse(ser.is_open)
         self.assertIn("(Trennen): Steuerleitungen vorher: DTR=0 RTS=1", text)
-        self.assertIn("Reset wird gehalten", text)
+        self.assertIn("Steuerleitungen vorher: DTR=0 RTS=1 | CTS=1", text)  # serial_transport 1.04: kein ESP32-Hinweis mehr
+        self.assertNotIn("übliche Schaltung", text)
         i1 = text.index("Steuerleitungen vorher")
         i2 = text.index("DTR und RTS ausgeschaltet")
         i3 = text.index("Anschluss geschlossen")

@@ -1,12 +1,13 @@
-# Datei-Version: 1.56 (2026-12-19) - M08_ARDUINO.py
+# Datei-Version: 1.57 (2026-12-19) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.56
+# Version:        1.57
 # Last Update:    2026-12-19
-# Author:         Harold Linke, Jürgen Winkler
+# Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
 #   1.56  2026-12-19  Geraetetyp-Pruefung vor dem Uebertragen (PR 224, Juergen Winkler): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Geraet am eingetragenen Anschluss passen, sonst wird nichts uebertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Geraet am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geraeteauswahl oeffnen), Weiter und Abbrechen. Ein USB-Seriell-Wandler wie der CH340 gilt als unsicher (auch auf ESP32-Platinen): Blatt ESP32 und gefunden Nano sperrt nicht. Zeilen mit '# v1.56'
 #   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
 #   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
@@ -2924,6 +2925,16 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
         ComPort = F00.port_check_format(ComPort)
     
+    if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
+            and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
+        from headless.headless_firmware_identity import ensure_target  # v1.57
+        try:  # v1.57
+            ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.57
+        except ValueError as error:  # v1.57
+            from _web.web_i18n import tr  # v1.57
+            P01.MsgBox(tr(str(error)), vbCritical)  # v1.57
+            Stop_Compile_Time_Display()  # v1.57
+            return False  # v1.57
     ResFile = 'Start_Arduino_Result.txt'
     if ComPortColumn == M25.COMPort_COL:
         if M25.Page_ID == 'CAN':
