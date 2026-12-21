@@ -1,5 +1,6 @@
-# Datei-Version: 1.07 (2026-11-26) - web_serial_page.py
+# Datei-Version: 1.08 (2026-12-21) - web_serial_page.py
 # History of Change:
+#   1.08  2026-12-21  Knopf Reset auslösen (nur bei Nano/Uno und ESP32 mit USB-Verbindung): setzt das Gerät über DTR/RTS zurück, der Anschluss bleibt offen (web_serial 1.47). Zeilen mit '# v1.08'
 #   1.07  2026-11-26  Waehrend des Verbindungsaufbaus ist der Knopf grau, gesperrt und heisst Verbinden...
 #   1.07  2026-11-26  Beim Wechsel des Anschlusses bei bestehender Verbindung zeigen Knopf und Statusanzeige jeden Schritt: erst 'Nicht verbunden' (Knopf Verbinden, rot), dann 'Verbindungsaufbau ... COMx', danach der Zustand des Anschlusses (Trennen, gruen). Zeilen mit '# v1.07'
 #   1.06  2026-11-26  Besteht eine Verbindung und wird in der Portauswahl ein anderer Anschluss gewaehlt, wird getrennt und mit dem neuen Anschluss neu verbunden (nur Mitlesen). Zeilen mit '# v1.06'
@@ -115,6 +116,13 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
         status = ui.label("").classes("text-caption").style("white-space: nowrap")  # v1.03: wie die Statusanzeige neben dem zentralen Knopf
 
     # ---- Eingabe
+    async def do_reset(_=None):  # v1.08
+        ok = await asyncio.to_thread(ctrl.reset_device)  # v1.08: Puls im Hintergrund, der Anschluss bleibt offen und der Empfang laeuft weiter
+        if ok:  # v1.08
+            log.push(time.strftime("%H:%M:%S") + "  " + tr("Reset ausgelöst"), classes="text-orange-8")  # v1.08
+        else:  # v1.08
+            ui.notify(tr("Reset nicht möglich"), type="warning")  # v1.08
+
     def send(_=None):
         text = inp.value or ""
         if not ctrl.is_connection_open():
@@ -128,6 +136,9 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
         inp.on("keydown.enter", send)
         ui.button(send_text, on_click=send).props("color=primary dense no-caps")
         ui.button("Anzeige leeren", on_click=lambda: log.clear()).props("flat dense no-caps")
+        reset_btn = ui.button(tr("Reset auslösen"), on_click=do_reset).props("outline dense no-caps color=negative")  # v1.08
+        reset_btn.tooltip(tr("Setzt das Gerät zurück (Nano/Uno über DTR, ESP32 über RTS). Der Anschluss bleibt geöffnet."))  # v1.08
+        reset_btn.set_visibility(False)  # v1.08: erst sichtbar, wenn eine Verbindung zu einem Nano/Uno oder ESP32 besteht
 
     # ---- Anzeige
     log = ui.log(max_lines=2000).classes("w-full").style(
@@ -162,6 +173,10 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
             connected = False
         if state["connected_shown"] != connected:
             state["connected_shown"] = connected
+            try:  # v1.08: Reset-Knopf nur bei Nano/Uno und ESP32 (Typ nur beim Wechsel der Verbindung ermitteln, nicht alle 0,2 s)
+                reset_btn.set_visibility(connected and bool(ctrl.reset_kind()))  # v1.08
+            except Exception:                                  # noqa: BLE001  # v1.08
+                reset_btn.set_visibility(False)  # v1.08
             conn_btn.set_text(text_on if connected else text_off)
             conn_btn.props("color=positive" if connected else "color=negative")
 
