@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-17) - web_dialogs.py
+# Datei-Version: 1.21 (2026-12-21) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.20
-# Last Update:    2026-12-17
+# Version:        1.21
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-21  Download- und Upload-Ordner (mll_dl_, mll_up_) liegen im aufgeräumten Temp-Ordner des Programmlaufs (headless_tempdir) statt je Vorgang unter dem Temp-Ordner des Systems. Zeilen mit # v1.21
 #   1.20  2026-12-17  Neu: notify(text, type, seconds) zeigt aus dem Worker-Thread eine Meldung am Bildschirmrand, die nach einigen Sekunden verschwindet (schnelles Update: 'Schon übertragen'). Zeilen mit # v1.20
 #   1.19  2026-12-14  Neu: web_msgbox_scroll (X02.MsgBoxScroll): Meldung mit rollbarem Text fuer lange Listen (Fehlerliste beim Kompilieren, M08_ARDUINO 1.49). Zeilen mit # v1.19
 #   1.18  2026-12-02  Neu: update_busy(handle, text) aendert den Text des Hinweisfensters von show_busy waehrend die Aktion laeuft (Fortschrittsanzeige beim Importieren v. altem Prog.). Zeilen mit # v1.18
@@ -722,8 +723,10 @@ class WebSelectTypSX(_WebForm):
 #   Speichern:  ein temporaerer Pfad wird zurueckgegeben; nach dem Befehl wird die Datei per Download an den
 #               Browser geschickt (take_downloads() in webmobaledlib.py).
 import os
-import tempfile
+# import tempfile  # v1.21 (entfallen)
 import time  # v1.11
+
+from headless import headless_tempdir  # v1.21
 
 _downloads: list[tuple[str, str]] = []
 
@@ -760,7 +763,8 @@ async def _upload_async(title, accept):
 
             async def on_upload(e):
                 name, data = await _read_upload(e)
-                folder = tempfile.mkdtemp(prefix="mll_up_")
+#                 folder = tempfile.mkdtemp(prefix="mll_up_")  # v1.21 (entfallen)
+                folder = headless_tempdir.new_folder("mll_up_")  # v1.21
                 path = os.path.join(folder, os.path.basename(str(name)) or "upload")
                 with open(path, "wb") as fh:
                     fh.write(data if isinstance(data, (bytes, bytearray)) else str(data).encode("utf-8"))
@@ -835,7 +839,8 @@ def web_asksaveasfilename(*args, **kwargs):
     ext = kwargs.get("defaultextension") or ""
     if ext and not name.lower().endswith(ext.lower()):
         name += ext
-    path = os.path.join(tempfile.mkdtemp(prefix="mll_dl_"), name)
+#     path = os.path.join(tempfile.mkdtemp(prefix="mll_dl_"), name)  # v1.21 (entfallen)
+    path = os.path.join(headless_tempdir.new_folder("mll_dl_"), name)  # v1.21
     _downloads.append((path, name))
     return path
 
