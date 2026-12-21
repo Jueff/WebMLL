@@ -1,4 +1,4 @@
-Datei-Version: 1.250 (2026-12-21) - HOC_intern.md
+Datei-Version: 1.251 (2026-12-21) - HOC_intern.md
 Stand: Version 6.52
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -17,7 +17,7 @@ Pull Request 265 (Jueff). Anlass: Die minimale WLAN-Firmware (Erst-Firmware per 
 
 Pull Request 266 (Jueff). In der Geräteauswahl war die Spalte „Typ“ 90 px breit, lange Typnamen (ESP32-S3, ZUGZIELANZEIGER) überdeckten die Portnummer. Die Spalte ist jetzt 160 px breit (Kopf- und Datenzeilen gleiches Raster).
 
-Nicht übernommen: Pull Request 267 (einheitliche Geräteauswahl, Teil von Issue 264), wartet auf Harolds Entscheidung.
+Nicht übernommen: Pull Request 267 (einheitliche Geräteauswahl, Teil von Issue 264), auf Harolds Wahl bis nach V4.0.0 zurückgestellt.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -30,6 +30,12 @@ Nicht übernommen: Pull Request 267 (einheitliche Geräteauswahl, Teil von Issue
 | `test_minimal_header.py` | 1.01 | Zwei neue Tests (PR 265) |
 | `_web/web_form_comport.py` | 1.62 | Typ-Spalte 160 px statt 90 px (PR 266) |
 | `webmobaledlib.py` | 6.52 | `minimal_header` bekommt die Programmversion (PR 265); VERSION, REQUIRED_FILES, History |
+| `install/BETATEST_Checkliste.md` | 4.94 | Release 6.52: Punkte 625 bis 631 (6.50 bis 6.52) |
+| `install/ANLEITUNG_Installation.md` | 6.52 | Release 6.52: Datei-Version |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.24 | „Hochladen: Keine Antwort“ (not in sync): Bootloader-Prüfung beim Hochladen mit Nano seit 6.52 |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.29 | dasselbe in der Fehlertabelle |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.30 | Bootloader des Nano: Prüfung auch beim Suchen und Hochladen, Uno bleibt Uno |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.33 | Stand 6.52, Spalte bleibt „Seit Paket 6.35“ (12 von 42 Seiten) |
 
 Checklistenpunkte beim nächsten Release:
 - Mini mit Nano (Umstellung von Classic): Classic mit Nano auf Mini umstellen, Programm hochladen. Erwartung: kein „not in sync“, in Hardware Optionen steht der passende Bootloader.
@@ -37,6 +43,10 @@ Checklistenpunkte beim nächsten Release:
 - Suchen bzw. Typwechsel bei offener Verbindung: Erwartung: Die Verbindung wird vor der Geräteauswahl getrennt.
 - Minimale WLAN-Firmware per USB hochladen, Geräteauswahl öffnen. Erwartung: Das Gerät erscheint als LichtMaschine mit Plattform und Version (ESP32 und ESP32-S3); beim Markieren blinken die Status-LEDs der Hauptplatine.
 - Geräteauswahl mit Geräten verschiedener Typen (Unbekannte Ports anzeigen): Der Typ steht in einer Zeile und überdeckt nicht die Spalte „Port“.
+
+Erledigt mit Release 6.52 (Punkte 627 bis 631).
+
+**Release 6.52** (2026-12-21, Test-Release): `Release_Stand_6.52.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.49. Enthält 6.50, 6.51 und 6.52. Die offenen Checklistenpunkte aus 6.50 und 6.51 stehen als Punkte 625 und 626. Die Wiki-Spalte bleibt „Seit Paket 6.35“. Gebaut im Cloud-Container (pandoc, wkhtmltopdf).
 
 ---
 
@@ -52,7 +62,7 @@ Ursache der Abbrüche selbst (nicht geändert, für später): espota bricht ab, 
 | `test_ota_log_zeilen.py` | 1.00 | Neu: schickt die OTA-Ausgaben durch das echte Protokollfenster und prüft die Zeilen der Logdatei (4 Tests) |
 | `webmobaledlib.py` | 6.51 | VERSION, REQUIRED_FILES, History |
 
-Checklistenpunkt beim nächsten Release: ESP32 per WLAN mit absichtlich gestörtem OTA (ESP32 während des Uploads ausschalten); Erwartung: in `webmobaledlib.log` stehen „Error Uploading“ und „OTA-Upload fehlgeschlagen.“ in eigenen Zeilen.
+Checklistenpunkt beim nächsten Release (erledigt mit Release 6.52, Punkt 626): ESP32 per WLAN mit absichtlich gestörtem OTA (ESP32 während des Uploads ausschalten); Erwartung: in `webmobaledlib.log` stehen „Error Uploading“ und „OTA-Upload fehlgeschlagen.“ in eigenen Zeilen.
 
 ---
 
@@ -65,7 +75,7 @@ Anlass: Pull Request 260 von moosbewohner. Der ESP32-Build des Zugzielanzeigers 
 | `zugzielanzeiger/firmware/src/Dprintf.h` | 1.01 | `#include <WString.h>` statt `<Wstring.h>`, Versionskopf |
 | `webmobaledlib.py` | 6.50 | VERSION, REQUIRED_FILES, History |
 
-Checklistenpunkt beim nächsten Release: Zugzielanzeiger unter Linux: Stationsprojekt neu erzeugen und Firmware kompilieren; Erwartung: kein Fehler zu Wstring.h, Firmware wird erstellt.
+Checklistenpunkt beim nächsten Release (erledigt mit Release 6.52, Punkt 625): Zugzielanzeiger unter Linux: Stationsprojekt neu erzeugen und Firmware kompilieren; Erwartung: kein Fehler zu Wstring.h, Firmware wird erstellt.
 
 ---
 

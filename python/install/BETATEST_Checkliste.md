@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.93 (2026-12-20), gilt für Version 6.49*
+*Datei-Version: 4.94 (2026-12-21), gilt für Version 6.52*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -731,3 +731,10 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 622. **Neue Knopf-Symbole (6.48, zu prüfen):** Programm Generator, Werkzeugleiste ansehen. Erwartung: Die Knöpfe „Setup übertragen“ und „Setup simulieren“ zeigen die neuen Symbole, in der gleichen Größe wie die übrigen Knöpfe.
 623. **P_Schedule und P_ScheduleDuo übertragen (6.49, Issue 254, zu prüfen, mit Hardware):** Eine Zeile mit P_Schedule und eine mit P_ScheduleDuo (zwei Zeitbereiche) auf Nano, ESP32 und Pico übertragen. Erwartung: Übersetzen ohne Fehler, die Ausgänge schalten zu den eingestellten Zeiten.
 624. **P_Schedule und P_ScheduleDuo im Simulator (6.49, Issue 254, zu prüfen):** Dieselben Zeilen mit „Setup simulieren“ ansehen. Erwartung: Der Simulator baut ohne Fehler, die LEDs schalten wie auf der Anlage.
+625. **Zugzielanzeiger unter Linux kompilieren (6.50, Pull Request 260, zu prüfen, Linux):** Im Reiter Zugzielanzeiger das Stationsprojekt neu erzeugen und die Firmware kompilieren. Erwartung: kein Fehler zu „Wstring.h“, die Firmware wird erstellt.
+626. **OTA-Fehler in der Logdatei (6.51, zu prüfen, mit Hardware):** ESP32 über WLAN (OTA) hochladen und das ESP32 während des Uploads ausschalten. Erwartung: In `webmobaledlib.log` (Hilfe → Logfile anzeigen) stehen „Error Uploading“ und „OTA-Upload fehlgeschlagen.“ in eigenen Zeilen.
+627. **Mini mit Nano nach Umstellung von Classic (6.52, Pull Request 263, zu prüfen, mit Hardware):** Ein Blatt Classic mit Nano auf LichtMaschine Mini umstellen und das Programm hochladen. Erwartung: kein „not in sync“, in Hardware Optionen steht der passende Bootloader (alt oder neu).
+628. **Uno bleibt Uno (6.52, Pull Request 263, zu prüfen, mit Hardware):** Blatt mit Uno, Programm hochladen und danach „Suchen“. Erwartung: Die Einstellung bleibt Uno.
+629. **Offene Verbindung beim Suchen (6.52, Pull Request 263, zu prüfen, mit Hardware):** Mit der LichtMaschine verbinden, dann in Hardware Optionen „Suchen“ drücken oder den LichtMaschinen-Typ wechseln. Erwartung: Die Verbindung wird getrennt, bevor die Geräteauswahl aufgeht; das Gerät wird gefunden.
+630. **Erst-Firmware in der Geräteauswahl (6.52, Pull Request 265, zu prüfen, mit Hardware):** Reiter OTA, die minimale WLAN-Firmware per USB auf ESP32 und ESP32-S3 hochladen, dann die Geräteauswahl öffnen. Erwartung: Das Gerät erscheint als LichtMaschine mit Plattform und Version (nicht „keine Antwort“); beim Markieren blinken die Status-LEDs der Hauptplatine.
+631. **Typ-Spalte der Geräteauswahl (6.52, Pull Request 266, zu prüfen):** Geräteauswahl mit Geräten verschiedener Typen öffnen („Unbekannte Ports anzeigen“). Erwartung: Lange Typnamen (ESP32-S3, ZUGZIELANZEIGER) stehen in einer Zeile und überdecken nicht die Spalte „Port“.
