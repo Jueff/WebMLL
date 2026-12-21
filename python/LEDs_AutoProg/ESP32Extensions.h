@@ -26,6 +26,8 @@
  v1.01 (2026-11-24): gesamte Datei nur fuer ESP32 (#if defined(ESP32)); der Pico-Build bindet sie nicht ein. Zeilen mit 'v1.01'
  v1.02 (2026-12-19): Issue 238: OTA-Fortschritt am LichtMaschine-Display (nur mit USE_UI): Balken mit Prozent ab onStart, am Ende 'Fertig, Neustart' oder die Fehlermeldung;
                      Prozent ohne Division durch null (kleine Dateien). Ohne Display laeuft das Update unveraendert. Zeilen mit 'v1.02'
+ v1.03 (2026-12-21): otaRestartPending ist std::atomic<bool> (wird von MLLMainLoop() auf dem anderen Kern gelesen); die WLAN-Verbindung (Port 2323) antwortet zwischen OTA-Ende und Neustart nicht mehr.
+                     Zeilen mit 'v1.03'. Entfallen: static bool
 
 */
 
@@ -83,7 +85,7 @@ UserInterface ui(getUserInterface);
 bool isConnected = false;
 std::atomic<bool> isInOTA{false};
 #ifdef USE_OTA
-static bool otaRestartPending = false;
+static std::atomic<bool> otaRestartPending{false};  // v1.03: atomic, wird von MLLMainLoop() (anderer Kern) gelesen
 #endif
 #ifndef MLL_OTA_SAVED_WIFI
 WiFiManager wm; // global wm instance
