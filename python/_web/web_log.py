@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-18) - web_log.py
+# Datei-Version: 1.22 (2026-12-21) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.21
-# Last Update:    2026-12-18
+# Version:        1.22
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-21  Neu set_progress(value, text): Fortschrittsleiste unter der Titelzeile, erst sichtbar, wenn der Upload beginnt (sonst ausgeblendet). Der Fortschritt wird aus der Ausgabe gelesen (esptool 'Writing at ... (NN %)' mit Bereichen wie in headless_zugziel, avrdude '|####| NN%', espota 'Uploading ... NN%'), bei ProgGen und Zugzielanzeiger (jeder Upload im Fenster Kompilieren und Hochladen). Die Leiste hat das Format des Update-Dialogs der webMLL (ui.linear_progress ohne Prozentzahl in der Leiste, darunter der Text 'Upload-Fortschritt: NN %' in klein und grau); kein Rueckwaertsgleiten, 100 % sobald esptool fertig ist ('Hard resetting via'), am Ende gruen oder rot (finish_progress, von close_later_if_ok und beim Ende des Vorgangs in set_running). Zeilen mit '# v1.22'
 #   1.21  2026-12-18  Compiler-Zeilen (Compiling ...) und Fortschritt beim Hochladen (Loading into Flash, Verifying Flash) ersetzen im Fenster die vorige Zeile statt untereinander zu stehen; das Protokoll enthaelt weiterhin jede Zeile (rewrite_overwrite_lines in web_ansi 1.01). Zeilen mit '# v1.21'
 #   1.20  2026-12-17  Neu hold_open(seconds): das Fenster bleibt mindestens so lange offen, auch wenn die Einstellung 'Fenster nach Erfolg schliessen' kuerzer ist (schnelles Update, Konfiguration schon aktuell). Ein neuer Lauf hebt es auf. Zeilen mit '# v1.20'
 #   1.19  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
@@ -63,6 +64,11 @@ def is_ide_network_noise(line) -> bool:  # v1.06
     return any(m in text for m in IDE_NOISE_MARKERS) or bool(IDE_NOISE_HEXDUMP.match(text)) or "\x00" in text  # v1.06
 
 
+_PROGRESS_CSS = """
+.mll-log-progress .q-linear-progress__model--determinate { transition: none !important; animation: none !important; }
+"""  # v1.22: beim ersten echten Wert nicht vom animierten Fuellstand rueckwaerts gleiten
+_SGR = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")  # v1.22: Farbfolgen vor der Auswertung entfernen
+_UPLOAD_LINE = re.compile(r"(?i)(Writing at|Uploading|\|\s*#+\s*\|)")  # v1.22: Zeilen eines Uploads (esptool, espota, avrdude)
 HIGHLIGHT_CLASSES = {"Error": "text-red-8", "OK": "text-green-8", "O": "text-green-8", "Warn": "text-yellow-8"}  # v1.19
 try:
     CLOSE_DELAY = max(0, min(300, int(os.environ.get("MLL_WEBLOG_CLOSE_DELAY", "5"))))
@@ -156,6 +162,10 @@ class WebLog:
         self._dragging = False  # v1.15: der Anwender verschiebt gerade das Fenster
         self._drag_since = 0.0  # v1.15
         self._hold_until = 0.0  # v1.20: vorher schliesst sich das Fenster nicht von selbst (hold_open)
+        self._prog_box = self._prog_bar = self._prog_label = None  # v1.22: Fortschrittsanzeige (set_progress)
+        self._prog_usb = None  # v1.22: esptool-Bereiche des laufenden Uploads (UsbFlashProgress, erst bei Bedarf geladen)
+        self._prog_last = -1  # v1.22: letzter angezeigter Wert (nie rueckwaerts)
+        self._prog_tail = ""  # v1.22: unvollstaendige Zeile fuer die Auswertung
 
     # ------------------------------------------------------------------ Schnittstelle der Tk-Seite
     def delete_text_from_textwindow(self):
@@ -175,11 +185,13 @@ class WebLog:
         self._on_loop(self._apply_running)  # v1.08
         self._on_loop(self._cancel_close)
         self._on_loop(self._request_flush)  # v1.16: die Anzeige leert sich beim naechsten Abgleich
+        self._reset_progress()  # v1.22
         # self._on_loop(self._pending.clear)  # v1.15 (entfallen, v1.16)
         # self._on_loop(lambda: self._log.clear() if self._log is not None else None)  # v1.16 (entfallen)
 
     def add_text_to_textwindow(self, text="", nl="", highlight=None):
         classes = HIGHLIGHT_CLASSES.get(highlight, "")
+        self._feed_progress(str(text) + str(nl))  # v1.22: Fortschritt eines Uploads aus der Ausgabe
         if highlight == "Error":
             self.last_result = "Error"
         elif highlight in ("OK", "O"):
@@ -251,6 +263,11 @@ class WebLog:
                         # ui.button("Schließen", on_click=self._dialog.close).props("flat dense")  # v1.08 (entfallen)
                         self._btn_cancel = ui.button("Vorgang abbrechen", on_click=self._terminate).props("color=negative outline dense")  # v1.08
                         self._btn_close = ui.button("Schließen", on_click=self._dialog.close).props("flat dense")  # v1.08
+                    ui.add_css(_PROGRESS_CSS)  # v1.22
+                    with ui.column().classes("w-full gap-1") as self._prog_box:  # v1.22: Fortschritt beim Hochladen im Format des Update-Dialogs, nur wenn set_progress ihn zeigt
+                        self._prog_bar = ui.linear_progress(value=0, show_value=False).classes("w-full mll-log-progress")  # v1.22: wie im Update-Dialog der webMLL
+                        self._prog_label = ui.label("").classes("text-caption text-grey-8")  # v1.22
+                    self._prog_box.set_visibility(False)  # v1.22
                     # self._log = ui.log(max_lines=3000).classes("w-full mll-log").style(  # v1.16 (entfallen)
                     #     "height: 36vh; min-height: 8rem; max-height: calc(100vh - 16rem); font-family: monospace; font-size: 12px; white-space: pre")
                     # for line, classes in self.lines:  # v1.16 (entfallen)
@@ -287,12 +304,87 @@ class WebLog:
             return
         self._running = running
         self._apply_running()
+        if not running:  # v1.22: Vorgang zu Ende (auch Ablaeufe, die close_later_if_ok nicht aufrufen): Leiste gruen oder rot
+            self._finish_progress_by_result()  # v1.22
 
     def mark_finished(self):  # v1.17
         """Der Befehl ist zu Ende (Aufruf nach dem Lauf): die Wartezeit von set_running (3 s nach der letzten Ausgabe und 3 ruhige Abfragen) entfaellt,
         beim naechsten Aufruf des Zeitgebers (sobald busy zurueckgesetzt ist) wird Vorgang abbrechen gesperrt und Schliessen aktiv. Vorher blieb Vorgang abbrechen bis zu 4,5 s aktiv, obwohl das Fenster sich nach 5 s von selbst schloss."""  # v1.17
         self._last_activity = 0.0  # v1.17
         self._idle_polls = 3  # v1.17
+
+    def _reset_progress(self):  # v1.22: neuer Lauf
+        self._prog_usb = None
+        self._prog_last = -1
+        self._prog_tail = ""
+        self._on_loop(lambda: self.set_progress(None))
+
+    def _feed_progress(self, text):  # v1.22: Worker-Thread; Zeile fuer Zeile (CR und LF), Rest bleibt fuer den naechsten Block
+        try:
+            segments = re.split(r"[\r\n]", self._prog_tail + text)
+            self._prog_tail = segments.pop()
+            for line in segments:
+                line = _SGR.sub("", line)
+                if self._prog_usb is None:
+                    from headless.headless_zugziel import UsbFlashProgress  # erst bei Bedarf: die Datei ist nur fuer esptool-Bereiche da
+                    self._prog_usb = UsbFlashProgress()
+                overall = self._prog_usb.feed(line)  # esptool: Bereiche und 'Writing at ... (NN %)' zusammenrechnen
+                if overall is None and self._prog_last >= 0 and re.search(r"(?i)Hard resetting via|^Leaving\.\.\.", line):  # esptool ist fertig (UsbFlashProgress meldet hoechstens 99 %)
+                    overall = 100
+                if overall is None:
+                    if not _UPLOAD_LINE.search(line) or re.search(r"(?i)Writing at", line):  # Writing at ohne Bereich: nicht auswerten
+                        continue
+                    numbers = re.findall(r"(\d+(?:[.,]\d+)?)\s*%", line)  # avrdude und espota
+                    if not numbers:
+                        continue
+                    overall = float(numbers[-1].replace(",", "."))
+                percent = min(100, max(0, int(overall)))
+                if percent <= self._prog_last:
+                    continue
+                self._prog_last = percent
+                self.set_progress(percent / 100, tr("Upload-Fortschritt: {percent} %", percent=percent))
+        except Exception:                              # noqa: BLE001  # die Anzeige darf das Protokoll nicht stoeren
+            logger.debug("Fortschritt nicht ausgewertet", exc_info=True)
+
+    def set_progress(self, value=None, text="", *, indeterminate=False):  # v1.22
+        """Fortschritt unter der Titelzeile: value 0 bis 1 zeigt die Leiste mit dem Text, None blendet sie aus. indeterminate: animiert, bis der erste echte Wert kommt. Aufruf aus jedem Thread."""
+        self._on_loop(lambda: self._apply_progress(value, text, indeterminate))
+
+    def finish_progress(self, ok):  # v1.22
+        """Ende des Vorgangs: die Leiste wird gruen (ok, bei 100 %) oder rot; ohne sichtbare Leiste passiert nichts."""
+        self._on_loop(lambda: self._apply_progress_result(ok))
+
+    def _apply_progress(self, value, text, indeterminate=False):  # v1.22
+        if self._prog_box is None:  # das Fenster ist noch nicht aufgebaut
+            return
+        self._prog_box.set_visibility(value is not None)
+        bar = self._prog_bar
+        if value is None:  # ausgeblendet: Anfangszustand fuer den naechsten Lauf
+            bar.props(remove="indeterminate")
+            bar.set_text_color("primary")
+            bar.props("track-color=grey-3")
+            return
+        if indeterminate:
+            bar.props("indeterminate rounded", remove="stripe reverse query")
+        else:
+            bar.props(remove="indeterminate")
+        bar.set_value(min(1.0, max(0.0, float(value))))
+        self._prog_label.set_text(str(text or ""))
+
+    def _apply_progress_result(self, ok):  # v1.22
+        if self._prog_box is None or not self._prog_box.visible:
+            return
+        bar = self._prog_bar
+        bar.props(remove="indeterminate")
+        bar.set_text_color("positive" if ok else "negative")
+        bar.props("track-color=green-2" if ok else "track-color=red-2")
+        if ok:
+            bar.set_value(1)
+
+    def _finish_progress_by_result(self):  # v1.22
+        result = getattr(self, "last_result", None)
+        if result in ("OK", "Error"):
+            self.finish_progress(result == "OK")
 
     def _apply_running(self):  # v1.08
         try:
@@ -351,6 +443,7 @@ class WebLog:
         """Nach einem Befehl: Fenster schliessen, wenn die letzte Ausgabe ein Erfolg war (z. B. Bibliotheken installieren).
         Bei Fehler wird nur dann automatisch geschlossen, wenn in den Einstellungen eine Zeit gesetzt wurde."""
         self.mark_finished()  # v1.17: der Befehl ist fertig: Schliessen sofort aktiv, nicht erst nach der Wartezeit von set_running
+        self._finish_progress_by_result()  # v1.22: Fortschrittsleiste gruen oder rot
         if self.last_result == "OK":
             self.close_later(self._close_delay_for("SetupCloseOnSuccess", self.close_delay))
         elif on_error:
