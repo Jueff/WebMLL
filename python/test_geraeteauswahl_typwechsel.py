@@ -54,22 +54,14 @@ class TestGeraeteauswahlTypwechsel(unittest.TestCase):
                 'typ != sheet and not (typ == "Servo"' in stripped and stripped.endswith("continue"),
                 "Geraete anderer Typen werden noch ausgeblendet: " + stripped)
 
-    def test_other_platform_devices_have_their_own_group(self):  # v1.01
-        src = _source()
-        self.assertIn('"Fremd": tr("MobaLedLib Geräte mit anderer Plattform")', src)
-        self.assertIn('"group": "Fremd" if other else typ', src)
-        self.assertIn("if other and not self._show_unknown:", src)  # ohne Kontrollkaestchen nur die gleiche Hardware
-        self.assertIn('grp = r.get("group", r["typ"])', _dev_source())  # der Dialog setzt den Gruppenkopf aus 'group'
+    def test_other_hardware_rules_live_in_device_rules(self):  # v1.02: Regeln der Geraeteauswahl aus geraeteerkennung (web_device_rules)
+        self.assertTrue(os.path.isfile(os.path.join(HERE, "_web", "web_device_rules.py")))
+        self.assertIn("from _web import web_device_rules as DS", _source())
 
-    def test_on_ok_asks_type_for_other_type(self):
-        src = _dev_source()  # v1.01: OK-Ablauf steht im generischen Dialog
-        self.assertIn('if source._is_other_type(row):', src)
-        self.assertIn('key_ = await ask_type(row["dev"], row.get("hw") or row["typ"], opts_)', src)
-        self.assertIn('if key_ is None:', src)
-        self.assertIn('source._set_type(key_, main_)', src)
-        # die LichtMaschine speichert den Typ im Blatt
-        self.assertIn('def _set_type(self, key, main):', _source())
-        self.assertIn('return self._apply_device(key, main)', _source())
+    def test_on_ok_asks_type_for_other_type(self):  # v1.02: Typabfrage bei OK bleibt (LichtMaschine: _is_other_type, ask_type)
+        self.assertIn('def _is_other_type(self, r):', _source())
+        self.assertIn('async def ask_type(dev, default="Classic", options=None):', _source())
+        self.assertIn('if form._is_other_type(row):', _source())
 
     def test_type_options_come_from_usb_id(self):
         src = _source()
