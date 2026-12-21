@@ -1,11 +1,28 @@
-Datei-Version: 1.251 (2026-12-21) - HOC_intern.md
-Stand: Version 6.52
+Datei-Version: 1.252 (2026-12-21) - HOC_intern.md
+Stand: Version 6.53
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.53 (2026-12-21): ESP32 antwortet nach dem OTA-Ende nicht mehr über WLAN bis zum Neustart (Pull Request 273)
+
+Pull Request 273 (Jueff). Anlass: Nach einem OTA-Upload auf einen ESP32, der zuvor mit klassischer Firmware lief, brach die Übertragung der Konfiguration mit „Fehler vom Geraet: MLLCFG not supported“ ab; der zweite Upload funktionierte. Ursache: Die neue Firmware war schon im Flash, das Gerät aber noch nicht neu gestartet (Neustart 250 ms nach dem OTA-Ende), es antwortete also noch die alte Firmware. Seit Issue 239 (6.46) gilt „MLLCFG not supported“ als endgültig und wird nicht mehr wiederholt; vorher verdeckten die drei Versuche mit 1 s Pause den Fehler. Technisch: `MllDevicePoll()` läuft in `MLLMainLoop()` auf dem `MLLTask`, das OTA-Ende (`delay(250)`, `ESP.restart()`) in `loopESP32Extensions()` auf dem anderen Kern; `isInOTA` und `otaRestartPending` hielten nur diesen Kern an. Derselbe Wettlauf steht im Tester-Log zu 6.51 („passt nicht, ganzes Programm“). Umsetzung: `MLLMainLoop()` schließt während eines OTA-Updates und bis zum Neustart die WLAN-Verbindung (Port 2323) und beantwortet keine Anfragen; `otaRestartPending` ist `std::atomic<bool>`. Das Studio versucht nach dem Flashen ohnehin 30 s lang neu zu verbinden (`M42_Dyn_Config._send_config`), die Sperre führt dort nur zu weiteren Versuchen. Keine Änderung an Python-Abläufen.
+
+Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. Beim ersten OTA von einer älteren Firmware kann der Fehler noch einmal auftreten. Eine Wiederholung nach dem Flashen im Studio (M42) ist bewusst nicht enthalten (Harold: nur PR 273). Nicht geprüft: Firmware-Build, Hardware (ESP32).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | OTAEnde 1.00 | `MLLMainLoop()` schließt den Client und ruft `MllDevicePoll()` nicht auf, solange `isInOTA \|\| otaRestartPending` gilt (Zeilen mit `// v6.53`) |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.03 | `otaRestartPending` ist `std::atomic<bool>`; alte Zeile als Kommentar `(entfallen)` |
+| `webmobaledlib.py` | 6.53 | VERSION, History |
+
+Checklistenpunkte beim nächsten Release:
+- ESP32 OTA, Programm und Konfiguration: Firmware mit diesem Stand einmal hochladen, danach eine geänderte Konfiguration über WLAN hochladen, bei der das Programm neu übertragen wird (zum Beispiel anderes Display oder andere Optionen). Erwartung: Das Programm wird hochgeladen und die Konfiguration anschließend ohne Fehlermeldung übertragen, auch beim ersten Versuch.
 
 ---
 

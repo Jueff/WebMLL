@@ -85,6 +85,7 @@ UserInterface ui(getUserInterface);
 bool isConnected = false;
 std::atomic<bool> isInOTA{false};
 #ifdef USE_OTA
+// static bool otaRestartPending = false;  // v1.03 (entfallen)
 static std::atomic<bool> otaRestartPending{false};  // v1.03: atomic, wird von MLLMainLoop() (anderer Kern) gelesen
 #endif
 #ifndef MLL_OTA_SAVED_WIFI
