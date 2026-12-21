@@ -1,12 +1,13 @@
-# Datei-Version: 1.49 (2026-12-17) - web_tabs.py
+# Datei-Version: 1.50 (2026-12-20) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.49
-# Last Update:    2026-12-17
+# Version:        1.50
+# Last Update:    2026-12-20
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.50  2026-12-20  Hinweis Bootloader des Nano (Einstellung NanoBootloaderDetection): nennt Suchen, Nano oder Uno und die Baudraten 57600 und 115200 (statt der alten Variantennamen und des Knopfes Board und USB Port erkennen). Zeilen mit '# v1.50'
 #   1.49  2026-12-17  Optionaler Reiter Zugzielanzeiger (ShowZugzielanzeiger), Vorgabe aus.
 #   1.48  2026-12-16  (PR 196) Neuer Reiter Plattform Parameter (web_platform_params 1.00, Adresse /Plattformparameter): Anzeige der Tabelle csv/Platform_Parameters.csv für Entwickler, nur mit der neuen Einstellung ShowPlatformParams (Spezialeinstellungen, Vorgabe aus; OPTIONAL_TABS, PARAM_ADDITIONS), im Anfänger Modus nicht sichtbar (BEGINNER_HIDDEN_TABS). (PR 197) Neue Einstellung ESP32S3Support 'ESP32-S3 Unterstützung (experimentell)' (Spezialeinstellungen, Vorgabe aus) und is_esp32s3_support: schaltet alle ESP32-S3-Funktionen. Zeilen mit '# v1.48'
 #   1.47 2026-12-13 Neuer Timeline-Editor ersetzt den bisherigen Reiter; alte Adresse bleibt gültig, separater Sichtbarkeitsschalter entfällt.
@@ -136,7 +137,7 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  # "IPUploadTimeout"),  # v1.13  # v1.14 (entfallen)
                  "NanoBootloaderDetection": ({"ParName": "NanoBootloaderDetection", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "NanoBootloaderDetection", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.14: Vorgabe an
                                        "Input Text": "Bootloader des Nano beim Prüfen erkennen",  # v1.13
-                                       "Hint": "Mit Haken (Vorgabe) spricht das Programm beim Prüfen des angeschlossenen Nano (Hardware Optionen: Knopf „Board und USB Port erkennen“) den Bootloader an und stellt „Nano Normal (old Bootloader)“ oder „Nano (neue Version)“ passend ein. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert."},  # v1.14  # v4.67
+                                       "Hint": "Mit Haken (Vorgabe) prüft das Programm den Bootloader des angeschlossenen Nano, wenn Sie nach der LichtMaschine suchen oder hochladen (57600 Baud: alter Bootloader, 115200 Baud: neue Version), und stellt die passende Variante ein. Ein Uno bleibt immer ein Uno. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert."},  # v1.14  # v4.67  # v1.50
                                       "IPUploadTimeout"),  # v1.13
                  "AutoColorRows": ({"ParName": "AutoColorRows", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AutoColorRows", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.23
                          "Input Text": "Automatisch einfärben",  # v1.23

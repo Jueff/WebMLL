@@ -346,134 +346,6 @@ Das Programm hat den Bootloader am COM Port #1# geprüft und das Board automatis
 Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …;Update the MobaLedLib Studio program itself: menu Help → Update MobaLedLib Studio …;Het programma MobaLedLib Studio zelf bijwerken: menu Help → Update MobaLedLib Studio …;Mettre à jour le programme MobaLedLib Studio lui-même : menu Aide → Mettre à jour MobaLedLib Studio …;Aggiorna il programma MobaLedLib Studio stesso: menu Aiuto → Aggiorna MobaLedLib Studio …;Actualizar el propio programa MobaLedLib Studio: menú Ayuda → Actualizar MobaLedLib Studio …;Opdater selve programmet MobaLedLib Studio: menuen Hjælp → Opdater MobaLedLib Studio …
 "Das Programm wird beendet. Mit ""Speichern"" werden vorher die Tabellen und die Konfiguration gesichert. ";"The program is closing. With ""Save"" the tables and the configuration are backed up first. ";Het programma wordt afgesloten. Bij „Opslaan” worden eerst de tabellen en de configuratie veiliggesteld.;Le programme se ferme. Avec « Enregistrer », les tableaux et la configuration sont d'abord sauvegardés.;Il programma si sta chiudendo. Con “Salva” le tabelle e la configurazione vengono prima salvate in backup.;El programa se está cerrando. Con “Guardar” primero se hace una copia de seguridad de las tablas y la configuración.;Programmet lukkes. Med “Gem” sikkerhedskopieres tabellerne og konfigurationen først.
 Das Programm wird neu gestartet. Diese Seite lädt sich selbst neu, sobald es wieder läuft (kann bis zu einer Minute dauern) ...;The program is restarting. This page reloads by itself as soon as it is running again (can take up to a minute) ...;Het programma wordt opnieuw gestart. Deze pagina laadt zichzelf opnieuw zodra het weer draait (kan tot een minuut duren) ...;Le programme redémarre. Cette page se recharge d'elle-même dès qu'il fonctionne de nouveau (jusqu'à une minute) ...;Il programma si sta riavviando. Questa pagina si ricarica da sola appena è di nuovo in funzione (può richiedere fino a un minuto) ...;El programa se está reiniciando. Esta página se vuelve a cargar sola en cuanto vuelva a funcionar (puede tardar hasta un minuto) ...;Programmet genstarter. Denne side genindlæses af sig selv, så snart det kører igen (kan tage op til et minut) ...
-"Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.
-
-Die LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?
-
-Mögliche Ursachen und Hilfen:
-- Bei Nano-Nachbauten hilft oft „Nano Normal (old Bootloader)“ (Hardware Optionen, Reiter LichtMaschine).
-- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.
-- Die LEDs nicht über den USB-Anschluss des Computers versorgen.
-
-Die Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).";"The program was written to the LichtMaschine, but the subsequent verification (reading the memory back) failed.
-
-The LichtMaschine usually works with the new program anyway: Is the Heartbeat LED blinking?
-
-Possible causes and remedies:
-- With Nano clones, “Nano Normal (old Bootloader)” often helps (Options tools, tab LichtMaschine).
-- Try another USB cable and another USB port.
-- Do not power the LEDs from the USB port of the computer.
-
-The details are in the log (Help → Show logfile).";"Het programma is naar de LichtMaschine geschreven, maar de controle daarna (het teruglezen van het geheugen) is mislukt.
-
-De LichtMaschine werkt meestal toch met het nieuwe programma: knippert de Heartbeat-LED?
-
-Mogelijke oorzaken en oplossingen:
-- Bij Nano-namaakboards helpt vaak „Nano Normal (old Bootloader)“ (Opties hulpmiddelen, tabblad LichtMaschine).
-- Probeer een andere USB-kabel en een andere USB-poort.
-- Voed de LED's niet via de USB-poort van de computer.
-
-De details staan in het logboek (Help → Logfile weergeven).";"Le programme a été écrit sur la LichtMaschine, mais la vérification qui suit (relecture de la mémoire) a échoué.
-
-La LichtMaschine fonctionne généralement quand même avec le nouveau programme : la Heartbeat LED clignote-t-elle ?
-
-Causes possibles et remèdes :
-- Avec les clones de Nano, « Nano Normal (old Bootloader) » aide souvent (Options outils, onglet LichtMaschine).
-- Essayer un autre câble USB et un autre port USB.
-- Ne pas alimenter les LED par le port USB de l'ordinateur.
-
-Les détails figurent dans le journal (Aide → Afficher le logfile).";"Il programma è stato scritto sulla LichtMaschine, ma la successiva verifica (rilettura della memoria) non è riuscita.
-
-La LichtMaschine di solito funziona comunque con il nuovo programma: il LED Heartbeat lampeggia?
-
-Possibili cause e rimedi:
-- Con i cloni di Nano spesso aiuta «Nano Normal (old Bootloader)» (Opzioni strumenti, scheda LichtMaschine).
-- Provare un altro cavo USB e un'altra porta USB.
-- Non alimentare i LED dalla porta USB del computer.
-
-I dettagli sono nel registro (Aiuto → Mostra logfile).";"El programa se escribió en la LichtMaschine, pero la comprobación posterior (relectura de la memoria) falló.
-
-La LichtMaschine suele funcionar igualmente con el nuevo programa: ¿parpadea el LED Heartbeat?
-
-Posibles causas y soluciones:
-- Con los clones de Nano suele ayudar «Nano Normal (old Bootloader)» (Opciones herramientas, pestaña LichtMaschine).
-- Probar otro cable USB y otro puerto USB.
-- No alimentar los LED desde el puerto USB del ordenador.
-
-Los detalles figuran en el registro (Ayuda → Mostrar logfile).";"Programmet blev skrevet til LichtMaschine, men den efterfølgende kontrol (aflæsning af hukommelsen) mislykkedes.
-
-LichtMaschine fungerer som regel alligevel med det nye program: Blinker Heartbeat LED?
-
-Mulige årsager og løsninger:
-- Med Nano-kloner hjælper „Nano Normal (old Bootloader)“ ofte (Indstillinger værktøjer, fanen LichtMaschine).
-- Prøv et andet USB-kabel og en anden USB-port.
-- Forsyn ikke LED'erne via computerens USB-port.
-
-Detaljerne står i logfilen (Hjælp → Vis logfile)."
-"Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.
-
-Die LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?
-
-Mögliche Ursachen und Hilfen:
-- Probiere beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“ (Hardware Optionen, Reiter LichtMaschine).
-- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.
-- Die LEDs nicht über den USB-Anschluss des Computers versorgen.
-
-Die Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).";"The program was written to the LichtMaschine, but the subsequent verification (reading the memory back) failed.
-
-The LichtMaschine usually works with the new program anyway: Is the Heartbeat LED blinking?
-
-Possible causes and remedies:
-- Try both settings “Nano Normal (old Bootloader)” and “Nano (neue Version)” (Options tools, tab LichtMaschine).
-- Try another USB cable and another USB port.
-- Do not power the LEDs from the USB port of the computer.
-
-The details are in the log (Help → Show logfile).";"Het programma is naar de LichtMaschine geschreven, maar de controle daarna (het teruglezen van het geheugen) is mislukt.
-
-De LichtMaschine werkt meestal toch met het nieuwe programma: knippert de Heartbeat-LED?
-
-Mogelijke oorzaken en oplossingen:
-- Probeer beide instellingen „Nano Normal (old Bootloader)“ en „Nano (neue Version)“ (Opties hulpmiddelen, tabblad LichtMaschine).
-- Probeer een andere USB-kabel en een andere USB-poort.
-- Voed de LED's niet via de USB-poort van de computer.
-
-De details staan in het logboek (Help → Logfile weergeven).";"Le programme a été écrit sur la LichtMaschine, mais la vérification qui suit (relecture de la mémoire) a échoué.
-
-La LichtMaschine fonctionne généralement quand même avec le nouveau programme : la Heartbeat LED clignote-t-elle ?
-
-Causes possibles et remèdes :
-- Essayer les deux réglages « Nano Normal (old Bootloader) » et « Nano (neue Version) » (Options outils, onglet LichtMaschine).
-- Essayer un autre câble USB et un autre port USB.
-- Ne pas alimenter les LED par le port USB de l'ordinateur.
-
-Les détails figurent dans le journal (Aide → Afficher le logfile).";"Il programma è stato scritto sulla LichtMaschine, ma la successiva verifica (rilettura della memoria) non è riuscita.
-
-La LichtMaschine di solito funziona comunque con il nuovo programma: il LED Heartbeat lampeggia?
-
-Possibili cause e rimedi:
-- Provare entrambe le impostazioni «Nano Normal (old Bootloader)» e «Nano (neue Version)» (Opzioni strumenti, scheda LichtMaschine).
-- Provare un altro cavo USB e un'altra porta USB.
-- Non alimentare i LED dalla porta USB del computer.
-
-I dettagli sono nel registro (Aiuto → Mostra logfile).";"El programa se escribió en la LichtMaschine, pero la comprobación posterior (relectura de la memoria) falló.
-
-La LichtMaschine suele funcionar igualmente con el nuevo programa: ¿parpadea el LED Heartbeat?
-
-Posibles causas y soluciones:
-- Probar ambos ajustes «Nano Normal (old Bootloader)» y «Nano (neue Version)» (Opciones herramientas, pestaña LichtMaschine).
-- Probar otro cable USB y otro puerto USB.
-- No alimentar los LED desde el puerto USB del ordenador.
-
-Los detalles figuran en el registro (Ayuda → Mostrar logfile).";"Programmet blev skrevet til LichtMaschine, men den efterfølgende kontrol (aflæsning af hukommelsen) mislykkedes.
-
-LichtMaschine fungerer som regel alligevel med det nye program: Blinker Heartbeat LED?
-
-Mulige årsager og løsninger:
-- Prøv begge indstillinger „Nano Normal (old Bootloader)“ og „Nano (neue Version)“ (Indstillinger værktøjer, fanen LichtMaschine).
-- Prøv et andet USB-kabel og en anden USB-port.
-- Forsyn ikke LED'erne via computerens USB-port.
-
-Detaljerne står i logfilen (Hjælp → Vis logfile)."
 Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?;The program was not shut down normally the last time. There is an automatically saved state from {when} that is newer than the saved one. Do you want to restore it?;Het programma is de vorige keer niet normaal afgesloten. Er is een automatisch opgeslagen stand van {when} die nieuwer is dan de opgeslagen stand. Wil je die herstellen?;Le programme n'a pas été arrêté normalement la dernière fois. Il existe un état enregistré automatiquement le {when}, plus récent que l'état enregistré. Voulez-vous le restaurer ?;L'ultima volta il programma non è stato chiuso normalmente. Esiste uno stato salvato automaticamente il {when} più recente di quello salvato. Vuoi ripristinarlo?;La última vez el programa no se cerró normalmente. Hay un estado guardado automáticamente el {when} que es más reciente que el guardado. ¿Quieres restaurarlo?;Programmet blev ikke afsluttet normalt sidste gang. Der er en automatisk gemt tilstand fra {when}, som er nyere end den gemte. Vil du gendanne den?
 Das Sheet 'Main' kann nicht gelöscht werden;The sheet 'Main' cannot be deleted;Het blad 'Main' kan niet worden verwijderd;La feuille 'Main' ne peut pas être supprimée;Il foglio 'Main' non può essere eliminato;La hoja 'Main' no se puede eliminar;Arket 'Main' kan ikke slettes
 Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.;Saving failed: no restart. Please quit the program by hand and start it again.;Opslaan mislukt: geen herstart. Sluit het programma zelf af en start het opnieuw.;Échec de l'enregistrement : pas de redémarrage. Veuillez quitter le programme à la main et le relancer.;Salvataggio non riuscito: nessun riavvio. Chiudi il programma a mano e riavvialo.;Error al guardar: sin reinicio. Cierra el programa a mano y vuelve a iniciarlo.;Gemning mislykkedes: ingen genstart. Afslut programmet manuelt og start det igen.
@@ -640,56 +512,6 @@ Die LED Tabelle ist leer. Bitte die Felder mit einem 'x' markieren in denen die 
 ";"The LEDs are addressed by their position in the chain. The first LED in the chain gets the number 0. The second one the number 1...
 
 ";De LED's worden aangesproken via hun positie in de keten. De eerste LED in de keten krijgt het nummer 0. De tweede het nummer 1...;Les LED sont adressées par leur position dans la chaîne. La première LED de la chaîne reçoit le numéro 0. La deuxième le numéro 1...;I LED vengono indirizzati in base alla loro posizione nella catena. Il primo LED della catena riceve il numero 0. Il secondo il numero 1...;Los LED se direccionan por su posición en la cadena. El primer LED de la cadena recibe el número 0. El segundo el número 1...;LED'erne adresseres via deres position i kæden. Den første LED i kæden får nummer 0. Den anden nummer 1...
-"Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).
-
-Mögliche Ursachen und Hilfen:
-- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LichtMaschine, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.
-- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.
-- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).
-
-Die Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).";"The LichtMaschine does not respond during upload (avrdude: not in sync).
-
-Possible causes and remedies:
-- The bootloader does not match the setting: In Options tools, tab LichtMaschine, try both settings “Nano Normal (old Bootloader)” and “Nano (neue Version)”.
-- Try another USB cable (it must transfer data) and another USB port.
-- The port must not be used by another program (for example the serial monitor).
-
-The details are in the log (Help → Show logfile).";"De LichtMaschine reageert niet tijdens het uploaden (avrdude: not in sync).
-
-Mogelijke oorzaken en oplossingen:
-- De bootloader past niet bij de instelling: probeer bij Opties hulpmiddelen, tabblad LichtMaschine, beide instellingen „Nano Normal (old Bootloader)“ en „Nano (neue Version)“.
-- Probeer een andere USB-kabel (hij moet gegevens overdragen) en een andere USB-poort.
-- De poort mag niet door een ander programma worden gebruikt (bijvoorbeeld de seriële monitor).
-
-De details staan in het logboek (Help → Logfile weergeven).";"La LichtMaschine ne répond pas pendant le téléversement (avrdude : not in sync).
-
-Causes possibles et remèdes :
-- Le bootloader ne correspond pas au réglage : dans Options outils, onglet LichtMaschine, essayer les deux réglages « Nano Normal (old Bootloader) » et « Nano (neue Version) ».
-- Essayer un autre câble USB (il doit transmettre des données) et un autre port USB.
-- Le port ne doit pas être utilisé par un autre programme (par exemple le moniteur série).
-
-Les détails figurent dans le journal (Aide → Afficher le logfile).";"La LichtMaschine non risponde durante il caricamento (avrdude: not in sync).
-
-Possibili cause e rimedi:
-- Il bootloader non corrisponde all'impostazione: in Opzioni strumenti, scheda LichtMaschine, provare entrambe le impostazioni «Nano Normal (old Bootloader)» e «Nano (neue Version)».
-- Provare un altro cavo USB (deve trasmettere dati) e un'altra porta USB.
-- La porta non deve essere usata da un altro programma (per esempio il monitor seriale).
-
-I dettagli sono nel registro (Aiuto → Mostra logfile).";"La LichtMaschine no responde durante la carga (avrdude: not in sync).
-
-Posibles causas y soluciones:
-- El bootloader no coincide con el ajuste: en Opciones herramientas, pestaña LichtMaschine, probar ambos ajustes «Nano Normal (old Bootloader)» y «Nano (neue Version)».
-- Probar otro cable USB (debe transmitir datos) y otro puerto USB.
-- El puerto no debe ser usado por otro programa (por ejemplo el monitor serie).
-
-Los detalles figuran en el registro (Ayuda → Mostrar logfile).";"LichtMaschine svarer ikke under upload (avrdude: not in sync).
-
-Mulige årsager og løsninger:
-- Bootloaderen passer ikke til indstillingen: Prøv under Indstillinger værktøjer, fanen LichtMaschine, begge indstillinger „Nano Normal (old Bootloader)“ og „Nano (neue Version)“.
-- Prøv et andet USB-kabel (det skal overføre data) og en anden USB-port.
-- Porten må ikke bruges af et andet program (for eksempel den serielle monitor).
-
-Detaljerne står i logfilen (Hjælp → Vis logfile)."
 Die Liste der Releases konnte nicht gelesen werden: {ex};The list of releases could not be read: {ex};De lijst met releases kon niet worden gelezen: {ex};La liste des releases n'a pas pu être lue : {ex};Impossibile leggere l'elenco delle release: {ex};No se pudo leer la lista de releases: {ex};Listen over releases kunne ikke læses: {ex}
 Die markierten Kästchen liegen in verschiedenen Ketten und lassen sich nicht gemeinsam verschieben.;The selected boxes are in different chains and cannot be moved together.;De geselecteerde vakjes staan in verschillende ketens en kunnen niet samen worden verplaatst.;Les cases sélectionnées se trouvent dans des chaînes différentes et ne peuvent pas être déplacées ensemble.;I riquadri selezionati si trovano in catene diverse e non possono essere spostati insieme.;Los recuadros seleccionados están en cadenas distintas y no se pueden mover juntos.;De valgte felter ligger i forskellige kæder og kan ikke flyttes sammen.
 Die Meldungen von avrdude stehen im Fenster des Arduino-Monitors.;The messages from avrdude are shown in the Arduino monitor window.;De meldingen van avrdude staan in het venster van de Arduino-monitor.;Les messages d'avrdude sont affichés dans la fenêtre du moniteur Arduino.;I messaggi di avrdude sono visualizzati nella finestra del monitor Arduino.;Los mensajes de avrdude aparecen en la ventana del monitor Arduino.;Meddelelserne fra avrdude står i Arduino-monitorens vindue.
@@ -1373,8 +1195,6 @@ Con il cursore si imposta la posizione del servo.";"Con la placa de servos de Ha
 Con el control deslizante se ajusta la posición del servo.";"Med Hardis servoprint kan servoer også styres via MLL. Eckhart har programmeret en variant, der undværer WS2811-chippen og giver bedre kontrol over servoens position. På denne side kan du teste og konfigurere servoen.
 Med skyderen indstilles servoens position."
 Mit Haken (Anfänger Modus) werden Funktionen ausgeblendet, die für den Einstieg nicht nötig sind: die Reiter Timeline Editor, Z21 Simulator, ProgGenerator Einstellungen, Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor und ARDUINO Einstellungen, der Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl, der Knopf Zeilen Färben und einige Makros in der Makroauswahl. Ohne Haken (Experten Modus) ist alles sichtbar. Eine neue Installation startet im Anfänger Modus.;With the check mark (beginner mode) functions that are not needed to get started are hidden: the tabs Timeline Editor, Z21 simulator, ProgGenerator settings, servo settings, sound test, DCC keyboard, serial monitor and ARDUINO settings, double-clicking name and lighting opens the macro selection, the button Color rows and some macros in the macro selection. Without the check mark (expert mode) everything is visible. A new installation starts in beginner mode.;Met vinkje (beginnersmodus) worden functies verborgen die voor het begin niet nodig zijn: de tabbladen Timeline Editor, Z21-simulator, ProgGenerator-instellingen, servo-instellingen, geluidstest, DCC-toetsenbord, seriële monitor en ARDUINO-instellingen, dubbelklikken op naam en verlichting opent de macrokeuze, de knop Rijen kleuren en enkele macro's in de macrokeuze. Zonder vinkje (expertmodus) is alles zichtbaar. Een nieuwe installatie start in de beginnersmodus.;Avec la coche (mode débutant), les fonctions inutiles pour débuter sont masquées : les onglets Timeline Editor, Simulateur Z21, Paramètres ProgGenerator, Paramètres servo, Test son, Clavier DCC, Moniteur série et Paramètres ARDUINO, le double-clic sur nom et éclairage ouvre la sélection des macros, le bouton Colorer les lignes et quelques macros dans la sélection des macros. Sans la coche (mode expert), tout est visible. Une nouvelle installation démarre en mode débutant.;Con la spunta (modalità principiante) vengono nascoste le funzioni non necessarie per iniziare: le schede Timeline Editor, Simulatore Z21, Impostazioni ProgGenerator, Impostazioni servo, Test audio, Tastiera DCC, Monitor seriale e Impostazioni ARDUINO, il doppio clic su nome e illuminazione apre la selezione delle macro, il pulsante Colora righe e alcune macro nella selezione delle macro. Senza la spunta (modalità esperto) è tutto visibile. Una nuova installazione parte in modalità principiante.;Con la marca (modo principiante) se ocultan las funciones que no hacen falta para empezar: las pestañas Timeline Editor, Simulador Z21, Ajustes de ProgGenerator, Ajustes de servo, Prueba de sonido, Teclado DCC, Monitor serie y Ajustes de ARDUINO, el doble clic en nombre e iluminación abre la selección de macros, el botón Colorear filas y algunas macros en la selección de macros. Sin la marca (modo experto) todo es visible. Una instalación nueva se inicia en modo principiante.;Med flueben (begyndertilstand) skjules funktioner, der ikke er nødvendige til at komme i gang: fanerne Timeline Editor, Z21-simulator, ProgGenerator-indstillinger, servoindstillinger, lydtest, DCC-tastatur, seriel monitor og ARDUINO-indstillinger, dobbeltklik på navn og belysning åbner makrovalget, knappen Farv rækker og nogle makroer i makrovalget. Uden flueben (ekspertilstand) er alt synligt. En ny installation starter i begyndertilstand.
-Mit Haken (Vorgabe) spricht das Programm beim Prüfen des angeschlossenen Nano (Hardware Optionen: Knopf „Board und USB Port erkennen“) den Bootloader an und stellt „Nano Normal (old Bootloader)“ oder „Nano (neue Version)“ passend ein. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert.;With the check mark (default) the program contacts the bootloader when checking the connected Nano (Options tools: button “Detect board and USB port”) and sets “Nano Normal (old Bootloader)” or “Nano (neue Version)” accordingly. Without the check mark the program only checks whether the port can be opened and leaves your setting unchanged.;Met vinkje (standaard) spreekt het programma bij het controleren van de aangesloten Nano (Opties hulpmiddelen: bij ingeschakelde automatische herkenning, na het herkennen van de USB-poort) de bootloader aan en stelt „Nano Normal (old Bootloader)“ of „Nano (neue Version)“ passend in. Zonder vinkje controleert het programma alleen of de poort kan worden geopend en laat uw instelling ongewijzigd.;Avec la case cochée (par défaut), le programme dialogue avec le bootloader lors de la vérification du Nano connecté (Options outils : avec la détection automatique activée, après la détection du port USB) et règle « Nano Normal (old Bootloader) » ou « Nano (neue Version) » en conséquence. Sans la case, le programme vérifie seulement si le port peut être ouvert et laisse votre réglage inchangé.;Con la casella attivata (predefinito), il programma dialoga con il bootloader durante il controllo del Nano collegato (Opzioni strumenti: con il riconoscimento automatico attivo, dopo il riconoscimento della porta USB) e imposta di conseguenza «Nano Normal (old Bootloader)» o «Nano (neue Version)». Senza casella il programma controlla solo se la porta può essere aperta e lascia invariata la vostra impostazione.;Con la casilla marcada (predeterminado), el programa se comunica con el bootloader al comprobar el Nano conectado (Opciones herramientas: con el reconocimiento automático activado, tras reconocer el puerto USB) y ajusta «Nano Normal (old Bootloader)» o «Nano (neue Version)» según corresponda. Sin la casilla, el programa solo comprueba si se puede abrir el puerto y deja su ajuste sin cambios.;Med afkrydsning (standard) kontakter programmet bootloaderen ved kontrol af den tilsluttede Nano (Indstillinger værktøjer: med automatisk genkendelse slået til, efter genkendelse af USB-porten) og indstiller „Nano Normal (old Bootloader)“ eller „Nano (neue Version)“ i overensstemmelse hermed. Uden afkrydsning kontrollerer programmet kun, om porten kan åbnes, og lader din indstilling være uændret.
-Mit Haken spricht das Programm beim Prüfen des angeschlossenen Nano (Hardware Optionen: Haken „Automatisch erkennen“ und „USB Port erkennen“) den Bootloader an und stellt „Nano Normal (old Bootloader)“ oder „Nano (neue Version)“ passend ein. Ohne Haken (Vorgabe) prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert. Der Haken ist neu und wird erprobt.;With the check mark the program contacts the bootloader when checking the connected Nano (Options tools: with automatic detection on, after detecting the USB port) and sets “Nano Normal (old Bootloader)” or “Nano (neue Version)” accordingly. Without the check mark (default) the program only checks whether the port can be opened and leaves your setting unchanged. The option is new and is being tested.;Met vinkje spreekt het programma bij het controleren van de aangesloten Nano (Opties hulpmiddelen: bij ingeschakelde automatische herkenning, na het herkennen van de USB-poort) de bootloader aan en stelt „Nano Normal (old Bootloader)“ of „Nano (neue Version)“ passend in. Zonder vinkje (standaard) controleert het programma alleen of de poort kan worden geopend en laat uw instelling ongewijzigd. De optie is nieuw en wordt getest.;Avec la case cochée, le programme dialogue avec le bootloader lors de la vérification du Nano connecté (Options outils : avec la détection automatique activée, après la détection du port USB) et règle « Nano Normal (old Bootloader) » ou « Nano (neue Version) » en conséquence. Sans la case (par défaut), le programme vérifie seulement si le port peut être ouvert et laisse votre réglage inchangé. L'option est nouvelle et en cours de test.;Con la casella attivata, il programma dialoga con il bootloader durante il controllo del Nano collegato (Opzioni strumenti: con il riconoscimento automatico attivo, dopo il riconoscimento della porta USB) e imposta di conseguenza «Nano Normal (old Bootloader)» o «Nano (neue Version)». Senza casella (predefinito) il programma controlla solo se la porta può essere aperta e lascia invariata la vostra impostazione. L'opzione è nuova ed è in fase di prova.;Con la casilla marcada, el programa se comunica con el bootloader al comprobar el Nano conectado (Opciones herramientas: con el reconocimiento automático activado, tras reconocer el puerto USB) y ajusta «Nano Normal (old Bootloader)» o «Nano (neue Version)» según corresponda. Sin la casilla (predeterminado), el programa solo comprueba si se puede abrir el puerto y deja su ajuste sin cambios. La opción es nueva y está en fase de prueba.;Med afkrydsning kontakter programmet bootloaderen ved kontrol af den tilsluttede Nano (Indstillinger værktøjer: med automatisk genkendelse slået til, efter genkendelse af USB-porten) og indstiller „Nano Normal (old Bootloader)“ eller „Nano (neue Version)“ i overensstemmelse hermed. Uden afkrydsning (standard) kontrollerer programmet kun, om porten kan åbnes, og lader din indstilling være uændret. Indstillingen er ny og afprøves.
 Mit Haken wird die Schrift in eingefärbten Zeilen und Zellen fett dargestellt. Die Schriftfarbe wird immer passend zur Hintergrundfarbe gewählt (schwarz auf hellem, weiß auf dunklem Grund).;With a tick the text in coloured rows and cells is shown in bold. The text colour is always chosen to match the background colour (black on light, white on dark).;Met vinkje wordt de tekst in gekleurde rijen en cellen vet weergegeven. De tekstkleur past altijd bij de achtergrondkleur (zwart op licht, wit op donker).;Avec la coche, le texte des lignes et cellules colorées est affiché en gras. La couleur du texte est toujours adaptée à la couleur de fond (noir sur clair, blanc sur foncé).;Con la spunta il testo nelle righe e celle colorate è in grassetto. Il colore del testo si adatta sempre allo sfondo (nero su chiaro, bianco su scuro).;Con la marca el texto de las filas y celdas coloreadas se muestra en negrita. El color del texto se adapta siempre al fondo (negro sobre claro, blanco sobre oscuro).;Med flueben vises teksten i farvede rækker og celler med fed. Tekstfarven tilpasses altid baggrundsfarven (sort på lys, hvid på mørk).
 Mit PlatformIO werden die fertigen Programme (.hex) hochgeladen, die Quelldateien werden nicht übersetzt. Die Datei muss in einem dieser Ordner liegen:;"With PlatformIO the precompiled programs (.hex) are uploaded; the source files are not compiled. The file must be in one of these folders:";"Met PlatformIO worden de kant-en-klare programma's (.hex) geüpload; de bronbestanden worden niet gecompileerd. Het bestand moet in een van deze mappen staan:";"Avec PlatformIO, les programmes précompilés (.hex) sont téléversés ; les fichiers source ne sont pas compilés. Le fichier doit se trouver dans l'un de ces dossiers :";"Con PlatformIO vengono caricati i programmi precompilati (.hex); i file sorgente non vengono compilati. Il file deve trovarsi in una di queste cartelle:";"Con PlatformIO se cargan los programas precompilados (.hex); los archivos fuente no se compilan. El archivo debe estar en una de estas carpetas:";"Med PlatformIO uploades de færdige programmer (.hex); kildefilerne kompileres ikke. Filen skal ligge i en af disse mapper:"
 MobaLedLib LED-Servotester;MobaLedLib LED servo tester;MobaLedLib LED-servotester;Testeur de servos LED MobaLedLib;Tester servo LED MobaLedLib;Probador de servos LED MobaLedLib;MobaLedLib LED-servotester
@@ -3707,3 +3527,118 @@ Der Vorgang konnte nicht abgeschlossen werden. Bitte Eingaben, Gerät und Verbin
 ESP32-Displaysteuerung;ESP32 display controller;ESP32-displaybesturing;Commande d’affichage ESP32;Controller display ESP32;Controlador de pantallas ESP32;ESP32-displaystyring
 Zeile {row}, {field}: höchstens {count} Zeichen erlaubt.;Row {row}, {field}: a maximum of {count} characters is allowed.;Rij {row}, {field}: maximaal {count} tekens toegestaan.;Ligne {row}, {field} : {count} caractères maximum autorisés.;Riga {row}, {field}: sono consentiti al massimo {count} caratteri.;Fila {row}, {field}: se permiten como máximo {count} caracteres.;Række {row}, {field}: højst {count} tegn tilladt.
 {field}: höchstens {count} Zeichen;{field}: maximum {count} characters;{field}: maximaal {count} tekens;{field} : {count} caractères maximum;{field}: massimo {count} caratteri;{field}: máximo {count} caracteres;{field}: højst {count} tegn
+"Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).
+
+Mögliche Ursachen und Hilfen:
+- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.
+- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.
+- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).
+
+Die Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).";"The LichtMaschine does not respond during upload (avrdude: not in sync).
+
+Possible causes and remedies:
+- The bootloader does not match the device: disconnect from the LichtMaschine, then press the button “Search” in Hardware Options. This detects the bootloader again.
+- Try another USB cable (it must transfer data) and another USB port.
+- The port must not be used by another program (for example the serial monitor).
+
+The details are in the log (Help → Show logfile).";"De LichtMaschine reageert niet tijdens het uploaden (avrdude: not in sync).
+
+Mogelijke oorzaken en oplossingen:
+- De bootloader past niet bij het apparaat: verbreek de verbinding met de LichtMaschine en druk daarna bij Hardware-opties op de knop „Zoeken“. De bootloader wordt dan opnieuw herkend.
+- Probeer een andere USB-kabel (die gegevens moet overdragen) en een andere USB-poort.
+- De poort mag niet door een ander programma worden gebruikt (bijvoorbeeld de seriële monitor).
+
+De details staan in het logbestand (Help → Logbestand tonen).";"La LichtMaschine ne répond pas pendant le téléchargement (avrdude : not in sync).
+
+Causes possibles et solutions :
+- Le bootloader ne correspond pas à l'appareil : déconnectez-vous de la LichtMaschine, puis appuyez dans les Options matériel sur le bouton « Chercher ». Le bootloader est alors reconnu à nouveau.
+- Essayez un autre câble USB (il doit transmettre des données) et un autre port USB.
+- Le port ne doit pas être utilisé par un autre programme (par exemple le moniteur série).
+
+Les détails figurent dans le journal (Aide → Afficher le journal).";"La LichtMaschine non risponde durante il caricamento (avrdude: not in sync).
+
+Cause possibili e rimedi:
+- Il bootloader non corrisponde al dispositivo: disconnettersi dalla LichtMaschine, poi premere nelle Opzioni hardware il pulsante «Cerca». Il bootloader viene riconosciuto di nuovo.
+- Provare un altro cavo USB (deve trasmettere dati) e un'altra porta USB.
+- La porta non deve essere usata da un altro programma (per esempio il monitor seriale).
+
+I dettagli sono nel registro (Guida → Mostra file di registro).";"La LichtMaschine no responde durante la carga (avrdude: not in sync).
+
+Posibles causas y ayudas:
+- El bootloader no corresponde al dispositivo: desconectar de la LichtMaschine y luego pulsar en Opciones de hardware el botón «Buscar». Así se vuelve a reconocer el bootloader.
+- Probar otro cable USB (debe transmitir datos) y otro puerto USB.
+- El puerto no debe estar usado por otro programa (por ejemplo, el monitor serie).
+
+Los detalles están en el registro (Ayuda → Mostrar archivo de registro).";"LichtMaschine svarer ikke under upload (avrdude: not in sync).
+
+Mulige årsager og hjælp:
+- Bootloaderen passer ikke til enheden: Afbryd forbindelsen til LichtMaschine, og tryk derefter på knappen „Søg“ under Hardwareindstillinger. Bootloaderen genkendes så igen.
+- Prøv et andet USB-kabel (det skal overføre data) og en anden USB-port.
+- Porten må ikke bruges af et andet program (for eksempel den serielle monitor).
+
+Detaljerne står i loggen (Hjælp → Vis logfil)."
+"Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.
+
+Die LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?
+
+Mögliche Ursachen und Hilfen:
+- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.
+- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.
+- Die LEDs nicht über den USB-Anschluss des Computers versorgen.
+
+Die Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).";"The program was written to the LichtMaschine, but the following check (reading back the memory) failed.
+
+The LichtMaschine usually still works with the new program: does the heartbeat LED blink?
+
+Possible causes and remedies:
+- Disconnect from the LichtMaschine, then press the button “Search” in Hardware Options. This detects the bootloader again.
+- Try another USB cable and another USB port.
+- Do not power the LEDs from the computer's USB port.
+
+The details are in the log (Help → Show logfile).";"Het programma is naar de LichtMaschine geschreven, maar de daarop volgende controle (terugllezen van het geheugen) is mislukt.
+
+De LichtMaschine werkt meestal toch met het nieuwe programma: knippert de heartbeat-LED?
+
+Mogelijke oorzaken en oplossingen:
+- Verbreek de verbinding met de LichtMaschine en druk daarna bij Hardware-opties op de knop „Zoeken“. De bootloader wordt dan opnieuw herkend.
+- Probeer een andere USB-kabel en een andere USB-poort.
+- Voed de LED's niet via de USB-poort van de computer.
+
+De details staan in het logbestand (Help → Logbestand tonen).";"Le programme a été écrit sur la LichtMaschine, mais la vérification qui suit (relecture de la mémoire) a échoué.
+
+La LichtMaschine fonctionne en général tout de même avec le nouveau programme : la LED heartbeat clignote-t-elle ?
+
+Causes possibles et solutions :
+- Déconnectez-vous de la LichtMaschine, puis appuyez dans les Options matériel sur le bouton « Chercher ». Le bootloader est alors reconnu à nouveau.
+- Essayez un autre câble USB et un autre port USB.
+- N'alimentez pas les LED par le port USB de l'ordinateur.
+
+Les détails figurent dans le journal (Aide → Afficher le journal).";"Il programma è stato scritto sulla LichtMaschine, ma la verifica successiva (rilettura della memoria) non è riuscita.
+
+La LichtMaschine di solito funziona comunque con il nuovo programma: il LED heartbeat lampeggia?
+
+Cause possibili e rimedi:
+- Disconnettersi dalla LichtMaschine, poi premere nelle Opzioni hardware il pulsante «Cerca». Il bootloader viene riconosciuto di nuovo.
+- Provare un altro cavo USB e un'altra porta USB.
+- Non alimentare i LED tramite la porta USB del computer.
+
+I dettagli sono nel registro (Guida → Mostra file di registro).";"El programa se escribió en la LichtMaschine, pero la comprobación posterior (lectura de la memoria) ha fallado.
+
+La LichtMaschine normalmente funciona igualmente con el nuevo programa: ¿parpadea el LED heartbeat?
+
+Posibles causas y ayudas:
+- Desconectar de la LichtMaschine y luego pulsar en Opciones de hardware el botón «Buscar». Así se vuelve a reconocer el bootloader.
+- Probar otro cable USB y otro puerto USB.
+- No alimentar los LED desde el puerto USB del ordenador.
+
+Los detalles están en el registro (Ayuda → Mostrar archivo de registro).";"Programmet blev skrevet til LichtMaschine, men den efterfølgende kontrol (læsning af hukommelsen) mislykkedes.
+
+LichtMaschine virker normalt alligevel med det nye program: blinker heartbeat-LED'en?
+
+Mulige årsager og hjælp:
+- Afbryd forbindelsen til LichtMaschine, og tryk derefter på knappen „Søg“ under Hardwareindstillinger. Bootloaderen genkendes så igen.
+- Prøv et andet USB-kabel og en anden USB-port.
+- LED'erne må ikke forsynes via computerens USB-port.
+
+Detaljerne står i loggen (Hjælp → Vis logfil)."
+"Mit Haken (Vorgabe) prüft das Programm den Bootloader des angeschlossenen Nano, wenn Sie nach der LichtMaschine suchen oder hochladen (57600 Baud: alter Bootloader, 115200 Baud: neue Version), und stellt die passende Variante ein. Ein Uno bleibt immer ein Uno. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert.";"With the check mark (default) the program checks the bootloader of the connected Nano when you search for the LichtMaschine or upload (57600 baud: old bootloader, 115200 baud: new version) and sets the matching variant. A Uno always stays a Uno. Without the check mark the program only checks whether the port can be opened and leaves your setting unchanged.";"Met vinkje (standaard) controleert het programma de bootloader van de aangesloten Nano bij het zoeken naar de LichtMaschine of bij het uploaden (57600 baud: oude bootloader, 115200 baud: nieuwe versie) en stelt de juiste variant in. Een Uno blijft altijd een Uno. Zonder vinkje controleert het programma alleen of de poort geopend kan worden en laat uw instelling ongewijzigd.";"Avec la coche (par défaut), le programme vérifie le bootloader du Nano connecté lors de la recherche de la LichtMaschine ou du téléchargement (57600 bauds : ancien bootloader, 115200 bauds : nouvelle version) et règle la variante correspondante. Un Uno reste toujours un Uno. Sans la coche, le programme vérifie seulement si le port peut être ouvert et laisse votre réglage inchangé.";"Con il segno di spunta (impostazione predefinita) il programma controlla il bootloader del Nano collegato quando si cerca la LichtMaschine o si carica il programma (57600 baud: bootloader vecchio, 115200 baud: versione nuova) e imposta la variante corrispondente. Un Uno resta sempre un Uno. Senza il segno di spunta il programma controlla solo se la porta può essere aperta e lascia invariata la vostra impostazione.";"Con la marca (predeterminada) el programa comprueba el bootloader del Nano conectado al buscar la LichtMaschine o al cargar (57600 baudios: bootloader antiguo, 115200 baudios: versión nueva) y ajusta la variante correspondiente. Un Uno siempre sigue siendo un Uno. Sin la marca, el programa solo comprueba si se puede abrir el puerto y deja su ajuste sin cambios.";"Med hakket (standard) kontrollerer programmet bootloaderen på den tilsluttede Nano, når du søger efter LichtMaschine eller uploader (57600 baud: gammel bootloader, 115200 baud: ny version), og indstiller den passende variant. En Uno forbliver altid en Uno. Uden hakket kontrollerer programmet kun, om porten kan åbnes, og lader din indstilling være uændret."

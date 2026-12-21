@@ -1,12 +1,13 @@
-# Datei-Version: 1.61 (2026-12-17) - web_form_comport.py
+# Datei-Version: 1.62 (2026-12-20) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.61
-# Last Update:    2026-12-17
+# Version:        1.62
+# Last Update:    2026-12-20
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.62  2026-12-20  Typ-Spalte der Geräteauswahl 160 px statt 90 px, damit Typen wie ESP32-S3 oder ZUGZIELANZEIGER ohne Umbruch in die Zeile passen. Zeilen mit '# v1.62'
 #   1.61  2026-12-17  Geräteauswahl der LichtMaschine: Der Typ des Blatts wird zuerst gesucht. Geräte anderer Typen (Classic, Pro, Pico) und unbekannte Anschlüsse erscheinen nur mit 'Unbekannte Ports anzeigen'; bei OK fragt ein Dialog, welche LichtMaschine es sein soll (nur die, die die USB-Kennung laut devices.detect zulässt, Namen wie im Menü der Hardware Optionen). Abbrechen lässt die Liste offen; OK stellt den Typ um und speichert das Gerät im Blatt. Gemeinsamer Dialograhmen ask_dialog. Zeilen mit '# v1.61'
 #   1.60  2026-12-16  Chip-Prüfung (esptool) über die gemeinsame Funktion web_serial.verify_esp32_chip (unter der Anschluss-Sperre, einmal je Anschluss; dieselbe Prüfung macht das Verbinden, wenn die Info ausbleibt): kein PermissionError mehr, wenn gleichzeitig ein Befehl an den Anschluss geht. Zeilen mit '# v1.60'
 #   1.59  2026-12-15  LichtMaschine Pro mit ESP32-S3: bei OK stellt _apply_esp32_chip die Build-Optionen nach dem Chip des gewaehlten Anschlusses ein (USB-Kennung, headless_usb_detect.chip_for_port); der Anwender waehlt weiter nur LichtMaschine Pro; die Spalte Typ der Geraeteauswahl zeigt ESP32-S3 statt ESP32: nach platform=ESP32S3 in ~MLLINFO (Firmware), sonst nach der USB-Kennung 303A (_port_chips); bei einem Wechsel des Anschlusses prueft esptool den Chip einmal (_verify_esp32_chip); hat die Firmware schon auf ~MLLINFO geantwortet (platform=ESP32 oder ESP32S3), entfaellt esptool, es bleibt der Fallback ohne Antwort. Zeilen mit '# v1.59'
@@ -305,7 +306,7 @@ async def _comport_async_new(form, spec):  # v1.11
                     if not rows:
                         ui.label(spec["none_text"]).classes("text-grey-7 q-pa-sm")
                         return
-                    grid = "display:grid;grid-template-columns:24px 90px 80px 90px minmax(0,1fr);column-gap:8px;align-items:center;width:100%"  # v1.25: feste Spalten
+                    grid = "display:grid;grid-template-columns:24px 160px 80px 90px minmax(0,1fr);column-gap:8px;align-items:center;width:100%"  # v1.25: feste Spalten  # v1.62: Typ 160 px statt 90 px
                     with ui.element("div").classes("px-2 text-caption text-grey-7").style(grid):
                         ui.label("")
                         ui.label(spec["col_type"])
