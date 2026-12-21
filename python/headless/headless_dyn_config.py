@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-19) - headless_dyn_config.py
+# Datei-Version: 1.14 (2026-12-21) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.13
-# Last Update:    2026-12-19
+# Version:        1.14
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
 #   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
 #   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
 #   1.11  2026-12-13  Link öffnet und schließt über serial_transport (open_port, close_port): DTR und RTS vor open(), beim Schließen zuerst RTS, dann DTR (nie DTR=0 bei RTS=1). Zeilen mit '# v1.11'
@@ -326,6 +327,19 @@ def pack_blob(config, ext, store, l2v, start, ram_size, sig, params=b""):  # v1.
 
 def blob_crc(blob):
     return zlib.crc32(blob) & 0xFFFFFFFF
+
+
+def stable_blob_crc(blob):  # v1.14
+    """CRC32 der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung ('... 3.6.0 21.12.26 23:20', letztes Feld der Parameter) und ohne die Pruefsumme der Nutzdaten im Kopf (sie
+    haengt davon ab). Zwei Dateien mit gleichem stable_blob_crc unterscheiden sich nur im Zeitstempel."""
+    data = bytearray(blob)
+    m = re.search(rb"\d{2}\.\d{2}\.\d{2} \d{2}:\d{2}\x00\Z", bytes(data))
+    if m:
+        data[m.start():m.end() - 1] = b"0" * (m.end() - 1 - m.start())
+    crc_at = BLOB_HEADER.size - SIG_LEN - 4  # die Pruefsumme steht vor der Signatur
+    if len(data) >= BLOB_HEADER.size:
+        data[crc_at:crc_at + 4] = b"\0\0\0\0"
+    return zlib.crc32(bytes(data)) & 0xFFFFFFFF
 
 
 # ----------------------------------------------------------------------------------------------

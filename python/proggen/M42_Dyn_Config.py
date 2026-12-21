@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-19) - M42_Dyn_Config.py
+# Datei-Version: 1.21 (2026-12-21) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.20
-# Last Update:    2026-12-19
+# Version:        1.21
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-21  Schnelles Update: Die Startmeldung in der Konfigurationsdatei enthaelt Datum und Uhrzeit des Erzeugens; deshalb war die Konfiguration im Geraet nach jeder Minute 'anders', obwohl sich nichts geaendert hatte (zum Beispiel nach zweimal Blattwechsel). Try_Config_Only merkt sich je Anschluss bzw. WLAN-Adresse, was zuletzt uebertragen wurde (_LAST_SENT, Pruefsumme im Geraet und stable_blob_crc); stimmt die Pruefsumme im Geraet mit der zuletzt uebertragenen ueberein und unterscheidet sich die neue Datei nur im Zeitstempel, gilt die Konfiguration als schon aktuell. Zeilen mit '# v1.21'
 #   1.20  2026-12-19  Issue 239: Meldet die Firmware 'MLLCFG not supported' (DynConfigNotSupported), wird ueber WLAN nicht mehr dreimal versucht: sofort Rueckfall auf das ganze Programm mit verstaendlicher Meldung (USB und WLAN gleich). Nach dem Flashen nur eine Fehlermeldung. Zeilen mit '# v1.20'
 #   1.19  2026-12-17  Schnelles Update: ist die Konfiguration im Geraet schon aktuell, merkt sich Try_Config_Only das (Already_Current, einmal lesbar); M08 zeigt dann den Hinweis 'Schon übertragen' und laesst das Fenster laenger offen. Zeilen mit '# v1.19'
 #   1.18  2026-12-15  Umgebungen esp32s3 und esp32s3usb fuer die LichtMaschine Pro mit ESP32-S3. Zeilen mit '# v1.18'
@@ -61,6 +62,7 @@ OPTION_KEY = "serial_cfg"
 
 # _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False}  # v1.01  # v1.14 (entfallen)
 # _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": ""}  # v1.01  # v1.14  # v1.16  # v1.19 (entfallen)
+_LAST_SENT = {}  # v1.21: Anschluss (gross) oder WLAN-Adresse -> (Pruefsumme der zuletzt uebertragenen Konfigurationsdatei, ihre stable_blob_crc), je als 8 Hexziffern
 _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": "", "already_current": False}  # v1.01  # v1.14  # v1.16  # v1.19
 
 
@@ -468,7 +470,15 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
             log.info("Konfiguration getrennt: Firmware %s passt nicht zu %s - ganzes Programm", info.get("sig"), _state["sig"])
             return _fallback("Die Firmware im Gerät passt nicht zu dieser Konfiguration. Es wird das ganze Programm hochgeladen.")  # v1.01
         sig_ok = True  # v1.16
-        if info.get("valid") == "1" and info.get("cfg") == "%08x" % DC.blob_crc(blob):
+        key_ = (host or str(ComPort)).strip().upper()  # v1.21
+        crc_, stable_ = "%08x" % DC.blob_crc(blob), "%08x" % DC.stable_blob_crc(blob)  # v1.21
+        last_ = _LAST_SENT.get(key_)  # v1.21
+        same_but_time_ = bool(last_) and info.get("valid") == "1" and info.get("cfg") == last_[0] and stable_ == last_[1]  # v1.21: im Geraet steht, was zuletzt uebertragen wurde, und die neue Datei unterscheidet sich nur im Zeitstempel
+        if info.get("valid") == "1" and (info.get("cfg") == crc_ or same_but_time_):  # v1.21
+            if same_but_time_ and info.get("cfg") != crc_:  # v1.21
+                log.info("Konfiguration getrennt: nur der Zeitstempel der Startmeldung unterscheidet sich")  # v1.21
+            else:  # v1.21
+                _LAST_SENT[key_] = (crc_, stable_)  # v1.21
             log.info("Konfiguration getrennt: die Konfiguration im Geraet ist schon aktuell")
             _out(_t("Die Konfiguration im Gerät ist schon aktuell. Es muss nichts übertragen werden."), "OK")  # v1.01
             _state["already_current"] = True  # v1.19: M08 zeigt den Hinweis 'Schon übertragen'
@@ -477,6 +487,7 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
         _out(_t("Die Firmware im Gerät passt. Das Programm wird nicht neu hochgeladen, es wird nur die Konfiguration übertragen ({n} Bytes).", n=len(blob)))  # v1.01
         # DC.send_blob(link, blob, _progress())  # v1.04 (entfallen)
         _send_config(link, blob, host, password)  # v1.04
+        _LAST_SENT[key_] = (crc_, stable_)  # v1.21
         log.info("Konfiguration getrennt: %d Bytes uebertragen, das Geraet startet neu", len(blob))
         _out(_t("Fertig: Die Konfiguration wurde in {seconds} s übertragen, das Gerät startet neu.", seconds="%.1f" % (time.time() - t0)), "OK")  # v1.01
         return True
