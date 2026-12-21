@@ -1,11 +1,42 @@
-Datei-Version: 1.249 (2026-12-20) - HOC_intern.md
-Stand: Version 6.51
+Datei-Version: 1.250 (2026-12-21) - HOC_intern.md
+Stand: Version 6.52
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.52 (2026-12-21): Nano/Mini-Bootloader beim Hochladen, Erst-Firmware antwortet auf ~MLLINFO, Typ-Spalte der Geräteauswahl (Pull Requests 263, 265, 266)
+
+Pull Request 263 (Jueff). Anlass: Mit einer LichtMaschine Mini und einem Arduino Nano schlug das Hochladen mit „avrdude: not in sync“ fehl (derselbe Befund steht im Tester-Log aus 6.51 für den Classic). Ursache: Beim Wechsel von Classic auf Mini bleibt die Board-Option der alten Nano-Variante erhalten (57600 Baud, alter Bootloader). Beim Hochladen wurde der Bootloader nicht geprüft, weil AutoDetect seit `M08_ARDUINO` 1.21 immer aus ist. Die Abfrage des Bootloaders wurde außerdem übersprungen, solange das Hauptprogramm den Anschluss offen hielt. Umsetzung: M08 prüft beim Hochladen für Nano (Classic, Mini) den Bootloader (57600 Baud alt, 115200 Baud neu, Full) und stellt die Board-Option passend ein (`Nano_Bootloader_Check_Needed`). Ein Uno wird nicht umgestellt, auch „Erkennen“ behält den Uno. „Suchen“ und ein Wechsel des LichtMaschinen-Typs trennen eine offene Verbindung, bevor die Geräteauswahl aufgeht (`_web_disconnect`). Die Meldungen nennen den Knopf „Suchen“ unter Hardware Optionen statt des entfallenen Schalters alt/neu (3 Texte in `Web_Languages.csv` neu gefasst). Nicht geprüft: echte Hardware (Nano, Mini, Uno). Offen: Ob es Unos mit altem Bootloader (57600 Baud) gibt; der Uno-Hinweis in `Web_Languages.csv` nennt noch „im Reiter LichtMaschine der Optionen“.
+
+Pull Request 265 (Jueff). Anlass: Die minimale WLAN-Firmware (Erst-Firmware per USB, Reiter OTA) beantwortete `~MLLINFO` nicht, die Geräteauswahl zeigte „keine Antwort“. Ursache: `MllAdminReceive` und `MllInfoReply` sind nur mit `MLL_DYNAMIC_CONFIG` oder `MLL_IDENTIFY` aktiv, der Minimal-Header enthielt beides nicht. Umsetzung: Der Header enthält `MLL_FW_VERSION` (Programmversion, von `webmobaledlib.py` übergeben) und `MLL_IDENTIFY`. Für `~MLLIDENT` liegt auf LED-Kanal 7 ein zweites Pixel (Pin 0, ESP32-S3: Pin 13) mit `MLL_STATUS_LED_OFFSET 1`, `NUM_LEDS 2`. Nicht geprüft: Firmware-Build, Antwort und Blinken am echten ESP32 und ESP32-S3. Hinweis: Pin 0 ist am ESP32 ein Boot-Strapping-Pin (der Generator belegt ihn genauso); die Heartbeat-LED bleibt auch beim ESP32-S3 auf Pin 27 (wie bisher).
+
+Pull Request 266 (Jueff). In der Geräteauswahl war die Spalte „Typ“ 90 px breit, lange Typnamen (ESP32-S3, ZUGZIELANZEIGER) überdeckten die Portnummer. Die Spalte ist jetzt 160 px breit (Kopf- und Datenzeilen gleiches Raster).
+
+Nicht übernommen: Pull Request 267 (einheitliche Geräteauswahl, Teil von Issue 264), wartet auf Harolds Entscheidung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.59 | Bootloader-Prüfung beim Hochladen für Nano (Classic, Mini), Hinweistexte, `Nano_Bootloader_Check_Needed` (PR 263) |
+| `_web/web_form_options.py` | 1.100 | Erkennen behält den Uno; Suchen und Typwechsel trennen eine offene Verbindung (`_web_disconnect`) (PR 263) |
+| `_web/web_tabs.py` | 1.50 | Hinweis zur Einstellung „Bootloader des Nano beim Prüfen erkennen“ neu formuliert (PR 263) |
+| `csv/Web_Languages.csv` | – | 3 Texte neu gefasst (PR 263) |
+| `test_mini_bootloader.py` | 1.00 | Neu: Tests der Bootloader-Prüfung ohne Hardware (PR 263) |
+| `headless/headless_esp32_ota.py` | 1.23 | Minimal-Header mit `MLL_FW_VERSION`, `MLL_IDENTIFY`, Status-LED-Pixel; `minimal_header(version)` (PR 265) |
+| `test_minimal_header.py` | 1.01 | Zwei neue Tests (PR 265) |
+| `_web/web_form_comport.py` | 1.62 | Typ-Spalte 160 px statt 90 px (PR 266) |
+| `webmobaledlib.py` | 6.52 | `minimal_header` bekommt die Programmversion (PR 265); VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkte beim nächsten Release:
+- Mini mit Nano (Umstellung von Classic): Classic mit Nano auf Mini umstellen, Programm hochladen. Erwartung: kein „not in sync“, in Hardware Optionen steht der passende Bootloader.
+- Uno hochladen: Blatt mit Uno, Programm hochladen. Erwartung: Die Einstellung bleibt Uno.
+- Suchen bzw. Typwechsel bei offener Verbindung: Erwartung: Die Verbindung wird vor der Geräteauswahl getrennt.
+- Minimale WLAN-Firmware per USB hochladen, Geräteauswahl öffnen. Erwartung: Das Gerät erscheint als LichtMaschine mit Plattform und Version (ESP32 und ESP32-S3); beim Markieren blinken die Status-LEDs der Hauptplatine.
+- Geräteauswahl mit Geräten verschiedener Typen (Unbekannte Ports anzeigen): Der Typ steht in einer Zeile und überdeckt nicht die Spalte „Port“.
 
 ---
 

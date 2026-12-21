@@ -1,9 +1,22 @@
-Datei-Version: 1.249 (2026-12-20) - HOC_Anwender.md
-Stand: Version 6.51
+Datei-Version: 1.250 (2026-12-21) - HOC_Anwender.md
+Stand: Version 6.52
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.52 (2026-12-21): Bootloader des Nano, Erst-Firmware, Geräteauswahl
+
+Neue Funktionen:
+- Hochladen mit einem Nano prüft den Bootloader am Anschluss und stellt die passende Einstellung selbst ein.
+- Die minimale WLAN-Firmware meldet sich in der Geräteauswahl als LichtMaschine mit Plattform und Version, die Status-LEDs blinken beim Suchen.
+
+Korrekturen:
+- Die LichtMaschine Mini mit Arduino Nano lässt sich nach dem Umstellen von Classic wieder hochladen („not in sync“ entfällt).
+- Ein Uno bleibt immer ein Uno.
+- Beim Suchen der LichtMaschine und beim Wechsel des LichtMaschinen-Typs wird eine offene Verbindung zuerst getrennt.
+- Die Hinweise zum Bootloader nennen den Knopf „Suchen“ unter Hardware Optionen.
+- In der Geräteauswahl überdeckt der Gerätetyp nicht mehr die Portnummer.
 
 ## Version 6.51 (2026-12-20): OTA-Fehler im Protokoll
 

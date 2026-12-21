@@ -1,9 +1,9 @@
-# Datei-Version: 6.51 (2026-12-20) - webmobaledlib.py
+# Datei-Version: 6.52 (2026-12-21) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.51
-# Last Update:    2026-12-20
+# Version:        6.52
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -604,6 +604,9 @@
 #                     zugzielanzeiger/firmware/src/Dprintf.h 1.01). VERSION und REQUIRED_FILES. Zeilen mit '# v6.50'
 #   6.51  2026-12-20  OTA-Upload per WLAN: Fehlerzeile von espota ('Error Uploading') und 'OTA-Upload fehlgeschlagen.' stehen jetzt in der Logdatei
 #                     (M08_ARDUINO 1.58, Zeilenende nach der espota-Ausgabe; Log eines Testers am Raspberry Pi). VERSION und REQUIRED_FILES. Zeilen mit '# v6.51'
+#   6.52  2026-12-21  Pull Requests 263, 265, 266 (Jueff): Nano/Mini-Bootloader beim Hochladen pruefen (M08 1.59), Erst-Firmware antwortet auf ~MLLINFO
+#                     (headless_esp32_ota 1.23, minimal_header bekommt die Programmversion), Typ-Spalte der Geraeteauswahl breiter (web_form_comport 1.62).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.52'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1060,6 +1063,8 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_firmware_identity.py": "1.00", "proggen/M08_ARDUINO.py": "1.57", "headless/headless_esp32_ota.py": "1.22",  # v6.47 (Pull Request 247)
     "zugzielanzeiger/firmware/src/Dprintf.h": "1.01",  # v6.50 (Pull Request 260, WString.h unter Linux)
     "proggen/M08_ARDUINO.py": "1.58",  # v6.51 (OTA-Fehlerzeile in der Logdatei)
+    "proggen/M08_ARDUINO.py": "1.59", "_web/web_form_options.py": "1.100", "_web/web_tabs.py": "1.50",  # v6.52 (Pull Request 263, Bootloader Nano/Mini)
+    "headless/headless_esp32_ota.py": "1.23", "_web/web_form_comport.py": "1.62",  # v6.52 (Pull Requests 265, 266)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2499,7 +2504,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.48 (2026-12-20)"  # v6.48  # v6.49 (entfallen)
 # VERSION = "6.49 (2026-12-20)"  # v6.49  # v6.50 (entfallen)
 # VERSION = "6.50 (2026-12-20)"  # v6.50  # v6.51 (entfallen)
-VERSION = "6.51 (2026-12-20)"  # v6.51
+# VERSION = "6.51 (2026-12-20)"  # v6.51  # v6.52 (entfallen)
+VERSION = "6.52 (2026-12-21)"  # v6.52
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
