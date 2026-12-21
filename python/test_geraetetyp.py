@@ -1,10 +1,11 @@
-# Datei-Version: 1.01 (2026-12-19) - test_geraetetyp.py
+# Datei-Version: 1.02 (2026-12-21) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.01
-# Last Update:    2026-12-19
+# Version:        1.02
+# Last Update:    2026-12-21
 # History of Change:
+#   1.02  2026-12-21  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.02'
 #   1.01  2026-12-19  Blatt ESP32, gefunden Nano (CH340): nicht gesperrt (M08 1.56). Zeilen mit '# v1.01'
 #   1.00  2026-12-18  Neu: Typpruefung vor dem Schreiben der Kopfdatei (M08 1.53 Check_Device_Type_For_Sheet): Blatttyp gegen das Geraet am eingetragenen Anschluss; ESP32 und ESP32-S3 gelten beide als ESP32. Zeilen mit '# v1.53'
 # ----------------------------------------------------------------------------------------------
@@ -151,6 +152,27 @@ class CheckDeviceType(unittest.TestCase):
     def test_empty_port_is_not_checked(self):
         ok, msgs = self.run_check("ESP32", "", [])
         self.assertTrue(ok)
+
+    def test_confirmed_other_device_is_not_blocked_again(self):  # v1.02: der Identitaetswechsel wurde in der Geraeteauswahl bestaetigt
+        import proggen.M07_COM_Port_New as M07New
+        self.addCleanup(M07New.Set_Foreign_Confirmed, "COM29", False)
+        ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
+        self.assertFalse(ok)                                                          # ohne Bestaetigung gesperrt
+        self.assertEqual(len(msgs), 1)
+        M07New.Set_Foreign_Confirmed("com29", True)                                   # Gross-/Kleinschreibung egal
+        ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
+        self.assertTrue(ok)
+        self.assertEqual(msgs, [])
+        M07New.Set_Foreign_Confirmed("COM29", False)                                  # eine neue Wahl ohne Bestaetigung hebt es auf
+        ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
+        self.assertFalse(ok)
+
+    def test_confirmation_does_not_help_without_a_device(self):  # v1.02
+        import proggen.M07_COM_Port_New as M07New
+        M07New.Set_Foreign_Confirmed("COM29", True)
+        self.addCleanup(M07New.Set_Foreign_Confirmed, "COM29", False)
+        ok, msgs = self.run_check("Nano", "COM29", [], answer=2)                      # kein Geraet am Anschluss: die Meldung mit Suchen / Weiter / Abbrechen bleibt
+        self.assertEqual(len(msgs), 1)
 
 
 if __name__ == "__main__":

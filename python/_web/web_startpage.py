@@ -1,12 +1,13 @@
-# Datei-Version: 1.20 (2026-12-02) - web_startpage.py
+# Datei-Version: 1.21 (2026-12-21) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.20
-# Last Update:    2026-12-02
+# Version:        1.21
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.21  2026-12-21  devices haben type (Vorgabe lichtmaschine) und identity (Kennung aus ~MLLINFO: type oder platform). load_machines liefert nur LichtMaschinen, neu load_devices (alle), device_for_identity und hardware_platform_of. platforms enthaelt nur noch die Hardware (AM328, ESP32, PICO); platform_entry, platform_name und platform_image finden Sound/Servo, S88 Gateway und ZZA ueber devices. Zeilen mit '# v1.21'
 #   1.20  2026-12-02  Version 5.99 (Issue 107): Abfrage oben auf der Startseite: Kommst du von der Excel-Version? Knopf Von Excel umsteigen schliesst die Seite mit {"excel": True, "hide": True}. Zeilen mit # v1.20
 #   1.19  2026-12-02  Version 5.93 (Issue 108): Kacheln der Startseite nach devices.sortPriority sortiert (groesste Zahl zuerst; nicht nach platforms.sortPriority); 'Automatisch erkennen' nennt bei mehreren angeschlossenen LichtMaschinen die gefundenen Geraete und bittet, nur eine anzuschliessen. Zeilen mit '# v5.93'
 #   1.18  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -93,10 +94,13 @@ def load_machines(base_dir) -> list:
         for m in data.get("devices", data.get("LichtMaschinen", [])):  # v1.10  # v5.74
             if not isinstance(m, dict) or not m.get("key") or not m.get("name"):
                 continue
+            if str(m.get("type", "lichtmaschine") or "lichtmaschine").strip().lower() != "lichtmaschine":  # v1.21: andere MobaLedLib Geraete stehen in load_devices
+                continue  # v1.21
             item = {"key": str(m["key"]), "name": str(m["name"]), "platform": str(m.get("platform", "")), "board": str(m.get("board", "")),
                     "protocols": [str(c) for c in (m.get("protocols", m.get("centrals")) if m.get("protocols", m.get("centrals")) is not None else ["DCC"])], "text": str(m.get("text", "")),  # v1.08
                     "program": str(m.get("program") or m["key"]), "image": str(m.get("image", "")), "detect": str(m.get("detect", "")),
-                    "sortPriority": sort_priority(m.get("sortPriority"))}  # v1.15: Reihenfolge im Menue der Hardware Optionen
+                    "sortPriority": sort_priority(m.get("sortPriority")),  # v1.15: Reihenfolge im Menue der Hardware Optionen
+                    "type": "lichtmaschine", "identity": str(m.get("identity", "") or "")}  # v1.21
             if all(x["key"] != item["key"] for x in result):
                 result.append(item)
     except Exception:                                  # noqa: BLE001
@@ -104,6 +108,47 @@ def load_machines(base_dir) -> list:
         result = []
     MACHINES = result or [dict(m) for m in DEFAULT_MACHINES]
     return MACHINES
+
+
+def load_devices(base_dir) -> list:  # v1.21
+    """Alle Eintraege aus devices (csv/Lichtmaschinen_prop.json), LichtMaschinen und andere MobaLedLib Geraete: [{"key", "name", "type", "identity", "platform", "text", "image", "sortPriority"}].
+    type fehlt: lichtmaschine. platform ist die Hardware (AM328, ESP32, PICO). Eine fehlende oder fehlerhafte Datei ergibt eine leere Liste."""
+    result = []
+    try:
+        import json
+        with open(os.path.join(base_dir, MACHINES_FILE), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        for m in data.get("devices", []):
+            if isinstance(m, dict) and m.get("key") and m.get("name") and all(x["key"] != str(m["key"]) for x in result):
+                result.append({"key": str(m["key"]), "name": str(m["name"]), "type": str(m.get("type", "") or "lichtmaschine").strip().lower(),
+                               "identity": str(m.get("identity", "") or "").strip(), "platform": str(m.get("platform", "") or "").strip(),
+                               "text": str(m.get("text", "")), "image": str(m.get("image", "")), "sortPriority": sort_priority(m.get("sortPriority"))})
+    except Exception:                                  # noqa: BLE001
+        logger.warning("%s nicht gelesen (devices)", MACHINES_FILE, exc_info=True)
+        result = []
+    return result
+
+
+def device_for_identity(*names, base_dir=None):  # v1.21
+    """Erstes Geraet aus devices, dessen identity zu einem der Namen passt (Gross-/Kleinschreibung egal), sonst None. Namen sind type und platform aus der Antwort auf ~MLLINFO
+    (LichtMaschinen melden type LICHTMASCHINE, die anderen Geraete ihre platform, zum Beispiel ZZA)."""
+    wanted = {str(n or "").strip().lower() for n in names} - {""}
+    if not wanted:
+        return None
+    for d in load_devices(base_dir or _own_base_dir()):
+        if d["identity"] and d["identity"].lower() in wanted:
+            return d
+    return None
+
+
+def hardware_platform_of(info_type, info_platform, base_dir=None) -> str:  # v1.21
+    """Hardware (AM328, ESP32, PICO) eines Geraets aus der Antwort auf ~MLLINFO: bei einem bekannten Geraet (devices.identity) dessen platform, bei einer LichtMaschine die gemeldete
+    platform (ESP32, PICO; ESP32S3 gilt als ESP32), sonst die gemeldete platform. Leer, wenn nichts gemeldet wurde."""
+    plat = str(info_platform or "").strip().upper()
+    dev = device_for_identity(info_type, info_platform, base_dir=base_dir)
+    if dev is not None and dev["type"] != "lichtmaschine" and dev["platform"]:
+        return dev["platform"].upper()
+    return "ESP32" if plat == "ESP32S3" else plat
 
 
 def supported_protocols(machine_key) -> list:
@@ -164,6 +209,9 @@ def platform_entry(platform, base_dir=None):  # v1.13
     for m in load_platforms(base_dir or _own_base_dir()):
         if m["platform"].lower() == wanted:
             return m
+    for d in load_devices(base_dir or _own_base_dir()):  # v1.21: andere MobaLedLib Geraete (Kennung = identity) stehen in devices
+        if d["type"] != "lichtmaschine" and d["identity"].lower() == wanted:  # v1.21
+            return {"platform": d["identity"], "name": d["name"], "text": d["text"], "image": d["image"], "defaultDevice": "", "sortPriority": d["sortPriority"], "board": {"AM328": "Nano", "ESP32": "ESP32", "PICO": "Pico"}.get(d["platform"].upper(), "")}  # v1.21: board wie bei LichtMaschinen
     return None
 
 
@@ -180,7 +228,7 @@ def platform_name(platform, base_dir=None):  # v1.12  # v1.13: erst platforms, d
     for m in load_machines(base):
         if str(m.get("platform", "")).strip().lower() == wanted:
             return m["name"]
-    return None
+    return None  # v1.21: andere MobaLedLib Geraete liefert platform_entry
 
 
 def platform_image(platform, base_dir=None):  # v1.13

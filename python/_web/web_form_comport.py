@@ -1,12 +1,13 @@
-# Datei-Version: 1.62 (2026-12-20) - web_form_comport.py
+# Datei-Version: 1.63 (2026-12-21) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.62
-# Last Update:    2026-12-20
+# Version:        1.63
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.63  2026-12-21  Geräteauswahl: eine generische Regel (web_device_rules) statt Sonderfällen. SelectDevice(key, storedPort, allowIdentityChange, allowDeviceKeyChange) steuert sie; SelectPicoDevice ruft sie auf. Die Gruppe des key steht zuerst (Geräte, deren Regel-Sets (detectionRules) passen und deren Identität (~MLLINFO) stimmt oder nicht ermittelt werden kann), andere MobaLedLib Geräte stehen bei gleicher Hardware dabei (wählbar mit allowIdentityChange, OK fragt nach, der Text nennt das gesuchte Gerät). 'Unbekannte Ports anzeigen' gilt in allen Auswahlen: Geräte anderer Hardware stehen in ihrer Gruppe (bei der LichtMaschine wählbar, OK fragt nach dem Gerät), Anschlüsse ohne Regel in 'Unbekannt' (ohne Abfrage). Der gespeicherte Anschluss ist von der Regelprüfung ausgenommen. Ein bestätigter Identitätswechsel wird gemerkt (Set_Foreign_Confirmed). Nano: nur '#?' (Query_Nano_Device), die klassische Antwort oder ~MLLINFO; Blinken mit ~MLLIDENT nach der Hardware des Geräts (auch in der Firmware-Auswahl des Pico), sonst mit 50 Baud ohne Reset; Bootloader-Abfrage (Reset!) erst bei OK und für jedes ATMEGA-Gerät; das Bild folgt dem gewählten Gerät. Zeilen mit '# v1.63'
 #   1.62  2026-12-20  Typ-Spalte der Geräteauswahl 160 px statt 90 px, damit Typen wie ESP32-S3 oder ZUGZIELANZEIGER ohne Umbruch in die Zeile passen. Zeilen mit '# v1.62'
 #   1.61  2026-12-17  Geräteauswahl der LichtMaschine: Der Typ des Blatts wird zuerst gesucht. Geräte anderer Typen (Classic, Pro, Pico) und unbekannte Anschlüsse erscheinen nur mit 'Unbekannte Ports anzeigen'; bei OK fragt ein Dialog, welche LichtMaschine es sein soll (nur die, die die USB-Kennung laut devices.detect zulässt, Namen wie im Menü der Hardware Optionen). Abbrechen lässt die Liste offen; OK stellt den Typ um und speichert das Gerät im Blatt. Gemeinsamer Dialograhmen ask_dialog. Zeilen mit '# v1.61'
 #   1.60  2026-12-16  Chip-Prüfung (esptool) über die gemeinsame Funktion web_serial.verify_esp32_chip (unter der Anschluss-Sperre, einmal je Anschluss; dieselbe Prüfung macht das Verbinden, wenn die Info ausbleibt): kein PermissionError mehr, wenn gleichzeitig ein Befehl an den Anschluss geht. Zeilen mit '# v1.60'
@@ -120,7 +121,7 @@ except ImportError:                                   # aeltere Installation ohn
 
 logger = logging.getLogger(__name__)
 
-OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3"}  # v1.41: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
+OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3", "LICHTMASCHINE": "LichtMaschine"}  # v1.41: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
 
 def _possible_devices(cp):  # v1.61: LichtMaschinen (key, Name, Haupttyp) laut devices.detect (Schluessel wie Spalte 'LichtMaschinen' der Liste der USB Geraete, web_usb_list._row); Name und Reihenfolge wie im Menue der Hardware Optionen (web_form_options.device_groups); leer = unbekannt
     from headless import headless_usb_detect as UD
@@ -277,6 +278,7 @@ async def _comport_async_new(form, spec):  # v1.11
                     with ui.row().classes("w-full items-center justify-between"):
                         ui.label(spec["list_title"]).classes("text-subtitle2")
                         chk = ui.checkbox(spec["unknown_text"], value=False)  # v1.48 (v1.46: in der Firmware-Auswahl aktiv)
+                        # chk.set_visibility(bool(form._fw_mode))  # v1.63: nur die Firmware-Auswahl des Pico zeigt unbekannte Anschluesse  # v1.63 (entfallen: das Kontrollkaestchen gilt in allen Auswahlen)
                     # list_box = ui.column().classes("w-full gap-0 border rounded").style("max-height: 260px; overflow-y: auto")  # v1.16 (entfallen)
                     list_box = ui.column().classes("w-full gap-0 border rounded").style("max-height: 520px; overflow-y: auto")  # v1.16: Liste doppelt so hoch
                     if spec["hint"]:
@@ -416,9 +418,14 @@ async def _comport_async_new(form, spec):  # v1.11
                     row["typ"] = form._sheet_group()  # v1.52: ein unbekannter Anschluss gilt als Geraet des eingestellten Typs
                 # elif row and row["typ"] in form._GROUPS and row["typ"] != form._sheet_group():  # v1.52 (entfallen: die Liste enthaelt keine anderen Typen mehr)
                 #     form._apply_group(row["typ"])                           # Vorauswahl einer anderen Gruppe ohne Klick  # v1.52 (entfallen)
+                confirmed_ = False  # v1.63
                 if form._needs_confirm(row):  # v1.54: anderes MobaLedLib Geraet als Lichtmaschine: Sicherheitsabfrage, Nein laesst den Dialog offen
                     if not await confirm_other(row):  # v1.54
                         return  # v1.54
+                    confirmed_ = True  # v1.63
+                if not form._sheetless():  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat
+                    import proggen.M07_COM_Port_New as _M07C  # v1.63
+                    _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_)  # v1.63
                 if form._is_other_type(row):  # v1.61: Geraet eines anderen Typs: als welcher Typ soll es verwendet werden? Abbrechen: zurueck zur Geraeteauswahl, nichts wird geaendert
                     opts_ = form._type_options(row["dev"])  # v1.61
                     key_ = await ask_type(row["dev"], row["typ"], opts_)  # v1.61
@@ -428,13 +435,20 @@ async def _comport_async_new(form, spec):  # v1.11
                     if not form._apply_device(key_, main_):  # v1.61: Produkt im Blatt speichern, Haupttyp umstellen (erst nach der Bestaetigung)
                         return  # v1.61: Umstellung fehlgeschlagen: Dialog bleibt offen
                     row["typ"] = form._MAIN_GROUP[main_]  # v1.61: Uno gehoert zur Gruppe Classic
-                if not form._fw_mode:  # v1.45
+                # if not form._fw_mode:  # v1.45  # v1.63 (entfallen)
+                if form._needs_bootloader(row):  # v1.63: erst jetzt, nachdem der Anwender das Geraet gewaehlt und bestaetigt hat (die Abfrage setzt den Nano zurueck)
+                    # ui.notify(_wtr("Der Bootloader wird geprüft ..."), type="info", timeout=8000)  # v1.63  # v1.63 (entfallen: kein Fenster, das Ergebnis steht im Protokoll)
+                    import asyncio  # v1.63
+                    await asyncio.get_running_loop().run_in_executor(None, form._check_bootloader, form._sel_dev)  # v1.63
+                if not form._sheetless():  # v1.63
                     form._apply_nano_bootloader()  # v1.43: Bootloader des gewaehlten Nano in die Geraeteoptionen eintragen
                     if form._needs_chip_check(row):  # v1.59: Wechsel des Anschlusses: esptool liest den Chip einmal (ESP32 oder ESP32-S3)
                         ui.notify(_wtr("Der CPU Type wird geprüft ..."), type="info", timeout=8000)  # v1.59
                         import asyncio  # v1.59
                         await asyncio.get_running_loop().run_in_executor(None, form._verify_esp32_chip, form._sel_dev)  # v1.59
                     form._apply_esp32_chip()  # v1.59: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach dem Chip des Anschlusses
+                form.chosen_board = str(form._boot.get(form._sel_dev, "") or "") if form._spec is not None else ""  # v1.63: Bootloader des gewählten Nano (alt, neu, Full)
+                form.chosen_kind = str(((form._info.get(form._sel_dev) or (0, None))[1] or {}).get("kind", "")) if form._spec is not None else ""  # v1.63: own, nano oder leer
                 dlg.submit(3)
 
             chk.on_value_change(on_unknown)
@@ -539,6 +553,8 @@ def make_class(Base):
             return "/mll_images/" + found if found else ""  # v1.09
 
         def _board_view(self):  # v1.09: Bild, Beschreibungstext und roter Hinweis fuer das aktuell eingestellte Board (wie M07_COM_Port_New.Show_USB_Port_Dialog)
+            if self._spec is not None and not self._fw_mode:  # v1.63: Text der Aufrufers, kein Bild der LichtMaschine  # v1.63: aus der SelectSpec (SelectDevice)
+                return {"text": self._spec.text, "red_hint": "", "image": self._row_image(self._row(self._sel_dev) if self._sel_dev else None)}  # v1.63  # v1.63  # v1.63: das Bild folgt dem gewaehlten Geraet
             if self._fw_mode:  # v1.45: Firmware-Auswahl: immer das Bild des Pico, kein Einfluss des Blatts
                 row_ = self._row(self._sel_dev) if self._sel_dev else None  # v1.46
                 other = row_ is not None and row_["typ"] == "Servo"  # v1.46: Andere MobaLedLib Geraete: kein Bild
@@ -573,9 +589,34 @@ def make_class(Base):
             if picture == "PICOWL_Image":  # v1.55: Pico mit WLAN (alter Dialog): wie bisher
                 return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev) or self._find_image(picture)}  # v1.09  # v1.51
             row_ = self._row(self._sel_dev) if self._sel_dev else None  # v1.55
-            if row_ is not None and row_["typ"] == "Servo":  # v1.55: anderes MobaLedLib Geraet gewaehlt: Bild seiner Plattform (platforms), sonst leer
-                return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev)}  # v1.55
-            return {"text": text, "red_hint": red_hint, "image": self._sheet_device_image()}  # v1.55: Bild der Lichtmaschine des Blattes (wie Hardware Optionen); '' = leere Flaeche
+            # if row_ is not None and row_["typ"] == "Servo":  # v1.55  # v1.63 (entfallen)
+            #     return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev)}  # v1.55  # v1.63 (entfallen)
+            return {"text": text, "red_hint": red_hint, "image": self._row_image(row_)}  # v1.55: Bild der Lichtmaschine des Blattes (wie Hardware Optionen); '' = leere Flaeche  # v1.63: folgt dem gewaehlten Geraet
+
+        def _row_image(self, row):  # v1.63: Bild zum gewaehlten Geraet der Liste ('' = leere Flaeche)
+            from _web import web_device_rules as DS
+            spec = self._select_spec()
+            if row is None or row["typ"] == spec.group:  # das gesuchte Geraet: sein Bild (devices.image bzw. das Geraet des Blatts)
+                if self._spec is None:
+                    return self._sheet_device_image()
+                from _web import web_form_options as WO
+                from _web import web_startpage as SP
+                name = SP.platform_image(spec.key)
+                return ("/mll_images/" + name) if name else WO.device_image(spec.key)
+            image = self._platform_image(row["dev"])  # anderes MobaLedLib Geraet: Bild seiner Plattform (platforms, devices)
+            if image:
+                return image
+            info = (self._info.get(row["dev"]) or (0, None))[1]
+            if row["typ"] in DS.GROUP_HW or DS.LICHTMASCHINE in DS.port_identity(info, ""):  # eine LichtMaschine anderer Hardware oder Identitaet: die erste LichtMaschine dieser Hardware
+                try:
+                    from _web import web_form_options as WO
+                    from _web import web_startpage as SP
+                    hw = str(row.get("hw") or DS.GROUP_HW.get(row["typ"], "")).upper()
+                    key = next((m["key"] for m in SP.load_machines(SP._own_base_dir()) if str(m.get("platform", "")).upper() == hw), "")
+                    return WO.device_image(key) if key else ""
+                except Exception:                                  # noqa: BLE001
+                    logger.debug("Bild der LichtMaschine nicht ermittelt", exc_info=True)
+            return ""
 
         def _sheet_device_image(self):  # v1.55: Bild der Lichtmaschine des Blattes (devices.image laut web_form_options), '' wenn keines
             try:  # v1.55
@@ -585,7 +626,7 @@ def make_class(Base):
                 key = WO.sheet_device_key(M02a.Get_BoardTyp(), self._read_buildopt(), stored, M02)  # v1.55
                 return WO.device_image(key)  # v1.55
             except Exception:                                      # noqa: BLE001  # v1.55
-                logger.debug("Bild der LichtMaschine nicht ermittelt", exc_info=True)  # v1.55  # v5.74
+                logger.debug("Bild der LichtMaschine nicht ermittelt", exc_info=True)  # v1.55  # v1.63
                 return ""  # v1.55
 
         def _switch_type(self, typ, board=None):  # v1.07  # v1.61: board: Build-Option (sonst Variante des Typs)
@@ -623,6 +664,79 @@ def make_class(Base):
         _GROUP_TYPE = {"Classic": "Nano", "Pro": "ESP32", "Pico": "Pico"}   # v1.61: Gruppe -> Typ fuer _switch_type (Haupttypen der LichtMaschine, ohne Servo-Module)
         _new_layout = False
         _fw_mode = False  # v1.45: Geraeteauswahl fuer die Firmware-Installation des Pico (siehe SelectPicoDevice)
+        chosen_kind = ""  # v1.63: Art des gewählten Geräts laut Abfrage: own (das gesuchte Gerät), nano (Nano mit LichtMaschinen-Firmware), leer (nicht erkannt)
+        _spec = None  # v1.63: Argumente der Geraeteauswahl (web_device_rules.SelectSpec); None: das Blatt bestimmt sie (LichtMaschine)
+        chosen_board = ""  # v1.63: Board-Option des gewählten Nano laut Bootloader-Abfrage ('' wenn unbekannt)
+
+        def _sheetless(self):  # v1.63: True, wenn der Dialog das Blatt weder liest noch ändert (SelectDevice: Firmware-Installation des Pico, Geräte ohne Blatt)
+            return self._fw_mode or self._spec is not None  # v1.63  # v1.63
+
+        def _own_identities(self):  # v1.63: Namen, mit denen sich das gesuchte Geraet auf ~MLLINFO meldet, wenn es keine LichtMaschine ist (zum Beispiel ZUGZIELANZEIGER); sonst leer
+            spec = self._spec
+            return set() if spec is None or spec.is_lichtmaschine else set(spec.identities)
+
+        def _select_spec(self):  # v1.63: Argumente der Geraeteauswahl: SelectDevice setzt sie, sonst bestimmt das Blatt das gesuchte Geraet (LichtMaschine, Hardware und Regel-Sets des Haupttyps)
+            from _web import web_device_rules as DS
+            if self._spec is not None:
+                self._spec.stored_port = self._stored_port
+                return self._spec
+            if self._fw_mode:  # ohne SelectDevice (zum Beispiel in Tests): dieselben Argumente wie SelectPicoDevice
+                from _web import web_startpage as SP
+                return DS.build_spec("Pico", SP.load_devices(SP._own_base_dir()), stored_port=self._stored_port, allow_identity_change=True, allow_key_change=False, confirm_identity_change=False)
+            group = self._sheet_group()
+            key = ""
+            try:
+                import proggen.M02a_Public as M02a
+                from _web import web_form_options as WO
+                stored = (getattr(P01.ActiveSheet, "esp32_options", None) or {}).get("device")
+                key = WO.sheet_device_key(M02a.Get_BoardTyp(), self._read_buildopt(), stored, M02)
+            except Exception:                                      # noqa: BLE001
+                logger.debug("Geraet des Blatts nicht ermittelt", exc_info=True)
+            name = ""
+            try:
+                from _web import web_startpage as SP
+                name = next((d["name"] for d in SP.load_devices(SP._own_base_dir()) if d["key"] == key), "")
+            except Exception:                                      # noqa: BLE001
+                logger.debug("Name des Geraets nicht ermittelt", exc_info=True)
+            return DS.SelectSpec(key=key or group, hardware=DS.GROUP_HW.get(group, "AM328"), group=group, sets=frozenset(self._detect_sets()),
+                                 allow_identity_change=True, allow_key_change=True, stored_port=self._stored_port, name=name or "LichtMaschine")
+
+        def _query_wanted(self, r):  # v1.63: wird zu diesem Anschluss eine Verbindung aufgebaut, um Typ und Version zu erfragen? Nie bei Anschluessen ohne Regel (Gruppe unbekannt)
+            return not r["offline"] and (r["typ"] in ("Pro", "Pico", "Servo", "Classic") or r["typ"] == self._select_spec().group)
+
+        def _query_board(self, typ):  # v1.63: Art der Abfrage (nano, esp32, pico) zur Gruppe einer Zeile
+            board = {"Pro": "esp32", "Classic": "nano"}.get(typ)
+            if board:
+                return board
+            spec = self._select_spec()
+            return {"AM328": "nano", "ESP32": "esp32"}.get(spec.hardware, "pico") if typ == spec.group else "pico"
+
+        def _key_groups(self):  # v1.63: Name der Gruppe eines anderen Geraets als LichtMaschine (zum Beispiel ZZA), aus devices
+            group = self._select_spec().group
+            if group in self._GROUP_TYPE:
+                return {}
+            from _web import web_startpage as SP
+            return {group: SP.platform_name(group) or group}
+
+        def _ident_board(self, row):  # v1.63: Board, mit dem ~MLLIDENT an das gewaehlte Geraet gesendet wird (nach seiner Hardware, nicht nach dem Blatt): Pico 'pico', ESP32 'esp32', ATMEGA nur mit Antwort auf ~MLLINFO 'nano_ident' (sonst Blinken mit 50 Baud); None: kein ~MLLIDENT
+            hw = str(row.get("hw") or "").upper() if row is not None else ""
+            if hw == "PICO":
+                return "pico"
+            if hw == "ESP32":
+                return "esp32"
+            if hw == "AM328" and self._answered_mllinfo(row["dev"]):  # v1.63: ein ATMEGA-Geraet, das auf ~MLLINFO geantwortet hat, kennt das Studio-Protokoll
+                return "nano_ident"
+            return None
+
+        def _answered_mllinfo(self, dev):  # v1.63: hat das Geraet auf ~MLLINFO geantwortet (type aus der Antwort)? Die klassische Startmeldung der LichtMaschine (kind nano) zaehlt nicht
+            ent = self._info.get(dev) if dev else None
+            info = ent[1] if ent is not None else None
+            return bool(info) and info.get("kind") != "nano" and bool(info.get("type"))
+
+        def _is_own(self, dev):  # v1.63: das Geraet hat sich mit ~MLLINFO als eigenes Geraet des Suchtyps gemeldet (SelectSpec.identities)
+            ent = self._info.get(dev)
+            return ent is not None and ent[1] is not None and ent[1].get("kind") == "own"
+
         _fw_platform = ""  # v1.49: Plattform der gewaehlten Firmware (leer: keine Vorliebe)
         _sel_user = False  # v1.49: der Anwender hat selbst ein Geraet gewaehlt (dann bleibt es)
         _info_lock = threading.Lock()  # v1.30: schuetzt Warteschlange und Abfrageliste
@@ -657,25 +771,37 @@ def make_class(Base):
             return str((info or {}).get("platform") or "")
 
         def _is_selectable(self, r):  # v1.45: Servo-Module (andere MobaLedLib Geraete) sind als Lichtmaschine nicht waehlbar, als Ziel der Firmware-Installation schon
+            if not r.get("sel", True):  # v1.63: gesperrt laut Regel der Geraeteauswahl
+                return False  # v1.63
             # return self._fw_mode or r["typ"] != "Servo"  # v1.54 (entfallen)
             if not self._fw_mode and str(getattr(self, "_port_chips", {}).get(r["dev"], "")) == "ESP32S3_USB":  # v1.59: ESP32-S3 am USB-Stecker ist gesperrt (der Treiber verliert Daten), der UART-Stecker gilt
                 return False  # v1.59
-            return self._fw_mode or r["typ"] != "Servo" or self._sheet_group() == "Pico"  # v1.54: bei der Lichtmaschine Pico waehlbar (OK fragt nach, needs_confirm)
+            # return self._fw_mode or r["typ"] != "Servo" or self._sheet_group() == "Pico"  # v1.54: bei der Lichtmaschine Pico waehlbar (OK fragt nach, needs_confirm)  # v1.63 (entfallen)
+            return True  # v1.63
 
         def _needs_confirm(self, r):  # v1.54: OK mit einem anderen MobaLedLib Geraet als Lichtmaschine: Sicherheitsabfrage
-            return bool(r) and not self._fw_mode and r["typ"] == "Servo"
+            # return bool(r) and not self._fw_mode and r["typ"] == "Servo"  # v1.63 (entfallen)
+            return bool(r) and bool(r.get("confirm"))  # v1.63: Identitaetswechsel laut Regel der Geraeteauswahl
 
         def _type_options(self, dev):  # v1.61: nur die LichtMaschinen, die die USB-Kennung zulaesst; unbekannt: alle Haupttypen
             from _web import web_form_options as WO  # v1.61
-            return list(self._port_types.get(dev) or [d for d in WO.device_list() if d[2] in self._MAIN_GROUP])  # v1.61
+            from _web import web_device_rules as DS  # v1.63
+            hw = str((self._row(dev) or {}).get("hw", ""))  # v1.63: Angeboten werden die Geraete, die die Hardware des Anschlusses nutzen
+            # return list(self._port_types.get(dev) or [d for d in WO.device_list() if d[2] in self._MAIN_GROUP])  # v1.61  # v1.63 (entfallen)
+            return [d for d in (self._port_types.get(dev) or WO.device_list()) if d[2] in self._MAIN_GROUP and (not hw or DS.GROUP_HW.get(d[2]) == hw)]  # v1.61  # v1.63
 
         def _is_other_type(self, r):  # v1.61: Geraet eines anderen Typs (Classic, Pro, Pico) als das Blatt; bei OK wird der Typ abgefragt
-            return bool(r) and not self._fw_mode and r["typ"] in self._GROUP_TYPE and r["typ"] != self._sheet_group()
+            # return bool(r) and not self._fw_mode and r["typ"] in self._GROUP_TYPE and r["typ"] != self._sheet_group()  # v1.63 (entfallen)
+            # return bool(r) and not self._sheetless() and r["typ"] in self._GROUP_TYPE and r["typ"] != self._sheet_group()  # v1.63  # v1.63 (entfallen)
+            return bool(r) and bool(r.get("rekey"))  # v1.63: Geraet anderer Hardware (allowDeviceKeyChange): OK fragt nach dem Geraet
 
         def _not_auto(self, r):  # v1.61: Geraete, bei denen OK eine Abfrage verlangt, nie von selbst waehlen
             return self._needs_confirm(r) or self._is_other_type(r)
 
         def _sheet_group(self):  # v1.11: Gruppe des im Blatt eingestellten Boards
+            if self._spec is not None:  # v1.63: unabhängig vom Blatt  # v1.63: die Hardware des gesuchten Geraets (Nano: Classic)
+                from _web import web_device_rules as DS  # v1.63
+                return DS.HW_GROUP.get(self._spec.hardware, "Classic")  # v1.63
             if self._fw_mode:  # v1.45: kein Blatt: alle gelisteten Geraete sind Pico-Geraete
                 return "Pico"  # v1.45
             import proggen.M02a_Public as M02a
@@ -683,7 +809,8 @@ def make_class(Base):
             return "Pro" if bt == M02.HT_ESP32 else ("Pico" if bt == M02.HT_PICO else "Classic")
 
         def _sheet_is_uno(self):  # v1.52: Haupttyp Uno (Gruppe Classic, aber kein Nano: keine Bootloader-Abfrage, Anzeige 'Uno')
-            if self._fw_mode or self._sheet_group() != "Classic":  # v1.52
+            # if self._fw_mode or self._sheet_group() != "Classic":  # v1.52  # v1.63 (entfallen)
+            if self._sheetless() or self._sheet_group() != "Classic":  # v1.52  # v1.63
                 return False  # v1.52
             return M02.BOARD_UNO_NORM in self._read_buildopt()  # v1.52
 
@@ -702,7 +829,8 @@ def make_class(Base):
             return ok  # v1.61
 
         def _apply_group(self, group):  # v1.11: Board des Blattes auf die Gruppe umstellen (Abbrechen macht es ueber _orig_buildopt rueckgaengig)
-            if self._fw_mode or group == self._sheet_group():  # v1.45: die Firmware-Auswahl aendert das Blatt nie
+            # if self._fw_mode or group == self._sheet_group():  # v1.45: die Firmware-Auswahl aendert das Blatt nie  # v1.63 (entfallen)
+            if self._sheetless() or group == self._sheet_group():  # v1.45: die Firmware-Auswahl aendert das Blatt nie  # v1.63
                 return False
             # return self._switch_type({"Classic": "Nano", "Pro": "ESP32", "Pico": "Pico"}[group])  # v1.61 (entfallen)
             return self._switch_type(self._GROUP_TYPE[group])  # v1.61
@@ -732,8 +860,8 @@ def make_class(Base):
                     grp = self._classify_group(cp)
                     pico_usb = "PICO" in UD.platforms_for_port(cp)  # v1.52: Pico-Geraet nach den Regeln detectionRules (vorher fest: USB-Hersteller 2E8A)
                     # if self._fw_mode and not (grp in ("Pico", "Servo", "unbekannt") or cp.vid == 0x2E8A):  # v1.45: Firmware-Auswahl: Pico-Geraete, andere MobaLedLib Geraete und (mit dem Kontrollkaestchen) unbekannte Anschluesse; kein Nano, kein ESP32  # v1.46  # v1.52 (entfallen)
-                    if self._fw_mode and not (grp in ("Pico", "Servo", "unbekannt") or pico_usb):  # v1.45: Firmware-Auswahl: Pico-Geraete, andere MobaLedLib Geraete und (mit dem Kontrollkaestchen) unbekannte Anschluesse; kein Nano, kein ESP32  # v1.46  # v1.52
-                        continue  # v1.45
+                    # if self._fw_mode and not (grp in ("Pico", "Servo", "unbekannt") or pico_usb):  # v1.45  # v1.46  # v1.52  # v1.63 (entfallen: die Regel der Geraeteauswahl entscheidet)
+                    #     continue  # v1.45  # v1.63 (entfallen)
                     desc = str(cp.description or "").strip()
                     sn = str(getattr(cp, "serial_number", "") or "").strip()  # v1.44: Pico: Seriennummer hinter der Bezeichnung
                     # if (grp in ("Pico", "Servo") or cp.vid == 0x2E8A) and sn and sn not in desc:  # v1.44: jedes Pico-Geraet (USB-Hersteller 2E8A), auch Servo/Sound/2x3  # v1.52 (entfallen)
@@ -769,30 +897,50 @@ def make_class(Base):
             stored = self._stored_port
             found = self._scan()
             all_devs = {d for _t, d, _n, _u in found}
-            wanted_sets = set() if self._fw_mode else self._detect_sets()  # v1.56
+            # wanted_sets = set() if self._sheetless() else self._detect_sets()  # v1.56  # v1.63  # v1.63 (entfallen: die Regel-Sets stehen in der SelectSpec)
             rows = []
             from headless import headless_usb_detect as _UDshow  # v1.59
+            # show_unknown = self._show_unknown and self._fw_mode  # v1.63  # v1.63 (entfallen)
+            show_unknown = self._show_unknown  # v1.63: Unbekannte Ports anzeigen gilt in allen Auswahlen
+            from _web import web_device_rules as _DS  # v1.63
+            spec_ = self._select_spec()  # v1.63
+            try:  # v1.63
+                from _web import web_startpage as _SPh  # v1.63
+                _hw_of = _SPh.hardware_platform_of  # v1.63
+            except Exception:                                      # noqa: BLE001  # v1.63
+                _hw_of = None  # v1.63
             for typ, dev, desc, usb in found:
                 ent = self._info.get(dev)
-                if dev == stored and typ == "unbekannt":
-                    typ = sheet                                             # der im Blatt eingetragene Anschluss gilt als Board des Blattes
-                if typ == "unbekannt" and not self._show_unknown:
-                    continue
+                    # continue  # v1.63  # v1.63 (entfallen)
+                    # if ent[1].get("kind") == "own" and typ in ("Classic", "unbekannt"):  # v1.63 (entfallen)
+                        # typ = str(ent[1].get("platform") or "Classic")  # v1.63: eigenes Geraet: Gruppe = Plattform aus ~MLLINFO (Name aus platforms)  # v1.63 (entfallen)
+                    # elif ent[1].get("kind") in ("nano", "servo", "other"):  # v1.63 (entfallen)
+                        # typ = "Servo"  # v1.63: LichtMaschine (Nano) und andere MobaLedLib Geraete: Gruppe 'Andere MobaLedLib Geraete' (gesperrt)  # v1.63 (entfallen)
+                    # typ = "unbekannt"  # v1.63: Nano ohne Antwort: Gruppe 'Unbekannt' (nur mit 'Unbekannte Ports anzeigen')  # v1.63 (entfallen)
+                    # typ = sheet                                             # der im Blatt eingetragene Anschluss gilt als Board des Blattes  # v1.63 (entfallen)
+                # if typ == "unbekannt" and not self._show_unknown:  # v1.63 (entfallen)
+                    # continue  # v1.63 (entfallen)
                 # if not self._fw_mode and typ != "unbekannt" and typ != sheet:  # v1.52: nur Geraete des eingestellten Haupttyps (keine Gruppen anderer Typen, keine anderen MobaLedLib Geraete)  # v1.53 (entfallen)
                 # if not self._fw_mode and typ != "unbekannt" and typ != sheet and not (typ == "Servo" and sheet == "Pico"):  # v1.52  # v1.53  # v1.61 (entfallen)
                 #     continue  # v1.52  # v1.61 (entfallen)
                 # v1.61: Der Typ des Blatts zuerst. Geräte anderer Typen erscheinen nur mit 'Unbekannte Ports anzeigen' (bei OK fragt _is_other_type den Typ)
-                if not self._fw_mode and typ != "unbekannt" and typ != sheet and not (typ == "Servo" and sheet == "Pico") and not self._show_unknown:  # v1.61
-                    continue  # v1.61
-                if wanted_sets and typ == sheet and dev != stored and dev in self._port_sets and not (self._port_sets[dev] & wanted_sets):  # v1.56: Regeln der Lichtmaschine des Blattes (devices.detect), zum Beispiel beim Uno nur das Set Uno
-                    continue  # v1.56
+                # if not self._fw_mode and typ != "unbekannt" and typ != sheet and not (typ == "Servo" and sheet == "Pico") and not self._show_unknown:  # v1.61  # v1.63 (entfallen)
+                    # continue  # v1.61  # v1.63 (entfallen)
+                # if wanted_sets and typ == sheet and dev != stored and dev in self._port_sets and not (self._port_sets[dev] & wanted_sets):  # v1.56: Regeln der Lichtmaschine des Blattes (devices.detect), zum Beispiel beim Uno nur das Set Uno  # v1.63 (entfallen)
+                    # continue  # v1.56  # v1.63 (entfallen)
+                ev = _DS.evaluate_port(spec_, {"dev": dev, "usb_group": typ, "sets": self._port_sets.get(dev, set()), "info": (ent[1] if ent is not None else None)}, show_unknown, hardware_of=_hw_of)  # v1.63: die eine Regel der Geraeteauswahl (web_device_rules)
+                if not ev["visible"]:  # v1.63
+                    continue  # v1.63
+                typ = ev["typ"]  # v1.63: Gruppe: Geraet des key, andere MobaLedLib Geraete, Hardware, unbekannt
                 shown = None
-                if typ in ("Pro", "Pico", "Classic"):                       # v1.32/v1.33: Typ ist 'unbekannt', bis die Abfrage ihn bestaetigt (Plattform bzw. Antwort auf '#?')
+                if typ in ("Pro", "Pico", "Classic") or typ == spec_.group:  # v1.63: auch die Gruppe eines anderen Geraets (zum Beispiel ZZA)  # v1.32/v1.33: Typ ist 'unbekannt', bis die Abfrage ihn bestaetigt (Plattform bzw. Antwort auf '#?')
                     info_ = ent[1] if ent is not None else None
                     shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
                     if info_ is not None:
                         if info_.get("kind") == "nano":
                             shown = "Nano" + self._boot_suffix(dev)  # v1.43: mit Bootloader (alt/neu/Full)
+                        elif info_.get("kind") == "own":  # v1.63: das gesuchte Gerät hat auf ~MLLINFO geantwortet
+                            shown = str(OTHER_TYPE_NAMES.get(info_.get("type"), info_.get("type", ""))) + self._boot_suffix(dev)  # v1.63
                         else:
                             # shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59 (entfallen)
                             shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59: ESP32S3 meldet die Firmware seit MLLAdminCommunication.h 1.01
@@ -802,21 +950,28 @@ def make_class(Base):
                                 shown = "ESP32-S3"  # v1.59
                 if typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: gesperrt (nicht waehlbar)
                     shown = "ESP32-S3 (gesperrt)"  # v1.59
+                if self._is_own(dev):  # v1.63: eigenes Geraet (~MLLINFO): Typ aus der Antwort
+                    shown = str(OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type", ""))) + self._boot_suffix(dev)  # v1.63
                 if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano
                     shown = "Nano" + self._boot_suffix(dev)
+                if typ == "Servo" and ent is not None and ent[1] is not None and ent[1].get("kind") == "nano":  # v1.63: LichtMaschine (Nano): Typ wie vom Gerät gemeldet
+                    # shown = "Nano" + self._boot_suffix(dev)  # v1.63 (entfallen)
+                    mtyp_ = ent[1].get("type") or "LICHTMASCHINE"  # v1.63: der Typ, den das Gerät auf ~MLLINFO meldet (ohne Antwort: LichtMaschine)
+                    shown = OTHER_TYPE_NAMES.get(mtyp_, mtyp_)  # v1.63/v1.66: Typ wie vom Gerät gemeldet, ohne Bootloader-Zusatz
                 if typ == "Servo" and ent is not None and ent[1] is not None and ent[1].get("kind") in ("servo", "other"):  # v1.40/v1.41: der type-String des Geraets ist der Typ (bekannte Namen uebersetzt)
                     shown = OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type")) or None
                 if typ == "Classic" and uno and shown not in ("blockiert", "unbekannt"):  # v1.52: Haupttyp Uno: nicht 'Nano'
                     shown = "Uno"  # v1.52
                 block_hint = _wtr("Bitte den anderen USB-Stecker des Boards verwenden.") if (typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB") else ""  # v1.59: Hinweis in der gesperrten Zeile
-                rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": block_hint})  # v1.59
-            # if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32 (entfallen)
-            if stored and stored not in all_devs and not self._fw_mode and not any(self._is_selectable(r) for r in rows):  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v6.32: auch nicht, wenn ein anderes waehlbares Geraet angeschlossen ist
-                rows.append({"typ": sheet, "dev": stored, "desc": "", "usb": "", "offline": True})   # das Board des Blattes steht immer in der Liste
+                # if ev["reason"] == "hardware" and not ev["sel"] and spec_.hardware == "AM328":  # v1.63  # v1.63  # v1.63 (entfallen)
+                rows.append({"typ": typ, "shown": shown, "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": block_hint, "sel": ev["sel"], "confirm": ev["confirm"], "rekey": ev["rekey"], "hw": ev["hardware"]})  # v1.59  # v1.63
+            # if stored and stored not in all_devs and not self._fw_mode:  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v1.63 (entfallen)
+            if stored and stored not in all_devs and not self._sheetless() and not any(self._is_selectable(r) for r in rows):  # v1.45: Firmware-Auswahl: kein abwesendes Geraet in der Liste  # v1.63: auch nicht, wenn ein anderes waehlbares Geraet angeschlossen ist  # v1.63: auch nicht in der ATMEGA-Auswahl
+                rows.append({"typ": spec_.group, "dev": stored, "desc": "", "usb": "", "offline": True, "sel": True})   # das Board des Blattes steht immer in der Liste  # v1.63
 
             def key(r):
                 m = re.search(r"(\d+)$", r["dev"])
-                g = self._GROUPS.index(r["typ"]) if r["typ"] in self._GROUPS else len(self._GROUPS)
+                g = -1 if r["typ"] == spec_.group else (self._GROUPS.index(r["typ"]) if r["typ"] in self._GROUPS else len(self._GROUPS))  # v1.63: eigene Geraete zuerst  # v1.63: die Gruppe des key zuerst
                 return (g, int(m.group(1)) if m else 0, r["dev"])
             rows.sort(key=key)
             devs = [r["dev"] for r in rows]
@@ -849,8 +1004,9 @@ def make_class(Base):
                 M07.CheckCOMPort = "999"
                 if self._old_comport is not None:
                     import proggen.M07_COM_Port_New as M07New
-                    M07New._Ident_Post(self._old_comport, M07New._Ident_Board(), "~MLLIDENT 0")  # v1.30: nicht blockierend
+                    M07New._Ident_Post(self._old_comport, M07New.Ident_Board_For(self._old_comport), "~MLLIDENT 0")  # v1.30: nicht blockierend  # v1.63
                     self._old_comport = None
+                    M07New.Ident_Set_Device(None, None)  # v1.63
                 return
             idx = devs.index(sel)
             cur = rows[idx]
@@ -860,10 +1016,16 @@ def make_class(Base):
             self._sel_index = idx
             new_comport = None if cur["offline"] else cur["dev"]
             old_comport = self._old_comport
+            import proggen.M07_COM_Port_New as M07New  # v1.63
+            old_board = M07New.Ident_Board_For(old_comport) if old_comport is not None else None  # v1.63: vor dem Umstellen
+            # ident = new_comport is not None and self._is_own(new_comport)  # v1.63  # v1.63 (entfallen: nicht nur das gesuchte Geraet)
+            # ident = cur.get("hw") == "AM328" and self._answered_mllinfo(new_comport)  # v1.63  # v1.63 (entfallen: auch Pico und ESP32 nach ihrer Hardware)
+            # M07New.Ident_Set_Device(new_comport if ident else None, "nano_ident" if ident else None)  # v1.63  # v1.63 (entfallen)
+            ident_board = self._ident_board(cur) if new_comport is not None else None  # v1.63
+            M07New.Ident_Set_Device(new_comport if ident_board else None, ident_board)  # v1.63  # v1.63
             if new_comport != old_comport:
-                import proggen.M07_COM_Port_New as M07New
                 if old_comport is not None:
-                    M07New._Ident_Post(old_comport, M07New._Ident_Board(), "~MLLIDENT 0")   # v1.30: nicht blockierend
+                    M07New._Ident_Post(old_comport, old_board, "~MLLIDENT 0")   # v1.30: nicht blockierend  # v1.63
                 if new_comport is not None:
                     M07New.Ident_Send_Keepalive(new_comport)                # v1.30: nicht blockierend
                 self._old_comport = new_comport
@@ -889,7 +1051,7 @@ def make_class(Base):
             todo = []
             for r in rows:
                 dev = r["dev"]
-                if r["offline"] or r["typ"] not in ("Pro", "Pico", "Servo", "Classic") or dev in self._info_busy:  # v1.29: Servo-Module auch abfragen
+                if not self._query_wanted(r) or dev in self._info_busy:  # v1.63: die Gruppe des key wird abgefragt, 'unbekannt' (keine Regel) nie  # v1.29: Servo-Module auch abfragen
                     continue
                 ent = self._info.get(dev)
                 if ent is not None:                                         # v1.25
@@ -897,7 +1059,7 @@ def make_class(Base):
                     complete = info is not None and (info.get("kind") in ("servo", "other") or info.get("ver"))
                     if complete or (ent[2] >= 3 and dev not in _M07B.BLOCKED_PORTS) or now - ent[0] < (3 if ent[2] < 2 else 10):  # v1.31: erster Wiederholungsversuch nach 3 s
                         continue
-                todo.append((dev, {"Pro": "esp32", "Classic": "nano"}.get(r["typ"], "pico")))  # v1.33: Classic = Nano/Uno
+                todo.append((dev, self._query_board(r["typ"])))  # v1.63  # v1.33: Classic = Nano/Uno
             with self._info_lock:
                 for dev, board in todo:
                     self._info_busy.add(dev)
@@ -905,15 +1067,14 @@ def make_class(Base):
                         self._info_queue.insert(0, (dev, board))
                     else:
                         self._info_queue.append((dev, board))
-                row_ = next((r for r in rows if r["dev"] == sel), None)    # v1.43: der gewaehlte Nano: Bootloader ermitteln (nach seiner Abfrage von Typ und Version)
-                # if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy:  # v1.52 (entfallen)
-                if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy and not self._sheet_is_uno():  # v1.52: Uno: keine Bootloader-Abfrage
-                    self._boot_busy.add(sel)
-                    pos_ = 0
-                    for i_, x_ in enumerate(self._info_queue):
-                        if x_[0] == sel and x_[1] != "boot":
-                            pos_ = i_ + 1
-                    self._info_queue.insert(pos_, (sel, "boot"))
+                # row_ = next((r for r in rows if r["dev"] == sel), None)  # v1.43  # v1.63 (entfallen: die Bootloader-Abfrage setzt den Nano zurueck und laeuft erst bei OK, siehe _check_bootloader)
+                # if row_ is not None and row_["typ"] == "Classic" and not row_["offline"] and sel not in self._boot and sel not in self._boot_busy and not self._sheet_is_uno():  # v1.52  # v1.63 (entfallen)
+                #     self._boot_busy.add(sel)  # v1.63 (entfallen)
+                #     pos_ = 0  # v1.63 (entfallen)
+                #     for i_, x_ in enumerate(self._info_queue):  # v1.63 (entfallen)
+                #         if x_[0] == sel and x_[1] != "boot":  # v1.63 (entfallen)
+                #             pos_ = i_ + 1  # v1.63 (entfallen)
+                #     self._info_queue.insert(pos_, (sel, "boot"))  # v1.63 (entfallen)
                 if sel is not None and sel in self._info_busy:              # gewaehlte Zeile nach vorn
                     ent = next((x for x in self._info_queue if x[0] == sel and x[1] != "boot"), None)
                     if ent is not None:
@@ -945,14 +1106,26 @@ def make_class(Base):
             try:
                 import proggen.M07_COM_Port_New as M07New
                 if board == "nano":                                         # v1.33: klassischer Arduino: '#?' (LEDs_AutoProg)
-                    nano = M07New.Query_Nano_Info(dev)
+                    # if self._own_identities():  # v1.63  # v1.63 (entfallen: ein Nano bekommt nur '#?')
+                    #     cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63  # v1.63 (entfallen)
+                    # if not (fw and str(fw.get("type", "")).upper() in self._own_identities()):  # v1.63 (entfallen)
+                    #     nano = M07New.Query_Nano_Info(dev)  # v1.63  # v1.63 (entfallen)
+                    nano, fw = M07New.Query_Nano_Device(dev)  # v1.63: nur '#?': die klassische Antwort (LichtMaschine) oder eine Zeile ~MLLINFO (Studio-Protokoll)
                 else:
-                    cfg, fw = M07New.Query_Info(dev, board)
+                    cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63: die Geraetesuche braucht ~MLLCFG INFO nicht
             except Exception:                                               # noqa: BLE001
                 logger.debug("Firmware-Abfrage an %s fehlgeschlagen", dev, exc_info=True)
             info = None
             if nano:                                                        # v1.33: Version der MobaLedLib-Bibliothek und Datum aus der Startmeldung
                 info = {"kind": "nano", "ver": nano.get("ver", ""), "board": nano.get("board", ""), "date": nano.get("date", "")}
+                if fw and fw.get("type"):  # v1.63: der Typ, den das Gerät auf ~MLLINFO meldet (LICHTMASCHINE, S88GATEWAY ...)
+                    info["type"] = str(fw["type"]).upper()  # v1.63
+                    info["platform"] = fw.get("platform", "")  # v1.63
+            elif fw and str(fw.get("type", "")).upper() in self._own_identities():  # v1.63  # v1.63: Identitaet des gesuchten Geraets: das gesuchte Gerät: weder LichtMaschine noch "Anderes MobaLedLib Gerät"
+                M07.SERVO_PORTS.pop(dev, None)  # v1.63: Query_Info hat es als anderes Gerät vermerkt
+                import proggen.M07_COM_Port_New as _M07O  # v1.63
+                _M07O.OTHER_TYPES.pop(dev, None)  # v1.63
+                info = {"kind": "own", "type": str(fw["type"]).upper(), "ver": fw.get("ver", ""), "platform": fw.get("platform", "")}  # v1.63
             elif fw and fw.get("type") and fw.get("type") != "LICHTMASCHINE" and cfg is None:  # v1.40: jeder andere type: 'Andere MobaLedLib Geraete'                         # v1.19: Servo-Modul (PicoServo-Tiny)
                 info = {"kind": "servo" if fw["type"] == "PICOSERVO" else "other", "type": fw["type"], "ver": fw.get("ver", ""), "platform": fw.get("platform", "")}  # v1.40: unbekannter type-String wird als Typ uebernommen  # v1.49: Plattform fuer die Firmware-Auswahl
             elif cfg is not None or (fw and fw.get("type") == "LICHTMASCHINE"):
@@ -964,7 +1137,7 @@ def make_class(Base):
             if info is None:                                                 # v1.36: jede Abfrage mit Ergebnis und Dauer ins Protokoll
                 what = "keine Antwort"
             else:
-                what = (info.get("type") or info.get("kind") or "LichtMaschine") + " V" + str(info.get("ver", ""))  # v5.74
+                what = (info.get("type") or info.get("kind") or "LichtMaschine") + " V" + str(info.get("ver", ""))  # v1.63
                 if info.get("platform"):
                     what += " " + str(info["platform"])
             logger.info("Geraeteabfrage %s (%s): %s, %.0f ms%s", dev, board, what, dt_ms, " (langsam)" if dt_ms > 100 else "")
@@ -1014,6 +1187,22 @@ def make_class(Base):
                     ui_["loop"].call_soon_threadsafe(ui_["render_list"])
                 except Exception:                                           # noqa: BLE001
                     logger.debug("Geraeteliste nach der Bootloader-Abfrage nicht aktualisiert", exc_info=True)
+
+        def _needs_bootloader(self, row):  # v1.63: Bootloader abfragen? Bei OK fuer jedes ATMEGA-Geraet (Hardware AM328), nicht beim Uno, nicht ohne Geraet und nicht, wenn die Einstellung die Abfrage ausschaltet
+            if row is None or row["offline"] or str(row["dev"]).upper().startswith("IP:") or row["dev"] in self._boot:
+                return False
+            if (row.get("hw") or self._select_spec().hardware) != "AM328":
+                return False
+            if not self._sheetless() and self._sheet_is_uno():
+                return False
+            return bool(M07.Detect_Bootloader_Enabled())
+
+        def _check_bootloader(self, dev):  # v1.63: Bootloader des gewaehlten Geraets abfragen (setzt den Nano per DTR zurueck); blockierend, im Hintergrund-Thread aufrufen
+            logger.info("Geraeteauswahl: Bootloader am %s wird geprueft ...", dev)  # v1.63
+            self._boot_busy.add(dev)
+            self._boot_one(dev)
+            board = self._boot.get(dev)  # v1.63
+            logger.info("Geraeteauswahl: Bootloader am %s: %s", dev, ("Nano%s (%s)" % (self._boot_suffix(dev), board)) if board else "nicht erkannt")  # v1.63
 
         def _apply_nano_bootloader(self):  # v1.43: bei OK den ermittelten Bootloader des gewaehlten Nano in die Geraeteoptionen (Build Optionen) eintragen
             dev = self._sel_dev
@@ -1265,28 +1454,50 @@ def make_class(Base):
             ui_["loop"].call_soon_threadsafe(apply)
 
         # ------------------------------------------------------------ Dialog
-        def SelectPicoDevice(self, Title, stored="", platform=""):  # v1.45  # v1.49: platform der gewaehlten Firmware
-            """Geraeteauswahl fuer die Firmware-Installation des Pico: dieselbe Auswahl wie fuer die LichtMaschine (Liste, Blinken zur Identifikation, Typ und Version), aber mit anderen Regeln:
-            nur Pico-Geraete (USB-Kennung 2E8A) werden gefunden; Geraete mit unbekannter Firmware und andere MobaLedLib Geraete (Servo-Module) sind waehlbar; das Blatt bleibt unveraendert.
+        def SelectDevice(self, Title, key, storedPort="", allowIdentityChange=True, allowDeviceKeyChange=False, confirmIdentityChange=True, mode="", text="", own_type="", fw_platform=""):  # v1.63  # v1.63
+            """Die eine Geraeteauswahl. Sie sucht das Geraet key (csv/Lichtmaschinen_prop.json, devices); die Regeln stehen in web_device_rules.evaluate_port:
+            Geraete, deren Regel-Sets (detectionRules) zum key passen und deren Identitaet (~MLLINFO) stimmt oder nicht ermittelt werden kann, stehen in der Gruppe des key; Geraete mit derselben
+            Hardware und anderer Identitaet unter 'Andere MobaLedLib Geraete' (waehlbar nur mit allowIdentityChange, OK fragt nach, wenn confirmIdentityChange); Geraete anderer Hardware und
+            Anschluesse ohne Regel nur mit 'Unbekannte Ports anzeigen' (Geraete anderer Hardware waehlbar nur mit allowDeviceKeyChange, nur bei LichtMaschinen: OK fragt nach dem Geraet).
+            storedPort ist von der Regelpruefung ausgenommen. mode: 'fw' (Firmware-Installation des Pico, anderes Bild); immer bleibt das Blatt unveraendert. text: Text neben der Liste (das Bild kommt
+            von key), own_type: weiterer type, mit dem sich das gesuchte Geraet auf ~MLLINFO meldet. Rueckgabe: (Anschluss, Board-Option des Bootloaders oder '')"""
+            import proggen.M07_COM_Port_New as M07New
+            from _web import web_device_rules as DS
+            from _web import web_startpage as SP
+            spec = DS.build_spec(key, SP.load_devices(SP._own_base_dir()), allow_identity_change=allowIdentityChange, allow_key_change=allowDeviceKeyChange,
+                                 confirm_identity_change=confirmIdentityChange, extra_identities=(own_type,), text=text)
+            self._spec = spec
+            self._fw_mode = mode == "fw"
+            self._fw_platform, self._sel_user = str(fw_platform or ""), False
+            self.chosen_board, self.chosen_kind = "", ""
+            try:
+                if mode == "fw":
+                    pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), Title, "", "PICO_Image", False,
+                                                                                M09.Get_Language_Str(' ; A Abbruch; O Ok'), storedPort, MainBoard=True)
+                else:
+                    pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), Title, "", "LED_Image", True,
+                                                                                M09.Get_Language_Str(' ; A Abbruch; O Ok'), storedPort)
+            finally:
+                self._spec = None
+                self._fw_mode = False
+                self._fw_platform = ""
+            port = str(port or "").strip().lstrip("*-").strip()
+            if pressed == 3 and port not in ("", "999"):
+                return port, self.chosen_board
+            return "", ""
+
+        def SelectPicoDevice(self, Title, stored="", platform=""):  # v1.45  # v1.49: platform der gewaehlten Firmware  # v1.63: Aufruf von SelectDevice
+            """Geraeteauswahl fuer die Firmware-Installation des Pico (siehe SelectDevice): Pico-Geraete, auch mit unbekannter Firmware, und andere MobaLedLib Geraete sind waehlbar (ohne Abfrage); das Blatt bleibt unveraendert.
             Rueckgabe: der gewaehlte Anschluss oder '' (Abbruch oder kein Geraet)."""  # v1.45
-            import proggen.M07_COM_Port_New as M07New  # v1.45
-            self._fw_mode = True  # v1.45
-            self._fw_platform, self._sel_user = str(platform or ""), False  # v1.49
-            try:  # v1.45
-                pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), Title, "", "PICO_Image", False,
-                                                                            M09.Get_Language_Str(' ; A Abbruch; O Ok'), stored, MainBoard=True)  # v1.45
-            finally:  # v1.45
-                self._fw_mode = False  # v1.45
-                self._fw_platform = ""  # v1.49
-            port = str(port or "").strip().lstrip("*-").strip()  # v1.45
-            return port if pressed == 3 and port not in ("", "999") else ""  # v1.45
+            return self.SelectDevice(Title, "Pico", stored, allowIdentityChange=True, allowDeviceKeyChange=False, confirmIdentityChange=False, mode="fw", fw_platform=platform)[0]  # v1.63
 
         def ShowDialog(self, Caption, Title, Text, Picture, Buttons, FocusButton, Show_ComPort, Red_Hint,
                        ComPort_IO, PrintDebug=False):
             if not wd.bridge_usable():
                 return super().ShowDialog(Caption, Title, Text, Picture, Buttons, FocusButton, Show_ComPort,
                                           Red_Hint, ComPort_IO, PrintDebug)
-            wlan_device = InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0 and not self._fw_mode  # v1.45
+            # wlan_device = InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0 and not self._fw_mode  # v1.45  # v1.63 (entfallen)
+            wlan_device = InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0 and not self._sheetless()  # v1.45  # v1.63
             if wlan_device:
                 Caption = M09.Get_Language_Str("Überprüfung des mDNS-Gerät")
                 Title = M09.Get_Language_Str("Auswahl der mDNS-IP Adresse")
@@ -1329,7 +1540,8 @@ def make_class(Base):
             self.isInitialised = False
             self._other = []  # v1.07
             self._orig_buildopt = None  # v1.07: Build-Optionen beim Oeffnen, fuer 'Abbrechen' nach einem Typwechsel
-            if Show_ComPort and not wlan_device and not self._fw_mode:  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht
+            # if Show_ComPort and not wlan_device and not self._fw_mode:  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63 (entfallen)
+            if Show_ComPort and not wlan_device and not self._sheetless():  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63
                 self._orig_buildopt = self._read_buildopt()
                 self._remember_variant(self._orig_buildopt)
             self._new_layout = bool(Show_ComPort and not wlan_device and Picture in ("LED_Image", "ESP32_Image", "PICO_Image"))  # v1.11
@@ -1357,9 +1569,10 @@ def make_class(Base):
                         "col_type": tr("Typ"), "col_port": tr("Port"), "col_usb": tr("USB-ID"), "col_version": tr("Version"), "col_name": tr("USB Kennung"), "offline_text": tr("offline"),
                         # "groups": {"Classic": "Classic (Nano / Uno)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte") if self._fw_mode else tr("Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar"),"unbekannt": tr("Unbekannt")},  # v1.45  # v1.52 (entfallen)
                         # "groups": {"Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte") if self._fw_mode else tr("Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar"),"unbekannt": tr("Unbekannt")},  # v1.45  # v1.52: Uno ist ein eigener Haupttyp  # v1.54 (entfallen)
-                        "groups": {"Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
+                        "groups": {**self._key_groups(), "Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
                         "confirm_title": _wtr("Anderes MobaLedLib Gerät verwenden?"),  # v1.54
-                        "confirm_text": _wtr("An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?"),  # v1.54  # v5.74
+                        # "confirm_text": ...  # v1.54  # v1.63  # v1.63 (entfallen: ein Text fuer jedes gesuchte Geraet)
+                        "confirm_text": _wtr("An %1 ist nicht {name} angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für {name} möglicherweise ungeeignet. Das Programm für {name} kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als {name} verwendet werden?", name=self._select_spec().name),  # v1.63: Name des gesuchten Geraets (devices.name)
                         "yes_text": _wtr("Ja, verwenden"), "no_text_confirm": _wtr("Nein"),  # v1.54
                         "fw_mode": self._fw_mode,  # v1.45
                         "types": {"unbekannt": tr("unbekannt"), "Servo": tr("Servo")},
@@ -1380,7 +1593,7 @@ def make_class(Base):
                     th.join(timeout=3)
                 if self._old_comport is not None:
                     import proggen.M07_COM_Port_New as M07New
-                    M07New._Ident_Send_Cmd(self._old_comport, M07New._Ident_Board(), "~MLLIDENT 0")
+                    M07New._Ident_Send_Cmd(self._old_comport, M07New.Ident_Board_For(self._old_comport), "~MLLIDENT 0")  # v1.63
                     self._old_comport = None
                 M07.CheckCOMPort = " "
                 if pressed != 3:                                            # Abbrechen: Typwechsel rueckgaengig machen
