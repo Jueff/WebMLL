@@ -1,9 +1,9 @@
-Datei-Version: 1.42 (2026-12-20) - RELEASE_Hinweise_6.49.md
-Gilt für MobaLedLib Studio 6.49
+Datei-Version: 1.43 (2026-12-21) - RELEASE_Hinweise_6.52.md
+Gilt für MobaLedLib Studio 6.52
 
-# MobaLedLib Studio 6.49
+# MobaLedLib Studio 6.52
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.49) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.93).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.52) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.94).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,16 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.49)
+## Neu seit Version 3.93 (3.94 bis 6.52)
+
+**Neu seit 6.49 (6.50 bis 6.52):**
+- **Bootloader des Nano beim Hochladen (6.52, Pull Request 263 von Jueff):** Beim Hochladen mit einem Nano (LichtMaschine Classic und Mini) prüft das Programm den Bootloader (57600 Baud alt, 115200 Baud neu) und stellt die passende Einstellung selbst ein. Damit entfällt „avrdude: not in sync“ nach dem Umstellen von Classic auf Mini. Ein Uno bleibt immer ein Uno. „Suchen“ und ein Wechsel des LichtMaschinen-Typs trennen eine offene Verbindung, bevor die Geräteauswahl aufgeht.
+- **Erst-Firmware in der Geräteauswahl (6.52, Pull Request 265 von Jueff):** Die minimale WLAN-Firmware (Reiter OTA) meldet sich als LichtMaschine mit Plattform und Version; beim Markieren blinken die Status-LEDs der Hauptplatine.
+- **Typ-Spalte der Geräteauswahl (6.52, Pull Request 266 von Jueff):** Lange Typnamen wie ESP32-S3 oder ZUGZIELANZEIGER überdecken die Portnummer nicht mehr.
+- **OTA-Fehler in der Logdatei (6.51):** Scheitert ein OTA-Upload zum ESP32, stehen die Fehlerzeile von espota und „OTA-Upload fehlgeschlagen.“ jetzt in eigenen Zeilen in der Logdatei.
+- **Zugzielanzeiger unter Linux (6.50, Pull Request 260 von moosbewohner):** Die Firmware des Zugzielanzeigers lässt sich auch unter Linux kompilieren.
+- **Wiki:** Fehlersuche, Verbinden und Übertragen und Programm Einstellungen beschreiben die Bootloader-Prüfung beim Hochladen. Die Seite Seiten Update markiert weiter alle Seiten, die seit Paket 6.35 geändert oder neu sind (12 von 42).
+- **Offen:** Bootloader-Prüfung (Nano, Mini, Uno), Erst-Firmware auf ESP32 und ESP32-S3, OTA-Log und Zugzielanzeiger unter Linux nicht an Hardware geprüft (Checkliste Punkte 625 bis 631).
 
 **Neu seit 6.46 (6.47 bis 6.49):**
 - **Zugzielanzeiger (6.47, Pull Request 247 von moosbewohner):** Neuer optionaler Reiter „Zugzielanzeiger“ rechts neben Serieller Monitor (Menü Werkzeuge → Zugzielanzeiger anzeigen oder Einstellungen → Spezial, Vorgabe aus). Zugziele für mehrere Bahnhöfe mit Gleiszuordnung und eigenen Verbindungsdaten; die Firmware für einen eigenen ESP32 mit Display wird mit PlatformIO gebaut und über USB oder WLAN (OTA) hochgeladen. Gespeichert wird beim Reiterwechsel, beim Beenden und mit Strg+S.
