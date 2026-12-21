@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-27) - test_protocol_switch.py
+# Datei-Version: 1.02 (2026-12-21) - test_protocol_switch.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_protocol_switch.py
 # Path:           test_protocol_switch.py
-# Version:        1.01
-# Last Update:    2026-11-27
+# Version:        1.02
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
 #   1.01  2026-11-27  Testtasten: nach dem Zuruecksetzen sind alle Ein/Aus-Tasten einer Adresse mit Startwert 1 eingeschaltet (M20 1.20)
 #   1.00  2026-11-25  Neu: Wechsel eines Blatts zwischen Selectrix und DCC/LNet/CAN (headless_protocol_switch 1.00), Umrechnung der Adressen, Testtasten, Pgf-Export und -Import
 # ----------------------------------------------------------------------------------------------
@@ -21,7 +22,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.02
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.02 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.02
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
@@ -252,7 +255,8 @@ class SheetTests(unittest.TestCase):
         """Die Startseite versteckt Blaetter anderer Zentralen: ein Import in so ein Blatt blendet es wieder ein (sonst landeten die Daten unsichtbar im versteckten Blatt)."""
         hidden = next(s for s in self.wb.sheets if s.Name == "Selectrix")
         hidden.user_hidden = True
-        path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "sx.MLL_pgf")
+#        path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "sx.MLL_pgf")  # v1.02 (entfallen)
+        path = os.path.join(headless_tempdir.new_folder("mll_pgf_"), "sx.MLL_pgf")  # v1.02
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write("Head:\tProgram_Generator configuration file\tV1.0\nSheet:\tSelectrix\tSelectrix\n"
                      "Line:\tAct" + "\t" * 9 + "RGB_Heartbeat(#LED)\t1\t1\t0\t0\t0\n"
@@ -297,7 +301,8 @@ class SheetTests(unittest.TestCase):
         """Die Bestaetigung gehoert zum Blatt im Programm: sie steht nicht in der PGF-Datei, und ein aus einer PGF-Datei angelegtes Blatt hat sie nicht."""
         self.ws.esp32_options = {"lnet_license": True, "serial_cfg": True}
         try:
-            path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "lic.MLL_pgf")
+#            path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "lic.MLL_pgf")  # v1.02 (entfallen)
+            path = os.path.join(headless_tempdir.new_folder("mll_pgf_"), "lic.MLL_pgf")  # v1.02
             self.assertTrue(getattr(self.M18, "__Save_SingleSheet_to_pgf")(path, self.ws, True))
             with open(path, "rb") as fh:
                 text = fh.read().decode("utf-8", "replace").lower()
@@ -351,7 +356,8 @@ class SheetTests(unittest.TestCase):
     def test_pgf_export_selectrix_and_cross_import(self):
         self.fill([("11", "Rot"), ("17", "AnAus"), ("SwitchD1", "")])
         PS.convert(self.ws, "Selectrix")
-        path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "sx.MLL_pgf")
+#        path = os.path.join(tempfile.mkdtemp(prefix="mll_pgf_"), "sx.MLL_pgf")  # v1.02 (entfallen)
+        path = os.path.join(headless_tempdir.new_folder("mll_pgf_"), "sx.MLL_pgf")  # v1.02
         self.assertTrue(getattr(self.M18, "__Save_SingleSheet_to_pgf")(path, self.ws, False))
         lines = open(path, encoding="utf-8").read().split("\n")
         self.assertTrue(lines[0].startswith("Head:\tProgram_Generator configuration file"))
@@ -371,7 +377,8 @@ class SheetTests(unittest.TestCase):
         src = open(os.path.join(ROOT, "Prog_Generator_Examples", "Mainboard_Hardware_Test.MLL_pgf"), encoding="cp1252").read().split("\n")
         i = next(k for k, l in enumerate(src) if l.startswith("Sheet:\tSelectrix"))
         j = next((k for k in range(i + 1, len(src)) if src[k].startswith("Sheet:")), len(src))
-        folder = tempfile.mkdtemp(prefix="mll_pgf_")
+#        folder = tempfile.mkdtemp(prefix="mll_pgf_")  # v1.02 (entfallen)
+        folder = headless_tempdir.new_folder("mll_pgf_")  # v1.02
         path = os.path.join(folder, "excel_sx.MLL_pgf")
         open(path, "w", encoding="utf-8", newline="").write("\n".join([src[0]] + src[i:j]) + "\n")
         self.assertTrue(self.M18.Read_PGF(path, False))

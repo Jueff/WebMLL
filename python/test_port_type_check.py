@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-11) - test_port_type_check.py
+# Datei-Version: 1.01 (2026-12-21) - test_port_type_check.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_type_check.py
 # Path:           test_port_type_check.py
-# Version:        1.00
-# Last Update:    2026-12-11
+# Version:        1.01
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-11  Neu: Typpruefung des Anschlusses einmal je Blatt (M07_COM_Port 1.24, Check_Port_Type_Once) und Typ je Anschluss fuer alle Blaetter; der Start macht die Anschluesse nicht mehr negativ (M28 1.04)
+#   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_port_type_check.py
 
@@ -26,7 +27,9 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.01
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.01 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.01
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 

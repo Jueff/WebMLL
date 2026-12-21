@@ -16,6 +16,7 @@ Systems an und löschten ihn nie. Jetzt liegen alle unter einem Ordner ``mll_run
 * beim Beenden löscht ``atexit`` den Ordner,
 * beim ersten Aufruf von ``run_dir`` werden Reste früherer Läufe gelöscht (Ordner ``mll_run_*`` und die alten Einzelordner ``mll_dl_*``, ``mll_up_*``, ``mll_pcf_*``,
   ``mll_pcf_zip_*``), die länger als ``MAX_AGE_HOURS`` nicht verändert wurden. Die Frist schützt andere Programminstanzen, die gerade laufen.
+Unter Windows bleibt ein Ordner stehen, wenn beim Beenden noch eine Datei darin offen ist (zum Beispiel die Protokolldateien eines Tests mit MLL_DATA_DIR); ihn löscht dann der nächste Start nach der Frist.
 Die Funktionen nehmen den Temp-Ordner als Parameter (Tests), Standard ist ``tempfile.gettempdir()``."""
 from __future__ import annotations
 
