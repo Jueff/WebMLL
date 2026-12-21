@@ -1,0 +1,403 @@
+Head:	Program_Generator configuration file	V2.0
+Sheet:	DCC	Test_102b
+Line:	Act								#ifdef ESP32{NewLine}   #define USE_ESP32_EXTENSIONS{NewLine}   #define USE_UI{NewLine}   #define DISPLAY_FASTLED_FAULTS{NewLine}#endif			0	0	
+Line:	-								New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,255,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,10,111,0,PM_HSV|PF_EASEINOUT,1200,1) 		1	0	0	7
+Line:	Act		SwitchD1			Schalter D1			T_FlipFlopReset(D1, #InCh, SI_0)			1	0	
+Line:	Act		SwitchD2			Schalter D2			T_FlipFlopReset(D2, #InCh, SI_0)			1	0	
+Line:	Act		SwitchD3			Schalter D3			T_FlipFlopReset(D3, #InCh, SI_0)			1	0	
+Line:	Act					Kanal 0 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	0-0	1	0	0	0
+Line:	-					Kanal 1 Heartbeat ausgehend (deaktivieren bei PushButtons)			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)		1	0	0	1
+Line:	Act					Kanal 2 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	2-0	1	0	0	2
+Line:	Act					Kanal 3 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	3-0	1	0	0	3
+Line:	Act					Kanal 4 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	4-0	1	0	0	4
+Line:	Act					Kanal 5 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	5-0	1	0	0	5
+Line:	-					Kanal 6 Heartbeat ausgehend (deaktivieren bei DMX)			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)		1	0	0	6
+Line:	Act													
+Line:	Act					Element: MLL-Ring und OnBoard-Taster								
+Line:	-					OnBoard-LEDs (nicht bei Verwendung der Status-LEDs)			// Reserve LEDs(1)		1	0	0	7
+Line:	Act		D1			Status-LED gelb			Const(#LED, C1, #InCh, 9, 255)	7-0	C1-1	1	0	7
+Line:	Act		D2			Status-LED weiß			Const(#LED, C2, #InCh, 3, 90)	7-0	C2-2	1	0	7
+Line:	Act		D3			Status-LED blau			Const(#LED, C3, #InCh, 5, 180)	7-0	C3-3	1	0	7
+Line:	Act				1	MLL-Ring (pc)			RGB_Ring(#LED, #InCh, 10, 300)	7-1	12	1	0	7
+Line:	Act					Kanal 7 Heartbeat ausgehend			RGB_Heartbeat_Color(#LED, 5, 120, 150, 1 Sek)	7-13	1	0	0	7
+Line:	-								// Reserve LEDs(1)		1	0	0	7
+Line:	Act													
+Line:	Act								Set_TV_COL1(#InCh, 31, 156, 40, 65, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	Act								Set_TV_COL2(#InCh, 31, 156, 40, 65, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	-					Verteiler Nr. 1	IRM-60.1	F1 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-1	1	1	0	0
+Line:	Act	Martinstor				Objekt: Martinstor (11x PLCC2, 4x 0603, 3x WS2812)	V01	1						
+Line:	Act	Martinstor	100	AnAus		RGB Lichtwechsel Durchfahrten (3x WS2812) > 2x kopiert	V01	1	XPatternT1(#LED,28,#InCh,3,0,255,0,PM_NORMAL,8 Sec,0,35,35,0,0,210,42,0,42,70,0,0,42,42,0,0,77,0)	0-2	1	1	0	0
+Line:	Act	Martinstor				Kopie von RGB Lichtwechsel	V01	1	CopyLED(#LED, #InCh, 2)	0-3	1	1	0	0
+Line:	Act	Martinstor				Kopie von RGB Lichtwechsel	V01	1	CopyLED(#LED, #InCh, 2)	0-4	1	1	0	0
+Line:	Act	Martinstor	100	AnAus		Stadtmauer (3x PLCC2ww)	V01	1	Const(#LED, C_ALL, #InCh, 0, 40)	0-5	1	1	0	0
+Line:	Act	Martinstor	100	AnAus		Museum (7x PLCC2ww)	V01	1	PatternT4(#LED,0,#InCh,7,0,255,0,PM_NORMAL,19 Sek,2 Sek,5 Sek,4 Sek,0,32,48,24,8,2,133,2,33,144,72,32,2,145,8,36,16,10,129,2,193,32,48,16,8,0,0,0)	0-6	C1-7	1	0	0
+Line:	Act	Martinstor	100	AnAus		Hauptturm (PLCC2ww), Türmchen 1+2 (2x 0603ww)	V01	1	Const(#LED, C23, #InCh, 0, 30)	0-8	C2-3	1	0	0
+Line:	Act	Martinstor	100	AnAus		Türmchen 3 + 4 (2x 0603ww), Uhr (PLCC2ww)	V01	1	Const(#LED, C_ALL, #InCh, 0, 30)	0-9	1	1	0	0
+Line:	Act													
+Line:	Act					Objekt: Hinter der Brauerei 4-7 (27x PLCC2, 8x WS2812)	V01	2						
+Line:	Act		100	AnAus		Friseur	V01	2	HouseT(#LED, #InCh, 2, 2, 0, 0, NEON_LIGHT1M, NEON_LIGHT2M)	0-10	1	1	0	0
+Line:	Act						V01	2	// Next_LED(-1)	0-11	-1	0	0	0
+Line:	Act		100	AnAus		Hinter der Brauerei 7	V01	2	HouseT(#LED, #InCh, 2, 4, 15, 60, NEON_LIGHT3M, SINGLE_LED1, SINGLE_LED2D, SINGLE_LED3, ROOM_TV0)	0-10	3	1	0	0
+Line:	Act		100	AnAus		Hinter der Brauerei 6	V01	2	HouseT(#LED, #InCh, 2, 3, 15, 45, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, ROOM_TV0, ROOM_TV1, ROOM_TV0, NEON_LIGHT1M)	0-13	5	1	0	0
+Line:	Act						V01	2	// Next_LED(-1)	0-18	-1	0	0	0
+Line:	Act		100	AnAus		Außenbeleuchtung Grün = Frei, Blau = Wandlampe	V01	2	Const(#LED, C3, #InCh, 0, 25)	0-17	C3-3	1	0	0
+Line:	Act		100	AnAus		Hinter der Brauerei 5	V01	2	HouseT(#LED, #InCh, 2, 4, 15, 45, NEON_LIGHT1M, SINGLE_LED2D, SINGLE_LED3D, ROOM_TV0_CHIMNEY, ROOM_TV1)	0-18	3	1	0	0
+Line:	Act		100	AnAus		Pizzeria (1 + 2)	V01	2	HouseT(#LED, #InCh, 2, 2, 0, 0, CANDLE1, CANDLE2)	0-21	1	1	0	0
+Line:	Act						V01	2	// Next_LED(-1)	0-22	-1	0	0	0
+Line:	Act		100	AnAus		Außenbeleuchtung Frei (3)	V01	2	House(#LED, #InCh, 1, 1, NEON_LIGHT3)	0-21	1	1	0	0
+Line:	Act		100	AnAus		Eisdiele (1 - 4), Außenleuchte (5), Frei (6)	V01	2	HouseT(#LED, #InCh, 5, 5, 0, 0, CANDLE1, CANDLE2, SINGLE_LED3D, SINGLE_LED1D, GAS_LIGHT2D)	0-22	2	1	0	0
+Line:	Act		100	AnAus		Hinter der Brauerei 4	V01	2	HouseT(#LED, #InCh, 0, 2, 15, 45, SINGLE_LED1, SINGLE_LED2D, SINGLE_LED3, ROOM_TV0, ROOM_CHIMNEYD)	0-24	3	1	0	0
+Line:	Act													
+Line:	Act	Brauerei				Objekt: Brauerei  (12x PLCC2, 4x 0603)	V01	3						
+Line:	Act	Brauerei	100	AnAus		Wanduhr	V01	3	HouseT(#LED, #InCh, 1, 1, 0, 1, NEON_LIGHT1)	0-27	1	1	0	0
+Line:	Act	Brauerei					V01	3	// Next_LED(-1)	0-28	-1	0	0	0
+Line:	Act	Brauerei	100	AnAus		Wandlampen Eingang	V01	3	Const(#LED, C23, #InCh, 0, 25)	0-27	C2-3	1	0	0
+Line:	Act	Brauerei	100	AnAus		Wandlampen Eingang	V01	3	Const(#LED, C12, #InCh, 0, 25)	0-28	C1-2	1	0	0
+Line:	Act	Brauerei					V01	3	// Next_LED(-1)	0-29	-1	0	0	0
+Line:	Act	Brauerei	100	AnAus		Leuchtreklame	V01	3	HouseT(#LED, #InCh, 10, 10, 0, 0, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M)	0-28	4	1	0	0
+Line:	-	Brauerei	100	AnAus		Hallenbeleuchtung	V01	3	HouseT(#LED, #InCh, 6, 6, 0, 2, NEON_LIGHT1, NEON_LIGHT2, NEON_LIGHT3, NEON_LIGHT1, NEON_LIGHT2, NEON_LIGHT3, NEON_LIGHT1, NEON_LIGHT2, NEON_LIGHT3)		3	1	0	0
+Line:	Act					Verteiler Nr. 2	IRM-60.1	F2 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-32	1	1	0	0
+Line:	Act					Objekt: Hauptbahnhof								
+Line:	Act					Verteiler Nr. 3	IRM-60.1	F3 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-33	1	1	0	0
+Line:	Act					Objekt: Busbahnhof								
+Line:	Act					Verteiler Nr. 4	IRM-60.1	F4 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-34	1	1	0	0
+Line:	Act		981	AnAus		Relais 1x UM (frei)	V04	2	Const(#LED, C1, #InCh, 0, 255)	0-35	C1-1	1	0	0
+Line:	Act		982	AnAus		Relais 1x UM (frei)	V04	2	Const(#LED, C2, #InCh, 0, 255)	0-35	C2-2	1	0	0
+Line:	Act		983	AnAus		Relais 1x UM (frei)	V04	2	Const(#LED, C3, #InCh, 0, 255)	0-35	C3-3	1	0	0
+Line:	Act		984	AnAus		Relais 1x UM (frei)	V04	2	Const(#LED, C1, #InCh, 0, 255)	0-36	C1-1	1	0	0
+Line:	-	Programmiergleis				Objekt: Programmiergleis	V04	1						
+Line:	Act	Programmiergleis	977	AnAus		ZIMO MXDECUP	V04	1	Const(#LED, C23, #InCh, 0, 255)	0-36	C2-3	1	0	0
+Line:	Act	Programmiergleis	977	AnAus		Steckdose	V04	1	Const(#LED, C3, #InCh, 0, 255)	0-37	C3-3	1	0	0
+Line:	Act	Programmiergleis					V04	1	// Next_LED(-2)	0-38	-2	0	0	0
+Line:	Act	Programmiergleis	978	AnAus		Programmer Reserve	V04	1	Const(#LED, C23, #InCh, 0, 255)	0-36	C2-3	1	0	0
+Line:	Act	Programmiergleis	978	AnAus		Programmer Reserve	V04	1	Const(#LED, C_ALL, #InCh, 0, 255)	0-37	1	1	0	0
+Line:	Act	Programmiergleis					V04	1	// Next_LED(-1)	0-38	-1	0	0	0
+Line:	Act	Programmiergleis	976	AnAus		Steckdose	V04	1	Const(#LED, C3, #InCh, 0, 255)	0-37	C3-3	1	0	0
+Line:	-		925	Rot		Fahrstuhl 1			Servo2(#LED, #InCh, C1, 10, 210, 6 Sek)		C1-1	2	0	0
+Line:	-		926	Rot		Fahrstuhl 2			Servo2(#LED, #InCh, C2, 10, 210, 6 Sek)		C2-2	2	0	0
+Line:	-		927	Rot		Fahrstuhl 3			Servo2(#LED, #InCh, C3, 10, 210, 6 Sek)		C3-3	2	0	0
+Line:	-		928	Rot		Fahrstuhl 4			Servo2(#LED, #InCh, C1, 10, 210, 10 Sek)		C1-1	2	0	0
+Line:	-					Verteiler Nr. 5	IRM-60.1	F5 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-38	1	1	0	0
+Line:	-					Objekt: Bahnsteig								
+Line:	-					Verteiler Nr. 6	IRM-60.1	F6 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-39	1	1	0	0
+Line:	Act					Objekt (Test): SK6812 EC1515								
+Line:	-		77	AnAus		Schnelltest SK6812 und RGB			PatternT1(#LED,224,#InCh,3,0,255,0,0,500,17,1)		1	1	0	0
+Line:	-		807	AnAus					Const(#LED, C1, #InCh, 0, 255)		C1-1	1	0	0
+Line:	-		808	AnAus					Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		809	AnAus					Const(#LED, C3, #InCh, 0, 255)		C3-3	1	0	0
+Line:	-		810	AnAus					Const(#LED, C1, #InCh, 0, 255)		C1-1	1	0	0
+Line:	-		811	AnAus					Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		812	AnAus					Const(#LED, C3, #InCh, 0, 255)		C3-3	1	0	0
+Line:	-					Testobjekt: Flutlicht								
+Line:	-		98	AnAus		RGB_Lichtwechsel (pc)			XPatternT1(#LED,32,#InCh,9,0,150,0,PM_NORMAL,7 Sec,146,108,147,108,155,100,155,36)		3	1	0	0
+Line:	-		105	Rot					Servo2(#LED, #InCh, C1, 10, 210, 10 Sek)		C1-1	2	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		550	AnAus		Test 24er Platine			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		551	AnAus		Test Multi-Use			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		551	AnAus		Test Multi-Use			Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		561	AnAus		Relais 1			Const(#LED, C1, #InCh, 0, 255)		C1-1	1	0	0
+Line:	-		562	AnAus		Relais 2			Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		563	AnAus		Relais 3			Const(#LED, C3, #InCh, 0, 255)		C3-3	1	0	0
+Line:	-		564	AnAus		Relais 4			Const(#LED, C1, #InCh, 0, 255)		C1-1	1	0	0
+Line:	-		565	AnAus		Relais 5			Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		566	AnAus		Relais 6			Const(#LED, C3, #InCh, 0, 255)		C3-3	1	0	0
+Line:	-		567	AnAus		Relais 7			Const(#LED, C1, #InCh, 0, 255)		C1-1	1	0	0
+Line:	-		568	AnAus		Relais 8			Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		569	AnAus					Const(#LED, C1, #InCh, 0, 127)		C1-1	1	0	0
+Line:	-		570	AnAus					Const(#LED, C2, #InCh, 0, 255)		C2-2	1	0	0
+Line:	-		571	AnAus					Blink2(#LED, C3, #InCh, 0.5 Sek, 0.5 Sek, 0, 127)		C3-3	1	0	0
+Line:	-		97	Rot		ESL (pc)			// Activation: N_Buttons{NewLine}InCh_to_TmpVar(#InCh, 2){NewLine}XPatternT7(#LED,140,SI_LocalVar,1,0,255,0,PM_NORMAL,1 Sec,10,10,5 Sec,5 Sec,5 Sec,5 Sec,0,33,132,15  ,0,63,128,0,0,0,63)		C1-1	2	0	0
+Line:	-					Verteiler Nr. 7	IRM-60.1	F7 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-40	1	1	0	0
+Line:	Act					Objekt: Schreibtisch								
+Line:	-		15	AnAus					Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		15	AnAus					Const(#LED, C_ALL, #InCh, 0, 255)		1	1	0	0
+Line:	-		549	AnAus		Test 15er Platine			HouseT(#LED, #InCh, 15, 15, 1, 1, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3)		5	1	0	0
+Line:	-	 	550	AnAus		Test 24er Platine			HouseT(#LED, #InCh, 24, 24, 1, 1, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3)		8	1	0	0
+Line:	-		505	Rot		Test Servo Kanal 1			Servo2(#LED, #InCh, C1, 10, 210, 10 Sek)		C1-1	2	0	0
+Line:	-		506	Rot		Test Servo Kanal 2			Servo2(#LED, #InCh, C2, 10, 210, 10 Sek)		C2-2	2	0	0
+Line:	-		507	Rot		Test Servo Kanal 3			Servo2(#LED, #InCh, C3, 10, 210, 10 Sek)		C3-3	2	0	0
+Line:	-		508	Rot		Test Servo Kanal 1			Servo2(#LED, #InCh, C1, 10, 210, 10 Sek)		C1-1	2	0	0
+Line:	-		509	Rot		Test Servo Kanal 2			Servo2(#LED, #InCh, C2, 10, 210, 10 Sek)		C2-2	2	0	0
+Line:	-		510	Rot		Test Servo Kanal 3			Servo2(#LED, #InCh, C3, 10, 210, 10 Sek)		C3-3	2	0	0
+Line:	-		929	Rot				1	MonoFlop(EK_A2a, #InCh, 1000)			1	0	
+Line:	-		EK_A2a			Entkuppler Abstellgleis 2 vorn		1	Const(#LED, C1, #InCh, 10, 100)		C1-1	1	0	0
+Line:	-		929	Grün				1	MonoFlop(EK_A2b, #InCh, 1000)			1	0	
+Line:	-		EK_A2b			Entkuppler Abstellgleis 2 hinten		1	Const(#LED, C2, #InCh, 10, 100)		C2-2	1	0	0
+Line:	-		831	AnAus		Leuchtfeuer_soft (pc)			APatternT6(#LED,28,#InCh,3,0,255,0,0,400,20,60,20,500,1600,40,40,40,255,255,255,255,255,255,40,40,40,0,0,0,0,0,0)		1	1	0	0
+Line:	-					Verteiler Nr. 8	IRM-60.3	Fx (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-41	1	1	0	0
+Line:	Act	Grillplatz				Objekt: Grillplatz (5)								
+Line:	Act	Grillplatz	103	AnAus		Relais 2	V08	1	Const(#LED, C1, #InCh, 0, 255)	0-42	C1-1	1	0	0
+Line:	Act	Grillplatz	103	AnAus		Relais 1 (Rauchgenerator)	V08	1	Const(#LED, C3, #InCh, 0, 255)	0-42	C3-3	1	0	0
+Line:	Act	Grillplatz				Einstellungen für Kerzen	V08	1	Set_CandleTab(0, 40, 40, 80, 90, 130, 150, 150, 0)			0	0	
+Line:	Act	Grillplatz	103	AnAus		Glut Grill + Feuerstelle	V08	1	GasLights(#LED, #InCh, CANDLE, CANDLE)	0-43	2	1	0	0
+Line:	Act	Grillplatz	103	AnAus		Beleuchtung Grillplatz	V08	1	GasLights(#LED, #InCh, GAS_LIGHT1, GAS_LIGHT2, GAS_LIGHT3, NEON_LIGHT1, NEON_LIGHT2, NEON_LIGHT3)	0-45	2	1	0	0
+Line:	Act	Grillplatz				Standard-Einstellungen für Kerze	V08	1	Set_CandleTab(25, 25, 80, 100, 120, 145, 64, 50, 5)			0	0	
+Line:	Act													
+Line:	Act	Burg				Objekt: Burg Falkenstein (14)								
+Line:	Act	Burg				Element: Wohnhaus								
+Line:	Act	Burg	100	AnAus		Gebäude	V08	2	HouseT(#LED, #InCh, 4, 8, 5, 15, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, ROOM_DARK, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D)	0-47	6	1	0	0
+Line:	Act	Burg				Element: Hof								
+Line:	Act	Burg	100	AnAus		Laterne + 5x Flutlicht innen	V08	2	HouseT(#LED, #InCh, 6, 6, 0, 0, GAS_LIGHT1, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D)	0-53	2	1	0	0
+Line:	Act	Burg	100	AnAus		Durchgang (Kerzen)	V08	2	GasLights(#LED, #InCh, CANDLE1, CANDLE2, CANDLE3)	0-55	1	1	0	0
+Line:	Act	Burg	100	AnAus		3x Flutlicht innen	V08	2	GasLights(#LED, #InCh, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3)	0-56	1	1	0	0
+Line:	Act	Burg				Element: Turm								
+Line:	Act	Burg				Einstellungen für Kerzen	V08	2	Set_CandleTab(35, 60, 80, 100, 120, 145, 64, 50, 5)			0	0	
+Line:	Act	Burg				Kerzen im Turm nach hinten	V08	2	// Reserve LEDs(1)	0-57	1	0	0	0
+Line:	Act	Burg	100	AnAus		Kerzen im Turm	V08	2	GasLights(#LED, #InCh, CANDLE, CANDLE)	0-58	2	1	0	0
+Line:	Act	Burg				Kerzen im Turm nach hinten	V08	2	// Reserve LEDs(1)	0-60	1	0	0	0
+Line:	Act	Burg				Standard-Einstellungen für Kerze	V08	2	Set_CandleTab(25, 25, 80, 100, 120, 145, 64, 50, 5)			0	0	
+Line:	Act	Burg				Element: Mauer								
+Line:	Act	Burg	100	AnAus		Fackeln			HouseT(#LED, #InCh, 2, 2, 0, 0, CANDLE, CANDLE)	0-61	2	1	0	0
+Line:	-	Burg	100	AnAus		Burgmauer weiß (Goto 0+1)	V08	2	Logic(Rainbow0, #InCh)			1	0	
+Line:	-	Burg	11	AnAus		Burgmauer Regenbogen (Goto 2+3)	V08	2	Logic(Rainbow1, #InCh)			1	0	
+Line:	-	Burg	12	AnAus		Burgmauer Farbwechsel (Goto 4+5)	V08	2	Logic(Rainbow2, #InCh)			1	0	
+Line:	-	Burg	Rainbow0			Weiß, Regenbogen und Farbwechsel > 9x kopiert	V08	2	// Activation: Binary{NewLine}Bin_InCh_to_TmpVar(#InCh, 3){NewLine}XPatternT1(#LED,28,SI_LocalVar,18,0,255,0,PM_NORMAL,6 Sek,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,15,13,8,15,13,8,15,13,8,15,13,8,15,13,8,15,13,8,0,0,150,30,0,60,50,0,0,30,30,0,0,55,0,0,25,50,30,0,60,50,0,0,30,30,0,0,55,0,0,25,50,0,0,150,50,0,0,30,30,0,0,55,0,0,25,50,0,0,150,30,0,60,30,30,0,0,55,0,0,25,50,0,0,150,30,0,60,50,0,0,0,55,0,0,25,50,0,0,150,30,0,60,50,0,0,30,30,0,0,25,50,0,0,150,30,0,60,50,0,0,30,30,0,0,55,0,0,0,150,0,0,150,0,0,150,0,0,150,0,0,150,0,0,150,30,0,60,30,0,60,30,0,60,30,0,60,30,0,60,30,0,60,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,30,30,0,30,30,0,30,30,0,30,30,0,30,30,0,30,30,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,25,50,0,25,50,0,25,50,0,25,50,0,25,50,0,25,50  ,63,191,192,0,0,0,0,129,192,0,0,0,0,130)		6	3	0	0
+Line:	Act	Burg	101 - 102	Rot		Weiß, Regenbogen und Farbwechsel > 9x kopiert (N_Buttons)	V08	2	// Activation: N_Buttons{NewLine}InCh_to_TmpVar(#InCh, 4){NewLine}XPatternT1(#LED,28,SI_LocalVar,18,0,255,0,PM_NORMAL,3 Sek,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,15,13,8,15,13,8,15,13,8,15,13,8,15,13,8,15,13,8,0,0,150,30,0,60,50,0,0,30,30,0,0,55,0,0,25,50,30,0,60,50,0,0,30,30,0,0,55,0,0,25,50,0,0,150,50,0,0,30,30,0,0,55,0,0,25,50,0,0,150,30,0,60,30,30,0,0,55,0,0,25,50,0,0,150,30,0,60,50,0,0,0,55,0,0,25,50,0,0,150,30,0,60,50,0,0,30,30,0,0,25,50,0,0,150,30,0,60,50,0,0,30,30,0,0,55,0,0,0,150,0,0,150,0,0,150,0,0,150,0,0,150,0,0,150,30,0,60,30,0,60,30,0,60,30,0,60,30,0,60,30,0,60,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,30,30,0,30,30,0,30,30,0,30,30,0,30,30,0,30,30,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,55,0,0,25,50,0,25,50,0,25,50,0,25,50,0,25,50,0,25,50  ,63,191,192,0,0,0,0,1,192,0,0,0,0,2)	0-63	6	4	0	0
+Line:	Act	Burg				Kopie von Regenbogen	V08	2	CopyLED(#LED, #InCh, 63)	0-69	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen	V08	2	CopyLED(#LED, #InCh, 63)	0-70	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen plus 5	V08	2	CopyLED(#LED, #InCh, 68)	0-71	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen plus 4	V08	2	CopyLED(#LED, #InCh, 67)	0-72	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen plus 3	V08	2	CopyLED(#LED, #InCh, 66)	0-73	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen plus 2	V08	2	CopyLED(#LED, #InCh, 65)	0-74	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen plus 1	V08	2	CopyLED(#LED, #InCh, 64)	0-75	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen	V08	2	CopyLED(#LED, #InCh, 63)	0-76	1	1	0	0
+Line:	Act	Burg				Kopie von Regenbogen	V08	2	CopyLED(#LED, #InCh, 63)	0-77	1	1	0	0
+Line:	-					Verteiler Nr. 9	IRM-60.3	Fx (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-78	1	1	0	0
+Line:	-					Hubwagen			Blink2(#LED, C1, #InCh, 15 Sek, 1 Sek, 0, 255)		C1-1	1	0	0
+Line:	-					Verteiler Nr. 10	IRM-60.3	Fx (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-79	1	1	0	0
+Line:	-	Kunststoff sp				Objekt: Kunststoffspritzerei SP								
+Line:	Act	Kunststoff sp	100	AnAus		Außenbeleuchtung Halle	V10	1	GasLights(#LED, #InCh, NEON_LIGHT1M, SINGLE_LED2D, SINGLE_LED3D)	0-80	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Kontrollleuchte PC (pc)	V10	1	// Activation: RandomTime(40, 60){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 40,  60, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 20){NewLine}PatternT1(#LED,4,SI_LocalVar,3,0,150,0,0,60,64,85,85,85,85,21,17,85,102,86,221,93,85,17,81  ,63,191,191,191,191,191,191,191,191,191,191,191,191,191,191,191,191,191,191,191)	0-81	1	1	1	0
+Line:	Act	Kunststoff sp	28	AnAus		Blaulicht (pc)	V10	1	APatternT1(#LED,4,#InCh,4,0,60,0,PM_NORMAL,32,52,112,208,192,64,1,3,7,13,28)	0-82	C1-4	1	0	0
+Line:	Act	Kunststoff sp							// Next_LED(-1)	0-84	-1	0	0	0
+Line:	Act	Kunststoff sp	805	AnAus		Motor Hubwagen	V10	1	Const(#LED, C2, #InCh, 0, 255)	0-83	C2-2	1	0	0
+Line:	-	Kunststoff sp	805	AnAus		Hubwagen (pc)	V10	1	APatternT4(#LED,138,#InCh,1,0,255,0,0,1,2 Sec,1,12 Sec,59,0)		C3-3	1	0	0
+Line:	Act	Kunststoff sp	805	AnAus		Motor Hubwagen	V10	1	Blink2(#LED, C3, #InCh, 12 Sek, 1 Sek, 0, 255)	0-83	C3-3	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank (pc)	V10	1	// Activation: Binary{NewLine}Bin_InCh_to_TmpVar(#InCh, 1){NewLine}PatternT1(#LED,196,SI_LocalVar,3,0,40,0,0,15 Sec,2,192,3  ,0,63,191)	0-84	1	1	0	0
+Line:	Act	Kunststoff sp							// Set_ColTab(Red Green Blue)      {NewLine}Set_ColTab( 15,  13,   3, //  ROOM_COL0{NewLine}            22,  44,  27, //  ROOM_COL1{NewLine}           155,  73,   5, //  ROOM_COL2{NewLine}            39,  18,   1, //  ROOM_COL3{NewLine}            30,   0,   0, //  ROOM_COL4{NewLine}            79,  39,   7, //  ROOM_COL5{NewLine}            50,  50,  50, //  GAS_LIGHT D{NewLine}           255, 255, 255, //  GAS LIGHT{NewLine}            20,  20,  27, //  NEON_LIGHT D{NewLine}            75, 100,  99, // *NEON_LIGHT M{NewLine}           245, 245, 255, //  NEON_LIGHT{NewLine}            50,  50,  20, //  ROOM_TV0 A{NewLine}            70,  70,  30, //  ROOM_TV0 B{NewLine}            50,  50,   8, //  ROOM_TV1 A{NewLine}            50,  50,   8, //  ROOM_TV1 B{NewLine}           255, 255, 255, //  SINGLE_LED{NewLine}            50,  50,  50) //  SINGLE_LED D					
+Line:	Act	Kunststoff sp	100	AnAus		Licht in Molkerei/Spritzerei ohne Programmierung	V10	1	Logic(Licht_Main, #InCh)			1	0	
+Line:	Act	Kunststoff sp	975	AnAus		Licht rot in Molkerei/Spritzerei bei Z21 Prog	V10	1	Logic(Licht_Z21, #InCh)			1	0	
+Line:	Act	Kunststoff sp	976	AnAus		Licht blau in Molkerei/Spritzerei bei ESU Prog	V10	1	Logic(Licht_ESU, #InCh)			1	0	
+Line:	Act	Kunststoff sp	977	AnAus		Licht gelb in Molkerei/Spritzerei bei Zimo Prog	V10	1	Logic(Licht_Zimo, #InCh)			1	0	
+Line:	Act	Kunststoff sp	978	AnAus		Licht weiß in Molkerei/Spritzerei Reserve	V10	1	Logic(Licht_Res, #InCh)			1	0	
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp	Licht_Main			Licht Neonröhre	V10	1	Logic(Licht_OutN, #InCh AND NOT Licht_Z21 AND NOT Licht_ESU AND NOT Licht_Zimo AND NOT Licht_Res)			1	0	
+Line:	Act	Kunststoff sp	Licht_Z21			Licht Grün - Z21	V10	1	Logic(Licht_OutG, #InCh AND NOT Licht_ESU AND NOT Licht_Zimo AND NOT Licht_Res)			1	0	
+Line:	Act	Kunststoff sp	Licht_ESU			Licht Blau - ESU	V10	1	Logic(Licht_OutB, #InCh AND NOT Licht_Z21 AND NOT Licht_Zimo AND NOT Licht_Res)			1	0	
+Line:	Act	Kunststoff sp	Licht_Zimo			Licht Blau - Zimo	V10	1	Logic(Licht_OutY, #InCh AND NOT Licht_Z21 AND NOT Licht_ESU AND NOT Licht_Res)			1	0	
+Line:	Act	Kunststoff sp	Licht_Res			Licht Weiß - Reserve	V10	1	Logic(Licht_OutW, #InCh AND NOT Licht_ESU AND NOT Licht_Zimo AND NOT Licht_Z21)			1	0	
+Line:	Act	Kunststoff sp				Licht Rot - Fehler	V10	1	Logic(Licht_OutR, Licht_Z21 AND Licht_ESU OR Licht_Z21 AND Licht_Zimo OR Licht_Z21 AND Licht_Res OR Licht_ESU AND Licht_Zimo OR Licht_ESU AND Licht_Res OR Licht_Zimo AND Licht_Res)			1	0	
+Line:	Act	Kunststoff sp	Licht_OutN			Licht Neonröhre	V10	1	HouseT(#LED, #InCh, 6, 6, 0, 1, NEON_LIGHTM, NEON_LIGHTM, NEON_LIGHTM, NEON_LIGHTM, NEON_LIGHTM, NEON_LIGHTM)	0-85	6	1	0	0
+Line:	Act	Kunststoff sp				LEDs doppelt zuweisen	V10	1	// Next_LED(-6)	0-91	-6	0	0	0
+Line:	Act	Kunststoff sp	Licht_OutG			Licht Grün - Z21	V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-85	C1-1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutG				V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-86	C1-1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutG				V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-87	C1-1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutG				V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-88	C1-1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutG				V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-89	C1-1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutG				V10	1	Flash(#LED, C2, #InCh, #LocInCh, 500, 500)	0-90	C1-1	1	1	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp					V10	1	// Next_LED(-6)	0-91	-6	0	0	0
+Line:	Act	Kunststoff sp	Licht_OutB			Licht Blau - ESU	V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-85	C1-2	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutB				V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-86	C1-2	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutB				V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-87	C1-2	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutB				V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-88	C1-2	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutB				V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-89	C1-2	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutB				V10	1	Flash(#LED, C23, #InCh, #LocInCh, 500, 500)	0-90	C1-2	1	1	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp					V10	1	// Next_LED(-6)	0-91	-6	0	0	0
+Line:	Act	Kunststoff sp	Licht_OutY			Licht Gelb - Zimo	V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-85	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutY				V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-86	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutY				V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-87	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutY				V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-88	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutY				V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-89	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutY				V10	1	Flash(#LED, C12, #InCh, #LocInCh, 500, 500)	0-90	C2-3	1	1	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp					V10	1	// Next_LED(-6)	0-91	-6	0	0	0
+Line:	Act	Kunststoff sp	Licht_OutW			Licht Weiß - Reserve	V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-85	1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutW				V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-86	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutW				V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-87	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutW				V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-88	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutW				V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-89	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutW				V10	1	Flash(#LED, C_ALL, #InCh, #LocInCh, 500, 500)	0-90	C2-3	1	1	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp					V10	1	// Next_LED(-6)	0-91	-6	0	0	0
+Line:	Act	Kunststoff sp	Licht_OutR			Licht Rot - Fehler	V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-85	1	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutR				V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-86	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutR				V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-87	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutR				V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-88	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutR				V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-89	C2-3	1	1	0
+Line:	Act	Kunststoff sp	Licht_OutR				V10	1	Flash(#LED, C1, #InCh, #LocInCh, 500, 500)	0-90	C2-3	1	1	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 1	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-91	1	1	1	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 2	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-92	1	1	1	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 3	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-93	1	1	1	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 4 - defekt	V10	1	Blink2(#LED, C1, #InCh, 0.7 Sek, 0.02 Sek, 0, 40)	0-94	C1-1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 5	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-95	1	1	1	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 6	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-96	1	1	1	0
+Line:	Act	Kunststoff sp	27	AnAus		Signalsäule 7	V10	1	// Activation: RandomTime(12 Sek, 30 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 12 Sek,  30 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 14){NewLine}PatternT14(#LED,68,SI_LocalVar,3,0,40,0,0,20,20,700,500,500,500,500,1,1,1,1,1,1,1,192,0,44,192,2,48,12,195,48,12,163,170,42  ,63,192,1,192,2,192,3,191,191,191,191,191,191,191,191,191,191)	0-97	1	1	1	0
+Line:	Act	Kunststoff sp					V10	1						
+Line:	Act	Kunststoff sp					V10	1	Set_CandleTab(81, 100, 60, 160, 60, 72, 80, 50, 5)			0	0	
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 1, 1, 2, 5, CANDLE2)	0-98	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 1, 1, 2, 5, CANDLE2)	0-99	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 1, 1, 2, 5, CANDLE2)	0-100	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank_defekt (pc)	V10	1	PatternT2(#LED,64,#InCh,3,0,80,0,0,800,200,10)	0-101	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 1, 1, 2, 5, CANDLE2)	0-102	1	1	0	0
+Line:	Act	Kunststoff sp												
+Line:	Act	Kunststoff sp	27	AnAus		Waage (pc)	V10	1	// Activation: RandomTime(5 Sek, 8 Sek){NewLine}Random(#LocInCh, #InCh, RM_NORMAL, 5 Sek,  8 Sek, 1 ms, 1 ms){NewLine}New_Local_Var(){NewLine}// Attention: State 0 is used if input is disabled{NewLine}Counter(CF_ONLY_LOCALVAR | CF_RANDOM | CF_SKIP0, #LocInCh, #InCh, 0 Sec, 4){NewLine}PatternT1(#LED,0,SI_LocalVar,3,0,10,0,0,1200,64,4,65  ,63,128,0,63,128,63,128,63)	0-103	1	1	1	0
+Line:	Act	Kunststoff sp					V10	1	Set_CandleTab(120, 150, 60, 65, 10, 20, 80, 50, 5)			0	0	
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 2, 2, 0, 0, CANDLE2, CANDLE3)	0-104	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 2, 2, 0, 0, CANDLE2, CANDLE3)	0-105	1	1	0	0
+Line:	Act	Kunststoff sp	27	AnAus		Schaltschrank	V10	1	HouseT(#LED, #InCh, 2, 2, 0, 0, CANDLE2, CANDLE3)	0-106	1	1	0	0
+Line:	Act	Kunststoff sp					V10	1	Set_CandleTab(25, 25, 80, 100, 120, 145, 64, 50, 5)			0	0	
+Line:	-						V10	1	Set_TV_COL1(#InCh, 31, 156, 15, 30, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	-						V10	1	Set_TV_COL2(#InCh, 31, 156, 15, 30, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	-		806	AnAus			V10	1	HouseT(#LED, #InCh, 3, 3, 1, 2, ROOM_TV0, ROOM_TV1, ROOM_TV0)		3	1	0	0
+Line:	-						V10	1	Set_TV_COL1(#InCh, 31, 156, 40, 65, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	-						V10	1	Set_TV_COL2(#InCh, 31, 156, 40, 65, 0, 85, 70, 210, 60, 150)			1	0	
+Line:	Act		SwitchB1						Const(#LED, C1, #InCh, 0, 127)	2-1	C1-1	1	0	2
+Line:	Act					LED-Verteiler Nr. 1								
+Line:	Act	Baustelle				Objekt: Baustelle (24)	V10	2						
+Line:	Act	Baustelle	30	Grün					Logic(Baustelle, #InCh OR SwitchD1)			1	0	
+Line:	-	Baustelle	30	Grün					Logic(Baustelle, #InCh)			1	0	
+Line:	Act	Baustelle	Baustelle						PushButton_RGB_0_1(#LED, #InCh, PB01_0, 0, 0, 1, 0, 30000, 10, 0, 0, 0, 127, 0, 0, 0, 0)	1-0	1	1	0	1
+Line:	Act	Baustelle	PB01_1			Rundumlicht links, Sprinter & Vario 4 Stück (8x 0402 gelb)	V10	2	APatternT1(#LED,4,#InCh,16,0,60,0,PM_NORMAL,32,52,3,192,13,112,7,64,28,208,13,1,52,192,28,3,112,64,52,7,208,1,112,13,192,3,208,28,64,7,192,52,1,13,64,112,3,28,1,208,7)	0-107	C1-16	1	0	0
+Line:	Act	Baustelle							// Next_LED(-1)	0-113	-1	0	0	0
+Line:	Act	Baustelle	PB01_1			Blinker Sprinter, vorn	V10	2	Blink2(#LED, C23, #InCh, 300, 400, 0, 20)	0-112	C2-3	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Sprinter, vorn	V10	2	Const(#LED, C12, #InCh, 0, 5)	0-113	C1-2	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Sprinter, hinten links	V10	2	Const(#LED, C3, #InCh, 0, 8)	0-113	C3-3	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Sprinter, hinten rechts	V10	2	Const(#LED, C1, #InCh, 0, 8)	0-114	C1-1	1	0	0
+Line:	Act	Baustelle	PB01_1			Blinker Sprinter, hinten	V10	2	Blink2(#LED, C23, #InCh, 300, 400, 0, 18)	0-114	C2-3	1	0	0
+Line:	Act	Baustelle												
+Line:	Act	Baustelle				LED-Verteiler Nr. 2								
+Line:	Act	Baustelle	PB01_1			Sicherungsanhänger	V10	2	APatternT9(#LED,168,#InCh,9,0,200,0,PM_NORMAL,20,40,20,100,320,180,330,180,460,63,0,0,248,1,0,0,0,0,0,0,0,0,0,0,0,0,64,146,36,1,146,36,9,0,0,0,0,0,0,0)	0-115	3	1	0	0
+Line:	Act	Baustelle	PB01_1			Blinker Vario, vorn (in Reihe)	V10	2	Blink2(#LED, C1, #InCh, 350, 450, 0, 20)	0-118	C1-1	1	0	0
+Line:	Act	Baustelle	PB01_1			Blinker Vario, hinten (in Reihe)	V10	2	Blink2(#LED, C2, #InCh, 350, 450, 0, 80)	0-118	C2-2	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Vario, hinten	V10	2	Const(#LED, C3, #InCh, 0, 20)	0-118	C3-3	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Vario vorn	V10	2	Const(#LED, C12, #InCh, 0, 6)	0-119	C1-2	1	0	0
+Line:	Act	Baustelle	PB01_1			Standlicht Sicherungsanhänger	V10	2	Const(#LED, C3, #InCh, 0, 12)	0-119	C3-3	1	0	0
+Line:	Act	Baustelle	PB01_1			Blinker Sicherungsanhänger	V10	2	Blink2(#LED, C1, #InCh, 350, 450, 0, 60)	0-120	C1-1	1	0	0
+Line:	Act	Baustelle					V10	2	// Next_LED(-1)	0-121	-1	0	0	0
+Line:	Act	Baustelle	PB01_1			Baustellenbeleuchtung (2x)	V10	2	GasLights(#LED, #InCh, GAS_LIGHT2, GAS_LIGHT3)	0-120	1	1	0	0
+Line:	Act	Baustelle				2 Ausgänge an WS2811 frei	V10	2	// Reserve LEDs(2)	0-121	2	0	0	0
+Line:	Act	Baustelle												
+Line:	-	Baustelle				LED-Verteiler Nr. 3								
+Line:	-	Baustelle	PB01_1			Baustellenlauflicht	V10	2	ConstrWarnLight12(#LED, #InCh, 5, 255, 100 ms, 500 ms)		C1-12	1	0	0
+Line:	-	Baustelle				3 freie WS2811	V10	2	// Reserve LEDs(4)		4	0	0	0
+Line:	Act					Verteiler Nr. 11	IRM-60.3	F2 (F1,25)						
+Line:	-								ConstRGB(#LED, #InCh, 80, 75, 0, 80, 75, 0)		1	1	0	0
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-123	1	1	0	0
+Line:	Act	Programmiergleis				Objekt: Programmiergleis								
+Line:	Act	Programmiergleis	975	AnAus		Programmiergleis Z21	V11	1	Const(#LED, C12, #InCh, 0, 255)	0-124	C1-2	1	0	0
+Line:	Act	Programmiergleis					V11	1	// Next_LED(-1)	0-125	-1	0	0	0
+Line:	Act	Programmiergleis	976	AnAus		ESU Lokprogrammer	V11	1	Const(#LED, C_ALL, #InCh, 0, 255)	0-124	1	1	0	0
+Line:	Act	Programmiergleis	976	AnAus		ESU Lokprogrammer	V11	1	Const(#LED, C1, #InCh, 0, 255)	0-125	C1-1	1	0	0
+Line:	Act	Programmiergleis	975	AnAus		Sicherheitszone	V11	1	Const(#LED, C23, #InCh, 0, 255)	0-125	C2-3	1	0	0
+Line:	Act	Programmiergleis					V11	1	// Next_LED(-1)	0-126	-1	0	0	0
+Line:	Act	Programmiergleis	976	AnAus		Sicherheitszone	V11	1	Const(#LED, C23, #InCh, 0, 255)	0-125	C2-3	1	0	0
+Line:	Act	Programmiergleis					V11	1	// Next_LED(-1)	0-126	-1	0	0	0
+Line:	Act	Programmiergleis	977	AnAus		Sicherheitszone	V11	1	Const(#LED, C23, #InCh, 0, 255)	0-125	C2-3	1	0	0
+Line:	Act	Programmiergleis					V11	1	// Next_LED(-1)	0-126	-1	0	0	0
+Line:	Act	Programmiergleis	978	AnAus		Sicherheitszone	V11	1	Const(#LED, C23, #InCh, 0, 255)	0-125	C2-3	1	0	0
+Line:	Act					Objekt: Schattenbahnhof								
+Line:	Act		979	AnAus		Schattenbahnhof Beleuchtung	V11	1	Const(#LED, C1, #InCh, 0, 255)	0-126	C1-1	1	0	0
+Line:	Act		980	AnAus		Freies Relais (rechts)	V11	1	Const(#LED, C2, #InCh, 0, 255)	0-126	C2-2	1	0	0
+Line:	Act	Lagerhaus				Objekt: Lagerhaus (14)								
+Line:	Act	Lagerhaus	100	AnAus		Verwaltung	V11	2	HouseT(#LED, #InCh, 3, 5, 5, 15, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D)	0-127	3	1	0	0
+Line:	Act	Lagerhaus					V11	2	// Next_LED(-1)	0-130	-1	0	0	0
+Line:	Act	Lagerhaus	100	AnAus		Lagerhalle	V11	2	HouseT(#LED, #InCh, 7, 7, 0, 1, SINGLE_LED3D, SINGLE_LED1D, NEON_LIGHT2D, NEON_LIGHT3D, NEON_LIGHT1D, NEON_LIGHT2D, NEON_LIGHT3D)	0-129	3	1	0	0
+Line:	Act	Lagerhaus	100	AnAus		Rampe	V11	2	HouseT(#LED, #InCh, 6, 6, 0, 1, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M)	0-132	2	1	0	0
+Line:	Act	Lagerhaus	201	AnAus			V11	2	MonoFlop(Stapler, #InCh, 18 Sek)			1	0	
+Line:	Act	Lagerhaus	Stapler			Gabelstapler (pc)	V11	2	// Activation: Binary{NewLine}Bin_InCh_to_TmpVar(#InCh, 1){NewLine}PatternT2(#LED,112,SI_LocalVar,3,0,255,0,0,2100,100,0,4,0,8,0,4,0,242,62,1,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1,128,60,64,30,32,0,16,0,8,0,4  ,63,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,63)	0-134	1	1	0	0
+Line:	-	Lagerhaus	Stapler				V11	2	BlueLight1(#LED, C3, #InCh)		C3-3	1	0	0
+Line:	Act					LED-Verteiler Nr. 4	V11	10						
+Line:	Act					Freier Single LED-Connector			// Reserve LEDs(8)	0-135	8	0	0	0
+Line:	Act	Überladekran				Objekt: Überladekran Horb								
+Line:	Act	Überladekran	100	AnAus		Licht	V11	10	GasLights(#LED, #InCh, NEON_LIGHT1, NEON_LIGHT3)	0-143	1	1	0	0
+Line:	-					Verteiler Nr. 12	IRM-60.3	F6 (F1,25)						
+Line:	Act					Verstärker-LED ankommend			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,85,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,60,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-144	1	1	0	0
+Line:	-	Buchhandlung				Objekt: Bahnhofstr. 1 (21x PLCC2, 5x WS2812)	V12	1						
+Line:	Act	Buchhandlung	100	AnAus		Telekom Magenta	V12	1	Const(#LED, C1, #InCh, 0, 255)	0-145	C1-1	1	0	0
+Line:	Act	Buchhandlung					V12	1	// Next_LED(-1)	0-146	-1	0	0	0
+Line:	Act	Buchhandlung	100	AnAus		Telekom Laden + Leuchtreklame	V12	1	HouseT(#LED, #InCh, 2, 2, 0, 0, SINGLE_LED2, SINGLE_LED3)	0-145	1	1	0	0
+Line:	Act	Buchhandlung	100	AnAus		Wohnungen	V12	1	HouseT(#LED, #InCh, 1, 3, 10, 20, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3)	0-146	2	1	0	0
+Line:	Act	Buchhandlung	100	AnAus		Buchhandlung	V12	1	Const(#LED, C1, #InCh, 0, 255)	0-148	C1-1	1	0	0
+Line:	Act	Buchhandlung	100	AnAus		Treppenhaus	V12	1	HouseT(#LED, #InCh, 0, 3, 10, 15, NEON_LIGHT1, NEON_LIGHT2M, NEON_LIGHT3M)	0-149	1	1	0	0
+Line:	Act	Buchhandlung	100	AnAus		Wohnungen	V12	1	HouseT(#LED, #InCh, 0, 2, 20, 60, ROOM_TV0, ROOM_TV1, ROOM_TV0, ROOM_TV1)	0-150	4	1	0	0
+Line:	Act	Cup&Cino				Objekt: Cup&Cino (18x PLCC2, 2x WS2812)	V12	2						
+Line:	Act	Cup&Cino	100	AnAus		Wohnungen	V12	2	HouseT(#LED, #InCh, 3, 4, 8, 30, ROOM_TV0, ROOM_TV1, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D)	0-154	4	1	0	0
+Line:	Act	Cup&Cino	100	AnAus		Geschäfte (Erdgeschoss)	V12	2	HouseT(#LED, #InCh, 4, 4, 5, 10, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M)	0-158	2	1	0	0
+Line:	Act	Cup&Cino					V12	2	// Next_LED(-1)	0-160	-1	0	0	0
+Line:	Act	Cup&Cino	100	AnAus		Bar (Erste Etage)	V12	2	HouseT(#LED, #InCh, 4, 4, 1, 3, SINGLE_LED2, SINGLE_LED3, SINGLE_LED1, SINGLE_LED2)	0-159	2	1	0	0
+Line:	Act	Cup&Cino					V12	2	// Next_LED(-1)	0-161	-1	0	0	0
+Line:	Act	Cup&Cino	100	AnAus		Leuchtreklame	V12	2	HouseT(#LED, #InCh, 4, 4, 0, 0, NEON_LIGHT3, NEON_LIGHT1, NEON_LIGHT2M, NEON_LIGHT3M)	0-160	2	1	0	0
+Line:	Act	Gasthof Stern				Objekt: Gasthof z. Stern (21x PLCC2, 9x WS2812)	V12	3						
+Line:	Act	Gasthof Stern	100	AnAus		Gasthof zm Stern - Außenbeleuchtung	V12	3	HouseT(#LED, #InCh, 18, 18, 0, 0, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, GAS_LIGHT1D, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M)	0-162	5	1	0	0
+Line:	Act	Gasthof Stern	100	AnAus		Gasthof zm Stern - Restaurant	V12	3	HouseT(#LED, #InCh, 3, 3, 1, 1, SINGLE_LED1, SINGLE_LED2, SINGLE_LED3)	0-167	1	1	0	0
+Line:	Act	Gasthof Stern	100	AnAus		Gasthof zm Stern - Zimmer Etage 2	V12	3	HouseT(#LED, #InCh, 1, 2, 15, 45, ROOM_TV0, ROOM_TV1, ROOM_TV0, ROOM_TV1)	0-168	4	1	0	0
+Line:	Act	Gasthof Stern	100	AnAus		Gasthof zm Stern - Zimmer Etage 3	V12	3	HouseT(#LED, #InCh, 1, 3, 15, 45, ROOM_TV0, ROOM_TV1, ROOM_TV0, ROOM_TV1, ROOM_TV1, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3)	0-172	6	1	0	0
+Line:	Act					Objekt: Bahnhofstraße 1-3 (25x PLCC2, 7x WS2812, 3x 0603)	V12	3						
+Line:	Act		100	AnAus		Bahnhofsstraße 1	V12	3	HouseT(#LED, #InCh, 2, 4, 16, 44, ROOM_TV0, ROOM_TV1, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, NEON_LIGHT3D)	0-178	4	1	0	0
+Line:	Act		100	AnAus		Bahnhofsstraße - Laden + Außenbeleuchtung + frei	V12	3	GasLights(#LED, #InCh, NEON_LIGHT1D, GAS_LIGHT2D)	0-182	1	1	0	0
+Line:	Act		100	AnAus		Bahnhofsstraße 2	V12	3	HouseT(#LED, #InCh, 2, 4, 15, 45, ROOM_TV1, ROOM_TV0, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, NEON_LIGHT1M)	0-183	5	1	0	0
+Line:	Act						V12	3	// Next_LED(-1)	0-188	-1	0	0	0
+Line:	Act		100	AnAus		Bahnhofsstraße 2 - Laden + Außenbeleuchtung	V12	3	GasLights(#LED, #InCh, NEON_LIGHT2M, GAS_LIGHT3)	0-187	1	1	0	0
+Line:	Act		100	AnAus		Bahnhofsstraße 3	V12	3	HouseT(#LED, #InCh, 3, 5, 15, 45, ROOM_CHIMNEYD, ROOM_TV0, ROOM_TV1, SINGLE_LED1D, NEON_LIGHT2, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D, SINGLE_LED2D, SINGLE_LED3D, SINGLE_LED1D)	0-188	7	1	0	0
+Line:	Act						V12	3	// Next_LED(-1)	0-195	-1	0	0	0
+Line:	Act		100	AnAus		Bahnhofsstraße 3 - Außenbeleuchtung + 1 freier Ausgang	V12	3	GasLights(#LED, #InCh, GAS_LIGHT2)	0-194	1	1	0	0
+Line:	-	Möbelpiraten				Objekt: Möbel Piraten (5)	V12	4						
+Line:	-	Möbelpiraten	100	AnAus		Außen- und Innenbeleuchtung	V12	4	HouseT(#LED, #InCh, 10, 10, 0, 1, NEON_LIGHTM, NEON_LIGHTM, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M, NEON_LIGHT3M, NEON_LIGHT1M, NEON_LIGHT2M)		5	1	0	0
+Line:	Act		100	AnAus					GasLights(#LED, #InCh, NEON_LIGHT1D, SINGLE_LED2)	0-195	1	1	0	0
+Line:	Act					Single LED Connector überspringen	V12	7	// Reserve LEDs(7)	0-196	7	0	0	0
+Line:	-		22	AnAus					PushButton_0_1(#InCh, Ampel0, 1, 0, 1, 0, 30 Sek)			1	0	
+Line:	-					Multi-Use Platine 6x WS2811 (18)								
+Line:	Act	Ampel	100	AnAus		Ampel inkl. Rückleuchten > 2x kopiert	V12	7	// Activation: Binary{NewLine}Bin_InCh_to_TmpVar(#InCh, 1){NewLine}PatternT20(#LED,16,SI_LocalVar,8,0,255,0,0,500,5000,500,1000,500,12000,500,500,500,500,500,500,500,500,500,500,500,500,500,4500,0,0,0,0,0,6,0,3,128,16,198,0,3,128,16,198,0,3,128,16,198,0,3,64,8,0,16,3,64,8,0,16,3,66,8,0,16,3,64,8,0,16,3,66,8,0,16,3,64,8,192,0,3,66,8,192,0,3,128,8,192,0,3,130,8,192,0,3,128,16,6,0,3,130,16,6,0,3,128,16,6,0,3,130,16,6,0,3,128,16,6,0,32,130,16,6,0,32,128,16  ,63,192,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1)	0-203	C1-8	1	0	0
+Line:	Act	Ampel	100	AnAus		Scheinwerfer Auto rechts	V12	7	Const(#LED, C3, #InCh, 0, 7)	0-205	C3-3	1	0	0
+Line:	Act	Ampel	100	AnAus		Kopie von "Ampel inkl. Rückleuchten"	V12	7	CopyLED(#LED, #InCh, 203)	0-206	1	1	0	0
+Line:	Act	Ampel	100	AnAus		Kopie von "Ampel inkl. Rückleuchten" plus 1	V12	7	CopyLED(#LED, #InCh, 204)	0-207	1	1	0	0
+Line:	Act	Ampel	100	AnAus		Scheinwerfer Auto links	V12	7	Const(#LED, C1, #InCh, 0, 127)	0-208	C1-1	1	0	0
+Line:	-					C2-3 noch frei								
+Line:	Act					Single LED Connector überspringen	V12	7	// Reserve LEDs(8)	0-209	8	0	0	0
+Line:	Act					Verstärker-LED zurück 12			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-217	1	1	0	0
+Line:	Act					Verstärker-LED zurück 11			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-218	1	1	0	0
+Line:	Act					Verstärker-LED zurück 10			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-219	1	1	0	0
+Line:	Act					Verstärker-LED zurück 09			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-220	1	1	0	0
+Line:	Act					Verstärker-LED zurück 08			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-221	1	1	0	0
+Line:	Act					Verstärker-LED zurück 07			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-222	1	1	0	0
+Line:	Act					Verstärker-LED zurück 06			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-223	1	1	0	0
+Line:	Act					Verstärker-LED zurück 05			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-224	1	1	0	0
+Line:	Act					Verstärker-LED zurück 04			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-225	1	1	0	0
+Line:	Act					Verstärker-LED zurück 03			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-226	1	1	0	0
+Line:	Act					Verstärker-LED zurück 02			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-227	1	1	0	0
+Line:	Act					Verstärker-LED zurück 01			New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,42,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,80,255,0,PM_HSV|PF_EASEINOUT,700,1) 	0-228	1	1	0	0
+Line:	-					Verteiler Nr. 13								
+Line:	-					Verteiler Nr. 14								
+Line:	-					Verteiler Nr. 15								
+Line:	-					Verteiler Nr. 16								
+Line:	-					Verteiler Nr. 17								
+Line:	-					Verteiler Nr. 18								
+Line:	Act					Kanal 0N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	0-229	1	0	0	0
+Line:	-					Kanal 1N Heartbeat Rückmeldung (deaktivieren bei PushButtons)			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)		1	0	0	1
+Line:	Act					Kanal 2N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	2-2	1	0	0	2
+Line:	Act					Kanal 3N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	3-1	1	0	0	3
+Line:	Act					Kanal 4N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	4-1	1	0	0	4
+Line:	Act					Kanal 5N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	5-1	1	0	0	5
+Line:	-					Kanal 6N Heartbeat Rückmeldung (deaktivieren bei DMX)			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)		1	0	0	6
+Line:	Act					Kanal 7N Heartbeat Rückmeldung			RGB_Heartbeat_Color(#LED, 5, 120, 205, 1 Sek)	7-14	1	0	0	7
+Line:	-					 								
+Board	--board esp32:esp32:esp32:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none

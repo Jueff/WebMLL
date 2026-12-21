@@ -1,6 +1,5 @@
 Head:	Program_Generator configuration file	V2.0
 Sheet:	DCC	Test_102b
-Line:	-								// Set_LED_OutpPinLst(27 32 16 14 18 19 23 0)			0	0	
 Line:	Act								#ifdef ESP32{NewLine}   #define USE_ESP32_EXTENSIONS{NewLine}   #define USE_UI{NewLine}   #define DISPLAY_FASTLED_FAULTS{NewLine}#endif			0	0	
 Line:	-								New_HSV_Group(){NewLine}APatternT1(#LED,224,#InCh,1,255,255,0,PM_HSV,0,1){NewLine}APatternT1(#LED,194,SI_1,1,10,111,0,PM_HSV|PF_EASEINOUT,1200,1) 		1	0	0	7
 Line:	Act		SwitchD1			Schalter D1			T_FlipFlopReset(D1, #InCh, SI_0)			1	0	
