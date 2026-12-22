@@ -1,7 +1,8 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: headless_zugziel.py | Version: 1.00 | Author: moosbewohner
-# Path: headless/headless_zugziel.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-22)
+# Name: headless_zugziel.py | Version: 1.01 | Author: moosbewohner
+# Path: headless/headless_zugziel.py | Last Update: 2026-12-22
 # Licence: LGPL V2.1
+# History: 1.01 2026-12-22 Spaltenbreiten mit Nachkommastellen aus skalierten Browsern normalisieren.
 # History: 1.00 2026-12-16 JSON-kompatibler Zugzielanzeiger und ESP32-PlatformIO-Projekt.
 #   2026-12-20 Lauftext auf 100 Zeichen begrenzen, Layout lokal halten und Eingaben vor Übernahme prüfen.
 #   2026-12-18 Neue Bahnhöfe starten mit leeren Zugzielen und Gleiszuordnungen statt Beispieldaten.
@@ -12,6 +13,7 @@ Die sieben Nachrichtenfelder und die Rail_Cfg-Reihenfolge entsprechen dem Sketch
 """
 from __future__ import annotations  # v1.00
 
+import math  # v1.01
 import re  # v1.00
 import copy  # v1.00
 import hashlib  # v1.00
@@ -54,7 +56,8 @@ def column_widths(project, table):  # v1.00
     state = view.get('column_widths', {}) if isinstance(view, dict) else {}  # v1.00
     widths = state.get(table, {}) if isinstance(state, dict) else {}  # v1.00
     if not isinstance(widths, dict):return {}  # v1.00
-    return {field: width for field, width in widths.items() if field in COLUMN_IDS.get(table, ()) and type(width) is int and 40 <= width <= 4000}  # v1.00
+    # return {field: width for field, width in widths.items() if field in COLUMN_IDS.get(table, ()) and type(width) is int and 40 <= width <= 4000}  # v1.00  # v1.01 (entfallen)
+    return {field: math.floor(width + .5) for field, width in widths.items() if field in COLUMN_IDS.get(table, ()) and type(width) in (int, float) and math.isfinite(width) and 40 <= width <= 4000}  # v1.01
 
 
 def remember_column_widths(project, table, widths):  # v1.00
