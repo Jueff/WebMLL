@@ -1,8 +1,8 @@
-# Datei-Version: 6.52 (2026-12-21) - webmobaledlib.py
+# Datei-Version: 6.53 (2026-12-21) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.52
+# Version:        6.53
 # Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -607,6 +607,8 @@
 #   6.52  2026-12-21  Pull Requests 263, 265, 266 (Jueff): Nano/Mini-Bootloader beim Hochladen pruefen (M08 1.59), Erst-Firmware antwortet auf ~MLLINFO
 #                     (headless_esp32_ota 1.23, minimal_header bekommt die Programmversion), Typ-Spalte der Geraeteauswahl breiter (web_form_comport 1.62).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.52'
+#   6.53  2026-12-21  Pull Request 273 (Jueff): ESP32-Firmware beantwortet zwischen OTA-Ende und Neustart keine Anfragen ueber WLAN (Port 2323) mehr
+#                     (LEDs_AutoProg.ino OTAEnde 1.00, ESP32Extensions.h 1.03). Nur VERSION. Zeilen mit '# v6.53'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2505,7 +2507,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.49 (2026-12-20)"  # v6.49  # v6.50 (entfallen)
 # VERSION = "6.50 (2026-12-20)"  # v6.50  # v6.51 (entfallen)
 # VERSION = "6.51 (2026-12-20)"  # v6.51  # v6.52 (entfallen)
-VERSION = "6.52 (2026-12-21)"  # v6.52
+# VERSION = "6.52 (2026-12-21)"  # v6.52  # v6.53 (entfallen)
+VERSION = "6.53 (2026-12-21)"  # v6.53
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
