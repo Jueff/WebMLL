@@ -72,6 +72,10 @@ class SicherungsverteilerView:
                 ui.label(tr('Ist Zeile 2 leer, läuft unten die Farbanimation. Unten links steht Zeile 1, ohne Zeile 1 „{name}“.', name=data.DEFAULT_NAME2)).classes('text-caption text-grey-7')
                 self.fields['display_type'] = ui.select({key: tr(text) for key, text in data.DISPLAY_TYPES.items()}, label=tr('Displaytyp'), on_change=self.changed).props('outlined dense').classes('w-full')
                 ui.label(tr('Mit Pixelversatz: Passt das Bild nicht (am Rand versetzt), den anderen Displaytyp wählen.')).classes('text-caption text-grey-7')
+                self.fields['rotate_keys'] = ui.checkbox(tr('Display mit den Tasten drehen'), on_change=self.changed)
+                ui.label(tr('Taste hoch dreht das Display um 180 Grad, Taste runter zurück.')).classes('text-caption text-grey-7')
+                self.fields['screensaver'] = ui.checkbox(tr('Bildschirmschoner nach einer Minute'), on_change=self.changed)
+                ui.label(tr('Eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 schalten das Display wieder ein.')).classes('text-caption text-grey-7')
             with ui.card().classes('gap-2').style('min-width:320px'):
                 ui.label(tr('Grenzen und LEDs')).classes('text-subtitle1')
                 for key, label, tip in (('current_a', tr('Grenze 1 (A)'), tr('Bis hierher gilt der Bereich grün (5 V) oder blau (12 V).')),
@@ -93,7 +97,7 @@ class SicherungsverteilerView:
         """Werte in die Felder schreiben, ohne dass das Ändern der Felder wieder speichert"""
         self.building = True
         try:
-            for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type'):
+            for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type', 'rotate_keys', 'screensaver'):
                 self.fields[key].set_value(values[key])
             for group in ('led', 'typo'):
                 for key in data.COLOR_KEYS:
@@ -102,7 +106,7 @@ class SicherungsverteilerView:
             self.building = False
 
     def collect(self):
-        values = {key: self.fields[key].value for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type')}
+        values = {key: self.fields[key].value for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type', 'rotate_keys', 'screensaver')}
         values.update({group: {key: self.fields[(group, key)].value for key in data.COLOR_KEYS} for group in ('led', 'typo')})
         values['board'], values['port'] = self.values.get('board', ''), self.values.get('port', '')
         return values

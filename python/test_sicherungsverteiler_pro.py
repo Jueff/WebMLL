@@ -52,6 +52,11 @@ class DataTests(unittest.TestCase):
         values['typo']['c_mid'] = '#102030'
         files = H.generated_files(values)
         self.assertEqual(sorted(files), ['Colors.h', 'Name.h', 'Settings.h'])
+        for line in ('#define SV_ROTATE_KEYS 0', '#define SV_SCREENSAVER 0'):   # waehlbar, Vorgabe aus
+            self.assertIn(line, files['Settings.h'])
+        chosen = H.generated_files({'rotate_keys': True, 'screensaver': True})['Settings.h']
+        for line in ('#define SV_ROTATE_KEYS 1', '#define SV_SCREENSAVER 1'):
+            self.assertIn(line, chosen)
         self.assertIn('#define supply1 "12V Netzteil"', files['Name.h'])
         self.assertIn('#define supply2 "Anlage \\"Nord\\""', files['Name.h'])          # Anführungszeichen werden maskiert
         self.assertIn('#define color4 0x00FF10', files['Colors.h'])

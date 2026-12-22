@@ -38,6 +38,8 @@ COLOR_COMMENTS = ('bis Grenze 1 bei 12 V', 'bis Grenze 1 bei 5 V', 'zwischen den
 DEFAULTS = {
     'supply1': '', 'supply2': '',   # Zeile 1 und 2 ohne Vorgabe (leer)
     'display_type': 2,
+    'rotate_keys': False,   # Display mit den Tasten hoch/runter um 180 Grad drehen
+    'screensaver': False,   # Display nach einer Minute dunkel
     'current_a': 0.8, 'current_b': 1.2, 'currentfuse': -0.5,
     # LED-Farben (WS2812, bewusst schwach) und Schriftfarben des Displays, wie Colors.h des Beispiels
     'led': {'c_low12': '#000210', 'c_low5': '#000700', 'c_mid': '#070700', 'c_high': '#070000', 'c_fuse': '#FF0000'},
@@ -86,6 +88,8 @@ def normalize(values) -> dict:
         'supply1': _text(values.get('supply1', base['supply1']), 'Name Zeile 1'),
         'supply2': _text(values.get('supply2', base['supply2']), 'Name Zeile 2'),
         'display_type': _display_type(values.get('display_type', base['display_type'])),
+        'rotate_keys': bool(values.get('rotate_keys', base['rotate_keys'])),
+        'screensaver': bool(values.get('screensaver', base['screensaver'])),
         'current_a': _number(values.get('current_a', base['current_a']), 'Grenze 1'),
         'current_b': _number(values.get('current_b', base['current_b']), 'Grenze 2'),
         'currentfuse': _number(values.get('currentfuse', base['currentfuse']), 'Kurzschlussgrenze'),
@@ -142,7 +146,7 @@ def generated_files(values) -> dict:
                   f'#define supply1 {_c_string(s["supply1"])}\n#define supply2 {_c_string(s["supply2"])}\n',   # Zeile 2 leer lassen: Idle-Animation, die Firmware zeigt dann Zeile 1 oder MobaLedLib unten links
         'Colors.h': '\n'.join(colors) + '\n',
         'Settings.h': '// Erzeugt von webMobaLedLib (Reiter Sicherungsverteiler PRO). Nicht von Hand aendern.\n'
-                      f'#define SV_DISPLAY_TYPE {s["display_type"]}\n#define SV_IDLE_ANIMATION {idle}\n#define current_a {_number_text(s["current_a"])}\n'
+                      f'#define SV_DISPLAY_TYPE {s["display_type"]}\n#define SV_IDLE_ANIMATION {idle}\n#define SV_ROTATE_KEYS {int(s["rotate_keys"])}\n#define SV_SCREENSAVER {int(s["screensaver"])}\n#define current_a {_number_text(s["current_a"])}\n'
                       f'#define current_b {_number_text(s["current_b"])}\n#define currentfuse {_number_text(s["currentfuse"])}\n',
     }
 
