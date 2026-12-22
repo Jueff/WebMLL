@@ -1,11 +1,12 @@
-# Datei-Version: 1.10 (2026-12-17) - timeline_editor.py
+# Datei-Version: 1.11 (2026-12-22) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.10
-# Last Update: 2026-12-17
+# Version: 1.11
+# Last Update: 2026-12-22
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.11 2026-12-22 moosbewohner: Manuelles Viertelgeschwindigkeits-Häkchen entfernen; farbige Schritt-Pfeile, mittige Startmarken und lesbare Tabellen in beiden Dunkelmodi.
 #   1.10 2026-12-17 Harold Linke: Version 6.39: Einträge des Kontextmenüs der Goto-Zeile (Neuer Startpunkt, Sprungziel, Springen zu …, Sequenz beenden) laufen durch tr(); vorher standen sie mit dem Zeichen davor nie in der Sprache der Oberfläche.
 #   1.09 2026-12-11 moosbewohner: Verkürzte erste LED-Gruppe bei Start Grün/Blau; gemischte Darstellung per Kontextmenü und Ausnahmesymbole.
 #   1.08 2026-12-10 moosbewohner: Codeanzeige nach dem Speichern einer Checkbox-/Feldänderung erneut aktualisieren.
@@ -18,6 +19,9 @@
 #   1.02 2026-12-06 moosbewohner: Werte-Kontextmenü und LED-Farbauswahl schreiben RGB-Werte in die Tabelle.
 #   1.01 2026-12-04 moosbewohner: Bilder direkt unter der LED-Tabelle innerhalb desselben horizontalen Bildlaufs.
 #   1.00 2026-12-04 moosbewohner: Bereitgestellten Timeline-Editor v0.37 in WebMLL integriert.
+# Zwölf Rahmenfarben der Schritt-Kopfzeile, anschließend wiederholt.  # v1.11
+STEP_HEADER_COLORS = ('#FFE054', '#EF8733', '#EA3323', '#EA337F', '#EA33F7', '#7626F5', '#0000F5', '#377EF7', '#75FBFD', '#75FB8E', '#64D940', '#A1FC4E')  # v1.11
+
 from dataclasses import dataclass, field  # v1.00
 from enum import Enum, IntEnum  # v1.00
 from typing import List  # v1.00
@@ -127,6 +131,57 @@ EDITOR_CSS += '.mll-timeline-v37 .cardx .q-checkbox.flag{height:auto}.mll-timeli
 
 # Platzhalter wie #LED und #InCh sind gültige Studio-Syntax, keine C++-Fehler.  # v1.08
 EDITOR_CSS += '.mll-timeline-v37 .nicegui-code .err{border:none!important;outline:none!important;box-shadow:none!important}'  # v1.08
+
+# v1.11: Graue Kopfzeile mit farbig umrandeten Pfeilen; Menüs werden nicht abgeschnitten.
+EDITOR_CSS += """
+.mll-timeline-v37 .timelinebox .head{background:#808080;color:#ffffff}
+.mll-timeline-v37 .timelinebox .timeline-step-head{position:relative;isolation:isolate;background:transparent;border-right:0;overflow:visible}
+.mll-timeline-v37 .timeline-step-head::before,.mll-timeline-v37 .timeline-step-head::after{content:'';position:absolute;pointer-events:none;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%,9px 50%)}
+.mll-timeline-v37 .timeline-step-head::before{inset:0 -8px 0 0;background:var(--step-frame);z-index:-2}
+.mll-timeline-v37 .timeline-step-head::after{inset:2px -5px 2px 3px;background:#808080;z-index:-1}
+.mll-timeline-v37 .timeline-step-head[data-step-index='0']::before,.mll-timeline-v37 .timeline-step-head[data-step-index='0']::after{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
+.mll-timeline-v37 .timeline-step-head .q-label{position:relative;pointer-events:none}
+
+.mll-timeline-v37 .goto-vis{grid-template-rows:1fr 24px 1fr}
+.mll-timeline-v37 .goto-line{border-top:0;margin-top:0;height:24px;display:flex;align-items:center;justify-content:center;line-height:1}
+.mll-timeline-v37 .goto-line::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dotted #b3b6ba;pointer-events:none}
+.mll-timeline-v37 .play-mark,.mll-timeline-v37 .stop-mark{position:relative;top:0;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:24px;line-height:24px;background:#ffffff;color:#176a95}
+.mll-timeline-v37 .stop-mark{margin-left:1px}
+.mll-timeline-v37 .goto-top{align-self:center}
+.mll-timeline-v37 .goto-bottom{align-self:center;top:0}
+"""  # v1.11
+
+
+# Tabellenfarben folgen wie im Programm Generator der Option „Dunkel mit Tabelle“.  # v1.11
+EDITOR_CSS += """
+.mll-timeline-v37{--tl-table-bg:#ffffff;--tl-table-fg:#17191c;--tl-label-bg:#dfe7f1;--tl-goto-fg:#245b85;--tl-mark-bg:#ffffff;--tl-table-muted:#4e5660}
+body.body--dark .mll-timeline-v37{background:#272e38;color:#edf1f5;--line:#657382;--pale:#354252}
+body.body--dark .mll-timeline-v37 .cardx,body.body--dark .mll-timeline-v37 .resultbar,body.body--dark .mll-timeline-v37 .q-expansion-item{background:#29313d;color:#edf1f5}
+body.body--dark .mll-timeline-v37 .pattern-heading>.q-expansion-item__container>.q-item{background:#29313d;color:#edf1f5}
+body.body--dark .mll-timeline-v37 .flash,body.body--dark .mll-timeline-v37 .note,body.body--dark .mll-timeline-v37 .buildtag,body.body--dark .mll-timeline-v37 .text-grey-7{color:#c4cdd8!important}
+body.body--dark .mll-timeline-v37 .controlbar .q-btn{color:#90caf9}
+html.mll-grid-dark body.body--dark .mll-timeline-v37{--tl-table-bg:#29313d;--tl-table-fg:#edf1f5;--tl-label-bg:#354252;--tl-goto-fg:#90caf9;--tl-mark-bg:#29313d;--tl-table-muted:#c4cdd8}
+body.body--dark .mll-timeline-v37 .timelinebox,body.body--dark .mll-timeline-v37 .timeline-tools{background:var(--tl-table-bg);color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .timelinebox .rowlabel{background:var(--tl-label-bg);color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .duration-note{color:var(--tl-table-muted)}
+body.body--dark .mll-timeline-v37 .goto-space,body.body--dark .mll-timeline-v37 .goto-editor:focus-within{background:var(--tl-table-bg)}
+body.body--dark .mll-timeline-v37 .goto-space:hover{box-shadow:inset 0 0 0 1px #90caf9}
+body.body--dark .mll-timeline-v37 .goto-raw,body.body--dark .mll-timeline-v37 .goto-top,body.body--dark .mll-timeline-v37 .ground-mark{color:var(--tl-goto-fg)}
+body.body--dark .mll-timeline-v37 .play-mark,body.body--dark .mll-timeline-v37 .stop-mark{background:var(--tl-mark-bg);color:var(--tl-goto-fg)}
+body.body--dark .mll-timeline-v37 .timelinebox .q-field__native,body.body--dark .mll-timeline-v37 .timelinebox .q-field__input{color:var(--tl-table-fg);-webkit-text-fill-color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native,body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__input{color:var(--tl-table-fg)!important;-webkit-text-fill-color:var(--tl-table-fg)!important}
+body.body--dark .mll-timeline-v37 .goto-editor .q-field__native,body.body--dark .mll-timeline-v37 .goto-editor .q-field__input{color:var(--tl-goto-fg)!important;-webkit-text-fill-color:var(--tl-goto-fg)!important}
+body.body--dark .mll-timeline-v37 .designation-input .q-field__native,body.body--dark .mll-timeline-v37 .designation-input .q-field__input{color:var(--designation-fg)!important;-webkit-text-fill-color:var(--designation-fg)!important}
+body.body--dark .mll-timeline-v37 .duration-invalid .q-field__native{color:#9b1c1c!important;-webkit-text-fill-color:#9b1c1c!important}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native{text-shadow:0 1px 2px #000000}
+"""  # v1.11
+
+# Kräftigere Vorschaufarben nur bei dunkler Tabelle; gespeicherte RGB-/HSV-Werte bleiben unverändert.  # v1.11
+EDITOR_CSS += """
+html.mll-grid-dark body.body--dark .mll-timeline-v37{--tl-alpha-504:.86;--tl-alpha-378:.78;--tl-alpha-230:.34;--tl-main-opacity:.86;--tl-possible-opacity:.34}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-visual{filter:drop-shadow(0 0 .5px #dce5ef)}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native{text-shadow:-1px 0 1px #000000,1px 0 1px #000000,0 -1px 1px #000000,0 1px 1px #000000}
+"""  # v1.11
 
 class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
@@ -824,7 +879,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     def rgba(self, hex_color, alpha):  # v1.00
         color = self.normalize_hex(hex_color)  # v1.00
         r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))  # v1.00
-        return f'rgba({r},{g},{b},{alpha:.3f})'  # v1.00
+        # return f'rgba({r},{g},{b},{alpha:.3f})'  # v1.00  # v1.11 (entfallen)
+        return f'rgba({r},{g},{b},var(--tl-alpha-{round(alpha * 1000)},{alpha:.3f}))'  # v1.11
 
     def is_sequence_start(self, index):  # v1.00
         return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
@@ -912,7 +968,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         prior=0.0 if self.is_sequence_start(step) else self.visual_level(self.pattern.steps[step-1].values[group[2]])  # v1.05
         y1=100-current*100;y0=100-(prior if self.pattern.fade else current)*100  # v1.05
         background=f'linear-gradient(90deg,{begin} 0%,{end} 100%)' if self.pattern.fade else end  # v1.05
-        main=f'<div class="pattern-fill" style="background:{background};opacity:.504;clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05
+        # main=f'<div class="pattern-fill" style="background:{background};opacity:.504;clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05  # v1.11 (entfallen)
+        main=f'<div class="pattern-fill" style="background:{background};opacity:var(--tl-main-opacity,.504);clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05  # v1.11
         possible=''  # v1.05
         if self.pattern.fade and self.pattern.from_current and self.is_sequence_start(step):  # v1.05
             possible='<div class="pattern-fill x-possible" style="background:#808080;opacity:.46;clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.05
@@ -949,14 +1006,17 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             main_bg = self.rgba(base, 0.504 if self.pattern.fade else 0.378)  # v1.00
         if not self.pattern.fade:  # v1.00
             y = 100 - current * 100  # v1.00
-            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.378 if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+            # main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.378 if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{("var(--tl-main-opacity,.378)" if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         else:  # v1.00
             y0 = 100 - previous * 100  # v1.00
             y1 = 100 - current * 100  # v1.00
-            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.504 if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+            # main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.504 if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{("var(--tl-main-opacity,.504)" if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         possible = ''  # v1.00
         if self.pattern.from_current and self.is_sequence_start(step_index):  # v1.00
-            possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{(0.23 if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00
+            # possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{(0.23 if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{("var(--tl-possible-opacity,.23)" if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         return f"""<div class="pattern-visual{(' rgb-shared-visual' if group else '')}">{possible}{main}</div>"""  # v1.00
 
     def focus_cell_below(self, kind, row_index, col_index=None):  # v1.00
@@ -1061,7 +1121,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         state = 'flag child' + ('' if self.pattern.fade else ' dim')  # v1.00
         ui.checkbox('Vom aktuellen Wert beginnen', value=self.pattern.from_current, on_change=self.changed(lambda e: (setattr(self.pattern, 'from_current', bool(e.value)), self.result.refresh(), self.timeline.refresh()))).props('disable' if not self.pattern.fade else '').classes(state)  # v1.00
         ui.checkbox('Sanft beschleunigen und abbremsen', value=self.pattern.ease, on_change=self.changed(lambda e: (setattr(self.pattern, 'ease', bool(e.value)), self.result.refresh()))).props('disable' if not self.pattern.fade else '').classes(state).tooltip('Beginnt langsam, wird in der Mitte schneller und läuft am Ende weich aus.')  # v1.00
-        ui.checkbox('¼ Geschwindigkeit', value=self.pattern.slow, on_change=self.changed(lambda e: (setattr(self.pattern, 'slow', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
+#         ui.checkbox('¼ Geschwindigkeit', value=self.pattern.slow, on_change=self.changed(lambda e: (setattr(self.pattern, 'slow', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00  # v1.11 (entfallen)
         ui.checkbox('Schaltzustand umkehren', value=self.pattern.invert, on_change=self.changed(lambda e: (setattr(self.pattern, 'invert', bool(e.value)), self.result.refresh()))).classes('flag').tooltip('Kehrt die Wirkung des Steuereingangs um: Aus wird zu Ein und Ein wird zu Aus.')  # v1.00
         ui.checkbox('Abschaltung blockieren', value=self.pattern.no_off, on_change=self.changed(lambda e: (setattr(self.pattern, 'no_off', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
 
@@ -1261,7 +1321,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                 ui.label(tr('LED Nr.')).classes('cell head channel-head')  # v1.08
                 ui.label('Bezeichnung').classes('cell head channel-head')  # v1.00
                 for i in range(len(self.pattern.steps)):  # v1.00
-                    with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00
+#                     with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00  # v1.11 (entfallen)
+                    with ui.element('div').classes('cell head channel-head timeline-step-head').style(f'cursor:context-menu;--step-frame:{STEP_HEADER_COLORS[i % len(STEP_HEADER_COLORS)]}').props(f'data-step-index={i}') as column_header:  # v1.11
                         ui.label(str(i + 1))  # v1.00
                         with column_header:  # v1.00
                             self.column_context_menu(i)  # v1.00

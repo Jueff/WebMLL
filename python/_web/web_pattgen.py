@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-10) - web_pattgen.py
+# Datei-Version: 1.28 (2026-12-22) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.27
-# Last Update:    2026-12-10
+# Version:        1.28
+# Last Update:    2026-12-22
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
 #   1.00  2026-10-17  neu: Reiter Patterngenerator, Runde 1: Anzeige der Tabelle (Zellfarben, ausgeblendete Zeilen, Spaltenbreiten) und Blattreiter, noch ohne Bearbeiten
@@ -54,6 +55,7 @@ sind die Spalten in dieser Tabelle nicht verstellbar.
 from __future__ import annotations
 
 import asyncio  # v1.01
+from contextlib import asynccontextmanager  # v1.28
 import bisect  # v1.09
 import hashlib  # v1.12
 import json  # v1.01
@@ -393,7 +395,31 @@ class PatternView:
         self.show()
 
     # ------------------------------------------------------------------ Aktionen
-    async def action(self, fn, refresh="always"):  # v1.01
+    @asynccontextmanager  # v1.28
+    async def loading(self):  # v1.28
+        """Eine gemeinsame Anzeige bleibt auch über verschachtelte Ladevorgänge sichtbar."""  # v1.28
+        depth = getattr(self, '_loading_depth', 0)  # v1.28
+        if depth == 0:  # v1.28
+            with self.client:  # v1.28
+                self._loading_notice = ui.notification(tr('Bitte warten …'), spinner=True, timeout=None, close_button=False, position='center')  # v1.28
+        self._loading_depth = depth + 1  # v1.28
+        try:  # v1.28
+            await asyncio.sleep(0)  # v1.28: Anzeige vor Worker und Seitenaufbau senden.
+            yield  # v1.28
+        finally:  # v1.28
+            self._loading_depth -= 1  # v1.28
+            if self._loading_depth == 0:  # v1.28
+                self._loading_notice.dismiss()  # v1.28
+                self._loading_notice = None  # v1.28
+
+    async def action(self, fn, refresh="always"):  # v1.28
+        if self.busy:  # v1.28
+            return await self._action(fn, refresh)  # v1.28
+        async with self.loading():  # v1.28
+            return await self._action(fn, refresh)  # v1.28
+
+#     async def action(self, fn, refresh="always"):  # v1.01  # v1.28 (entfallen)
+    async def _action(self, fn, refresh="always"):  # v1.28
         """fn(ws) im Worker-Thread ausfuehren (Dialoge der Makros erscheinen waehrenddessen im Browser). refresh: always, auto (nur wenn sich das
         Blatt geaendert hat) oder never"""
         if self.busy:  # v1.01
@@ -663,7 +689,12 @@ class PatternView:
         web_dialogs.safe_delete(dlg)  # v1.07
         return bool(result)  # v1.07
 
-    async def goto_sheet(self, ws):  # v1.07
+    async def goto_sheet(self, ws):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._goto_sheet(ws)  # v1.28
+
+#     async def goto_sheet(self, ws):  # v1.07  # v1.28 (entfallen)
+    async def _goto_sheet(self, ws):  # v1.28
         """Blatt anzeigen (nach Laden und Loeschen): Reiter neu aufbauen, Blatt aktivieren, Tabelle senden"""  # v1.07
         self.ws = ws  # v1.07
         self._last_click = None  # v1.07
@@ -681,7 +712,12 @@ class PatternView:
         text = f"{len(added)} Seiten geladen" + (tr(', {anzahl} schon vorhanden (nicht noch einmal geladen)', anzahl=len(skipped)) if skipped else "")  # v1.19
         ui.notify(text, type="positive" if added else "warning")  # v1.07
 
-    async def load_selected(self, names, dlg):  # v1.07
+    async def load_selected(self, names, dlg):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._load_selected(names, dlg)  # v1.28
+
+#     async def load_selected(self, names, dlg):  # v1.07  # v1.28 (entfallen)
+    async def _load_selected(self, names, dlg):  # v1.28
         if not names:  # v1.07
             ui.notify("Bitte mindestens ein Beispiel auswählen.", type="warning")  # v1.07
             return  # v1.07
@@ -719,7 +755,12 @@ class PatternView:
             web_dialogs.safe_delete(selection)  # v1.27
             return selected  # v1.27
 
-    async def load_own_file(self, dlg):  # v1.07
+    async def load_own_file(self, dlg):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._load_own_file(dlg)  # v1.28
+
+#     async def load_own_file(self, dlg):  # v1.07  # v1.28 (entfallen)
+    async def _load_own_file(self, dlg):  # v1.28
         dlg.close()  # v1.07
         result = {}  # v1.07
 

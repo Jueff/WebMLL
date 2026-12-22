@@ -1,11 +1,12 @@
-# Datei-Version: 1.05 (2026-12-17) - test_timeline_toolbar.py
+# Datei-Version: 1.06 (2026-12-22) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.05
-# Last Update: 2026-12-17
+# Version: 1.06
+# Last Update: 2026-12-22
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.06 2026-12-22 Schutz von Main mit erlaubter Mehrfachauswahl anderer Timelines prüfen.
 #   1.05 2026-12-17 Harold Linke: Version 6.42: Knopf Multiplexer (Pull Request 216) am Ende der Werkzeugleiste erwartet. Zeilen mit '# v1.05'
 #   1.04 2026-12-10 moosbewohner: Mehrfachlöschung schützt Hilfsblätter und nicht ausgewählte Timelines; Abbruch prüfen. Neue Einzelicons für Übertragen und Abrufen prüfen. Beispiele-Knopf und neue unveränderte Anwendericons prüfen. Dateiimport/-export neben Neuer Timeline und Platzhaltericons prüfen.
 #   1.03 2026-12-04 moosbewohner: Regression der ungültigen Auswahl auf Blattreiter umstellen.
@@ -76,8 +77,10 @@ class DeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.00
 
     async def test_main_and_helpers_are_protected(self):  # v1.00
         view=self.make_view();view.page.is_data_sheet.return_value=False  # v1.00
+        view.choose_delete_timelines=Mock()  # v1.06
         await delete_method()(view)  # v1.00
         view.confirm_timeline_delete.assert_not_awaited();view.page.delete_sheet.assert_not_called()  # v1.04
+        view.choose_delete_timelines.assert_called_once_with()  # v1.06
 
     async def test_confirmed_delete_uses_original_sheet_function(self):  # v1.00
         view=self.make_view();target=view.ws  # v1.00
