@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-11) - test_quit_unchanged.py
+# Datei-Version: 1.01 (2026-12-20) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.00
-# Last Update:    2026-12-11
+# Version:        1.01
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-20  finish_quit fragt den Zugzielanzeiger (webmobaledlib 6.47, Pull Request 247): Ersatz zugziel_state im Namensraum. Zeile mit '# v1.01'
 #   1.00  2026-12-11  Neu: Beenden ohne Rückfrage, wenn seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geändert wurde (webmobaledlib: nothing_to_save, finish_quit, sig_clean); Raspberry Pi neu starten / herunterfahren: ohne Frage nach dem Speichern
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_quit_unchanged.py
@@ -130,7 +131,8 @@ class Env:
                    "notify_other_clients": lambda kind, saved, lang: self.notified.append((kind, saved)),
                    "safe_shutdown": lambda: self.shutdown.append(True), "tr": lambda text, **k: text.format(**k) if k else text,
                    "sudo_allows": lambda action: self.sudo_ok, "systemctl_path": lambda: "systemctl",
-                   "subprocess": types.SimpleNamespace(Popen=lambda cmd: self.popen.append(cmd))}
+                   "subprocess": types.SimpleNamespace(Popen=lambda cmd: self.popen.append(cmd)),
+                   "zugziel_state": {"view": None}}  # v1.01: webmobaledlib 6.47 (Zugzielanzeiger)
         for text in src.values():
             exec(text, self.ns)
 

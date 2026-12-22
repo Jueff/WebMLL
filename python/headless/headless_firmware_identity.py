@@ -1,0 +1,53 @@
+# Datei-Version: 1.00 (2026-12-17)
+# Name: headless_firmware_identity.py
+# Path: headless/headless_firmware_identity.py
+# Version: 1.00
+# Last Update: 2026-12-17
+# Author: moosbewohner
+# Licence: LGPL V2.1
+# History of Change:
+#   1.00 2026-12-17 Gerätetyp vor Firmware-Übertragung über bestehende Studio-Protokolle prüfen.
+"""Typprüfung ohne eigene serielle Transportlogik; alte Firmware bleibt aktualisierbar."""  # v1.00
+
+
+def query_usb(port):  # v1.00
+    from proggen import M07_COM_Port_New as protocol  # v1.00
+    config, info = protocol.Query_Info(str(port), 'esp32', Timeout=0.6)  # v1.00
+    if info and info.get('type'):  # v1.00
+        return str(info['type']).strip().upper()  # v1.00
+    return 'LICHTMASCHINE' if config is not None else ''  # v1.00
+
+
+def query_wlan(host, password):  # v1.00
+    from headless.headless_dyn_config import TcpLink, DynConfigError  # v1.00
+    from proggen.M07_COM_Port_New import _Kv  # v1.00
+    link = None  # v1.00
+    try:  # v1.00
+        link = TcpLink(host, password, timeout=1.5)  # v1.00
+        link.ser.write(b'~MLLINFO\n')  # v1.00
+        # Der bestehende Gerätekanal ist nach dem HMAC-Handshake authentifiziert.  # v1.00
+        import time  # v1.00
+        end = time.monotonic() + 1.5  # v1.00
+        while time.monotonic() < end:  # v1.00
+            line = link.ser.read_until(timeout=min(0.3, max(0.01, end-time.monotonic())))  # v1.00
+            info = _Kv(line.decode('utf-8', errors='replace'), '~MLLINFO ')  # v1.00
+            if info and info.get('type'):  # v1.00
+                return str(info['type']).strip().upper()  # v1.00
+        return ''  # v1.00
+    except (OSError, DynConfigError):  # v1.00
+        return ''  # v1.00: Alte OTA-Firmware hat noch keinen Gerätekanal.
+    finally:  # v1.00
+        if link is not None:  # v1.00
+            link.close()  # v1.00
+
+
+def ensure_target(target, expected, *, wlan=False, password='', report=None):  # v1.00
+    actual = query_wlan(target, password) if wlan else query_usb(target)  # v1.00
+    if actual and actual != expected:  # v1.00
+        if expected == 'ZUGZIELANZEIGER':  # v1.00
+            raise ValueError('Übertragung gesperrt: Das Zielgerät ist kein Zugzielanzeiger. Bitte das richtige Gerät auswählen.')  # v1.00
+        raise ValueError('Übertragung gesperrt: Das Zielgerät ist keine LichtMaschine. Bitte das richtige Gerät auswählen.')  # v1.00
+    if report is not None:  # v1.00
+        from _web.web_i18n import tr  # v1.00
+        report(tr('Gerätekennung bestätigt: {type}', type=actual) if actual else tr('Keine Gerätekennung verfügbar. Erstinstallation oder ältere Firmware; der Gerätetyp kann nicht geprüft werden.'))  # v1.00
+    return actual  # v1.00

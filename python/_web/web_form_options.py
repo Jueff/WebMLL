@@ -1,12 +1,14 @@
-# Datei-Version: 1.99 (2026-12-17) - web_form_options.py
+# Datei-Version: 1.101 (2026-12-21) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.99
-# Last Update:    2026-12-17
+# Version:        1.101
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.101 2026-12-21  Die Erkennung haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18, devices.detect entfaellt): device_groups gruppiert nach der Gruppe der Plattform (Uno gehoert zur Gruppe AM328, die Menuegruppen bleiben wie vorher), detect_sets_for_main liefert die Plattformen der LichtMaschinen mit dem Haupttyp. Zeilen mit '# v1.101'
+#   1.100 2026-12-20  Knopf Erkennen (Board und USB Port erkennen): ein Uno bleibt immer ein Uno, auch bei 57600 Baud. Knopf Suchen trennt vorher eine bestehende Verbindung (Bootloader wird sonst nicht abgefragt). Gemeinsame Funktion _web_disconnect. Zeilen mit '# v1.100'
 #   1.99  2026-12-17  Version 6.39: Fenster Erweiterungen: die Zusatzhardware (zum Beispiel IR-Empfänger) wird uebersetzt; Namen und Beschreibungen der bekannten Erweiterungen stehen jetzt im Katalog. Zeilen mit '# v1.99'
 #   1.98  2026-12-16  Neu: device_list (alle Eintraege von device_groups als flache Liste) und store_sheet_device (key der LichtMaschine im Blatt speichern), fuer die Geraeteauswahl (web_form_comport 1.61); device_entry und der Wechsel des Haupttyps nutzen sie. Zeilen mit '# v1.98'
 #   1.97  2026-12-14  LichtMaschine Pro mit ESP32-S3: Board und USB Port erkennen stellt bei einem Anschluss mit ESP32-S3 (USB-Kennung 303A) BOARD_ESP32S3 ein; ein eingestellter ESP32-S3 bleibt bei unbekanntem Chip erhalten. Zeilen mit '# v1.97'
@@ -255,11 +257,14 @@ def device_groups(base_dir=None):  # v1.80
     from _web import web_startpage as SP  # v1.80
     base = base_dir or SP._own_base_dir()  # v1.80
     groups = {}  # v1.80: Plattform -> Eintraege
+    gmap = SP.group_map(base)  # v1.101: Plattform (klein) -> Gruppe (Uno -> AM328)
     prio = {}  # v1.83: key -> sortPriority der Lichtmaschine
     for m in SP.load_machines(base):  # v1.80
         main = BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower())  # v1.80
         if main:  # v1.80
-            groups.setdefault(str(m.get("platform", "")).strip() or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80
+            # groups.setdefault(str(m.get("platform", "")).strip() or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80  # v1.101 (entfallen)
+            plat_ = str(m.get("platform", "")).strip()  # v1.101
+            groups.setdefault(gmap.get(plat_.lower(), plat_) or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80  # v1.101: Gruppe der Plattform
             prio[m["key"]] = SP.sort_priority(m.get("sortPriority"))  # v1.83
     if not any(main == "Uno" for items in groups.values() for _k, _n, main in items):  # v1.80
         groups.setdefault("AM328", []).append(UNO_DEVICE)  # v1.80
@@ -312,10 +317,12 @@ def sheet_device(groups, main_type, stored_key, defaults=()):  # v1.80  # v1.81:
 
 
 def detect_sets_for_main(main_type, base_dir=None):  # v1.88
-    """Regel-Sets (devices.detect, klein) der LichtMaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine einen Verweis hat"""  # v1.88  # v5.74
+    """Regel-Sets (Plattformen devices.platform, klein) der LichtMaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine eine Plattform hat"""  # v1.88  # v5.74  # v1.101
     from _web import web_startpage as SP  # v1.88
-    return {str(m.get("detect", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88
-            if str(m.get("detect", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88
+    # return {str(m.get("detect", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88  # v1.101 (entfallen)
+    #         if str(m.get("detect", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88  # v1.101 (entfallen)
+    return {str(m.get("platform", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88  # v1.101: Plattform statt detect
+            if str(m.get("platform", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88  # v1.101
 
 
 def sheet_device_key(board_typ, buildopt, stored_key, M02):  # v1.85
@@ -1542,15 +1549,18 @@ def make_class(Base):
                 vals["protocol"] = old_pid  # v1.68
                 P01.MsgBox(tr("Das Protokoll konnte nicht umgestellt werden: {ex}", ex=ex), vbCritical, tr("Protokoll umstellen"))  # v1.68
 
+        def _web_disconnect(self):  # v1.100: eine bestehende Verbindung des Programms trennen (Anschluss wird frei)
+            try:  # v1.100
+                import mlpyproggen.Prog_Generator as PG  # v1.100
+                if PG.global_controller.is_connection_open():  # v1.100
+                    PG.global_controller.disconnect()  # v1.100
+            except Exception:                                  # noqa: BLE001  # v1.100
+                logger.debug("Verbindung nicht getrennt", exc_info=True)  # v1.100
+
         def _web_board_changed(self, left, keep_port=False):  # v1.23  # v1.49: keep_port
             """Der Arduino-Typ wurde gewechselt: eine bestehende serielle Verbindung trennen und den gewaehlten COM Port zuruecksetzen. Beim naechsten Setup uebertragen startet dann
             die Port-Erkennung (port_is_available(' ') ist falsch) und es kommt nicht die Meldung 'Es ist kein ... an COM ... angeschlossen'."""  # v1.23
-            try:  # v1.23
-                import mlpyproggen.Prog_Generator as PG  # v1.23
-                if PG.global_controller.is_connection_open():  # v1.23
-                    PG.global_controller.disconnect()  # v1.23
-            except Exception:                                  # noqa: BLE001  # v1.23
-                logger.debug("Trennen beim Typwechsel fehlgeschlagen", exc_info=True)  # v1.23
+            self._web_disconnect()  # v1.23  # v1.100: gemeinsame Funktion
             try:  # v1.23
                 if keep_port:  # v1.49
                     return  # v1.49
@@ -1566,12 +1576,7 @@ def make_class(Base):
             import re  # v1.26
             import proggen.M07_COM_Port as M07  # v1.25
             import proggen.M08_ARDUINO as M08  # v1.25
-            try:  # v1.25: eine bestehende Verbindung des Programms belegt den Anschluss
-                import mlpyproggen.Prog_Generator as PG  # v1.25
-                if PG.global_controller.is_connection_open():  # v1.25
-                    PG.global_controller.disconnect()  # v1.25
-            except Exception:                                  # noqa: BLE001  # v1.25
-                logger.debug("Trennen vor dem Erkennen fehlgeschlagen", exc_info=True)  # v1.25
+            self._web_disconnect()  # v1.25 (eine bestehende Verbindung belegt den Anschluss)  # v1.100: gemeinsame Funktion
             cands = []  # v1.26: [(Anschluss, Typ)]
             try:  # v1.26
                 import serial_transport as _ST  # v1.26  # Testordner: eine Quelle der Anschlussliste
@@ -1643,6 +1648,8 @@ def make_class(Base):
                     new_board = M08.Get_New_Board_Type(_fw, _sig)  # v1.37
                 else:  # v1.27: Bootloader antwortet nicht: das Formular zeigt trotzdem den Anschluss; das Board bleibt unveraendert
                     new_board = None  # v1.27
+                if new_board and M02.BOARD_UNO_NORM in str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL if left else M25.BUILDOpRCOL).Value):  # v1.100: ein Uno bleibt immer ein Uno (nie ein Nano)
+                    new_board = M02.BOARD_UNO_NORM  # v1.100
             if new_board:  # v1.27
                 M28pio.Change_Board_Typ(left, new_board)  # v1.25
                 try:  # v1.35: auch die Auswahl des Formulars setzen. Sonst liest USB Port erkennen die alte Auswahl und ueberschreibt das erkannte Board (Issue 13)
@@ -1923,6 +1930,8 @@ def make_class(Base):
                 if handler == "__Pico_Udev_Button_Click":                 # gibt es nur im Web, nur unter Linux  # v1.05
                     self._web_pico_udev()  # v1.05
                     continue  # v1.04
+                if handler == "__Detect_LED_Port_Button_Click":  # v1.100: vor der Geraeteauswahl (Knopf Suchen) trennen, sonst ist der Anschluss belegt und der Bootloader wird nicht abgefragt
+                    self._web_disconnect()  # v1.100
                 try:
                     getattr(self, PFX + handler)()
                 except Exception as ex:                                  # noqa: BLE001

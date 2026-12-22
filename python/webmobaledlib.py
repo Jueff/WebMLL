@@ -1,9 +1,9 @@
-# Datei-Version: 6.46 (2026-12-19) - webmobaledlib.py
+# Datei-Version: 6.54 (2026-12-22) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.46
-# Last Update:    2026-12-19
+# Version:        6.54
+# Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -591,6 +591,26 @@
 #                     Meldung (M42_Dyn_Config 1.20, headless_dyn_config 1.13); OTA-Fortschritt am LichtMaschine-Display (ESP32Extensions.h 1.02, U8G2UserInterface.h 1.3,
 #                     UserInterface.h/.cpp 1.01); Installer warnen bei Python 3.10 (install_windows 1.17, install_linux 1.13, install_mac 1.17, install_pi 1.15).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.46'
+#   6.47  2026-12-20  Pull Requests 246, 248-250 von Jueff und 247 von moosbewohner: Simulator-Pruefung bei Testtasten ohne Build-Check (M39_Simulator 1.17);
+#                     Protokoll Steuerleitungen ohne ESP32-Hinweis (serial_transport 1.04); Bild fuer Sound/Servo in der Geraeteauswahl (Lichtmaschinen_prop.json 1.17);
+#                     optionaler Reiter Zugzielanzeiger (web_zugziel, headless_zugziel*, Firmware unter zugzielanzeiger/, Einstellung ShowZugzielanzeiger, Menue Werkzeuge),
+#                     Geraetekennung vor ESP32-Upload (headless_firmware_identity 1.00, M08_ARDUINO 1.57, headless_esp32_ota 1.22); Doppelklick und Leertaste nur in der
+#                     Tabelle des Programm Generators (Klasse mll-proggen-grid). VERSION und REQUIRED_FILES. Zeilen mit '# v6.47'
+#   6.48  2026-12-20  Neue Symbole der Knoepfe Setup uebertragen und Setup simulieren im Programm Generator (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png;
+#                     Harold, gleiche Groesse 214 x 164, keine Codeaenderung). VERSION. Zeilen mit '# v6.48'
+#   6.49  2026-12-20  Issue 254: neue Versionen der Extensions P_Schedule 0.34 (P_ScheduleMLX) und P_ScheduleDuo 0.27 (P_ScheduleDuoMLX) unter libraries/
+#                     (von Harold getestet); "simulator": true in P_ScheduleDuoMLX/MobaLedLib.properties wieder eingetragen. VERSION. Zeilen mit '# v6.49'
+#   6.50  2026-12-20  Pull Request 260 (moosbewohner): Zugzielanzeiger-Firmware liess sich unter Linux nicht kompilieren (Include Wstring.h statt WString.h in
+#                     zugzielanzeiger/firmware/src/Dprintf.h 1.01). VERSION und REQUIRED_FILES. Zeilen mit '# v6.50'
+#   6.51  2026-12-20  OTA-Upload per WLAN: Fehlerzeile von espota ('Error Uploading') und 'OTA-Upload fehlgeschlagen.' stehen jetzt in der Logdatei
+#                     (M08_ARDUINO 1.58, Zeilenende nach der espota-Ausgabe; Log eines Testers am Raspberry Pi). VERSION und REQUIRED_FILES. Zeilen mit '# v6.51'
+#   6.52  2026-12-21  Pull Requests 263, 265, 266 (Jueff): Nano/Mini-Bootloader beim Hochladen pruefen (M08 1.59), Erst-Firmware antwortet auf ~MLLINFO
+#                     (headless_esp32_ota 1.23, minimal_header bekommt die Programmversion), Typ-Spalte der Geraeteauswahl breiter (web_form_comport 1.62).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.52'
+#   6.53  2026-12-21  Pull Request 273 (Jueff): ESP32-Firmware beantwortet zwischen OTA-Ende und Neustart keine Anfragen ueber WLAN (Port 2323) mehr
+#                     (LEDs_AutoProg.ino OTAEnde 1.00, ESP32Extensions.h 1.03). Nur VERSION. Zeilen mit '# v6.53'
+#   6.54  2026-12-22  Meldung 'Hochladen fehlgeschlagen' beim ESP32: nennt weitere ESP32-Anschluesse und die Taste BOOT, wenn am Anschluss kein ESP32 antwortet
+#                     (M08_ARDUINO 1.60, Web_Languages.csv; Meldung aus dem Forum). VERSION und REQUIRED_FILES. Zeilen mit '# v6.54'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1041,6 +1061,15 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_ansi.py": "1.01", "_web/web_log.py": "1.21", "_web/web_serial.py": "1.46", "ExcelAPI/XLA_Application.py": "1.28", "headless/headless_esp32_ota.py": "1.21",  # v6.45 (Pull Requests 228, 229, 231, 235)
     "proggen/M42_Dyn_Config.py": "1.20", "headless/headless_dyn_config.py": "1.13",  # v6.46 (Issue 239: MLLCFG not supported nicht wiederholen)
     "install/install_windows.bat": "1.17", "install/install_linux.sh": "1.13", "install/install_mac.command": "1.17", "pi/install_pi.sh": "1.15",  # v6.46 (Issue 237: Warnung bei Python 3.10)
+    "proggen/M39_Simulator.py": "1.17", "serial_transport.py": "1.04",  # v6.47 (Pull Requests 246, 248)
+    "_web/web_tabs.py": "1.49", "_web/web_zugziel.py": "1.00", "_web/web_zugziel_tools.py": "1.00", "_web/web_zugziel_messages.py": "1.00",  # v6.47 (Pull Request 247, Zugzielanzeiger)
+    "headless/headless_zugziel.py": "1.00", "headless/headless_zugziel_device.py": "1.00", "headless/headless_zugziel_stations.py": "1.00",  # v6.47 (Pull Request 247)
+    "headless/headless_firmware_identity.py": "1.00", "proggen/M08_ARDUINO.py": "1.57", "headless/headless_esp32_ota.py": "1.22",  # v6.47 (Pull Request 247)
+    "zugzielanzeiger/firmware/src/Dprintf.h": "1.01",  # v6.50 (Pull Request 260, WString.h unter Linux)
+    "proggen/M08_ARDUINO.py": "1.58",  # v6.51 (OTA-Fehlerzeile in der Logdatei)
+    "proggen/M08_ARDUINO.py": "1.59", "_web/web_form_options.py": "1.100", "_web/web_tabs.py": "1.50",  # v6.52 (Pull Request 263, Bootloader Nano/Mini)
+    "headless/headless_esp32_ota.py": "1.23", "_web/web_form_comport.py": "1.62",  # v6.52 (Pull Requests 265, 266)
+    "proggen/M08_ARDUINO.py": "1.60",  # v6.54 (Hinweise, wenn kein ESP32 antwortet)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2475,7 +2504,15 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.43 (2026-12-18)"  # v6.43  # v6.44 (entfallen)
 # VERSION = "6.44 (2026-12-18)"  # v6.44  # v6.45 (entfallen)
 # VERSION = "6.45 (2026-12-19)"  # v6.45  # v6.46 (entfallen)
-VERSION = "6.46 (2026-12-19)"  # v6.46
+# VERSION = "6.46 (2026-12-19)"  # v6.46  # v6.47 (entfallen)
+# VERSION = "6.47 (2026-12-20)"  # v6.47  # v6.48 (entfallen)
+# VERSION = "6.48 (2026-12-20)"  # v6.48  # v6.49 (entfallen)
+# VERSION = "6.49 (2026-12-20)"  # v6.49  # v6.50 (entfallen)
+# VERSION = "6.50 (2026-12-20)"  # v6.50  # v6.51 (entfallen)
+# VERSION = "6.51 (2026-12-20)"  # v6.51  # v6.52 (entfallen)
+# VERSION = "6.52 (2026-12-21)"  # v6.52  # v6.53 (entfallen)
+# VERSION = "6.53 (2026-12-21)"  # v6.53  # v6.54 (entfallen)
+VERSION = "6.54 (2026-12-22)"  # v6.54
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -3008,7 +3045,8 @@ document.addEventListener('dblclick', function (e) {
   if (!d) return;   // v3.71
   // if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73 (entfallen: steht hinter der Spalte, im Symbol zaehlt Umschalt nicht)
   const cell = e.target && e.target.closest ? e.target.closest('.ag-cell') : null;
-  if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen
+  // if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen  // v6.47 (entfallen)
+  if (!cell || !cell.closest('.mll-proggen-grid') || cell.classList.contains('ag-cell-inline-editing')) return; // v6.47 (Pull Request 247): nur die Tabelle des Programm Generators, im Editor selbst nichts abfangen
   const col = cell.getAttribute('col-id');
   // if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73 (entfallen)
   const isIcon = !!col && col === d.iconCol;   // v5.73: Doppelklick auf das Makro-Symbol: gleich der Dialog des Makros (immer, auch mit Umschalt)
@@ -3032,7 +3070,8 @@ document.addEventListener('keydown', function (e) {
   if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   if (document.querySelector('.q-dialog')) return;
   const cell = e.target;
-  if (!cell || !cell.classList || !cell.classList.contains('ag-cell') || cell.classList.contains('ag-cell-inline-editing')) return;
+  // if (!cell || !cell.classList || !cell.classList.contains('ag-cell') || cell.classList.contains('ag-cell-inline-editing')) return;  // v6.47 (entfallen)
+  if (!cell || !cell.classList || !cell.classList.contains('ag-cell') || !cell.closest('.mll-proggen-grid') || cell.classList.contains('ag-cell-inline-editing')) return; // v6.47 (Pull Request 247): andere Editoren nicht abfangen
   const col = cell.getAttribute('col-id');
   const row = cell.closest('.ag-row');
   const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
@@ -3299,6 +3338,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         z21_tab = ui.tab("z21", label="Z21 Simulator")  # v2.05
         # ui.tab("mon", label="Serial Monitor")  # v5.53 (entfallen)
         ui.tab("mon", label="Serieller Monitor")  # v5.53
+        zugziel_tab = ui.tab("zugziel", label=tr("Zugzielanzeiger"))  # v6.47
+        sv_tab = ui.tab("sicherungsverteiler", label=tr("Sicherungsverteiler PRO"))  # v6.55: ACS712 mit Display (ATMEGA), nur mit der Einstellung ShowSicherungsverteilerPro
         platform_tab = ui.tab("platform", label="Plattform Parameter")  # v6.36: Anzeige der Tabelle Platform_Parameters.csv, nur mit der Einstellung ShowPlatformParams, nicht im Anfänger Modus
         # ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51 (entfallen: Reiter ohne Kopf, Aufruf ueber die Optionen / Hardware Optionen)
         # ui.tab("config", label="Programm Einstellungen")  # v4.51 (entfallen: Aufruf ueber das Menue Einstellungen)
@@ -3312,7 +3353,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
 #     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47 (entfallen)
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.55 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab, "sicherungsverteiler": sv_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.55
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -3328,6 +3371,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             element.set_visibility(on)  # v1.96
             if not on and tabs.value == tab_key:  # v1.96
                 tabs.set_value("pg")  # v1.96
+        toggle = menu_elems.get('zugziel_toggle')  # v6.47
+        if toggle is not None:  # v6.47
+            toggle.default_slot.children[0].set_text(tr('Zugzielanzeiger ausblenden') if web_tabs.tab_enabled('zugziel', ctrl) else tr('Zugzielanzeiger anzeigen'))  # v6.47
     apply_optional_tabs()  # v1.96
     pg_container = ui.column().classes("w-full gap-2 mll-pg").style("flex: 1 1 0; min-height: 0; flex-wrap: nowrap")
     pg_container.__enter__()                     # alles bis "pg_container.__exit__" gehoert zur Karte Programm Generator
@@ -3575,6 +3621,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         await finish_quit(choice)  # v6.22
 
     async def finish_quit(choice):  # v6.22: Beenden nach der Wahl im Dialog oder ohne Rueckfrage (unveraenderter Stand)
+        zugziel_view = zugziel_state.get('view')  # v6.47
+        if zugziel_view is not None:  # v6.47
+            if zugziel_view.building:  # v6.47
+                ui.notify(tr('Es läuft noch ein Vorgang. Bitte warten.'), type='warning')  # v6.47
+                return  # v6.47
+            if choice == 'save' and not await zugziel_view.save():  # v6.47
+                return  # v6.47
         _close_lang = _current_language_number()                      # vor dem Schliessen merken: danach liefert das Programm Deutsch  # v2.46
         if not close_session(choice == "save"):
             return
@@ -4254,7 +4307,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     }
     if ROW_HEIGHT_FIXED:
         grid_options["rowHeight"] = 22                             # Grundhoehe der Zeilen (sonst schaetzt AG Grid 42 px je Zeile)
-    grid = ui.aggrid(grid_options).classes("w-full").style(
+    # grid = ui.aggrid(grid_options).classes("w-full").style(  # v6.47 (entfallen)
+    grid = ui.aggrid(grid_options).classes("w-full mll-proggen-grid").style(  # v6.47: Klasse mll-proggen-grid fuer Doppelklick und Leertaste (Pull Request 247)
         "position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: 100%")
     grid.move(grid_wrap)
     mark("Tabelle angelegt")
@@ -6761,6 +6815,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             web_macro_tree.clear_forced()  # v5.73
 
     async def on_dblmacro(e):
+        if tabs.value != "pg":return  # v6.47: Keine ProgGenerator-Dialoge aus anderen Editoren öffnen.
         # """Doppelklick auf Name oder Beleuchtung (nur mit dem Schalter in den Programm Einstellungen): wie in Excel die Makroauswahl"""  # v3.71 (entfallen)
         """Doppelklick auf Typ, Name oder Beleuchtung."""  # v3.71
         a = e.args or {}
@@ -7650,6 +7705,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         _AUTOSAVE["running"] = state["busy"] = True
         try:
+            zza_view = zugziel_state.get('view') if tabs.value == 'zugziel' else None  # v6.47
+            if zza_view is not None:  # v6.47
+                if zza_view.building:  # v6.47
+                    ui.notify(tr('Es läuft noch ein Vorgang. Bitte warten.'), type='warning')  # v6.47
+                    return  # v6.47
+                if not await zza_view.save():return  # v6.47
             def work():
                 sync_all_sheets()
                 ctrl.SaveConfigData()
@@ -8651,7 +8712,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     with open(header, "rb") as handle:
                         saved = handle.read()
                 with open(header, "w", encoding="utf-8", newline="\n") as handle:  # nur fuer diesen Build; danach wird die eigene Konfiguration wiederhergestellt
-                    handle.write(headless_esp32_ota.minimal_header())
+                    # handle.write(headless_esp32_ota.minimal_header())  # v6.52 (entfallen)
+                    handle.write(headless_esp32_ota.minimal_header(VERSION.split()[0]))  # v6.52: Version fuer die Antwort auf ~MLLINFO
                 log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))
                 pio = None
                 if ota_options.Is_PlatformIO():
@@ -8935,6 +8997,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     from _web import web_arbeitsbereich  # v6.24
     web_arbeitsbereich.install(settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24
 
+    def toggle_zugziel():  # v6.47
+        from _web import web_tabs  # v6.47
+        ctrl.setConfigData('ShowZugzielanzeiger', '0' if web_tabs.is_enabled(ctrl.getConfigData('ShowZugzielanzeiger')) else '1')  # v6.47
+        ctrl.SaveConfigData()  # v6.47
+        apply_optional_tabs()  # v6.47
+
     MENU = {
         "Datei": [
             ("Speichern (Strg+S)", permanent_save),  # v4.38 (Issue 49)
@@ -8993,6 +9061,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Einstellungen übernehmen …", import_settings),  # v4.24  # v4.51 (aus dem Menue Datei)
         ],
         "Werkzeuge": [  # v5.49 (Issue 75, Juergen): Datenuebertragung, Firmware und Wartung stehen nicht mehr in den Einstellungen und Hardware Optionen; im Anfaenger Modus ausgeblendet
+            ("Zugzielanzeiger anzeigen", toggle_zugziel, "zugziel_toggle"),  # v6.47
             ("Datenübertragung", lambda: __import__("_web.web_table_sync", fromlist=["open_dialog"]).open_dialog(on_changed=refresh_after_transfer)),  # v4.89 (Pull Request 57)  # v5.49 (aus dem Menue Einstellungen)
             ("Firmware installieren …", open_firmware_install),  # v5.49
             ("ESP32-Firmware über WLAN hochladen …", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)),  # v5.49 (auch im Reiter WLAN (OTA))
@@ -9087,6 +9156,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     toolbar_icons = []                                 # Symbole der Funktionsknoepfe (Groesse aus PGIconSize)
     toolbar_labels = []                                # Beschriftungen der Funktionsknoepfe (Schriftgroesse folgt der Groesse der Symbole)  # v2.68
+    sv_state = {'view': None}                          # Reiter Sicherungsverteiler PRO (seine Werkzeugleiste folgt der Groesse der Symbole, siehe apply_icon_size)  # v6.55
 
     def refocus_table():  # v6.33
         """Nach einem Befehl der Werkzeugleiste: Tastaturfokus zurueck in die zuletzt benutzte Zelle (Issue 187: sonst wirkt die Leertaste nicht auf die Zeilen)"""  # v6.33
@@ -9095,11 +9165,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def apply_icon_size():
         px = int(round(TOOLBAR_ICON_PX * icon_scale(ctrl)))
         # for img in toolbar_icons:  # v3.20 (entfallen)
-        for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides
-            img.style(f"width: {px}px")
+        # for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides  # v6.55 (entfallen)
+            # img.style(f"width: {px}px")  # v6.55 (entfallen)
+        web_toolbar.apply_size(toolbar_icons + view_toggle.images, toolbar_labels + view_toggle.labels, px)  # v6.55: gemeinsame Funktion (auch Sicherungsverteiler PRO); Symbole des Umschalters Tabelle, Grafik, Beides inbegriffen
+        if sv_state.get('view') is not None:  # v6.55
+            sv_state['view'].toolbar.apply()  # v6.55
         # for lbl in toolbar_labels:  # v2.68 (v3.20 entfallen)
-        for lbl in toolbar_labels + view_toggle.labels:  # v3.20
-            lbl.style(f"font-size: {web_toolbar.label_px(px)}px")  # v2.68
+        # for lbl in toolbar_labels + view_toggle.labels:  # v3.20  # v6.55 (entfallen)
+            # lbl.style(f"font-size: {web_toolbar.label_px(px)}px")  # v2.68  # v6.55 (entfallen)
 
     from _web import web_toolbar                       # Knoepfe der Werkzeugleiste: Symbol ohne Text, uebersetzter Text, eingedrueckt waehrend der Befehl laeuft  # v2.68
     beginner_buttons = []  # v2.96: Knoepfe, die im Anfaenger Modus fehlen (Zeilen Faerben)
@@ -9180,6 +9253,31 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                                                   "texts": (tr("Verbinden"), tr("Trennen"))})  # v5.52  # v5.53: der Knopf heisst nur Verbinden
     mon_container.set_visibility(False)
     mark("Serial Monitor")
+
+    # ---- Zugzielanzeiger: eigener ESP32, gemeinsame Studio-Laufzeit und PlatformIO.  # v6.47
+    zugziel_container = ui.column().classes('w-full').style('flex:1 1 0;min-height:0;overflow:hidden;flex-wrap:nowrap')  # v6.47
+    zugziel_container.set_visibility(False)  # v6.47
+    zugziel_state = {'view': None}  # v6.47
+
+    # async def run_zugziel_job(work):  # v6.47  # v6.55 (entfallen)
+    async def run_exclusive_job(work):  # v6.55: für Zugzielanzeiger und Sicherungsverteiler PRO
+        if state['busy'] or minimal_state['running']:  # v6.47
+            raise ValueError(tr('Es läuft noch ein Vorgang. Bitte warten.'))  # v6.47
+        return await run_in_worker(work)  # v6.47: gemeinsamer Studio-Worker sperrt weitere Vorgänge.
+    run_zugziel_job = run_exclusive_job  # v6.55
+
+    def build_zugziel():  # v6.47
+        from _web import web_zugziel  # v6.47
+        with zugziel_container:  # v6.47
+            zugziel_state['view'] = web_zugziel.build(ctrl, job_runner=run_zugziel_job, on_back=lambda: tabs.set_value('pg'))  # v6.47
+
+    # ---- Sicherungsverteiler PRO: Nano (ATMEGA) mit ACS712 und Display; Werkzeugleiste, Geräteauswahl und Build wie der Programm Generator  # v6.55
+    sv_container = ui.column().classes('w-full').style('flex:1 1 0;min-height:0;overflow:hidden;flex-wrap:nowrap')  # v6.55
+    sv_container.set_visibility(False)  # v6.55
+    def build_sicherungsverteiler():  # v6.55
+        from _web import web_sicherungsverteiler  # v6.55
+        with sv_container:  # v6.55
+            sv_state['view'] = web_sicherungsverteiler.build(ctrl, job_runner=run_exclusive_job, get_px=lambda: int(round(TOOLBAR_ICON_PX * icon_scale(ctrl))), get_str=M09.Get_Language_Str, after=refocus_table)  # v6.55
 
     # ---- Karte Patterngenerator (Version 1.39): wird erst beim ersten Oeffnen aufgebaut, die Arbeitsmappe gibt es nur einmal
     patt_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v1.39
@@ -9406,7 +9504,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -9423,6 +9523,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_dcc()  # v1.95
         elif tab_name == "z21":  # v2.05
             build_z21()  # v2.05
+        elif tab_name == "zugziel":  # v6.47
+            build_zugziel()  # v6.47
+        elif tab_name == "sicherungsverteiler":  # v6.55
+            build_sicherungsverteiler()  # v6.55
         elif tab_name == "platform":  # v6.36
             build_platform()  # v6.36
         elif tab_name == "patt":  # v1.39
@@ -9444,6 +9548,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if tab_state.pop("skip", False):                       # programmgesteuertes Zuruecksetzen des Reiters
             return
         old_tab, new_tab = tab_state["cur"], e.value
+        if old_tab == 'zugziel' and new_tab != old_tab and zugziel_state['view'] is not None:  # v6.47
+            if not await zugziel_state['view'].save():  # v6.47
+                tab_state['skip'] = True  # v6.47
+                tabs.set_value(old_tab)  # v6.47
+                return  # v6.47
+        if new_tab == 'zugziel' and not _wt.tab_enabled('zugziel', ctrl):  # v6.47
+            tabs.set_value('pg')  # v6.47
+            return  # v6.47
+        if new_tab == 'sicherungsverteiler' and not _wt.tab_enabled('sicherungsverteiler', ctrl):  # v6.55
+            tabs.set_value('pg')  # v6.55
+            return  # v6.55
         entry = settings_pages.get(old_tab)
         if entry is not None and new_tab != old_tab and entry[0].changed():
             cfg_page, ask_title, ask_text = entry
@@ -9466,7 +9581,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -9487,6 +9604,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if new_tab == "patt" and old_tab != "patt" and patt_state["view"] is not None:  # v1.39
             patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
         mon_container.set_visibility(new_tab == "mon")
+        zugziel_container.set_visibility(new_tab == "zugziel")  # v6.47
+        sv_container.set_visibility(new_tab == "sicherungsverteiler")  # v6.55
         for tab_name, container in settings_containers.items():
             container.set_visibility(new_tab == tab_name)
         if old_tab == "farb" and new_tab != "farb":

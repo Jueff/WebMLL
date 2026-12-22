@@ -9,7 +9,7 @@
 # History of Change:
 #   1.06  2026-12-20  Testordner: testfake_art liest die Art eines Fake-Nano (nano_old, nano_new, nano_full) aus com0com_test_arten.json; nur fuer Fake-Anschluesse. Zeilen mit '# v1.06'
 #   1.05  2026-12-20  Testordner: list_com_ports ist die einzige Quelle der Anschlussliste (pyserial plus com0com-Testports aus der Registry, nur mit com0com_test_namen.json); com0com_registry, com0com_names, com0com_extra, testfake_ports. Zeilen mit '# v1.05'
-#   1.04  2026-12-20  signal_text haengt den ESP32-Hinweis nicht mehr an (fuer Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
+#   1.04  2026-12-20  signal_text hängt den ESP32-Hinweis nicht mehr an (für Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
 #   1.02  2026-12-16  locked_call: Aufruf unter PORT_ACCESS_LOCK (Chip-Prüfung mit esptool in der Geräteauswahl, web_form_comport 1.60). Ident, Verbinden und Chip-Prüfung teilen sich damit eine Sperre. Zeilen mit '# v1.02'
 #   1.01  2026-12-15  Plattformparameter aus csv/Platform_Parameters.csv statt aus festen Werten und Excel-Regeln: neue Parameter TxRepeat, TxCharPauseUs, ServoSleepUsPerLed, ServoBytewise, DtrOnOpen, ConnectRetryIntervalMs, ConnectMaxTries, AskBootPico, TxQueueMax, SerialBaudrate, ServoLedChangePauseMs (Nano, ESP32, Pico); platform_values liest sie je Plattform (Rückfall: Tabelle PLATFORM_FALLBACK mit denselben Werten); Policy und board_needs_dtr nutzen sie. Verhalten der Plattformen unverändert. Zeilen mit '# v1.01'
@@ -609,7 +609,7 @@ def esp32_reset_hint(dtr, rts) -> str:
 
 def signal_text(ser) -> str:
     """Zustand der Steuerleitungen eines seriellen Anschlusses als Text für das Protokoll, zum Beispiel
-    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0'.  # v1.04
+    'DTR=0 RTS=0 | CTS=0 DSR=0 RI=0 CD=0'.
     DTR und RTS sind die Werte, die das Programm gesetzt hat (pyserial merkt sie sich); was der Treiber beim Öffnen und Schließen wirklich an die Leitungen legt,
     sieht man daran nicht. CTS, DSR, RI und CD liest pyserial vom Anschluss (nur bei offenem Anschluss, sonst '?'). 1 = Leitung aktiv (im RS232-Sinn; am Pin liegt dann Low).
     Netzwerkverbindungen (WLAN) haben keine Steuerleitungen."""

@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.02 (2026-12-15), gilt für Version 6.32*
+*Datei-Version: 1.03 (2026-12-20), gilt für Version 6.47*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -28,6 +28,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - **HOC_intern.md:** pro Version ein Abschnitt mit Anlass und Tabelle „Datei, Version, Änderung“.
 - **HOC_Anwender.md:** pro Version „Neue Funktionen:“ und „Korrekturen:“, je Punkt ein kurzer Satz.
 - Nach der Änderung `python -c "import ast; ast.parse(...)"` für jede geänderte Python-Datei und vorhandene Tests laufen lassen (`python/test_*.py`).
+- **`test_firmware_build.py` läuft nur beim Erzeugen einer Release oder wenn es manuell gestartet wird.** Bei normalen Testläufen wird er ausgelassen, auch nicht bei Änderungen an C++-Code (`.h`, `.ino`, `.cpp`). Grund: Der Test (PlatformIO-Build) ist langsam und scheitert ohne Toolchain.
 - Mehrere zusammengehörige Dateien immer in **einer** ZIP liefern.
 
 ## Wünsche und Releases

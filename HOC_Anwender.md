@@ -1,9 +1,68 @@
-Datei-Version: 1.243 (2026-12-19) - HOC_Anwender.md
-Stand: Version 6.46
+Datei-Version: 1.253 (2026-12-22) - HOC_Anwender.md
+Stand: Version 6.54
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.54 (2026-12-22): Hilfe, wenn der ESP32 nicht antwortet
+
+Neue Funktionen:
+- Antwortet beim Hochladen kein ESP32, nennt die Meldung weitere gefundene ESP32-Anschlüsse und den Hinweis auf die Taste BOOT.
+
+## Version 6.53 (2026-12-21): ESP32 über WLAN
+
+Korrekturen:
+- ESP32 über WLAN: Nach dem Hochladen des Programms wird die Konfiguration jetzt zuverlässig übertragen (die neue Firmware muss dafür einmal hochgeladen sein).
+
+## Version 6.52 (2026-12-21): Bootloader des Nano, Erst-Firmware, Geräteauswahl
+
+Neue Funktionen:
+- Hochladen mit einem Nano prüft den Bootloader am Anschluss und stellt die passende Einstellung selbst ein.
+- Die minimale WLAN-Firmware meldet sich in der Geräteauswahl als LichtMaschine mit Plattform und Version, die Status-LEDs blinken beim Suchen.
+- Wiki: Fehlersuche, Verbinden und Übertragen und Programm Einstellungen beschreiben die Prüfung des Bootloaders beim Hochladen.
+
+Korrekturen:
+- Die LichtMaschine Mini mit Arduino Nano lässt sich nach dem Umstellen von Classic wieder hochladen („not in sync“ entfällt).
+- Ein Uno bleibt immer ein Uno.
+- Beim Suchen der LichtMaschine und beim Wechsel des LichtMaschinen-Typs wird eine offene Verbindung zuerst getrennt.
+- Die Hinweise zum Bootloader nennen den Knopf „Suchen“ unter Hardware Optionen.
+- In der Geräteauswahl überdeckt der Gerätetyp nicht mehr die Portnummer.
+
+## Version 6.51 (2026-12-20): OTA-Fehler im Protokoll
+
+Korrekturen:
+- Scheitert ein OTA-Upload zum ESP32, stehen der Grund und „OTA-Upload fehlgeschlagen.“ jetzt auch in der Logdatei.
+
+## Version 6.50 (2026-12-20): Zugzielanzeiger unter Linux
+
+Korrekturen:
+- Die Firmware des Zugzielanzeigers lässt sich jetzt auch unter Linux kompilieren (Pull Request 260).
+
+## Version 6.49 (2026-12-20): Neue Versionen P_Schedule und P_ScheduleDuo
+
+Neue Funktionen:
+- Die Erweiterungen P_Schedule (Version 0.34) und P_ScheduleDuo (Version 0.27) liegen in neuer Version bei (Issue 254).
+- Wiki: Die Werkzeug-Reiter, Programm Einstellungen und Erweiterungen beschreiben den Zugzielanzeiger und die neuen Versionen von P_Schedule.
+
+Korrekturen:
+- P_ScheduleDuo bleibt im Simulator nutzbar.
+
+## Version 6.48 (2026-12-20): Neue Knopf-Symbole
+
+Neue Funktionen:
+- Programm Generator: Die Knöpfe „Setup übertragen“ und „Setup simulieren“ haben neue Symbole.
+
+## Version 6.47 (2026-12-20): Zugzielanzeiger, Bild für Sound/Servo
+
+Neue Funktionen:
+- Zugzielanzeiger (optional, Einstellung „Zugzielanzeiger anzeigen“ oder Menü Werkzeuge): eigener Reiter für Zugziele mehrerer Bahnhöfe, Gleiszuordnung und Übertragen an einen eigenen ESP32 mit Display.
+- Vor dem Hochladen auf einen ESP32 wird die Gerätekennung geprüft. Ist dort ein anderes Gerät (zum Beispiel ein Zugzielanzeiger), wird nichts übertragen.
+- Geräteauswahl: Sound-, Servo- und 2x3-Module zeigen ein eigenes Bild.
+
+Korrekturen:
+- Testtasten ohne Simulator lösen keine unnötigen Simulator-Prüfungen mehr aus; das Log bleibt übersichtlich.
+- Das Protokoll der Steuerleitungen zeigt bei Pico und Nano keinen ESP32-Hinweis mehr.
 
 ## Version 6.46 (2026-12-19): OTA-Fortschritt am Display, schneller Rückfall
 

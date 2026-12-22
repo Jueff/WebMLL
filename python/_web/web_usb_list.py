@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-16) - web_usb_list.py
+# Datei-Version: 1.03 (2026-12-21) - web_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_usb_list.py
 # Path:           _web/web_usb_list.py
-# Version:        1.02
-# Last Update:    2026-12-16
+# Version:        1.03
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-21  Beschreibung: devices verweisen ueber platform auf die Regeln der Plattform (csv/Lichtmaschinen_prop.json 1.18, vorher devices.detect). Nur Texte der Beschreibung. Zeilen mit '# v1.03'
 #   1.02  2026-12-16  Fix: Umlaute in den Namen der USB-Geraete (Windows) waren kaputt ('Standardm„áige', 'Eingabeger„t'). PowerShell schreibt in der
 #                     OEM-Codepage (cp850), text=True las mit cp1252. Jetzt schreibt PowerShell UTF-8-Bytes und die Ausgabe wird als UTF-8 gelesen. Zeilen mit '# v1.02'
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -17,7 +18,7 @@
 # ----------------------------------------------------------------------------------------------
 """Fenster 'Liste der USB Geraete' (Menue Werkzeuge).
 
-Hilft beim Schreiben der Regeln detectionRules: zeigt je Geraet die Felder, nach denen die Filter pruefen, und welche Regel-Sets und LichtMaschinen (devices.detect)
+Hilft beim Schreiben der Regeln detectionRules: zeigt je Geraet die Felder, nach denen die Filter pruefen, und welche Regel-Sets (Plattformen) und LichtMaschinen (devices.platform)
 dazu passen. Vorgabe: nur serielle USB-Anschluesse (pyserial). Mit 'Alle Geräte' auch USB-Geraete ohne seriellen Anschluss (Spalte Anschluss leer).
 
 Aufbau:
@@ -162,7 +163,7 @@ def collect_rows(ports=None, all_devices=False, usb_devices_=None):
     """Zeilen der Liste. Vorgabe: die seriellen USB-Anschluesse (ports, sonst pyserial; nur mit USB-Kennung; Linux-Platzhalter ttyS ohne Geraet fehlen), sortiert nach dem
     Namen des Anschlusses. all_devices=True: auch serielle Anschluesse ohne USB-Kennung (Bluetooth ...), danach alle weiteren USB-Geraete (usb_devices_, sonst usb_devices()) ohne seriellen Anschluss, nach VID und PID; ein Geraet, das schon als serieller
     Anschluss in der Liste steht (gleiche VID, PID und Seriennummer), fehlt dort. rule_sets: passende Regel-Sets ('(schwach)', wenn nur ein schwacher Filter passt);
-    devices: LichtMaschinen, deren detect auf ein passendes Set verweist."""
+    devices: LichtMaschinen, deren platform auf ein passendes Set verweist."""
     rows = []
     for cp in (ports if ports is not None else _ports()):
         dev = str(getattr(cp, "device", "") or "")

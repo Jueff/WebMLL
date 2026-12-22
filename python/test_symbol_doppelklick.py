@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-30) - test_symbol_doppelklick.py
+# Datei-Version: 1.01 (2026-12-20) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.00
-# Last Update:    2026-11-30
+# Version:        1.01
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-20  Doppelklick nur noch in der Tabelle des Programm Generators und nur im Reiter pg (webmobaledlib 6.47, Pull Request 247): Ersatz tabs im Namensraum, Ersatzzelle kennt .mll-proggen-grid. Zeilen mit '# v1.01'
 #   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.73, web_macro_tree 1.15)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_symbol_doppelklick.py   (ohne Browser; mit dem Python der Anwendung, dort liegt nicegui)
@@ -137,7 +138,8 @@ class Env:
                    "web_layout": mock.MagicMock(), "ctrl": mock.MagicMock(), "event_col_id": lambda a: a["colId"],
                    "SCROLL_DEBUG": False, "graph_follow": lambda r: None, "is_libraries_sheet": lambda ws_: False,
                    "library_select_column": lambda: -1, "M37": mock.MagicMock(), "enable_column": lambda ws_: 0,
-                   "icon_column": lambda ws_: self.ICON}
+                   "icon_column": lambda ws_: self.ICON,
+                   "tabs": types.SimpleNamespace(value="pg")}  # v1.01: webmobaledlib 6.47
         self.wmt = wmt
         # "from _web import web_macro_tree" in quick_edit_macro: Ersatzmodul
         self.mod = mock.patch.dict(sys.modules, {"_web.web_macro_tree": wmt})
@@ -295,7 +297,8 @@ eval(src);
 window.mllDbl = cfg.mll;
 function cell(col, row, editing) {
   const rowEl = {getAttribute: () => String(row)};
-  const c = {classList: {contains: n => n === 'ag-cell-inline-editing' && !!editing}, getAttribute: () => col, closest: s => s === '.ag-row' ? rowEl : null};
+// const c = {classList: {contains: n => n === 'ag-cell-inline-editing' && !!editing}, getAttribute: () => col, closest: s => s === '.ag-row' ? rowEl : null};  // v1.01 (entfallen)
+  const c = {classList: {contains: n => n === 'ag-cell-inline-editing' && !!editing}, getAttribute: () => col, closest: s => s === '.ag-row' ? rowEl : (s === '.mll-proggen-grid' ? {} : null)};  // v1.01
   return c;
 }
 const out = [];

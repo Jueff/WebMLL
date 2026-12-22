@@ -1,12 +1,21 @@
-# Datei-Version: 1.56 (2026-12-19) - M08_ARDUINO.py
+# Datei-Version: 1.62 (2026-12-22) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.56
-# Last Update:    2026-12-19
-# Author:         Harold Linke, Jürgen Winkler
+# Version:        1.62
+# Last Update:    2026-12-22
+# Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
+#   1.61  2026-12-22  Check_Device_Type_For_Sheet: ein in der Geraeteauswahl bestaetigter Identitaetswechsel (M07_COM_Port_New.Is_Foreign_Confirmed) sperrt nicht noch einmal, die Meldung 'Geraetetyp passt nicht zum Blatt' kommt nicht mehr nach der Zustimmung. Zeilen mit '# v1.61'
+#   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
+#                     und die Taste BOOT (ESP32_Connect_Failed, Upload_Port_From_Output, Other_ESP32_Ports, ESP32_Connect_Hints). Der Ablauf des Hochladens ist unveraendert.
+#                     Anlass: Forum 2026-12-22, zwei Geraete mit CP210x, im Blatt stand der falsche Anschluss. Zeilen mit '# v1.60'
+#   1.59  2026-12-20 Nano (Classic, Mini) beim Hochladen: der Bootloader am Anschluss (57600 Baud alt, 115200 Baud neu oder Full) wird geprueft und die Board-Option passend gestellt, wenn sie nicht passt. Ein Uno bleibt immer ein Uno. Vorher blieb eine alte Nano-Variante stehen (Mini nach Classic: avrdude 'not in sync'). Zeilen mit '# v1.59'
+#   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
+#                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
+#   1.57 2026-12-19 ZZA-Gerätekennung vor LichtMaschinen-Upload prüfen; aktuelle Board-Erkennung bleibt erhalten.
 #   1.56  2026-12-19  Geraetetyp-Pruefung vor dem Uebertragen (PR 224, Juergen Winkler): der Typ im Blatt (Nano, ESP32 mit ESP32-S3, Pico) muss zum Geraet am eingetragenen Anschluss passen, sonst wird nichts uebertragen (Check_Device_Type_For_Sheet, Device_Type_Of_Port). Fehlt das Geraet am Anschluss, erscheint die Meldung 'Es ist kein ... angeschlossen' mit Suchen (Geraeteauswahl oeffnen), Weiter und Abbrechen. Ein USB-Seriell-Wandler wie der CH340 gilt als unsicher (auch auf ESP32-Platinen): Blatt ESP32 und gefunden Nano sperrt nicht. Zeilen mit '# v1.56'
 #   1.55  2026-12-18  FastLED in der platformio.ini mit Besitzer schreiben (fastled/FastLED@=...). Sonst meldet der Library Manager mehrere FastLED-Pakete (fastled, etidbury, jasonlzt) und bricht ab. Zeilen mit '# v1.55'
 #   1.54  2026-12-18  Wird in der Geraeteauswahl beim Hochladen der Typ der LichtMaschine umgestellt (zum Beispiel Blatt fuer Pico, angeschlossen ist ein ESP32), wird die Kopfdatei fuer den neuen Typ neu erzeugt und noch einmal hochgeladen (Board_Changed_Restart, Restart_With_New_Board). Vorher baute PlatformIO die Kopfdatei des alten Typs (FastLED: 'Invalid pin specified'). Erkennt Show_Build_Failed einen Linkerfehler im ESP32-Paket von PlatformIO (undefined reference to esp_bt_controller_mem_release oder btdm_...), steht in der Meldung ein Hinweis, das Paket neu installieren zu lassen (Broken_ESP32_Framework). Zeilen mit '# v1.54'
@@ -541,26 +550,48 @@ def Right_Arduino_Hex_Dirs():  # v1.09
     return HX.firmware_dirs(M02a.Get_Sketchbook_Path(), M02a.Get_FirmwareDir())  # v1.09
 
 
+def PIO_Nano_Setup(BuildOptions):  # v1.62
+    # Gemeinsamer Anfang der PlatformIO-Befehle für einen Nano: pio finden und in den PATH, Benutzerprofil (Kurzform), Umgebung und Platinenordner. Rückgabe (HX, Environment, BoardsDir) oder None (PlatformIO fehlt, die Meldung ist gezeigt)
+    import headless.headless_hex_upload as HX  # v1.62
+    pio = Find_PIO()  # v1.62
+    if pio == '':  # v1.62
+        P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.62
+        return None  # v1.62
+    PIO_Add_To_Path(pio)  # v1.62
+    if os.name == 'nt':  # v1.62
+        os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.62
+    Environment = PIO_Environment(BuildOptions)  # v1.62
+    if Environment not in HX.BOARDS:                                                      # Pico und ESP32 haben keinen Nano  # v1.62
+        Environment = HX.DEFAULT_ENV  # v1.62
+    BoardsDir = None  # v1.62
+    if Environment == 'nano_full':                                                        # die eigene Platine Boards/nanoatmega328full.json im Python-Ordner  # v1.62
+        BoardsDir = HX._ci_child(M02a.Get_Project_Dir(), 'Boards') or None  # v1.62
+    return HX, Environment, BoardsDir  # v1.62
+
+
+def Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions):  # v1.62
+    # PlatformIO: ein eigenes Programm für einen Nano übersetzen und hochladen (Projekt aus SourceDir und den erzeugten Dateien Generated, Bibliotheken LibDeps); '' wenn PlatformIO fehlt
+    Setup = PIO_Nano_Setup(BuildOptions)  # v1.62
+    if Setup is None:  # v1.62
+        return ''  # v1.62
+    HX, Environment, BoardsDir = Setup  # v1.62
+    Folder = 'webmobaledlib_' + re.sub(r'[^A-Za-z0-9]+', '_', str(Name)).strip('_')  # v1.62: Ordnername ohne Leer- und Sonderzeichen
+    Tag = re.sub(r'[^a-z0-9]+', '_', str(Name).lower()).strip('_')  # v1.62: eigener Umgebungsname (nano_new_<name>): eigene Bibliotheken und eigener Build, auch wenn PLATFORMIO_WORKSPACE_DIR alle Projekte in einen Ordner legt
+    Root = HX.prepare_source_project(Folder, SourceDir, Generated, Environment, LibDeps, BoardsDir, None, Tag)  # v1.62
+    if os.name == 'nt':  # v1.62: Umlaut im Benutzerprofil (Issue 151): die Kurzform, wenn sie reines ASCII ist
+        Short = GetShortPath(Root)  # v1.62
+        if str(Short).isascii():  # v1.62
+            Root = Short  # v1.62
+    return HX.build_command(Environment, Root, ComPort, Tag)  # v1.62
+
+
 def Create_PIO_Hex_cmd(ResultName, ComPort, BuildOptions, HexFile):  # v1.09
     # PlatformIO: die fertige Datei HexFile hochladen, ohne die Quelldateien zu uebersetzen (kleines Hilfsprojekt, Befehl: pio run -t nobuild -t upload)
-    import headless.headless_hex_upload as HX  # v1.09
-    pio = Find_PIO()  # v1.09
-    if pio == '':  # v1.09
-        P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.09
-        return ''  # v1.09
-    # scripts = os.path.dirname(pio)  # v1.09  # v1.47 (entfallen)
-    # if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):  # v1.09  # v1.47 (entfallen)
-    # os.environ['PATH'] += os.pathsep + scripts  # v1.09  # v1.47 (entfallen)
-    PIO_Add_To_Path(pio)  # v1.47
-    if os.name == 'nt':  # v1.09
-        os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.09
-    Environment = PIO_Environment(BuildOptions)  # v1.09
-    if Environment not in HX.BOARDS:                                                      # Pico und ESP32 haben keinen rechten Arduino  # v1.09
-        Environment = HX.DEFAULT_ENV  # v1.09
-    BoardsDir = None  # v1.09
-    if Environment == 'nano_full':                                                        # die eigene Platine Boards/nanoatmega328full.json im Python-Ordner  # v1.09
-        BoardsDir = HX._ci_child(M02a.Get_Project_Dir(), 'Boards') or None  # v1.09
-    Root = HX.prepare_project(HexFile, Environment, BoardsDir)  # v1.09
+    Setup = PIO_Nano_Setup(BuildOptions)  # v1.62
+    if Setup is None:  # v1.62
+        return ''  # v1.62
+    HX, Environment, BoardsDir = Setup  # v1.62
+    Root = HX.prepare_project(HexFile, Environment, BoardsDir)  # v1.62
     return HX.command(Environment, Root, ComPort)  # v1.09
 
 
@@ -2457,7 +2488,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
             elif (select_variable_ == vbNo):
                 BaudRate = Start_Baudrate
         else:
-            if AutoDetect:
+            if AutoDetect or Nano_Bootloader_Check_Needed(M02a.Get_BoardTyp(), BuildOptions, CheckCOMPort_Txt):  # v1.59: auch ohne Automatisch erkennen den Bootloader eines Nano pruefen
                 LeftArduino = ( ComPortColumn == M25.COMPort_COL )
                 if InStr(CheckCOMPort_Txt, 'Silicon Labs CP210x') > 0:
                     NewBrd = M02.BOARD_ESP32
@@ -2529,6 +2560,14 @@ def _Board_Text(Board):  # v1.14
     names = {M02.BOARD_NANO_OLD: 'Nano Normal (old Bootloader)', M02.BOARD_NANO_NEW: 'Nano (neue Version)', M02.BOARD_NANO_FULL: 'Nano (Full memory)', M02.BOARD_ESP32: 'ESP32'}  # v1.14
     name = names.get(Board, Board)  # v1.14
     return M09.Get_Language_Str(name) if Board in names else name  # v1.14
+
+
+def Nano_Bootloader_Check_Needed(BoardTyp, BuildOptions, PortText):  # v1.59
+    """Soll der Bootloader des angeschlossenen Nano geprueft und die Board-Option (alt, neu, Full) passend gestellt werden?
+    Ja bei einem Nano (Classic, Mini) mit einer Nano-Board-Option. Nein bei Uno, ESP32, Pico und bei einem CP210x (ESP32). Ein Uno bleibt immer ein Uno."""  # v1.59
+    if BoardTyp != M02.HT_AM328 or 'Silicon Labs CP210x' in str(PortText):  # v1.59
+        return False  # v1.59
+    return _Board_Option_of(BuildOptions) in (M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL)  # v1.59
 
 
 UPLOAD_NOSYNC_MARKERS = ('stk500_getsync', 'programmer is not responding')  # v1.14: der Bootloader antwortet nicht (falscher Bootloader, Kabel, Anschluss)
@@ -2677,11 +2716,14 @@ class Build_Watch:  # v1.54
         return self.report(text, *args, **kwargs)  # v1.54
 
 
-def Show_Build_Failed(Output):  # v1.50
+# def Show_Build_Failed(Output):  # v1.50  # v1.62 (entfallen)
+def Show_Build_Failed(Output, Device=''):  # v1.62: Device: Gerät mit Artikel (zum Beispiel 'der Sicherungsverteiler PRO') statt 'die LichtMaschine'
     # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
     Errors = Build_Error_Lines(Output)  # v1.50
     Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
     Tail = M09.Get_Language_Str('Das Programm konnte nicht gebaut werden. Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.') + vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
+    if Device != '':  # v1.62
+        Tail = Replace(Tail, 'die LichtMaschine', Device)  # v1.62
     if Broken_ESP32_Framework(Output):  # v1.54: Linkerfehler im ESP32-Paket von PlatformIO (nicht im Programm)
         upload_logger.warning('Kompilieren fehlgeschlagen: Linkerfehler im ESP32-Paket von PlatformIO (esp_bt_controller/btdm), das Paket ist vermutlich beschaedigt')  # v1.54
         Tail = Broken_ESP32_Framework_Hint() + vbCr + vbCr + Tail  # v1.54
@@ -2711,14 +2753,65 @@ def Show_Build_Failed(Output):  # v1.50
             P01.MsgBox(Error_List_Text(Full), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.50
 
 
-def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
+ESP32_NO_CONNECT_RE = re.compile(r'Failed to connect to (ESP32|Espressif)', re.I)  # v1.60
+UPLOAD_PORT_RE = re.compile(r'^\s*Serial port\s+(\S+?):?\s*$', re.I)  # v1.60
+
+
+def ESP32_Connect_Failed(Output):  # v1.60
+    # True, wenn esptool am Anschluss keinen ESP32 erreicht hat (falscher Anschluss oder der Chip ist nicht im Bootloader)  # v1.60
+    return any(ESP32_NO_CONNECT_RE.search(Line) for Line in _As_Lines(Output))  # v1.60
+
+
+def Upload_Port_From_Output(Output):  # v1.60
+    # Der Anschluss, den esptool benutzt hat (Zeile 'Serial port COM7'), '' wenn er nicht in der Ausgabe steht  # v1.60
+    Port = ''  # v1.60
+    for Line in _As_Lines(Output):  # v1.60
+        Match = UPLOAD_PORT_RE.search(Line)  # v1.60
+        if Match:  # v1.60
+            Port = Match.group(1)  # v1.60
+    return Port  # v1.60
+
+
+def Other_ESP32_Ports(Port):  # v1.60
+    # Weitere Anschluesse am PC, die nach dem USB-Chip ein ESP32 sind (ohne Port). Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste (die Meldung kommt trotzdem)  # v1.60
+    try:  # v1.60
+        import proggen.M07_COM_Port as M07  # v1.60: lokal wegen des Kreisimports
+        Devices = [str(cp.device) for cp in ST.list_com_ports()]  # v1.60  # Testwerkzeug: eine Quelle der Anschlussliste
+        return [d for d in Devices if d.upper() != str(Port).upper() and Device_Type_Of_Port(d) == 'ESP32']  # v1.60
+    except Exception:                                      # noqa: BLE001  # v1.60
+        upload_logger.debug('Weitere ESP32-Anschluesse nicht ermittelt', exc_info=True)  # v1.60
+        return []  # v1.60
+
+
+def ESP32_Connect_Hints(Output):  # v1.60
+    # Zusaetzliche Hinweise der Meldung 'Hochladen fehlgeschlagen', wenn kein ESP32 geantwortet hat, sonst ''  # v1.60
+    if not ESP32_Connect_Failed(Output):  # v1.60
+        return ''  # v1.60
+    Hints = ''  # v1.60
+    Port = Upload_Port_From_Output(Output)  # v1.60
+    Others = Other_ESP32_Ports(Port) if Port != '' else []  # v1.60
+    if Others:  # v1.60
+        Hints += Replace(Replace(M09.Get_Language_Str('- Am Anschluss #1# hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: #2#. Ist das die LichtMaschine, bitte diesen Anschluss im Blatt wählen.'), '#1#', Port), '#2#', ', '.join(Others)) + vbCr  # v1.60
+        upload_logger.warning('Am Anschluss %s hat kein ESP32 geantwortet, weitere ESP32-Anschluesse: %s', Port, ', '.join(Others))  # v1.60
+    Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
+    return Hints  # v1.60
+
+
+# def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50  # v1.62 (entfallen)
+def Show_Upload_Failed(Output, HexOnly=False, Right=False, Device=''):  # v1.62: Device: Gerät mit Artikel statt der LichtMaschine
     # Meldung: das Programm war gebaut (oder fertig), das Hochladen scheiterte. Right: der Arduino fuer DCC, Selectrix oder LNet.  # v1.50
     Line = Output and Upload_Error_Line(Output, HexOnly) or ''  # v1.50
     Msg = M09.Get_Language_Str('Das Programm konnte nicht hochgeladen werden.' if HexOnly else 'Das Programm wurde erfolgreich kompiliert, konnte aber nicht hochgeladen werden.')  # v1.50
     if Line != '':  # v1.50
         Msg += vbCr + vbCr + M09.Get_Language_Str('Meldung des Hochladens:') + vbCr + Line  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Mögliche Ursachen und Hilfen:') + vbCr  # v1.50
-    Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
+    Msg += ESP32_Connect_Hints(Output)  # v1.60: kein ESP32 am Anschluss: weitere ESP32-Anschluesse und die Taste BOOT nennen
+    if Device != '':  # v1.62
+        Msg += Replace(M09.Get_Language_Str('- Ist #1# angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?'), '#1#', Device) + vbCr  # v1.62
+        if Upload_Failed_Not_In_Sync(Output):  # v1.62: der Bootloader antwortet nicht (USB-Kabel, Anschluss oder Stromversorgung)
+            Msg += M09.Get_Language_Str('- Der Bootloader des Nano antwortet nicht: USB-Kabel und Anschluss prüfen, dann noch einmal übertragen.') + vbCr  # v1.62
+    else:  # v1.62
+      Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
@@ -2782,6 +2875,10 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     found = Device_Type_Of_Port(port)  # v1.56
     if found == sheet_type:  # v1.56
         return True  # v1.56
+    import proggen.M07_COM_Port_New as M07New_  # v1.61: lokal wegen des Kreisimports (M07_COM_Port_New importiert M08)
+    if found != '' and M07New_.Is_Foreign_Confirmed(port):  # v1.61: der Anwender hat dieses Geraet in der Geraeteauswahl als Ziel bestaetigt (Identitaetswechsel): nicht noch einmal sperren
+        logging.info('Typpruefung: %s am Anschluss %s, vom Anwender in der Geraeteauswahl bestaetigt', found, port)  # v1.61
+        return True  # v1.61
     if sheet_type == 'ESP32' and found == 'Nano':  # v1.56: USB-Seriell-Wandler (CH340, FTDI) gibt es auch auf ESP32-Platinen: Erkennung unsicher, nicht sperren (wie vor 6.45)
         return True  # v1.56
     if found == '':  # v1.56: kein Geraet am Anschluss: die bisherige Meldung mit Suchen / Weiter / Abbrechen (wie in Check_If_Arduino_could_be_programmed_and_set_Board_type)
@@ -2927,6 +3024,16 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn + 1)
         ComPort = F00.port_check_format(ComPort)
     
+    if (M02a.Get_BoardTyp() == M02.HT_ESP32 and not CreateFilesOnly
+            and getattr(PG.global_controller, 'execute_upload', True) and ComPortColumn == M25.COMPort_COL):  # v1.57
+        from headless.headless_firmware_identity import ensure_target  # v1.57
+        try:  # v1.57
+            ensure_target(str(ComPort), 'LICHTMASCHINE')  # v1.57
+        except ValueError as error:  # v1.57
+            from _web.web_i18n import tr  # v1.57
+            P01.MsgBox(tr(str(error)), vbCritical)  # v1.57
+            Stop_Compile_Time_Display()  # v1.57
+            return False  # v1.57
     ResFile = 'Start_Arduino_Result.txt'
     if ComPortColumn == M25.COMPort_COL:
         if M25.Page_ID == 'CAN':
@@ -3113,11 +3220,11 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             _PICO_DRIVER["force_mbed"] = True  # v1.44
             upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
         if Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
-            upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Nano Normal (old Bootloader) probieren), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
-            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Probiere beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“ (Hardware Optionen, Reiter LED ARDUINO).\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
+            upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
+            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
         elif Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
-            upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falsche Bootloader-Einstellung (old oder neue Version), USB-Kabel oder Anschluss.')  # v1.14
-            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zur Einstellung: Probiere in Hardware Optionen, Reiter LED ARDUINO, beide Einstellungen „Nano Normal (old Bootloader)“ und „Nano (neue Version)“.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
+            upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falscher Bootloader am Gerät, USB-Kabel oder Anschluss.')  # v1.14
+            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
         else:  # v1.13
             # P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)  # v1.50 (entfallen)
             _stage = Failure_Stage(_lines, HexFile != '')  # v1.50
@@ -3150,6 +3257,36 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         fn_return_value = True                                                         # VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.10
         return fn_return_value  # v1.10
         
+def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions, Device='', StepTitle=''):  # v1.62
+    """Ein eigenes Programm (PlatformIO-Projekt aus SourceDir und den erzeugten Dateien Generated) für einen Nano übersetzen und hochladen, ohne Blatt: Anschluss (ComPort) und Board (BuildOptions,
+    '--board arduino:avr:nano:cpu=...') kommen vom Aufrufer, der sie mit der Geräteauswahl des Programm Generators bestimmt hat. Fenster Kompilieren und Hochladen und Fehlermeldungen sind dieselben wie
+    beim Programm Generator (Create_PIO_*, start_ARDUINO_program_cmd, Failure_Stage, Show_Build_Failed, Show_Upload_Failed). Device: Name des Geräts mit Artikel für die Meldungen. Rückgabe True bei Erfolg."""  # v1.62
+    PG.global_controller.execute_upload = True  # v1.62
+    CommandStr = Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions)  # v1.62
+    if CommandStr == '':  # v1.62
+        return False  # v1.62
+    Start = P01.Time()  # v1.62
+    F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), '#1#', Name), '...')  # v1.62
+    Update_Compile_Time(True)  # v1.62
+    PG.global_controller.disconnect()  # v1.62: der Anschluss muss frei sein (die Ausgabe des Laufs setzt execute_shell_cmd selbst zurück)
+    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr, arduino_type='Nano', title=StepTitle, empty_text=True, show_intro=False)  # v1.62
+    Failed = Res not in (M40.Success, M40.Timeout, M40.UserBreak)  # v1.62
+    if Failed:  # v1.62
+        _lines = Output_Lines(_Last_Output())  # v1.62
+        _stage = Failure_Stage(_lines, False)  # v1.62
+        if _stage == 'build':  # v1.62
+            Show_Build_Failed(_lines, Device)  # v1.62
+        elif _stage == 'upload':  # v1.62
+            Show_Upload_Failed(_lines, False, False, Device)  # v1.62
+        else:  # v1.62
+            Show_Failed_Generic()  # v1.62
+        Stop_Compile_Time_Display()  # v1.62
+        return False  # v1.62
+    Stop_Compile_Time_Display()  # v1.62
+    M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.62
+    return True  # v1.62
+
+
 ALREADY_CURRENT_SECONDS = 10  # v1.53: so lange bleiben Hinweis und Fenster stehen
 
 
@@ -3294,13 +3431,17 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             config_ok = not M42.Active() or M42.After_Full_Flash(port)  # v1.29
             Last_Upload.update(ok=config_ok, host='')  # v1.29
             return  # v1.22
-        log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22
+        # log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22  # v1.58 (entfallen)
+        log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"), "\n")  # v1.58: eigene Zeile, nicht an die espota-Ausgabe angehaengt
         result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio)  # v1.22
-        log.add_text_to_textwindow(output)  # v1.22
+        # log.add_text_to_textwindow(output)  # v1.22  # v1.58 (entfallen)
+        log.add_text_to_textwindow(output, "\n")  # v1.58: mit Zeilenende, sonst erreicht die letzte Zeile (z. B. 'Error Uploading') die Logdatei nicht
         if result and headless_esp32_ota.NO_RESPONSE in output:  # v3.38  # v1.22
-            log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22
+            # log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22  # v1.58 (entfallen)
+            log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), "\n", highlight="Error")  # v1.58
         log.add_text_to_textwindow(  # v1.22
             tr("OTA-Upload erfolgreich.") if result == 0 else tr("OTA-Upload fehlgeschlagen."),  # v1.22
+            "\n",  # v1.58: Ergebniszeile mit Zeilenende, damit sie sofort in der Logdatei steht
             highlight="OK" if result == 0 else "Error",  # v1.22
         )  # v1.22
         # Last_Upload.update(ok=(result == 0), host=host if result == 0 else '')  # v1.24  # v1.29 (entfallen)

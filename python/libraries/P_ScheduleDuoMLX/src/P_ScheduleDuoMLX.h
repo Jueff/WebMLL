@@ -5,20 +5,18 @@
 
 #if !defined(AVR) && !defined(ESP32) && !defined(ARDUINO_RASPBERRY_PI_PICO) // Pico hinzugefügt 22.5.2025 gebo
 #error Platform is not supported
-#error Platform is not supported
 #endif
 
 #include <MLLExtension.h>
          
-//#define _PeterDebugDuo								// allgemeiner Debug
-//#define _PeterDebugDuo_Intern							// interne Meldungen Debug, muss zusätzlich zu _PeterDebugDuo gesetzt werden
+//#define _PeterDebug								// allgemeiner Debug
+//#define _PeterDebug_Intern							// interne Meldungen Debug, muss zusätzlich zu _PeterDebug gesetzt werden
 
-
-#if defined(_PeterDebugDuo) || defined(_PeterDebugDuo_Intern)
-	#include <Helpers.h>
-	#define sched_printf(Format, ...) printf_serial(F(Format), ##__VA_ARGS__)  // v6.28
+#if defined(_PeterDebug) || defined(_PeterDebug_Intern)
+#include <Helpers.h>
+#define sched_printf(Format, ...) printf_serial(F(Format), ##__VA_ARGS__) //v0.21
 #else
-	#define sched_printf(Format, ...)  // v6.28
+#define sched_printf(Format, ...) //v0.21
 #endif
 
 
@@ -29,15 +27,55 @@ V 0.11  06.03.2026	Anpassung my_FirstLedStatus auf P_Schedule 0.21.
                     Debugausgaben.
 V 0.12	18.06.2026	Random anpassen wegen Pico 2W. Random darf nicht mit Zufall = 0 aufgerufen werden (Danke Jörn).
 V 0.13	18.06.2026	Fehlerbehebung.
-				
+V 0.14  10.12.2026  Korrektur (Jürgen): IfMyTime mit uint16 statt uint8 (Schaltung ab 12 Uhr),
+                    return in IfMyTime, Zeit B bei Neustart vorbelegt, Überlauf mit &0x1FF,
+                    Deklarationen ohne Debug-Schalter (Kompilierfehler behoben).
+					Danke an Jürgen.
+V 0.16	12.11.2026  Anpassung an P_Schedule bzw. Speicherverbrauch.
+V 0.17  30.11.2026  Beta Version.
+V 0.18  02.12.2026  Sichere Schaltaufträge, wenn mehrere Objekte geschaltet werden (auch bei Zufall = 0).
+V 0.19  03.12.2026  Korrektur Loop in Proc_ScheduleDuo.
+V 0.20  12.12.2026  Programm-Version über Serial.Write ausgeben mit _PscheduleDuoSerial. 
+V 0.21  13.12.2026  Neue Routine für Debug-Ausgaben. Danke an Jürgen (Jueff).
+					LastSwitchMillis() wieder eingeführt, um die Schaltvorgänge bei Zufall = 0 zu verzögern. 
+					Debugschalter _PeterDebugDuo geändert auf _PeterDebug.
+V 0.22	14.12.2026  Neustart: Wenn mehrere Objekte geschaltet werden, wird jetzt ein sofortiger Schaltauftrag ausgelöst.					
+V 0.23  15.12.2026  Korrektur: Je nach Compiler (PIO oder IDE) ist das Timingverhalten beim Schalten von LED's 
+					unterschiedlich. Daher kann jetzt die Pause zwischen den Schaltvorgängen angepasst werden.
+					Standard sind 25 mSek. Über "'define _PS_Time xx" kann der Wert angepasst werden. Mehr
+					als 100 mSek sollte aber nicht gewählt werden.
+					Bei mehreren Objekten wird jetzt der Typ (Zeit A oder B) gemerkt, bis alle LED's bearbeitet.
+V 0.24  15.12.2026	Da diverse Tests gezeigt haben, dass im MOment nur die Delay-Funktion (5 ms) hilft, wird die LastSwitchMillis()
+					wieder entfernt. 
+V 0.25  16.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
+					0. loop() ruft die Schaltlogik für alle Plattformen auf (über MLLMainLoop, LEDs_AutoProg.ino ab 0.25).
+					   loop2() wird nicht implementiert, es gibt keine Plattform-Unterscheidung mehr.
+					1. ESP32: Die Schaltlogik läuft in loop() im selben Thread wie MobaLedLib.Update(). Vorher lief loop() auf Kern 1 und rief Set_Input()
+					   unabhängig von MobaLedLib.Update() auf. Landete der Aufruf mitten in Update(), nachdem
+					   das Muster der LED ausgewertet wurde, geht TURNED_ON in Inp_Processed() verloren: Die LED schaltet nicht.
+					   delay(5) hat den Aufruf nur zufällig hinter das Ende von Update() geschoben. delay(5) entfällt,
+					   in der Schleife gibt es kein delay (blockiert alles andere).
+					2. ToDoCnt zählt nur noch LED's, die im Zielzustand stehen (vorher alle). Stand eine LED schon richtig,
+					   wurde ToDoCnt nie 0 und die Schaltung blieb bis zum Neustart stehen.
+V 0.26  17.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
+					Neustart: SwitchValA/SwitchValB = MyAktTime() statt MyAktTime() + 1u. Der Schaltzeitpunkt wird exakt verglichen. Nach einem langen
+					Start holt Update_DayAndNightTimer() die Zeit einen Schritt pro Durchlauf nach, MyAktTime springt dann zwischen zwei
+					20-fps-Aufrufen um mehrere Ticks und überspringt den Schaltwert (vermutete Ursache, nicht gemessen). Mit MyAktTime() schaltet
+					die erste LED im selben Aufruf, die übrigen folgen über istLED unabhängig von der Zeit.
+V 0.27  17.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
+					Schaltzeit A und B gelten als erreicht, wenn sie seit dem letzten Tick überschritten wurden (TimeReached).
+					Vorher exakter Vergleich: springt MyAktTime über die Schaltzeit, wurde sie übersprungen.
+					
 ToDo:
 
 				
-		
+			
 */
-#ifdef _PeterDebugDuo
-	#define MyProgDuo_MSG "0.13"				// Debugausgabe der Version
+
+#ifdef _PeterDebug
+#define MyProgDuo_MSG "0.27"  // Debugausgabe der Version
 #endif
+
 /*
 Definition in InitDefs.h:
 enum DayState_E : uint8_t	// --> don't change the sequence
@@ -65,14 +103,21 @@ enum DayState_E : uint8_t	// --> don't change the sequence
  Dieses Bit wird am einde einer Updateschleife gesetzt.
  Wenn mehrere Logic Funktionen in die gleiche Variable schreiben, dann wird der Letzte Zustand
  nicht richtig gesetzt => INP_TURNED_ON / _OFF geht verloren ;-(
+
+
+
+ Zufall-Berechnung bei Aufrufen mit mehreren Adressen:
+	xZufall wird für die Schaltzeit einzelner Adressen in Objekten mit mehreren Adressen verwendet.
+	Bei Einzel_LED'
+	Startzeit	Endzeit		Zufall    Adressen 		xZufall
+	   10:00       14:00      40         6             6
+	   10:00       14:00      15         6             2
+	   10:00       14:00       5         6             0
+	   
+	Bei Einzel-Adressen ist der xZufall ohne Bedeutung (Standardwert 1)
+	
+
 */
-
-
-
-// Defines für my_FirstLedStatus
-	#define myLedOn 1								// LED-Status ist ein
-	#define myLedOff 2								// LED-Status ist aus
-	#define myLedUnKnow 0							// LED-Status ist unbekannt
 
 
 #ifndef inch_t										// 26.11.2025 Jürgen
@@ -81,362 +126,375 @@ enum DayState_E : uint8_t	// --> don't change the sequence
 
 class P_ScheduleDuoExtension : public MLLExtension
 {
+public:	
+  // Defines für firstStateOn
+  static constexpr uint8_t myLedUnKnow = 0;
+  static constexpr uint8_t myLedOn = 1;
+  static constexpr uint8_t myLedOff = 2;
+
+
 private:
+  // --- Instanzspezifische Variablen (müssen pro Instanz getrennt sein) ---
 	inch_t dstVar1;									// Übergabeparameter 1.LED					// 26.11.2025 Jürgen
 	inch_t dstVarN;									// Übergabeparameter letzte LED				// 26.11.2025 Jürgen
 	inch_t enableCh;								// Übergabeparameter SI_1					// 26.11.2025 Jürgen
-	uint8_t startA_Std;								// Übergabeparameter Start-Stunde 1
-	uint8_t startA_Min;								// Übergabeparameter Start-Minute 1
-	uint8_t endA_Std;								// Übergabeparameter Ende-Stunde 1
-	uint8_t endA_Min;								// Übergabeparameter Ende-Minute 1
-	uint8_t startB_Std;								// Übergabeparameter Start-Stunde 2
-	uint8_t startB_Min;								// Übergabeparameter Start-Minute 2
-	uint8_t endB_Std;								// Übergabeparameter Ende-Stunde 2
-	uint8_t endB_Min;								// Übergabeparameter Ende-Minute 2
 	uint8_t zufallA;								// Übergabeparameter Zufall-Ticks 2
 	uint8_t zufallB;								// Übergabeparameter Zufall-Ticks 2
-	boolean neuStart = true;						// NeuStart Flag V0.20
-	
+	uint8_t ledCount;								// Anzahl zu schaltender Objekte
+	uint8_t ToDoCnt;								// Anzahl der zu schaltenden LED's
 	uint16_t my_startA;								// interner Startwert (Zeit umgerechnet) 1
 	uint16_t my_endA;								// interner Endwert (Zeit umgerechnet) 1
 	uint16_t my_startB;								// interner Startwert (Zeit umgerechnet) 2
 	uint16_t my_endB;								// interner Endwert (Zeit umgerechnet) 2
-	
-	uint8_t my_FirstLedStatus = myLedOff;   		// interner Status der ersten LED
-
 	uint16_t SwitchValA = 0; 						// Zeit-Tick zum schalten
 	uint16_t SwitchValB = 0; 						// Zeit-Tick zum schalten
-	uint8_t ToDoCnt = 0;							// Anzahl Elemente zum schalten
-	uint8_t ToDoCntSum = 0;	
-	uint16_t MyAktTime = 0;							// P_Schedule interner Timer, abgeleitet von Darkness & DayState
-	uint16_t z_diff = 0;
-	uint16_t neuzufallA = 0;						// Für Debugausgabe 'Zufall-Wert verkürzt'
-	uint16_t neuzufallB = 0;
-	uint8_t orgzufallA = 0;							// Für Debugausgabe 'Zufall-Wert verkürzt'
-	uint8_t orgzufallB = 0;
-	inch_t DstVar ;									// 26.11.2025 Jürgen für LongInp 
+	boolean neuStart = true;						// NeuStart Flag 
+	bool firstStateOn;
+	  // --- Pro Instanz: Originalwerte fuer Hinweise (Zufall verkuerzt) und Uhrzeiten fuer Fehlermeldungen ---
+  	uint8_t orgZufallA;
+  	uint8_t neuZufallA;
+  	uint8_t orgZufallB;
+  	uint8_t neuZufallB;
+  	uint8_t startA_Std, startA_Min, endA_Std, endA_Min;
+  	uint8_t startB_Std, startB_Min, endB_Std, endB_Min;
+  	uint8_t istLED = 0; 							// Anzahl geschaltete Objekte 0.17
 
+	uint8_t istAB = 0;								// Merker für Zeit A oder B v0.23
+	
+ // --- Statische, gemeinsame Variablen für ALLE Instanzen (Header-Safe via Getter) ---
+  // Da MyAktTime für alle Instanzen identisch ist, sparen wir hier RAM pro Instanz.
+  static uint16_t& MyAktTime()
+  {
+    static uint16_t myAktTimeVal = 0;
+    return myAktTimeVal;
+  }
+
+ /* static unsigned long& LastSwitchMillis()
+  {
+    static unsigned long lastSwitchMillisVal = 0;
+    return lastSwitchMillisVal;
+  }
+*/
+
+#ifdef _PeterDebug
+
+  static uint16_t& Delta_MyAktTime()
+  {
+    static uint16_t val = 0;
+    return val;
+  }
+
+  static uint8_t& flagMitternacht()
+  {
+    static uint8_t val = 0;
+    return val;
+  }
+#endif
+	
 	public:
 	// Constructor
-	//-----------------------------------------------------------------------------------------------
-  P_ScheduleDuoExtension(inch_t dstVar1, inch_t dstVarN, inch_t enableCh, uint8_t startA_Std, uint8_t startA_Min, uint8_t endA_Std, uint8_t endA_Min, uint8_t zufalltickA, uint8_t startB_Std, uint8_t startB_Min, uint8_t endB_Std, uint8_t endB_Min, uint8_t zufalltickB )  
-	//-----------------------------------------------------------------------------------------------
-  {
-	this->dstVar1 = dstVar1;
-    this->dstVarN = dstVarN;
-    this->enableCh = enableCh;
-    this->startA_Std = startA_Std;
+//-----------------------------------------------------------------------------------------------
+P_ScheduleDuoExtension(inch_t dstVar1, inch_t dstVarN, inch_t enableCh,
+	uint8_t startA_Std, uint8_t startA_Min,
+	uint8_t endA_Std, uint8_t endA_Min,
+	uint8_t zufalltickA,
+	uint8_t startB_Std, uint8_t startB_Min,
+	uint8_t endB_Std, uint8_t endB_Min,
+	uint8_t zufalltickB)
+	: dstVar1(dstVar1),
+	dstVarN(dstVarN),
+	enableCh(enableCh),
+	zufallA(zufalltickA),
+	zufallB(zufalltickB),
+	ledCount((uint8_t)(dstVarN - dstVar1 + 1)),
+	ToDoCnt(0),
+	my_startA(0),
+	my_endA(0),
+	my_startB(0),
+	my_endB(0),
+	SwitchValA(0),
+	SwitchValB(0),
+	neuStart(true),
+	firstStateOn(true)
+//-----------------------------------------------------------------------------------------------
+{
+	this->startA_Std = startA_Std;
 	this->startA_Min = startA_Min;
-    this->endA_Std = endA_Std;
-    this->endA_Min = endA_Min;
+	this->endA_Std = endA_Std;
+	this->endA_Min = endA_Min;
 	this->startB_Std = startB_Std;
 	this->startB_Min = startB_Min;
-    this->endB_Std = endB_Std;
-    this->endB_Min = endB_Min;
-	this->zufallA = zufalltickA;
-	this->zufallB = zufalltickB;
-	this->neuzufallA = zufalltickA;					// 28.11.2025
-	this->neuzufallB = zufalltickB;	
-	this->neuStart = true;							// Neustart ist im Constructor aktiviert. V0.20
+	this->endB_Std = endB_Std;
+	this->endB_Min = endB_Min;
+	orgZufallA = zufalltickA;		// Originalwert merken (fuer Hinweis 'verkuerzt')
+	orgZufallB = zufalltickB;
+	neuZufallA = zufalltickA;
+	neuZufallB = zufalltickB;
+	my_startA = Uhr2Tick(startA_Std, startA_Min);
+	my_endA = Uhr2Tick(endA_Std, endA_Min);
+	my_startB = Uhr2Tick(startB_Std, startB_Min);
+    my_endB = Uhr2Tick(endB_Std, endB_Min); 
 
-	orgzufallA = zufalltickA;						// Damit im Debug der Originalwert angezeigt werden kann, wenn Zufall verkürzt wird.
-	orgzufallB = zufalltickB;
-	my_startA = Uhr2Tick(startA_Std, startA_Min);	// Startzeit umrechnen Rückgabe 
-	my_endA = Uhr2Tick(endA_Std, endA_Min);			// Endzeit umrechnen  Rückgabe 
-	my_startB = Uhr2Tick(startB_Std, startB_Min);	// Startzeit umrechnen Rückgabe 
-	my_endB = Uhr2Tick(endB_Std, endB_Min);			// Endzeit umrechnen  Rückgabe 
-
-	// Ist der Zufallswert > als die Schaltzeit, so wird als Zufall durch 2.5 geteilt verwendet.
-	// Sonst bleibt u.U. die LED dauernd an oder aus.
-	if (my_startA < my_endA)
-	{
-		z_diff = (my_endA - my_startA);
-		if (z_diff / 2 <= zufallA)
-		{
-			zufallA = (z_diff * 2) / 5;
-			neuzufallA = zufallA;
-		}
-		z_diff = ((my_startA + 512) - my_endA);
-		if (z_diff / 2 <= zufallA)
-		{
-			zufallA = (z_diff * 2) / 5;
-			neuzufallA = zufallA;
-		}	
-	} else {
-		z_diff = 512 - my_startA;
-		z_diff = z_diff + my_endA;
-		if (z_diff / 2 <= zufallA)
-		{
-			zufallA = (z_diff * 2) / 5;
-			neuzufallA = zufallA;
-		}
-	}
-	if (my_startB < my_endB)
-	{
-		z_diff = (my_endB - my_startB);
-		if (z_diff / 2 <= zufallB)
-		{
-			zufallB = (z_diff * 2) / 5;
-			neuzufallB = zufallB;
-		}
-		z_diff = ((my_startB + 512) - my_endB);
-		if (z_diff / 2 <= zufallB)
-		{
-			zufallB = (z_diff * 2) / 5;
-			neuzufallB = zufallB;
-		}	
-	} else {
-		z_diff = 512 - my_startB;
-		z_diff = z_diff + my_endB;
-		if (z_diff / 2 <= zufallB)
-		{
-			zufallB = (z_diff * 2) / 5;
-			neuzufallB = zufallB;
-		}
-	}
-	my_FirstLedStatus = myLedOff;					// Aktueller LED-Status (an/aus) der ersten LED (dstVar1)
+    uint16_t z_diff;
+	if (my_startA < my_endA )
+    {
+      z_diff = (my_endA - my_startA);
+      if ((z_diff / 2u) <= zufallA)
+      {
+        zufallA = (uint8_t)((z_diff * 2u) / 5u);
+      }
+      z_diff = (uint16_t)((my_startA + 512u) - my_endA);
+      if ((z_diff / 2u) <= zufallA)
+      {
+        zufallA = (uint8_t)((z_diff * 2u) / 5u);
+      }
+    }
+    else
+    {
+      z_diff = (uint16_t)(512u - my_startA + my_endA);
+      if ((z_diff / 2u) <= zufallA)
+      {
+        zufallA = (uint8_t)((z_diff * 2u) / 5u);
+      }
+    }
+	
+	if (my_startB < my_endB )
+    {
+      z_diff = (my_endB - my_startB);
+      if ((z_diff / 2u) <= zufallB)
+      {
+        zufallB = (uint8_t)((z_diff * 2u) / 5u);
+      }
+      z_diff = (uint16_t)((my_startB + 512u) - my_endB);
+      if ((z_diff / 2u) <= zufallB)
+      {
+        zufallB = (uint8_t)((z_diff * 2u) / 5u);
+      }
+    }
+    else
+    {
+      z_diff = (uint16_t)(512u - my_startB + my_endB);
+      if ((z_diff / 2u) <= zufallB)
+      {
+        zufallB = (uint8_t)((z_diff * 2u) / 5u);
+      }
+    }
+    neuZufallA = zufallA;
+    neuZufallB = zufallB;
   }
 
 
 	private:
 
-#ifdef _PeterDebugDuo	
-	uint8_t Delta_ToDoCnt = 0;						// Unnötige Ausgaben gleicher Tick's unterbinden.
-	uint16_t Delta_MyAktTime = 0;					// Unnötige Ausgaben gleicher Tick's unterbinden.
-	uint8_t flagMitternacht = 0;					// Mitternacht ausgeben
-	uint16_t Minutes ;
+ // Statische Hilfsfunktionen (benötigen keinen this-Zeiger -> effizienter im Code)
+  //--------------------------------------
+  static uint8_t P_RundenMinTakt(uint8_t Minuten)
+  //--------------------------------------
+  // Teile Minuten durch 3 und runde.
+  // Das Runden der Minuten geschieht aus Speicherplatz-Gründen sehr einfach.
+  {
+    uint8_t minuteRund = Minuten / 3u;
+    if ((Minuten % 3u) >= 2u) minuteRund++;
+    return minuteRund;
+  }
+
+  //--------------------------------------------------
+  static uint16_t Uhr2Tick(uint8_t x_stunde, uint8_t x_minute)
+  //--------------------------------------------------
+  // Umrechnung der Uhrzeit in MLL-Ticks
+  {
+    uint16_t takt = (uint16_t)x_stunde * 21u;
+    if (x_stunde > 2u)  takt++;
+    if (x_stunde > 6u)  takt++;
+    if (x_stunde > 10u) takt++;
+    if (x_stunde > 12u) takt++;
+    if (x_stunde > 13u) takt++;
+    if (x_stunde > 17u) takt++;
+    if (x_stunde > 21u) takt++;
+    takt += P_RundenMinTakt(x_minute);
+    if (x_minute > 29u) takt++;
+    return takt;
+  }
+  
+  //------------------------------------------
+    //----------------------------------------------------------------
+  // V0.34: Schaltzeit gilt als erreicht, wenn sie seit dem letzten Tick ueberschritten wurde.
+  // MyAktTime() kann zwischen zwei 20-fps-Aufrufen mehrere Ticks springen (Darkness holt nach einem Start nach).
+  // Der exakte Vergleich hat dann die Schaltzeit uebersprungen.
+  static uint16_t& PrevAktTime()
+  {
+    static uint16_t val = 0u;
+    return val;
+  }
+
+  static void SetAktTime(uint16_t neu)
+  {
+    static bool gestartet = false;
+    if (!gestartet)
+    {
+      gestartet = true;
+      MyAktTime() = neu;
+      PrevAktTime() = neu;
+      return;
+    }
+    if (neu != MyAktTime())
+    {
+      PrevAktTime() = MyAktTime();
+      MyAktTime() = neu;
+    }
+  }
 	
+	//------------------------------------------
+	// V 0.34: Ist sw genau die aktuelle Zeit, gibt sie sofort true zurück.
+	// Sonst misst sie von prev (dem Wert vor dem letzten Sprung) aus:
+	//  fCur ist die Strecke von prev bis cur.
+	// fSw ist die Strecke von prev bis zur Schaltzeit.
+	// Liegt die Schaltzeit auf dieser Strecke (fSw <= fCur), wurde sie im letzten Sprung überschritten, und das Ergebnis ist true.
+	// fSw != 0 schließt den Fall sw == prev aus. Dieser Zeitpunkt wurde schon beim vorherigen Tick behandelt.
+  static bool TimeReached(uint16_t sw)
+  {
+    const uint16_t cur = MyAktTime();
+    if (sw == cur) return true;
+    const uint16_t prev = PrevAktTime();
+    const uint16_t fCur = (uint16_t)((cur - prev) & 0x1FFu);
+    const uint16_t fSw = (uint16_t)((sw - prev) & 0x1FFu);
+    return (fSw != 0u) && (fSw <= fCur);
+  }
+
+static void Proc_ScheduleMyTime(MobaLedLib_C&)
+  //------------------------------------------
+  // Neue MLL-Zeitrechnung aus Darkness & DayState ->  0/511 = Mitternacht, 256 = 12  Uhr Mittag
+  // Wird regelmässig über LOOP aufgerufen.
+  {
+    if (DayState == SunSet)
+    {
+      SetAktTime((uint16_t)(Darkness + 256u));
+    }
+    else
+    {
+      SetAktTime((uint16_t)(256u - Darkness));
+    }
+  }
+
+#ifdef _PeterDebug	
 	//---------------
 	void AktUhrzeit()
 	//---------------
 	// Debug-Ausgabe der aktuellen Zeit (derzeit nicht verwendet!!)
 	{
-		if (Delta_MyAktTime != MyAktTime)
+		if (Delta_MyAktTime() != MyAktTime())
 		{
-			Minutes = ((uint32_t)MyAktTime * 24*60) / 512;		// 0.19
-			sched_printf("P_D- +Uhrzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
-			sched_printf(" MyAktTime %d Darkness: %d", (int)MyAktTime, (int)Darkness);  // v6.28
-			sched_printf(" DayState %d\r\n", (int)DayState);  // v6.28
-			Delta_MyAktTime = MyAktTime;
+			uint16_t Minutes = ((uint32_t)MyAktTime() * 24u * 60u) / 512u;
+			sched_printf("P_D- +Uhrzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60)); //v0.21
+			sched_printf(" MyAktTime %d Darkness: %d", (int)MyAktTime, (int)Darkness); //v0.21
+			sched_printf(" DayState %d\r\n", (int)DayState); //v0.21
+			Delta_MyAktTime() = MyAktTime();
 		}
 	}
-	
+
 	//---------------
 	void SchaltzeitInfo(uint8_t xLed, uint8_t xAnAus, uint8_t xZufallA, uint8_t xZufallB, uint8_t xTyp)
 	//---------------
 	// Debug-Ausgabe der aktuellen SchaltZeit		// 02.12.2025
 	{
-		uint8_t xZuf = 0;
-		char cZuf = 41;
-		Minutes = ((uint32_t)MyAktTime * 24*60) / 512;	// 0.19
+		uint16_t Minutes = ((uint32_t)MyAktTime() * 24u * 60u) / 512u;
 		if (xAnAus == myLedOn)
 		{
-			if (xTyp == 1)
+			if (xTyp == 1u)
 			{
-			sched_printf("P_D- ++Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
-			sched_printf(" Soll Ein: %02d:%02d", (int)startA_Std, (int)startA_Min);  // v6.28
-			sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallA, (int)xZufallA);  // v6.28
-			sched_printf(" - LED: %4d Zustand: ein (%d)", (int)xLed, (int)xAnAus);  // v6.28
-			sched_printf(" Zeit A\r\n");  // v6.28
-			} else
-			{
-			sched_printf("P_D- ++Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
-			sched_printf(" Soll Ein: %02d:%02d", (int)startB_Std, (int)startB_Min);  // v6.28
-			sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallB, (int)xZufallB);  // v6.28
-			sched_printf(" - LED: %4d Zustand: ein (%d)", (int)xLed, (int)xAnAus);  // v6.28
-			sched_printf(" Zeit B\r\n");  // v6.28
+				sched_printf("P_D- ++Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60)); //v0.21
+				sched_printf(" Soll Ein: %02d:%02d", (int)startA_Std, (int)startA_Min); //v0.21
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallA, (int)xZufallA); //v0.21
+				sched_printf(" - LED: %4d Zustand: ein (%d)", (int)xLed, (int)xAnAus); //v0.21
+				sched_printf(" Zeit A\r\n"); //v0.21
+				} else
+				{
+				sched_printf("P_D- ++Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60)); //v0.21
+				sched_printf(" Soll Ein: %02d:%02d", (int)startB_Std, (int)startB_Min); //v0.21
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallB, (int)xZufallB); //v0.21
+				sched_printf(" - LED: %4d Zustand: ein (%d)", (int)xLed, (int)xAnAus); //v0.21
+				sched_printf(" Zeit B\r\n"); //v0.21
 			}
 		} else {
-			if (xTyp == 1)
+			if (xTyp == 1u)
 			{
-			sched_printf("P_D- --Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
-			sched_printf(" Soll Aus: %02d:%02d", (int)endA_Std, (int)endA_Min);  // v6.28
-			sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallA, (int)xZufallA);  // v6.28
-			sched_printf(" - LED: %4d Zustand: aus (%d)", (int)xLed, (int)xAnAus);  // v6.28
-			sched_printf(" Zeit A\r\n");  // v6.28
-			} else
-			{
-			sched_printf("P_D- --Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60));  // v6.28
-			sched_printf(" Soll Aus: %02d:%02d", (int)endB_Std, (int)endB_Min);  // v6.28
-			sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallB, (int)xZufallB);  // v6.28
-			sched_printf(" - LED: %4d Zustand: aus (%d)", (int)xLed, (int)xAnAus);  // v6.28
-			sched_printf(" Zeit B\r\n");  // v6.28
+				sched_printf("P_D- --Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60)); //v0.21
+				sched_printf(" Soll Aus: %02d:%02d", (int)endA_Std, (int)endA_Min); //v0.21
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallA, (int)xZufallA); //v0.21
+				sched_printf(" - LED: %4d Zustand: aus (%d)", (int)xLed, (int)xAnAus); //v0.21
+				sched_printf(" Zeit A\r\n"); //v0.21
+				} else
+				{
+				sched_printf("P_D- --Schaltzeit: %02d:%02d", (int)(Minutes/60), (int)(Minutes%60)); //v0.21
+				sched_printf(" Soll Aus: %02d:%02d", (int)endB_Std, (int)endB_Min); //v0.21
+				sched_printf(" Zufall: %3d xZufall: %3d", (int)zufallB, (int)xZufallB); //v0.21
+				sched_printf(" - LED: %4d Zustand: aus (%d)", (int)xLed, (int)xAnAus); //v0.21
+				sched_printf(" Zeit B\r\n"); //v0.21
 			}
 		}
 	}
 #endif
 
 	//--------------------------------------
-	void Pausentimer()								// 02.12.2025
-	//--------------------------------------
-	// Wenn xZufall == 0 ist, wird eine Zwangspause zwischen 2 Schaltungen eingefügt von 100 mSec.
-	{
-		unsigned long pTime1 = millis();
-		unsigned long pTime2 = pTime1 + 100;
-		do // Schleife für die Verzögerungszeit
-		{  //   
-			pTime1 = millis();
-		} while (pTime1 < pTime2);
-	}
-	
-
-	//--------------------------------------
-	uint8_t P_RundenMinTakt(uint8_t Minuten)			
-	//--------------------------------------
-	// Teile Minuten durch 3 und runde.
-	// Das Runden der Minuten geschieht aus Speicherplatz-Gründen sehr einfach.
-	{
-		uint8_t minuteRund = 0;
-		minuteRund = Minuten/3;
-		if((minuteRund % 3) >= 2) minuteRund++;
-		return minuteRund;
- 	}
-	
-	//--------------------------------------------------
-	uint16_t Uhr2Tick( uint8_t x_stunde, uint8_t x_minute)
-	//--------------------------------------------------
-	// Umrechnung der Uhrzeit in MLL-Ticks 
-	{
-		uint16_t takt = 0;
-		takt = x_stunde * 21;
-		if (x_stunde > 2) takt ++;
-		if (x_stunde > 6) takt ++;
-		if (x_stunde > 10) takt ++;
-		if (x_stunde > 12) takt ++;
-		if (x_stunde > 13) takt ++;
-		if (x_stunde > 17) takt ++;
-		if (x_stunde > 21) takt ++;
-		takt = takt + P_RundenMinTakt(x_minute);
-		if (x_minute > 29) takt ++;
-		return takt;
-	}
-
-	//--------------------------------------
-	void CalcSwitchVal( uint8_t LedIs_OnOff)
+	void CalcSwitchVal( bool forOnPhase)
 	//--------------------------------------
 	// Schaltzeit durch "Zufall" ermitteln. 
 	// Es werden 512 hinzugezählt, um einen negativen Übelauf (Schaltezit - Zufall) zu umgehen.
 	// Nach der Rundung werden diese wieder abgezogen. Ist das Ergebnis < 512 ist es der gerechnete neue Schaltwert.
 	{
-		uint16_t tempSchalt = 0;
-		if (LedIs_OnOff == myLedOff)				// LED ist Off  -- Start wird berechnet
+		const uint16_t targetBaseA = forOnPhase ? my_startA : my_endA;
+	    const uint16_t targetBaseB = forOnPhase ? my_startB : my_endB;
+			
+		if (zufallA == 0u)
 		{
-			if (zufallA == 0) 						// 0.12 18.06.26
-			{
-				SwitchValA = 512 + my_startA;
-			} else {
-				SwitchValA = random(512 + my_startA - zufallA, 512 + my_startA + zufallA);			//	
-			}
-			if (zufallB == 0)						// 0.12 18.06.26
-			{
-				SwitchValB = 512 + my_startB;
-			} else {
-				SwitchValB = random(512 + my_startB - zufallB, 512 + my_startB + zufallB);
-			}
-		} 
-		else 
-		{											// LED ist On -- Ende wird berechnet		####
-			if (zufallA == 0) 						// 0.12 18.06.26
-			{
-				SwitchValA = 512 + my_endA;
-			} else {
-				SwitchValA = random(512 + my_endA - zufallA, 512 + my_endA + zufallA);
-			}
-			if (zufallB == 0)						// 0.12 18.06.26
-			{
-				SwitchValB = 512 + my_endB;
-			} else {
-				SwitchValB = random(512 + my_endB - zufallB, 512 + my_endB + zufallB);
-			}
-		}
-		if (SwitchValA >= 512)						
-		{
-			SwitchValA = SwitchValA - 512;
-			if (SwitchValA >= 512)
-			{
-				SwitchValA = SwitchValA - 512;
-			}
-			if (SwitchValA == 0)
-			{
-				SwitchValA = 1;
-			}
-		}
-		if (SwitchValB >= 512)
-		{
-			SwitchValB = SwitchValB - 512;
-			if (SwitchValB >= 512)
-			{
-				SwitchValB = SwitchValB - 512;
-			}
-			if (SwitchValB == 0)
-			{
-				SwitchValB = 1;
-			}
+		  SwitchValA = (uint16_t)(512u + targetBaseA);
 		}
 		else
 		{
-			SwitchValA = SwitchValA;				// Unnötig, nur zur Klarheit.
-			SwitchValB = SwitchValB;
+		  SwitchValA = (uint16_t)random((long)(512u + targetBaseA - zufallA), (long)(512u + targetBaseA + zufallA));
 		}
-		if (neuStart == true) 						// V0.20 Wenn NeuStart aktiv, dann prüfen, ob Einschalt-Zeitpunkt vorher war, aber Ausschaltpunkt noch nicht erreicht.
+
+		SwitchValA &= 0x01FFu;
+		if (SwitchValA == 0u) SwitchValA = 1u;
+
+		
+		if (zufallB == 0u)
 		{
-			if (my_startA < 256) 					// Start vor Mittag (12:00) für 
-			{
-				if (my_endA > 256) {					// Ende nach Mittag (12:00)
-					SwitchValA = MyAktTime + 1;		// Zur Sicherheit 1 MInute zugeben zu aktueller Schaltzeit.
-				}	
-			}
-			if (my_startB < 256) 					// Start vor Mittag (12:00)
-			{
-				if (my_endB > 256) 					// Ende nach Mittag (12:00)
-				{
-					SwitchValB = MyAktTime + 1;		// Zur Sicherheit 1 MInute zugeben zu aktueller Schaltzeit.
-				}	
-			}
-			neuStart = false;						// NeuStart-Flag zurücksetzen, da nur einmal benötigt.
+		  SwitchValB = (uint16_t)(512u + targetBaseB);
+		}
+		else
+		{
+		  SwitchValB = (uint16_t)random((long)(512u + targetBaseB - zufallB), (long)(512u + targetBaseB + zufallB));
+		}
+
+		SwitchValB &= 0x01FFu;
+		if (SwitchValB == 0u) SwitchValB = 1u;
+		if (neuStart)
+		{
+		  if (my_startA < 256u && my_endA > 256u)
+		  {
+			SwitchValA = MyAktTime();		// V0.26: sofort schalten (vorher MyAktTime() + 1u: der exakte Vergleich wurde bei Zeitsprüngen übersprungen)
+		  }
+		  if (my_startB < 256u && my_endB > 256u)
+		  {
+			SwitchValB = MyAktTime();		// V0.26: sofort schalten (vorher MyAktTime() + 1u)
+		  }
 		}
 	}
 	 
-	//------------------------------------------
-	void Proc_ScheduleMyTime(MobaLedLib_C& mobaLedLib)
-	//------------------------------------------
-	// Neue MLL-Zeitrechnung aus Darkness & DayState ->  0/511 = Mitternacht, 256 = 12  Uhr Mittag
-	// Wird regelmässig über LOOP aufgerufen.
-	{
-		if (DayState == SunSet)						// 12 - 24 Uhr		Daystate == 2	Darkness 0 - 255 	MyAktTime 257 - 512
-		{
-			MyAktTime = Darkness + 256;
-		} else {									// 0 - 12 Uhr		DayState == 1	Darkness 255 - 0	MyAktTime 0 - 256
-			MyAktTime = 256 - Darkness;
-		}
-//		AktUhrzeit(); 
-	}
 
 	//-----------------------------------------------------------------
-	uint8_t P_DiffCalc(uint16_t ystart, uint16_t yend, uint8_t yzufall)
+	uint8_t P_DiffCalc(uint16_t ystart, uint16_t yend, uint8_t yzufall)			//#######################################
 	//-----------------------------------------------------------------
 	// Prüfe, ob zwischen Start und Ende die Differenz 2x Zufall ist.
-	// Falls nicht, so setzte den Zufall auf 1. Ist der ZUfall kleiner als
+	// Falls nicht, so setzte den Zufall auf 1. Ist der Zufall kleiner als
 	// die Zahl der Objekte, so setze Zufall auf 0.
 	{
-		uint16_t ydiff = 0;
-		if (yend > ystart)							// my_start: 8:00 (170) , my_end: 10:00 (213) = 43
-		{
-			ydiff = yend - ystart;
-		} else										// my_start: 10:00 (213), my_end: 8:00 (170) =
-		{
-			ydiff = ystart - yend;
-			ydiff = ydiff *-1;
-		}
-		if (ydiff <= (yzufall * 2))
-		{
-			yzufall = 1;
-		}
-		if (ydiff <= ToDoCntSum)
-		{
-			yzufall = 0;
-		}
-		return yzufall;
+		uint8_t zZufall = yzufall;
+      	const uint16_t xDiff = (yend > ystart) ? (yend - ystart) : (ystart - yend);
+      	if (xDiff <= (uint16_t)(yzufall * 2u)) zZufall = 1u;
+      	if (xDiff <= ledCount) zZufall = 0u;
+		return zZufall;
 	}
 
 	//----------------
@@ -445,93 +503,126 @@ private:
 	// prüft, ob für Schaltzeit A oder B der Schaltpunkt erreicht ist.
 	// Wennja wird 1 für Schaltzeit A, 2 für Schaltzeit B zurück gegeben, ansonsten 0.
 	{
-		uint8_t nErg = 0;
-		if (MyAktTime == SwitchValA) 
+		
+
+	
+	
+		if ((istAB == 1u) && (zufallA == 0u)) return istAB;		// Ist Zeit A oder B gesetzt, so wird die zurückgegeben. v0.23
+		if ((istAB == 2u) && (zufallB == 0u)) return istAB;		// Ist Zeit A oder B gesetzt, so wird die zurückgegeben. v0.23
+	
+		if (TimeReached(SwitchValA))			// Sonst wird Zeit geprüft.
 		{
-			nErg = 1;
+			istAB = 1u;						// Zeit A setzen v.0.23	
+    		return 1u;
+		} else if (TimeReached(SwitchValB))
+		{
+			istAB = 2u;						//Zeit B setzen v0.23		
+    		return 2u;
 		}
-		if (MyAktTime == SwitchValB)
-		{ 
-			nErg = 2;
-		}
-		return nErg;
+		istAB = 0u;							// Sicherheitshalber auch auf 0 v0.23	
+		return 0u;							// Kein Schaltzeitpunkt erreicht (verhindert undefinierten Rueckgabewert)
 	}
 
-	//-------------------------------------------------------------------------------------------------------------------------------------------
-	void SchalteLEDDuo(MobaLedLib_C& mobaLedLib, uint8_t xArt, inch_t yDstVar1, inch_t yDstVarN, uint8_t yZufallA, uint8_t yZufallB, uint8_t yRandom)
+		//-------------------------------------------------------------------------------------------------------------------------------------------
+	void SchalteLEDDuo(MobaLedLib_C& mobaLedLib, uint8_t xArt)
 	//-------------------------------------------------------------------------------------------------------------------------------------------
 	// xArt 1 = einschalten, 2 = ausschalten
 	{
-		uint8_t yINP = 0;
-		uint8_t yTurned = 0;
-		uint8_t yschalt_A_B = 0;
-		uint8_t ySet = 0;
-		uint8_t ymyLed = 0;
-		if (xArt == 1)								// ist Off, soll ein
+		const uint8_t targetState = firstStateOn ? 1u : 0u;
+		const uint8_t yINP = xArt ? INP_OFF : INP_ON;
+		const uint8_t yTurned = xArt ? INP_TURNED_OFF : INP_TURNED_ON;
+		const uint8_t ymyLed = xArt ? myLedOn : myLedOff;
+		const uint8_t ySet = xArt ? 1u : 0u;
+		// v0.25: Nur LED's zaehlen, die im Zielzustand stehen (yINP/yTurned). Vorher wurden alle LED's gezaehlt
+		//        (ToDoCnt = ledCount). Stand eine LED schon im Zielzustand, wurde ToDoCnt nie 0 und die Schaltung hing.
+		uint8_t nSchaltbar = 0u;
+		for (inch_t i = dstVar1; i <= dstVarN; i++)
 		{
-			yINP = INP_OFF;
-			yTurned = INP_TURNED_OFF;
-			ySet = 1;
-			ymyLed = myLedOn;
-		} else 										// ist On, soll Off
-		{
-			yINP = INP_ON;
-			yTurned = INP_TURNED_ON;
-			ySet = 0;
-			ymyLed = myLedOff;
+			const uint8_t st = mobaLedLib.Get_Input(i);
+			if (st == yINP || st == yTurned) nSchaltbar++;
 		}
-		for ( DstVar = yDstVar1; DstVar <= yDstVarN; DstVar ++)
+		ToDoCnt = nSchaltbar;				// 0 = nichts mehr zu schalten, Proc_ScheduleDuo beendet die Phase
+		if (nSchaltbar == 0u) return;
+		uint8_t nRandom = random8(nSchaltbar);	// v0.25 (vorher: random8(ToDoCnt))
+		uint8_t	xzufallA = 0u;
+		uint8_t	xzufallB = 0u;
+	
+
+		if (ledCount > 1)
 		{
-			yschalt_A_B = IfMyTime();
-			if (yschalt_A_B > 0)
+			xzufallA = (uint8_t)(zufallA / ledCount)  ;		// Sind mehrere Objekte vorhanden, so wird der geforderte Zufallswert durch die Anzahl der Objekte geteilt. 28.11.2025
+			xzufallB = (uint8_t)(zufallB / ledCount)  ;
+			xzufallA = P_DiffCalc(my_startA, my_endA, xzufallA);
+			xzufallB = P_DiffCalc(my_startB, my_endB, xzufallB);
+		}
+
+		if (neuStart )      		// 0.22 Beim Neustart mit großem Zufall gab es Probleme, dass die Schaltzeit nicht erreicht wurde.
+		{                    		// Wenn mehrere Objekte geschaltet wurden. Daher wird jetzt ein sofortiger Schaltauftrag ausgelöst.    
+			if (ToDoCnt >= 1u)		// 0.23	
+			{
+			sched_printf("Neustart - sofortiger Schaltauftrag\r\n"); // V0.22
+			xzufallA = 1u; 
+			xzufallB = 1u;
+			}
+		}
+
+
+//DayAndNightTimer_Period
+		uint8_t yschalt_A_B = IfMyTime();  // 0.17
+
+		for ( inch_t DstVar = dstVar1; DstVar <= dstVarN; DstVar ++)
+		{
+			if (yschalt_A_B > 0u)
 			{
 				if (mobaLedLib.Get_Input(DstVar) == yINP || mobaLedLib.Get_Input(DstVar) == yTurned)
 				{
-					if (yRandom-- == 0)
+					if (nRandom-- == 0u)
 					{
-#ifdef _PeterDebugDuo
-						SchaltzeitInfo( DstVar, ymyLed, yZufallA, yZufallB, yschalt_A_B);
+#ifdef _PeterDebug
+						SchaltzeitInfo( DstVar, ymyLed, xzufallA, xzufallB, yschalt_A_B);
 #endif		
+						// delay(5);	// v0.25 (entfallen): Pause war nur ein Umweg um den Zugriff von Kern 1 auf Kern 0 zu verschieben (entfällt mit loop() im MLLMainLoop)
+
 						mobaLedLib.Set_Input(DstVar,ySet);
-						if (yschalt_A_B == 1)
+						istLED++;	// 0.17
+						if (yschalt_A_B == 1u)	
 						{
-							if (yZufallA == 0)		// 02.12.2025
-							{
-								Pausentimer();		// 02.12.2025
-							}
 							ToDoCnt --;
-							if (ToDoCnt > 0)
+							if (ToDoCnt > 0u)
 							{
-								SwitchValA = SwitchValA + yZufallA;
-								if (SwitchValA > 511)
-								{
-									SwitchValA = yZufallA;
-								}
+								SwitchValA = (uint16_t)((SwitchValA + xzufallA) & 0x01FFu);		// 0.17
+								if (SwitchValA == 0u) SwitchValA = 1u;							// 0.17
 							}
 						}
-						if (yschalt_A_B == 2)
+						if (yschalt_A_B == 2u)
 						{
-							if (yZufallB == 0)		// 02.12.2025
-							{
-								Pausentimer();		// 02.12.2025
-							}
 							ToDoCnt --;
-							if (ToDoCnt > 0)
+							if (ToDoCnt > 0u)
 							{
-								SwitchValB = SwitchValB + yZufallB;
-								if (SwitchValB > 511)
-								{
-									SwitchValB = yZufallB;
-								}
+								SwitchValB = (uint16_t)((SwitchValB + xzufallB) & 0x01FFu);		// 0.17
+								if (SwitchValB == 0u) SwitchValB = 1u;							// 0.17
 							}
 						}
 					} 
-				} 
+				}
 			}
-			yschalt_A_B = 0;
 		}
+			yschalt_A_B = 0u; //  0.17
 	}	
 
+  	//---------------
+	bool CheckLoop()
+    //---------------
+	// CheckLoop prüft, ob die Bedingung zum Ausstieg erfüllt ist.
+	// Ja, wenn istLED = 0 ist.
+	// Ja, wenn der Zufall >= der Anzahl Objekte (ledCount) ist. Sonst besteht die Gefahr, dass
+	//     die MyAktTime() != SwitchVal Bedingung erfüllt ist und Objekte nicht mehr geschaltet werden.
+	// Nein, wenn die oberen Bedingungen nicht erfüllt wurden.
+	{
+		if (istLED == 0u) return true;
+//		if ((zufallA >= ledCount) && (zufallB >= ledCount) ) return true; // entfällt in 0.23
+		return false;
+	}
 
 
 
@@ -539,67 +630,42 @@ private:
 	void Proc_ScheduleDuo(MobaLedLib_C& mobaLedLib)
 	//------------------------------------------
 	{
-		inch_t DstVar1;
-		inch_t DstVarN;
-		uint8_t nRandom;
-		uint8_t xzufallA = 2;
-		uint8_t xzufallB = 2;
 		uint16_t xDiff;
-		uint8_t schalt_A_B = 0;
-		uint8_t getInput;							// = mobaLedLib.Get_Input(enableCh); 		// Input LED-Nummer ????
+		uint8_t schalt_A_B = 0u;
 
-		DstVar1 = dstVar1;
-		DstVarN = dstVarN;
-		getInput = mobaLedLib.Get_Input(enableCh); 	// Input #InCh --> bringt 3 zurück
-		if (Inp_Is_On(getInput))
+		const uint8_t getInput = mobaLedLib.Get_Input(enableCh); 	// Input #InCh --> bringt 3 zurück
+		if (!Inp_Is_On(getInput)) return;	// Wenn Enable-Kanal nicht aktiv, dann keine weiteren Aktionen.
+
+		if (ToDoCnt == 0u)  
 		{
-			if (ToDoCnt == 0)  
-			{
-				ToDoCntSum = 0;
-				for (DstVar = DstVar1; DstVar <= DstVarN; DstVar ++)	// Zählen der aktiven LED's	// 0.19
-				{
-						ToDoCnt ++;
-						ToDoCntSum ++;				// 02.12.2025
-				}
-				CalcSwitchVal(my_FirstLedStatus);
-			}
-			if (ToDoCnt > 0)  						// 02.12.2025
-			{
-				if (DstVarN - DstVar1 > 0)
-				{
-					xzufallA = zufallA / ToDoCntSum  ;		// Sind mehrere Objekte vorhanden, so wird der geforderte Zufallswert duch die Anzahl der Objekte. 28.11.2025
-					xzufallB = zufallB / ToDoCntSum  ;
-					xzufallA = P_DiffCalc(my_startA, my_endA, xzufallA);
-					xzufallB = P_DiffCalc(my_startB, my_endB, xzufallB);
-				}
-				else
-				{
-					xzufallA = 0;					// Bei nur einem Objekt ist die Berechnung nicht notwendig.
-					xzufallB = 0;	
-				}
-				nRandom = random8(ToDoCnt);
-				if (my_FirstLedStatus == myLedOff)	// LED ist noch aus
-				{
-					SchalteLEDDuo( mobaLedLib, 1, DstVar1, DstVarN, xzufallA, xzufallB, nRandom);
-				}
-				else    							// LED ist noch ein 	
-				{
-					SchalteLEDDuo( mobaLedLib, 2, DstVar1, DstVarN, xzufallA, xzufallB, nRandom);
-				}
-				if (ToDoCnt == 0)
-				{
-					if (my_FirstLedStatus == myLedOff)
-					{
-						my_FirstLedStatus = myLedOn ;
-					}
-					else
-					{
-						my_FirstLedStatus = myLedOff ;
-					}
-				}
-			} 
+				ToDoCnt = ledCount;							// Anzahl der zu schaltenden LED's	
+				CalcSwitchVal(firstStateOn);				// Berechne die Schaltzeit für A und B	
 		}
+		if (ToDoCnt == 0u) return;	// Wenn keine LEDs zu schalten sind, dann keine weiteren Aktionen.	
+		if (!TimeReached(SwitchValA) && !TimeReached(SwitchValB) && (CheckLoop()) ) return;	// Wenn keine Schaltzeit erreicht ist, dann keine weiteren Aktionen.
+
+		const uint8_t targetState = firstStateOn ? 1u : 0u;
+		//		const uint8_t checkCondition1 = firstStateOn ? INP_OFF : INP_ON;
+		//		const uint8_t checkCondition2 = firstStateOn ? INP_TURNED_OFF : INP_TURNED_ON;
+
+		SchalteLEDDuo( mobaLedLib, targetState);
+		// if (istLED ==  ledCount)	// v0.25 (entfallen): Alle LED's abgearbeitet, dann istLED auf 0 setzen (deaktivieren)0.17
+		if (ToDoCnt == 0u)	// v0.25: Alle schaltbaren LED's abgearbeitet (vorher: istLED == ledCount, hing bei LED im Zielzustand)
+		{
+			istLED = 0;										// 0.17
+			istAB = 0u;										// Zeit A oder B auf 0 setzen v0.23
+			if (neuStart) neuStart = false;   // 0.22
+#ifdef _PeterDebug
+			sched_printf("P_D- Schaltphase abgeschlossen. (LedCount: %d)\r\n", ledCount); //v0.21
+#endif	
+		}
+		if (ToDoCnt == 0u)
+		{
+			firstStateOn = !firstStateOn;		// Wechsel der Schaltphase (ein/aus)
+		}
+		 
 	}
+	
 
  
 	public:
@@ -618,33 +684,18 @@ private:
 	//    200 = Ende2 liegt im Bereich von Start2/Ende2 (Start vor Ende, Rechnung ab Mitternacht)
 	{
 		uint8_t xReturn = 0;
-	#ifdef _PeterDebugDuo_Intern	
-		sched_printf("BereichPruefung Inp %d - %d Zufall %d", (int)start1, (int)ende1, (int)yZufallA);  // v6.28
-		sched_printf("  -  %d - %d Zufall %d\r\n", (int)start2, (int)ende2, (int)yZufallB);  // v6.28
+	#ifdef _PeterDebug_Intern	
+		sched_printf("BereichPruefung Inp %d - %d Zufall %d", (int)start1, (int)ende1, (int)yZufallA); //v0.21
+		sched_printf(" - %d - %d Zufall %d\r\n", (int)start2, (int)ende2, (int)yZufallB); //v0.21
 	#endif
-		start1 = 512 + start1 - yZufallA;
-		if (start1 > 512)
-		{
-			start1 = start1 - 512;
-		}
-		ende1 = 512 + ende1 + yZufallA;
-		if (ende1 > 512)
-		{
-			ende1 = ende1 - 512;
-		}
-		start2 = 512 + start2 - yZufallB;
-		if (start2 > 512)
-		{
-			start2 = start2 - 512;
-		}
-		ende2 = 512 + ende2 + yZufallB;
-		if (ende2 > 512)
-		{
-			ende2 = ende2 - 512;
-		}
-	#ifdef _PeterDebugDuo_Intern	
-		sched_printf("BereichPruefung Out %d - %d  %d - %d", (int)start1, (int)ende1, (int)start2, (int)ende2);  // v6.28
-		sched_printf(" (mit Zufall gerechnet).\r\n");  // v6.28
+		start1 = (512 + start1 - yZufallA ) % 512u;
+		ende1  = (512 + ende1 + yZufallA ) % 512u;
+		start2 = (512 + start2 - yZufallB) % 512u;
+		ende2  = (512 + ende2 + yZufallB ) % 512u;
+
+	#ifdef _PeterDebug_Intern	
+		sched_printf("BereichPruefung Out %d - %d %d - %d", (int)start1, (int)ende1, (int)start2, (int)ende2); //v0.21
+		sched_printf(" (mit Zufall gerechnet).\r\n"); //v0.21
 	#endif	
 		if (start1 < ende1)							// Startzeit vor Endzeit
 		{
@@ -652,22 +703,22 @@ private:
 			{
 				if (i == start2)
 				{
-					xReturn = xReturn + 1;				
+					xReturn = xReturn + 1u;				
 					break;
 				}
 				if (i == ende2)
 				{
-					xReturn =  xReturn + 2;
+					xReturn =  xReturn + 2u;
 					break;
 				}
 			}
 		} else										// Startzeit nach Endzeit
 		{
-			for (uint16_t i = start1; i <= 512; i++)
+			for (uint16_t i = start1; i <= 512u; i++)
 			{
 				if (i == start2)
 				{
-					xReturn =  xReturn + 10;
+					xReturn =  xReturn + 10u;
 					break;
 				}
 				if (i == ende2)
@@ -676,16 +727,16 @@ private:
 					break;
 				}
 			}
-			for (uint16_t i = 1; i <= ende1; i++)
+			for (uint16_t i = 1u; i <= ende1; i++)
 			{
 				if (i == start2)
 				{
-					xReturn =  xReturn + 100;
+					xReturn =  xReturn + 100u;
 					break;
 				}
 				if (i == ende2)
 				{
-					xReturn =  xReturn + 200;
+					xReturn =  xReturn + 200u;
 					break;
 				}
 			}
@@ -693,7 +744,9 @@ private:
 		return xReturn;								// Ergebnis, siehe oben.
 	}
 
-	void FehlerHeader()
+	//----------------------------------
+		void FehlerHeader()
+	//----------------------------------
 	{
 		char s[100];
 		sprintf(s, "P_ScheduleDuo: Zeit A: %02d:%02d - %02d:%02d, Zeit B: %02d:%02d - %02d:%02d\n", startA_Std, startA_Min, endA_Std, endA_Min, startB_Std, startB_Min, endB_Std, endB_Min);
@@ -708,14 +761,13 @@ private:
 	// Setup der Funktion
 	{
 	bool bFehlerHeader = false;
-    // hier kommt der Code hin, der beim Starten ausgeführt wird
-	uint8_t nErg = 0;
+   	uint8_t nErg = 0u;
 	
-#ifdef _PeterDebugDuo
-	flagMitternacht = 0;
-	sched_printf("P_D- P_ScheduleDuo Version " MyProgDuo_MSG "\r\n");  // v6.28
+#ifdef _PeterDebug
+	flagMitternacht() = 0;
+	sched_printf("P_D- P_ScheduleDuo Version " MyProgDuo_MSG "\r\n"); //v0.21
 #endif	
-	if (neuzufallA != orgzufallA)
+	if (neuZufallA != orgZufallA)
 	{
 		if (bFehlerHeader == false) 
 		{
@@ -723,11 +775,11 @@ private:
 			bFehlerHeader = true;
 		}
 		char s[100];
-		sprintf(s, "!!! P_ScheduleDuo:  Zufall-Wert A für LED: %d  verkürzt von %d auf %d Ticks\n", int(dstVar1), int(orgzufallA), int(neuzufallA));
+		sprintf(s, "!!! P_ScheduleDuo:  Zufall-Wert A für LED: %d  verkürzt von %d auf %d Ticks\n", int(dstVar1), int(orgZufallA), int(neuZufallA));
 		Serial.write(s);
 		Serial.flush();
 	}
-	if (neuzufallB != orgzufallB)
+	if (neuZufallB != orgZufallB)
 	{
 		if (bFehlerHeader == false) 
 		{
@@ -735,12 +787,12 @@ private:
 			bFehlerHeader = true;
 		}
 		char s[100];
-		sprintf(s, "!!! P_ScheduleDuo:  Zufall-Wert B für LED: %d  verkürzt von %d auf %d Ticks\n", int(dstVar1), int(orgzufallB), int(neuzufallB));
+		sprintf(s, "!!! P_ScheduleDuo:  Zufall-Wert B für LED: %d  verkürzt von %d auf %d Ticks\n", int(dstVar1), int(orgZufallB), int(neuZufallB));
 		Serial.write(s);
 		Serial.flush();
 	}
 	nErg = BereichPruefung( my_startA, my_endA, my_startB, my_endB, zufallA, zufallB);
-	if ( nErg  > 0)
+	if ( nErg  > 0u)
 	{
 		if (bFehlerHeader == false) 
 		{
@@ -756,6 +808,15 @@ private:
 		Serial.write(s);
 		Serial.flush();
 	}
+#ifdef _PeterDebug
+		char s1[100];
+		sprintf(s1, "!!! P_ScheduleDuo: Info Zeit A: %02d:%02d - %02d:%02d  Zufall: +/- %d Ticks \n", (int)startA_Std, (int)startA_Min, (int)endA_Std, (int)endA_Min, (int)zufallA);
+		Serial.write(s1); 
+		sprintf(s1, "!!! P_ScheduleDuo: Info Zeit B: %02d:%02d - %02d:%02d  Zufall: +/- %d Ticks \n", (int)startB_Std, (int)startB_Min, (int)endB_Std, (int)endB_Min, (int)zufallB);
+		Serial.write(s1);
+		Serial.flush();
+#endif
+
 	if (bFehlerHeader == true)
 	{
 		Serial.write("---\n");
@@ -765,7 +826,7 @@ private:
 
 
 	//----------------------------------
-	void loop(MobaLedLib_C& mobaLedLib) 
+	void loop(MobaLedLib_C& mobaLedLib) 	// v0.25: loop() wird für alle Plattformen aus MLLMainLoop() aufgerufen, loop2() wird nicht benutzt
 	//----------------------------------
 	// Zyklischer Aufruf der Funktion
 	{
@@ -775,18 +836,18 @@ private:
 			Proc_ScheduleMyTime(mobaLedLib);		// Aktuelle Zeit rechnen für P_Schedule-Zeit
 			Proc_ScheduleDuo(mobaLedLib);			// P_Schedule ausführen
 		}
-#ifdef _PeterDebugDuo
-		if (MyAktTime == 1)
+#ifdef _PeterDebug
+		if (MyAktTime() == 1u)
 		{
-			if (flagMitternacht == 0)
+			if (flagMitternacht() == 0u)
 			{
-				sched_printf("Mitternacht!\r\n");  // v6.28
-				flagMitternacht = 1;
+				sched_printf("Mitternacht!\r\n"); //v0.21
+				flagMitternacht() = 1u;
 			}	
 		}
-		if (MyAktTime > 1)
+		if (MyAktTime() > 1u)
 		{
-			flagMitternacht = 0;
+			flagMitternacht() = 0u;
 		}
 #endif	
 	}

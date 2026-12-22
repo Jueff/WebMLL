@@ -1,11 +1,201 @@
-Datei-Version: 1.243 (2026-12-19) - HOC_intern.md
-Stand: Version 6.46
+Datei-Version: 1.253 (2026-12-22) - HOC_intern.md
+Stand: Version 6.54
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.54 (2026-12-22): Meldung „Hochladen fehlgeschlagen“ nennt weitere ESP32-Anschlüsse und die Taste BOOT
+
+Anlass: Meldung im Forum (Log eines Anwenders mit Version 4.67): „ESP32 lässt sich nicht verbinden“. Am PC steckten zwei Geräte mit CP210x-Chip. Im Blatt stand COM7, dort antwortete kein ESP32 („Failed to connect to ESP32: No serial data received“), die LichtMaschine hing an COM4. Die Prüfung des Gerätetyps kennt nur den USB-Chip und kann beide nicht unterscheiden.
+
+Meldet esptool „Failed to connect to ESP32“, stehen in der Meldung „Hochladen fehlgeschlagen“ jetzt zusätzlich die weiteren Anschlüsse, die nach dem USB-Chip ein ESP32 sind (nur wenn es welche gibt), und der Hinweis auf die Taste BOOT. Der Ablauf des Hochladens ist unverändert, es wird kein Anschluss geöffnet und nichts umgestellt. Der benutzte Anschluss kommt aus der Ausgabe von esptool („Serial port COM7“). ESP32-Platinen mit CH340 oder FTDI gelten in der Erkennung als Nano und werden nicht genannt.
+
+Geprüft: Test mit Beispielausgaben von esptool, Übersetzungen in allen Sprachen. Nicht geprüft: Dialog im Browser, Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.60 | `ESP32_Connect_Failed`, `Upload_Port_From_Output`, `Other_ESP32_Ports`, `ESP32_Connect_Hints`; `Show_Upload_Failed` fügt die Hinweise ein |
+| `csv/Web_Languages.csv` | – | 2 neue Texte in 7 Sprachen |
+| `test_build_upload_failure.py` | 1.03 | 4 neue Tests zu den Hinweisen |
+| `webmobaledlib.py` | 6.54 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkte beim nächsten Release:
+- Zwei ESP32 (CP210x) anschließen, am eingetragenen Anschluss antwortet das Gerät nicht (zum Beispiel ein anderes Gerät mit CP210x). Setup übertragen. Erwartung: Die Meldung „Hochladen fehlgeschlagen“ nennt den anderen Anschluss und die Taste BOOT.
+- Dasselbe mit nur einem Gerät. Erwartung: Die Meldung nennt nur die Taste BOOT, keinen weiteren Anschluss.
+
+Wiki beim nächsten Release: `fehlersuche.txt`, Zeile „Failed to connect to ESP32“, um den falschen Anschluss bei mehreren Geräten ergänzen.
+
+---
+
+## 6.53 (2026-12-21): ESP32 antwortet nach dem OTA-Ende nicht mehr über WLAN bis zum Neustart (Pull Request 273)
+
+Pull Request 273 (Jueff). Anlass: Nach einem OTA-Upload auf einen ESP32, der zuvor mit klassischer Firmware lief, brach die Übertragung der Konfiguration mit „Fehler vom Geraet: MLLCFG not supported“ ab; der zweite Upload funktionierte. Ursache: Die neue Firmware war schon im Flash, das Gerät aber noch nicht neu gestartet (Neustart 250 ms nach dem OTA-Ende), es antwortete also noch die alte Firmware. Seit Issue 239 (6.46) gilt „MLLCFG not supported“ als endgültig und wird nicht mehr wiederholt; vorher verdeckten die drei Versuche mit 1 s Pause den Fehler. Technisch: `MllDevicePoll()` läuft in `MLLMainLoop()` auf dem `MLLTask`, das OTA-Ende (`delay(250)`, `ESP.restart()`) in `loopESP32Extensions()` auf dem anderen Kern; `isInOTA` und `otaRestartPending` hielten nur diesen Kern an. Derselbe Wettlauf steht im Tester-Log zu 6.51 („passt nicht, ganzes Programm“). Umsetzung: `MLLMainLoop()` schließt während eines OTA-Updates und bis zum Neustart die WLAN-Verbindung (Port 2323) und beantwortet keine Anfragen; `otaRestartPending` ist `std::atomic<bool>`. Das Studio versucht nach dem Flashen ohnehin 30 s lang neu zu verbinden (`M42_Dyn_Config._send_config`), die Sperre führt dort nur zu weiteren Versuchen. Keine Änderung an Python-Abläufen.
+
+Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. Beim ersten OTA von einer älteren Firmware kann der Fehler noch einmal auftreten. Eine Wiederholung nach dem Flashen im Studio (M42) ist bewusst nicht enthalten (Harold: nur PR 273). Nicht geprüft: Firmware-Build, Hardware (ESP32).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | OTAEnde 1.00 | `MLLMainLoop()` schließt den Client und ruft `MllDevicePoll()` nicht auf, solange `isInOTA \|\| otaRestartPending` gilt (Zeilen mit `// v6.53`) |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.03 | `otaRestartPending` ist `std::atomic<bool>`; alte Zeile als Kommentar `(entfallen)` |
+| `webmobaledlib.py` | 6.53 | VERSION, History |
+
+Checklistenpunkte beim nächsten Release:
+- ESP32 OTA, Programm und Konfiguration: Firmware mit diesem Stand einmal hochladen, danach eine geänderte Konfiguration über WLAN hochladen, bei der das Programm neu übertragen wird (zum Beispiel anderes Display oder andere Optionen). Erwartung: Das Programm wird hochgeladen und die Konfiguration anschließend ohne Fehlermeldung übertragen, auch beim ersten Versuch.
+
+---
+
+## 6.52 (2026-12-21): Nano/Mini-Bootloader beim Hochladen, Erst-Firmware antwortet auf ~MLLINFO, Typ-Spalte der Geräteauswahl (Pull Requests 263, 265, 266)
+
+Pull Request 263 (Jueff). Anlass: Mit einer LichtMaschine Mini und einem Arduino Nano schlug das Hochladen mit „avrdude: not in sync“ fehl (derselbe Befund steht im Tester-Log aus 6.51 für den Classic). Ursache: Beim Wechsel von Classic auf Mini bleibt die Board-Option der alten Nano-Variante erhalten (57600 Baud, alter Bootloader). Beim Hochladen wurde der Bootloader nicht geprüft, weil AutoDetect seit `M08_ARDUINO` 1.21 immer aus ist. Die Abfrage des Bootloaders wurde außerdem übersprungen, solange das Hauptprogramm den Anschluss offen hielt. Umsetzung: M08 prüft beim Hochladen für Nano (Classic, Mini) den Bootloader (57600 Baud alt, 115200 Baud neu, Full) und stellt die Board-Option passend ein (`Nano_Bootloader_Check_Needed`). Ein Uno wird nicht umgestellt, auch „Erkennen“ behält den Uno. „Suchen“ und ein Wechsel des LichtMaschinen-Typs trennen eine offene Verbindung, bevor die Geräteauswahl aufgeht (`_web_disconnect`). Die Meldungen nennen den Knopf „Suchen“ unter Hardware Optionen statt des entfallenen Schalters alt/neu (3 Texte in `Web_Languages.csv` neu gefasst). Nicht geprüft: echte Hardware (Nano, Mini, Uno). Offen: Ob es Unos mit altem Bootloader (57600 Baud) gibt; der Uno-Hinweis in `Web_Languages.csv` nennt noch „im Reiter LichtMaschine der Optionen“.
+
+Pull Request 265 (Jueff). Anlass: Die minimale WLAN-Firmware (Erst-Firmware per USB, Reiter OTA) beantwortete `~MLLINFO` nicht, die Geräteauswahl zeigte „keine Antwort“. Ursache: `MllAdminReceive` und `MllInfoReply` sind nur mit `MLL_DYNAMIC_CONFIG` oder `MLL_IDENTIFY` aktiv, der Minimal-Header enthielt beides nicht. Umsetzung: Der Header enthält `MLL_FW_VERSION` (Programmversion, von `webmobaledlib.py` übergeben) und `MLL_IDENTIFY`. Für `~MLLIDENT` liegt auf LED-Kanal 7 ein zweites Pixel (Pin 0, ESP32-S3: Pin 13) mit `MLL_STATUS_LED_OFFSET 1`, `NUM_LEDS 2`. Nicht geprüft: Firmware-Build, Antwort und Blinken am echten ESP32 und ESP32-S3. Hinweis: Pin 0 ist am ESP32 ein Boot-Strapping-Pin (der Generator belegt ihn genauso); die Heartbeat-LED bleibt auch beim ESP32-S3 auf Pin 27 (wie bisher).
+
+Pull Request 266 (Jueff). In der Geräteauswahl war die Spalte „Typ“ 90 px breit, lange Typnamen (ESP32-S3, ZUGZIELANZEIGER) überdeckten die Portnummer. Die Spalte ist jetzt 160 px breit (Kopf- und Datenzeilen gleiches Raster).
+
+Nicht übernommen: Pull Request 267 (einheitliche Geräteauswahl, Teil von Issue 264), auf Harolds Wahl bis nach V4.0.0 zurückgestellt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.59 | Bootloader-Prüfung beim Hochladen für Nano (Classic, Mini), Hinweistexte, `Nano_Bootloader_Check_Needed` (PR 263) |
+| `_web/web_form_options.py` | 1.100 | Erkennen behält den Uno; Suchen und Typwechsel trennen eine offene Verbindung (`_web_disconnect`) (PR 263) |
+| `_web/web_tabs.py` | 1.50 | Hinweis zur Einstellung „Bootloader des Nano beim Prüfen erkennen“ neu formuliert (PR 263) |
+| `csv/Web_Languages.csv` | – | 3 Texte neu gefasst (PR 263) |
+| `test_mini_bootloader.py` | 1.00 | Neu: Tests der Bootloader-Prüfung ohne Hardware (PR 263) |
+| `headless/headless_esp32_ota.py` | 1.23 | Minimal-Header mit `MLL_FW_VERSION`, `MLL_IDENTIFY`, Status-LED-Pixel; `minimal_header(version)` (PR 265) |
+| `test_minimal_header.py` | 1.01 | Zwei neue Tests (PR 265) |
+| `_web/web_form_comport.py` | 1.62 | Typ-Spalte 160 px statt 90 px (PR 266) |
+| `webmobaledlib.py` | 6.52 | `minimal_header` bekommt die Programmversion (PR 265); VERSION, REQUIRED_FILES, History |
+| `install/BETATEST_Checkliste.md` | 4.94 | Release 6.52: Punkte 625 bis 631 (6.50 bis 6.52) |
+| `install/ANLEITUNG_Installation.md` | 6.52 | Release 6.52: Datei-Version |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.24 | „Hochladen: Keine Antwort“ (not in sync): Bootloader-Prüfung beim Hochladen mit Nano seit 6.52 |
+| `wiki/webmobaledlib/pg_arduino.txt` | 1.29 | dasselbe in der Fehlertabelle |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.30 | Bootloader des Nano: Prüfung auch beim Suchen und Hochladen, Uno bleibt Uno |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.33 | Stand 6.52, Spalte bleibt „Seit Paket 6.35“ (12 von 42 Seiten) |
+
+Checklistenpunkte beim nächsten Release:
+- Mini mit Nano (Umstellung von Classic): Classic mit Nano auf Mini umstellen, Programm hochladen. Erwartung: kein „not in sync“, in Hardware Optionen steht der passende Bootloader.
+- Uno hochladen: Blatt mit Uno, Programm hochladen. Erwartung: Die Einstellung bleibt Uno.
+- Suchen bzw. Typwechsel bei offener Verbindung: Erwartung: Die Verbindung wird vor der Geräteauswahl getrennt.
+- Minimale WLAN-Firmware per USB hochladen, Geräteauswahl öffnen. Erwartung: Das Gerät erscheint als LichtMaschine mit Plattform und Version (ESP32 und ESP32-S3); beim Markieren blinken die Status-LEDs der Hauptplatine.
+- Geräteauswahl mit Geräten verschiedener Typen (Unbekannte Ports anzeigen): Der Typ steht in einer Zeile und überdeckt nicht die Spalte „Port“.
+
+Erledigt mit Release 6.52 (Punkte 627 bis 631).
+
+**Release 6.52** (2026-12-21, Test-Release): `Release_Stand_6.52.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.49. Enthält 6.50, 6.51 und 6.52. Die offenen Checklistenpunkte aus 6.50 und 6.51 stehen als Punkte 625 und 626. Die Wiki-Spalte bleibt „Seit Paket 6.35“. Gebaut im Cloud-Container (pandoc, wkhtmltopdf).
+
+---
+
+## 6.51 (2026-12-20): OTA-Fehlerzeile in der Logdatei
+
+Anlass: Log eines Testers (Raspberry Pi 400 und Pi 4B, 6.49). Am Pi 4B brachen 7 von 9 OTA-Uploads zum ESP32 mitten in der Übertragung ab (0 bis 58 %). In der Logdatei stand danach nur „Uploading……“, weder die Fehlerzeile von espota noch „OTA-Upload fehlgeschlagen.“. Ursache: `headless_esp32_ota.upload` gibt die Ausgabe mit `strip()` zurück, sie endet also ohne Zeilenende; `M08_ARDUINO` schrieb sie und das Ergebnis ohne Zeilenende ins Protokollfenster. `web_log` schreibt eine Zeile erst beim Zeilenende in die Logdatei, die letzte Zeile (`[ERROR]: Error Uploading`) und das Ergebnis blieben deshalb hängen. Bei Erfolg standen sie zusammengeklebt („SuccessOTA-Upload erfolgreich.“) erst später im Log. Jetzt bekommen die Meldung „Firmware wird per WLAN übertragen …“, die espota-Ausgabe, der Firewall-Hinweis und das Ergebnis je ein Zeilenende. Keine Änderung am Ablauf des Uploads (Harold: vor V4.0.0 keine Änderungen an zentralen Abläufen).
+
+Ursache der Abbrüche selbst (nicht geändert, für später): espota bricht ab, wenn das ESP32 10 s kein OK schickt; ArduinoOTA im ESP32 wartet je Block nur 1 s (3 Wiederholungen). Die Daten kamen nur mit 11 bis 28 KB/s an, der Datenstrom zwischen Pi 4B und ESP32 stockt (WLAN-Stromsparmodus des Pi oder Last). Weitere Befunde aus dem Log, nicht umgesetzt: Nach einem gelungenen OTA fragt `M42.After_Full_Flash` (WLAN) sofort nach und bekommt noch die Antwort der alten Firmware („passt nicht, ganzes Programm“); beim Classic fand die Prüfung einen Optiboot 4.4 mit 115200 Baud, hochgeladen wurde mit `nano_old` (avrdude: not in sync); die Firmware aus Blatt DCC_PICO_RC5 stürzt auf dem ESP32 ohne Konfiguration in einer Schleife ab (Interrupt-Watchdog). Vorschläge: automatische Wiederholung des OTA, `ArduinoOTA.setTimeout`, Warten auf den Neustart, Hinweis bei abweichender Bootloader-Baudrate.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.58 | OTA-Upload per WLAN: Meldung, espota-Ausgabe, Firewall-Hinweis und Ergebnis mit Zeilenende |
+| `test_ota_log_zeilen.py` | 1.00 | Neu: schickt die OTA-Ausgaben durch das echte Protokollfenster und prüft die Zeilen der Logdatei (4 Tests) |
+| `webmobaledlib.py` | 6.51 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkt beim nächsten Release (erledigt mit Release 6.52, Punkt 626): ESP32 per WLAN mit absichtlich gestörtem OTA (ESP32 während des Uploads ausschalten); Erwartung: in `webmobaledlib.log` stehen „Error Uploading“ und „OTA-Upload fehlgeschlagen.“ in eigenen Zeilen.
+
+---
+
+## 6.50 (2026-12-20): Zugzielanzeiger-Firmware unter Linux kompilierbar (Pull Request 260)
+
+Anlass: Pull Request 260 von moosbewohner. Der ESP32-Build des Zugzielanzeigers brach unter Linux mit `fatal error: Wstring.h: No such file or directory` ab. Der Arduino-Header heißt `WString.h`; Windows unterscheidet bei Dateinamen nicht zwischen Groß- und Kleinschreibung, Linux schon. Der Include ist korrigiert. Keine Änderung an Firmwarelogik, Gerätekennung oder Netzwerkfunktionen. Der Fehler entsteht beim Kompilieren und betrifft USB- und WLAN-Übertragung gleichermaßen. Getestet von moosbewohner: Stationsbuild in einer Linux-VM (PlatformIO espressif32 6.9.0) erfolgreich, Tests `test_zugziel*.py` unter Windows grün; kein Hardwaretest. Hinweis: `libraries/MobaLedLib/src/Serial_Inputs.h` enthält denselben Schreibfehler, wird aber von keinem Build eingebunden (Datei der MobaLedLib, nicht geändert).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `zugzielanzeiger/firmware/src/Dprintf.h` | 1.01 | `#include <WString.h>` statt `<Wstring.h>`, Versionskopf |
+| `webmobaledlib.py` | 6.50 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkt beim nächsten Release (erledigt mit Release 6.52, Punkt 625): Zugzielanzeiger unter Linux: Stationsprojekt neu erzeugen und Firmware kompilieren; Erwartung: kein Fehler zu Wstring.h, Firmware wird erstellt.
+
+---
+
+## 6.49 (2026-12-20): Neue Versionen P_Schedule 0.34 und P_ScheduleDuo 0.27 (Issue 254)
+
+Anlass: Issue 254, neue Versionen der Extensions von Peter (P_Schedule, P_ScheduleDuo). Harold hat sie in seinen Ordner `libraries/P_ScheduleMLX` und `libraries/P_ScheduleDuoMLX` kopiert und getestet. Übernommen aus Harolds Ordner. Nicht übernommen: die alte Datei `P_ScheduleMLX/P_ScheduleMLX.h` im Hauptordner der Extension (Stand 0.21, die gültige liegt unter `src/`) und `.gitattributes`. Die neue `P_ScheduleDuoMLX/MobaLedLib.properties` hatte die Angabe `"simulator": true` (eingetragen in 6.28, PR 159) nicht mehr; wieder eingetragen. Die Datei ist kein strenges JSON (Kommas), wird aber von `HE.load_properties` gelesen. Simulator-Bau mit beiden Extensions (g++, Linux) übersetzt fehlerfrei. Grundlage für die Firmware ist die `LEDs_AutoProg.ino` aus PR 213 (seit 6.38 enthalten).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/P_ScheduleMLX/` (`src/P_ScheduleMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_Schedule.pdf`) | 0.34 | neue Version von Peter |
+| `libraries/P_ScheduleDuoMLX/` (`src/P_ScheduleDuoMLX.h`, `library.properties`, `MobaLedLib.properties`, `README.md`, `P_ScheduleDuo.pdf`) | 0.27 | neue Version von Peter, `"simulator": true` wieder eingetragen |
+| `webmobaledlib.py` | 6.49 | VERSION, History |
+| `install/BETATEST_Checkliste.md` | 4.93 | Release 6.49: Punkte 614 bis 624 (6.47 bis 6.49) |
+| `install/ANLEITUNG_Installation.md` | 6.49 | Release 6.49: Datei-Version |
+| `wiki/webmobaledlib/werkzeuge.txt` | 1.17 | Reiter Zugzielanzeiger (6.47) |
+| `wiki/webmobaledlib/wz_programm_einstellungen.txt` | 1.29 | Spezialeinstellung Zugzielanzeiger anzeigen (6.47) |
+| `wiki/webmobaledlib/erweiterungen.txt` | 1.06 | P_Schedule 0.34, P_ScheduleDuo 0.27 (6.49) |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.32 | Spalte „Seit Paket 6.35“ (12 von 42 Seiten geändert oder neu), Hinweis auf die Symbole von 6.48 |
+
+Checklistenpunkte beim nächsten Release: P_Schedule und P_ScheduleDuo auf Nano, ESP32 und Pico übertragen und Schaltzeiten prüfen; beide im Simulator. Erledigt mit Release 6.49 (Punkte 623 und 624).
+
+**Release 6.49** (2026-12-20): `Release_Stand_6.49.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.46. Enthält 6.47, 6.48 und 6.49. Die offenen Checklistenpunkte aus 6.47 stehen als Punkte 614 bis 621, 6.48 als 622. Die Wiki-Spalte bleibt „Seit Paket 6.35“ (Online-Wiki noch auf Stand 6.35). Gebaut auf Harolds PC (Windows) in einer eigenen Kopie von main; dort fehlen pandoc und wkhtmltopdf, daher wurden die beiden PDF mit markdown2 und Microsoft Edge (Drucken als PDF, A4, Ränder 15 mm) erzeugt, mit demselben Stil.
+
+---
+
+## 6.48 (2026-12-20): Neue Symbole für Setup übertragen und Setup simulieren
+
+Anlass: Harold, neue Icons für die Knöpfe im Programm Generator (Buttons_new.zip). Gleiche Größe wie bisher (214 x 164, RGBA), keine Codeänderung. Das neue Symbol für Setup simulieren ist dasselbe wie `Timeline_simulate.png` (Timeline Editor).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `images_btn/Btn_Send_to_ARDUINO.png` | – | neues Symbol Setup übertragen |
+| `images_btn/Btn_Simulate.png` | – | neues Symbol Setup simulieren |
+| `webmobaledlib.py` | 6.48 | VERSION, History |
+
+---
+
+## 6.47 (2026-12-20): Pull Requests 246 bis 250 (Jueff, moosbewohner)
+
+Anlass: Harold, Pull Requests 246, 248, 249, 250 von Jueff und 247 von moosbewohner (alle auf main 6.46). Entscheidung von Harold: alle fünf übernehmen. Zusammengeführt in einem Sammel-PR.
+
+- **PR 246 Testtasten ohne Simulator:** `IsSimulatorActive` und `SendToSimulator` prüfen nur noch, ob die Bibliothek geladen und das Simulatorfenster offen ist (kein Build-Check, kein DLL-Laden je Taste, vorher etwa 60 ms je Prüfung). `loaddll(win_dll)` lädt eine schon geladene DLL nicht erneut. „Simulator bauen fehlgeschlagen“ steht nur bei geänderter Ursache erneut im Log. Hinweis von Jueff: Ein Tester meldete danach, dass der Simulator nicht auf Testtasten reagierte; im Log sah es richtig aus, Ursache nicht gefunden. Beim Betatest prüfen.
+- **PR 247 Zugzielanzeiger:** Optionaler Reiter „Zugzielanzeiger“ (rechts neben Serieller Monitor, Einstellung `ShowZugzielanzeiger`, Vorgabe aus; Schalter auch im Menü Werkzeuge). Mehrere Bahnhöfe mit eigenen Zugzielen, Gleiszuordnungen und Verbindungsdaten; PlatformIO-Build und Upload (USB, OTA) der eigenen ESP32-Firmware unter `zugzielanzeiger/firmware` (portiert aus raily74/MobaLedLib, LGPL; Schriften Public Domain bzw. orgdot). Die Firmware meldet `type=ZUGZIELANZEIGER platform=ZZA`; Plattform ZZA mit Bild in `csv/Lichtmaschinen_prop.json`. Speichern beim Reiterwechsel, Beenden und Strg+S; gemeinsamer Worker. **Neu für alle ESP32-Uploads:** vor USB-Upload (M08, `flash_usb`) und OTA-Upload fragt `headless_firmware_identity.ensure_target` die Gerätekennung ab (USB `~MLLINFO`, Zeitlimit 0,6 s; WLAN über den Gerätekanal, 1,5 s). Meldet das Gerät einen fremden Typ (z. B. Zugzielanzeiger), wird nicht übertragen; ohne Kennung (alte Firmware, Erstinstallation) läuft der Upload weiter. Doppelklick und Leertaste der Tabelle wirken nur noch im Programm Generator (Klasse `mll-proggen-grid`, `on_dblmacro` nur im Reiter pg). 217 neue Texte in sieben Sprachen. **Bei der Übernahme geändert:** Markierung `v6.42` der JavaScript-Zeilen in `v6.47`, alte Zeilen als Kommentar; Tests `test_quit_unchanged` und `test_symbol_doppelklick` an die neuen Namen angepasst; Konflikt in `Lichtmaschinen_prop.json` mit PR 250 gelöst.
+- **PR 248 Protokoll Steuerleitungen:** `signal_text` hängt den Zusatz „ESP32 (übliche Schaltung): läuft“ nicht mehr an (er erschien auch bei Pico und Nano). `esp32_reset_hint` bleibt.
+- **PR 249 CLAUDE.md:** `test_firmware_build.py` läuft nur beim Release oder von Hand.
+- **PR 250 Bild Sound/Servo:** Plattform MLL512V1 bekommt `SoundServo_image.jpg` in der Geräteauswahl. Ob 2x3-Module dieselbe Plattform melden, ist nicht an Hardware geprüft.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M39_Simulator.py` | 1.17 | PR 246: Prüfung ohne Build-Check, DLL nicht erneut laden, Logmeldung einmalig |
+| `test_simulator_pruefung.py` | 1.00 | PR 246: neu, 4 Tests |
+| `_web/web_tabs.py` | 1.49 | PR 247: Reiter Zugzielanzeiger, Einstellung ShowZugzielanzeiger |
+| `_web/web_zugziel.py`, `_web/web_zugziel_tools.py`, `_web/web_zugziel_messages.py` | 1.00 | PR 247: neu, Oberfläche, Steuerung-Menü, Meldungen |
+| `headless/headless_zugziel.py`, `headless_zugziel_device.py`, `headless_zugziel_stations.py` | 1.00 | PR 247: neu, Daten, Header, Build, Upload, Geräteprotokoll, Bahnhöfe |
+| `headless/headless_firmware_identity.py` | 1.00 | PR 247: neu, Gerätekennung vor dem Upload prüfen |
+| `proggen/M08_ARDUINO.py` | 1.57 | PR 247: ESP32-Upload gesperrt, wenn das Gerät einen fremden Typ meldet |
+| `headless/headless_esp32_ota.py` | 1.22 | PR 247: Gerätekennung vor USB- und WLAN-Upload |
+| `csv/Lichtmaschinen_prop.json` | 1.17 | PR 247: Plattform ZZA; PR 250: Bild für MLL512V1 |
+| `csv/Web_Languages.csv` | – | PR 247: 217 neue Texte (7 Sprachen) |
+| `images/ZZA_image.png`, `images/SoundServo_image.jpg`, `images_btn/station_*.png`, `images_btn/zza_switch.svg` | – | PR 247, 250: neue Bilder |
+| `zugzielanzeiger/…` (README, platformio.ini, src/*.ino, *.h) | 1.00–1.03 | PR 247: Firmware des Zugzielanzeigers |
+| `serial_transport.py` | 1.04 | PR 248: `signal_text` ohne ESP32-Hinweis |
+| `test_connection_signals.py` | 1.02 | PR 248: Erwartungen angepasst, neuer Test |
+| `test_pico_device_dialog.py` | 1.03 | PR 247, 250: Plattform ZZA, Bild Sound/Servo |
+| `test_firmware_identity.py`, `test_zugziel*.py` (12 Dateien) | 1.00 | PR 247: neu |
+| `test_quit_unchanged.py` | 1.01 | Ersatz `zugziel_state` |
+| `test_symbol_doppelklick.py` | 1.01 | Ersatz `tabs`, Ersatzzelle kennt `.mll-proggen-grid` |
+| `../CLAUDE.md` | 1.03 | PR 249: Regel zu `test_firmware_build.py` |
+| `webmobaledlib.py` | 6.47 | PR 247: Reiter, Menü, Speichern, Tabellenereignisse; VERSION, Kopf, REQUIRED_FILES |
+
+**Geprüft (Cloud-Container, Linux, Python 3.13, ohne tkinter):** alle Testdateien außer `test_firmware_build`: gleiche Ergebnisse wie auf main 6.46, neu grün 11 Testdateien zum Zugzielanzeiger und `test_connection_signals`; `test_simulator_pruefung`, `test_firmware_identity` und `test_zugziel_platform` brauchen tkinter und liefen hier nicht (laut PRs unter Windows grün). Syntaxprüfung aller geänderten Python-Dateien. **Nicht geprüft:** Firmware-Build des Zugzielanzeigers, Hardware (Zugzielanzeiger, ESP32-Upload mit Gerätekennung über USB und WLAN, Sound/Servo/2x3), Windows, macOS, Raspberry Pi.
+
+**Neue Punkte für die Betatest-Checkliste (beim nächsten Release):**
+- Testtasten ohne Simulator (Blatt DCC): kein „Simulator bauen fehlgeschlagen“ im Log, Tasten ohne Verzögerung.
+- Testtasten mit Simulator („Setup simulieren“): die LEDs im Simulator reagieren.
+- Protokoll Steuerleitungen mit Pico und Nano: Zeilen enden mit DTR, RTS, CTS, DSR, RI, CD, ohne „ESP32 (übliche Schaltung)“.
+- Sound-, Servo- und 2x3-Modul in der Geräteauswahl: Bild `SoundServo_image.jpg` erscheint.
+- ESP32-LichtMaschine über USB und WLAN hochladen: Upload läuft wie bisher, nicht spürbar langsamer; mit angeschlossenem Zugzielanzeiger wird der LichtMaschinen-Upload gesperrt.
+- Einstellung „Zugzielanzeiger anzeigen“: Reiter erscheint rechts neben Serieller Monitor; Bahnhof anlegen, Zugziele eintragen, speichern, Programm neu starten: Daten sind da.
+- Doppelklick und Leertaste in der Tabelle des Programm Generators funktionieren wie bisher.
 
 ---
 

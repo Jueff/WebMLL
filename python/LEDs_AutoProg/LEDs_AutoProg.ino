@@ -1,3 +1,5 @@
+// Datei-Version: OTAEnde 1.00 (2026-12-21, Jürgen Winkler): MLLMainLoop() schließt die WLAN-Verbindung (Port 2323) und nimmt keine neue an, solange ein OTA-Update läuft oder der Neustart aussteht.
+//                Zeilen mit '// v6.53'. Entfallen: nichts.
 // Datei-Version: ExtLoop 1.00 (2026-12-17, Jürgen Winkler): extensions.loop() läuft am Ende von MLLMainLoop() im Thread von MobaLedLib.Update() (Nano/Pico: aus loop(), ESP32: im MLLTask),
 //                extensions.loop2() läuft nur auf dem ESP32 in loop() (Kern 1). Vorher: loop() in loop(), loop2() im MLLTask. Zeilen mit '// v6.38'. Entfallen: die alten Aufrufe.
 // Datei-Version: ShowColor 1.00 (2026-12-16, Jürgen Winkler): controller.clearLeds(256) im Zweig ohne SETUP_FASTLED durch controller.showColor(CRGB(0, 0, 0), 256, 0) ersetzt.
@@ -2177,7 +2179,13 @@ void MLLTask( void * parameter )
 void MLLMainLoop(){
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
   // Keep the TCP client on the same core as the command parser.
-  MllDevicePoll();
+  if (isInOTA || otaRestartPending)                                                                             // v6.53: waehrend OTA und bis zum Neustart keine Antworten (die alte Firmware meldete sonst 'MLLCFG not supported')
+  {                                                                                                             // v6.53
+    mllDeviceClient.stop();                                                                                     // v6.53
+    mllDeviceAuthenticated = false;                                                                             // v6.53
+  }                                                                                                             // v6.53
+  else                                                                                                          // v6.53
+    MllDevicePoll();
 #endif
 //-----------------
   //Eigene_loop();

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-14) - test_connection_signals.py
+# Datei-Version: 1.02 (2026-12-20) - test_connection_signals.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_connection_signals.py
 # Path:           test_connection_signals.py
-# Version:        1.01
-# Last Update:    2026-12-14
+# Version:        1.02
+# Last Update:    2026-12-20
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-20  Erwartungen an signal_text ohne ESP32-Hinweis (serial_transport 1.04), neuer Test für DTR=1 und RTS=1 am Pico. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Verbinden ohne feste Wartezeit von 1 s: Text des Protokolls 'Steuerleitungen vor der Anfrage' (web_serial 1.40). Zeilen mit '# v1.01'
 #   1.00  2026-12-11  Neu: Steuerleitungen (DTR, RTS, CTS, DSR, RI, CD) im Verbindungsprotokoll (Issue 129, web_serial 1.39)
 # ----------------------------------------------------------------------------------------------
