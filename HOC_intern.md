@@ -1,11 +1,51 @@
-Datei-Version: 1.251 (2026-12-21) - HOC_intern.md
-Stand: Version 6.52
+Datei-Version: 1.253 (2026-12-22) - HOC_intern.md
+Stand: Version 6.54
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.54 (2026-12-22): Meldung „Hochladen fehlgeschlagen“ nennt weitere ESP32-Anschlüsse und die Taste BOOT
+
+Anlass: Meldung im Forum (Log eines Anwenders mit Version 4.67): „ESP32 lässt sich nicht verbinden“. Am PC steckten zwei Geräte mit CP210x-Chip. Im Blatt stand COM7, dort antwortete kein ESP32 („Failed to connect to ESP32: No serial data received“), die LichtMaschine hing an COM4. Die Prüfung des Gerätetyps kennt nur den USB-Chip und kann beide nicht unterscheiden.
+
+Meldet esptool „Failed to connect to ESP32“, stehen in der Meldung „Hochladen fehlgeschlagen“ jetzt zusätzlich die weiteren Anschlüsse, die nach dem USB-Chip ein ESP32 sind (nur wenn es welche gibt), und der Hinweis auf die Taste BOOT. Der Ablauf des Hochladens ist unverändert, es wird kein Anschluss geöffnet und nichts umgestellt. Der benutzte Anschluss kommt aus der Ausgabe von esptool („Serial port COM7“). ESP32-Platinen mit CH340 oder FTDI gelten in der Erkennung als Nano und werden nicht genannt.
+
+Geprüft: Test mit Beispielausgaben von esptool, Übersetzungen in allen Sprachen. Nicht geprüft: Dialog im Browser, Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.60 | `ESP32_Connect_Failed`, `Upload_Port_From_Output`, `Other_ESP32_Ports`, `ESP32_Connect_Hints`; `Show_Upload_Failed` fügt die Hinweise ein |
+| `csv/Web_Languages.csv` | – | 2 neue Texte in 7 Sprachen |
+| `test_build_upload_failure.py` | 1.03 | 4 neue Tests zu den Hinweisen |
+| `webmobaledlib.py` | 6.54 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkte beim nächsten Release:
+- Zwei ESP32 (CP210x) anschließen, am eingetragenen Anschluss antwortet das Gerät nicht (zum Beispiel ein anderes Gerät mit CP210x). Setup übertragen. Erwartung: Die Meldung „Hochladen fehlgeschlagen“ nennt den anderen Anschluss und die Taste BOOT.
+- Dasselbe mit nur einem Gerät. Erwartung: Die Meldung nennt nur die Taste BOOT, keinen weiteren Anschluss.
+
+Wiki beim nächsten Release: `fehlersuche.txt`, Zeile „Failed to connect to ESP32“, um den falschen Anschluss bei mehreren Geräten ergänzen.
+
+---
+
+## 6.53 (2026-12-21): ESP32 antwortet nach dem OTA-Ende nicht mehr über WLAN bis zum Neustart (Pull Request 273)
+
+Pull Request 273 (Jueff). Anlass: Nach einem OTA-Upload auf einen ESP32, der zuvor mit klassischer Firmware lief, brach die Übertragung der Konfiguration mit „Fehler vom Geraet: MLLCFG not supported“ ab; der zweite Upload funktionierte. Ursache: Die neue Firmware war schon im Flash, das Gerät aber noch nicht neu gestartet (Neustart 250 ms nach dem OTA-Ende), es antwortete also noch die alte Firmware. Seit Issue 239 (6.46) gilt „MLLCFG not supported“ als endgültig und wird nicht mehr wiederholt; vorher verdeckten die drei Versuche mit 1 s Pause den Fehler. Technisch: `MllDevicePoll()` läuft in `MLLMainLoop()` auf dem `MLLTask`, das OTA-Ende (`delay(250)`, `ESP.restart()`) in `loopESP32Extensions()` auf dem anderen Kern; `isInOTA` und `otaRestartPending` hielten nur diesen Kern an. Derselbe Wettlauf steht im Tester-Log zu 6.51 („passt nicht, ganzes Programm“). Umsetzung: `MLLMainLoop()` schließt während eines OTA-Updates und bis zum Neustart die WLAN-Verbindung (Port 2323) und beantwortet keine Anfragen; `otaRestartPending` ist `std::atomic<bool>`. Das Studio versucht nach dem Flashen ohnehin 30 s lang neu zu verbinden (`M42_Dyn_Config._send_config`), die Sperre führt dort nur zu weiteren Versuchen. Keine Änderung an Python-Abläufen.
+
+Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. Beim ersten OTA von einer älteren Firmware kann der Fehler noch einmal auftreten. Eine Wiederholung nach dem Flashen im Studio (M42) ist bewusst nicht enthalten (Harold: nur PR 273). Nicht geprüft: Firmware-Build, Hardware (ESP32).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | OTAEnde 1.00 | `MLLMainLoop()` schließt den Client und ruft `MllDevicePoll()` nicht auf, solange `isInOTA \|\| otaRestartPending` gilt (Zeilen mit `// v6.53`) |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.03 | `otaRestartPending` ist `std::atomic<bool>`; alte Zeile als Kommentar `(entfallen)` |
+| `webmobaledlib.py` | 6.53 | VERSION, History |
+
+Checklistenpunkte beim nächsten Release:
+- ESP32 OTA, Programm und Konfiguration: Firmware mit diesem Stand einmal hochladen, danach eine geänderte Konfiguration über WLAN hochladen, bei der das Programm neu übertragen wird (zum Beispiel anderes Display oder andere Optionen). Erwartung: Das Programm wird hochgeladen und die Konfiguration anschließend ohne Fehlermeldung übertragen, auch beim ersten Versuch.
 
 ---
 

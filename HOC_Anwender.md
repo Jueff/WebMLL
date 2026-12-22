@@ -1,9 +1,19 @@
-Datei-Version: 1.251 (2026-12-21) - HOC_Anwender.md
-Stand: Version 6.52
+Datei-Version: 1.253 (2026-12-22) - HOC_Anwender.md
+Stand: Version 6.54
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.54 (2026-12-22): Hilfe, wenn der ESP32 nicht antwortet
+
+Neue Funktionen:
+- Antwortet beim Hochladen kein ESP32, nennt die Meldung weitere gefundene ESP32-Anschlüsse und den Hinweis auf die Taste BOOT.
+
+## Version 6.53 (2026-12-21): ESP32 über WLAN
+
+Korrekturen:
+- ESP32 über WLAN: Nach dem Hochladen des Programms wird die Konfiguration jetzt zuverlässig übertragen (die neue Firmware muss dafür einmal hochgeladen sein).
 
 ## Version 6.52 (2026-12-21): Bootloader des Nano, Erst-Firmware, Geräteauswahl
 
