@@ -26,11 +26,11 @@ logger = logging.getLogger(__name__)
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_URL = 'https://wiki.mobaledlib.de/anleitungen/bauanleitungen/sicherungsverteiler_pro_221de'
 TITLE = 'Sicherungsverteiler PRO'
-# Knöpfe: (Schlüssel, Symbol, Text, Tooltip) wie in toolbar_buttons() des Programm Generators (gleiche Symbole, gleiche Texte, soweit es sie dort gibt)
+# Knöpfe: (Schlüssel, Symbol, Text, Tooltip) wie in toolbar_buttons() des Programm Generators (gleiche Texte, soweit es sie dort gibt; eigene Symbole für Setup übertragen und Werte zurücksetzen)
 BOOTLOADER_NAMES = {'old': 'alt (57600 Baud)', 'new': 'neu (115200 Baud)', 'full': 'Full (115200 Baud)'}
 TOOLS = (
-    ('send', 'Btn_Send_to_ARDUINO.png', 'Setup\nübertragen', 'Einstellungen und Programm zum Sicherungsverteiler PRO (Arduino Nano) übertragen'),
-    ('defaults', 'Btn_New_Table.png', 'Werte\nzurücksetzen', 'Namen, Grenzen und Farben auf die Vorgaben zurücksetzen'),
+    ('send', 'Btn_SV_Setup.png', 'Setup\nübertragen', 'Einstellungen und Programm zum Sicherungsverteiler PRO (Arduino Nano) übertragen'),
+    ('defaults', 'Btn_SV_Reset.png', 'Werte\nzurücksetzen', 'Namen, Grenzen und Farben auf die Vorgaben zurücksetzen'),
     ('options', 'Btn_Options.png', 'Hardware\nOptionen', 'Optionen für den Sicherungsverteiler PRO: nur Geräte mit Arduino Nano (ATMEGA)'),
     ('help', 'Btn_Help.png', 'Online\nWiki', 'Online Wiki im Webbrowser öffnen'),
 )
