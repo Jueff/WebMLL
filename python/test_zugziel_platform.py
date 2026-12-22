@@ -1,7 +1,8 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: test_zugziel_platform.py | Version: 1.00 | Author: moosbewohner
-# Path: test_zugziel_platform.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-21)
+# Name: test_zugziel_platform.py | Version: 1.01 | Author: moosbewohner, Jürgen Winkler
+# Path: test_zugziel_platform.py | Last Update: 2026-12-21
 # Licence: LGPL V2.1
+# History: 1.01 2026-12-21 Die Regeln detectionRules stehen bei den Plattformen, Uno ist eine eigene Plattform (Lichtmaschinen_prop.json 1.18). Zeilen mit '# v1.01'
 # History: 1.00 2026-12-20 ZZA-Katalog, Gerätekennung und gemeinsame Bildquelle prüfen.
 import json  # v1.00
 from pathlib import Path  # v1.00
@@ -32,8 +33,10 @@ class PlatformTests(unittest.TestCase):  # v1.00
 
     def test_existing_lightmachine_and_detection_entries_are_unchanged(self):  # v1.00
         catalog = json.loads((ROOT / 'csv/Lichtmaschinen_prop.json').read_text(encoding='utf-8'))  # v1.00
-        self.assertEqual({entry['platform'] for entry in catalog['devices']}, {'AM328', 'ESP32', 'PICO'})  # v1.00
-        self.assertNotIn('ZZA', catalog['detectionRules'])  # v1.00
+        # self.assertEqual({entry['platform'] for entry in catalog['devices']}, {'AM328', 'ESP32', 'PICO'})  # v1.00 (entfallen)
+        self.assertEqual({entry['platform'] for entry in catalog['devices']}, {'AM328', 'Uno', 'ESP32', 'PICO'})  # v1.00  # v1.01: Uno hat eigene Regeln
+        # self.assertNotIn('ZZA', catalog['detectionRules'])  # v1.00 (entfallen)
+        self.assertNotIn('ZZA', {entry['platform'] for entry in catalog['platforms']})  # v1.00  # v1.01: ZZA steht in devices und hat keine Erkennungsregeln
         self.assertEqual(platforms.platform_name('ESP32', str(ROOT)), 'ESP32')  # v1.00
 
     def test_channel_board_uses_catalog_image_and_tolerates_missing_image(self):  # v1.00

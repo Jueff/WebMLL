@@ -3339,6 +3339,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # ui.tab("mon", label="Serial Monitor")  # v5.53 (entfallen)
         ui.tab("mon", label="Serieller Monitor")  # v5.53
         zugziel_tab = ui.tab("zugziel", label=tr("Zugzielanzeiger"))  # v6.47
+        sv_tab = ui.tab("sicherungsverteiler", label=tr("Sicherungsverteiler PRO"))  # v6.55: ACS712 mit Display (ATMEGA), nur mit der Einstellung ShowSicherungsverteilerPro
         platform_tab = ui.tab("platform", label="Plattform Parameter")  # v6.36: Anzeige der Tabelle Platform_Parameters.csv, nur mit der Einstellung ShowPlatformParams, nicht im Anfänger Modus
         # ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51 (entfallen: Reiter ohne Kopf, Aufruf ueber die Optionen / Hardware Optionen)
         # ui.tab("config", label="Programm Einstellungen")  # v4.51 (entfallen: Aufruf ueber das Menue Einstellungen)
@@ -3353,7 +3354,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 #     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47
+    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.55 (entfallen)
+    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab, "sicherungsverteiler": sv_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.55
 
     menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
 
@@ -9154,6 +9156,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     toolbar_icons = []                                 # Symbole der Funktionsknoepfe (Groesse aus PGIconSize)
     toolbar_labels = []                                # Beschriftungen der Funktionsknoepfe (Schriftgroesse folgt der Groesse der Symbole)  # v2.68
+    sv_state = {'view': None}                          # Reiter Sicherungsverteiler PRO (seine Werkzeugleiste folgt der Groesse der Symbole, siehe apply_icon_size)  # v6.55
 
     def refocus_table():  # v6.33
         """Nach einem Befehl der Werkzeugleiste: Tastaturfokus zurueck in die zuletzt benutzte Zelle (Issue 187: sonst wirkt die Leertaste nicht auf die Zeilen)"""  # v6.33
@@ -9162,11 +9165,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def apply_icon_size():
         px = int(round(TOOLBAR_ICON_PX * icon_scale(ctrl)))
         # for img in toolbar_icons:  # v3.20 (entfallen)
-        for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides
-            img.style(f"width: {px}px")
+        # for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides  # v6.55 (entfallen)
+            # img.style(f"width: {px}px")  # v6.55 (entfallen)
+        web_toolbar.apply_size(toolbar_icons + view_toggle.images, toolbar_labels + view_toggle.labels, px)  # v6.55: gemeinsame Funktion (auch Sicherungsverteiler PRO); Symbole des Umschalters Tabelle, Grafik, Beides inbegriffen
+        if sv_state.get('view') is not None:  # v6.55
+            sv_state['view'].toolbar.apply()  # v6.55
         # for lbl in toolbar_labels:  # v2.68 (v3.20 entfallen)
-        for lbl in toolbar_labels + view_toggle.labels:  # v3.20
-            lbl.style(f"font-size: {web_toolbar.label_px(px)}px")  # v2.68
+        # for lbl in toolbar_labels + view_toggle.labels:  # v3.20  # v6.55 (entfallen)
+            # lbl.style(f"font-size: {web_toolbar.label_px(px)}px")  # v2.68  # v6.55 (entfallen)
 
     from _web import web_toolbar                       # Knoepfe der Werkzeugleiste: Symbol ohne Text, uebersetzter Text, eingedrueckt waehrend der Befehl laeuft  # v2.68
     beginner_buttons = []  # v2.96: Knoepfe, die im Anfaenger Modus fehlen (Zeilen Faerben)
@@ -9253,15 +9259,25 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     zugziel_container.set_visibility(False)  # v6.47
     zugziel_state = {'view': None}  # v6.47
 
-    async def run_zugziel_job(work):  # v6.47
+    # async def run_zugziel_job(work):  # v6.47  # v6.55 (entfallen)
+    async def run_exclusive_job(work):  # v6.55: für Zugzielanzeiger und Sicherungsverteiler PRO
         if state['busy'] or minimal_state['running']:  # v6.47
             raise ValueError(tr('Es läuft noch ein Vorgang. Bitte warten.'))  # v6.47
         return await run_in_worker(work)  # v6.47: gemeinsamer Studio-Worker sperrt weitere Vorgänge.
+    run_zugziel_job = run_exclusive_job  # v6.55
 
     def build_zugziel():  # v6.47
         from _web import web_zugziel  # v6.47
         with zugziel_container:  # v6.47
             zugziel_state['view'] = web_zugziel.build(ctrl, job_runner=run_zugziel_job, on_back=lambda: tabs.set_value('pg'))  # v6.47
+
+    # ---- Sicherungsverteiler PRO: Nano (ATMEGA) mit ACS712 und Display; Werkzeugleiste, Geräteauswahl und Build wie der Programm Generator  # v6.55
+    sv_container = ui.column().classes('w-full').style('flex:1 1 0;min-height:0;overflow:hidden;flex-wrap:nowrap')  # v6.55
+    sv_container.set_visibility(False)  # v6.55
+    def build_sicherungsverteiler():  # v6.55
+        from _web import web_sicherungsverteiler  # v6.55
+        with sv_container:  # v6.55
+            sv_state['view'] = web_sicherungsverteiler.build(ctrl, job_runner=run_exclusive_job, get_px=lambda: int(round(TOOLBAR_ICON_PX * icon_scale(ctrl))), get_str=M09.Get_Language_Str, after=refocus_table)  # v6.55
 
     # ---- Karte Patterngenerator (Version 1.39): wird erst beim ersten Oeffnen aufgebaut, die Arbeitsmappe gibt es nur einmal
     patt_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v1.39
@@ -9489,7 +9505,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 #         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47
+        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55 (entfallen)
+        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55
         # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
@@ -9508,6 +9525,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             build_z21()  # v2.05
         elif tab_name == "zugziel":  # v6.47
             build_zugziel()  # v6.47
+        elif tab_name == "sicherungsverteiler":  # v6.55
+            build_sicherungsverteiler()  # v6.55
         elif tab_name == "platform":  # v6.36
             build_platform()  # v6.36
         elif tab_name == "patt":  # v1.39
@@ -9537,6 +9556,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if new_tab == 'zugziel' and not _wt.tab_enabled('zugziel', ctrl):  # v6.47
             tabs.set_value('pg')  # v6.47
             return  # v6.47
+        if new_tab == 'sicherungsverteiler' and not _wt.tab_enabled('sicherungsverteiler', ctrl):  # v6.55
+            tabs.set_value('pg')  # v6.55
+            return  # v6.55
         entry = settings_pages.get(old_tab)
         if entry is not None and new_tab != old_tab and entry[0].changed():
             cfg_page, ask_title, ask_text = entry
@@ -9560,7 +9582,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 #         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47
+        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55 (entfallen)
+        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.55
         # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
@@ -9582,6 +9605,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
         mon_container.set_visibility(new_tab == "mon")
         zugziel_container.set_visibility(new_tab == "zugziel")  # v6.47
+        sv_container.set_visibility(new_tab == "sicherungsverteiler")  # v6.55
         for tab_name, container in settings_containers.items():
             container.set_visibility(new_tab == tab_name)
         if old_tab == "farb" and new_tab != "farb":

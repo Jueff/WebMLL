@@ -1,10 +1,10 @@
-# Datei-Version: 1.04 (2026-12-15) - web_toolbar.py
+# Datei-Version: 1.05 (2026-12-21) - web_toolbar.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_toolbar.py
 # Path:           _web/web_toolbar.py
-# Version:        1.04
-# Last Update:    2026-12-15
-# Author:         Harold Linke
+# Version:        1.05
+# Last Update:    2026-12-21
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-11-01  Neu: Knoepfe der Werkzeugleiste aus Flaeche (CSS), Symbol ohne Text (Ordner images_btn) und uebersetztem Text; der Knopf ist eingedrueckt,
@@ -16,6 +16,7 @@
 #                     Setup uebertragen den Fokus, nach einer Fehlermeldung gab der Dialog ihn an den Knopf zurueck und die Leertaste startete das
 #                     Hochladen neu, statt die Haken der markierten Zeilen umzuschalten. Neuer Parameter after: wird nach dem Ende des Befehls
 #                     aufgerufen (Programm Generator: Fokus zurueck in die Tabelle). Zeilen mit '# v1.04'
+#   1.05  2026-12-21  Gemeinsame Werkzeugleiste für weitere Reiter: apply_size (Größe der Symbole und Schrift, vorher nur im Programm Generator) und die Klasse Toolbar (Zeile, Knöpfe, Größe) im Stil des Programm Generators (Reiter Sicherungsverteiler PRO). Zeilen mit '# v1.05'
 # ----------------------------------------------------------------------------------------------
 """Knoepfe der Werkzeugleiste des Programm Generators.
 
@@ -123,3 +124,36 @@ def build_tool_button(ui, icon, text, tooltip, handler, new_dir, old_dir, icon_i
             ui.label(label).classes("text-xs text-center mll-tool-text").style("white-space: pre-line")
     button.tooltip(tooltip)
     return button
+
+
+def apply_size(images, labels, px):  # v1.05
+    """Größe der Symbole (Breite px) und der Beschriftungen (Schrift nach label_px) einer Werkzeugleiste setzen; gilt für den Programm Generator und alle Reiter mit Toolbar"""  # v1.05
+    for img in images:  # v1.05
+        img.style(f"width: {px}px")  # v1.05
+    for lbl in labels:  # v1.05
+        lbl.style(f"font-size: {label_px(px)}px")  # v1.05
+
+
+class Toolbar:  # v1.05
+    """Werkzeugleiste eines Reiters im Stil des Programm Generators: eine Zeile mit Knöpfen (build_tool_button), deren Größe wie dort aus PGIconSize folgt.
+    get_px liefert die Breite der Symbole in Pixel (im Programm: TOOLBAR_ICON_PX * icon_scale). Gleiche Symbole, gleiche Klassen (mll-toolbar, mll-tool), gleiche Eindrück-Rückmeldung."""  # v1.05
+
+    def __init__(self, ui, new_dir, old_dir, get_px, get_str=None, after=None, isfile=None):  # v1.05
+        self.ui, self.new_dir, self.old_dir, self.get_px, self.get_str, self.after, self.isfile = ui, new_dir, old_dir, get_px, get_str, after, isfile  # v1.05
+        self.icons, self.labels, self.buttons = [], [], {}  # v1.05
+        self.row = ui.row().classes("items-start gap-1 mll-toolbar w-full")  # v1.05
+
+    def add(self, key, icon, text, tooltip, handler):  # v1.05
+        """Knopf anfügen. key benennt ihn (buttons[key]). get_str (im Programm M09.Get_Language_Str) übersetzt Beschriftung (translate_label) und Tooltip, ohne get_str bleiben sie unverändert."""  # v1.05
+        label = translate_label(self.get_str, text) if self.get_str else text  # v1.05
+        tip = self.get_str(tooltip) if self.get_str else tooltip  # v1.05
+        with self.row:  # v1.05
+            button = build_tool_button(self.ui, icon, label, tip, handler, self.new_dir, self.old_dir, self.icons, self.labels, self.isfile, self.after)  # v1.05
+        self.buttons[key] = button  # v1.05
+        self.apply()  # v1.05
+        return button  # v1.05
+
+    def apply(self):  # v1.05
+        """Größe nach dem aktuellen Wert von get_px (auch nach einer geänderten Einstellung PGIconSize aufrufen)"""  # v1.05
+        apply_size(self.icons, self.labels, int(self.get_px()))  # v1.05
+

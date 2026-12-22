@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-21) - test_pico_device_dialog.py
+# Datei-Version: 1.05 (2026-12-22) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.04
-# Last Update:    2026-12-21
+# Version:        1.05
+# Last Update:    2026-12-22
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-21  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.18; platforms haben das Feld group; Plattform SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.05'
 #   1.04  2026-12-21  Regel b und c der Geräteauswahl (web_form_comport 1.63): Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' gesperrt in ihrer Gruppe, ZZA nur mit dem Kontrollkästchen; ~MLLIDENT nach der Hardware des gewählten Geräts; Lichtmaschinen_prop.json 1.18: Sound/Servo, S88 Gateway und ZZA stehen in devices (type, identity), platforms enthält nur AM328, ESP32 und PICO. Zeilen mit '# v1.04'
 #   1.03  2026-12-20  Eigene ZZA-Plattform und Bild in der Gerätesuche prüfen (Pull Request 247); Bild SoundServo_image.jpg für MLL512V1 (Pull Request 250). Zeilen mit '# v1.03'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -182,18 +183,18 @@ class FirmwareDeviceTests(unittest.TestCase):
             data = json.load(fh)  # v1.01
         # self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"]])  # v1.01: nur Lichtmaschinen (devices), auch mit weiteren Eintraegen (Uno)  # v1.04 (entfallen)
         self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"])  # v1.01  # v1.04: andere MobaLedLib Geraete (type) sind keine LichtMaschinen
-        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.04
+        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP"})  # v1.05  # v1.05
         self.assertTrue({"Classic", "Mini", "Pro", "PicoZero", "MoLLi"} <= {m["key"] for m in machines})  # v1.01
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}
         # self.assertEqual(set(platforms), {"MLL512V1", "MLLS88GWV1"})  # v1.01 (entfallen)
         # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1"})  # v1.01: Lichtmaschinen_prop.json 1.06 nennt auch die Plattformen der Lichtmaschinen (Namen der Gruppen in den Hardware Optionen)  # v1.03 (entfallen)
         # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.03  # v1.04 (entfallen)
-        self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO"})  # v1.03  # v1.04: nur die Hardware
+        self.assertEqual(set(platforms), {"AM328", "Uno", "ESP32", "PICO"})  # v1.03  # v1.05: nur die Hardware; Uno hat eigene Regeln (Gruppe AM328)
         for entry in platforms.values():
             # self.assertEqual(set(entry), {"platform", "name", "text", "image"})  # v1.01 (entfallen)
             # self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15  # v1.04 (entfallen)
-            self.assertEqual(set(entry) - {"board"}, {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15  # v1.04: board (CPU) ist optional
+            self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority", "group"})  # v1.01: web_startpage 1.14, 1.15  # v1.05: group (web_startpage 1.21)
         self.assertIn("Selectrix", SP.supported_protocols("Classic"))                    # Feld protocols (frueher centrals)
         self.assertNotIn("Selectrix", SP.supported_protocols("PicoZero"))
         self.assertEqual(SP.machine_for_port_type("Pico"), "PicoZero")

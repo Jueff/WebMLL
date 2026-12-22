@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-21) - web_startpage.py
+# Datei-Version: 1.22 (2026-12-22) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.21
-# Last Update:    2026-12-21
+# Version:        1.22
+# Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-21  Die Erkennung der LichtMaschinen haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18): devices.detect entfaellt, load_platforms liefert group (Uno gehoert zur Gruppe AM328), neu group_map und platform_group. protocols_for_platform und machine_for_port_type rechnen mit der Gruppe der Plattform. Zeilen mit '# v1.22'
 #   1.21  2026-12-21  devices haben type (Vorgabe lichtmaschine) und identity (Kennung aus ~MLLINFO: type oder platform). load_machines liefert nur LichtMaschinen, neu load_devices (alle), device_for_identity und hardware_platform_of. platforms enthaelt nur noch die Hardware (AM328, ESP32, PICO); platform_entry, platform_name und platform_image finden Sound/Servo, S88 Gateway und ZZA ueber devices. Zeilen mit '# v1.21'
 #   1.20  2026-12-02  Version 5.99 (Issue 107): Abfrage oben auf der Startseite: Kommst du von der Excel-Version? Knopf Von Excel umsteigen schliesst die Seite mit {"excel": True, "hide": True}. Zeilen mit # v1.20
 #   1.19  2026-12-02  Version 5.93 (Issue 108): Kacheln der Startseite nach devices.sortPriority sortiert (groesste Zahl zuerst; nicht nach platforms.sortPriority); 'Automatisch erkennen' nennt bei mehreren angeschlossenen LichtMaschinen die gefundenen Geraete und bittet, nur eine anzuschliessen. Zeilen mit '# v5.93'
@@ -58,7 +59,7 @@ CENTRALS = (
     ("CAN", "CAN", "Märklin CAN-Bus", "CAN"),
     ("None", "Ohne Zentrale", "Es wird die Tabelle DCC benutzt", "DCC"),
 )
-# Lichtmaschinen: kommen aus csv/Lichtmaschinen_prop.json (load_machines). Jeder Eintrag ist ein Dictionary mit key, name, platform, board, protocols, text, program, image, detect.
+# Lichtmaschinen: kommen aus csv/Lichtmaschinen_prop.json (load_machines). Jeder Eintrag ist ein Dictionary mit key, name, platform, board, protocols, text, program, image (detect gilt seit 1.21 nicht mehr: die Erkennung steht bei der Plattform).
 # Diese Liste gilt, wenn die Datei fehlt oder fehlerhaft ist.
 DEFAULT_MACHINES = (
     {"key": "Classic", "name": "LichtMaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "Nano"},  # v5.74
@@ -98,7 +99,8 @@ def load_machines(base_dir) -> list:
                 continue  # v1.21
             item = {"key": str(m["key"]), "name": str(m["name"]), "platform": str(m.get("platform", "")), "board": str(m.get("board", "")),
                     "protocols": [str(c) for c in (m.get("protocols", m.get("centrals")) if m.get("protocols", m.get("centrals")) is not None else ["DCC"])], "text": str(m.get("text", "")),  # v1.08
-                    "program": str(m.get("program") or m["key"]), "image": str(m.get("image", "")), "detect": str(m.get("detect", "")),
+                    # "program": str(m.get("program") or m["key"]), "image": str(m.get("image", "")), "detect": str(m.get("detect", "")),  # v1.22 (entfallen)
+                    "program": str(m.get("program") or m["key"]), "image": str(m.get("image", "")),  # v1.22: detect entfaellt (die Regeln stehen bei der Plattform)
                     "sortPriority": sort_priority(m.get("sortPriority")),  # v1.15: Reihenfolge im Menue der Hardware Optionen
                     "type": "lichtmaschine", "identity": str(m.get("identity", "") or "")}  # v1.21
             if all(x["key"] != item["key"] for x in result):
@@ -121,7 +123,7 @@ def load_devices(base_dir) -> list:  # v1.21
         for m in data.get("devices", []):
             if isinstance(m, dict) and m.get("key") and m.get("name") and all(x["key"] != str(m["key"]) for x in result):
                 result.append({"key": str(m["key"]), "name": str(m["name"]), "type": str(m.get("type", "") or "lichtmaschine").strip().lower(),
-                               "identity": str(m.get("identity", "") or "").strip(), "platform": str(m.get("platform", "") or "").strip(),
+                               "identity": str(m.get("identity", "") or "").strip(), "platform": platform_group(str(m.get("platform", "") or "").strip(), base_dir),  # v1.22: Hardware (Uno -> AM328)
                                "text": str(m.get("text", "")), "image": str(m.get("image", "")), "sortPriority": sort_priority(m.get("sortPriority"))})
     except Exception:                                  # noqa: BLE001
         logger.warning("%s nicht gelesen (devices)", MACHINES_FILE, exc_info=True)
@@ -167,8 +169,11 @@ def protocols_for_platform(platform):  # v1.09
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     wanted = set()
     found = False
+    groups = group_map(base_dir)  # v1.22
     for m in load_machines(base_dir):
-        if str(m.get("platform", "")).strip().lower() == str(platform or "").strip().lower():  # v1.13
+        # if str(m.get("platform", "")).strip().lower() == str(platform or "").strip().lower():  # v1.13  # v1.22 (entfallen)
+        plat_ = str(m.get("platform", "")).strip().lower()  # v1.22: Gruppe der Plattform (Uno -> AM328)
+        if groups.get(plat_, plat_).lower() == str(platform or "").strip().lower():  # v1.13  # v1.22
             found = True
             wanted |= {str(c).strip().lower() for c in m["protocols"]}
     if not found:
@@ -190,11 +195,24 @@ def load_platforms(base_dir) -> list:  # v1.13
                 result.append({"platform": str(m["platform"]).strip(), "name": str(m.get("name", "")), "text": str(m.get("text", "")), "image": str(m.get("image", "")),  # v1.14
                                # "defaultDevice": str(m.get("defaultDevice", "") or "").strip()})  # v1.14: Vorgabe der Lichtmaschine in den Hardware Optionen (key aus devices, leer: keine)  # v1.15 (entfallen)
                                "defaultDevice": str(m.get("defaultDevice", "") or "").strip(),  # v1.14: Vorgabe der Lichtmaschine in den Hardware Optionen (key aus devices, leer: keine)
-                               "sortPriority": sort_priority(m.get("sortPriority"))})  # v1.15: Reihenfolge der Gruppen im Menue der Hardware Optionen
+                               # "sortPriority": sort_priority(m.get("sortPriority"))})  # v1.15: Reihenfolge der Gruppen im Menue der Hardware Optionen  # v1.22 (entfallen)
+                               "sortPriority": sort_priority(m.get("sortPriority")),  # v1.15: Reihenfolge der Gruppen im Menue der Hardware Optionen
+                               "group": str(m.get("group", "") or "").strip()})  # v1.22: Plattform, zu der diese gehoert (Uno -> AM328); leer: die Plattform selbst
     except Exception:                                  # noqa: BLE001
         logger.warning("%s nicht gelesen (platforms)", MACHINES_FILE, exc_info=True)
         result = []
     return result
+
+
+def group_map(base_dir=None):  # v1.22
+    """{Plattform (klein): Gruppe} aus platforms.group (csv/Lichtmaschinen_prop.json); nur Plattformen mit group"""  # v1.22
+    return {p["platform"].lower(): p["group"] for p in load_platforms(base_dir or _own_base_dir()) if p.get("group")}  # v1.22
+
+
+def platform_group(platform, base_dir=None):  # v1.22
+    """Gruppe einer Plattform (platforms.group): die Plattform, zu der sie gehoert (zum Beispiel Uno -> AM328); ohne group die Plattform selbst"""  # v1.22
+    name = str(platform or "").strip()  # v1.22
+    return group_map(base_dir).get(name.lower(), name)  # v1.22
 
 
 def _own_base_dir():  # v1.13
@@ -285,9 +303,12 @@ def machine_for_port_type(port_type):
         return None  # v1.17
     entry = platform_entry(platform)  # v1.17: Vorgabe der Plattform (platforms.defaultDevice), wenn sie zur Plattform gehoert
     default = machine_by_key((entry or {}).get("defaultDevice", ""))  # v1.17
-    if default is not None and default["platform"].upper() == platform:  # v1.17
+    groups = group_map()  # v1.22: Plattform der Lichtmaschine -> Gruppe (Uno -> AM328)
+    # if default is not None and default["platform"].upper() == platform:  # v1.17  # v1.22 (entfallen)
+    if default is not None and groups.get(default["platform"].lower(), default["platform"]).upper() == platform:  # v1.17  # v1.22
         return default["key"]  # v1.17
-    return next((m["key"] for m in MACHINES if m["platform"].upper() == platform and m["detect"]), None)  # v1.17: sonst die erste erkennbare Lichtmaschine der Plattform
+    # return next((m["key"] for m in MACHINES if m["platform"].upper() == platform and m["detect"]), None)  # v1.17: sonst die erste erkennbare Lichtmaschine der Plattform  # v1.22 (entfallen)
+    return next((m["key"] for m in MACHINES if groups.get(m["platform"].lower(), m["platform"]).upper() == platform), None)  # v1.17: sonst die erste Lichtmaschine der Plattform  # v1.22: detect entfaellt
 
 
 def page_id_for(central_key) -> str:
