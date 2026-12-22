@@ -1,4 +1,4 @@
-Datei-Version: 1.253 (2026-12-22) - HOC_intern.md
+Datei-Version: 1.254 (2026-12-22) - HOC_intern.md
 Stand: Version 6.54
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -23,12 +23,18 @@ Geprüft: Test mit Beispielausgaben von esptool, Übersetzungen in allen Sprache
 | `csv/Web_Languages.csv` | – | 2 neue Texte in 7 Sprachen |
 | `test_build_upload_failure.py` | 1.03 | 4 neue Tests zu den Hinweisen |
 | `webmobaledlib.py` | 6.54 | VERSION, REQUIRED_FILES, History |
+| `install/BETATEST_Checkliste.md` | 4.95 | Release V4.0.0: Punkte 632 bis 634 (6.53 und 6.54) |
+| `install/ANLEITUNG_Installation.md` | 6.54 | Release V4.0.0: Datei-Version |
+| `wiki/webmobaledlib/fehlersuche.txt` | 1.25 | „Failed to connect to ESP32“: falscher Anschluss bei mehreren Geräten |
+| `wiki/webmobaledlib/seiten_update.txt` | 1.34 | Stand 6.54, Spalte bleibt „Seit Paket 6.35“ (12 von 42 Seiten) |
 
 Checklistenpunkte beim nächsten Release:
 - Zwei ESP32 (CP210x) anschließen, am eingetragenen Anschluss antwortet das Gerät nicht (zum Beispiel ein anderes Gerät mit CP210x). Setup übertragen. Erwartung: Die Meldung „Hochladen fehlgeschlagen“ nennt den anderen Anschluss und die Taste BOOT.
 - Dasselbe mit nur einem Gerät. Erwartung: Die Meldung nennt nur die Taste BOOT, keinen weiteren Anschluss.
 
-Wiki beim nächsten Release: `fehlersuche.txt`, Zeile „Failed to connect to ESP32“, um den falschen Anschluss bei mehreren Geräten ergänzen.
+Erledigt mit Release V4.0.0 (Punkte 633 und 634, Wiki-Seite `fehlersuche.txt` ergänzt).
+
+**Release V4.0.0-6.54** (2026-12-22): `Release_Stand_6.54.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.52. Enthält 6.53 und 6.54. Der Name wechselt von „V3.6.0-…“ zu „V4.0.0-…“ (Harold). Die Bibliothek MobaLedLib und die Startmeldung der Firmware bleiben auf Harolds Wahl bei 3.6.0. Der Forum-Text fasst alles seit 6.44 zusammen, weil 6.46, 6.49 und 6.52 auf GitHub nur als Test-Release stehen. Gebaut im Cloud-Container (pandoc, wkhtmltopdf). Nicht enthalten: die offenen Pull Requests 275 bis 281 und 284 von Jueff.
 
 ---
 
@@ -36,7 +42,7 @@ Wiki beim nächsten Release: `fehlersuche.txt`, Zeile „Failed to connect to ES
 
 Pull Request 273 (Jueff). Anlass: Nach einem OTA-Upload auf einen ESP32, der zuvor mit klassischer Firmware lief, brach die Übertragung der Konfiguration mit „Fehler vom Geraet: MLLCFG not supported“ ab; der zweite Upload funktionierte. Ursache: Die neue Firmware war schon im Flash, das Gerät aber noch nicht neu gestartet (Neustart 250 ms nach dem OTA-Ende), es antwortete also noch die alte Firmware. Seit Issue 239 (6.46) gilt „MLLCFG not supported“ als endgültig und wird nicht mehr wiederholt; vorher verdeckten die drei Versuche mit 1 s Pause den Fehler. Technisch: `MllDevicePoll()` läuft in `MLLMainLoop()` auf dem `MLLTask`, das OTA-Ende (`delay(250)`, `ESP.restart()`) in `loopESP32Extensions()` auf dem anderen Kern; `isInOTA` und `otaRestartPending` hielten nur diesen Kern an. Derselbe Wettlauf steht im Tester-Log zu 6.51 („passt nicht, ganzes Programm“). Umsetzung: `MLLMainLoop()` schließt während eines OTA-Updates und bis zum Neustart die WLAN-Verbindung (Port 2323) und beantwortet keine Anfragen; `otaRestartPending` ist `std::atomic<bool>`. Das Studio versucht nach dem Flashen ohnehin 30 s lang neu zu verbinden (`M42_Dyn_Config._send_config`), die Sperre führt dort nur zu weiteren Versuchen. Keine Änderung an Python-Abläufen.
 
-Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. Beim ersten OTA von einer älteren Firmware kann der Fehler noch einmal auftreten. Eine Wiederholung nach dem Flashen im Studio (M42) ist bewusst nicht enthalten (Harold: nur PR 273). Nicht geprüft: Firmware-Build, Hardware (ESP32).
+Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. Beim ersten OTA von einer älteren Firmware kann der Fehler noch einmal auftreten. Eine Wiederholung nach dem Flashen im Studio (M42) ist bewusst nicht enthalten (Harold: nur PR 273). Geprüft von Harold am 2026-12-22: Firmware-Build und ESP32 mit zwei OTA-Durchgängen, beides erfolgreich.
 
 | Datei | Version | Änderung |
 |---|---|---|
@@ -44,7 +50,7 @@ Einschränkung: Die Korrektur wirkt erst, wenn die neue Firmware im Gerät ist. 
 | `LEDs_AutoProg/ESP32Extensions.h` | 1.03 | `otaRestartPending` ist `std::atomic<bool>`; alte Zeile als Kommentar `(entfallen)` |
 | `webmobaledlib.py` | 6.53 | VERSION, History |
 
-Checklistenpunkte beim nächsten Release:
+Checklistenpunkte beim nächsten Release (erledigt mit Release V4.0.0, Punkt 632):
 - ESP32 OTA, Programm und Konfiguration: Firmware mit diesem Stand einmal hochladen, danach eine geänderte Konfiguration über WLAN hochladen, bei der das Programm neu übertragen wird (zum Beispiel anderes Display oder andere Optionen). Erwartung: Das Programm wird hochgeladen und die Konfiguration anschließend ohne Fehlermeldung übertragen, auch beim ersten Versuch.
 
 ---
