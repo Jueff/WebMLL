@@ -1,11 +1,34 @@
-Datei-Version: 1.252 (2026-12-21) - HOC_intern.md
-Stand: Version 6.53
+Datei-Version: 1.253 (2026-12-22) - HOC_intern.md
+Stand: Version 6.54
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Gilt ab Version 1.39. Frühere Versionen sind nicht erfasst. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.54 (2026-12-22): Meldung „Hochladen fehlgeschlagen“ nennt weitere ESP32-Anschlüsse und die Taste BOOT
+
+Anlass: Meldung im Forum (Log eines Anwenders mit Version 4.67): „ESP32 lässt sich nicht verbinden“. Am PC steckten zwei Geräte mit CP210x-Chip. Im Blatt stand COM7, dort antwortete kein ESP32 („Failed to connect to ESP32: No serial data received“), die LichtMaschine hing an COM4. Die Prüfung des Gerätetyps kennt nur den USB-Chip und kann beide nicht unterscheiden.
+
+Meldet esptool „Failed to connect to ESP32“, stehen in der Meldung „Hochladen fehlgeschlagen“ jetzt zusätzlich die weiteren Anschlüsse, die nach dem USB-Chip ein ESP32 sind (nur wenn es welche gibt), und der Hinweis auf die Taste BOOT. Der Ablauf des Hochladens ist unverändert, es wird kein Anschluss geöffnet und nichts umgestellt. Der benutzte Anschluss kommt aus der Ausgabe von esptool („Serial port COM7“). ESP32-Platinen mit CH340 oder FTDI gelten in der Erkennung als Nano und werden nicht genannt.
+
+Geprüft: Test mit Beispielausgaben von esptool, Übersetzungen in allen Sprachen. Nicht geprüft: Dialog im Browser, Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.60 | `ESP32_Connect_Failed`, `Upload_Port_From_Output`, `Other_ESP32_Ports`, `ESP32_Connect_Hints`; `Show_Upload_Failed` fügt die Hinweise ein |
+| `csv/Web_Languages.csv` | – | 2 neue Texte in 7 Sprachen |
+| `test_build_upload_failure.py` | 1.03 | 4 neue Tests zu den Hinweisen |
+| `webmobaledlib.py` | 6.54 | VERSION, REQUIRED_FILES, History |
+
+Checklistenpunkte beim nächsten Release:
+- Zwei ESP32 (CP210x) anschließen, am eingetragenen Anschluss antwortet das Gerät nicht (zum Beispiel ein anderes Gerät mit CP210x). Setup übertragen. Erwartung: Die Meldung „Hochladen fehlgeschlagen“ nennt den anderen Anschluss und die Taste BOOT.
+- Dasselbe mit nur einem Gerät. Erwartung: Die Meldung nennt nur die Taste BOOT, keinen weiteren Anschluss.
+
+Wiki beim nächsten Release: `fehlersuche.txt`, Zeile „Failed to connect to ESP32“, um den falschen Anschluss bei mehreren Geräten ergänzen.
 
 ---
 

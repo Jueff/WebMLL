@@ -1,12 +1,15 @@
-# Datei-Version: 1.59 (2026-12-20) - M08_ARDUINO.py
+# Datei-Version: 1.60 (2026-12-22) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.59
-# Last Update:    2026-12-20
+# Version:        1.60
+# Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
+#                     und die Taste BOOT (ESP32_Connect_Failed, Upload_Port_From_Output, Other_ESP32_Ports, ESP32_Connect_Hints). Der Ablauf des Hochladens ist unveraendert.
+#                     Anlass: Forum 2026-12-22, zwei Geraete mit CP210x, im Blatt stand der falsche Anschluss. Zeilen mit '# v1.60'
 #   1.59  2026-12-20 Nano (Classic, Mini) beim Hochladen: der Bootloader am Anschluss (57600 Baud alt, 115200 Baud neu oder Full) wird geprueft und die Board-Option passend gestellt, wenn sie nicht passt. Ein Uno bleibt immer ein Uno. Vorher blieb eine alte Nano-Variante stehen (Mini nach Classic: avrdude 'not in sync'). Zeilen mit '# v1.59'
 #   1.58  2026-12-20  OTA-Upload per WLAN: Meldung, espota-Ausgabe und Ergebnis ('OTA-Upload fehlgeschlagen.') bekommen ein Zeilenende. Vorher endete die espota-Ausgabe ohne Zeilenende,
 #                     das Protokollfenster hielt die letzte Zeile zurueck und die Fehlerzeile ('Error Uploading') samt Ergebnis fehlte in der Logdatei. Zeilen mit '# v1.58'
@@ -2722,6 +2725,50 @@ def Show_Build_Failed(Output):  # v1.50
             P01.MsgBox(Error_List_Text(Full), vbInformation, M09.Get_Language_Str('Fehlerliste'))  # v1.50
 
 
+ESP32_NO_CONNECT_RE = re.compile(r'Failed to connect to (ESP32|Espressif)', re.I)  # v1.60
+UPLOAD_PORT_RE = re.compile(r'^\s*Serial port\s+(\S+?):?\s*$', re.I)  # v1.60
+
+
+def ESP32_Connect_Failed(Output):  # v1.60
+    # True, wenn esptool am Anschluss keinen ESP32 erreicht hat (falscher Anschluss oder der Chip ist nicht im Bootloader)  # v1.60
+    return any(ESP32_NO_CONNECT_RE.search(Line) for Line in _As_Lines(Output))  # v1.60
+
+
+def Upload_Port_From_Output(Output):  # v1.60
+    # Der Anschluss, den esptool benutzt hat (Zeile 'Serial port COM7'), '' wenn er nicht in der Ausgabe steht  # v1.60
+    Port = ''  # v1.60
+    for Line in _As_Lines(Output):  # v1.60
+        Match = UPLOAD_PORT_RE.search(Line)  # v1.60
+        if Match:  # v1.60
+            Port = Match.group(1)  # v1.60
+    return Port  # v1.60
+
+
+def Other_ESP32_Ports(Port):  # v1.60
+    # Weitere Anschluesse am PC, die nach dem USB-Chip ein ESP32 sind (ohne Port). Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste (die Meldung kommt trotzdem)  # v1.60
+    try:  # v1.60
+        import proggen.M07_COM_Port as M07  # v1.60: lokal wegen des Kreisimports
+        Devices = [str(cp.device) for cp in M07.portlist.comports(include_links=False)]  # v1.60
+        return [d for d in Devices if d.upper() != str(Port).upper() and Device_Type_Of_Port(d) == 'ESP32']  # v1.60
+    except Exception:                                      # noqa: BLE001  # v1.60
+        upload_logger.debug('Weitere ESP32-Anschluesse nicht ermittelt', exc_info=True)  # v1.60
+        return []  # v1.60
+
+
+def ESP32_Connect_Hints(Output):  # v1.60
+    # Zusaetzliche Hinweise der Meldung 'Hochladen fehlgeschlagen', wenn kein ESP32 geantwortet hat, sonst ''  # v1.60
+    if not ESP32_Connect_Failed(Output):  # v1.60
+        return ''  # v1.60
+    Hints = ''  # v1.60
+    Port = Upload_Port_From_Output(Output)  # v1.60
+    Others = Other_ESP32_Ports(Port) if Port != '' else []  # v1.60
+    if Others:  # v1.60
+        Hints += Replace(Replace(M09.Get_Language_Str('- Am Anschluss #1# hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: #2#. Ist das die LichtMaschine, bitte diesen Anschluss im Blatt wählen.'), '#1#', Port), '#2#', ', '.join(Others)) + vbCr  # v1.60
+        upload_logger.warning('Am Anschluss %s hat kein ESP32 geantwortet, weitere ESP32-Anschluesse: %s', Port, ', '.join(Others))  # v1.60
+    Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
+    return Hints  # v1.60
+
+
 def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
     # Meldung: das Programm war gebaut (oder fertig), das Hochladen scheiterte. Right: der Arduino fuer DCC, Selectrix oder LNet.  # v1.50
     Line = Output and Upload_Error_Line(Output, HexOnly) or ''  # v1.50
@@ -2729,6 +2776,7 @@ def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
     if Line != '':  # v1.50
         Msg += vbCr + vbCr + M09.Get_Language_Str('Meldung des Hochladens:') + vbCr + Line  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Mögliche Ursachen und Hilfen:') + vbCr  # v1.50
+    Msg += ESP32_Connect_Hints(Output)  # v1.60: kein ESP32 am Anschluss: weitere ESP32-Anschluesse und die Taste BOOT nennen
     Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
