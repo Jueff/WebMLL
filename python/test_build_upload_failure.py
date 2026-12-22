@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-18) - test_build_upload_failure.py
+# Datei-Version: 1.03 (2026-12-22) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.02
-# Last Update:    2026-12-18
+# Version:        1.03
+# Last Update:    2026-12-22
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
 #   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Zeilenenden: M08_ARDUINO.py wird auf CRLF vereinheitlicht, Web_Languages.csv darf LF oder CRLF haben (nicht gemischt); unter Linux und im Cloud-Klon
 #                     scheiterten drei Tests (Issue 168). Zeilen mit '# v1.01'
@@ -42,9 +43,12 @@ NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "
              "_Clear_Last_Output", "_Last_Output", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",
              # "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")  # v1.02 (entfallen)
              "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync",  # v1.02
-             "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint")  # v1.02
+             # "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint")  # v1.03 (entfallen)
+             "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint",  # v1.03
+             "ESP32_Connect_Failed", "Upload_Port_From_Output", "Other_ESP32_Ports", "ESP32_Connect_Hints")  # v1.03
 NEW_CONSTANTS = ("UPLOAD_NOSYNC_MARKERS", "UPLOAD_READ_MARKERS", "UPLOAD_EARLY_MARKERS", "_ANSI_RE", "BUILD_DONE_RE", "UPLOAD_STAGE_RE", "BUILD_ERROR_RE", "UPLOAD_ERROR_RE",
-                 "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX")
+                 # "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX")  # v1.03 (entfallen)
+                 "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX", "ESP32_NO_CONNECT_RE", "UPLOAD_PORT_RE")  # v1.03
 
 COMPILE_ERROR = (
     "Processing nano_new (platform: atmelavr; board: nanoatmega328; framework: arduino)\r\n"
@@ -364,6 +368,46 @@ class DialogTests(unittest.TestCase):
         self.assertNotIn("rechte", text.lower())
         self.assertNotIn("Fehler gefunden", text)
 
+    def run_esp32(self, output, devices):  # v1.03: devices = {Anschluss: Typ}
+        dialogs = Dialogs()  # v1.03
+        m07 = mock.MagicMock()  # v1.03
+        if isinstance(devices, Exception):  # v1.03
+            m07.portlist.comports.side_effect = devices  # v1.03
+        else:  # v1.03
+            m07.portlist.comports.return_value = [mock.MagicMock(device=d) for d in devices]  # v1.03
+        proggen = mock.MagicMock(M07_COM_Port=m07)  # v1.03
+        with mock.patch.dict(sys.modules, {"proggen": proggen, "proggen.M07_COM_Port": m07}):  # v1.03
+            ns = m08_namespace(P01=dialogs.P01, Device_Type_Of_Port=lambda d: devices[d])  # v1.03
+            ns["Show_Upload_Failed"](output)  # v1.03
+        self.assertEqual(len(dialogs.calls), 1)  # v1.03
+        return dialogs.calls[0][1]  # v1.03
+
+    def test_esp32_without_answer_names_the_other_ports(self):  # v1.03
+        text = self.run_esp32(ESP32_ERROR, {"COM5": "ESP32", "COM4": "ESP32", "COM6": "Nano", "COM9": "ESP32"})  # v1.03
+        self.assertIn("Am Anschluss COM5 hat kein ESP32 geantwortet. Weiterer ESP32 gefunden an: COM4, COM9.", text)  # v1.03
+        self.assertIn("Taste BOOT", text)  # v1.03
+        self.assertNotIn("COM6", text)  # v1.03
+        self.assertNotIn("#", text)  # v1.03
+
+    def test_esp32_without_other_ports_names_only_the_button(self):  # v1.03
+        for devices in ({"COM5": "ESP32", "COM6": "Nano"}, {}, OSError("Anschluesse nicht lesbar")):  # v1.03
+            text = self.run_esp32(ESP32_ERROR, devices)  # v1.03
+            self.assertNotIn("Weiterer ESP32", text)  # v1.03
+            self.assertIn("Taste BOOT", text)  # v1.03
+
+    def test_other_upload_errors_have_no_esp32_hints(self):  # v1.03
+        busy = ESP32_ERROR.replace("Failed to connect to ESP32: No serial data received.", "Could not open COM5, the port is busy or doesn't exist.")  # v1.03
+        for output in (UPLOAD_ERROR, PICO_BOOT_ERROR, busy):  # v1.03
+            text = self.run_esp32(output, {"COM4": "ESP32"})  # v1.03
+            self.assertNotIn("BOOT ", text)  # v1.03
+            self.assertNotIn("Weiterer ESP32", text)  # v1.03
+
+    def test_port_of_the_upload(self):  # v1.03
+        f = m08_namespace()["Upload_Port_From_Output"]  # v1.03
+        self.assertEqual(f("esptool.py v4.5.1\r\nSerial port COM7\r\nConnecting....\r\n"), "COM7")  # v1.03
+        self.assertEqual(f("Serial port /dev/ttyUSB0:\n"), "/dev/ttyUSB0")  # v1.03
+        self.assertEqual(f("Connecting....\n"), "")  # v1.03
+
     def test_upload_of_the_dcc_arduino(self):
         text = self.run_upload(UPLOAD_ERROR, right=True)[1]
         self.assertIn("Arduino für DCC, Selectrix oder LNet", text)
@@ -467,7 +511,8 @@ class TranslationTests(unittest.TestCase):
         cls.keys = set()
         for fn in tree.body:
             # if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic"):  # v1.02 (entfallen)
-            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint"):  # v1.02
+            # if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint"):  # v1.03 (entfallen)
+            if isinstance(fn, ast.FunctionDef) and fn.name in ("Error_List_Text", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic", "Broken_ESP32_Framework_Hint", "ESP32_Connect_Hints"):  # v1.03
                 for node in ast.walk(fn):
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Get_Language_Str":
                         for sub in ast.walk(node.args[0]):
