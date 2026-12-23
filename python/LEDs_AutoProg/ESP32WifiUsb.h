@@ -1,4 +1,6 @@
 // ESP32WifiUsb.h - WLAN-Einrichtung ueber die USB-Schnittstelle (Zeilen mit '!' Praefix, nur ESP32 mit MLL_OTA_SAVED_WIFI)
+// Version 1.03 (2026-12-21, Jürgen Winkler): Der WLAN-Scan scheiterte ('!MLLWIFI ERROR Scan'), solange der ESP32 mit den gespeicherten Zugangsdaten verbunden war oder sich verband.
+//                            Jetzt wird vor dem Scan der STA-Modus gesetzt und bei einem Fehler die Verbindung beendet (WiFi.disconnect(), die Zugangsdaten bleiben gespeichert) und noch einmal gescannt. Zeilen mit '// v1.03'.
 // Version 1.02 (2026-12-18, Harold Linke): #include "MLLAdminCommunication.h" (MllReplyLine): die minimale ESP32-Firmware (Reiter OTA) hat weder MLL_DYNAMIC_CONFIG noch MLL_IDENTIFY,
 //                            dort fehlte MllReplyLine. Zeilen mit '// v1.02'.
 // Version 1.01 (2026-12-15, Jürgen Winkler): #include <WiFi.h> eingefuegt (die Datei braucht WiFi nicht mehr vom OTA-Prefix). Die Antworten (!MLLWIFI ...) gehen ueber MllReplyLine (MLLAdminCommunication.h): jede Zeile ein einziges write mit flush.
@@ -52,7 +54,14 @@ static bool WifiUsbReceive(char ch)
     wifiUsbLine[wifiUsbLength] = 0;
     if (!wifiUsbOverflow && !strcmp(wifiUsbLine, "MLLWIFI SCAN") && !wifiUsbDeadline)
     {
+        if (!(WiFi.getMode() & WIFI_MODE_STA)) WiFi.mode(WIFI_STA);  // v1.03
         int count = WiFi.scanNetworks(false, false);
+        if (count < 0)  // v1.03: bestehende Verbindung bzw. Verbindungsaufbau beenden (blockiert den Scan), dann zweiter Versuch
+        {
+            WiFi.disconnect();  // v1.03: loescht die gespeicherten Zugangsdaten nicht
+            delay(300);  // v1.03
+            count = WiFi.scanNetworks(false, false);  // v1.03
+        }
         for (int i = 0; i < count; ++i)
         {
             String ssid = WiFi.SSID(i);
