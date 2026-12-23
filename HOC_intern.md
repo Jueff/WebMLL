@@ -1,4 +1,4 @@
-Datei-Version: 1.260 (2026-12-23) - HOC_intern.md
+Datei-Version: 1.261 (2026-12-23) - HOC_intern.md
 Stand: Version 6.60
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -30,6 +30,8 @@ Für das nächste Release in die Checkliste:
 - Bildschirmschoner: Nach einer Minute ist das Display dunkel. Eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 wecken es.
 - Farbe nach Netzteil: wenig Last mit 5 V grün, mit 12 V blau.
 - Nano, Uno, ESP32 und Pico: Jedes Gerät wird nach dem Umbau der Erkennungsregeln noch richtig erkannt.
+
+**Test-Release V4.0.1 (Stand 6.60, enthält 6.55 bis 6.60):** Checkliste 4.96 (Punkte 635 bis 660), Anleitung 6.60, Release-Texte. Harold hat ESP32 und Uno am 2026-12-23 an der Hardware geprüft: erfolgreich. Wiki: pg_arduino 1.30, wz_monitor 1.10, ota 1.13, werkzeuge 1.18, wz_programm_einstellungen 1.31, seiten_update 1.35.
 
 | Datei | Version | Änderung |
 |---|---|---|

@@ -1,0 +1,30 @@
+Test-Release für MobaLedLib Studio V4.0.1 (Version 6.60)
+
+Diese Version ist zum Testen. Sie steht auf GitHub als „Pre-release“, das normale Update bietet sie nicht an. Wer nicht testen möchte, bleibt bei V4.0.0.
+
+Bitte vor allem testen:
+[list][*]Die neue Geräteauswahl mit Nano und Pico, unter Windows und auf dem Raspberry Pi. ESP32 und Uno sind schon geprüft.
+[*]Hochladen und Verbinden über WLAN mit dem ESP32.
+[*]Den neuen Reiter Sicherungsverteiler PRO, wenn ihr das Gerät habt.[/list]
+
+Neu:
+[list][*]Die Geräteauswahl zeigt zuerst die passenden Geräte. Unter Windows startet der Nano bei der Suche nicht mehr neu.
+[*]Neuer Reiter „Sicherungsverteiler PRO“ (Einstellungen, Gruppe Spezial): Namen, Grenzen und Farben einstellen und auf den Arduino Nano übertragen.
+[*]Fortschrittsleiste beim Hochladen.
+[*]Serieller Monitor: Knopf „Reset auslösen“ und Haken „Automatisch scrollen“.
+[*]Zugzielanzeiger: Werkzeugleiste wie im Programm Generator, Suche, beide Dunkelmodi.
+[*]Bricht das Hochladen über WLAN ab, startet das Programm bis zu zwei neue Versuche.[/list]
+
+Behoben:
+[list][*]Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 Sekunden erkannt.
+[*]Das Fenster „Kompilieren und Hochladen“ erscheint auch nach dem Neuladen der Seite.
+[*]Timeline Editor und Simulator zeigen die richtigen Zeiten.
+[*]P_Schedule schaltet jede Phase, auch wenn gerade keine LED zu schalten ist.
+[*]Die WLAN-Suche geht auch, wenn der ESP32 schon verbunden ist.
+[*]Auf kleinen Bildschirmen ist die Funktionserklärung wieder lesbar.[/list]
+
+Wichtig: Ladet die Firmware einmal neu hoch, sonst wirken einige Korrekturen nicht. Vor dem Testen bitte die eigene Konfiguration speichern.
+
+Rückmeldungen bitte mit System, Gerät und Version, auch wenn alles funktioniert. Was genau zu prüfen ist, steht am Ende der Checkliste (Punkte mit 6.55 bis 6.60).
+
+Danke an Jueff und moosbewohner sowie an alle Tester.

@@ -1,9 +1,9 @@
-Datei-Version: 1.44 (2026-12-22) - RELEASE_Hinweise_6.54.md
-Gilt für MobaLedLib Studio 6.54 (Release V4.0.0)
+Datei-Version: 1.45 (2026-12-23) - RELEASE_Hinweise_6.60.md
+Gilt für MobaLedLib Studio 6.60 (Test-Release für V4.0.1)
 
-# MobaLedLib Studio 6.54 (Release V4.0.0)
+# MobaLedLib Studio 6.60 (Test-Release für V4.0.1)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.54) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.95).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.60) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.96).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,18 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.54)
+## Neu seit Version 3.93 (3.94 bis 6.60)
+
+**Neu seit 6.54 (6.55 bis 6.60), Test-Release für V4.0.1:**
+- **Neue Geräteauswahl (6.59, Pull Request 292 von Jueff):** Die Liste zeigt zuerst die Geräte, die zum Blatt passen. Mit „Unbekannte Ports anzeigen“ erscheinen auch Geräte anderer Typen, sie lassen sich nach einer Rückfrage verwenden. Unter Windows startet der Nano bei der Suche nicht mehr neu, sein Bootloader wird erst bei OK geprüft.
+- **Sicherungsverteiler PRO (6.60, Pull Request 293 von Jueff):** Neuer optionaler Reiter (Einstellungen → Spezial, Vorgabe aus). Namen, Grenzen und Farben einstellen und auf einen eigenen Arduino Nano mit Display übertragen.
+- **WLAN und OTA (6.58):** Eine ausgeschaltete LichtMaschine wird nach etwa 15 Sekunden erkannt (Issue 245). Bricht das Hochladen über WLAN mittendrin ab, startet das Programm bis zu zwei neue Versuche.
+- **Bedienung (6.57, Pull Requests 279 und 280 von Jueff, 289 und 291 von moosbewohner):** Fortschrittsleiste beim Hochladen. Serieller Monitor mit „Reset auslösen“ und „Automatisch scrollen“ (Issue 258). Timeline Editor mit richtigen Zeiten in der Simulation und lesbarem Dunkelmodus. Zugzielanzeiger mit der Werkzeugleiste des Programm Generators.
+- **Korrekturen (6.56, Pull Requests 275 bis 278, 281, 284 und 287 von Jueff):** Das Fenster „Kompilieren und Hochladen“ erscheint auch nach dem Neuladen der Seite. Nach einem Blattwechsel verbindet sich das Programm mit dem richtigen Gerät. Zeiten im Simulator und P_Schedule berichtigt. Die WLAN-Suche geht auch, wenn der ESP32 schon verbunden ist. Ohne Änderung wird nicht noch einmal übertragen.
+- **Funktionserklärung (6.55):** Auf kleinen Bildschirmen ist die Erklärung in der Parametereingabe wieder lesbar.
+- **Firmware:** Einige Korrekturen wirken erst, wenn die Firmware einmal neu hochgeladen ist (WLAN-Suche, Aussetzer beim Hochladen über WLAN, P_Schedule).
+- **Wiki:** Verbinden und Übertragen, Serial Monitor, ESP32 per WLAN und OTA, Die Werkzeug-Reiter und Programm Einstellungen ergänzt. Die Seite Seiten Update markiert alle Seiten, die seit Paket 6.35 geändert oder neu sind (13 von 42).
+- **Offen:** ESP32 und Uno hat Harold am 2026-12-23 erfolgreich geprüft. Noch zu prüfen sind vor allem Nano, Pico, Raspberry Pi/Linux und der Sicherungsverteiler PRO (Checkliste: die letzten 26 Punkte, gekennzeichnet mit 6.55 bis 6.60).
 
 **Neu seit 6.52 (6.53 bis 6.54):**
 - **ESP32 über WLAN nach dem Hochladen (6.53, Pull Request 273 von Jueff):** Nach einem OTA-Upload antwortet der ESP32 bis zum Neustart nicht mehr mit der alten Firmware. Die Konfiguration wird danach zuverlässig übertragen, „MLLCFG not supported“ entfällt. Die neue Firmware muss dafür einmal hochgeladen sein. Harold hat den Firmware-Build und zwei OTA-Durchgänge an einem ESP32 erfolgreich geprüft.
