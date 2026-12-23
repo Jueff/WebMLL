@@ -1,9 +1,15 @@
-Datei-Version: 1.254 (2026-12-22) - HOC_Anwender.md
-Stand: Version 6.54
+Datei-Version: 1.255 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.55
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.55 (2026-12-23): Funktionserklärung auf kleinen Bildschirmen
+
+Korrekturen:
+- Die Erklärung einer Funktion ist bei der Parametereingabe auch auf kleinen Bildschirmen lesbar, zum Beispiel bei Schedule Duo.
+- Schreibfehler „Letze Zielvariable“ korrigiert.
 
 ## Version 6.54 (2026-12-22): Hilfe, wenn der ESP32 nicht antwortet
 

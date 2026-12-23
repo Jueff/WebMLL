@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-03) - web_form_other.py
+# Datei-Version: 1.28 (2026-12-23) - web_form_other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_other.py
 # Path:           _web/web_form_other.py
-# Version:        1.27
-# Last Update:    2026-12-03
+# Version:        1.28
+# Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-23  Version 6.55: Funktionserklaerung war bei kleinem Bildschirm (1366 x 768) und vielen Parametern auf etwa eine angeschnittene Zeile zusammengedrueckt. Sie behaelt jetzt ihre Hoehe (flex: none), der Dialog scrollt als Ganzes. Zeile mit '# v1.28'
 #   1.27  2026-12-03  Fehler in 1.26: die Parameter von Set_CandleTab heissen in csv/Lib_Macros.csv MinHue und MaxHue (nicht Min_Hue/Max_Hue), der Farbbalken erschien deshalb nicht. Zeile mit '# v1.27'
 #   1.26  2026-12-03  Wunsch (Forum): Set_CandleTab: die Parameter Min_Hue und Max_Hue bekommen wie HSVColor (RGB_Heartbeat_Color) den Farbbalken mit Farbfeld; alle Farbbalken haben den Schalter 'An LED zeigen': solange er an ist, zeigt LED 0 die Farbe des Reglers (nur Farbton, ohne Flackern). Zeilen mit '# v1.26'
 #   1.25  2026-11-30  Pull Request 101 (Jueff, dort 1.22), Version 5.80, Issue 94: der Farbregler des HSV-Farbwerts zeigt den eingestellten Farbton mit einem weissen Ring, der auch waehrend des Ziehens sichtbar bleibt (vorher unsichtbar). Zeilen mit '# v1.22'
@@ -606,7 +607,8 @@ async def _other_async(spec: dict, values: dict):
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[820px] max-w-full"):
             ui.label(spec["title"]).classes("text-h6")
             ui.label(spec["description"]).classes("mll-desc").style(
-                "white-space: pre-line; border: 1px solid #ccc; padding: 6px; width: 100%; max-height: 14em; overflow: auto")
+                # "white-space: pre-line; border: 1px solid #ccc; padding: 6px; width: 100%; max-height: 14em; overflow: auto")  # v1.28 (entfallen)
+                "white-space: pre-line; border: 1px solid #ccc; padding: 6px; width: 100%; max-height: 14em; overflow: auto; flex: none")  # v1.28: nicht zusammendruecken, wenn die Eingabefelder nicht auf den Bildschirm passen
             radio = chan = None
             builder = None  # v1.15
             if spec["led_options"]:

@@ -1,9 +1,9 @@
-# Datei-Version: 6.54 (2026-12-22) - webmobaledlib.py
+# Datei-Version: 6.55 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.54
-# Last Update:    2026-12-22
+# Version:        6.55
+# Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
@@ -611,6 +611,8 @@
 #                     (LEDs_AutoProg.ino OTAEnde 1.00, ESP32Extensions.h 1.03). Nur VERSION. Zeilen mit '# v6.53'
 #   6.54  2026-12-22  Meldung 'Hochladen fehlgeschlagen' beim ESP32: nennt weitere ESP32-Anschluesse und die Taste BOOT, wenn am Anschluss kein ESP32 antwortet
 #                     (M08_ARDUINO 1.60, Web_Languages.csv; Meldung aus dem Forum). VERSION und REQUIRED_FILES. Zeilen mit '# v6.54'
+#   6.55  2026-12-23  Parametereingabe: Funktionserklaerung auch bei kleinem Bildschirm lesbar (web_form_other 1.28), Tippfehler 'Letzte Zielvariable' (Par_Description.csv).
+#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.55'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1070,6 +1072,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M08_ARDUINO.py": "1.59", "_web/web_form_options.py": "1.100", "_web/web_tabs.py": "1.50",  # v6.52 (Pull Request 263, Bootloader Nano/Mini)
     "headless/headless_esp32_ota.py": "1.23", "_web/web_form_comport.py": "1.62",  # v6.52 (Pull Requests 265, 266)
     "proggen/M08_ARDUINO.py": "1.60",  # v6.54 (Hinweise, wenn kein ESP32 antwortet)
+    "_web/web_form_other.py": "1.28",  # v6.55 (Funktionserklaerung bei kleinem Bildschirm)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2512,7 +2515,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.51 (2026-12-20)"  # v6.51  # v6.52 (entfallen)
 # VERSION = "6.52 (2026-12-21)"  # v6.52  # v6.53 (entfallen)
 # VERSION = "6.53 (2026-12-21)"  # v6.53  # v6.54 (entfallen)
-VERSION = "6.54 (2026-12-22)"  # v6.54
+# VERSION = "6.54 (2026-12-22)"  # v6.54  # v6.55 (entfallen)
+VERSION = "6.55 (2026-12-23)"  # v6.55
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
