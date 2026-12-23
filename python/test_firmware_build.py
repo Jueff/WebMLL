@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-18) - test_firmware_build.py
+# Datei-Version: 1.01 (2026-12-21) - test_firmware_build.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_firmware_build.py
 # Path:           test_firmware_build.py
-# Version:        1.00
-# Last Update:    2026-12-18
+# Version:        1.01
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-18  Neu: Firmware-Varianten bauen (Nano, Pico, ESP32, ESP32-S3 mit DCC; ESP32 mit DCC und DMX, Selectrix, LNet, CAN; ohne und mit schnellem Upload; OTA-Firmware). Zeilen mit '# v1.00'
+#   1.01  2026-12-21  Konfigurationstests: Platinen-Gruppen (Nano, Pico, ESP32, ESP32-S3), je Platine nur die passende Variante (Nano ohne schnellen Upload, sonst schnell), Konfigurationen in ihrem Blattnamen laden, Fehlerzeilen des Build-Protokolls, Dauer je Lauf. Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_firmware_build.py [-v]
 
@@ -33,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +46,9 @@ os.chdir(ROOT)
 
 PIO_TIMEOUT = 1800          # Sekunden je Build (der erste ESP32-Lauf laedt Werkzeuge nach)
 BUILD_CACHE_DIR = os.path.join(tempfile.gettempdir(), "mll_fw_build_cache" + os.environ.get("MLL_CACHE_SUFFIX", ""))  # Build-Ordner, ein Unterordner je Umgebung; Parallelgruppen bekommen eigene Wurzeln (MLL_CACHE_SUFFIX)
+VERBOSE = any(a in ("-v", "--verbose") for a in sys.argv[1:]) or os.environ.get("MLL_VERBOSE") == "1"  # v1.01
+PIO_ERROR_MARK = "  PIO> "  # v1.01: Kennzeichnung der Fehlerzeilen aus dem Build-Protokoll (Zusammenfassung im Parallellauf)
+PIO_ERROR_PATTERN = re.compile(r"(?i)\berror\b|undefined reference|fatal|\*\*\*|no such file|not declared|was not declared")  # v1.01
 PASSWORD = "mll-test-pw"    # nur fuer den Testlauf, kein echtes Passwort
 
 # Name, Platine, Protokollseite, schneller Upload, OTA, DMX, PlatformIO-Umgebung
@@ -166,6 +171,19 @@ class WorkbookTestCase(unittest.TestCase):
                 ino = f.read()
             self.assertIn("#define USE_OTA", ino, "OTA-Teil fehlt im Quellcode")
 
+    def fail_pio(self, env, rc, output):  # v1.01
+        """Build-Fehler melden. Das ganze Protokoll wird in eine Datei geschrieben; mit -v stehen die Fehlerzeilen in der Ausgabe."""
+        logfile = os.path.join(tempfile.gettempdir(), "mll_fw_pio_%s_%s.log" % (env, re.sub(r"\W", "_", self.id().split(".")[-1])))
+        with open(logfile, "w", encoding="utf-8", errors="replace") as f:
+            f.write(output)
+        lines = output.splitlines()
+        text = "pio run -e %s ist fehlgeschlagen (Rueckgabe %d), Protokoll: %s\n" % (env, rc, logfile)
+        if VERBOSE:
+            errors = [l for l in lines if PIO_ERROR_PATTERN.search(l)]
+            text += "Fehlerzeilen (%d):\n%s\n" % (len(errors), "\n".join(PIO_ERROR_MARK + l for l in errors[:80]))
+        text += "Ende des Protokolls:\n" + "\n".join(lines[-40:])
+        self.fail(text)
+
     def build_dir(self, project, env):
         """Build-Ordner der Umgebung (siehe run_pio: PLATFORMIO_BUILD_DIR = BUILD_CACHE_DIR, darunter die Umgebung)."""
         return os.path.join(BUILD_CACHE_DIR, env)
@@ -197,8 +215,7 @@ def make_test(name, board, page, fast, ota, dmx, env):
         self.check_header(project, page, fast, dmx, ota)
         rc, output = self.run_pio(project, env)
         if rc != 0:
-            tail = "\n".join(output.splitlines()[-40:])
-            self.fail("pio run -e %s ist fehlgeschlagen (Rueckgabe %d):\n%s" % (env, rc, tail))
+            self.fail_pio(env, rc, output)  # v1.01
         build = self.build_dir(project, env)
         self.assertTrue(os.path.isfile(os.path.join(build, "firmware.bin")) or os.path.isfile(os.path.join(build, "firmware.hex")),
                         "Die fertige Firmware fehlt im Ordner " + build)
@@ -212,53 +229,61 @@ for _name, _board, _page, _fast, _ota, _dmx, _env in CASES:
 
 
 CONFIG_DIR = os.path.join(ROOT, "testConfigurations")
-CONFIG_VARIANTS = [("schnell", True, False)]  # nur mit schnellem Upload; weitere Varianten (ohne_schnell, schnell_ota) bei Bedarf wieder eintragen
+# Am Nano gibt es keinen schnellen Upload: dort gilt "ohne_schnell", sonst "schnell" (je Datei wird nur eine Variante gebaut).
+CONFIG_VARIANTS = [("schnell", True, False), ("ohne_schnell", False, False)]  # weitere Variante bei Bedarf: ("schnell_ota", True, True)
+
+
+def read_pgf_info(path):
+    """Seite (DCC, CAN, ...) und Platine aus der Datei lesen: Zeile 'Sheet:<TAB>Seite<TAB>Name' und 'Board<TAB>--board ...'."""
+    page, board = "", ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.rstrip("\r\n")
+            if line.startswith("Sheet:\t") and not page:
+                page = line.split("\t")[1] if len(line.split("\t")) > 1 else ""
+            elif line.startswith("Board\t") and not board:
+                board = line.split("\t", 1)[1].strip()
+    return page, board
 
 
 class ConfigurationBuildTests(WorkbookTestCase):
-    """Jede .MLL_pgf in testConfigurations wird geladen und mit der Platine der Datei gebaut (DCC)."""
+    """Jede .MLL_pgf in testConfigurations wird in das Blatt ihrer Seite geladen und mit der Platine der Datei gebaut."""
 
-    def load_config(self, path):
+    def load_config(self, path, page):
         P01, M02, M25 = self.P01, self.M02, self.M25
-        sheet = P01.ActiveWorkbook.Sheets("DCC")
+        sheet = P01.ActiveWorkbook.Sheets(page)
         sheet.Select()
         # Read_PGF haengt die Zeilen an: ohne Leeren wuerde jede Konfiguration zum Programm der vorigen dazukommen
         # (doppelte Zielvariablen). Nur der Programmbereich ab der ersten Datenzeile, die Kopfzeilen bleiben.
         sheet.Range("A%d:CZ3000" % M02.FirstDat_Row).ClearContents()
         self.assertTrue(self.M18a.Read_PGF(path, ToActiveSheet=True), "Konfiguration konnte nicht geladen werden: " + os.path.basename(path))
         M25.Make_sure_that_Col_Variables_match()
-        page = str(P01.Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL))
-        if page != "DCC":
-            self.skipTest("Seite %s wird von diesem Test noch nicht gebaut (nur DCC)" % page)
-        # Die Platine steht in der Datei (Zeile "Board<TAB>--board ..."). Nach dem Laden zeigt die Zelle
-        # oft "AutoDet ..." (Erkennung am Anschluss), deshalb die Datei lesen.
-        board = ""
-        with open(path, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                if line.startswith("Board\t"):
-                    board = line.split("\t", 1)[1].strip()
-                    break
-        self.assertTrue(board.startswith("--board"), "Keine Platine in der Konfiguration: " + os.path.basename(path))
-        return board
 
 
 def make_config_test(path, variant, fast, ota):
     def test(self):
-        board = self.load_config(path)
+        # Die Platine steht in der Datei (Zeile "Board<TAB>--board ..."). Nach dem Laden zeigt die Zelle
+        # oft "AutoDet ..." (Erkennung am Anschluss), deshalb die Datei lesen.
+        page, board = read_pgf_info(path)
+        self.assertTrue(board.startswith("--board"), "Keine Platine in der Konfiguration: " + os.path.basename(path))
+        self.assertIn(page, PROTOCOL_DEFINE, "Unbekannte Seite '%s' in der Konfiguration: %s" % (page, os.path.basename(path)))
         env = self.M08.PIO_Environment(board)
         if ota and not env.startswith("esp32"):
             self.skipTest("OTA gibt es nur fuer ESP32 (Umgebung %s)" % env)
         if fast and env.startswith("nano"):
             self.skipTest("Schneller Upload gibt es am Nano nicht")
-        project = self.generate_board(board, "DCC", fast, False)
+        if not ota and not fast and not env.startswith("nano"):
+            self.skipTest("Ohne schnellen Upload wird nur am Nano gebaut (sonst gilt die Variante schnell)")
+        self.load_config(path, page)
+        project = self.generate_board(board, page, fast, False)
         if ota:
             from pathlib import Path
             from headless.headless_esp32_ota import prepare_ota_sketch
             prepare_ota_sketch(Path(project) / "LEDs_AutoProg", PASSWORD, "mll-test", True, None)
-        self.check_header(project, "DCC", fast, False, ota)
+        self.check_header(project, page, fast, False, ota)
         rc, output = self.run_pio(project, env)
         if rc != 0:
-            self.fail("pio run -e %s ist fehlgeschlagen (Rueckgabe %d):\n%s" % (env, rc, "\n".join(output.splitlines()[-40:])))
+            self.fail_pio(env, rc, output)  # v1.01
         build = self.build_dir(project, env)
         self.assertTrue(os.path.isfile(os.path.join(build, "firmware.bin")) or os.path.isfile(os.path.join(build, "firmware.hex")),
                         "Die fertige Firmware fehlt im Ordner " + build)
@@ -267,26 +292,55 @@ def make_config_test(path, variant, fast, ota):
     return test
 
 
+def config_variants_for(path):  # v1.01
+    """Nur die Variante, die zur Platine der Datei passt: Nano nur 'ohne_schnell', ESP32 und Pico nur 'schnell'."""
+    _page, _board = read_pgf_info(path)
+    _is_nano = "atmega328" in _board or "arduino:avr:nano" in _board
+    return [v for v in CONFIG_VARIANTS if (v[0] == "ohne_schnell") == _is_nano]
+
+
 if os.path.isdir(CONFIG_DIR):
     for _file in sorted(os.listdir(CONFIG_DIR)):
         if _file.lower().endswith(".mll_pgf"):
             _stem = re.sub(r"\W", "_", os.path.splitext(_file)[0])
-            for _variant, _fast, _ota in CONFIG_VARIANTS:
+            for _variant, _fast, _ota in config_variants_for(os.path.join(CONFIG_DIR, _file)):
                 setattr(ConfigurationBuildTests, "test_config_%s_%s" % (_stem, _variant),
                         make_config_test(os.path.join(CONFIG_DIR, _file), _variant, _fast, _ota))
 
 
 # Parallel nach Umgebung: je Gruppe ein eigener Prozess mit eigenem Build-Ordner. Gemeinsame Build-Ordner
 # gleichzeitig zu benutzen fuehrt zu Konflikten (gesperrte Dateien, project.checksum).
-# Gruppe C teilt sich die Umgebung esp32s3 mit den Konfigurationstests und laeuft deshalb nacheinander.
+# Die Gruppen heissen nach dem Hardwaretyp. Konfigurationen laufen in der Gruppe ihrer Platine.
+# Die Filter wirken gross-/kleinschreibungssensitiv (Konfigurationsnamen: config_AM328_, config_PICO_, config_ESP32_).
 PARALLEL_GROUPS = {
-    "A": ["nano", "pico"],
-    "B": ["esp32_"],
-    "C": ["esp32s3", "config"],
+    "Nano": ["nano", "config_AM328_"],
+    "Pico": ["pico", "config_PICO_"],
+    "ESP32": ["esp32_", "config_ESP32_"],
+    "ESP32-S3": ["esp32s3", "config_ESP32S3_"],
 }
 
 
+def format_duration(seconds):  # v1.01
+    """Sekunden als 'H h M min S s'."""
+    total = int(round(seconds))
+    return "%d h %d min %d s" % (total // 3600, total % 3600 // 60, total % 60)
+
+
+class _DauerStream:  # v1.01
+    """Schreibt die Zeile 'Ran N tests in X.XXXs' von unittest mit Stunden, Minuten und Sekunden."""
+    def __init__(self, stream):
+        self._stream = stream
+
+    def write(self, text):
+        text = re.sub(r"^(Ran \d+ tests? in )([\d.]+)s", lambda m: "%s%s (%ss)" % (m.group(1), format_duration(float(m.group(2))), m.group(2)), text)
+        return self._stream.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
 def run_parallel():
+    start = time.time()
     logdir = tempfile.mkdtemp(prefix="mll_fw_logs_")
     procs = []
     for group, patterns in PARALLEL_GROUPS.items():
@@ -295,7 +349,7 @@ def run_parallel():
             args += ["-k", pattern]
         logpath = os.path.join(logdir, "gruppe_%s.txt" % group)
         log = open(logpath, "w", encoding="utf-8", errors="replace")
-        env = dict(os.environ, MLL_CACHE_SUFFIX="_" + group)
+        env = dict(os.environ, MLL_CACHE_SUFFIX="_" + group, MLL_VERBOSE="1" if VERBOSE else "0")  # v1.01
         procs.append((group, logpath, log, subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, env=env)))
     failed = False
     for group, logpath, log, proc in procs:
@@ -305,8 +359,9 @@ def run_parallel():
         print("Gruppe %s (Exit %d), Protokoll: %s" % (group, code, logpath))
         with open(logpath, encoding="utf-8", errors="replace") as f:
             for line in f:
-                if line.startswith(("Ran ", "OK", "FAILED", "FAIL: ", "ERROR: ")):
+                if line.startswith(("Ran ", "OK", "FAILED", "FAIL: ", "ERROR: ")) or (VERBOSE and line.startswith(PIO_ERROR_MARK)):  # v1.01
                     print("   " + line.rstrip())
+    print("Gesamtdauer: %s (%.0fs)" % (format_duration(time.time() - start), time.time() - start))  # v1.01
     return 1 if failed else 0
 
 
@@ -315,6 +370,6 @@ if __name__ == "__main__":
     if "--seriell" in args or any(not a.startswith("-") for a in args) or "-k" in args:
         # Einzelne Tests oder Filter: wie bisher mit unittest, ohne Parallelisierung
         sys.argv = [sys.argv[0]] + [a for a in args if a != "--seriell"]
-        unittest.main()
+        unittest.main(testRunner=unittest.TextTestRunner(stream=_DauerStream(sys.stderr), verbosity=2 if VERBOSE else 1))  # v1.01
     else:
         sys.exit(run_parallel())

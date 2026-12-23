@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-11-27) - test_monitor_connect.py
+# Datei-Version: 1.10 (2026-12-21) - test_monitor_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_connect.py
 # Path:           test_monitor_connect.py
-# Version:        1.09
-# Last Update:    2026-11-26
+# Version:        1.10
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.10)
 #   1.09  2026-11-27  Waehrend einer Konfigurationsuebertragung gehen ~MLLCFG-Zeilen an cfg_lines und nicht in den Serial Monitor (web_serial 1.31)
 #   1.08  2026-11-27  Geraete, die das Schreiben blockieren, Unsinn senden oder nur halb antworten, halten das Verbinden nicht auf (web_serial 1.30)
 #   1.07  2026-11-27  Serial Monitor testet zuerst schnell (hoechstens 250 ms) auf den EFFECT Mode, sonst DIRECT Mode (web_serial 1.29)
@@ -29,7 +30,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.10
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.10 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.10
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 

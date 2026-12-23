@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-21) - headless_esp32_ota.py
+# Datei-Version: 1.24 (2026-12-23) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.23
-# Last Update:    2026-12-21
+# Version:        1.24
+# Last Update:    2026-12-23
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-23  upload: Bricht die Uebertragung mittendrin ab ('Error Uploading'), wird sie bis zu zweimal wiederholt (OTA_ATTEMPTS); andere Fehler (Passwort, keine Antwort) nicht. Ist der Rueckkanal-Port 32323 noch belegt, wird der naechste freie genommen (back_port). Zeilen mit '# v1.24'
 #   1.23  2026-12-21  Erst-Firmware antwortet auf ~MLLINFO (type=LICHTMASCHINE): _MINIMAL_HEADER enthaelt MLL_FW_VERSION und MLL_IDENTIFY, minimal_header(version) setzt die webMLL-Version ein. Zeilen mit '# v1.23'
 #                 Ausserdem blinkt ~MLLIDENT mit den Status LEDs der Hauptplatine: zweites Pixel auf LED Kanal 7 (Pin 0, ESP32-S3: Pin 13), MLL_STATUS_LED_OFFSET 1, NUM_LEDS 2
 #   1.22 2026-12-19 Bekannte fremde Gerätetypen vor ESP32-USB- und WLAN-Firmware-Upload sperren.
@@ -48,6 +49,7 @@ import subprocess
 import struct
 import sys
 import tempfile
+import time  # v1.24
 from threading import Lock, Timer  # v1.10
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
@@ -183,6 +185,31 @@ NO_RESPONSE = "No response from device"
 HOST_PORT = 32323  # v1.05: fester Rueckkanal-Port (der ESP32 verbindet sich nach der Anmeldung zum PC zurueck); eine Firewall-Regel braucht eine feste Portnummer
 
 
+def _tr(text, **values):  # v1.24
+    try:
+        from _web.web_i18n import tr
+        return tr(text, **values)
+    except ImportError:
+        return text.format(**values)
+
+
+UPLOAD_ABORTED = "Error Uploading"  # v1.24: Meldung von espota, wenn die Uebertragung nach dem Start abbricht
+OTA_ATTEMPTS = 3  # v1.24
+OTA_RETRY_WAIT = 5.0  # v1.24: Sekunden, bis der ESP32 den abgebrochenen Versuch verworfen hat
+
+
+def back_port():  # v1.24
+    """Port fuer den Rueckkanal: HOST_PORT (Firewall-Regel); ist er vom abgebrochenen Versuch noch belegt (TIME_WAIT unter Linux und macOS), der naechste freie."""
+    for port in range(HOST_PORT, HOST_PORT + OTA_ATTEMPTS):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                continue
+    return HOST_PORT
+
+
 def upload(host, password, filename, image, *, pio=None):
     if (
         not filename.lower().endswith(".bin")
@@ -209,12 +236,25 @@ def upload(host, password, filename, image, *, pio=None):
     with tempfile.TemporaryDirectory(prefix="webmll-ota-") as folder:
         firmware = Path(folder) / "firmware.bin"
         firmware.write_bytes(image)
-        result = subprocess.run(
-            [*uploader, "-i", address, "-p", "3232", "-P", str(HOST_PORT), "-d", "--auth=" + password,
-             "-f", str(firmware)],
-            capture_output=True, text=True, errors="replace", timeout=180,
-        )
-    output = (result.stdout + result.stderr).strip()
+        # result = subprocess.run(  # v1.24 (entfallen)
+        #     [*uploader, "-i", address, "-p", "3232", "-P", str(HOST_PORT), "-d", "--auth=" + password,
+        #      "-f", str(firmware)],
+        #     capture_output=True, text=True, errors="replace", timeout=180,
+        # )
+        outputs = []  # v1.24
+        for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
+            result = subprocess.run(  # v1.24
+                [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
+                 "-f", str(firmware)],
+                capture_output=True, text=True, errors="replace", timeout=180,
+            )
+            outputs.append((result.stdout + result.stderr).strip())
+            if result.returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:
+                break
+            outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
+            time.sleep(OTA_RETRY_WAIT)
+    # output = (result.stdout + result.stderr).strip()  # v1.24 (entfallen)
+    output = "\n".join(outputs)  # v1.24
     if password:
         output = output.replace(password, "********")
     return result.returncode, output

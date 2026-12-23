@@ -1,5 +1,5 @@
-Datei-Version: 1.255 (2026-12-23) - HOC_intern.md
-Stand: Version 6.55
+Datei-Version: 1.258 (2026-12-23) - HOC_intern.md
+Stand: Version 6.58
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,105 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.58 (2026-12-23): WLAN und OTA für V4.0.1 (Issue 245, zurückgestellte Punkte aus der Pi-Analyse)
+
+- **Ausgeschaltete LichtMaschine im WLAN (Issue 245):** Beim Ausschalten kommt weder FIN noch RST an, der Verbindungsknopf blieb grün. `watch_socket` schaltet TCP-Keep-Alive ein (nach 5 s, alle 2 s, 5 Versuche) und setzt eine Frist von 15 s für unbestätigte Daten (`TCP_USER_TIMEOUT` unter Linux, `TCP_MAXRT` unter Windows, `TCP_RXT_CONNDROPTIME` unter macOS), denn das Keep-Alive ruht, solange gesendete Daten (Testtasten) offen sind. Danach greift der vorhandene Weg `_connection_lost`. Der Pico-Weg über `telnetlib` meldet den Verlust jetzt ebenfalls. Es wird nicht automatisch neu verbunden.
+- **Abgebrochene OTA-Übertragung:** Im Log eines Testers (Pi 4B, 6.49) brachen 7 von 9 Übertragungen mittendrin ab. `headless_esp32_ota.upload` wiederholt nur bei „Error Uploading“, höchstens zweimal, nach 5 s Pause. Falsches Passwort oder keine Antwort werden nicht wiederholt. Ist Port 32323 unter Linux noch belegt (TIME_WAIT), nimmt `back_port` 32324 oder 32325.
+- **Firmware:** `ArduinoOTA.setTimeout(3000)` statt 1 s je Block. Wirkt erst, wenn die neue Firmware einmal auf dem ESP32 ist.
+
+Geprüft: Verlust der Verbindung unter Linux mit gesperrtem Port nachgestellt, erkannt nach 15 s im Leerlauf und beim Senden. 129 Testdateien im Cloud-Container, 3 schlagen dort fehl, genauso auf 6.55. `setTimeout` steht in ArduinoOTA von Arduino-ESP32 2.0.17 und 3.0.7. Nicht geprüft: Windows, macOS, Firmware-Build, Hardware.
+
+Für das nächste Release in die Checkliste:
+- ESP32 oder Pico über WLAN verbinden und ausschalten, einmal ohne und einmal mit gedrückten Testtasten: Nach etwa 15 s erscheint „Verbindung verloren“ und der Knopf wird rot (Windows und Linux).
+- WLAN-Verbindung 10 Minuten ohne Bedienung offen lassen: Sie bleibt bestehen.
+- ESP32 über WLAN bei schwachem Empfang übertragen: Nach einem Abbruch startet ein neuer Versuch von selbst.
+- ESP32 über WLAN mit falschem Passwort übertragen: Es gibt nur einen Versuch.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.48 | `watch_socket`, Verlust beim Telnet-Empfang |
+| `headless/headless_esp32_ota.py` | 1.24 | Wiederholung, `back_port` |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.04 | `setTimeout(3000)` |
+| `csv/Web_Languages.csv` | – | 1 neuer Text in 7 Sprachen |
+| `test_wlan_verlust.py` | 1.00 | neu, 8 Tests |
+| `webmobaledlib.py` | 6.58 | VERSION, REQUIRED_FILES, History |
+
+## 6.57 (2026-12-23): Bedienung für V4.0.1 (Pull Requests 279, 280 von Jueff, 289, 291 von moosbewohner, Issue 258)
+
+- **Fortschrittsleiste (PR 280):** Das Fenster „Kompilieren und Hochladen“ liest den Fortschritt aus der Ausgabe von esptool, avrdude und espota und zeigt ihn als Leiste, am Ende grün oder rot. Bei der Übernahme neben PR 284 umnummeriert (`web_log.py` 1.23); die Leiste einer neu geladenen Seite wird nicht mehr angefasst.
+- **Serieller Monitor (PR 279, Issue 258):** Knopf „Reset auslösen“ für Nano/Uno (DTR) und ESP32 (RTS), nur bei USB. Neu der Haken „Automatisch scrollen“ (Vorgabe an). `ui.log` folgt nur, wenn die Anzeige genau am Ende steht, und lässt sich nicht abschalten; deshalb die eigene Anzeige `MonitorLog`.
+- **Timeline Editor (PR 291):** Der Simulator rechnet die 16-ms-Schritte von `PF_SLOW` in Millisekunden zurück. Das Häkchen „¼ Geschwindigkeit“ entfällt, die automatische Zeitbasis bleibt. Farbige Schrittköpfe, lesbare Tabellen in beiden Dunkelmodi, Löschen von Main aus.
+- **„Bitte warten“ (Ergänzung zu PR 291):** Der Hinweis erscheint bei gewöhnlichen Aktionen erst nach 0,5 s, sonst würde er bei jedem Klick auf eine Zelle aufblitzen. Wartet ein Dialog auf den Anwender, tritt er zurück (`web_dialogs.dialogs_waiting`).
+- **Zugzielanzeiger (PR 289, Issue 272):** gemeinsame Werkzeugleiste, Suchfeld neben den Bahnhofsreitern, beide Dunkelmodi, Spaltenbreiten mit Nachkommastellen.
+
+Geprüft: 128 Testdateien unter Linux im Cloud-Container; 3 schlagen dort fehl, genauso auf 6.55. Serieller Monitor im Browser (Chromium) mit NiceGUI 4.2.0 und 3.19.0: Scrollen an und aus, Reset-Meldung. Nicht geprüft: Hardware, Firmware-Build, Timeline Editor und Zugzielanzeiger im Browser.
+
+Für das nächste Release in die Checkliste:
+- Setup übertragen mit vollem Upload (Pico, ESP32, Nano): Die Leiste läuft bis 100 % und wird grün, bei einem Fehler rot. Beim schnellen Update und bei „Schon übertragen“ erscheint keine Leiste.
+- Serieller Monitor an Nano und ESP32: „Reset auslösen“ startet das Gerät neu, die Startmeldung erscheint. Bei Pico und WLAN fehlt der Knopf.
+- Serieller Monitor: Mit „Automatisch scrollen“ bleibt die neueste Meldung sichtbar, ohne Haken bleibt die Anzeige stehen.
+- Timeline: Schritte mit 1.000, 60.000, 70.000 und 1.048.560 ms simulieren, die Dauer stimmt. Ein Muster mit `PF_SLOW` importieren und simulieren.
+- Timeline in „Dunkel“ und „Dunkel mit Tabelle“: Werte und Farbverläufe sind lesbar.
+- Timeline: Beispiele und ZIP laden, auch abbrechen: „Bitte warten“ verschwindet danach und liegt nicht über einem Dialog.
+- Zugzielanzeiger: Werkzeugleiste wie im Programm Generator, Suche neben den Bahnhofsreitern, Spaltenbreiten bleiben nach Neustart erhalten.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.23 | Fortschrittsleiste |
+| `_web/web_serial.py` | 1.47 | `reset_kind`, `reset_device` |
+| `_web/web_serial_page.py` | 1.09 | Reset-Knopf, automatisches Scrollen |
+| `_web/timeline_editor.py` | 1.11 | Schrittköpfe, Dunkelmodi, Häkchen entfernt |
+| `_web/web_pattgen.py` | 1.29 | Ladeanzeige |
+| `_web/web_timeline.py` | 1.16 | Löschen von Main aus |
+| `_web/web_dialogs.py` | 1.22 | `dialogs_waiting` |
+| `_web/web_zugziel.py` | 1.01 | Werkzeugleiste, Dunkelmodi |
+| `headless/headless_zugziel.py` | 1.01 | Spaltenbreiten |
+| `headless/headless_pattern_test.py` | 1.01 | Zeitbasis `PF_SLOW` |
+| `csv/Web_Languages.csv` | – | 7 neue Texte in 7 Sprachen |
+| `images_btn/Examples_load.png` | – | neues Symbol |
+| `test_*.py` | – | neu: `test_log_progress`, `test_monitor_reset`, `test_pattern_test_timebase`, `test_timeline_delete_main`, `test_timeline_import_loading`, `test_zugziel_toolbar`; 3 angepasst |
+| `webmobaledlib.py` | 6.57 | VERSION, REQUIRED_FILES, History |
+
+## 6.56 (2026-12-23): Korrekturen für V4.0.1 (Pull Requests 275, 276, 277, 278, 281, 284, 287 von Jueff)
+
+Anlass: erste Version für V4.0.1 (Umfang von Harold am 2026-12-23 festgelegt).
+
+- **Log-Fenster (PR 284):** `WebLog` behielt nach dem Neuladen der Seite Dialog und Zeilen der gelöschten Seite, das Fenster „Kompilieren und Hochladen“ blieb unsichtbar. `_show_async` legt es jetzt für die neue Seite neu an.
+- **Blattwechsel nach dem Hochladen (PR 281):** `connect_after_upload` merkt sich das Blatt. Wurde es während des Wartens gewechselt, verbindet es mit dem Gerät des neuen Blatts (`_connect_for_sheet`). `_start_sheet_conn` führt die Anpassung im Kontext der Seite aus (vorher „The current slot cannot be determined“). Die Zeilenmarken des PR (v6.53) sind auf v6.56 umgestellt.
+- **Simulator (PR 287, Forum PeterVT11):** Der Tag/Nacht-Zeitgeber zählte ungefähr ab PC-Start und holte dauernd auf; er zählt jetzt ab Simulatorstart. Erneutes Öffnen setzt Uhrzeit und Extensions zurück. P_Schedule beendet eine Phase auch dann, wenn keine LED zu schalten war (`EndPhase`).
+- **WLAN-Suche über USB (PR 278):** Vor dem Scan STA-Modus, bei Fehler `WiFi.disconnect()` und zweiter Versuch. Danach verbindet sich der ESP32 nicht von selbst neu, die Zugangsdaten bleiben gespeichert.
+- **Schnelles Update (PR 277):** Die Startmeldung mit Datum und Uhrzeit steht in der Konfigurationsdatei. `stable_blob_crc` und `_LAST_SENT` vergleichen ohne den Zeitstempel. Der Speicher gilt nur bis zum Programmende.
+- **Temp-Ordner (PR 275):** `headless_tempdir` legt einen Ordner je Programmlauf an und löscht ihn beim Beenden, Reste nach 24 Stunden.
+- **Firmware-Build-Test (PR 276):** Jede Konfiguration wird nur mit der passenden Platine gebaut. `Test_102b` heißt jetzt `ESP32S3_Test_102b`, neu `ESP32_Test_102b`.
+
+Geprüft: 122 Testdateien unter Linux im Cloud-Container (ohne Firmware-Build). 3 schlagen dort fehl, genauso auf 6.55 (englische Texte, `tkinter`). Der Simulator-Test baut mit g++ wirklich. Nicht geprüft: Firmware-Build, Hardware, Browser.
+
+Für das nächste Release in die Checkliste:
+- Setup übertragen, Seite neu laden, erneut übertragen: Das Fenster „Kompilieren und Hochladen“ erscheint beide Male.
+- ESP32-Blatt mit WLAN-Ziel übertragen und innerhalb von 10 s auf ein Pico-Blatt wechseln: Verbindung mit dem Pico, keine Typwarnung.
+- Simulator mit DayAndNightTimer 2 Minuten und P_Schedule: Ein Tag dauert rund 2 Minuten, nach erneutem Öffnen beginnt die Zeit um 12:00.
+- P_Schedule auf Hardware einen Tag durchlaufen lassen: Alle LEDs schalten zu ihren Zeiten.
+- WLAN-Suche über USB an einem ESP32, der schon mit dem WLAN verbunden ist: Die Netzwerke erscheinen.
+- Setup übertragen, eine Minute warten, ohne Änderung erneut übertragen (ESP32, Pico): Meldung „schon aktuell“. Danach eine Zeile ändern: Es wird übertragen.
+- Nach Download, Upload und Timeline-Export das Programm beenden: Im Temp-Ordner bleibt kein `mll_run_…`.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.22 | Fenster nach dem Neuladen neu anlegen |
+| `_web/web_dialogs.py` | 1.21 | Temp-Ordner über `headless_tempdir` |
+| `headless/headless_tempdir.py` | 1.00 | neu |
+| `headless/headless_pattgen.py` | 1.24 | Temp-Ordner über `headless_tempdir` |
+| `headless/headless_dyn_config.py` | 1.14 | `stable_blob_crc` |
+| `proggen/M42_Dyn_Config.py` | 1.21 | `_LAST_SENT` |
+| `simulator_linux/sim_ext_gen.py` | 1.02 | Zeitgeber, Zurücksetzen |
+| `libraries/P_ScheduleMLX` | 0.35 | Phasenwechsel, `setup()` |
+| `libraries/P_ScheduleDuoMLX` | 0.28 | `setup()` |
+| `LEDs_AutoProg/ESP32WifiUsb.h` | 1.03 | WLAN-Scan |
+| `test_firmware_build.py` | 1.01 | Konfigurationen je Platine |
+| `testConfigurations/` | – | `ESP32S3_Test_102b`, `ESP32_Test_102b` statt `Test_102b` |
+| `test_*.py` | – | neu: `test_web_log_reload`, `test_simulator_zeit`, `test_wlan_scan_mode`, `test_dyn_config_zeitstempel`, `test_tempdir`; 15 angepasst |
+| `webmobaledlib.py` | 6.56 | Verbindung beim Blattwechsel, VERSION, REQUIRED_FILES, History |
 
 ## 6.55 (2026-12-23): Funktionserklärung auf kleinem Bildschirm lesbar
 

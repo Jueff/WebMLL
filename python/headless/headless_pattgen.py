@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-10) - headless_pattgen.py
+# Datei-Version: 1.24 (2026-12-21) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.23
-# Last Update:    2026-12-10
-# Author:         Harold Linke, moosbewohner
+# Version:        1.24
+# Last Update:    2026-12-21
+# Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24 2026-12-21 Jürgen Winkler: Export im Pattern-Format (mll_pcf_, mll_pcf_zip_) legt die Ordner im aufgeräumten Temp-Ordner des Programmlaufs an (headless_tempdir); der Zwischenordner wird nach dem Packen der ZIP-Datei gelöscht. Zeilen mit # v1.24
 #   1.23 2026-12-10 moosbewohner: ZIP-Import mit optionaler Timeline-Auswahl vor dem Laden. Produktname in der Exportauswahl/Meldung vereinheitlicht; alte Exporte im Dateinamen mit _oldVersion markieren. Export-Kanalzahl mindestens bis zur letzten befüllten LED-Zeile führen, Leerformatierungen ignorieren. Mehrzeilige PCF-Textfelder für den zeilenweisen Original-VBA-Lader mit | serialisieren. Excel-Zeichensatz pro Export explizit wählen und nicht darstellbare Zeichen melden. Bestehenden PCF-/Bilderexport um explizit ausgewählte Timelines ergänzen. Herkunft geladener Beispiele speichern und unveränderte Beispiele gezielt löschen. Zahlenformat der Beschreibung überschreibt nicht mehr den Goto-Parameterparser.
 #   1.00  2026-10-17  neu: Tk-freie Seite des Patterngenerators (Arbeitsmappe PatternWorkbook ohne Tk oeffnen, Formulare als Platzhalter, activated())
 #   1.01  2026-10-17  Aktionen fuer den Browser (select_cell, set_value, update_grafik, Spalten, new_sheet, set_rgb_led), Haken RGB LED, protected_columns, info_text
@@ -57,6 +58,7 @@ import tempfile  # v1.06
 import types  # v1.01
 import zipfile  # v1.06
 
+from headless import headless_tempdir  # v1.24
 import userdata                                    # Datenordner ausserhalb des Projektordners
 
 from ExcelAPI.headless_sheet import Selected  # v1.03
@@ -975,7 +977,8 @@ class HeadlessPatternGeneratorPage:
             selected=list(selected)  # v1.23
             if not selected or any(sh not in self.workbook.sheets or (sh.Name in NON_DATA_SHEETS and sh.Name!='Main') for sh in selected):  # v1.23
                 raise ValueError(tr('Bitte mindestens eine gültige Timeline auswählen.'))  # v1.23
-        folder = tempfile.mkdtemp(prefix="mll_pcf_")  # v1.06
+#         folder = tempfile.mkdtemp(prefix="mll_pcf_")  # v1.06  # v1.24 (entfallen)
+        folder = headless_tempdir.new_folder("mll_pcf_")  # v1.24
 #         base = ws.Name if ws is not None else "AllExamples"  # v1.23 (entfallen)
         base = ws.Name if ws is not None else ("Timelines" if selected is not None else "AllExamples")  # v1.23
         base = re.sub(r'[\\/:*?"<>|]', "_", base)  # v1.06
@@ -1015,10 +1018,12 @@ class HeadlessPatternGeneratorPage:
         extras = [f for f in sorted(os.listdir(folder)) if f != base + ".MLL_pcf"]  # v1.06
         if not extras:  # v1.06
             return pcf, base + ".MLL_pcf"  # v1.06
-        zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_pcf_zip_"), base + ".zip")  # v1.06
+#         zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_pcf_zip_"), base + ".zip")  # v1.06  # v1.24 (entfallen)
+        zip_path = os.path.join(headless_tempdir.new_folder("mll_pcf_zip_"), base + ".zip")  # v1.24
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:  # v1.06
             for f in [base + ".MLL_pcf"] + extras:  # v1.06
                 zf.write(os.path.join(folder, f), f)  # v1.06
+        shutil.rmtree(folder, ignore_errors=True)  # v1.24: Zwischenordner wird nicht mehr gebraucht
         return zip_path, base + ".zip"  # v1.06
 
     def delete_sheet(self, ws):  # v1.06

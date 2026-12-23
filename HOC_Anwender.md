@@ -1,9 +1,42 @@
-Datei-Version: 1.255 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.55
+Datei-Version: 1.258 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.58
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.58 (2026-12-23): WLAN-Verbindung und Hochladen über WLAN
+
+Neue Funktionen:
+- Bricht das Hochladen über WLAN mittendrin ab, startet das Programm bis zu zwei neue Versuche.
+
+Korrekturen:
+- Wird eine über WLAN verbundene LichtMaschine ausgeschaltet, meldet das Programm nach etwa 15 Sekunden „Verbindung verloren“.
+- ESP32: Das Hochladen über WLAN verträgt kurze Aussetzer besser (die neue Firmware muss dafür einmal hochgeladen sein).
+
+## Version 6.57 (2026-12-23): Fortschritt beim Hochladen, Serieller Monitor, Timeline
+
+Neue Funktionen:
+- Beim Hochladen zeigt eine Fortschrittsleiste, wie weit die Übertragung ist.
+- Serieller Monitor: Der Knopf „Reset auslösen“ startet eine LichtMaschine mit Nano/Uno oder ESP32 am USB-Anschluss neu.
+- Serieller Monitor: Mit dem Haken „Automatisch scrollen“ bleibt die neueste Meldung sichtbar.
+- Timeline Editor: Von der Seite Main aus lassen sich andere Timelines löschen.
+
+Korrekturen:
+- Timeline Editor: Lange Zeiten laufen im Simulator in der eingestellten Dauer. Das irreführende Häkchen „¼ Geschwindigkeit“ entfällt.
+- Timeline Editor und Zugzielanzeiger: Tabellen sind in beiden Dunkelmodi lesbar.
+- Zugzielanzeiger: Die Werkzeugleiste sieht aus wie im Programm Generator, Spaltenbreiten werden zuverlässig gespeichert.
+
+## Version 6.56 (2026-12-23): Korrekturen beim Hochladen, im Simulator und im WLAN
+
+Korrekturen:
+- Das Fenster „Kompilieren und Hochladen“ erscheint auch wieder, nachdem die Seite neu geladen wurde.
+- Blattwechsel direkt nach dem Hochladen: Das Programm verbindet sich mit der LichtMaschine des neuen Blatts und zeigt keine falsche Warnung mehr.
+- Schnelles Update: Eine unveränderte Konfiguration wird nicht mehr erneut übertragen.
+- Simulator: Die Tag/Nacht-Zeit läuft in der eingestellten Geschwindigkeit und beginnt nach erneutem Öffnen wieder um 12:00.
+- P_Schedule: Eine LED, die zur Schaltzeit schon richtig steht, blockiert die folgenden Schaltungen nicht mehr.
+- Die Suche nach WLAN-Netzwerken über USB funktioniert auch, wenn die LichtMaschine schon mit einem Netzwerk verbunden ist (die neue Firmware muss dafür einmal hochgeladen sein).
+- Temporäre Ordner des Programms sammeln sich nicht mehr an.
 
 ## Version 6.55 (2026-12-23): Funktionserklärung auf kleinen Bildschirmen
 

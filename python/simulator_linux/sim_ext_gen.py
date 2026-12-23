@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-13) - sim_ext_gen.py
+# Datei-Version: 1.02 (2026-12-22) - sim_ext_gen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           sim_ext_gen.py
 # Path:           simulator_linux/sim_ext_gen.py
-# Version:        1.01
-# Last Update:    2026-12-13
-# Author:         Harold Linke
+# Version:        1.02
+# Last Update:    2026-12-22
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-22  Tag/Nacht-Zeitgeber zählt ab Simulatorstart (vorher ab PC-Start: ein Tag dauerte nur Sekunden); erneutes Öffnen setzt Uhrzeit und Extensions zurück
 #   1.01  2026-12-13  #ifdef-Schalter der Extension-Header (z.B. _PeterDebug) werden uebernommen; #define ohne Wert und /* */-Kommentare werden erkannt
 #   1.00  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 # ----------------------------------------------------------------------------------------------
@@ -59,21 +60,36 @@ def collect_defines(header_text, ctors, extra_names=()):
     return ["#ifndef %s\n#define %s%s\n#endif" % (n, n, (" " + v) if v else "") for n, v in found]  # v1.01
 
 
-DAYNIGHT_OFF = """void SimDayAndNightUpdate(MobaLedLib_C& m)
+DAYNIGHT_OFF = """void SimDayAndNightReset()
+{
+}
+
+void SimDayAndNightUpdate(MobaLedLib_C& m)
 {
   (void)m;  // kein Tag/Nacht-Zeitgeber in dieser Konfiguration
 }
 """
 
 # Kopie von Update_DayAndNightTimer() aus LEDs_AutoProg.ino (ohne die Debug-Ausgabe auf Serial).
-DAYNIGHT_ON = """void SimDayAndNightUpdate(MobaLedLib_C& m)
+DAYNIGHT_ON = """static uint32_t simNextTimeUpdate = 0;
+static bool simTimerStarted = false;
+static uint8_t simOldDayInp = INP_OFF;
+
+void SimDayAndNightReset()  // wie ein Reset der LichtMaschine
+{
+  simTimerStarted = false;
+  simOldDayInp = INP_OFF;
+  Darkness = 0;
+  DayState = Unknown;
+}
+
+void SimDayAndNightUpdate(MobaLedLib_C& m)
 {
   #ifdef DayAndNightTimer_InCh // The Day/Night change is triggered by a variable
     uint8_t Inp = m.Get_Input(DayAndNightTimer_InCh);
-    static uint8_t OldInp = INP_OFF;
-    if (OldInp != Inp)
+    if (simOldDayInp != Inp)
        {
-       OldInp = Inp;
+       simOldDayInp = Inp;
        if (Inp == INP_ON)
             {
             DayState = SunSet;
@@ -90,10 +106,15 @@ DAYNIGHT_ON = """void SimDayAndNightUpdate(MobaLedLib_C& m)
        }
   #endif
 
-  static uint32_t Next_Time_Update = DayAndNightTimer_Period;
-  if (millis() > Next_Time_Update)
+  // millis() des Simulators zählt nicht ab Simulatorstart, deshalb beim ersten Aufruf setzen
+  if (!simTimerStarted)
      {
-     Next_Time_Update += DayAndNightTimer_Period;
+     simTimerStarted = true;
+     simNextTimeUpdate = (uint32_t)millis() + (uint32_t)DayAndNightTimer_Period;
+     }
+  if ((int32_t)((uint32_t)millis() - simNextTimeUpdate) > 0)
+     {
+     simNextTimeUpdate += DayAndNightTimer_Period;
      if (DayState == SunSet)
           {
           if (Darkness < 255)
@@ -171,8 +192,20 @@ def render_source(ctors, includes, v2, defines=(), daynight=DAYNIGHT_OFF):
     out.append("const char* simExtensionNames[SIM_EXT_COUNT > 0 ? SIM_EXT_COUNT : 1] = { " + ", ".join('"%s"' % nm for nm in names) + " };")  # v1.00
     out.append("int simExtensionCount = SIM_EXT_COUNT;")
     out.append("")
+    out.append("void SimDayAndNightReset();")  # v1.02
+    out.append("")  # v1.02
+    out.append("static void SimExtensionsRecreate()")  # v1.02: neue Objekte, damit kein Zustand vom letzten Lauf bleibt
+    out.append("{")  # v1.02
+    for index, line in enumerate(ctors):  # v1.02
+        out.append("  delete static_cast<%s*>(simExtensions[%d]);" % (line.split("(", 1)[0].strip(), index))  # v1.02
+        out.append("  simExtensions[%d] = new %s;" % (index, line))  # v1.02
+    out.append("}")  # v1.02
+    out.append("")  # v1.02
     out.append("void SimExtensionsSetup(MobaLedLib_C& m)")
     out.append("{")
+    out.append("  static bool started = false;")  # v1.02
+    out.append("  if (started) { SimExtensionsRecreate(); SimDayAndNightReset(); }")  # v1.02: Simulator wurde erneut geöffnet
+    out.append("  started = true;")  # v1.02
     out.append("  for (int i = 0; i < simExtensionCount; i++) { SimSerialPrefix = simExtensionNames[i]; simExtensions[i]->setup(m); }")  # v1.00
     out.append("  SimSerialPrefix = \"\";")  # v1.00
     out.append("}")

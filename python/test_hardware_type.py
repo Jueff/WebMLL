@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-17) - test_hardware_type.py
+# Datei-Version: 1.07 (2026-12-21) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.06
-# Last Update:    2026-12-17
+# Version:        1.07
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.07)
 #   1.06  2026-12-17  test_no_chip_check_when_the_s3_setting_is_off: der CH343 erscheint beim Blatt Nano nicht mehr (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Geräteauswahl: mit 'Unbekannte Ports anzeigen' erscheinen auch die Geräte anderer Typen (web_form_comport 1.60); die Erwartung in test_unknown_ports_with_checkbox ist angepasst. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  LichtMaschine Pro mit ESP32-S3: die Geraeteauswahl stellt bei OK die Build-Optionen nach dem Chip des Anschlusses ein (web_form_comport 1.58), der Anwender waehlt nur LichtMaschine Pro. Zeilen mit '# v1.04'
@@ -29,7 +30,9 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.07
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.07 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.07
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
@@ -469,7 +472,8 @@ class MainTypeTests(Base):
             self.assertIn(self.WO.UNO_DEVICE, dict(groups)[am328])                    # kein Uno in devices: Eintrag Arduino Uno
 
     def test_sort_priority(self):
-        tmp = tempfile.mkdtemp(prefix="mll_sort_")
+#        tmp = tempfile.mkdtemp(prefix="mll_sort_")  # v1.07 (entfallen)
+        tmp = headless_tempdir.new_folder("mll_sort_")  # v1.07
         os.makedirs(os.path.join(tmp, "csv"))
         data = {"devices": [{"key": "A", "name": "Alpha", "platform": "AM328", "board": "Nano"},
                             {"key": "B", "name": "Beta", "platform": "AM328", "board": "Nano", "sortPriority": 20},

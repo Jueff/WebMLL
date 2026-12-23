@@ -1,9 +1,9 @@
-# Datei-Version: 1.46 (2026-12-18) - web_serial.py
+# Datei-Version: 1.48 (2026-12-23) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.46
-# Last Update:    2026-12-18
+# Version:        1.48
+# Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -72,6 +72,8 @@
 #                     eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des allgemeinen Textes (RECEIVE_LED_COLOR_PER_RS232); ein Pico ohne Antwort bekommt den Hinweis auf eine andere
 #                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
 #   1.46  2026-12-18  Jeder erfolgreich geöffnete USB-Anschluss wird als Einstellung serportname gemerkt (_remember_port; bei durchgefallener Prüfung in connect_silent wieder der alte Wert): sie stand nach einem Gerätewechsel noch auf dem früheren Anschluss. Zeilen mit '# v1.46'
+#   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
+#   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -95,6 +97,7 @@ import queue
 import re
 import select
 import socket
+import sys  # v1.48
 import hmac
 import threading
 import time
@@ -109,8 +112,8 @@ logger = logging.getLogger(__name__)
 
 # v1.20: Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
-from serial_transport import (PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
-                                       is_value_text, lines_off, open_port, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40: Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
+                                       is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -177,6 +180,40 @@ class RxLog:
 # ------------------------------------------------------------------------------------------ TCP statt telnetlib
 
 
+TCP_DEAD_AFTER = 15  # v1.48: Sekunden, nach denen eine Gegenstelle ohne Antwort als verloren gilt
+
+
+def watch_socket(sock):  # v1.48
+    """Verbindung vom Betriebssystem ueberwachen lassen (Issue 245): Wird die LichtMaschine ausgeschaltet, kommt weder FIN noch RST an und recv() wartet endlos.
+    Leerlauf: Keep-Alive (nach 5 s, dann alle 2 s, 5 Versuche). Gesendete, aber unbestaetigte Daten (zum Beispiel Testtasten): eigene Frist, das Keep-Alive ruht solange.
+    Danach meldet recv() einen Fehler und der Empfangsthread ruft _connection_lost auf. Was das Betriebssystem nicht kennt, entfaellt."""
+    idle, interval, count = 5, 2, 5
+    tcp = socket.IPPROTO_TCP
+    options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+    if sys.platform == "win32":
+        options.append((tcp, 5, TCP_DEAD_AFTER))                                  # TCP_MAXRT (Sekunden), hat in Python keinen Namen
+    else:
+        options.append((tcp, getattr(socket, "TCP_KEEPIDLE", 0x10), idle))         # macOS: TCP_KEEPALIVE = 0x10
+        options.append((tcp, getattr(socket, "TCP_KEEPINTVL", None), interval))
+        options.append((tcp, getattr(socket, "TCP_KEEPCNT", None), count))
+        options.append((tcp, getattr(socket, "TCP_USER_TIMEOUT", None), TCP_DEAD_AFTER * 1000))  # Linux
+        if sys.platform == "darwin":
+            options.append((tcp, 0x80, TCP_DEAD_AFTER))                            # TCP_RXT_CONNDROPTIME (Sekunden)
+    for level, name, value in options:
+        if name is None:
+            continue
+        try:
+            sock.setsockopt(level, name, value)
+        except OSError:
+            logger.debug("Socket-Option %s nicht gesetzt", name, exc_info=True)
+    if sys.platform == "win32":
+        try:
+            sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, idle * 1000, interval * 1000))
+            sock.setsockopt(tcp, socket.TCP_KEEPCNT, count)                        # ab Windows 10 1709, vorher fest 10 Versuche
+        except (OSError, AttributeError):
+            logger.debug("Keep-Alive-Zeiten nicht gesetzt", exc_info=True)
+
+
 class TcpPort:
     """Minimaler Ersatz fuer telnetlib.Telnet / serial.Serial bei einer IP-Verbindung (WLAN-Pico)."""
 
@@ -186,6 +223,7 @@ class TcpPort:
         except UnicodeError as error:  # v1.08: Adresse mit zu langem Namensteil ("label too long") wie ein Verbindungsfehler behandeln
             raise OSError("Ungültiger Hostname.") from error
         self.sock.settimeout(2.0)
+        watch_socket(self.sock)  # v1.48
         self.is_open = True
         self.portstr = host
         self._buf = b""
@@ -418,6 +456,8 @@ class SerialMixin:
                 data = port.read_until(b"\n", timeout=2)
             except Exception as ex:                       # noqa: BLE001
                 logger.info("Empfangsthread beendet: %s", ex)
+                if not stop.is_set() and self.arduino is port:  # v1.48: wie _reader_loop
+                    self._connection_lost(port)  # v1.48
                 break
             if not data:
                 continue
@@ -1380,6 +1420,7 @@ class SerialMixin:
                 try:
                     import telnetlib
                     self.arduino = telnetlib.Telnet(IPAdresse, 23, timeout=5)
+                    watch_socket(self.arduino.get_socket())  # v1.48
                     self.arduino.is_open = True
                     self.arduino.portstr = IPAdresse
                 except ImportError:
@@ -1440,6 +1481,53 @@ class SerialMixin:
                 self.send_active = False
             self.lost_port = ""  # v1.27: Trennen durch den Anwender beendet das Warten auf die automatische Neuverbindung
             self._set_connect_status("Nicht Verbunden", "black")
+
+    def reset_kind(self) -> str:  # v1.47
+        """Wie lässt sich das verbundene Gerät zurücksetzen? 'nano' (Nano/Uno: DTR-Puls), 'esp32' (ESP32, LM Pro: RTS-Puls) oder '' (nicht möglich: nicht verbunden, WLAN, Pico, unbekannt).
+        Reihenfolge: Typ des Anschlusses laut USB-Kennung (wie _monitor_dtr), Startmeldung der LichtMaschine, Board im Blatt."""  # v1.47
+        if not self.is_connection_open() or getattr(self, "ARDUINO_IP", False) or not hasattr(type(self.arduino), "dtr"):  # v1.47
+            return ""  # v1.47
+        port = str(getattr(self.arduino, "portstr", "") or getattr(self.arduino, "port", "") or "")  # v1.47
+        typ = ""  # v1.47
+        try:  # v1.47
+            from serial.tools import list_ports  # v1.47
+            for p in list_ports.comports():  # v1.47
+                if str(p.device).upper() == port.upper():  # v1.47
+                    typ = {"Nano/Uno": BOARD_NANO, "ESP32": BOARD_ESP32, "Pico": "PICO"}.get(port_type(p), "")  # v1.47
+                    if getattr(p, "vid", None) == 0x2E8A:  # v1.47: Raspberry Pi (Pico)
+                        typ = "PICO"  # v1.47
+                    break  # v1.47
+        except Exception:                                      # noqa: BLE001  # v1.47
+            logger.debug("Typ des Anschlusses nicht ermittelt", exc_info=True)  # v1.47
+        if not typ:  # v1.47
+            typ = connected_type_from_startmessage(getattr(self, "ARDUINO_startmessage", ""))  # v1.47
+        if not typ:  # v1.47
+            try:  # v1.47
+                import proggen.M02a_Public as M02a  # v1.47
+                typ = board_key(M02a.Get_BoardTyp())  # v1.47
+            except Exception:                                  # noqa: BLE001  # v1.47
+                typ = ""  # v1.47
+        return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32"}.get(typ, "")  # v1.47
+
+    def reset_device(self) -> bool:  # v1.47
+        """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
+        wieder aus wie nach dem Öffnen. Rückgabe True, wenn der Puls gesendet wurde; False bei Pico, WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
+        with self._conn_lock:  # v1.47
+            kind = self.reset_kind()  # v1.47
+            if not kind:  # v1.47
+                return False  # v1.47
+            ser = self.arduino  # v1.47
+            try:  # v1.47
+                self.clear_tx_queue()  # v1.47: Nachrichten vor dem Reset gehören nicht mehr an das neu gestartete Gerät
+                with PORT_ACCESS_LOCK:  # v1.47
+                    logger.info("Reset %s (%s): Steuerleitungen vorher: %s", getattr(ser, "portstr", ""), kind, signal_text(ser))  # v1.47
+                    (pulse_esp32_reset if kind == "esp32" else pulse_nano_reset)(ser)  # v1.47
+                    lines_off(ser)  # v1.47: Nano-Puls lässt RTS an; beim ESP32 darf RTS nicht an bleiben (Reset gehalten, Issue 129)
+                    logger.info("Reset %s: Puls gesendet, Steuerleitungen: %s", getattr(ser, "portstr", ""), signal_text(ser))  # v1.47
+                return True  # v1.47
+            except Exception:                                  # noqa: BLE001  # v1.47
+                logger.warning("Reset über DTR/RTS fehlgeschlagen", exc_info=True)  # v1.47
+                return False  # v1.47
 
     def close_arduino_connection_after_write_error(self, expected_port=None, lock_timeout=1.0):
         """Schliesst die Verbindung nach einem Schreibfehler (Sendethread) oder fuer eine Abfrage (expected_port). Unter _conn_lock, damit nicht zugleich verbunden oder getrennt wird;
