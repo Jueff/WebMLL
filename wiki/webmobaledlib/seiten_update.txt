@@ -1,9 +1,9 @@
 ====== Seiten Update ======
-//Seitenstand 1.35 (2026-12-23), gilt für Version 6.60//
+//Seitenstand 1.36 (2026-12-23), gilt für Version 6.61//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
-**Stand des Pakets:** MobaLedLib Studio 6.60 (Test-Release für V4.0.1). Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
+**Stand des Pakets:** MobaLedLib Studio 6.61 (Test-Release für V4.0.1). Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
 
 ===== Seiten (42, davon 13 geändert oder neu seit Paket 6.35) =====
 
@@ -31,7 +31,7 @@
 | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | MobaLedLib Studio – Die Werkzeugleiste | 1.18 | – | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:programmgenerator|programmgenerator]] | MobaLedLib Studio – Der Programmgenerator | 1.14 | – | [[anleitungen:mobaledlibstudio:programmgenerator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:raspberrypi|raspberrypi]] | MobaLedLib Studio – Installation auf dem Raspberry Pi | 1.08 | – | [[anleitungen:mobaledlibstudio:raspberrypi?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.35 | **geändert** (Spalte seit Paket 6.35) | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.36 | **geändert** (Spalte seit Paket 6.35) | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:servo_animation|servo_animation]] | MobaLedLib Studio – Servo Animation | 1.09 | – | [[anleitungen:mobaledlibstudio:servo_animation?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:startseite|startseite]] | MobaLedLib Studio – Die Startseite für Einsteiger | 1.05 | – | [[anleitungen:mobaledlibstudio:startseite?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:simulator|simulator]] | MobaLedLib Studio – LED Simulator | 1.05 | – | [[anleitungen:mobaledlibstudio:simulator?do=edit|bearbeiten]] |
