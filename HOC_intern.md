@@ -1,4 +1,4 @@
-Datei-Version: 1.262 (2026-12-23) - HOC_intern.md
+Datei-Version: 1.263 (2026-12-23) - HOC_intern.md
 Stand: Version 6.61
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -21,7 +21,11 @@ Bei der Übernahme: Zeilenmarken von v6.59 auf v6.61 geändert, ersetzte Zeilen 
 
 Geprüft: Mit einer minimalen Konfiguration (DCC, 2 LEDs) für Nano, ESP32 und Pico übersetzt (PlatformIO 6.1.18), ohne Fehler. Nano: Flash 20750 statt 22636 Byte, RAM 488 statt 546 Byte. `test_nano_speicher.py`: 40020 Vergleiche mit `sscanf` ohne Abweichung. Von 135 Testdateien schlagen im Cloud-Container 2 fehl (`test_esp32s3.py`, `test_hardware_type.py`: englische Texte), mit Stand 6.60 genauso. `test_firmware_build.py` lief nicht. Nicht geprüft: echte Hardware, schnelles Update beim ESP32 (hat Jueff übersetzt), Windows, macOS.
 
-Für das nächste Release in die Checkliste:
+**Test-Release V4.0.1 (Stand 6.61, enthält 6.55 bis 6.61):** Checkliste 4.97 (Punkte 661 bis 664), Anleitung 6.61, Release-Texte, Wiki seiten_update 1.36. Harold hat am 2026-12-23 Farbtest und DCC am Nano sowie ESP32 und Pico geprüft: funktioniert. Offen ist der Servo Test am Nano.
+
+Geprüft für das Test-Release (Cloud-Container, Linux, PlatformIO 6.1.18): `test_firmware_build.py` 17 von 17 Varianten ohne Fehler (Nano, Pico, ESP32, ESP32-S3). Von 135 Testdateien schlagen 4 fehl, keine wegen einer Änderung von 6.61: `test_esp32s3.py` und `test_hardware_type.py` (englische Texte), `test_headless_contract.py` (bekannte Abweichung zu tksheet, nur mit Display), `test_zugziel_toolbar.py` (Fehler beim Aufräumen des Tests, die Prüfungen selbst laufen durch). `test_firmware_dblclick_page.py` ist eine Seite zum Ansehen, kein Test.
+
+In die Checkliste aufgenommen:
 - Farbtest am Nano: Programm zum Nano schicken, Farbtest öffnen, eine LED einfärben, danach „Alle LEDs aus“. Die LED zeigt die Farbe, danach sind alle LEDs aus.
 - Servo Test am Nano: Servo Test öffnen und einen Servo bewegen. Der Servo folgt wie bisher.
 - DCC am Nano: Mit angeschlossenem DCC-Arduino eine Weiche oder einen Taster schalten. Die LichtMaschine reagiert wie bisher.
