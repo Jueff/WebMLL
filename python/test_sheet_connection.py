@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-15) - test_sheet_connection.py
+# Datei-Version: 1.03 (2026-12-21) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.02
-# Last Update:    2026-12-15
+# Version:        1.03
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-21  Verbinden nach dem Hochladen (connect_after_upload, webmobaledlib 6.53): wechselt das Blatt, bevor die Verbindung steht, gehoert sie zum neuen Blatt. Zeilen mit '# v1.03'. Die Anpassung nach dem Blattwechsel laeuft im Kontext des Clients (_start_sheet_conn), ui.notify scheiterte in der blossen Aufgabe.
 #   1.02  2026-12-15  _startmessage_type mit auslesen: _connected_type_ok nutzt sie seit webmobaledlib 6.32 (Pull Request 182). Zeilen mit '# v1.02'
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-27  Neu: Blattwechsel baut die Verbindung des Blatts auf (webmobaledlib 5.70, sync_connection_to_sheet): anderer Anschluss, gleicher Anschluss, Anschluss fehlt,
@@ -36,7 +37,8 @@ SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
 # NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02 (entfallen)
 #          "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet")  # v1.02 (entfallen)
 NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02
-         "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet", "_startmessage_type")  # v1.02: _connected_type_ok braucht _startmessage_type
+         "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet", "_startmessage_type",  # v1.02: _connected_type_ok braucht _startmessage_type
+         "connect_after_upload", "_connect_for_sheet", "_open_portname")  # v1.03: Verbinden nach dem Hochladen
 
 T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have})."  # v5.74
 T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken."  # v5.74
@@ -255,6 +257,100 @@ class SheetConnectionTests(unittest.TestCase):
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ws.Cells(Sheet.ROW, Sheet.COL_PORT), "COM7")
+
+    # ------------------------------------------------------------------ Verbinden nach dem Hochladen (v1.03)
+    def after_upload(self, switch_at, wifi_for_old=("mobaledlib.local", "pw")):  # v1.03
+        """Ablauf: Hochladen vom WLAN-Blatt 'ESP' (WLAN-Ziel), danach Verbinden; switch_at: 'sleep' = der Anwender wechselt waehrend des Wartens zum Blatt 'Pico' (USB COM7), 'connect' = waehrend des Verbindens, None = nie"""
+        old = Sheet("ESP", port="COM3", opts="esp32")
+        new = Sheet("Pico", port="COM7", opts="rp2040")
+        ctrl, ui, calls, ns = self.build(old, {("IP", "mobaledlib.local"): MSG["ESP32"], "COM7": MSG["Pico"]}, present=["COM7"])
+        state = ns["state"]
+        ns["wifi_target"] = lambda: wifi_for_old if state["ws"] is old else None
+        ns["ota_arduino"] = types.SimpleNamespace(Last_Upload={"ok": True, "host": "mobaledlib.local"})
+        ns["_web_tabs"] = types.SimpleNamespace(is_auto_connect=lambda c: True)
+        ns["headless_esp32_ota"] = types.SimpleNamespace(load_settings=lambda: {"password": "pw"})
+
+        class Sleeper:
+            @staticmethod
+            async def sleep(_seconds):
+                if switch_at == "sleep":
+                    state["ws"] = new
+        ns["asyncio"] = Sleeper
+        real = ctrl.connect_silent
+
+        def connect_silent(*a, **k):
+            result = real(*a, **k)
+            if switch_at == "connect" and state["ws"] is old:
+                state["ws"] = new                              # der Anwender wechselt, waehrend die Verbindung entsteht
+            return result
+        ctrl.connect_silent = connect_silent
+        asyncio.run(ns["connect_after_upload"]())
+        return ctrl, ui, calls
+
+    def test_after_upload_without_sheet_change_connects_to_the_uploaded_device(self):  # v1.03
+        ctrl, ui, calls = self.after_upload(None)
+        self.assertEqual(ctrl.log, ["connect mobaledlib.local"])
+        self.assertEqual(ui.messages, [("positive", "Mit der LichtMaschine verbunden (mobaledlib.local).")])
+        self.assertEqual(calls, ["after_connect"])
+
+    def test_sheet_change_while_connecting_switches_to_the_device_of_the_new_sheet(self):  # v1.03: der Fall aus dem Protokoll (Blattwechsel waehrend des Wiederverbindens)
+        ctrl, ui, calls = self.after_upload("connect")
+        self.assertEqual(ctrl.log, ["connect mobaledlib.local", "disconnect", "connect COM7"])
+        self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
+        self.assertEqual(ui.messages, [("positive", "Mit der LichtMaschine verbunden (COM7).")])  # keine Warnung 'Verbunden ist ein ESP32, das Blatt ist aber fuer Pico eingestellt'
+        self.assertEqual(calls, ["after_connect"])
+
+    def test_sheet_change_while_waiting_does_not_connect_to_the_old_device(self):  # v1.03
+        ctrl, ui, calls = self.after_upload("sleep")
+        self.assertEqual(ctrl.log, ["connect COM7"])
+        self.assertEqual(ui.messages, [("positive", "Mit der LichtMaschine verbunden (COM7).")])
+        self.assertEqual(calls, ["after_connect"])
+
+    # ------------------------------------------------------------------ Aufgabe im Kontext der Seite (v1.03)
+    def test_sheet_change_task_runs_inside_the_client(self):  # v1.03: ui.notify braucht den Client ('The current slot cannot be determined' in einer blossen Aufgabe)
+        events = []
+
+        class Client:
+            def __enter__(self):
+                events.append("enter")
+                return self
+
+            def __exit__(self, *exc):
+                events.append("exit")
+                return False
+
+        async def hook(ws):
+            events.append("hook %s" % ws)
+            await asyncio.sleep(0)
+            events.append("notify")
+
+        ns = {"asyncio": asyncio, "ui": types.SimpleNamespace(context=types.SimpleNamespace(client=Client())), "sheet_conn_hook": {"fn": hook}}
+        exec(compile(extract(("_start_sheet_conn",))["_start_sheet_conn"], "_start_sheet_conn", "exec"), ns)
+
+        async def main():
+            ns["_start_sheet_conn"]("DCC")
+            await asyncio.sleep(0.05)
+        asyncio.run(main())
+        self.assertEqual(events, ["enter", "hook DCC", "notify", "exit"])                 # die ganze Anpassung laeuft im Kontext des Clients
+
+    def test_sheet_change_task_without_a_page_runs_without_client(self):  # v1.03
+        events = []
+
+        async def hook(ws):
+            events.append(ws)
+
+        class Context:
+            @property
+            def client(self):
+                raise RuntimeError("kein Client")
+        ns = {"asyncio": asyncio, "ui": types.SimpleNamespace(context=Context()), "sheet_conn_hook": {"fn": hook}}
+        exec(compile(extract(("_start_sheet_conn",))["_start_sheet_conn"], "_start_sheet_conn", "exec"), ns)
+
+        async def main():
+            ns["_start_sheet_conn"]("DCC")
+            await asyncio.sleep(0.05)
+        asyncio.run(main())
+        self.assertEqual(events, ["DCC"])
 
     # ------------------------------------------------------------------ beschaeftigt, WLAN
     def test_busy_keeps_connection_without_messages(self):
