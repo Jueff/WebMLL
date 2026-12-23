@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.94 (2026-12-21), gilt für Version 6.52*
+*Datei-Version: 4.95 (2026-12-22), gilt für Version 6.54*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -738,3 +738,6 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 629. **Offene Verbindung beim Suchen (6.52, Pull Request 263, zu prüfen, mit Hardware):** Mit der LichtMaschine verbinden, dann in Hardware Optionen „Suchen“ drücken oder den LichtMaschinen-Typ wechseln. Erwartung: Die Verbindung wird getrennt, bevor die Geräteauswahl aufgeht; das Gerät wird gefunden.
 630. **Erst-Firmware in der Geräteauswahl (6.52, Pull Request 265, zu prüfen, mit Hardware):** Reiter OTA, die minimale WLAN-Firmware per USB auf ESP32 und ESP32-S3 hochladen, dann die Geräteauswahl öffnen. Erwartung: Das Gerät erscheint als LichtMaschine mit Plattform und Version (nicht „keine Antwort“); beim Markieren blinken die Status-LEDs der Hauptplatine.
 631. **Typ-Spalte der Geräteauswahl (6.52, Pull Request 266, zu prüfen):** Geräteauswahl mit Geräten verschiedener Typen öffnen („Unbekannte Ports anzeigen“). Erwartung: Lange Typnamen (ESP32-S3, ZUGZIELANZEIGER) stehen in einer Zeile und überdecken nicht die Spalte „Port“.
+632. **Konfiguration nach dem Hochladen über WLAN (6.53, Pull Request 273, mit Hardware, von Harold am 2026-12-22 mit zwei OTA-Durchgängen geprüft):** Die Firmware mit diesem Stand einmal auf den ESP32 hochladen. Danach über WLAN eine Änderung übertragen, bei der das ganze Programm neu hochgeladen wird (zum Beispiel anderes Display oder andere Optionen). Erwartung: Das Programm wird hochgeladen und die Konfiguration gleich beim ersten Versuch ohne „MLLCFG not supported“ übertragen.
+633. **Falscher ESP32-Anschluss (6.54, zu prüfen, mit Hardware):** Zwei Geräte mit CP210x-Chip anschließen; am Anschluss, der im Blatt steht, antwortet kein ESP32. „Setup übertragen“ drücken. Erwartung: Die Meldung „Hochladen fehlgeschlagen“ nennt den anderen Anschluss und die Taste BOOT.
+634. **ESP32 antwortet nicht, nur ein Gerät (6.54, zu prüfen, mit Hardware):** Wie der vorige Punkt, aber nur das nicht antwortende Gerät anschließen. Erwartung: Die Meldung nennt nur die Taste BOOT und keinen weiteren Anschluss.

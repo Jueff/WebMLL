@@ -1,9 +1,9 @@
-Datei-Version: 1.43 (2026-12-21) - RELEASE_Hinweise_6.52.md
-Gilt für MobaLedLib Studio 6.52
+Datei-Version: 1.44 (2026-12-22) - RELEASE_Hinweise_6.54.md
+Gilt für MobaLedLib Studio 6.54 (Release V4.0.0)
 
-# MobaLedLib Studio 6.52
+# MobaLedLib Studio 6.54 (Release V4.0.0)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.52) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.94).
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.54) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.95).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
@@ -12,7 +12,14 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 3.93 (3.94 bis 6.52)
+## Neu seit Version 3.93 (3.94 bis 6.54)
+
+**Neu seit 6.52 (6.53 bis 6.54):**
+- **ESP32 über WLAN nach dem Hochladen (6.53, Pull Request 273 von Jueff):** Nach einem OTA-Upload antwortet der ESP32 bis zum Neustart nicht mehr mit der alten Firmware. Die Konfiguration wird danach zuverlässig übertragen, „MLLCFG not supported“ entfällt. Die neue Firmware muss dafür einmal hochgeladen sein. Harold hat den Firmware-Build und zwei OTA-Durchgänge an einem ESP32 erfolgreich geprüft.
+- **ESP32 antwortet beim Hochladen nicht (6.54):** Meldet das Hochladen „Failed to connect to ESP32“, nennt die Meldung „Hochladen fehlgeschlagen“ jetzt weitere gefundene ESP32-Anschlüsse und erklärt die Taste BOOT. Der Ablauf des Hochladens ist unverändert. ESP32-Boards mit CH340 oder FTDI werden nicht genannt.
+- **Version der Bibliothek:** Das Release heißt V4.0.0. Die Bibliothek MobaLedLib bleibt bei 3.6.0, deshalb steht im Programm und in der Startmeldung der LichtMaschine weiter 3.6.0.
+- **Wiki:** Fehlersuche ergänzt (falscher Anschluss bei mehreren ESP32-Geräten). Die Seite Seiten Update markiert weiter alle Seiten, die seit Paket 6.35 geändert oder neu sind (12 von 42).
+- **Offen:** Die neue Meldung ist nicht am PC mit Hardware geprüft (Checkliste Punkte 633 und 634).
 
 **Neu seit 6.49 (6.50 bis 6.52):**
 - **Bootloader des Nano beim Hochladen (6.52, Pull Request 263 von Jueff):** Beim Hochladen mit einem Nano (LichtMaschine Classic und Mini) prüft das Programm den Bootloader (57600 Baud alt, 115200 Baud neu) und stellt die passende Einstellung selbst ein. Damit entfällt „avrdude: not in sync“ nach dem Umstellen von Classic auf Mini. Ein Uno bleibt immer ein Uno. „Suchen“ und ein Wechsel des LichtMaschinen-Typs trennen eine offene Verbindung, bevor die Geräteauswahl aufgeht.

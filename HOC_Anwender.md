@@ -1,4 +1,4 @@
-Datei-Version: 1.253 (2026-12-22) - HOC_Anwender.md
+Datei-Version: 1.254 (2026-12-22) - HOC_Anwender.md
 Stand: Version 6.54
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
@@ -9,6 +9,7 @@ Gilt ab Version 1.39. Neueste Version oben.
 
 Neue Funktionen:
 - Antwortet beim Hochladen kein ESP32, nennt die Meldung weitere gefundene ESP32-Anschlüsse und den Hinweis auf die Taste BOOT.
+- Wiki: Fehlersuche beschreibt den falschen Anschluss bei mehreren ESP32-Geräten.
 
 ## Version 6.53 (2026-12-21): ESP32 über WLAN
 
