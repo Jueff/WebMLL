@@ -106,12 +106,16 @@ V 0.33  17.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
 V 0.34  17.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
 					Schaltzeit gilt als erreicht, wenn sie seit dem letzten Tick überschritten wurde (TimeReached).
 					Vorher exakter Vergleich: springt MyAktTime über die Schaltzeit, wurde sie übersprungen.
+V 0.35  22.12.2026	Vorschlag Jürgen (Jueff), noch nicht auf Hardware geprüft:
+					1. Stehen zur Schaltzeit alle LED's schon im Zielzustand, wechselt die Phase trotzdem (EndPhase). Vorher
+					   wartete die Instanz für immer auf dieselbe Phase und schaltete nie wieder.
+					2. setup() setzt den Merker für die Zeitrechnung zurück (Neustart im Simulator).
 					
 
 */
 
 #ifdef _PeterDebug
-#define MyProg_MSG "0.34"  // Debugausgabe der Version
+#define MyProg_MSG "0.35"  // Debugausgabe der Version
 #endif
 
 /*
@@ -311,12 +315,17 @@ private:
     return val;
   }
 
+  static bool& Gestartet()	// V0.35: setup() setzt den Merker zurück
+  {
+    static bool val = false;
+    return val;
+  }
+
   static void SetAktTime(uint16_t neu)
   {
-    static bool gestartet = false;
-    if (!gestartet)
+    if (!Gestartet())	// V0.35
     {
-      gestartet = true;
+      Gestartet() = true;	// V0.35
       MyAktTime() = neu;
       PrevAktTime() = neu;
       return;
@@ -488,7 +497,7 @@ static void Proc_ScheduleMyTime(MobaLedLib_C&)
 			if (st == yINP || st == yTurned) nSchaltbar++;
 		}
 		ToDoCnt = nSchaltbar;				// 0 = nichts mehr zu schalten, Proc_ScheduleDuo beendet die Phase
-		if (nSchaltbar == 0u) return;
+		if (nSchaltbar == 0u) { EndPhase(); return; }	// V0.35: Phase auch ohne Schaltvorgang beenden
 		uint8_t nRandom = random8(nSchaltbar);                  // V0.32 Ende
     const uint8_t targetState = firstStateOn ? 1u : 0u;
    
@@ -515,20 +524,19 @@ static void Proc_ScheduleMyTime(MobaLedLib_C&)
         }
       }
     }
-//    if (istLED == ledCount)   // 0.27
-      if (ToDoCnt == 0)
-      {
-        istLED = 0;
-        if (neuStart) neuStart = false;   // 0.31
+    if (ToDoCnt == 0u) EndPhase();	// V0.35
+  }
 
+  //--------------------------------------
+  void EndPhase()	// V0.35: Schaltphase beenden, als nächstes folgt die Gegenphase
+  //--------------------------------------
+  {
+    istLED = 0u;
+    neuStart = false;
+    firstStateOn = !firstStateOn;
 #ifdef _PeterDebug
-      sched_printf("P-S- Schaltphase abegeschlossen. (LEDCount: %d)\r\n", (int)ledCount); // V0.30
+    sched_printf("P-S- Schaltphase abegeschlossen. (LEDCount: %d)\r\n", (int)ledCount); // V0.30
 #endif
-      }
-    if (ToDoCnt == 0u)
-    {
-      firstStateOn = !firstStateOn;
-    }
   }
 
 public:
@@ -536,6 +544,7 @@ public:
   void setup(MobaLedLib_C&) // Setup der Funktion
   //----------------------------------
   {
+    Gestartet() = false;	// V0.35
 #ifdef _PeterDebug
     flagMitternacht() = 0;
     sched_printf("P_S- P_Schedule Version " MyProg_MSG "\r\n"); // V0.30
