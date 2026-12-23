@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Serial Monitor ======
-//Seitenstand 1.09 (2026-11-30), gilt für Version 5.74//
+//Seitenstand 1.10 (2026-12-23), gilt für Version 6.60//
 
 Der **Serial Monitor** zeigt, was die **LichtMaschine** über das USB-Kabel **meldet**, und schickt ihm **Befehle**. Er ist ein Werkzeug für **Fortgeschrittene** und für die **Fehlersuche**. Für den normalen Betrieb brauchst du ihn nicht.
 
@@ -12,6 +12,8 @@ Der **Serial Monitor** zeigt, was die **LichtMaschine** über das USB-Kabel **me
   - Im großen Feld erscheinen die **Meldungen der LichtMaschine**, jede mit der **Uhrzeit**.
   - Zum **Senden** tippst du in das Feld **Eingabe** einen Befehl für die LichtMaschine und klickst auf **Senden**.
   - **Anzeige leeren** löscht die Meldungen im Fenster.
+  - Mit dem Haken **Automatisch scrollen** siehst du immer die neueste Meldung. Ohne Haken bleibt die Anzeige stehen (seit 6.57).
+  - **Reset auslösen** startet das Gerät neu, zum Beispiel um die Startmeldung zu sehen. Den Knopf gibt es bei **Nano, Uno und ESP32** am USB-Kabel, nicht beim Pico und nicht über WLAN (seit 6.57).
 
 ===== Verbindungsart und Verbindungsverlust (seit 5.57) =====
 

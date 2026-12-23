@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Werkzeug-Reiter ======
-//Seitenstand 1.17 (2026-12-20), gilt für Version 6.49//
+//Seitenstand 1.18 (2026-12-23), gilt für Version 6.60//
 
 Neben dem [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] hat MobaLedLib Studio weitere **Reiter** mit Werkzeugen. Mit ihnen **testest du Farben, Servos und Sound**, stellst Geräte ein und siehst, was die LichtMaschine sendet. Du brauchst sie nicht für ein erstes Programm. Sie helfen aber, wenn du Farben aussuchen oder ein Gerät in Betrieb nehmen willst.
 
@@ -14,6 +14,7 @@ Neben dem [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerator]] h
 | [[anleitungen:mobaledlibstudio:wz_z21|Z21 Simulator]] | Die MobaLedLib aus einem Modellbahnprogramm steuern (nur wenn eingeschaltet) | ja |
 | [[anleitungen:mobaledlibstudio:wz_monitor|Serial Monitor]] | Sehen, was die LichtMaschine meldet, und Befehle senden | ja |
 | **Zugzielanzeiger** (seit 6.47) | Zugziele für die Anzeigen an den Bahnsteigen eintragen und an einen eigenen ESP32 mit Display übertragen (nur wenn eingeschaltet) | nein, ein ESP32 als Zugzielanzeiger |
+| **Sicherungsverteiler PRO** (seit 6.60) | Namen, Grenzen und Farben des Sicherungsverteilers PRO einstellen und auf seinen Arduino Nano übertragen (nur wenn eingeschaltet) | nein, ein Arduino Nano als Sicherungsverteiler |
 
 Kein Reiter mehr (seit 4.51): [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Menü **Einstellungen**: Sprache, Schrift, Darstellung und weitere Einstellungen) und [[anleitungen:mobaledlibstudio:wz_arduino_einstellungen|ARDUINO-IDE Einstellungen]] (Fenster in **Hardware Optionen**, Reiter **Entwicklungsumgebung**; nur nötig, wenn du die ARDUINO IDE statt PlatformIO benutzt).
 
@@ -39,10 +40,20 @@ Der Reiter **Zugzielanzeiger** ist für die **Zugzielanzeiger an den Bahnsteigen
 
 Die Firmware stammt aus dem Zugzielanzeiger-Projekt der MobaLedLib (raily74), die Oberfläche von moosbewohner. Unterstützt wird nur der **ESP32**.
 
+===== Sicherungsverteiler PRO (seit 6.60) =====
+
+Der Reiter **Sicherungsverteiler PRO** ist für den [[https://wiki.mobaledlib.de/anleitungen/bauanleitungen/sicherungsverteiler_pro_221de|Sicherungsverteiler PRO]]: Ein **eigener Arduino Nano** misst den Strom und zeigt ihn auf einem Display an. Er ist zuerst **ausgeblendet**. Du schaltest ihn in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] ein, Gruppe **Spezial**.
+
+  * **Anzeige:** zwei **Namen** (je höchstens 13 Zeichen, ohne Umlaute) und der **Displaytyp**. Ist das Bild am Rand versetzt, wähle den anderen Displaytyp. Ist Zeile 2 leer, läuft unten eine Farbanimation.
+  * **Auf Wunsch:** Das Display lässt sich mit den **Tasten drehen**. Ein **Bildschirmschoner** schaltet es nach einer Minute dunkel; eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 schalten es wieder ein.
+  * **Grenzen und Farben:** Bis **Grenze 1** gilt grün (5 V) oder blau (12 V), bis **Grenze 2** gelb, darüber rot. Die Farben der LEDs und der Schrift stellst du einzeln ein.
+  * **Setup übertragen:** Wähle den Nano, das Programm baut die Firmware mit PlatformIO und lädt sie hoch. **Achtung:** Die bisherige Firmware des Nano wird ersetzt. Bei einem Nano mit LichtMaschine fragt das Programm vorher nach.
+  * **Werte zurücksetzen** stellt Namen, Grenzen und Farben auf die Vorgaben zurück.
+
 ===== Gemeinsam für alle Werkzeuge =====
 
   * **Die LichtMaschine muss ein Programm haben.** Die meisten Werkzeuge sprechen über das USB-Kabel mit der LichtMaschine. Dafür muss auf der LichtMaschine **schon ein MobaLedLib-Programm** laufen; bei einer **neuen** LichtMaschine überträgst du zuerst das Programm (siehe [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]]). Die Werkzeuge **verbinden sich bei Bedarf selbst** und schalten selbst zwischen **Effektmodus** und **Direktmodus** um ([[anleitungen:mobaledlibstudio:pg_arduino#die_drei_arten_der_verbindung|Die drei Arten der Verbindung]]). Du musst nicht vorher auf **Mit LichtMaschine verbinden** klicken.
   * **Nicht gleichzeitig.** Eine LichtMaschine kann nur mit **einem Werkzeug** zur Zeit sprechen. Wenn etwas nicht reagiert, prüfe, ob er noch von einem anderen Reiter benutzt wird.
   * **Vollbild.** Der Knopf **Vollbild** oben rechts blendet Titel, Menü und Reiter aus und gibt der Seite den ganzen Platz. Das ist praktisch auf dem **Smartphone** oder **Tablet**, zum Beispiel direkt an der Anlage. **Esc** oder derselbe Knopf schaltet zurück.
   * **Direkt aufrufen.** Jeder Reiter hat eine eigene Adresse, zum Beispiel ''localhost:8080/Farbtest'', ''…/ServoTest1'', ''…/SoundTest'', ''…/DCCKeyboard'', ''…/SerialMonitor''. Du kannst sie als Lesezeichen speichern.
-  * **Nicht angezeigt?** Manche Reiter erscheinen nur, wenn du sie in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] einschaltest (**DM Servo Einstellungen**, **Z21 Simulator**, **Zugzielanzeiger**).
+  * **Nicht angezeigt?** Manche Reiter erscheinen nur, wenn du sie in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] einschaltest (**DM Servo Einstellungen**, **Z21 Simulator**, **Zugzielanzeiger**, **Sicherungsverteiler PRO**).

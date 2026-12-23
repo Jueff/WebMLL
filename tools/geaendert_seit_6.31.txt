@@ -265,3 +265,4 @@ python/sicherungsverteiler/firmware/src/main.cpp
 python/test_erkennung_plattform.py
 python/test_sicherungsverteiler_pro.py
 python/test_upload_output.py
+wiki/webmobaledlib/wz_monitor.txt
