@@ -1,9 +1,17 @@
-Datei-Version: 1.260 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.60
+Datei-Version: 1.261 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.61
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.61 (2026-12-23): Mehr Platz auf dem Arduino Nano
+
+Neue Funktionen:
+- Arduino Nano: Das Programm der LichtMaschine braucht rund 1,9 kByte weniger Speicher, es passen größere Konfigurationen auf den Nano.
+
+Korrekturen:
+- Farbtest: „Alle LEDs aus“ schaltet auch beim Arduino Nano alle LEDs aus.
 
 ## Version 6.60 (2026-12-23): Sicherungsverteiler PRO
 

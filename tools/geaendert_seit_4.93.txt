@@ -484,3 +484,4 @@ python/sicherungsverteiler/firmware/src/TftMllBar.h
 python/sicherungsverteiler/firmware/src/main.cpp
 python/test_erkennung_plattform.py
 python/test_sicherungsverteiler_pro.py
+python/test_nano_speicher.py

@@ -1,5 +1,5 @@
-Datei-Version: 1.261 (2026-12-23) - HOC_intern.md
-Stand: Version 6.60
+Datei-Version: 1.262 (2026-12-23) - HOC_intern.md
+Stand: Version 6.61
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.61 (2026-12-23): Weniger Speicher auf dem Nano (PR 297 von Jueff)
+
+**Anlass.** Auf dem Nano ist der Flash-Speicher bei größeren Konfigurationen knapp. `sscanf` wurde nur für den Farbbefehl `#L` und die Meldungen `@` und `$` benutzt, zieht aber etwa 1,8 kByte Bibliothek mit.
+
+**Umsetzung.** `Read_Numbers(Text, Basis, Werte, Max)` liest durch Leerzeichen getrennte Zahlen (dezimal oder hexadezimal) und liefert ihre Anzahl. `Proc_Color_Cmd` und `Proc_Buffer` benutzen sie. Drei Texte liegen mit `F()` im Flash statt im RAM. Mit schnellem Update ist `LEDS_PER_CHANNEL` eine Funktion, dort bleibt die Ausgabe ohne `F()`.
+
+**Fehler behoben.** Die Werte sind jetzt vorzeichenlos: Die Anzahl `FFFF` („Alle LEDs aus“ im Farbtest) war auf dem Nano vorher -1, die Schleife lief gar nicht.
+
+Bei der Übernahme: Zeilenmarken von v6.59 auf v6.61 geändert, ersetzte Zeilen als Kommentar nachgetragen, der Test beachtet Kommentarzeilen deshalb nicht.
+
+Geprüft: Mit einer minimalen Konfiguration (DCC, 2 LEDs) für Nano, ESP32 und Pico übersetzt (PlatformIO 6.1.18), ohne Fehler. Nano: Flash 20750 statt 22636 Byte, RAM 488 statt 546 Byte. `test_nano_speicher.py`: 40020 Vergleiche mit `sscanf` ohne Abweichung. Von 135 Testdateien schlagen im Cloud-Container 2 fehl (`test_esp32s3.py`, `test_hardware_type.py`: englische Texte), mit Stand 6.60 genauso. `test_firmware_build.py` lief nicht. Nicht geprüft: echte Hardware, schnelles Update beim ESP32 (hat Jueff übersetzt), Windows, macOS.
+
+Für das nächste Release in die Checkliste:
+- Farbtest am Nano: Programm zum Nano schicken, Farbtest öffnen, eine LED einfärben, danach „Alle LEDs aus“. Die LED zeigt die Farbe, danach sind alle LEDs aus.
+- Servo Test am Nano: Servo Test öffnen und einen Servo bewegen. Der Servo folgt wie bisher.
+- DCC am Nano: Mit angeschlossenem DCC-Arduino eine Weiche oder einen Taster schalten. Die LichtMaschine reagiert wie bisher.
+- ESP32 und Pico: Farbtest und DCC-Testtasten reagieren wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Speicher 1.00 | `Read_Numbers()` statt `sscanf`, Texte mit `F()` |
+| `test_nano_speicher.py` | 1.01 | neu, vergleicht `Read_Numbers()` mit `sscanf` |
+| `webmobaledlib.py` | 6.61 | VERSION |
 
 ## 6.60 (2026-12-23): Sicherungsverteiler PRO (PR 293 von Jueff)
 

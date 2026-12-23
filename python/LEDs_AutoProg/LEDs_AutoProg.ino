@@ -1,3 +1,5 @@
+// Datei-Version: Speicher 1.00 (2026-12-23, Jürgen Winkler): Read_Numbers() liest die Zahlen der Befehle '#L', '@' und '$' statt sscanf (Nano: etwa 1,8 kByte weniger Flash). Die Anzahl FFFF
+//                ('alle LEDs aus' im Farbtest) wirkt jetzt auch auf dem Nano (vorher -1). Texte mit F() im Flash statt im RAM. Zeilen mit '// v6.61'. Entfallen: sscanf.
 // Datei-Version: OTAEnde 1.00 (2026-12-21, Jürgen Winkler): MLLMainLoop() schließt die WLAN-Verbindung (Port 2323) und nimmt keine neue an, solange ein OTA-Update läuft oder der Neustart aussteht.
 //                Zeilen mit '// v6.53'. Entfallen: nichts.
 // Datei-Version: ExtLoop 1.00 (2026-12-17, Jürgen Winkler): extensions.loop() läuft am Ende von MLLMainLoop() im Thread von MobaLedLib.Update() (Nano/Pico: aus loop(), ESP32: im MLLTask),
@@ -621,21 +623,59 @@ void Set_Input(inch_t channel, uint8_t On)                                      
 }
 
 
+#if defined RECEIVE_LED_COLOR_PER_RS232 || defined USE_RS232_OR_SPI_AS_INPUT                                  // v6.61
+//-----------------------------------------------------------------------------
+uint8_t Read_Numbers(const char *p, uint8_t Base, uint16_t *Values, uint8_t Max)                              // v6.61
+//-----------------------------------------------------------------------------
+// Liest bis zu Max Zahlen (Base 10 oder 16), getrennt durch Leerzeichen, und liefert die Anzahl der gelesenen Zahlen.
+// Ersetzt sscanf: das braucht auf dem Nano etwa 1,8 kByte Flash.
+{
+  uint8_t Cnt = 0;
+  while (Cnt < Max)
+     {
+     while (*p == ' ') p++;
+     const char *Start = p;
+     uint16_t Val = 0;
+     for (;; p++)
+         {
+         uint8_t Digit = *p - '0';
+         if (Digit > 9)
+            {
+            Digit = (*p | 0x20) - 'a';     // Klein- und Großbuchstaben
+            if (Digit > 5) break;
+            Digit += 10;
+            }
+         if (Digit >= Base) break;
+         Val = Val * Base + Digit;
+         }
+     if (p == Start) break;                // Keine Zahl
+     Values[Cnt++] = Val;
+     }
+  return Cnt;
+}
+#endif                                                                                                        // v6.61
+
 #ifdef RECEIVE_LED_COLOR_PER_RS232
 //-------------------------------------
 void Proc_Color_Cmd(const char *Buffer)                                                                       // 03.11.19:
 //-------------------------------------
 {
-  int Led, r, g, b, Leds, cnt;
+  // int Led, r, g, b, Leds, cnt; // v6.61 (entfallen)
   // #Lll rr gg bb nn
-  if ((cnt = sscanf(Buffer, "L %x %x %x %x %x", &Led, &r, &g, &b, &Leds)) == 5)
+  // if ((cnt = sscanf(Buffer, "L %x %x %x %x %x", &Led, &r, &g, &b, &Leds)) == 5) // v6.61 (entfallen)
+  uint16_t Val[5];                         // Led, r, g, b, Anzahl                                               v6.61
+  uint8_t cnt = Read_Numbers(Buffer+1, 16, Val, 5);                                                           // v6.61
+  if (cnt == 5)                                                                                               // v6.61
        {
-       //Serial.print("#L:"); Serial.print(Led);Serial.print(" r="); Serial.print(r); Serial.print(" g="); Serial.print(g); Serial.print(" b="); Serial.print(g); Serial.print(" Leds="); Serial.println(Leds);
-       for (int i = Led; i < NUM_LEDS && i < Led+Leds; i++)    // 20.01.21:  Old: "i <= 255 && ..": Prevent crash if "Alle LEDs aus" is pressed in Farbtest.
+       // for (int i = Led; i < NUM_LEDS && i < Led+Leds; i++)    // 20.01.21:  Old: "i <= 255 && ..": Prevent crash if "Alle LEDs aus" is pressed in Farbtest. // v6.61 (entfallen)
+       for (uint16_t i = Val[0]; i < NUM_LEDS && Val[4] > 0; i++, Val[4]--)                                   // v6.61: Die Anzahl darf bis FFFF gehen
            {
-           leds[i].r = r;
-           leds[i].g = g;
-           leds[i].b = b;
+           // leds[i].r = r; // v6.61 (entfallen)
+           // leds[i].g = g; // v6.61 (entfallen)
+           // leds[i].b = b; // v6.61 (entfallen)
+           leds[i].r = Val[1];                                                                                // v6.61
+           leds[i].g = Val[2];                                                                                // v6.61
+           leds[i].b = Val[3];                                                                                // v6.61
            }
        }
   else { Serial.print(F("#Wrong Cnt:'")); Serial.print(Buffer); Serial.print(F("':")); Serial.println(cnt); }
@@ -743,9 +783,14 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 							 case '?':
 //                       char s[100]; sprintf(s, "#?%s%s", START_MSG,LEDS_PER_CHANNEL); port.println(s);  // Debug
 
-                             port.print("#?");															   // 13.03.21 Juergen inform farbtest about led count per channel
+                             // port.print("#?"); // v6.61 (entfallen)
+                             port.print(F("#?"));															   // 13.03.21 Juergen inform farbtest about led count per channel // v6.61
 										port.print(START_MSG);
-										 port.println(LEDS_PER_CHANNEL);
+#ifdef MLL_DYNAMIC_CONFIG                                                                                     // v6.61: LEDS_PER_CHANNEL ist eine Funktion, F() braucht ein Literal
+                             port.println(LEDS_PER_CHANNEL);
+#else                                                                                                         // v6.61
+                             port.println(F(LEDS_PER_CHANNEL));                                               // v6.61
+#endif                                                                                                        // v6.61
 										break;
                              case 'X':
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
@@ -1185,21 +1230,25 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    void Proc_Buffer(char *Buffer)                                                                             // 13.05.20:  Added: Buffer
    //----------------------------
    {
-     uint16_t Addr, Direction, OutputPower, State;
+     // uint16_t Addr, Direction, OutputPower, State; // v6.61 (entfallen)
+     uint16_t Val[3];                                                                                         // v6.61
 #if defined COMMANDS_DEBUG
      Serial.print("Buffer received:"); Serial.println(Buffer); // Debug
 #endif
      switch (*Buffer)
        {
      //case '@': if (sscanf(Buffer+1, "%i %x %x", &Addr, &Direction, &OutputPower) == 3)                      // 28.11.20: Old
-       case '@': if (sscanf(Buffer+1, "%" SCNu16 " %" SCNu16 " %" SCNu16, &Addr, &Direction, &OutputPower) == 3)
+     //case '@': if (sscanf(Buffer+1, "%" SCNu16 " %" SCNu16 " %" SCNu16, &Addr, &Direction, &OutputPower) == 3) // v6.61 (entfallen)
+       case '@': if (Read_Numbers(Buffer+1, 10, Val, 3) == 3)     // Addr, Direction, OutputPower                    v6.61
                     {
-                    Update_InputCh_if_Addr_exists(Addr+ADDR_OFFSET, Direction, OutputPower);                  // 02.01.22:  remove ADDR_OFFSET, move offset handling to Update_InputCh_if_Addr_exists
+                    // Update_InputCh_if_Addr_exists(Addr+ADDR_OFFSET, Direction, OutputPower); // v6.61 (entfallen)
+                    Update_InputCh_if_Addr_exists(Val[0]+ADDR_OFFSET, Val[1], Val[2]); // v6.61                  // 02.01.22:  remove ADDR_OFFSET, move offset handling to Update_InputCh_if_Addr_exists
                     return ;
                     }
                  break;
      //case '$': if (sscanf(Buffer+1, "%i %x", &Addr, &State) == 2)                                           // 28.11.20: Old
-       case '$': if (sscanf(Buffer+1, "%" SCNu16 " %" SCNu16, &Addr, &State) == 2)
+     //case '$': if (sscanf(Buffer+1, "%" SCNu16 " %" SCNu16, &Addr, &State) == 2) // v6.61 (entfallen)
+       case '$': if (Read_Numbers(Buffer+1, 10, Val, 2) == 2)     // Addr, State                                     v6.61
                     {
                     // Not implemented yet
                     return;
@@ -1210,7 +1259,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                  return;
 #endif
        }
-     Serial.println(" Parse Error");
+     // Serial.println(" Parse Error"); // v6.61 (entfallen)
+     Serial.println(F(" Parse Error"));                                                                         // v6.61
    }
 #endif
 
