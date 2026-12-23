@@ -1,12 +1,13 @@
-# Datei-Version: 1.50 (2026-12-20) - web_tabs.py
+# Datei-Version: 1.51 (2026-12-21) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.50
-# Last Update:    2026-12-20
+# Version:        1.51
+# Last Update:    2026-12-21
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.51  2026-12-21  Optionaler Reiter Sicherungsverteiler PRO (ShowSicherungsverteilerPro, Vorgabe aus; Adresse /Sicherungsverteiler). Zeilen mit '# v1.51'
 #   1.50  2026-12-20  Hinweis Bootloader des Nano (Einstellung NanoBootloaderDetection): nennt Suchen, Nano oder Uno und die Baudraten 57600 und 115200 (statt der alten Variantennamen und des Knopfes Board und USB Port erkennen). Zeilen mit '# v1.50'
 #   1.49  2026-12-17  Optionaler Reiter Zugzielanzeiger (ShowZugzielanzeiger), Vorgabe aus.
 #   1.48  2026-12-16  (PR 196) Neuer Reiter Plattform Parameter (web_platform_params 1.00, Adresse /Plattformparameter): Anzeige der Tabelle csv/Platform_Parameters.csv für Entwickler, nur mit der neuen Einstellung ShowPlatformParams (Spezialeinstellungen, Vorgabe aus; OPTIONAL_TABS, PARAM_ADDITIONS), im Anfänger Modus nicht sichtbar (BEGINNER_HIDDEN_TABS). (PR 197) Neue Einstellung ESP32S3Support 'ESP32-S3 Unterstützung (experimentell)' (Spezialeinstellungen, Vorgabe aus) und is_esp32s3_support: schaltet alle ESP32-S3-Funktionen. Zeilen mit '# v1.48'
@@ -88,6 +89,7 @@ TAB_URLS = {                                  # Adresse -> Schluessel des Reiter
     "Z21Simulator": "z21",  # v1.05
     "SerialMonitor": "mon",
     "Zugzielanzeiger": "zugziel",  # v1.49
+    "Sicherungsverteiler": "sicherungsverteiler",  # v1.51
     # "ARDUINOEinstellungen": "arduinocfg",  # v1.35 (entfallen)
     "Plattformparameter": "platform",  # v1.48
     "ProgrammEinstellungen": "config",
@@ -100,6 +102,7 @@ TAB_TITLES = {"pg": "Programm Generator", "patt": "Timeline Editor", "progcfg": 
               "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen", "platform": "Plattform Parameter"}  # v1.48
 # TAB_TITLES["patt2"] = "Timeline Editor2"  # v1.44  # v1.47 (entfallen)
 TAB_TITLES["zugziel"] = "Zugzielanzeiger"  # v1.49
+TAB_TITLES["sicherungsverteiler"] = "Sicherungsverteiler PRO"  # v1.51
 _LOWER = {name.lower(): name for name in TAB_URLS}
 
 # Reiter, die nur mit einer Option erscheinen: Schluessel des Reiters -> ConfigName der Option (Programm Einstellungen)
@@ -108,7 +111,8 @@ _LOWER = {name.lower(): name for name in TAB_URLS}
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "patt2": "ShowTimelineEditor2"}  # v1.05  # v1.45: Timeline Editor2  # v1.47 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams"}  # v1.49 (entfallen)
-OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams", "zugziel": "ShowZugzielanzeiger"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter
+# OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams", "zugziel": "ShowZugzielanzeiger"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter  # v1.51 (entfallen)
+OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams", "zugziel": "ShowZugzielanzeiger", "sicherungsverteiler": "ShowSicherungsverteilerPro"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter  # v1.51
 # Die Option ShowProgramGenerator (im Original "Programmgenerator anzeigen", im Web ohne Wirkung) schaltet jetzt den Reiter DM Servo Einstellungen: neuer Text
 PARAM_OVERRIDES = {"ShowProgramGenerator": {"Input Text": "DM Servo Einstellungen anzeigen",  # v1.04
                                             # "Hint": "Der Reiter DM Servo Einstellungen (Servos im Direct Mode) wird angezeigt"}}  # v1.05 (entfallen)
@@ -261,6 +265,12 @@ PARAM_ADDITIONS['ShowZugzielanzeiger'] = ({  # v1.49
     'ConfigName': 'ShowZugzielanzeiger', 'ParamLabelWidth': '25', 'Min': '0',
     'Max': '255', 'Default': '', 'Input Text': 'Zugzielanzeiger anzeigen',
     'Hint': 'Zeigt den Zugzielanzeiger rechts neben dem seriellen Monitor. Verwendet die PlatformIO-Installation von Studio.'}, 'ShowZ21Simulator')  # v1.49
+
+PARAM_ADDITIONS['ShowSicherungsverteilerPro'] = ({  # v1.51
+    'ParName': 'ShowSicherungsverteilerPro', 'Cnt': '1', 'Type': 'Checkbutton',
+    'ConfigName': 'ShowSicherungsverteilerPro', 'ParamLabelWidth': '25', 'Min': '0',
+    'Max': '255', 'Default': '', 'Input Text': 'Sicherungsverteiler PRO anzeigen',
+    'Hint': 'Zeigt den Reiter Sicherungsverteiler PRO (ACS712 mit Display auf einem Arduino Nano). Verwendet die PlatformIO-Installation von Studio.'}, 'ShowZugzielanzeiger')  # v1.51
 
 if os.name != "nt":                                     # Start ohne Konsolenfenster gibt es nur unter Windows (start_windows.bat, win_console.py)  # v1.46
     PARAM_ADDITIONS.pop("ShowConsoleWindow", None)  # v1.46

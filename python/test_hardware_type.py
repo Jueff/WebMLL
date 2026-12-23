@@ -1,12 +1,14 @@
-# Datei-Version: 1.07 (2026-12-21) - test_hardware_type.py
+# Datei-Version: 1.09 (2026-12-23) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.07
-# Last Update:    2026-12-21
+# Version:        1.09
+# Last Update:    2026-12-23
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
+#   1.08  2026-12-21  Geräteauswahl (web_form_comport 1.63): Regel b: Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' in ihrer Gruppe (wählbar mit allowDeviceKeyChange), die Gruppe des Blatts zuerst. Zeilen mit '# v1.08'
 #   1.07  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.07)
 #   1.06  2026-12-17  test_no_chip_check_when_the_s3_setting_is_off: der CH343 erscheint beim Blatt Nano nicht mehr (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Geräteauswahl: mit 'Unbekannte Ports anzeigen' erscheinen auch die Geräte anderer Typen (web_form_comport 1.60); die Erwartung in test_unknown_ports_with_checkbox ist angepasst. Zeilen mit '# v1.05'
@@ -400,7 +402,12 @@ class DeviceListTests(Base):
         self.set_buildopt(self.M02.BOARD_ESP32)
         self.form._show_unknown = True
         # v1.05: mit 'Unbekannte Ports anzeigen' kommen die Geraete anderer Typen und die unbekannten Anschluesse dazu
-        self.assertEqual(self.devs(), [("Classic", "COM3"), ("Classic", "COM7"), ("Pro", "COM4"), ("Pico", "COM5"), ("Pico", "COM6"), ("unbekannt", "COM8")])
+        # self.assertEqual(self.devs(), [("Classic", "COM3"), ("Classic", "COM7"), ("Pro", "COM4"), ("Pico", "COM5"), ("Pico", "COM6"), ("unbekannt", "COM8")])  # v1.08 (entfallen)
+        # self.assertEqual(self.devs(), [("Pro", "COM4")])  # v1.08  # v1.08 (entfallen)
+        self.assertEqual(self.devs(), [("Pro", "COM4"), ("Classic", "COM3"), ("Classic", "COM7"), ("Pico", "COM5"), ("Pico", "COM6"), ("unbekannt", "COM8")])  # v1.08: Regel b: Geraete anderer Hardware in ihrer Gruppe, die Gruppe des Blatts zuerst, Anschluesse ohne Regel in 'unbekannt'
+        rows = {r["dev"]: r for r in self.form._rows}
+        self.assertTrue(all(rows[d]["rekey"] and self.form._is_selectable(rows[d]) for d in ("COM3", "COM7", "COM5", "COM6")))  # v1.08: allowDeviceKeyChange (LichtMaschine): OK fragt nach dem Geraet
+        self.assertTrue(self.form._is_selectable(rows["COM8"]) and not rows["COM8"]["rekey"])  # v1.08
 
     def test_stored_unknown_port_counts_as_sheet_type(self):
         self.set_buildopt(self.M02.BOARD_PICO)
@@ -455,13 +462,17 @@ class MainTypeTests(Base):
             data = json.load(fh)
         plat_names = {p["platform"]: p["name"] for p in data["platforms"]}
         plat_prio = {plat_names.get(p["platform"], p["platform"]): p.get("sortPriority", 0) for p in data["platforms"]}
+        data["devices"] = [d for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"]  # v1.08: nur LichtMaschinen stehen im Menü
+        plat_group = {p["platform"]: (p.get("group") or p["platform"]) for p in data["platforms"]}  # v1.09
         dev_prio = {d["key"]: d.get("sortPriority", 0) for d in data["devices"]}
         names = [g for g, _items in groups]
         self.assertEqual(names, sorted(names, key=lambda n: (-plat_prio.get(n, 0), n.lower())))   # Gruppen: hoechste sortPriority zuerst, dann Name
         for _g, items in groups:
             self.assertEqual(items, sorted(items, key=lambda d: (-dev_prio.get(d[0], 0), d[1].lower())))   # Eintraege ebenso
         for d in data["devices"]:                                                     # jedes Geraet steht unter dem Namen seiner Plattform
-            group = plat_names.get(d["platform"], d["platform"])
+            # group = plat_names.get(d["platform"], d["platform"])  # v1.09 (entfallen)
+            grp = plat_group.get(d["platform"], d["platform"])  # v1.09: Gruppe der Plattform (Uno -> AM328)
+            group = plat_names.get(grp, grp)  # v1.09
             self.assertIn(d["key"], [k for g, items in groups if g == group for k, _n, _m in items])
         unos = [d for d in data["devices"] if str(d.get("board", "")).lower() == "uno"]
         if unos:                                                                      # Uno steht in devices: kein zusaetzlicher Eintrag
@@ -493,16 +504,16 @@ class MainTypeTests(Base):
         self.assertEqual([k for k, _n, _m in dict(groups)["ATMega"]], ["B", "C", "A"])     # 20 Beta, 20 Gamma (Name), 0 Alpha
 
     def test_sheet_device(self):
-        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v5.74
-                  ("ESP32", [("Pro", "LichtMaschine Pro", "Pro")])]  # v5.74
+        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v1.08
+                  ("ESP32", [("Pro", "LichtMaschine Pro", "Pro")])]  # v1.08
         self.assertEqual(self.WO.sheet_device(groups, "Classic", None)[0], "Classic")
         self.assertEqual(self.WO.sheet_device(groups, "Classic", "Mini")[0], "Mini")  # gespeicherter key passt zum Haupttyp
         self.assertEqual(self.WO.sheet_device(groups, "Pro", "Mini")[0], "Pro")       # passt nicht: erster Eintrag des Haupttyps
         self.assertIsNone(self.WO.sheet_device(groups, "Pico", None))
 
     def test_default_device_per_platform(self):
-        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v5.74
-                  ("Raspberry Pico", [("MoLLi", "LichtMaschine MoLLi", "Pico"), ("PicoZero", "LichtMaschine Pico Zero", "Pico")])]  # v5.74
+        groups = [("ATMega", [("Classic", "LichtMaschine Classic", "Classic"), ("Mini", "LichtMaschine Mini", "Classic"), ("Uno", "Arduino Uno", "Uno")]),  # v1.08
+                  ("Raspberry Pico", [("MoLLi", "LichtMaschine MoLLi", "Pico"), ("PicoZero", "LichtMaschine Pico Zero", "Pico")])]  # v1.08
         defaults = ["Classic", "PicoZero"]
         self.assertEqual(self.WO.sheet_device(groups, "Pico", None)[0], "MoLLi")             # ohne Vorgabe: erster Eintrag
         self.assertEqual(self.WO.sheet_device(groups, "Pico", None, defaults)[0], "PicoZero")  # Vorgabe der Plattform
@@ -539,7 +550,7 @@ class MainTypeTests(Base):
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)
         self.assertEqual(self.port_cell(), "")                                        # COM Port zurueckgesetzt
         # self.assertEqual(len(self.questions), 1)                                      # Rueckfrage zur Suche  # v1.02 (entfallen)
-        # self.assertIn("LichtMaschine Pro", self.questions[0])                          # Name aus devices  # v5.74  # v1.02 (entfallen)
+        # self.assertIn("LichtMaschine Pro", self.questions[0])                          # Name aus devices  # v1.08  # v1.02 (entfallen)
         # self.assertEqual(self.detects, [])                                            # Nein: keine Suche  # v1.02 (entfallen)
         self.assertEqual(self.questions, [])                                          # v1.02: keine Rueckfrage
         self.assertEqual(self.detects, [self.M02.BOARD_ESP32])                        # v1.02: die Geraeteauswahl erscheint sofort
@@ -627,7 +638,7 @@ class MainTypeTests(Base):
 
 class TranslationTests(unittest.TestCase):
     TEXTS = ["Anderes MobaLedLib Gerät verwenden?", "Ja, verwenden",
-             "An %1 ist keine LichtMaschine angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für die LichtMaschine möglicherweise ungeeignet. Das Programm der LichtMaschine kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als LichtMaschine verwendet werden?",  # v5.74
+             "An %1 ist nicht {name} angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für {name} möglicherweise ungeeignet. Das Programm für {name} kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als {name} verwendet werden?",  # v1.08
              "Gerät", "keine Schnittstelle gewählt", "an {port}"]  # v1.02: die Texte der Rueckfrage nach dem Typwechsel entfallen (web_form_options 1.96)
 
     def test_all_languages(self):
@@ -635,10 +646,11 @@ class TranslationTests(unittest.TestCase):
         for n in range(1, 7):
             with I.use_language(n):                                                  # Kontextmanager des echten Uebersetzers
                 for t in self.TEXTS:
-                    out = I.tr(t, port="COM3", typ="Uno")
-                    self.assertNotEqual(out, t.format(port="COM3", typ="Uno"), "Sprache %d: %s" % (n, t))
+                    out = I.tr(t, port="COM3", typ="Uno", name="Pro")
+                    self.assertNotEqual(out, t.format(port="COM3", typ="Uno", name="Pro"), "Sprache %d: %s" % (n, t))
                     self.assertTrue(("COM3" in out) if "{port}" in t else True)
                     self.assertTrue(("Uno" in out) if "{typ}" in t else True)
+                    self.assertTrue(("Pro" in out) if "{name}" in t else True)
         with I.use_language(0):
             self.assertEqual(I.tr("an {port}", port="COM3"), "an COM3")               # Deutsch unveraendert
 

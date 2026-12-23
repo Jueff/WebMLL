@@ -1,5 +1,5 @@
-Datei-Version: 1.258 (2026-12-23) - HOC_intern.md
-Stand: Version 6.58
+Datei-Version: 1.260 (2026-12-23) - HOC_intern.md
+Stand: Version 6.60
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,80 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.60 (2026-12-23): Sicherungsverteiler PRO (PR 293 von Jueff)
+
+**Reiter Sicherungsverteiler PRO.** Neuer Reiter, Einstellung `ShowSicherungsverteilerPro`, Vorgabe aus. ACS712-Strommessung mit Display auf einem Arduino Nano: Namen, Grenzen und Farben eingeben, „Setup übertragen“ erzeugt Name.h, Colors.h und Settings.h, übersetzt die Firmware und lädt sie hoch. Die Oberfläche steht in `_web/web_sicherungsverteiler.py`, die Daten in `headless/headless_sicherungsverteiler.py`. Geräteauswahl, Build und Fenster „Kompilieren und Hochladen“ sind dieselben wie beim Programm Generator (`M08_ARDUINO.Compile_and_Upload_Source_Project`). Wählbar sind das Drehen des Displays mit den Tasten und ein Bildschirmschoner.
+
+**Erkennungsregeln bei den Plattformen.** `detectionRules` stehen in `csv/Lichtmaschinen_prop.json` jetzt je Plattform, `devices.detect` entfällt. `platforms.group` ordnet Uno der Gruppe AM328 zu. Das betrifft die Erkennung aller Geräte.
+
+Bei der Übernahme: Zeilenmarken in `webmobaledlib.py` von v6.55 auf v6.60 geändert, zwei Testdateien neu nummeriert.
+
+Der Flash des Nano ist laut Jueff fast voll: 29688 bis 30210 von 30720 Bytes. Jueff hat den Stand am Gerät getestet.
+
+Geprüft: 134 Testdateien im Cloud-Container, 3 schlagen dort wie bisher fehl (englische Texte, tkinter). Die Firmware des Sicherungsverteilers wurde in drei Varianten für den Nano (alter Bootloader) gebaut: 28700, 29686 und 30208 von 30720 Bytes. Reiter, Gerätewahl und Sicherheitsabfrage liefen im Browser mit nachgebildeten Geräten. Nicht geprüft: Hochladen, echte Hardware, Windows, macOS.
+
+Für das nächste Release in die Checkliste:
+- Programm Einstellungen: „Sicherungsverteiler PRO anzeigen“ setzen. Der Reiter erscheint, ohne Haken verschwindet er.
+- Setup übertragen: Namen und Grenzen eintragen, übertragen, den Nano wählen. Danach zeigt das Display die Namen.
+- Nano mit LichtMaschine in dieser Geräteauswahl wählen: Vor dem Überschreiben kommt eine Sicherheitsabfrage.
+- Zeile 2 leer lassen: Regenbogen auf den LEDs, unten im Display läuft die Farbanimation.
+- Display mit den Tasten drehen: Das Bild dreht sich, sitzt nicht versetzt und behält die Lage nach dem Ausschalten.
+- Bildschirmschoner: Nach einer Minute ist das Display dunkel. Eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 wecken es.
+- Farbe nach Netzteil: wenig Last mit 5 V grün, mit 12 V blau.
+- Nano, Uno, ESP32 und Pico: Jedes Gerät wird nach dem Umbau der Erkennungsregeln noch richtig erkannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_sicherungsverteiler.py` | 1.00 | neu, der Reiter |
+| `headless/headless_sicherungsverteiler.py` | 1.04 | neu, Einstellungen und Kopfdateien |
+| `sicherungsverteiler/firmware/` | – | neu, Firmware für den Nano |
+| `proggen/M08_ARDUINO.py` | 1.62 | eigenes PlatformIO-Programm für einen Nano |
+| `headless/headless_hex_upload.py` | 1.02 | Projekt aus Quelltexten |
+| `headless/headless_usb_detect.py` | 1.07 | Regeln aus den Plattformen |
+| `_web/web_toolbar.py` | 1.05 | gemeinsame Klasse `Toolbar` |
+| `_web/web_tabs.py` | 1.51 | Reiter und Einstellung |
+| `_web/web_form_comport.py` | 1.64 | Typname „Sicherungsverteiler“ |
+| `_web/web_startpage.py`, `_web/web_form_options.py`, `_web/web_usb_list.py` | 1.22, 1.101, 1.03 | Plattform statt `detect` |
+| `csv/Lichtmaschinen_prop.json` | 1.19 | Gerät SVP, Plattform Uno, Regeln bei den Plattformen |
+| `csv/Web_Languages.csv` | – | Texte zum Reiter in 7 Sprachen, „Werte zurücksetzen“ ergänzt |
+| `images/`, `images_btn/` | – | `SVP_image.jpg`, `Btn_SV_Setup.png`, `Btn_SV_Reset.png` |
+| Tests | – | neu: `test_sicherungsverteiler_pro.py`, `test_erkennung_plattform.py`; angepasst: `test_hardware_type.py` 1.09, `test_pico_device_dialog.py` 1.06 und weitere |
+| `webmobaledlib.py` | 6.60 | Reiter eingehängt, VERSION, REQUIRED_FILES, History |
+
+## 6.59 (2026-12-23): Neue Geräteauswahl (PR 292 von Jueff)
+
+**Eine generische Regel.** Die Auswahl hatte Sonderfälle je Gerät (LichtMaschine, Pico-Firmware, Zugzielanzeiger) und fragte jeden Anschluss mehrfach ab. Jetzt entscheidet `web_device_rules.evaluate_port` je Anschluss, ob er in der Liste steht, ob er wählbar ist und ob eine Sicherheitsabfrage folgt. Maßgeblich sind das gesuchte Gerät (`key`), das Kontrollkästchen „Unbekannte Ports anzeigen“, der gespeicherte Anschluss (gilt immer) und die Schalter `allowIdentityChange` und `allowDeviceKeyChange`. Sound/Servo, S88 Gateway und Zugzielanzeiger stehen als `devices` in `Lichtmaschinen_prop.json`.
+
+**Abfrage.** Die Geräteliste fragt nur `~MLLINFO`, einen Nano nur mit `#?`. Der Nano blinkt mit 50 Baud ohne DTR-Puls. Die Bootloader-Abfrage (Reset) läuft erst bei OK.
+
+**Identitätswechsel.** Eine bestätigte Wahl eines anderen MobaLedLib-Geräts sperrt beim Hochladen nicht noch einmal.
+
+**Bei der Übernahme geändert (M07_COM_Port_New 1.37):**
+- Die Frist von 100 ms für die Antwort des Nano gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Öffnen kurz selbst, der Nano startet neu und antwortet erst nach dem Bootloader. Dort gelten wieder 1,5 s wie bisher.
+- Die Bestätigung gilt nur, solange das Blatt dasselbe Board hat.
+
+Geprüft: 132 Testdateien im Cloud-Container, 3 schlagen dort wie bisher fehl (englische Texte, tkinter). Die Auswahl lief im Browser unter Linux mit sechs nachgebildeten Geräten (Nano, ESP32, Pico, Servo, Zugzielanzeiger, unbekannt): Liste, „Unbekannte Ports anzeigen“, Umstellen auf ESP32, Sicherheitsabfrage und `~MLLIDENT`. Nicht geprüft: echte Hardware, Windows, macOS.
+
+Für das nächste Release in die Checkliste:
+- Nano, Windows und Raspberry Pi/Linux: Geräteauswahl öffnen. Der Nano steht mit Typ und Version in der Liste und blinkt. Unter Windows startet er dabei nicht neu.
+- Nano, OK: Der Bootloader wird erst jetzt geprüft, das Ergebnis steht im Protokoll, das Hochladen gelingt.
+- ESP32 und Pico: Das Gerät steht mit Typ und Version in der Liste, die LEDs des gewählten Geräts blinken.
+- „Unbekannte Ports anzeigen“: Geräte anderer Hardware erscheinen in ihrer Gruppe. Bei OK fragt das Programm nach dem Gerät und stellt das Blatt um.
+- Sound/Servo-Modul bei Blatt Pico oder Zugzielanzeiger bei Blatt ESP32 wählen: Die Sicherheitsabfrage nennt das gesuchte Gerät, danach folgt keine zweite Sperre „Gerätetyp passt nicht zum Blatt“.
+- „Pico Firmware installieren“: Pico-Geräte stehen in der Liste, das gewählte blinkt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_device_rules.py` | 1.00 | neu, die Regel der Geräteauswahl |
+| `_web/web_form_comport.py` | 1.63 | `SelectDevice`, Bootloader-Abfrage erst bei OK, Bild und Blinken nach dem gewählten Gerät |
+| `_web/web_startpage.py` | 1.21 | `load_devices`, `device_for_identity`, `hardware_platform_of` |
+| `proggen/M07_COM_Port_New.py` | 1.37 | schonende Abfrage; Frist je Betriebssystem, Bestätigung je Board |
+| `proggen/M08_ARDUINO.py` | 1.61 | bestätigter Identitätswechsel sperrt nicht noch einmal |
+| `csv/Lichtmaschinen_prop.json` | 1.18 | andere Geräte als `devices` |
+| `csv/Web_Languages.csv` | – | 1 neuer Text in 7 Sprachen |
+| Tests | – | neu: `test_geraete_auswahl.py`, `test_geraete_identity.py`, `test_geraetesuche_info.py` 1.01; angepasst: `test_geraetetyp.py` 1.03, `test_hardware_type.py` 1.08, `test_pico_device_dialog.py` 1.05, `test_hardware_dialog.py`, `test_firmware_local_zip.py` |
+| `webmobaledlib.py` | 6.59 | VERSION, REQUIRED_FILES, History |
 
 ## 6.58 (2026-12-23): WLAN und OTA für V4.0.1 (Issue 245, zurückgestellte Punkte aus der Pi-Analyse)
 

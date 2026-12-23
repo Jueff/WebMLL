@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-26) - test_firmware_local_zip.py
+# Datei-Version: 1.01 (2026-12-21) - test_firmware_local_zip.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_firmware_local_zip.py
 # Path:           test_firmware_local_zip.py
-# Version:        1.00
-# Last Update:    2026-11-26
+# Version:        1.01
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-21  Namen der anderen MobaLedLib Geräte kommen aus devices (Kennung identity), platforms enthält nur die Hardware (Lichtmaschinen_prop.json 1.18). Zeilen mit '# v1.01'
 #   1.00  2026-11-26  Neu: Firmware aus einer lokalen ZIP-Datei installieren (headless_firmware_dl 1.01, web_form_firmware_download 1.03)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_firmware_local_zip.py
@@ -105,8 +106,14 @@ class PlatformTitleTests(unittest.TestCase):
         with open(os.path.join(ROOT, "csv", "Lichtmaschinen_prop.json"), encoding="utf-8") as fh:
             data = json.load(fh)
         names = {}
-        for entry in data["platforms"] + data["devices"]:                           # erst platforms, dann devices
-            names.setdefault(entry["platform"], entry["name"])
+        # for entry in data["platforms"] + data["devices"]:                           # erst platforms, dann devices  # v1.01 (entfallen)
+        #     names.setdefault(entry["platform"], entry["name"])  # v1.01 (entfallen)
+        for entry in data["platforms"]:  # v1.01: erst platforms (Hardware), dann die anderen MobaLedLib Geraete ueber ihre Kennung, dann devices
+            names.setdefault(entry["platform"], entry["name"])  # v1.01
+        for entry in data["devices"]:  # v1.01
+            if entry.get("type", "lichtmaschine") != "lichtmaschine":  # v1.01
+                names.setdefault(entry["identity"], entry["name"])  # v1.01
+            names.setdefault(entry["platform"], entry["name"])  # v1.01
         self.assertIn("MLL512V1", names)
         for platform, name in names.items():
             self.assertEqual(WFF.platform_title(platform), name, platform)          # Name aus Lichtmaschinen_prop.json

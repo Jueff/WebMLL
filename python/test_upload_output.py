@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-27) - test_upload_output.py
+# Datei-Version: 1.03 (2026-12-22) - test_upload_output.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_upload_output.py
 # Path:           test_upload_output.py
-# Version:        1.02
-# Last Update:    2026-11-27
+# Version:        1.03
+# Last Update:    2026-12-22
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-22  Nur die Aufrufe des Programm Generators (arduino_type=Mode) zählen: M08 1.62 hat einen weiteren Aufruf für eigene Programme ohne Blatt. Zeilen mit '# v1.03'
 #   1.02  2026-11-27  _open_output (M42 1.15) leert das Fenster nicht mehr
 #   1.01  2026-11-27  Nach einem Rueckfall wird das Fenster nicht mehr geleert (M08 1.43, Prog_Generator 1.13: preface entfaellt)
 #   1.00  2026-11-27  Neu: Log-Fenster bei Setup uebertragen: der Starttext ist uebersetzt (Prog_Generator 1.12), der Grund fuer den Rueckfall vom schnellen Upload auf das ganze Programm
@@ -108,7 +109,8 @@ class M42Tests(unittest.TestCase):
 
     def test_m08_does_not_clear_the_window_after_a_fallback(self):
         source = read("proggen/M08_ARDUINO.py")
-        calls = [l for l in source.splitlines() if "start_ARDUINO_program_cmd(CommandStr" in l and not l.lstrip().startswith("#")]
+        # calls = [l for l in source.splitlines() if "start_ARDUINO_program_cmd(CommandStr" in l and not l.lstrip().startswith("#")]  # v1.03 (entfallen)
+        calls = [l for l in source.splitlines() if "start_ARDUINO_program_cmd(CommandStr,arduino_type=Mode" in l and not l.lstrip().startswith("#")]  # v1.03
         self.assertEqual(len(calls), 2)
         for line in calls:
             self.assertIn('empty_text=(FastReason == "")', line)

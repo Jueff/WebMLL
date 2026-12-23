@@ -1,41 +1,19 @@
 {
-  "_Datei-Version": "1.17 (2026-12-20) - Lichtmaschinen_prop.json",
-  "_Hinweis": "devices (sortPriority = Reihenfolge der Kacheln auf der Startseite, die groesste Zahl zuerst; seit 1.14 Pro 50, Classic 40, PicoZero 30, MoLLi 20, Mini 10, Uno 5) = Eigenschaften aller LichtMaschinen-Produkte. Ein neues Produkt wird nur hier als weiterer Eintrag ergaenzt (die Startseite zeigt jeden Eintrag als eigene Kachel). Felder: key = eindeutiger Kurzname (auch Teil des Dateinamens des Startprogramms, wenn program fehlt), name = Anzeigename, platform = Plattform (AM328, ESP32, PICO), board = einzustellendes Board (Nano, ESP32, Pico), protocols = unterstuetzte Protokolle (DCC, Selectrix, LNet, CAN; leere Liste: kein Protokoll, dann ohne Protokollauswahl und ohne DCC/Selectrix/LNet Arduino), text = Kurztext der Kachel, program = Name des Startprogramms im Ordner Startprogramme (ohne .MLL_pgf), image = Bild im Ordner images (leer oder nicht gefunden: leere Flaeche), sortPriority = Reihenfolge im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), detect = Name des Regel-Sets in detectionRules, mit dem das Geraet am USB erkannt wird (zum Beispiel AM328, Uno, ESP32, Pico; Gross-/Kleinschreibung egal), leer: nicht erkennbar. platforms = Plattformen anderer MobaLedLib Geraete (keine LichtMaschinen), so wie das Geraet sie mit ~MLLINFO meldet und wie sie in den Firmware-Beschreibungen (.desc) stehen: platform, name = Anzeigename (Ueberschrift in der Firmware-Auswahl), text = Kurztext, image = Bild im Ordner images (fehlt es, zeigt die Geraeteauswahl keines), sortPriority = Reihenfolge der Gruppen im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), defaultDevice = key der LichtMaschine aus devices, die die Hardware Optionen fuer diese Plattform zeigen, solange im Blatt noch keine gewaehlt ist (nur, wenn ihr board zum Board des Blattes passt; sonst der erste Eintrag).",
+  "_Datei-Version": "1.19 (2026-12-22) - Lichtmaschinen_prop.json",
+  "_Hinweis": "devices (sortPriority = Reihenfolge der Kacheln auf der Startseite, die groesste Zahl zuerst; seit 1.14 Pro 50, Classic 40, PicoZero 30, MoLLi 20, Mini 10, Uno 5) = Eigenschaften aller LichtMaschinen-Produkte. Ein neues Produkt wird nur hier als weiterer Eintrag ergaenzt (die Startseite zeigt jeden Eintrag als eigene Kachel). Felder: key = eindeutiger Kurzname (auch Teil des Dateinamens des Startprogramms, wenn program fehlt), name = Anzeigename, platform = Plattform (AM328, ESP32, PICO), board = einzustellendes Board (Nano, ESP32, Pico), protocols = unterstuetzte Protokolle (DCC, Selectrix, LNet, CAN; leere Liste: kein Protokoll, dann ohne Protokollauswahl und ohne DCC/Selectrix/LNet Arduino), text = Kurztext der Kachel, program = Name des Startprogramms im Ordner Startprogramme (ohne .MLL_pgf), image = Bild im Ordner images (leer oder nicht gefunden: leere Flaeche), sortPriority = Reihenfolge im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), type = Art des Geraets (lichtmaschine; fehlt: lichtmaschine; andere Arten wie soundservo, s88gateway, zugzielanzeiger sind andere MobaLedLib Geraete ohne Kachel und ohne Auswahl im Menue der Hardware Optionen), identity = Kennung, mit der sich das Geraet auf ~MLLINFO meldet (type oder platform der Antwort, Gross-/Kleinschreibung egal; LichtMaschinen: LICHTMASCHINE; ein Nano mit LEDs_AutoProg antwortet nur auf #? und ist damit nicht ermittelbar). Bei anderen MobaLedLib Geraeten ist platform die Hardware (AM328, ESP32, PICO): die Geraeteauswahl bietet sie an, wenn sie dieselbe Hardware wie das gesuchte Geraet haben (der Anwender wird gefragt). platforms = die Hardware (AM328, ESP32, PICO): platform, name = Anzeigename (Ueberschrift in Menues und Firmware-Auswahl), text = Kurztext, image = Bild im Ordner images (fehlt es, zeigt die Geraeteauswahl keines), sortPriority = Reihenfolge der Gruppen im Menue der Hardware Optionen (hoechste Zahl zuerst, bei gleicher Zahl nach name; fehlt: 0), defaultDevice = key der LichtMaschine aus devices, die die Hardware Optionen fuer diese Plattform zeigen, solange im Blatt noch keine gewaehlt ist (nur, wenn ihr board zum Board des Blattes passt; sonst der erste Eintrag).",
+  "_Hinweis_detectionRules": "Erkennung eines seriellen Anschlusses aus den USB-Daten (headless/headless_usb_detect.py) nach den Regeln detectionRules der Plattformen. Die Regeln stehen bei der Plattform (platforms[].detectionRules); eine LichtMaschine (devices) wird erkannt, wenn die Regeln ihrer Plattform (devices.platform) zum Anschluss passen. Mehrere Plattformen koennen passen (zum Beispiel ein CH340 zu Uno und AM328): dann alle, nach priority. group = Name der Plattform, zu der diese Plattform gehoert (Gruppe im Menue der Hardware Optionen, Protokolle, erkannter Typ Nano/ESP32/Pico); ohne group gilt die Plattform selbst. Uno hat eigene Regeln (enger als AM328), gehoert aber zur Gruppe AM328. priority = Reihenfolge, wenn mehrere Sets passen (kleiner zuerst). filters = Liste von Filtern: ein Filter passt, wenn ALLE seine Felder passen; das Set passt, wenn EIN Filter passt. Felder: vid, pid = USB-Kennung hexadezimal (Text oder Liste); text = Teiltext in Beschreibung, Hersteller oder Produkt; hwid = Teiltext der Hardware-Kennung (Gross-/Kleinschreibung egal; bei einer Liste genuegt einer); not = Ausschluss (ein Filter oder eine Liste von Filtern mit denselben Feldern): der Filter passt nicht, wenn einer davon passt (zum Beispiel {\"vid\": \"1A86\", \"not\": {\"pid\": \"55D3\"}}: der CH343 ist kein Nano, auch ohne die Einstellung); s3 = true: der Filter oder der Chip gilt nur mit der Einstellung ESP32-S3 Unterstuetzung (experimentell) in den Programm Einstellungen (Spezialeinstellungen); ohne sie verhaelt sich die Erkennung wie vor dem ESP32-S3; weak = true: schwacher Filter, zaehlt nur fuer die Liste der Anschluesse einer LichtMaschine und nur, wenn keine Plattform mit einem normalen Filter passt. Ein Filter mit einem unbekannten Feld passt nie. Fehlt detectionRules oder ist die Datei fehlerhaft, gelten die eingebauten Regeln (Stand 5.60).",
   "devices": [
-    {"key": "Classic", "name": "LichtMaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "AM328", "sortPriority": 40},
-    {"key": "Mini", "name": "LichtMaschine Mini", "platform": "AM328", "board": "Nano", "protocols": [], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": "AM328", "sortPriority": 10},
-    {"key": "Pro", "name": "LichtMaschine Pro", "platform": "ESP32", "board": "ESP32", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "ESP32", "program": "Pro", "image": "ESP32_image.png", "detect": "ESP32", "sortPriority": 50},
-    {"key": "PicoZero", "name": "LichtMaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico", "sortPriority": 30},
-    {"key": "MoLLi", "name": "LichtMaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "MoLLi_image.png", "detect": "Pico", "sortPriority": 20},
-    {"key": "Uno", "name": "MobaledLib Zentrale auf Arduino Uno", "platform": "AM328", "board": "Uno", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Raspberry Pi Pico", "program": "", "image": "Uno_image.png", "detect": "UNO", "sortPriority": 5}
+    {"key": "Classic", "name": "LichtMaschine Classic", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "sortPriority": 40},
+    {"key": "Mini", "name": "LichtMaschine Mini", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "AM328", "board": "Nano", "protocols": [], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "sortPriority": 10},
+    {"key": "Pro", "name": "LichtMaschine Pro", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "ESP32", "board": "ESP32", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "ESP32", "program": "Pro", "image": "ESP32_image.png", "sortPriority": 50},
+    {"key": "PicoZero", "name": "LichtMaschine Pico Zero", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "sortPriority": 30},
+    {"key": "MoLLi", "name": "LichtMaschine MoLLi", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "MoLLi_image.png", "sortPriority": 20},
+    {"key": "Uno", "name": "MobaledLib Zentrale auf Arduino Uno", "type": "lichtmaschine", "identity": "LICHTMASCHINE", "platform": "Uno", "board": "Uno", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Raspberry Pi Pico", "program": "", "image": "Uno_image.png", "sortPriority": 5},
+    {"key": "MLL512V1", "name": "Sound/Servo", "type": "soundservo", "identity": "MLL512V1", "platform": "PICO", "text": "Sound- und Servomodul", "image": "SoundServo_image.jpg"},
+    {"key": "MLLS88GWV1", "name": "S88 Gateway", "type": "s88gateway", "identity": "MLLS88GWV1", "platform": "PICO", "text": "S88-Melder Gateway", "image": ""},
+    {"key": "ZZA", "name": "Zugzielanzeiger", "type": "zugzielanzeiger", "identity": "ZZA", "platform": "ESP32", "text": "ESP32-Displaysteuerung", "image": "ZZA_image.png"},
+    {"key": "SVP", "name": "Sicherungsverteiler PRO", "type": "sicherungsverteiler", "identity": "SVP", "platform": "AM328", "text": "ACS712-Strommessung mit Display (ATMEGA)", "image": "SVP_image.jpg"}
   ],
-  "detectionRules": {
-    "_Hinweis": "Erkennung eines seriellen Anschlusses aus den USB-Daten (headless/headless_usb_detect.py). Schluessel = Name eines Regel-Sets; devices.detect verweist darauf, die Plattform ist die der verweisenden Geraete (ein Set ohne Verweis gilt als Plattform, wenn es AM328, ESP32 oder PICO heisst). Mehrere Sets koennen passen (zum Beispiel ein CH340 zu Uno und AM328): dann alle, nach priority. priority = Reihenfolge, wenn mehrere Sets passen (kleiner zuerst). filters = Liste von Filtern: ein Filter passt, wenn ALLE seine Felder passen; das Set passt, wenn EIN Filter passt. Felder: vid, pid = USB-Kennung hexadezimal (Text oder Liste); text = Teiltext in Beschreibung, Hersteller oder Produkt; hwid = Teiltext der Hardware-Kennung (Gross-/Kleinschreibung egal; bei einer Liste genuegt einer); not = Ausschluss (ein Filter oder eine Liste von Filtern mit denselben Feldern): der Filter passt nicht, wenn einer davon passt (zum Beispiel {\"vid\": \"1A86\", \"not\": {\"pid\": \"55D3\"}}: der CH343 ist kein Nano, auch ohne die Einstellung); s3 = true: der Filter oder der Chip gilt nur mit der Einstellung ESP32-S3 Unterstuetzung (experimentell) in den Programm Einstellungen (Spezialeinstellungen); ohne sie verhaelt sich die Erkennung wie vor dem ESP32-S3; weak = true: schwacher Filter, zaehlt nur fuer die Liste der Anschluesse einer LichtMaschine und nur, wenn keine Plattform mit einem normalen Filter passt. Ein Filter mit einem unbekannten Feld passt nie. Fehlt detectionRules oder ist die Datei fehlerhaft, gelten die eingebauten Regeln (Stand 5.60).",
-    "PICO": {"priority": 1, "filters": [
-      {"vid": "2E8A"},
-      {"vid": "239A", "pid": "813D"},
-      {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}
-    ]},
-    "ESP32": {"priority": 2, "filters": [
-      {"vid": "10C4"},
-      {"text": ["CP210x", "CP2102 USB to UART"]},
-      {"vid": "303A", "s3": true},
-      {"vid": "1A86", "pid": "55D3", "s3": true}
-    ]},
-    "Uno": {"priority": 3, "filters": [
-      {"vid": ["2341", "2A03"], "pid": ["0043", "0001", "0243"]},
-      {"text": "Arduino Uno"},
-      {"vid": "1A86", "not": {"pid": "55D3"}},
-      {"text": ["CH340", "CH341"]},
-      {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
-    ]},
-    "AM328": {"priority": 4, "filters": [
-      {"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3"}},
-      {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
-      {"hwid": "VID:PID=0403:"},
-      {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
-    ]}
-  },
   "chips": {
     "_Hinweis": "Chip einer LichtMaschine Pro aus den USB-Daten (headless/headless_usb_detect.py chip_for_port, Filter wie bei detectionRules). Der Anwender waehlt immer LichtMaschine Pro; webMLL stellt die Build Optionen nach dem Chip des gewaehlten Anschlusses ein (ESP32S3_USB = ESP32-S3 am nativen USB-Anschluss, Serial ueber USB: PlatformIO-Umgebung esp32s3usb; ESP32S3 = ESP32-S3 am UART-Anschluss ueber eine USB-UART-Bruecke: Umgebung esp32s3; beide: Spalte ESP32S3 der Platform_Parameters). 1A86:55D3 (USB-UART-Bruecke CH343 am UART-Anschluss des ESP32-S3-DevKits) gilt als ESP32-S3 am UART-Anschluss, aus dem Regel-Set ESP32 ist er dann kein Nano. Ein Anschluss ohne Treffer (zum Beispiel ein CH340) laesst die Einstellung unveraendert.",
     "ESP32S3_USB": {"filters": [{"vid": "303A"}], "s3": true},
@@ -43,11 +21,29 @@
     "ESP32": {"filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]}
   },
   "platforms": [
-    {"platform": "AM328", "name": "ATMega", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Classic", "sortPriority": 30},
-    {"platform": "ESP32", "name": "ESP32", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Pro", "sortPriority": 50},
-    {"platform": "PICO", "name": "Raspberry Pico", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "PicoZero", "sortPriority": 40},
-    {"platform": "MLL512V1", "name": "Sound/Servo", "text": "Sound- und Servomodul", "image": "SoundServo_image.jpg"},
-    {"platform": "MLLS88GWV1", "name": "S88 Gateway", "text": "S88-Melder Gateway", "image": ""},
-    {"platform": "ZZA", "name": "Zugzielanzeiger", "text": "ESP32-Displaysteuerung", "image": "ZZA_image.png"}
+    {"platform": "AM328", "name": "ATMega", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Classic", "sortPriority": 30, "detectionRules": {"priority": 4, "filters": [
+        {"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3"}},
+        {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
+        {"hwid": "VID:PID=0403:"},
+        {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
+      ]}},
+    {"platform": "Uno", "name": "Arduino Uno", "group": "AM328", "detectionRules": {"priority": 3, "filters": [
+        {"vid": ["2341", "2A03"], "pid": ["0043", "0001", "0243"]},
+        {"text": "Arduino Uno"},
+        {"vid": "1A86", "not": {"pid": "55D3"}},
+        {"text": ["CH340", "CH341"]},
+        {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
+      ]}},
+    {"platform": "ESP32", "name": "ESP32", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Pro", "sortPriority": 50, "detectionRules": {"priority": 2, "filters": [
+        {"vid": "10C4"},
+        {"text": ["CP210x", "CP2102 USB to UART"]},
+        {"vid": "303A", "s3": true},
+        {"vid": "1A86", "pid": "55D3", "s3": true}
+      ]}},
+    {"platform": "PICO", "name": "Raspberry Pico", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "PicoZero", "sortPriority": 40, "detectionRules": {"priority": 1, "filters": [
+        {"vid": "2E8A"},
+        {"vid": "239A", "pid": "813D"},
+        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}
+      ]}}
   ]
 }

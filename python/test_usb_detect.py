@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-16) - test_usb_detect.py
+# Datei-Version: 1.06 (2026-12-21) - test_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_usb_detect.py
 # Path:           test_usb_detect.py
-# Version:        1.05
-# Last Update:    2026-12-16
+# Version:        1.06
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-21  Die Regeln detectionRules stehen bei der Plattform (platforms[].detectionRules, Lichtmaschinen_prop.json 1.18, headless_usb_detect 1.07); devices.detect entfaellt, devices.platform verweist auf die Plattform. Pruefungen der Datei angepasst. Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Neuer Test: der CH343 ist auch ohne die Einstellung ESP32-S3 Unterstuetzung kein Nano. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  ESP32-S3 am nativen USB (303A:1001) gilt als ESP32 (Regel-Set ESP32, LichtMaschine Pro, Chip ESP32S3), nicht mehr als schwacher Nano: gewollte Abweichung vom Excel-Programm; Filterfeld not (Ausschluss) und der CH343 (1A86:55D3) ist kein Nano. Zeilen mit '# v1.04'
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -38,11 +39,18 @@ def port(vid=None, pid=None, desc="", hwid="", manufacturer="", product="", devi
 
 
 def uno_set_exists():
-    """Gibt es in der echten Datei ein Regel-Set, auf das eine LichtMaschine mit board Uno verweist?"""  # v5.74
+    """Gibt es in der echten Datei ein Regel-Set (Plattform mit detectionRules), auf das eine LichtMaschine mit board Uno verweist?"""  # v5.74
     with open(os.path.join(ROOT, UD.RULES_FILE), encoding="utf-8") as fh:
         data = json.load(fh)
-    names = {k.lower() for k in UD.normalize_rules(data.get("detectionRules"))}
-    return any(str(d.get("detect", "")).lower() in names for d in data.get("devices", []) if str(d.get("board", "")).lower() == "uno" and d.get("detect"))
+    # names = {k.lower() for k in UD.normalize_rules(data.get("detectionRules"))}  # v1.06 (entfallen)
+    names = {k.lower() for k in UD.normalize_rules(platform_rules(data))}  # v1.06
+    # return any(str(d.get("detect", "")).lower() in names for d in data.get("devices", []) if str(d.get("board", "")).lower() == "uno" and d.get("detect"))  # v1.06 (entfallen)
+    return any(str(d.get("platform", "")).lower() in names for d in data.get("devices", []) if str(d.get("board", "")).lower() == "uno" and d.get("platform"))  # v1.06
+
+
+def platform_rules(data):  # v1.06
+    """detectionRules der Plattformen aus der Datei: {Plattform: Regeln}"""  # v1.06
+    return {p["platform"]: p["detectionRules"] for p in data.get("platforms", []) if isinstance(p.get("detectionRules"), dict)}  # v1.06
 
 
 def old_classify(comport):
@@ -90,16 +98,19 @@ class RuleTests(unittest.TestCase):
     def test_json_rules_contain_builtin_rules(self):
         with open(os.path.join(ROOT, UD.RULES_FILE), encoding="utf-8") as fh:
             data = json.load(fh)
-        rules = UD.normalize_rules(data["detectionRules"])
+        # rules = UD.normalize_rules(data["detectionRules"])  # v1.06 (entfallen)
+        rules = UD.normalize_rules(platform_rules(data))  # v1.06
         for name, ent in self.rules.items():                                         # die eingebauten Sets stehen mit denselben Filtern in der Datei
             self.assertEqual(rules[name]["filters"], ent["filters"], name)
 
-    def test_every_detect_has_rule_set(self):
+    def test_every_device_platform_has_rule_set(self):  # v1.06 (vorher test_every_detect_has_rule_set)
         with open(os.path.join(ROOT, UD.RULES_FILE), encoding="utf-8") as fh:
             data = json.load(fh)
-        names = {k.lower() for k in UD.normalize_rules(data["detectionRules"])}
-        missing = ["%s -> %s" % (d["key"], d["detect"]) for d in data["devices"] if d.get("detect") and d["detect"].lower() not in names]
-        self.assertEqual(missing, [], "devices.detect verweist auf ein Regel-Set, das in detectionRules fehlt")   # Pruefung der Datei
+        names = {k.lower() for k in UD.normalize_rules(platform_rules(data))}  # v1.06
+        missing = ["%s -> %s" % (d["key"], d.get("platform")) for d in data["devices"] if str(d.get("platform", "")).lower() not in names]  # v1.06
+        self.assertEqual(missing, [], "devices.platform verweist auf eine Plattform ohne detectionRules")   # Pruefung der Datei  # v1.06
+        self.assertNotIn("detectionRules", data, "die Regeln stehen bei den Plattformen")  # v1.06
+        self.assertEqual([d["key"] for d in data["devices"] if "detect" in d], [], "devices.detect entfaellt")  # v1.06
 
     def test_detect_links_devices_and_platforms(self):
         links = {"am328": [("Classic", "AM328"), ("Mini", "AM328")], "uno": [("Uno", "AM328")], "pico": [("PicoZero", "PICO")]}
@@ -274,11 +285,13 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(UD.load_rules(self.dir), UD.normalize_rules(UD.DEFAULT_RULES))
 
     def test_own_rules_and_reload_after_change(self):
-        self.write(json.dumps({"detectionRules": {"ESP32": {"priority": 1, "filters": [{"vid": "303A"}]}}}))
+        # self.write(json.dumps({"detectionRules": {"ESP32": {"priority": 1, "filters": [{"vid": "303A"}]}}}))  # v1.06 (entfallen)
+        self.write(json.dumps({"platforms": [{"platform": "ESP32", "detectionRules": {"priority": 1, "filters": [{"vid": "303A"}]}}]}))  # v1.06
         self.assertEqual(UD.platforms_for_port(SAMPLES[-1], base_dir=self.dir), ["ESP32"])
         self.assertEqual(UD.platforms_for_port(SAMPLES[0], base_dir=self.dir), [])     # nur die eigenen Regeln
         st = os.stat(self.path)
-        self.write(json.dumps({"detectionRules": {"AM328": {"filters": [{"vid": "1A86"}]}}}))
+        # self.write(json.dumps({"detectionRules": {"AM328": {"filters": [{"vid": "1A86"}]}}}))  # v1.06 (entfallen)
+        self.write(json.dumps({"platforms": [{"platform": "AM328", "detectionRules": {"filters": [{"vid": "1A86"}]}}]}))  # v1.06
         os.utime(self.path, (st.st_atime, st.st_mtime + 5))                           # neuere Datei
         self.assertEqual(UD.platforms_for_port(SAMPLES[0], base_dir=self.dir), ["AM328"])
 

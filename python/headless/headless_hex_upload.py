@@ -1,14 +1,15 @@
-# Datei-Version: 1.01 (2026-11-03) - headless_hex_upload.py
+# Datei-Version: 1.02 (2026-12-21) - headless_hex_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_hex_upload.py
 # Path:           headless/headless_hex_upload.py
-# Version:        1.01
-# Last Update:    2026-11-03
-# Author:         Harold Linke
+# Version:        1.02
+# Last Update:    2026-12-21
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-11-03  Neu: fertige .hex-Datei der Programme fuer den rechten Arduino (DCC, Selectrix, LNet) mit PlatformIO hochladen, ohne die Quelldateien zu uebersetzen
 #   1.01  2026-11-03  Die Datei wird von einem Vorab-Skript (extra_scripts) in den Build-Ordner kopiert: PlatformIO leerte den Ordner und die vorher kopierte firmware.hex fehlte (Source firmware.hex not found, needed by target nobuild)
+#   1.02  2026-12-21  Eigene Programme für einen Nano (Reiter Sicherungsverteiler PRO): ini_text nimmt lib_deps, prepare_source_project legt ein Projekt aus Quelldateien an, build_command übersetzt und lädt hoch (dieselbe platformio.ini, dieselben Platinen wie beim Hochladen der fertigen Dateien). Zeilen mit '# v1.02'
 # ----------------------------------------------------------------------------------------------
 """Fertige Programme (.hex) fuer den rechten Arduino mit PlatformIO hochladen.
 
@@ -59,6 +60,11 @@ for name in os.listdir(dst_dir):
 shutil.copyfile(src, os.path.join(dst_dir, "firmware.hex"))
 print("webMobaLedLib: " + src + " -> " + os.path.join(dst_dir, "firmware.hex"))
 """
+
+
+def env_name(environment, tag='') -> str:  # v1.02
+    """Name des Abschnitts [env:...]: die Umgebung, mit tag dahinter (nano_new_<tag>). PlatformIO legt Bibliotheken und Build je Umgebungsname ab (mit der Einstellung PLATFORMIO_WORKSPACE_DIR für alle Projekte im selben Ordner): ein eigenes Programm bekommt einen eigenen Namen und stört die Bibliotheken des Programm Generators (nano_new) nicht."""  # v1.02
+    return "%s_%s" % (environment, tag) if tag else environment  # v1.02
 
 
 def hex_file_name(ino_name) -> str:
@@ -115,13 +121,16 @@ def find_hex(ino_name, dirs) -> str:
     return ""
 
 
-def project_dir(base=None) -> str:
+# def project_dir(base=None) -> str:  # v1.02 (entfallen)
+def project_dir(base=None, name=PROJECT_NAME) -> str:  # v1.02
     """Ordner des kleinen Hilfsprojekts (Ordner fuer temporaere Dateien des Betriebssystems; bleibt zwischen den Aufrufen stehen, damit PlatformIO nichts neu anlegen muss)"""
-    return os.path.join(base if base is not None else tempfile.gettempdir(), PROJECT_NAME)
+    # return os.path.join(base if base is not None else tempfile.gettempdir(), PROJECT_NAME)  # v1.02 (entfallen)
+    return os.path.join(base if base is not None else tempfile.gettempdir(), name)  # v1.02
 
 
 # def ini_text(environment, boards_dir=None) -> str:  # v1.01 (entfallen)
-def ini_text(environment, boards_dir=None, hex_path=None) -> str:  # v1.01
+# def ini_text(environment, boards_dir=None, hex_path=None) -> str:  # v1.01  # v1.02 (entfallen)
+def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -> str:  # v1.02
     """Inhalt der platformio.ini des Hilfsprojekts: eine Umgebung mit der Platine der Auswahl; upload_flags wie in der platformio.ini des Programms (-u -V); boards_dir nur,
     wenn die eigene Platine nano_full gebraucht wird"""
     board = BOARDS.get(environment, BOARDS[DEFAULT_ENV])
@@ -130,9 +139,11 @@ def ini_text(environment, boards_dir=None, hex_path=None) -> str:  # v1.01
     if boards_dir:
         lines.append("boards_dir = " + str(boards_dir).replace("\\", "/"))
     # lines += ["", "[env:%s]" % environment, "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V", ""]  # v1.01 (entfallen)
-    lines += ["", "[env:%s]" % environment, "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01
+    lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag
     if hex_path:                                                                                    # die Datei kopiert das Vorab-Skript (PRE_SCRIPT) nach dem Aufraeumen des Build-Ordners  # v1.01
         lines += ["extra_scripts = pre:" + PRE_SCRIPT_NAME, "custom_hex_file = " + str(hex_path).replace("\\", "/")]  # v1.01
+    if lib_deps:  # v1.02: Bibliotheken des Programms (PlatformIO lädt sie beim ersten Übersetzen)
+        lines += ["lib_deps ="] + ["    " + str(dep) for dep in lib_deps]  # v1.02
     lines.append("")  # v1.01
     return "\n".join(lines)
 
@@ -166,3 +177,27 @@ def command(environment, root, port) -> str:
     """Der Befehl: pio run -d "<Projekt>" -e <Umgebung> -t nobuild -t upload --upload-port <Anschluss> (nobuild: es wird nichts uebersetzt, die vorhandene firmware.hex wird hochgeladen)"""
     environment = environment if environment in BOARDS else DEFAULT_ENV
     return 'pio run -d "%s" -e %s -t nobuild -t upload --upload-port %s' % (str(root).replace("\\", "/"), environment, port)
+
+
+def prepare_source_project(name, source_dir, generated, environment, lib_deps=(), boards_dir=None, base=None, tag='') -> str:  # v1.02
+    """Projekt aus Quelldateien anlegen: der Inhalt von source_dir wird nach <Projekt>/src kopiert (ein früherer Stand wird vorher gelöscht), generated ({Dateiname: Text}) kommt
+    dazu und überschreibt gleichnamige Dateien, platformio.ini nennt Platine und lib_deps. Rückgabe: der Projektordner (temporärer Ordner des Betriebssystems, Name name)."""  # v1.02
+    import shutil  # v1.02
+    environment = environment if environment in BOARDS else DEFAULT_ENV  # v1.02
+    root = project_dir(base, name)  # v1.02
+    src = os.path.join(root, "src")  # v1.02
+    shutil.rmtree(src, ignore_errors=True)  # v1.02
+    shutil.copytree(source_dir, src)  # v1.02
+    for file_name, content in (generated or {}).items():  # v1.02
+        with open(os.path.join(src, file_name), "w", encoding="utf-8", newline="\n") as fh:  # v1.02
+            fh.write(content)  # v1.02
+    with open(os.path.join(root, "platformio.ini"), "w", encoding="utf-8", newline="\n") as fh:  # v1.02
+        fh.write(ini_text(environment, boards_dir, None, lib_deps, tag))  # v1.02
+    return root  # v1.02
+
+
+def build_command(environment, root, port, tag='') -> str:  # v1.02
+    """Der Befehl: pio run -d "<Projekt>" -e <Umgebung> -t upload --upload-port <Anschluss> (übersetzt und lädt hoch)"""  # v1.02
+    environment = environment if environment in BOARDS else DEFAULT_ENV  # v1.02
+    return 'pio run -d "%s" -e %s -t upload --upload-port %s' % (str(root).replace("\\", "/"), env_name(environment, tag), port)  # v1.02
+

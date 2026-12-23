@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-17) - headless_usb_detect.py
+# Datei-Version: 1.07 (2026-12-21) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.06
-# Last Update:    2026-12-17
+# Version:        1.07
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
 #   1.06  2026-12-17  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Die Ausschluesse mit s3 (303A) bleiben an die Einstellung gebunden (match_filter unveraendert). Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Neu: display_name(chip): Anzeigename der LichtMaschine aus dem Chip (ESP32S3 und ESP32S3_USB -> Pro-S3, ESP32 -> Pro), ANZEIGENAME-Tabelle. Zeilen mit '# v1.05'
 #   1.04  2026-12-14  Neues Filterfeld not (Ausschluss): ein Filter passt nicht, wenn die Felder von not (Filter oder Liste von Filtern) passen. Nano und Uno schliessen den CH343 (1A86:55D3) aus, die schwachen Filter den ESP32-S3 (303A). Neu: Chip einer LichtMaschine Pro (csv/Lichtmaschinen_prop.json, Liste chips): chip_for_port, chip_for_device, load_chips; der ESP32-S3 (303A) gehoert zum Regel-Set ESP32 (LichtMaschine Pro); set_verified_chip/apply_verified: mit esptool bestaetigter Chip eines Anschlusses (Vorrang vor der USB-Kennung, ausser beim nativen USB 303A); s3_enabled/S3_PROVIDER: Einstellung ESP32-S3 Unterstuetzung (experimentell): Filter, Ausschluesse und Chips mit "s3": true gelten nur bei eingeschalteter Einstellung. Zeilen mit '# v1.04'
@@ -25,7 +26,8 @@
 
 Die USB-Kennung bestimmt nur die Plattform (AM328, ESP32, PICO), nicht das genaue Geraet: Uno und Nano, Original und Clone haben dieselben USB-Chips.
 
-Regeln (csv/Lichtmaschinen_prop.json, Liste detectionRules, Schluessel = Name eines Regel-Sets; devices.detect verweist darauf (v1.02), Gross-/Kleinschreibung egal):
+Regeln (csv/Lichtmaschinen_prop.json, platforms[].detectionRules; der Name der Plattform ist der Name des Regel-Sets, devices.platform verweist darauf (v1.07), Gross-/Kleinschreibung egal;
+group der Plattform = Plattform, zu der sie gehoert, zum Beispiel Uno -> AM328):
   priority  Reihenfolge, wenn mehrere Sets passen (kleiner zuerst)
   filters   Liste von Filtern. Ein Filter passt, wenn ALLE seine Felder passen; die Plattform passt, wenn EIN Filter passt.
             vid, pid  USB-Kennung hexadezimal ("2E8A") oder Liste davon
@@ -38,7 +40,7 @@ Ein Filter ohne bekanntes Feld oder mit einem unbekannten Feld passt nie.
 
 Aufbau:
   rule_sets_for_port(port, weak=False)   passende Regel-Sets, nach priority sortiert (v1.02)
-  devices_for_port(port, weak=False)     LichtMaschinen (devices.key), deren detect auf ein passendes Set verweist (v1.02)
+  devices_for_port(port, weak=False)     LichtMaschinen (devices.key), deren platform auf ein passendes Set verweist (v1.02, v1.07)
   platforms_for_port(port, weak=False)   passende Plattformen, nach priority sortiert ([] wenn keine)
   platform_for_port(port, weak=False)    erste passende Plattform oder ''
   legacy_type(platform)                  bisheriger Typname: 'Nano' (AM328), 'ESP32', 'Pico'
@@ -90,7 +92,7 @@ DEFAULT_CHIPS = {"ESP32S3_USB": {"filters": [{"vid": "303A"}], "s3": True},  # v
                  "ESP32": {"filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]}}  # v1.04
 
 # _cache = {"path": None, "mtime": None, "rules": None}  # v1.02 (entfallen)
-_cache = {"path": None, "mtime": None, "rules": None, "links": None}  # v1.02: links = Set (klein) -> [(key, Plattform)] aus devices.detect
+_cache = {"path": None, "mtime": None, "rules": None, "links": None}  # v1.02: links = Set (klein) -> [(key, Plattform)] aus devices.platform (v1.07; vorher devices.detect)
 
 
 def _base_dir():
@@ -131,7 +133,7 @@ def normalize_rules(raw):
 
 
 def load_rules(base_dir=None):
-    """detectionRules aus csv/Lichtmaschinen_prop.json (neu gelesen, wenn sich die Datei aendert). Fehlt die Liste oder ist die Datei fehlerhaft: DEFAULT_RULES."""
+    """detectionRules der Plattformen aus csv/Lichtmaschinen_prop.json (neu gelesen, wenn sich die Datei aendert). Fehlen sie oder ist die Datei fehlerhaft: DEFAULT_RULES."""  # v1.07
     path = os.path.join(base_dir or _base_dir(), RULES_FILE)
     try:
         mtime = os.path.getmtime(path)
@@ -144,12 +146,18 @@ def load_rules(base_dir=None):
     try:
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        rules = normalize_rules(data.get("detectionRules")) or None
-        for d in data.get("devices", []) or []:  # v1.02: Verweise devices.detect -> Regel-Set
-            if isinstance(d, dict) and str(d.get("detect", "") or "").strip() and d.get("key"):  # v1.02
-                links.setdefault(str(d["detect"]).strip().lower(), []).append((str(d["key"]), str(d.get("platform", "") or "").strip().upper()))  # v1.02
+        # rules = normalize_rules(data.get("detectionRules")) or None  # v1.07 (entfallen)
+        plats = [p for p in (data.get("platforms") or []) if isinstance(p, dict) and str(p.get("platform", "") or "").strip()]  # v1.07: die Regeln stehen bei der Plattform
+        rules = normalize_rules({str(p["platform"]).strip(): p["detectionRules"] for p in plats if isinstance(p.get("detectionRules"), dict)}) or None  # v1.07
+        groups = {str(p["platform"]).strip().lower(): (str(p.get("group", "") or "").strip() or str(p["platform"]).strip()).upper() for p in plats}  # v1.07: Gruppe der Plattform (Uno -> AM328)
+        for d in data.get("devices", []) or []:  # v1.02: Verweise devices.platform -> Regel-Set (Plattform)  # v1.07
+            # if isinstance(d, dict) and str(d.get("detect", "") or "").strip() and d.get("key"):  # v1.02 (entfallen)  # v1.07 (entfallen)
+            #     links.setdefault(str(d["detect"]).strip().lower(), []).append((str(d["key"]), str(d.get("platform", "") or "").strip().upper()))  # v1.02 (entfallen)  # v1.07 (entfallen)
+            plat = str(d.get("platform", "") or "").strip() if isinstance(d, dict) else ""  # v1.07
+            if plat and d.get("key") and str(d.get("type", "lichtmaschine") or "lichtmaschine").lower() == "lichtmaschine":  # v1.07: nur LichtMaschinen werden am USB erkannt
+                links.setdefault(plat.lower(), []).append((str(d["key"]), groups.get(plat.lower(), plat.upper())))  # v1.07: Plattform des Geraets = Gruppe seiner Plattform
         if rules is None:
-            logger.info("%s: keine detectionRules, eingebaute Regeln benutzt", RULES_FILE)
+            logger.info("%s: keine detectionRules der Plattformen, eingebaute Regeln benutzt", RULES_FILE)  # v1.07
     except Exception:                                                  # noqa: BLE001
         logger.warning("%s nicht gelesen (detectionRules), eingebaute Regeln benutzt", RULES_FILE, exc_info=True)
     if rules is None:
@@ -160,7 +168,7 @@ def load_rules(base_dir=None):
 
 
 def load_links(base_dir=None):  # v1.02
-    """Verweise aus devices.detect: {Name des Sets (klein): [(key, Plattform)]} (zusammen mit den Regeln gelesen)"""  # v1.02
+    """Verweise aus devices.platform: {Name des Sets = der Plattform (klein): [(key, Gruppe der Plattform)]} (zusammen mit den Regeln gelesen)"""  # v1.02  # v1.07
     load_rules(base_dir)  # v1.02
     return _cache["links"] or {}  # v1.02
 
@@ -216,7 +224,7 @@ def rule_sets_for_port(port, weak=False, rules=None, base_dir=None):  # v1.02 (I
 
 
 def devices_for_port(port, weak=False, rules=None, base_dir=None, links=None):  # v1.02
-    """LichtMaschinen (devices.key), deren detect auf ein passendes Regel-Set verweist; Reihenfolge nach priority der Sets"""  # v1.02  # v5.74
+    """LichtMaschinen (devices.key), deren platform auf ein passendes Regel-Set verweist; Reihenfolge nach priority der Sets"""  # v1.02  # v5.74  # v1.07
     links = links if links is not None else load_links(base_dir)  # v1.02
     out = []  # v1.02
     for s in rule_sets_for_port(port, weak=weak, rules=rules, base_dir=base_dir):  # v1.02
@@ -227,7 +235,7 @@ def devices_for_port(port, weak=False, rules=None, base_dir=None, links=None):  
 
 
 def platforms_for_port(port, weak=False, rules=None, base_dir=None, links=None):  # v1.02: ueber devices.detect
-    """Plattformen der passenden Regel-Sets, nach priority sortiert: die Plattformen der LichtMaschinen, deren detect auf das Set verweist; ein Set ohne Verweis gilt als
+    """Plattformen der passenden Regel-Sets, nach priority sortiert: die Gruppen der Plattformen der LichtMaschinen, deren platform auf das Set verweist (Uno: AM328); ein Set ohne Verweis gilt als
     Plattform, wenn es so heisst (AM328, ESP32, PICO). weak=True: ohne normalen Treffer zaehlen auch schwache Filter."""  # v1.02
     links = links if links is not None else load_links(base_dir)  # v1.02
     out = []  # v1.02
