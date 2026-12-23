@@ -1,8 +1,8 @@
-# Datei-Version: 6.58 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.59 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.58
+# Version:        6.59
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -619,6 +619,8 @@
 #                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
 #   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
 #                     Nur VERSION und REQUIRED_FILES.
+#   6.59  2026-12-23  PR 292: Geraeteauswahl mit einer generischen Regel (web_device_rules 1.00, web_form_comport 1.63, web_startpage 1.21, M07_COM_Port_New 1.37, M08_ARDUINO 1.61).
+#                     Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1085,6 +1087,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/timeline_editor.py": "1.11", "_web/web_pattgen.py": "1.29", "_web/web_timeline.py": "1.16", "headless/headless_pattern_test.py": "1.01",  # v6.57 (Pull Request 291)
     "_web/web_zugziel.py": "1.01", "headless/headless_zugziel.py": "1.01",  # v6.57 (Pull Request 289)
     "_web/web_serial.py": "1.48", "headless/headless_esp32_ota.py": "1.24",  # v6.58 (Issue 245, OTA-Wiederholung)
+    "_web/web_form_comport.py": "1.63", "_web/web_device_rules.py": "1.00", "_web/web_startpage.py": "1.21", "proggen/M07_COM_Port_New.py": "1.37", "proggen/M08_ARDUINO.py": "1.61",  # v6.59 (PR 292, Geräteauswahl)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2531,7 +2534,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.55 (2026-12-23)"  # v6.55  # v6.56 (entfallen)
 # VERSION = "6.56 (2026-12-23)"  # v6.56  # v6.57 (entfallen)
 # VERSION = "6.57 (2026-12-23)"  # v6.57  # v6.58 (entfallen)
-VERSION = "6.58 (2026-12-23)"  # v6.58
+# VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
+VERSION = "6.59 (2026-12-23)"  # v6.59
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

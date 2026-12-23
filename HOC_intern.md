@@ -1,5 +1,5 @@
-Datei-Version: 1.258 (2026-12-23) - HOC_intern.md
-Stand: Version 6.58
+Datei-Version: 1.259 (2026-12-23) - HOC_intern.md
+Stand: Version 6.59
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,40 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.59 (2026-12-23): Neue Geräteauswahl (PR 292 von Jueff)
+
+**Eine generische Regel.** Die Auswahl hatte Sonderfälle je Gerät (LichtMaschine, Pico-Firmware, Zugzielanzeiger) und fragte jeden Anschluss mehrfach ab. Jetzt entscheidet `web_device_rules.evaluate_port` je Anschluss, ob er in der Liste steht, ob er wählbar ist und ob eine Sicherheitsabfrage folgt. Maßgeblich sind das gesuchte Gerät (`key`), das Kontrollkästchen „Unbekannte Ports anzeigen“, der gespeicherte Anschluss (gilt immer) und die Schalter `allowIdentityChange` und `allowDeviceKeyChange`. Sound/Servo, S88 Gateway und Zugzielanzeiger stehen als `devices` in `Lichtmaschinen_prop.json`.
+
+**Abfrage.** Die Geräteliste fragt nur `~MLLINFO`, einen Nano nur mit `#?`. Der Nano blinkt mit 50 Baud ohne DTR-Puls. Die Bootloader-Abfrage (Reset) läuft erst bei OK.
+
+**Identitätswechsel.** Eine bestätigte Wahl eines anderen MobaLedLib-Geräts sperrt beim Hochladen nicht noch einmal.
+
+**Bei der Übernahme geändert (M07_COM_Port_New 1.37):**
+- Die Frist von 100 ms für die Antwort des Nano gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Öffnen kurz selbst, der Nano startet neu und antwortet erst nach dem Bootloader. Dort gelten wieder 1,5 s wie bisher.
+- Die Bestätigung gilt nur, solange das Blatt dasselbe Board hat.
+
+Geprüft: 132 Testdateien im Cloud-Container, 3 schlagen dort wie bisher fehl (englische Texte, tkinter). Die Auswahl lief im Browser unter Linux mit sechs nachgebildeten Geräten (Nano, ESP32, Pico, Servo, Zugzielanzeiger, unbekannt): Liste, „Unbekannte Ports anzeigen“, Umstellen auf ESP32, Sicherheitsabfrage und `~MLLIDENT`. Nicht geprüft: echte Hardware, Windows, macOS.
+
+Für das nächste Release in die Checkliste:
+- Nano, Windows und Raspberry Pi/Linux: Geräteauswahl öffnen. Der Nano steht mit Typ und Version in der Liste und blinkt. Unter Windows startet er dabei nicht neu.
+- Nano, OK: Der Bootloader wird erst jetzt geprüft, das Ergebnis steht im Protokoll, das Hochladen gelingt.
+- ESP32 und Pico: Das Gerät steht mit Typ und Version in der Liste, die LEDs des gewählten Geräts blinken.
+- „Unbekannte Ports anzeigen“: Geräte anderer Hardware erscheinen in ihrer Gruppe. Bei OK fragt das Programm nach dem Gerät und stellt das Blatt um.
+- Sound/Servo-Modul bei Blatt Pico oder Zugzielanzeiger bei Blatt ESP32 wählen: Die Sicherheitsabfrage nennt das gesuchte Gerät, danach folgt keine zweite Sperre „Gerätetyp passt nicht zum Blatt“.
+- „Pico Firmware installieren“: Pico-Geräte stehen in der Liste, das gewählte blinkt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_device_rules.py` | 1.00 | neu, die Regel der Geräteauswahl |
+| `_web/web_form_comport.py` | 1.63 | `SelectDevice`, Bootloader-Abfrage erst bei OK, Bild und Blinken nach dem gewählten Gerät |
+| `_web/web_startpage.py` | 1.21 | `load_devices`, `device_for_identity`, `hardware_platform_of` |
+| `proggen/M07_COM_Port_New.py` | 1.37 | schonende Abfrage; Frist je Betriebssystem, Bestätigung je Board |
+| `proggen/M08_ARDUINO.py` | 1.61 | bestätigter Identitätswechsel sperrt nicht noch einmal |
+| `csv/Lichtmaschinen_prop.json` | 1.18 | andere Geräte als `devices` |
+| `csv/Web_Languages.csv` | – | 1 neuer Text in 7 Sprachen |
+| Tests | – | neu: `test_geraete_auswahl.py`, `test_geraete_identity.py`, `test_geraetesuche_info.py` 1.01; angepasst: `test_geraetetyp.py` 1.03, `test_hardware_type.py` 1.08, `test_pico_device_dialog.py` 1.05, `test_hardware_dialog.py`, `test_firmware_local_zip.py` |
+| `webmobaledlib.py` | 6.59 | VERSION, REQUIRED_FILES, History |
 
 ## 6.58 (2026-12-23): WLAN und OTA für V4.0.1 (Issue 245, zurückgestellte Punkte aus der Pi-Analyse)
 

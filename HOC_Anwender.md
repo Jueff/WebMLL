@@ -1,9 +1,19 @@
-Datei-Version: 1.258 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.58
+Datei-Version: 1.259 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.59
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.59 (2026-12-23): Neue Geräteauswahl
+
+Neue Funktionen:
+- Die Geräteauswahl zeigt zuerst die Geräte, die zum Blatt passen.
+- Mit „Unbekannte Ports anzeigen“ erscheinen auch Geräte anderer Typen. Sie lassen sich nach einer Rückfrage verwenden.
+- Unter Windows startet der Nano bei der Suche nicht mehr neu, und die Suche ist schneller.
+
+Korrekturen:
+- Die Meldung „Gerätetyp passt nicht zum Blatt“ erscheint nicht mehr, wenn das Gerät in der Geräteauswahl schon bestätigt wurde.
 
 ## Version 6.58 (2026-12-23): WLAN-Verbindung und Hochladen über WLAN
 

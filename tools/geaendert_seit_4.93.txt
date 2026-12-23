@@ -463,3 +463,7 @@ python/test_timeline_delete_main.py
 python/test_timeline_import_loading.py
 python/test_zugziel_toolbar.py
 python/test_wlan_verlust.py
+python/_web/web_device_rules.py
+python/test_geraete_auswahl.py
+python/test_geraete_identity.py
+python/test_geraetesuche_info.py
