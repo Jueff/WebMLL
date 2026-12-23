@@ -1,12 +1,13 @@
-# Datei-Version: 1.100 (2026-12-20) - web_form_options.py
+# Datei-Version: 1.101 (2026-12-21) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.100
-# Last Update:    2026-12-20
+# Version:        1.101
+# Last Update:    2026-12-21
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.101 2026-12-21  Die Erkennung haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18, devices.detect entfaellt): device_groups gruppiert nach der Gruppe der Plattform (Uno gehoert zur Gruppe AM328, die Menuegruppen bleiben wie vorher), detect_sets_for_main liefert die Plattformen der LichtMaschinen mit dem Haupttyp. Zeilen mit '# v1.101'
 #   1.100 2026-12-20  Knopf Erkennen (Board und USB Port erkennen): ein Uno bleibt immer ein Uno, auch bei 57600 Baud. Knopf Suchen trennt vorher eine bestehende Verbindung (Bootloader wird sonst nicht abgefragt). Gemeinsame Funktion _web_disconnect. Zeilen mit '# v1.100'
 #   1.99  2026-12-17  Version 6.39: Fenster Erweiterungen: die Zusatzhardware (zum Beispiel IR-Empfänger) wird uebersetzt; Namen und Beschreibungen der bekannten Erweiterungen stehen jetzt im Katalog. Zeilen mit '# v1.99'
 #   1.98  2026-12-16  Neu: device_list (alle Eintraege von device_groups als flache Liste) und store_sheet_device (key der LichtMaschine im Blatt speichern), fuer die Geraeteauswahl (web_form_comport 1.61); device_entry und der Wechsel des Haupttyps nutzen sie. Zeilen mit '# v1.98'
@@ -256,11 +257,14 @@ def device_groups(base_dir=None):  # v1.80
     from _web import web_startpage as SP  # v1.80
     base = base_dir or SP._own_base_dir()  # v1.80
     groups = {}  # v1.80: Plattform -> Eintraege
+    gmap = SP.group_map(base)  # v1.101: Plattform (klein) -> Gruppe (Uno -> AM328)
     prio = {}  # v1.83: key -> sortPriority der Lichtmaschine
     for m in SP.load_machines(base):  # v1.80
         main = BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower())  # v1.80
         if main:  # v1.80
-            groups.setdefault(str(m.get("platform", "")).strip() or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80
+            # groups.setdefault(str(m.get("platform", "")).strip() or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80  # v1.101 (entfallen)
+            plat_ = str(m.get("platform", "")).strip()  # v1.101
+            groups.setdefault(gmap.get(plat_.lower(), plat_) or "?", []).append((m["key"], tr(m["name"]), main))  # v1.80  # v1.101: Gruppe der Plattform
             prio[m["key"]] = SP.sort_priority(m.get("sortPriority"))  # v1.83
     if not any(main == "Uno" for items in groups.values() for _k, _n, main in items):  # v1.80
         groups.setdefault("AM328", []).append(UNO_DEVICE)  # v1.80
@@ -313,10 +317,12 @@ def sheet_device(groups, main_type, stored_key, defaults=()):  # v1.80  # v1.81:
 
 
 def detect_sets_for_main(main_type, base_dir=None):  # v1.88
-    """Regel-Sets (devices.detect, klein) der LichtMaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine einen Verweis hat"""  # v1.88  # v5.74
+    """Regel-Sets (Plattformen devices.platform, klein) der LichtMaschinen mit diesem Haupttyp (Classic, Uno, Pro, Pico), zum Beispiel {'uno'}; leer, wenn keine eine Plattform hat"""  # v1.88  # v5.74  # v1.101
     from _web import web_startpage as SP  # v1.88
-    return {str(m.get("detect", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88
-            if str(m.get("detect", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88
+    # return {str(m.get("detect", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88  # v1.101 (entfallen)
+    #         if str(m.get("detect", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88  # v1.101 (entfallen)
+    return {str(m.get("platform", "")).strip().lower() for m in SP.load_machines(base_dir or SP._own_base_dir())  # v1.88  # v1.101: Plattform statt detect
+            if str(m.get("platform", "")).strip() and BOARD_MAIN_TYPE.get(str(m.get("board", "")).strip().lower()) == main_type}  # v1.88  # v1.101
 
 
 def sheet_device_key(board_typ, buildopt, stored_key, M02):  # v1.85

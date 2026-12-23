@@ -1,9 +1,16 @@
-Datei-Version: 1.259 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.59
+Datei-Version: 1.260 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.60
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.60 (2026-12-23): Sicherungsverteiler PRO
+
+Neue Funktionen:
+- Neuer Reiter „Sicherungsverteiler PRO“: Namen, Grenzwerte und Farben einstellen und mit „Setup übertragen“ auf den Arduino Nano laden. Er erscheint, wenn in den Programm Einstellungen „Sicherungsverteiler PRO anzeigen“ gesetzt ist.
+- Sicherungsverteiler PRO: Auf Wunsch lässt sich das Display mit den Tasten um 180 Grad drehen.
+- Sicherungsverteiler PRO: Auf Wunsch geht das Display nach einer Minute dunkel.
 
 ## Version 6.59 (2026-12-23): Neue Geräteauswahl
 

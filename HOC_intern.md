@@ -1,5 +1,5 @@
-Datei-Version: 1.259 (2026-12-23) - HOC_intern.md
-Stand: Version 6.59
+Datei-Version: 1.260 (2026-12-23) - HOC_intern.md
+Stand: Version 6.60
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,46 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.60 (2026-12-23): Sicherungsverteiler PRO (PR 293 von Jueff)
+
+**Reiter Sicherungsverteiler PRO.** Neuer Reiter, Einstellung `ShowSicherungsverteilerPro`, Vorgabe aus. ACS712-Strommessung mit Display auf einem Arduino Nano: Namen, Grenzen und Farben eingeben, „Setup übertragen“ erzeugt Name.h, Colors.h und Settings.h, übersetzt die Firmware und lädt sie hoch. Die Oberfläche steht in `_web/web_sicherungsverteiler.py`, die Daten in `headless/headless_sicherungsverteiler.py`. Geräteauswahl, Build und Fenster „Kompilieren und Hochladen“ sind dieselben wie beim Programm Generator (`M08_ARDUINO.Compile_and_Upload_Source_Project`). Wählbar sind das Drehen des Displays mit den Tasten und ein Bildschirmschoner.
+
+**Erkennungsregeln bei den Plattformen.** `detectionRules` stehen in `csv/Lichtmaschinen_prop.json` jetzt je Plattform, `devices.detect` entfällt. `platforms.group` ordnet Uno der Gruppe AM328 zu. Das betrifft die Erkennung aller Geräte.
+
+Bei der Übernahme: Zeilenmarken in `webmobaledlib.py` von v6.55 auf v6.60 geändert, zwei Testdateien neu nummeriert.
+
+Der Flash des Nano ist laut Jueff fast voll: 29688 bis 30210 von 30720 Bytes. Jueff hat den Stand am Gerät getestet.
+
+Geprüft: 134 Testdateien im Cloud-Container, 3 schlagen dort wie bisher fehl (englische Texte, tkinter). Die Firmware des Sicherungsverteilers wurde in drei Varianten für den Nano (alter Bootloader) gebaut: 28700, 29686 und 30208 von 30720 Bytes. Reiter, Gerätewahl und Sicherheitsabfrage liefen im Browser mit nachgebildeten Geräten. Nicht geprüft: Hochladen, echte Hardware, Windows, macOS.
+
+Für das nächste Release in die Checkliste:
+- Programm Einstellungen: „Sicherungsverteiler PRO anzeigen“ setzen. Der Reiter erscheint, ohne Haken verschwindet er.
+- Setup übertragen: Namen und Grenzen eintragen, übertragen, den Nano wählen. Danach zeigt das Display die Namen.
+- Nano mit LichtMaschine in dieser Geräteauswahl wählen: Vor dem Überschreiben kommt eine Sicherheitsabfrage.
+- Zeile 2 leer lassen: Regenbogen auf den LEDs, unten im Display läuft die Farbanimation.
+- Display mit den Tasten drehen: Das Bild dreht sich, sitzt nicht versetzt und behält die Lage nach dem Ausschalten.
+- Bildschirmschoner: Nach einer Minute ist das Display dunkel. Eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 wecken es.
+- Farbe nach Netzteil: wenig Last mit 5 V grün, mit 12 V blau.
+- Nano, Uno, ESP32 und Pico: Jedes Gerät wird nach dem Umbau der Erkennungsregeln noch richtig erkannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_sicherungsverteiler.py` | 1.00 | neu, der Reiter |
+| `headless/headless_sicherungsverteiler.py` | 1.04 | neu, Einstellungen und Kopfdateien |
+| `sicherungsverteiler/firmware/` | – | neu, Firmware für den Nano |
+| `proggen/M08_ARDUINO.py` | 1.62 | eigenes PlatformIO-Programm für einen Nano |
+| `headless/headless_hex_upload.py` | 1.02 | Projekt aus Quelltexten |
+| `headless/headless_usb_detect.py` | 1.07 | Regeln aus den Plattformen |
+| `_web/web_toolbar.py` | 1.05 | gemeinsame Klasse `Toolbar` |
+| `_web/web_tabs.py` | 1.51 | Reiter und Einstellung |
+| `_web/web_form_comport.py` | 1.64 | Typname „Sicherungsverteiler“ |
+| `_web/web_startpage.py`, `_web/web_form_options.py`, `_web/web_usb_list.py` | 1.22, 1.101, 1.03 | Plattform statt `detect` |
+| `csv/Lichtmaschinen_prop.json` | 1.19 | Gerät SVP, Plattform Uno, Regeln bei den Plattformen |
+| `csv/Web_Languages.csv` | – | Texte zum Reiter in 7 Sprachen, „Werte zurücksetzen“ ergänzt |
+| `images/`, `images_btn/` | – | `SVP_image.jpg`, `Btn_SV_Setup.png`, `Btn_SV_Reset.png` |
+| Tests | – | neu: `test_sicherungsverteiler_pro.py`, `test_erkennung_plattform.py`; angepasst: `test_hardware_type.py` 1.09, `test_pico_device_dialog.py` 1.06 und weitere |
+| `webmobaledlib.py` | 6.60 | Reiter eingehängt, VERSION, REQUIRED_FILES, History |
 
 ## 6.59 (2026-12-23): Neue Geräteauswahl (PR 292 von Jueff)
 

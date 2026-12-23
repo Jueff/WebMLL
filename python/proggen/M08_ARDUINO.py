@@ -1,12 +1,13 @@
-# Datei-Version: 1.61 (2026-12-22) - M08_ARDUINO.py
+# Datei-Version: 1.62 (2026-12-22) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.61
+# Version:        1.62
 # Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
 #   1.61  2026-12-22  Check_Device_Type_For_Sheet: ein in der Geraeteauswahl bestaetigter Identitaetswechsel (M07_COM_Port_New.Is_Foreign_Confirmed) sperrt nicht noch einmal, die Meldung 'Geraetetyp passt nicht zum Blatt' kommt nicht mehr nach der Zustimmung. Zeilen mit '# v1.61'
 #   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
 #                     und die Taste BOOT (ESP32_Connect_Failed, Upload_Port_From_Output, Other_ESP32_Ports, ESP32_Connect_Hints). Der Ablauf des Hochladens ist unveraendert.
@@ -548,26 +549,48 @@ def Right_Arduino_Hex_Dirs():  # v1.09
     return HX.firmware_dirs(M02a.Get_Sketchbook_Path(), M02a.Get_FirmwareDir())  # v1.09
 
 
+def PIO_Nano_Setup(BuildOptions):  # v1.62
+    # Gemeinsamer Anfang der PlatformIO-Befehle für einen Nano: pio finden und in den PATH, Benutzerprofil (Kurzform), Umgebung und Platinenordner. Rückgabe (HX, Environment, BoardsDir) oder None (PlatformIO fehlt, die Meldung ist gezeigt)
+    import headless.headless_hex_upload as HX  # v1.62
+    pio = Find_PIO()  # v1.62
+    if pio == '':  # v1.62
+        P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.62
+        return None  # v1.62
+    PIO_Add_To_Path(pio)  # v1.62
+    if os.name == 'nt':  # v1.62
+        os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.62
+    Environment = PIO_Environment(BuildOptions)  # v1.62
+    if Environment not in HX.BOARDS:                                                      # Pico und ESP32 haben keinen Nano  # v1.62
+        Environment = HX.DEFAULT_ENV  # v1.62
+    BoardsDir = None  # v1.62
+    if Environment == 'nano_full':                                                        # die eigene Platine Boards/nanoatmega328full.json im Python-Ordner  # v1.62
+        BoardsDir = HX._ci_child(M02a.Get_Project_Dir(), 'Boards') or None  # v1.62
+    return HX, Environment, BoardsDir  # v1.62
+
+
+def Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions):  # v1.62
+    # PlatformIO: ein eigenes Programm für einen Nano übersetzen und hochladen (Projekt aus SourceDir und den erzeugten Dateien Generated, Bibliotheken LibDeps); '' wenn PlatformIO fehlt
+    Setup = PIO_Nano_Setup(BuildOptions)  # v1.62
+    if Setup is None:  # v1.62
+        return ''  # v1.62
+    HX, Environment, BoardsDir = Setup  # v1.62
+    Folder = 'webmobaledlib_' + re.sub(r'[^A-Za-z0-9]+', '_', str(Name)).strip('_')  # v1.62: Ordnername ohne Leer- und Sonderzeichen
+    Tag = re.sub(r'[^a-z0-9]+', '_', str(Name).lower()).strip('_')  # v1.62: eigener Umgebungsname (nano_new_<name>): eigene Bibliotheken und eigener Build, auch wenn PLATFORMIO_WORKSPACE_DIR alle Projekte in einen Ordner legt
+    Root = HX.prepare_source_project(Folder, SourceDir, Generated, Environment, LibDeps, BoardsDir, None, Tag)  # v1.62
+    if os.name == 'nt':  # v1.62: Umlaut im Benutzerprofil (Issue 151): die Kurzform, wenn sie reines ASCII ist
+        Short = GetShortPath(Root)  # v1.62
+        if str(Short).isascii():  # v1.62
+            Root = Short  # v1.62
+    return HX.build_command(Environment, Root, ComPort, Tag)  # v1.62
+
+
 def Create_PIO_Hex_cmd(ResultName, ComPort, BuildOptions, HexFile):  # v1.09
     # PlatformIO: die fertige Datei HexFile hochladen, ohne die Quelldateien zu uebersetzen (kleines Hilfsprojekt, Befehl: pio run -t nobuild -t upload)
-    import headless.headless_hex_upload as HX  # v1.09
-    pio = Find_PIO()  # v1.09
-    if pio == '':  # v1.09
-        P01.MsgBox(__PIO_Missing_Message(), vbCritical, 'PlatformIO')  # v1.09
-        return ''  # v1.09
-    # scripts = os.path.dirname(pio)  # v1.09  # v1.47 (entfallen)
-    # if scripts != '' and scripts not in os.environ.get('PATH', '').split(os.pathsep):  # v1.09  # v1.47 (entfallen)
-    # os.environ['PATH'] += os.pathsep + scripts  # v1.09  # v1.47 (entfallen)
-    PIO_Add_To_Path(pio)  # v1.47
-    if os.name == 'nt':  # v1.09
-        os.environ[M02.Env_USERPROFILE] = GetShortPath(Environ(M02.Env_USERPROFILE))  # v1.09
-    Environment = PIO_Environment(BuildOptions)  # v1.09
-    if Environment not in HX.BOARDS:                                                      # Pico und ESP32 haben keinen rechten Arduino  # v1.09
-        Environment = HX.DEFAULT_ENV  # v1.09
-    BoardsDir = None  # v1.09
-    if Environment == 'nano_full':                                                        # die eigene Platine Boards/nanoatmega328full.json im Python-Ordner  # v1.09
-        BoardsDir = HX._ci_child(M02a.Get_Project_Dir(), 'Boards') or None  # v1.09
-    Root = HX.prepare_project(HexFile, Environment, BoardsDir)  # v1.09
+    Setup = PIO_Nano_Setup(BuildOptions)  # v1.62
+    if Setup is None:  # v1.62
+        return ''  # v1.62
+    HX, Environment, BoardsDir = Setup  # v1.62
+    Root = HX.prepare_project(HexFile, Environment, BoardsDir)  # v1.62
     return HX.command(Environment, Root, ComPort)  # v1.09
 
 
@@ -2692,11 +2715,14 @@ class Build_Watch:  # v1.54
         return self.report(text, *args, **kwargs)  # v1.54
 
 
-def Show_Build_Failed(Output):  # v1.50
+# def Show_Build_Failed(Output):  # v1.50  # v1.62 (entfallen)
+def Show_Build_Failed(Output, Device=''):  # v1.62: Device: Gerät mit Artikel (zum Beispiel 'der Sicherungsverteiler PRO') statt 'die LichtMaschine'
     # Meldung: das Programm konnte nicht gebaut werden. Mit Anzahl der Fehler und (bei mehreren) dem Knopf Fehlerliste anzeigen.  # v1.50
     Errors = Build_Error_Lines(Output)  # v1.50
     Title = M09.Get_Language_Str('Kompilieren fehlgeschlagen')  # v1.50
     Tail = M09.Get_Language_Str('Das Programm konnte nicht gebaut werden. Es wurde nichts hochgeladen, die LichtMaschine arbeitet weiter mit dem bisherigen Programm.') + vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
+    if Device != '':  # v1.62
+        Tail = Replace(Tail, 'die LichtMaschine', Device)  # v1.62
     if Broken_ESP32_Framework(Output):  # v1.54: Linkerfehler im ESP32-Paket von PlatformIO (nicht im Programm)
         upload_logger.warning('Kompilieren fehlgeschlagen: Linkerfehler im ESP32-Paket von PlatformIO (esp_bt_controller/btdm), das Paket ist vermutlich beschaedigt')  # v1.54
         Tail = Broken_ESP32_Framework_Hint() + vbCr + vbCr + Tail  # v1.54
@@ -2770,7 +2796,8 @@ def ESP32_Connect_Hints(Output):  # v1.60
     return Hints  # v1.60
 
 
-def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
+# def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50  # v1.62 (entfallen)
+def Show_Upload_Failed(Output, HexOnly=False, Right=False, Device=''):  # v1.62: Device: Gerät mit Artikel statt der LichtMaschine
     # Meldung: das Programm war gebaut (oder fertig), das Hochladen scheiterte. Right: der Arduino fuer DCC, Selectrix oder LNet.  # v1.50
     Line = Output and Upload_Error_Line(Output, HexOnly) or ''  # v1.50
     Msg = M09.Get_Language_Str('Das Programm konnte nicht hochgeladen werden.' if HexOnly else 'Das Programm wurde erfolgreich kompiliert, konnte aber nicht hochgeladen werden.')  # v1.50
@@ -2778,7 +2805,12 @@ def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50
         Msg += vbCr + vbCr + M09.Get_Language_Str('Meldung des Hochladens:') + vbCr + Line  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Mögliche Ursachen und Hilfen:') + vbCr  # v1.50
     Msg += ESP32_Connect_Hints(Output)  # v1.60: kein ESP32 am Anschluss: weitere ESP32-Anschluesse und die Taste BOOT nennen
-    Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
+    if Device != '':  # v1.62
+        Msg += Replace(M09.Get_Language_Str('- Ist #1# angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?'), '#1#', Device) + vbCr  # v1.62
+        if Upload_Failed_Not_In_Sync(Output):  # v1.62: der Bootloader antwortet nicht (USB-Kabel, Anschluss oder Stromversorgung)
+            Msg += M09.Get_Language_Str('- Der Bootloader des Nano antwortet nicht: USB-Kabel und Anschluss prüfen, dann noch einmal übertragen.') + vbCr  # v1.62
+    else:  # v1.62
+      Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
     Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
@@ -3218,6 +3250,36 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         fn_return_value = True                                                         # VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.10
         return fn_return_value  # v1.10
         
+def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions, Device='', StepTitle=''):  # v1.62
+    """Ein eigenes Programm (PlatformIO-Projekt aus SourceDir und den erzeugten Dateien Generated) für einen Nano übersetzen und hochladen, ohne Blatt: Anschluss (ComPort) und Board (BuildOptions,
+    '--board arduino:avr:nano:cpu=...') kommen vom Aufrufer, der sie mit der Geräteauswahl des Programm Generators bestimmt hat. Fenster Kompilieren und Hochladen und Fehlermeldungen sind dieselben wie
+    beim Programm Generator (Create_PIO_*, start_ARDUINO_program_cmd, Failure_Stage, Show_Build_Failed, Show_Upload_Failed). Device: Name des Geräts mit Artikel für die Meldungen. Rückgabe True bei Erfolg."""  # v1.62
+    PG.global_controller.execute_upload = True  # v1.62
+    CommandStr = Create_PIO_Source_cmd(Name, SourceDir, Generated, LibDeps, ComPort, BuildOptions)  # v1.62
+    if CommandStr == '':  # v1.62
+        return False  # v1.62
+    Start = P01.Time()  # v1.62
+    F00.StatusMsg_UserForm.ShowDialog(Replace(M09.Get_Language_Str('Programmiere #1#'), '#1#', Name), '...')  # v1.62
+    Update_Compile_Time(True)  # v1.62
+    PG.global_controller.disconnect()  # v1.62: der Anschluss muss frei sein (die Ausgabe des Laufs setzt execute_shell_cmd selbst zurück)
+    Res = PG.dialog_parent.start_ARDUINO_program_cmd(CommandStr, arduino_type='Nano', title=StepTitle, empty_text=True, show_intro=False)  # v1.62
+    Failed = Res not in (M40.Success, M40.Timeout, M40.UserBreak)  # v1.62
+    if Failed:  # v1.62
+        _lines = Output_Lines(_Last_Output())  # v1.62
+        _stage = Failure_Stage(_lines, False)  # v1.62
+        if _stage == 'build':  # v1.62
+            Show_Build_Failed(_lines, Device)  # v1.62
+        elif _stage == 'upload':  # v1.62
+            Show_Upload_Failed(_lines, False, False, Device)  # v1.62
+        else:  # v1.62
+            Show_Failed_Generic()  # v1.62
+        Stop_Compile_Time_Display()  # v1.62
+        return False  # v1.62
+    Stop_Compile_Time_Display()  # v1.62
+    M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.62
+    return True  # v1.62
+
+
 ALREADY_CURRENT_SECONDS = 10  # v1.53: so lange bleiben Hinweis und Fenster stehen
 
 

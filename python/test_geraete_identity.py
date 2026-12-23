@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - test_geraete_identity.py
+# Datei-Version: 1.01 (2026-12-22) - test_geraete_identity.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_identity.py
 # Path:           test_geraete_identity.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-22
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-22  devices enthält den Sicherungsverteiler PRO (SVP). Zeilen mit '# v1.01'
 #   1.00  2026-12-21  Neu: devices mit type und identity (Lichtmaschinen_prop.json 1.18), andere MobaLedLib Geräte als devices statt platforms, Kennung aus ~MLLINFO -> Gerät und Hardware
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_geraete_identity.py
@@ -27,7 +28,7 @@ os.chdir(ROOT)
 import no_tk  # v1.00: vor allen Importen der Oberfläche
 no_tk.install()
 
-OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32")}  # v1.00
+OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328")}  # v1.01
 
 
 def _data():
@@ -52,7 +53,7 @@ class DeviceListTests(unittest.TestCase):
             self.assertEqual((by_key[key]["type"], by_key[key]["identity"], by_key[key]["platform"]), (typ, key, hw), key)
 
     def test_platforms_are_only_hardware(self):
-        self.assertEqual([p["platform"] for p in _data()["platforms"]], ["AM328", "ESP32", "PICO"])
+        self.assertEqual([p["platform"] for p in _data()["platforms"]], ["AM328", "Uno", "ESP32", "PICO"])
 
     def test_load_machines_has_only_lichtmaschinen(self):
         from _web import web_startpage as SP

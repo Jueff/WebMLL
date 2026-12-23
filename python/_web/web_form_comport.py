@@ -1,12 +1,13 @@
-# Datei-Version: 1.63 (2026-12-21) - web_form_comport.py
+# Datei-Version: 1.64 (2026-12-22) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.63
-# Last Update:    2026-12-21
+# Version:        1.64
+# Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.64  2026-12-22  type SICHERUNGSVERTEILER wird als 'Sicherungsverteiler' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.64'
 #   1.63  2026-12-21  Geräteauswahl: eine generische Regel (web_device_rules) statt Sonderfällen. SelectDevice(key, storedPort, allowIdentityChange, allowDeviceKeyChange) steuert sie; SelectPicoDevice ruft sie auf. Die Gruppe des key steht zuerst (Geräte, deren Regel-Sets (detectionRules) passen und deren Identität (~MLLINFO) stimmt oder nicht ermittelt werden kann), andere MobaLedLib Geräte stehen bei gleicher Hardware dabei (wählbar mit allowIdentityChange, OK fragt nach, der Text nennt das gesuchte Gerät). 'Unbekannte Ports anzeigen' gilt in allen Auswahlen: Geräte anderer Hardware stehen in ihrer Gruppe (bei der LichtMaschine wählbar, OK fragt nach dem Gerät), Anschlüsse ohne Regel in 'Unbekannt' (ohne Abfrage). Der gespeicherte Anschluss ist von der Regelprüfung ausgenommen. Ein bestätigter Identitätswechsel wird gemerkt (Set_Foreign_Confirmed). Nano: nur '#?' (Query_Nano_Device), die klassische Antwort oder ~MLLINFO; Blinken mit ~MLLIDENT nach der Hardware des Geräts (auch in der Firmware-Auswahl des Pico), sonst mit 50 Baud ohne Reset; Bootloader-Abfrage (Reset!) erst bei OK und für jedes ATMEGA-Gerät; das Bild folgt dem gewählten Gerät. Zeilen mit '# v1.63'
 #   1.62  2026-12-20  Typ-Spalte der Geräteauswahl 160 px statt 90 px, damit Typen wie ESP32-S3 oder ZUGZIELANZEIGER ohne Umbruch in die Zeile passen. Zeilen mit '# v1.62'
 #   1.61  2026-12-17  Geräteauswahl der LichtMaschine: Der Typ des Blatts wird zuerst gesucht. Geräte anderer Typen (Classic, Pro, Pico) und unbekannte Anschlüsse erscheinen nur mit 'Unbekannte Ports anzeigen'; bei OK fragt ein Dialog, welche LichtMaschine es sein soll (nur die, die die USB-Kennung laut devices.detect zulässt, Namen wie im Menü der Hardware Optionen). Abbrechen lässt die Liste offen; OK stellt den Typ um und speichert das Gerät im Blatt. Gemeinsamer Dialograhmen ask_dialog. Zeilen mit '# v1.61'
@@ -121,7 +122,7 @@ except ImportError:                                   # aeltere Installation ohn
 
 logger = logging.getLogger(__name__)
 
-OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3", "LICHTMASCHINE": "LichtMaschine"}  # v1.41: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
+OTHER_TYPE_NAMES = {"PICOSERVO": "Servo", "PICOSOUND": "Sound", "PICO2X3": "2x3", "LICHTMASCHINE": "LichtMaschine", "SICHERUNGSVERTEILER": "Sicherungsverteiler"}  # v1.41  # v1.64: type aus '~MLLINFO' -> Anzeige in der Spalte Typ; unbekannte type-Strings werden unveraendert angezeigt
 
 def _possible_devices(cp):  # v1.61: LichtMaschinen (key, Name, Haupttyp) laut devices.detect (Schluessel wie Spalte 'LichtMaschinen' der Liste der USB Geraete, web_usb_list._row); Name und Reihenfolge wie im Menue der Hardware Optionen (web_form_options.device_groups); leer = unbekannt
     from headless import headless_usb_detect as UD

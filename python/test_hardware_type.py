@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-23) - test_hardware_type.py
+# Datei-Version: 1.09 (2026-12-23) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-23
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  Geräteauswahl (web_form_comport 1.63): Regel b: Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' in ihrer Gruppe (wählbar mit allowDeviceKeyChange), die Gruppe des Blatts zuerst. Zeilen mit '# v1.08'
 #   1.07  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.07)
 #   1.06  2026-12-17  test_no_chip_check_when_the_s3_setting_is_off: der CH343 erscheint beim Blatt Nano nicht mehr (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.06'
@@ -462,13 +463,16 @@ class MainTypeTests(Base):
         plat_names = {p["platform"]: p["name"] for p in data["platforms"]}
         plat_prio = {plat_names.get(p["platform"], p["platform"]): p.get("sortPriority", 0) for p in data["platforms"]}
         data["devices"] = [d for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"]  # v1.08: nur LichtMaschinen stehen im Menü
+        plat_group = {p["platform"]: (p.get("group") or p["platform"]) for p in data["platforms"]}  # v1.09
         dev_prio = {d["key"]: d.get("sortPriority", 0) for d in data["devices"]}
         names = [g for g, _items in groups]
         self.assertEqual(names, sorted(names, key=lambda n: (-plat_prio.get(n, 0), n.lower())))   # Gruppen: hoechste sortPriority zuerst, dann Name
         for _g, items in groups:
             self.assertEqual(items, sorted(items, key=lambda d: (-dev_prio.get(d[0], 0), d[1].lower())))   # Eintraege ebenso
         for d in data["devices"]:                                                     # jedes Geraet steht unter dem Namen seiner Plattform
-            group = plat_names.get(d["platform"], d["platform"])
+            # group = plat_names.get(d["platform"], d["platform"])  # v1.09 (entfallen)
+            grp = plat_group.get(d["platform"], d["platform"])  # v1.09: Gruppe der Plattform (Uno -> AM328)
+            group = plat_names.get(grp, grp)  # v1.09
             self.assertIn(d["key"], [k for g, items in groups if g == group for k, _n, _m in items])
         unos = [d for d in data["devices"] if str(d.get("board", "")).lower() == "uno"]
         if unos:                                                                      # Uno steht in devices: kein zusaetzlicher Eintrag
