@@ -213,3 +213,5 @@ wiki/webmobaledlib/werkzeuge.txt
 wiki/webmobaledlib/erweiterungen.txt
 python/test_ota_log_zeilen.py
 python/test_mini_bootloader.py
+python/_web/web_form_other.py
+python/csv/Par_Description.csv

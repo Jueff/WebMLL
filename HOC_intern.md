@@ -1,5 +1,5 @@
-Datei-Version: 1.254 (2026-12-22) - HOC_intern.md
-Stand: Version 6.54
+Datei-Version: 1.255 (2026-12-23) - HOC_intern.md
+Stand: Version 6.55
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,24 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.55 (2026-12-23): Funktionserklärung auf kleinem Bildschirm lesbar
+
+Anlass: Meldung eines Anwenders (Laptop mit 1366 x 768): Bei der Parametereingabe von `P_ScheduleDuoExtension` war die Funktionserklärung auf eine angeschnittene Zeile zusammengedrückt.
+
+Ursache: Das Erklärungsfeld hat `overflow: auto` und durfte deshalb als einziges Element des Dialogs schrumpfen, sobald die Eingabefelder nicht mehr in die Fensterhöhe passten (von 140 auf 14 Pixel). Betroffen waren mindestens 36 Funktionen, zum Beispiel `PushButton_RGB_0_2`, `Servo5` und `Set_ColTab`. Mit `flex: none` behält das Feld seine Höhe (höchstens 14em), der Dialog scrollt als Ganzes.
+
+Nebenbei: Bezeichnung „Letze Zielvariable“ in „Letzte Zielvariable“ korrigiert.
+
+Geprüft: Dialog im Browser (Chromium) bei 1366 x 625, 1366 x 768 und 1920 x 950, normales und kompaktes Layout, NiceGUI 4.1.0 und 3.19.0. Nicht geprüft: auf einem echten Laptop.
+
+Für das nächste Release in die Checkliste: Parametereingabe von `P_ScheduleDuoExtension` bei 1366 x 768 öffnen, die Erklärung ist lesbar und „Ok“ durch Scrollen erreichbar.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_form_other.py` | 1.28 | Funktionserklärung wird nicht mehr zusammengedrückt |
+| `csv/Par_Description.csv` | – | „Letzte Zielvariable“ statt „Letze Zielvariable“ |
+| `webmobaledlib.py` | 6.55 | VERSION, REQUIRED_FILES, History |
 
 ## 6.54 (2026-12-22): Meldung „Hochladen fehlgeschlagen“ nennt weitere ESP32-Anschlüsse und die Taste BOOT
 
