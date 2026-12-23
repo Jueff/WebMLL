@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-22) - web_pattgen.py
+# Datei-Version: 1.29 (2026-12-23) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.28
-# Last Update:    2026-12-22
+# Version:        1.29
+# Last Update:    2026-12-23
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29 2026-12-23 Harold Linke: 'Bitte warten' bei Aktionen erst nach 0,5 s (sonst blitzt es bei jedem Klick auf eine Zelle auf) und nicht über einem Dialog, der auf den Anwender wartet. Zeilen mit # v1.29
 #   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
@@ -395,13 +396,33 @@ class PatternView:
         self.show()
 
     # ------------------------------------------------------------------ Aktionen
+    NOTICE_DELAY = 0.5  # v1.29: Sekunden, bis eine gewöhnliche Aktion 'Bitte warten' zeigt
+
     @asynccontextmanager  # v1.28
-    async def loading(self):  # v1.28
+    # async def loading(self):  # v1.28  # v1.29 (entfallen)
+    async def loading(self, delay=0):  # v1.29
         """Eine gemeinsame Anzeige bleibt auch über verschachtelte Ladevorgänge sichtbar."""  # v1.28
         depth = getattr(self, '_loading_depth', 0)  # v1.28
-        if depth == 0:  # v1.28
+        def show():  # v1.29
             with self.client:  # v1.28
                 self._loading_notice = ui.notification(tr('Bitte warten …'), spinner=True, timeout=None, close_button=False, position='center')  # v1.28
+
+        async def watch():  # v1.29: verzögert zeigen; solange ein Dialog auf den Anwender wartet, ausblenden
+            await asyncio.sleep(delay)  # v1.29
+            while True:  # v1.29
+                asking = getattr(web_dialogs, 'dialogs_waiting', lambda: 0)() > 0  # v1.29
+                if asking and self._loading_notice is not None:  # v1.29
+                    self._loading_notice.dismiss()  # v1.29
+                    self._loading_notice = None  # v1.29
+                elif not asking and self._loading_notice is None:  # v1.29
+                    show()  # v1.29
+                await asyncio.sleep(0.1)  # v1.29
+
+        if depth == 0:  # v1.28
+            self._loading_notice = None  # v1.29
+            if not delay:  # v1.29
+                show()  # v1.29
+            self._loading_watch = asyncio.create_task(watch())  # v1.29
         self._loading_depth = depth + 1  # v1.28
         try:  # v1.28
             await asyncio.sleep(0)  # v1.28: Anzeige vor Worker und Seitenaufbau senden.
@@ -409,13 +430,16 @@ class PatternView:
         finally:  # v1.28
             self._loading_depth -= 1  # v1.28
             if self._loading_depth == 0:  # v1.28
-                self._loading_notice.dismiss()  # v1.28
+                self._loading_watch.cancel()  # v1.29
+                if self._loading_notice is not None:  # v1.29
+                    self._loading_notice.dismiss()  # v1.28
                 self._loading_notice = None  # v1.28
 
     async def action(self, fn, refresh="always"):  # v1.28
         if self.busy:  # v1.28
             return await self._action(fn, refresh)  # v1.28
-        async with self.loading():  # v1.28
+        # async with self.loading():  # v1.28  # v1.29 (entfallen)
+        async with self.loading(getattr(self, 'NOTICE_DELAY', 0)):  # v1.29
             return await self._action(fn, refresh)  # v1.28
 
 #     async def action(self, fn, refresh="always"):  # v1.01  # v1.28 (entfallen)

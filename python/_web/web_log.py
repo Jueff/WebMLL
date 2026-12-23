@@ -357,7 +357,7 @@ class WebLog:
         self._on_loop(lambda: self._apply_progress_result(ok))
 
     def _apply_progress(self, value, text, indeterminate=False):  # v1.23
-        if self._prog_box is None:  # das Fenster ist noch nicht aufgebaut
+        if self._prog_box is None or wd.page_gone(self._client):  # das Fenster ist noch nicht aufgebaut oder gehoert zu einer frueheren Seite  # v1.23
             return
         self._prog_box.set_visibility(value is not None)
         bar = self._prog_bar
@@ -374,7 +374,7 @@ class WebLog:
         self._prog_label.set_text(str(text or ""))
 
     def _apply_progress_result(self, ok):  # v1.23
-        if self._prog_box is None or not self._prog_box.visible:
+        if self._prog_box is None or wd.page_gone(self._client) or not self._prog_box.visible:  # v1.23
             return
         bar = self._prog_bar
         bar.props(remove="indeterminate")
