@@ -1,13 +1,18 @@
-Test-Release für MobaLedLib Studio V4.0.1 (Version 6.60)
+Test-Release für MobaLedLib Studio V4.0.1 (Version 6.61)
 
-Diese Version ist zum Testen. Sie steht auf GitHub als „Pre-release“, das normale Update bietet sie nicht an. Wer nicht testen möchte, bleibt bei V4.0.0.
+Diese Version ist zum Testen und ersetzt das Test-Release 6.60. Sie steht auf GitHub als „Pre-release“, das normale Update bietet sie nicht an. Wer nicht testen möchte, bleibt bei V4.0.0.
 
 Bitte vor allem testen:
-[list][*]Die neue Geräteauswahl mit Nano und Pico, unter Windows und auf dem Raspberry Pi. ESP32 und Uno sind schon geprüft.
+[list][*]Den Servo Test am Arduino Nano. Farbtest und DCC am Nano sowie ESP32 und Pico sind mit dieser Version schon geprüft.
+[*]Die neue Geräteauswahl, vor allem auf dem Raspberry Pi und unter Linux.
 [*]Hochladen und Verbinden über WLAN mit dem ESP32.
 [*]Den neuen Reiter Sicherungsverteiler PRO, wenn ihr das Gerät habt.[/list]
 
-Neu:
+Neu seit dem Test-Release 6.60:
+[list][*]Arduino Nano: Das Programm der LichtMaschine braucht rund 1,9 kByte weniger Speicher, es passen größere Konfigurationen auf den Nano.
+[*]Farbtest: „Alle LEDs aus“ schaltet auch beim Arduino Nano alle LEDs aus.[/list]
+
+Neu seit V4.0.0 (schon in 6.60):
 [list][*]Die Geräteauswahl zeigt zuerst die passenden Geräte. Unter Windows startet der Nano bei der Suche nicht mehr neu.
 [*]Neuer Reiter „Sicherungsverteiler PRO“ (Einstellungen, Gruppe Spezial): Namen, Grenzen und Farben einstellen und auf den Arduino Nano übertragen.
 [*]Fortschrittsleiste beim Hochladen.
@@ -15,7 +20,7 @@ Neu:
 [*]Zugzielanzeiger: Werkzeugleiste wie im Programm Generator, Suche, beide Dunkelmodi.
 [*]Bricht das Hochladen über WLAN ab, startet das Programm bis zu zwei neue Versuche.[/list]
 
-Behoben:
+Behoben seit V4.0.0 (schon in 6.60):
 [list][*]Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 Sekunden erkannt.
 [*]Das Fenster „Kompilieren und Hochladen“ erscheint auch nach dem Neuladen der Seite.
 [*]Timeline Editor und Simulator zeigen die richtigen Zeiten.
@@ -25,6 +30,6 @@ Behoben:
 
 Wichtig: Ladet die Firmware einmal neu hoch, sonst wirken einige Korrekturen nicht. Vor dem Testen bitte die eigene Konfiguration speichern.
 
-Rückmeldungen bitte mit System, Gerät und Version, auch wenn alles funktioniert. Was genau zu prüfen ist, steht am Ende der Checkliste (Punkte mit 6.55 bis 6.60).
+Rückmeldungen bitte mit System, Gerät und Version, auch wenn alles funktioniert. Was genau zu prüfen ist, steht am Ende der Checkliste (Punkte mit 6.55 bis 6.61).
 
 Danke an Jueff und moosbewohner sowie an alle Tester.

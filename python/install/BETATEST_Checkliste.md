@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.96 (2026-12-23), gilt für Version 6.60*
+*Datei-Version: 4.97 (2026-12-23), gilt für Version 6.61*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -767,3 +767,7 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 658. **Sicherungsverteiler PRO einschalten (6.60, Pull Request 293, zu prüfen):** Einstellungen → Spezial, „Sicherungsverteiler PRO anzeigen“ setzen. Erwartung: Der Reiter erscheint. Ohne Haken verschwindet er.
 659. **Sicherungsverteiler PRO übertragen (6.60, Pull Request 293, zu prüfen, mit Hardware):** Namen und Grenzen eintragen, „Setup übertragen“, den Nano wählen. Einmal auch einen Nano mit LichtMaschine wählen. Erwartung: Das Display zeigt die Namen. Bei dem Nano mit LichtMaschine kommt vorher eine Sicherheitsabfrage.
 660. **Sicherungsverteiler PRO, Anzeige (6.60, Pull Request 293, zu prüfen, mit Hardware):** Zeile 2 leer lassen. „Display mit den Tasten drehen“ und „Bildschirmschoner nach einer Minute“ setzen und übertragen. Erwartung: Unten läuft die Farbanimation. Das gedrehte Bild sitzt richtig und behält die Lage nach dem Ausschalten. Das Display geht nach einer Minute dunkel; eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 wecken es.
+661. **Farbtest am Nano (6.61, Pull Request 297, mit Hardware, von Harold am 2026-12-23 geprüft):** Das Programm auf den Nano übertragen, den Farbtest öffnen, eine LED einfärben, danach „Alle LEDs aus“ drücken. Erwartung: Die LED zeigt die Farbe, danach sind alle LEDs aus.
+662. **Servo Test am Nano (6.61, Pull Request 297, zu prüfen, mit Hardware):** Den Servo Test öffnen und einen Servo bewegen. Erwartung: Der Servo folgt wie bisher.
+663. **DCC am Nano (6.61, Pull Request 297, mit Hardware, von Harold am 2026-12-23 geprüft):** Mit angeschlossenem DCC-Arduino eine Weiche oder einen Taster schalten. Erwartung: Die LichtMaschine reagiert wie bisher.
+664. **ESP32 und Pico (6.61, Pull Request 297, mit Hardware, von Harold am 2026-12-23 geprüft):** Das Programm übertragen, Farbtest und DCC-Testtasten benutzen. Erwartung: Beides reagiert wie bisher.
