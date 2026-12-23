@@ -1,8 +1,8 @@
-# Datei-Version: 6.60 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.61 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.60
+# Version:        6.61
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -623,6 +623,8 @@
 #                     Nur VERSION und REQUIRED_FILES.
 #   6.60  2026-12-23  PR 293: Reiter Sicherungsverteiler PRO (web_sicherungsverteiler 1.00, headless_sicherungsverteiler 1.04, M08_ARDUINO 1.62), Erkennungsregeln bei den Plattformen (headless_usb_detect 1.07).
 #                     Reiter eingehaengt, gemeinsame Funktion apply_size der Werkzeugleiste. Zeilen mit '# v6.60'
+#   6.61  2026-12-23  PR 297 (Jueff): Sketch LEDs_AutoProg braucht auf dem Nano rund 1,9 kByte weniger Flash, 'Alle LEDs aus' im Farbtest wirkt auch am Nano
+#                     (LEDs_AutoProg.ino Speicher 1.00). Nur VERSION. Zeilen mit '# v6.61'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -2540,7 +2542,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.57 (2026-12-23)"  # v6.57  # v6.58 (entfallen)
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
-VERSION = "6.60 (2026-12-23)"  # v6.60
+# VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
+VERSION = "6.61 (2026-12-23)"  # v6.61
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
