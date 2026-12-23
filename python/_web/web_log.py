@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-18) - web_log.py
+# Datei-Version: 1.22 (2026-12-22) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.21
-# Last Update:    2026-12-18
+# Version:        1.22
+# Last Update:    2026-12-22
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-22  Nach einem Neuladen der Seite erschien das Fenster nicht mehr (Aufbau und Upload liefen unsichtbar): das Fenster wird fuer die neue Seite neu angelegt. Zeilen mit '# v1.22'
 #   1.21  2026-12-18  Compiler-Zeilen (Compiling ...) und Fortschritt beim Hochladen (Loading into Flash, Verifying Flash) ersetzen im Fenster die vorige Zeile statt untereinander zu stehen; das Protokoll enthaelt weiterhin jede Zeile (rewrite_overwrite_lines in web_ansi 1.01). Zeilen mit '# v1.21'
 #   1.20  2026-12-17  Neu hold_open(seconds): das Fenster bleibt mindestens so lange offen, auch wenn die Einstellung 'Fenster nach Erfolg schliessen' kuerzer ist (schnelles Update, Konfiguration schon aktuell). Ein neuer Lauf hebt es auf. Zeilen mit '# v1.20'
 #   1.19  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
@@ -239,7 +240,8 @@ class WebLog:
     async def _show_async(self):
         from nicegui import ui
         client = wd._bridge["client"]
-        if self._dialog is None or self._log is None:
+        # if self._dialog is None or self._log is None:  # v1.22 (entfallen)
+        if self._dialog is None or self._log is None or self._client is not client:  # v1.22: das Fenster gehoert zu einer frueheren Seite (neu geladen)
             with client:
                 self._dialog = ui.dialog().props("seamless position=bottom")
                 ui.on("mll_log_drag", self._on_drag)  # v1.15
@@ -448,6 +450,9 @@ class WebLog:
     def _sync_view(self):  # v1.16: Zeilen im Browser an den Inhalt des Terminal-Emulators angleichen; nur der geaenderte Teil wird neu aufgebaut
         if self._log is None:
             return
+        if wd.page_gone(self._client):  # v1.22: Seite des Fensters gibt es nicht mehr: nichts anfassen, show() legt es neu an
+            self._log, self._elems, self._view = None, [], []  # v1.22
+            return  # v1.22
         from nicegui import ui
         with self._lock:
             rows = self._screen.html_rows()
