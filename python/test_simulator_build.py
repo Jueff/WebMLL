@@ -1,4 +1,5 @@
-# Datei-Version: 1.02 (2026-12-13) - test_simulator_build.py
+# Datei-Version: 1.03 (2026-12-21) - test_simulator_build.py
+# History: 1.03 2026-12-21 Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp (werden beim Beenden gelöscht). Zeilen mit # v1.03
 # History: 1.02 2026-12-13 Test: ohne Erlaubnis kein Neubau (CacheMissing)
 # History: 1.01 2026-12-13 Tests fuer #ifdef-Schalter, #define ohne Wert und /* */-Kommentare
 # Tests fuer den Simulator-Bau: Quelltext der Extensions (sim_ext_gen) und Hash-Cache (build_simulator).
@@ -6,6 +7,7 @@
 import os
 import sys
 import tempfile
+from headless import headless_tempdir  # v1.03
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -129,7 +131,8 @@ class TestDayNight(unittest.TestCase):
 
 class TestHash(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="test_sim_hash_")
+#        self.tmp = tempfile.mkdtemp(prefix="test_sim_hash_")  # v1.03 (entfallen)
+        self.tmp = headless_tempdir.new_folder("test_sim_hash_")  # v1.03
 
     def _write(self, name, text):
         path = os.path.join(self.tmp, name)
@@ -165,7 +168,8 @@ class TestHash(unittest.TestCase):
 
 class TestBuildErrors(unittest.TestCase):
     def test_no_rebuild_without_permission(self):  # v1.02: Setup uebertragen darf den Simulator nicht neu bauen
-        tmp = tempfile.mkdtemp(prefix="test_sim_nobuild_")
+#        tmp = tempfile.mkdtemp(prefix="test_sim_nobuild_")  # v1.03 (entfallen)
+        tmp = headless_tempdir.new_folder("test_sim_nobuild_")  # v1.03
         wrapper = os.path.join(tmp, "wrapper.cpp")
         ext = os.path.join(tmp, "ext.cpp")
         for p in (wrapper, ext):

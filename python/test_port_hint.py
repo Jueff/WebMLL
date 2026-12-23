@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-14) - test_port_hint.py
+# Datei-Version: 1.03 (2026-12-21) - test_port_hint.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_hint.py
 # Path:           test_port_hint.py
-# Version:        1.02
-# Last Update:    2026-12-14
+# Version:        1.03
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.03)
 #   1.02  2026-12-14  Hinweis einheitlich *<Anschluss> auf allen Plattformen (M07_COM_Port 1.26: Port_Hint, Force_Port_Dialog; F00_mainbuttons 1.04: port_set_busy); Tests mit -3 und COM<n> nur unter Windows
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-26  Neu: negative Zahl im Anschluss (-3 = Hinweis COM3) beim Hochladen und beim Setup uebertragen (M07_COM_Port 1.20: Resolve_Port_Hint)
@@ -24,7 +25,9 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.03
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.03 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.03
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-18) - test_esp32s3.py
+# Datei-Version: 1.04 (2026-12-21) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.03
-# Last Update:    2026-12-18
+# Version:        1.04
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
 #   1.03  2026-12-18  FastLED-Eintraege mit Besitzer (fastled/FastLED@=...); ESP32-S3 erwartet FastLED 3.9.13 (M02 1.08). Zeilen mit '# v1.03'
 #   1.02  2026-12-17  Erwartung angepasst: der CH343 (1A86:55D3) ist auch ohne die Einstellung ESP32-S3 kein Nano (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.02'
 #   1.01  2026-12-16  MllReplyLine mit Format und Varargs (MLLAdminCommunication.h 1.02), WLAN-Antworten ueber MllReplyLine (ESP32WifiUsb.h, ESP32DeviceConnection.h): Tests fuer die Antwortzeilen
@@ -25,7 +26,9 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.04
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.04 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.04
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
