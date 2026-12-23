@@ -1,9 +1,9 @@
-# Datei-Version: 1.47 (2026-12-21) - web_serial.py
+# Datei-Version: 1.48 (2026-12-23) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.47
-# Last Update:    2026-12-21
+# Version:        1.48
+# Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -73,6 +73,7 @@
 #                     Firmware und die BOOTSEL-Taste (_other_device_type, _pico_no_answer_hint). Anlass: Log eines Testers, Pico mit PicoServo-Tiny V1.2. Zeilen mit '# v1.45'
 #   1.46  2026-12-18  Jeder erfolgreich geöffnete USB-Anschluss wird als Einstellung serportname gemerkt (_remember_port; bei durchgefallener Prüfung in connect_silent wieder der alte Wert): sie stand nach einem Gerätewechsel noch auf dem früheren Anschluss. Zeilen mit '# v1.46'
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
+#   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -96,6 +97,7 @@ import queue
 import re
 import select
 import socket
+import sys  # v1.48
 import hmac
 import threading
 import time
@@ -178,6 +180,40 @@ class RxLog:
 # ------------------------------------------------------------------------------------------ TCP statt telnetlib
 
 
+TCP_DEAD_AFTER = 15  # v1.48: Sekunden, nach denen eine Gegenstelle ohne Antwort als verloren gilt
+
+
+def watch_socket(sock):  # v1.48
+    """Verbindung vom Betriebssystem ueberwachen lassen (Issue 245): Wird die LichtMaschine ausgeschaltet, kommt weder FIN noch RST an und recv() wartet endlos.
+    Leerlauf: Keep-Alive (nach 5 s, dann alle 2 s, 5 Versuche). Gesendete, aber unbestaetigte Daten (zum Beispiel Testtasten): eigene Frist, das Keep-Alive ruht solange.
+    Danach meldet recv() einen Fehler und der Empfangsthread ruft _connection_lost auf. Was das Betriebssystem nicht kennt, entfaellt."""
+    idle, interval, count = 5, 2, 5
+    tcp = socket.IPPROTO_TCP
+    options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+    if sys.platform == "win32":
+        options.append((tcp, 5, TCP_DEAD_AFTER))                                  # TCP_MAXRT (Sekunden), hat in Python keinen Namen
+    else:
+        options.append((tcp, getattr(socket, "TCP_KEEPIDLE", 0x10), idle))         # macOS: TCP_KEEPALIVE = 0x10
+        options.append((tcp, getattr(socket, "TCP_KEEPINTVL", None), interval))
+        options.append((tcp, getattr(socket, "TCP_KEEPCNT", None), count))
+        options.append((tcp, getattr(socket, "TCP_USER_TIMEOUT", None), TCP_DEAD_AFTER * 1000))  # Linux
+        if sys.platform == "darwin":
+            options.append((tcp, 0x80, TCP_DEAD_AFTER))                            # TCP_RXT_CONNDROPTIME (Sekunden)
+    for level, name, value in options:
+        if name is None:
+            continue
+        try:
+            sock.setsockopt(level, name, value)
+        except OSError:
+            logger.debug("Socket-Option %s nicht gesetzt", name, exc_info=True)
+    if sys.platform == "win32":
+        try:
+            sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, idle * 1000, interval * 1000))
+            sock.setsockopt(tcp, socket.TCP_KEEPCNT, count)                        # ab Windows 10 1709, vorher fest 10 Versuche
+        except (OSError, AttributeError):
+            logger.debug("Keep-Alive-Zeiten nicht gesetzt", exc_info=True)
+
+
 class TcpPort:
     """Minimaler Ersatz fuer telnetlib.Telnet / serial.Serial bei einer IP-Verbindung (WLAN-Pico)."""
 
@@ -187,6 +223,7 @@ class TcpPort:
         except UnicodeError as error:  # v1.08: Adresse mit zu langem Namensteil ("label too long") wie ein Verbindungsfehler behandeln
             raise OSError("Ungültiger Hostname.") from error
         self.sock.settimeout(2.0)
+        watch_socket(self.sock)  # v1.48
         self.is_open = True
         self.portstr = host
         self._buf = b""
@@ -419,6 +456,8 @@ class SerialMixin:
                 data = port.read_until(b"\n", timeout=2)
             except Exception as ex:                       # noqa: BLE001
                 logger.info("Empfangsthread beendet: %s", ex)
+                if not stop.is_set() and self.arduino is port:  # v1.48: wie _reader_loop
+                    self._connection_lost(port)  # v1.48
                 break
             if not data:
                 continue
@@ -1381,6 +1420,7 @@ class SerialMixin:
                 try:
                     import telnetlib
                     self.arduino = telnetlib.Telnet(IPAdresse, 23, timeout=5)
+                    watch_socket(self.arduino.get_socket())  # v1.48
                     self.arduino.is_open = True
                     self.arduino.portstr = IPAdresse
                 except ImportError:

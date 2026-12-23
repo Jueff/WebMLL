@@ -1,5 +1,5 @@
-Datei-Version: 1.257 (2026-12-23) - HOC_intern.md
-Stand: Version 6.57
+Datei-Version: 1.258 (2026-12-23) - HOC_intern.md
+Stand: Version 6.58
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,29 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.58 (2026-12-23): WLAN und OTA für V4.0.1 (Issue 245, zurückgestellte Punkte aus der Pi-Analyse)
+
+- **Ausgeschaltete LichtMaschine im WLAN (Issue 245):** Beim Ausschalten kommt weder FIN noch RST an, der Verbindungsknopf blieb grün. `watch_socket` schaltet TCP-Keep-Alive ein (nach 5 s, alle 2 s, 5 Versuche) und setzt eine Frist von 15 s für unbestätigte Daten (`TCP_USER_TIMEOUT` unter Linux, `TCP_MAXRT` unter Windows, `TCP_RXT_CONNDROPTIME` unter macOS), denn das Keep-Alive ruht, solange gesendete Daten (Testtasten) offen sind. Danach greift der vorhandene Weg `_connection_lost`. Der Pico-Weg über `telnetlib` meldet den Verlust jetzt ebenfalls. Es wird nicht automatisch neu verbunden.
+- **Abgebrochene OTA-Übertragung:** Im Log eines Testers (Pi 4B, 6.49) brachen 7 von 9 Übertragungen mittendrin ab. `headless_esp32_ota.upload` wiederholt nur bei „Error Uploading“, höchstens zweimal, nach 5 s Pause. Falsches Passwort oder keine Antwort werden nicht wiederholt. Ist Port 32323 unter Linux noch belegt (TIME_WAIT), nimmt `back_port` 32324 oder 32325.
+- **Firmware:** `ArduinoOTA.setTimeout(3000)` statt 1 s je Block. Wirkt erst, wenn die neue Firmware einmal auf dem ESP32 ist.
+
+Geprüft: Verlust der Verbindung unter Linux mit gesperrtem Port nachgestellt, erkannt nach 15 s im Leerlauf und beim Senden. 129 Testdateien im Cloud-Container, 3 schlagen dort fehl, genauso auf 6.55. `setTimeout` steht in ArduinoOTA von Arduino-ESP32 2.0.17 und 3.0.7. Nicht geprüft: Windows, macOS, Firmware-Build, Hardware.
+
+Für das nächste Release in die Checkliste:
+- ESP32 oder Pico über WLAN verbinden und ausschalten, einmal ohne und einmal mit gedrückten Testtasten: Nach etwa 15 s erscheint „Verbindung verloren“ und der Knopf wird rot (Windows und Linux).
+- WLAN-Verbindung 10 Minuten ohne Bedienung offen lassen: Sie bleibt bestehen.
+- ESP32 über WLAN bei schwachem Empfang übertragen: Nach einem Abbruch startet ein neuer Versuch von selbst.
+- ESP32 über WLAN mit falschem Passwort übertragen: Es gibt nur einen Versuch.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.48 | `watch_socket`, Verlust beim Telnet-Empfang |
+| `headless/headless_esp32_ota.py` | 1.24 | Wiederholung, `back_port` |
+| `LEDs_AutoProg/ESP32Extensions.h` | 1.04 | `setTimeout(3000)` |
+| `csv/Web_Languages.csv` | – | 1 neuer Text in 7 Sprachen |
+| `test_wlan_verlust.py` | 1.00 | neu, 8 Tests |
+| `webmobaledlib.py` | 6.58 | VERSION, REQUIRED_FILES, History |
 
 ## 6.57 (2026-12-23): Bedienung für V4.0.1 (Pull Requests 279, 280 von Jueff, 289, 291 von moosbewohner, Issue 258)
 

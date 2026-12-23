@@ -1,8 +1,8 @@
-# Datei-Version: 6.57 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.58 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.57
+# Version:        6.58
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -617,6 +617,8 @@
 #                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
 #   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
 #                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
+#   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
+#                     Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1082,6 +1084,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_log.py": "1.23", "_web/web_serial.py": "1.47", "_web/web_serial_page.py": "1.09", "_web/web_dialogs.py": "1.22",  # v6.57 (Pull Requests 279, 280, Issue 258)
     "_web/timeline_editor.py": "1.11", "_web/web_pattgen.py": "1.29", "_web/web_timeline.py": "1.16", "headless/headless_pattern_test.py": "1.01",  # v6.57 (Pull Request 291)
     "_web/web_zugziel.py": "1.01", "headless/headless_zugziel.py": "1.01",  # v6.57 (Pull Request 289)
+    "_web/web_serial.py": "1.48", "headless/headless_esp32_ota.py": "1.24",  # v6.58 (Issue 245, OTA-Wiederholung)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2527,7 +2530,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.54 (2026-12-22)"  # v6.54  # v6.55 (entfallen)
 # VERSION = "6.55 (2026-12-23)"  # v6.55  # v6.56 (entfallen)
 # VERSION = "6.56 (2026-12-23)"  # v6.56  # v6.57 (entfallen)
-VERSION = "6.57 (2026-12-23)"  # v6.57
+# VERSION = "6.57 (2026-12-23)"  # v6.57  # v6.58 (entfallen)
+VERSION = "6.58 (2026-12-23)"  # v6.58
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

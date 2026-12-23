@@ -1,9 +1,18 @@
-Datei-Version: 1.257 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.57
+Datei-Version: 1.258 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.58
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.58 (2026-12-23): WLAN-Verbindung und Hochladen über WLAN
+
+Neue Funktionen:
+- Bricht das Hochladen über WLAN mittendrin ab, startet das Programm bis zu zwei neue Versuche.
+
+Korrekturen:
+- Wird eine über WLAN verbundene LichtMaschine ausgeschaltet, meldet das Programm nach etwa 15 Sekunden „Verbindung verloren“.
+- ESP32: Das Hochladen über WLAN verträgt kurze Aussetzer besser (die neue Firmware muss dafür einmal hochgeladen sein).
 
 ## Version 6.57 (2026-12-23): Fortschritt beim Hochladen, Serieller Monitor, Timeline
 

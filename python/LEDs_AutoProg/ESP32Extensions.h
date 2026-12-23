@@ -28,6 +28,7 @@
                      Prozent ohne Division durch null (kleine Dateien). Ohne Display laeuft das Update unveraendert. Zeilen mit 'v1.02'
  v1.03 (2026-12-21): otaRestartPending ist std::atomic<bool> (wird von MLLMainLoop() auf dem anderen Kern gelesen); die WLAN-Verbindung (Port 2323) antwortet zwischen OTA-Ende und Neustart nicht mehr.
                      Zeilen mit 'v1.03'. Entfallen: static bool
+ v1.04 (2026-12-23): ArduinoOTA.setTimeout(3000): bei schwachem WLAN brach der Upload mittendrin ab (Vorgabe 1 s je Block). Zeile mit 'v1.04'
 
 */
 
@@ -172,6 +173,7 @@ void setConnected(bool connected)
 		ArduinoOTA.setPassword(MLL_OTA_PASSWORD);
 #endif
 		ArduinoOTA.setRebootOnSuccess(false);
+		ArduinoOTA.setTimeout(3000);                                              // v1.04: je Block 3 s statt 1 s warten (3 Wiederholungen); bei schwachem WLAN brach der Upload ab
 		ArduinoOTA.begin();
 #else
 

@@ -240,3 +240,4 @@ python/test_timeline_cells.py
 python/test_timeline_delete_main.py
 python/test_timeline_import_loading.py
 python/test_zugziel_toolbar.py
+python/test_wlan_verlust.py
