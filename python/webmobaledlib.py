@@ -1,8 +1,8 @@
-# Datei-Version: 6.56 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.57 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.56
+# Version:        6.57
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -615,6 +615,8 @@
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.55'
 #   6.56  2026-12-23  Pull Requests 275, 276, 277, 278, 281, 284, 287 (Jueff): Verbindung beim Blattwechsel nach dem Hochladen (connect_after_upload, _connect_for_sheet, _start_sheet_conn),
 #                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
+#   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
+#                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1077,6 +1079,9 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_form_other.py": "1.28",  # v6.55 (Funktionserklaerung bei kleinem Bildschirm)
     "_web/web_log.py": "1.22", "_web/web_dialogs.py": "1.21", "headless/headless_tempdir.py": "1.00", "headless/headless_pattgen.py": "1.24",  # v6.56 (Pull Requests 284, 275)
     "headless/headless_dyn_config.py": "1.14", "proggen/M42_Dyn_Config.py": "1.21", "simulator_linux/sim_ext_gen.py": "1.02",  # v6.56 (Pull Requests 277, 287)
+    "_web/web_log.py": "1.23", "_web/web_serial.py": "1.47", "_web/web_serial_page.py": "1.09", "_web/web_dialogs.py": "1.22",  # v6.57 (Pull Requests 279, 280, Issue 258)
+    "_web/timeline_editor.py": "1.11", "_web/web_pattgen.py": "1.29", "_web/web_timeline.py": "1.16", "headless/headless_pattern_test.py": "1.01",  # v6.57 (Pull Request 291)
+    "_web/web_zugziel.py": "1.01", "headless/headless_zugziel.py": "1.01",  # v6.57 (Pull Request 289)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2521,7 +2526,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.53 (2026-12-21)"  # v6.53  # v6.54 (entfallen)
 # VERSION = "6.54 (2026-12-22)"  # v6.54  # v6.55 (entfallen)
 # VERSION = "6.55 (2026-12-23)"  # v6.55  # v6.56 (entfallen)
-VERSION = "6.56 (2026-12-23)"  # v6.56
+# VERSION = "6.56 (2026-12-23)"  # v6.56  # v6.57 (entfallen)
+VERSION = "6.57 (2026-12-23)"  # v6.57
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

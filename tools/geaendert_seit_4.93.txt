@@ -455,3 +455,10 @@ python/test_simulator_zeit.py
 python/test_tempdir.py
 python/test_web_log_reload.py
 python/test_wlan_scan_mode.py
+python/headless/headless_pattern_test.py
+python/test_log_progress.py
+python/test_monitor_reset.py
+python/test_pattern_test_timebase.py
+python/test_timeline_delete_main.py
+python/test_timeline_import_loading.py
+python/test_zugziel_toolbar.py

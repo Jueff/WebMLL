@@ -1,5 +1,5 @@
-Datei-Version: 1.256 (2026-12-23) - HOC_intern.md
-Stand: Version 6.56
+Datei-Version: 1.257 (2026-12-23) - HOC_intern.md
+Stand: Version 6.57
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,42 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.57 (2026-12-23): Bedienung für V4.0.1 (Pull Requests 279, 280 von Jueff, 289, 291 von moosbewohner, Issue 258)
+
+- **Fortschrittsleiste (PR 280):** Das Fenster „Kompilieren und Hochladen“ liest den Fortschritt aus der Ausgabe von esptool, avrdude und espota und zeigt ihn als Leiste, am Ende grün oder rot. Bei der Übernahme neben PR 284 umnummeriert (`web_log.py` 1.23); die Leiste einer neu geladenen Seite wird nicht mehr angefasst.
+- **Serieller Monitor (PR 279, Issue 258):** Knopf „Reset auslösen“ für Nano/Uno (DTR) und ESP32 (RTS), nur bei USB. Neu der Haken „Automatisch scrollen“ (Vorgabe an). `ui.log` folgt nur, wenn die Anzeige genau am Ende steht, und lässt sich nicht abschalten; deshalb die eigene Anzeige `MonitorLog`.
+- **Timeline Editor (PR 291):** Der Simulator rechnet die 16-ms-Schritte von `PF_SLOW` in Millisekunden zurück. Das Häkchen „¼ Geschwindigkeit“ entfällt, die automatische Zeitbasis bleibt. Farbige Schrittköpfe, lesbare Tabellen in beiden Dunkelmodi, Löschen von Main aus.
+- **„Bitte warten“ (Ergänzung zu PR 291):** Der Hinweis erscheint bei gewöhnlichen Aktionen erst nach 0,5 s, sonst würde er bei jedem Klick auf eine Zelle aufblitzen. Wartet ein Dialog auf den Anwender, tritt er zurück (`web_dialogs.dialogs_waiting`).
+- **Zugzielanzeiger (PR 289, Issue 272):** gemeinsame Werkzeugleiste, Suchfeld neben den Bahnhofsreitern, beide Dunkelmodi, Spaltenbreiten mit Nachkommastellen.
+
+Geprüft: 128 Testdateien unter Linux im Cloud-Container; 3 schlagen dort fehl, genauso auf 6.55. Serieller Monitor im Browser (Chromium) mit NiceGUI 4.2.0 und 3.19.0: Scrollen an und aus, Reset-Meldung. Nicht geprüft: Hardware, Firmware-Build, Timeline Editor und Zugzielanzeiger im Browser.
+
+Für das nächste Release in die Checkliste:
+- Setup übertragen mit vollem Upload (Pico, ESP32, Nano): Die Leiste läuft bis 100 % und wird grün, bei einem Fehler rot. Beim schnellen Update und bei „Schon übertragen“ erscheint keine Leiste.
+- Serieller Monitor an Nano und ESP32: „Reset auslösen“ startet das Gerät neu, die Startmeldung erscheint. Bei Pico und WLAN fehlt der Knopf.
+- Serieller Monitor: Mit „Automatisch scrollen“ bleibt die neueste Meldung sichtbar, ohne Haken bleibt die Anzeige stehen.
+- Timeline: Schritte mit 1.000, 60.000, 70.000 und 1.048.560 ms simulieren, die Dauer stimmt. Ein Muster mit `PF_SLOW` importieren und simulieren.
+- Timeline in „Dunkel“ und „Dunkel mit Tabelle“: Werte und Farbverläufe sind lesbar.
+- Timeline: Beispiele und ZIP laden, auch abbrechen: „Bitte warten“ verschwindet danach und liegt nicht über einem Dialog.
+- Zugzielanzeiger: Werkzeugleiste wie im Programm Generator, Suche neben den Bahnhofsreitern, Spaltenbreiten bleiben nach Neustart erhalten.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.23 | Fortschrittsleiste |
+| `_web/web_serial.py` | 1.47 | `reset_kind`, `reset_device` |
+| `_web/web_serial_page.py` | 1.09 | Reset-Knopf, automatisches Scrollen |
+| `_web/timeline_editor.py` | 1.11 | Schrittköpfe, Dunkelmodi, Häkchen entfernt |
+| `_web/web_pattgen.py` | 1.29 | Ladeanzeige |
+| `_web/web_timeline.py` | 1.16 | Löschen von Main aus |
+| `_web/web_dialogs.py` | 1.22 | `dialogs_waiting` |
+| `_web/web_zugziel.py` | 1.01 | Werkzeugleiste, Dunkelmodi |
+| `headless/headless_zugziel.py` | 1.01 | Spaltenbreiten |
+| `headless/headless_pattern_test.py` | 1.01 | Zeitbasis `PF_SLOW` |
+| `csv/Web_Languages.csv` | – | 7 neue Texte in 7 Sprachen |
+| `images_btn/Examples_load.png` | – | neues Symbol |
+| `test_*.py` | – | neu: `test_log_progress`, `test_monitor_reset`, `test_pattern_test_timebase`, `test_timeline_delete_main`, `test_timeline_import_loading`, `test_zugziel_toolbar`; 3 angepasst |
+| `webmobaledlib.py` | 6.57 | VERSION, REQUIRED_FILES, History |
 
 ## 6.56 (2026-12-23): Korrekturen für V4.0.1 (Pull Requests 275, 276, 277, 278, 281, 284, 287 von Jueff)
 

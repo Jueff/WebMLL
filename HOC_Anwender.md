@@ -1,9 +1,22 @@
-Datei-Version: 1.256 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.56
+Datei-Version: 1.257 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.57
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.57 (2026-12-23): Fortschritt beim Hochladen, Serieller Monitor, Timeline
+
+Neue Funktionen:
+- Beim Hochladen zeigt eine Fortschrittsleiste, wie weit die Übertragung ist.
+- Serieller Monitor: Der Knopf „Reset auslösen“ startet eine LichtMaschine mit Nano/Uno oder ESP32 am USB-Anschluss neu.
+- Serieller Monitor: Mit dem Haken „Automatisch scrollen“ bleibt die neueste Meldung sichtbar.
+- Timeline Editor: Von der Seite Main aus lassen sich andere Timelines löschen.
+
+Korrekturen:
+- Timeline Editor: Lange Zeiten laufen im Simulator in der eingestellten Dauer. Das irreführende Häkchen „¼ Geschwindigkeit“ entfällt.
+- Timeline Editor und Zugzielanzeiger: Tabellen sind in beiden Dunkelmodi lesbar.
+- Zugzielanzeiger: Die Werkzeugleiste sieht aus wie im Programm Generator, Spaltenbreiten werden zuverlässig gespeichert.
 
 ## Version 6.56 (2026-12-23): Korrekturen beim Hochladen, im Simulator und im WLAN
 

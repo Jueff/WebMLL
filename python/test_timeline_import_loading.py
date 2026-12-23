@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-22)
+# Datei-Version: 1.01 (2026-12-23)
 # Name: test_timeline_import_loading.py
 # Path: test_timeline_import_loading.py
-# Version: 1.00
-# Last Update: 2026-12-22
+# Version: 1.01
+# Last Update: 2026-12-23
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-23: Verzögerte Anzeige und Zurücktreten bei einem Dialog prüfen (web_pattgen 1.29).
 #   1.00 2026-12-22: Ladeanzeige bei Import, Fehler, Dateiabbruch und ZIP-Auswahl prüfen.
 import asyncio  # v1.00
 import ast  # v1.00
@@ -143,6 +144,31 @@ class ImportLoadingTests(unittest.IsolatedAsyncioTestCase):  # v1.00
                 await view.action(Mock())  # v1.00
         notice.dismiss.assert_called_once()  # v1.00
         self.assertEqual(view._loading_depth, 0)  # v1.00
+
+
+    async def test_short_action_shows_no_indicator(self):  # v1.01
+        view = object.__new__(PatternView)
+        view.client, view.busy, view.NOTICE_DELAY = nullcontext(), False, 0.5
+        view._action = AsyncMock(return_value=True)
+        with patch.object(ui, 'notification', return_value=Mock()) as notify:
+            self.assertTrue(await view.action(Mock()))
+        notify.assert_not_called()
+
+    async def test_indicator_steps_back_for_dialog(self):  # v1.01
+        view = object.__new__(PatternView)
+        view.client = nullcontext()
+        notices, waiting = [], [0]
+        with patch.object(ui, 'notification', side_effect=lambda *a, **k: notices.append(Mock()) or notices[-1]), patch.object(dialogs, 'dialogs_waiting', lambda: waiting[0], create=True):
+            async with view.loading():
+                waiting[0] = 1
+                await asyncio.sleep(0.25)
+                notices[0].dismiss.assert_called_once()
+                self.assertEqual(len(notices), 1)
+                waiting[0] = 0
+                await asyncio.sleep(0.25)
+                self.assertEqual(len(notices), 2)
+                notices[1].dismiss.assert_not_called()
+        notices[1].dismiss.assert_called_once()
 
 
 if __name__ == '__main__':  # v1.00
