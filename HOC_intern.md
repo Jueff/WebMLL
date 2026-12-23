@@ -1,5 +1,5 @@
-Datei-Version: 1.255 (2026-12-23) - HOC_intern.md
-Stand: Version 6.55
+Datei-Version: 1.256 (2026-12-23) - HOC_intern.md
+Stand: Version 6.56
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,46 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.56 (2026-12-23): Korrekturen für V4.0.1 (Pull Requests 275, 276, 277, 278, 281, 284, 287 von Jueff)
+
+Anlass: erste Version für V4.0.1 (Umfang von Harold am 2026-12-23 festgelegt).
+
+- **Log-Fenster (PR 284):** `WebLog` behielt nach dem Neuladen der Seite Dialog und Zeilen der gelöschten Seite, das Fenster „Kompilieren und Hochladen“ blieb unsichtbar. `_show_async` legt es jetzt für die neue Seite neu an.
+- **Blattwechsel nach dem Hochladen (PR 281):** `connect_after_upload` merkt sich das Blatt. Wurde es während des Wartens gewechselt, verbindet es mit dem Gerät des neuen Blatts (`_connect_for_sheet`). `_start_sheet_conn` führt die Anpassung im Kontext der Seite aus (vorher „The current slot cannot be determined“). Die Zeilenmarken des PR (v6.53) sind auf v6.56 umgestellt.
+- **Simulator (PR 287, Forum PeterVT11):** Der Tag/Nacht-Zeitgeber zählte ungefähr ab PC-Start und holte dauernd auf; er zählt jetzt ab Simulatorstart. Erneutes Öffnen setzt Uhrzeit und Extensions zurück. P_Schedule beendet eine Phase auch dann, wenn keine LED zu schalten war (`EndPhase`).
+- **WLAN-Suche über USB (PR 278):** Vor dem Scan STA-Modus, bei Fehler `WiFi.disconnect()` und zweiter Versuch. Danach verbindet sich der ESP32 nicht von selbst neu, die Zugangsdaten bleiben gespeichert.
+- **Schnelles Update (PR 277):** Die Startmeldung mit Datum und Uhrzeit steht in der Konfigurationsdatei. `stable_blob_crc` und `_LAST_SENT` vergleichen ohne den Zeitstempel. Der Speicher gilt nur bis zum Programmende.
+- **Temp-Ordner (PR 275):** `headless_tempdir` legt einen Ordner je Programmlauf an und löscht ihn beim Beenden, Reste nach 24 Stunden.
+- **Firmware-Build-Test (PR 276):** Jede Konfiguration wird nur mit der passenden Platine gebaut. `Test_102b` heißt jetzt `ESP32S3_Test_102b`, neu `ESP32_Test_102b`.
+
+Geprüft: 122 Testdateien unter Linux im Cloud-Container (ohne Firmware-Build). 3 schlagen dort fehl, genauso auf 6.55 (englische Texte, `tkinter`). Der Simulator-Test baut mit g++ wirklich. Nicht geprüft: Firmware-Build, Hardware, Browser.
+
+Für das nächste Release in die Checkliste:
+- Setup übertragen, Seite neu laden, erneut übertragen: Das Fenster „Kompilieren und Hochladen“ erscheint beide Male.
+- ESP32-Blatt mit WLAN-Ziel übertragen und innerhalb von 10 s auf ein Pico-Blatt wechseln: Verbindung mit dem Pico, keine Typwarnung.
+- Simulator mit DayAndNightTimer 2 Minuten und P_Schedule: Ein Tag dauert rund 2 Minuten, nach erneutem Öffnen beginnt die Zeit um 12:00.
+- P_Schedule auf Hardware einen Tag durchlaufen lassen: Alle LEDs schalten zu ihren Zeiten.
+- WLAN-Suche über USB an einem ESP32, der schon mit dem WLAN verbunden ist: Die Netzwerke erscheinen.
+- Setup übertragen, eine Minute warten, ohne Änderung erneut übertragen (ESP32, Pico): Meldung „schon aktuell“. Danach eine Zeile ändern: Es wird übertragen.
+- Nach Download, Upload und Timeline-Export das Programm beenden: Im Temp-Ordner bleibt kein `mll_run_…`.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_log.py` | 1.22 | Fenster nach dem Neuladen neu anlegen |
+| `_web/web_dialogs.py` | 1.21 | Temp-Ordner über `headless_tempdir` |
+| `headless/headless_tempdir.py` | 1.00 | neu |
+| `headless/headless_pattgen.py` | 1.24 | Temp-Ordner über `headless_tempdir` |
+| `headless/headless_dyn_config.py` | 1.14 | `stable_blob_crc` |
+| `proggen/M42_Dyn_Config.py` | 1.21 | `_LAST_SENT` |
+| `simulator_linux/sim_ext_gen.py` | 1.02 | Zeitgeber, Zurücksetzen |
+| `libraries/P_ScheduleMLX` | 0.35 | Phasenwechsel, `setup()` |
+| `libraries/P_ScheduleDuoMLX` | 0.28 | `setup()` |
+| `LEDs_AutoProg/ESP32WifiUsb.h` | 1.03 | WLAN-Scan |
+| `test_firmware_build.py` | 1.01 | Konfigurationen je Platine |
+| `testConfigurations/` | – | `ESP32S3_Test_102b`, `ESP32_Test_102b` statt `Test_102b` |
+| `test_*.py` | – | neu: `test_web_log_reload`, `test_simulator_zeit`, `test_wlan_scan_mode`, `test_dyn_config_zeitstempel`, `test_tempdir`; 15 angepasst |
+| `webmobaledlib.py` | 6.56 | Verbindung beim Blattwechsel, VERSION, REQUIRED_FILES, History |
 
 ## 6.55 (2026-12-23): Funktionserklärung auf kleinem Bildschirm lesbar
 

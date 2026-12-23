@@ -126,7 +126,6 @@ python/_web/web_ansi.py
 python/csv/Languages.csv
 python/libraries/MobaLedLib/src/PicoFastpin.h
 python/platformio.ini
-python/testConfigurations/Test_102b.MLL_pgf
 python/test_clear_controller.py
 python/test_firmware_build.py
 python/test_geraetetyp.py
@@ -215,3 +214,18 @@ python/test_ota_log_zeilen.py
 python/test_mini_bootloader.py
 python/_web/web_form_other.py
 python/csv/Par_Description.csv
+python/headless/headless_pattgen.py
+python/headless/headless_tempdir.py
+python/simulator_linux/sim_ext_gen.py
+python/testConfigurations/ESP32S3_Test_102b.MLL_pgf
+python/testConfigurations/ESP32_Test_102b.MLL_pgf
+python/test_dyn_config_zeitstempel.py
+python/test_monitor_connect.py
+python/test_port_hint.py
+python/test_port_type_check.py
+python/test_protocol_switch.py
+python/test_simulator_build.py
+python/test_simulator_zeit.py
+python/test_tempdir.py
+python/test_web_log_reload.py
+python/test_wlan_scan_mode.py

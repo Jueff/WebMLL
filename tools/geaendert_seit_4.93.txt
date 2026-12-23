@@ -379,7 +379,6 @@ wiki/webmobaledlib/timeline_multiplexer.txt
 python/test_esp32_build_fix.py
 python/README_Firmware_Build_Test.md
 python/libraries/MobaLedLib/src/PicoFastpin.h
-python/testConfigurations/Test_102b.MLL_pgf
 python/test_clear_controller.py
 python/test_firmware_build.py
 python/test_geraetetyp.py
@@ -448,3 +447,11 @@ python/libraries/P_ScheduleMLX/README.md
 python/libraries/P_ScheduleMLX/library.properties
 python/test_ota_log_zeilen.py
 python/test_mini_bootloader.py
+python/headless/headless_tempdir.py
+python/testConfigurations/ESP32S3_Test_102b.MLL_pgf
+python/testConfigurations/ESP32_Test_102b.MLL_pgf
+python/test_dyn_config_zeitstempel.py
+python/test_simulator_zeit.py
+python/test_tempdir.py
+python/test_web_log_reload.py
+python/test_wlan_scan_mode.py

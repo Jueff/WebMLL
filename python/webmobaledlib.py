@@ -1,8 +1,8 @@
-# Datei-Version: 6.55 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.56 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.55
+# Version:        6.56
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -613,6 +613,8 @@
 #                     (M08_ARDUINO 1.60, Web_Languages.csv; Meldung aus dem Forum). VERSION und REQUIRED_FILES. Zeilen mit '# v6.54'
 #   6.55  2026-12-23  Parametereingabe: Funktionserklaerung auch bei kleinem Bildschirm lesbar (web_form_other 1.28), Tippfehler 'Letzte Zielvariable' (Par_Description.csv).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.55'
+#   6.56  2026-12-23  Pull Requests 275, 276, 277, 278, 281, 284, 287 (Jueff): Verbindung beim Blattwechsel nach dem Hochladen (connect_after_upload, _connect_for_sheet, _start_sheet_conn),
+#                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1073,6 +1075,8 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_esp32_ota.py": "1.23", "_web/web_form_comport.py": "1.62",  # v6.52 (Pull Requests 265, 266)
     "proggen/M08_ARDUINO.py": "1.60",  # v6.54 (Hinweise, wenn kein ESP32 antwortet)
     "_web/web_form_other.py": "1.28",  # v6.55 (Funktionserklaerung bei kleinem Bildschirm)
+    "_web/web_log.py": "1.22", "_web/web_dialogs.py": "1.21", "headless/headless_tempdir.py": "1.00", "headless/headless_pattgen.py": "1.24",  # v6.56 (Pull Requests 284, 275)
+    "headless/headless_dyn_config.py": "1.14", "proggen/M42_Dyn_Config.py": "1.21", "simulator_linux/sim_ext_gen.py": "1.02",  # v6.56 (Pull Requests 277, 287)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2516,7 +2520,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.52 (2026-12-21)"  # v6.52  # v6.53 (entfallen)
 # VERSION = "6.53 (2026-12-21)"  # v6.53  # v6.54 (entfallen)
 # VERSION = "6.54 (2026-12-22)"  # v6.54  # v6.55 (entfallen)
-VERSION = "6.55 (2026-12-23)"  # v6.55
+# VERSION = "6.55 (2026-12-23)"  # v6.55  # v6.56 (entfallen)
+VERSION = "6.56 (2026-12-23)"  # v6.56
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
@@ -5429,20 +5434,20 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     sheet_conn_hook = {"fn": None}  # v4.90 (Issue 59): wird beim Seitenaufbau weiter unten gesetzt
 
-    def _start_sheet_conn(ws):  # v6.53
+    def _start_sheet_conn(ws):  # v6.56
         """Verbindung an das Blatt anpassen (sheet_conn_hook) als Aufgabe im Kontext der Seite: ui.notify braucht den Client, in einer blossen Aufgabe fehlt der Slot (Fehler 'The current slot cannot be determined')."""
-        try:  # v6.53
-            client = ui.context.client  # v6.53
-        except Exception:                                  # noqa: BLE001  # v6.53: ausserhalb einer Seite: ohne Client (Meldungen entfallen dann)
-            client = None  # v6.53
+        try:  # v6.56
+            client = ui.context.client  # v6.56
+        except Exception:                                  # noqa: BLE001  # v6.56: ausserhalb einer Seite: ohne Client (Meldungen entfallen dann)
+            client = None  # v6.56
 
-        async def _run():  # v6.53
-            if client is None:  # v6.53
-                await sheet_conn_hook["fn"](ws)  # v6.53
-                return  # v6.53
-            with client:  # v6.53
-                await sheet_conn_hook["fn"](ws)  # v6.53
-        asyncio.get_running_loop().create_task(_run())  # v6.53
+        async def _run():  # v6.56
+            if client is None:  # v6.56
+                await sheet_conn_hook["fn"](ws)  # v6.56
+                return  # v6.56
+            with client:  # v6.56
+                await sheet_conn_hook["fn"](ws)  # v6.56
+        asyncio.get_running_loop().create_task(_run())  # v6.56
 
     def activate(ws):
         state["ws"] = ws
@@ -5468,8 +5473,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             find_hooks["marks"]()  # v3.28
         if sheet_conn_hook["fn"] is not None:  # v4.90 (Issue 59): Verbindung an den Anschluss des neuen Blatts anpassen
             try:  # v4.90
-                # asyncio.get_running_loop().create_task(sheet_conn_hook["fn"](ws))  # v4.90  # v6.53 (entfallen: eine blosse Aufgabe hat keinen Slot, ui.notify scheiterte mit 'The current slot cannot be determined')
-                _start_sheet_conn(ws)  # v6.53
+                # asyncio.get_running_loop().create_task(sheet_conn_hook["fn"](ws))  # v4.90  # v6.56 (entfallen: eine blosse Aufgabe hat keinen Slot, ui.notify scheiterte mit 'The current slot cannot be determined')
+                _start_sheet_conn(ws)  # v6.56
             except RuntimeError:                           # noqa: BLE001  # v4.90: ausserhalb der Ereignisschleife
                 pass  # v4.90
 
@@ -8519,14 +8524,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     sheet_conn_hook["fn"] = sync_connection_to_sheet  # v4.90
     ctrl.sheet_port_provider = lambda: (_stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts
 
-    def _connect_for_sheet():  # v6.53: im Hintergrund-Thread: mit dem Geraet des aktiven Blatts verbinden (WLAN-Ziel oder USB-Anschluss wie bei sync_connection_to_sheet)
-        target = wifi_target()  # v6.53
-        if target is not None:  # v6.53
-            return _silent_connect(None, None, None, target)  # v6.53
-        port, _ = _stored_ports()  # v6.53
-        if port and _port_present(port):  # v6.53
-            return _silent_connect(port, False, True if _sheet_board_type() == "Pico" else None)  # v6.53
-        return False  # v6.53
+    def _connect_for_sheet():  # v6.56: im Hintergrund-Thread: mit dem Geraet des aktiven Blatts verbinden (WLAN-Ziel oder USB-Anschluss wie bei sync_connection_to_sheet)
+        target = wifi_target()  # v6.56
+        if target is not None:  # v6.56
+            return _silent_connect(None, None, None, target)  # v6.56
+        port, _ = _stored_ports()  # v6.56
+        if port and _port_present(port):  # v6.56
+            return _silent_connect(port, False, True if _sheet_board_type() == "Pico" else None)  # v6.56
+        return False  # v6.56
 
     async def connect_after_upload():  # v4.14
         """Nach dem Hochladen zur LichtMaschine: mit dieser LichtMaschine verbinden (nach einer WLAN-Uebertragung ueber WLAN)."""  # v4.14  # v5.74
@@ -8540,13 +8545,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await asyncio.sleep(0.1)  # v4.14
         host = info.get("host") or ""  # v4.14
         ok = False  # v4.14
-        ws_up = state["ws"]  # v6.53: das Blatt, von dem aus hochgeladen wurde
+        ws_up = state["ws"]  # v6.56: das Blatt, von dem aus hochgeladen wurde
         if host:  # v4.14: der ESP32 startet nach dem Update neu: einige Sekunden warten, dann bis zu 5 Versuche
             password = headless_esp32_ota.load_settings().get("password", "")  # v4.14
             await asyncio.sleep(6)  # v4.14
             for _ in range(5):  # v4.14
-                if state["ws"] is not ws_up:  # v6.53: waehrend des Wartens wurde das Blatt gewechselt: nicht mehr mit dem Geraet des alten Blatts verbinden
-                    break  # v6.53
+                if state["ws"] is not ws_up:  # v6.56: waehrend des Wartens wurde das Blatt gewechselt: nicht mehr mit dem Geraet des alten Blatts verbinden
+                    break  # v6.56
                 ok = await run.io_bound(_silent_connect, None, None, None, (host, password))  # v4.14
                 if ok:  # v4.14
                     break  # v4.14
@@ -8554,18 +8559,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         else:  # v4.14: Nano, ESP32 und Pico per USB: der Arduino startet nach dem Hochladen neu
             await asyncio.sleep(2)  # v4.14
             for _ in range(2):  # v4.14
-                if state["ws"] is not ws_up:  # v6.53
-                    break  # v6.53
+                if state["ws"] is not ws_up:  # v6.56
+                    break  # v6.56
                 ok = await run.io_bound(_silent_connect, None, False, None)  # v4.14
                 if ok:  # v4.14
                     break  # v4.14
                 await asyncio.sleep(2)  # v4.14
-        if state["ws"] is not ws_up:  # v6.53: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
-            if ok:  # v6.53: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
-                await sync_connection_to_sheet(state["ws"])  # v6.53
-                return  # v6.53
-            else:  # v6.53: noch nicht verbunden: gleich mit dem Geraet des neuen Blatts
-                ok, host = await run.io_bound(_connect_for_sheet), ""  # v6.53
+        if state["ws"] is not ws_up:  # v6.56: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
+            if ok:  # v6.56: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
+                await sync_connection_to_sheet(state["ws"])  # v6.56
+                return  # v6.56
+            else:  # v6.56: noch nicht verbunden: gleich mit dem Geraet des neuen Blatts
+                ok, host = await run.io_bound(_connect_for_sheet), ""  # v6.56
         if ok:  # v4.14
             # ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14  # v5.74  # v6.45 (entfallen: serportname konnte ein früheres Gerät nennen)
             ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=_open_portname(host)), type="positive")  # v6.45

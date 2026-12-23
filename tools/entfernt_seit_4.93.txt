@@ -1,5 +1,5 @@
-# Datei-Version: 1.00 (2026-12-14) - entfernt_seit_4.93.txt
-# gilt für Version 6.29
+# Datei-Version: 1.01 (2026-12-23) - entfernt_seit_4.93.txt
+# gilt für Version 6.56
 # Dateien, die aus dem Programm entfernt wurden (PR 165, Issue 163). tools/release_bauen.py übernimmt sie nicht aus dem vorigen Paket.
 # Eine Zeile je Datei, Pfad relativ zum Projektordner; Zeilen mit # sind Kommentare.
 python/Configuration/AddressConfig.bin
@@ -24,3 +24,4 @@ python/pattgen/T09_Tabelle9_old.py
 python/proggen/DieseArbeitsmappe1.py
 python/proggen/Userform_LEDColorAnim_old.py
 python/proggen/Userform_ServoAnim_old.py
+python/testConfigurations/Test_102b.MLL_pgf
