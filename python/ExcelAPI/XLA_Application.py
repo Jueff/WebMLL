@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-18) - XLA_Application.py
+# Datei-Version: 1.29 (2026-12-23) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.28
-# Last Update:    2026-12-18
+# Version:        1.29
+# Last Update:    2026-12-23
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
 #   1.01  2026-10-17  getSelectedRow/getSelectedColumn liefern Datenindizes (Selection.Row und Selection.Column waren bei ausgeblendeten Zeilen/Spalten verschoben); davor 1.00 (2026-10-12), nicht erfasst
@@ -86,7 +87,8 @@ import json
 import copy
 import openpyxl
 try:  # HEADLESS: tkinter/tksheet sind im Headless-Betrieb (Web-GUI) optional
-    from tksheet import Sheet #, num2alpha
+    # from tksheet import Sheet #, num2alpha  # v1.29 (entfallen)
+    Sheet = None  # v1.29: Paket tksheet entfernt, die Tabellen liegen in HeadlessSheet
     import tkinter as tk
     from tkinter import ttk
 except ImportError:

@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 6.60 (2026-12-23), gilt für Version 6.60*
+*Datei-Version: 6.62 (2026-12-23), gilt für Version 6.62*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -77,7 +77,7 @@ Skripte bestimmen den Projektordner selbst als den Ordner über ihrem eigenen. E
 
 ### 2.1 Dateien und Ordnerstruktur
 
-Der **gesamte Projektordner `python`** (mit `pyMobaLedLib.py`, `webmobaledlib.py` und allen anderen Programmdateien) liegt auf dem Rechner, auf dem das
+Der **gesamte Projektordner `python`** (mit `webmobaledlib.py` und allen anderen Programmdateien) liegt auf dem Rechner, auf dem das
 Programm läuft. Er enthält die Unterordner `install` (Skripte für Windows, macOS und Linux) und `pi` (Skripte für den Raspberry Pi; das Skript für
 die Bibliotheken wird auch unter Linux benutzt). Nicht nötig: `__pycache__`. (Konfiguration, Sicherungen und Protokolle liegen nicht im Projektordner, siehe 2.6.)
 

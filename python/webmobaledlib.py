@@ -1,8 +1,8 @@
-# Datei-Version: 6.61 (2026-12-23) - webmobaledlib.py
+# Datei-Version: 6.62 (2026-12-23) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.61
+# Version:        6.62
 # Last Update:    2026-12-23
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -625,6 +625,8 @@
 #                     Reiter eingehaengt, gemeinsame Funktion apply_size der Werkzeugleiste. Zeilen mit '# v6.60'
 #   6.61  2026-12-23  PR 297 (Jueff): Sketch LEDs_AutoProg braucht auf dem Nano rund 1,9 kByte weniger Flash, 'Alle LEDs aus' im Farbtest wirkt auch am Nano
 #                     (LEDs_AutoProg.ino Speicher 1.00). Nur VERSION. Zeilen mit '# v6.61'
+#   6.62  2026-12-23  Issue 241, Schritt A: 109 nicht mehr benutzte Dateien des alten Tk-Programms entfernt (XLA_Application 1.29).
+#                     Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.62'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -1094,6 +1096,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_form_comport.py": "1.63", "_web/web_device_rules.py": "1.00", "_web/web_startpage.py": "1.21", "proggen/M07_COM_Port_New.py": "1.37", "proggen/M08_ARDUINO.py": "1.61",  # v6.59 (PR 292, Geräteauswahl)
     "_web/web_sicherungsverteiler.py": "1.00", "headless/headless_sicherungsverteiler.py": "1.04", "proggen/M08_ARDUINO.py": "1.62", "headless/headless_hex_upload.py": "1.02", "headless/headless_usb_detect.py": "1.07",  # v6.60 (PR 293, Sicherungsverteiler PRO)
     "_web/web_toolbar.py": "1.05", "_web/web_tabs.py": "1.51", "_web/web_form_comport.py": "1.64", "_web/web_startpage.py": "1.22", "_web/web_form_options.py": "1.101", "_web/web_usb_list.py": "1.03",  # v6.60 (PR 293, Sicherungsverteiler PRO)
+    "ExcelAPI/XLA_Application.py": "1.29",  # v6.62 (Issue 241, Schritt A)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -2543,7 +2546,8 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.61 (2026-12-23)"  # v6.61
+# VERSION = "6.61 (2026-12-23)"  # v6.61  # v6.62 (entfallen)
+VERSION = "6.62 (2026-12-23)"  # v6.62
 # VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
 # VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)

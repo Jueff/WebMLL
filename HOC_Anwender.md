@@ -1,9 +1,17 @@
-Datei-Version: 1.261 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.61
+Datei-Version: 1.262 (2026-12-23) - HOC_Anwender.md
+Stand: Version 6.62
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.62 (2026-12-23): Aufgeräumt
+
+Neue Funktionen:
+- Keine. 109 Dateien des alten Programms, die nicht mehr gebraucht werden, sind entfernt. Beim Update fragt das Programm deshalb einmal nach, ob es sie löschen darf.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.61 (2026-12-23): Mehr Platz auf dem Arduino Nano
 

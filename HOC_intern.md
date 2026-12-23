@@ -1,5 +1,5 @@
-Datei-Version: 1.262 (2026-12-23) - HOC_intern.md
-Stand: Version 6.61
+Datei-Version: 1.263 (2026-12-23) - HOC_intern.md
+Stand: Version 6.62
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,33 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.62 (2026-12-23): Alten Tk-Code entfernen, Schritt A (Issue 241)
+
+**Anlass.** Issue 241: Der Tk-Code des alten Programms wird nicht mehr gebraucht. Schritt A des Konzepts entfernt nur Dateien, die `webmobaledlib.py` auf keinem Weg mehr lädt. Die Formulare, die das Web noch als Vorlage benutzt, bleiben (Schritte B bis D).
+
+**Umsetzung.** 109 Dateien mit 50.425 Zeilen gelöscht. Sie stehen einzeln in `tools/entfernt_seit_4.93.txt`. Letzter Stand mit diesen Dateien: Version 6.61, Commit 1f456f3.
+- `pyMobaLedLib.py` und `pyProg_Generator_MobaLedLib.py` (Start des Tk-Programms), `canvas_image_zoom.py`, `Dxx_Form_template.py`, `update2.py`
+- `tksheet` (16 Dateien): Die Tabellen liegen in `ExcelAPI/headless_sheet.py`. `XLA_Application.py` importierte `tksheet` und `tkinter` im selben `try`; `Sheet` ist dort jetzt immer `None`.
+- `mlpyproggen` (13 alte Seiten), `vb2py` (11 Dateien des Umwandlers), `scrolledFrame` (2), `tkcolorpicker` (3)
+- `proggen` (30) und `pattgen` (29): leere Tabellen-Module, nicht benutzte Formulare, Sicherungskopien
+
+**Beim nächsten Release beachten.** Das Update löscht mehr als 20 Dateien. Der Anwender muss das mit „Ja, … Dateien löschen und aktualisieren“ bestätigen, „Abbrechen“ ist vorgewählt. Bitte in Forum und Release-Hinweise aufnehmen. Die Änderungs-ZIPs löschen nichts, die alten Dateien stören dort nicht.
+
+Geprüft (Cloud-Container, Python 3.12): Kein verbliebenes Modul importiert eine gelöschte Datei, außer dem Vertragstest `test_headless_contract.py`, der Teil 2 ohne `tksheet` überspringt. 134 von 136 Testdateien bestehen, `test_esp32s3.py` und `test_hardware_type.py` schlagen wie mit 6.61 fehl. Programmstart, Hardware-Optionen, Dialog-Assistent und Makroauswahl im Browser ohne Fehler. `test_firmware_build.py` lief nicht. Nicht geprüft: Windows, Raspberry Pi, Update über die Oberfläche, Hardware.
+
+Für das nächste Release in die Checkliste:
+- Update von der vorigen Version: Die Rückfrage zum Löschen erscheint, nach „Ja“ startet das Programm normal.
+- Programm starten, Hardware Optionen, Dialog und Makroauswahl öffnen: alles wie bisher.
+- Eine gespeicherte Konfiguration laden und zur LichtMaschine schicken: wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.29 | Import von `tksheet` entfernt |
+| `webmobaledlib.py` | 6.62 | VERSION, REQUIRED_FILES |
+| `install/ANLEITUNG_Installation.md` | 6.62 | `pyMobaLedLib.py` nicht mehr genannt |
+| `install/ANLEITUNG_Windows_Mac.md` | 1.05 | `webmobaledlib.py` statt der alten Dateinamen |
+| `tools/entfernt_seit_4.93.txt` | 1.02 | 109 entfernte Dateien ergänzt |
 
 ## 6.61 (2026-12-23): Weniger Speicher auf dem Nano (PR 297 von Jueff)
 

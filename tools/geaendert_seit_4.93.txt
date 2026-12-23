@@ -485,3 +485,4 @@ python/sicherungsverteiler/firmware/src/main.cpp
 python/test_erkennung_plattform.py
 python/test_sicherungsverteiler_pro.py
 python/test_nano_speicher.py
+python/install/ANLEITUNG_Windows_Mac.md
