@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-04) - headless_pattern_test.py
+# Datei-Version: 1.01 (2026-12-22) - headless_pattern_test.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattern_test.py
 # Path:           headless/headless_pattern_test.py
-# Version:        1.00
-# Last Update:    2026-11-04
-# Author:         Harold Linke
+# Version:        1.01
+# Last Update:    2026-12-22
+# Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-22  PF_SLOW-Zeitbasis vor der Wiedergabe wiederherstellen, auch bei automatisch gesetztem Flag.
 #   1.00  2026-11-04  Neu: Daten und Ablauf von "Test Pattern" (Patterngenerator) ohne Oberflaeche. Entspricht Display_Pattern_LED und Display_Leds_with_StartNr des Excel-Programms
 #                     (pattgen/M80_Multiplexer_INI_Handling.py): das Muster der Seite wird zerlegt, die LEDs bekommen je Muster ihre Farbe, der Ablauf wiederholt, spielt vor und
 #                     zurueck (PM_PINGPONG) oder folgt den Goto-Marken (S, P, G, E)
@@ -23,6 +24,8 @@ Hier steht die Rechnung dazu, ohne Tk und ohne Browser:
 """
 from __future__ import annotations
 
+import re  # v1.01
+
 MIN_STEP_MS = 40                                      # kuerzeste Wartezeit eines Musters (das Original wartet bei 0 gar nicht, was am Bildschirm nichts zeigt)
 
 
@@ -35,6 +38,20 @@ def _color_to_rgb(value) -> tuple:
     if v < 0:
         return 255, 255, 255
     return v % 256, (v // 256) % 256, (v // 65536) % 256
+
+
+def _timer_factor(mode) -> int:  # v1.01
+    """PF_SLOW verwendet 16-ms-Ticks; auch numerische Moduswerte unterstützen."""  # v1.01
+    for token in re.split(r'[+|()\s]+', str(mode)):  # v1.01
+        if token == 'PF_SLOW':  # v1.01
+            return 16  # v1.01
+        try:  # v1.01
+            number = int(token, 16) if token.lower().startswith('0x') else int(token, 10)  # v1.01
+        except ValueError:  # v1.01
+            continue  # v1.01
+        if number & 0x40:  # v1.01
+            return 16  # v1.01
+    return 1  # v1.01
 
 
 def build_test_data(page, ws) -> dict:
@@ -85,7 +102,10 @@ def build_test_data(page, ws) -> dict:
                 b = brightness(k, n)
                 colors.append([int(round(b * c / 256.0)) for c in base] if b != 0 else [0, 0, 0])
             leds.append({"label": label, "rgb": False, "colors": colors})
-    durations = [max(0, int(M30.Convert_TimeStr_to_ms(d))) for d in list(pattern.Duration)] or [500]
+#     durations = [max(0, int(M30.Convert_TimeStr_to_ms(d))) for d in list(pattern.Duration)] or [500]  # v1.01 (entfallen)
+    factor = _timer_factor(pattern.Mode)  # v1.01
+    # Vor int() skalieren: 1000 ms/16 ergibt 62,5 Ticks, nicht 62 Ticks.  # v1.01
+    durations = [max(0, int(M30.Convert_TimeStr_to_ms(d) * factor)) for d in list(pattern.Duration)] or [500]  # v1.01
     goto = str(pattern.Goto_Mode) == "1"
     goto_list = [str(x or "") for x in list(pattern.Goto_List)][:steps] if goto else []
     goto_list += [""] * (steps - len(goto_list)) if goto else []

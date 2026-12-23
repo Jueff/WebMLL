@@ -1,11 +1,12 @@
-# Datei-Version: 1.15 (2026-12-17) - web_timeline.py
+# Datei-Version: 1.16 (2026-12-22) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.15
-# Last Update: 2026-12-17
+# Version: 1.16
+# Last Update: 2026-12-22
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.16 2026-12-22 moosbewohner: Von Main und Hilfsseiten aus die Auswahl anderer löschbarer Timelines öffnen; Schutz unverändert.
 #   1.15 2026-12-17 moosbewohner (Pull Request 216, Version 6.42): Knopf Multiplexer öffnet den Multiplexer-Editor; Multiplexer-Code aus aktuellen Timeline-Einstellungen statt gespeichertem Ergebnis erzeugen, deaktivierte Goto-Reste ignorieren, aktives Blatt erhalten. Zeilen mit '# v1.15'
 #   1.14 2026-12-17 Harold Linke: Version 6.39: Die Standardbeschreibung der Blätter („Mit diesem Blatt kann die Konfiguration …“, steht deutsch in den .MLL_pcf-Dateien) erscheint in der Sprache der Oberfläche (Übersetzungen aus csv/PA_Languages.csv); gespeichert wird sie nur, wenn man sie ändert.
 #   1.13 2026-12-13 Nach Übertragen/Abrufen zum regulären Timeline-Reiter zurückkehren.
@@ -347,7 +348,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             return  # v1.02
         target=self.ws  # v1.02
         if not self.page.is_data_sheet(target):  # v1.02
-            ui.notify(tr('Main und die Hilfsseiten können nicht gelöscht werden.'),type='warning')  # v1.02
+#             ui.notify(tr('Main und die Hilfsseiten können nicht gelöscht werden.'),type='warning')  # v1.02  # v1.16 (entfallen)
+            self.choose_delete_timelines()  # v1.16
             return  # v1.02
 #         if not await self.confirm(tr('Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.',name=target.Name)):  # v1.11  # v1.11 (entfallen)
         choice=await self.confirm_timeline_delete(target)  # v1.11
