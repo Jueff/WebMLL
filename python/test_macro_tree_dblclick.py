@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-11-28) - test_macro_tree_dblclick.py
+# Datei-Version: 1.05 (2026-12-24) - test_macro_tree_dblclick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_macro_tree_dblclick.py
 # Path:           test_macro_tree_dblclick.py
-# Version:        1.04
-# Last Update:    2026-11-28
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.04  2026-11-28  Doppelklick ohne Knoten in der Naehe uebernimmt nichts (frueher: die vorher gewaehlte Zeile); Luecken zwischen Zeilen gehoeren der naechsten Zeile (JS)
 #   1.03  2026-11-28  Beschreibung und Makrotext haben feste Hoehe (der Dialog waechst bei der Auswahl nicht, die Zeilen verrutschen nicht)
 #   1.02  2026-11-28  Doppelklick wirkt auch auf nicht gewaehlte Knoten (on_dblclick mit data-node-id), keine Textmarkierung (user-select: none)
@@ -15,7 +16,7 @@
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_macro_tree_dblclick.py
 
-Prueft am Quelltext von web_macro_tree._tree_async (ohne Browser): Der Baum bekommt die Eigenschaft no-selection-unset VOR dem Doppelklick-Ereignis,
+Prueft am Quelltext von macro_tree._tree_async (ohne Browser): Der Baum bekommt die Eigenschaft no-selection-unset VOR dem Doppelklick-Ereignis,
 und der Doppelklick ruft do_ok. Ohne die Eigenschaft sendet Quasar beim zweiten Klick eines Doppelklicks auf den gewaehlten Knoten update:selected mit
 null, on_select(None) loescht die Auswahl und do_ok meldet 'Bitte ein Makro auswaehlen.'. Zusaetzlich: die mitgelieferte Quasar-Version kennt die Eigenschaft."""
 import ast
@@ -27,7 +28,7 @@ import unittest
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-SOURCE = os.path.join(ROOT, "_web", "web_macro_tree.py")
+SOURCE = os.path.join(ROOT, "_web", "forms", "macro_tree.py")
 
 
 def tree_calls():

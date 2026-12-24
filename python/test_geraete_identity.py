@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-22) - test_geraete_identity.py
+# Datei-Version: 1.02 (2026-12-24) - test_geraete_identity.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_identity.py
 # Path:           test_geraete_identity.py
-# Version:        1.01
-# Last Update:    2026-12-22
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-22  devices enthält den Sicherungsverteiler PRO (SVP). Zeilen mit '# v1.01'
 #   1.00  2026-12-21  Neu: devices mit type und identity (Lichtmaschinen_prop.json 1.18), andere MobaLedLib Geräte als devices statt platforms, Kennung aus ~MLLINFO -> Gerät und Hardware
 # ----------------------------------------------------------------------------------------------
@@ -61,7 +62,7 @@ class DeviceListTests(unittest.TestCase):
         self.assertEqual({d["key"] for d in SP.load_devices(ROOT)}, {"Classic", "Mini", "Pro", "PicoZero", "MoLLi", "Uno", *OTHERS})
 
     def test_other_devices_are_not_in_menu_and_not_detected_by_usb(self):
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         keys = {k for _g, items in WO.device_groups(ROOT) for k, _n, _m in items}
         self.assertFalse(keys & set(OTHERS))
         from headless import headless_usb_detect as UD

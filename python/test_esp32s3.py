@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-21) - test_esp32s3.py
+# Datei-Version: 1.05 (2026-12-24) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.04
-# Last Update:    2026-12-21
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
 #   1.03  2026-12-18  FastLED-Eintraege mit Besitzer (fastled/FastLED@=...); ESP32-S3 erwartet FastLED 3.9.13 (M02 1.08). Zeilen mit '# v1.03'
 #   1.02  2026-12-17  Erwartung angepasst: der CH343 (1A86:55D3) ist auch ohne die Einstellung ESP32-S3 kein Nano (headless_usb_detect 1.06, Pull Request 206). Zeilen mit '# v1.02'
@@ -93,7 +94,7 @@ class BoardAndPlatformTests(Base):
         self.assertEqual(inspect.signature(OTA.erase_filesystem).parameters["chip"].default, "esp32")      # klassischer ESP32 wie bisher
 
     def test_s3_option_is_not_the_esp32_option(self):
-        from _web import web_form_options as WFO
+        from _web.forms import options as WFO
         self.assertNotIn(self.M02.BOARD_ESP32, self.M02.BOARD_ESP32S3)
         self.assertNotIn(self.M02.BOARD_ESP32S3, self.M02.BOARD_ESP32)
         self.assertTrue(self.M02.Is_ESP32S3(self.M02.BOARD_ESP32S3))
@@ -721,7 +722,7 @@ class AdaptAtUploadTests(Base):
 
 class DeviceAndDetectionTests(Base):
     def test_no_extra_device_the_s3_is_a_pro(self):
-        from _web import web_form_options as WFO
+        from _web.forms import options as WFO
         keys = [k for _g, items in WFO.device_groups() for k, _n, _m in items]
         self.assertNotIn("ProS3", keys)                                                  # der Anwender waehlt nur LichtMaschine Pro
         self.assertEqual(sorted(WFO.BOARD_MAIN_TYPE), ["esp32", "nano", "pico", "uno"])

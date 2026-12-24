@@ -1,16 +1,17 @@
-# Datei-Version: 1.00 (2026-12-21) - web_device_rules.py
+# Datei-Version: 1.01 (2026-12-24) - web_device_rules.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_device_rules.py
 # Path:           _web/web_device_rules.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.00  2026-12-21  Neu: die eine generische Regel der Geräteauswahl (SelectSpec, evaluate_port). Sie entscheidet je Anschluss, in welche Gruppe er gehört, ob er sichtbar und wählbar ist
 #                     und ob eine Sicherheitsabfrage oder die Abfrage des Gerätetyps folgt. Gesteuert wird sie nur über die Argumente (key, allowIdentityChange, allowDeviceKeyChange, storedPort).
 # ----------------------------------------------------------------------------------------------
-"""Regeln der Geräteauswahl (web_form_comport) ohne Oberfläche, damit sie sich einzeln prüfen lassen.
+"""Regeln der Geräteauswahl (forms/select_com_port.py) ohne Oberfläche, damit sie sich einzeln prüfen lassen.
 
 Gesucht wird ein Gerät mit dem Schlüssel key (csv/Lichtmaschinen_prop.json, devices). Je Anschluss gilt:
 

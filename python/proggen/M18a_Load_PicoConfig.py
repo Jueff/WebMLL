@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-24) - M18a_Load_PicoConfig.py
+# Datei-Version: 1.03 (2026-12-24) - M18a_Load_PicoConfig.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18a_Load_PicoConfig.py
 # Path:           proggen/M18a_Load_PicoConfig.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.01  2026-10-18  __Copy_and_Clear_Sheet: Vorlagenzeilen des neuen Blatts ganz loeschen (EntireRow.ClearContents); die Zeile RGB_Heartbeat(#LED) blieb beim Laden einer Pico-Konfiguration im neuen Blatt stehen; davor Original-Port, nicht erfasst
 # ----------------------------------------------------------------------------------------------
@@ -62,7 +63,6 @@ import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25

@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-24) - headless_usb_detect.py
+# Datei-Version: 1.09 (2026-12-24) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
 #   1.06  2026-12-17  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Die Ausschluesse mit s3 (303A) bleiben an die Einstellung gebunden (match_filter unveraendert). Zeilen mit '# v1.06'
@@ -69,7 +70,7 @@ def s3_enabled():  # v1.04
     except Exception:                                                  # noqa: BLE001  # v1.04
         return False  # v1.04
 
-DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_Nano_Like_Device, web_serial.port_type, web_form_comport._classify_group
+DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_Nano_Like_Device, web_serial.port_type, select_com_port._classify_group
     "PICO": {"priority": 1, "filters": [{"vid": "2E8A"}, {"vid": "239A", "pid": "813D"},
                                         {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}]},
     # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)

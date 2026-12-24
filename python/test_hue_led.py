@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-03) - test_hue_led.py
+# Datei-Version: 1.02 (2026-12-24) - test_hue_led.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hue_led.py
 # Path:           test_hue_led.py
-# Version:        1.01
-# Last Update:    2026-12-03
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-03  Version 6.05: Die Schluessel werden gegen die Parameternamen in csv/Lib_Macros.csv geprueft (6.04 nutzte falsche Namen)
 #   1.00  2026-12-03  Neu (Version 6.04): Farbbalken fuer Min_Hue und Max_Hue (Set_CandleTab) und der Befehl 'An LED zeigen'
 # ----------------------------------------------------------------------------------------------
@@ -17,7 +18,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-from _web import web_form_other as W  # noqa: E402
+from _web.forms import macro_params as W  # noqa: E402
 
 
 class HueLed(unittest.TestCase):

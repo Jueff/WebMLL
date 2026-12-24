@@ -1,5 +1,5 @@
-# Datei-Version: 1.03 (2026-12-24) - entfernt_seit_4.93.txt
-# gilt für Version 6.63
+# Datei-Version: 1.04 (2026-12-24) - entfernt_seit_4.93.txt
+# gilt für Version 6.65
 # Dateien, die aus dem Programm entfernt wurden (PR 165, Issue 163; ab 6.62 Issue 241). tools/release_bauen.py übernimmt sie nicht aus dem vorigen Paket.
 # Eine Zeile je Datei, Pfad relativ zum Projektordner; Zeilen mit # sind Kommentare.
 python/Configuration/AddressConfig.bin
@@ -136,3 +136,44 @@ python/vb2py/vbparser.py
 python/vb2py/vbtreeview.py
 python/proggen/Userform_RowFormat.py
 python/proggen/Userform_Testgrafik.py
+python/_web/web_form_comport.py
+python/_web/web_form_exchange.py
+python/_web/web_form_house.py
+python/_web/web_form_ledcoloranim.py
+python/_web/web_form_options.py
+python/_web/web_form_other.py
+python/_web/web_form_select.py
+python/_web/web_form_servoanim.py
+python/_web/web_macro_tree.py
+python/mlpyproggen/tooltip.py
+python/pattgen/Examples_UserForm.py
+python/pattgen/MainMenu_Form.py
+python/pattgen/Select_COM_Port_UserForm.py
+python/pattgen/Select_GotoNr_Form.py
+python/pattgen/Select_from_Sheet_Form.py
+python/pattgen/StatusMsg_UserForm.py
+python/pattgen/at85neu.py
+python/pgcommon/CanvasFrame.py
+python/proggen/M09_SelectMacro_Treeview.py
+python/proggen/SelectMacrosTreeForm.py
+python/proggen/Select_COM_Port_Userform.py
+python/proggen/Select_ProgGen_Dest_Form.py
+python/proggen/Select_ProgGen_Src_Form.py
+python/proggen/StatusMsg_Userform.py
+python/proggen/UserForm_Attiny_direct_program.py
+python/proggen/UserForm_ConfirmLicense.py
+python/proggen/UserForm_Connector.py
+python/proggen/UserForm_Options.py
+python/proggen/Userform_Animation.py
+python/proggen/Userform_Description.py
+python/proggen/Userform_DialogGuide1.py
+python/proggen/Userform_House.py
+python/proggen/Userform_LEDAnim.py
+python/proggen/Userform_LEDColorAnim.py
+python/proggen/Userform_Multi_Animation.py
+python/proggen/Userform_Multiple_LEDColorAnim.py
+python/proggen/Userform_Other.py
+python/proggen/Userform_Select_Typ_DCC.py
+python/proggen/Userform_Select_Typ_SX.py
+python/proggen/Userform_ServoAnim.py
+python/proggen/Userform_SimpleInput.py

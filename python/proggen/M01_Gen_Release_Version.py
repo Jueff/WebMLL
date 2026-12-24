@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - M01_Gen_Release_Version.py
+# Datei-Version: 1.01 (2026-12-24) - M01_Gen_Release_Version.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M01_Gen_Release_Version.py
 # Path:           proggen/M01_Gen_Release_Version.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
 #   1.00  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -62,7 +63,6 @@ import proggen.M02_Public as M02
 import proggen.M07_COM_Port as M07
 #import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25
@@ -74,8 +74,6 @@ import proggen.M30_Tools as M30
 import proggen.M60_CheckColors as M60
 #import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
-import proggen.Userform_House as D06
-import proggen.Userform_Other as D07
 import mlpyproggen.Prog_Generator as PG
 
 import ExcelAPI.XLA_Application as P01
@@ -89,7 +87,7 @@ def __Gen_Release_Version():
     #--------------------------------
     __Release_or_Debug_Version(True)
     M09.Set_Language_Def(- 1)
-    M09SMT.Set_Lib_Macros_Test_Language(- 1)
+    PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH).Range['Test_Language'] = -1
 
 def __Gen_Debug_Version():
     #------------------------------

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-20) - test_symbol_doppelklick.py
+# Datei-Version: 1.02 (2026-12-24) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.01
-# Last Update:    2026-12-20
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-20  Doppelklick nur noch in der Tabelle des Programm Generators und nur im Reiter pg (webmobaledlib 6.47, Pull Request 247): Ersatz tabs im Namensraum, Ersatzzelle kennt .mll-proggen-grid. Zeilen mit '# v1.01'
 #   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.73, web_macro_tree 1.15)
 # ----------------------------------------------------------------------------------------------
@@ -55,7 +56,7 @@ def module_constant(name):
 # ------------------------------------------------------------------ web_macro_tree.macro_result_for_text
 class MacroResultTests(unittest.TestCase):
     def setUp(self):
-        from _web import web_macro_tree as wmt
+        from _web.forms import macro_tree as wmt
         self.wmt = wmt
         items = [{"row": 10, "name_cell": "Const", "group": "A"}, {"row": 20, "name_cell": "ServoAnim", "group": "B"},
                  {"row": 30, "name_cell": "Hidden", "group": "*Hidden"}]
@@ -141,20 +142,20 @@ class Env:
                    "icon_column": lambda ws_: self.ICON,
                    "tabs": types.SimpleNamespace(value="pg")}  # v1.01: webmobaledlib 6.47
         self.wmt = wmt
-        # "from _web import web_macro_tree" in quick_edit_macro: Ersatzmodul
-        self.mod = mock.patch.dict(sys.modules, {"_web.web_macro_tree": wmt})
+        # "from _web.forms import macro_tree" in quick_edit_macro: Ersatzmodul
+        self.mod = mock.patch.dict(sys.modules, {"_web.forms.macro_tree": wmt})
         self.mod.start()
-        import _web
-        self._old_attr = getattr(_web, "web_macro_tree", None)
-        _web.web_macro_tree = wmt
+        import _web.forms
+        self._old_attr = getattr(_web.forms, "macro_tree", None)
+        _web.forms.macro_tree = wmt
         self.quick = nested("quick_edit_macro", self.ns)
         self.on_dbl = nested("on_dblmacro", self.ns)
         self.on_click = nested("on_cell_clicked", self.ns)
 
     def close(self):
-        import _web
+        import _web.forms
         if self._old_attr is not None:
-            _web.web_macro_tree = self._old_attr
+            _web.forms.macro_tree = self._old_attr
         self.mod.stop()
 
     def make_ws(self):

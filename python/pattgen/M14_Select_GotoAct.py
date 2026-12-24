@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - M14_Select_GotoAct.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M14_Select_GotoAct.py
+# Path:           pattgen/M14_Select_GotoAct.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Parameterfenster aus _web/forms/pattern_params.py
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import ExcelAPI.XLA_Application as X02
@@ -6,6 +17,7 @@ import pattgen.M02_Main as M02
 import pattgen.M09_Language
 import mlpyproggen.Pattern_Generator as PG
 import pattgen.D00_Forms
+from _web.forms.pattern_params import UserForm_Other
 
 """ Sheet Goto_Activation_Entries: (The Sheet can not be changed by the USER => We keep the constants)
 ------------------------------------------------------------------------------------
@@ -21,7 +33,6 @@ SM_Name__COL = 4
 SM_ShrtD_COL = 5
 SM_DetailCOL = 6
 GotoAct_Res = String()
-Userform_Res = String()
 ExpOutCnt_g = Integer()
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Macro - ByVal 
@@ -40,8 +51,9 @@ def Proc_General(Macro, Description):
         return _fn_return_value
     Parts = Split(Replace(Macro, ')', ''), '(')
     Param = Split(Parts(1), ',')
-    UserForm_Other.Show_UserForm_Other(Parts(1), Parts(0), Description)
-    _fn_return_value = Userform_Res
+    Form = UserForm_Other()
+    Form.Show_UserForm_Other(Parts(1), Parts(0), Description)
+    _fn_return_value = Form.UserForm_Res
     return _fn_return_value
 
 def Check_Param_Goto(Row):

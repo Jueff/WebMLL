@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-12-24) - web_macro_tree.py
+# Datei-Version: 1.18 (2026-12-24) - macro_tree.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_macro_tree.py
-# Path:           _web/web_macro_tree.py
-# Version:        1.17
+# Name:           macro_tree.py
+# Path:           _web/forms/macro_tree.py
+# Version:        1.18
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-24  Umzug von _web/web_macro_tree.py: M09_Select_Macro ruft SelectMacro_TreeView direkt auf, SelectMacrosTreeForm.py und M09_SelectMacro_Treeview.py entfallen (Version 6.65, Issue 241, Schritt C)
 #   1.17  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.16  2026-12-03  Wunsch (Forum): das Fenster der Makroauswahl laesst sich an der Titelzeile verschieben (Maus und Touch), damit man die Tabelle dahinter sehen kann; beim naechsten Oeffnen sitzt es wieder in der Mitte. Zeilen mit '# v1.16'
 #   1.15  2026-11-30  Neue Funktion macro_result_for_text: das Makro einer Zelle (Spalte Config) mit der Suche der Makroauswahl als 'Name,Zeile' oder '' (Doppelklick auf das Makro-Symbol: Dialog des vorhandenen Makros ohne Makroauswahl). Zeilen mit '# v1.15'
@@ -14,16 +15,10 @@
 #   1.13  2026-11-26  Makrotext in der Makroauswahl ohne den Kommentar der Zelle (Text nach dem §). Zeile mit '# v1.13'
 #   1.12  2026-11-05  Anfaenger Modus: Makros aus csv/Beginner_Hidden_Macros.csv (Makro oder Gruppe) werden im Anfaenger Modus nicht angezeigt (Makrobaum, Suche, Grafik); set_beginner_check, load_hidden_rules, filter_beginner (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer die Makroauswahl (proggen/SelectMacrosTreeForm.py, Tk-Treeview).
+"""Makroauswahl als Baum (SelectMacro_TreeView, Aufruf aus M09_Select_Macro).
 
-Ersetzt M09_SelectMacro_Treeview.SelectMacro_TreeView(SelectName). Die Daten kommen wie im
-Original aus dem Blatt Lib_Macros und werden im Worker-Thread eingelesen; der Dialog selbst
-laeuft im Browser (ui.tree mit Filter, Beschreibung und Symbolen).
-
-Abweichungen vom Original:
-  * OK ist nur bei einem Makro moeglich, nicht bei einem Gruppenknoten (Original liefert dort das
-    erste Makro der Gruppe).
-  * Der Filter ignoriert Gross-/Kleinschreibung.
+Die Daten kommen aus dem Blatt Lib_Macros und werden im Worker-Thread eingelesen; der Dialog läuft im Browser (ui.tree mit Filter, Beschreibung und Symbolen).
+OK ist nur bei einem Makro möglich, nicht bei einem Gruppenknoten. Der Filter ignoriert Groß-/Kleinschreibung.
 """
 from __future__ import annotations
 
@@ -35,8 +30,9 @@ from _web import web_dialogs as wd
 logger = logging.getLogger(__name__)
 
 ICON_URL_PREFIX = "/mll_icons"        # in webmobaledlib.py als statischer Pfad registriert
-_state = {"last_nr": 0, "original": None, "icons_dir": None, "is_beginner": None}  # v1.12: is_beginner: Funktion, die sagt, ob der Anfaenger Modus gilt
-HIDDEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "csv", "Beginner_Hidden_Macros.csv")  # v1.12
+ICONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "icons")
+_state = {"last_nr": 0, "is_beginner": None}  # v1.12: is_beginner: Funktion, die sagt, ob der Anfaenger Modus gilt
+HIDDEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "csv", "Beginner_Hidden_Macros.csv")  # v1.12
 
 
 def set_beginner_check(func) -> None:  # v1.12
@@ -217,7 +213,7 @@ def collect_macro_rows():
 
 # ------------------------------------------------------------------ Dialog (Event-Loop)
 def _icon_url(icon):
-    d = _state["icons_dir"]
+    d = ICONS_DIR
     if icon and d and os.path.exists(os.path.join(d, icon + ".png")):
         return f"img:{ICON_URL_PREFIX}/{icon}.png"
     return None
@@ -277,7 +273,7 @@ async def _tree_async(items, info, preselect_row):
             detail = ui.label("").classes("text-grey-8").style("font-family: monospace; white-space: pre-wrap; height: 3em; overflow: auto")  # v1.14: feste Hoehe wie die Beschreibung
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen", on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")
-                ok_btn = ui.button("Ok", on_click=lambda: do_ok()).classes("mll-default")
+                ui.button("Ok", on_click=lambda: do_ok()).classes("mll-default")
 
             def on_select(nid):
                 node = by_id.get(nid)
@@ -416,7 +412,7 @@ def graph_tree_nodes(items: list[dict], text: str = "") -> list[dict]:  # v1.04
     by_row = {it["row"]: it for it in items}  # v1.04
 
     def plain_icon(icon):  # v1.04
-        d = _state["icons_dir"]  # v1.04
+        d = ICONS_DIR  # v1.04
         return f"{ICON_URL_PREFIX}/{icon}.png" if icon and d and os.path.exists(os.path.join(d, icon + ".png")) else ""  # v1.04
 
     def convert(d: dict) -> list[dict]:  # v1.04
@@ -467,7 +463,7 @@ def find_row_by_name(text: str, items: list, leaf_rows=None) -> int:  # v1.09
 
 def macro_result_for_text(text) -> str:  # v1.15
     """Das Makro, das im Text einer Zelle (Spalte Config) steht, als Ergebnis der Makroauswahl 'Name,Zeile in Lib_Macros'; '' bei leerem Text oder unbekanntem Makro. Gleiche Suche wie
-    web_select_macro_treeview (Text bis zur Klammer ueber 'Find Name', danach ueber den Namen; nur Makros, die im Baum stehen), damit die Schnellbearbeitung dasselbe Makro findet wie die Vorauswahl."""  # v1.15
+    SelectMacro_TreeView (Text bis zur Klammer ueber 'Find Name', danach ueber den Namen; nur Makros, die im Baum stehen), damit die Schnellbearbeitung dasselbe Makro findet wie die Vorauswahl."""  # v1.15
     import proggen.M09_Select_Macro as M09SM  # v1.15
     name = str(text or "").strip().replace("HouseT(", "House(")  # v1.15: wie M09_Select_Macro.__SelectMacros_Sub
     if name == "":  # v1.15
@@ -484,12 +480,10 @@ def macro_result_for_text(text) -> str:  # v1.15
     return f"{info[row]['name_cell']},{row}"  # v1.15
 
 
-def web_select_macro_treeview(SelectName):
+def SelectMacro_TreeView(SelectName):
     forced = _state.pop("forced", None)  # v1.04
     if forced:  # v1.04
         return forced  # v1.04
-    if not wd.bridge_usable():
-        return _state["original"](SelectName)
     import proggen.M09_Select_Macro as M09SM
     import ExcelAPI.XLA_Application as P01
     if SelectName != "" and "(" in SelectName:
@@ -511,12 +505,3 @@ def web_select_macro_treeview(SelectName):
         return ""
     _state["last_nr"] = res_row
     return f"{info[res_row]['name_cell']},{res_row}"
-
-
-def install(icons_dir=None):
-    import proggen.M09_SelectMacro_Treeview as M09SMT
-    if _state["original"] is None:
-        _state["original"] = M09SMT.SelectMacro_TreeView
-    _state["icons_dir"] = icons_dir
-    M09SMT.SelectMacro_TreeView = web_select_macro_treeview
-    logger.info("Web-Makroauswahl installiert")

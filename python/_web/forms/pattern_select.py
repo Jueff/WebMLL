@@ -1,29 +1,27 @@
-# Datei-Version: 1.01 (2026-10-18) - web_form_select.py
+# Datei-Version: 1.02 (2026-12-24) - pattern_select.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_select.py
-# Path:           _web/web_form_select.py
-# Version:        1.01
-# Last Update:    2026-10-18
+# Name:           pattern_select.py
+# Path:           _web/forms/pattern_select.py
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-10-18  neu: Dialoge des Patterngenerators im Browser: Auswahl aus einer Liste (Ersatz fuer Select_from_Sheet_Form: Spezial Mode, spaeter
+#   1.02  2026-12-24  Aus web_form_select.py und headless_pattgen.py zusammengeführt: Dialog und Formular in einer Datei, HeadlessPresenters und install() entfallen (Version 6.65, Issue 241, Schritt C)
 #   1.01  2026-10-18  params_dialog: Parameter eingeben (Goto Aktivierung: Counter, RandomTime ...)
-#                     Goto Aktivierung) und Eingabe einer Nummer (Ersatz fuer Select_LED_Address: RGB Modul Nr)
+#   1.00  2026-10-18  neu: Dialoge des Patterngenerators im Browser: Auswahl aus einer Liste und Eingabe einer Nummer (RGB Modul Nr)
 # ----------------------------------------------------------------------------------------------
-"""Dialoge des Patterngenerators im Browser.
+"""Auswahlliste des Timeline Editors (Spezial Mode, Goto Aktivierung; D00.Select_from_Sheet_Form) und Eingabe der LED Nummer (RGB Modul Nr).
 
-Die Makros des Originals rufen Formulare auf (Select_from_Sheet_Form.Show_Form, M60.Select_LED_Address_Dialog) und warten auf die Antwort. Im
-Worker-Thread uebernehmen headless_pattgen.HeadlessSelectFromSheetForm und led_address_dialog das, die Anzeige im Browser setzen
-install() ueber HeadlessPresenters ein. Wie bei den anderen Dialogen (web_dialogs) wartet der Worker, bis der Anwender geantwortet hat.
+Die Makros rufen Show_Form und led_address_dialog im Worker-Thread auf und warten, bis der Anwender geantwortet hat.
 """
 from __future__ import annotations
 
 import logging
 
-from nicegui import ui
-
-from _web import web_dialogs
+import ExcelAPI.XLA_Application as X02
+from _web import web_dialogs as wd
+from vb2py.vbfunctions import VBMissingArgument
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +29,10 @@ logger = logging.getLogger(__name__)
 async def select_dialog(req: dict):
     """Liste mit Name und Kurzbeschreibung, darunter Beschreibung und Details des gewaehlten Eintrags. Antwort:
     {"action": "select" | "delete" | "abort", "rows": [Zeile]}"""
+    from nicegui import ui
     entries = req.get("entries") or []
     state = {"expert": bool(req.get("expert_checked")), "sel": None, "labels": {}}
-    with web_dialogs._bridge["client"]:
+    with wd._bridge["client"]:
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[700px] max-w-full gap-2"):
             ui.label(req.get("title") or "Auswahl").classes("text-h6")
             if req.get("head"):
@@ -93,14 +92,15 @@ async def select_dialog(req: dict):
             fill()
         fill()
         result = await dlg
-        web_dialogs.safe_delete(dlg)
+        wd.safe_delete(dlg)
     return result
 
 
 async def number_dialog(req: dict):
     """Eingabe einer ganzen Zahl mit - und + (Ersatz fuer Select_LED_Address ohne Modul). Antwort: die Zahl oder None"""
+    from nicegui import ui
     low, high = int(req.get("minimum", 0)), int(req.get("maximum", 255))
-    with web_dialogs._bridge["client"]:
+    with wd._bridge["client"]:
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[420px] max-w-full gap-2"):
             ui.label(req.get("title") or "Nummer").classes("text-h6")
             if req.get("text"):
@@ -123,46 +123,64 @@ async def number_dialog(req: dict):
                 dlg.submit(max(low, min(high, int(number.value))))
         number.on("keydown.enter", lambda: ok())
         result = await dlg
-        web_dialogs.safe_delete(dlg)
+        wd.safe_delete(dlg)
     return result
 
 
-async def params_dialog(req: dict):  # v1.01
-    """Parameter eines Makros eingeben (Goto Aktivierung: Counter, RandomTime ...): je Parameter ein Feld mit Beschriftung und Hinweis. Die Pruefung macht
-    req["validate"](Werte), eine Liste mit Fehlertext oder None je Parameter. Antwort: Liste der Werte oder None"""
-    fields = []  # v1.01
-    with web_dialogs._bridge["client"]:  # v1.01
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-full gap-2"):  # v1.01
-            ui.label(req.get("title") or "Parameter").classes("text-h6")  # v1.01
-            if req.get("description"):  # v1.01
-                ui.label(req["description"]).classes("text-caption text-grey-8").style("white-space: pre-wrap")  # v1.01
-            for p in req.get("params") or []:  # v1.01
-                field = ui.input(label=p.get("label") or p.get("name"), value=p.get("default") or "").props("outlined dense").classes("w-full")  # v1.01
-                field.on("keydown.enter", lambda: ok())  # v1.01
-                fields.append(field)  # v1.01
-                if p.get("hint"):  # v1.01
-                    ui.label(p["hint"]).classes("text-caption text-grey-7").style("white-space: pre-wrap")  # v1.01
-            error = ui.label("").classes("text-negative").style("white-space: pre-wrap")  # v1.01
-            with ui.row().classes("justify-end w-full"):  # v1.01
-                ui.button("Abbrechen", on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")  # v1.01
-                ui.button("OK", on_click=lambda: ok()).classes("mll-default")  # v1.01
+class CSelect_from_Sheet_Form:
+    """Eine Liste aus einem Blatt der Arbeitsmappe zur Auswahl anbieten. Rückgabe: '' (abgebrochen), 'DELETE' oder 'Name,Zeile' (mehrere durch
+    Leerzeichen getrennt)."""
 
-        def ok():  # v1.01
-            values = [str(f.value or "").strip() for f in fields]  # v1.01
-            messages = [m for m in req["validate"](values) if m]  # v1.01
-            if messages:  # v1.01
-                error.set_text("\n".join(messages))  # v1.01
-                return  # v1.01
-            dlg.submit(values)  # v1.01
-        result = await dlg  # v1.01
-        web_dialogs.safe_delete(dlg)  # v1.01
-    return result  # v1.01
+    @staticmethod
+    def _checks():
+        import pattgen.M14_Select_GotoAct as M14        # erst beim Aufruf: M14 importiert D00_Forms
+        return M14
+
+    def Show_Form(self, ListDataSh, Dialog_Titel, Head_Label_Txt, Description_Label_Txt, oCheck_Param_Func=VBMissingArgument,
+                  oExpert_CheckBox=VBMissingArgument, oExpert_CheckBox_Checked=VBMissingArgument, oDelete_Button=VBMissingArgument,
+                  oExp_Mode_COL=0, oLowerWin_COL=0, oName_Dat_COL=4, oShortDescCOL=5, oMiddleWinCOL=0, oDialog_Dat_ROW1=4):
+
+        def given(value):
+            return value is not VBMissingArgument and value not in ("", None, False)
+        check = getattr(self._checks(), str(oCheck_Param_Func), None) if given(oCheck_Param_Func) else None      # zum Beispiel Check_Param_Goto
+        sheet = X02.Sheets(ListDataSh)
+        last = sheet.get_LastUsedRow()
+        entries = []
+        for r in range(int(oDialog_Dat_ROW1), last + 1):
+            name = str(sheet.Cells(r, oName_Dat_COL)).strip()
+            if name == "" and str(sheet.Cells(r + 1, oName_Dat_COL)).strip() == "" and str(sheet.Cells(r + 2, oName_Dat_COL)).strip() == "":
+                break                                                                   # wie Add_Filtered: drei leere Namen beenden die Liste
+            if name == "":
+                continue
+            if check is not None:
+                try:
+                    if not check(r):
+                        continue
+                except TypeError:                                   # Optionales Argument (zum Beispiel ExpOutCnt) ohne Wert: alle Eintraege zeigen
+                    pass
+            entries.append({
+                "row": r, "name": name,
+                "short": str(sheet.Cells(r, oShortDescCOL)).strip(),
+                "middle": str(sheet.Cells(r, oMiddleWinCOL)).replace("|", "\n").strip() if oMiddleWinCOL > 0 else "",
+                "lower": " ".join(str(sheet.Cells(r, oLowerWin_COL)).split()) if oLowerWin_COL > 0 else "",
+                "expert": oExp_Mode_COL > 0 and str(sheet.Cells(r, oExp_Mode_COL)).strip() != ""})
+        request = {"title": str(Dialog_Titel), "head": str(Head_Label_Txt), "description": str(Description_Label_Txt), "entries": entries,
+                   "expert_caption": str(oExpert_CheckBox) if given(oExpert_CheckBox) else "", "expert_checked": bool(given(oExpert_CheckBox_Checked)),
+                   "delete_button": bool(given(oDelete_Button))}
+        result = wd.call_in_loop(select_dialog, request, default=None)
+        if not result or result.get("action") == "abort":
+            return ""
+        if result.get("action") == "delete":
+            return "DELETE"
+        names = {e["row"]: e["name"] for e in entries}
+        return " ".join(f"{names[row]},{row}" for row in result.get("rows", []) if row in names)
 
 
-def install():
-    """Die Dialoge fuer headless_pattgen einsetzen (mehrfaches Aufrufen schadet nicht)"""
-    from headless import headless_pattgen as HP
-    HP.HeadlessPresenters.select = lambda req: web_dialogs.call_in_loop(select_dialog, req, default=None)
-    HP.HeadlessPresenters.number = lambda req: web_dialogs.call_in_loop(number_dialog, req, default=None)
-    HP.HeadlessPresenters.params = lambda req: web_dialogs.call_in_loop(params_dialog, req, default=None)  # v1.01
-    logger.info("Auswahldialoge des Patterngenerators installiert")
+def led_address_dialog():
+    """Nummer der RGB LED am Modul eingeben. Rückgabe: Nummer oder -1 bei Abbruch"""
+    try:
+        start = int(float(str(X02.RangeDict["RGB_Modul_Nr"].Value) or 0))
+    except (TypeError, ValueError):
+        start = 0
+    result = wd.call_in_loop(number_dialog, {"title": "RGB Modul Nr", "text": "Nummer der RGB LED am Modul (0 ist die erste LED).", "value": start, "minimum": 0, "maximum": 255}, default=None)
+    return -1 if result is None else int(result)

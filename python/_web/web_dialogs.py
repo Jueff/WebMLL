@@ -1,12 +1,13 @@
-# Datei-Version: 1.24 (2026-12-24) - web_dialogs.py
+# Datei-Version: 1.25 (2026-12-24) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.24
+# Version:        1.25
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
 #   1.22  2026-12-23  Neu dialogs_waiting(): Zahl der Dialoge, auf deren Antwort ein Arbeitsthread gerade wartet (Hinweis 'Bitte warten' im Timeline Editor tritt solange zurueck, web_pattgen 1.29). Zeilen mit # v1.22
@@ -261,7 +262,10 @@ def dialogs_waiting() -> int:  # v1.22
 
 
 def call_in_loop(coro_func, *args, default=None):
-    """Nur aus dem Worker-Thread: Coroutine im Event-Loop ausfuehren und auf das Ergebnis warten."""
+    """Nur aus dem Worker-Thread: Coroutine im Event-Loop ausfuehren und auf das Ergebnis warten. Ohne Browser gilt default (Abbruch)."""
+    if not bridge_usable():
+        logger.warning("Fenster %s.%s: kein Browser verbunden, gilt als Abbruch", getattr(coro_func, "__module__", ""), getattr(coro_func, "__name__", coro_func))
+        return default
     with _waiting_lock:  # v1.22
         _waiting[0] += 1
     try:  # v1.22
@@ -436,291 +440,9 @@ def web_shell(*args, **kwargs):
     return None  # v1.23
 
 
-# =========================================================================== Formulare
-# Web-Ersatz fuer Tk-Formulare. Jede Klasse hat dieselbe Schnittstelle wie das Original und
-# reicht dessen Texte (Titel, Beschriftungen) durch. Im Hauptthread (kein Worker) wird das
-# Original (Tk) verwendet.
-
-def _pre_line(label):
+# ---------------------------------------------------------------------------- Fenster aus _web/forms
+def pre_line(label):
     return label.style("white-space: pre-line")
-
-
-class _WebForm:
-    def __init__(self, original):
-        self._orig = original
-
-    def __getattr__(self, name):                     # alles Uebrige vom Original uebernehmen
-        if name == "_orig":
-            raise AttributeError(name)
-        return getattr(self._orig, name)
-
-
-# ---------------------------------------------------------------------------- DialogGuide1
-async def _guide1_async(o):
-    from nicegui import ui
-    with _bridge["client"]:
-        # "seamless": kein Abdunkeln und keine Sperre, damit man waehrend des Dialogs in die Tabelle klicken kann
-        with ui.dialog().props("seamless position=bottom") as dlg, ui.card().classes("w-[760px] max-w-[96vw] mll-bottom-card").style(BOTTOM_LIFT):
-            ui.label(o.title).classes("text-h6")
-            _pre_line(ui.label(o.label1_txt))
-            ui.label(o.label2_txt).classes("text-blue-700")
-            _pre_line(ui.label(o.label3_txt))
-            with ui.row().classes("justify-end w-full"):
-                ui.button(o.button1_txt, on_click=lambda: dlg.submit(vbAbort)).props("flat").classes("mll-cancel")
-                ui.button(o.button2_txt, on_click=lambda: dlg.submit(vbOK)).classes("mll-default")
-        res = await dlg
-        safe_delete(dlg)
-    return res
-
-
-class WebDialogGuide1(_WebForm):
-    def Show(self):
-        if not bridge_usable():
-            return self._orig.Show()
-        self._orig.IsActive = True
-        res = call_in_loop(_guide1_async, self._orig, default=vbAbort)
-        self._orig.res = vbAbort if res is None else res
-        self._orig.IsActive = False
-        import ExcelAPI.XLA_Application as P01
-        P01.ActiveSheet.Redraw_table()
-
-
-# ---------------------------------------------------------------------------- Description
-async def _description_async(o, text):
-    from nicegui import ui
-    with _bridge["client"]:
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-full"):
-            ui.label(o.title).classes("text-h6")
-            _pre_line(ui.label(o.label1_txt))
-            box = ui.textarea(value=str(text or "")).props("outlined autogrow autofocus").classes("w-full")
-
-            def on_enter(e):                         # Enter = OK, Umschalt+Enter = neue Zeile
-                if not (e.args or {}).get("shiftKey"):
-                    dlg.submit(box.value.rstrip("\n"))
-            box.on("keydown.enter", on_enter, args=["shiftKey"])
-            ui.label(o.label2_txt).classes("text-blue-700")
-            with ui.row().classes("justify-end w-full"):
-                ui.button(o.button1_txt, on_click=lambda: dlg.submit("<Abort>")).props("flat").classes("mll-cancel")
-                ui.button(o.button2_txt, on_click=lambda: dlg.submit(box.value)).classes("mll-default")
-        res = await dlg
-        safe_delete(dlg)
-    return res
-
-
-class WebDescription(_WebForm):
-    def ShowForm(self, Txt):
-        if not bridge_usable():
-            return self._orig.ShowForm(Txt)
-        res = call_in_loop(_description_async, self._orig, Txt, default="<Abort>")
-        self._orig.Userform_res = "<Abort>" if res is None else res
-        return self._orig.Userform_res
-
-
-# ---------------------------------------------------------------------------- LNet Lizenzbestimmungen
-LICENSE_IMAGE = "LocoNetLicense.png"  # v1.06
-
-
-def license_image_uri() -> str:  # v1.06
-    """Bild der Lizenzbestimmungen (Ordner images im Programmordner) als data-URI, leer wenn es fehlt"""  # v1.06
-    import base64  # v1.06
-    import os  # v1.06
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "images", LICENSE_IMAGE)  # v1.06
-    try:  # v1.06
-        with open(path, "rb") as fh:  # v1.06
-            return "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")  # v1.06
-    except OSError:  # v1.06
-        logger.warning("Lizenzbild %s nicht gefunden", path)  # v1.06
-        return ""  # v1.06
-
-
-def build_license_dialog(ui, o):  # v1.06
-    """Dialog der LNet Lizenzbestimmungen (UserForm_ConfirmLicense): Text, Link, Bild, Bestaetigung; OK erst nach der Bestaetigung.
-    Rueckgabe: (Dialog, Kontrollfeld, OK-Knopf, Abbrechen-Knopf)"""
-    comps = {c["Name"]: c for c in o.ConfirmLicense_Form_RSC["UserForm"]["Components"]}  # v1.06
-    with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-[96vw]"):  # v1.06
-        ui.label(o.ConfirmLicense_Form_RSC["UserForm"]["Caption"]).classes("text-h6")  # v1.06
-        _pre_line(ui.label(comps["Label1"]["Caption"]))  # v1.06
-        link = comps["Label3"]["Caption"]  # v1.06
-        ui.link(link, link, new_tab=True)  # v1.06
-        uri = license_image_uri()  # v1.06
-        if uri:  # v1.06
-            ui.image(uri).classes("w-full")  # v1.06
-        box = ui.checkbox(comps["CheckBox1"]["Caption"])  # v1.06
-        with ui.row().classes("justify-end w-full"):  # v1.06
-            cancel = ui.button(comps["Abort_Button"]["Caption"], on_click=lambda: dlg.submit(False)).props("flat").classes("mll-cancel")  # v1.06
-            ok = ui.button(comps["OK_Button"]["Caption"], on_click=lambda: dlg.submit(True)).classes("mll-default")  # v1.06
-            ok.set_enabled(False)  # v1.06
-        box.on_value_change(lambda e: ok.set_enabled(bool(e.value)))  # v1.06
-    return dlg, box, ok, cancel  # v1.06
-
-
-async def _license_async(o):  # v1.06
-    from nicegui import ui  # v1.06
-    with _bridge["client"]:  # v1.06
-        dlg, _, _, _ = build_license_dialog(ui, o)  # v1.06
-        res = await dlg  # v1.06
-        safe_delete(dlg)  # v1.06
-    return res  # v1.06
-
-
-class WebConfirmLicense(_WebForm):  # v1.06
-    """Ersatz fuer UserForm_ConfirmLicense (vor dem Hochladen des LNet Programms): Das Tk-Original wartet mit wait_window, das es ohne Tk nicht gibt."""  # v1.06
-
-    def ShowForm(self):  # v1.06
-        if not bridge_usable():  # v1.06
-            return self._orig.ShowForm()  # v1.06
-        res = call_in_loop(_license_async, self._orig, default=False)  # v1.06
-        self._orig.UserForm_Res = "ok" if res else ""  # v1.06
-        return bool(res)  # v1.06
-
-
-# ---------------------------------------------------------------------------- einfache Formulare aus der Beschreibung
-def _real_color(c):
-    """VBA-Systemfarben ('#00000F', '#000012' ...) ignorieren, echte RGB-Werte uebernehmen."""
-    return c if isinstance(c, str) and len(c) == 7 and c.startswith("#") and not c.startswith("#0000") else None
-
-
-async def _simple_form_async(rsc, initial):
-    """Zeigt ein Formular aus einer XLF-Beschreibung (Label, TextBox, CheckBox, CommandButton).
-    Gibt (Name des gedrueckten Knopfs, {Name: Wert}) zurueck."""
-    from nicegui import ui
-    form = rsc["UserForm"]
-    comps = sorted(form.get("Components", []), key=lambda c: (c.get("Top", 0), c.get("Left", 0)))
-    inputs = {}
-    with _bridge["client"]:
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(clean_text(form.get("Caption", ""))).classes("text-h6")
-            for c in comps:
-                t, name = c.get("Type"), c.get("Name")
-                if not c.get("Visible", True):
-                    continue
-                if t == "Label":
-                    lab = _pre_line(ui.label(clean_text(c.get("Caption", ""))))
-                    col = _real_color(c.get("ForeColor"))
-                    if col:
-                        lab.style(f"color: {col}")
-                elif t == "TextBox":
-                    inputs[name] = ui.input(value=str(initial.get(name, c.get("Value", "")) or "")).props("outlined dense").classes("w-full")
-                elif t == "CheckBox":
-                    inputs[name] = ui.checkbox(clean_text(c.get("Caption", "")), value=bool(initial.get(name, c.get("Value", False))))
-            buttons = [c for c in comps if c.get("Type") == "CommandButton"]
-            with ui.row().classes("justify-end w-full"):
-                for c in sorted(buttons, key=lambda c: c.get("Left", 0)):
-                    name = c["Name"]
-                    ui.button(clean_text(c.get("Caption", name)), on_click=lambda n=name: dlg.submit(n)).classes(
-                        "mll-cancel" if ("Abort" in name or "Cancel" in name) else ("mll-default" if "OK" in name.upper() else "")).props(
-                        "flat" if "Abort" in name or "Cancel" in name else "")
-        pressed = await dlg
-        values = {n: w.value for n, w in inputs.items()}
-        safe_delete(dlg)
-    return pressed, values
-
-
-class WebConnector(_WebForm):
-    """Ersatz fuer UserForm_Connector (Verteiler- und Steckernummer)."""
-
-    def Start(self, Dist_Nr_R, Conn_Nr_R):
-        o = self._orig
-        if not bridge_usable():
-            return o.Start(Dist_Nr_R, Conn_Nr_R)
-        initial = {"Dist_Nr": Dist_Nr_R.Value, "Conn_Nr": Conn_Nr_R.Value}
-        res = call_in_loop(_simple_form_async, o.Connector_Form_RSC, initial, default=(None, {}))
-        pressed, values = res if res else (None, {})
-        o.OK_Pressed = pressed == "OK_Button"
-        if o.OK_Pressed:
-            Dist_Nr_R.Value = values.get("Dist_Nr", "")
-            Conn_Nr_R.Value = values.get("Conn_Nr", "")
-        return o.OK_Pressed
-
-
-# ---------------------------------------------------------------------------- Typ-Auswahl (DCC)
-async def _select_typ_async(o, default):
-    from nicegui import ui
-    with _bridge["client"]:
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-full"):
-            ui.label(o.title).classes("text-h6")
-            _pre_line(ui.label(o.label1_txt))
-            with ui.row().classes("items-start no-wrap"):
-                choice = ui.radio({1: o.radiobtn1_txt, 2: o.radiobtn2_txt, 3: o.radiobtn3_txt}, value=default)
-                ui.label(o.label2_txt).classes("text-blue-700").style("max-width: 260px")
-            with ui.row().classes("justify-end w-full"):
-                ui.button(o.button1_txt, on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")
-                ui.button(o.button2_txt, on_click=lambda: dlg.submit(choice.value)).classes("mll-default")
-        res = await dlg
-        safe_delete(dlg)
-        refocus_grid()  # v1.15
-    return res
-
-
-class WebSelectTypDCC(_WebForm):
-    """Ersatz fuer UserForm_Select_Typ_DCC (An/Aus, Rot, Gruen). Wie im Original wird
-    setFocus(Target) vor Show() aufgerufen und legt die Vorauswahl fest."""
-
-    def setFocus(self, Target):
-        if not bridge_usable():
-            return self._orig.setFocus(Target)
-        import proggen.M09_Language as M09
-        M09.Set_Tast_Txt_Var()
-        first = str(Target)[:1]
-        default = 1                                    # sonst gilt der letzte Zustand (hier: An/Aus)
-        if first == M09.OnOff_T[:1].upper():
-            default = 1
-        elif first == M09.Green_T[:1].upper():
-            default = 3
-        elif first == M09.Red_T[:1].upper():
-            default = 2
-        self._default = default
-
-    def Show(self):
-        if not bridge_usable():
-            return self._orig.Show()
-        import proggen.M09_Language as M09
-        o = self._orig
-        res = call_in_loop(_select_typ_async, o, getattr(self, "_default", 1), default=None)
-        # Original: bei Abbrechen bleibt Userform_res unveraendert (Tippfehler UserForm_res); hier immer leer
-        o.Userform_res = {1: M09.OnOff_T, 2: M09.Red_T, 3: M09.Green_T}.get(res, "")
-
-
-# ---------------------------------------------------------------------------- Typ-Auswahl (Selectrix)
-async def _select_typ_sx_async(o, default):
-    from nicegui import ui
-    with _bridge["client"]:
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(o.title).classes("text-h6")
-            _pre_line(ui.label(o.label1_txt))
-            choice = ui.radio({1: o.radiobtn1_txt, 2: o.radiobtn2_txt}, value=default)
-            with ui.row().classes("justify-end w-full"):
-                ui.button(o.button1_txt, on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")
-                ui.button(o.button2_txt, on_click=lambda: dlg.submit(choice.value)).classes("mll-default")
-        res = await dlg
-        safe_delete(dlg)
-        refocus_grid()  # v1.15
-    return res
-
-
-class WebSelectTypSX(_WebForm):
-    """Ersatz fuer UserForm_Select_Typ_SX (An/Aus oder Taster bei Selectrix)."""
-
-    def setFocus(self, Target):
-        if not bridge_usable():
-            return self._orig.setFocus(Target)
-        import proggen.M09_Language as M09
-        M09.Set_Tast_Txt_Var()
-        first = str(Target)[:1]
-        default = 1
-        if first == M09.OnOff_T[:1].upper():
-            default = 1
-        elif first == M09.Tast_T[:1].upper():
-            default = 2
-        self._default = default
-
-    def Show(self):
-        if not bridge_usable():
-            return self._orig.Show()
-        import proggen.M09_Language as M09
-        o = self._orig
-        res = call_in_loop(_select_typ_sx_async, o, getattr(self, "_default", 1), default=None)
-        o.Userform_res = {1: M09.OnOff_T, 2: M09.Tast_T}.get(res, "")
 
 
 # =========================================================================== Dateidialoge (Download/Upload)
@@ -850,26 +572,3 @@ def web_asksaveasfilename(*args, **kwargs):
     path = os.path.join(headless_tempdir.new_folder("mll_dl_"), name)  # v1.21
     _downloads.append((path, name))
     return path
-
-
-def install_forms(F00):
-    """Ersetzt die Tk-Formulare des gefuehrten Dialogs durch Web-Versionen. Wird nach
-    F00.init_UserForms() aufgerufen (siehe headless/headless_proggen.py)."""
-    for attr, cls in (("UserForm_DialogGuide1", WebDialogGuide1),
-                      ("UserForm_Description", WebDescription),
-                      ("UserForm_Connector", WebConnector),
-                      ("UserForm_Select_Typ_DCC", WebSelectTypDCC),
-                      ("UserForm_Select_Typ_SX", WebSelectTypSX),  # v1.06
-                      ("UserForm_ConfirmLicense", WebConfirmLicense)):  # v1.06
-        orig = getattr(F00, attr, None)
-        if orig is not None and not isinstance(orig, _WebForm):
-            setattr(F00, attr, cls(orig))
-    orig = getattr(F00, "UserForm_Options", None)
-    if orig is not None and not getattr(type(orig), "_is_web", False):
-        from _web import web_form_options
-        cls = web_form_options.make_class(type(orig))
-        cls._is_web = True
-        F00.UserForm_Options = cls()
-    from _web import web_form_comport
-    web_form_comport.install_instance(F00)
-    logger.info("Web-Formulare installiert (DialogGuide1, Description, Connector, Select_Typ_DCC, Select_Typ_SX, ConfirmLicense, Options, Select_COM_Port)")  # v1.06

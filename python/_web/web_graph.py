@@ -1,8 +1,8 @@
-# Datei-Version: 1.18 (2026-12-24) - web_graph.py
+# Datei-Version: 1.19 (2026-12-24) - web_graph.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_graph.py
 # Path:           _web/web_graph.py
-# Version:        1.18
+# Version:        1.19
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -26,6 +26,7 @@
 #   1.16  2026-11-15  Kopfzeile: Schalter Verteiler und Stecker nebeneinander (je Blatt); view_model meldet vt_on und vt_side
 #   1.17  2026-11-23  Kontextmenue: Eintrag Mini-Farbtest (menu.minicolor), Befehl minicolor zugelassen
 #   1.18  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.19  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/macro_tree.py
 # ----------------------------------------------------------------------------------------------
 
 """Grafische Ansicht des Programm Generators, Stufe 1: Verbindung zwischen Modell, Seite und Browser.
@@ -372,7 +373,7 @@ class GraphPanel:
             self.on_filter(self.filter_text)  # v1.02
 
     def set_tree(self, nodes: list, open_all: bool = False) -> None:  # v1.02
-        """Makrobaum zeichnen (nodes: web_macro_tree.graph_tree_nodes); open_all: alle Gruppen offen (bei der Suche)"""  # v1.02
+        """Makrobaum zeichnen (nodes: forms/macro_tree.graph_tree_nodes); open_all: alle Gruppen offen (bei der Suche)"""  # v1.02
         labels = {"empty": tr("Keine Makros gefunden."), "add": tr("An die Kette anhängen (nur der Dialog mit den Parametern)"),  # v1.03
                   "dialog": tr("An die Kette anhängen und den ganzen Dialog durchlaufen (Makroauswahl und Parameter)"), "dialogLabel": tr("Dialog")}  # v1.03
         js = f"mllGraph.updateTree({json.dumps(TREE_ID)}, {json.dumps(nodes)}, {json.dumps(bool(open_all))}, {json.dumps(labels)})"  # v1.03

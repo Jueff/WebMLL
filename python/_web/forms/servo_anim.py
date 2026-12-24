@@ -1,56 +1,46 @@
-# Datei-Version: 1.09 (2026-12-24) - web_form_servoanim.py
+# Datei-Version: 1.10 (2026-12-24) - servo_anim.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_servoanim.py
-# Path:           _web/web_form_servoanim.py
-# Version:        1.09
+# Name:           servo_anim.py
+# Path:           _web/forms/servo_anim.py
+# Version:        1.10
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-24  Umzug von _web/web_form_servoanim.py: Texte und Listen stehen hier, das Tk-Formular Userform_ServoAnim.py entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.09  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.08  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
+#   1.07  2026-11-27  Version 5.57: Feld Anschluss-Kanal heisst LM-Ausgang, mit Tooltip
+#   1.06  2026-11-25  Text: 'Es ist kein Gerät verbunden ...' (statt Arduino). Zeilen mit '# v1.06'
+#   1.05  2026-11-24  Hilfe-Adresse: Wiki-Seite servo_animation im Namensraum mobaledlibstudio
+#   1.04  2026-11-04  harvest: Name der Fensterbeschreibung als Parameter (die LED Farb-Animation benutzt Main_Menu_Form_RSC)
+#   1.03  2026-11-04  Frage nach dem ARDUINO: nach Abbrechen nicht mehr von selbst fragen (bis zum Neustart), nie gleichzeitig mehrmals; nur der Knopf Starte Test fragt wieder
 #   1.02  2026-11-04  Ereignisse der Grafik per globalem Ereignis mll_servo (ui.on + emitEvent) statt $emit am Element ('getElement(...).$emit is not a function')
+#   1.01  2026-11-04  Fenster verschiebbar und in der Groesse aenderbar (mllWindow, resize: both), groesser, die Grafik waechst mit; Layout bricht bei schmalem Fenster um
 #   1.00  2026-11-04  Neu: Dialog "Servo Animation" (Makros ServoAnim und ServoAnim2B) im Browser. Ersetzt proggen/Userform_ServoAnim.py (Tk); Rechnung in headless_servoanim.py,
 #                     Grafik in mll_servocurve.js
-#   1.01  2026-11-04  Fenster verschiebbar und in der Groesse aenderbar (mllWindow, resize: both), groesser, die Grafik waechst mit; Layout bricht bei schmalem Fenster um
-#   1.03  2026-11-04  Frage nach dem ARDUINO: nach Abbrechen nicht mehr von selbst fragen (bis zum Neustart), nie gleichzeitig mehrmals; nur der Knopf Starte Test fragt wieder
-#   1.04  2026-11-04  harvest: Name der Fensterbeschreibung als Parameter (die LED Farb-Animation benutzt Main_Menu_Form_RSC)
-#   1.05  2026-11-24  Hilfe-Adresse: Wiki-Seite servo_animation im Namensraum mobaledlibstudio
-#   1.06  2026-11-25  Text: 'Es ist kein Gerät verbunden ...' (statt Arduino). Zeilen mit '# v1.06'
-#   1.07  2026-11-27  Version 5.57: Feld Anschluss-Kanal heisst LM-Ausgang, mit Tooltip
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer proggen/Userform_ServoAnim.py (Dialog zu den Makros ServoAnim und ServoAnim2B).
+"""Fenster für die Makros ServoAnim und ServoAnim2B (Aufruf aus M09_Select_Macro).
 
-Wie bei web_form_house.py wird die ganze Klasse ersetzt (Fabrikfunktion in install()); die Texte kommen zur Laufzeit aus dem Quelltext des Originals (ast), damit Beschriftungen und
-Uebersetzungen mit dem Original synchron bleiben. Die Rechnung (Kurven, Makro erzeugen, Makro lesen) steht in headless/headless_servoanim.py und ist gegen das Original getestet.
+Die Rechnung (Kurven, Makro erzeugen, Makro lesen) steht in headless/headless_servoanim.py.
 
-Abweichungen vom Original (bewusst):
-  * Die Textfelder "Name" und "Kurzbeschreibung" des Originals (Vorgabe Test2, ohne Wirkung auf das Makro) gibt es nicht.
-  * Der Servo wird nur bewegt, wenn ein ARDUINO verbunden ist (Test, Anklicken eines Punktes, Aendern von Anfangs- und Endwert); das Original verbindet beim Oeffnen des Dialogs.
-  * Punkte werden mit der Maus gezogen oder in den Feldern Zeit und Wert eingegeben; Einfuegen und Loeschen mit Knoepfen statt mit den Tasten Einfg und Entf.
+  * Der Servo wird nur bewegt, wenn ein ARDUINO verbunden ist (Test, Anklicken eines Punktes, Ändern von Anfangs- und Endwert).
+  * Punkte werden mit der Maus gezogen oder in den Feldern Zeit und Wert eingegeben; Einfügen und Löschen mit Knöpfen.
 """
 from __future__ import annotations
 
-import ast
 import asyncio
-import inspect
 import json
 import logging
 import os
-import sys
-import textwrap
 
 from _web import web_dialogs as wd
 import headless.headless_servoanim as SM
-try:
-    from _web.web_i18n import tr
-except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch
-    def tr(text, **values):
-        return text.format(**values) if values else text
+from _web.web_i18n import tr
 
 logger = logging.getLogger(__name__)
 
-JS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mll_servocurve.js")
+JS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mll_servocurve.js")
 HELP_URL = "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/servo_animation"  # v5.12
 TEST_STEP_MS = 40                                     # Schritt des Tests (wie im Original: 40 ms)
 ASK_TIMEOUT = 5
@@ -76,39 +66,56 @@ def js_text() -> str:
         return fh.read()
 
 
-# ------------------------------------------------------------------ Texte aus dem Original
-def harvest(Base, attr="Main_Menu_Form_RSC_grid") -> dict:  # v1.04
-    """Beschriftungen und Listeneintraege aus dem Quelltext des Originals: {'texts': {Name: Caption}, 'lists': {Name: [Eintraege]}, 'title': Caption}"""
-    src = textwrap.dedent(inspect.getsource(Base.__init__))
-    tree = ast.parse(src)
-    node = None
-    for st in ast.walk(tree):
-        if isinstance(st, ast.Assign) and any(getattr(t, "attr", "") == attr for t in st.targets):  # v1.04
-            node = st.value
-            break
-    if node is None:
-        raise RuntimeError("%s: Beschreibung des Fensters (%s) nicht im Quelltext gefunden" % (Base.__name__, attr))  # v1.04
-
-    class _Self:                                      # self.xyz im Quelltext (Befehle der Knoepfe): nur der Name
-        def __getattr__(self, name):
-            return name
-    ns = {"self": _Self(), "vbCr": "\r", "vbLf": "\n", "vbCrLf": "\r\n"}
-    ns.update({n: getattr(sys.modules[Base.__module__], n) for n in dir(sys.modules[Base.__module__]) if n.startswith(("runtype_", "curvetype_", "timesteptype_"))})
-    form = eval(compile(ast.Expression(node), "form", "eval"), ns)["UserForm"]      # noqa: S307  (Quelltext des eigenen Programms)
-    texts, lists = {}, {}
-
-    def walk(component):
-        name = component.get("Name")
-        if name:
-            if component.get("Caption"):
-                texts[name] = str(component["Caption"])
-            if component.get("Type") == "ListBox" and isinstance(component.get("Value"), (list, tuple)):
-                lists[name] = [str(v) for v in component["Value"]]
-        for child in component.get("Components", []) or []:
-            walk(child)
-    for comp in form.get("Components", []):
-        walk(comp)
-    return {"texts": texts, "lists": lists, "title": str(form.get("Caption") or "Servo Animation")}
+# Beschriftungen und Listen (deutsche Schlüssel der Tabelle Languages)
+TITLE = "Servo Animation"
+TEXTS = {
+    "Label": ("Unterstützt den Direkt Mode Servo von Eckhard (Servo DM) und die Normalen MLL-Servos (Servo1, Servo2 und Servo3)\nDurch Eingabe der Ein- und "
+              "Ausschaltparameter wird der Zeitablauf bestimmt. Es stehen 3 Kurven-Modi zur Verfügung: Linear, Beschleunigung und Individuell. Die berechneten "
+              "Kurven werden in der Grafik rechts angezeigt. Bei der Einstellung Individuell können die Kurvenwerte (Grüne Punkte) einzeln eingestellt werden. Wurde "
+              "unter Servo-Adresse die Adresse des Servos angegeben, kann die Servostellung direkt überprüft werden.\nBeim Ausführen kann man wählen zwischen: "
+              "Wiederholen-die Ein-und Ausschaltsequenz wird automatisch wiederholt, PingPong-die Sequenz wird vor- und zurück abgespielt, Ein/Aus: Bei Schalter auf "
+              "EIN wird die Einschaltsequenz, bei Schalter auf AUS, wird die Auschaltsequenz abgespielt."),
+    "FrameM1": "LED-Start-Adresse",
+    "Anim_Address_Label": "Servo Adressse",
+    "FrameL1": "Servotyp",
+    "ServoType_Label": "ServoTyp:",
+    "Anim_Type_ListBox": "Servotyp",
+    "FrameL1a": "EIN-schalt Parameter",
+    "Anim_PauseS_Ein_Label": "Startpause (msec)",
+    "Anim_DauerEin_Label": "Dauer EIN (msec)",
+    "Anim_PauseE_Ein_Label": "Endepause (msec)",
+    "FrameL1b": "AUS-schalt Parameter",
+    "Anim_PauseS_Aus_Label": "Startpause (msec)",
+    "Anim_DauerAus_Label": "Dauer AUS (msec)",
+    "Anim_PauseE_Aus_Label": "Endepause (msec)",
+    "FrameL1c": "Kurven Parameter",
+    "ServoCurveType_Label": "Kurventyp:",
+    "Anim_CurveType_ListBox": "Kurventyp",
+    "Anim_Anfangswert_Label": "Anfangswert (0..255)",
+    "Anim_Endwert_Label": "Endwert (1..254)",
+    "Ueberblendung": "ARDUINO Überblendung AUS",
+    "FrameL1d": "Ausführung Parameter",
+    "ServoRunType_Label": "Ausführung:",
+    "Anim_RunType_ListBox": "Ausführung",
+    "FrameL1e": "Zeitstufen Parameter",
+    "ServoTimeStepType_Label": "Zeitstufen",
+    "Anim_TimeStepType_ListBox": "Zeitstufen",
+    "Anim_Abstand_Label": "Stufenabstand (msec)",
+    "Frame2": "Kurvenverlauf",
+    "Kurve_Zeit_Label": "Zeit:",
+    "Kurve_Wert_Label": "Wert:",
+    "OK_Button": "OK",
+    "Abort_Button": "Abbrechen",
+    "Update_Button": "Update Grafik",
+    "Test_Button": "Starte Test",
+    "Help_Button": "Hilfe",
+}
+LISTS = {
+    "Anim_Type_ListBox": ["Servo DM", "Servo1 (Rot)", "Servo2 (Grün)", "Servo3 (Blau)"],
+    "Anim_CurveType_ListBox": ["Linear", "Beschleunigung", "Individuell"],
+    "Anim_RunType_ListBox": ["Wiederholen", "PingPong", "Ein/Aus"],
+    "Anim_TimeStepType_ListBox": ["Automatisch", "Fester Wert", "Individuell"],
+}
 
 
 def _translate(text):
@@ -427,39 +434,20 @@ async def _servoanim_async(spec: dict):
     return res
 
 
-# ------------------------------------------------------------------ Klasse / Fabrik
-def make_factory(Base):
-    info = harvest(Base)
-    if not info["texts"] or "OK_Button" not in info["texts"]:
-        raise RuntimeError("UserForm_ServoAnim: Texte nicht aus dem Quelltext lesbar")
+# ------------------------------------------------------------------ Klasse
+class UserForm_ServoAnim:
+    def __init__(self, controller=None):
+        self.controller = controller
+        self.Userform_Res = ""
+        self.IsActive = False
+        self.MacroName = "ServoAnim"
+        self.use_NButtons = False
 
-    class WebUserFormServoAnim:
-        def __init__(self, controller=None):
-            self.controller = controller
-            self.Userform_Res = ""
-            self.IsActive = False
-            self.MacroName = "ServoAnim"
-            self.use_NButtons = False
-
-        def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel, use_NButtons=False):
-            self.MacroName, self.use_NButtons = MacroName, use_NButtons
-            cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
-            spec = {"macro": MacroName, "nbut": bool(use_NButtons), "config": "" if cfg is None else str(cfg), "texts": info["texts"], "lists": info["lists"], "title": info["title"]}
-            self.IsActive = True
-            action, macro = wd.call_in_loop(_servoanim_async, spec, default=(None, ""))
-            self.Userform_Res = macro if action == "ok" else ""
-            self.IsActive = False
-
-    def factory(controller=None):
-        if wd.bridge_usable():
-            return WebUserFormServoAnim(controller)
-        return Base(controller)                      # Hauptthread: Tk-Original
-
-    return factory
-
-
-def install():
-    import proggen.Userform_ServoAnim as D15
-    if getattr(D15.UserForm_ServoAnim, "__name__", "") != "factory":
-        D15.UserForm_ServoAnim = make_factory(D15.UserForm_ServoAnim)
-        logger.info("Web-Formular installiert (UserForm_ServoAnim)")
+    def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel, use_NButtons=False):
+        self.MacroName, self.use_NButtons = MacroName, use_NButtons
+        cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
+        spec = {"macro": MacroName, "nbut": bool(use_NButtons), "config": "" if cfg is None else str(cfg), "texts": TEXTS, "lists": LISTS, "title": TITLE}
+        self.IsActive = True
+        action, macro = wd.call_in_loop(_servoanim_async, spec, default=(None, ""))
+        self.Userform_Res = macro if action == "ok" else ""
+        self.IsActive = False

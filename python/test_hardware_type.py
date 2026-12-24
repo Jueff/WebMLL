@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-23) - test_hardware_type.py
+# Datei-Version: 1.10 (2026-12-24) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.09
-# Last Update:    2026-12-23
+# Version:        1.10
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  Geräteauswahl (web_form_comport 1.63): Regel b: Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' in ihrer Gruppe (wählbar mit allowDeviceKeyChange), die Gruppe des Blatts zuerst. Zeilen mit '# v1.08'
 #   1.07  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.07)
@@ -431,7 +432,7 @@ class MainTypeTests(Base):
         self.saved_port = self.P01.Cells(self.M02.SH_VARS_ROW, self.M25.COMPort_COL).Value
         self.saved_opts = dict(getattr(self.P01.ActiveSheet, "esp32_options", None) or {})
         self.P01.ActiveSheet.esp32_options = {}
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         self.WO = WO
         WO._LAST_NANO.clear()
         self.opt = self.F00.UserForm_Options

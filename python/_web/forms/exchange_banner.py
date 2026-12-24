@@ -1,131 +1,41 @@
-# Datei-Version: 1.08 (2026-12-24) - web_form_exchange.py
+# Datei-Version: 1.09 (2026-12-24) - exchange_banner.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_exchange.py
-# Path:           _web/web_form_exchange.py
-# Version:        1.08
+# Name:           exchange_banner.py
+# Path:           _web/forms/exchange_banner.py
+# Version:        1.09
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_exchange.py; die Formulare stehen in select_dest.py und select_src.py, das Band liest und setzt ihre Attribute SendToArduino und GoBack
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07 2026-12-10 moosbewohner: Nach OK oder Abbrechen in die aufrufende Timeline-Ansicht zurückkehren; fehlende Zieladresse vor direktem Upload nur bei eingangsgesteuerten Abläufen mit Steuerungsabfrage und vorhandener Typauswahl ergänzen; automatische Abläufe freigeben.
 #   1.06 2026-12-06 moosbewohner: Direktübertragung nach Timeline-Export über die gemeinsame Setup-Funktion mit WLAN/USB-Auswahl.
 #   1.05  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.00  2026-10-17  Neu: Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen als Hinweisband im Reiter Programm Generator
-#   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
-#   1.02  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
-#   1.03  2026-11-20  Issue 51: Hinweisbox mit hellem Hintergrund bekommt dunkle Schrift (im Dunklen Modus war weisser Text auf hellem Grund nicht lesbar)
 #   1.04  2026-11-25  Haken 'gleich zur Lichtmaschine schicken' (statt Arduino). Zeilen mit '# v1.04'
+#   1.03  2026-11-20  Issue 51: Hinweisbox mit hellem Hintergrund bekommt dunkle Schrift (im Dunklen Modus war weisser Text auf hellem Grund nicht lesbar)
+#   1.02  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
+#   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
+#   1.00  2026-10-17  Neu: Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen als Hinweisband im Reiter Programm Generator
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer proggen/Select_ProgGen_Dest_Form.py und Select_ProgGen_Src_Form.py.
+"""Hinweisband über der Tabelle des Programm Generators, wenn der Timeline Editor eine Zeile braucht (Export oder Import eines Musters).
 
-Der Patterngenerator traegt sein Makro in eine Zeile des Programm Generators ein (Export) oder liest ein Makro aus einer Zeile (Import).
-Dazu zeigte die Tk-Version ein Fenster, in dem man die Zeile anklickt und mit OK bestaetigt. Hier erscheint stattdessen ein Hinweisband
-ueber der Tabelle des Programm Generators (ExchangeBanner).
-
-WebSelectDestForm und WebSelectSrcForm erben von den Originalklassen: Die Pruefungen und die Rueckrufe (Copy_Pattern_Macro_Callback,
-Import_From_Prog_Gen_Callback) bleiben unveraendert, ersetzt werden nur Show und Hide. Die Rueckrufe aktivieren das Arbeitsbuch des
-Patterngenerators (PG.ThisWorkbook.Activate()); nach OK und Abbrechen wird deshalb der Programm Generator wieder zum aktiven Arbeitsbuch gemacht.
-Die Beschriftungen werden aus dem Quelltext der Originale gelesen.
+Die Formulare select_dest.py und select_src.py prüfen die Zeile und rufen den Timeline Editor zurück (Copy_Pattern_Macro_Callback,
+Import_From_Prog_Gen_Callback). Die Rückrufe aktivieren das Arbeitsbuch des Timeline Editors; nach OK und Abbrechen wird deshalb der
+Programm Generator wieder zum aktiven Arbeitsbuch gemacht.
 """
 from __future__ import annotations
 
 import asyncio
-import inspect
-import json
 import logging
 import re
 
 from nicegui import ui
 
 import ExcelAPI.XLA_Application as X02
-import proggen.Select_ProgGen_Dest_Form as D13
-import proggen.Select_ProgGen_Src_Form as D12
-try:  # v1.01
-    from _web.web_i18n import tr  # v1.01
-except ImportError:  # v1.01                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.01
-    def tr(text, **values):  # v1.01
-        return text.format(**values) if values else text  # v1.01
+from _web.web_i18n import tr
 
 logger = logging.getLogger(__name__)
-
-
-class _Check:
-    """Ersatz fuer ein Haeckchen des Tk-Formulars (die Originale lesen die Eigenschaft Value)"""
-    def __init__(self, value=False):
-        self.Value = value
-
-
-class _WebFormMixin:
-    kind = ""
-
-    def Show(self):
-        """Statt des Tk-Fensters das Hinweisband im Browser zeigen (der Browser wechselt zum Programm Generator)"""
-        self.IsActive = True
-        hook = getattr(self.controller, "web_select_row", None)
-        if hook is None:                                # keine Oberflaeche: wie Abbrechen
-            logger.warning("Zeilenauswahl: kein Browser verbunden, abgebrochen")
-            self.IsActive = False
-            if self.Callback_Proc:
-                self.Callback_Proc(*self._abort_args())
-            return
-        hook(self)
-
-    def Hide(self):
-        self.IsActive = False
-        hook = getattr(self.controller, "web_select_row_done", None)
-        if hook is not None:
-            hook(self)
-
-
-class WebSelectDestForm(_WebFormMixin, D13.CSelect_ProgGen_Dest_Form):
-    kind = "dest"
-
-    def __init__(self, controller):
-        D13.CSelect_ProgGen_Dest_Form.__init__(self, controller)
-        self.SendToArduino_CheckBox = _Check(False)
-        self.GoBack_CheckBox = _Check(True)
-
-    def _abort_args(self):
-        return (False, False, False)
-
-
-class WebSelectSrcForm(_WebFormMixin, D12.CSelect_ProgGen_Src_Form):
-    kind = "src"
-
-    def _abort_args(self):
-        return (False, "", "", 0)
-
-
-def install_forms(F00, controller):
-    """Ersetzt die Tk-Formulare in proggen.F00_mainbuttons (wird nach F00.init_UserForms() aufgerufen)"""
-    if not isinstance(getattr(F00, "Select_ProgGen_Dest_Form", None), WebSelectDestForm):
-        F00.Select_ProgGen_Dest_Form = WebSelectDestForm(controller)
-    if not isinstance(getattr(F00, "Select_ProgGen_Src_Form", None), WebSelectSrcForm):
-        F00.Select_ProgGen_Src_Form = WebSelectSrcForm(controller)
-    logger.info("Web-Formulare installiert (Select_ProgGen_Dest_Form, Select_ProgGen_Src_Form)")
-
-
-def _captions(cls) -> dict:
-    """Beschriftungen der Komponenten aus dem Quelltext des Originals: Name -> Caption"""
-    out = {}
-    try:
-        src = inspect.getsource(cls)
-    except (OSError, TypeError):
-        return out
-    for name, cap in re.findall(r'"Name":"(\w+)"[^}]*?"Caption":"((?:[^"\\]|\\.)*)"', src):
-        try:
-            out[name] = json.loads('"' + cap + '"')
-        except ValueError:
-            out[name] = cap
-    return out
-
-
-def _clean(text: str) -> str:
-    """Namen der Web-Oberflaeche einsetzen; der Hinweis auf die Enter-Taste (Tk-Dialog) entfaellt"""
-    lines = [l for l in text.split("\n") if "'Enter'" not in l]
-    text = "\n".join(lines).strip()
-    return text.replace("Prog_Generator", "Programm Generator").replace("Pattern_Configurator", "Timeline Editor")  # v1.02
 
 
 class ExchangeBanner:
@@ -154,9 +64,8 @@ class ExchangeBanner:
 
     def show_form(self, form):
         dest = form.kind == "dest"
-        caps = _captions(D13.CSelect_ProgGen_Dest_Form if dest else D12.CSelect_ProgGen_Src_Form)
-        self.title.set_text(_clean(caps.get("Label2" if dest else "Head_Label", "Zeile im Programm Generator auswählen.")))
-        self.text.set_text(_clean(caps.get("Label1" if dest else "Text_Label", "Klicken Sie in die Zeile und betätigen dann den 'OK' Knopf.")))
+        self.title.set_text(form.title_txt)
+        self.text.set_text(form.label_txt)
         self.chk_arduino.set_visibility(dest)
         self.chk_back.set_visibility(dest)
         self.chk_arduino.value = False
@@ -239,8 +148,8 @@ class ExchangeBanner:
         exported=False  # v1.06
         target=None  # v1.07
         if form.kind == "dest":
-            form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value) and not send_after_export  # v1.06
-            form.GoBack_CheckBox.Value = bool(self.chk_back.value)
+            form.SendToArduino = bool(self.chk_arduino.value) and not send_after_export  # v1.06
+            form.GoBack = bool(self.chk_back.value)
         prev_this = getattr(X02, "ThisWorkbook", None)
 
         def work():
@@ -270,7 +179,7 @@ class ExchangeBanner:
         if send_after_export and exported and not form.IsActive:  # v1.06
             await self.transfer_setup()  # v1.06
         if not form.IsActive:                            # fertig (bei einer Fehlermeldung mit Wiederholen bleibt das Band stehen)
-            if form.kind == "src" or form.GoBack_CheckBox.Value:
+            if form.kind == "src" or form.GoBack:
 #                 self.show_tab("patt")  # v1.07 (entfallen)
                 self.show_tab(getattr(form,"web_return_tab","patt"))  # v1.07
 

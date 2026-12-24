@@ -1,13 +1,20 @@
-# Datei-Version: 1.00 (2026-12-21)
-# Name: web_sicherungsverteiler.py | Version: 1.00 | Author: Jürgen Winkler
-# Path: _web/web_sicherungsverteiler.py | Last Update: 2026-12-21
-# Licence: LGPL V2.1
-# History: 1.00 2026-12-21 Neu: Reiter Sicherungsverteiler PRO (ACS712 mit Display, ATMEGA): Werkzeugleiste wie im Programm Generator (web_toolbar.Toolbar), Eingabe von Namen, Grenzwerten und Farben, Übertragen mit der Geräteauswahl und dem Build des Programm Generators.
+# Datei-Version: 1.01 (2026-12-24) - web_sicherungsverteiler.py
+# ----------------------------------------------------------------------------------------------
+# Name:           web_sicherungsverteiler.py
+# Path:           _web/web_sicherungsverteiler.py
+# Version:        1.01
+# Last Update:    2026-12-24
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
+#   1.00  2026-12-21  Neu: Reiter Sicherungsverteiler PRO (ACS712 mit Display, ATMEGA): Werkzeugleiste wie im Programm Generator (web_toolbar.Toolbar), Eingabe von Namen, Grenzwerten und Farben, Übertragen mit der Geräteauswahl und dem Build des Programm Generators.
+# ----------------------------------------------------------------------------------------------
 """Reiter Sicherungsverteiler PRO.
 
 Die Firmware (ACS712 mit ST7735-Display auf einem Arduino Nano, Beispiel ACS712-Display aus MobaLedLib_Docu) bekommt ihre Einstellungen aus dem Reiter:
 zwei Textzeilen, drei Grenzen, die Anzahl der LEDs und die Farben. "Setup übertragen" erzeugt daraus die Kopfdateien (headless_sicherungsverteiler), wählt das Gerät mit
-der Geräteauswahl der LichtMaschine (web_form_comport.SelectDevice mit key SVP) und übersetzt und lädt mit dem Build des Programm Generators hoch
+der Geräteauswahl der LichtMaschine (forms/select_com_port.py, SelectDevice mit key SVP) und übersetzt und lädt mit dem Build des Programm Generators hoch
 (M08_ARDUINO.Compile_and_Upload_Source_Project).
 """
 from __future__ import annotations

@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-12-24) - web_form_other.py
+# Datei-Version: 1.30 (2026-12-24) - macro_params.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_other.py
-# Path:           _web/web_form_other.py
-# Version:        1.29
+# Name:           macro_params.py
+# Path:           _web/forms/macro_params.py
+# Version:        1.30
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30  2026-12-24  Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.29  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.28  2026-12-23  Version 6.55: Funktionserklaerung war bei kleinem Bildschirm (1366 x 768) und vielen Parametern auf etwa eine angeschnittene Zeile zusammengedrueckt. Sie behaelt jetzt ihre Hoehe (flex: none), der Dialog scrollt als Ganzes. Zeile mit '# v1.28'
 #   1.27  2026-12-03  Fehler in 1.26: die Parameter von Set_CandleTab heissen in csv/Lib_Macros.csv MinHue und MaxHue (nicht Min_Hue/Max_Hue), der Farbbalken erschien deshalb nicht. Zeile mit '# v1.27'
@@ -15,10 +16,10 @@
 #   1.24  2026-11-30  Issue 94 (Zusatzwunsch): Farbregler HSV-Farbwert zeigt eine deutlich sichtbare Markierung (weißer Griff mit dunklem Rand) an der eingestellten Farbe, auch beim Wiederöffnen des Makros. Zeilen mit '# v5.78'
 #   1.23  2026-11-30  Issue 97 (Prio1): Makro ohne Parameter (zum Beispiel Use_DMX512) zeigte ein leeres Parameterfeld, weil Split("") in Python eine leere Zeichenkette liefert (in VB keine Elemente). Leere Eintraege der Parameterliste werden uebersprungen. Zeilen mit '# v5.75'
 #   1.22  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.18  2026-11-26  Parameternamen der Variablen der Tabelle ohne den Kommentar der Makrozelle (Text nach dem §). Zeile mit '# v1.18'
-#   1.19  2026-11-27  Version 5.55: das Zahlenfeld des Makro-Dialogs heisst LM-Ausgang (vorher LED Channel); Voreinstellung kommt aus M09_Select_Macro
-#   1.20  2026-11-27  Version 5.56: Feld LM-Ausgang im Makro-Dialog breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip "Nummer des Lichtmaschinen Ausgangs"
 #   1.21  2026-11-27  Version 5.57: LED Kanal Auswahl heisst LED RGB-Anschluss Auswahl
+#   1.20  2026-11-27  Version 5.56: Feld LM-Ausgang im Makro-Dialog breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip "Nummer des Lichtmaschinen Ausgangs"
+#   1.19  2026-11-27  Version 5.55: das Zahlenfeld des Makro-Dialogs heisst LM-Ausgang (vorher LED Channel); Voreinstellung kommt aus M09_Select_Macro
+#   1.18  2026-11-26  Parameternamen der Variablen der Tabelle ohne den Kommentar der Makrozelle (Text nach dem §). Zeile mit '# v1.18'
 #   1.17  2026-11-26  Parameter vom Typ Mode (OptCtrPar, CtrMode, RandMode): aufklappbare Gruppe 'Flags auswaehlen' mit einem Haken je Flag unter dem Textfeld, Haken und Text gleichen sich ab. Zeilen mit '# v1.17'
 #   1.16  2026-11-25  Korrektur: Variablen der Tabelle fuer den Baukasten lesen den Typ der Parameter ohne Fehlerdialog (On_Min, On_Limit u.a. fehlen in Par_Description: Logic liess sich nicht oeffnen). Zeilen mit '# v1.16'
 #   1.15  2026-11-25  Logic: Baukasten (Bedingungen mit UND/ODER, 'nicht', Variablenauswahl der Tabelle, Vorschau, Pruefung) statt Texteingabe, kuerzere Beschreibung, Bezeichnungen Ergebnisvariable und Bedingungen (web_logic_builder 1.00, Version 5.26). Zeilen mit '# v1.15'
@@ -31,17 +32,10 @@
 #   1.08  2026-11-24  Eingabe der Parameter: Zahlenwerte mit Minimum und Maximum (Spannweite bis 1000) als Schieberegler mit Zahlenfeld und Tasten minus und plus, Zeitwerte als Felder Min, Sek und ms, der HSV-Farbwert (HSVColor) mit Regler im Farbverlauf und Farbfeld (Umrechnung wie hsv2rgb_rainbow der MobaLedLib). Der Wert bleibt derselbe Text wie vorher, die Pruefungen des Originals sind unveraendert. Zeilen mit '# v1.08'
 #   1.07  2026-11-05  Die Auswahlpruefung (Wert in der Liste, sonst Rueckfall auf den Standardwert mit Meldung) gilt nur fuer den Typ List, nicht fuer Mode (Flags wie OptCtrPar haben keine feste Liste; Korrektur des Entwicklers) (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer proggen/Userform_Other.py (Parameterformular fuer Makros ohne Sonderformular).
+"""Parameterformular für Makros ohne eigenes Fenster (Aufruf aus M09_Select_Macro).
 
-Die Klasse WebUserFormOther erbt von UserForm_Other und ersetzt nur Show_UserForm_Other:
-  * Die Vorbereitung der Parameter (alte Werte, Optionen, Listen, Standardwerte) ist aus dem Original
-    uebernommen, nur ohne Tk-Widgets.
-  * Der Dialog laeuft im Browser. Die Pruefungen (Create_Result -> Check_Par_with_ErrMsg, Bereiche,
-    Zeitangaben, RGB-Listen ...) sind unveraendert die des Originals; die Eingabewerte werden dafuer in
-    kleinen Variablenobjekten bereitgestellt, die wie die Tk-Variablen ein get() haben.
-  * Bei einer Fehleingabe erscheint wie im Original die Fehlermeldung, danach bleibt der Dialog aber offen
-    (das Original schliesst ihn ohne Ergebnis).
-Im Hauptthread (kein Worker) wird das Tk-Original verwendet.
+Show_UserForm_Other bereitet die Parameter vor (alte Werte, Optionen, Listen, Standardwerte) und zeigt den Dialog. Create_Result prüft die Eingaben
+(Bereiche, Zeitangaben, RGB-Listen ...) und baut den Makroaufruf. Bei einer Fehleingabe erscheint die Meldung, der Dialog bleibt offen.
 """
 from __future__ import annotations
 
@@ -50,8 +44,22 @@ import re  # v1.11
 import sys
 import time  # v1.26
 
+import ExcelAPI.XLA_Application as P01
+import mlpyproggen.Prog_Generator as PG
+import proggen.M02_Public as M02
+import proggen.M06_Write_MLLConfig as M06WC
+import proggen.M09_Language as M09
+import proggen.M09_Select_Macro as M09SM
+import proggen.M10_Par_Description as M10
+import proggen.M25_Columns as M25
+import proggen.M30_Tools as M30
 from _web import web_dialogs as wd
 from _web import web_logic_builder as LB  # v1.15
+from _web.web_i18n import tr
+from vb2py.vbconstants import vbCr, vbCritical, vbInformation
+from vb2py.vbclasses import Debug
+from vb2py.vbfunctions import (Boolean, CStr, InStr, Int, IsNumeric, LCase, Left, Len, Like, Long, Mid, Replace, Round, Split, String, Trim, UBound, Variant,
+                               vbForRange, vbObjectInitialize)
 
 logger = logging.getLogger(__name__)
 
@@ -684,12 +692,11 @@ async def _other_async(spec: dict, values: dict):
     return res
 
 
-def _sheet_variables(ns) -> list:  # v1.15
+def _sheet_variables() -> list:  # v1.15
     """Variablen der aktuellen Tabelle (Parameter vom Typ Var der Makros in der Spalte Beleuchtung, Namen in Logic-Ausdruecken)."""  # v1.15
-    try:  # v1.15
-        M02, M25, M30, M09SM, M10, P01 = (ns[n] for n in ("M02", "M25", "M30", "M09SM", "M10", "P01"))  # v1.15
+    try:
         sheet = P01.ActiveSheet  # v1.15
-        lib = ns["PG"].ThisWorkbook.Sheets(M02.LIBMACROS_SH)  # v1.15
+        lib = PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)  # v1.15
     except Exception:                                  # noqa: BLE001  # v1.15
         logger.debug("Variablen der Tabelle: Module nicht erreichbar", exc_info=True)  # v1.15
         return []  # v1.15
@@ -710,7 +717,7 @@ def _sheet_variables(ns) -> list:  # v1.15
     def is_var_par(par):  # v1.16: Typ aus der Tabelle Par_Description lesen, ohne Fehlermeldung bei unbekannten Namen
         if not var_cache:  # v1.16
             try:  # v1.16
-                sh = ns["PG"].ThisWorkbook.Sheets(M02.PAR_DESCR_SH)  # v1.16
+                sh = PG.ThisWorkbook.Sheets(M02.PAR_DESCR_SH)  # v1.16
                 for r_ in range(getattr(M10, "__FirstDatRow", 2), M30.LastUsedRowIn(sh) + 1):  # v1.16
                     n_ = str(sh.Cells(r_, M10.ParName_COL))  # v1.16
                     if n_ and n_ not in var_cache:  # v1.16
@@ -730,216 +737,496 @@ def _sheet_variables(ns) -> list:  # v1.15
     return LB.unique_sorted(names)  # v1.15
 
 
-# ------------------------------------------------------------------ Klasse erzeugen
-def make_class(Base):
-    ns = sys.modules[Base.__module__].__dict__
-    Split, Trim, Left, Len, Mid, Replace, InStr, UBound = (ns[n] for n in
-        ("Split", "Trim", "Left", "Len", "Mid", "Replace", "InStr", "UBound"))
-    M09, M10, M25, M30, P01 = (ns[n] for n in ("M09", "M10", "M25", "M30", "P01"))
-    vbCritical = ns["vbCritical"]
+# ------------------------------------------------------------------ Klasse
+def ValToParVal(Prefix, val):
+    """Präfix (Option pf=...) vom Wert des Parameters abziehen, damit der Anwender nur den Namen sieht (8.12.25: Juergen)"""
+    return val[len(Prefix):] if Prefix != "" and val[:len(Prefix)] == Prefix else val
 
-    class WebUserFormOther(Base):
-        def Show_UserForm_Other(self, Par, Name, Description, LedChannels, Show_Channel, LED_Channel,
-                                Def_Channel, CV_Adress=None, CV_used=None):
-            if not wd.bridge_usable():
-                return super().Show_UserForm_Other(Par, Name, Description, LedChannels, Show_Channel,
-                                                   LED_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
-            self.UserForm_Res = ""
-            self.title = M09.Get_Language_Str("Parametereingabe der '") + Name + M09.Get_Language_Str("' Funktion")
-            self.FuncName = Name
-            self.Show_Channel_Type = Show_Channel
-            if Description == "":
-                Description = (M09.Get_Language_Str("Noch keine Beschreibung zur Funktion '") + Name
-                               + M09.Get_Language_Str("' vorhanden ;-("))
-            self.ParList = Split(Par, ",")
-            uses_cx = M30.Is_Contained_in_Array("Cx", self.ParList) or M30.Is_Contained_in_Array("B_LED_Cx", self.ParList)
 
-            led_options = available_led_options(LedChannels) if uses_cx else None
-            led_initial = led_options[0] if led_options else "1"
+def ParValToVal(Prefix, val):
+    """Präfix wieder vorsetzen; nur bei Variablen, nicht bei Zahlen (11.2.26)"""
+    return val if IsNumeric(val) else Prefix + val
 
-            OldCmdLine = P01.Cells(P01.ActiveCell().Row, M25.Config__Col)
-            UseOldParams = False
-            OldParams = None
-            if Len(OldCmdLine) > Len(Name) and Left(OldCmdLine, Len(Name) + 1) == Name + "(":
-                UseOldParams = True
-                OldParams = Split(Trim(Replace(Mid(OldCmdLine, Len(Name) + 2), ")", "")), ",")
 
-            channel = None
-            if Show_Channel != M10.CHAN_TYPE_NONE:
-                try:  # v1.19
-                    from _web.web_i18n import tr as _tr_lm  # v1.19
-                except ImportError:  # v1.19
-                    _tr_lm = lambda t: t  # v1.19
-                channel = {"label": _tr_lm("LM-Ausgang"), "value": "1", "tooltip": _tr_lm("Nummer des LichtMaschinen Ausgangs")}  # v1.19: Lichtmaschine Ausgang; v1.20 Tooltip  # v5.74
-                if Show_Channel == M10.CHAN_TYPE_SERIAL:
-                    channel = {"label": M09.Get_Language_Str("Sound Kanal"), "value": str(LED_Channel), "tooltip": _tr_lm("Nummer des LichtMaschinen Ausgangs")}  # v1.20: Tooltip  # v5.74
-                elif Show_Channel == M10.CHAN_TYPE_LED:
-                    channel["value"] = str(LED_Channel if UseOldParams else Def_Channel)
+class UserForm_Other:
+    MAX_PAR_CNT = 14
 
-            params = []
-            self.ParamVar = {}
-            Nr = 0
-            UsedParNr = 0
-            for p in self.ParList:
-                p = Trim(p)
-                if p == "":  # v5.75: Makro ohne Parameter (Use_DMX512): Split("") liefert in Python ein leeres Element, das kein Eingabefeld bekommen darf (Issue 97)
-                    continue  # v5.75
-                if Left(p, 1) != "#" and InStr(" Cx B_LED_Cx ", " " + p + " ") == 0:
-                    if UsedParNr >= self.MAX_PAR_CNT:
-                        P01.MsgBox("Internal error: The number of parameters is to large in Show_UserForm_Other()",
-                                   vbCritical, "Internal Error")
-                        M30.EndProg()
-                    ParVal = ""
-                    Typ, Min, Max, Def, Opt, InpTxt, Hint = M10.Get_Par_Data(p)
-                    if UseOldParams:
-                        if Typ == "RGB":
-                            if Nr + 2 <= UBound(OldParams):                         # nur wenn die drei Werte in der Zelle stehen (sonst Vorgabe, zum Beispiel bei "Name(" aus der Grafik)  # v1.06
-                                ParVal = self.Get_RGB_from_OldParams(OldParams, Nr, 3)  # v1.06
-                            Nr = Nr + 2
-                        elif Typ == "RGB2":
-                            if Nr + 5 <= UBound(OldParams):  # v1.06
-                                ParVal = (self.Get_RGB_from_OldParams(OldParams, Nr, 3) + "  "  # v1.06
-                                          + self.Get_RGB_from_OldParams(OldParams, Nr + 3, 3))  # v1.06
-                            Nr = Nr + 5
+    def __init__(self):
+        self.UserForm_Res = ""
+        self.ParList = []
+        self.FuncName = ""
+        self.TypA = vbObjectInitialize((self.MAX_PAR_CNT,), String)
+        self.MinA = vbObjectInitialize((self.MAX_PAR_CNT,), Variant)
+        self.MaxA = vbObjectInitialize((self.MAX_PAR_CNT,), Variant)
+        self.ParName = vbObjectInitialize((self.MAX_PAR_CNT,), String)
+        self.Invers = vbObjectInitialize((self.MAX_PAR_CNT,), Boolean)
+        self.Prefix = vbObjectInitialize((self.MAX_PAR_CNT,), String)         # Präfix der Parameter (Option pf=...)
+        self.ParamVar = {}
+        self.Controls = {}
+
+    def Show_UserForm_Other(self, Par, Name, Description, LedChannels, Show_Channel, LED_Channel,
+                            Def_Channel, CV_Adress=None, CV_used=None):
+        self.UserForm_Res = ""
+        self.title = M09.Get_Language_Str("Parametereingabe der '") + Name + M09.Get_Language_Str("' Funktion")
+        self.FuncName = Name
+        self.Show_Channel_Type = Show_Channel
+        if Description == "":
+            Description = (M09.Get_Language_Str("Noch keine Beschreibung zur Funktion '") + Name
+                           + M09.Get_Language_Str("' vorhanden ;-("))
+        self.ParList = Split(Par, ",")
+        uses_cx = M30.Is_Contained_in_Array("Cx", self.ParList) or M30.Is_Contained_in_Array("B_LED_Cx", self.ParList)
+
+        led_options = available_led_options(LedChannels) if uses_cx else None
+        led_initial = led_options[0] if led_options else "1"
+
+        OldCmdLine = P01.Cells(P01.ActiveCell().Row, M25.Config__Col)
+        UseOldParams = False
+        OldParams = None
+        if Len(OldCmdLine) > Len(Name) and Left(OldCmdLine, Len(Name) + 1) == Name + "(":
+            UseOldParams = True
+            OldParams = Split(Trim(Replace(Mid(OldCmdLine, Len(Name) + 2), ")", "")), ",")
+
+        channel = None
+        if Show_Channel != M10.CHAN_TYPE_NONE:
+            channel = {"label": tr("LM-Ausgang"), "value": "1", "tooltip": tr("Nummer des LichtMaschinen Ausgangs")}  # v1.19: Lichtmaschine Ausgang; v1.20 Tooltip  # v5.74
+            if Show_Channel == M10.CHAN_TYPE_SERIAL:
+                channel = {"label": M09.Get_Language_Str("Sound Kanal"), "value": str(LED_Channel), "tooltip": tr("Nummer des LichtMaschinen Ausgangs")}  # v1.20: Tooltip  # v5.74
+            elif Show_Channel == M10.CHAN_TYPE_LED:
+                channel["value"] = str(LED_Channel if UseOldParams else Def_Channel)
+
+        params = []
+        self.ParamVar = {}
+        Nr = 0
+        UsedParNr = 0
+        for p in self.ParList:
+            p = Trim(p)
+            if p == "":  # v5.75: Makro ohne Parameter (Use_DMX512): Split("") liefert in Python ein leeres Element, das kein Eingabefeld bekommen darf (Issue 97)
+                continue  # v5.75
+            if Left(p, 1) != "#" and InStr(" Cx B_LED_Cx ", " " + p + " ") == 0:
+                if UsedParNr >= self.MAX_PAR_CNT:
+                    P01.MsgBox("Internal error: The number of parameters is to large in Show_UserForm_Other()",
+                               vbCritical, "Internal Error")
+                    M30.EndProg()
+                ParVal = ""
+                Typ, Min, Max, Def, Opt, InpTxt, Hint = M10.Get_Par_Data(p)
+                if UseOldParams:
+                    if Typ == "RGB":
+                        if Nr + 2 <= UBound(OldParams):                         # nur wenn die drei Werte in der Zelle stehen (sonst Vorgabe, zum Beispiel bei "Name(" aus der Grafik)  # v1.06
+                            ParVal = self.Get_RGB_from_OldParams(OldParams, Nr, 3)  # v1.06
+                        Nr = Nr + 2
+                    elif Typ == "RGB2":
+                        if Nr + 5 <= UBound(OldParams):  # v1.06
+                            ParVal = (self.Get_RGB_from_OldParams(OldParams, Nr, 3) + "  "  # v1.06
+                                      + self.Get_RGB_from_OldParams(OldParams, Nr + 3, 3))  # v1.06
+                        Nr = Nr + 5
+                    else:
+                        if Nr <= UBound(OldParams):
+                            ParVal = OldParams(Nr)
+                ParVal = Trim(ParVal)
+                self.Prefix[UsedParNr] = ''                                                       # Version K  # v1.04
+                self.TypA[UsedParNr] = Typ
+                self.MinA[UsedParNr] = Min
+                self.MaxA[UsedParNr] = Max
+                self.ParName[UsedParNr] = p
+                UsedParNr = UsedParNr + 1
+                SelectValues = None
+                plain = True                                                                # v1.08: False bei den Optionen Inv, pf und ... (Wert wird veraendert): nur Textfeld
+                if norm(Opt) != "":
+                    for OptionValue in Split(Opt, ";"):
+                        OptionValue = Trim(OptionValue)
+                        if OptionValue.lower().startswith("values:"):
+                            SelectValues = Trim(Mid(OptionValue, 8)).split(",")
                         else:
-                            if Nr <= UBound(OldParams):
-                                ParVal = OldParams(Nr)
-                    ParVal = Trim(ParVal)
-                    self.Prefix[UsedParNr] = ''                                                       # Version K  # v1.04
-                    self.TypA[UsedParNr] = Typ
-                    self.MinA[UsedParNr] = Min
-                    self.MaxA[UsedParNr] = Max
-                    self.ParName[UsedParNr] = p
-                    UsedParNr = UsedParNr + 1
-                    SelectValues = None
-                    plain = True                                                                # v1.08: False bei den Optionen Inv, pf und ... (Wert wird veraendert): nur Textfeld
-                    if norm(Opt) != "":
-                        for OptionValue in Split(Opt, ";"):
-                            OptionValue = Trim(OptionValue)
-                            if OptionValue.lower().startswith("values:"):
-                                SelectValues = Trim(Mid(OptionValue, 8)).split(",")
-                            else:
-                                for o in Split(OptionValue, " "):
-                                    Parts = Split(o, "=")
-                                    key = Parts(0)
-                                    if key in ("w", "wn"):
-                                        pass                         # Breite: im Web nicht noetig
-                                    elif key == "Inv":
-                                        plain = False  # v1.08
-                                        self.Invers[UsedParNr - 1] = True
-                                        ParVal = 1 if ParVal == 0 else 0
-                                    elif key == "pf":                                        # Version K: Praefix fuer das Argument (08.12.25: Juergen)  # v1.04
-                                        plain = False  # v1.08
-                                        self.Prefix[UsedParNr - 1] = Parts(1)  # v1.04
-                                        import proggen.Userform_Other as D07_pf                                        # Version K  # v1.04
-                                        ParVal = D07_pf.ValToParVal(Parts(1), ParVal)  # v1.04
-                                    elif key in ("...", "…"):
-                                        plain = False  # v1.08
-                                        if UseOldParams:
-                                            for i in range(UsedParNr + 1, UBound(OldParams) + 1):
-                                                ParVal = ParVal + ", " + Trim(OldParams(i))
-                                    else:
-                                        P01.MsgBox("Internal Error: Unknown option '" + o + "' in parameter '"
-                                                   + str(norm(InpTxt)) + "'", vbCritical, "Internal Error")
-                                        M30.EndProg()
-                    validListEntry = False
-                    if SelectValues:
-                        for SelectValue in SelectValues:
-                            SelectValue = Trim(SelectValue)
-                            if SelectValue != "" and SelectValue == ParVal:
-                                validListEntry = True
-                    if ParVal == "":
+                            for o in Split(OptionValue, " "):
+                                Parts = Split(o, "=")
+                                key = Parts(0)
+                                if key in ("w", "wn"):
+                                    pass                         # Breite: im Web nicht noetig
+                                elif key == "Inv":
+                                    plain = False  # v1.08
+                                    self.Invers[UsedParNr - 1] = True
+                                    ParVal = 1 if ParVal == 0 else 0
+                                elif key == "pf":                                        # Version K: Praefix fuer das Argument (08.12.25: Juergen)  # v1.04
+                                    plain = False  # v1.08
+                                    self.Prefix[UsedParNr - 1] = Parts(1)  # v1.04
+                                    ParVal = ValToParVal(Parts(1), ParVal)  # v1.04
+                                elif key in ("...", "…"):
+                                    plain = False  # v1.08
+                                    if UseOldParams:
+                                        for i in range(UsedParNr + 1, UBound(OldParams) + 1):
+                                            ParVal = ParVal + ", " + Trim(OldParams(i))
+                                else:
+                                    P01.MsgBox("Internal Error: Unknown option '" + o + "' in parameter '"
+                                               + str(norm(InpTxt)) + "'", vbCritical, "Internal Error")
+                                    M30.EndProg()
+                validListEntry = False
+                if SelectValues:
+                    for SelectValue in SelectValues:
+                        SelectValue = Trim(SelectValue)
+                        if SelectValue != "" and SelectValue == ParVal:
+                            validListEntry = True
+                if ParVal == "":
+                    ParVal = Def
+                    validListEntry = True
+                if Typ == "List":  # v1.07: Mode hat keine feste Auswahl (OptCtrPar: Flags und Zahlen)
+                    if not validListEntry:
+                        P01.MsgBox(Replace(Replace(Replace(M09.Get_Language_Str(
+                            "Fehler: Der Parameter '#1#' hat einen ungültigen Wert #2#. Der Parameter wird auf den "
+                            "Standardwert #3# zurückgesetzt."), "#1#", p), "#2#", ParVal), "#3#", Def),
+                            vbCritical, M09.Get_Language_Str("Ungültiger Parameter"))
                         ParVal = Def
-                        validListEntry = True
-                    if Typ == "List":  # v1.07: Mode hat keine feste Auswahl (OptCtrPar: Flags und Zahlen)
-                        if not validListEntry:
-                            P01.MsgBox(Replace(Replace(Replace(M09.Get_Language_Str(
-                                "Fehler: Der Parameter '#1#' hat einen ungültigen Wert #2#. Der Parameter wird auf den "
-                                "Standardwert #3# zurückgesetzt."), "#1#", p), "#2#", ParVal), "#3#", Def),
-                                vbCritical, M09.Get_Language_Str("Ungültiger Parameter"))
-                            ParVal = Def
-                    self.Controls["Par" + str(UsedParNr)] = ParVal
-                    self.Controls["LabelPar" + str(UsedParNr)] = str(norm(InpTxt))
-                    wtype = MLL_TYPE_TO_WIDGET.get(str(norm(Typ)), "String")
-                    params.append({"key": p, "title": str(norm(InpTxt)), "tooltip": str(norm(Hint)),
-                                   "type": wtype, "options": [Trim(s) for s in (SelectValues or []) if Trim(s) != ""],
-                                   "value": "" if norm(ParVal) == "" else str(norm(ParVal)),
-                                   "ptype": str(norm(Typ)), "mn": str(norm(Min)), "mx": str(norm(Max)), "plain": plain})  # v1.08
-                if p == "Cx" or p == "B_LED_Cx":
-                    if UseOldParams and Nr <= UBound(OldParams):                  # steht in der Zelle nur der Makroname ("Name(", zum Beispiel aus der Grafik) oder weniger Parameter: Vorgabe nehmen  # v1.05
-                        v = option_value_for(Trim(OldParams(Nr)), p == "B_LED_Cx")
-                        if v is None:
-                            P01.MsgBox(M09.Get_Language_Str("Fehler beim Lesen der bestehenden Kanalbezeichnung '")
-                                       + Trim(OldParams(Nr)) + "'", vbCritical,
-                                       M09.Get_Language_Str("Unbekannte Kanalbezeichnung"))
-                        else:
-                            led_initial = v
-                Nr = Nr + 1
+                self.Controls["Par" + str(UsedParNr)] = ParVal
+                self.Controls["LabelPar" + str(UsedParNr)] = str(norm(InpTxt))
+                wtype = MLL_TYPE_TO_WIDGET.get(str(norm(Typ)), "String")
+                params.append({"key": p, "title": str(norm(InpTxt)), "tooltip": str(norm(Hint)),
+                               "type": wtype, "options": [Trim(s) for s in (SelectValues or []) if Trim(s) != ""],
+                               "value": "" if norm(ParVal) == "" else str(norm(ParVal)),
+                               "ptype": str(norm(Typ)), "mn": str(norm(Min)), "mx": str(norm(Max)), "plain": plain})  # v1.08
+            if p == "Cx" or p == "B_LED_Cx":
+                if UseOldParams and Nr <= UBound(OldParams):                  # steht in der Zelle nur der Makroname ("Name(", zum Beispiel aus der Grafik) oder weniger Parameter: Vorgabe nehmen  # v1.05
+                    v = option_value_for(Trim(OldParams(Nr)), p == "B_LED_Cx")
+                    if v is None:
+                        P01.MsgBox(M09.Get_Language_Str("Fehler beim Lesen der bestehenden Kanalbezeichnung '")
+                                   + Trim(OldParams(Nr)) + "'", vbCritical,
+                                   M09.Get_Language_Str("Unbekannte Kanalbezeichnung"))
+                    else:
+                        led_initial = v
+            Nr = Nr + 1
 
-            for q_nr, q in enumerate(params):  # v1.12: Bezeichnung 'Zielvariable' ohne die 1 auch in den Fehlermeldungen
-                q_old = q["title"]  # v1.14
-                q["title"] = single_target_title(q["title"], [x["key"] for x in params])  # v1.12
-                if q["title"] != q_old and q["key"] == "DstVar1":  # v1.14: nur eine Zielvariable: Hinweis auf die Namen der weiteren Zustaende
-                    from _web.web_i18n import tr  # v1.14
-                    q["tooltip"] = (str(q["tooltip"]) + "\n" if q["tooltip"] else "") + tr("Hier wird der Name für den Zustand 0 eingegeben, zum Beispiel Test0. Die Variablen für die weiteren Zustände heißen dann Test1, Test2, … (Zielvariable 1, 2, … in der Beschreibung).")  # v1.14
-            for q_nr, q in enumerate(params, 1):  # v1.12
-                if "LabelPar" + str(q_nr) in self.Controls:  # v1.12
-                    self.Controls["LabelPar" + str(q_nr)] = q["title"]  # v1.12
-            self.CV_Adress = CV_Adress
-            self.CV_Used = CV_used
-            variables = []  # v1.15
-            if LB.is_builder_func(Name):  # v1.15: Bezeichnungen, Beschreibung und Variablen der aktuellen Tabelle fuer den Baukasten
-                from _web.web_i18n import tr as _tr  # v1.15
-                for q_nr, q in enumerate(params, 1):  # v1.15
-                    if q["key"] == "DstVar":  # v1.15
-                        q["title"] = _tr("Ergebnisvariable")  # v1.15
-                    elif q["key"] in ("...", "…"):  # v1.15
-                        q["title"] = _tr("Bedingungen")  # v1.15
-                    if "LabelPar" + str(q_nr) in self.Controls:  # v1.15
-                        self.Controls["LabelPar" + str(q_nr)] = q["title"]  # v1.15
-                Description = _tr("Das Ergebnis ist 1, wenn mindestens eine Bedingung zutrifft. Eine Bedingung trifft zu, wenn alle Eingänge in ihr zutreffen. „nicht“ kehrt einen Eingang um.\nBeispiel: Das Signal zeigt Halt, wenn (Schalter A und Schalter B) oder (A und nicht C) oder D gesetzt ist.\nDas Ergebnis wird in der Ergebnisvariable gespeichert und kann in anderen Zeilen als Eingang benutzt werden.")  # v1.15
-                variables = _sheet_variables(ns)  # v1.15
-            spec = {"title": self.title, "description": str(Description), "led_options": led_options, "func": Name, "variables": variables,  # v1.15
-                    "led_initial": led_initial, "channel": channel, "params": params,
-                    "patch": CV_Adress is not None and CV_Adress != 0}
-            values: dict = {}
-            while True:
-                action, vals = wd.call_in_loop(_other_async, spec, values, default=(None, None))
-                if action is None:
-                    self.UserForm_Res = "<Abort>"
-                    break
-                values = vals
-                self._apply_values(vals)
-                if action == "patch":
-                    try:
-                        self.patch_cmd()
-                    except Exception as ex:                       # noqa: BLE001
-                        logger.exception("Patch fehlgeschlagen")
-                        P01.MsgBox("Patch fehlgeschlagen: " + str(ex), vbCritical, "Patch")
-                    continue
-                res = self.Create_Result()                         # Pruefungen des Originals
-                if res:
-                    self.UserForm_Res = res
-                    break
-                # ungueltige Eingabe: Meldung wurde angezeigt, Dialog bleibt mit den Eingaben offen
-            P01.ActiveSheet.Redraw_table()
+        for q_nr, q in enumerate(params):  # v1.12: Bezeichnung 'Zielvariable' ohne die 1 auch in den Fehlermeldungen
+            q_old = q["title"]  # v1.14
+            q["title"] = single_target_title(q["title"], [x["key"] for x in params])  # v1.12
+            if q["title"] != q_old and q["key"] == "DstVar1":  # v1.14: nur eine Zielvariable: Hinweis auf die Namen der weiteren Zustaende
+                q["tooltip"] = (str(q["tooltip"]) + "\n" if q["tooltip"] else "") + tr("Hier wird der Name für den Zustand 0 eingegeben, zum Beispiel Test0. Die Variablen für die weiteren Zustände heißen dann Test1, Test2, … (Zielvariable 1, 2, … in der Beschreibung).")  # v1.14
+        for q_nr, q in enumerate(params, 1):  # v1.12
+            if "LabelPar" + str(q_nr) in self.Controls:  # v1.12
+                self.Controls["LabelPar" + str(q_nr)] = q["title"]  # v1.12
+        self.CV_Adress = CV_Adress
+        self.CV_Used = CV_used
+        variables = []  # v1.15
+        if LB.is_builder_func(Name):  # v1.15: Bezeichnungen, Beschreibung und Variablen der aktuellen Tabelle fuer den Baukasten
+            for q_nr, q in enumerate(params, 1):  # v1.15
+                if q["key"] == "DstVar":  # v1.15
+                    q["title"] = tr("Ergebnisvariable")  # v1.15
+                elif q["key"] in ("...", "…"):  # v1.15
+                    q["title"] = tr("Bedingungen")  # v1.15
+                if "LabelPar" + str(q_nr) in self.Controls:  # v1.15
+                    self.Controls["LabelPar" + str(q_nr)] = q["title"]  # v1.15
+            Description = tr("Das Ergebnis ist 1, wenn mindestens eine Bedingung zutrifft. Eine Bedingung trifft zu, wenn alle Eingänge in ihr zutreffen. „nicht“ kehrt einen Eingang um.\nBeispiel: Das Signal zeigt Halt, wenn (Schalter A und Schalter B) oder (A und nicht C) oder D gesetzt ist.\nDas Ergebnis wird in der Ergebnisvariable gespeichert und kann in anderen Zeilen als Eingang benutzt werden.")  # v1.15
+            variables = _sheet_variables()  # v1.15
+        spec = {"title": self.title, "description": str(Description), "led_options": led_options, "func": Name, "variables": variables,  # v1.15
+                "led_initial": led_initial, "channel": channel, "params": params,
+                "patch": CV_Adress is not None and CV_Adress != 0}
+        values: dict = {}
+        while True:
+            action, vals = wd.call_in_loop(_other_async, spec, values, default=(None, None))
+            if action is None:
+                self.UserForm_Res = "<Abort>"
+                break
+            values = vals
+            self._apply_values(vals)
+            if action == "patch":
+                try:
+                    self.patch_cmd()
+                except Exception as ex:                       # noqa: BLE001
+                    logger.exception("Patch fehlgeschlagen")
+                    P01.MsgBox("Patch fehlgeschlagen: " + str(ex), vbCritical, "Patch")
+                continue
+            res = self.Create_Result()                         # Pruefungen des Originals
+            if res:
+                self.UserForm_Res = res
+                break
+            # ungueltige Eingabe: Meldung wurde angezeigt, Dialog bleibt mit den Eingaben offen
+        P01.ActiveSheet.Redraw_table()
 
-        def _apply_values(self, vals):
-            """Werte des Dialogs in die Variablen schreiben, die Create_Result/Check_* lesen."""
-            for i in range(self.MAX_PAR_CNT):
-                name = self.ParName[i]
-                if name in vals["params"]:
-                    self.ParamVar[name] = Var(vals["params"][name])
-                    self.Controls["Par" + str(i + 1)] = vals["params"][name]
-            self.RB_Option_Button_var = Var(vals["option"] if vals["option"] is not None else "1")
-            self.LED_Channel_TextBox_svar = Var(vals["channel"]) if vals["channel"] is not None else None
+    def _apply_values(self, vals):
+        """Werte des Dialogs in die Variablen schreiben, die Create_Result/Check_* lesen."""
+        for i in range(self.MAX_PAR_CNT):
+            name = self.ParName[i]
+            if name in vals["params"]:
+                self.ParamVar[name] = Var(vals["params"][name])
+                self.Controls["Par" + str(i + 1)] = vals["params"][name]
+        self.RB_Option_Button_var = Var(vals["option"] if vals["option"] is not None else "1")
+        self.LED_Channel_TextBox_svar = Var(vals["channel"]) if vals["channel"] is not None else None
 
-    WebUserFormOther.__name__ = "WebUserFormOther"
-    return WebUserFormOther
+    # -------------------------------------------------------------- Prüfungen und Ergebnis (aus dem Excel-Programm)
+    def Check_Limit_to_MinMax(self, ParNr, Value):
+        fn_return_value = None
+        Msg = String()
 
+        ValidRangeTxt = String()
+        # Return true if its within the alowed range
+        ValidRangeTxt = vbCr + M09.Get_Language_Str('Bitte einen Wert zwischen ') + self.MinA(ParNr - 1) + M09.Get_Language_Str(' und ') + self.MaxA(ParNr - 1) + M09.Get_Language_Str(' eingeben.')
+        if Value == '':
+            Msg = M09.Get_Language_Str('leer.') + ValidRangeTxt
+        elif not IsNumeric(Value):
+            Msg = M09.Get_Language_Str('keine gültige Zahl.') + ValidRangeTxt
+        elif CStr(Round((int(Value)), 0)) != CStr(Value):
+            Msg = M09.Get_Language_Str('nicht Ganzzahlig.') + ValidRangeTxt
+        elif self.MinA(ParNr - 1) != '' and int(Value) < P01.val(self.MinA(ParNr - 1)):
+            Msg = M09.Get_Language_Str('zu klein!' + vbCr + 'Der Minimal zulässiger Wert ist: ') + self.MinA(ParNr - 1)
+        elif self.MaxA(ParNr - 1) != '' and int(Value) > P01.val(self.MaxA(ParNr - 1)):
+            Msg = M09.Get_Language_Str('zu groß!' + vbCr + 'Der Maximal zulässige Wert ist: ') + self.MaxA(ParNr - 1)
+        if Msg != '':
+            P01.MsgBox(M09.Get_Language_Str('Der Parameter \'') + self.Controls.get('LabelPar' + str(ParNr),"key not found") + M09.Get_Language_Str('\' ist ') + Msg, vbInformation, M09.Get_Language_Str('Bereichsüberschreitung'))
+        else:
+            fn_return_value = True
+        return fn_return_value
 
-def install():
-    import proggen.Userform_Other as D07
-    if getattr(D07.UserForm_Other, "__name__", "") != "WebUserFormOther":
-        D07.UserForm_Other = make_class(D07.UserForm_Other)
-        logger.info("Web-Parameterformular installiert (UserForm_Other)")
+    def Check_Txt_Limit_to_MinMax(self, ParNr, Value):
+        _fn_return_value = None
+        Msg = String()
+        # 03.03.23 Juergen
+        # Return true if its within the alowed range
+        Msg = ''
+        if self.MinA(ParNr - 1) != '' and Len(Value) < P01.val(self.MinA(ParNr - 1)):
+            Msg = M09.Get_Language_Str('zu kurz!' + vbCr + 'Die minimal zulässiger Länge ist: ') + self.MinA(ParNr - 1)
+        elif self.MaxA(ParNr - 1) != '' and Len(Value) > P01.val(self.MaxA(ParNr - 1)):
+            Msg = M09.Get_Language_Str('zu lang!' + vbCr + 'Die maximal zulässige Länge ist: ') + self.MaxA(ParNr - 1)
+        if Msg != '':
+            P01.MsgBox(M09.Get_Language_Str('Der Parameter \'') + self.Controls.get('LabelPar' + str(ParNr),"key not found") + M09.Get_Language_Str('\' ist ') + Msg, vbInformation, M09.Get_Language_Str('Bereichsüberschreitung'))
+        else:
+            _fn_return_value = True
+        return _fn_return_value
+
+    def Check_Variable_Name(self, ParNr, value):
+        # 01.02.26: Juergen - Name einer LED-Variablen pruefen (Buchstaben, Ziffern, Unterstrich; beginnt mit einem Buchstaben)
+        if not M30.IsValidVariableName(str(value)):
+            P01.MsgBox(Replace(M09.Get_Language_Str('Der Parameter \'#1#\' hat einen ungültigen Variablennamen'), '#1#', self.Controls.get('LabelPar' + str(ParNr), 'key not found')), vbInformation, M09.Get_Language_Str('Ungültigen Variablennamen'))
+            return False
+        return True
+
+    def Check_Time_String(self, ParNr):
+        fn_return_value = None
+        ValidRangeTxt = String()
+
+        Parts = Variant()
+        ValidRangeTxt = vbCr + M09.Get_Language_Str('Bitte einen Zeit zwischen ') + self.MinA(ParNr - 1) + M09.Get_Language_Str(' ms und ') + self.MaxA(ParNr - 1) + M09.Get_Language_Str(' ms eingeben.' + vbCr + 'Die Zeitangabe kann auch eine der folgenden Einheit enthalten:' + vbCr + ' Min, Sec, ms ' + vbCr + 'Achtung: Zwischen Zahl und Einheit muss ein Leerzeichen stehen.' + vbCr + 'Beispiel: 3 Sec')
+        with_1 = self.Controls['Par' + str(ParNr)]
+        if type(with_1) == str:
+            Parts = Split(Trim(Replace(with_1, ',', '.')), ' ')  # v1.03 Komma als Dezimalzeichen
+        else:
+            Parts = Split(Trim(Replace(with_1.Value, ',', '.')), ' ')
+        ValidUnits = " Min Sek sek Sec sec Ms ms "
+        Err = UBound(Parts) != 1
+        if not Err:
+            Err = not IsNumeric(Parts(0))
+        if not Err:
+            Err = InStr(ValidUnits, ' ' + Parts(1) + ' ') == 0
+        if Err:
+            P01.MsgBox(M09.Get_Language_Str('Der Parameter \'') + self.ParName(ParNr - 1) + M09.Get_Language_Str('\' ist ungültig') + ValidRangeTxt, vbInformation, M09.Get_Language_Str('Ungültiger Parameter'))
+            return fn_return_value
+        else:
+            select_0 = LCase(Parts(1))
+            if (select_0 == 'min'):
+                value = int(float(Parts(0)) * 60 * 1000 + 0.5)  # v1.03 (P01.val schnitt 0.5 auf 0 ab)
+            elif (select_0 == 'sec') or (select_0 == 'sek'):
+                value = int(float(Parts(0)) * 1000 + 0.5)
+            elif (select_0 == 'ms'):
+                value = int(float(Parts(0)) + 0.5)
+            else:
+                P01.MsgBox('Internal error: Unknown unit \'' + Parts(1) + '\' in Check_Time_String()', vbCritical, 'Internal error')
+                M30.EndProg()
+            if not self.Check_Limit_to_MinMax(ParNr, value):  # v1.03 (liefert bei einem Fehler None, nicht False)
+                return fn_return_value
+        fn_return_value = True
+        return fn_return_value
+
+    def Check_RGB_List(self, TypStr, Value, ParNr):
+        fn_return_value = None
+        s = Variant()
+
+        Err = Boolean()
+
+        ExpCnt = Long()
+        if TypStr == 'RGB':
+            ExpCnt = 3
+        else:
+            ExpCnt = 6
+        if UBound(Split(Value, ',')) != ExpCnt - 1:
+            P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Es müssen #1# Farbwerte zwischen 0 und 255 angegeben werden'), '#1#', ExpCnt), vbCritical, M09.Get_Language_Str('Anzahl der angegebenen Farbwerte ist falsch'))
+            return fn_return_value
+        for s in Split(Value, ','):
+            if not IsNumeric(Trim(s)):
+                Err = True
+            if not Err:
+                Err = P01.val(s) < 0 or P01.val(s) > 255 or InStr(Value, '.') > 0
+            if Err:
+                P01.MsgBox(Replace(M09.Get_Language_Str('Fehler der Parameter \'#1#\' ist ungültig.' + vbCr + 'Die Farbwerte müssen im Bereich von 0 bis 255 liegen'), '#1#', self.ParName[ParNr - 1]), vbCritical, M09.Get_Language_Str('Ungültiger RGB Parameter'))
+                return fn_return_value
+        fn_return_value = Value
+        return fn_return_value
+
+    def Check_Par_with_ErrMsg(self, ParNr, value):
+        fn_return_value = None  # v1.04: bei einem Fehler None (Create_Result prueft auf None; vorher "": ein ungueltiger Wert, zum Beispiel eine leere Zielvariable, wurde trotz Meldung uebernommen)
+        VarLabel = String()
+
+        ShowErr = Boolean()
+        if ParNr > self.MAX_PAR_CNT:
+            P01.MsgBox('Internal error in Check_Range', vbCritical,'Internal error in Check_Range')
+            M30.EndProg()
+        paramName = self.ParName[ParNr-1]
+        parVariable = self.ParamVar.get(paramName)
+        value = parVariable.get()
+        VarLabel = self.Controls.get('LabelPar' + str(ParNr), paramName) if hasattr(self, 'Controls') else paramName
+        select_1 = self.TypA(ParNr - 1)
+        if (select_1 == ''):
+            if not self.Check_Limit_to_MinMax(ParNr, value):  # v1.03 (liefert bei einem Fehler None, nicht False)
+                return fn_return_value
+        elif (select_1 == 'Time'):
+            if IsNumeric(value):
+                value = Int(value)
+                if not self.Check_Limit_to_MinMax(ParNr, value):  # v1.03 (liefert bei einem Fehler None, nicht False)
+                    return fn_return_value
+            else:
+                if not self.Check_Time_String(ParNr):  # v1.03 (liefert bei einem Fehler None)
+                    return fn_return_value
+                value = Replace(Trim(value), ',', '.')  # v1.03 im Makro steht der Punkt als Dezimalzeichen
+        elif (select_1 == 'Var'):
+            ShowErr = ( value == '' )
+            if not ShowErr:
+                if Left(value, Len('#InCh')) != '#InCh':
+                    ShowErr = not Like(Left(value, 1), '[_a-zA-Z]')
+            if ShowErr:
+                P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss einen gültigen Variablennamen enthalten'), '#1#', VarLabel), vbCritical, M09.Get_Language_Str('Ungültiger Variablenname'))
+                return fn_return_value
+        elif (select_1 == 'Txt'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'SheetName'):
+            # 03.03.23 Juergen
+            if self.Check_Txt_Limit_to_MinMax(ParNr, value) == False:
+                return fn_return_value
+            if not M30.WorksheetExists(value):
+                P01.MsgBox(M09.Get_Language_Str('Der angegebene Blattname existiert nicht: \'') + value + '\'', vbCritical, M09.Get_Language_Str('Fehler beim Einbinden eines Blattes'))
+                return fn_return_value
+        elif (select_1 == 'Mode'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'List'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'PinList'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'PinNr'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'Logic'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'OutList'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'InpVar'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'GVarNr'):
+            Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
+        elif (select_1 == 'RGB') or (select_1 == 'RGB2'):
+            value = self.Check_RGB_List(self.TypA(ParNr - 1), Replace(Trim(M30.Replace_Multi_Space(Replace(value, ',', ' '))), ' ', ', '), ParNr)
+            if value == "":  # v1.02: leere Eingabe ist ein Fehler (None)
+                value = None
+            fn_return_value = value  # v1.02: gibt den geprueften Farbwert zurueck (Check_RGB_List liefert bei einem Fehler None)
+            return fn_return_value
+        elif (select_1 == 'CmpMod'):
+            if InStr(' ' + M02.L2V_COM_OPERATORS + ' ', ' ' + value + ' ') == 0:
+                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Vergleichsoperatoren enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', M02.L2V_COM_OPERATORS), vbCritical, M09.Get_Language_Str('Ungültiger Vergleichsoperator'))
+                return fn_return_value
+        elif (select_1 == 'MB_LED'):
+            if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and int(InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + value + ' ')) == 0 ) :
+                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Werte enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', '0 - 16, D2 - D5, D7 - D13, A0 - A5'), vbCritical, M09.Get_Language_Str('Ungültige LED Bezeichnung'))
+                return fn_return_value
+        elif (select_1 == M02.VT_LEDOrName):
+            # Either a LED number or a LED variable name                              01.02.26: Juergen
+            if not IsNumeric(value):
+                if self.Check_Variable_Name(ParNr, value) == False:
+                    return fn_return_value
+            else:
+                if not self.Check_Limit_to_MinMax(ParNr, value):  # v1.01 (Check_Limit_to_MinMax liefert bei einem Fehler None, nicht False)
+                    return fn_return_value
+        elif (select_1 == M02.VT_LEDName):
+            # a LED-Name                                                              01.02.26: Juergen
+            if self.Check_Variable_Name(ParNr, value) == False:
+                return fn_return_value
+        else:
+            P01.MsgBox('Internal error: Unknown parameter Typ: \'' + self.TypA(ParNr - 1) + '\'', vbCritical, 'Internal Error')
+            M30.EndProg()
+        fn_return_value = value
+        return fn_return_value
+
+    def Get_RGB_from_OldParams(self, OldParams, StartNr, Cnt):
+        fn_return_value = None
+        Nr = Long()
+
+        Res = String()
+        for Nr in vbForRange(StartNr, StartNr + Cnt - 1):
+            Res = Res + Trim(OldParams(Nr)) + ' '
+        fn_return_value = Res
+        return fn_return_value
+
+    def patch_cmd(self, event=None):
+        import requests
+        pico_ip = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)[3:]
+        self.url = f'http://{pico_ip}/'  # Replace with your Pico's IP
+        self.UserForm_Res = self.Create_Result()
+        patchfile = M06WC.generate_patch_file(self.UserForm_Res, CV_adress=self.CV_Adress, CV_used=self.CV_Used)
+        files = {'file': open(patchfile, 'rb')}
+        uploadurl = self.url + "extensionbackup"
+        response = requests.post(uploadurl, files=files, timeout=PG.IPUploadTimeout)
+        if response.status_code == 200:
+            time.sleep(1)
+            activate_url = self.url + "extensionuse"
+            response = requests.get(activate_url, timeout=5)
+
+    def Get_OptionButton_Res(self):
+        fn_return_value = None
+        val = String()
+
+        res = self.RB_Option_Button_var.get()
+        if res == "1": #OptionButton_All:
+            val = 'C_ALL'
+        elif res == "4": #OptionButton_C1:
+            val = 'C1'
+        elif res == "5": #OptionButton_C2:
+            val = 'C2'
+        elif res == "6": #OptionButton_C3:
+            val = 'C3'
+        elif res == "2": #OptionButton_12:
+            val = 'C12'
+        elif res == "3": #OptionButton_23:
+            val = 'C23'
+        else:
+            P01.MsgBox(M09.Get_Language_Str('LED Auswahl Fehler'), vbCritical,"Error")
+        fn_return_value = val
+        return fn_return_value
+
+    def Create_Result(self):
+        fn_return_value = ""
+        p = Variant()
+        # Return True if sucessfully checked all inputs
+        Res = ''
+        for p in self.ParList:
+            val = 'Not Found'
+            p = Trim(p)
+            if p == '':  # v5.75: Makro ohne Parameter (Issue 97): leeres Element der Parameterliste ueberspringen, nicht als fehlenden Parameter melden
+                continue  # v5.75
+            if Left(p, 1) == '#':
+                val = p
+            else:
+                if p == 'Cx' or p == 'B_LED_Cx':
+                    val = self.Get_OptionButton_Res()
+                else:
+                    for Nr in vbForRange(1, self.MAX_PAR_CNT):
+                        if self.ParName(Nr - 1) == p:
+                            val = self.Check_Par_with_ErrMsg(Nr, val)
+                            if val == None:
+                                return fn_return_value
+                            if self.Invers(Nr - 1):
+                                if val == 0:
+                                    val = 1
+                                else:
+                                    val = 0
+                            val = ParValToVal(self.Prefix(Nr - 1), str(val))                      # 8.12.25: Juergen
+                            break
+            if val == 'Not Found':
+                P01.MsgBox(M09.Get_Language_Str('Fehler der Parameter \'') + p + M09.Get_Language_Str('\' wurde nicht gefunden'), vbCritical, M09.Get_Language_Str('Programm Fehler'))
+            Res = Res + str(val) + ', '
+        Res = self.FuncName + '(' + M30.DelLast(Res, 2) + ')'
+        if self.LED_Channel_TextBox_svar:
+            if self.LED_Channel_TextBox_svar.get():
+                Res = Res + '$' + self.LED_Channel_TextBox_svar.get()
+        fn_return_value = Res
+        return fn_return_value

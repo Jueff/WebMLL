@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-21) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.11 (2026-12-24) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.10
-# Last Update:    2026-12-21
+# Version:        1.11
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
 #   1.09  2026-12-21  Der Text Der Bootloader wird geprüft ... entfällt (kein Fenster, web_form_comport 1.77). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  ~MLLIDENT für jedes ATMEGA-Gerät mit Antwort auf ~MLLINFO (web_form_comport 1.75). Zeilen mit '# v1.08'
@@ -23,7 +24,7 @@
 """Aufruf: python test_sicherungsverteiler_pro.py
 
 Benutzt die echten Funktionen: Einstellungen und Kopfdateien (headless_sicherungsverteiler), PlatformIO-Projekt (headless_hex_upload), Befehl und Fehlerauswertung
-(M08_ARDUINO.Create_PIO_Source_cmd, Compile_and_Upload_Source_Project), Geräteauswahl nur für ATMEGA (web_form_comport._compute_new im ATMEGA-Modus) und die gemeinsame
+(M08_ARDUINO.Create_PIO_Source_cmd, Compile_and_Upload_Source_Project), Geräteauswahl nur für ATMEGA (select_com_port._compute_new im ATMEGA-Modus) und die gemeinsame
 Werkzeugleiste (web_toolbar.Toolbar). Ersetzt werden die Anschlüsse, PlatformIO, die Dialoge und die Oberfläche (aufgezeichnete Aufrufe).
 Nicht geprüft: Oberfläche im Browser, ein echter Lauf von PlatformIO, Hardware (Nano, ACS712, Display)."""
 import json
@@ -391,7 +392,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         self.assertIsNone(N.Ident_Board_For('COM3'))                                      # ohne Antwort: 50 Baud
 
     def test_image_follows_the_selected_device(self):  # v1.05: das Bild neben der Liste folgt dem gewaehlten Geraet
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         form = self.form()
         rows = self.rows_of(form, {'COM3': {'kind': 'own', 'type': H.TYPE, 'ver': '1.00', 'platform': 'SVP'}, 'COM9': {'kind': 'nano', 'type': 'LICHTMASCHINE'}}, show_unknown=True)
         self.assertEqual(rows['COM9']['typ'], 'Servo')                                   # LichtMaschine unter 'Andere MobaLedLib Geraete'
@@ -497,15 +498,13 @@ class AtmegaSelectionTests(unittest.TestCase):
         form = self.form()
         form._spec = None
         form.chosen_board = '--board x'
-        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(3, '*COM3')) as dialog, \
-                mock.patch('_web.web_form_comport.M09', NS(Get_Language_Str=lambda s, *a: s), create=True):
+        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(3, '*COM3')) as dialog:
             result = form.SelectDevice('Geräteauswahl', H.PLATFORM, 'COM7', text='Text', own_type=H.TYPE)
         self.assertEqual(result, ('COM3', ''))                                           # chosen_board wird bei jedem Aufruf neu bestimmt
         self.assertIsNone(form._spec)
         self.assertFalse(form._sheetless())
         self.assertEqual(dialog.call_args.args[6], 'COM7')                               # gespeicherter Anschluss ist die Vorauswahl
-        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(2, 'COM3')), \
-                mock.patch('_web.web_form_comport.M09', NS(Get_Language_Str=lambda s, *a: s), create=True):
+        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(2, 'COM3')):
             self.assertEqual(form.SelectDevice('t', H.PLATFORM, ''), ('', ''))           # Abbrechen
 
 
