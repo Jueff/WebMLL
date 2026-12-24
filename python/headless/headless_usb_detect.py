@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-21) - headless_usb_detect.py
+# Datei-Version: 1.08 (2026-12-24) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.07
-# Last Update:    2026-12-21
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
 #   1.06  2026-12-17  Ausschluss des CH343 (1A86:55D3) gilt immer: Nano (AM328) und Uno schliessen ihn auch ohne die Einstellung ESP32-S3 Unterstuetzung aus. Vorher galt der Ausschluss nur mit der Einstellung, und ein ESP32-S3 am UART-Anschluss erschien als Nano. Die Ausschluesse mit s3 (303A) bleiben an die Einstellung gebunden (match_filter unveraendert). Zeilen mit '# v1.06'
 #   1.05  2026-12-16  Neu: display_name(chip): Anzeigename der LichtMaschine aus dem Chip (ESP32S3 und ESP32S3_USB -> Pro-S3, ESP32 -> Pro), ANZEIGENAME-Tabelle. Zeilen mit '# v1.05'
@@ -78,7 +79,6 @@ DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_
     "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3"}},  # v1.06: der CH343 ist kein Nano, auch ohne Einstellung ESP32-S3
                                          {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
                                          {"hwid": "VID:PID=0403:"},
-                                         # {"text": ["USB Serial Port", "tty"], "weak": True}]},  # v1.01 (entfallen)
                                          # {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True}]},  # v1.01:  # v1.04 (entfallen)
                                          {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True, "not": {"vid": "303A", "s3": True}}]},  # v1.01:  # v1.04: Espressif (ESP32-S3) ist kein Nano
                                          # (v1.01 weiter: Windows-Name eines USB-Seriell-Geraets ohne eigenen Treiber (deutsch, englisch)
@@ -91,7 +91,6 @@ DEFAULT_CHIPS = {"ESP32S3_USB": {"filters": [{"vid": "303A"}], "s3": True},  # v
                  # v1.04: Chip der LichtMaschine Pro nach den USB-Daten (csv/Lichtmaschinen_prop.json, Liste chips)
                  "ESP32": {"filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]}}  # v1.04
 
-# _cache = {"path": None, "mtime": None, "rules": None}  # v1.02 (entfallen)
 _cache = {"path": None, "mtime": None, "rules": None, "links": None}  # v1.02: links = Set (klein) -> [(key, Plattform)] aus devices.platform (v1.07; vorher devices.detect)
 
 
@@ -162,7 +161,6 @@ def load_rules(base_dir=None):
         logger.warning("%s nicht gelesen (detectionRules), eingebaute Regeln benutzt", RULES_FILE, exc_info=True)
     if rules is None:
         rules = normalize_rules(DEFAULT_RULES)
-    # _cache.update(path=path, mtime=mtime, rules=rules)  # v1.02 (entfallen)
     _cache.update(path=path, mtime=mtime, rules=rules, links=links)  # v1.02
     return rules
 
@@ -204,7 +202,6 @@ def match_filter(flt, data):
     return True
 
 
-# def platforms_for_port(port, weak=False, rules=None, base_dir=None):  # v1.02 (entfallen: jetzt rule_sets_for_port, Plattformen ueber devices.detect)
 def rule_sets_for_port(port, weak=False, rules=None, base_dir=None):  # v1.02 (Inhalt wie bisher platforms_for_port)
     """Regel-Sets, die zum Anschluss passen, nach priority sortiert. weak=True: ohne normalen Treffer zaehlen auch schwache Filter."""  # v1.02
     rules = rules if rules is not None else load_rules(base_dir)

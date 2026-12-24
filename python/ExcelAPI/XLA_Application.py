@@ -1,17 +1,17 @@
-# Datei-Version: 1.30 (2026-12-24) - XLA_Application.py
+# Datei-Version: 1.31 (2026-12-24) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.30
+# Version:        1.31
 # Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.30  2026-12-24  Tk-Zeichencode entfernt (Issue 241, Schritt B): Notebook, Reitermenue, Zeichnen von Formen und Rahmenlinien, Tk-Variablen der Formularfelder, Farbauswahl; die Schalter HEADLESS und set_headless entfallen, Tabellen sind immer HeadlessSheet. MsgBox, Shell und Dateidialoge fuehren fest zu _web/web_dialogs.py. Zeilen mit '# v1.30'
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.01  2026-10-17  getSelectedRow/getSelectedColumn liefern Datenindizes (Selection.Row und Selection.Column waren bei ausgeblendeten Zeilen/Spalten verschoben); davor 1.00 (2026-10-12), nicht erfasst
 #   1.02  2026-10-17  setSelectedCells rechnet Datenindizes in angezeigte um (CRange.Select() setzte die Auswahl bei ausgeblendeten Zeilen zu tief)
 #   1.03  2026-10-17  Shapes: Iteration ueber eine Momentaufnahme (Delete() in der Schleife liess jede zweite Form stehen: alte Balken blieben sichtbar)
 #   1.04  2026-10-17  Calculate(): Calc_Worksheet auch bei EnableEvents = False (Excel rechnet immer); davor blieben die berechneten Zellen des Patterngenerators nach Makros mit abgeschalteten Ereignissen veraltet, z. B. beim Import in ein neues Blatt
@@ -663,7 +663,6 @@ class CWorkbook(object):
                     column_str = colrow_split[1]
                     column = ord(column_str[0])-ord("A")+1
                     row_str    = colrow_split[2]
-                    # row    = int(row_str)  # v1.10 (entfallen)
                     try:  # v1.10
                         row    = int(row_str)  # v1.10
                     except ValueError:                                              # Bereich ($A$1:$B$5) oder anderer Aufbau: Name ueberspringen  # v1.10
@@ -879,7 +878,6 @@ class CWorkbook(object):
     
     def Evt_Workbook_BeforeClose(self):
         if Application.EnableEvents:
-            # self.Call_EventProc("BeforeClose")  # v1.20 (entfallen: Ereignis wurde nie aufgerufen)
             self.Call_EventProc("BeforeClose")(False)  # v1.20
             return
     
@@ -1696,7 +1694,6 @@ class CWorksheet(object):
         if len(currently_selected) == 0:
             return 0
         else:
-            # return currently_selected[0]  # v1.01 (ersetzt: angezeigter Index, bei ausgeblendeten Zeilen falsch)
             return self.displayed_row_to_data(currently_selected[0])  # v1.01
         
     def getSelectedRows(self):  # v1.15
@@ -1731,7 +1728,6 @@ class CWorksheet(object):
             column = currently_selected.column
             type_ = currently_selected.type_               
             if type_ in ["row", "column", "cell"]:
-                # return column  # v1.01 (ersetzt: angezeigter Index, bei ausgeblendeten Spalten falsch)
                 return self.displayed_column_to_data(column)  # v1.01
             else:
                 return None
@@ -1740,8 +1736,6 @@ class CWorksheet(object):
         
     def setSelectedCells(self, r1, r2, c1, c2):
         try:
-            # self.tksheet.set_currently_selected(r1, c1)  # v1.02 (ersetzt: Datenindizes wurden als angezeigte Indizes benutzt)
-            # self.tksheet.create_selection_box(r1, c1, r2, c2)  # v1.02 (ersetzt)
             d1, d2 = self.data_row_to_displayed(r1), self.data_row_to_displayed(r2)  # v1.02
             d1, d2 = (r1 if d1 is None else d1), (r2 if d2 is None else d2)           # nichts ausgeblendet: Index bleibt  # v1.02
             try:  # v1.02
@@ -2294,8 +2288,6 @@ class CWorksheet(object):
             res_row = colcache.get(searchtext,None)
             if not res_row:
                 return None # searchtext not found
-            # else:  # v1.11 (entfallen)
-                # return self.getCellRecord(res_row-1, resultcol-1)  # v1.11 (entfallen)
             if len(full_text) > 50:                                                  # nur die ersten 50 Zeichen sind gleich: die Zeile muss den ganzen Text enthalten (wie Range.Find mit xlPart), sonst genau suchen  # v1.11
                 key_text = self.getCellRecord(res_row-1, searchcol-1)  # v1.11
                 if full_text not in str(key_text):  # v1.11
@@ -2688,7 +2680,6 @@ class CWorksheet(object):
         return self.tksheet.getColorAt(row, col)
     
     def apply_formatting(self):
-        # ActiveSheet.tksheet.dehighlight("3:"+str(self.get_LastUsedRow()))  # v1.24 (entfallen)
         _snap = ActiveSheet.tksheet.manual_snapshot() if hasattr(ActiveSheet.tksheet, "manual_snapshot") else None  # v1.24: manuelle Farben merken
         ActiveSheet.tksheet.dehighlight("3:"+str(self.get_LastUsedRow()))  # v1.24
         for row in range(3, self.get_LastUsedRow()+1):
@@ -2827,21 +2818,6 @@ class CShapeList(object):
     def __iter__(self):
         # Momentaufnahme der Formen: Delete() innerhalb der Schleife (M03.Del_Analog_Trend_Objects) darf keine Form uebergehen
         return iter(list(self.ws.shapelist))  # v1.03
-    # def __iter__(self):  # v1.03 (ersetzt)
-    # #returning __iter__ object  # v1.03 (ersetzt)
-    #     self.currentidx = 1  # v1.03 (ersetzt)
-    #     self.currentshape = self.getShape(self.currentidx)  # v1.03 (ersetzt)
-    #     self.stopiteration=False  # v1.03 (ersetzt)
-    #     return self  # v1.03 (ersetzt)
-    #
-    # def __next__(self):  # v1.03 (ersetzt)
-    #     self.currentshape = self.getShape(self.currentidx)  # v1.03 (ersetzt)
-    #     if self.stopiteration or self.currentshape==None:  # v1.03 (ersetzt)
-    #         raise StopIteration  # v1.03 (ersetzt)
-    #     self.currentidx += 1  # v1.03 (ersetzt)
-    #     if self.currentidx > len(self.ws.shapelist):  # v1.03 (ersetzt)
-    #         self.stopiteration=True  # v1.03 (ersetzt)
-    #     return self.currentshape  # v1.03 (ersetzt)
 
 class CRangeList(list):
     def __init__(self, *args):
@@ -3191,7 +3167,6 @@ class CRange(str):
             return
         # CRange zaehlt 1-basiert mit eingeschlossenem Ende, tksheet.span 0-basiert mit ausgeschlossenem Ende: Start - 1, Ende unveraendert.
         # Bisher begann das Loeschen eine Zeile und eine Spalte zu spaet (die erste Zeile und die erste Spalte des Bereichs blieben stehen).
-        # self.ws.tksheet.span(self.start[0], self.start[1],self.end[0], self.end[1]).clear()  # v1.05 (ersetzt)
         self.ws.tksheet.span(self.start[0] - 1, self.start[1] - 1, self.end[0], self.end[1]).clear()  # v1.05
         # for cell in self:
         #    cell.Value=""
@@ -3628,7 +3603,6 @@ class CSelection(object):
     Cells = property(get_Cells, set_Cells, doc='Selection-Cells')    
     
     def _selectedRow(self):
-        # return [self.ws.getSelectedRow()]  # v1.15 (entfallen)
         # Excel: Selection.Rows ist der markierte Block von der ersten bis zur letzten Zeile (Zeile kopieren, loeschen und verschieben wirken auf alle markierten Zeilen);
         # eine einzelne Zelle oder Zeile ergibt wie bisher genau eine Zeile
         rows = self.ws.getSelectedRows() if hasattr(self.ws, "getSelectedRows") else []  # v1.15
@@ -3639,7 +3613,6 @@ class CSelection(object):
     def get_entirerow(self):
         selectedrows = self._selectedRow()
         lastcolumn =  self.ws.tksheet.get_total_columns()
-        # entirerow = CRange((selectedrows[0],1),(selectedrows[-1],lastcolumn),parenttype="EntireRow")  # v1.16 (entfallen)
         entirerow = CRange((selectedrows[0] + 1,1),(selectedrows[-1] + 1,lastcolumn),parenttype="EntireRow")      # _selectedRow liefert 0-basierte Zeilen, CRange rechnet 1-basiert: bisher war es die Zeile DARUEBER  # v1.16
         return entirerow
     def set_entirerow(self,param):
@@ -4246,16 +4219,11 @@ class CRowDict(object):
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
         value = CRange(k)
         #value = self.ws.tksheet.get_data(k)
         return value # self.ws.Rows(k)
         
     def __setitem__(self,k,value):
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
-        # self.ws.tksheet.span(k).data = value  # v1.26 (entfallen)
         ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: ohne festes Blatt immer das aktuell aktive (vorher beim ersten Zugriff festgehalten)
         ws.tksheet.span(k).data = value  # v1.26
         #self.ws.wsRowdict[k] = value
@@ -4267,7 +4235,6 @@ class CRowDict(object):
 #*******************************************        
         
 class CSheetsDict(object):
-    # def __init__ (self,ws=None):  # v1.26 (entfallen)
     def __init__ (self,ws=None,workbook=None):  # v1.26: workbook = die Arbeitsmappe, zu der das Verzeichnis gehoert
         #data = {}
         self.ws:CWorksheet = ws
@@ -4275,9 +4242,6 @@ class CSheetsDict(object):
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
-        # value = self.ws.Workbook.Sheets(k)  # v1.26 (entfallen)
         if self.workbook is not None:  # v1.26: Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
             return self.workbook.Sheets(k)  # v1.26
         ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: sonst Arbeitsmappe des aktuell aktiven Blatts (vorher beim ersten Zugriff festgehalten)

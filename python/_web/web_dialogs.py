@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-24) - web_dialogs.py
+# Datei-Version: 1.24 (2026-12-24) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.23
+# Version:        1.24
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
 #   1.22  2026-12-23  Neu dialogs_waiting(): Zahl der Dialoge, auf deren Antwort ein Arbeitsthread gerade wartet (Hinweis 'Bitte warten' im Timeline Editor tritt solange zurueck, web_pattgen 1.29). Zeilen mit # v1.22
 #   1.21  2026-12-21  Download- und Upload-Ordner (mll_dl_, mll_up_) liegen im aufgeräumten Temp-Ordner des Programmlaufs (headless_tempdir) statt je Vorgang unter dem Temp-Ordner des Systems. Zeilen mit # v1.21
@@ -187,9 +188,7 @@ def show_busy(text, title=""):  # v1.08
             with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):  # v1.08
                 with ui.row().classes("items-center no-wrap"):  # v1.08
                     ui.spinner(size="lg")  # v1.08
-                    # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v1.08  # v5.09 (entfallen)
                     ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.08  # v5.09
-                # ui.label(clean_text(text)).style("white-space: pre-line")  # v1.08  # v1.18 (entfallen)
                 dlg.busy_label = ui.label(clean_text(text)).style("white-space: pre-line")  # v1.18: Beschriftung merken, update_busy aendert sie
             dlg.open()  # v1.08
         return dlg  # v1.08
@@ -286,7 +285,6 @@ def _call_in_loop(coro_func, *args, default=None):  # v1.22: bisher call_in_loop
 
 
 # --------------------------------------------------------------------------- Dialoge (Event-Loop)
-# async def _msgbox_async(prompt, msg_type, title, labels=None):  # v1.10 (labels)  # v1.13 (entfallen)
 async def _msgbox_async(prompt, msg_type, title, labels=None, extra=None):  # v1.13 (extra)
     from nicegui import ui
     client = _bridge["client"]
@@ -296,7 +294,6 @@ async def _msgbox_async(prompt, msg_type, title, labels=None, extra=None):  # v1
                 icon = icon_for(msg_type)
                 if icon:
                     ui.icon(icon[0], color=icon[1]).classes("text-3xl")
-                # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v5.09 (entfallen)
                 ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v5.09
             ui.label(clean_text(prompt)).style("white-space: pre-line")
             with ui.row().classes("justify-end w-full"):
@@ -328,7 +325,6 @@ async def _inputbox_async(message, title, default):
     client = _bridge["client"]
     with client:
         with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):
-            # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v5.09 (entfallen)
             ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v5.09
             ui.label(clean_text(message)).style("white-space: pre-line")
             entry = ui.input(value=str(default if default is not None else "")).props("autofocus").classes("w-full")
@@ -369,13 +365,11 @@ def web_msgbox(ErrorMessage, msg_type=vbOKOnly, ErrorTitle=""):
     return no_browser_msgbox(ErrorMessage, msg_type, ErrorTitle)
 
 
-# def web_msgbox_labelled(ErrorMessage, msg_type=vbOKOnly, ErrorTitle="", labels=None):  # v1.10 (entfallen)
 def web_msgbox_labelled(ErrorMessage, msg_type=vbOKOnly, ErrorTitle="", labels=None, extra=None):  # v1.13 (extra)
     """Wie MsgBox, aber mit eigener Beschriftung der Knoepfe: labels = {Rueckgabewert: Text}, z.B. {vbYes: "Suchen", vbNo: "Weiter"}.
     Rueckgabewerte und Reihenfolge bleiben die der VBA-Knopfart (bestaetigen links, Abbrechen rechts)."""
     _log_msgbox(ErrorMessage, ErrorTitle)
     if bridge_usable():
-        # return call_in_loop(_msgbox_async, ErrorMessage, msg_type, ErrorTitle, labels, default=default_result(msg_type))  # v1.13 (entfallen)
         return call_in_loop(_msgbox_async, ErrorMessage, msg_type, ErrorTitle, labels, extra, default=default_result(msg_type))  # v1.13
     return no_browser_msgbox(ErrorMessage, msg_type, ErrorTitle)
 
@@ -801,7 +795,6 @@ async def _select_sheets_async(title, names, preselected):  # v1.16
             ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.16
             ui.label("Bitte die Seiten wählen, deren Daten gespeichert werden sollen.").classes("text-grey-8")  # v1.16
             boxes = {}  # v1.16
-            # state = {"lock": False}  # v1.17 (entfallen)
             # (v1.17 entfallen: Haken 'Daten aus allen Seiten uebernehmen' mit on_all/on_one, ersetzt durch die Knoepfe Alle/Keine auswaehlen)
             def set_all(val):  # v1.17: setzt nur die Haken, der Anwender kann danach einzelne wieder aendern
                 for b in boxes.values():  # v1.17
@@ -847,7 +840,6 @@ def web_asksaveasfilename(*args, **kwargs):
     if not bridge_usable():
         logger.warning("Datei speichern: kein Browser verbunden")  # v1.23
         return ""  # v1.23
-    # name = os.path.basename(str(kwargs.get("initialfile") or "")) or "mobaledlib"  # v1.11 (entfallen)
     name = os.path.basename(str(kwargs.get("initialfile") or ""))  # v1.11
     if not name:  # v1.11: .json (Workbook): MobaLedLib_2026.11.20_20.05.03
         name = ("MobaLedLib_" + time.strftime("%Y.%m.%d_%H.%M.%S")) if str(kwargs.get("defaultextension") or "").lower() == ".json" else "mobaledlib"  # v1.11

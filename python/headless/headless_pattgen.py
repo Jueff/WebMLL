@@ -1,12 +1,13 @@
-# Datei-Version: 1.25 (2026-12-24) - headless_pattgen.py
+# Datei-Version: 1.26 (2026-12-24) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.25
+# Version:        1.26
 # Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.25  2026-12-24  Zugriff auf die Einstellungen kommt aus headless_page.GeneratorPageBase statt zur Laufzeit aus der entfernten Tk-Seite (Issue 241, Schritt B). Zeilen mit '# v1.25'
 #   1.24 2026-12-21 Jürgen Winkler: Export im Pattern-Format (mll_pcf_, mll_pcf_zip_) legt die Ordner im aufgeräumten Temp-Ordner des Programmlaufs an (headless_tempdir); der Zwischenordner wird nach dem Packen der ZIP-Datei gelöscht. Zeilen mit # v1.24
 #   1.23 2026-12-10 moosbewohner: ZIP-Import mit optionaler Timeline-Auswahl vor dem Laden. Produktname in der Exportauswahl/Meldung vereinheitlicht; alte Exporte im Dateinamen mit _oldVersion markieren. Export-Kanalzahl mindestens bis zur letzten befüllten LED-Zeile führen, Leerformatierungen ignorieren. Mehrzeilige PCF-Textfelder für den zeilenweisen Original-VBA-Lader mit | serialisieren. Excel-Zeichensatz pro Export explizit wählen und nicht darstellbare Zeichen melden. Bestehenden PCF-/Bilderexport um explizit ausgewählte Timelines ergänzen. Herkunft geladener Beispiele speichern und unveränderte Beispiele gezielt löschen. Zahlenformat der Beschreibung überschreibt nicht mehr den Goto-Parameterparser.
@@ -191,12 +192,10 @@ def check_param_value(meta, text):  # v1.09
     Zeit: Zahl in ms oder 'Zahl Einheit' (Min, Sek, sek, Sec, sec, Ms, ms) innerhalb Min und Max. Rueckgabe: Fehlertext oder None"""
     text = str(text).strip()  # v1.09
     if text == "":  # v1.09
-        # return f"Der Parameter '{meta['name']}' darf nicht leer sein."  # v1.16 (entfallen)
         return tr("Der Parameter '{parameter}' darf nicht leer sein.", parameter=meta['name'])  # v1.16
     if meta["type"] != "Time":  # v1.09
         return None  # v1.09
     low, high = meta["min"], meta["max"]  # v1.09
-    # hint = f"Der Parameter '{meta['name']}' ist ungültig.\nBitte eine Zeit zwischen {low} ms und {high} ms eingeben, zum Beispiel 30 Sek, 5 Min oder 500 ms."  # v1.16 (entfallen)
     hint = tr("Der Parameter '{parameter}' ist ungültig.\nBitte eine Zeit zwischen {low} ms und {high} ms eingeben, zum Beispiel 30 Sek, 5 Min oder 500 ms.", parameter=meta['name'], low=low, high=high)  # v1.16
     parts = text.split(" ")  # v1.09
     if len(parts) == 1 and _number(parts[0]) is not None:  # v1.09
@@ -374,15 +373,10 @@ def excel_pcf_lines(lines):  # v1.23
 
 
 def description_box(boxes):  # v1.17
-    # plain = [b for b in boxes if b["lang"] in ("0", "") and b["attrib"] is None]  # v1.18 (entfallen)
-    # pool = [b for b in plain if b["lang"] == "0"] or plain  # v1.18 (entfallen)
     """Das Textfeld, das die Beschreibung des Blatts ist: msoTextBox0 (alte Dateien: msoTextBox ohne Nummer). Eine einzeilige formatierte Ueberschrift
     (Format F... aus {Attrib}, zum Beispiel 'Morsecode by Lorenz') ist keine Beschreibung (auch nicht, wenn es sie allein gibt); von den uebrigen gilt das mit dem laengsten Text. None, wenn es keines gibt.
     msoTextBox0 hat Vorrang vor einem alten msoTextBox ohne Nummer. (Beschreibungen tragen oft ein Format, zum Beispiel einen fetten Anfang: {Attrib}B1,90.)"""
     pool = [b for b in boxes if b["lang"] == "0"] or [b for b in boxes if b["lang"] == ""]  # v1.18
-    # if len(pool) > 1:  # v1.19 (entfallen)
-        # body = [b for b in pool if not (b["lines"] == 1 and (b["attrib"] or "").strip().startswith("F"))]  # v1.19 (entfallen)
-        # pool = body or pool  # v1.19 (entfallen)
     pool = [b for b in pool if not (b["lines"] == 1 and (b["attrib"] or "").strip().startswith("F"))]             # eine einzeilige Ueberschrift mit Farbe ist nie die Beschreibung  # v1.19
     return max(pool, key=lambda b: len(b["text"])) if pool else None  # v1.17
 
@@ -396,12 +390,9 @@ def _kept_attrib(old_text, new_text, attrib):  # v1.18
     for token in attrib.split():  # v1.18
         parts = token[1:].split(",")  # v1.18
         try:  # v1.18
-            # end = max(end, int(float(parts[0])) + int(float(parts[1])) - 1)  # v1.20 (entfallen)
             end = max(end, int(float(parts[1])))                                       # {Attrib}: Format, Anfang, ENDE (kein Laenge; wie M08.Load_Textbox)  # v1.20
         except (ValueError, IndexError):  # v1.18
             return None  # v1.18
-    # reach = end + old_text[:end].count("\n")  # v1.20 (entfallen)
-    # return attrib if end > 0 and old_text[:reach] == new_text[:reach] and len(new_text) >= end else None  # v1.20 (entfallen)
     reach = min(len(old_text), end + old_text[:end].count("\n"))  # v1.20
     return attrib if end > 0 and old_text[:reach] == new_text[:reach] and len(new_text) >= min(end, len(old_text)) else None  # v1.20
 
@@ -630,7 +621,6 @@ class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
         # Datenindizes (0-basiert): HeadlessSheet rechnet auf angezeigte Zeilen um. CRange.Select() setzt die Auswahl ohne diese Umrechnung,
         # dann liegt sie bei ausgeblendeten Zeilen (Patterngenerator: 22) an der falschen Stelle.
         ws.tksheet.set_selection(cells={(row - 1, col - 1)}, current=(row - 1, col - 1))  # v1.01
-        # X02.CRange(row, col, ws=ws).Select()  # v1.01 (ersetzt: falsche Zeile bei ausgeblendeten Zeilen)
         # Wie das tksheet-Ereignis: setzt die globale Selection der Excel-Schicht (Add_or_Del_Columns liest X02.Selection) und ruft
         # Worksheet_SelectionChange des Patterngenerators
         # Das Ereignis erwartet Datenindizes (selected.row + 1 ist die Zeile des Ziels); get_currently_selected() liefert angezeigte Indizes
@@ -815,7 +805,6 @@ class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
     def sheet_names_in_file(path):  # v1.06
         """Namen der Blaetter in einer Datei im Pattern-Format (Zeilen SheetName)"""  # v1.06
         names = []  # v1.06
-        # with open(path, encoding="utf-8", errors="replace") as fh:  # v1.14 (entfallen)
         with open(path, encoding=HeadlessPatternGeneratorPage.file_encoding(path), errors="replace") as fh:  # v1.14
             for line in fh:  # v1.06
                 tokens = line.rstrip("\r\n").replace("\t", chr(M01.pcfSep)).split(chr(M01.pcfSep))  # v1.06
@@ -830,7 +819,6 @@ class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
         Speichern wieder geschrieben, damit die Datei fuer die Excel-Version vollstaendig bleibt."""
         sep = chr(M01.pcfSep)  # v1.06
         result, seen, current, sheet = {}, set(), None, None  # v1.06
-        # with open(path, encoding="utf-8", errors="replace") as fh:  # v1.14 (entfallen)
         with open(path, encoding=HeadlessPatternGeneratorPage.file_encoding(path), errors="replace") as fh:  # v1.14
             for line in fh:  # v1.06
                 line = line.rstrip("\r\n")  # v1.06

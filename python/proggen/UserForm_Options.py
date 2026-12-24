@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-24) - UserForm_Options.py
+# Datei-Version: 1.09 (2026-12-24) - UserForm_Options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           UserForm_Options.py
 # Path:           proggen/UserForm_Options.py
-# Version:        1.08
+# Version:        1.09
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.08  2026-12-24  Pico WLAN aktualisieren: Dateiauswahl und Rueckfrage direkt ueber die Web-Dialoge statt ueber tkinter (Issue 241, Schritt B). Zeilen mit '# v1.08'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-26  Beschriftungen: Installiere Korrekturversion (vorher Installiere Beta Test) und Hilfe im Forum (vorher Mail an Hardi) (Aenderung des Entwicklers)
@@ -412,15 +413,12 @@ class CUserForm_Options:
         if InStr(str(BuildOpt), M02.BOARD_UNO_NORM) > 0:
             self.Controls['Uno_' + Side].Value = True
             return
-        # if InStr(str(BuildOpt), M02.BOARD_NANO_EVERY) > 0:  # v1.03 (entfallen)
-        #     return  # v1.03 (entfallen)
         if Side == 'L' and 'esp32s3' in str(BuildOpt).lower() and not M02.S3_Enabled():  # v1.07: Einstellung ESP32-S3 Unterstuetzung aus: das Blatt geht zurueck auf den klassischen ESP32
             P01.CellDict[M02.SH_VARS_ROW, Col] = M02.BOARD_ESP32  # v1.07
             BuildOpt = M02.BOARD_ESP32  # v1.07
         if InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0 and Side == 'L' and M28.Is_PlatformIO():  # v1.07: ESP32-S3 (LichtMaschine Pro S3), nur mit PlatformIO
             self.Controls['ESP32S3_USB_L' if M02.Is_ESP32S3_USB(BuildOpt) else 'ESP32S3_L'].Value = True  # v1.07
             return  # v1.07
-        # if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and Side == 'L' and M37.ESP32_Lib_Installed():  # v1.02 (entfallen)
         if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and Side == 'L' and ( M37.ESP32_Lib_Installed() or M28.Is_PlatformIO() ):             # PlatformIO braucht das ESP32-Paket der IDE nicht  # v1.02
             self.Controls['ESP32_L'].Value = True
             return
@@ -445,7 +443,6 @@ class CUserForm_Options:
             if Side == 'L' and 'ESP32S3_L' in self.Controls:  # v1.07
                 self.Controls['ESP32S3_L'].Value = False  # v1.07
                 self.Controls['ESP32S3_USB_L'].Value = False  # v1.07
-            # P01.MsgBox(M09.Get_Language_Str('Unbekannte Board Option: ') + vbCr + BuildOpt, vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.05 (entfallen)
             if Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32) > 0:  # v1.05: ESP32 ist eingetragen, aber das Paket der ARDUINO IDE fehlt (und PlatformIO ist nicht eingestellt)
                 P01.MsgBox(M09.Get_Language_Str('Als Zentrale ist ESP32 eingetragen, aber das ESP32-Paket der ARDUINO IDE ist nicht installiert.') + vbCr + vbCr + M09.Get_Language_Str('Bitte in den Optionen unter Entwicklungsumgebung PlatformIO wählen oder in der ARDUINO IDE im Boardverwalter das Paket "esp32" von Espressif Systems installieren. Solange das fehlt, wird die Zentrale wie ein Nano behandelt und die ESP32-Pins werden abgelehnt.'), vbInformation, M09.Get_Language_Str('ESP32-Paket fehlt'))  # v1.05
             elif Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0:  # v1.07: ESP32-S3, aber nicht PlatformIO
@@ -647,11 +644,9 @@ class CUserForm_Options:
                 try:
                     
                     if rb.startswith("ESP32"):
-                        # if not M37.ESP32_Lib_Installed():  # v1.02 (entfallen)
                         if not M37.ESP32_Lib_Installed() and not M28.Is_PlatformIO():  # v1.02
                             continue
                     if rb_text.startswith("Pico"):
-                        # if not M37.PICO_Lib_Installed():  # v1.02 (entfallen)
                         if not M37.PICO_Lib_Installed() and not M28.Is_PlatformIO():  # v1.02
                             continue
                 except BaseException as e:
@@ -702,7 +697,6 @@ class CUserForm_Options:
         #self.top.geometry("{}x{}+{}+{}".format(window_width, window_height, x_cordinate, y_cordinate))                 
         self.top.geometry("+{}+{}".format(x_cordinate, y_cordinate))                   
         
-        # self.top.title(M09.Get_Language_Str("Optionen und spezielle Funktionien"))  # v1.04 (entfallen: Schreibfehler)
         self.top.title(M09.Get_Language_Str("Optionen und spezielle Funktionen"))  # v1.04
          
         self.container = ttk.Notebook(self.top)
@@ -732,7 +726,6 @@ class CUserForm_Options:
             self.Button_Setup(File_frame,M09.Get_Language_Str("Importieren v. altem Prog."),self.__Import_Button_Click,"I",Row=0,state=tk.DISABLED)
             self.Button_Setup(File_frame,M09.Get_Language_Str("Speichern in Datei"),self.__Save_Button_Click,"S",Row=1)
             self.Button_Setup(File_frame,M09.Get_Language_Str("Laden aus Datei"),self.__Load_Button_Click,"L",Row=2)
-            # self.Button_Setup(File_frame,M09.Get_Language_Str("Kopiere von Seite zu Seite"),self.__Copy_Page_Button_Click,"K",Row=3,state=tk.DISABLED)  # v1.06 (entfallen: ersetzt durch Seite duplizieren)
             
             self.label5 = ttk.Label(File_frame, text=M09.Get_Language_Str("Speichern und Laden einzelner oder mehrerer Seiten"),wraplength=window_width/2-20,font=self.default_font)
             self.label6 = ttk.Label(File_frame, text=M09.Get_Language_Str("Mit den Knöpfen links können die Daten der aktuellen Seite gespeichert und wieder geladen werden."),wraplength=window_width/2-20,font=self.default_fontsmall)
@@ -745,7 +738,6 @@ class CUserForm_Options:
             self.container.add(Update_frame, text=Update_frame_Name)
             
             self.Button_Setup(Update_frame,M09.Get_Language_Str("Aktualisiere Bibliotheke"),self.__Update_to_Arduino_Button_Click,"",Row=0,label_text="Aktualisiert die MobaLedLib auf den offiziellen freigegebenen Stand welcher in der Arduino IDE verfügbar ist.")
-            # self.Button_Setup(Update_frame,M09.Get_Language_Str("Installiere Beta Test"),self.__Update_Beta_Button_Click,"",Row=1,label_text="Installiert die Beta Test Version der MobaLedLib Bibliothek.\n(Nur für Experten)")  # v1.01 (entfallen)
             self.Button_Setup(Update_frame,M09.Get_Language_Str("Installiere Korrekturversion"),self.__Update_Beta_Button_Click,"",Row=1,label_text="Installiert die Korrekturversion der MobaLedLib Bibliothek. Bitte vorher prüfen, ob es eine neue Korrektur gibt!")  # v1.01
             self.Button_Setup(Update_frame,M09.Get_Language_Str("Status der Bibliotheken"),self.__Show_Lib_and_Board_Page_Button_Click,"",Row=2,label_text="Zeigt den Status aller installierten Bibliotheken und Boards an.")
             self.Button_Setup(Update_frame,M09.Get_Language_Str("Aktualisiere pyMobLedLib"),self.__Update_pyMobaLedLib_Button_Click,"",Row=3,label_text="Aktualisiert pyMobaLedLib auf die neueste Version.")
@@ -767,7 +759,6 @@ class CUserForm_Options:
         self.lower_Button_frame = tk.Frame(self.top)
         self.lower_Button_frame.grid(row=2,column=0)
         
-        # self.Button_Setup(self.lower_Button_frame,M09.Get_Language_Str("Mail an Hardi"),self.__HardiForum_Button_Click,"H",Row=0)  # v1.01 (entfallen)
         self.Button_Setup(self.lower_Button_frame,M09.Get_Language_Str("Hilfe im Forum"),self.__HardiForum_Button_Click,"H",Row=0)  # v1.01
         
         self.Button_Setup(self.lower_Button_frame,M09.Get_Language_Str("Schließen"),self.__Close_Button_Click,"S",Row=1)

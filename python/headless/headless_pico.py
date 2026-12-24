@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-15) - headless_pico.py
+# Datei-Version: 1.07 (2026-12-24) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.06
-# Last Update:    2026-12-15
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-15  Aufruf als Datei (python headless_pico.py boot): der Ordner python wird in sys.path aufgenommen, damit serial_transport gefunden wird (vorher schlug der Bootmodus-Schritt fehl). Fehlt ein Programmteil (ImportError), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
 #   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
 #   1.04  2026-11-30  Windows: usb_driver_state prueft, ob der Treiber WinUSB fuer den Pico im Bootmodus (RP2 Boot Interface 1) da ist; enter_boot_mode versetzt den Pico in den Bootmodus, wenn er nicht schon dort ist, und ist von der Befehlszeile aufrufbar (python headless_pico.py boot --port COM5), damit PlatformIO ohne Treiber mit upload_protocol = mbed hochladen kann. Zeilen mit '# v1.04'
@@ -46,8 +47,6 @@ logger = logging.getLogger(__name__)
 LANG_IDS = ("DE", "EN", "NL", "FR", "IT", "ES", "DA")        # wie die Sprachnummern des Programms (0 Deutsch, 1 English ...)
 BOOT_LABEL = "RPI-RP2"                                         # Name des Laufwerks des Pico im Bootmodus
 BOOT_MARKER = "INFO_UF2.TXT"                                   # Diese Datei liegt im Laufwerk des Bootloaders (schliesst alte, leere Ordner aus)
-# HOOKS = {"system": platform.system, "sleep": time.sleep, "run": subprocess.run, "read_mounts": None, "list_ports": None, "touch": None}  # v1.01 (entfallen)
-# HOOKS = {"system": platform.system, "sleep": time.sleep, "run": subprocess.run, "read_mounts": None, "list_ports": None, "touch": None, "clock": time.time}  # v1.02 (entfallen)
 HOOKS = {"system": platform.system, "sleep": time.sleep, "run": subprocess.run, "read_mounts": None, "list_ports": None, "touch": None, "clock": time.time, "win_drives": None}  # v1.02
 _AUTOMOUNT_FAILED: dict = {}                                   # Geraet -> Zeitpunkt des letzten Fehlschlags (der Hinweis fragt oft nach: nicht jedes Mal neu versuchen)  # v1.01
 RETRY_AUTOMOUNT_S = 30.0  # v1.01
@@ -309,15 +308,6 @@ def find_boot_drives(print_debug: bool = False, automount: bool = True) -> list:
     system = HOOKS["system"]()
     found: list = []
     if system == "Windows":
-        # for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":  # v1.02 (entfallen)
-            # root = f"{letter}:/"  # v1.02 (entfallen)
-            # if os.path.exists(root):  # v1.02 (entfallen)
-                # try:  # v1.02 (entfallen)
-                    # out = HOOKS["run"](["cmd", "/c", f"vol {letter}:"], capture_output=True, timeout=10).stdout.decode(errors="ignore")  # v1.02 (entfallen)
-                    # if BOOT_LABEL in out:  # v1.02 (entfallen)
-                        # found.append(root)  # v1.02 (entfallen)
-                # except (OSError, subprocess.SubprocessError):  # v1.02 (entfallen)
-                    # pass  # v1.02 (entfallen)
         try:  # v1.02
             for root, label in (HOOKS["win_drives"]() if HOOKS["win_drives"] else _windows_drives()):  # v1.02
                 if str(label).upper() == BOOT_LABEL:  # v1.02
@@ -332,7 +322,6 @@ def find_boot_drives(print_debug: bool = False, automount: bool = True) -> list:
         found = _linux_mounts()
         if not found and automount:
             device = _linux_unmounted_device()
-            # if device:  # v1.01 (entfallen)
             if device and HOOKS["clock"]() - _AUTOMOUNT_FAILED.get(device, -1e9) >= RETRY_AUTOMOUNT_S:  # v1.01
                 mount = _linux_automount(device)
                 if not mount:  # v1.01
@@ -411,7 +400,6 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
         try:
             _touch_1200(ports[0])
         except Exception as ex:                                        # noqa: BLE001
-            # raise RuntimeError("Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(ex)) from ex  # v1.02 (entfallen)
             if isinstance(ex, ImportError):  # v1.06
                 raise _missing_module_error(ex) from ex  # v1.06
             if _is_permission_error(ex):  # v1.02
@@ -426,7 +414,6 @@ def flash_uf2(uf2_path: str, serial_port=None, wait_s: float = 20.0, log=None) -
             waited += 0.5
             drives = find_boot_drives(automount=True)
         if not drives:
-            # raise RuntimeError("Der Pico meldet sich nicht im Bootmodus (Laufwerk RPI-RP2). Bitte den Pico mit gedrückter Taste BOOTSEL einstecken und noch einmal versuchen.")  # v1.02 (entfallen)
             detail = (" (Der Anschluss " + str(ports[0]) + " ließ sich nicht öffnen: " + str(touch_error) + ")") if touch_error else ""  # v1.02
             raise RuntimeError("Der Pico meldet sich nicht im Bootmodus (Laufwerk RPI-RP2). Bitte den Pico mit gedrückter Taste BOOTSEL einstecken und noch einmal versuchen." + detail)  # v1.02
     drive = drives[0]

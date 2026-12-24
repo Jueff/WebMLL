@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-12) - web_sheet_tabs.py
+# Datei-Version: 1.08 (2026-12-24) - web_sheet_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_sheet_tabs.py
 # Path:           _web/web_sheet_tabs.py
-# Version:        1.07
-# Last Update:    2026-12-12
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-12  Fehler Tabelle verstecken: Systemblaetter (Config, Languages ...) zaehlen nicht als sichtbar (can_hide, next_after_hide);
 #                     Callback can_hide_tab(name); Dialog Versteckte Tabellen wird nach dem Schliessen geloescht. Zeilen mit '# v1.07'
 #   1.06 2026-12-04 moosbewohner: Optionale Begriffe für Timeline-Reiter; Vorgaben des Programmgenerators bleiben gleich.
@@ -45,7 +46,6 @@ PALETTE = [("Dunkelrot", "#C00000"), ("Rot", "#FF0000"), ("Orange", "#FFC000"), 
 PALETTE2 = [("Grau", "#808080"), ("Schwarz", "#000000"), ("Braun", "#833C0B"), ("Rosa", "#FF99CC"), ("T\u00fcrkis", "#00B8A9"), ("Oliv", "#808000"),
             ("Hellgrau", "#BFBFBF"), ("Gold", "#BF9000"), ("Marine", "#1F3864"), ("Weinrot", "#7B2C4B")]
 
-# BRIGHT_LIMIT = 128                                    # ab dieser wahrgenommenen Helligkeit (0 bis 255) ist die Schrift schwarz, darunter weiss  # v1.01 (entfallen)
 MIN_CONTRAST = 3.0                                    # Kontrastverhaeltnis (WCAG), ab dem weisse Schrift auf der Reiterfarbe noch gut lesbar ist  # v1.01
 
 
@@ -64,13 +64,10 @@ def _rgb(color: str) -> tuple:
     return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
 
 
-# def brightness(color) -> float:  # v1.01 (entfallen)
-    # """Wahrgenommene Helligkeit 0 (schwarz) bis 255 (weiss), Formel YIQ; 255 bei ungueltiger Farbe"""  # v1.01 (entfallen)
 def luminance(color) -> float:  # v1.01
     """Relative Leuchtdichte 0 (schwarz) bis 1 (weiss) nach WCAG; 1 bei ungueltiger Farbe"""  # v1.01
     color = normalize_color(color)
     if not color:
-        # return 255.0  # v1.01 (entfallen)
         return 1.0  # v1.01
 
     def channel(value):  # v1.01
@@ -78,7 +75,6 @@ def luminance(color) -> float:  # v1.01
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4  # v1.01
 
     r, g, b = _rgb(color)
-    # return (r * 299 + g * 587 + b * 114) / 1000.0  # v1.01 (entfallen)
     return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)  # v1.01
 
 
@@ -89,8 +85,6 @@ def contrast_ratio(color_a, color_b) -> float:  # v1.01
 
 
 def text_color(color) -> str:
-    # """Schriftfarbe mit gutem Kontrast zur Reiterfarbe: schwarz auf hellen, weiss auf dunklen Farben"""  # v1.01 (entfallen)
-    # return "#000000" if brightness(color) >= BRIGHT_LIMIT else "#ffffff"  # v1.01 (entfallen)
     """Schriftfarbe mit gutem Kontrast zur Reiterfarbe: weiss, solange sie mindestens MIN_CONTRAST (3 : 1) Kontrast hat (wie bei Excel: weisse Schrift auf Rot, Blau und Violett),
     sonst schwarz (auf Gelb, Gruen, Hellblau, Tuerkis ...); der Kontrast der gewaehlten Schrift ist so immer mindestens 3 : 1"""
     return "#ffffff" if contrast_ratio(color, "#ffffff") >= MIN_CONTRAST else "#000000"  # v1.01
@@ -170,7 +164,6 @@ def plan_move(all_names, visible_names, name, before=None):
         visible = [n for n in visible_names if n != name and n in others]
         index = others.index(visible[-1]) + 1 if visible else len(others)
     new = others[:index] + [name] + others[index:]
-    # return new if new != all_names else None  # v1.01 (entfallen)
     if [n for n in new if n in shown] == [n for n in all_names if n in shown]:      # die Reihenfolge der sichtbaren Reiter bleibt: nichts zu tun  # v1.01
         return None  # v1.01
     return new  # v1.01
@@ -239,11 +232,9 @@ async def ask_name(ui, title, label, value, check):
 
 async def ask_color(ui, title, value):
     """Fenster zur Wahl einer beliebigen Reiterfarbe. Rueckgabe: '#rrggbb' oder None (Abbrechen)"""
-    # from _web.web_dialogs import safe_delete  # v1.02 (entfallen)
     from _web.web_dialogs import safe_delete, color_input  # v1.02
     with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[320px]"):
         ui.label(title).classes("text-h6")
-        # entry = ui.color_input(label=tr("Farbe"), value=normalize_color(value) or "#1976d2").classes("w-full")  # v1.02 (entfallen)
         entry = color_input(ui, label=tr("Farbe"), value=normalize_color(value) or "#1976d2").classes("w-full")  # v1.02
         with ui.row().classes("justify-end w-full"):
             ui.button(tr("OK"), on_click=lambda: dlg.submit(normalize_color(entry.value))).classes("mll-default")
@@ -268,12 +259,10 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
             item = ui.menu_item(tr("Umbenennen …"), on_click=lambda: callbacks["rename"](name))
             if not can_rename_tab:
                 item.disable()
-#                 item.tooltip(tr("Nur eigene Blätter (Kopien) lassen sich umbenennen."))  # v1.06 (entfallen)
                 item.tooltip(tr(labels.get("Nur eigene Blätter (Kopien) lassen sich umbenennen.","Nur eigene Blätter (Kopien) lassen sich umbenennen.")))  # v1.06
             item = ui.menu_item(tr("Duplizieren …"), on_click=lambda: callbacks["duplicate"](name))
             if not can_duplicate:
                 item.disable()
-#                 item.tooltip(tr("Nur Datenblätter lassen sich duplizieren."))  # v1.06 (entfallen)
                 item.tooltip(tr(labels.get("Nur Datenblätter lassen sich duplizieren.","Nur Datenblätter lassen sich duplizieren.")))  # v1.06
             if "copy_widths" in callbacks:  # v1.04
                 item = ui.menu_item(tr("Spaltenbreiten übertragen …"), on_click=lambda: callbacks["copy_widths"](name))  # v1.04
@@ -289,18 +278,14 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
             ui.separator()
             # can_hide = callbacks.get("can_hide", lambda: False)()  # v1.03  # v1.07 (entfallen)
             can_hide = callbacks["can_hide_tab"](name) if "can_hide_tab" in callbacks else callbacks.get("can_hide", lambda: False)()  # v1.07: Programmgenerator prueft je Reiter
-#             item = ui.menu_item(tr("Tabelle verstecken"), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06 (entfallen)
             item = ui.menu_item(tr(labels.get("Tabelle verstecken","Tabelle verstecken")), on_click=lambda: callbacks["hide"](name))  # v1.03  # v1.06
             if not can_hide:  # v1.03
                 item.disable()  # v1.03
-#                 item.tooltip(tr("Mindestens eine Tabelle muss sichtbar bleiben."))  # v1.03  # v1.06 (entfallen)
                 item.tooltip(tr(labels.get("Mindestens eine Tabelle muss sichtbar bleiben.","Mindestens eine Tabelle muss sichtbar bleiben.")))  # v1.03  # v1.06
             n_hidden = callbacks.get("hidden_count", lambda: 0)()  # v1.03
-#             item = ui.menu_item(tr("Versteckte Tabellen …") + (" (%d)" % n_hidden if n_hidden else ""), on_click=lambda: callbacks["show_hidden"]())  # v1.03  # v1.06 (entfallen)
             item = ui.menu_item(tr(labels.get("Versteckte Tabellen …","Versteckte Tabellen …")) + (" (%d)" % n_hidden if n_hidden else ""), on_click=lambda: callbacks["show_hidden"]())  # v1.03  # v1.06
             if not n_hidden:  # v1.03
                 item.disable()  # v1.03
-#                 item.tooltip(tr("Es gibt keine versteckten Tabellen."))  # v1.03  # v1.06 (entfallen)
                 item.tooltip(tr(labels.get("Es gibt keine versteckten Tabellen.","Es gibt keine versteckten Tabellen.")))  # v1.03  # v1.06
             ui.separator()
             with ui.menu_item(tr("Reiterfarbe"), auto_close=False):
@@ -319,14 +304,11 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
     return tab
 
 
-# def show_hidden_dialog(ui, names, on_show):  # v1.03  # v1.06 (entfallen)
 def show_hidden_dialog(ui, names, on_show, labels=None):  # v1.06
     """Dialog "Versteckte Tabellen": Haken je Tabelle, Einblenden der angehakten oder aller. names: Namen der versteckten Tabellen; on_show(liste) blendet sie ein."""  # v1.03
     labels=labels or {}  # v1.06
     with ui.dialog() as dlg, ui.card().classes("w-[420px] max-w-full"):  # v1.03
-#         ui.label(tr("Versteckte Tabellen")).classes("text-h6")  # v1.03  # v1.06 (entfallen)
         ui.label(tr(labels.get("Versteckte Tabellen","Versteckte Tabellen"))).classes("text-h6")  # v1.03  # v1.06
-#         ui.label(tr("Angehakte Tabellen werden wieder eingeblendet.")).classes("text-caption text-grey-8")  # v1.03  # v1.06 (entfallen)
         ui.label(tr(labels.get("Angehakte Tabellen werden wieder eingeblendet.","Angehakte Tabellen werden wieder eingeblendet."))).classes("text-caption text-grey-8")  # v1.03  # v1.06
         boxes = {n: ui.checkbox(n, value=True) for n in names}  # v1.03
 
@@ -356,22 +338,6 @@ def copy_column_widths(source, targets, columns=None):  # v1.05
         target.tksheet.version += 1  # v1.04
         target.sheet_was_modified(None)  # v1.04
 
-
-# def show_copy_widths_dialog(ui, source, names, on_apply):  # v1.04  # v1.05 (entfallen)
-#     with ui.dialog() as dlg, ui.card().classes("w-[440px] max-w-full"):  # v1.04  # v1.05 (entfallen)
-#         ui.label(tr("Spaltenbreiten übertragen …")).classes("text-h6")  # v1.04  # v1.05 (entfallen)
-#         ui.label(tr("Quelle: {name}", name=source)).classes("text-subtitle2")  # v1.04  # v1.05 (entfallen)
-#         with ui.column().classes("w-full max-h-[50vh] overflow-auto"):  # v1.04  # v1.05 (entfallen)
-#             boxes = {name: ui.checkbox(name, value=False) for name in names}  # v1.04  # v1.05 (entfallen)
-#         def apply():  # v1.04  # v1.05 (entfallen)
-#             selected = [name for name, box in boxes.items() if box.value]  # v1.04  # v1.05 (entfallen)
-#             if selected:  # v1.04  # v1.05 (entfallen)
-#                 on_apply(selected)  # v1.04  # v1.05 (entfallen)
-#                 dlg.close()  # v1.04  # v1.05 (entfallen)
-#         with ui.row().classes("w-full justify-end"):  # v1.04  # v1.05 (entfallen)
-#             ui.button(tr("Übertragen"), on_click=apply)  # v1.04  # v1.05 (entfallen)
-#             ui.button(tr("Abbrechen"), on_click=dlg.close).props("flat").classes("mll-cancel")  # v1.04  # v1.05 (entfallen)
-#     dlg.open()  # v1.04  # v1.05 (entfallen)
 
 def show_copy_widths_dialog(ui, source, names, on_apply, column_count):  # v1.05
     from headless.headless_gridmodel import col_letter  # v1.05

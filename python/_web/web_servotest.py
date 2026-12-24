@@ -1,9 +1,9 @@
-# Datei-Version: 2.21 (2026-12-15) - web_servotest.py
+# Datei-Version: 2.22 (2026-12-24) - web_servotest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest.py
 # Path:           _web/web_servotest.py
-# Version:        2.21
-# Last Update:    2026-12-15
+# Version:        2.22
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -30,6 +30,7 @@
 #   2.19  2026-11-30  Version 5.85: wie im Excel-Dialog 3.6.0: Nachricht in Excel-Schreibweise ('#L1 64 0 0 1' statt '#L 0001 64 00 00 01'); Keep-Alive ueber send_to_ARDUINO_servo; beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED, danach 200 ms Pause (Warteschlange vorher leeren); Geschwindigkeit einstellen ohne Taste: abwechselnd 100 und 101, damit die Firmware (ServoConfigurator readSpeed) den Servo selbst zwischen min und max pendeln laesst (readSpeed laeuft nur bei geaendertem Wert, bei dauernd 100 faehrt er nur einmal). Zeilen mit '# v2.19'
 #   2.20  2026-11-30  Version 5.85: Pfeiltasten beim Einstellen der Geschwindigkeit: Hilfetexte stark verlangsamen (<<), verlangsamen (<), beschleunigen (>), stark beschleunigen (>>), bei Minimal- und Maximalposition Position stark verringern, verringern, erhoehen, stark erhoehen (statt Wert und Schrittweite), jeweils mit der Information zum Halten; die Texte wechseln mit dem Schritt (arrow_tip, SPEED_TIPS); Uebersetzungen in Web_Languages.csv
 #   2.21  2026-12-15  Pause nach dem Wert 0 an die vorige LED beim Wechsel der LED Nummer aus dem Plattform-Parameter ServoLedChangePauseMs (Platform_Parameters.csv, serial_transport 1.01), Rückfall SRV_WAIT_TIME_CMD. Zeilen mit '# v2.21'
+#   2.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Web-Version der Seite "Servo Test 1" nach dem Excel-Dialog "Servo Test und Einstellung" (UserForm der Excel-Fassung, Stand Oktober 2026).
 
@@ -46,7 +47,7 @@ Zwei Zustaende wie im Dialog:
   * Konfigurieren (prog_step 1 bis 3: Minimalposition, Maximalposition, Geschwindigkeit): Die Pfeiltasten << < > >> werden gehalten; der Zeitgeber schickt alle 100 ms den Wert
     (100 in der Ruhe, davon weg in Schritten von 1 oder 5, begrenzt auf 20 bis 180).
 
-Unterschiede zum Excel-Dialog (siehe HOC_intern.md, Version 1.84):
+Unterschiede zum Excel-Dialog (siehe HOC_intern.md, Version 1.84, im Release-Stand 6.61):
   * Die Pausen von 200 ms zwischen den Befehlen sind asynchron (await), der Browser bleibt bedienbar; waehrenddessen ruhen Zeitgeber und Tasten (busy).
   * Das Keep-Alive geht nur, wenn die Sendewarteschlange leer ist (Servo-Nachrichten dauern pro Zeichen maxLEDcnt * 0,2 ms).
   * Die dritte Taste im Zustand Einstellen (im Excel-Dialog Schliessen) gibt es im Browser nicht: Sie ist ausgeblendet. Verbunden wird mit dem Knopf Mit ARDUINO verbinden in der
@@ -91,7 +92,6 @@ def stop_all(wait=False):  # v2.03
 
 SERVO_SCALE_MIN = 10                  # Bereich des Schiebereglers (wie ServoTestPage.py: Servo_Scale_Min, Servo_Scale_Max)
 SERVO_SCALE_MAX = 210
-# SERVO_RATE = 0.1                      # Sekunden: hoechstens zehn Positionen je Sekunde beim Ziehen des Reglers  # v2.12 (entfallen)
 SERVO_RATE = 0.05                     # Sekunden: hoechstens 20 Positionen je Sekunde vom Regler (wie DM Servo)  # v2.12
 POSITION_TICK = 0.05                  # Zeitgeber fuer die wartende Reglerposition (gesendet wird, sobald die Sendewarteschlange leer ist)  # v2.12
 # Tasten < und > neben dem Regler gedrueckt halten (je Takt POSITION_TICK): (ab Sekunden gehalten, Schritte je Takt). Vorher nur der erste Schritt beim Druecken.  # v2.15
@@ -146,8 +146,6 @@ def handle_servo_key(model, key_name, action, shift=False, ctrl=False, alt=False
 PARAMS = ("ServoAddress", "ServoLEDChannel", "ServoChannel")          # Namen der gemerkten Werte (wie in der Tk-Fassung)
 PARAM_DEFAULTS = {                    # (Text im Excel-Dialog, Min, Max, Vorgabe, Hinweis)
     "ServoAddress": ("LED Nummer", 0, 32767, 1, "Moduladresse des Servos (LED-Nummer des Anschlusses)"),
-    # "ServoLEDChannel": ("LED Kanal", 0, 99, 0, "LED Kanal an dem die Servoplatine angeschlossen ist"),  # v5.55 (entfallen)
-    # "ServoLEDChannel": ("LM-Anschluss", 0, 99, 0, "LM-Anschluss an dem die Servoplatine angeschlossen ist"),  # v5.55  # v2.10 (entfallen)
     "ServoLEDChannel": ("LM-Ausgang", 0, 99, 0, "LM-Ausgang an dem die Servoplatine angeschlossen ist"),  # v2.10
     "ServoChannel": ("Anschluss", 0, 2, 0, "Anschluss des Servos (RGB-Nummer des Anschlusses)"),
 }
@@ -159,8 +157,6 @@ TEXT_MODULE_WRAP = "Pfeil hoch bei Anschluss 2: nächste LED Nummer mit Anschlus
 TEXT_DEFAULT = ("Wählen sie zuerst die Adresse des Servos.\nMit dem Schieberegler wird die Position eingestellt.\n\n"
                 "Mit den Knöpfen unten wird der aktuelle Servo konfiguriert.")
 TEXT_POSITION = "Mit den Pfeiltasten wird die Position eingestellt. Durch Halten der Tasten wird die Position schneller verändert"
-# TEXT_MIN = "Konfiguration der Minimalposition\n\n" + TEXT_POSITION  # v2.06 (entfallen)
-# TEXT_MAX = "Konfiguration der Maximalposition\n\n" + TEXT_POSITION  # v2.06 (entfallen)
 TEXT_MIN = "Konfiguration der Minimalposition\n\n" + TEXT_POSITION  # v2.06 (wieder wie vorher; uebersetzt wird beim Aufruf mit text_min(), nicht beim Import)
 TEXT_MAX = "Konfiguration der Maximalposition\n\n" + TEXT_POSITION  # v2.06
 
@@ -175,7 +171,6 @@ TEXT_SPEED = ("Konfiguration der Geschwindigkeit\n\nMit den Pfeiltasten wird die
               "Durch Halten der Tasten wird die Geschwindigkeit schneller verändert")
 BUTTON_START, BUTTON_NEXT = "Servo Konfigurieren", "Weiter"
 BUTTON2_RESET, BUTTON2_SAVE = "Servo zurücksetzen", "Einstellungen speichern"
-# BUTTON_CONNECT, BUTTON_NO_SAVE = "Verbinden", "nicht speichern"  # v2.04 (entfallen)
 BUTTON_CONNECT, BUTTON_NO_SAVE = "", "nicht speichern"          # die dritte Taste ist im Zustand Einstellen ausgeblendet (verbunden wird in der Kopfzeile)  # v2.04
 CONFIRM_RESET_TITLE = "Servo zurücksetzen"
 CONFIRM_RESET_TEXT = "Sollen der Servo auf die Grundeinstellungen (Limits, Geschwindigkeit) zurückgesetzt werden?"
@@ -276,7 +271,6 @@ class ServoModel:
     def address_max(self, channel=None):
         leds = self.leds_per_channel()
         channel = self.channel if channel is None else channel
-        # return leds[channel] if leds and 0 <= channel < len(leds) else self.definition("ServoAddress")[2]  # v2.11 (entfallen)
         return max(0, leds[channel] - 1) if leds and 0 <= channel < len(leds) else self.definition("ServoAddress")[2]  # v2.11: hoechste LED Nummer = Anzahl - 1 (20 LEDs: 0 bis 19)
 
     def fit_limits(self):  # v2.11
@@ -338,12 +332,6 @@ class ServoModel:
             message += " " + " ".join("{:02x}".format(v) for v in values) + " " + "{:02x}".format(1) + "\n"
         else:  # v2.19: Excel 3.6.0 SendValue: "#L" & Hex(address) & " " & Hex(value) ..., ohne fuehrende Nullen (kuerzer: weniger Zeichen auf der Leitung)
             message = "#L" + "{:X}".format(address) + " " + " ".join("{:X}".format(v) for v in values) + " 1\n"
-        # message = "#L " + "{:04x}".format(address) + ...  # v2.19 (entfallen): '#L 0001 64 00 00 01', 19 Zeichen
-        # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12 (entfallen)
-        # if fast:  # v2.12: Reglerposition mit der normalen Pause (wie DM Servo)  # v2.16 (entfallen)
-            # self.ctrl.send_to_ARDUINO(message)  # v2.12  # v2.16 (entfallen)
-        # else:  # v2.12  # v2.16 (entfallen)
-            # self.ctrl.send_to_ARDUINO_servo(message)  # v2.12  # v2.16 (entfallen)
         if pause_after > 0:  # v2.19: Sleep SRV_WAIT_TIME_CMD nach dieser Nachricht (als Pause im Sendethread, die Oberflaeche bleibt frei)
             try:  # v2.19
                 self.ctrl.send_to_ARDUINO_servo(message, extra_pause=pause_after)  # v2.19
@@ -376,7 +364,6 @@ class ServoModel:
         if idle is not None and not idle():
             return None
         message = "#L 0 0 0 0 0\n" if self.ctrl.mobaledlib_version != 1 else "#L00 00 00 00 00\n"
-        # self.ctrl.send_to_ARDUINO(message)  # v2.19 (entfallen)
         self.ctrl.send_to_ARDUINO_servo(message)  # v2.19: wie Excel SendKeepAlive: SendMLLCommandEx mit Pause 0, Nano zweimal, danach DynamicSleep
         return message
 
@@ -417,7 +404,6 @@ class ServoModel:
 
     def module_changed(self, module):
         self.reset_position()
-        # self.module = max(0, min(2, _to_int(module, self.module)))  # v2.13 (entfallen)
         value = _to_int(module, self.module)  # v2.13
         if value > 2:  # v2.13: ueber Anschluss 2 hinaus: naechste LED Nummer, Anschluss 0 (wenn die LED Nummer noch erhoeht werden kann)
             if self.address < self.address_max():  # v2.13
@@ -451,7 +437,6 @@ class ServoModel:
     def set_position(self, position):
         """Regler und Pfeile am Regler: neue Position merken und senden, sobald die Sendewarteschlange leer ist (nur die neueste Position, kein Stau)"""  # v2.12
         self.position = max(SERVO_SCALE_MIN, min(SERVO_SCALE_MAX, _to_int(position, self.position)))
-        # return self.position_changed()  # v2.12 (entfallen)
         self.stop_wig()  # v2.12
         self.position_pending = True  # v2.12
         return self.send_pending_position()  # v2.12
@@ -511,7 +496,6 @@ class ServoModel:
         if idle is not None and not idle():  # v2.12: die vorige Nachricht ist noch unterwegs: spaeter (der Zeitgeber fragt wieder)
             return None  # v2.12
         self.position_pending = False  # v2.12
-        # return self.send_value(self.get_current_address(), self.module, self.position, fast=True)  # v2.12  # v2.16 (entfallen)
         return self.send_value(self.get_current_address(), self.module, self.position)  # v2.16
 
     # ---- Pfeiltasten beim Konfigurieren (Minus_Button_MouseDown ... Plus2_Button_MouseUp)
@@ -876,7 +860,6 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
     def refresh_description():  # v2.01
         """Beschreibung: zugeklappt nur die erste Zeile (Smartphone), aufgeklappt der ganze Text"""  # v2.01
         opened = desc["open"]  # v2.01
-        # refs["description"].set_text(model.description if opened else model.description.split("\n")[0])  # v2.01 (entfallen)
         description = tr(model.description)  # v2.07: erst uebersetzen, dann die erste Zeile nehmen (der Katalog kennt den ganzen Text, nicht die einzelne Zeile)
         refs["description"].set_text(description if opened else description.split("\n")[0])  # v2.07
         shape = "white-space: pre-line; overflow: visible; text-overflow: clip" if opened else "white-space: nowrap; overflow: hidden; text-overflow: ellipsis"  # v2.01
@@ -976,16 +959,7 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
             await model.save()
         refresh()
 
-    # async def on_connect():  # v2.04 (entfallen)
-        # """Verbinden: wie ARDUINO -> Verbinden; danach den Direktmodus starten und den Servo waehlen (connect meldet nur EFFECT Mode)"""  # v2.04 (entfallen)
-        # if connect is not None:  # v2.04 (entfallen)
-            # await connect()  # v2.04 (entfallen)
-        # if model.connected():  # v2.04 (entfallen)
-            # model.tab_selected()  # v2.04 (entfallen)
-        # refresh()  # v2.04 (entfallen)
     async def on_cancel():
-        # if model.prog_step == 0:                        # Zustand Einstellen: die Taste verbindet  # v2.04 (entfallen)
-            # await on_connect()  # v2.04 (entfallen)
         if model.prog_step == 0:                        # Zustand Einstellen: die Taste ist ausgeblendet (verbunden wird mit der Taste "Mit ARDUINO verbinden" in der Kopfzeile)  # v2.04
             return  # v2.02
         await model.cancel_config()                     # nicht speichern  # v2.02
@@ -999,8 +973,6 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
 
     def arrow_button(name):
         button = ui.button(ARROW_LABELS[name]).props("outline no-caps").classes("mll-servo-btn mll-servo-arrow").style("font-size: 20px")
-        # button.tooltip(f"Wert {ARROWS[name][0]}, danach {ARROWS[name][1]:+d} je 100 ms")  # v2.05 (entfallen)
-        # button.tooltip(tr('Wert {pfeil}, danach {schritt:+d} je 100 ms', pfeil=ARROWS[name][0], schritt=ARROWS[name][1]))  # v2.05  # v2.20 (entfallen)
         with button:  # v2.20: der Hilfetext wechselt mit dem Schritt (Position oder Geschwindigkeit)
             refs["arrow_tips"][name] = ui.tooltip(arrow_tip(name))  # v2.20
         button.on("pointerdown", lambda e, n=name: model.arrow_press(n))
@@ -1032,18 +1004,13 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
                         lo, hi = lo - 1, hi + 1  # v2.13
                     field = ui.number(label=text, value=current(key), min=lo, max=hi, step=1, precision=0,
                                       on_change=lambda e, k=key: field_changed(k, e.value)).props("dense outlined").classes("mll-servo-field")  # v2.01
-                    # field.tooltip(hint)  # v2.13 (entfallen)
                     field.tooltip(tr(hint) + ". " + tr(TEXT_MODULE_WRAP) if key == "ServoChannel" else hint)  # v2.13
                     refs["fields"][key] = field
         with ui.row().classes("w-full items-center no-wrap gap-2") as slider_row:
-            # left = ui.button(icon="chevron_left", on_click=lambda: step_slider(-1)).props("outline").classes("mll-servo-wide")  # v2.15 (entfallen)
-            # left.tooltip("Position um 1 verringern")  # v2.15 (entfallen)
             left = hold_button("chevron_left", -1, "Position um 1 verringern")  # v2.15
             slider = ui.slider(min=SERVO_SCALE_MIN, max=SERVO_SCALE_MAX, step=1, value=model.position).props("label markers=20").classes("grow")
             slider.tooltip("Position des Servos 10..210. Mit den Pfeiltasten Schritt für Schritt, Pos1 und Ende springen an den Anfang und das Ende.")
             slider.on("update:model-value", on_slide, throttle=SERVO_RATE)
-            # right = ui.button(icon="chevron_right", on_click=lambda: step_slider(1)).props("outline").classes("mll-servo-wide")  # v2.15 (entfallen)
-            # right.tooltip("Position um 1 erhöhen")  # v2.15 (entfallen)
             right = hold_button("chevron_right", 1, "Position um 1 erhöhen")  # v2.15
             refs["position"] = ui.label(str(model.position)).style("min-width: 3em; text-align: right")
         refs["slider_row"], refs["slider"] = slider_row, slider
@@ -1058,7 +1025,6 @@ def build(ctrl, is_active=None, connect=None, confirm=None):  # v2.02
             refs["action"] = ui.button(model.action_text, on_click=on_action).props("outline no-caps").classes("mll-servo-action")  # v2.01
             refs["action2"] = ui.button(model.action2_text, on_click=on_action2).props("outline no-caps").classes("mll-servo-action")  # v2.01
             refs["cancel"] = ui.button(model.cancel_text, on_click=on_cancel).props("outline no-caps").classes("mll-servo-action")  # v2.01
-            # refs["cancel"].tooltip("Verbinden: wie ARDUINO → Verbinden. Beim Konfigurieren: nicht speichern")  # v2.04 (entfallen)
             refs["cancel"].tooltip("Nicht speichern")  # v2.04
     def on_key(e):  # v2.08
         try:  # v2.08

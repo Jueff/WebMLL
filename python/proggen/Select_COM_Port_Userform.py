@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.00 (2026-11-23) - Select_COM_Port_Userform.py
+# Datei-Version: 1.01 (2026-12-24) - Select_COM_Port_Userform.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Select_COM_Port_Userform.py
 # Path:           proggen/Select_COM_Port_Userform.py
-# Version:        1.00
-# Last Update:    2026-11-23
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-11-23  Kopf eingefuegt (darunter der Kopf des Originals, Version 4.02); Identify (Juergen Winkler): '~MLLIDENT 0' an den zuletzt gewaehlten Anschluss beim Schliessen des Dialogs
 #                     (alle Knoepfe) und beim Wechsel des Anschlusses, '~MLLIDENT 1' an den neuen Anschluss (_OldComPort). Zeilen mit '# v1.00'; davor nicht erfasst
 # ----------------------------------------------------------------------------------------------
@@ -219,7 +220,6 @@ class CSelect_COM_Port_UserForm:
     # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: DefaultPort - ByVal 
     def Update_SpinButton(self, DefaultPort):
 
-        # global COM_Port_Label,PortNames,LocalPrintDebug,LocalComPorts,__OldSpinButton,OldL_ComPorts  # v1.00 (entfallen)
         global COM_Port_Label,PortNames,LocalPrintDebug,LocalComPorts,__OldSpinButton,OldL_ComPorts, _OldComPort  # v1.00
         #------------------------------------------------------
         # Is also called by the OnTime proc which checks the available ports
@@ -349,7 +349,6 @@ class CSelect_COM_Port_UserForm:
     
     # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort_IO - ByRef 
     def ShowDialog(self, Caption, Title, Text, Picture, Buttons, FocusButton, Show_ComPort, Red_Hint, ComPort_IO, PrintDebug=False):
-        # global COM_Port_Label,PortNames,LocalPrintDebug,LocalComPorts,__LocalPrintDebug, __OldSpinButton,__LocalShow_ComPort,Pressed_Button  # v1.00 (entfallen)
         global COM_Port_Label,PortNames,LocalPrintDebug,LocalComPorts,__LocalPrintDebug, __OldSpinButton,__LocalShow_ComPort,Pressed_Button, _OldComPort  # v1.00
         Debug.Print("Select_Com_Port_UserForm-Showdialog")
         #if  not PG.dialog_parent.getConfigData("UseCOM_Port_UserForm"):

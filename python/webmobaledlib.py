@@ -1,555 +1,12 @@
-# Datei-Version: 6.63 (2026-12-24) - webmobaledlib.py
+# Datei-Version: 6.64 (2026-12-24) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.63
+# Version:        6.64
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.39  2026-10-17  Reiter Patterngenerator (Runde 1): Anzeige der Tabelle, Aufbau erst beim ersten Oeffnen (build_patt, _PATT); Kopf eingefuegt; davor bis 1.38 nicht erfasst
-#   1.40  2026-10-17  Patterngenerator Runde 2: Bearbeiten, Werkzeugleiste, Beschreibung, Balken (Module web_pattgen, headless_pattgen)
-#   1.41  2026-10-17  Patterngenerator: lesbare Spalten, Textueberlauf, Balken bei jedem Start (web_pattgen 1.02, headless_pattgen 1.02)
-#   1.42  2026-10-17  Patterngenerator: Auswahl bei ausgeblendeten Zeilen, alte Balken, Spalten einfuegen (XLA_Application 1.03, headless_pattgen 1.03)
-#   1.43  2026-10-17  Patterngenerator Runde 3: gleich breite Spalten, Entf und Zwischenablage, Kontextmenue (web_pattgen 1.03, headless_pattgen 1.04)
-#   1.44  2026-10-17  Patterngenerator: Tabelle springt bei einer Aenderung nicht mehr an den Anfang (web_pattgen 1.04)
-#   1.45  2026-10-17  Patterngenerator: Bildlauf und Markierung bleiben bei einer Aenderung erhalten (web_pattgen 1.05)
-#   1.46  2026-10-17  Patterngenerator Stufe 2: Export zu ProgGen und Import von ProgGen (Hinweisband im Reiter Programm Generator, web_form_exchange 1.00)
-#   1.47  2026-10-17  Import von ProgGen: #InCh wird zu SI_1 (M17_Import_a_Dec_Macro 1.01)
-#   1.48  2026-10-17  Import von ProgGen in ein neues Blatt: Berechnung bis zum stabilen Ergebnis (XLA_Application 1.04), Aenderung an #InCh zurueckgenommen (M17 1.02)
-#   1.49  2026-10-17  Programmgenerator: Tabelle nach einer Aenderung ohne Neuaufbau im Browser (Optionen still nachfuehren), animateRows aus, Zeitmessung MLL_DEBUG_TIMING
-#   1.50  2026-10-17  Programmgenerator: Testknoepfe und Symbole nach einer gezielten Aktualisierung neu zeichnen (refreshCells fuer Spalten mit _tb/_img); Fehler aus 1.49
-#   1.51  2026-10-17  Diagnose MLL_DEBUG_SHAPES (Symbole und Testtasten im Protokoll)
-#   1.52  2026-10-17  Programmgenerator: neue Symbole und Testtasten wieder sichtbar (volle Aktualisierung, wenn sie dazukommen oder wegfallen), Neuaufbau der Testtasten legt Knoepfe an (Update_TestButtons redraw)
-#   1.53  2026-10-17  Laden einer PGF-Datei: LED-Zahlen und Start-LED-Nummern aller Blaetter berechnen (M20 1.01, M17_Import_old_Data 1.01)
-#   1.54  2026-10-17  Laden einer PGF-Datei: Vorlagenzeile RGB_Heartbeat im neuen Blatt loeschen (M18_Save_Load 1.01, XLA_Application 1.05)
-#   1.55  2026-10-17  LED-Zahl: Zeilen mit negativer LED-Zahl (Next_LED(-n)) merken den Hoechststand (M20 1.02)
-#   1.56  2026-10-17  Programm Generator: Knopf Alle Spalten blendet bei Datenblaettern auch die Spalten hinter Q ein und aus
-#   1.57  2026-10-18  Release-Stand: Laden einer Pico-Konfiguration loescht die Vorlagenzeile (M18a_Load_PicoConfig 1.01)
-#   1.58  2026-10-18  Header-Erzeugung: LED Kanal der vorherigen Zeile fuer Zeilen ohne LED Kanal (M06_Write_Header 1.01), LED2Var_Tab wie in Excel
-#   1.59  2026-10-18  Menue Tabelle: Proggenerator Tabelle neuberechnen (alle Blaetter, Symbole, Testtasten); M06 1.02 rechnet vor der Header-Erzeugung alle Blaetter
-#   1.60  2026-10-18  Patterngenerator: Optionen (Beispiele laden, Dateien laden und speichern, Seiten loeschen); web_pattgen 1.07, headless_pattgen 1.06, XLA_Application 1.06
-#   1.61  2026-10-18  Patterngenerator: Fehler beim Laden aller Beispiele (Dialog Optionen, web_pattgen 1.08)
-#   1.62  2026-10-18  Patterngenerator: Balken der geladenen Beispiele sassen zu tief (web_pattgen 1.09)
-#   1.63  2026-10-18  Patterngenerator: Balken nach einem Neustart (web_pattgen 1.10, headless_pattgen 1.07)
-#   1.63  2026-10-18  Patterngenerator Stufe 3b: Doppelklick auf Spezial Mode und RGB Modul Nr (web_pattgen 1.10, web_form_select 1.00, headless_pattgen 1.07)
-#   1.64  2026-10-18  Patterngenerator: Doppelklick auch auf der Seite Main (headless_pattgen 1.08)
-#   1.65  2026-10-18  Patterngenerator Stufe 3c: Goto Aktivierung (Auswahlliste, Parameterdialog), Export im Goto Mode (web_pattgen 1.11, web_form_select 1.01, headless_pattgen 1.09)
-#   1.66  2026-10-18  Zugriff aus dem Netz (Windows): Browser oeffnet die Adresse, auf der der Server lauscht (browser_host), Hinweis auf die Firewall beim Start
-#   1.67  2026-10-18  Programm Einstellungen: Firewall-Regel fuer den Zugriff aus dem Netz per Knopf (Windows), web_access 1.05, web_firewall 1.00
-#   1.68  2026-10-18  Firewall-Bereich erkennt auch von Hand angelegte Regeln fuer den Port, Entfernen loescht alle Regeln webMobaLedLib* (web_firewall 1.01, web_access 1.06)
-#   1.69  2026-10-18  Firewall-Status ohne Administratorrechte lesen (zwei Wege, Fehler anzeigen und protokollieren; web_firewall 1.02, web_access 1.07)
-#   1.70  2026-10-19  Patterngenerator Stufe 4a bis 4c: Goto-Pfeile, Bilder anzeigen und merken, Bild einfuegen (web_pattgen 1.12, headless_pattgen 1.10, M08_Load_Sheet_Data 1.01)
-#   1.71  2026-10-19  Patterngenerator: Goto-Pfeile in voller Laenge (web_pattgen 1.13)
-#   1.72  2026-10-19  Patterngenerator: Zeilenhoehen wie in Excel, Gestaltung wie Excel (Farben, Schrift, Rahmen); ExcelAPI: Zeilenhoehen nach Datenzeile (headless_sheet 1.02, XLA_Application 1.07, web_pattgen 1.14, headless_pattgen 1.11)
-#   1.73  2026-10-19  Absturz im Patterngenerator bei veralteter ExcelAPI/headless_sheet.py (web_pattgen 1.15, XLA_Application 1.08)
-#   1.74  2026-10-19  Patterngenerator nach dem Neustart: Goto-Zeile wieder sichtbar, Pfeile an der richtigen Stelle (XLA_Application 1.09, headless_pattgen 1.12)
-#   1.75  2026-10-19  Pruefung der Dateiversionen beim Start (REQUIRED_FILES, check_file_versions): Protokoll, Konsole und rote Meldung oben auf der Seite
-#   1.76  2026-10-19  Mindestversion von headless_pattgen.py 1.13 (Zeile Goto Aktivierung nach dem Neustart)
-#   1.77  2026-10-19  Zugriff aus dem Netz als Einstellung (web_network 1.00, web_access 1.08): --host ohne Vorgabe, Rangfolge Aufruf, MLL_HOST, Einstellung; Hook fuer den Neustart
-#   1.78  2026-10-19  Mindestversion von web_access.py 1.09 (Einschalten legt die Firewall-Regel an)
-#   1.79  2026-10-20  Raspberry Pi, erster Start: Frage nach den ARDUINO Bibliotheken wird gestellt, wenn ein Browser verbunden ist (headless_startup 1.00, no_tk 1.01, M37_Inst_Libraries 1.01)
-#   1.80  2026-10-20  Knopf Vollbild in jedem Reiter (web_fullscreen 1.00, web_pattgen 1.16)
-#   1.81  2026-10-20  Vollbild: ein Knopf in der Kopfzeile neben Beenden statt je einer in jedem Reiter, Beenden bleibt im Vollbild (web_fullscreen 1.01, web_pattgen 1.17)
-#   1.82  2026-10-20  Reiter direkt per Adresse aufrufen (/Farbtest ...) und mit ?vollbild=1 im Vollbild (web_tabs 1.00, web_fullscreen 1.02); index() baut ueber build_page
-#   1.83  2026-10-20  Reiter Servo Test 1 (web_servotest 1.00, web_serial 1.01, web_tabs 1.01)
-#   1.84  2026-10-20  Servo Test 1 nach dem Excel-Dialog (web_servotest 2.00, web_serial 1.02); Schliessen wechselt zum Programm Generator
-#   1.85  2026-10-20  Servo Test 1: Layout fuer das Smartphone (web_servotest 2.01)
-#   1.86  2026-10-20  Servo Test 1: Taste Verbinden statt Schliessen (web_servotest 2.02); connect_arduino gemeinsam fuer Menue und Seite
-#   1.87  2026-10-20  Servo Test: Wert 0 und Direktmodus beenden auch beim Verlassen der Seite, beim Beenden und beim Neustart (web_servotest 2.03)
-#   1.88  2026-10-20  Mindestversion M37_Inst_Libraries.py 1.02 (Linux: Platinen esp32 und rp2040 bekamen den falschen Paketindex)
-#   1.89  2026-10-20  Hilfsbefehl python fuer die ESP32-Platine 1.0.4 beim Start (arduino_prefs 1.02)
-#   1.90  2026-10-20  Mindestversion M37_Inst_Libraries.py 1.03 (ESP32 auf 64-Bit-ARM nicht automatisch installieren)
-#   1.91  2026-10-20  Reiter Servo Test 2: direkte Steuerung von Direct Mode Servos (web_servotest2 1.00, web_tabs 1.02)
-#   1.92  2026-10-20  ESP32: Hinweis auf die Taste BOOT vor dem Hochladen (Prog_Generator 1.01, M08_ARDUINO 1.01)
-#   1.93  2026-10-20  Fehler vom Raspberry Pi: LNet Lizenzformular (web_dialogs 1.06), FTDI-Adapter erkennen (M07_COM_Port 1.01), Fenster der Installation beim Start schliessen
-#   1.94  2026-10-21  ESP32 unter Windows: blinkender Zeitgeber der Port-Auswahl endet mit dem Dialog (web_form_comport 1.03), Ausgabe von Befehlen vollstaendig (Prog_Generator 1.02)
-#   1.95  2026-10-21  Reiter Sound Test und DCC Keyboard (web_soundtest 1.00, web_dcckeyboard 1.00, web_tabs 1.03)
-#   1.96  2026-10-21  Reiter Servo Einstellungen und DM Servo Einstellungen (mit Option), Titel ohne (Prototyp), Breite der Zeilennummer nach der groessten Nummer
-#   1.97  2026-10-21  Excel-Datei 3.5.0K: ungueltige benannte Bereiche (#REF!) im Lader (XLA_Application 1.10), Pfade der Tabelle Libraries mit Backslash (M37_Inst_Libraries 1.04)
-#   1.98  2026-10-21  Excel-Programm 3.5.0K nachgezogen: Mindestversionen der geaenderten Module (M02, M02a, M03, M06_Write_Header*, M07_COM_Port, M09_Language, M10_Par_Description, M20, M30_Tools, M32_DCC, M38_Extensions, clsExtension, Userform_Other, web_form_other)
-#   1.99  2026-10-21  Fehlerkorrektur zu 1.98: Header-Erzeugung wieder schnell (M10_Par_Description 1.02: Praefixe einmal lesen), keine Fehlalarme 'Zielvariablen werden mehrfach gesetzt' bei LED-Namen (M06_Write_Header_SW 1.02)
-#   2.00  2026-10-21  Meldung 'Zielvariablen werden mehrfach gesetzt' mit Blatt und Zeile und im Protokoll, kein Fehlalarm beim erneuten Lesen derselben Zeile, Frage nur einmal je Liste (M06_Write_Header_SW 1.03)
-#   2.01  2026-10-21  Version der MobaLedLib (Ver.3.5.0-K) rechts in der Knopfzeile der Programmgeneratorseite; Knopf Mit ARDUINO verbinden (rot, mit Verbindung gruen Mit ARDUINO verbunden) in der Kopfzeile fuer alle Reiter, die Tasten Verbinden in Servo Einstellungen und Sound Test entfallen
-#   2.02  2026-10-21  Version der MobaLedLib nicht mehr alle 5 Sekunden, sondern beim Aufbau der Seite, nach der Pruefung beim Start und nach jedem Befehl lesen; Menue ARDUINO ohne Konfiguration vom Pico laden
-#   2.03  2026-10-21  Fehler 'Anzahl der verwendeten Eingangskanaele ist zu gross': Mindestversionen M06_Write_Header 1.04 und vb2py/vbfunctions 1.01 (Replace mit Zahlen)
-#   2.04  2026-10-21  Zeilenende _x000D_ in Meldungen: Mindestversion XLA_Application 1.11 (Kuerzel _xHHHH_ aus Excel umwandeln, genaue Suche in der Tabelle Languages)
-#   2.05  2026-10-21  Reiter Z21 Simulator (web_z21 1.00, web_tabs 1.05), Phase 1: Z21-Protokoll mit einem Arduino
-#   2.06  2026-10-21  Z21 Simulator Phase 2: Rueckmeldung (RMBUS) vom Arduino; Mindestversionen web_z21 1.01 und web_serial 1.03
-#   2.07  2026-10-21  Wiederherstellung: Schnellpruefung der Installation gegen die Pruefliste des Releases beim Start, Update-Dialog mit Rueckfrage bei aelterer Version (web_update 1.02, release_tools 1.01)
-#   2.08  2026-10-21  Wiederherstellung Stufe 2: abgebrochenes Update beim Start rueckgaengig machen (recover.py), Hinweis dazu, Mindestversionen web_update 1.03, release_tools 1.02, recover 1.00, repair 1.00
-#   2.09  2026-10-21  Mindestversion M06_Write_Header_SW 1.04 (List_Lenght: leere Liste hat 0 Eintraege, TOTAL_VARIABLES)
-#   2.10  2026-10-23  Erzeugte Dateien (LEDs_AutoProg.h, LEDs_AutoProg/*.cmd) aus dem Dateivergleich genommen: Mindestversionen web_update 1.04, release_tools 1.03, repair 1.01
-#   2.11  2026-10-23  Menue Tabelle: Tabelle neu berechnen, Symbole aktualisieren und Testtasten neu aufbauen entfallen (stecken in Tabelle neu berechnen), Tabelle reparieren mit Rueckfrage
-#   2.12  2026-10-23  Mindestversion M18_Save_Load 1.02 (keine Meldung Datei wurde geschrieben beim Speichern im Format MLL_PGF)
-#   2.13  2026-10-23  Korrektur 2.10: LEDs_AutoProg.h und LEDs_AutoProg/*.cmd gehoeren ins Release, nur Abweichungen sind kein Fehler (web_update 1.05, release_tools 1.04, repair 1.02)
-#   2.14  2026-10-23  Mehrsprachigkeit: Katalog csv/Web_Languages.csv, Texte der Oberflaeche werden beim Aufbau uebersetzt (web_i18n), Sprachwechsel in den Programm Einstellungen wirkt sofort (Seite wird neu geladen); Probe: neutrale Tokens (M09.CANONICAL_TOKENS, aus)
-#   2.15  2026-10-23  Spaltenkoepfe (mit Tooltip) und Namensspalte der Datenblaetter werden in der eingestellten Sprache angezeigt (M09 1.03, headless_gridmodel 1.04)
-#   2.16  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr(...) umgestellt: uebersetzbar
-#   2.17  2026-10-23  Patterngenerator: Dateien aus dem Excel-Programm (Windows-Zeichensatz cp1252) werden gelesen (vbclasses 1.02, headless_pattgen 1.14)
-#   2.18  2026-10-26  Excel 3.5.0-K-long (bis zu 2048 Eingaenge), PlatformIO als Ersatz fuer die ARDUINO-IDE (Option Entwicklungsumgebung, Linux/macOS/Raspberry Pi), Speichern im Windows-Zeichensatz fuer das Excel-Programm
-#   2.19  2026-10-26  Mehrsprachigkeit vervollstaendigt: Texte der Formulare und Optionen aus der Tabelle Languages, Katalog als Rueckfall in Get_Language_Str, 389 neue englische Texte (web_i18n 1.05, M09_Language 1.04)
-#   2.20  2026-10-26  Zusammengesetzte Meldungen (Verkettungen und f-Strings) mit tr(...) uebersetzbar gemacht; neue Mindestversionen
-#   2.21  2026-10-26  Linux: Anschlussliste ohne die Platzhalter ttyS0 bis ttyS31, unbekannte Ports nur wenn kein bekannter Anschluss da ist; PlatformIO ueber pipx; udev-Regel fuer den Raspberry Pi Pico
-#   2.22  2026-10-27  ZIP mit UTF-8-Kennzeichen fuer Umlaute (release_tools zip), Reihenfolge der Sprachen (Tabelle vor English), Raspberry Pi: Unterspannung, Temperatur und Speicher im Protokoll und Warnung
-#   2.23  2026-10-27  Zeilen faerben: Spalten mit geaenderter Farbe werden nach der gezielten Aktualisierung neu gezeichnet (style_columns), vorher nur Typ und Symbol
-#   2.24  2026-10-27  Zeilen faerben: Mindestversion M20_PageEvents_a_Functions 1.05 (ganze Zeile bei jeder Aenderung neu bewertet)
-#   2.25  2026-10-27  Zeilen faerben: cellStyle setzt Hintergrund- und Schriftfarbe immer ausdruecklich (leer = zuruecksetzen), AG Grid entfernt einen frueheren Stil sonst nicht
-#   2.26  2026-10-27  Installationsskripte: PlatformIO mit eigener Option installieren (install_platformio.sh, --with-platformio, /platformio); keine Aenderung am Programm
-#   2.27  2026-10-27  Rueckmeldung NL-Tester zu 2.22: Ein/Aus-Testtaste mit Startwert, Reiter DCC Arduino nur bei Nano, Pico eingestellt aber Nano am Anschluss, Kontrollkaestchen Pattern Configurator entfernt
-#   2.28  2026-10-27  PlatformIO ohne ARDUINO IDE: keine Pruefung der IDE und der Bibliotheken beim Start, Sketchbook-Pfad = Python-Ordner, Reiter Update nur mit der IDE, ESP32 und Pico immer waehlbar, Version der MobaLedLib aus library.properties
-#   2.29  2026-10-28  Grafische Ansicht, Stufe 1: Umschalter Tabelle, Grafik, Beides, Ketten der Makros mit Symbolen, Anklicken markiert die Zeile, Doppelklick oeffnet die Makroauswahl
-#   2.30  2026-10-28  Grafik: Klick und Doppelklick ueber das Ereignis mll_graph, die Grafik folgt der Auswahl der Tabelle und umgekehrt, LED Nr im Format Kanal-Nummer, Einzel-LEDs (C1-1) in der Kette
-#   2.31  2026-10-28  Grafik: Doppelklick wartet auf die Klicks davor (state busy) und oeffnet die Makroauswahl, Klick markiert die ganze Zeile
-#   2.32  2026-10-28  Grafik Stufe 2a: Makrobaum links, Doppelklick haengt das Makro ans Ende der Kette an (Parameterdialog, Abbrechen legt keine Zeile an)
-#   2.33  2026-10-28  Grafik: Makrobaum wird ohne run_in_worker geladen (Hintergrundaufgabe hat keinen Kontext der Seite), Baum war beim Oeffnen leer
-#   2.34  2026-10-28  Grafik: Makrobaum mit Knopf Dialog (ganzer Dialog mit vorgewaehltem Makro) neben + (nur Parameterdialog)
-#   2.35  2026-10-28  Grafik: Knopf Dialog im Makrobaum startet die gefuehrte Eingabe des Dialogknopfs (Zelle in Spalte D aktiv) statt direkt die Makroauswahl
-#   2.36  2026-10-28  Grafik Stufe 2b: Makros aus dem Baum per Ziehen und Ablegen an eine beliebige Stelle der Ketten (vor/hinter einem Kaestchen, Kettenende, neue Kette, Ohne LEDs)
-#   2.37  2026-10-28  Grafik: Ablegen startet den ganzen Dialog (gefuehrte Eingabe), mit der Umschalt-Taste nur die Parameter
-#   2.38  2026-10-28  Grafik Stufe 2c: Kaestchen verschieben (nur innerhalb der eigenen Kette), loeschen (Papierkorb, Entf, mit Rueckfrage), Kontextmenue
-#   2.39  2026-10-28  PlatformIO: Boardliste (ESP32) folgt dem Wechsel der Entwicklungsumgebung im Dialog sofort; UnknownPackageError beim Hochladen wird einmal wiederholt
-#   2.40  2026-10-28  Grafik Stufe 3: Anlagenansicht (Hintergrundbild, frei verschiebbare Kaestchen, Zoom), Layout mit der Arbeitsmappe gesichert, Datei .MLL_view zum Austausch
-#   2.41  2026-10-28  Absturz beim Seitenaufbau behoben: on_graph_layout wurde vor seiner Definition an GraphPanel uebergeben
-#   2.42  2026-10-28  Grafik: Bild laden oeffnet den Dialog (web_graph 1.08: Coroutine zurueckgeben statt Hintergrundaufgabe)
-#   2.43  2026-10-28  Anlagenansicht: Klick und Doppelklick auf ein Kaestchen funktionieren (Pointer-Capture); Umschalt-Doppelklick oeffnet den Dialog mit den Parametern
-#   2.44  2026-10-28  Dialog Other: kein Absturz mehr, wenn in der Zelle nur der Makroname steht (Makro aus der Grafik in eine Kette gezogen)
-#   2.45  2026-10-28  Grafik: Groesse der Kaestchen (Schieber), Raster, Mehrfachauswahl, gemeinsam verschieben, Ausrichten, mehrere loeschen, Rueckgaengig fuer Positionen, Ausrichten und Groesse
-#   2.46  2026-10-28  Abschlussseite und Seite Herunterfahren in allen Sprachen; Pico: Hinweis Bootmodus, Firmware installieren, Pico-Laufwerk unter Linux
-#   2.47  2026-10-28  Hintergrundbild der Anlagenansicht ohne Pillow: Verkleinern im Browser, Pruefen des Bildkopfes auf dem Server
-#   2.48  2026-10-28  Pico-Firmware: Wecken unter Windows (Geraet verschwindet beim Oeffnen), Knopf nur mit UF2-Datei im Ordner MobaLedLib/firmware
-#   2.49  2026-10-28  Absturz im Reiter Bootloader (Funktionen standen im falschen Modul, M02 statt M02a); der noch nicht uebernommene schnelle Bootloader meldet sich mit einem Hinweis
-#   2.50  2026-10-28  Nano mit PlatformIO unter Linux: kein Absturz mehr bei der Bibliothek AnalogScanner (PlatformIO holt sie selbst, mit der ARDUINO IDE Download mit Python statt powershell)
-#   2.51  2026-10-28  Anschluss-Dialog: Pico unter Linux nicht mehr jede Sekunde oeffnen, neuer Anschluss wird gewaehlt, Zeitgeber laeuft immer weiter, Protokollzeile der Anschluesse
-#   2.52  2026-10-28  Optionen: Dialog scrollt auf kleinen Bildschirmen, Boardauswahl dichter (Pico am Ende der Liste bleibt erreichbar)
-#   2.53  2026-10-30  Pico mit PlatformIO: fehlt der Git-Client, erscheint eine Meldung mit der Anleitung; install_linux.sh installiert git mit
-#   2.54  2026-10-30  Knopf Hilfe heisst Online Wiki und oeffnet das Wiki in einem neuen Browser-Tab; Knopf Git installieren (Linux, pkexec)
-#   2.55  2026-10-30  Korrektur: Fehler beim Start in 2.54 (F00 is not defined in build_page, Knopf Online Wiki)
-#   2.56  2026-10-30  Optionen: unterer Knopf und Text nicht mehr abgeschnitten; Git installieren zeigt ein Hinweisfenster (dauert mehrere Minuten)
-#   2.57  2026-10-30  Symbole in hoher Aufloesung: icons (64 Pixel) und icons_gross (200 Pixel) fuer die Grafik
-#   2.58  2026-10-30  Kette, Anlage und Tabelle zeigen die PNG-Symbole (die Formen der Tabelle heissen .bmp: es wurde die alte BMP-Datei geliefert)
-#   2.59  2026-10-30  Hilfe: Update Testversion (neuestes Release auf GitHub, auch Pre-Release, nach Rueckfrage)
-#   2.60  2026-11-01  Grafik: Groesse der Kaestchen auch in der Kette, mehrere markierte Kaestchen gemeinsam verschieben, Trennlinie zwischen Grafik und Tabelle
-#   2.61  2026-11-01  Grafik: Testtasten der Tabelle auch in der Kette und in der Anlage
-#   2.62  2026-11-01  Patterngenerator: Beschreibung des Blatts aus msoTextBox0, aenderbar, wird beim Speichern wieder als msoTextBox0 geschrieben
-#   2.63  2026-11-01  Programm Generator: Reiterfarben, Kontextmenue der Blattreiter (Umbenennen, Duplizieren, Verschieben, Reiterfarbe), Reiter mit Alt + Maustaste ziehen
-#   2.64  2026-11-01  Optionen: Knopf Git installieren auch unter Windows (winget, Installationsprogramm) und macOS (Homebrew, Entwicklerwerkzeuge)
-#   2.65  2026-11-01  Update: mehr als 20 zu loeschende Dateien brechen nicht mehr ab, das Programm fragt, ob wirklich so viele Dateien geloescht werden sollen
-#   2.66  2026-11-01  Optionen, Entwicklungsumgebung: Knopf PlatformIO-Zwischenspeicher loeschen (erzwingt einen vollstaendigen Neuaufbau)
-#   2.67  2026-11-01  Farbwahl verdeckt OK und Abbrechen nicht mehr; Zeile kopieren, ausblenden, loeschen wirken auf alle markierten Zeilen und auf die richtige Zeile
-#   2.68  2026-11-01  Werkzeugleiste: Symbole ohne Text (images_btn), Text in der eingestellten Sprache, moderne Flaeche, Knopf eingedrueckt waehrend der Befehl laeuft
-#   2.69  2026-11-01  Werkzeugleiste: Text steht unter dem Symbol, die Knoepfe sind nur so breit wie das Symbol
-#   2.70  2026-11-03  PlatformIO mit Extensions: die Kopfdatei enthaelt nur die Header der benutzten Extensions (M38_Extensions 1.02)
-#   2.71  2026-11-03  PlatformIO, Raspberry Pi Pico: die benutzten Extensions stehen auch in der Umgebung pico (M08_ARDUINO 1.08)
-#   2.72  2026-11-03  Prog. Installieren (DCC, Selectrix, LNet ARDUINO) mit PlatformIO: fertige .hex-Datei hochladen statt die Quelle zu uebersetzen
-#   2.73  2026-11-03  Prog. Installieren mit PlatformIO: die .hex-Datei wird von einem Vorab-Skript in den Build-Ordner kopiert (headless_hex_upload 1.01)
-#   2.74  2026-11-03  Schneller Bootloader mit PlatformIO: ArduinoISP als fertige .hex hochladen, Bootloader mit dem avrdude von PlatformIO schreiben; Reiter Bootloader auch mit PlatformIO sichtbar
-#   2.75  2026-11-03  Schneller Bootloader und fertige .hex-Dateien: eigene Ueberschrift je Schritt im Fenster des Arduino-Monitors statt 'Kompilieren und Hochladen gestartet ... Kaffee'
-#   2.76  2026-11-03  Werkzeugleiste: Titel einiger Knoepfe umbenannt (Dialog Wizard, Setup uebertragen, Zeilen loeschen/verschieben/duplizieren, Tabelle loeschen, Optionen Werkzeuge), alle Titel zweizeilig
-#   2.77  2026-11-03  Knopf Alle Spalten nur mit der Einstellung versteckte Tabellen anzeigen; Symbole der Spalte Icon kleiner und mittig, die Zeile wird nicht hoeher
-#   2.78  2026-11-04  Dialog Servo Animation (ServoAnim, ServoAnim2B) im Browser; Zeile 2 der Datenblaetter in RGB(26,117,210)
-#   2.79  2026-11-04  https auf dem Mac: Zertifikate (certifi oder System), wenn Python keine findet (Update Testversion: CERTIFICATE_VERIFY_FAILED)
-#   2.80  2026-11-04  Servo Animation: Fenster groesser, verschiebbar und in der Groesse aenderbar, die Grafik waechst mit
-#   2.81  2026-11-04  Servo Animation: Punkte lassen sich ziehen (globales Ereignis statt $emit), Fenstergroesse und Lage bleiben erhalten
-#   2.82  2026-11-04  Servo Animation: die Kurve Individuell wird beim Wiederoeffnen aus dem gespeicherten Makro gelesen (war leer)
-#   2.83  2026-11-04  Servo Animation: nach Abbrechen der Frage nach dem ARDUINO wird nicht mehr von selbst gefragt
-#   2.84  2026-11-04  Makroauswahl: das vorausgewaehlte Makro wird in den sichtbaren Bereich gescrollt (PatternConfig am Ende der Liste)
-#   2.85  2026-11-04  Makroauswahl: Rueckfall der Vorauswahl ueber den Namen des Makros, Meldung im Debug-Fenster
-#   2.86  2026-11-04  Makroauswahl: vorlaeufige Diagnosezeile im Debug-Fenster (Zellinhalt, Suchtext, Vorauswahl)
-#   2.87  2026-11-04  Makroauswahl: Vorauswahl nur auf Zeilen, die im Baum als Makro stehen (doppelte Zeilen); Diagnose mit Namen und Zeilen gleicher Makros
-#   2.87  2026-11-04  Makroauswahl: Diagnose entfernt (Ursache: Ordner in libraries mit MobaLedLib.properties als Erweiterungen); Vorauswahl nur auf im Baum stehende Zeilen
-#   2.88  2026-11-04  Dialog LED Farb-Animation (LEDColorAnim) im Browser; MultiLEDColorAnim aus der Makroliste entfernt; letzte Zeile der Makroliste
-#   2.89  2026-11-04  Erweiterungen: Makros mit dem Namen eines schon vorhandenen Makros werden abgewiesen, mit Meldung (M38_Extensions 1.03)
-#   2.90  2026-11-04  Patterngenerator: Knopf Test Pattern (web_pattgen 1.22, web_pattern_test, headless_pattern_test)
-#   2.91  2026-11-04  Niederlaendischer Tester: Verbindungsstatus (Nicht verbunden, Verbunden COMx - EFFECT Mode) wird uebersetzt; Ueberschriften der Spalten Name bis LED/ Sound Kanal und ihre Tooltips (M09_Language 1.05); Menue Raspberry Pi herunterfahren und neu starten (Katalog)
-#   2.92  2026-11-05  PlatformIO ist der Standard: die Installationsskripte (Windows, macOS, Linux, Raspberry Pi) installieren es immer mit (abschaltbar), und in neuen Installationen ist es als Entwicklungsumgebung eingestellt (headless_proggen 1.09)
-#   2.93  2026-11-05  Tester-Idee: Leertaste (und Kontextmenue Zeilen aktivieren/deaktivieren) schaltet den Haken der Spalte Aktiv aller markierten Zeilen um; die erste markierte Zeile bestimmt, alle Zeilen in einem Rutsch mit einer Neuberechnung der LED-Nummern
-#   2.94  2026-11-05  Niederlaendischer Tester: Programm Einstellungen in Gruppen mit Ueberschrift (Allgemeine Einstellungen, Programm Generator, Farb Test Einstellungen, Zugriff aus dem Netz, Spezialeinstellungen), Check for Updates entfaellt; Beschreibungstexte aller Seiten und die Texte der Seiten Programm Einstellungen, ARDUINO Einstellungen und Farb Test uebersetzt
-#   2.95  2026-11-05  Korrektur des Entwicklers (Fehlermeldung eines Testers): Makros mit Farbparametern (zum Beispiel PushButton_RGB_0_3) wurden mit True statt der Farbwerte erzeugt (Userform_Other 1.02); Parameter vom Typ Mode werden nicht mehr gegen eine Liste geprueft (web_form_other 1.07)
-#   2.96  2026-11-05  Anfaenger Modus (Programm Einstellungen, Allgemeine Einstellungen): eine Neuinstallation startet als Anfaenger, im Anfaenger Modus fehlen die Reiter Patterngenerator, Z21 Simulator und ProgGenerator Einstellungen, der Knopf Zeilen Faerben und die Makros der Liste csv/Beginner_Hidden_Macros.csv
-#   2.97  2026-11-06  Werkzeug install/align_icon_names.py: gleicht die Schreibweise der Dateinamen gelieferter Symbole an die Namen der Makrotabelle an (Linux und macOS finden sonst Symbole nicht); make_web_icons.py 1.01 mit Hinweis
-#   2.98  2026-11-08  Update (web_update 1.11): Dateien, die das neue Release nur in anderer Schreibweise enthaelt (zum Beispiel Symbole InfoB.png / infoB.png), werden unter Windows und macOS nicht mehr geloescht; vorher fehlten danach Dateien
-#   2.99  2026-11-08  Start bricht mit 'cannot import name Calc_Worksheet from partially initialized module ExcelAPI.P01_Worksheetcalc' ab (Ringimport, nachgestellt): Pattern_Generator 1.01 importiert Calc_Worksheet erst bei der Benutzung; XLA_Application 1.17 schreibt gescheiterte Importe (headless_sheet, XLF_FormGenerator) ins Protokoll
-#   3.00  2026-11-08  Update einer aelteren Version unter Windows und macOS (Fehler 'nach dem Schreiben nicht lesbar'): Das Release enthaelt alte Schreibweisen von Dateinamen zusaetzlich (install/legacy_names.txt, release_tools 1.08, install/make_legacy_names.py)
-#   3.01  2026-11-08  Meldung 'keine ARDUINO IDE gefunden' kommt nicht mehr, wenn PlatformIO installiert wird oder vorhanden ist: Installationsskripte (Linux, macOS, Raspberry Pi), pi_check.py 1.05, Protokoll des Controllers (headless_app_controller 1.09)
-#   3.02  2026-11-08  Erster Start einer Neuinstallation: Meldung 'Die ARDUINO IDE wurde nicht gefunden' im Programm trotz PlatformIO: Die Voreinstellungen (PlatformIO, Anfaenger Modus) werden jetzt in Workbook_Open vor der Pruefung der IDE gesetzt (headless_proggen 1.11, DieseArbeitsmappe 1.02)
-#   3.03  2026-11-09  Niederlaendischer Tester (Duits_Nederlands_v3_00): Tooltips der Kopfzeilen (Name, LED/ Sound Kanal, LNet, Selectrix), Tooltips der Symbolleiste, Servo Einstellungen zugeklappt, Serial Monitor Status, Seitentitel, Zwischengespeichert, Auswahlfelder (Standardansicht, Kompaktes Layout) sind jetzt uebersetzt
-#   3.04  2026-11-09  Hilfe -> Update Testversion: Der Tester sucht die zu ladende Version aus einer Liste der Releases auf GitHub aus (die neueste ist vorgewaehlt; aeltere Versionen mit der bisherigen zusaetzlichen Rueckfrage); web_update 1.12
-#   3.05  2026-11-10  Raspberry Pi mit iPad/iPhone: Die Verbindung brach beim Wechsel des Tabellenblatts ab (Connection lost); die Anmeldung (HTTP Basic) wird beim Aufbau der WebSocket-Verbindung von WebKit nicht mitgesendet: Sitzungs-Cookie nach der Anmeldung (web_auth 1.05)
-#   3.06  2026-11-10  Niederlaendischer Tester: Das Kontextmenue der Tabelle (Zeilennummer und Zellen) und das des Patterngenerators sind uebersetzt (web_i18n 1.10: ui.item_label; Katalog: Zelle bearbeiten, Kopieren, Ausschneiden, Einfuegen, Farbe setzen/entfernen, Tastenkuerzel Strg und Entf, Hinweis zum Einfuegen von Zeilen, Zwischenablage verweigert)
-#   3.07  2026-11-10  Formular Haus: Der Schalter Einfuegen/Ersetzen ist uebersetzt (web_i18n 1.11: tr_ctx fuer gleiche deutsche Woerter mit verschiedener Bedeutung; web_form_house 1.06)
-#   3.08  2026-11-10  Tooltips der Symbolleiste (Hinweise eines Testers): Setup uebertragen 'Konfiguration zur Lichtmaschine uebertragen', Zeile einfuegen mit Leerzeichen, Tabelle loeschen mit Warnung
-#   3.09  2026-11-10  Hochladen mit der ARDUINO IDE: Scheitert nur das Zuruecklesen des Speichers (Pruefung nach dem Schreiben), sagt die Meldung das ausdruecklich und nennt die Hilfen (M08_ARDUINO 1.13; Hinweis eines Raspberry-Pi-Testers)
-#   3.10  2026-11-11  Pruefung des angeschlossenen Nano (Hinweise eines Windows- und zweier Raspberry-Pi-Tester): Anschluss wird sauber geschlossen und gegen gleichzeitige Zugriffe gesichert (kein 'von einem anderen Programm benutzt' mehr ohne Grund), CH340/FTDI/Arduino werden an der Hersteller-Kennung erkannt ('USB Serial'), eigene Meldungen fuer -2/-3 und 'Keine Antwort', neue Einstellung 'Bootloader des Nano beim Pruefen erkennen' (Vorgabe aus), Meldungen der IDE zum Netzwerk (JmDNS) werden ausgeblendet (M07_COM_Port 1.05, M07_COM_Port_New 1.04, M08_ARDUINO 1.14, web_log 1.06, web_tabs 1.13)
-#   3.11  2026-11-11  Bootloader-Pruefung (Einstellung an): nur ein Durchlauf je Baudrate ('nicht erkannt' nach etwa 6 statt 24 Sekunden), das Protokoll nennt gesendete und empfangene Bytes jeder Synchronisation (M07_COM_Port 1.06); Rueckmeldung: Windows beide Bootloader erkannt, Raspberry Pi nur der neue
-#   3.12  2026-11-12  Bootloader-Pruefung: nach dem DTR-Puls 150 ms warten, Puffer leeren, GET_SYNC bis zu 10-mal neu senden (Ergebnis von bootloader_test.py: der alte Bootloader des Nano ist nur kurz erreichbar, der erste Sync geht verloren; M07_COM_Port 1.07); Update Testversion: Releases, die mit 'test' beginnen, stehen am Ende der Liste, nie vorgewaehlt, mit dem Zusatz 'Entwicklertest' (web_update 1.13)
-#   3.13  2026-11-12  Die Bootloader-Pruefung des Nano ist jetzt STANDARD (Einstellung 'Bootloader des Nano beim Pruefen erkennen' in den Programm Einstellungen, Spezialeinstellungen, ausschaltbar; neuer Name NanoBootloaderDetection; M07_COM_Port 1.08, web_tabs 1.14)
-#   3.14  2026-11-12  Excel-Programm 3.5.0L3: Nano Every entfernt; Knopf Firmware installieren fuer alle Boards; Servo Test mit Tasten (Pfeil und Bild); Board-Typ als Parameter der Anschlussliste; Tabellen Languages, Lib_Macros (ohne Erweiterungen EX.*), Par_Description und Platform_Parameters aus der neuen Arbeitsmappe
-#   3.15  2026-11-12  Firmware herunterladen (Excel-Programm 3.5.0L2/L3): Im Dialog Firmware installieren holt der Knopf Firmware laden die Liste der Pico-Firmware von GitHub (index.json), zeigt Plattform, Name und Version und laedt die gewaehlte Firmware in den Ordner MobaLedLib/firmware (ZIP entpacken); neue Dateien headless_firmware_dl und web_form_firmware_download
-#   3.16  2026-11-12  Bibliothek MobaLedLib 3.5.0-L3 und Test-Suffix L3 (Excel-Programm 3.5.0L3); platformio.ini: Bibliothek mit symlink:// verknuepft statt kopiert (wo der Rechner es erlaubt, sonst file://), Erweiterungen einmal in [env] (auch fuer den Pico); GEN_BUTTON_RELEASE_COM 2 und 3 (TypeError behoben)
-#   3.17  2026-11-12  Optionen, Reiter LED ARDUINO: der Kommentar zum Knopf Firmware installieren steht unter dem Knopf, die Auswahl des Boards behaelt ihre Breite (web_form_options 1.20)
-#   3.18  2026-11-12  Firmware herunterladen: der ausgewaehlte Eintrag im Baum ist gelb hinterlegt (web_form_firmware_download 1.01)
-#   3.19  2026-11-12  Der Knopf 'Firmware laden' heisst 'Firmware herunterladen' (web_form_options 1.21, web_form_firmware 1.02)
-#   3.20  2026-11-12  Tabelle, Grafik, Beides: neue Symbole (images_btn/View_table.png, View_rail.png, View_both.png), Knoepfe im Stil der Werkzeugleiste, die gewaehlte Ansicht ist gelb hinterlegt (web_viewswitch 1.00, web_layout)
-#   3.21  2026-11-12  Grafik, Ansicht Ketten: Schalter 'Alle Zeilen' (je Blatt): alle aktiven Zeilen in der Reihenfolge der Tabelle in den Ketten, auch die ohne LEDs (in die Kette der nachfolgenden Zeile mit LEDs); Verschieben, das eine Zeile in eine andere Kette brächte, wird abgelehnt (headless_graph 1.04, headless_graph_layout 1.05, headless_graph_ops 1.08, web_graph 1.14, mll_graph.js 1.14)
-#   3.22  2026-11-12  Einstellung 'Test ARDUINO Programm Creation' (ARDUINOTest): die Fragen nach jedem Schritt kommen als Web-Dialog statt als tk.messagebox (ohne Tk Antwort Nein: 'Headerfileerstellung abgebrochen', Windows 11; M06_Write_Header 1.05, M08_ARDUINO 1.17)
-#   3.23  2026-11-12  'Test ARDUINO Programm Creation' wirkt sofort nach dem Speichern (vorher erst nach einem Neustart: ARDUINOTest wurde einmal beim Start gelesen; headless_app_controller 1.10)
-#   3.24  2026-11-13  Rueckmeldungen des Excel-Entwicklers: Tippfehler im Titel der Optionen, inaktive Zeilen nie in der Grafik, Verbinden ohne Reset des Nano (DTR), Neustart mit dem zuletzt benutzten Blatt, Testtasten ohne Stau von Fehlerdialogen, Typwechsel trennt und setzt den Port zurueck, Beenden schliesst den Port sicher, Dialog-Knoepfe mit eigener Beschriftung und einheitlicher Reihenfolge
-#   3.25  2026-11-14  Die Seiten Farb Test, Servo Test, DM Servo Test und Sound Test verbinden beim Oeffnen selbst mit dem Arduino, wenn noch keine Verbindung besteht (Rueckmeldung des Excel-Entwicklers)
-#   3.26  2026-11-14  Fehler Namen 'Pico Config' bei Pins LED Bus, LED Nummer, NextLED, Reserve LED nach PGF-Import behoben (M09_Language 1.07)
-#   3.27  2026-11-14  Zeilen faerben: passende Schriftfarbe, Option fette Schrift (ColoredRowsBold); Testschalter nicht mehr unten abgeschnitten
-#   3.28  2026-11-14  Suche ueber die ganze Tabelle (Suchfeld in der Werkzeugleiste, Strg+F, Treffer markiert, Ganzes Wort, Alle Blaetter) auf Basis headless_search 1.00
-#   3.29  2026-11-14  Suche: Kopfzeilen werden nicht durchsucht, Suchfeld mit Rahmen und gemeinsamem Hintergrund, kleinerer Abstand (headless_search 1.01)
-#   3.30  2026-11-14  Kompaktes Layout: Suchfeld schmaler (kurze Beschriftungen Wort/Alle), Tabelle/Grafik/Beides in der Zeile der Werkzeugleiste nach Zeilen Faerben
-#   3.31  2026-11-14  Suchleiste: Hoehe und Schriftgroesse wie die Knoepfe der Werkzeugleiste (web_layout 1.11)
-#   3.32  2026-11-14  Suchfeld im normalen Layout: Loeschkreuz mittig
-#   3.33  2026-11-14  Suche ueber alle Blaetter: nach dem Blattwechsel wird zum ersten Treffer gescrollt (Scrollen verzoegert wiederholt)
-#   3.34  2026-11-14  Suche ueber alle Blaetter: die Wiederherstellung der alten Bildlaufposition (mllRestore, bis 1,5 s) wird abgebrochen, der Treffer bleibt sichtbar
-#   3.35  2026-11-14  COM-Port-Auswahl nach Zentralentyp: Nano- und Pico-Liste zeigen den ESP32 (CP210x) nicht mehr, Pico nur Pico-Kennungen; Zeile "Andere Typen: COM3(ESP32), COM5(Pico)" wie in Excel (M07_COM_Port 1.10, web_form_comport 1.06)
-#   3.36  2026-11-14  Port-Auswahl: 'Andere Typen' sind anklickbar - nach Rueckfrage wird der Zentralentyp (zuletzt benutzte Variante) gewechselt und der Anschluss gewaehlt; Abbrechen stellt den alten Typ wieder her (web_form_comport 1.07, M07_COM_Port 1.11, Web_Languages.csv)
-#   3.37  2026-11-14  ESP32-WLAN/OTA (Verbinden per WLAN, Setup per WLAN/USB uebertragen, Firmware hochladen), mehrzeilige Config-Spalte, Patterngenerator-Verbesserungen: Uebernahme der Aenderungen des Fork-Entwicklers; Hotfix wifi_usb; Dialogtexte uebersetzbar (Web_Languages.csv), USB-Upload auch unter Linux/Mac, ungueltiger Hostname wird gemeldet (web_esp32_ota 1.00, headless_esp32_ota 1.04, web_serial 1.08)
-#   3.38  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 und Firewall-Hinweis bei "No response from device" (headless_esp32_ota 1.06, web_esp32_ota 1.01); Anleitung 9.2a
-#   3.39  2026-11-14  Reiter OTA: Knopf "Minimale Firmware per USB hochladen" (DCC + Heartbeat-LED, WLAN und OTA eingeschaltet) - danach WLAN ueber USB einrichten (web_esp32_ota 1.02, headless_esp32_ota 1.07)
-#   3.40  2026-11-14  WLAN-Einstellungen des ESP32 je Blatt statt je Installation (Hostname, Adresse, WLAN/OTA in der Arbeitsmappe; Passwort lokal je Geraet) - XLA_Application 1.18, headless_esp32_ota 1.08
-#   3.41  2026-11-14  Minimale Firmware: Knopf im Formular ARDUINO Einstellungen meldete immer "Es laeuft noch ein Vorgang" (das Formular selbst haelt state busy) - eigener Ablauf ohne run_command
-#   3.42  2026-11-14  Automatisches Verbinden (Reiter Farb Test, Servo, Sound, Direktmodus): ist fuer das Blatt eine ESP32-WLAN-Verbindung eingetragen, wird zuerst WLAN probiert, sonst USB; der Knopf Mit ARDUINO verbinden fragt weiter WLAN oder USB (web_serial 1.09)
-#   3.43  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"; Hilfe-Knopf im Reiter OTA (wiki.mobaledlib.de, Seite ota)
-#   3.44  2026-11-15  Anfaenger Modus: Doppelklick auf Name und Beleuchtung immer an; Reiter Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen ausgeblendet - web_tabs 1.17, web_layout 1.13
-#   3.45  2026-11-15  Grafik, Ansicht Ketten: Verteiler (Spalten Verteiler-Nr./Stecker-Nr.): Rechteck je Verteiler mit Stecker-Feldern, Typ und Sicherung aus den ID-Zeilen - headless_graph 1.06, web_graph 1.15, mll_graph.js 1.15
-#   3.46  2026-11-15  Grafik: Verteiler abschaltbar und Stecker nebeneinander (Schalter in der Kopfzeile, je Blatt) - headless_graph_layout, web_graph 1.16, mll_graph.js 1.16
-#   3.47  2026-11-15  Linux-Server ohne Bildschirm: install_linux.sh --server (Passwort, Systemdienst mobaledlib-web, Zugriff aus dem Netz) - install_linux.sh 1.09
-#   3.48  2026-11-15  Werkzeugleiste: 12 ueberarbeitete Symbole (images_btn)
-#   3.49  2026-11-15  Simulator: M39_Simulator 1.03 an VBA angepasst (CreateEx mit L2VConfig.bin, Wrapper-Version 101, SimLedsY ab 1, Compile-Skript)
-#   3.50  2026-11-15  Simulator: Binaerdateien (LEDConfig.bin) lassen sich wieder oeffnen - vbclasses 1.04
-#   3.51  2026-11-15  Simulator: fehlende LEDConfig.bin/L2VConfig.bin/AddressConfig.bin (Autostart ohne Uebersetzung) fuehren nicht mehr zum Absturz - M39_Simulator 1.04
-#   3.52  2026-11-15  Umschalttaste + Zum Arduino schicken wird erkannt (Prog_Generator 1.09, XLA_Application 1.19); Simulator-Option 3 wie im VBA (M06_Write_Header 1.07)
-#   3.53  2026-11-15  Testtasten bei aktivem Simulator ohne ARDUINO fragen nicht mehr nach der Verbindung (M32_DCC 1.03)
-#   3.54  2026-11-15  Simulator: Verbindungsabfrage der Testtasten nur einmal (M32_DCC 1.04); Simulatorfenster schliesst beim Beenden (M39_Simulator 1.05, DieseArbeitsmappe 1.03, XLA_Application 1.20)
-#   3.55  2026-11-15  Simulator unter Linux (ohne Windows-Fenster): Bibliothek simulator_linux/ (aus dem Quelltext von Juergen Winkler), Anzeige im Browser (web_simulator 1.00), Uebersetzen mit build_linux.sh (M39_Simulator 1.06)
-#   3.56  2026-11-15  Auswahl Kein/Nur/Mit Simulator ueber der Tabelle (Option Simulator anzeigen in den Programm Einstellungen, Spezialeinstellungen); gilt statt SimAutostart - M39_Simulator 1.07, M06_Write_Header 1.08, M08_ARDUINO 1.20, F00_mainbuttons 1.02, DieseArbeitsmappe 1.04, web_tabs 1.18
-#   3.57  2026-11-16  Kopieren/Einfuegen auch ueber http (Edge vom PC auf den Raspberry Pi): eigene Zwischenablage der Seite statt navigator.clipboard (CLIP_JS) - web_pattgen 1.24
-#   3.58  2026-11-16  Meldung 'Pin nicht gueltig' nennt die eingestellte Zentrale und wohin der Pin passt; eigene Meldung, wenn ESP32 eingetragen ist, aber das ESP32-Paket der ARDUINO IDE fehlt - M06_Write_Header_SW 1.05, UserForm_Options 1.05, Web_Languages.csv (5 neue Texte)
-#   3.59  2026-11-16  Neuer Knopf Setup simulieren (neben Setup uebertragen; nur mit der Option Simulator anzeigen) statt der Auswahl Kein/Nur/Mit Simulator; neue Symbole Btn_Simulate.png und Btn_Send_to_ARDUINO.png - M39_Simulator 1.08, web_tabs 1.19
-#   3.60  2026-11-16  Setup simulieren: das Fenster Kompilieren und Hochladen zeigt Fortschritt und Ergebnis und schliesst sich nach Erfolg selbst - M39_Simulator 1.09
-#   3.61  2026-11-16  Linux: die Meldung 'Der Simulator ist nicht verfuegbar' nennt den Grund (Bibliothek MobaLedLib fehlt, g++ fehlt, Bauen fehlgeschlagen) - M39_Simulator 1.10
-#   3.62  2026-11-16  Simulator unter Linux: eigene Configuration_linux.cpp statt der Windows-Pfade (Meldung 'The FastLED library must be installed') - M39_Simulator 1.11
-#   3.63  2026-11-16  Simulator unter Linux: build_simulator_linux.sh 1.01 erzeugt FastLED.h selbst und prueft die Dateien von Arduino-stub (Fehler 'FastLED.h: No such file or directory' beim Bauen auf dem Raspberry Pi)
-#   3.64  2026-11-16  Kompilieren: Zeile aus nur einem kurzen Bezeichner (z.B. 'r') in der Makrospalte wird vor dem Kompilieren mit Blatt und Zeile gemeldet (M06_Write_Header_SW 1.06)
-#   3.65  2026-11-16  Tabelle reparieren: Zeilen mit '// ' (// Next_LED(, // Reserve LEDs( ...) bekommen wieder Name und Symbol des Makros statt 'Muster Pattern_Configurator' (fast_paths 1.01: Makrosuche behaelt das Praefix '// ')
-#   3.66  2026-11-16  Firewall-Regeln einheitlich benannt: "webMLL Server 8080" (bisher "webMobaLedLib 8080") und in der Beschreibung "webMLL OTA 32323" (bisher "MLL OTA"); alte Regeln werden weiter erkannt (web_firewall 1.04, web_esp32_ota 1.05)
-#   3.67  2026-11-16  Parameterdialog: Zeitangaben mit Nachkommastellen (0.5 Sek, 0.8 Sec) werden akzeptiert (Blink3, AndreaskrLT_RGB u. a.), Komma als Dezimalzeichen erlaubt; Eingaben ausserhalb des Bereichs werden nicht mehr trotz Meldung uebernommen (Userform_Other 1.03)
-#   3.68  2026-11-16  Spalte der Tasten (Typ): wird automatisch so breit, dass alle Tasten hineinpassen (M20_PageEvents_a_Functions 1.10)
-#   3.69  2026-11-16  Protokoll: Antworten der Lichtmaschine (Level DEBUG) und Startmeldung mit Auswertung (INFO), Hinweis im Protokoll, wenn der Farbtest die LED-Nummer begrenzt (web_serial 1.11, web_colorcheck 1.07)
-#   3.70  2026-11-17  Zwischengespeicherter Stand: Auswahl wird protokolliert, nach Verwerfen werden die Spaltennummern neu eingelesen; ignorierte Klicks (Programm beschaeftigt) werden protokolliert; Log-Fenster ohne Fehler bei geschlossener Browserseite (web_log 1.07, M18_Save_Load 1.05)
-#   3.71  2026-11-17  Pull Request 5 (moosbewohner) uebernommen: Zeilen der Tabelle einzeilig (kein Zeilenumbruch mehr in der Spalte Konfiguration), Doppelklick auf die Spalte Typ oeffnet die Typauswahl, Select_Typ_by_Dialog aktualisiert danach Zeile (M20 1.11)
-#   3.72  2026-11-17  Dialog Wizard: in den Spalten A bis C einer Datenzeile startet der Dialog der Adress-Spalte (M03_Dialog 1.02); Spalte Aktiv: Doppelklick wie Einzelklick, nicht editierbar; Zeile 1 nicht von Hand aenderbar (headless_gridmodel 1.07); Spalten ab LED Nr schreibgeschuetzt
-#   3.73  2026-11-17  Doppelklick auf die Spalte Typ einer Zeile ohne Adresse startet den Dialog der Adress-Spalte (bisher passierte nichts)
-#   3.74  2026-11-17  Dialog Wizard (Knopf Dialog) in der Spalte Typ einer Zeile ohne Adresse startet den Dialog der Adress-Spalte (M03_Dialog 1.03)
-#   3.75  2026-11-17  Suche im Programm Generator im normalen Layout zweizeilig (oben Suchfeld mit Pfeilen, darunter Wort und Alle), im kompakten Layout weiter einzeilig (web_layout 1.14)
-#   3.76  2026-11-17  Suche im normalen Layout: der Trefferzaehler steht unter den Pfeilen (zwei Spalten: links Suchfeld und Wort/Alle, rechts Pfeile und Zaehler), kompakt unveraendert einzeilig (web_layout 1.15)
-#   3.77  2026-11-17  Suche: Hintergrund und Rand wie die Werkzeugleistenknoepfe, im normalen Layout so hoch wie die Knoepfe (web_layout 1.16)
-#   3.78  2026-11-17  Version der MobaLedLib (Ver.3.5.0-..) steht unter dem Knopf Beenden statt in der Knopfzeile und wird mit PlatformIO ausgeblendet; im kompakten Layout nicht angezeigt (web_layout 1.17)
-#   3.79  2026-11-17  Ueberarbeitete Symbole der Knoepfe Setup uebertragen, Setup simulieren und Optionen Werkzeuge (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png, Btn_Options.png)
-#   3.80  2026-11-17  Optionen Werkzeuge, Reiter LED ARDUINO und DCC Arduino: Knopf Erkennen statt des Hakens Automatisch erkennen (erkennt das angeschlossene Board einmalig), der Eintrag Typ von Arduino IDE benutzen entfaellt (Vorschlag des Excel-Entwicklers; web_form_options 1.25, web_tabs 1.20, Web_Languages.csv)
-#   3.81  2026-11-17  Knopf Erkennen funktioniert ohne voreingestellten COM Port und Boardtyp: er durchsucht selbst alle USB Anschluesse und stellt Board und COM Port ein (web_form_options 1.26, Web_Languages.csv)
-#   3.82  2026-11-17  Knopf 'Board und USB Port erkennen': stellt das erste gefundene Board ein und ruft USB Port erkennen auf (Formular mit gefundenem Board und Anschluss, dazu die anderen Boards); das gespeicherte Flag AutoDet wird beim Hochladen nicht mehr ausgewertet (web_form_options 1.27, web_tabs 1.21, M08_ARDUINO 1.21, Web_Languages.csv)
-#   3.83  2026-11-17  Knopf Board und USB Port erkennen steht ueber USB Port erkennen; Reiter LED ARDUINO heisst Lichtmaschine, Reiter OTA heisst WLAN (OTA); Knopf Mit ARDUINO verbinden heisst Mit Lichtmaschine verbinden (mit Meldungen; web_form_options 1.28, web_z21 1.04, Web_Languages.csv)
-#   3.84  2026-11-17  Menue ARDUINO heisst Lichtmaschine (mit Hinweistexten; web_dcckeyboard 1.03, Web_Languages.csv)
-#   3.85  2026-11-17  Bild images/ESP32_image.png ersetzt (neues Bild der ESP32-Zentrale, animiert: Anzeige 'WIFI connected')
-#   3.86  2026-11-17  Update Testversion: Bei Tags wie V3.5.0L3-3.85 stand bei neueren Releases faelschlich 'aeltere Version' (web_update 1.14)
-#   3.87  2026-11-17  Bild images/PICO_image.png ersetzt (animiert, 2 Bilder)
-#   3.88  2026-11-17  Hilfe -> Logfile anzeigen: Knopf "Die letzten 3 Logdateien herunterladen" (ZIP mit .log, .log.1, .log.2); Beenden mit Speichern: Fehler OnKey behoben (XLA_Application 1.21); ProgGenerator Einstellungen: nach dem Uebernehmen werden die Farben sofort auf die Tabelle angewandt (Blatt vorher aktivieren wie bei Zeilen Faerben, Fehler als Meldung); zwei Knoepfe: Speichern und aktuelle Seite faerben / Speichern und ALLE Seiten faerben (web_params 1.09)
-#   3.89  2026-11-17  Testtasten stehen in der Spalte Typ hinter dem vollen Typtext, alle an derselben Stelle, Spalte passend breit (Pull Request #7 von moosbewohner, uebernommen und angepasst: Typtext wird nicht gekuerzt)
-#   3.90  2026-11-17  Kontextmenue der Blattreiter: Tabelle verstecken, Versteckte Tabellen ... (Dialog zum Einblenden); wird mit der Arbeitsmappe gesichert (XLA_Application 1.22, web_sheet_tabs 1.03)
-#   3.91  2026-11-17  Seite Config ersetzt: House-Zeiten, DCC-Offset und Simulator-Werte stehen in den Programm Einstellungen (Gruppen Programm Generator und Simulatoreinstellungen, nur Experten Modus), Config ist versteckt (nur mit versteckte Tabellen anzeigen), einmalige Uebernahme der alten Werte (M28 1.03, M06 1.09, web_tabs 1.22, web_params 1.10)
-#   3.92  2026-11-18  Reiter ProgGenerator Einstellungen heisst Tabelle Faerben; zwei Haken: Automatisch einfaerben (nach jeder Aenderung) und Zeilen Faerben Button verstecken (web_tabs 1.23)
-#   3.93  2026-11-18  Wiki-Knopf oeffnet die Seite einfuehrung des webMobaLedLib-Wikis; release_tools 1.09, web_update 1.15, repair 1.04 (START_HIER.txt darf im obersten Ordner des ZIP liegen); Optionen/Dateien: Importieren zeigt Anleitung, Kopiere von Seite zu Seite entfaellt; Nach unten ausfuellen (Strg+D, Kontextmenue) und Reihe fortsetzen; Verteiler: reine Zahl gilt wie V+Zahl (headless_graph 1.07, M20 1.12)
-#   3.94  2026-11-18  Pull Request 11 von moosbewohner (enthaelt 9 und 10): ESP Einstellungen je Blatt (OLED-Modus 0 bis 5 mit Vorschau, Fotowiderstand, Zustaende speichern), ESP32-Setup-Upload zentral in M08_ARDUINO (Compile_and_Upload_ESP32_Setup); web_form_options 1.30, M06 1.10, M08 1.22, XLA_Application 1.23
-#   3.95  2026-11-18  Hilfe -> Update Testversion: neben den Releases auf GitHub ein eigener Link (https) zu einer ZIP-Datei oder eine ZIP-Datei auf diesem Rechner; gleiche Pruefung wie webmobaledlib.zip; auch ohne Zugriff auf GitHub (web_update 1.16)
-#   3.96  2026-11-18  MobaLedLib Extensions (MLX) Phase 1: Reiter Erweiterungen in den Optionen (bekannte Extensions mit Haken aktiv/inaktiv, Laden von GitHub beim Einschalten), P_ScheduleMLX und P_ScheduleDuoMLX im Paket und vorab aktiv (headless_extensions 1.00, M38 1.04, web_form_options 1.31)
-#   3.97  2026-11-18  Korrektur MLX: MobaLedLib.properties der Extensions wird tolerant gelesen (Schluessel ohne Anfuehrungszeichen, fehlende Kommas); ausgeschaltete Extensions werden ueber den Ordnernamen erkannt (headless_extensions 1.01, M38 1.05)
-#   3.98  2026-11-18  MLX Phase 2 und 3: eigene Erweiterungen (Name, Name@=Version, Name=Adresse, Adresse) mit Hinweis auf fremden Code; Rueckfrage beim Oeffnen einer Datei, die eine ausgeschaltete Erweiterung benutzt (headless_extensions 1.02, web_form_options 1.32)
-#   3.99  2026-11-18  Optionen: Reiterbeschriftungen zweizeilig, alle Reiter sichtbar auch mit ESP Einstellungen und WLAN (OTA) (web_form_options 1.33)
-#   4.00  2026-11-18  Korrektur Issue 13: Board und USB Port erkennen beachtet bei zwei Arduinos (Lichtmaschine und LNet/DCC) die Seite und nimmt nicht den Anschluss der anderen Seite (web_form_options 1.34)
-#   4.01  2026-11-18  Korrektur Issue 13 nach Auswertung des Protokolls: erkanntes Board wurde von USB Port erkennen mit der alten Auswahl ueberschrieben (Nano alt statt neu); nach dem Erkennen oeffnet das Optionenfenster wieder auf dem Reiter der Seite (web_form_options 1.35)
-#   4.02  2026-11-18  Rueckgaengig/Wiederholen fuer Tabellenaenderungen (Strg+Z, Strg+Y bzw. Strg+Umschalt+Z, Kontextmenue mit Name der letzten Aktion, 50 Schritte je Blatt, Zeilen einfuegen setzt den Verlauf zurueck); Beenden ohne Speichern hebt die ungesicherten Aenderungen als verworfenen Stand auf und bietet sie beim naechsten Start einmal zur Wiederherstellung an (Rueckmeldung Jan)
-#   4.03  2026-11-18  ESP32-Setup uebertragen: fehlt auf diesem Rechner das OTA-Passwort (Arbeitsmappe mit OTA von einem anderen PC), wird danach gefragt (speichern oder ohne OTA uebertragen) statt mit Fehlermeldung abzubrechen (web_esp32_ota 1.06)
-#   4.04  2026-11-18  Verbinden: Klick auf Mit Lichtmaschine verbinden ohne eingestellten USB-Anschluss oeffnet gleich Optionen (Board und USB Port erkennen); nach dem Erkennen wird automatisch verbunden (Rueckmeldung Tester; web_form_options 1.36)
-#   4.05  2026-11-18  Issue 6 (Theo, Pico): InfraredMLX uebersetzte nicht, weil PlatformIO IRremote 5.0.0 holte; Erweiterungen koennen jetzt Bibliotheken mit fester Version vorgeben (lib_deps in extensions_known.json: IRremote ^4.4.1; M38_Extensions 1.06)
-#   4.06  2026-11-18  PR 9 (moosbewohner): ESP-Einstellung Fotowiderstand aktivieren richtet den LDR-Scanner auch ohne Makrozeile ein (M06_Write_Header_SW 1.07)
-#   4.07  2026-11-19  Versteckte Tabellen: nach dem Laden einer Arbeitsmappe wurde das versteckte Startblatt (DCC) als aktives Blatt trotzdem angezeigt; jetzt wird das erste sichtbare Blatt gewaehlt
-#   4.08  2026-11-19  Issue 12 / PR 19 (moosbewohner): Spaltenbreiten auf gewaehlte Datenblaetter uebertragen (Reiter-Kontextmenue, Spalten und Zielseiten waehlbar), einstellbarer Zellinnenabstand links/rechts (web_layout 1.20, web_sheet_tabs 1.05)
-#   4.09  2026-11-19  PR 18 (moosbewohner): WLAN aktiv und OTA aus: Arduino.h und WiFi.h werden im erzeugten Sketch immer eingebunden, der Sketch uebersetzt wieder (headless_esp32_ota 1.09)
-#   4.10  2026-11-19  Neues Programmsymbol (Ring aus LEDs, Weltkugel, Stift, Zahnrad) fuer Desktop-Verknuepfungen und Browserreiter (install/mobaledlib.* und favicon.png, make_icons 1.03)
-#   4.11  2026-11-19  Aktiv-Klick nach Verwerfen des Zwischenstands wirkungslos: Blatt der Makro-Schicht wird vor jedem Auswahl-Ereignis aktiviert (Issue 16)
-#   4.12  2026-11-19  Vorgang abbrechen beendet den ganzen Prozessbaum, COM-Port sofort frei (Prog_Generator 1.10, Issue 15)
-#   4.13  2026-11-19  Board und USB Port erkennen: Nano neu/Full anhand Firmware-Version und Signatur des Bootloaders (M07 1.12, M08 1.23, web_form_options 1.37, Issue 14)
-#   4.14  2026-11-19  Verbinden beim Starten (Issue 20): letzte Verbindung wiederherstellen oder genau eine Lichtmaschine (Nano, ESP32, Pico) suchen, im Hintergrund; nach Setup uebertragen mit der hochgeladenen Lichtmaschine verbinden (WLAN ueber WLAN); Pfeilmenue am Knopf (trennen, neu verbinden, Board wechseln) und im Menue Lichtmaschine; Einstellung AutoConnect (web_tabs 1.24, web_params 1.11, web_serial 1.12, M08 1.24)
-#   4.15  2026-11-19  Inkrementelles Speichern (Issue 21): Strg+Umschalt+S und Menue Datei: Workbook als <Name>_0001.json ... sichern, Sicherungsdatei oeffnen (Liste), Sicherungsort aendern
-#   4.16  2026-11-19  Kopfbereich: weniger Platz zwischen Titel, Menue und Reitern (CSS, leere Zwischenspeicher-Zeile ausgeblendet; Issue 22)
-#   4.17  2026-11-19  Tastenkombination fuers inkrementelle Speichern einstellbar (Programm Einstellungen, IncrSaveKey, Vorgabe Strg+Umschalt+S; Issue 21)
-#   4.18  2026-11-19  Tooltip Mit Lichtmaschine verbinden: Menue heisst Lichtmaschine statt ARDUINO (Rueckmeldung Harold)
-#   4.19  2026-11-19  Kopfbereich noch enger (Issue 22): Zeilenabstand 0 mit !important, Menuetasten 28 px, Titelzeile 1.3, Reiter 36 px hoch (nur normales Layout)
-#   4.20  2026-11-19  Kopfbereich (Issue 22): Reiterhoehe 36 px griff nicht (Screenshot: Reiter noch ca. 50 px hoch); jetzt mit !important und auch fuer .q-tab__content, Menuetasten ebenfalls !important
-#   4.21  2026-11-19  Erweiterungen: platformio.ini zeigt auf den Ordner der Erweiterung statt auf MobaLedLib.properties, mit symlink:// (M38_Extensions 1.07; Issue 6, Juergen)
-#   4.22  2026-11-19  Erweiterungen: Name und Beschreibung aus libraries.json anzeigen (headless_extensions 1.03, web_form_options 1.38; Issue 6, Juergen)
-#   4.23  2026-11-19  Kontextmenue in der Tabelle: Ist das Browserfenster niedriger als das Menue (seit 4.02 mit Rueckgaengig/Wiederholen laenger), lag der Anfang ausserhalb des Fensters; JS_MENU_FIT haelt jedes Quasar-Menue im sichtbaren Bereich (Rueckmeldung Harold, 4.22)
-#   4.24  2026-11-19  Datei -> Einstellungen sichern / uebernehmen (Issue 29): ZIP mit Programm Einstellungen, Farbtest, Palette, Erweiterungen und ESP32 OTA, optional mit den Tabellen; Uebernahme beim naechsten Start (web_settings_transfer 1.00)
-#   4.25  2026-11-19  Log-Fenster: Schliessen erst nach dem Vorgang, Vorgang abbrechen nur waehrend er laeuft (Issue 28); Bilder Nano/Pico getauscht, Bildsuche ohne Gross-/Kleinschreibung (Issue 27); Liste der nicht benoetigten Dateien (Issue 26)
-#   4.26  2026-11-19  Fehler 'The current slot cannot be determined' beim Automatisch verbinden nach Board und USB Port erkennen: auto_connect_after_detect laeuft im Browserbezug der Seite (web_form_options 1.39)
-#   4.27  2026-11-19  Minimale Firmware per USB (Reiter OTA): Schliessen im Log-Fenster blieb nach dem Upload gesperrt, weil das Formular noch als beschaeftigt galt; jetzt zaehlt das Ende des Uploads (minimal_state done_id, weblog.run_id)
-#   4.28  2026-11-19  Minimale Firmware per USB: Diagnose gegen das Haengen in der Programmzeilenanalyse: nach 25 s schreibt faulthandler den Stand aller Threads in hang_dump.txt im Datenordner (keine Funktionsaenderung)
-#   4.29  2026-11-19  Minimale Firmware per USB: nimmt keine Daten mehr aus der Tabelle (Create_HeaderFile entfaellt): nur Heartbeat-LED, kein Haengen mehr bei Makros mit ungueltigen Pins; die eigene LEDs_AutoProg.h bleibt unveraendert
-#   4.30  2026-11-19  Diagnose gegen Haenger bei Befehlen (Setup uebertragen mit Makro Set_SwitchA_InpLst(1) auf dem ESP32): steht ein Befehl nach 25 s noch, schreibt faulthandler den Stand aller Threads (mit Befehlsname) an hang_dump.txt im Datenordner an (keine Funktionsaenderung)
-#   4.31  2026-11-19  Endlosschleife in M06_Write_Header_SW.Get_Matching_Arg (Argumente '...' / 'OutList', z.B. Counter-Zeile) behoben: Setup uebertragen blieb ohne Meldung stehen (M06_Write_Header_SW 1.08)
-#   4.32  2026-11-19  Setup uebertragen stuerzte mit einer Counter-Zeile mit Zielvariable ab (NameError 'proggen' in M06_Write_Header_SW.Add_VarArgCnt_to_DstVars, M06_Write_Header_SW 1.09)
-#   4.33  2026-11-19  ESP32-Build (PlatformIO, Arduino Builder) und USB-Upload: Ausgabe erscheint zeilenweise im Protokoll-Fenster; Vorgang abbrechen beendet den Build/Upload (headless_esp32_ota 1.10, web_log 1.10)
-#   4.34  2026-11-19  Tooltips wie im Excel-Programm an den Raumeffekten (Haus- und Strassenbeleuchtungsmakro) und den Feldern des Dialogs (web_form_house 1.07, neu web_house_tips 1.00)
-#   4.35  2026-11-19  Nach einem Fehler in run_in_worker (z.B. fehlender Browserbezug beim automatischen Verbinden) blieb der Vorgang dauerhaft als laufend markiert: alle Befehle zeigten 'Es laeuft noch ein Vorgang' (Rueckmeldung GerdR, 4.22)
-#   4.36  2026-11-19  (Pull Request 33 von Juergen, Issue 31)    ESP32/Pico: Konfiguration getrennt von der Firmware, Programm nur bei Aenderungen hochladen (Einstellung serial_cfg; headless_dyn_config 1.00, M42_Dyn_Config 1.01, M06_Write_Header 1.11, M06_Write_Header_LED2Var 1.02, M08_ARDUINO 1.26, web_form_options 1.39, LEDs_AutoProg/MLLDynConfig.h)
-#   4.37  2026-11-20  Pull Request 47 von Juergen (Issue 46): LED-Controller-Tabelle (Pin, erste LED, LED-Anzahl je FastLED-Controller) kommt aus der Konfigurationsdatei, Format 5; geaenderte Pins oder LED-Aufteilung brauchen keinen vollen Upload mehr (headless_dyn_config 1.01, M06_Write_Header 1.12, M06_Write_Header_SW 1.10, MLLDynConfig.h 1.02)
-#   4.38  2026-11-20  Tastenkuerzel ueberall auf der Seite (Issue 49, Juergen): Strg+Z Rueckgaengig, Strg+Y / Strg+Umschalt+Z Wiederholen, neu Strg+S = dauerhaft speichern in die Hauptdatei (Menue Datei: Speichern); nicht in Eingabefeldern und Dialogen
-#   4.39  2026-11-20  Issue 48: Fehlerpruefung beim Erzeugen der Kopfdatei (zum Beispiel Adresse mit zwei verschiedenen Typen) wirkte nicht, das Kompilieren startete trotzdem (M06_Write_Header 1.13)
-#   4.40  2026-11-20  Pull Request 44 von Juergen (Issues 41, 42): Makrotext bei direkter Eingabe pruefen (Fehler korrigieren oder wiederherstellen), bei Makrowechsel Name und Symbol aktualisieren, danach LEDs, InCnt, LocInCh, Adressen, Testtasten und Start-LEDs neu setzen (headless_macro_edit 1.01); Uebertragungsfenster schliesst sich automatisch (web_log 1.11)
-#   4.41  2026-11-20  Fehler in 4.38 bis 4.40: Seitenaufbau brach mit UnboundLocalError (on_hotkey) ab, die Registrierung der Tastenkuerzel stand vor der Definition; jetzt dahinter
-#   4.42  2026-11-20  Issue 50 (Kein ESP-Port gewaehlt): Beim Hochladen ohne Anschluss in der Tabelle wird der Anschluss der aktiven Verbindung (bei ESP32/Pico auch das Board) eingetragen; Einstellung UploadPortMode fuer mehrere Boards (M07_COM_Port 1.13, web_tabs 1.27)
-#   4.43  2026-11-20  Issue 50 (Fortsetzung): auch beim ESP32-Setup per USB (WLAN-Weg) wird der Anschluss geprueft, leer: aktive Verbindung uebernehmen oder Dialog (M08_ARDUINO 1.27)
-#   4.44  2026-11-20  Issue 51: Einstellung Darstellung der Oberflaeche (Hell, Dunkel, Wie System; Vorgabe Hell), Tabelle bleibt hell; Blattreiter kontrastreicher (aktiver Reiter deutlich abgesetzt)
-#   4.45  2026-11-20  Fehler 4.44: Dunkler Modus ging beim Wechsel des Reiters verloren (das Element ui.dark_mode setzte den Server-Wert wieder durch); jetzt wird der Wert des Elements beim Speichern der Einstellungen gesetzt
-#   4.46  2026-11-20  Dunkler Modus (Rueckmeldung Harold, Screenshots): graue Hinweistexte (text-grey) heller, Hinweisboxen mit hellem Grund mit dunkler Schrift (DCC Keyboard, Servo/Sound/Z21, Austausch); web_dcckeyboard 1.04, web_servotest2 1.03, web_soundtest 1.03, web_z21 1.05, web_form_exchange 1.03
-#   4.47  2026-11-21  Darstellung: vier Stufen Hell (klassisch, Vorgabe), Hell mit Kontrast (kraeftige Blattreiter, dunklere Grautexte), Dunkel, Wie System; Kontrast-Stil ueber Klasse mll-contrast; web_tabs 1.29
-#   4.48  2026-11-21  Darstellung: neue Stufe Dunkel mit Tabelle (Tabellen ebenfalls dunkel, feste Farben bleiben; Klasse mll-grid-dark), Einstellung steht jetzt unter Sprache (web_tabs 1.30)
-#   4.49  2026-11-21  Hinweistexte (Tooltips) gut lesbar: heller Grund, dunkle Schrift, Rand; House()-Hinweis in der Beschriftung von Minimale/Maximale Zeit (web_tabs 1.31); Hinweise der Schrifteinstellungen erklaeren, wo die Schrift wirkt (MobaLedTest_macroparamdef.json)
-#   4.50  2026-11-21  Workbook-Dateinamen mit Datum und Uhrzeit (MobaLedLib_2026.11.20_20.05.03.json) bei Speichern als (web_dialogs 1.11) und Inkrementell speichern (statt Nummer); Option LedOffOnDisconnect: LEDs beim Trennen nur noch auf Wunsch ausschalten (web_serial 1.13, web_tabs 1.32, web_params 1.14)
-#   4.51  2026-11-21  Menues neu geordnet (Vorschlag Michael, Schritt 1): neues Menue Einstellungen (Allgemein, Programm Generator, Farb Test, Simulator, Netzzugriff, Spezial, Erweiterungen, Einstellungen sichern / uebernehmen); Programm Einstellungen und Tabelle Faerben sind keine Reiter mehr; Tabelle -> Tabelle faerben oeffnet die Regelseite; Menue Lichtmaschine entfaellt (alles im Pfeil neben dem Knopf Mit Lichtmaschine verbinden); Knopf Zeilen Faerben und Option Zeilen Faerben Button verstecken entfallen (web_tabs 1.33, web_params 1.15, web_dcckeyboard 1.05)
-#   4.52  2026-11-21  Rueckmeldung Harold zu 4.51: Seite Tabelle faerben (Titel, erste Beschreibungszeile weg); ESP32-Firmware ueber WLAN hochladen als Knopf auf dem Reiter WLAN (OTA) der Optionen statt im Pfeilmenue; ARDUINO Einstellungen als Fenster mit Speichern und Abbrechen, Knopf ARDUINO-IDE Einstellungen auf dem Reiter Entwicklungsumgebung (web_params 1.16, web_form_options 1.40)
-#   4.53  2026-11-21  Rueckmeldung Harold: Menue Einstellungen, Erweiterungen oeffnet ein eigenes Fenster Erweiterungen (Haken sofort wirksam, Schliessen) statt des Optionenfensters; der Reiter Erweiterungen entfaellt in den Optionen (web_form_options 1.41)
-#   4.54  2026-11-21  Rueckmeldung Harold: Menue Datei, Importieren v. altem Programm (zeigt das Fenster des bisherigen Knopfs); der Reiter Dateien entfaellt in den Optionen; Fenster Erweiterungen mit Hinweis auf sofort wirksame Aenderungen (web_form_options 1.42)
-#   4.55  2026-11-21  Wunsch Harold: Kopieren und Einfuegen in der Tabelle uebertraegt auch die Feldfarbe (Zellen und ganze Zeilen, Muster wird bei groesserem Ziel wiederholt, wie Excel); Nur Text einfuegen (Strg+Umschalt+V, Kontextmenue); manuell gesetzte Farben sind vor den Faerberegeln geschuetzt und bleiben mit der Tabelle gespeichert; Farbaenderungen sind rueckgaengig zu machen (headless_sheet 1.03, XLA_Application 1.24, M20 1.13)
-#   4.56  2026-11-21  Wunsch Michael: Einstellungen (Allgemein, Programm Generator, Farb Test, Simulator, Netzzugriff, Spezial) und Tabelle faerben als eigene Fenster mit fest sichtbaren Knoepfen; nach Speichern und ... Seiten faerben springt das Programm in den Programm Generator
-#   4.57  2026-11-21  Korrektur: Wird die manuelle Farbe einer Zelle oder Zeile entfernt (Farbe entfernen, Einfuegen ohne Farbe, Rueckgaengig), faerben die Faerberegeln diese Zeilen sofort neu (vorher blieb die Zelle weiss)
-#   4.58  2026-11-21  Anwender-Idee: Mini-Farbtest in der Tabelle (F3 oder Kontextmenue Farbe mit Mini-Farbtest aendern ...): Farbe live an die LED, OK schreibt R,G,B in die markierte(n) Zelle(n), rueckgaengig moeglich (web_colorcheck 1.08)
-#   4.59  2026-11-21  Mini-Farbtest richtig: er gilt fuer das Makro ConstRGB(#LED, #InCh, R0, G0, B0, R1, G1, B1) in der Zelle Beleuchtung; F3/Kontextmenue oeffnet ihn mit der Ein-Farbe (R1, G1, B1), Umschalter fuer die Aus-Farbe (R0, G0, B0); OK ersetzt die Zahlen im Makrotext (web_colorcheck 1.09)
-#   4.60  2026-11-21  Korrektur Mini-Farbtest: er nimmt die LED der Tabellenzeile (Spalten Start LedNr, LEDs, LED Channel) statt der zuletzt im Farbtest benutzten LED (web_colorcheck 1.10)
-#   4.61  2026-11-21  Korrektur Mini-Farbtest: Start LedNr kann 17, 0-17 oder 2-17 lauten (Kanal-LedNr); der Teil vor dem Minus ist der LED-Kanal
-#   4.62  2026-11-21  Anwender-Wunsch: Tabelle drucken (Menue Datei, Tabelle drucken ...): Auswahl der Spalten, Druckansicht in neuem Tab (alle Zeilen, Querformat A4, Kopfzeile auf jeder Seite, Zeilenfarben), Drucken ueber den Druckdialog des Browsers (auch als PDF)
-#   4.63  2026-11-21  Tabelle drucken: die zuletzt gewaehlten Spalten (je Tabelle), Zeilennummer und Farben werden gemerkt (Konfigurationswert PrintSettings, ohne Einstellung in der Oberflaeche)
-#   4.64  2026-11-21  Tabelle drucken: Zeilen waehlbar: alle, die markierten Zeilen oder ein Zeilenbereich (von/bis, Zeilennummern wie in der Tabelle)
-#   4.65  2026-11-21  F3 (Mini-Farbtest) oeffnete bei fehlendem Zellfokus die Browser-Suche: F3 wird seitenweit abgefangen
-#   4.66  2026-11-21  Fehler aus 4.65: F3 oeffnete den Mini-Farbtest nicht mehr, weil AG Grid bereits abgefangene Tasten ignoriert; F3-Abfang jetzt in der Bubble-Phase (nach der Tabelle)
-#   4.67  2026-11-21  Menue-Umstellung Teil 2: Knopf Optionen Werkzeuge heisst Hardware Optionen; Reiter Bootloader heisst Firmware Installation und enthaelt jetzt auch den Knopf Firmware installieren mit Beschreibung (web_form_options 1.43)
-#   4.68  2026-11-22  Menue-Umstellung Teil 2 Rest: Dialog Hardware Optionen (Titel, Anfaenger Modus, Boardnamen, Entwicklungsumgebung, Hinweis WLAN) (web_form_options 1.44)
-#   4.69  2026-11-22  Adresse /ARDUINOEinstellungen entfaellt (web_tabs 1.35)
-#   4.70  2026-11-22  Hardware Optionen, Reiter Entwicklungsumgebung: Hinweis Schnelles Update nicht kompatibel mit WLAN (web_form_options 1.45)
-#   4.71  2026-11-22  Pull Request 54 (moosbewohner): ESP32-Konfiguration ueber WLAN (M06 1.15, M08 1.29, M42 1.05, headless_dyn_config 1.02, MLLDynConfig.h 1.04, LEDs_AutoProg.ino, test_dyn_config_wlan 1.05); Warnhinweise aus 4.68/4.70 entfernt (web_form_options 1.46)
-#   4.72  2026-11-22  Dialog Datei bereit: Knopf Speichern unter ... wird ausgeblendet, wenn der Browser keinen Speichern-Dialog bietet (kein https/localhost oder kein Edge/Chrome), mit Hinweis
-#   4.73  2026-11-22  Anwender-Wunsch: Meldung des Programms und Verbindungsstatus in einer eigenen Zeile unter der Kopfzeile (die Knoepfe Mit Lichtmaschine verbinden, Vollbild, Beenden bleiben stehen); Tabelle faerben: Farbfelder zeigen die Farbe (web_dialogs 1.12); Textfehler: Sound-Datei, Programm Einstellungen, Standardschrift
-#   4.74  2026-11-22  Kopfzeile: Verbindungsstatus wieder direkt neben dem Knopf Mit Lichtmaschine verbinden, Meldung des Programms in der Menuezeile neben Zwischengespeichert (keine eigene Zeile mehr)
-#   4.75  2026-11-22  Pull Request 55 (moosbewohner): dunkles Farbschema mit helleren, abgestuften Flaechen (web_layout 1.21, nur CSS)
-#   4.76  2026-11-22  Issue 37: Port-Auswahl: nach dem Wechsel des Boards ueber Andere Typen aendern sich Bild, Text und roter Hinweis (web_form_comport 1.09)
-#   4.77  2026-11-22  Issue 34: Dialoge und Menues fest am Fenster (CSS); Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ (M06_Write_Header 1.16)
-#   4.78  2026-11-22  Issue 45: Simulator: Fensterlage -32000 (minimiertes Fenster) wird nicht mehr gespeichert, ungueltige Lage wird beim Oeffnen zurueckgesetzt (M39_Simulator 1.12)
-#   4.79  2026-11-23  ESP32: wahlweise DHCP oder statische IP-Adresse (Reiter OTA: IP-Adresse, Gateway, Subnetzmaske, DNS); Firmware muss einmal neu uebertragen werden (web_esp32_ota 1.07, headless_esp32_ota 1.12, M08_ARDUINO 1.30, ESP32Extensions.h, Web_Languages.csv)
-#   4.80  2026-11-23  Mini-Farbtest (F3): Blinken Ein/Aus funktioniert wieder (web_colorcheck 1.11)
-#   4.81  2026-11-23  Mini-Farbtest (F3) gilt fuer alle Zeilen mit LED-Nummer (LED suchen mit Blinken, ohne Speichern); nur bei ConstRGB mit festen Zahlen werden die Farben gelesen und beim OK ersetzt
-#   4.82  2026-11-23  Sicherheit Mini-Farbtest (F3) ausser ConstRGB: beim Oeffnen wird nichts an die Lichtmaschine gesendet (kein Direktmodus, keine Farbe), erst Blinken oder eine Farbaenderung gibt das Senden frei (web_colorcheck 1.12)
-#   4.83  2026-11-23  Mini-Farbtest (F3 und Kontextmenue) auch in der Grafik-Ansicht (Ketten und Anlage): gleiches Verhalten wie in der Tabelle, ConstRGB liest und ersetzt die Farben, jede andere Zeile mit LED-Nummer testet die LED ohne zu senden beim Oeffnen und ohne zu speichern (mll_graph.js 1.17, web_graph.py 1.17)
-#   4.84  2026-11-23  Anzeige springt beim Zeile einfuegen nicht mehr: Ankerzeile (erste sichtbare Zeile) wird auch beim Druck auf Knoepfe ausserhalb der Tabelle und nach jedem Bildlauf gemeldet, nach Einfuegen/Loeschen wird sie nach 0,3 s noch einmal gesetzt
-#   4.85  2026-11-23  Nach Zeile einfuegen (Werkzeugleiste) ist die eingefuegte Zeile markiert (aktuelle Zeile)
-#   4.86  2026-11-23  Nach Zeilen loeschen (Werkzeugleiste) ist die Zeile an der Stelle der geloeschten Zeile markiert (mehrfaches Loeschen)
-#   4.87  2026-11-23  Nach Zeilen duplizieren (Werkzeugleiste) ist die erste duplizierte Zeile markiert
-#   4.88  2026-11-23  Nach Zeilen verschieben sind die verschobenen Zeilen markiert
-#   4.89  2026-11-23  Datenuebertragung zwischen PCs (Pull Request 57 von moosbewohner): Menue Einstellungen -> Datenuebertragung, Tabellen oder ausgewaehlte Zeilen im lokalen Netz uebernehmen, Quellfreigabe nach jedem Start aus (web_table_sync 1.08, headless_table_sync 1.03)
-#   4.90  2026-11-23  Issues 58-60: (60) Knoepfe Vorgang abbrechen/Schliessen flackerten: busy als Zaehler, Ende des Vorgangs erst nach 1,5 s gemeldet (web_log 1.12); (59) automatische Verbindung nimmt den Anschluss und den Typ des aktiven Blatts, beim Blattwechsel wird die Verbindung bei anderem Anschluss neu aufgebaut; (58) Firmware installieren (Pico) fragt den Pico-Anschluss selbst (web_form_options 1.47)
-#   4.91  2026-11-23  Issue 59 Nachbesserung: Verbinden (Knopf, Menue, Trennen und neu verbinden) nimmt den Anschluss des aktiven Blatts (web_serial 1.14); Blattwechsel passt die Verbindung auch ohne automatische Verbindung an und protokolliert die Entscheidung; Optionen (Board wechseln) lassen den aktiven Reiter stehen
-#   4.92  2026-11-23  Blattwechsel baut auch die WLAN-Verbindung (ESP32) des neuen Blatts auf und wechselt zwischen WLAN und USB; bei nicht erreichbarem WLAN-Ziel wird der USB-Anschluss des Blatts versucht
-#   4.93  2026-11-23  Datenuebertragung (Pull Request 57, neuer Commit): falscher Verbindungscode wird als verstaendliche Meldung angezeigt statt HTTP 403 (headless_table_sync 1.04)
-#   4.94  2026-11-23  ESP32-Upload (Pull Request 54, neue Commits): firmware.bin und partitions.bin kommen aus dem von PlatformIO berechneten Build-Verzeichnis (auch externes build_dir/workspace_dir), klare Meldung wenn sie fehlen (headless_esp32_ota 1.13, test_esp32_build_directory 1.00, Web_Languages.csv)
-#   4.95  2026-11-23  ESP32 feste IP (Meldung PeterVT11): Minimale Firmware bekommt die feste IP-Adresse (blieb bei DHCP), vorhandener USB-Anschluss wird geprueft (ESP32-Setup und Minimale Firmware), Adresse dieses Rechners als Ziel wird abgelehnt (web_esp32_ota 1.08, M07 1.14, M08 1.31, Web_Languages.csv)
-#   4.96  2026-11-24  PGF-Datei mit mehreren Tabellenblaettern laden: Knopf 'Ja, alle' bei der Frage 'Soll die Seite ... importiert werden?' (web_dialogs 1.13, M18_Save_Load 1.06, Web_Languages.csv)
-#   4.97  2026-11-24  ESP32-Absturzschleife 'lfs_fs_grow_ assert failed' (altes Dateisystem im Flash): Nach dem vollstaendigen USB-Upload wird die Dateisystem-Partition geloescht (headless_esp32_ota 1.14, M08_ARDUINO 1.32, Web_Languages.csv)
-#   4.98  2026-11-24  git fehlt auf einem frisch eingerichteten Rechner: install_windows.bat und install_mac.command installieren git mit; das Programm bietet git beim Uebersetzen fuer ESP32 und Pico selbst an (M08.Ensure_Git)
-#   4.99  2026-11-24  Pull Request 61 von Juergen (Identify): Im Dialog Auswahl des COM Ports blinken bei ESP32 und Pico die drei LEDs auf der Hauptplatine der gewaehlten Zentrale (Firmware MLLIdentify.h, Konfigurationsformat 7, Pico-Erkennung nach dem Neustart); Zusammenfuehrung mit 4.94 bis 4.98 (M08_ARDUINO 1.34)
-#   5.00  2026-11-24  Pull Request 63 von Juergen (Issue 62): Beim Start werden auch physisch angeschlossene, nicht mehr konfigurierte LEDs ausgeschaltet (showColor mit MLL_CLEAR_LED_CNT schwarzen Pixeln je Controller; M06_Write_Header_SW 1.12, PicoFastLED.h, FastLEDStub.h)
-#   5.01  2026-11-24  Issue 68 (Juergen): Startwert 1 schaltet alle Ein/Aus-Tasten derselben Adresse ein, nicht nur die der Zeile mit dem Startwert (M20_PageEvents_a_Functions 1.14)
-#   5.02  2026-11-24  Pull Request 39 von Juergen (Issue 35), nur der Auswahldialog: Board und USB Port erkennen fragt bei mehreren gefundenen Board-Typen nach dem gewuenschten Typ (web_form_options 1.48)
-#   5.03  2026-11-24  Pull Request 66 von Juergen (Issue 64): Die Programmversion gehoert zur Firmware-Signatur (ESP32/Pico mit schnellem Konfigurationstransfer): nach jedem Softwareupdate wird einmal die ganze Firmware geflasht (M42_Dyn_Config 1.07)
-#   5.04  2026-11-24  Parameterformular der Makros: Schieberegler mit Zahlenfeld und Tasten minus/plus bei Zahlenwerten, Felder Min/Sek/ms bei Zeitwerten, HSV-Farbwert mit Farbverlauf und Farbfeld (web_form_other 1.08)
-#   5.05  2026-11-24  Parameterformular: Zahlenfelder mit fester Breite wie die ms-Felder, LED Channel als Zahlenfeld mit minus/plus, Mausrad aendert den Wert (web_form_other 1.09)
-#   5.06  2026-11-24  Parameterformular: LED Kanal Auswahl als farbige Tasten (web_form_other 1.10)
-#   5.07  2026-11-24  House-Formular (House, GasLights): Regler, Zahlenfelder mit minus/plus und Mausrad, LED Kanal als Zahlenfeld (web_form_house 1.08)
-#   5.08  2026-11-24  Name MobaLedLib Studio: Titel der Kopfzeile und Tabtitel des Browsers 'MobaLedLib Studio', das Versionsfeld zeigt nur die Version ohne 'webMobaLedLib' (interne Namen wie Anmeldung, Ordner, Firewallregel unveraendert)
-#   5.09  2026-11-24  Anzeigename MobaLedLib Studio in der ganzen Oberflaeche (Web_Languages.csv in allen Sprachen, Meldungen, Update-Fenster, Installation und Reparatur, Dokumente und Wiki); technische Namen (Dateien, Datenordner, Symbole, Anmeldename, Regelnamen) unveraendert (web_dialogs 1.14, web_form_options 1.49, web_tabs 1.36, repair 1.05)
-#   5.10  2026-11-24  Desktop-Symbole heissen MobaLedLib Studio (Installationsskripte fuer Windows, Linux, macOS und Raspberry Pi legen sie neu an und entfernen die Symbole mit den frueheren Namen); Hinweistext von HSVColor nennt die Rainbow-Werte (Par_Description.csv); Text zur Firewall-Regel nennt den echten Regelnamen (web_access 1.14)
-#   5.11  2026-11-24  Rueckmeldung niederlaendischer Tester (4.98): Menue Einstellungen zeigt Uitbreidingen statt Erweiterungen; Hinweise (Tooltips) in den Einstellungsfenstern werden uebersetzt, 12 fehlende Hinweistexte uebersetzt (web_params 1.18, Web_Languages.csv)
-#   5.12  2026-11-24  Wiki-Namensraum anleitungen:mobaledlibstudio: Hilfe -> Hilfe oeffnen, Hilfe-Knoepfe (OTA, Servo-Animation, Timeline Editor) und alle Wiki-Seiten verweisen auf den neuen Namensraum (M20 1.15, web_esp32_ota 1.09, web_form_servoanim 1.05, web_pattgen 1.25)
-#   5.13  2026-11-25  Windows: Setup uebertragen oeffnete 5-6 mal kurz schwarze Konsolenfenster (Unterprozesse von pio, esptool, git ohne CREATE_NO_WINDOW); alle Popen-Aufrufe ohne eigene creationflags laufen jetzt ohne Fenster (_hide_console_windows)
-#   5.14  2026-11-25  Issue 60 (Rueckmeldung zu 5.12): Knoepfe Vorgang abbrechen und Schliessen im Protokoll-Fenster flackerten beim Setup uebertragen weiter; Entprellung zurueckgesetzt bei neuem Lauf, Vorgang gilt als laufend, solange in den letzten 3 s Ausgabe kam (web_log 1.13)
-#   5.15  2026-11-25  Pico: Kompilierfehler 'CLEDController has no member named showColor', wenn die PicoFastLED.h der Bibliothek aelter ist (ohne showColor): der erzeugte Header benutzt dann clearLeds(256) (M06_Write_Header_SW 1.13); PicoFastLED.h meldet showColor mit MLL_HAS_SHOWCOLOR
-#   5.16  2026-11-25  Pico-Kompilierfehler showColor, eigentliche Ursache: bei file:// (Windows ohne Verknuepfungen) benutzt PlatformIO eine alte Kopie der Bibliothek in .pio/libdeps; sie wird geloescht, wenn die src-Dateien abweichen (M08_ARDUINO 1.35, Refresh_Lib_Copy)
-#   5.17  2026-11-25  Pull Request 71 von Juergen (Issue 70): Pico: neuer COM Port nach dem Hochladen wird ins Blatt eingetragen, wait_for_port findet den Pico ueber Seriennummer oder Location, Suche nach dem Upload 10 s, Fehler ~MLLERR ohne Text und Abbruch bei ungeeigneter Firmware, ESP32Extensions.h nur fuer ESP32 (M08 1.36, M42 1.11, headless_dyn_config 1.06)
-#   5.18  2026-11-25  Pull Request 39 (Juergen), Tooltip-Texte: Hinweis zum Knopf Board und USB Port erkennen nennt Nano, ESP32, Pico und die Auswahl bei mehreren Modellen (web_form_options 1.50, Web_Languages.csv 2 Zeilen); Umbau der Boardliste bleibt aus
-#   5.19  2026-11-25  Forum PeterVT11, Parameterformular der PushButton-Makros: 'Zielvariable' ohne die 1 (nur eine Zielvariable), 0/1-Flags als Ein/Aus-Schalter, Farben (RGB) als Textfeld mit Taste 'Farbe waehlen' (Mini-Farbtest) und Farbfeld (web_form_other 1.11)
-#   5.20  2026-11-25  Forum/Test Harold, Parameterformular: eine leere oder ungueltige Eingabe (zum Beispiel keine Zielvariable) wurde trotz Fehlermeldung uebernommen, jetzt erscheint der Dialog wieder (Userform_Other 1.04); die Meldung nennt die Bezeichnung des Feldes statt DstVar1 (web_form_other 1.12)
-#   5.21  2026-11-25  Mini-Farbtest im Parameterformular (Farbe waehlen): LED-Nummer 0 / Kanal 0 voreingestellt, Farbaenderungen gehen nur an die Heartbeat-LED (web_form_other 1.13)
-#   5.22  2026-11-25  Tooltip der Zielvariable (nur eine Zielvariable): erklaert, dass der Name fuer Zustand 0 eingegeben wird (Test0) und die weiteren Zustaende Test1, Test2 ... heissen (web_form_other 1.14)
-#   5.23  2026-11-25  Startseite fuer Einsteiger (web_startpage 1.00, web_tabs 1.37): Auswahl der Zentrale und der Lichtmaschine (auch automatisch erkennen), Anleitung Setup uebertragen und Dialog Wizard, Knopf Anfangen (andere Zentralen-Tabellen ausblenden, Board einstellen, Startprogramm aus Startprogramme/ laden), Einstellung ShowStartPage, Hinweis zum Anfaenger Modus
-#   5.24  2026-11-25  Startseite: Fehler 'unsupported format character' nach Auswahl von Zentrale und Lichtmaschine behoben (web_startpage 1.01)
-#   5.25  2026-11-25  Der geschuetzte Begriff LocoNet wird in der Oberflaeche nicht mehr benutzt: Startseite zeigt LNet-Zentrale (web_startpage 1.02, Web_Languages.csv)
-#   5.26  2026-11-25  Logic: Parameterformular mit Baukasten fuer Bedingungen (UND-Gruppen mit ODER, 'nicht', Auswahl der Variablen der Tabelle, Klartext-Vorschau, Pruefung) statt Texteingabe; kuerzere Beschreibung; wiederverwendbarer Baustein web_logic_builder 1.00 (web_form_other 1.15, Web_Languages.csv)
-#   5.27  2026-11-25  Logic-Dialog: Fehler 'Der Parameter Name On_Min wurde nicht im Sheet Par_Description gefunden' behoben, die Variablen der Tabelle werden ohne Fehlerdialog gelesen (web_form_other 1.16)
-#   5.28  2026-11-25  Logic-Baukasten: Eingangsvariablen SwitchA#, SwitchB#, SwitchD# in der Auswahl (web_logic_builder 1.01, Web_Languages.csv)
-#   5.29  2026-11-25  Logic-Baukasten: Auswahl der Eingaenge in Gruppen (Eingang dieser Zeile, Variable der Tabelle, Schalter A bis D mit Nummernfeld, Eigener Name), SwitchC aufgenommen (web_logic_builder 1.02, Web_Languages.csv)
-#   5.30  2026-11-26  Hardware Optionen (Juergen, Pull Request 72, dort als 5.26 gefuehrt, Zeilen '# v5.26'): Reiter Lichtmaschine zeigt Hardware, Knopf Erkennen und Einstellungen des Blattes (Protokoll, Board-Variante, Schnelles Update je Blatt, Lichtsensor und Schaltzustaende als Makrozeilen, Anzeige auf dem Display); Dialog Erkennen mit Liste der Geraete (Classic/Pro/Pico, offline, unbekannte Ports); Texte Geraet/Lichtmaschine statt Arduino/Board (Menuepunkt Geraet wechseln) ; Anzeige auf dem Display: WLAN-Anzeigen nur mit WLAN; Geraeteauswahl ohne Einleitungssatz und Statuszeile (Anschlussname nur in der Liste), Liste doppelt so hoch; Bild der Hardware 50 % groesser; Protokollauswahl nach der Tabelle Platform_Parameters; Geraeteauswahl: Dialog oeffnet sofort, Typ und Version im Hintergrund (ESP32, Pico, Nano per #?, Servo und andere Geraete per ~MLLINFO), blockierte Ports, Bootloader des Nano, Pfeiltasten; ESP32: Displaytyp (OLED_TYP); Autoconnect nach Aenderung des COM Ports (web_form_comport 1.43, web_form_options 1.74, headless_sheet_settings 1.00, M42_Dyn_Config 1.12, M06_Write_Header 1.20, M06_Write_Header_SW 1.14, M07_COM_Port_New 1.24, M07_COM_Port 1.16, web_serial 1.18, web_esp32_ota 1.10, web_z21 1.06, web_form_ledcoloranim 1.01, web_form_servoanim 1.06, web_form_exchange 1.04, M06_Write_MLLConfig 1.01, M55_PWM_Data_Send 1.01, Web_Languages.csv, PA_Languages.csv)
-#   5.31  2026-11-26  Tabelle bedienen wie in Excel (Juergen, Pull Request 73, dort als 5.27, Zeilen '# v5.27'): Wurde die Eingabe in einer Zelle durch Tippen begonnen, beenden die Pfeiltasten (hoch, runter, links, rechts) die Eingabe und wechseln in die Nachbarzelle; nach F2, Doppelklick oder Enter bleibt der Cursor im Text; Doppelklick auf Name und Beleuchtung oeffnet standardmaessig die Makroauswahl, Umschalt + Doppelklick bearbeitet den Text (web_layout 1.22); nach dem Dialog Typ sowie nach Entf, Ausschneiden, Einfuegen, Ausfuellen, Rueckgaengig und Wiederholen bleibt der Fokus in der Zelle (web_dialogs 1.15)
-#   5.32  2026-11-26  Entf in der Tabelle: Meldung 'Es laeuft noch ein Vorgang' nach dem Loeschen unterdrueckt (zweites Entf-Ereignis kurz nach dem ersten und Tastenwiederholung werden ignoriert), Protokollzeile zur Diagnose
-#   5.33  2026-11-26  Selectrix wieder da (Juergen, Pull Request 74, dort als 5.28, Zeilen '# v5.28'): Das Protokoll eines Blatts laesst sich zwischen Selectrix und DCC/LNet/CAN wechseln. Die Spalte Bitposition wird eingefuegt oder entfernt, die Adressen werden umgerechnet (Adresse = Channel * 8 + Bitposition), Rot/Gruen werden zu Taster, die Testtasten werden neu gebaut; Rueckfrage mit Hinweis, wenn das Blatt Adressen (keine Variablen) enthaelt; beim Import einer Pgf-Datei zwischen Selectrix und anderen Blaettern gilt dieselbe Umrechnung (Bitposition 1 bis 8); Selectrix Channel 0 behaelt Typ und Testtasten (web_form_options 1.67, headless_protocol_switch 1.00, headless_sheet 1.04, M18_Save_Load 1.07, M20_PageEvents_a_Functions 1.17, Web_Languages.csv); Selectrix: der Dialog Taster/An-Aus oeffnet sich sofort nach Channel und Bitposition; Testtasten kleiner (16 Pixel) und 1 Pixel weiter oben in der Zelle; die Auswahl der Protokolle enthaelt Selectrix und folgt weiter der Tabelle Platform_Parameters (web_form_options 1.68); Selectrix prueft die Wertebereiche bei der Eingabe (Channel 0 bis 99, Bitposition 1 bis 8; M20 1.18)
-#   5.34  2026-11-26  Startseite: erst die Lichtmaschine, dann nur die Zentralen, die sie unterstuetzt (Pico und Mini nur DCC); Lichtmaschinen aus csv/Lichtmaschinen_prop.json, jedes Produkt eine Kachel (neues Produkt: nur die Liste ergaenzen); Lichtmaschine Mini eigene Kachel; Anrede Du statt Sie (web_startpage 1.03, Web_Languages.csv)
-#   5.35  2026-11-26  Lichtmaschinen-Liste berichtigt: Mini (Nano, nur DCC), Pico Zero (alle Zentralen), MoLLi (Pico, nur DCC) (web_startpage 1.04, csv/Lichtmaschinen_prop.json 1.01, Web_Languages.csv)
-#   5.36  2026-11-26  Startseite: alle Kacheln gleich gross (auch Ohne Zentrale und die letzte Lichtmaschine), Raster statt Zeilenumbruch (web_startpage 1.05)
-#   5.37  2026-11-26  Farb Test: Knopf 'Farb Test beenden' unten rechts (web_colorcheck 1.13); Set_ColTab oeffnet den Farb Test auch ohne Lichtmaschine, kein Anschluss noetig (M60_CheckColors 1.01); Parameterformular: Flags (OptCtrPar, CtrMode, RandMode) als aufklappbare Hakenliste (web_form_other 1.17, Web_Languages.csv)
-#   5.38  2026-11-26  Ohne Lichtmaschine kam die Meldung 'Fehler beim Oeffnen der Verbindung' bei jedem Wechsel auf einen Reiter mit Direktmodus (Farb Test, Servo Test, Sound Test): das automatische Verbinden beim Reiterwechsel scheitert jetzt nur einmal mit Meldung, danach wird nicht mehr versucht, bis eine Verbindung besteht oder der Anwender selbst verbindet (Menue, Testtasten)
-#   5.39  2026-11-26  Makro Button (und alle Makros, deren Zelle in Lib_Macros einen Kommentar hat): Fehler 'Der Parameter Name Val1§Duration 0 not possible wurde nicht im Sheet Par_Description gefunden' behoben, der Kommentar der Zelle (Text nach dem §) gehoert nicht zum Makro (M09_Select_Macro 1.01, M06_Write_Header_SW 1.15, web_form_other 1.18, web_macro_tree 1.13)
-#   5.40  2026-11-26  Offizielles Release MobaLedLib 3.6.0 uebernommen: Lib_Version_Nr 3.6.0 ohne Zusatz (M02_Public 1.06), platformio.ini nennt die Bibliothek mit dieser Version (M08_ARDUINO 1.37), library.properties 3.6.0, neue Excel-Arbeitsmappe csv/Prog_Generator_MobaLedLib.xlsm, neues Beispiel Prog_Generator_Examples/AddressLearn.MLL_pgf
-#   5.41  2026-11-26  Bibliothek MobaLedLib 3.6.0 verglichen (Harold): README.md der Bibliothek uebernommen (libraries/MobaLedLib/README.md); PicoFastLED.h bleibt (unsere Fassung ist neuer), alle anderen Dateien gleich
-#   5.42  2026-11-26  Startseite: Pico Zero unterstuetzt nur DCC (Selectrix, LNet und CAN sind auf der Hardware nicht vorhanden) (web_startpage 1.06, csv/Lichtmaschinen_prop.json 1.02)
-#   5.43  2026-11-26  Startseite: eigene Bilder fuer Lichtmaschine Mini und MoLLi (images/Mini_image.png, images/MoLLi_image.png; web_startpage 1.07, csv/Lichtmaschinen_prop.json 1.03)
-#   5.44  2026-11-26  Jürgen Winkler, Pull Request 74, weiterer Commit (dort V5.26): Geraeteauswahl zeigt bei Pico-Geraeten die Seriennummer hinter der Bezeichnung (web_form_comport 1.44)
-#   5.45  2026-11-26  Fehler behoben: die Einstellung Startseite beim Programmstart anzeigen stand unter Spezial statt unter Allgemein (web_params 1.19)
-#   5.46  2026-11-26  Juergen Winkler, Pull Request 76 (dort V5.42): Verbindung: Statusmeldung neben dem Knopf zeigt Typ und Anschluss (Nicht verbunden - Pro/COM3, Verbunden mit Pro/COM3 - EFFECT Mode); eine negative Zahl im Anschluss der Lichtmaschine des Blatts ist ein Hinweis fuer den Auto-Reconnect (zuerst dieser Anschluss, am Start und nach dem Wiederherstellen, keine Suche ueber alle Anschluesse); der Knopf Mit Lichtmaschine verbinden heisst mit Verbindung Trennen (Menue: Trennen); nach Wiederherstellen eines zwischengespeicherten Stands passt sich die Verbindung an Typ und Anschluss des Blatts an; Strg+C beendet ohne Fehlermeldung; eine Verbindung pro Geraet: gemeinsame Anschluss-Sperre fuer Verbinden, Abfragen der Geraeteauswahl und Erkennung, eine offene Verbindung zum selben Anschluss oder ESP32 wird wiederverwendet (web_serial 1.20, M07_COM_Port_New 1.25, M07_COM_Port 1.17, KI_ENTWICKLUNG_Prompt 1.02, test_single_connection.py)
-#   5.47  2026-11-26  Fehler behoben: Upload ohne Anschluss in der Tabelle brach mit "module 'vb2py.logger' has no attribute 'warning'" ab (M07_COM_Port 1.18: logger nach den Importen neu gesetzt)
-#   5.48  2026-11-26  Fehler behoben (Harold): steht im Anschluss der Tabelle -7 (von Excel gesetzt, Hinweis fuer den Auto-Reconnect), kam beim Setup uebertragen 'Es ist kein PICO an COM Port COM-7 angeschlossen'; jetzt gilt eine Zahl <= 0 als kein Anschluss und es wird der Anschluss der aktiven Verbindung benutzt (F00_mainbuttons 1.03, M07_COM_Port 1.19)
-#   5.49  2026-11-26  Issue 75 (Juergen): neues Menue Werkzeuge mit Datenuebertragung (vorher Einstellungen), Firmware installieren, ESP32-Firmware ueber WLAN hochladen und Wartung (Entwicklungsumgebung und Update, vorher Reiter der Hardware Optionen); im Anfaenger Modus ausgeblendet (web_form_options 1.75)
-#   5.50  2026-11-26  Anschluss im Blatt als negative Zahl (-3 = Hinweis, das Geraet war an COM3): Autoconnect traegt den gefundenen Anschluss ins Blatt ein (_store_hint_port); Setup uebertragen und Hochladen pruefen den Hinweis (M07_COM_Port 1.20: Resolve_Port_Hint), klappt das nicht, oeffnet sich der Dialog Board und USB Port erkennen
-#   5.50  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen, kopieren und verschieben (auch als Ziel) geschuetzt (XLA_Application 1.25; Hinweis in run_command)
-#   5.51  2026-11-26  Gesammelte Wuensche: Haus-Dialog: LED Kanal oben, Haken Individuelle Zeiten ueber den Zeit-Reglern (web_form_house); Servo-Hilfetext 'Programm Servo Einstellungen' (xlsm, csv); neue Einstellung LedChannelEditable: Spalte LED/Sound Kanal von Hand aenderbar (web_tabs 1.38, webmobaledlib)
-#   5.52  2026-11-26  Fehler 5.51: Nach dem Aendern des LED/Sound Kanals in der Tabelle (auch Ausfuellen, Einfuegen, Rueckgaengig) werden die Start LedNr jetzt immer neu berechnet (recalc_led_start nach dem Schreiben)
-#   5.53  2026-11-26  Pull Request 78 (moosbewohner): Datenuebertragung: Quelladresse ohne http:// und getrenntes Portfeld, Verbindungscode ab sechs Zeichen (web_table_sync 1.10)
-#   5.54  2026-11-26  Pull Request 80 (Jueff, dort V5.50): Anschluss im Blatt als negative Zahl (-3 = Hinweis, das Geraet war an COM3): Autoconnect traegt den gefundenen Anschluss ins Blatt ein (_store_hint_port); Setup uebertragen und Hochladen pruefen den Hinweis (M07_COM_Port 1.20: Resolve_Port_Hint), klappt das nicht, oeffnet sich der Dialog Board und USB Port erkennen
-#   5.55  2026-11-27  Umbenennung LED-Kanal -> LM-Ausgang (Lichtmaschine Ausgang; Spalte im Blatt und Servo-/Soundtest: LM-Anschluss; Haus-Dialog: LM-Ausgang, Anzahl RGB-LEDs, Anzahl Räume; Parameterformular, Tooltip, Meldungen, Einstellung 'Spalte LM-Anschluss in der Tabelle änderbar'); LED-Kette unverändert; neues Makro: LM-Ausgang der nächsten Zeile darüber voreingestellt (M09_Select_Macro 1.02, M09_Language 1.08, web_form_house 1.10, web_form_other 1.19, web_house_tips 1.01, web_servotest 2.09, web_servotest2 1.04, web_soundtest 1.04, web_table_sync 1.11, web_tabs 1.39, headless_table_sync 1.05, Web_Languages.csv)
-#   5.56  2026-11-27  LM-Anschluss heisst einheitlich LM-Ausgang (Spalte, Servo-/DM-Servo-/Soundtest, Einstellung; M09_Language 1.09, web_servotest 2.10, web_servotest2 1.05, web_soundtest 1.05, web_tabs 1.40, Web_Languages.csv)
-#   5.57  2026-11-27  Makro-Dialog: Feld LM-Ausgang breiter (Beschriftung nicht mehr abgeschnitten) und mit Tooltip 'Nummer des Lichtmaschinen Ausgangs' (web_form_other 1.20, Web_Languages.csv)
-#   5.58  2026-11-27  Servo- und LED-Farb-Animations-Dialog: Feld Anschluss-Kanal heisst LM-Ausgang mit Tooltip; Parameterformular: LED Kanal Auswahl heisst LED RGB-Anschluss Auswahl; Wiki Begriffe: LM-Ausgang, LED RGB-Anschluss (web_form_servoanim 1.07, web_form_ledcoloranim 1.02, web_form_other 1.21, Web_Languages.csv)
-#   5.59  2026-11-27  Pull Request 82 (Jueff, dort V5.51 bis V5.69): Serieller Monitor (Verbindungsknopf, EFFECT oder DIRECT Mode, Verbindungsverlust mit automatischem Neuverbinden, Verlassen des Monitors stellt die Verbindung auf das Blatt um), Setup uebertragen mit schnellem Upload ueber die offene Verbindung, Plattformen und Protokolle (csv/Lichtmaschinen_prop.json: devices, platforms, protocols), LNet-Lizenz je Blatt, Selectrix-Pruefung, Firmware-Auswahl nach Plattform, ESP32: keine Mainboard_LED-Defines in der Kopfdatei, Doppelklick-Schalter, Sync_Toggle_Buttons_by_Address. Zeilen im Code behalten die Marker # v5.51 bis # v5.69 des PR; die Dateien web_params (Stand 5.51) und web_tabs sind zusammengefuehrt
-#   5.60  2026-11-27  Pull Request 83 (Jueff, dort Identify 1.04): ESP32: das Makro Mainboard_LED(n, InCh) schaltet die drei Status LEDs der Hauptplatine ueber MllStatusLedSet() (wie das Identify Blinken); keine Pins mehr (LEDs_AutoProg.ino, Zeilen mit '// v1.04'; nicht kompiliert, nicht am Board getestet)
-#   5.61  2026-11-28  Verbinden: Fehlermeldung unterscheidet keine Antwort, unlesbare Zeichen und andere Antwort; Knopfname 'Zum Arduino schicken'; Hinweis Uno/Nano neu (web_serial 1.32, Web_Languages.csv)
-#   5.62  2026-11-27  Farben und Cursor im Log-Fenster (Kompilieren und Hochladen): PlatformIO schreibt mit PLATFORMIO_FORCE_ANSI Farben und Fortschrittsanzeigen, das Fenster wertet sie aus (web_ansi 1.00, web_log 1.16, Prog_Generator 1.11, headless_esp32_ota 1.15; REQUIRED_FILES ergaenzt). Nicht am Board und nicht im Browser getestet
-#   5.63  2026-11-27  Blattwechsel (sync_connection_to_sheet): hat das Blatt keine eigene Verbindung und gehoert die offene Verbindung zu einer anderen Lichtmaschine (Typ aus der Startmeldung), wird sie getrennt; ist das Geraet des Blatts nicht erreichbar (Anschluss fehlt, WLAN-Ziel antwortet nicht, Hinweis-Anschluss mit anderem Typ), bleibt keine Verbindung zum bisherigen Geraet stehen (Meldung); meldet sich am eingestellten Anschluss ein anderer Typ als im Blatt, kommt eine Warnung. Zeilen mit '# v5.61'
-#   5.64  2026-11-27  Jürgen Winkler: Makrotext direkt bearbeiten: Makros der Extensions (zum Beispiel EX.IRReceiverNEC(23, 0, 2)) wurden als ungueltig abgewiesen (Name mit Punkt); jetzt werden Anzahl und Werte der Argumente wie im Extension-Dialog nach Typ, Min und Max der Metadaten der Extension geprueft (headless_macro_edit 1.02); im Dialog Ungueltiger Makrotext loest Return Aenderung pruefen aus, der Cursor steht beim Oeffnen im Makrotext. Zeilen mit '# v5.61'
-#   5.65  2026-11-28  Pull Request 88 (Jueff, dort V5.61 bis V5.70): 5.61: Hardware Optionen: die Lichtmaschine wird wieder gewaehlt (Menue aus devices der Lichtmaschinen_prop.json, gruppiert nach Plattform, Haupttyp aus board: Classic, Uno, Pro, Pico; die USB-Kennung bestimmt Uno/Nano, Original/Clone nicht sicher); anderer Haupttyp setzt den COM Port zurueck und fragt nach der Suche; die Geraeteauswahl zeigt nur Geraete des eingestellten Typs (web_form_options 1.80, web_form_comport 1.52) | 5.62: Erkennung der Plattform eines Anschlusses aus den USB-Daten nach den Regeln detectionRules in csv/Lichtmaschinen_prop.json (neu: headless/headless_usb_detect.py) statt fester Regeln in M07_COM_Port 1.21, web_serial 1.32, web_form_comport 1.52 | 5.63: Hardware Optionen: ohne im Blatt gespeicherte Lichtmaschine zeigt das Menue die Vorgabe der Plattform (platforms.defaultDevice in csv/Lichtmaschinen_prop.json 1.09: ATMega Classic, ESP32 Pro, Raspberry Pico Pico Zero; web_form_options 1.81, web_startpage 1.14) | 5.64: Geraeteauswahl bei Lichtmaschine Pico: die Gruppe 'Andere MobaLedLib Geraete' (nicht waehlbar) erscheint wieder (web_form_comport 1.53); Hardware Optionen: 'Gerät:' statt 'Hardware:', 'keine Schnittstelle gewählt' statt 'kein Port gewählt' (web_form_options 1.82) | 5.65: Menue der Lichtmaschine: Reihenfolge nach sortPriority (devices und platforms in csv/Lichtmaschinen_prop.json 1.10; hoechste Zahl zuerst, sonst nach Namen; ESP32 50, Pico 40, ATMega 30; web_form_options 1.83, web_startpage 1.15) | 5.66: Geraeteauswahl bei Lichtmaschine Pico: andere MobaLedLib Geraete sind waehlbar, OK fragt mit einer Sicherheitsabfrage nach (Vorgabe Nein) (web_form_comport 1.54) | 5.67: Hardware Optionen: Bild und Protokolle folgen der gewaehlten Lichtmaschine (devices.image, devices.protocols); feste Bildflaeche, Bild eingepasst, ohne Bild leere Flaeche (web_form_options 1.84) | 5.68: Geraeteauswahl: Bild der Lichtmaschine des Blattes (bei Uno vorher das Bild der Classic), ohne Bild leere Flaeche, Bildflaeche immer gleich gross (web_form_comport 1.55, web_form_options 1.85) | 5.69: Lichtmaschine ohne Protokoll (Mini, devices.protocols leer): keine Protokollauswahl, kein DCC/Selectrix/LNet Arduino; Knopf 'Suchen' (statt 'Erkennen') rechts in der Gerätezeile (web_form_options 1.87, web_startpage 1.16, Lichtmaschinen_prop.json 1.11) | 5.70: devices.detect verweist auf Regel-Sets in detectionRules (headless_usb_detect 1.02; Geraeteauswahl beim Uno mit den Uno-Regeln, web_form_comport 1.56, web_form_options 1.88; Startseite web_startpage 1.17); Menue Werkzeuge: Liste der USB Geraete (neu: _web/web_usb_list.py)
-#   5.66  2026-11-30  Pull Request 89 (Jueff, dort 5.66 bis 5.71 und 5.84): LM-Ausgang als Auswahl, Geraeteauswahl beim Verbinden, Servo Einstellungen (Regler, Anschluss, Tasten gedrueckt halten), Servo Test sendet wie Excel; Einzelheiten je Version: 5.66: LM-Ausgang in Servo Test, DM Servo Test und Sound Test ist eine Auswahlliste mit den Ausgaengen aus der Startmeldung der Lichtmaschine | 5.67: Verbinden (Knopf Mit Lichtmaschine verbinden, Menue, automatisch beim Reiter Servo/Sound/Farb Test) und der Anschluss fehlt am Rechner | 5.68: Servo Einstellungen: Regler fluessig wie DM Servo: nur die neueste Position wird gesendet, sobald die Sendewarteschlange leer ist (kei | 5.69: Servo Einstellungen: Pfeil hoch bei Anschluss 2 geht zur naechsten LED Nummer mit Anschluss 0, Pfeil runter bei Anschluss 0 zur vorige | 5.70: Servo Einstellungen: nach dem Weiterschalten (5.69) blieb im Feld Anschluss 3 oder -1 stehen; NiceGUI sendet bei ui.number (LOOPBACK = | 5.71: Servo Einstellungen: Tasten < und > neben dem Regler gedrueckt halten laesst die Position weiterlaufen, bis losgelassen wird oder der  | 5.84: Servo Test (Tester-Meldungen, Log ESP32 mit 344 LEDs): Servo-Nachrichten wie im Excel-Dialog ohne Pause je Zeichen (Nano: zweimal, dan
-#   5.67  2026-11-30  Pull Request 90 (Jueff, dort 5.66): Makroauswahl: ein Doppelklick auf ein Makro uebernimmt es wie Ok (web_macro_tree 1.14: no-selection-unset, der zweite Klick wählte den Knoten wieder ab; der Doppelklick wirkt auch auf nicht gewaehlte Knoten und markiert keinen Text; feste Hoehe von Beschreibung und Makrotext, der Dialog waechst bei der Auswahl nicht mehr; Luecke zwischen zwei Zeilen gehoert der naechsten Zeile, kein Knoten in der Naehe: nichts uebernehmen)
-#   5.68  2026-11-30  Pull Request 91 (Jueff, dort 5.66): Beenden: Alle anderen verbundenen Browser bekommen eine Meldung (Programm beendet, Hinweis zum Speichern, Knopf Neu verbinden) und verbinden sich nicht mehr selbst neu (_web/web_shutdown_notice 1.00; gilt auch fuer Raspberry Pi herunterfahren und neu starten). Nicht in echten Browsern geprueft | Strg+C beendet den Server: die anderen Browser bekommen dieselbe Meldung (web_shutdown_notice 1.02: Hook auf Server.shutdown vor dem Schliessen der Websockets, einmal je Programmlauf)
-#   5.69  2026-11-30  Update: Neustart abgesichert (Ubuntu/Firefox: Fenster 'wird neu gestartet' blieb offen): Protokoll jedes Schritts, Zeitlimit mit Hinweis 'von Hand neu starten', Abfrage mit Zeitlimit; Optionen Dialog auf dem iPad (dvh); MLL_PGF speichern mit Datum JJJJ-MM-TT, Blattname und Seiten waehlen
-#   5.70  2026-11-30  MLL_PGF speichern: Dialog Seiten waehlen erschien nicht; Seitenliste robuster, Protokoll der Seitenwahl (M18_Save_Load 1.10)
-#   5.71  2026-11-30  MLL_PGF speichern mit mehreren Seiten: Absturz nach OK behoben (M18_Save_Load 1.11)
-#   5.72  2026-11-30  MLL_PGF speichern: Seiten waehlen bot versteckte Tabellen an, jetzt nicht mehr (M18_Save_Load 1.12)
-#   5.73  2026-11-30  MLL_PGF speichern: Seiten waehlen mit Knoepfen Alle auswaehlen / Keine auswaehlen (web_dialogs 1.17)
-#   5.74  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben, Oberflaeche, Wiki und Dokumenten; Geraetenamen in csv/Lichtmaschinen_prop.json ('LichtMaschine Pro' usw.), alte Namen bleiben beim Laden gueltig
-#   5.75  2026-11-30  Issue 97 (Prio1): Makros ohne Parameter (zum Beispiel Use_DMX512) zeigen kein leeres Eingabefeld mehr; Parameterliste ohne Parameter wird uebersprungen (web_form_other.py 1.23, Userform_Other.py 1.05)
-#   5.76  2026-11-30  Pull Request 99 (Jueff, dort 5.72): Raspberry Pi Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung einmal je Programmlauf; fehlt der Treiber, steht in der platformio.ini upload_protocol = mbed und der Pico wird vor dem Hochladen in den Bootmodus versetzt (PlatformIO kopiert auf das Laufwerk RPI-RP2); das Protokoll nennt die Variante (headless_pico 1.04, M08_ARDUINO 1.45, test_pico_driver.py 1.00)
-#   5.77  2026-11-30  Pull Request 100 (Jueff, dort ohne Studio-Version): KI_ENTWICKLUNG_Prompt.md 1.06 (dort 1.05): neue Regel 11, in deutschen Texten echte Umlaute und ß, in anderen Sprachen die jeweiligen Sonderzeichen (Ausnahme: Texte in Shell-Befehlen); nur Dokument, kein Programmcode
-#   5.78  2026-11-30  Issue 94 (Zusatzwunsch): Farbregler beim HSV Farbwert zeigt eine sichtbare Markierung an der eingestellten Farbe (web_form_other 1.24)
-#   5.79  2026-11-30  Fehlermeldung eines Testers (Ubuntu, Nano, 5.71): Servo Test: Hilfetexte verdecken keine Knoepfe mehr (web_servotest 2.18); Log-Fenster: kein ValueError mehr nach dem Neuladen der Seite (web_log 1.17)
-#   5.80  2026-11-30  Pull Request 101 (Jueff, dort 5.72): RGB_Heartbeat_Color und RGB_Heartbeat_Color_Switch zeigten den falschen Farbton (255 - Farbwert, 95 = Gruen wurde Blau; Issue 94): Val0 und Val1 des Farbton-Musters waren beide Color, die Bibliothek ersetzt dann Val1 durch ~Val0; jetzt Val0 = 0 (MobaLedLib.h in Bibliothek und LEDs_AutoConfig, Define_substitutes.txt); Farbregler mit weissem Ring, auch beim Ziehen sichtbar (web_form_other 1.25, dort 1.22); test_hsv_heartbeat_color.py 1.00. Damit ist die Hauptmeldung von Issue 94 (Gruen und Blau vertauscht) geklaert; Firmware muss neu uebersetzt werden
-#   5.81  2026-11-30  Pull Request 102 (Jueff, dort 5.74): Log-Fenster (Kompilieren und Hochladen): nach dem Ende des Befehls ist Schliessen sofort aktiv und Vorgang abbrechen gesperrt (vorher bis zu 4,5 s spaeter); web_log 1.18 (dort 1.17) mit mark_finished, test_log_finished.py 1.00
-#   5.82  2026-11-30  Pull Request 103 (Jueff, dort 5.73): Wunsch Juergen: Taste F5 loest Setup uebertragen aus (wie Visual Studio), nur im Reiter Programm Generator, nicht in Eingabefeldern und Dialogen; F5 laedt die Seite nicht mehr neu (JS_HOTKEYS, on_hotkey); test_hotkey_f5.py 1.00. Nicht im Browser getestet
-#   5.83  2026-11-30  Pull Request 95 (Jueff, dort 5.72 und 5.73): Firmware fuer den Raspberry Pi Pico auswaehlen: Doppelklick auf einen Eintrag loest Installieren aus (web_form_firmware 1.07); der Knopf im Reiter Firmware Installation heisst 'Pico Firmware installieren' (web_form_options 1.92, dort 1.90); die Knoepfe im Reiter sind gleich breit (dort 1.91); test_firmware_dblclick_page.py 1.00; Web_Languages.csv
-#   5.84  2026-11-30  Pull Request 96 (Jueff, dort 5.73): Tabelle: Doppelklick auf das Makro-Symbol oeffnet gleich den Dialog des vorhandenen Makros, ohne Makroauswahl (unbekanntes oder leeres Makro: Makroauswahl, bei unbekanntem mit Hinweis); der Einfachklick oeffnet die Makroauswahl erst nach 0,2 s (ICON_CLICK_DELAY); web_macro_tree 1.15 (macro_result_for_text), test_symbol_doppelklick.py 1.00, Web_Languages.csv. Zeilen des Pull Requests mit '# v5.73'
-#   5.85  2026-11-30  Fehlermeldung Barrierefreiheit (WCAG 2.1, Kontrast): Die Primaerfarbe von NiceGUI (#5898D4) hat auf weissem Grund nur 3,1:1; jetzt #0B57A4 (7,2:1, auch fuer kleine Schrift), gesetzt mit ui.colors in build_page; Raumauswahl im Haus-Dialog: gewaehlter Raum gefuellt mit weisser Schrift, andere dunkelgrau (web_form_house 1.11). Nicht im Browser getestet
-#   5.86  2026-11-30  Haus-Dialog: Hilfetext zu Ersetzen nennt den RGB-Farbkanal statt LM-Ausgang (web_form_house 1.12, Web_Languages.csv in allen 7 Sprachen)
-#   5.87  2026-11-30  Pull Request 104 (Jueff, dort 5.85): Jürgen Winkler: Servo Test und Senden an die LichtMaschine wie im Excel 3.6.0: Servo-Nachrichten in Excel-Schreibweise ('#L1 64 0 0 1'), beim Wechsel der LED Nummer zuerst Wert 0 an die vorige LED mit 200 ms Pause; Nano zweimal mit 5 ms je Zeichen (Testtasten, DCC, Verbinden) und Servo-Nachrichten Byte fuer Byte, ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause; Sendewarteschlange hoechstens 20 wartende Nachrichten (aelteste Werte werden verworfen); Geschwindigkeit einstellen: ohne Taste abwechselnd 100 und 101, damit der Servo (Firmware readSpeed) selbst zwischen min und max pendelt Hilfetexte der Pfeiltasten beim Einstellen von Position und Geschwindigkeit (stark verlangsamen, verlangsamen, beschleunigen, stark beschleunigen; Position stark verringern ...; Information zum Halten; Web_Languages.csv) (web_serial 1.37, web_servotest 2.20, test_servo_slider 1.06). Nicht am Servo und nicht mit ESP32 oder Pico getestet
-#   5.88  2026-11-30  Pull Request 106 (Jueff, dort 5.85): Fehler 'esptool.py fehlt im PlatformIO-ESP32-Paket.' (ESP32 per USB) obwohl installiert: PlatformIO nimmt unter Windows C:\.platformio, wenn es den Ordner gibt (zum Beispiel bei Umlauten im Benutzernamen); das Programm suchte nur in ~/.platformio. Kernordner jetzt wie in PlatformIO (headless_pio_cache 1.01, headless_esp32_ota 1.16, headless_dyn_config 1.10, test_pio_core_dir.py 1.00)
-#   5.89  2026-11-30  Pull Request 105 (Jueff, dort 3.6.0-5.93): neue Bilder fuer LichtMaschine Mini und Pico Zero (images/Mini_image.png, images/PICO_image.png)
-#   5.90  2026-12-01  Fehlermeldung: Get_LEDNr_from_Set_LEDNrMacro (Makro // Set_LEDNr(15)) lieferte '15)' mit der Klammer, die Anzahl der LEDs wurde falsch berechnet (M20_PageEvents_a_Functions 1.21)
-#   5.91  2026-12-01  Fehlermeldung: Update Testversion erkannte 5.90 als 5.74 und warnte vor einer aelteren Version: die Zeile VERSION = "5.74 ..." war seit 5.75 nicht auskommentiert (nur '(entfallen)' am Zeilenende), das Update liest die erste Zeile VERSION; jetzt auskommentiert, und web_update liest die letzte (web_update 1.17)
-#   5.92  2026-12-01  Fehlermeldung: roter DCC-Knopf (Testtaste) reagierte nach dem Einschalten oder Hochladen erst beim zweiten Druck: die Testtasten senden vor dem Druck die Loslassen-Meldung '@ Adresse Richtung 00' (tb_pre_release), damit der Druck sicher als neuer Druck erkannt wird. Nicht an der Hardware getestet
-#   5.93  2026-12-02  Issue 108 (Jueff): Startseite: Kacheln nach devices.sortPriority (Pro, Classic, Pico Zero, MoLLi, Mini, Uno; csv/Lichtmaschinen_prop.json 1.14), 'Automatisch erkennen' meldet bei mehreren angeschlossenen LichtMaschinen die gefundenen Geraete statt 'keine gefunden' (web_startpage 1.19; sp_detect, _search_lichtmaschine)
-#   5.94  2026-12-02  5.92 zurueckgenommen: Vorab-Loslassen der Testtasten (tb_pre_release) entfernt. Der Fehler (roter Knopf reagiert nach Einschalten/Hochladen erst beim 2. Druck, nur mit ENABLE_STORE_STATUS) liegt in der Firmware (auch Excel 3.6.0), Korrektur durch Juergen Winkler; die Testtasten verhalten sich wieder wie in der Excel-Version
-#   5.95  2026-12-02  Issue 107 (Jueff): Importieren v. altem Prog. (Menue Datei) uebernimmt jetzt die Daten aus der Prog_Generator-Datei (.xlsm) des Excel-Programms: Hinweisfenster, Dateiauswahl, kompletter Inhalt aller Daten-Tabellenblaetter (DCC, Selectrix, CAN, LNet und Kopien), ohne Config, Sprachen, Beispiele (M17_Import_old_Data 1.04, web_form_options 1.93, Web_Languages.csv)
-#   5.96  2026-12-02  Fehlermeldung (Harold): Importieren v. altem Prog. mit vielen neuen Seiten blieb endlos haengen (Verbindung abgebrochen): Endlosschleife in M18.__Copy_and_Clear_Sheet beim Anlegen einer Seite, jetzt begrenzt (M18_Save_Load 1.13); betrifft auch das Lesen einer PGF-Datei mit neuen Seiten
-#   5.97  2026-12-02  Importieren v. altem Prog.: Fortschrittsanzeige, das Hinweisfenster nennt die Seite, die gerade uebernommen wird (web_dialogs 1.18, M17_Import_old_Data 1.05, web_form_options 1.94)
-#   5.98  2026-12-02  Importieren v. altem Prog. schneller: neue Seiten lesen die Vorlage aus dem Zwischenspeicher statt die Excel-Datei jedes Mal neu (M17_Import_old_Data 1.06)
-#   5.99  2026-12-02  Issue 107 (Jueff): Startseite fragt, ob man von der Excel-Version kommt. Von Excel umsteigen: Daten aus der Excel-Datei uebernehmen (Importieren v. altem Prog.), Anfaenger-Modus aus, Startseite nicht mehr anzeigen (web_startpage 1.20)
-#   6.00  2026-12-02  Issue 111 (Forum): DMX-Fehler unter Linux: der erzeugte Header schrieb #include "DmxInterface.h", die Bibliotheksdatei heisst DMXInterface.h (M06_Write_Header_SW 1.18)
-#   6.01  2026-12-03  Issue 112 (Forum): PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard, Nano Full Memory unter Linux): die platformio.ini nennt jetzt boards_dir = Boards, der Ordner mit der eigenen Platine heisst Boards, PlatformIO sucht aber boards (M08_ARDUINO 1.46, platformio.ini)
-#   6.02  2026-12-03  Wunsch (Forum): das Fenster der Makroauswahl laesst sich an der Titelzeile verschieben, um die Tabelle dahinter zu sehen (web_macro_tree 1.16)
-#   6.03  2026-12-03  Wunsch (Forum): Meldungen beim Start nach nicht gespeicherten Aenderungen verstaendlicher (Absturz oder geschlossenes Fenster: 'Gesicherter Stand gefunden'; Beenden ohne Speichern: 'Sicherungskopie gefunden') und die Frage nach 'Beenden ohne Speichern' abschaltbar (Einstellung AskDiscardedOnStart, Allgemeine Einstellungen; die Meldung nach Absturz kommt immer; web_tabs 1.43, web_params 1.21)
-#   6.04  2026-12-03  Wunsch (Forum): Set_CandleTab: Min_Hue und Max_Hue mit Farbbalken wie bei RGB_Heartbeat_Color, alle Farbbalken mit Schalter 'An LED zeigen' (LED 0 in der Farbe des Reglers) (web_form_other 1.26)
-#   6.05  2026-12-03  Fehler in 6.04: der Farbbalken bei Set_CandleTab erschien nicht, weil die Parameter in Lib_Macros.csv MinHue und MaxHue heissen (web_form_other 1.27, test_hue_led 1.01)
-#   6.06  2026-12-05  Fehler nach frischer Installation (Forum): 'Internal Server Error' beim Start, TypeError get_logger() in fastapi/telemetry. Ursache: opentelemetry-api 1.46.0 (4.12.2026, von FastAPI gebraucht). Neu install/constraints-web.txt mit den getesteten Paketversionen; alle Installer und das Update installieren mit --upgrade -c constraints-web.txt (web_update 1.18, install_windows 1.14, install_linux 1.12, install_mac 1.16, install_pi 1.14, requirements 1.02)
-#   6.07  2026-12-05  Wunsch Harold: Ein Ansicht-Knopf statt drei Knoepfen Tabelle, Grafik, Beides. Klick schaltet Tabelle -> Grafik -> Beides -> von vorn, der Knopf zeigt die naechste Ansicht; Rechtsklick (iPad: lange druecken) oeffnet ein Kontextmenue zur direkten Wahl; Tooltip nennt alle Ansichten in der Reihenfolge, die aktive markiert (web_viewswitch 1.01, Web_Languages.csv, test_viewswitch.py 1.00)
-#   6.08  2026-12-05  Korrektur zu 6.07: Der Tooltip des Ansicht-Knopfs blieb bei 'Tabelle (aktiv)' stehen (die Uebersetzung web_i18n ersetzt ui.tooltip; web_viewswitch 1.02)
-#   6.09  2026-12-05  Neuer Reiter Timeline Editor2 hinter Timeline Editor: neue Implementierung des Timeline Editors (Stand v37) zum Testen, Seite /timeline2 im iframe; im Anfaenger Modus ausgeblendet; der bestehende Timeline Editor bleibt unveraendert (web_timeline2 1.00, Paket _web/timeline2 1.00, web_tabs 1.44, test_timeline2 1.00, Web_Languages.csv). Zeilen mit '# v6.09'
-#   6.10  2026-12-05  Wunsch Harold: Der Reiter Timeline Editor2 erscheint nur mit der Einstellung 'Timeline Editor2 anzeigen' (Programm Einstellungen, Spezialeinstellungen; Vorgabe aus), damit er die Anwender nicht verwirrt; Hinweis bei der Adresse /TimelineEditor2 (web_tabs 1.45, Web_Languages.csv). Zeilen mit '# v6.10'
-#   6.11  2026-12-05  Wunsch Harold: Kontextmenue der Tabelle: 'Als Zeilen einfuegen' heisst 'Kopierte Zeilen vor aktueller Zeile einfuegen', ist nur aktiv, wenn zuletzt ganze Zeilen kopiert wurden, wirkt auch von einer Zelle aus und nimmt die gemerkten Zeilen mit Feldfarben (ohne Zwischenablage des Browsers, Spalten nach ihrer echten Position). Korrektur: Beim Einfuegen ganzer Zeilen gingen die Spalten Adresse und Typ (D, E) verloren: die Zellen wurden einzeln mit Pruefung geschrieben, Update_TestButtons fand InCnt der Zielzeile noch leer und loeschte Adresse und Typ. Ganze Zeilen werden jetzt wie in Excel als Block geschrieben, danach Adresse, Testtasten und Start LedNr neu berechnet; nach dem Einfuegen von Zeilen wandern Testtasten und Symbole der folgenden Zeilen mit (sync_shapes) (Web_Languages.csv). Zeilen mit '# v6.11'
-#   6.12  2026-12-05  Wunsch Harold: Zeilenbefehle lassen sich rueckgaengig machen und wiederholen (Strg+Z/Strg+Y, Kontextmenue): Zeile einfuegen, Zeilen loeschen, verschieben, duplizieren, Tabelle loeschen (nur Inhalt), Kopierte Zeilen vor aktueller Zeile einfuegen sowie Loeschen und Verschieben in der Grafik. Vor und nach dem Befehl wird der Stand des ganzen Blatts gemerkt (getData: Inhalte, Farben, ausgeblendete Zeilen, Testtasten, Symbole, Anlagenansicht); der Verlauf wird dabei nicht mehr geleert (sheet_snapshot, sheet_record, sheet_restore; Web_Languages.csv). Zeilen mit '# v6.12'
-#   6.13  2026-12-05  Wunsch Harold: Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste) wird Start LedNr aller Zeilen neu berechnet, und die duplizierten Zeilen bekommen ihre Testtasten (after_row_command). Zeilen mit '# v6.13'
-#   6.14  2026-12-07  Ueberarbeitete Symbole der Knoepfe Setup uebertragen und Setup simulieren (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png; gleiche Groesse 214 x 164, keine Codeaenderung)
-#   6.15  2026-12-07  Beitrag moosbewohner (PR 117): Reiter Timeline Editor2 zeigt einen an die Pattern-Arbeitsmappe angebundenen Timeline Editor (web_timeline 1.10, timeline_editor 1.07, timeline_cells 1.01 und weitere timeline_*.py 1.00; Bilder, Blattreiter, RGB/HSV, Zellmenue, Werkzeugleiste). Nach dem Export mit Haken 'gleich zur LichtMaschine schicken' wird ueber Setup uebertragen (mit WLAN/USB-Auswahl) gesendet (web_form_exchange 1.06, transfer_setup). web_timeline2 1.01, web_pattgen 1.26, web_sheet_tabs 1.06, Web_Languages.csv. Zeilen mit '# v6.15'
-#   6.16  2026-12-07  Wunsch Harold: Spalte Icon (J) der Datenblaetter zeigt als Ueberschrift ein Symbol (icons/Icon_Icon.png, icons_gross/Icon_Icon.png) statt des Textes Icon und ist so schmal wie das Symbol (feste Breite, icon_column_width, CSS mll-icon-col; gespeicherte Spaltenbreite bleibt). Zeilen mit '# v6.16'
-#   6.17  2026-12-07  Wunsch Harold: History of Change im Dateikopf aufsteigend nach Version sortiert (Eintraege lagen in Bloecken durcheinander, z. B. 5.73 bis 5.19 abwaerts nach 6.16); Inhalt der Eintraege unveraendert, keine Code-Aenderung. Gleiche Versionsnummer zweimal vergeben: 1.63, 2.87, 5.50 (beide Eintraege bleiben). 5.62 traegt ein frueheres Datum als 5.61
-#   6.18  2026-12-07  Fehler Harold: Zeilen duplizieren schrieb die Kopie immer in das Blatt, in dem zuerst dupliziert wurde (ExcelAPI.RowDict hielt das erste aktive Blatt fest; XLA_Application 1.26). Zeilen mit '# v6.18'
-#   6.19  2026-12-07  Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren (linke Maustaste auf der Zeilennummer druecken und ziehen, Tabelle rollt am Rand mit; JS_ROW_DRAG, on_row_drag). Zeilen mit '# v6.19'
-#   6.20  2026-12-07  Fehler Harold: Ziehen auf der Zeilennummer wirkte erst nach einem Klick in die Tabelle. Unter NiceGUI 3 heisst das Tabellenelement 'c143' statt 'ng-143', die Grid-API wurde nicht gefunden (mllGetApi, mllRowDragApi). Zeilen mit '# v6.20'
-#   6.21  2026-12-11  Gesammelte Punkte: Pull Request 128 (Jueff, roter Taster nach Neustart, LEDs_AutoProg.ino) und 130 (moosbewohner, Timeline Editor) uebernommen; Issue 131: Symbole
-#                     nach Entf entfernt (del_one_icon_in_iconcol ersetzt das leere M27.Del_one_Icon_in_IconCol); DMX512 und ESP32-Erweiterung behalten Symbol und Namen nach Tabelle
-#                     neu berechnen/reparieren (fast_paths 1.02); Datenordner nicht beschreibbar: kein Absturz, Meldung mit Abhilfe (userdata 1.04, web_table_sync 1.12,
-#                     install_windows.bat 1.15); Issue 126: Programm auf dem Port wird genannt (port_owner); Erweiterungen: Fehler im Protokoll, klarere Meldung (web_form_options 1.95,
-#                     headless_extensions 1.04); Issue 129: DTR/RTS vor dem Schliessen aus (web_serial 1.38); .MLL_pcf mit LF-Zeilenende lesbar (vbclasses 1.05)
-#   6.22  2026-12-12  Pull Requests 135, 137, 139, 140, 141 (Jueff). Issue 134 (PR 135): Ändern sich nur die Zielvariablen (zum Beispiel ein PushButton kommt dazu), verlangte der schnelle Upload eine vollständige Firmware: Der Block Output Channels (START_VARIABLES, Nummern der Zielvariablen) stand außerhalb der Marken //MLLDYN_BEGIN und //MLLDYN_END und ging in die Firmware-Signatur ein; er steht jetzt zwischen den Marken (M06_Write_Header_SW 1.19, test_dyn_config 1.07)
-#                     Issue 136 (PR 137): ESP32/Pico ohne schnelles Update: Mainboard LEDs und MLL_IDENTIFY wieder aktiv (M06_Write_Header 1.27, LEDs_AutoProg.ino Identify 1.07, test_identify 1.03);
-#                     Issue 129 Punkt 1 (PR 139): DTR/RTS beim Oeffnen nach dem Typ des Anschlusses, kein Reset der LM Pro beim Start, Steuerleitungen im Protokoll (web_serial 1.39, M07_COM_Port 1.23,
-#                     M07_COM_Port_New 1.31, test_connection_signals 1.00); PR 140: Start macht Anschluesse nicht mehr negativ, Typpruefung einmal je Blatt (M07_COM_Port 1.24, M28_Diverse 1.04,
-#                     test_port_type_check 1.00); PR 141: Beenden ohne Rueckfrage, wenn nichts geaendert wurde (nothing_to_save, finish_quit, Zeilen mit # v6.22, test_quit_unchanged 1.00)
-#   6.23  2026-12-12  Windows 11 Smart App Control: PlatformIO ueber "python.exe -m platformio" (pio.cmd in penv\mll_bin) statt ueber das gesperrte pio.exe (M08_ARDUINO 1.47,
-#                     headless_esp32_ota 1.17, headless_extensions 1.05, install_windows.bat 1.16, test_pio_sac_shim 1.00); Anleitung, START_HIER und Wiki: ZIP vor dem Entpacken entsperren
-#   6.24  2026-12-12  MLL-Arbeitsbereiche (Wunsch eines Anwenders: mehrere unabhaengige Anlagenteile mit je eigener LichtMaschine): Menue
-#                     Datei -> Arbeitsbereich (Wechseln, Neu, Duplizieren, Umbenennen, Loeschen, Exportieren, Importieren als .MLL_WAF); Anlagendaten
-#                     im Ordner Arbeitsbereiche/<Name> des Datenordners, Einstellungen global; Name in der Kopfzeile und im Browser-Reiter
-#                     (arbeitsbereich 1.00, web_arbeitsbereich 1.00, headless_app_controller 1.11, web_settings_transfer 1.01, test_arbeitsbereich 1.00)
-#   6.25  2026-12-12  Fehlermeldung eines Anwenders: Beim Verstecken von Tabellen (Kontextmenue am Reiter) zaehlten die Systemblaetter (Config, Languages,
-#                     Named_Ranges ...) als sichtbar. Wurde das aktive Blatt versteckt, sprang die Anzeige auf ein Systemblatt, das dann trotz
-#                     "Versteckte Tabellen anzeigen = aus" als Reiter erschien und selbst versteckt werden konnte. Jetzt gilt fuer Reiter,
-#                     Verstecken und Einblenden dieselbe Regel (sheet_allowed, sheet_shown); der Dialog Versteckte Tabellen bietet keine
-#                     Systemblaetter an, wechselt nach dem Einblenden von einem Systemblatt weg und liegt ausserhalb des Reiter-Menues
-#                     (web_sheet_tabs 1.07, test_sheet_tabs_hide 1.00). Zeilen mit '# v6.25'
-#   6.26  2026-12-12  Wunsch Harold: Unter Windows startet das Programm ohne das schwarze Konsolenfenster (start_windows.bat 1.06 mit pythonw.exe).
-#                     win_console 1.00 lenkt die Ausgaben in webmobaledlib-console.log, zeigt Fehler beim Start als Fenster (start_message, notify_user)
-#                     und oeffnet mit der neuen Einstellung ShowConsoleWindow (web_tabs 1.46) doch ein Konsolenfenster. Unterprozesse laufen weiter mit
-#                     python.exe. Unbehandelter Fehler beim Start: Fenster mit den Protokolldateien. Zeilen mit '# v6.26'
-#   6.27  2026-12-13  Pull Requests 150 (moosbewohner: Timeline gemischte RGB-Darstellung, Bilder spaltenweise verschieben, Start Gruen/Blau),
-#                     152 (Jueff: Hochladen bei Benutzerprofil mit Umlaut, Issue 151, M08_ARDUINO 1.48) und 153 (CLAUDE.md). Nur VERSION und
-#                     REQUIRED_FILES. Zeilen mit '# v6.27'
-#   6.28  2026-12-13  Pull Requests 157 (Jueff: Start mit ausgeblendetem aktivem Blatt, HTTP 500/NameError activate, Issue 156; im Betrieb
-#                     weiter activate(), Merker page_ready), 158 (moosbewohner: neuer Timeline Editor als einziger Reiter 'patt', Reiter
-#                     Timeline Editor2 und Schalter entfallen) und 159 (Jueff: Simulator mit Extensions, Compiler-Auswahl, Cache-Aufraeumung,
-#                     _web/web_sim_ui.py, Loslassen der Testtasten an den Simulator). VERSION und REQUIRED_FILES. Zeilen mit '# v6.28'
-#   6.29  2026-12-14  Pull Requests 162 (Jueff: Simulatorkarte mit dem Finger verschiebbar, #ifdef-Schalter der Extension-Header im
-#                     Simulator-Bau, Neubau nur mit Setup simulieren) und 165 (Jueff: sechs ungenutzte Altdateien entfernt), Issue 163
-#                     (Bau-Ergebnisse in Configuration aus Repo und webmobaledlib.zip entfernt). VERSION und REQUIRED_FILES. Zeilen mit '# v6.29'
-#   6.30  2026-12-14  Pull Requests 169 (Jueff: Typwechsel oeffnet die Geraeteauswahl ohne Rueckfrage), 170 (Jueff: nach fehlgeschlagenem
-#                     Kompilieren oder Hochladen wieder mit derselben LichtMaschine verbinden, _open_connection/restore_connection), 171 (Jueff:
-#                     serielle Schicht im Modul serial_transport, Issue 164; Anschluss-Hinweis ueber Port_Hint_From_Value, gelbe Meldung bei
-#                     anderem Geraetetyp als im Blatt) und 172 (Jueff: Kompilier- und Hochladefehler unterscheiden); Issue 168 (Tests).
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.30'
-#   6.31  2026-12-14  Wiki zu 6.30 nachgezogen (pg_arduino, fehlersuche, seiten_update), nur VERSION. Zeile mit '# v6.31'
-#   6.32  2026-12-15  Pull Requests 177 bis 183 (Jueff): Start-LED-Nummer inaktiver Zeilen leeren (177), Offline-Zeile der Geraeteauswahl
-#                     nur ohne angeschlossenes Geraet (178), Konfiguration uebertragen wiederholen und ohne Rueckfall auf das ganze Programm
-#                     (179), automatisch verbinden nicht waehrend Kompilieren und Hochladen (180, autoconnect_wait_idle), Zeitlimit fuer
-#                     Schreiben, flush() und close() beim Verbinden (181), Geraet ohne Typangabe gilt als unbekannt (182, _startmessage_type),
-#                     100 ms zwischen den Versuchen (183). VERSION und REQUIRED_FILES. Zeilen mit '# v6.32'
-#   6.33  2026-12-15  Issue 187: Die Leertaste startete nach einer Fehlermeldung beim Uebertragen das Hochladen neu, statt die Haken der markierten
-#                     Zeilen umzuschalten (der Knopf Setup uebertragen behielt den Fokus, der Dialog gab ihn beim Schliessen an den Knopf zurueck).
-#                     Knoepfe der Werkzeugleiste nehmen keinen Fokus mehr an (web_toolbar 1.04), nach dem Befehl Fokus zurueck in die Tabelle
-#                     (refocus_table). plan_active_toggle: eine leere Zeile, in der nur der Haken steht, laesst sich wieder abschalten (zaehlte
-#                     vorher als ganz leer und blieb unveraendert). Menueleiste (Datei, Tabelle, ...): Knoepfe ohne Fokus beim Mausklick, Menues
-#                     mit no-refocus, beim Schliessen Fokus zurueck in die Tabelle (nach Klick in die Tabelle oeffnete die Leertaste das
-#                     Menue wieder). VERSION und REQUIRED_FILES. Zeilen mit '# v6.33'
-#   6.34  2026-12-15  Pull Request 189 (Jueff): Pin-Listen der Plattformparameter brauchen keine Leerzeichen am Anfang und Ende mehr
-#                     (M06_Write_Header_SW 1.20, M30_Tools 1.03, csv/Platform_Parameters.csv). Pull Request 186 (Jueff): Sende- und Verbindungsparameter
-#                     der LichtMaschine je Plattform aus csv/Platform_Parameters.csv (serial_transport 1.01, web_serial 1.42, web_servotest 2.21,
-#                     M07_COM_Port_New 1.34). VERSION und REQUIRED_FILES. Zeilen mit '# v6.34'
 #   6.35  2026-12-15  Issue 191: WLAN/OTA des ESP32 je Arbeitsbereich. Die Vorgabe fuer Blaetter ohne eigene WLAN-Einstellungen lag global und galt nach dem Wechsel auch im anderen Bereich; jetzt im Ordner des Bereichs (esp32_wlan_vorgabe.json, wird mit dupliziert und exportiert), ohne Vorgabe ist WLAN/OTA aus. Eine Aenderung im WLAN/OTA-Dialog zaehlt als Aenderung der Arbeitsmappe (Zwischensicherung) (headless_esp32_ota 1.19, arbeitsbereich 1.01)
 #   6.36  2026-12-16  Pull Requests 195 bis 199 (Jueff): Pin-Bereiche x-y in den Pin-Listen der Plattformparameter (M30_Tools 1.04);
 #                     optionaler Reiter Plattform Parameter fuer Entwickler (web_platform_params 1.00, web_tabs 1.48, Einstellung
@@ -625,9 +82,10 @@
 #                     Reiter eingehaengt, gemeinsame Funktion apply_size der Werkzeugleiste. Zeilen mit '# v6.60'
 #   6.61  2026-12-23  PR 297 (Jueff): Sketch LEDs_AutoProg braucht auf dem Nano rund 1,9 kByte weniger Flash, 'Alle LEDs aus' im Farbtest wirkt auch am Nano
 #                     (LEDs_AutoProg.ino Speicher 1.00). Nur VERSION. Zeilen mit '# v6.61'
-#   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
 #   6.62  2026-12-23  Issue 241, Schritt A: 109 nicht mehr benutzte Dateien des alten Tk-Programms entfernt (XLA_Application 1.29).
 #                     Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.62'
+#   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
+#   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -723,144 +181,16 @@ def start_message(text: str, error: bool = True) -> bool:  # v6.26
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
 REQUIRED_FILES = {  # v1.75
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.09", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.00", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.03", "_web/web_servotest2.py": "1.00", "_web/web_serial.py": "1.02",  # v1.76 (headless_pattgen 1.13)  # v1.97 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.09", "headless/headless_startup.py": "1.00", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.03", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.01", "_web/web_form_comport.py": "1.03", "mlpyproggen/Prog_Generator.py": "1.04", "proggen/M08_ARDUINO.py": "1.01", "_web/web_network.py": "1.00", "_web/web_firewall.py": "1.02", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v1.97 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.10", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.00", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.03", "_web/web_servotest2.py": "1.00", "_web/web_serial.py": "1.02",  # v1.76 (headless_pattgen 1.13)  # v2.01 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.10", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.02",  # v1.76 (headless_pattgen 1.13)  # v2.04 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.02",  # v1.76 (headless_pattgen 1.13)  # v2.05 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_z21.py": "1.00", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.02",  # v1.76 (headless_pattgen 1.13)  # v2.06 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_z21.py": "1.00", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.07 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.02", "release_tools.py": "1.01", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.08 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.03", "release_tools.py": "1.02", "recover.py": "1.00", "repair.py": "1.00", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.10 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.04", "release_tools.py": "1.03", "recover.py": "1.00", "repair.py": "1.01", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.13 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.17", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.05", "release_tools.py": "1.04", "recover.py": "1.00", "repair.py": "1.02", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.02", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.00", "_web/web_servotest.py": "2.04", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.15 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.18", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.05", "release_tools.py": "1.04", "recover.py": "1.00", "repair.py": "1.02", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.05", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.17 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.18", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.05", "release_tools.py": "1.04", "recover.py": "1.00", "repair.py": "1.02", "_web/web_z21.py": "1.01", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.05", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.03",  # v1.76 (headless_pattgen 1.13)  # v2.18 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.10", "headless/headless_startup.py": "1.00", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.04", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.01", "_web/web_form_comport.py": "1.03", "mlpyproggen/Prog_Generator.py": "1.02", "proggen/M08_ARDUINO.py": "1.01", "_web/web_network.py": "1.00", "_web/web_firewall.py": "1.02", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.18 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.19", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.06", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.22 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.19", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.25 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.27 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.30 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.11", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.40 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.12", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.46 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.12", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.08", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.59 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.12", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.20", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.09", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.62 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.12", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.21", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.09", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.63 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.14", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.21", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.09", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.65 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.14", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.21", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.10", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.67 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.16", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.21", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.10", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.02", "headless/headless_gridmodel.py": "1.04", "_web/web_soundtest.py": "1.01", "_web/web_dcckeyboard.py": "1.01", "_web/web_servotest.py": "2.06", "_web/web_servotest2.py": "1.01", "_web/web_serial.py": "1.04",  # v1.76 (headless_pattgen 1.13)  # v2.78 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.16", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.24", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.13", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.03", "headless/headless_gridmodel.py": "1.05", "_web/web_soundtest.py": "1.02", "_web/web_dcckeyboard.py": "1.02", "_web/web_servotest.py": "2.08", "_web/web_servotest2.py": "1.02", "_web/web_serial.py": "1.05",  # v1.76 (headless_pattgen 1.13)  # v2.78  # v3.24 (entfallen)
-    # "ExcelAPI/headless_sheet.py": "1.02", "ExcelAPI/XLA_Application.py": "1.16", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.24", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.17", "_web/web_update.py": "1.13", "release_tools.py": "1.07", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.03", "headless/headless_gridmodel.py": "1.05", "_web/web_soundtest.py": "1.02", "_web/web_dcckeyboard.py": "1.02", "_web/web_servotest.py": "2.08", "_web/web_servotest2.py": "1.02", "_web/web_serial.py": "1.06",  # v1.76 (headless_pattgen 1.13)  # v2.78  # v3.27 (entfallen)
     "ExcelAPI/headless_sheet.py": "1.03", "ExcelAPI/XLA_Application.py": "1.22", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.24", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.23", "_web/web_update.py": "1.13", "release_tools.py": "1.09", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.03", "headless/headless_gridmodel.py": "1.05", "_web/web_soundtest.py": "1.02", "_web/web_dcckeyboard.py": "1.02", "_web/web_servotest.py": "2.08", "_web/web_servotest2.py": "1.02", "_web/web_serial.py": "1.06",  # v1.76 (headless_pattgen 1.13)  # v2.78  # v3.56  # v3.91
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.00", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.05", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.01", "_web/web_form_comport.py": "1.03", "mlpyproggen/Prog_Generator.py": "1.02", "proggen/M08_ARDUINO.py": "1.02", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.21 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.00", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.05", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.03", "_web/web_form_comport.py": "1.04", "mlpyproggen/Prog_Generator.py": "1.02", "proggen/M08_ARDUINO.py": "1.03", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.27 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.00", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.05", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.04", "mlpyproggen/Prog_Generator.py": "1.02", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.28 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.04", "mlpyproggen/Prog_Generator.py": "1.02", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.39 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.04", "mlpyproggen/Prog_Generator.py": "1.03", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.51 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.03", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.53 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.06", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.05", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.54 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.07", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.05", "proggen/M08_ARDUINO.py": "1.04", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.54 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.07", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.06", "proggen/M08_ARDUINO.py": "1.05", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.56 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.08", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.06", "proggen/M08_ARDUINO.py": "1.05", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.64 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.08", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.06", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.66 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.08", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.07", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.67 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.09", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.07", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.71 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.09", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.08", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.72 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.09", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.10", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.74 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.11", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.09", "proggen/M07_COM_Port.py": "1.04", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.07", "proggen/M08_ARDUINO.py": "1.11", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.75 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.12", "_web/web_colorcheck.py": "1.05", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.09", "proggen/M07_COM_Port.py": "1.09", "_web/web_form_comport.py": "1.05", "mlpyproggen/Prog_Generator.py": "1.08", "proggen/M08_ARDUINO.py": "1.17", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.75  # v3.24 (entfallen)
-    # "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.13", "_web/web_colorcheck.py": "1.06", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.10", "proggen/M07_COM_Port.py": "1.11", "_web/web_form_comport.py": "1.07", "mlpyproggen/Prog_Generator.py": "1.08", "proggen/M08_ARDUINO.py": "1.18", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.01",  # v1.78 (web_access 1.09)  # v2.75  # v3.37 (entfallen)
     "_web/web_form_select.py": "1.01", "_web/web_access.py": "1.13", "_web/web_esp32_ota.py": "1.04", "headless/headless_esp32_ota.py": "1.09", "ExcelAPI/XLA_Application.py": "1.24", "_web/web_sheet_tabs.py": "1.05", "proggen/M28_Diverse.py": "1.03", "proggen/M06_Write_Header.py": "1.09", "_web/web_serial.py": "1.10", "_web/web_form_options.py": "1.24", "proggen/M06_Write_Header.py": "1.09", "_web/web_colorcheck.py": "1.10", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.10", "proggen/M07_COM_Port.py": "1.11", "_web/web_form_comport.py": "1.07", "mlpyproggen/Prog_Generator.py": "1.09", "proggen/M08_ARDUINO.py": "1.20", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.02",  # v1.78 (web_access 1.09)  # v2.75  # v3.37  # v3.56  # v3.91
-    # "proggen/M06_Write_Header.py": "1.02", "proggen/M20_PageEvents_a_Functions.py": "1.02", "proggen/M18_Save_Load.py": "1.01",  # v1.98 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.03", "proggen/M20_PageEvents_a_Functions.py": "1.03", "proggen/M18_Save_Load.py": "1.01",  # v2.03 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.04", "proggen/M20_PageEvents_a_Functions.py": "1.03", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.01",  # v2.12 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.04", "proggen/M20_PageEvents_a_Functions.py": "1.03", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.03",  # v2.18 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.04", "proggen/M20_PageEvents_a_Functions.py": "1.04", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04",  # v2.24 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.04", "proggen/M20_PageEvents_a_Functions.py": "1.05", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04",  # v2.27 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.04", "proggen/M20_PageEvents_a_Functions.py": "1.06", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04",  # v2.54 (entfallen)
-    # "proggen/M06_Write_Header.py": "1.10", "proggen/M20_PageEvents_a_Functions.py": "1.12", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.07", "proggen/M18_Save_Load.py": "1.05", "_web/web_log.py": "1.07", "proggen/M20_PageEvents_a_Functions.py": "1.12", "proggen/M03_Dialog.py": "1.03", "_web/web_layout.py": "1.20", "_web/web_params.py": "1.10", "_web/web_form_options.py": "1.29", "_web/web_tabs.py": "1.23", "proggen/M08_ARDUINO.py": "1.22", "_web/web_z21.py": "1.04", "_web/web_dcckeyboard.py": "1.03", "_web/web_update.py": "1.16", "headless/headless_gridmodel.py": "1.07", "fast_paths.py": "1.01", "proggen/M20_PageEvents_a_Functions.py": "1.12", "proggen/Userform_Other.py": "1.03", "_web/web_firewall.py": "1.04", "_web/web_esp32_ota.py": "1.06", "proggen/UserForm_Options.py": "1.06",  # v2.54  # v3.56  # v3.91  # v4.51 (entfallen)
     "proggen/M06_Write_Header.py": "1.10", "proggen/M20_PageEvents_a_Functions.py": "1.12", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.07", "proggen/M18_Save_Load.py": "1.05", "_web/web_log.py": "1.07", "proggen/M20_PageEvents_a_Functions.py": "1.12", "proggen/M03_Dialog.py": "1.03", "_web/web_layout.py": "1.20", "_web/web_params.py": "1.10", "_web/web_form_options.py": "1.29", "_web/web_tabs.py": "1.23", "proggen/M08_ARDUINO.py": "1.22", "_web/web_z21.py": "1.04", "_web/web_dcckeyboard.py": "1.05", "_web/web_update.py": "1.16", "headless/headless_gridmodel.py": "1.07", "fast_paths.py": "1.01", "proggen/M20_PageEvents_a_Functions.py": "1.13", "proggen/Userform_Other.py": "1.03", "_web/web_firewall.py": "1.04", "_web/web_esp32_ota.py": "1.06", "proggen/UserForm_Options.py": "1.06",  # v2.54  # v3.56  # v3.91  # v4.51
     "proggen/M18a_Load_PicoConfig.py": "1.01", "proggen/M17_Import_old_Data.py": "1.01",  # v1.75
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "proggen/M06_Write_Header_SW.py": "1.01", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.01", "proggen/M10_Par_Description.py": "1.01", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v1.99 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "proggen/M06_Write_Header_SW.py": "1.02", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.01", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.00 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "proggen/M06_Write_Header_SW.py": "1.03", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.01", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.09 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.01", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.14 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.00", "headless/headless_gridmodel.py": "1.03", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.02", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.15 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.01", "_web/web_params.py": "1.02", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.03", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.17 (entfallen)
-    # "proggen/M02_Public.py": "1.01", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.01", "vb2py/vbclasses.py": "1.02", "_web/web_params.py": "1.02", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.03", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.18 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.02", "proggen/UserForm_Options.py": "1.01", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.04", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.02", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.03", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.19 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.01", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.04", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.02", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.21 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.01", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.05", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.03", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.22 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.01", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.05", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.03", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.27 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.01", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.01", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.06", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.28 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.30 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.01", "_web/web_graph.py": "1.01", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.32 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.04", "headless/headless_graph_ops.py": "1.00", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.02", "_web/web_graph.py": "1.02", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.34 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.01", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.03", "_web/web_graph.py": "1.03", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.35 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.02", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.03", "_web/web_graph.py": "1.03", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.36 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.03", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.04", "_web/web_graph.py": "1.04", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.37 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.03", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.04", "_web/web_graph.py": "1.05", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.38 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.05", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.05", "_web/web_graph.py": "1.06", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.07", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.39 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.05", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.05", "_web/web_graph.py": "1.06", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.40 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph_layout.py": "1.01", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.05", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.07", "_web/web_graph.py": "1.07", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.42 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph_layout.py": "1.01", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.05", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.07", "_web/web_graph.py": "1.08", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.43 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph_layout.py": "1.01", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.08", "_web/web_graph.py": "1.09", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.04",  # v2.44 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph_layout.py": "1.01", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.08", "_web/web_graph.py": "1.09", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.45 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.06", "headless/headless_graph_layout.py": "1.02", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.09", "_web/web_graph.py": "1.10", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.08", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.01", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.46 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M07_COM_Port_New.py": "1.02", "headless/headless_pico.py": "1.01", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.02", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.09", "_web/web_graph.py": "1.10", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.10", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.47 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M07_COM_Port_New.py": "1.02", "headless/headless_pico.py": "1.01", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.10", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.48 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M07_COM_Port_New.py": "1.02", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.11", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.49 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.02", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.11", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.50 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.02", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.11", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.51 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.11", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.52 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.12", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.54 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.13", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.56 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.01", "_web/mll_graph.js": "1.10", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.14", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.57 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.03", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.06", "headless/headless_graph.py": "1.02", "_web/mll_graph.js": "1.11", "_web/web_graph.py": "1.11", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.14", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.60 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.02", "_web/mll_graph.js": "1.12", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.14", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.61 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.14", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.63 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.00", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.14", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.64 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.00", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.15", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.66 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.00", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.03", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.67 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.68 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/web_layout.py": "1.06", "_web/web_toolbar.py": "1.00", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.68 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/web_layout.py": "1.06", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.69 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.01", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.70 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.72 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_hex_upload.py": "1.00", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.73 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.01", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.16", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.74 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.02", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.75 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.07", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.76 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.01", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.76 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.02", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.77 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.78 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "_web/mll_servocurve.js": "1.00", "headless/headless_servoanim.py": "1.00", "_web/web_form_servoanim.py": "1.00", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.79 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.00", "headless/headless_servoanim.py": "1.00", "_web/web_form_servoanim.py": "1.00", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.80 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.01", "headless/headless_servoanim.py": "1.00", "_web/web_form_servoanim.py": "1.01", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.81 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.00", "_web/web_form_servoanim.py": "1.02", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.82 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.02", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.83 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.05", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.84 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.06", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.85 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.07", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.86 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.08", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.87 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.09", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.87 (entfallen)
-    # "proggen/M02_Public.py": "1.02", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.07", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.02", "headless/headless_servoanim.py": "1.01", "_web/web_form_servoanim.py": "1.03", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.08", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.03", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.00", "_web/web_auth.py": "1.04", "headless/headless_graph_layout.py": "1.04", "_web/web_macro_tree.py": "1.10", "headless/headless_graph_ops.py": "1.07", "headless/headless_graph.py": "1.03", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.13", "proggen/DieseArbeitsmappe.py": "1.01", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.01", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.05", "_web/web_form_house.py": "1.05", "proggen/UserForm_Options.py": "1.02", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.17", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.05", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.04", "proggen/M09_Language.py": "1.04", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.01", "_web/web_form_other.py": "1.06",  # v2.88 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.09", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.02", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.04", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.03", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.21", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.07", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.09", "proggen/M09_Language.py": "1.06", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.24 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.10", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.06", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.23", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.07", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.05", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.09", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.27 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.10", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.06", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.23", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.07", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.09", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.27 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.10", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.06", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.23", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.08", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.09", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.31 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.11", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.06", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.23", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.08", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.09", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.32 (entfallen)
-    # "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.13", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.02", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.06", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.02", "proggen/F00_mainbuttons.py": "1.01", "proggen/M28_Diverse.py": "1.02", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.23", "vb2py/vbclasses.py": "1.03", "_web/web_params.py": "1.08", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.11", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.01", "proggen/M38_Extensions.py": "1.03", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.50 (entfallen)
     "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "_web/web_form_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "_web/web_form_servoanim.py": "1.04", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.13", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.05", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "_web/web_macro_tree.py": "1.12", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.07", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.04", "proggen/F00_mainbuttons.py": "1.02", "proggen/M28_Diverse.py": "1.03", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "_web/web_form_house.py": "1.06", "proggen/UserForm_Options.py": "1.04", "mlpyproggen/DefaultConstants.py": "1.01", "_web/web_form_options.py": "1.36", "vb2py/vbclasses.py": "1.04", "_web/web_params.py": "1.10", "_web/web_form_exchange.py": "1.02", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.11", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.04", "proggen/M38_Extensions.py": "1.06", "headless/headless_extensions.py": "1.02", "proggen/clsExtension.py": "1.01", "proggen/Userform_Other.py": "1.02", "_web/web_form_other.py": "1.07",  # v2.88  # v3.50  # v3.56  # v3.91
     "_web/web_form_firmware_download.py": "1.02",  # v3.24
     "headless/headless_shutdown.py": "1.00",  # v3.24
-    # "headless/headless_search.py": "1.00",  # v3.28 (entfallen)
     "headless/headless_search.py": "1.01",  # v3.29
     "proggen/M39_Simulator.py": "1.11", "_web/web_simulator.py": "1.00",  # v3.56
-    # "proggen/M07_COM_Port.py": "1.13", "_web/web_tabs.py": "1.32",  # v4.42  # v4.44  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51 (entfallen)
     "proggen/M07_COM_Port.py": "1.13", "_web/web_tabs.py": "1.35",  # v4.42  # v4.44  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51
-    # "_web/web_serial.py": "1.13", "_web/web_dialogs.py": "1.11", "_web/web_params.py": "1.14",  # v4.50  # v4.51 (entfallen)
-    # "_web/web_serial.py": "1.13", "_web/web_dialogs.py": "1.11", "_web/web_params.py": "1.15",  # v4.50  # v4.51  # v4.52 (entfallen)
     "_web/web_serial.py": "1.13", "_web/web_dialogs.py": "1.11", "_web/web_params.py": "1.17", "_web/web_form_options.py": "1.46",  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54
     "proggen/M08_ARDUINO.py": "1.29",  # v4.43  # v4.71
     "_web/web_dialogs.py": "1.12",  # v4.73
@@ -874,7 +204,6 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_graph.js": "1.17", "_web/web_graph.py": "1.17",  # v4.83
     "_web/web_table_sync.py": "1.08", "headless/headless_table_sync.py": "1.03",  # v4.89
     "headless/headless_table_sync.py": "1.04",  # v4.93
-    # "headless/headless_esp32_ota.py": "1.13",  # v4.94 (entfallen)
     "headless/headless_esp32_ota.py": "1.14",  # v4.97
     "_web/web_esp32_ota.py": "1.08", "proggen/M07_COM_Port.py": "1.14", # "proggen/M08_ARDUINO.py": "1.31",  # v4.95 (entfallen)
     "proggen/M08_ARDUINO.py": "1.32",  # v4.97 (entfallen)
@@ -900,8 +229,6 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_form_other.py": "1.11",  # v5.19
     "_web/web_form_other.py": "1.12", "proggen/Userform_Other.py": "1.04",  # v5.20
     "_web/web_form_other.py": "1.13",  # v5.21
-    # "_web/web_startpage.py": "1.00", "_web/web_tabs.py": "1.37",  # v5.23  # v5.24 (entfallen)
-    # "_web/web_startpage.py": "1.01", "_web/web_tabs.py": "1.37",  # v5.23  # v5.24  # v5.25 (entfallen)
     "_web/web_startpage.py": "1.02", "_web/web_tabs.py": "1.37",  # v5.23  # v5.24  # v5.25
     "_web/web_startpage.py": "1.03",  # v5.34
     "_web/web_startpage.py": "1.04",  # v5.35
@@ -933,7 +260,6 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M07_COM_Port.py": "1.18",  # v5.47
     "proggen/M07_COM_Port.py": "1.19", "proggen/F00_mainbuttons.py": "1.03",  # v5.48
     "_web/web_form_options.py": "1.75",  # v5.49
-    # "ExcelAPI/XLA_Application.py": "1.25",  # v5.50  # v6.18 (entfallen)
     "ExcelAPI/XLA_Application.py": "1.26",  # v6.18: RowDict ohne festgehaltenes Blatt (Zeilen duplizieren)
     "_web/web_tabs.py": "1.38", "_web/web_form_house.py": "1.09", "_web/web_params.py": "1.20",  # v5.51
     "_web/web_table_sync.py": "1.10",  # v5.53
@@ -974,7 +300,6 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_colorcheck.py": "1.14",  # v5.74
     "_web/web_dcckeyboard.py": "1.06",  # v5.74
     "_web/web_form_comport.py": "1.57",  # v5.74
-#     "_web/web_form_exchange.py": "1.05",  # v5.74  # v6.15 (entfallen)
     "_web/web_form_exchange.py": "1.06",  # v6.15
     "_web/web_form_ledcoloranim.py": "1.03",  # v5.74
     "_web/web_form_options.py": "1.90",  # v5.74 (entfallen)
@@ -1104,6 +429,41 @@ REQUIRED_FILES = {  # v1.75
     "pattgen/M65_Special_Modules.py": "1.01", "pgcommon/G00_common.py": "1.01", "proggen/F00_mainbuttons.py": "1.05",  # v6.63 (Issue 241, Schritt B)
     "proggen/M06_Write_Header.py": "1.32", "proggen/M06_Write_MLLConfig.py": "1.02", "proggen/M06b_Read_MLLConfig.py": "1.01",  # v6.63 (Issue 241, Schritt B)
     "proggen/M08_ARDUINO.py": "1.63", "proggen/UserForm_Options.py": "1.08",  # v6.63 (Issue 241, Schritt B)
+    "ExcelAPI/XLA_Application.py": "1.31", "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.01", "_web/timeline_editor.py": "1.12",  # v6.64 (Issue 241)
+    "_web/web_access.py": "1.15", "_web/web_auth.py": "1.06", "_web/web_colorcheck.py": "1.15",  # v6.64 (Issue 241)
+    "_web/web_dcckeyboard.py": "1.07", "_web/web_dialogs.py": "1.24", "_web/web_esp32_ota.py": "1.11",  # v6.64 (Issue 241)
+    "_web/web_firewall.py": "1.05", "_web/web_form_comport.py": "1.65", "_web/web_form_exchange.py": "1.08",  # v6.64 (Issue 241)
+    "_web/web_form_firmware.py": "1.08", "_web/web_form_firmware_download.py": "1.04", "_web/web_form_house.py": "1.13",  # v6.64 (Issue 241)
+    "_web/web_form_ledcoloranim.py": "1.04", "_web/web_form_options.py": "1.102", "_web/web_form_other.py": "1.29",  # v6.64 (Issue 241)
+    "_web/web_form_servoanim.py": "1.09", "_web/web_graph.py": "1.18", "_web/web_house_tips.py": "1.03",  # v6.64 (Issue 241)
+    "_web/web_i18n.py": "1.13", "_web/web_layout.py": "1.24", "_web/web_log.py": "1.24",  # v6.64 (Issue 241)
+    "_web/web_macro_tree.py": "1.17", "_web/web_network.py": "1.02", "_web/web_params.py": "1.22",  # v6.64 (Issue 241)
+    "_web/web_pattgen.py": "1.31", "_web/web_serial.py": "1.49", "_web/web_servotest.py": "2.22",  # v6.64 (Issue 241)
+    "_web/web_servotest2.py": "1.08", "_web/web_sheet_tabs.py": "1.08", "_web/web_soundtest.py": "1.08",  # v6.64 (Issue 241)
+    "_web/web_startpage.py": "1.23", "_web/web_table_sync.py": "1.13", "_web/web_tabs.py": "1.52",  # v6.64 (Issue 241)
+    "_web/web_timeline.py": "1.17", "_web/web_timeline2.py": "1.02", "_web/web_toolbar.py": "1.06",  # v6.64 (Issue 241)
+    "_web/web_update.py": "1.19", "_web/web_viewswitch.py": "1.03", "_web/web_z21.py": "1.08",  # v6.64 (Issue 241)
+    "headless/headless_app_controller.py": "1.12", "headless/headless_dyn_config.py": "1.15", "headless/headless_esp32_ota.py": "1.25",  # v6.64 (Issue 241)
+    "headless/headless_git.py": "1.02", "headless/headless_graph.py": "1.08", "headless/headless_graph_layout.py": "1.07",  # v6.64 (Issue 241)
+    "headless/headless_graph_ops.py": "1.09", "headless/headless_gridmodel.py": "1.08", "headless/headless_hex_upload.py": "1.03",  # v6.64 (Issue 241)
+    "headless/headless_macro_edit.py": "1.03", "headless/headless_pattgen.py": "1.26", "headless/headless_pico.py": "1.07",  # v6.64 (Issue 241)
+    "headless/headless_pio_cache.py": "1.03", "headless/headless_proggen.py": "1.13", "headless/headless_servoanim.py": "1.03",  # v6.64 (Issue 241)
+    "headless/headless_table_sync.py": "1.06", "headless/headless_usb_detect.py": "1.08", "pattgen/M08_Load_Sheet_Data.py": "1.03",  # v6.64 (Issue 241)
+    "pattgen/M55_PWM_Data_Send.py": "1.02", "pattgen/Select_COM_Port_UserForm.py": "1.01", "proggen/DieseArbeitsmappe.py": "1.05",  # v6.64 (Issue 241)
+    "proggen/F00_mainbuttons.py": "1.06", "proggen/M01_Gen_Release_Version.py": "1.00", "proggen/M02_Public.py": "1.09",  # v6.64 (Issue 241)
+    "proggen/M02a_Public.py": "1.04", "proggen/M03_Dialog.py": "1.04", "proggen/M06_Write_Header.py": "1.33",  # v6.64 (Issue 241)
+    "proggen/M06_Write_Header_LED2Var.py": "1.03", "proggen/M06_Write_Header_SW.py": "1.23", "proggen/M06_Write_MLLConfig.py": "1.03",  # v6.64 (Issue 241)
+    "proggen/M07_COM_Port.py": "1.27", "proggen/M07_COM_Port_New.py": "1.38", "proggen/M08_ARDUINO.py": "1.64",  # v6.64 (Issue 241)
+    "proggen/M08_Fast_ARDUINO.py": "1.02", "proggen/M08_Install_FastBootLoader.py": "1.05", "proggen/M09_Language.py": "1.11",  # v6.64 (Issue 241)
+    "proggen/M09_Select_Macro.py": "1.04", "proggen/M10_Par_Description.py": "1.03", "proggen/M12_Copy_Prog.py": "1.02",  # v6.64 (Issue 241)
+    "proggen/M17_Import_old_Data.py": "1.07", "proggen/M18_Save_Load.py": "1.14", "proggen/M18a_Load_PicoConfig.py": "1.02",  # v6.64 (Issue 241)
+    "proggen/M20_PageEvents_a_Functions.py": "1.23", "proggen/M28_Diverse.py": "1.05", "proggen/M32_DCC.py": "1.06",  # v6.64 (Issue 241)
+    "proggen/M37_Inst_Libraries.py": "1.07", "proggen/M38_Extensions.py": "1.10", "proggen/M39_Simulator.py": "1.18",  # v6.64 (Issue 241)
+    "proggen/M42_Dyn_Config.py": "1.22", "proggen/M50_Exchange.py": "1.03", "proggen/M60_CheckColors.py": "1.02",  # v6.64 (Issue 241)
+    "proggen/M70_Exp_Libraries.py": "1.02", "proggen/Select_COM_Port_Userform.py": "1.01", "proggen/UserForm_Options.py": "1.09",  # v6.64 (Issue 241)
+    "proggen/Userform_House.py": "1.02", "proggen/Userform_Other.py": "1.06", "proggen/clsExtension.py": "1.03",  # v6.64 (Issue 241)
+    "release_tools.py": "1.10", "repair.py": "1.06", "vb2py/vbclasses.py": "1.06",  # v6.64 (Issue 241)
+    "_web/mll_graph.js": "1.18",  # v6.64 (Issue 241)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1117,15 +477,12 @@ def check_file_versions(base=None):  # v1.75
             with open(os.path.join(base, *rel.split("/")), "r", encoding="utf-8", errors="replace") as fh:  # v1.75
                 head = "".join(fh.readline() for _ in range(8))  # v1.75
         except OSError:  # v1.75
-            # problems.append(f"{rel}: Datei fehlt (verlangt wird mindestens Version {wanted})")  # v2.20 (entfallen)
             problems.append(tr('{rel}: Datei fehlt (verlangt wird mindestens Version {wanted})', rel=rel, wanted=wanted))  # v2.20
             continue  # v1.75
         found = re.search(r"Datei-Version:\s*(\d+)\.(\d+)", head)  # v1.75
         if not found:  # v1.75
-            # problems.append(f"{rel}: keine Versionsangabe (verlangt wird mindestens Version {wanted})")  # v2.20 (entfallen)
             problems.append(tr('{rel}: keine Versionsangabe (verlangt wird mindestens Version {wanted})', rel=rel, wanted=wanted))  # v2.20
         elif (int(found.group(1)), int(found.group(2))) < tuple(int(x) for x in wanted.split(".")):  # v1.75
-            # problems.append(f"{rel}: Version {found.group(1)}.{found.group(2)}, verlangt wird mindestens {wanted}")  # v2.20 (entfallen)
             problems.append(tr('{rel}: Version {major}.{minor}, verlangt wird mindestens {wanted}', rel=rel, major=found.group(1), minor=found.group(2), wanted=wanted))  # v2.20
     return problems  # v1.75
 
@@ -1142,17 +499,10 @@ def update_notice(base=None):  # v2.08
         return None  # v2.08
     kind, old_v, new_v = notice.get("kind"), notice.get("version_old", "?"), notice.get("version_new", "?")  # v2.08
     if kind == "rolled_back":  # v2.08
-        # return kind, (f"Das Update auf Version {new_v} ist abgebrochen oder fehlgeschlagen. Das Programm ist automatisch zur vorherigen Version {old_v} zurückgegangen "  # v2.20 (entfallen)
-                      # f"({notice.get('restored', 0)} Dateien wiederhergestellt, {notice.get('time', '')}). Bitte das Update später noch einmal versuchen. "  # v2.20 (entfallen)
-                      # "Ein Sicherungs- oder Virenprogramm kann Dateien sperren; hilft es nicht, bitte melden.")  # v2.20 (entfallen)
         return kind, (tr('Das Update auf Version {new_v} ist abgebrochen oder fehlgeschlagen. Das Programm ist automatisch zur vorherigen Version {old_v} zurückgegangen ({wiederhergestellt} Dateien wiederhergestellt, {zeit}). Bitte das Update später noch einmal versuchen. Ein Sicherungs- oder Virenprogramm kann Dateien sperren; hilft es nicht, bitte melden.', new_v=new_v, old_v=old_v, wiederhergestellt=notice.get('restored', 0), zeit=notice.get('time', '')))  # v2.20
     if kind == "failed":  # v2.08
-        # return kind, (f"Das Update auf Version {new_v} ist abgebrochen, und das automatische Zurückgehen war nicht vollständig ({'; '.join(notice.get('problems', [])[:3])}). "  # v2.20 (entfallen)
-                      # "Bitte die Installation reparieren: Hilfe → Update webMobaLedLib … oder repair_windows.bat / repair_linux.sh / repair_mac.command (Anleitung, Abschnitt 9.6).")  # v2.20 (entfallen)
-        # return kind, (tr('Das Update auf Version {new_v} ist abgebrochen, und das automatische Zurückgehen war nicht vollständig ({probleme}). Bitte die Installation reparieren: Hilfe → Update webMobaLedLib … oder repair_windows.bat / repair_linux.sh / repair_mac.command (Anleitung, Abschnitt 9.6).', new_v=new_v, probleme='; '.join(notice.get('problems', [])[:3])))  # v2.20  # v5.09 (entfallen)
         return kind, (tr('Das Update auf Version {new_v} ist abgebrochen, und das automatische Zurückgehen war nicht vollständig ({probleme}). Bitte die Installation reparieren: Hilfe → Update MobaLedLib Studio … oder repair_windows.bat / repair_linux.sh / repair_mac.command (Anleitung, Abschnitt 9.6).', new_v=new_v, probleme='; '.join(notice.get('problems', [])[:3])))  # v2.20  # v5.09
     if kind == "repaired":  # v2.08
-        # return kind, f"Die Installation wurde repariert (Version {new_v}, {notice.get('written', 0)} Dateien geschrieben, {notice.get('time', '')}). Bitte das Programm neu starten, falls noch nicht geschehen."  # v2.20 (entfallen)
         return kind, tr('Die Installation wurde repariert (Version {new_v}, {anzahl} Dateien geschrieben, {zeit}). Bitte das Programm neu starten, falls noch nicht geschehen.', new_v=new_v, anzahl=notice.get('written', 0), zeit=notice.get('time', ''))  # v2.20
     return None  # v2.08
 
@@ -1173,13 +523,10 @@ def installation_problems(base=None):  # v2.07
         return []  # v2.07
     if not problems:  # v2.07
         return []  # v2.07
-    # lines = [f"{len(problems)} Dateien fehlen oder haben eine andere Größe als in der Prüfliste des Releases (unterbrochenes Update oder beschädigte Dateien?):"]  # v2.20 (entfallen)
     lines = [tr('{anzahl} Dateien fehlen oder haben eine andere Größe als in der Prüfliste des Releases (unterbrochenes Update oder beschädigte Dateien?):', anzahl=len(problems))]  # v2.20
     lines += ["    " + p for p in problems[:8]]  # v2.07
     if len(problems) > 8:  # v2.07
-        # lines.append(f"    ... und {len(problems) - 8} weitere")  # v2.20 (entfallen)
         lines.append(tr('    ... und {anzahl} weitere', anzahl=len(problems) - 8))  # v2.20
-    # lines.append("Abhilfe: Menü Hilfe → Update webMobaLedLib … (stellt die Dateien wieder her), oder die Anleitung, Kapitel „Wenn nichts mehr geht“.")  # v2.07  # v5.09 (entfallen)
     lines.append("Abhilfe: Menü Hilfe → Update MobaLedLib Studio … (stellt die Dateien wieder her), oder die Anleitung, Kapitel „Wenn nichts mehr geht“.")  # v2.07  # v5.09
     return lines  # v2.07
 
@@ -1255,7 +602,6 @@ async def autoconnect_wait_idle(state, wait=5.0, step=0.1):  # v6.32
     return not state.get("busy")  # v6.32
 
 
-# MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09 (entfallen)
 # MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28 (entfallen)
 MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28
 
@@ -1416,22 +762,13 @@ def _current_language_number() -> int:  # v2.46
 
 
 @nicegui_app.get("/beendet")
-# def beendet_seite(saved: int = 1):  # v2.46 (entfallen)
 def beendet_seite(saved: int = 1, lang: int = -1):  # v2.46
     """Abschlussseite nach dem Beenden. Die Sprache kommt in der Adresse mit (lang), weil das Programm dann schon beendet ist."""  # v2.46
     import html as _html  # v2.46
     from fastapi.responses import HTMLResponse
-    # hint = ("Die Daten wurden gespeichert." if saved else "Es wurde nicht gespeichert.")  # v2.46 (entfallen)
-    # return HTMLResponse(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">  # v2.46 (entfallen)
-# <title>webMobaLedLib beendet</title>  # v2.46 (entfallen)
-# <style>body{{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;  # v2.46 (entfallen)
-# background:#f4f4f4;color:#222}}.box{{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;  # v2.46 (entfallen)
-# box-shadow:0 2px 8px rgba(0,0,0,.2)}}h1{{margin:0 0 .4em}}p{{margin:.3em 0;color:#555}}</style></head>  # v2.46 (entfallen)
-# <body><div class="box"><h1>Programm beendet</h1><p>Das Fenster kann geschlossen werden.</p><p>{hint}</p></div></body></html>""")  # v2.46 (entfallen)
     from _web import web_i18n  # v2.46
     with web_i18n.use_language(lang) as number:  # v2.46
         hint = web_i18n.tr("Die Daten wurden gespeichert.") if saved else web_i18n.tr("Es wurde nicht gespeichert.")  # v2.46
-        # title, head, text = (_html.escape(web_i18n.tr(s)) for s in ("webMobaLedLib beendet", "Programm beendet", "Das Fenster kann geschlossen werden."))  # v2.46  # v5.09 (entfallen)
         title, head, text = (_html.escape(web_i18n.tr(s)) for s in ("MobaLedLib Studio beendet", "Programm beendet", "Das Fenster kann geschlossen werden."))  # v2.46  # v5.09
         html_lang = ("de", "en", "nl", "fr", "it", "es", "da")[number] if isinstance(number, int) and 0 <= number < 7 else "de"  # v2.46
     style = ("body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f4f4f4;color:#222}"  # v2.46
@@ -1470,25 +807,10 @@ async def mll_drop(request: Request):
 
 
 @nicegui_app.get("/heruntergefahren")
-# def heruntergefahren_seite(reboot: int = 0):  # v2.46 (entfallen)
 def heruntergefahren_seite(reboot: int = 0, lang: int = -1):  # v2.46
     """Seite nach dem Herunterfahren oder Neustart des Raspberry Pi (die Sprache kommt in der Adresse mit)"""  # v2.46
     import html as _html  # v2.46
     from fastapi.responses import HTMLResponse
-    # if reboot:  # v2.46 (entfallen)
-        # head, text = "Der Raspberry Pi startet neu", "Diese Seite lädt sich neu, sobald das Programm wieder erreichbar ist (etwa eine Minute)."  # v2.46 (entfallen)
-        # script = ("<script>setInterval(function(){fetch('/',{cache:'no-store'}).then(function(r){if(r.ok)location.href='/';})"  # v2.46 (entfallen)
-                  # ".catch(function(){});},5000);</script>")  # v2.46 (entfallen)
-    # else:  # v2.46 (entfallen)
-        # head, text = "Der Raspberry Pi wird heruntergefahren", ("Warte, bis die grüne LED am Raspberry Pi nicht mehr blinkt "  # v2.46 (entfallen)
-                                                               # "(etwa 10 Sekunden), dann kannst du den Strom trennen.")  # v2.46 (entfallen)
-        # script = ""  # v2.46 (entfallen)
-    # return HTMLResponse(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">  # v2.46 (entfallen)
-# <title>webMobaLedLib</title>  # v2.46 (entfallen)
-# <style>body{{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;  # v2.46 (entfallen)
-# background:#f4f4f4;color:#222}}.box{{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;  # v2.46 (entfallen)
-# box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:34em}}h1{{margin:0 0 .4em}}p{{margin:.3em 0;color:#555}}</style></head>  # v2.46 (entfallen)
-# <body><div class="box"><h1>{head}</h1><p>{text}</p></div>{script}</body></html>""")  # v2.46 (entfallen)
     from _web import web_i18n  # v2.46
     with web_i18n.use_language(lang) as number:  # v2.46
         if reboot:  # v2.46
@@ -1505,7 +827,6 @@ def heruntergefahren_seite(reboot: int = 0, lang: int = -1):  # v2.46
              ".box{text-align:center;padding:2em 3em;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:34em}h1{margin:0 0 .4em}p{margin:.3em 0;color:#555}")  # v2.46
     return HTMLResponse("".join([  # v2.46
         f'<!doctype html><html lang="{html_lang}"><head><meta charset="utf-8">',  # v2.46
-        # f"<title>webMobaLedLib</title><style>{style}</style></head>",  # v2.46  # v5.09 (entfallen)
         f"<title>MobaLedLib Studio</title><style>{style}</style></head>",  # v2.46  # v5.09
         f'<body><div class="box"><h1>{head}</h1><p>{text}</p></div>{script}</body></html>']))  # v2.46
 
@@ -1717,39 +1038,21 @@ def toolbar_buttons():
     """(Symbol, Text, Tooltip, Befehl) wie Prog_GeneratorPage.create_button_list (ohne den Knopf "*Grafik")."""
     import proggen.F00_mainbuttons as F00
     return [
-        # ("Btn_Dialog.png", "Dialog", "Dialog aufrufen", F00.Dialog_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Send_to_ARDUINO.png", "Z. Arduino\nschicken", "ARDUINO aufrufen",  # v2.76 (entfallen)
         ("Btn_Dialog.png", "Dialog\nWizard", "Dialog aufrufen", F00.Dialog_Button_Click),  # v2.76
-        # ("Btn_Send_to_ARDUINO.png", "Setup\nübertragen", "ARDUINO aufrufen",  # v3.08 (entfallen)
-        #  lambda: page.upload_to_ARDUINO_Button_click()),  # v3.08 (entfallen)
         ("Btn_Send_to_ARDUINO.png", "Setup\nübertragen", "Konfiguration zur LichtMaschine übertragen",  # v3.08  # v5.74
          lambda: page.upload_to_ARDUINO_Button_click()),
         ("Btn_Simulate.png", "Setup\nsimulieren", "Konfiguration im Simulator anzeigen (nur Simulator, ohne LichtMaschine)",  # v3.58  # v5.74
          lambda: None),
-        # ("Btn_Insert_Row.png", "Zeile\neinfügen", "Zeile\neinfügen", F00.Insert_Button_Click),  # v3.08 (entfallen: der Zeilenumbruch im Tooltip ergab 'Zeileeinfügen')
         ("Btn_Insert_Row.png", "Zeile\neinfügen", "Zeile einfügen", F00.Insert_Button_Click),  # v3.08
-        # ("Btn_Delete_Row.png", "Lösche\nZeilen", "Zeile löschen", F00.Del_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Move_Row.png", "Verschiebe\nZeilen", "Zeile verschieben", F00.Move_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Copy_Row.png", "Kopiere\nZeilen", "Zeile kopieren", F00.Copy_Button_Click),  # v2.76 (entfallen)
         ("Btn_Delete_Row.png", "Zeilen\nlöschen", "Zeile löschen", F00.Del_Button_Click),  # v2.76
         ("Btn_Move_Row.png", "Zeilen\nverschieben", "Zeile verschieben", F00.Move_Button_Click),  # v2.76
         ("Btn_Copy_Row.png", "Zeilen\nduplizieren", "Zeile kopieren", F00.Copy_Button_Click),  # v2.76
         ("Btn_Hide_Unhide.png", "Aus- oder\nEinblenden", "Zeile verstecken/einblenden", F00.Hide_Button_Click),
-        # ("Btn_Unhide_all.png", "Alle\nEinblenden", "Alle versteckten Zeilen einblenden", F00.UnHideAll_Button_Click),  # v2.68 (entfallen)
         ("Btn_Unhide_all.png", "Alle \nEinblenden", "Alle versteckten Zeilen einblenden", F00.UnHideAll_Button_Click),  # v2.68
-        # ("Btn_Delete_Table.png", "Lösche\nTabelle", "Tabelle löschen", F00.ClearSheet_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Delete_Table.png", "Tabelle\nlöschen", "Tabelle löschen", F00.ClearSheet_Button_Click),  # v3.08 (entfallen)
         ("Btn_Delete_Table.png", "Tabelle\nlöschen", "Tabelle löschen. ACHTUNG: Gesamte Tabelle wird gelöscht!", F00.ClearSheet_Button_Click),  # v3.08: Warnung im Tooltip
         ("Btn_New_Table.png", "Neue\nTabelle", "Neue Tabelle einfügen", F00.NewSheet_Button_Click),
-        # ("Btn_Options.png", "Optionen", "Optionen anzeigen", F00.Options_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Options.png", "Optionen\nWerkzeuge", "Optionen anzeigen", F00.Options_Button_Click),  # v2.76  # v4.67 (entfallen)
         ("Btn_Options.png", "Hardware\nOptionen", "Optionen anzeigen", F00.Options_Button_Click),  # v4.67
-        # ("Btn_Help.png", "Hilfe", "Hilfe aufrufen", F00.Help_Button_Click),  # v2.54 (entfallen)
-        # ("Btn_Help.png", "Online Wiki", "Online Wiki im Webbrowser öffnen", F00.Help_Button_Click),  # v2.76 (entfallen)
-        # ("Btn_Color_Row.png", "Zeilen Färben", "Zeilen entsprechend den ProgrammGenerator-Einstellungen einfärben",  # v2.76 (entfallen)
         ("Btn_Help.png", "Online\nWiki", "Online Wiki im Webbrowser öffnen", F00.Help_Button_Click),  # v2.76
-        # ("Btn_Color_Row.png", "Zeilen\nFärben", "Zeilen entsprechend den ProgrammGenerator-Einstellungen einfärben",  # v2.76
-        # lambda: page.RowFormat_Button_click()),  # v4.51 (entfallen: Menue Tabelle -> Tabelle faerben)
     ]
 
 
@@ -1767,10 +1070,6 @@ def event_col_id(a: dict) -> str:
     return ""
 
 
-# JS_CELL_STYLE = ("params => (params.data && params.data._st && params.data._st[params.colDef.field]) "  # v2.25 (entfallen)
-                 # "? params.data._st[params.colDef.field] : null")  # v2.25 (entfallen)
-# JS_CELL_STYLE = ("params => { const st = (params.data && params.data._st) ? params.data._st[params.colDef.field] : null; "  # v2.25 (entfallen v3.28)
-                 # "return Object.assign({backgroundColor: '', color: ''}, st || {}); }")  # v2.25 (entfallen v3.28)
 JS_CELL_STYLE = ("params => { const st = (params.data && params.data._st) ? params.data._st[params.colDef.field] : null; "  # v2.25
                  "const style = Object.assign({backgroundColor: '', color: ''}, st || {}); "  # v3.28
                  "const hit = (window.mllFind && params.data) ? window.mllFind[params.data._r + ':' + params.colDef.field] : 0; "  # v3.28: Treffer der Suche (1 = Treffer, 2 = aktueller Treffer)
@@ -1954,21 +1253,16 @@ def icon_column_width(scale: float = 1.0) -> int:  # v6.16
 def cell_renderer_js(bridge_id: int) -> str:
     return ("params => { const box = document.createElement('span'); "
             "const u = params.data && params.data._img && params.data._img[params.colDef.field]; "
-            # "if (u) { const i = document.createElement('img'); i.src = u; i.style.height = Math.round(22 * (window.mllGridScale || 1)) + 'px'; "  # v2.77 (entfallen)
             "if (u) { const i = document.createElement('img'); i.src = u; i.style.height = Math.round(18 * (window.mllGridScale || 1)) + 'px'; "  # v2.77
             "i.style.flex = 'none'; i.style.marginRight = '3px'; box.style.display = 'flex'; box.style.alignItems = 'center'; box.style.height = '100%'; "  # v2.77
             "i.style.verticalAlign = 'middle'; box.appendChild(i); "
-            # "if (params.value) box.append(' '); } "  # v2.77 (entfallen)
             "} "  # v2.77
             "const v = (params.valueFormatted !== undefined && params.valueFormatted !== null) ? params.valueFormatted : params.value; "
-            # "if (v !== undefined && v !== null) { box.style.whiteSpace = 'pre-line'; box.append(String(v)); } "  # v3.71 (entfallen)
-            # "if (v !== undefined && v !== null) { box.style.whiteSpace = params.node.rowPinned ? 'pre-line' : 'nowrap'; box.append(String(v)); } "  # v3.71  # v3.89 (entfallen)
             "const tb = params.data && params.data._tb && params.data._tb[params.colDef.field]; "  # v3.89: Testtasten in der Spalte Typ, hinter dem vollen Typtext (Pull Request #7 von moosbewohner)
             "box.style.whiteSpace = params.node.rowPinned ? 'pre-line' : 'nowrap'; "  # v3.89
             "if (tb) { box.style.display = 'flex'; box.style.alignItems = 'center'; "
             "const label = document.createElement('span'); label.textContent = String(v ?? ''); "  # v3.89
             "label.style.flex = '0 0 ' + ((params.labelWidth || 64)) + 'px'; label.style.whiteSpace = 'nowrap'; box.appendChild(label); "  # v3.89: Breite des laengsten Typtextes (cellRendererParams.labelWidth): alle Tasten stehen an derselben Stelle, der Text bleibt ganz lesbar
-            # "const holder = document.createElement('span'); holder.style.marginLeft = tb[0].lead ? 'auto' : '0'; holder.style.whiteSpace = 'nowrap'; "  # v3.89 (entfallen)
             "const holder = document.createElement('span'); holder.style.whiteSpace = 'nowrap'; "  # v3.89
             "holder.style.display = 'inline-flex'; holder.style.alignItems = 'center'; "  # v3.27
             "tb.forEach((b, k) => { const s = document.createElement('span'); s.className = 'mll-tb'; "
@@ -1981,7 +1275,6 @@ def cell_renderer_js(bridge_id: int) -> str:
             "s.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); "
             "try { s.setPointerCapture(ev.pointerId); } catch (e) {} send('down'); }); "
             "s.addEventListener('pointerup', ev => { ev.stopPropagation(); send('up'); }); "
-            # "holder.appendChild(s); }); box.appendChild(holder); } "  # v3.89 (entfallen)
             "holder.appendChild(s); }); box.appendChild(holder); } else if (v !== undefined && v !== null) { box.append(String(v)); } "  # v3.89
             "return box; }")
 
@@ -2221,11 +1514,6 @@ JS_CELL_KEYDOWN = ("e => { if (e.editing || !e.event || !e.node || !e.node.data)
                    "const ctrl = k.ctrlKey || k.metaKey; const col = e.column.getColId(); const r = e.node.data._r; "
                    "if (k.key === 'Delete' || (ctrl && ['x', 'v', 'd', 'z', 'y'].includes(k.key.toLowerCase()))) window.mllRefocusLater(); "  # v5.27: nach dem Neuzeichnen der Tabelle den Fokus zurueck
                    "const txt = window.mllCopyText(e.api, e.node, col, e.value); "
-                   # "if (ctrl && k.key.toLowerCase() === 'c') { window.mllClipSet(txt); } "  # v3.57  # v4.55 (entfallen)
-                   # "else if (ctrl && k.key.toLowerCase() === 'x') { window.mllClipSet(txt); "  # v3.57  # v4.55 (entfallen)
-                   # "emitEvent('mll_cell_op', {op: 'cut', r: r, col: col}); } "  # v4.55 (entfallen)
-                   # "else if (ctrl && k.key.toLowerCase() === 'v') { k.preventDefault(); "  # v4.55 (entfallen)
-                   # "window.mllClipGet().then(t => emitEvent('mll_cell_op', {op: 'paste', r: r, col: col, text: t})); } "  # v4.55 (entfallen)
                    "if (ctrl && k.key.toLowerCase() === 'c') { window.mllClipSet(txt); "  # v4.55: Text und Feldfarben (Server merkt sich die Farben zum Text)
                    "emitEvent('mll_cell_op', {op: 'copy', r: r, col: col, text: txt, meta: window.mllCopyMeta(e.api, e.node, col)}); } "  # v4.55
                    "else if (ctrl && k.key.toLowerCase() === 'x') { window.mllClipSet(txt); "  # v3.57
@@ -2288,7 +1576,6 @@ html:not(.mll-compact) .mll-header .mll-menu .q-btn { min-height: 28px !importan
 html:not(.mll-compact) .mll-title { line-height: 1.3; }                     /* v4.19: Titel nicht 32 px hoch */
 /* html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab { min-height: 36px; } (v4.19, entfallen) */
 html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab, html:not(.mll-compact) .main-tabs .q-tab__content { min-height: 32px !important; height: 32px !important; padding-top: 0 !important; padding-bottom: 0 !important; }   /* v4.20 */   /* v4.19: Reiter 48 px -> 36 px hoch */
-/* .mll-header { row-gap: 4px; }  (entfallen v4.19) */
 /* v4.16: weniger Platz zwischen Titel, Menue und Reitern (Issue 22) */
 html:not(.mll-compact) .mll-header { margin-bottom: -8px; }     /* v4.16: Abstand zur Reiterleiste 16 px -> 8 px; das kompakte Layout hat schon 2 px */
 .main-tabs .q-tab { font-size: calc(15px * var(--mll-label-scale, 1)); }
@@ -2310,9 +1597,7 @@ html.mll-contrast body:not(.body--dark) .text-grey-6, html.mll-contrast body:not
 /* v4.49: Hinweistexte (Quasar-Tooltips): bisher weisse Schrift auf mittelgrauem Grund (verschwimmt auf manchen Bildschirmen); jetzt heller Grund, dunkle Schrift, Rand, in allen Darstellungen gleich */
 .q-tooltip { background: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); font-size: calc(13px * var(--mll-label-scale, 1)); line-height: 1.35; padding: 6px 10px; }
 .ag-tooltip { white-space: pre-wrap; max-width: 700px; font-size: calc(13px * var(--mll-grid-scale, 1)); background-color: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a !important; }  /* v4.49: Hell/dunkle Schrift wie .q-tooltip */
-/* .mll-tb { display: inline-block; min-width: ...; height: ...; line-height: ... (entfallen v3.27: Schalter unten abgeschnitten) */
 /* v5.28: Testtasten 16 statt 18 Pixel (passen sicher in die Zeile, auch die gelben Selectrix-Taster ohne Text), feste Groesse (flex: none), 1 Pixel weiter oben in der Zelle. Die bisherigen Zeilen stehen als Kommentar darunter. */
-/* (entfallen v5.28) .mll-tb { min-width: calc(18px * var(--mll-grid-scale, 1)); height: calc(18px * var(--mll-grid-scale, 1)); padding: 0 2px; font-size: calc(11px * var(--mll-grid-scale, 1)); } */
 .mll-tb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle;  /* v3.27 */
           flex: none; position: relative; top: -1px;  /* v5.28 */
           min-width: calc(16px * var(--mll-grid-scale, 1)); height: calc(16px * var(--mll-grid-scale, 1)); padding: 0 2px;  /* v3.27, v5.28: 16 statt 18 Pixel */
@@ -2348,167 +1633,6 @@ def font_scales(ctrl) -> dict:
             "grid": factor("FontNormal"), "small": factor("FontSmall"), "name": name or "Arial"}
 
 
-# VERSION = "1.96 (2026-10-21)"  # v1.97 (entfallen)
-# VERSION = "3.43 (2026-11-15)"  # v3.44 (entfallen)
-# VERSION = "3.44 (2026-11-15)"  # v3.45 (entfallen)
-# VERSION = "3.45 (2026-11-15)"  # v3.46 (entfallen)
-# VERSION = "3.46 (2026-11-15)"  # v3.47 (entfallen)
-# VERSION = "3.47 (2026-11-15)"  # v3.48 (entfallen)
-# VERSION = "3.48 (2026-11-15)"  # v3.49 (entfallen)
-# VERSION = "3.49 (2026-11-15)"  # v3.50 (entfallen)
-# VERSION = "3.50 (2026-11-15)"  # v3.51 (entfallen)
-# VERSION = "3.51 (2026-11-15)"  # v3.52 (entfallen)
-# VERSION = "3.52 (2026-11-15)"  # v3.53 (entfallen)
-# VERSION = "3.53 (2026-11-15)"  # v3.54 (entfallen)
-# VERSION = "3.54 (2026-11-15)"  # v3.55 (entfallen)
-# VERSION = "3.55 (2026-11-15)"  # v3.56 (entfallen)
-# VERSION = "3.56 (2026-11-15)"  # v3.56 (entfallen)
-# VERSION = "3.57 (2026-11-16)"  # v3.57 (entfallen)
-# VERSION = "3.58 (2026-11-16)"  # v3.58 (entfallen)
-# VERSION = "3.59 (2026-11-16)"  # v3.59 (entfallen)
-# VERSION = "3.60 (2026-11-16)"  # v3.60 (entfallen)
-# VERSION = "3.61 (2026-11-16)"  # v3.61 (entfallen)
-# VERSION = "3.62 (2026-11-16)"  # v3.62 (entfallen)
-# VERSION = "4.41 (2026-11-20)"  # v4.42 (entfallen)
-# VERSION = "4.42 (2026-11-20)"  # v4.43 (entfallen)
-# VERSION = "4.43 (2026-11-20)"  # v4.44 (entfallen)
-# VERSION = "4.44 (2026-11-20)"  # v4.45 (entfallen)
-# VERSION = "4.45 (2026-11-20)"  # v4.46 (entfallen)
-# VERSION = "4.46 (2026-11-20)"  # v4.47 (entfallen)
-# VERSION = "4.47 (2026-11-21)"  # v4.48 (entfallen)
-# VERSION = "4.48 (2026-11-21)"  # v4.49 (entfallen)
-# VERSION = "4.49 (2026-11-21)"  # v4.50 (entfallen)
-# VERSION = "4.79 (2026-11-23)"  # v4.80 (entfallen)
-# VERSION = "4.80 (2026-11-23)"  # v4.81 (entfallen)
-# VERSION = "4.81 (2026-11-23)"  # v4.82 (entfallen)
-# VERSION = "4.82 (2026-11-23)"  # v4.83 (entfallen)
-# VERSION = "4.83 (2026-11-23)"  # v4.84 (entfallen)
-# VERSION = "4.84 (2026-11-23)"  # v4.85 (entfallen)
-# VERSION = "4.85 (2026-11-23)"  # v4.86 (entfallen)
-# VERSION = "4.86 (2026-11-23)"  # v4.87 (entfallen)
-# VERSION = "4.87 (2026-11-23)"  # v4.88 (entfallen)
-# VERSION = "4.88 (2026-11-23)"  # v4.89 (entfallen)
-# VERSION = "4.89 (2026-11-23)"  # v4.90 (entfallen)
-# VERSION = "4.90 (2026-11-23)"  # v4.91 (entfallen)
-# VERSION = "4.91 (2026-11-23)"  # v4.92 (entfallen)
-# VERSION = "4.92 (2026-11-23)"  # v4.93 (entfallen)
-# VERSION = "4.93 (2026-11-23)"  # v4.94 (entfallen)
-# VERSION = "4.94 (2026-11-23)"  # v4.95 (entfallen)
-# VERSION = "4.95 (2026-11-23)"  # v4.96 (entfallen)
-# VERSION = "4.96 (2026-11-24)"  # v4.97 (entfallen)
-# VERSION = "4.97 (2026-11-24)"  # v4.98 (entfallen)
-# VERSION = "4.98 (2026-11-24)"  # v4.99 (entfallen)
-# VERSION = "4.99 (2026-11-24)"  # v5.00 (entfallen)
-# VERSION = "5.00 (2026-11-24)"  # v5.01 (entfallen)
-# VERSION = "5.01 (2026-11-24)"  # v5.02 (entfallen)
-# VERSION = "5.02 (2026-11-24)"  # v5.03 (entfallen)
-# VERSION = "5.03 (2026-11-24)"  # v5.04 (entfallen)
-# VERSION = "5.10 (2026-11-24)"  # v5.11 (entfallen)
-# VERSION = "5.11 (2026-11-24)"  # v5.12 (entfallen)
-# VERSION = "5.12 (2026-11-24)"  # v5.13 (entfallen)
-# VERSION = "5.13 (2026-11-25)"  # v5.14 (entfallen)
-# VERSION = "5.14 (2026-11-25)"  # v5.15 (entfallen)
-# VERSION = "5.15 (2026-11-25)"  # v5.16 (entfallen)
-# VERSION = "5.16 (2026-11-25)"  # v5.17 (entfallen)
-# VERSION = "5.17 (2026-11-25)"  # v5.18 (entfallen)
-# VERSION = "5.23 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24 (entfallen)
-# VERSION = "5.24 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25 (entfallen)
-# VERSION = "5.25 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25  # v5.26 (entfallen)
-# VERSION = "5.26 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25  # v5.26  # v5.27 (entfallen)
-# VERSION = "5.27 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25  # v5.26  # v5.27  # v5.28 (entfallen)
-# VERSION = "5.28 (2026-11-25)"  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25  # v5.26  # v5.27  # v5.28  # v5.29 (entfallen)
-# VERSION = "5.29 (2026-11-25)"  # v5.30 (entfallen)
-# VERSION = "5.30 (2026-11-26)"  # v5.31 (entfallen)
-# VERSION = "5.31 (2026-11-26)"  # v5.32 (entfallen)
-# VERSION = "5.32 (2026-11-26)"  # v5.33 (entfallen)
-# VERSION = "5.33 (2026-11-26)"  # v5.34 (entfallen)
-# VERSION = "5.34 (2026-11-26)"  # v5.35 (entfallen)
-# VERSION = "5.35 (2026-11-26)"  # v5.36 (entfallen)
-# VERSION = "5.36 (2026-11-26)"  # v5.37 (entfallen)
-# VERSION = "5.37 (2026-11-26)"  # v5.38 (entfallen)
-# VERSION = "5.38 (2026-11-26)"  # v5.39 (entfallen)
-# VERSION = "5.39 (2026-11-26)"  # v5.40 (entfallen)
-# VERSION = "5.40 (2026-11-26)"  # v5.41 (entfallen)
-# VERSION = "5.41 (2026-11-26)"  # v5.42 (entfallen)
-# VERSION = "5.42 (2026-11-26)"  # v5.43 (entfallen)
-# VERSION = "5.43 (2026-11-26)"  # v5.44 (entfallen)
-# VERSION = "5.44 (2026-11-26)"  # v5.45 (entfallen)  # v5.23  # v5.22  # v5.21  # v5.20  # v5.19  # v5.11  # v5.12  # v5.13  # v5.14  # v5.15  # v5.16  # v5.17  # v5.18  # v3.64  # v4.26  # v4.27  # v4.28  # v4.29  # v4.30  # v4.31  # v4.32  # v4.33  # v4.34  # v4.35  # v4.36  # v4.37  # v4.38  # v4.39  # v4.40  # v4.41  # v4.42  # v4.43  # v4.44  # v4.45  # v4.46  # v4.47  # v4.48  # v4.49  # v4.50  # v4.51  # v4.52  # v4.53  # v4.54  # v4.55  # v4.56  # v4.57  # v4.58  # v4.59  # v4.60  # v4.61  # v4.62  # v4.63  # v4.64  # v4.65  # v4.66  # v4.67  # v4.68  # v4.69  # v4.70  # v4.71  # v4.72  # v4.73  # v4.74  # v4.75  # v4.76  # v4.77  # v4.78  # v4.79  # v4.80  # v4.81  # v4.82  # v4.83  # v4.84  # v4.85  # v4.86  # v4.87  # v4.88  # v4.89  # v4.90  # v4.91  # v4.92  # v4.93  # v4.94  # v4.95  # v4.96  # v4.97  # v4.98  # v4.99  # v5.00  # v5.01  # v5.02  # v5.03  # v5.04  # v5.24  # v5.25  # v5.26  # v5.27  # v5.28  # v5.29
-# VERSION = "5.45 (2026-11-26)"  # v5.46 (entfallen)
-# VERSION = "5.46 (2026-11-26)"  # v5.47 (entfallen)
-# VERSION = "5.47 (2026-11-26)"  # v5.48 (entfallen)
-# VERSION = "5.48 (2026-11-26)"  # v5.49 (entfallen)
-# VERSION = "5.49 (2026-11-26)"  # v5.50 (entfallen)
-# VERSION = "5.50 (2026-11-26)"  # v5.51 (entfallen)
-# VERSION = "5.51 (2026-11-26)"  # v5.52 (entfallen)
-# VERSION = "5.52 (2026-11-26)"  # v5.53 (entfallen)
-# VERSION = "5.53 (2026-11-26)"  # v5.54 (entfallen)
-# VERSION = "5.54 (2026-11-26)"  # v5.55 (entfallen)
-# VERSION = "5.55 (2026-11-27)"  # v5.56 (entfallen)
-# VERSION = "5.56 (2026-11-27)"  # v5.57 (entfallen)
-# VERSION = "5.57 (2026-11-27)"  # v5.58 (entfallen)
-# VERSION = "5.58 (2026-11-27)"  # v5.59 (entfallen)
-# VERSION = "5.59 (2026-11-27)"  # v5.60 (entfallen)
-# VERSION = "5.60 (2026-11-27)"  # v5.61 (entfallen)
-# VERSION = "5.61 (2026-11-28)"  # v5.65 (entfallen)
-# VERSION = "5.65 (2026-11-28)"  # v5.66 (entfallen)
-# VERSION = "5.66 (2026-11-28)"  # v5.67 (entfallen)
-# VERSION = "5.67 (2026-11-28)"  # v5.68 (entfallen)
-# VERSION = "5.68 (2026-11-28)"  # v5.69 (entfallen)
-# VERSION = "5.69 (2026-11-28)"  # v5.70 (entfallen)
-# VERSION = "5.70 (2026-11-28)"  # v5.71 (entfallen)
-# VERSION = "5.71 (2026-11-28)"  # v5.84 (entfallen)
-# VERSION = "5.66 (2026-11-30)"  # v5.68 (entfallen)
-# VERSION = "5.68 (2026-11-30)"  # v5.69 (entfallen)
-# VERSION = "5.69 (2026-11-30)"  # v5.70 (entfallen)
-# VERSION = "5.70 (2026-11-30)"  # v5.71 (entfallen)
-# VERSION = "5.71 (2026-11-30)"  # v5.72 (entfallen)
-# VERSION = "5.72 (2026-11-30)"  # v5.73 (entfallen)
-# VERSION = "5.73 (2026-11-30)"  # v5.74 (entfallen)
-# VERSION = "5.74 (2026-11-30)"  # v5.75 (entfallen)  # v5.91 (Kommentarzeichen fehlte)
-# VERSION = "5.75 (2026-11-30)"  # v5.76 (entfallen)
-# VERSION = "5.76 (2026-11-30)"  # v5.77 (entfallen)
-# VERSION = "5.77 (2026-11-30)"  # v5.78 (entfallen)
-# VERSION = "5.78 (2026-11-30)"  # v5.79 (entfallen)
-# VERSION = "5.79 (2026-11-30)"  # v5.80 (entfallen)
-# VERSION = "5.80 (2026-11-30)"  # v5.81 (entfallen)
-# VERSION = "5.81 (2026-11-30)"  # v5.82 (entfallen)
-# VERSION = "5.82 (2026-11-30)"  # v5.83 (entfallen)
-# VERSION = "5.83 (2026-11-30)"  # v5.84 (entfallen)
-# VERSION = "5.84 (2026-11-30)"  # v5.85 (entfallen)
-# VERSION = "5.85 (2026-11-30)"  # v5.86 (entfallen)
-# VERSION = "5.86 (2026-11-30)"  # v5.87 (entfallen)
-# VERSION = "5.87 (2026-11-30)"  # v5.88 (entfallen)
-# VERSION = "5.88 (2026-11-30)"  # v5.89 (entfallen)
-# VERSION = "5.89 (2026-11-30)"  # v5.90 (entfallen)
-# VERSION = "5.90 (2026-12-01)"  # v5.91 (entfallen)
-# VERSION = "5.91 (2026-12-01)"  # v5.92 (entfallen)
-# VERSION = "5.92 (2026-12-01)"  # v5.93 (entfallen)
-# VERSION = "5.93 (2026-12-02)"  # v5.94 (entfallen)
-# VERSION = "5.94 (2026-12-02)"  # v5.95 (entfallen)
-# VERSION = "5.95 (2026-12-02)"  # v5.96 (entfallen)
-# VERSION = "5.96 (2026-12-02)"  # v5.97 (entfallen)
-# VERSION = "5.97 (2026-12-02)"  # v5.98 (entfallen)
-# VERSION = "5.98 (2026-12-02)"  # v5.99 (entfallen)
-# VERSION = "5.99 (2026-12-02)"  # v6.00 (entfallen)
-# VERSION = "6.00 (2026-12-02)"  # v6.01 (entfallen)
-# VERSION = "6.01 (2026-12-03)"  # v6.02 (entfallen)
-# VERSION = "6.02 (2026-12-03)"  # v6.03 (entfallen)
-# VERSION = "6.03 (2026-12-03)"  # v6.04 (entfallen)
-# VERSION = "6.04 (2026-12-03)"  # v6.05 (entfallen)
-# VERSION = "6.05 (2026-12-03)"  # v6.06 (entfallen)
-# VERSION = "6.06 (2026-12-05)"  # v6.07 (entfallen)
-# VERSION = "6.07 (2026-12-05)"  # v6.08 (entfallen)
-# VERSION = "6.08 (2026-12-05)"  # v6.08  # v6.09 (entfallen)
-# VERSION = "6.09 (2026-12-05)"  # v6.09  # v6.10 (entfallen)
-# VERSION = "6.10 (2026-12-05)"  # v6.10  # v6.11 (entfallen)
-# VERSION = "6.11 (2026-12-05)"  # v6.11  # v6.12 (entfallen)
-# VERSION = "6.12 (2026-12-05)"  # v6.12  # v6.13 (entfallen)
-# VERSION = "6.13 (2026-12-05)"  # v6.13  # v6.14 (entfallen)
-# VERSION = "6.14 (2026-12-07)"  # v6.14  # v6.15 (entfallen)
-# VERSION = "6.15 (2026-12-07)"  # v6.15  # v6.16 (entfallen)
-# VERSION = "6.16 (2026-12-07)"  # v6.16  # v6.17 (entfallen)
-# VERSION = "6.17 (2026-12-07)"  # v6.17  # v6.18 (entfallen)
-# VERSION = "6.18 (2026-12-07)"  # v6.18  # v6.19 (entfallen)
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
 # VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
 # VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
@@ -2551,203 +1675,7 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.63 (2026-12-24)"  # v6.63
-# VERSION = "4.09 (2026-11-19)"  # v3.64 (entfallen)
-# VERSION = "4.08 (2026-11-19)"  # v3.64 (entfallen)
-# VERSION = "4.07 (2026-11-19)"  # v3.64 (entfallen)
-# VERSION = "4.06 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "4.05 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "4.04 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "4.03 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "4.02 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "4.01 (2026-11-18)"  # v3.64 (entfallen)
-# VERSION = "3.23 (2026-11-12)"  # v3.24 (entfallen)
-# VERSION = "3.22 (2026-11-12)"  # v3.23 (entfallen)
-# VERSION = "3.21 (2026-11-12)"  # v3.22 (entfallen)
-# VERSION = "3.20 (2026-11-12)"  # v3.21 (entfallen)
-# VERSION = "3.19 (2026-11-12)"  # v3.20 (entfallen)
-# VERSION = "3.18 (2026-11-12)"  # v3.19 (entfallen)
-# VERSION = "3.17 (2026-11-12)"  # v3.18 (entfallen)
-# VERSION = "3.16 (2026-11-12)"  # v3.17 (entfallen)
-# VERSION = "3.15 (2026-11-12)"  # v3.16 (entfallen)
-# VERSION = "3.14 (2026-11-12)"  # v3.15 (entfallen)
-# VERSION = "3.13 (2026-11-12)"  # v3.14 (entfallen)
-# VERSION = "3.12 (2026-11-12)"  # v3.13 (entfallen)
-# VERSION = "3.11 (2026-11-11)"  # v3.12 (entfallen)
-# VERSION = "3.10 (2026-11-11)"  # v3.11 (entfallen)
-# VERSION = "3.09 (2026-11-10)"  # v3.10 (entfallen)
-# VERSION = "3.08 (2026-11-10)"  # v3.09 (entfallen)
-# VERSION = "3.07 (2026-11-10)"  # v3.08 (entfallen)
-# VERSION = "3.06 (2026-11-10)"  # v3.07 (entfallen)
-# VERSION = "3.05 (2026-11-10)"  # v3.06 (entfallen)
-# VERSION = "3.04 (2026-11-09)"  # v3.05 (entfallen)
-# VERSION = "3.03 (2026-11-09)"  # v3.04 (entfallen)
-# VERSION = "3.02 (2026-11-08)"  # v3.03 (entfallen)
-# VERSION = "3.01 (2026-11-08)"  # v3.02 (entfallen)
-# VERSION = "3.00 (2026-11-08)"  # v3.01 (entfallen)
-# VERSION = "2.99 (2026-11-08)"  # v3.00 (entfallen)
-# VERSION = "2.98 (2026-11-08)"  # v2.99 (entfallen)
-# VERSION = "2.97 (2026-11-06)"  # v2.98 (entfallen)
-# VERSION = "2.96 (2026-11-05)"  # v2.97 (entfallen)
-# VERSION = "2.95 (2026-11-05)"  # v2.96 (entfallen)
-# VERSION = "2.94 (2026-11-05)"  # v2.95 (entfallen)
-# VERSION = "2.93 (2026-11-05)"  # v2.94 (entfallen)
-# VERSION = "2.92 (2026-11-05)"  # v2.93 (entfallen)
-# VERSION = "2.91 (2026-11-04)"  # v2.92 (entfallen)
-# VERSION = "2.90 (2026-11-04)"  # v2.91 (entfallen)
-# VERSION = "2.89 (2026-11-04)"  # v2.90 (entfallen)
-# VERSION = "2.88 (2026-11-04)"  # v2.89 (entfallen)
-# VERSION = "2.87 (2026-11-04)"  # v2.88 (entfallen)
-# VERSION = "2.86 (2026-11-04)"  # v2.87 (entfallen)
-# VERSION = "2.85 (2026-11-04)"  # v2.86 (entfallen)
-# VERSION = "2.84 (2026-11-04)"  # v2.85 (entfallen)
-# VERSION = "2.83 (2026-11-04)"  # v2.84 (entfallen)
-# VERSION = "2.82 (2026-11-04)"  # v2.83 (entfallen)
-# VERSION = "2.81 (2026-11-04)"  # v2.82 (entfallen)
-# VERSION = "2.80 (2026-11-04)"  # v2.81 (entfallen)
-# VERSION = "2.79 (2026-11-04)"  # v2.80 (entfallen)
-# VERSION = "2.78 (2026-11-04)"  # v2.79 (entfallen)
-# VERSION = "2.77 (2026-11-03)"  # v2.78 (entfallen)
-# VERSION = "2.76 (2026-11-03)"  # v2.77 (entfallen)
-# VERSION = "2.75 (2026-11-03)"  # v2.76 (entfallen)
-# VERSION = "2.74 (2026-11-03)"  # v2.75 (entfallen)
-# VERSION = "2.73 (2026-11-03)"  # v2.74 (entfallen)
-# VERSION = "2.72 (2026-11-03)"  # v2.73 (entfallen)
-# VERSION = "2.71 (2026-11-03)"  # v2.72 (entfallen)
-# VERSION = "2.70 (2026-11-03)"  # v2.71 (entfallen)
-# VERSION = "2.69 (2026-11-01)"  # v2.70 (entfallen)
-# VERSION = "2.68 (2026-11-01)"  # v2.69 (entfallen)
-# VERSION = "2.67 (2026-11-01)"  # v2.68 (entfallen)
-# VERSION = "2.66 (2026-11-01)"  # v2.67 (entfallen)
-# VERSION = "2.65 (2026-11-01)"  # v2.66 (entfallen)
-# VERSION = "2.64 (2026-11-01)"  # v2.65 (entfallen)
-# VERSION = "2.63 (2026-11-01)"  # v2.64 (entfallen)
-# VERSION = "2.62 (2026-11-01)"  # v2.63 (entfallen)
-# VERSION = "2.61 (2026-11-01)"  # v2.62 (entfallen)
-# VERSION = "2.60 (2026-11-01)"  # v2.61 (entfallen)
-# VERSION = "2.59 (2026-10-30)"  # v2.60 (entfallen)
-# VERSION = "2.58 (2026-10-30)"  # v2.59 (entfallen)
-# VERSION = "2.57 (2026-10-30)"  # v2.58 (entfallen)
-# VERSION = "2.56 (2026-10-30)"  # v2.57 (entfallen)
-# VERSION = "2.55 (2026-10-30)"  # v2.56 (entfallen)
-# VERSION = "2.54 (2026-10-30)"  # v2.55 (entfallen)
-# VERSION = "2.53 (2026-10-30)"  # v2.54 (entfallen)
-# VERSION = "2.52 (2026-10-28)"  # v2.53 (entfallen)
-# VERSION = "2.51 (2026-10-28)"  # v2.52 (entfallen)
-# VERSION = "2.50 (2026-10-28)"  # v2.51 (entfallen)
-# VERSION = "2.49 (2026-10-28)"   # v2.50 (entfallen)
-# VERSION = "2.48 (2026-10-28)"  # v2.49 (entfallen)
-# VERSION = "2.47 (2026-10-28)"  # v2.48 (entfallen)
-# VERSION = "2.46 (2026-10-28)"  # v2.47 (entfallen)
-# VERSION = "2.45 (2026-10-29)"  # v2.46 (entfallen)
-# VERSION = "2.44 (2026-10-28)"  # v2.45 (entfallen)
-# VERSION = "2.43 (2026-10-28)"  # v2.44 (entfallen)
-# VERSION = "2.42 (2026-10-28)"  # v2.43 (entfallen)
-# VERSION = "2.41 (2026-10-28)"  # v2.42 (entfallen)
-# VERSION = "2.40 (2026-10-28)"  # v2.41 (entfallen)
-# VERSION = "2.39 (2026-10-28)"  # v2.40 (entfallen)
-# VERSION = "2.38 (2026-10-28)"  # v2.39 (entfallen)
-# VERSION = "2.37 (2026-10-28)"  # v2.38 (entfallen)
-# VERSION = "2.36 (2026-10-28)"  # v2.37 (entfallen)
-# VERSION = "2.35 (2026-10-28)"  # v2.36 (entfallen)
-# VERSION = "2.34 (2026-10-28)"  # v2.35 (entfallen)
-# VERSION = "2.33 (2026-10-28)"  # v2.34 (entfallen)
-# VERSION = "2.32 (2026-10-28)"  # v2.33 (entfallen)
-# VERSION = "2.31 (2026-10-28)"  # v2.32 (entfallen)
-# VERSION = "2.30 (2026-10-28)"  # v2.31 (entfallen)
-# VERSION = "2.29 (2026-10-28)"  # v2.30 (entfallen)
-# VERSION = "2.28 (2026-10-27)"  # v2.29 (entfallen)
-# VERSION = "2.27 (2026-10-27)"  # v2.28 (entfallen)
-# VERSION = "2.26 (2026-10-27)"  # v2.27 (entfallen)
-# VERSION = "2.25 (2026-10-27)"  # v2.26 (entfallen)
-# VERSION = "2.24 (2026-10-27)"  # v2.25 (entfallen)
-# VERSION = "2.23 (2026-10-27)"  # v2.24 (entfallen)
-# VERSION = "2.22 (2026-10-27)"  # v2.23 (entfallen)
-# VERSION = "2.21 (2026-10-26)"  # v2.22 (entfallen)
-# VERSION = "2.20 (2026-10-26)"  # v2.21 (entfallen)
-# VERSION = "2.19 (2026-10-26)"  # v2.20 (entfallen)
-# VERSION = "2.18 (2026-10-26)"  # v2.19 (entfallen)
-# VERSION = "2.17 (2026-10-23)"  # v2.18 (entfallen)
-# VERSION = "2.16 (2026-10-23)"  # v2.17 (entfallen)
-# VERSION = "2.15 (2026-10-23)"  # v2.16 (entfallen)
-# VERSION = "2.14 (2026-10-23)"  # v2.15 (entfallen)
-# VERSION = "2.13 (2026-10-23)"  # v2.14 (entfallen)
-# VERSION = "2.12 (2026-10-23)"  # v2.13 (entfallen)
-# VERSION = "2.11 (2026-10-23)"  # v2.12 (entfallen)
-# VERSION = "2.10 (2026-10-23)"  # v2.11 (entfallen)
-# VERSION = "2.09 (2026-10-21)"  # v2.10 (entfallen)
-# VERSION = "2.08 (2026-10-21)"  # v2.09 (entfallen)
-# VERSION = "2.07 (2026-10-21)"  # v2.08 (entfallen)
-# VERSION = "2.06 (2026-10-21)"  # v2.07 (entfallen)
-# VERSION = "2.05 (2026-10-21)"  # v2.06 (entfallen)
-# VERSION = "2.04 (2026-10-21)"  # v2.05 (entfallen)
-# VERSION = "2.03 (2026-10-21)"  # v2.04 (entfallen)
-# VERSION = "2.02 (2026-10-21)"  # v2.03 (entfallen)
-# VERSION = "2.01 (2026-10-21)"  # v2.02 (entfallen)
-# VERSION = "2.00 (2026-10-21)"  # v2.01 (entfallen)
-# VERSION = "1.99 (2026-10-21)"  # v2.00 (entfallen)
-# VERSION = "1.98 (2026-10-21)"  # v1.99 (entfallen)
-# VERSION = "1.97 (2026-10-21)"  # v1.98 (entfallen)
-# VERSION = "1.96 (2026-10-21)"  # v1.97 (ersetzt)
-# VERSION = "1.95 (2026-10-21)"  # v1.96 (ersetzt)
-# VERSION = "1.94 (2026-10-21)"  # v1.95 (ersetzt)
-# VERSION = "1.93 (2026-10-20)"  # v1.94 (ersetzt)
-# VERSION = "1.92 (2026-10-20)"  # v1.93 (ersetzt)
-# VERSION = "1.91 (2026-10-20)"  # v1.92 (ersetzt)
-# VERSION = "1.90 (2026-10-20)"  # v1.91 (ersetzt)
-# VERSION = "1.89 (2026-10-20)"  # v1.90 (ersetzt)
-# VERSION = "1.88 (2026-10-20)"  # v1.89 (ersetzt)
-# VERSION = "1.87 (2026-10-20)"  # v1.88 (ersetzt)
-# VERSION = "1.86 (2026-10-20)"  # v1.87 (ersetzt)
-# VERSION = "1.85 (2026-10-20)"  # v1.86 (ersetzt)
-# VERSION = "1.84 (2026-10-20)"  # v1.85 (ersetzt)
-# VERSION = "1.83 (2026-10-20)"  # v1.84 (ersetzt)
-# VERSION = "1.82 (2026-10-20)"  # v1.83 (ersetzt)
-# VERSION = "1.81 (2026-10-20)"  # v1.82 (ersetzt)
-# VERSION = "1.80 (2026-10-20)"  # v1.81 (ersetzt)
-# VERSION = "1.79 (2026-10-20)"  # v1.80 (ersetzt)
-# VERSION = "1.78 (2026-10-19)"  # v1.79 (ersetzt)
-# VERSION = "1.77 (2026-10-19)"  # v1.78 (ersetzt)
-# VERSION = "1.76 (2026-10-19)"  # v1.77 (ersetzt)
-# VERSION = "1.75 (2026-10-19)"  # v1.76 (ersetzt)
-# VERSION = "1.74 (2026-10-19)"  # v1.75 (ersetzt)
-# VERSION = "1.73 (2026-10-19)"  # v1.74 (ersetzt)
-# VERSION = "1.72 (2026-10-19)"  # v1.73 (ersetzt)
-# VERSION = "1.71 (2026-10-19)"  # v1.72 (ersetzt)
-# VERSION = "1.70 (2026-10-19)"  # v1.71 (ersetzt)
-# VERSION = "1.69 (2026-10-18)"  # v1.70 (ersetzt)
-# VERSION = "1.68 (2026-10-18)"  # v1.69 (ersetzt)
-# VERSION = "1.67 (2026-10-18)"  # v1.68 (ersetzt)
-# VERSION = "1.66 (2026-10-18)"  # v1.67 (ersetzt)
-# VERSION = "1.65 (2026-10-18)"  # v1.66 (ersetzt)
-# VERSION = "1.64 (2026-10-18)"  # v1.65 (ersetzt)
-# VERSION = "1.63 (2026-10-18)"  # v1.64 (ersetzt)
-# VERSION = "1.62 (2026-10-18)"  # v1.63 (ersetzt)
-# VERSION = "1.61 (2026-10-18)"  # v1.62 (ersetzt)
-# VERSION = "1.60 (2026-10-18)"  # v1.61 (ersetzt)
-# VERSION = "1.59 (2026-10-18)"  # v1.60 (ersetzt)
-# VERSION = "1.58 (2026-10-18)"  # v1.59 (ersetzt)
-# VERSION = "1.58 (2026-10-18)"  # v1.59 (ersetzt)
-# VERSION = "1.57 (2026-10-18)"  # v1.58 (ersetzt)
-# VERSION = "1.56 (2026-10-17)"  # v1.57 (ersetzt)
-# VERSION = "1.55 (2026-10-17)"  # v1.56 (ersetzt)
-# VERSION = "1.54 (2026-10-17)"  # v1.55 (ersetzt)
-# VERSION = "1.53 (2026-10-17)"  # v1.54 (ersetzt)
-# VERSION = "1.52 (2026-10-17)"  # v1.53 (ersetzt)
-# VERSION = "1.51 (2026-10-17)"  # v1.52 (ersetzt)
-# VERSION = "1.50 (2026-10-17)"  # v1.51 (ersetzt)
-# VERSION = "1.49 (2026-10-17)"  # v1.50 (ersetzt)
-# VERSION = "1.48 (2026-10-17)"  # v1.49 (ersetzt)
-# VERSION = "1.47 (2026-10-17)"  # v1.48 (ersetzt)
-# VERSION = "1.46 (2026-10-17)"  # v1.47 (ersetzt)
-# VERSION = "1.45 (2026-10-17)"  # v1.46 (ersetzt)
-# VERSION = "1.44 (2026-10-17)"  # v1.45 (ersetzt)
-# VERSION = "1.43 (2026-10-17)"  # v1.44 (ersetzt)
-# VERSION = "1.42 (2026-10-17)"  # v1.43 (ersetzt)
-# VERSION = "1.41 (2026-10-17)"  # v1.42 (ersetzt)
-# VERSION = "1.40 (2026-10-17)"  # v1.41 (ersetzt)
-# VERSION = "1.39 (2026-10-17)"  # v1.40 (ersetzt)
-# VERSION = "1.38 (2026-10-15)"  # v1.39 (ersetzt)                                      # gleich dem Versionskopf am Dateianfang
+VERSION = "6.64 (2026-12-24)"  # v6.64
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -3066,8 +1994,6 @@ def font_css(ctrl) -> str:
     return (":root{--mll-title-scale:%.3f;--mll-label-scale:%.3f;--mll-input-scale:%.3f;--mll-grid-scale:%.3f;"
             "--mll-small-scale:%.3f;--mll-grid-font:'%s';}" % (s["title"], s["label"], s["input"], s["grid"], s["small"], s["name"]))
 
-# JS_ROW_HEIGHT = ("params => Math.round((params.node.rowPinned ? "  # v3.71 (entfallen)
-#                  "(params.data && params.data._r === 0 ? 18 : 46) : (22 * (params.data?._lines || 1))) * (window.mllGridScale || 1))")  # v3.71 (entfallen)
 JS_ROW_HEIGHT = ("params => Math.round((params.node.rowPinned ? "  # v3.71: eine Zeile je Datenzeile (kein Zeilenumbruch mehr)
                  "(params.data && params.data._r === 0 ? 18 : 46) : 22) * (window.mllGridScale || 1))")  # v3.71
 
@@ -3077,17 +2003,14 @@ JS_DBLCLICK = """
 <script>
 // Doppelklick auf Name und Beleuchtung (Spalten und erste Datenzeile setzt der Server in window.mllDbl): Makroauswahl statt Bearbeiten. Mit Umschalt: Bearbeiten.
 // Schalter in den Programm Einstellungen (Standard an seit 5.27). Die Capture-Phase faengt das Ereignis vor AG Grid ab, sonst startet das Bearbeiten.
-// window.mllDbl = {on: false, cols: [], typeCol: null, first: 0};  // v3.71 (entfallen)
 window.mllDbl = {on: false, cols: [], typeCol: null, iconCol: null, first: 0};  // v5.73
 document.addEventListener('dblclick', function (e) {
   const d = window.mllDbl;
   if (!d) return;   // v3.71
-  // if (e.shiftKey) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73 (entfallen: steht hinter der Spalte, im Symbol zaehlt Umschalt nicht)
   const cell = e.target && e.target.closest ? e.target.closest('.ag-cell') : null;
   // if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen  // v6.47 (entfallen)
   if (!cell || !cell.closest('.mll-proggen-grid') || cell.classList.contains('ag-cell-inline-editing')) return; // v6.47 (Pull Request 247): nur die Tabelle des Programm Generators, im Editor selbst nichts abfangen
   const col = cell.getAttribute('col-id');
-  // if (!col || (col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73 (entfallen)
   const isIcon = !!col && col === d.iconCol;   // v5.73: Doppelklick auf das Makro-Symbol: gleich der Dialog des Makros (immer, auch mit Umschalt)
   if (e.shiftKey && !isIcon) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73
   if (!col || (!isIcon && col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73
@@ -3095,7 +2018,6 @@ document.addEventListener('dblclick', function (e) {
   const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
   if (isNaN(r) || r < d.first) return;
   e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
-  // emitEvent('mll_dblmacro', {r: r, col: col});  // v5.73 (entfallen)
   emitEvent('mll_dblmacro', {r: r, col: col, quick: isIcon});  // v5.73
 }, true);
 </script>
@@ -3243,13 +2165,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_css(CSS_GRID)
     ui.colors(primary=PRIMARY_COLOR)                   # v5.85 (WCAG 2.1: Standard #5898D4 hat auf Weiss nur 3,1:1)
     from _web import web_layout                        # kompaktes Layout fuer kleine Bildschirme (Programm Einstellungen)
-    # ui.add_head_html(web_layout.head_html(web_layout.get_mode(ctrl)))  # v4.08 (entfallen)
     ui.add_head_html(web_layout.head_html(web_layout.get_mode(ctrl), web_layout.get_margin(ctrl)))  # v4.08 (PR 19, moosbewohner)
     from _web import web_fullscreen  # v1.80
     ui.add_head_html(web_fullscreen.head_html())       # Vollbild ein und aus (der Knopf steht in der Kopfzeile)  # v1.81
     if fullscreen:                                      # Adresse mit ?vollbild=1: ohne Titel, Menue und Reiter oeffnen, der erste Tipp schaltet auch den Browser um  # v1.82
         ui.add_head_html("<script>document.addEventListener('DOMContentLoaded', function () { window.mllSetFull(true); window.mllArmTapFullscreen(); });</script>")  # v1.82
-    # ui.dark_mode(theme_value(ctrl))  # v4.45 (entfallen)
     ui.add_head_html("<script>document.documentElement.classList.%s('mll-contrast'); document.documentElement.classList.%s('mll-grid-dark');</script>" % ("remove" if theme_choice(ctrl) == "hell" else "add", "add" if theme_choice(ctrl) == "dunkeltabelle" else "remove"))  # v4.47: Stil mit Kontrast (Hell mit Kontrast, Dunkel, Wie System)  # v4.48: Tabelle dunkel
     dark_mode_el = ui.dark_mode(theme_value(ctrl))  # v4.45: Element merken, Wert beim Speichern der Einstellungen setzen (Issue 51)
     ui.add_head_html(SCROLL_JS)
@@ -3302,7 +2222,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.info("Werte der Seite Config in die Programm Einstellungen uebernommen: %s", ", ".join(taken))  # v3.91
     except Exception:                                  # noqa: BLE001  # v3.91
         logger.exception("Uebernahme der Seite Config in die Programm Einstellungen fehlgeschlagen")  # v3.91
-    # state["ws"] = state["sheets"].get("DCC") or wb.sheets[0]  # v3.24 (entfallen: immer das erste DCC-Blatt)
     state["ws"] = state["sheets"].get(str(ctrl.getConfigData("LastSheet") or "")) or state["sheets"].get("DCC") or wb.sheets[0]  # v3.24: das zuletzt benutzte Blatt (Konfiguration LastSheet), sonst DCC
     try:  # v6.38: das gewaehlte Blatt auch zum aktiven Blatt machen (Verbindungsanzeige und Blattbefehle lesen ActiveSheet, sonst bleibt DCC aktiv)
         state["ws"].Activate()  # v6.38
@@ -3311,10 +2230,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     with ui.row().classes("items-center w-full mll-header") as header_row:    # Kopfzeile: gilt fuer alle Registerkarten
         with ui.row().classes("items-baseline gap-2 no-wrap mll-titlebox"):
-            # ui.label("webMobaLedLib – Programmgenerator").classes("text-h5 mll-title")  # v5.08 (entfallen)
             ui.label("MobaLedLib Studio").classes("text-h5 mll-title")  # v5.08
-            # ui.label("(Prototyp)").classes("text-h5 mll-proto")  # v1.96 (entfallen)
-        # ui.label(f"webMobaLedLib {VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft  # v5.08 (entfallen)
         ui.label(f"{VERSION}").classes("text-caption text-grey-6 mll-ver")      # zeigt, welche Datei wirklich laeuft; ohne Programmnamen  # v5.08
         try:  # v6.24: Name des Arbeitsbereichs (nur wenn es mehr als Standard gibt), auch im Titel des Browser-Reiters
             from _web import web_arbeitsbereich as _wab  # v6.24
@@ -3328,12 +2244,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
         # -------------------------------------------------------------- Menue (wie im Tk-Hauptfenster); im kompakten Layout in der Kopfzeile
         menu_slot = ui.row().classes("items-center gap-0 mll-menu")
-    # status_row = ui.row().classes("items-center w-full no-wrap mll-statusrow").style("min-height: 20px; margin-top: -6px; margin-bottom: 2px")  # v4.73: Meldung und Verbindungsstatus: feste Zeile unter den Knoepfen, damit die Knoepfe nicht springen  # v4.74 (entfallen: Verbindung wieder neben dem Knopf, Meldung neben Zwischengespeichert)
     autosave_label = ui.label("").classes("text-caption text-grey-7 mll-autosave")
     autosave_label.set_visibility(False)  # v4.16: ohne Text keine leere Zeile (mit ihrem Abstand) im Kopfbereich, Issue 22
     if FILE_PROBLEMS:                                   # rote Meldung oben auf der Seite  # v1.75
         with ui.column().classes("w-full gap-0 q-pa-sm").style("background:#ffebee;border:2px solid #c62828;border-radius:4px"):  # v1.75
-            # ui.label(f"Nicht alle Dateien passen zur Version {VERSION}. Bitte alle Dateien dieses Stands einspielen, bis dahin kann etwas falsch aussehen oder fehlen:").style("color:#b71c1c;font-weight:600")  # v2.16 (entfallen)
             ui.label(tr('Nicht alle Dateien passen zur Version {VERSION}. Bitte alle Dateien dieses Stands einspielen, bis dahin kann etwas falsch aussehen oder fehlen:', VERSION=VERSION)).style("color:#b71c1c;font-weight:600")  # v2.16
             for line in FILE_PROBLEMS:  # v1.75
                 ui.label(line).style("color:#b71c1c;font-size:13px")  # v1.75
@@ -3362,12 +2276,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # ------------------------------------------------------------------ Registerkarten (wie im Tk-Hauptfenster)
     with ui.tabs(value="pg").props("dense align=left no-caps active-color=primary").classes("w-full main-tabs") as tabs:
         ui.tab("pg", label="Programm Generator")
-        # ui.tab("patt", label="Patterngenerator")   # v1.39 (entfallen)
-        # ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96 (entfallen)
-        # patt_tab = ui.tab("patt", label="Patterngenerator")   # v1.39 / v2.96: im Anfaenger Modus ausgeblendet (entfallen v3.43)
         patt_tab = ui.tab("patt", label="Timeline Editor")   # v3.43 (vorher Patterngenerator); v1.39 / v2.96: im Anfaenger Modus ausgeblendet
 #         patt2_tab = ui.tab("patt2", label="Timeline Editor2")   # v6.09: neue Implementierung des Timeline Editors zum Testen; im Anfaenger Modus ausgeblendet  # v6.28 (entfallen)
-        # progcfg_tab = ui.tab("progcfg", label="ProgGenerator Einstellungen")  # v2.96  # v3.92 (entfallen)
         progcfg_tab = ui.tab("progcfg", label=tr("Tabelle Färben"))  # v3.92: im Anfaenger Modus ausgeblendet
         ui.tab("farb", label="Farb Test")
         ui.tab("servo1", label="Servo Einstellungen")  # v1.96
@@ -3375,21 +2285,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ui.tab("sound", label="Sound Test")  # v1.95
         ui.tab("dcc", label="DCC Keyboard")  # v1.95
         z21_tab = ui.tab("z21", label="Z21 Simulator")  # v2.05
-        # ui.tab("mon", label="Serial Monitor")  # v5.53 (entfallen)
         ui.tab("mon", label="Serieller Monitor")  # v5.53
         zugziel_tab = ui.tab("zugziel", label=tr("Zugzielanzeiger"))  # v6.47
         sv_tab = ui.tab("sicherungsverteiler", label=tr("Sicherungsverteiler PRO"))  # v6.60: ACS712 mit Display (ATMEGA), nur mit der Einstellung ShowSicherungsverteilerPro
         platform_tab = ui.tab("platform", label="Plattform Parameter")  # v6.36: Anzeige der Tabelle Platform_Parameters.csv, nur mit der Einstellung ShowPlatformParams, nicht im Anfänger Modus
-        # ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51 (entfallen: Reiter ohne Kopf, Aufruf ueber die Optionen / Hardware Optionen)
-        # ui.tab("config", label="Programm Einstellungen")  # v4.51 (entfallen: Aufruf ueber das Menue Einstellungen)
         arduinocfg_tab = ui.tab("arduinocfg", label="ARDUINO Einstellungen")  # v4.51
         config_tab = ui.tab("config", label="Programm Einstellungen")  # v4.51
         for hidden_tab in (progcfg_tab, arduinocfg_tab, config_tab):  # v4.51: keine Reiterkoepfe mehr; die Seiten oeffnen die Menues Einstellungen und Tabelle (tabs.set_value)
             hidden_tab.set_visibility(False)  # v4.51
-    # optional_tabs = {"servo2": servo2_tab}               # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS)  # v2.05 (entfallen)
-    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab}               # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS)  # v2.05 (entfallen)
-    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "progcfg": progcfg_tab}  # Reiter mit Option in den Programm Einstellungen (web_tabs.OPTIONAL_TABS) oder im Anfaenger Modus (web_tabs.BEGINNER_HIDDEN_TABS)  # v2.96  # v4.51 (entfallen)
-    # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09 (entfallen)
 #     optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "patt2": patt2_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47 (entfallen)
@@ -3419,18 +2322,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     mark("Kopf, Menue, Reiter")
 
     # ------------------------------------------------------------------ Toolbar
-    # with ui.row().classes("items-start gap-1 mll-toolbar"):  # v2.01 (entfallen)
     from _web import web_graph                       # Grafische Ansicht: Tabelle, Grafik, Beides  # v2.29
     with ui.row().classes("items-start gap-1 mll-toolbar w-full"):  # v2.01
-        # web_fullscreen.button()                         # Vollbild ein und aus (entfallen: ein Knopf in der Kopfzeile)  # v1.81
-        # toolbar_slot = ui.row().classes("items-start gap-1 mll-toolbar")  # v3.30 (entfallen)
         toolbar_slot = ui.row().classes("items-start gap-1 mll-toolbar").style("display: contents")  # v3.30: die Knoepfe fliessen in die Zeile der Werkzeugleiste, Tabelle/Grafik/Beides folgen direkt nach "Zeilen Faerben"
-        # view_toggle = ui.toggle({"Tabelle": tr("Tabelle"), "Grafik": tr("Grafik"), "Beides": tr("Beides")}, value=web_graph.DEFAULT_VIEW,  # v2.29 (entfallen v3.20)
-        #                         on_change=lambda e: set_view(e.value)).props("dense no-caps unelevated size=sm").classes("mll-viewtoggle")  # v2.29 (entfallen v3.20)
-        # view_toggle.tooltip(tr("Ansicht des Programm Generators: Tabelle, Grafik (Ketten der Makros) oder beides"))  # v2.29 (entfallen v3.20)
         from _web import web_viewswitch                  # Tabelle, Grafik, Beides: Knoepfe mit den neuen Symbolen im Stil der Werkzeugleiste, die gewaehlte Ansicht gelb  # v3.20
         view_toggle = web_viewswitch.ViewSwitch(ui, {v: tr(v) for v in web_viewswitch.VIEWS}, {v: tr(text) for v, text in web_viewswitch.TOOLTIPS.items()},  # v3.20
-        #                                       os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view))  # v3.20 (entfallen v6.07)
                                                 os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view), tr=tr)  # v6.07: ein Knopf, Tooltip uebersetzt
         view_toggle.set_visibility(False)                       # nur fuer Datenblaetter  # v2.29
         find_hooks = {"marks": None}  # v3.28: wird von der Suche gesetzt (Markierung der Treffer nach Blattwechsel)
@@ -3451,34 +2347,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         def apply_sim_select():  # v3.56
             web_sim_ui.apply_visibility()  # v6.28: nach _web/web_sim_ui.py verlegt
 
-        # with ui.row().classes("items-center gap-1 mll-sim no-wrap").style("border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(128, 128, 128, 0.12)") as sim_row:  # v3.56: wie das Suchfeld  # v3.58 (entfallen)
-        # sim_select = ui.select({0: tr("Kein Simulator"), 3: tr("Nur Simulator"), 2: tr("Mit Simulator")}, value=0).props("dense outlined options-dense").style("width: 150px")  # v3.56  # v3.58 (entfallen)
-        # sim_select.tooltip(tr("Simulator: Kein Simulator, Nur Simulator (Zum Arduino schicken geht nur an den Simulator) oder Mit Simulator (an den Arduino und an den Simulator)"))  # v3.56  # v3.58 (entfallen)
-        # sim_state = {"busy": False}  # v3.56  # v3.58 (entfallen)
-        # def apply_sim_select():  # v3.56  # v3.58 (entfallen)
-        # """Auswahl nur mit der Option Simulator anzeigen (Programm Einstellungen, Spezialeinstellungen); Wert aus den Einstellungen"""  # v3.56  # v3.58 (entfallen)
-        # on = M39.Sim_Select_Enabled()  # v3.56  # v3.58 (entfallen)
-        # sim_row.set_visibility(on)  # v3.56  # v3.58 (entfallen)
-        # if on:  # v3.56  # v3.58 (entfallen)
-        # sim_state["busy"] = True  # v3.56  # v3.58 (entfallen)
-        # sim_select.set_value(M39.Get_Sim_Mode())  # v3.56  # v3.58 (entfallen)
-        # sim_state["busy"] = False  # v3.56  # v3.58 (entfallen)
-        # def on_sim_mode(e):  # v3.56  # v3.58 (entfallen)
-        # if sim_state["busy"]:  # v3.56  # v3.58 (entfallen)
-        # return  # v3.56  # v3.58 (entfallen)
-        # mode = int(e.value)  # v3.56  # v3.58 (entfallen)
-        # M39.Set_Sim_Mode(mode)  # v3.56  # v3.58 (entfallen)
-        # try:  # v3.56  # v3.58 (entfallen)
-        # if mode == 0:  # v3.56  # v3.58 (entfallen)
-        # M39.CloseSimulator()  # v3.56  # v3.58 (entfallen)
-        # else:  # v3.56  # v3.58 (entfallen)
-        # M39.OpenSimulator()  # v3.56  (ohne uebersetzte Konfiguration passiert nichts; der Simulator oeffnet sich dann mit Zum Arduino schicken)  # v3.58 (entfallen)
-        # except Exception:                                  # noqa: BLE001  # v3.56  # v3.58 (entfallen)
-        # logger.exception("Simulator: Umschalten fehlgeschlagen")  # v3.56  # v3.58 (entfallen)
-        # sim_select.on_value_change(on_sim_mode)  # v3.56  # v3.58 (entfallen)
-        # apply_sim_select()  # v3.56  # v3.58 (entfallen)
         ui.space()  # v2.01
-        # lib_version_label = ui.label("").classes("text-caption mll-libver").style("white-space: nowrap; align-self: center")             # Version der MobaLedLib wie in Excel: Ver.3.5.0-K  # v2.01  # v3.78 (entfallen: steht jetzt unter dem Knopf Beenden)
 
     def sync_all_sheets():
         for sheet in list(wb.sheets):
@@ -3535,7 +2404,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     cfg = X02.Cells(row, M25.Config__Col)
                     if cfg != "":
                         M27.FindMacro_and_Add_Icon_and_Name(cfg, row, sheet)
-                # M20.ResetTestButtons(False)  # v1.52 (ersetzt)
                 # ResetTestButtons aktualisiert nur vorhandene Testtasten (ohne sie legt es keine an, ausser fuer die erste Zeile).
                 # Neu anlegen kann Update_TestButtons(redraw=True), wie das Neuzeichnen des Blatts in Excel.
                 for row in range(int(M02.FirstDat_Row), int(M30.LastUsedRow()) + 1):  # v1.52
@@ -3576,7 +2444,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ctrl.shutdown_program(save=save)
         except Exception as ex:                  # noqa: BLE001
             logger.exception("Beenden: Speichern fehlgeschlagen")
-            # ui.notify(f"Fehler beim Speichern: {ex}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr('Fehler beim Speichern: {ex}', ex=ex), type="negative")  # v2.16
             return False
         remove_autosave()                          # normal beendet: die Zwischensicherung wird nicht mehr gebraucht
@@ -3591,17 +2458,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
             return
         if not await run.io_bound(sudo_allows, action):
-            # ui.notify(f"Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. "  # v2.16 (entfallen)
-                      # "Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", type="negative", timeout=15000)  # v2.16 (entfallen)
             ui.notify(tr("Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", what=what, action=action), type="negative", timeout=15000)  # v2.16
             return
         unchanged = nothing_to_save()  # v6.22: seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geaendert: keine Frage nach dem Speichern (gesichert wird trotzdem), nur die Bestaetigung
         with ui.dialog() as dlg, ui.card().classes("w-[560px] max-w-full"):
-            # ui.label(f"Raspberry Pi {what}?").classes("text-h6")  # v2.16 (entfallen)
             ui.label(tr('Raspberry Pi {what}?', what=what)).classes("text-h6")  # v2.16
-            # ui.label("Das Programm wird beendet. Mit \"Speichern\" werden vorher die Tabellen und die Konfiguration gesichert. "  # v2.20 (entfallen)
-                     # + ("Danach startet der Raspberry Pi neu." if reboot else  # v2.20 (entfallen)
-                        # "Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden."))  # v2.20 (entfallen)
             # ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20  # v6.22 (entfallen)
             ui.label((tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ') if not unchanged else "")  # v2.20  # v6.22
                      + (tr('Danach startet der Raspberry Pi neu.') if reboot else  # v2.20
@@ -3610,7 +2471,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
                 if not unchanged:  # v6.22
                     ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")  # v6.22 (eingerueckt)
-                # ui.button(f"Speichern und {what} (S)", on_click=lambda: dlg.submit("save")).props(  # v2.16 (entfallen)
                 ui.button(tr('Speichern und {what} (S)', what=what), on_click=lambda: dlg.submit("save")).props(  # v2.16
                     "color=primary data-key=S").classes("mll-default")
         choice = await dlg
@@ -3621,7 +2481,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not close_session(choice == "save"):
             return
         logger.info("Raspberry Pi wird %s (%s)", what, "mit Speichern" if choice == "save" else "ohne Speichern")
-        # ui.navigate.to(f"/heruntergefahren?reboot={1 if reboot else 0}")  # v2.46 (entfallen)
         ui.navigate.to(f"/heruntergefahren?reboot={1 if reboot else 0}&lang={_current_language_number()}")  # v2.46
         notify_other_clients("reboot" if reboot else "poweroff", choice == "save", _power_lang)            # v5.66: die anderen Browser
         await asyncio.sleep(2.5)                                              # Zeit, die Abschlussseite auszuliefern
@@ -3672,26 +2531,20 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         logger.info("Programm wird beendet (%s)", "mit Speichern" if choice == "save" else "ohne Speichern")
         try:
-            # ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}")     # Abschlussseite statt Abfrage-Fenster  # v2.46 (entfallen)
             ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}")     # Abschlussseite statt Abfrage-Fenster  # v2.46
             notify_other_clients("quit", choice == "save", _close_lang)                                      # v5.66: die anderen Browser: Meldung mit Knopf Neu verbinden
             await asyncio.sleep(2.0)                                              # Zeit, die Seite auszuliefern
         except Exception:                                  # noqa: BLE001  (Seite nicht mehr da: trotzdem beenden)
             logger.debug("Abschlussseite nicht gezeigt", exc_info=True)
-        # nicegui_app.shutdown()  # v3.24 (entfallen)
         safe_shutdown()  # v3.24
 
     info = ui.label("").classes("text-caption text-grey-8 mll-info")        # Zeilen x Spalten des aktiven Blatts (nur Programm Generator)
 
     with header_row:                                              # Statusmeldung und Beenden: von allen Registerkarten aus erreichbar
         ui.space()
-        # status_label = ui.label("").classes("mll-status")         # Meldung des Programms: verschwindet nach einigen Sekunden  # v4.73 (entfallen: steht in der Zeile unter den Knoepfen)
-        # conn_label = ui.label("").classes("text-caption mll-conn")        # Verbindung zum Arduino: bleibt stehen  # v4.73 (entfallen)
         conn_label = ui.label("").classes("text-caption mll-conn").style("white-space: nowrap")  # v4.74: Verbindung zum Arduino: bleibt stehen, direkt neben dem Knopf
     status_label = ui.label("").classes("mll-status").style("white-space: nowrap; margin-right: 12px")  # v4.74: Meldung des Programms (verschwindet nach einigen Sekunden); wird unten neben Zwischengespeichert gesetzt
     with header_row:  # v4.74
-        # connect_btn = ui.button("Mit ARDUINO verbinden", on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")      # fuer alle Reiter: rot ohne, gruen mit Verbindung zum Arduino  # v2.01  # v3.83 (entfallen)
-        # connect_btn = ui.button(tr("Mit Lichtmaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14 (entfallen: jetzt mit Pfeil und Menue)
         with ui.button_group().props("unelevated"):  # v4.14: Knopf mit Pfeil: Verbindung trennen, neu verbinden, Board wechseln
             connect_btn = ui.button(tr("Mit LichtMaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14  # v5.74
             connect_arrow = ui.button(icon="arrow_drop_down").props("unelevated dense color=negative")  # v4.14
@@ -3700,21 +2553,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ui.menu_item(tr("Verbinden"), on_click=lambda: connect_arduino())  # v4.51 (vorher Menue Lichtmaschine)
                     ui.menu_item(tr("Trennen"), on_click=lambda: disconnect_arduino())  # v4.14, v5.42: wie der Knopf
                     ui.menu_item(tr("Neu verbinden"), on_click=lambda: reconnect_arduino())  # v4.14
-                    # ui.menu_item(tr("Board wechseln …"), on_click=lambda: change_board())  # v4.14  # v5.26 (entfallen)
                     ui.menu_item(tr("Gerät wechseln …"), on_click=lambda: change_board())  # v4.14  # v5.26: Gerät statt Board
                     ui.separator()  # v4.51
                     ui.menu_item(tr("Alle LED aus"), on_click=lambda: run_command(lambda: ctrl.led_off(), "Alle LED aus")())  # v4.51 (vorher Menue Lichtmaschine)
-                    # ui.menu_item(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None))  # v4.51 (vorher Menue Lichtmaschine)  # v4.52 (entfallen: Knopf auf dem Reiter WLAN (OTA) der Optionen)
-            # connect_arrow.tooltip(tr("Verbindung trennen, neu verbinden oder das Board wechseln"))  # v4.14  # v4.51 (entfallen)
-            # connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Board wechseln, alle LED aus oder ESP32-Firmware über WLAN hochladen"))  # v4.51  # v4.52 (entfallen)
-            # connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Board wechseln oder alle LED aus"))  # v4.52  # v5.26 (entfallen)
             connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Gerät wechseln oder alle LED aus"))  # v4.52  # v5.26: wie der Menuepunkt
-        # connect_btn.tooltip("Verbindung zum Arduino herstellen (wie Lichtmaschine → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Menü Lichtmaschine → Trennen")  # v2.01  # v3.83  # v3.84 (entfallen)
-        # connect_btn.tooltip("Verbindung zur Lichtmaschine herstellen (wie ARDUINO → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Pfeil neben dem Knopf oder Menü ARDUINO → Trennen")  # v2.01  # v3.83  # v4.14  # v4.18 (entfallen)
-        # connect_btn.tooltip("Verbindung zur Lichtmaschine herstellen (wie Lichtmaschine → Verbinden). Rot: keine Verbindung, grün: verbunden. Trennen: Pfeil neben dem Knopf oder Menü Lichtmaschine → Trennen")  # v4.18  # v4.51 (entfallen)
         connect_btn.tooltip(tr("Ohne Verbindung: mit der LichtMaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42  # v5.74
         web_fullscreen.button()                                       # Vollbild ein und aus: neben Beenden, in jedem Reiter erreichbar und auch im Vollbild sichtbar  # v1.81
-        # ui.button("Beenden", on_click=quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78 (entfallen)
         with ui.column().classes("items-end gap-0 mll-quitcol"):  # v3.78: unter dem Knopf Beenden die Version der MobaLedLib (nur mit der ARDUINO IDE)
             ui.button("Beenden", on_click=quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78
             lib_version_label = ui.label("").classes("text-caption mll-libver").style("white-space: nowrap; line-height: 1.1")  # v3.78 (Version der MobaLedLib wie in Excel: Ver.3.5.0-K)
@@ -3740,7 +2584,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except NameError:  # v4.25: minimal_state entsteht erst weiter unten im Seitenaufbau
                 other = False  # v4.25
             ctrl.weblog.set_running((state["busy"] or other) and not minimal_done())  # v4.25  # v4.27
-            # ctrl.weblog.set_running(state["busy"] or other)  # v4.25 (entfallen v4.27)
         except Exception:  # noqa: BLE001  # v4.25
             logger.debug("Log-Fenster: Zustand nicht gesetzt", exc_info=True)  # v4.25
         ref = max(getattr(ctrl, "statusmessage_time", 0.0), state.get("status_active", 0.0))
@@ -3749,7 +2592,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if status_label.text != text:
             status_label.set_text(text)
         status_label.style(f"color: {color}")
-        # conn = getattr(ctrl, "connectstatus_text", "")  # v2.91 (entfallen)
         try:  # v5.42
             _conn_now = bool(ctrl.is_connection_open())  # v5.42
         except Exception:                                  # noqa: BLE001  # v5.42
@@ -3781,7 +2623,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v5.56
         if state.get("connected_shown") != connected:                   # Knopf Mit ARDUINO verbinden: rot ohne Verbindung, gruen mit Verbindung  # v2.01
             state["connected_shown"] = connected  # v2.01
-            # connect_btn.set_text("Mit ARDUINO verbunden" if connected else "Mit ARDUINO verbinden")  # v2.01  # v3.83 (entfallen)
             connect_btn.set_text(tr("Trennen") if connected else tr("Mit LichtMaschine verbinden"))  # v3.83, v5.42: mit Verbindung heisst der Knopf Trennen  # v5.74
             connect_btn.props("color=positive" if connected else "color=negative")  # v2.01
             connect_arrow.props("color=positive" if connected else "color=negative")  # v4.14
@@ -3800,9 +2641,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ui.notify(tr("Die Tastenkombination „{taste}“ für das inkrementelle Speichern ist ungültig. Beispiel: Strg+Umschalt+S. Es gilt keine Tastenkombination, der Menüpunkt geht weiter.", taste=keytext), type="warning")  # v4.17
         except Exception:                                  # noqa: BLE001  # v4.17
             logger.debug("Tastenkombination nicht gemeldet", exc_info=True)  # v4.17
-        # state["libver_tick"] = state.get("libver_tick", 0) + 1  # v2.02 (entfallen)
-        # if state["libver_tick"] % 10 == 1:                              # Version der MobaLedLib rechts in der Knopfzeile (alle 5 Sekunden neu lesen: nach einer Installation aendert sie sich)  # v2.02 (entfallen)
-            # update_lib_version()  # v2.02 (entfallen)
 
     def update_lib_version():  # v2.01
         try:  # v2.01
@@ -3838,7 +2676,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     from _web import web_form_exchange  # v1.46
 #     web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value(name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28 (entfallen)
     web_form_exchange.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28
-#                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb)  # v1.46  # v6.15 (entfallen)
                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: transfer_setup())  # v6.15
 
     graph_state = {"view": {}, "key": None, "guard": False}           # Ansicht je Blatt (Name -> Tabelle, Grafik oder Beides)  # v2.29
@@ -3853,23 +2690,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except Exception:                                  # noqa: BLE001  # v2.31
             logger.debug("Zeile im Grid nicht markiert", exc_info=True)  # v2.31
 
-    # async def on_graph_hit(row, dbl):  # v2.43 (entfallen)
     async def on_graph_hit(row, dbl, shift=False):  # v2.43
-        # """Knoten angeklickt: Zeile markieren (die Tabelle folgt ueber on_select); Doppelklick: Makroauswahl wie beim Klick auf das Symbol"""  # v2.31 (entfallen)
-        # ws_ = state["ws"]  # v2.31 (entfallen)
-        # if ws_ is None or state["busy"]:  # v2.31 (entfallen)
-            # return  # v2.31 (entfallen)
-        # ic = icon_column(ws_)  # v2.31 (entfallen)
-        # col = ic if ic is not None else 0  # v2.31 (entfallen)
-        # ws_.tksheet.set_selection(cells={(row, col)}, current=(row, col))  # v2.31 (entfallen)
-        # try:  # v2.31 (entfallen)
-            # focus_cell(ws_.tksheet, row, col)                # die Tabelle springt zur Zeile (set_selection loest on_select nicht aus)  # v2.31 (entfallen)
-        # except Exception:                                  # noqa: BLE001  # v2.31 (entfallen)
-            # logger.debug("Tabelle nicht auf die Zeile gesetzt", exc_info=True)  # v2.31 (entfallen)
-        # await fire_selection_event(ws_)  # v2.31 (entfallen)
-        # graph_panel.select(row)  # v2.31 (entfallen)
-        # if dbl:  # v2.31 (entfallen)
-            # await open_macro_dialog(ws_)  # v2.31 (entfallen)
         """Knoten angeklickt: ganze Zeile markieren (die Tabelle springt dorthin). Doppelklick: Makroauswahl wie beim Klick auf das Symbol.
         Der Doppelklick wartet, bis die Klicks davor fertig sind (state["busy"]): sonst wurde er verworfen und der Dialog oeffnete sich nicht."""
         async with graph_lock:  # v2.31
@@ -3896,7 +2717,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await fire_selection_event(ws_)  # v2.31
             graph_panel.select(row)  # v2.31
             if dbl:  # v2.31
-                # await open_macro_dialog(ws_)  # v2.43 (entfallen)
                 from _web import web_macro_tree  # v2.43
                 from headless import headless_graph_ops as graph_ops  # v2.43
                 if shift:                                    # Umschalt-Doppelklick: gleich der Dialog mit den Parametern des vorhandenen Makros (ohne die Makroauswahl)  # v2.43
@@ -3915,14 +2735,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     select_row(ws_, row)                     # danach wieder die ganze Zeile  # v2.31
                     graph_panel.select(row)  # v2.31
 
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit)  # v2.32 (entfallen)
     tree_state = {"items": None, "loading": False}                    # Makros aus Lib_Macros fuer den Baum der Grafik (einmal geladen)  # v2.32
 
     async def load_tree():  # v2.32
         """Makrobaum der Grafik fuellen (die Daten kommen aus dem Blatt Lib_Macros und werden im Worker-Thread gelesen)"""  # v2.32
         from _web import web_macro_tree  # v2.32
         try:  # v2.32
-            # items, _info = await run_in_worker(web_macro_tree.collect_macro_rows)  # v2.33 (entfallen)
             # Nicht run_in_worker: load_tree laeuft als Hintergrundaufgabe (angestossen beim Aufbau der Seite), und run_in_worker braucht den Kontext der Seite
             # (context.client: "The current slot cannot be determined"). collect_macro_rows liest nur das Blatt Lib_Macros und braucht keinen.
             items, _info = await asyncio.get_running_loop().run_in_executor(None, web_macro_tree.collect_macro_rows)  # v2.33
@@ -3957,7 +2775,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         from _web import web_macro_tree  # v2.32
         graph_panel.set_tree(web_macro_tree.graph_tree_nodes(tree_state["items"], text), bool(str(text or "").strip()))  # v2.32
 
-    # async def on_tree_hit(macro, lib_row, dbl):  # v2.34 (entfallen)
     async def wait_not_busy():  # v2.36
         """Klicks und Ablegen kommen kurz hintereinander: kurz warten, bis der Befehl davor (state busy) fertig ist"""  # v2.36
         for _ in range(30):  # v2.36
@@ -3966,7 +2783,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await asyncio.sleep(0.1)  # v2.36
         return not state["busy"]  # v2.36
 
-    # async def place_macro(macro, lib_row, mode, channel, index):  # v2.40 (entfallen)
     async def place_macro(macro, lib_row, mode, channel, index, plant_pos=None):  # v2.40
         """Eine neue Zeile an der Stelle index mit dem LED Kanal channel einfuegen und den Dialog fuer das Makro starten (unter graph_lock aufrufen).
         mode 'params' (Doppelklick, +, Ablegen): danach nur der Dialog mit den Parametern (das Makro ist gewaehlt).
@@ -4033,32 +2849,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Doppelklick, + oder Dialog auf ein Makro im Baum: eine neue Zeile ans Ende der Kette des markierten Knotens (sonst der ersten Kette)."""  # v2.36
         if not dbl:  # v2.32
             return  # v2.32
-        # from _web import web_macro_tree  # v2.36 (entfallen)
         from headless import headless_graph_ops as graph_ops  # v2.32
         async with graph_lock:  # v2.32
             ws_ = state["ws"]  # v2.32
-            # if ws_ is None:  # v2.36 (entfallen)
-                # return  # v2.36 (entfallen)
-            # for _ in range(30):  # v2.36 (entfallen)
-                # if not state["busy"]:  # v2.36 (entfallen)
-                    # break  # v2.36 (entfallen)
-                # await asyncio.sleep(0.1)  # v2.36 (entfallen)
-            # if state["busy"]:  # v2.36 (entfallen)
             if ws_ is None or not await wait_not_busy():  # v2.36
                 return  # v2.32
             model = graph_state.get("model") or {"chains": [], "other": []}  # v2.32
             channel = graph_ops.target_channel(model, selected_row(ws_))  # v2.32
             index = graph_ops.insertion_index(model, channel, first_data_row0())  # v2.32
-            # ic = icon_column(ws_)  # v2.36 (entfallen)
-            # col = ic if ic is not None else 0  # v2.36 (entfallen)
-            # full = (mode == "full")  # v2.36 (entfallen)
-            # placeholder = ""  # v2.36 (entfallen)
-            # if full:                                         # Text, mit dem die Makroauswahl das Makro vorwaehlt (Spalte "Find Name for detection", zum Beispiel "House(")  # v2.36 (entfallen)
-                # placeholder = next((it.get("find_name", "") for it in (tree_state["items"] or []) if it["row"] == lib_row), "") or (macro + "(")  # v2.36 (entfallen)
             await place_macro(macro, lib_row, mode, channel, index)  # v2.36
 
-            # sel_col = graph_ops.guided_start_column(ws_) if full else col                    # voller Dialog: wie von Hand die Zelle in Spalte D aktivieren, dort beginnt die gefuehrte Eingabe  # v2.36 (entfallen)
-    # async def on_graph_drop(macro, lib_row, target, full):  # v2.37 (entfallen)
     async def on_graph_drop(macro, lib_row, target, shift):  # v2.37
         """Makro aus dem Baum auf die Grafik gezogen und abgelegt: die Stelle (vor oder hinter einem Kaestchen, Ende einer Kette, neue Kette, Spalte Ohne LEDs) bestimmt
         Zeile und LED Kanal (headless_graph_ops.drop_position). Danach laeuft wie beim Knopf Dialog der GANZE Dialog (gefuehrte Eingabe); mit der Umschalt-Taste nur der
@@ -4075,49 +2875,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 await place_macro(macro, lib_row, "params" if shift else "full", channel, index, plant_pos=(target.get("x"), target.get("y")))  # v2.40
                 return  # v2.40
             index, channel = graph_ops.drop_position(model, target, first_data_row0())  # v2.36
-            # await place_macro(macro, lib_row, "full" if full else "params", channel, index)  # v2.37 (entfallen)
             await place_macro(macro, lib_row, "params" if shift else "full", channel, index)  # v2.37
 
-            # def insert():  # v2.36 (entfallen)
-                # r = graph_ops.insert_macro_row(ws_, index, channel)  # v2.36 (entfallen)
-                # if full:  # v2.36 (entfallen)
-                    # graph_ops.set_config_text(ws_, r, placeholder)  # v2.36 (entfallen)
-                # ws_.tksheet.set_selection(cells={(r, sel_col)}, current=(r, sel_col))         # die Dialoge lesen die aktive Zelle  # v2.36 (entfallen)
-                # return r  # v2.36 (entfallen)
-            # try:  # v2.36 (entfallen)
-                # new_r = await run_in_worker(insert)  # v2.36 (entfallen)
-            # except Exception as ex:                      # noqa: BLE001  # v2.36 (entfallen)
-                # logger.exception("Zeile fuer das Makro nicht eingefuegt")  # v2.36 (entfallen)
-                # ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.36 (entfallen)
-                # show(ws_)  # v2.36 (entfallen)
-                # return  # v2.36 (entfallen)
-            # if not full:  # v2.36 (entfallen)
-                # web_macro_tree.force_result(f"{macro},{lib_row}")         # das Makro ist schon gewaehlt: kein Baum, gleich die Parameter  # v2.36 (entfallen)
-            # try:  # v2.36 (entfallen)
-                # await fire_selection_event(ws_)  # v2.36 (entfallen)
-                # if full:  # v2.36 (entfallen)
-                    # await open_guided_dialog(ws_)                      # wie der Knopf Dialog: Adresse, Typ, Testtasten, Beschreibung ... Makroauswahl (Makro vorgewaehlt)  # v2.36 (entfallen)
-                # else:  # v2.36 (entfallen)
-                    # await open_macro_dialog(ws_)  # v2.36 (entfallen)
-            # finally:  # v2.36 (entfallen)
-                # web_macro_tree.clear_forced()  # v2.36 (entfallen)
-            # if state["ws"] is ws_ and graph_ops.is_unused_row(ws_, new_r, placeholder):         # abgebrochen (leer oder nur der vorgemerkte Text): die neue Zeile wieder entfernen  # v2.36 (entfallen)
-                # try:  # v2.36 (entfallen)
-                    # await run_in_worker(lambda: graph_ops.remove_row(ws_, new_r))  # v2.36 (entfallen)
-                # except Exception:                      # noqa: BLE001  # v2.36 (entfallen)
-                    # logger.exception("Leere Zeile nicht entfernt")  # v2.36 (entfallen)
-                # show(ws_)  # v2.36 (entfallen)
-            # elif state["ws"] is ws_:  # v2.36 (entfallen)
-                # select_row(ws_, new_r)  # v2.36 (entfallen)
-                # graph_follow(new_r)  # v2.36 (entfallen)
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter)  # v2.36 (entfallen)
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop)  # v2.38 (entfallen)
-    # async def confirm_delete(row, name):  # v2.45 (entfallen)
     async def confirm_delete(row, name, count=1):  # v2.45
         """Rueckfrage vor dem Loeschen einer Zeile: die Grafik darf nichts ungefragt zerstoeren"""  # v2.38
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[440px] max-w-full"):  # v2.38
-            # ui.label(tr("Zeile {zeile} löschen?", zeile=row + 1)).classes("text-h6")  # v2.45 (entfallen)
-            # ui.label(tr("Das Makro „{name}“ wird aus der Tabelle entfernt.", name=name))  # v2.45 (entfallen)
             ui.label(tr("{n} Zeilen löschen?", n=count) if count > 1 else tr("Zeile {zeile} löschen?", zeile=row + 1)).classes("text-h6")  # v2.45
             ui.label(tr("Die gewählten Makros werden aus der Tabelle entfernt.") if count > 1 else tr("Das Makro „{name}“ wird aus der Tabelle entfernt.", name=name))  # v2.45
             with ui.row().classes("justify-end w-full"):  # v2.38
@@ -4231,7 +2993,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     return  # v2.40
                 layout = graph_layout_of(ws_)  # v2.40
                 cache = graph_state.setdefault("pos", {}).setdefault(ws_.Name, {})  # v2.40
-                # cache[node["id"]] = GL.clamp(x, y, layout)  # v2.45 (entfallen)
                 lundo_push(ws_, tr("Verschieben von „{name}“", name=node.get("label") or node.get("makro") or ""))  # v2.45
                 new_pos = GL.snap_pos(x, y, layout)  # v2.45
                 cache[node["id"]] = new_pos  # v2.45
@@ -4256,7 +3017,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     return  # v2.60
                 try:  # v2.60
                     snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
-                    # await run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_)))  # v2.60  # v3.21 (entfallen)
                     await run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_, all_rows=graph_all_rows(ws_))))  # v3.21
                     await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
                 except Exception as ex:                      # noqa: BLE001  # v2.60
@@ -4276,7 +3036,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     return                                   # am Rand der Kette  # v2.38
                 cmd = "move"  # v2.38
             if cmd == "move":  # v2.38
-                # move_to = graph_ops.plan_move(model, row, target or {})  # v2.38 (entfallen)
                 move_to, why = graph_ops.plan_move_ex(model, row, target or {})  # v3.21
                 if move_to is None:  # v2.38
                     if why == "kette":  # v3.21: in 'Alle Zeilen' wuerde eine Zeile in eine andere Kette wechseln
@@ -4297,7 +3056,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     select_row(ws_, new_node["row"])  # v2.38
                     graph_follow(new_node["row"])  # v2.38
             elif cmd == "delete":  # v2.38
-                # if not await confirm_delete(row, node.get("label") or node.get("makro") or ""):  # v2.45 (entfallen)
                 rows_ = [r_ for r_ in ((target or {}).get("rows") or []) if isinstance(r_, int) and headless_graph.find_node(model, r_) is not None]  # v2.45
                 if len(rows_) < 2:  # v2.45
                     rows_ = [row]  # v2.45
@@ -4305,7 +3063,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     return  # v2.38
                 try:  # v2.38
                     snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
-                    # await run_in_worker(lambda: graph_ops.delete_row(ws_, row))  # v2.45 (entfallen)
                     await run_in_worker(lambda: [graph_ops.delete_row(ws_, r_) for r_ in sorted(rows_, reverse=True)])             # von unten nach oben: die Zeilennummern darueber bleiben gueltig  # v2.45
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht geloescht")  # v2.38
@@ -4314,10 +3071,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12
                 show(ws_)  # v2.38
 
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd)  # v2.40 (entfallen)
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd, on_graph_layout)  # v2.41 (entfallen)
     # on_graph_layout ist weiter unten definiert (bei refresh_graph): erst beim Aufruf aufloesen, sonst UnboundLocalError beim Aufbau der Seite
-    # graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd, lambda action, value=None: on_graph_layout(action, value))  # v2.47 (entfallen)
     graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd, lambda action, value=None: on_graph_layout(action, value), lambda args: on_graph_image(args))  # v2.47
     graph_panel.set_visible(False)  # v2.29
 
@@ -4378,7 +3132,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             #     vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25 (entfallen)
             # except Exception:                    # noqa: BLE001  # v6.25 (entfallen)
             #     vis = True  # v6.25 (entfallen)
-            # if vis is not False or show_hidden:  # v3.90 (entfallen)
             # if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
             #     vis = False  # v3.91  # v6.25 (entfallen)
             # if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen  # v6.25 (entfallen)
@@ -4435,8 +3188,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             tab_names[:] = visible_sheet_names()
             originals = sheet_original_names()  # v2.63
             with sheet_tabs:
-                # for name in tab_names:  # v2.63 (entfallen)
-                    # ui.tab(name, label=name)  # v2.63 (entfallen)
                 for i, name in enumerate(tab_names):  # v2.63
                     ws_ = state["sheets"].get(name)  # v2.63
                     WT.build_tab(ui, name, getattr(ws_, "tab_color", ""), WT.can_rename(name, originals), ws_ is not None and is_data_sheet(ws_),  # v2.63
@@ -4601,7 +3352,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             show(state["ws"])  # v4.08
         WT.show_copy_widths_dialog(ui, name, names, apply, source.tksheet.get_total_columns())  # v4.08
 
-    # tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color}  # v2.63  # v3.90 (entfallen)
     tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color,  # v2.63
                      "hide": tab_hide, "show_hidden": tab_show_hidden, "hidden_count": lambda: len(hidden_sheet_names()), "can_hide": tab_can_hide}  # v3.90
     tab_callbacks["can_hide_tab"] = tab_can_hide  # v6.25
@@ -4628,8 +3378,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def update_dbl(ws, force=False):
         """Dem Browser sagen, ob und in welchen Spalten ein Doppelklick die Makroauswahl oeffnet (nur Datenblaetter, Schalter in den Einstellungen)."""
-        # cols, first = [], 0  # v3.71 (entfallen)
-        # cols, type_col, first = [], None, 0  # v3.71 (entfallen)
         cols, type_col, icon_col, first = [], None, None, 0  # v5.73
         try:
             if M28.Is_Data_Sheet(ws):
@@ -4642,11 +3390,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except Exception:                                    # noqa: BLE001
             logger.debug("Spalten fuer den Doppelklick nicht ermittelbar", exc_info=True)
         on = bool(cols) and web_layout.get_dblclick(ctrl)
-        # key = (on, tuple(cols), type_col, first)  # v3.71 (entfallen)
         key = (on, tuple(cols), type_col, icon_col, first)  # v5.73
         if key != dbl_sent["key"] or force:
             dbl_sent["key"] = key
-            # ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "first": first}))  # v3.71 (entfallen)
             ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "iconCol": icon_col, "first": first}))  # v5.73
 
     def is_libraries_sheet(ws) -> bool:
@@ -4857,7 +3603,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             finally:  # v2.29
                 graph_state["guard"] = False  # v2.29
         grid_wrap.set_visibility(web_graph.show_table(view))  # v2.29
-        # graph_panel.set_visible(web_graph.show_graph(view))  # v2.60 (entfallen)
         graph_panel.set_visible(web_graph.show_graph(view), both=web_graph.show_graph(view) and web_graph.show_table(view))     # Beides: Trennlinie zwischen Grafik und Tabelle  # v2.60
 
     def graph_layout_of(ws):  # v2.40
@@ -4910,8 +3655,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def plant_controls(ws):  # v2.45
         """Kopfzeile der Anlagenansicht: Ansicht, Bild, Groesse, Raster und die letzte rueckgaengig zu machende Aenderung"""  # v2.45
         layout = graph_layout_of(ws)  # v2.45
-        # graph_panel.set_plant_controls(layout["mode"], bool(layout["image"]), layout["size"], layout["snap"], lundo_label(ws))  # v2.60 (entfallen)
-        # graph_panel.set_plant_controls(layout["mode"], bool(layout["image"]), layout["size"] if layout["mode"] == "plant" else layout["chain_size"], layout["snap"], lundo_label(ws))  # v2.60  # v3.21 (entfallen)
         graph_panel.set_plant_controls(layout["mode"], bool(layout["image"]), layout["size"] if layout["mode"] == "plant" else layout["chain_size"], layout["snap"], lundo_label(ws), layout["all_rows"], layout["vt"], layout["vt_side"])  # v3.21  # v3.46
 
     def lundo_stack(ws):  # v2.45
@@ -4921,7 +3664,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def lundo_push(ws, label):  # v2.45
         """Den Stand VOR einer Aenderung merken (alle Positionen und die Groesse; sie sind klein), hoechstens 30 Schritte"""  # v2.45
         stack = lundo_stack(ws)  # v2.45
-        # stack.append({"label": label, "size": graph_layout_of(ws)["size"], "pos": dict(graph_state.setdefault("pos", {}).get(ws.Name) or {})})  # v2.60 (entfallen)
         stack.append({"label": label, "size": graph_layout_of(ws)["size"], "chain_size": graph_layout_of(ws)["chain_size"], "pos": dict(graph_state.setdefault("pos", {}).get(ws.Name) or {})})  # v2.60
         del stack[:-30]  # v2.45
 
@@ -5084,17 +3826,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not force and graph_state["key"] == key:  # v2.29
             return  # v2.29
         from headless import headless_graph  # v2.29
-        # model = headless_graph.build_model(ws, collect_icons(ws), M09.Get_Display_Cells(ws))  # v2.57 (entfallen)
-        # model = headless_graph.build_model(ws, collect_icons(ws), M09.Get_Display_Cells(ws), icon_large=icon_large_url)  # v2.61 (entfallen)
-        # model = headless_graph.build_model(ws, collect_icons(ws), M09.Get_Display_Cells(ws), icon_large=icon_large_url, tests=graph_test_buttons(ws))  # v2.61  # v3.21 (entfallen)
         model = headless_graph.build_model(ws, collect_icons(ws), M09.Get_Display_Cells(ws), icon_large=icon_large_url, tests=graph_test_buttons(ws), all_rows=graph_all_rows(ws))  # v3.21
         graph_state["key"] = key  # v2.29
         graph_state["model"] = model                       # fuer die Operationen (Makro anhaengen)  # v2.32
-        # graph_panel.update(model, selected_row(ws))  # v2.40 (entfallen)
         layout = graph_layout_of(ws)  # v2.40
-        # graph_panel.set_plant_controls(layout["mode"], bool(layout["image"]))  # v2.45 (entfallen)
         plant_controls(ws)  # v2.45
-        # graph_panel.update(model, selected_row(ws), plant_data_for(ws, model))  # v2.60 (entfallen)
         model["vt_on"], model["vt_side"] = bool(layout.get("vt", True)), bool(layout.get("vt_side", True))  # v3.46
         graph_panel.update(model, selected_row(ws), plant_data_for(ws, model), layout["chain_size"])  # v2.60
         if tree_state["items"] is None and not tree_state["loading"]:  # v2.32
@@ -5139,11 +3875,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 buttons_by_row.setdefault(row, []).extend(buttons)  # v3.89
             buttons_by_cell = {(row, type_col): buttons for row, buttons in buttons_by_row.items()}  # v3.89
         column_defs, rows, pinned, meta = build_grid(ws.tksheet, collect_icons(ws),
-                                                     # no_edit_cols={ic} if ic is not None else None,  # v3.72 (entfallen)
                                                      no_edit_cols=(readonly_columns(ws) or ({ic} if ic is not None else None)),  # v3.72
                                                      check_cols={ec} if ec is not None else None,
                                                      max_col=last_column(ws), tooltip_cols=tooltip_columns(ws),
-                                                     # test_buttons=test_button_data(ws),  # v1.96  # v3.89 (entfallen)
                                                      test_buttons=buttons_by_cell,  # v3.89
                                                      display_cols=({typ_column(ws): M09.Token_Display} if M09.CANONICAL_TOKENS and typ_column(ws) is not None else None),  # v2.14
                                                      display_cells=M09.Get_Display_Cells(ws),        # Spaltenkoepfe (mit Tooltip) und Namensspalte in der eingestellten Sprache  # v2.15
@@ -5167,8 +3901,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if column.get("field") == config_field:
                     column.update(cellEditor="agLargeTextCellEditor", cellEditorPopup=True,
                                   cellEditorParams={"rows": 8, "cols": 65, "maxLength": 20000})
-            # for row in rows:  # v3.71 (entfallen)
-            #     row["_lines"] = len(str(row.get(config_field) or "").splitlines()) or 1  # v3.71 (entfallen)
         if type_col is not None and buttons_by_cell:  # v3.89: Spalte Typ so breit, dass der ganze Typtext und alle Tasten Platz haben
             scale = font_scales(ctrl)["grid"]  # v3.89
             shown_text = {r_["_r"]: str(r_.get(f"c{type_col}") or "") for r_ in rows}  # v3.89
@@ -5191,7 +3923,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         # Neuaufbau des ganzen Grids (der die Bildlaufposition kostet) ist dafuer nicht noetig.
         layout = (ws.Name, (header_height, row_height if ROW_HEIGHT_FIXED else None),
                   tuple((c.get("colId") or c.get("field"), c.get("hide"), c.get("editable"),
-                         # ":tooltipValueGetter" in c, c.get("cellClass"), c.get("headerName"), c.get("pinned")) for c in column_defs))  # v1.49  # v3.89 (entfallen)
                          ":tooltipValueGetter" in c, c.get("cellClass"), c.get("headerName"), c.get("pinned"), c.get("minWidth"), (c.get("cellRendererParams") or {}).get("labelWidth")) for c in column_defs))  # v3.89
         full_update = layout != shown.get("layout") or GRID_UPDATE == "full"
         widths = {(c.get("colId") or c.get("field")): c.get("width") for c in column_defs}      # Breiten, die der Browser kennt (Stand der letzten Anzeige)  # v1.49
@@ -5242,8 +3973,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     grid.run_grid_method("setGridOption", "pinnedTopRowData", pinned)
                 if changed_rows:
                     grid.run_grid_method("applyTransaction", {"update": changed_rows})
-                    # if any(r.get("_lines") != old_by_id[r["_r"]].get("_lines") for r in changed_rows):  # v3.71 (entfallen)
-                    #     grid.run_grid_method("resetRowHeights")  # v3.71 (entfallen)
                     refresh_cols = renderer_columns(changed_rows) | renderer_columns([old_by_id[r["_r"]] for r in changed_rows])  # v1.50
                     refresh_cols |= style_columns(old_rows, changed_rows)  # Farben, die sich geaendert haben (Zeilen faerben)  # v2.23
             else:                                          # Zeilen eingefuegt/geloescht/ausgeblendet: alle Zeilen austauschen
@@ -5294,10 +4023,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("letzte Zeile mit Eintraegen nicht bestimmbar", exc_info=True)
             last_used = None
         if last_used:
-            # text = f"Zeile {last_used} letzte benutzte Zeile von {meta['rows']} Zeilen"  # v2.20 (entfallen)
             text = tr('Zeile {zeile} letzte benutzte Zeile von {zeilen} Zeilen', zeile=last_used, zeilen=meta['rows'])  # v2.20
         elif last_used == 0:
-            # text = f"Keine Einträge, {meta['rows']} Zeilen"  # v2.20 (entfallen)
             text = tr('Keine Einträge, {zeilen} Zeilen', zeilen=meta['rows'])  # v2.20
         else:
             text = f"{meta['rows']} Zeilen"
@@ -5595,7 +4322,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await run_in_worker(work)
         except Exception as ex:                      # noqa: BLE001
             logger.exception("Makroauswahl fehlgeschlagen")
-            # ui.notify(f"Makroauswahl: {ex}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr('Makroauswahl: {ex}', ex=ex), type="negative")  # v2.16
         show(ws)
 
@@ -5655,8 +4381,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return  # v3.72: zweiter Klick des Doppelklicks
         await fire_selection_event(state["ws"])
         ws_ = state["ws"]
-        # if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.73 (entfallen)
-            # await open_macro_dialog(ws_)  # v5.73 (entfallen)
         if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.73
             token = object()  # v5.73
             state["icon_click"] = token  # v5.73: wartet auf einen zweiten Klick; der Doppelklick (on_dblmacro, quick) und jeder weitere Klick loeschen die Marke
@@ -5754,8 +4478,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):
             ui.label("Datei bereit").classes("text-h6")
             ui.label(name).classes("text-bold")
-            # ui.label("Speichern unter ... fragt nach dem Speicherort (Edge, Chrome). Sonst landet die Datei im "  # v4.72 (entfallen)
-            #          "Downloads-Ordner.").classes("text-caption text-grey-8")  # v4.72 (entfallen)
             ui.label("Speichern unter ... fragt nach dem Speicherort (Edge, Chrome). Sonst landet die Datei im "  # v4.72
                      "Downloads-Ordner.").classes("text-caption text-grey-8 mll-saveas-hint")  # v4.72
             ui.label("Dieser Zugang erlaubt keine Auswahl des Speicherorts: Der Browser bietet sie nur mit Edge oder Chrome "  # v4.72
@@ -5780,11 +4502,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if os.path.exists(path):
                     offer_download(path, name)
                 else:
-                    # ui.notify(f"Die Datei {name} wurde nicht erzeugt.", type="warning")  # v2.16 (entfallen)
                     ui.notify(tr('Die Datei {name} wurde nicht erzeugt.', name=name), type="warning")  # v2.16
             except Exception as ex:                  # noqa: BLE001
                 logger.exception("Download von %s fehlgeschlagen", name)
-                # ui.notify(f"Download fehlgeschlagen: {ex}", type="negative")  # v2.16 (entfallen)
                 ui.notify(tr('Download fehlgeschlagen: {ex}', ex=ex), type="negative")  # v2.16
 
     async def run_in_worker(fn):
@@ -5799,7 +4519,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             state["busy_n"] = max(0, state.get("busy_n", 1) - 1)  # v4.90
             if state["busy_n"] == 0:  # v4.90
                 web_dialogs.clear_bridge()
-                # state["busy"] = False  # v4.90 (entfallen)
                 state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft
                 flush_downloads()
 
@@ -5927,7 +4646,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception:                          # noqa: BLE001  # v4.57
                 logger.debug("Faerberegeln fuer Zeile %s nicht angewandt", r + 1, exc_info=True)  # v4.57
 
-    # def undo_record(ws, before: list, label: str, rows: int, redo_stack: bool = False, include_unchanged: bool = False):  # v4.02  # v4.55 (entfallen: mit Farben)
     def undo_record(ws, before: list, label: str, rows: int, redo_stack: bool = False, include_unchanged: bool = False, colors_before: dict | None = None):  # v4.02  # v4.55
         """before: [((zeile0, spalte0), alter Text)]; der neue Text wird jetzt aus der Tabelle gelesen. colors_before: {(zeile0, spalte0): alte manuelle Farbe}."""  # v4.55
         cells = []
@@ -5942,13 +4660,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             new = cell_manual(ws, r, c)  # v4.55
             if new != old:  # v4.55
                 ccells.append(((r, c), old, new))  # v4.55
-        # if not changed:  # v4.55 (entfallen)
         if not changed and not ccells:  # v4.55
             return
         count = len({pos for pos, _, _ in cells if pos} | {pos for pos, _, _ in ccells})  # v4.55: geaenderte Zellen (Text oder Farbe)
         st = undo_stack(ws)
-        # st["undo"].append({"label": f"{label}, {changed} " + (tr("Zellen") if changed != 1 else tr("Zelle")),  # v4.37  # v4.55 (entfallen)
-        #                    "cells": cells, "rows": rows})  # v4.55 (entfallen)
         st["undo"].append({"label": f"{label}, {count} " + (tr("Zellen") if count != 1 else tr("Zelle")),  # v4.37  # v4.55
                            "cells": cells, "colors": ccells, "rows": rows})  # v4.55
         del st["undo"][:-UNDO_MAX]
@@ -5991,7 +4706,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify(tr("Zeilen wurden eingefügt oder gelöscht - der Verlauf wurde zurückgesetzt."), type="warning")
             return
         items = [(pos, new if redo else old) for pos, old, new in entry["cells"]]
-        # ok = await write_cells(items, record=False)  # v4.55 (entfallen)
         ok = await write_cells(items, record=False, colors={pos: ((new if redo else old) if (new if redo else old) else "") for pos, old, new in entry.get("colors", [])})  # v4.55: Farben mit zurueck/wiederholen
         if ok:
             dst.append(entry)
@@ -6023,7 +4737,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if not lib_row:
             return  # Custom macros can be defined outside Lib_Macros.
         lib = wb.Sheets(M02.LIBMACROS_SH)
-        # if str(lib.Cells(lib_row, M02.SM_Typ___COL)).strip() or str(lib.Cells(lib_row, M02.SM_Mode__COL)).strip():  # v5.61 (entfallen)
         typ = str(lib.Cells(lib_row, M02.SM_Typ___COL)).strip()  # v5.61
         is_extension = macro_edit.is_extension_type(typ)  # v5.61
         if (typ and not is_extension) or str(lib.Cells(lib_row, M02.SM_Mode__COL)).strip():  # v5.61
@@ -6080,7 +4793,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[720px] max-w-full"):
             ui.label(tr("Ungültiger Makrotext")).classes("text-h6 text-negative")
             message = ui.label(error).classes("text-negative")
-            # editor = ui.textarea(tr("Makrotext"), value=text).props("outlined autogrow").classes("w-full")  # v5.61 (entfallen)
             editor = ui.textarea(tr("Makrotext"), value=text).props("outlined autogrow autofocus").classes("w-full")  # v5.61: Cursor beim Oeffnen im Makrotext
             editor.on("keydown.enter.exact.prevent", lambda _: dlg.submit(editor.value))  # v5.61: Return loest 'Änderung prüfen' aus (Umschalt+Return bleibt ein Zeilenumbruch)
             with ui.row().classes("w-full justify-end"):
@@ -6137,7 +4849,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                           M25.SX_Bitposi_Col, M25.Inp_Typ_Col):  # v4.38
                 if int(extra) > 0 and ((row - 1, int(extra) - 1), undo_cell(ws, row - 1, int(extra) - 1)) not in before:  # v4.38
                     before.append(((row - 1, int(extra) - 1), undo_cell(ws, row - 1, int(extra) - 1)))  # v4.38
-            # before.append(((row - 1, int(M25.LanName_Col) - 1), undo_cell(ws, row - 1, int(M25.LanName_Col) - 1)))  # v4.38 (entfallen)
             try:
                 await run_in_worker(lambda: validate_macro_text(ws, str(new_value)))
             except macro_edit.MacroSyntaxError as ex:
@@ -6190,7 +4901,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await run_in_worker(write)
         except Exception as ex:                  # noqa: BLE001
             logger.exception("Schreiben von %s!%s,%s fehlgeschlagen", ws.Name, row, col)
-            # ui.notify(f"Fehler beim Schreiben: {ex}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v2.16
         else:  # v4.02
             undo_record(ws, before, tr("Zelleingabe"), undo_rows, include_unchanged=is_macro)  # v4.02
@@ -6294,7 +5004,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 logger.exception("Testtasten der Zeile %s nicht aktualisiert", row)  # v6.11
         M20.Update_Start_LedNr()  # v6.11
 
-    # async def write_cells(items: list, label: str = "", record: bool = True) -> bool:  # v4.02: label/record/Rueckgabe  # v4.55 (entfallen)
     async def write_cells(items: list, label: str = "", record: bool = True, colors: dict | None = None) -> bool:  # v4.02: label/record/Rueckgabe  # v4.55: colors
         """items: [((zeile0, spalte0), Text)] ueber den normalen Schreibweg (loest Worksheet_Change aus).
         label: Name der Aktion im Rueckgaengig-Verlauf; record=False beim Rueckgaengig/Wiederholen selbst. True = geschrieben."""
@@ -6339,12 +5048,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await run_in_worker(work)
         except Exception as ex:                      # noqa: BLE001
             logger.exception("Schreiben fehlgeschlagen")
-            # ui.notify(f"Fehler beim Schreiben: {ex}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v2.16
             show(ws)  # v4.02
             return False  # v4.02
-        # if record and undo_before:  # v4.02  # v4.55 (entfallen)
-        #     undo_record(ws, undo_before, label or tr("Änderung"), undo_rows)  # v4.02  # v4.55 (entfallen)
         if record and (undo_before or colors_before):  # v4.02  # v4.55
             undo_record(ws, undo_before, label or tr("Änderung"), undo_rows, colors_before=colors_before)  # v4.02  # v4.55
         show(ws)
@@ -6422,7 +5128,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await run_in_worker(work)
         except Exception as ex:                      # noqa: BLE001
             logger.exception("Symbole nach dem Einfuegen nicht aktualisiert")
-            # ui.notify(f"Symbole: {ex}", type="warning")  # v2.16 (entfallen)
             ui.notify(tr('Symbole: {ex}', ex=ex), type="warning")  # v2.16
         show(ws)
 
@@ -6440,10 +5145,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     async def op_paste_text(e):  # v4.55: Nur Text einfuegen (ohne Feldfarben)
         await op_paste(e, text_only=True)  # v4.55
 
-    # async def op_paste(e, insert=False):  # v4.55 (entfallen)
-    # async def op_paste(e, insert=False, text_only=False):  # v4.55  # v6.11 (entfallen)
     async def op_paste(e, insert=False, text_only=False, clip_text=None):  # v4.55  # v6.11: clip_text: die gemerkten ganzen Zeilen (ohne Zwischenablage)
-        # a = e.args  # v6.11 (entfallen)
         a = {"text": clip_text} if clip_text is not None else e.args  # v6.11
         if isinstance(a, (list, tuple)) and a:
             a = a[0]
@@ -6452,7 +5154,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             text_only = True  # v4.55
         if not ctx_ok() or text == "":
             return
-        # rn = ctx_is_rn()  # v6.11 (entfallen)
         rn = ctx_is_rn() or clip_text is not None  # v6.11: die gemerkten Zeilen wirken wie von der Zeilennummer aus (ab der ersten Spalte)
         if rn and "\t" not in text and "\n" not in text.replace("\r", "").rstrip("\n"):
             ui.notify("Die Zwischenablage enthält keine ganze Zeile. Zuerst Zeile(n) über die Zeilennummer kopieren.",
@@ -6478,13 +5179,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         use_colors = (not text_only) and bool(clip_buf) and clip_buf.get("text") == clip_norm(text)  # v4.55: Farben nur, wenn der Text der zuletzt kopierte ist
         src_cols = clip_buf.get("cols") if (rn and clip_buf.get("whole") and clip_buf.get("text") == clip_norm(text)) else None  # v6.11: ganze Zeilen in ihre echten Spalten (ausgeblendete Spalten verschieben nichts)
         colmap: dict = {}  # v4.55
-        # for i, line in enumerate(lines.split("\n")):  # v4.55 (entfallen)
-        #     for j, v in enumerate(line.split("\t")):  # v4.55 (entfallen)
-        #         items.append(((r0 + i, c0 + j), v))  # v4.55 (entfallen)
         for k in range(reps):  # v4.55
             for i, line in enumerate(text_lines):  # v4.55
                 for j, v in enumerate(line.split("\t")):  # v4.55
-                    # pos = (r0 + k * len(text_lines) + i, c0 + j)  # v4.55  # v6.11 (entfallen)
                     pos = (r0 + k * len(text_lines) + i, src_cols[j] if src_cols and j < len(src_cols) else c0 + j)  # v6.11
                     items.append((pos, v))  # v4.55
                     if use_colors:  # v4.55
@@ -6513,19 +5210,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 await run_in_worker(insert_rows)
             except Exception as ex:                  # noqa: BLE001
                 logger.exception("Zeilen einfuegen fehlgeschlagen")
-                # ui.notify(f"Fehler beim Einfügen der Zeilen: {ex}", type="negative")  # v2.16 (entfallen)
                 ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.16
                 show(state["ws"])
                 return
-            # st_ = undo_stack(state["ws"])  # v4.02: Zeilen eingefuegt -> Verlauf dieses Blatts verwerfen  # v6.12 (entfallen)
-            # st_["undo"].clear()  # v4.02  # v6.12 (entfallen)
-            # st_["redo"].clear()  # v4.02  # v6.12 (entfallen)
             ws_ins = state["ws"]  # v6.12
             await write_cells(items, label=tr("Einfügen"), record=False, colors=colmap or None)  # v6.12: ein Schritt fuer Einfuegen und Schreiben (unten)
             await refresh_icons_after_paste(items)  # v6.12
             await run_in_worker(lambda: sheet_record(ws_ins, snap_holder.get("before"), tr("Zeilen eingefügt")))  # v6.12
             return  # v6.12
-        # await write_cells(items, label=tr("Einfügen"))  # v4.02  # v4.55 (entfallen)
         await write_cells(items, label=tr("Einfügen"), colors=colmap or None)  # v4.02  # v4.55
         await refresh_icons_after_paste(items)
 
@@ -6577,29 +5269,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     async def op_fill_series(_=None):  # v3.93
         await op_fill("series")  # v3.93
 
-    # RGB_RE = re.compile(r"^\s*(\d{1,3})(\s*,\s*)(\d{1,3})\s*,\s*(\d{1,3})\s*$")  # v4.58: Farbwert R,G,B in einer Zelle  # v4.59 (entfallen)
-
-    # async def op_mini_color(_=None):  # v4.58  # v4.59 (entfallen)
-    # """F3 / Kontextmenue: Mini-Farbtest fuer die Zelle(n) mit einem Farbwert R,G,B; OK schreibt den neuen Wert (rueckgaengig moeglich)"""  # v4.58  # v4.59 (entfallen)
-    # if not ctx_ok() or state["busy"]:  # v4.58  # v4.59 (entfallen)
-    # return  # v4.58  # v4.59 (entfallen)
-    # ws = state["ws"]  # v4.58  # v4.59 (entfallen)
-    # r = int(ctx_state["r"])  # v4.58  # v4.59 (entfallen)
-    # c = 0 if ctx_is_rn() else col_index(ctx_state["col"])  # v4.58  # v4.59 (entfallen)
-    # cells = [pos for pos in await (target_cells(r, c) if not ctx_is_rn() else color_cells(r, c, True)) if pos[0] >= first_data_row0()]  # v4.58  # v4.59 (entfallen)
-    # found = [(pos, RGB_RE.match(undo_cell(ws, pos[0], pos[1]))) for pos in cells]  # v4.58  # v4.59 (entfallen)
-    # found = [(pos, m) for pos, m in found if m and all(int(m.group(i)) <= 255 for i in (1, 3, 4))]  # v4.58  # v4.59 (entfallen)
-    # empty_single = len(cells) == 1 and undo_cell(ws, cells[0][0], cells[0][1]).strip() == ""  # v4.58: leere Zelle: mit der letzten Farbe beginnen  # v4.59 (entfallen)
-    # if not found and not empty_single:  # v4.58  # v4.59 (entfallen)
-    # ui.notify(tr("Die markierte Zelle enthält keinen Farbwert (R,G,B)."), type="warning")  # v4.58  # v4.59 (entfallen)
-    # return  # v4.58  # v4.59 (entfallen)
-    # start = tuple(int(found[0][1].group(i)) for i in (1, 3, 4)) if found else None  # v4.58  # v4.59 (entfallen)
-    # sep = found[0][1].group(2) if found else ","  # v4.58: Schreibweise der Zelle beibehalten (mit oder ohne Leerzeichen)  # v4.59 (entfallen)
-    # result = await web_colorcheck.open_mini(ctrl, start, title=tr("Mini-Farbtest"))  # v4.58  # v4.59 (entfallen)
-    # if result:  # v4.58  # v4.59 (entfallen)
-    # value = sep.join(str(x) for x in result)  # v4.58  # v4.59 (entfallen)
-    # items = [(pos, value) for pos, _ in found] if found else [(cells[0], value)]  # v4.58  # v4.59 (entfallen)
-    # await write_cells(items, label=tr("Farbe (Mini-Farbtest)"))  # v4.58  # v4.59 (entfallen)
 
 
     CONSTRGB_RE = re.compile(r"^(\s*ConstRGB\s*\()(.*)(\)\s*)$", re.I | re.S)  # v4.59: Makro ConstRGB(LED, InCh, R0, G0, B0, R1, G1, B1)
@@ -6658,10 +5327,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if led is None:  # v4.81
                 ui.notify(tr("Der Mini-Farbtest gilt für Zeilen mit einer LED-Nummer. Bitte eine Zelle einer solchen Zeile anklicken."), type="warning")  # v4.81
                 return  # v4.81
-            # await web_colorcheck.open_mini(ctrl, None, title=tr("Mini-Farbtest"), led=led)  # v4.81  # v4.82 (entfallen)
             await web_colorcheck.open_mini(ctrl, None, title=tr("Mini-Farbtest"), led=led, passive=True)  # v4.82: nichts senden, bis Blinken oder Farbaenderung
             return  # v4.81
-        # (frueher: Hinweis "nur ConstRGB" und return, wenn kein ConstRGB gefunden wurde)  # v4.81 (entfallen)
         nums = found[0][1][3]  # v4.59: R0 G0 B0 R1 G1 B1 des ersten Makros
         led = led_of_row(found[0][0][0])  # v4.81 (bisher inline, v4.60/v4.61)
         result = await web_colorcheck.open_mini(ctrl, None, title=tr("Mini-Farbtest"), led=led,  # v4.60
@@ -6748,10 +5415,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         c = 0 if rn else col_index(ctx_state["col"])
         hl = sh._row_hl.get(r) if rn else sh._cell_hl.get((r, c))
         initial = (hl.bg if hl is not None and hl.bg else None) or "#FFFFFF"
-        # cells = await ctx_rows(r) if rn else await target_cells(r, c)  # v4.55 (entfallen: color_cells)
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[420px] max-w-full"):
             ui.label("Hintergrundfarbe der Zelle").classes("text-h6")
-            # color = ui.color_input(label="Farbe", value=initial).classes("w-full")  # v2.67 (entfallen)
             color = web_dialogs.color_input(ui, label="Farbe", value=initial).classes("w-full")          # die Farbwahl geht neben dem Knopf auf und verdeckt OK nicht  # v2.67
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen", on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")
@@ -6759,9 +5424,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         chosen = await dlg
         web_dialogs.safe_delete(dlg)
         if chosen:
-            # for pos in cells:  # v4.55 (entfallen)
-            #     sh.highlight(pos, bg=chosen)         # Zeilen (int): ganze Zeile; (Zeile, Spalte): eine Zelle  # v4.55 (entfallen)
-            # show(state["ws"])  # v4.55 (entfallen)
             await write_cells([], label=tr("Feldfarbe"), colors={pos: chosen for pos in await color_cells(r, c, rn)})  # v4.55: manuell gesetzt: vor den Faerberegeln geschuetzt, rueckgaengig moeglich
 
     async def color_cells(r, c, rn) -> list:  # v4.55
@@ -6774,11 +5436,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     async def op_remove_color():
         if not ctx_ok():
             return
-        # sh = state["ws"].tksheet  # v4.55 (entfallen)
         r = int(ctx_state["r"])
-        # for pos in (await ctx_rows(r) if ctx_is_rn() else await target_cells(r, col_index(ctx_state["col"]))):  # v4.55 (entfallen)
-        #     sh.dehighlight(pos)  # v4.55 (entfallen)
-        # show(state["ws"])  # v4.55 (entfallen)
         await write_cells([], label=tr("Farbe entfernen"), colors={pos: "" for pos in await color_cells(r, 0 if ctx_is_rn() else col_index(ctx_state["col"]), ctx_is_rn())})  # v4.55
 
     def menu_row(label, shortcut=""):
@@ -6788,14 +5446,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             with ui.item_section().props("side"):          # (ItemSection kennt kein Argument side: Quasar-Eigenschaft)
                 ui.item_label(shortcut).classes("text-grey-6")
 
-    # COPY_JS = "() => window.mllClipSet(window.mllCtx ? window.mllCtx.text : '')"  # v3.57  # v4.55 (entfallen)
     COPY_JS = ("() => { const c = window.mllCtx; window.mllClipSet(c ? c.text : ''); emit({text: c ? c.text : '', meta: c ? c.meta : null}); }")  # v4.55: auch die Feldfarben merken
-    # CUT_JS = ("async () => { try { window.mllClipSet(window.mllCtx ? window.mllCtx.text : ''); } "  # v4.55 (entfallen)
-    #           "catch (e) {} emit(); }")  # v4.55 (entfallen)
     CUT_JS = ("async () => { const c = window.mllCtx; try { window.mllClipSet(c ? c.text : ''); } "  # v4.55
               "catch (e) {} emit({text: c ? c.text : '', meta: c ? c.meta : null}); }")  # v4.55
-    # PASTE_JS = ("async () => { try { const t = await navigator.clipboard.readText(); emit({text: t}); } "  # v3.06 (entfallen)
-    #             "catch (e) { alert('Der Zugriff auf die Zwischenablage wurde vom Browser verweigert.'); } }")  # v3.06 (entfallen)
     PASTE_JS = ("async () => { try { const t = await window.mllClipGet(); emit({text: t}); } "  # v3.57 (v3.06: der Text der Meldung in der eingestellten Sprache
                 "catch (e) { alert(" + json.dumps(tr("Der Zugriff auf die Zwischenablage wurde vom Browser verweigert.")) + "); } }")  # v3.06
 
@@ -6810,18 +5463,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.separator()  # v4.02
             with ui.menu_item().on("click", None, js_handler=EDIT_CELL_JS):
                 menu_row("Zelle bearbeiten", "F2")
-            # with ui.menu_item().on("click", None, js_handler=COPY_JS):  # v4.55 (entfallen)
             with ui.menu_item().on("click", op_copy, js_handler=COPY_JS):  # v4.55
                 menu_row("Kopieren", "Strg+C")
-            # with ui.menu_item().on("click", op_clear, js_handler=CUT_JS):  # v4.55 (entfallen)
             with ui.menu_item().on("click", op_cut, js_handler=CUT_JS):  # v4.55
                 menu_row("Ausschneiden", "Strg+X")
             with ui.menu_item().on("click", op_paste, js_handler=PASTE_JS):
                 menu_row("Einfügen", "Strg+V")
             with ui.menu_item().on("click", op_paste_text, js_handler=PASTE_TEXT_JS):  # v4.55
                 menu_row("Nur Text einfügen", "Strg+Umschalt+V")  # v4.55
-            # with ui.menu_item().on("click", op_paste_insert, js_handler=PASTE_JS):  # v6.11 (entfallen)
-            #     menu_row("Als Zeilen einfügen")  # v6.11 (entfallen)
             with ui.menu_item(on_click=op_paste_rows_before) as paste_rows_item:  # v6.11
                 menu_row("Kopierte Zeilen vor aktueller Zeile einfügen")  # v6.11
             with ui.menu_item(on_click=op_clear):
@@ -6840,7 +5489,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 menu_row("Farbe entfernen")
             ui.separator()  # v4.58
             with ui.menu_item(on_click=op_mini_color):  # v4.58
-                # menu_row("Farbe mit Mini-Farbtest ändern …", "F3")  # v4.58  # v4.81 (entfallen)
                 menu_row("Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern …", "F3")  # v4.81
 
     async def quick_edit_macro(ws_, r, c):  # v5.73
@@ -6871,7 +5519,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     async def on_dblmacro(e):
         if tabs.value != "pg":return  # v6.47: Keine ProgGenerator-Dialoge aus anderen Editoren öffnen.
-        # """Doppelklick auf Name oder Beleuchtung (nur mit dem Schalter in den Programm Einstellungen): wie in Excel die Makroauswahl"""  # v3.71 (entfallen)
         """Doppelklick auf Typ, Name oder Beleuchtung."""  # v3.71
         a = e.args or {}
         if a.get("quick"):  # v5.73: Doppelklick auf das Makro-Symbol: den wartenden Einfachklick abbrechen und warten, bis die Klicks davor fertig sind (wie in on_graph_hit)
@@ -6881,7 +5528,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if not state["busy"]:  # v5.73
                     break  # v5.73
                 await asyncio.sleep(0.1)  # v5.73
-        # if state["busy"] or not web_layout.get_dblclick(ctrl):  # v3.71 (entfallen)
         if state["busy"]:  # v3.71
             return
         try:
@@ -6918,7 +5564,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.on("mll_ctx", on_ctx)
     ui.on("mll_dblmacro", on_dblmacro)
     ui.on("mll_cell_op", on_cell_op)
-    # ui.on("mll_hotkey", on_hotkey)  # v4.40.1 (entfallen: on_hotkey ist an dieser Stelle noch nicht definiert, Registrierung steht jetzt hinter der Definition)
     ui.on("mll_space", on_space)  # v2.93
 
     # ------------------------------------------------------------------ Testtasten (DCCSend)
@@ -6932,27 +5577,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         shapes = [s for (r, c), lst in sorted(collect_test_buttons(ws).items()) if r == row for s in lst]
         return shapes[k] if 0 <= k < len(shapes) else None
 
-    # (entfallen v5.94) tb_pre_release: Vorab-Loslassen der Testtasten, Ursache liegt in der Firmware
-    # def tb_pre_release(name):  # v5.92  # v5.94 (entfallen)
-    #     """Vor dem Druck einer Taste (Name beginnt mit 'S') die Loslassen-Meldung '@ Adresse Richtung 00' senden, wie es eine DCC-Zentrale nach jedem Tastendruck tut.  # v5.94 (entfallen)
-    #     Nach dem Einschalten oder Hochladen steht der gespeicherte Eingang (zum Beispiel Rot) in der LichtMaschine noch auf 'gedrueckt'; ohne Loslassen erkennt sie den ersten  # v5.94 (entfallen)
-    #     Druck derselben Taste nicht als neuen Druck (Fehlermeldung 'roter DCC-Knopf reagiert erst beim zweiten Mal')."""  # v5.92  # v5.94 (entfallen)
-    #     if not name.startswith("S"):  # v5.92: Umschalter (B) senden nur 'ein'  # v5.94 (entfallen)
-    #         return  # v5.92  # v5.94 (entfallen)
-    #     try:  # v5.92  # v5.94 (entfallen)
-    #         M25.Make_sure_that_Col_Variables_match()  # v5.92  # v5.94 (entfallen)
-    #         addr = int(X02.val(name[1:5]) - X02.val(M28.Get_String_Config_Var("DCC_Offset")))  # v5.92  # v5.94 (entfallen)
-    #         direction = int(X02.val(name[6:8]))  # v5.92  # v5.94 (entfallen)
-    #         M32.send_command_to_ARDUINO("@" + (str(addr) + "   ")[:4] + " " + (str(direction) + " ")[:2] + " 00" + chr(10),  # v5.92  # v5.94 (entfallen)
-    #                                     comport=X02.Cells(M02.SH_VARS_ROW, M25.COMPort_COL))  # v5.92  # v5.94 (entfallen)
-    #     except Exception:  # noqa: BLE001  # v5.92: das Vorab-Loslassen darf den eigentlichen Tastendruck nie verhindern  # v5.94 (entfallen)
-    #         logger.exception("Testtaste: Vorab-Loslassen")  # v5.92  # v5.94 (entfallen)
-
     def tb_press(ws, shape):
         ws.Activate()
         X02.ActiveCell()
         X02.Application.caller = ws.shapelist.index(shape) + 1      # wie ein Klick auf das Shape im Tk-Canvas
-        # tb_pre_release(str(shape.Name))                             # v5.92: Taste zuerst loslassen, damit der Druck sicher eine Flanke erzeugt  # v5.94 (entfallen)
         M32.DCCSend()
 
     def tb_release(name):
@@ -7001,7 +5629,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         await run_in_worker(lambda: tb_release(name))
             except Exception as ex:                 # noqa: BLE001
                 logger.exception("Testtaste fehlgeschlagen")
-                # ui.notify(f"Testtaste: {ex}", type="negative")  # v2.16 (entfallen)
                 ui.notify(tr('Testtaste: {ex}', ex=ex), type="negative")  # v2.16
 
     if hasattr(ui, "on"):
@@ -7092,7 +5719,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             sh = ws.tksheet
             insert_at = None  # v4.85
             copy_count = 1  # v6.13
-            # if func is F00_insert:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86 (entfallen)
             if func is F00_insert or func is F00_delete or func is F00_copy:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86: auch Zeilen loeschen (die Zeile an dieser Stelle, damit mehrfaches Loeschen geht)
                 try:  # v4.85
                     sel_rows_ = sorted(sh.get_selected_rows(get_cells_as_rows=True))  # v4.85
@@ -7167,8 +5793,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception as ex:             # noqa: BLE001
                 failed = True
                 logger.exception("Befehl '%s' fehlgeschlagen", label)
-                # ui.notify(f"{label.replace(chr(13), ' ').replace(chr(10), ' ')}: Fehler {type(ex).__name__}: {ex}\n"  # v2.16 (entfallen)
-                          # "Einzelheiten im Protokoll (Hilfe → Logfile anzeigen).", type="negative", multi_line=True, timeout=0, close_button="OK")  # v2.16 (entfallen)
                 ui.notify(tr('{befehl}: Fehler {typ}: {ex}\nEinzelheiten im Protokoll (Hilfe → Logfile anzeigen).', befehl=label.replace(chr(13), ' ').replace(chr(10), ' '), typ=type(ex).__name__, ex=ex), type="negative", multi_line=True, timeout=0, close_button="OK")  # v2.16
             if weblog is not None:
                 if failed:
@@ -7214,7 +5838,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     import proggen.M18_Save_Load as M18
 
     def help_url():
-        # return ctrl.MacroDef.data.get("HelpPage", {}).get("HelpPageURL", "")  # v5.12 (entfallen)
         import proggen.M20_PageEvents_a_Functions as _M20h; return _M20h.HELP_WIKI_URL  # v5.12
 
     def open_help():
@@ -7225,8 +5848,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             X02.MsgBox("Es ist keine Hilfeseite eingetragen.", 64, "Hilfe")
 
     def about():
-        # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + "\nWeb-Oberfläche: webMobaLedLib " + VERSION + "\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n" + ctrl.data_dir, 64, "About")  # v2.20 (entfallen)
-        # X02.MsgBox("webMobaLedLib by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche: webMobaLedLib ') + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09 (entfallen)
         # X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09  # v6.24 (entfallen)
         import arbeitsbereich  # v6.24
         X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + userdata.data_dir()  # v6.24
@@ -7251,7 +5872,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if len(lines) < max_lines and os.path.exists(LOGFILE + ".1"):       # Datei gerade gedreht: Rest der vorigen Datei davor
                 lines = tail(LOGFILE + ".1", max_lines - len(lines)) + lines
             size = os.path.getsize(LOGFILE) / 1024 if os.path.exists(LOGFILE) else 0
-            # head = f"Datei: {LOGFILE}   ({size:.0f} KB, Stufe {LOG_INFO['level']}). Angezeigt: die letzten {len(lines)} Zeilen."  # v2.20 (entfallen)
             head = tr('Datei: {LOGFILE}   ({size:.0f} KB, Stufe {stufe}). Angezeigt: die letzten {anzahl} Zeilen.', LOGFILE=LOGFILE, size=size, stufe=LOG_INFO['level'], anzahl=len(lines))  # v2.20
             return head, "\n".join(lines) if lines else "Die Protokolldatei ist leer oder nicht lesbar."
 
@@ -7303,9 +5923,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         dlg.open()
 
     # ---- Update: neueste Version von GitHub, nur geaenderte Dateien ersetzen (siehe _web/web_update.py)
-    # RESTART_JS = ("(function(){var down=false,v0=null;function poll(){fetch('/mll-version',{cache:'no-store'}).then(function(r){return r.text();})"  # v5.69 (entfallen)
-    #               ".then(function(x){if(v0===null){v0=x;}if(down||x!==v0){location.reload();}}).catch(function(){down=true;});}"  # v5.69 (entfallen)
-    #               "setInterval(poll,2000);})();")  # v5.69 (entfallen)
     # v5.69: Abfrage mit Zeitlimit (Firefox: haengende Abfrage nach dem Ende des Servers), Hinweisfenster nach 90 s, falls der Neustart nicht klappt
     RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
                   "function note(){if(shown){return;}shown=true;var d=document.createElement('div');"
@@ -7341,24 +5958,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except Exception:                                  # noqa: BLE001  # v5.69
             logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69
         await asyncio.sleep(1.0)
-        # nicegui_app.shutdown()  # v3.24 (entfallen)
         logger.info("Neustart: dieses Programm wird jetzt beendet (Prozess %s)", os.getpid())  # v5.69
         safe_shutdown()  # v3.24
 
-    # async def update_program():  # v2.59 (entfallen)
-        # """Hilfe -> Update webMobaLedLib: laedt das neueste Release, vergleicht jede Datei und ersetzt nur, was sich geaendert hat."""  # v2.59 (entfallen)
     async def run_update(test):  # v2.59
         """Hilfe -> Update webMobaLedLib: laedt das neueste Release, vergleicht jede Datei und ersetzt nur, was sich geaendert hat.
         test=True (Hilfe -> Update Testversion): nach Rueckfrage das NEUESTE Release auf GitHub, Pre-Release oder normal (wu.newest_release)."""
         from _web import web_update as wu
         shared = {"done": 0, "total": 0, "text": ""}
-        # work = {"tmp": None, "release": None, "plan": None}  # v2.59 (entfallen)
         work = {"tmp": None, "release": None, "plan": None, "source": None}  # v2.59
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[860px] max-w-full"):
-            # ui.label("Update webMobaLedLib").classes("text-h6")  # v2.59 (entfallen)
-            # ui.label(tr("Update Testversion webMobaLedLib") if test else "Update webMobaLedLib").classes("text-h6")  # v2.59  # v5.09 (entfallen)
             ui.label(tr("Update Testversion MobaLedLib Studio") if test else "Update MobaLedLib Studio").classes("text-h6")  # v2.59  # v5.09
-            # ui.label(f"Installiert: Version {VERSION}").classes("text-caption text-grey-8")  # v2.16 (entfallen)
             ui.label(tr('Installiert: Version {VERSION}', VERSION=VERSION)).classes("text-caption text-grey-8")  # v2.16
             status = ui.label("").style("white-space: pre-line")
             bar = ui.linear_progress(value=0, show_value=False).classes("w-full")
@@ -7398,8 +6008,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             status.style("color: #c62828" if error else "")
             set_buttons(("Schließen", close_update, "color=primary", "mll-default mll-cancel"))
 
-        # async def do_apply():  # v2.07 (entfallen)
-        # async def do_apply(allow_downgrade=False):  # v2.65 (entfallen)
         async def do_apply(allow_downgrade=False, allow_many_delete=False):  # v2.65
             release, plan = work["release"], work["plan"]
             set_buttons()
@@ -7411,21 +6019,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
             try:
                 await run.io_bound(save_now)                    # Tabellen sichern, bevor etwas veraendert wird
-                # result = await run.io_bound(wu.apply, here, release, plan, progress)  # v2.07 (entfallen)
-                # result = await run.io_bound(wu.apply, here, release, plan, progress, allow_downgrade)  # v2.65 (entfallen)
                 result = await run.io_bound(wu.apply, here, release, plan, progress, allow_downgrade, allow_many_delete)  # v2.65
             except wu.UpdateError as ex:
                 finish(str(ex), error=True)
                 return
             except Exception as ex:                              # noqa: BLE001
                 logger.exception("Update fehlgeschlagen")
-                # finish(f"Das Update ist fehlgeschlagen: {ex}", error=True)  # v2.20 (entfallen)
                 finish(tr('Das Update ist fehlgeschlagen: {ex}', ex=ex), error=True)  # v2.20
                 return
-            # lines = [f"Fertig: {len(result.written)} Dateien geschrieben, {len(result.deleted)} gelöscht."]  # v2.20 (entfallen)
             lines = [tr('Fertig: {geschrieben} Dateien geschrieben, {geloescht} gelöscht.', geschrieben=len(result.written), geloescht=len(result.deleted))]  # v2.20
             if result.backup:
-                # lines.append(f"Gesichert (zum Zurückholen): {result.backup}")  # v2.20 (entfallen)
                 lines.append(tr('Gesichert (zum Zurückholen): {sicherung}', sicherung=result.backup))  # v2.20
             if plan.requirements_changed:
                 status.set_text("Die Python-Pakete werden aktualisiert (das kann einige Minuten dauern) ...")
@@ -7433,10 +6036,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 bar.props("indeterminate")
                 ok, out = await run.io_bound(wu.pip_install, here)
                 bar.props(remove="indeterminate")
-                # lines.append("Python-Pakete aktualisiert." if ok else "ACHTUNG: Die Python-Pakete konnten nicht aktualisiert werden:\n" + out)  # v2.20 (entfallen)
                 lines.append("Python-Pakete aktualisiert." if ok else tr('ACHTUNG: Die Python-Pakete konnten nicht aktualisiert werden:\n') + out)  # v2.20
             if result.failed:
-                # lines.append("Nicht ersetzt (meist von einem anderen Programm gesperrt):\n" + "\n".join(f"  {p}: {m}" for p, m in result.failed[:15]))  # v2.20 (entfallen)
                 lines.append(tr('Nicht ersetzt (meist von einem anderen Programm gesperrt):\n') + "\n".join(f"  {p}: {m}" for p, m in result.failed[:15]))  # v2.20
             if plan.pi_changed and os.environ.get("INVOCATION_ID"):
                 lines.append("Dateien im Ordner pi haben sich geändert. Bitte auf dem Raspberry Pi einmal ausführen:\n"
@@ -7448,7 +6049,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             set_buttons(("Später", close_update, "flat", "mll-cancel"), ("Neu starten", do_restart, "color=primary", "mll-default"))
 
         async def do_apply_downgrade():  # v2.07
-            # await do_apply(True)                               # der Anwender hat die ältere Version ausdrücklich bestätigt  # v2.65 (entfallen)
             await do_apply(True, work["plan"].many_deletes)     # der Anwender hat die ältere Version ausdrücklich bestätigt (und, wenn der Plan viele Dateien löscht, auch das: die Anzeige nennt es)  # v2.65
 
         async def do_apply_many_delete():  # v2.65
@@ -7466,7 +6066,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             choices = wu.release_choices(releases, VERSION) if releases else []  # v3.04
             bar.props(remove="indeterminate")  # v3.04
             bar.set_value(0)  # v3.04
-            # status.set_text(tr("Welche Version soll geladen werden?\nDie neueste Version ist vorgewählt. Eine ältere Version ist ein Rücksprung; dazu werden Sie vor dem Ersetzen noch einmal gefragt."))  # v3.04 (entfallen v3.95)
             text = tr("Welche Version soll geladen werden?\nDie neueste Version ist vorgewählt. Eine ältere Version ist ein Rücksprung; dazu werden Sie vor dem Ersetzen noch einmal gefragt.")  # v3.95
             if github_error:  # v3.95
                 text = tr("GitHub ist nicht erreichbar: {fehler}", fehler=github_error) + "\n" + tr("Sie können einen eigenen Link oder eine ZIP-Datei auf diesem Rechner angeben.")  # v3.95
@@ -7478,7 +6077,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             options["file"] = tr("ZIP-Datei auf diesem Rechner auswählen …")  # v3.95
             decision = asyncio.get_running_loop().create_future()  # v3.04
             with listing:  # v3.04
-                # picker = ui.select({str(i): ch["label"] for i, ch in enumerate(choices)}, value="0", label=tr("Version")).props("outlined dense").classes("w-full")  # v3.04 (entfallen v3.95)
                 picker = ui.select(options, value="0" if choices else "url", label=tr("Version")).props("outlined dense").classes("w-full")  # v3.95
                 url_input = ui.input(label=tr("Adresse der ZIP-Datei (https://…)")).props("outlined dense clearable").classes("w-full")  # v3.95
                 url_input.bind_visibility_from(picker, "value", backward=lambda v: v == "url")  # v3.95
@@ -7513,7 +6111,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     decision.set_result(choices[int(picker.value)]["entry"])  # v3.95
 
             set_buttons((tr("Abbrechen"), lambda: decision.done() or decision.set_result(None), "flat", "mll-cancel"),  # v3.04
-                        # (tr("Version laden"), lambda: decision.done() or decision.set_result(choices[int(picker.value)]["entry"]), "color=primary", "mll-default"))  # v3.04 (entfallen v3.95)
                         (tr("Version laden"), load_selected, "color=primary", "mll-default"))  # v3.95
             chosen = await decision  # v3.04
             listing.clear()  # v3.04
@@ -7537,21 +6134,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if reason:
                     finish(reason, error=True)
                     return
-                # work["tmp"] = tempfile.mkdtemp(prefix="mll_update_")  # (entfallen v3.95)
-                # zip_path = os.path.join(work["tmp"], "webmobaledlib.zip")  # (entfallen v3.95)
                 zip_path = zip_path_of_update()  # v3.95: legt den Arbeitsordner an; eine ausgewaehlte ZIP-Datei wird dort abgelegt
 
                 def download_progress(done, total):
-                    # shared.update(done=done, total=total, text=f"Geladen: {done // 1024} KB" + (f" von {total // 1024} KB" if total else ""))  # v2.20 (entfallen)
                     shared.update(done=done, total=total, text=f"Geladen: {done // 1024} KB" + (tr(' von {kb} KB', kb=total // 1024) if total else ""))  # v2.20
 
-                # await run.io_bound(wu.download, wu.update_url(), zip_path, download_progress)  # v2.59 (entfallen)
                 if test:  # v2.59
-                    # status.set_text(tr("Suche nach der neuesten Testversion ..."))  # v2.59 (entfallen)
-                    # work["source"] = await run.io_bound(wu.newest_release)                  # Pre-Release oder normales Release: das neueste  # v2.59 (entfallen)
                     status.set_text(tr("Suche nach den Testversionen ..."))  # v3.04
-                    # releases = await run.io_bound(wu.available_releases)                      # die letzten Releases auf GitHub (Pre-Release oder normal)  # v3.04 (entfallen v3.95)
-                    # work["source"] = await choose_release(releases)                         # der Tester sucht die Version aus (die neueste ist vorgewaehlt)  # v3.04 (entfallen v3.95)
                     releases, github_error = [], ""  # v3.95
                     try:  # v3.95
                         releases = await run.io_bound(wu.available_releases)                      # die letzten Releases auf GitHub (Pre-Release oder normal)  # v3.04
@@ -7564,7 +6153,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     url = work["source"]["url"]  # v2.59
                 else:  # v2.59
                     url = wu.update_url()  # v2.59
-                # await run.io_bound(wu.download, url, zip_path, download_progress)  # v2.59 (entfallen v3.95)
                 if not (work["source"] and work["source"].get("file")):  # v3.95: eine ausgewaehlte ZIP-Datei liegt schon im Arbeitsordner
                     await run.io_bound(wu.download, url, zip_path, download_progress)  # v2.59
                 shared.update(done=0, total=0, text="")
@@ -7575,24 +6163,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return
             except Exception as ex:                              # noqa: BLE001
                 logger.exception("Update: Pruefung fehlgeschlagen")
-                # finish(f"Die Prüfung ist fehlgeschlagen: {ex}", error=True)  # v2.20 (entfallen)
                 finish(tr('Die Prüfung ist fehlgeschlagen: {ex}', ex=ex), error=True)  # v2.20
                 return
             plan = work["plan"]
             bar.props(remove="indeterminate")
             bar.set_value(0)
             if plan.empty:
-                # finish(f"Sie haben bereits die aktuelle Version ({plan.version_new}). Es ist keine Datei zu ersetzen.")  # v2.20 (entfallen)
                 finish(tr('Sie haben bereits die aktuelle Version ({neue_version}). Es ist keine Datei zu ersetzen.', neue_version=plan.version_new))  # v2.20
                 return
-            # head = (f"Neue Version: {plan.version_new}   (installiert: {VERSION})\n"  # v2.20 (entfallen)
-                    # f"{len(plan.new)} neue und {len(plan.changed)} geänderte Dateien werden geschrieben, {len(plan.delete)} Dateien werden gelöscht, "  # v2.20 (entfallen)
-                    # f"{plan.same} Dateien sind unverändert und werden nicht angefasst.")  # v2.20 (entfallen)
             head = (tr('Neue Version: {neue_version}   (installiert: {VERSION})\n{neu} neue und {geaendert} geänderte Dateien werden geschrieben, {anzahl} Dateien werden gelöscht, {same} Dateien sind unverändert und werden nicht angefasst.', neue_version=plan.version_new, VERSION=VERSION, neu=len(plan.new), geaendert=len(plan.changed), anzahl=len(plan.delete), same=plan.same))  # v2.20
             if plan.downgrade:  # v2.07
-                # head = ("ACHTUNG: Dieses ZIP hat eine ÄLTERE Version als die installierte!\n" + head +  # v2.20 (entfallen)
-                        # "\nEin Rücksprung auf eine ältere Version ist nur sinnvoll, wenn Sie ihn wollen (zum Beispiel nach einem Fehler in der neuen Version). "  # v2.20 (entfallen)
-                        # "Wurde versehentlich ein altes ZIP bereitgestellt: Abbrechen.")  # v2.20 (entfallen)
                 head = (tr('ACHTUNG: Dieses ZIP hat eine ÄLTERE Version als die installierte!\n') + head +  # v2.20
                         tr('\nEin Rücksprung auf eine ältere Version ist nur sinnvoll, wenn Sie ihn wollen (zum Beispiel nach einem Fehler in der neuen Version). Wurde versehentlich ein altes ZIP bereitgestellt: Abbrechen.'))  # v2.20
             if work["source"]:  # v2.59
@@ -7602,35 +6182,28 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 else:  # v3.95
                     head = tr('Testversion: {tag} ({art}, veröffentlicht am {datum})', tag=src["tag"] or src["name"], art=tr("Pre-Release") if src["prerelease"] else tr("Release"), datum=src["date"]) + "\n" + head  # v2.59
             status.set_text(head)
-            # status.style("color: #c62828; font-weight: 600" if plan.downgrade else "")  # v2.65 (entfallen)
             status.style("color: #c62828; font-weight: 600" if (plan.downgrade or plan.many_deletes) else "")  # v2.65
             listing.style("height: 260px; border: 1px solid #c8c8c8")
             with listing:
                 ui.label("\n".join(wu.describe(plan))).style("white-space: pre; font-family: monospace; font-size: 12px; padding: 6px")
             notes = []
             if plan.local_modified:
-                # notes.append("Von Ihnen veränderte Dateien werden ersetzt (die alte Fassung wird vorher gesichert): " + ", ".join(plan.local_modified[:6]))  # v2.20 (entfallen)
                 notes.append(tr('Von Ihnen veränderte Dateien werden ersetzt (die alte Fassung wird vorher gesichert): ') + ", ".join(plan.local_modified[:6]))  # v2.20
             if plan.first_update:
                 notes.append("Erstes Update dieser Installation: Dateien, die im neuen Release fehlen, werden diesmal nicht gelöscht.")
             if plan.ignored:
-                # notes.append("Persönliche Dateien im ZIP werden ignoriert: " + ", ".join(plan.ignored))  # v2.20 (entfallen)
                 notes.append(tr('Persönliche Dateien im ZIP werden ignoriert: ') + ", ".join(plan.ignored))  # v2.20
             notes.append("Vor dem Ersetzen werden die Tabellen gesichert. Konfiguration, Passwort und Protokolle bleiben unverändert.")
             if work["source"] and work["source"].get("custom"):  # v3.95
                 notes.append(tr("Die ZIP-Datei stammt aus einer Quelle, die Sie angegeben haben. Sie wird wie webmobaledlib.zip behandelt. Die Prüfliste und die Prüfsummen werden geprüft."))  # v3.95
             elif work["source"]:  # v2.59
-                # notes.append(tr('Das ist eine Testversion und kann Fehler enthalten. Das normale Update (Hilfe → Update webMobaLedLib …) lädt nur das letzte fertige Release.'))  # v2.59  # v5.09 (entfallen)
                 notes.append(tr('Das ist eine Testversion und kann Fehler enthalten. Das normale Update (Hilfe → Update MobaLedLib Studio …) lädt nur das letzte fertige Release.'))  # v2.59  # v5.09
             if plan.many_deletes:                              # mehr als 20 Dateien werden gelöscht: nachfragen statt abbrechen (zum Beispiel viele nicht mehr benutzte Symbole)  # v2.65
                 notes.insert(0, tr("Achtung: Das Update löscht {anzahl} Dateien (mehr als {grenze}). Das ist richtig, wenn sie in der neuen Version nicht mehr gebraucht werden (zum Beispiel nicht mehr benutzte Symbole). Sie werden vorher im Datenordner gesichert. Zum Beispiel: ", anzahl=len(plan.delete), grenze=wu.MAX_DELETE) + ", ".join(plan.delete[:6]) + (" ..." if len(plan.delete) > 6 else ""))  # v2.65
             note.set_text("\n".join(notes))
-            # set_buttons(("Abbrechen", close_update, "flat", "mll-cancel"), ("Aktualisieren", do_apply, "color=primary", "mll-default"))  # v2.07 (entfallen)
             if plan.downgrade:  # v2.07
-                # set_buttons(("Abbrechen", close_update, "color=primary", "mll-default mll-cancel"), (f"Trotzdem auf Version {plan.version_new} zurückgehen", do_apply_downgrade, "outline color=negative", ""))  # v2.20 (entfallen)
                 set_buttons(("Abbrechen", close_update, "color=primary", "mll-default mll-cancel"), (tr('Trotzdem auf Version {neue_version} zurückgehen', neue_version=plan.version_new), do_apply_downgrade, "outline color=negative", ""))  # v2.20
             else:  # v2.07
-                # set_buttons(("Abbrechen", close_update, "flat", "mll-cancel"), ("Aktualisieren", do_apply, "color=primary", "mll-default"))  # v2.65 (entfallen)
                 if plan.many_deletes:                          # die Rückfrage: Abbrechen ist die Vorgabe, das Löschen verlangt einen eigenen Knopf  # v2.65
                     set_buttons(("Abbrechen", close_update, "color=primary", "mll-default mll-cancel"), (tr("Ja, {anzahl} Dateien löschen und aktualisieren", anzahl=len(plan.delete)), do_apply_many_delete, "outline color=negative", ""))  # v2.65
                 else:  # v2.65
@@ -7641,7 +6214,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             set_buttons((tr("Abbrechen"), close_update, "color=primary", "mll-default mll-cancel"), (tr("Testversion suchen"), check, "flat", ""))  # v2.59
 
         dlg.open()
-        # await check()  # v2.59 (entfallen)
         if test:  # v2.59
             ask_test()                                          # erst fragen, dann suchen  # v2.59
         else:  # v2.59
@@ -7665,9 +6237,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         return os.path.splitext(main_workbook_file())[0] + ".autosave.json"
 
     def workbook_signature():
-        # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or [])) for s in list(wb.sheets))  # v2.40 (entfallen)
-        # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0)) for s in list(wb.sheets))  # v2.63 (entfallen)
-        # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", "")) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94 (entfallen)
         # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94  # v6.35 (entfallen)
         return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items())), tuple(sorted((getattr(s, "esp32_wlan", None) or {}).items()))) for s in list(wb.sheets))  # v6.35: auch die WLAN/OTA-Einstellungen (Issue 191)
 
@@ -7691,7 +6260,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         os.replace(tmp, path)
         _AUTOSAVE["saved_at"] = time.monotonic()
         _AUTOSAVE["sig_saved"] = workbook_signature()
-        # autosave_label.set_text("Zwischengespeichert " + time.strftime("%H:%M:%S"))  # v3.03 (entfallen)
         autosave_label.set_text(tr("Zwischengespeichert") + " " + time.strftime("%H:%M:%S"))  # v3.03
         autosave_label.set_visibility(True)  # v4.16
 
@@ -7817,7 +6385,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify("Zwischengespeichert.", type="positive")
         except Exception as ex:                                # noqa: BLE001
             logger.exception("Zwischenspeichern fehlgeschlagen")
-            # ui.notify(f"Zwischenspeichern fehlgeschlagen: {ex}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr('Zwischenspeichern fehlgeschlagen: {ex}', ex=ex), type="negative")  # v2.16
         finally:
             _AUTOSAVE["running"] = state["busy"] = False
@@ -7840,8 +6407,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v6.03
         when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            # ui.label(tr("Verworfene Änderungen gefunden")).classes("text-h6")  # v6.03 (entfallen)
-            # ui.label(tr("Die letzten verworfenen Änderungen wiederherstellen? Beim letzten Beenden ohne Speichern ({when}) wurden Änderungen nicht gespeichert.", when=when))  # v6.03 (entfallen)
             ui.label(tr("Sicherungskopie gefunden")).classes("text-h6")  # v6.03
             ui.label(tr("Die letzte Sitzung wurde mit „Beenden ohne Speichern“ beendet ({when}). Eine Sicherungskopie dieser Daten ist noch vorhanden. Möchtest du sie doch wieder laden?", when=when))  # v6.03
             with ui.row().classes("justify-end w-full"):
@@ -7868,11 +6433,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return
         when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            # ui.label("Zwischengespeicherter Stand gefunden").classes("text-h6")  # v6.03 (entfallen)
             ui.label(tr("Gesicherter Stand gefunden")).classes("text-h6")  # v6.03
-            # ui.label(f"Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand "  # v2.16 (entfallen)
-                     # f"vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?")  # v2.16 (entfallen)
-            # ui.label(tr('Das Programm wurde zuletzt nicht normal beendet. Es gibt einen automatisch gesicherten Stand vom {when}, der neuer ist als der gespeicherte. Soll er wiederhergestellt werden?', when=when))  # v2.16  # v6.03 (entfallen)
             ui.label(tr("Die letzte Sitzung wurde nicht mit „Beenden“ geschlossen (zum Beispiel Absturz, Stromausfall oder geschlossenes Browserfenster). Eine automatische Sicherung vom {when} ist neuer als der gespeicherte Stand. Möchtest du sie laden? Mit „Verwerfen“ bleibt der gespeicherte Stand.", when=when))  # v6.03
             with ui.row().classes("justify-end w-full"):
                 ui.button("Verwerfen (V)", on_click=lambda: dlg.submit("discard")).props("flat data-key=V").classes("mll-cancel")
@@ -7918,14 +6479,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def incr_files(folder: str, base: str | None = None) -> list:  # v4.15
         """Sicherungsdateien <Name>_<Nummer>.json im Ordner: [(Nummer, Pfad, Name)], mit base nur dieses Namens"""  # v4.15
-        # rx = re.compile(r"^(?P<b>.+)_(?P<n>\d{4,})\.json$", re.IGNORECASE)  # v4.15 (entfallen)
         rx = re.compile(r"^(?P<b>.+)_(?P<n>\d{4,}|\d{4}\.\d{2}\.\d{2}_\d{2}\.\d{2}\.\d{2}(?:_\d+)?)\.json$", re.IGNORECASE)  # v4.50: Nummer (alt) oder Datum und Uhrzeit
         res = []  # v4.15
         try:  # v4.15
             for name in os.listdir(folder):  # v4.15
                 m = rx.match(name)  # v4.15
                 if m and (base is None or m.group("b") == base):  # v4.15
-                    # res.append((int(m.group("n")), os.path.join(folder, name), name))  # v4.15 (entfallen)
                     res.append((int(m.group("n")) if m.group("n").isdigit() else 0, os.path.join(folder, name), name))  # v4.50: Datum und Uhrzeit: Nummer 0
         except OSError:  # v4.15
             pass  # v4.15
@@ -7976,8 +6535,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         except OSError as ex:  # v4.15
             ui.notify(tr("Der Ordner kann nicht angelegt werden: {fehler}", fehler=ex), type="negative")  # v4.15
             return  # v4.15
-        # nxt = max([n for n, _p, _f in incr_files(folder, base)] or [0]) + 1  # v4.15 (entfallen: Datum und Uhrzeit statt Nummer)
-        # path = os.path.join(folder, "%s_%04d.json" % (base, nxt))  # v4.15 (entfallen)
         path = os.path.join(folder, "%s_%s.json" % (base, time.strftime("%Y.%m.%d_%H.%M.%S")))  # v4.50: MobaLedLib_2026.11.20_20.05.03.json
         _k = 1  # v4.50
         while os.path.exists(path):  # v4.50: zweimal in derselben Sekunde: _2, _3 ...
@@ -8045,7 +6602,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ui.notify(str(ex), type="negative")  # v4.24
                     return  # v4.24
                 box["data"], box["info"] = data, info  # v4.24
-                # info_label.set_text(tr("Gesichert am {datum} auf {rechner} mit webMobaLedLib {version}, {anzahl} Dateien.",  # v4.24  # v5.09 (entfallen)
                 info_label.set_text(tr("Gesichert am {datum} auf {rechner} mit MobaLedLib Studio {version}, {anzahl} Dateien.",  # v4.24  # v5.09
                                        datum=info.get("date", "?"), rechner=info.get("computer", "?"), version=info.get("version", "?"), anzahl=info.get("count", 0)))  # v4.24
                 tables_cb.set_visibility(bool(info.get("tables")))  # v4.24
@@ -8121,7 +6677,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("Sicherungsordner nicht gemerkt", exc_info=True)  # v4.15
 
     import proggen.M06_Write_MLLConfig as M06cfg
-    # connect_arduino = run_command(lambda: ctrl.connect(), "Verbinden")          # Menuepunkt ARDUINO -> Verbinden und die Taste Verbinden der Seite Servo Test 1  # v2.01 (entfallen)
     _connect_command = run_command(lambda: ctrl.connect(), "Verbinden")
     _connect_usb_command = run_command(lambda: ctrl.connect(wlan=False), "Verbinden")   # v3.42: Antwort USB im Dialog WLAN oder USB: nicht erneut WLAN versuchen
 
@@ -8177,8 +6732,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if state["busy"] or ctrl.is_connection_open() or usb_port_missing():
             return
         logger.info("Automatisch verbinden nach Board und USB Port erkennen")
-        # await _connect_usb_command()  # v4.26 (entfallen: lief ohne Browserbezug, "slot stack for this task is empty")
-        # after_connect()  # v4.26 (entfallen)
         if client is None:  # v4.26
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
@@ -8253,7 +6806,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def _silent_connect(port=None, wlan=None, dtr=None, esp32=None, verify=None, chip_check=False):  # v4.14, v5.42  # v6.38: chip_check
         """Im Hintergrund-Thread: ohne Dialoge verbinden (ctrl.connect_silent: unter der Verbindungs-Sperre; eine schon offene Verbindung bleibt, es entsteht nie eine zweite).
         esp32=(Adresse, Passwort): per WLAN, sonst USB (port) bzw. wie ctrl.connect. verify: Funktion ohne Argument, False = wieder trennen."""  # v4.14, v5.42
-        # ctrl.quiet, ctrl.dtr_override = True, dtr  # v4.14  # v5.42 (entfallen: gemeinsame Attribute, zwei gleichzeitige Aufrufe stoerten sich; jetzt in ctrl.connect_silent unter der Sperre)
         try:  # v4.14
             # return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify))  # v5.42  # v6.38 (entfallen)
             # return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify, chip_check=chip_check))  # v6.38 (entfallen: alle Aufrufer bekamen chip_check)
@@ -8314,7 +6866,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             own = "COM" + own  # v4.14
         if own.upper() in ("NO DEVICE", "COM?") or own.upper().startswith("IP:"):  # v4.14
             own = ""  # v4.14
-        # return own or one(M25.COMPort_COL), one(M25.COMPrtR_COL)  # v4.14  # v4.90 (entfallen: die globale Einstellung stand vor dem Blatt)
         if _port_hint_flag():  # v5.42: negative Zahl im Blatt = Hinweis: zuerst dieser Anschluss (COM<n>)
             import proggen.M07_COM_Port as _M07h  # v6.30
             return _M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)), one(M25.COMPrtR_COL)  # v6.30: Hinweis *COM3, */dev/ttyUSB0 oder -3 (Excel) auf allen Plattformen
@@ -8388,7 +6939,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             what = target[0] if target else own_port  # v4.14
             ok = await run.io_bound(_silent_connect, None if target else own_port, True if target else False, None, None, _connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
         if not ok and not ctrl.is_connection_open() and not hint and not state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
-            # found = await run.io_bound(_search_lichtmaschine, own_port, other_port)  # v4.14  # v4.90 (entfallen)
             found = await run.io_bound(_search_lichtmaschine, own_port, other_port, _sheet_board_type())  # v4.90: Typ des Blatts beachten
             if found:  # v4.14
                 dev, typ = found  # v4.14
@@ -8543,14 +7093,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception:                              # noqa: BLE001  # v5.61
                 logger.debug("Trennen fehlgeschlagen", exc_info=True)  # v5.61
 
-    # def _switch_connection(port, dtr):  # v4.90: im Hintergrund-Thread  # v5.61 (entfallen: verify fuer den Hinweis-Anschluss)
     def _switch_connection(port, dtr, verify=None):  # v5.61: im Hintergrund-Thread
         with ctrl._conn_lock:  # v5.42: Trennen und Verbinden zusammen (kein anderer Verbindungsaufbau dazwischen)
             try:  # v4.90
                 ctrl.disconnect()  # v4.90
             except Exception:                              # noqa: BLE001  # v4.90
                 logger.debug("Trennen vor dem Wechsel fehlgeschlagen", exc_info=True)  # v4.90
-            # return _silent_connect(port, False, True if dtr else None)  # v4.90  # v5.61 (entfallen)
             return _silent_connect(port, False, True if dtr else None, None, verify)  # v5.61
 
     sheet_conn_hook["fn"] = sync_connection_to_sheet  # v4.90
@@ -8696,51 +7244,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         port = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
 
         def transfer():
-            # log = ctrl.weblog  # v3.94 (entfallen)
-            # log.set_title(tr("ESP32-Setup über WLAN übertragen") if host else tr("ESP32-Setup über USB übertragen"))  # v3.94 (entfallen)
-            # log.delete_text_from_textwindow()  # v3.94 (entfallen)
-            # log.show()  # v3.94 (entfallen)
-            # try:  # v3.94 (entfallen)
-                # if not ota_header.Create_HeaderFile(HeaderOnly=True):  # v3.94 (entfallen)
-                    # raise ValueError(tr("Die Projektkonfiguration konnte nicht erzeugt werden."))  # v3.94 (entfallen)
-                # sketch = os.path.join(ota_arduino.GetWorkbookPath(), M02.Ino_Dir_LED)  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))  # v3.94 (entfallen)
-                # pio = None  # v3.94 (entfallen)
-                # if ota_options.Is_PlatformIO():  # v3.94 (entfallen)
-                    # pio = ota_arduino.Find_PIO()  # v3.94 (entfallen)
-                    # log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))  # v3.94 (entfallen)
-                    # image, partitions = headless_esp32_ota.build_platformio_project(  # v3.94 (entfallen)
-                        # sketch, pio, password, log.add_text_to_textwindow,  # v3.94 (entfallen)
-                        # lambda path: ota_arduino.Write_PIO_Project("esp32", path),  # v3.94 (entfallen)
-                        # hostname=settings["hostname"], ota=settings["ota"],  # v3.94 (entfallen)
-                    # )  # v3.94 (entfallen)
-                # else:  # v3.94 (entfallen)
-                    # log.add_text_to_textwindow(tr("Build-Umgebung: Arduino Builder"))  # v3.94 (entfallen)
-                    # image, partitions = headless_esp32_ota.build_project(  # v3.94 (entfallen)
-                        # sketch, ota_arduino.Find_ArduinoExe(), ota_boards.Get_Sketchbook_Path(),  # v3.94 (entfallen)
-                        # board, password, log.add_text_to_textwindow,  # v3.94 (entfallen)
-                        # hostname=settings["hostname"], ota=settings["ota"],  # v3.94 (entfallen)
-                    # )  # v3.94 (entfallen)
-                # if ctrl.is_connection_open():  # v3.94 (entfallen)
-                    # ctrl.disconnect()  # v3.94 (entfallen)
-                # if not host:  # v3.94 (entfallen)
-                    # log.add_text_to_textwindow(tr("Firmware wird per USB übertragen …"))  # v3.94 (entfallen)
-                    # headless_esp32_ota.flash_usb(port, image, partitions, log.add_text_to_textwindow, pio=pio)  # v3.94 (entfallen)
-                    # log.add_text_to_textwindow(tr("USB-Upload erfolgreich."), highlight="OK")  # v3.94 (entfallen)
-                    # return  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v3.94 (entfallen)
-                # result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio)  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(output)  # v3.94 (entfallen)
-                # if result and headless_esp32_ota.NO_RESPONSE in output:  # v3.38  # v3.94 (entfallen)
-                    # log.add_text_to_textwindow(tr(web_esp32_ota.HINT_FIREWALL, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(  # v3.94 (entfallen)
-                    # tr("OTA-Upload erfolgreich.") if result == 0 else tr("OTA-Upload fehlgeschlagen."),  # v3.94 (entfallen)
-                    # highlight="OK" if result == 0 else "Error",  # v3.94 (entfallen)
-                # )  # v3.94 (entfallen)
-            # except ValueError as error:  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(tr(str(error)), highlight="Error")  # v3.94 (entfallen)
-            # except (OSError, subprocess.TimeoutExpired):  # v3.94 (entfallen)
-                # log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")  # v3.94 (entfallen)
             ota_arduino.Compile_and_Upload_ESP32_Setup(  # v3.94
                 ctrl, board, port, host=host, upload_password=upload_password,  # v3.94
                 password=password, hostname=settings["hostname"], ota=settings["ota"],  # v3.94
@@ -8779,8 +7282,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     raise ValueError(tr("Der USB-Anschluss {port} ist nicht vorhanden. Bitte „Board und USB Port erkennen“ ausführen.").replace("{port}", port))  # v4.95
                 used_port[0] = _found  # v4.95
                 network = headless_esp32_ota.validate_network(settings)  # v4.95: feste IP-Adresse auch in der minimalen Firmware (None = DHCP)
-                # if not ota_header.Create_HeaderFile(HeaderOnly=True):  # v4.29 (entfallen: die Minimale Firmware nimmt keine Daten aus der Tabelle)
-                    # raise ValueError(tr("Die Projektkonfiguration konnte nicht erzeugt werden."))  # v4.29 (entfallen)
                 sketch = os.path.join(ota_arduino.GetWorkbookPath(), M02.Ino_Dir_LED)
                 header = os.path.join(sketch, "LEDs_AutoProg.h")
                 if os.path.isfile(header):
@@ -8800,7 +7301,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                         # sketch, pio, password, log.add_text_to_textwindow,  # v6.43 (entfallen)
                         sketch, pio, password, watch,  # v6.43: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets (M08 Build_Watch)
                         lambda path: ota_arduino.Write_PIO_Project("esp32", path),
-                        # hostname=settings["hostname"], ota=True,  # v4.95 (entfallen)
                         hostname=settings["hostname"], ota=True, network=network,  # v4.95
                     )
                 else:
@@ -8808,13 +7308,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     image, partitions = headless_esp32_ota.build_project(
                         sketch, ota_arduino.Find_ArduinoExe(), ota_boards.Get_Sketchbook_Path(),
                         board, password, log.add_text_to_textwindow,
-                        # hostname=settings["hostname"], ota=True,  # v4.95 (entfallen)
                         hostname=settings["hostname"], ota=True, network=network,  # v4.95
                     )
                 if ctrl.is_connection_open():
                     ctrl.disconnect()
                 log.add_text_to_textwindow(tr("Firmware wird per USB übertragen …"))
-                # headless_esp32_ota.flash_usb(port, image, partitions, log.add_text_to_textwindow, pio=pio)  # v4.95 (entfallen)
                 headless_esp32_ota.flash_usb(used_port[0], image, partitions, log.add_text_to_textwindow, pio=pio)  # v4.95
                 log.add_text_to_textwindow(tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
             except ValueError as error:
@@ -8842,8 +7340,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ws = state["ws"]
 
         def work():
-            # ws.Activate()  # v4.28 (entfallen: jetzt mit Diagnose)
-            # transfer()  # v4.28 (entfallen)
             import faulthandler  # v4.28
             dump = None  # v4.28
             try:  # v4.28: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads in hang_dump.txt geschrieben
@@ -8878,9 +7374,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     async def open_extensions():  # v4.51
         """Fenster Erweiterungen (vorher Reiter im Optionenfenster)"""  # v4.51  # v4.53
-        # from _web import web_form_options  # v4.51  # v4.53 (entfallen)
-        # web_form_options._TAB.update(name=tr("Erweiterungen"), keep=True)  # v4.51  # v4.53 (entfallen: der Reiter Erweiterungen gibt es nicht mehr)
-        # await run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.51  # v4.53 (entfallen)
         from _web import web_form_options  # v4.53
         await web_form_options.open_extensions_window()  # v4.53: eigenes Fenster, Haken sofort wirksam, Schliessen
 
@@ -8932,7 +7425,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             cols.append((c, title, bool(head and str(head.get(d["field"], "")).strip())))  # v4.62
         return cols, rows  # v4.62
 
-    # def print_html(ws, wanted, with_color, with_rn):  # v4.62  # v4.64 (entfallen)
     def print_html(ws, wanted, with_color, with_rn, row_numbers=None):  # v4.62  # v4.64: row_numbers: Zeilennummern wie in der Tabelle oder None (alle)
         import html as _html  # v4.62
         import datetime  # v4.62
@@ -8991,7 +7483,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         token = uuid.uuid4().hex  # v4.62
         while len(PRINT_JOBS) > 20:  # v4.62
             PRINT_JOBS.pop(next(iter(PRINT_JOBS)))  # v4.62
-        # PRINT_JOBS[token] = lambda wanted, color, rn: print_html(ws, wanted, color, rn)  # v4.62  # v4.64 (entfallen)
         PRINT_JOBS[token] = lambda wanted, color, rn, numbers=None: print_html(ws, wanted, color, rn, numbers)  # v4.64
         checks: dict = {}  # v4.62
         opts: dict = {}  # v4.62
@@ -9007,7 +7498,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 rows_arg = f"{lo}-{hi}"  # v4.64
             opts["from"].set_visibility(opts["mode"].value == "range")  # v4.64
             opts["to"].set_visibility(opts["mode"].value == "range")  # v4.64
-            # href = f"/mll-print/{token}?cols={wanted}&color={int(opts['color'].value)}&rn={int(opts['rn'].value)}"  # v4.62  # v4.64 (entfallen)
             href = f"/mll-print/{token}?cols={wanted}&color={int(opts['color'].value)}&rn={int(opts['rn'].value)}&rows={rows_arg}"  # v4.64
             link["btn"].props('href="%s" target=_blank' % href)  # v4.62
 
@@ -9090,8 +7580,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Inkrementell speichern", incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)
             ("Sicherungsdatei öffnen …", open_backup),  # v4.15
             ("Sicherungsort ändern …", change_incr_target),  # v4.15
-            # ("Einstellungen sichern …", export_settings),  # v4.24  # v4.51 (entfallen: jetzt im Menue Einstellungen)
-            # ("Einstellungen übernehmen …", import_settings),  # v4.24  # v4.51 (entfallen: jetzt im Menue Einstellungen)
             None,
             ("ProgrammGenerator: PGF-Datei lesen", run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),
             ("ProgrammGenerator: PGF-Datei speichern", run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),
@@ -9103,25 +7591,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Beenden ...", quit_program),
         ],
         "Tabelle": [
-            # ("Proggenerator Tabelle neuberechnen", run_command(recalc_table, "Tabelle neu berechnen")),  # v2.11 (entfallen)
-            # ("Symbole aktualisieren", run_command(lambda: X02.ActiveSheet.refreshicons(), "Symbole aktualisieren")),  # v2.11 (entfallen)
-            # ("Testtasten neu aufbauen", run_command(lambda: M20.ResetTestButtons(False), "Testtasten")),  # v2.11 (entfallen)
-            # ("Symbole und Testtasten neu aufbauen (Reparatur)", run_command(rebuild_decorations, "Symbole und Testtasten")),  # v2.11 (entfallen)
             ("Tabelle färben …", open_progcfg, "progcfg"),  # v4.51: die Regelseite (vorher Reiter Tabelle Faerben)
             ("Tabelle neu berechnen", run_command(recalc_table, "Tabelle neu berechnen")),  # v2.11
             ("Tabelle reparieren (Symbole und Testtasten neu aufbauen) ...", run_command(repair_table, "Tabelle reparieren")),  # v2.11
         ],
-        # # "ARDUINO": [  # v3.84 (entfallen)  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # "Lichtmaschine": [  # v3.84  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("ESP32-Firmware über WLAN hochladen …", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)),  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("Verbinden", connect_arduino),  # v1.86  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # # ("Trennen", run_command(lambda: ctrl.disconnect(), "Trennen")),  # v4.14 (entfallen: merkt jetzt, dass nicht automatisch verbunden wird)  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("Trennen", disconnect_arduino),  # v4.14  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("Neu verbinden", reconnect_arduino),  # v4.14  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("Board wechseln …", change_board),  # v4.14  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ("Alle LED aus", run_command(lambda: ctrl.led_off(), "Alle LED aus")),  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # # ("Konfiguration vom Pico laden (experimentell)", run_command(lambda: M06cfg.download_from_Pico(), "Konfiguration laden")),  # v2.02 (entfallen)  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
-        # ],  # v4.51 (entfallen: der Pfeil neben dem Knopf Mit Lichtmaschine verbinden enthaelt alle Eintraege)
         "Einstellungen": [  # v4.51 (Vorschlag Michael): die Seiten Programm Einstellungen als Menueeintraege
             ("Allgemein", lambda: open_settings_group("Allgemeine Einstellungen")),  # v4.51
             ("Programm Generator", lambda: open_settings_group("Programm Generator")),  # v4.51
@@ -9131,7 +7604,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Spezial", lambda: open_settings_group("Spezialeinstellungen")),  # v4.51
             ("Erweiterungen …", open_extensions),  # v4.51: Schritt 2 verschiebt die Erweiterungen hierher, bis dahin das Optionenfenster auf dem Reiter Erweiterungen
             None,  # v4.51
-            # ("Datenübertragung", lambda: __import__("_web.web_table_sync", fromlist=["open_dialog"]).open_dialog(on_changed=refresh_after_transfer)),  # v4.89 (Pull Request 57)  # v5.49 (entfallen: jetzt im Menue Werkzeuge)
             ("Einstellungen sichern …", export_settings),  # v4.24  # v4.51 (aus dem Menue Datei)
             ("Einstellungen übernehmen …", import_settings),  # v4.24  # v4.51 (aus dem Menue Datei)
         ],
@@ -9147,7 +7619,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         "Hilfe": [
             ("Hilfe öffnen", run_command(open_help, "Hilfe")),
             ("Logfile anzeigen", show_logfile),
-            # ("Update webMobaLedLib ...", update_program),  # v5.09 (entfallen)
             ("Update MobaLedLib Studio ...", update_program),  # v5.09
             ("Update Testversion ...", update_test_program),  # v2.59
             ("Über ...", run_command(about, "Über")),
@@ -9159,7 +7630,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     from _web import web_toolbar  # v6.33: NO_FOCUS_JS fuer die Menueknoepfe (Issue 187)
     with menu_slot:
         for title, items in MENU.items():
-            # with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm"):  # v5.49 (entfallen)
             with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm") as menu_button:  # v5.49
                 if title == "Werkzeuge":  # v5.49: das ganze Menue im Anfaenger Modus ausblenden (apply_optional_tabs)
                     menu_elems["werkzeuge"] = menu_button  # v5.49
@@ -9181,7 +7651,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                                         else:  # v6.24
                                             ui.menu_item(sub[0], on_click=sub[1])  # v6.24
                         else:
-                            # ui.menu_item(entry[0], on_click=entry[1])  # v4.51 (entfallen)
                             mi = ui.menu_item(entry[0], on_click=entry[1])  # v4.51
                             if len(entry) > 2:  # v4.51: Eintrag mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet
                                 menu_elems[entry[2]] = mi  # v4.51
@@ -9195,11 +7664,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         a = e.args if isinstance(e.args, dict) else {}
         name = str(a.get("name", "?"))
         if a.get("error") == "type":
-            # ui.notify(f"'{name}' ist keine MLL_PGF-Datei (*.MLL_pgf).", type="warning")  # v2.16 (entfallen)
             ui.notify(tr("'{name}' ist keine MLL_PGF-Datei (*.MLL_pgf).", name=name), type="warning")  # v2.16
             return
         if a.get("error"):
-            # ui.notify(f"Die Datei '{name}' konnte nicht übertragen werden: {a.get('msg', '')}", type="negative")  # v2.16 (entfallen)
             ui.notify(tr("Die Datei '{name}' konnte nicht übertragen werden: {meldung}", name=name, meldung=a.get('msg', '')), type="negative")  # v2.16
             return
         path = _DROPPED.pop(a.get("token"), None)
@@ -9211,11 +7678,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if state["busy"]:
                 ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
                 return
-            # extra = f"\n\nEs wurde nur die erste von {a['count']} Dateien übernommen." if int(a.get("count") or 1) > 1 else ""  # v2.20 (entfallen)
             extra = tr('\n\nEs wurde nur die erste von {anzahl} Dateien übernommen.', anzahl=a['count']) if int(a.get("count") or 1) > 1 else ""  # v2.20
             with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
                 ui.label("PGF-Datei laden").classes("text-h6")
-                # ui.label(f"Die Datei '{name}' laden?{extra}").style("white-space: pre-line")  # v2.16 (entfallen)
                 ui.label(tr("Die Datei '{name}' laden?{extra}", name=name, extra=extra)).style("white-space: pre-line")  # v2.16
                 with ui.row().classes("justify-end w-full"):
                     ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(False)).props("flat data-key=A").classes("mll-cancel")
@@ -9239,7 +7704,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def apply_icon_size():
         px = int(round(TOOLBAR_ICON_PX * icon_scale(ctrl)))
-        # for img in toolbar_icons:  # v3.20 (entfallen)
         # for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides  # v6.60 (entfallen)
             # img.style(f"width: {px}px")  # v6.60 (entfallen)
         web_toolbar.apply_size(toolbar_icons + view_toggle.images, toolbar_labels + view_toggle.labels, px)  # v6.60: gemeinsame Funktion (auch Sicherungsverteiler PRO); Symbole des Umschalters Tabelle, Grafik, Beides inbegriffen
@@ -9253,20 +7717,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     beginner_buttons = []  # v2.96: Knoepfe, die im Anfaenger Modus fehlen (Zeilen Faerben)
     with toolbar_slot:
         for icon, text, tooltip, func in toolbar_buttons():
-            # label = M09.Get_Language_Str(text)  # v2.68 (entfallen)
             label = web_toolbar.translate_label(M09.Get_Language_Str, text)              # in der eingestellten Sprache (Blatt Languages, sonst Katalog der Web-Oberflaeche)  # v2.68
-            # is_wiki = func is F00.Help_Button_Click                          # Online Wiki: der Browser oeffnet es selbst im neuen Tab (kein Umweg ueber den Server, den Popup-Blocker sperren koennten)  # v2.54 (entfallen)
             is_wiki = icon == "Btn_Help.png"                          # Online Wiki: der Browser oeffnet es selbst im neuen Tab (kein Umweg ueber den Server, den Popup-Blocker sperren koennten)  # v2.54
             if is_wiki:  # v2.54
                 func = lambda: None                                          # der Server tut nichts: das Oeffnen macht der Klick im Browser (js_handler unten)  # v2.54
-            # with ui.button(on_click=run_command(func, label.replace("\n", " "))).props("flat no-caps dense") \  # v2.68 (entfallen)
-                    # .classes("items-center mll-tool") as b:  # v2.68 (entfallen)
-                # if os.path.exists(os.path.join(icon_dir, icon)):  # v2.68 (entfallen)
-                    # toolbar_icons.append(ui.image(f"/mll_images/{icon}").classes("mll-tool-img"))    # der Text steht schon auf dem Symbol  # v2.68 (entfallen)
-                    # ui.label(label.replace("\n", " ")).classes("mll-tool-text mll-hide-normal")        # nur im kompakten Layout sichtbar  # v2.68 (entfallen)
-                # else:  # v2.68 (entfallen)
-                    # ui.label(label).classes("text-xs text-center mll-tool-text").style("white-space: pre-line")  # v2.68 (entfallen)
-            # b.tooltip(M09.Get_Language_Str(tooltip))  # v2.68 (entfallen)
             # b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33 (entfallen)
             #                                   os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68  # v6.33 (entfallen)
             b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33
@@ -9296,9 +7750,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def apply_beginner_buttons():  # v2.96
         """Im Anfaenger Modus fehlt der Knopf Zeilen Faerben (der Reiter ProgGenerator Einstellungen, in dem man die Farben festlegt, auch)"""  # v2.96
         from _web import web_tabs  # v2.96
-        # show_expert = not web_tabs.is_beginner_mode(ctrl)  # v2.96  # v3.92 (entfallen)
-        # hide_button = str(ctrl.getConfigData("HideColorButton") or "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on")  # v3.92  # v4.51 (entfallen)
-        # show_expert = not web_tabs.is_beginner_mode(ctrl) and not hide_button  # v3.92: auch mit dem Haken Zeilen Faerben Button verstecken  # v4.51 (entfallen)
         show_expert = not web_tabs.is_beginner_mode(ctrl)  # v4.51: die Option Zeilen Faerben Button verstecken entfaellt (der Knopf auch)
         for element in beginner_buttons:  # v2.96
             element.set_visibility(show_expert)  # v2.96
@@ -9312,7 +7763,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     from _web import web_serial_page
     mon_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")
     with mon_container:
-        # web_fullscreen.button()                         # Vollbild ein und aus (entfallen: ein Knopf in der Kopfzeile)  # v1.81
         def _serial_status():  # v5.52: derselbe Text und dieselbe Farbe wie neben dem zentralen Verbindungsknopf (refresh_status)
             try:
                 _open = bool(ctrl.is_connection_open())
@@ -9402,7 +7852,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def on_settings_save(values):                      # ConfigurationPage.save_config (vor dem Sichern)
         try:
-            # ctrl.set_maxLEDcnt(int(values.get("maxLEDcount", 20)))  # v4.56 (entfallen: ein Fenster sichert nur seine Gruppe)
             if "maxLEDcount" in values:  # v4.56
                 ctrl.set_maxLEDcnt(int(values["maxLEDcount"]))  # v4.56
         except (TypeError, ValueError):
@@ -9439,7 +7888,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ui.run_javascript("let s=document.getElementById('mll-fonts'); if(!s){s=document.createElement('style'); "
                           "s.id='mll-fonts'; document.head.appendChild(s);} s.textContent=%s; window.mllGridScale=%.3f;"
                           % (json.dumps(font_css(ctrl)), scales["grid"]))
-        # ui.run_javascript(theme_js(theme_value(ctrl)))  # v4.45 (entfallen: der Server-Wert des Elements setzte beim Reiterwechsel wieder hell)
         ui.run_javascript(theme_js(theme_value(ctrl), theme_choice(ctrl) != "hell", theme_choice(ctrl) == "dunkeltabelle"))  # v4.47: Klasse mll-contrast; Dark/Light-Wert setzt weiter das Element (siehe 4.45)
         dark_mode_el.value = theme_value(ctrl)  # v4.45: Darstellung der Oberflaeche (Hell, Dunkel, Wie System)
         apply_icon_size()                              # Groesse der Symbole der Funktionsknoepfe (PGIconSize)
@@ -9482,7 +7930,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ask_settings = ("Die Einstellungen wurden verändert. Sollen die geänderten Einstellungen gesichert werden?")
     settings_defs = {                                  # Reiter -> (Makro der Seite, save_cb, after_cb, Zusatz, Titel und Text der Rueckfrage)
         "config": ("ConfigurationPage", on_settings_save, after_settings_save, web_access.WebAccess, "Sie verlassen die Einstellungen", ask_settings),
-        # "progcfg": ("ProgGenConfigPage", None, None, None, "Sie verlassen die Einstellungen", ask_settings),  # v3.88 (entfallen)
         "progcfg": ("ProgGenConfigPage", None, after_progcfg_save, None, "Sie verlassen die Einstellungen", ask_settings),  # v3.88
         "arduinocfg": ("ARDUINOConfigPage", None, None, web_params.ArduinoPaths, "Sie verlassen die ARDUINO Einstellungen",
                        "Die ARDUINO Einstellungen wurden verändert. Sollen die geänderten ARDUINO Einstellungen gesichert werden?")}
@@ -9494,17 +7941,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def build_settings(tab):                           # Inhalt einer Einstellungsseite (aus MacroDef/MacroParamDef)
         macro, save_cb, after_cb, extra_cls, ask_title, ask_text = settings_defs[tab]
         with settings_containers[tab]:
-            # web_fullscreen.button()                         # Vollbild ein und aus (entfallen: ein Knopf in der Kopfzeile)  # v1.81
             if macro in ctrl.MacroDef.data:
-                # cfg_page = web_params.build_settings_page(ctrl, macro, on_save=save_cb, after_save=after_cb,  # v3.88 (entfallen)
-                                                          # extra=extra_cls(ctrl) if extra_cls else None)  # v3.88 (entfallen)
                 cfg_page = web_params.build_settings_page(ctrl, macro, on_save=save_cb, after_save=after_cb,  # v3.88
                                                           extra=extra_cls(ctrl) if extra_cls else None,  # v3.88
                                                           save_buttons=([(tr("Speichern und aktuelle Seite färben"), after_progcfg_save),  # v3.88
                                                                          (tr("Speichern und ALLE Seiten färben"), after_progcfg_save_all)] if tab == "progcfg" else None))  # v3.88
                 settings_pages[tab] = (cfg_page, ask_title, ask_text)
             else:
-                # ui.label(f"Die Seite {macro} ist in MacroDef nicht definiert.").classes("text-grey-7")  # v2.16 (entfallen)
                 ui.label(tr('Die Seite {macro} ist in MacroDef nicht definiert.', macro=macro)).classes("text-grey-7")  # v2.16
 
     mark("Einstellungsseiten (Behaelter)")
@@ -9516,7 +7959,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def build_farb():                                  # das Farbrad zu berechnen dauert auf langsamen Rechnern mehrere Sekunden
         with farb_container:
-            # web_fullscreen.button()                         # Vollbild ein und aus (entfallen: ein Knopf in der Kopfzeile)  # v1.81
             state["colorcheck"] = web_colorcheck.build(ctrl, goto_generator=lambda: tabs.set_value("pg"),
                                                        is_active=lambda: tabs.value == "farb", run_command=run_command)
 
@@ -9541,7 +7983,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             context.client.on_disconnect(lambda *_: state["servo2"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Direktmodus beenden  # v1.91
 
     # ---- Karte Sound Test (Direktmodus zum Arduino) und DCC Keyboard (Kommandos @ AAA CC 01)
-    # from _web import web_soundtest, web_dcckeyboard  # v2.05 (entfallen)
     from _web import web_soundtest, web_dcckeyboard, web_z21  # v2.05
     sound_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v1.95
     sound_container.set_visibility(False)  # v1.95
@@ -9575,14 +8016,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def ensure_built(tab_name):
         """Seite beim ersten Oeffnen aufbauen (Einstellungsseiten, Farb Test, Servo Test 1 und 2); die Behaelter sind schon da"""  # v1.91
-        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or tab_name in settings_defs):  # v2.05 (entfallen)
-        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
         # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60 (entfallen)
         if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60
-        # if tab_name in built or not (tab_name == "farb" or tab_name in settings_defs):  # v1.39 (ersetzt)
             return
         built.add(tab_name)
         t_tab = time.monotonic()
@@ -9613,7 +8051,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         logger.info("Seite '%s' aufgebaut in %.1f s", tab_name, time.monotonic() - t_tab)
 
     if not LAZY_TABS:                                  # MLL_LAZY_TABS=0: alles gleich aufbauen
-        # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc"):  # v2.05 (entfallen)
         # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05  # v6.36 (entfallen)
         for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21", "platform"):  # v2.05  # v6.36
             ensure_built(tab_name)
@@ -9652,14 +8089,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 return
             if answer:
                 cfg_page.save()
-        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc") or new_tab in settings_defs):  # v2.05 (entfallen)
-        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09 (entfallen)
 #         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
         # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60 (entfallen)
         if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60
-        # if new_tab not in built and (new_tab == "farb" or new_tab in settings_defs):  # v1.39 (ersetzt)
             ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
             await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
         ensure_built(new_tab)
@@ -9727,8 +8161,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             settings_pages[new_tab][0].mark_saved()            # store_old_config (tabselected)
     tabs.on_value_change(on_tab)
     if start_tab != "pg" and not _web_tabs.tab_enabled(start_tab, ctrl):                       # Adresse eines ausgeschalteten Reiters (/ServoTest2)  # v1.96
-        # ui.notify(f"Der Reiter {_web_tabs.TAB_TITLES.get(start_tab, start_tab)} ist ausgeschaltet. Einschalten: Programm Einstellungen, \"DM Servo Einstellungen anzeigen\".", type="warning")  # v2.16 (entfallen)
-        # ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16 (entfallen)
         if start_tab in _web_tabs.BEGINNER_HIDDEN_TABS and _web_tabs.is_beginner_mode(ctrl):  # v2.96
             ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
 #         elif start_tab == "patt2":  # v6.10  # v6.28 (entfallen)
@@ -9823,10 +8255,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if program:  # v5.23
                 M18.Read_PGF(program, True)  # v5.23: in die aktive Tabelle
             board_kind = SP.board_of(machine)  # v5.34: Board aus csv/Lichtmaschinen_prop.json (Nano, ESP32, Pico)
-            # if machine == "Pro":  # v5.23  # v5.34 (entfallen)
             if board_kind == "ESP32":  # v5.34
                 board = M02.BOARD_ESP32  # v5.23
-            # elif machine == "Pico":  # v5.23  # v5.34 (entfallen)
             elif board_kind == "Pico":  # v5.34
                 board = M02.BOARD_PICO  # v5.23
             else:  # v5.23: Nano: einen schon eingestellten Nano behalten (Bootloader), sonst Nano mit neuem Bootloader
@@ -9851,7 +8281,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             all_found = []  # v5.93
             found = await run.io_bound(_search_lichtmaschine, own_port, other_port, "", all_found)  # v5.23  # v5.93: auch die Liste aller gefundenen Geraete
             if not found:  # v5.23
-                # return None, ""  # v5.23 (entfallen)
                 return None, "", ["%s (%s)" % (dev, typ) for dev, typ in all_found]  # v5.93: bei mehreren Geraeten nennt die Startseite sie
             return SP.machine_for_port_type(found[1]), found[0]  # v5.23
         _STARTPAGE["open"] = True  # v5.23
@@ -9917,7 +8346,6 @@ PRINT_JOBS: dict = {}  # v4.62: Druckansichten (Kennung -> Funktion(Spaltenliste
 
 
 @nicegui_app.get("/mll-print/{token}")  # v4.62
-# def print_view(token: str, cols: str = "", color: int = 1, rn: int = 1):  # v4.62  # v4.64 (entfallen)
 def print_view(token: str, cols: str = "", color: int = 1, rn: int = 1, rows: str = ""):  # v4.62  # v4.64: rows: leer = alle, sonst Zeilennummern "5,6,9" oder Bereiche "12-40"
     """Druckansicht der Tabelle (Menue Datei, Tabelle drucken ...): alle Zeilen, die gewaehlten Spalten (cols: Spaltenindizes durch Komma)"""  # v4.62
     from fastapi.responses import HTMLResponse  # v4.62
@@ -9932,7 +8360,6 @@ def print_view(token: str, cols: str = "", color: int = 1, rn: int = 1, rows: st
             lo, _, hi = part.strip().partition("-")  # v4.64
             if lo.isdigit():  # v4.64
                 numbers.update(range(int(lo), (int(hi) if hi.isdigit() else int(lo)) + 1))  # v4.64
-    # return HTMLResponse(job(wanted, bool(color), bool(rn)))  # v4.62  # v4.64 (entfallen)
     return HTMLResponse(job(wanted, bool(color), bool(rn), numbers))  # v4.64
 
 
@@ -10002,10 +8429,8 @@ def notify_user(text: str) -> None:
     """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung, Windows ohne Konsolenfenster ein Fenster"""  # v6.26
     try:
         if sys.platform.startswith("linux") and shutil.which("notify-send"):
-            # subprocess.Popen(["notify-send", "-a", "webMobaLedLib", "webMobaLedLib", text])  # v5.09 (entfallen)
             subprocess.Popen(["notify-send", "-a", "MobaLedLib Studio", "MobaLedLib Studio", text])  # v5.09
         elif sys.platform == "darwin":
-            # subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"webMobaLedLib\""])  # v5.09 (entfallen)
             subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"MobaLedLib Studio\""])  # v5.09
         elif os.name == "nt":  # v6.26
             start_message(text, error=False)  # v6.26: Windows ohne Konsolenfenster: Fenster mit der Meldung
@@ -10243,7 +8668,6 @@ def main():
     globals()["_INSTANCE_LOCK"] = instance_lock            # offen halten bis zum Ende des Prozesses (sonst gibt der Garbage Collector sie frei)
     # if args.open_if_running and not sys.stdout.isatty():  # v6.26 (entfallen)
     if args.open_if_running and not sys.stdout.isatty() and os.name != "nt":  # v6.26: unter Windows ohne Konsolenfenster kein Fenster bei jedem Start
-        # notify_user("webMobaLedLib startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09 (entfallen)
         notify_user("MobaLedLib Studio startet. Bitte warten, das kann bis zu einer Minute dauern; der Browser oeffnet sich von selbst.")  # v5.09
     web_logging.log_banner(logger, f"webmobaledlib.py Version {VERSION}", here, LOG_INFO)        # Kopf des Protokolls wie im Original
     from _web import web_auth
@@ -10267,15 +8691,12 @@ def main():
         print("\nWINDOWS: Erreicht ein anderer Rechner die Oberflaeche nicht, blockiert meist die Firewall (Netzwerk als \"Oeffentlich\" eingestuft oder die\n"  # v1.66
               "  Rueckfrage der Firewall verneint). Als Administrator in einer Eingabeaufforderung (Anleitung, Kapitel 8):\n"  # v1.66
               f"  netsh advfirewall firewall add rule name=\"webMobaLedLib\" dir=in action=allow protocol=TCP localport={args.port} profile=private\n")  # v1.66
-    # for url, folder in (("/mll_images", "images"), ("/mll_icons", "icons")):     # Symbole fuer Toolbar und Makrobaum  # v2.57 (entfallen)
-    # for url, folder in (("/mll_images", "images"), ("/mll_icons", "icons"), ("/mll_icons_gross", "icons_gross")):     # Symbole fuer Toolbar und Makrobaum  # v2.68 (entfallen)
     nicegui_app.add_static_files("/mux-icons", os.path.join(here, "_web", "mux_icons"))  # v6.42
     for url, folder in (("/mll_images", "images"), ("/mll_images_btn", "images_btn"), ("/mll_icons", "icons"), ("/mll_icons_gross", "icons_gross")):     # Symbole fuer Toolbar und Makrobaum  # v2.68
         if os.path.isdir(os.path.join(here, folder)):
             nicegui_app.add_static_files(url, os.path.join(here, folder))
     from _web import web_graph as _web_graph_routes  # v2.40
     _web_graph_routes.install_routes(nicegui_app)                                   # Adresse fuer das Hintergrundbild der Anlagenansicht  # v2.40
-    # FILE_PROBLEMS[:] = check_file_versions()  # v2.07 (entfallen)
     FILE_PROBLEMS[:] = check_file_versions() + installation_problems()  # v2.07
     _notice = update_notice()  # v2.08
     if _notice:  # v2.08
@@ -10339,7 +8760,6 @@ def main():
     from _web import web_servotest as _servo_page  # v1.87
     from _web import web_servotest2 as _servo2_page  # v1.91
     from _web import web_soundtest as _sound2_page  # v1.95
-    # nicegui_app.on_shutdown(lambda: (_servo_page.stop_all(wait=True), _servo2_page.stop_all(wait=True), _sound2_page.stop_all(wait=True)))           # Programm wird beendet (auch Strg+C, Dienst gestoppt): Servo nicht laufen lassen  # v2.05 (entfallen)
     from _web import web_z21 as _z21b_page  # v2.05
     from _web import web_shutdown_notice as _shutdown_notice  # v5.66
     from nicegui import server as _ng_server  # v5.66

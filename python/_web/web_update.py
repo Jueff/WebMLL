@@ -1,9 +1,9 @@
-# Datei-Version: 1.18 (2026-12-05) - web_update.py
+# Datei-Version: 1.19 (2026-12-24) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.18
-# Last Update:    2026-12-05
+# Version:        1.19
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -15,6 +15,7 @@
 #   1.17  2026-12-01  Version 5.91: die Version aus webmobaledlib.py ist die LETZTE Zeile VERSION = "..." (die Datei enthaelt mehrere, die letzte gilt beim Start); vorher die erste: 5.90 wurde als 5.74 erkannt
 #   1.16  2026-11-18  Update Testversion: eigener Link (https) zu einer ZIP-Datei oder ZIP-Datei vom Rechner (check_custom_url, save_upload); wird wie webmobaledlib.zip behandelt
 #   1.18  2026-12-05  Version 6.06: pip_install mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI: Internal Server Error); eine geaenderte constraints-web.txt loest die Aktualisierung der Pakete ebenfalls aus
+#   1.19  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Update der Web-Oberflaeche aus dem neuesten Release auf GitHub (Menue Hilfe -> Update webmobaledlib).
 
@@ -75,15 +76,11 @@ MAX_DELETE = 20                                # mehr zu loeschende Dateien: das
 MIN_RATIO_KNOWN = 0.8                          # das ZIP muss mindestens so viele Dateien enthalten wie 80 Prozent der installierten  # v1.02
 
 # Nie ueberschreiben, nie loeschen (auch nicht, wenn das ZIP sie enthaelt)
-# PROTECTED_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode"}  # v1.07 (entfallen)
 PROTECTED_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode", ".pio"}                 # .pio: PlatformIO (Uebersetzungsergebnisse), bleibt unberuehrt  # v1.07
 PROTECTED_FILES = ("MobaLedTest_param.json", "MobaLedTest_config.json", "web_password.json", "*.log", "*.log.*", "*.autosave.json",
-                   # "*.tmp", "*.update.tmp", "temp_workbook*")  # v1.03 (entfallen)
                    "*.tmp", "*.update.tmp", "temp_workbook*", ".update_*")  # v1.03
-# PROTECTED_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")  # v1.05 (entfallen)
 # Dateien, die das Programm spaeter selbst aendert (genau diese Pfade, nicht alle .cmd-Dateien): Sie gehoeren ins Release. Fehlen sie, werden sie installiert; sind sie da,
 # werden sie NICHT ersetzt (auch wenn sie vom Release abweichen) und nie geloescht. Eine Abweichung ist kein Unterschied im Vergleich.
-# VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")  # v1.06 (entfallen)
 VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd", "platformio.ini")  # v1.06
 EXEC_SUFFIXES = (".sh", ".command")
 EXEC_NAMES = {"mobaledlib-set-hostname"}
@@ -168,8 +165,6 @@ def blocked_reason(project_dir: str) -> str:
 
 def is_protected(rel: str) -> bool:
     parts = rel.split("/")
-    # if any(fnmatch.fnmatchcase(rel.lower(), pattern.lower()) for pattern in PROTECTED_PATHS):  # v1.05 (entfallen)
-        # return True  # v1.05 (entfallen)
     if any(p in PROTECTED_DIRS for p in parts[:-1]) or parts[-1] in PROTECTED_DIRS:
         return True
     return any(fnmatch.fnmatch(parts[-1], pattern) for pattern in PROTECTED_FILES)
@@ -231,7 +226,6 @@ def download(url: str, dest: str, progress=None, timeout: float = 30.0) -> str:
         with urllib.request.urlopen(request, timeout=timeout) as resp, open(dest, "wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
             if total > MAX_ZIP_BYTES:
-                # raise UpdateError(f"Das ZIP ist mit {total // 1048576} MB ungewoehnlich gross (Grenze {MAX_ZIP_BYTES // 1048576} MB).")  # v1.08 (entfallen)
                 raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewoehnlich gross (Grenze {grenze} MB).', groesse=total // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.08
             done = 0
             while True:
@@ -247,7 +241,6 @@ def download(url: str, dest: str, progress=None, timeout: float = 30.0) -> str:
     except UpdateError:
         raise
     except Exception as ex:                                  # noqa: BLE001  (Netz, DNS, HTTP-Fehler, Zeitueberschreitung ...)
-        # raise UpdateError(f"Das Update konnte nicht geladen werden: {ex}") from ex  # v1.08 (entfallen)
         raise UpdateError(tr('Das Update konnte nicht geladen werden: {ex}', ex=ex)) from ex  # v1.08
     return dest
 
@@ -301,7 +294,6 @@ def pick_release(releases) -> dict:  # v1.09
     if not found:  # v1.09
         raise UpdateError(tr('Auf GitHub gibt es kein Release mit dem Anhang {datei}.', datei=ASSET_NAME))  # v1.09
     normal = [item for item in found if not is_test_release(item[1].get("tag_name"), item[1].get("name"))]  # v1.13: Tests des Entwicklers nur, wenn es nichts anderes gibt
-    # when, rel, asset = max(found, key=lambda item: item[0])  # v1.09 (entfallen)
     when, rel, asset = max(normal or found, key=lambda item: item[0])  # v1.13
     return {"tag": str(rel.get("tag_name") or ""), "name": str(rel.get("name") or ""), "prerelease": bool(rel.get("prerelease")),  # v1.09
             "date": when[:10], "url": str(asset["browser_download_url"]), "size": int(asset.get("size") or 0)}  # v1.09
@@ -346,7 +338,6 @@ def release_entries(releases, limit: int = 15) -> list:  # v1.12
         found.append((when, {"tag": str(rel.get("tag_name") or ""), "name": str(rel.get("name") or ""), "prerelease": bool(rel.get("prerelease")),  # v1.12
                              "date": when[:10], "url": str(asset["browser_download_url"]), "size": int(asset.get("size") or 0)}))  # v1.12
     found.sort(key=lambda item: item[0], reverse=True)  # v1.12
-    # return [entry for _, entry in found[:max(1, int(limit))]]  # v1.12 (entfallen)
     normal = [entry for _, entry in found if not is_test_release(entry["tag"], entry["name"])]  # v1.13: Tests des Entwicklers ans Ende
     tests = [entry for _, entry in found if is_test_release(entry["tag"], entry["name"])]  # v1.13
     return normal[:max(1, int(limit))] + tests[:TEST_RELEASES_MAX]  # v1.13
@@ -362,8 +353,6 @@ def available_releases(timeout: float = 30.0, limit: int = 15) -> list:  # v1.12
 
 def version_key(text) -> tuple:  # v1.12
     """Versionsnummer aus einem Text wie 'v3.04', '3.04 (2026-11-09)' oder 'webMobaLedLib 3.04' als (3, 4); () ohne Nummer"""  # v1.12
-    # m = re.search(r"(\d+)\.(\d+)", str(text or ""))  # v1.12 (entfallen: bei 'V3.5.0L3-3.85' kam die Version der MobaLedLib (3.5) statt 3.85)
-    # return (int(m.group(1)), int(m.group(2))) if m else ()  # v1.12 (entfallen)
     text = str(text or "")  # v1.14
     found = re.findall(r"(?<![\d.])(\d+)\.(\d+)(?![\d.])", text)  # v1.14: Zahlenpaare ohne dritten Teil (3.5.0 zaehlt nicht); das letzte ist die webMobaLedLib-Version
     if not found:  # v1.14
@@ -400,11 +389,9 @@ def _clean_name(name: str) -> str:
     """Name im ZIP pruefen: nur relative Pfade ohne '..', ohne Laufwerk, ohne Verknuepfungen"""
     norm = name.replace("\\", "/")
     if norm.startswith("/") or re.match(r"^[A-Za-z]:", norm) or "\x00" in norm:
-        # raise UpdateError(f"Unzulaessiger Pfad im ZIP: {name}")  # v1.08 (entfallen)
         raise UpdateError(tr('Unzulaessiger Pfad im ZIP: {name}', name=name))  # v1.08
     parts = [p for p in norm.split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts):
-        # raise UpdateError(f"Unzulaessiger Pfad im ZIP: {name}")  # v1.08 (entfallen)
         raise UpdateError(tr('Unzulaessiger Pfad im ZIP: {name}', name=name))  # v1.08
     return "/".join(parts)
 
@@ -422,15 +409,12 @@ def open_release(zip_path: str) -> Release:
         names = {}
         for info in infos:
             if (info.external_attr >> 28) == 0xA:                      # Verknuepfung (Unix)
-                # raise UpdateError(f"Verknuepfungen im ZIP sind nicht erlaubt: {info.filename}")  # v1.08 (entfallen)
                 raise UpdateError(tr('Verknuepfungen im ZIP sind nicht erlaubt: {datei}', datei=info.filename))  # v1.08
             if info.file_size > MAX_FILE_BYTES:
-                # raise UpdateError(f"Eine Datei im ZIP ist zu gross: {info.filename}")  # v1.08 (entfallen)
                 raise UpdateError(tr('Eine Datei im ZIP ist zu gross: {datei}', datei=info.filename))  # v1.08
             names[_clean_name(info.filename)] = info.filename
         for root_file in ROOT_FILES:  # v1.15: START_HIER.txt liegt im obersten Ordner des ZIP (neben python) und gehoert nicht zur Installation
             names.pop(root_file, None)  # v1.15
-        # prefix = "python/" if all(n.startswith("python/") for n in names) else ""  # v1.15 (entfallen)
         prefix = "python/" if all(n.startswith("python/") for n in names) else ""  # v1.15
         for clean, original in names.items():
             relpath = clean[len(prefix):]
@@ -448,8 +432,6 @@ def open_release(zip_path: str) -> Release:
                 for chunk in iter(lambda: fh.read(65536), b""):
                     digest.update(chunk)
             rel.hashes[relpath] = digest.hexdigest()
-        # match = re.search(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)  # v1.17 (entfallen)
-        # rel.version = match.group(1).decode("utf-8", "replace") if match else "?"  # v1.17 (entfallen)
         matches = re.findall(rb'^VERSION = "([^"]+)"', zf.read(rel.entries["webmobaledlib.py"]), re.M)  # v1.17: die letzte Zeile gilt (wie beim Start)
         rel.version = matches[-1].decode("utf-8", "replace") if matches else "?"  # v1.17
         _check_manifest(zf, rel)  # v1.02
@@ -468,21 +450,16 @@ def _check_manifest(zf, rel: Release) -> None:  # v1.02
     try:  # v1.02
         manifest = release_tools.parse_manifest(zf.read(rel.entries[name]))  # v1.02
     except ValueError as ex:  # v1.02
-        # raise UpdateError(f"{ex} Es wurde nichts verändert.") from ex  # v1.08 (entfallen)
         raise UpdateError(tr('{ex} Es wurde nichts verändert.', ex=ex)) from ex  # v1.08
     listed = set(manifest["files"])  # v1.02
     present = set(rel.entries) - {name}  # v1.02
     missing, extra = sorted(listed - present), sorted(present - listed)  # v1.02
     differs = sorted(r for r in listed & present if rel.hashes.get(r) != manifest["files"][r].get("sha256"))  # v1.02
     if missing or extra or differs:  # v1.02
-        # parts = [f"fehlt: {r}" for r in missing[:3]] + [f"weicht ab: {r}" for r in differs[:3]] + [f"nicht in der Prüfliste: {r}" for r in extra[:3]]  # v1.08 (entfallen)
         parts = [f"fehlt: {r}" for r in missing[:3]] + [f"weicht ab: {r}" for r in differs[:3]] + [tr('nicht in der Prüfliste: {r}', r=r) for r in extra[:3]]  # v1.08
         examples = "; ".join(parts)  # v1.02
-        # raise UpdateError(f"Das ZIP stimmt nicht mit seiner Prüfliste überein ({len(missing)} fehlen, {len(differs)} weichen ab, {len(extra)} zusätzlich): {examples}. "  # v1.08 (entfallen)
-                          # "Es ist unvollständig oder beschädigt. Es wurde nichts verändert.")  # v1.08 (entfallen)
         raise UpdateError(tr('Das ZIP stimmt nicht mit seiner Prüfliste überein ({fehlen} fehlen, {abweichend} weichen ab, {zusaetzlich} zusätzlich): {examples}. Es ist unvollständig oder beschädigt. Es wurde nichts verändert.', fehlen=len(missing), abweichend=len(differs), zusaetzlich=len(extra), examples=examples))  # v1.08
     if manifest.get("version") != rel.version:  # v1.02
-        # raise UpdateError(f"Die Version der Prüfliste ({manifest.get('version')}) und die von webmobaledlib.py ({rel.version}) sind verschieden. Es wurde nichts verändert.")  # v1.08 (entfallen)
         raise UpdateError(tr('Die Version der Prüfliste ({pruefliste}) und die von webmobaledlib.py ({version}) sind verschieden. Es wurde nichts verändert.', pruefliste=manifest.get('version'), version=rel.version))  # v1.08
     rel.manifest = manifest  # v1.02
 
@@ -490,7 +467,6 @@ def _check_manifest(zf, rel: Release) -> None:  # v1.02
 # ------------------------------------------------------------------ Plan
 def make_plan(project_dir: str, release: Release, version_old: str, manifest: dict | None = None) -> Plan:
     manifest = read_manifest() if manifest is None else manifest
-    # known = manifest.get("files", {})  # v1.02 (entfallen)
     known = dict(manifest.get("files", {}))  # v1.02
     installed = release_tools.load_installed_manifest(project_dir)               # Pruefliste der installierten Version (aus dem Release, auch beim ersten Update dieses Verfahrens)  # v1.02
     if installed:  # v1.02
@@ -505,7 +481,6 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
             plan.new.append(relpath)
             continue
         local_hash = sha256_file(local)
-        # if local_hash == release.hashes[relpath]:  # v1.05 (entfallen)
         if local_hash == release.hashes[relpath] or is_volatile(relpath):             # vom Programm geaendert: kein Unterschied, wird nicht ersetzt  # v1.05
             plan.same += 1
             continue
@@ -514,23 +489,15 @@ def make_plan(project_dir: str, release: Release, version_old: str, manifest: di
             plan.local_modified.append(relpath)
     release_lower = {name.lower(): name for name in release.entries}  # v1.11
     for relpath in sorted(known):
-        # if relpath not in release.entries and not is_protected(relpath) and os.path.isfile(os.path.join(project_dir, *relpath.split("/"))):  # v1.05 (entfallen)
-        # if relpath not in release.entries and not is_protected(relpath) and not is_volatile(relpath) and os.path.isfile(os.path.join(project_dir, *relpath.split("/"))):  # v1.05 (entfallen)
         if relpath not in release.entries and not is_protected(relpath) and not is_volatile(relpath) and os.path.isfile(os.path.join(project_dir, *relpath.split("/"))) \
                 and not same_file_other_spelling(project_dir, relpath, release_lower):  # v1.11
             plan.delete.append(relpath)
     if known:                                                                      # Schutz vor einem unvollstaendigen oder falschen ZIP  # v1.02
         if len(release.entries) < MIN_RATIO_KNOWN * len(known):  # v1.02
-            # raise UpdateError(f"Das ZIP enthält nur {len(release.entries)} Dateien, die installierte Version hat {len(known)}. Es ist unvollständig oder gehört nicht zu diesem Programm. "  # v1.08 (entfallen)
-                              # "Es wurde nichts verändert.")  # v1.08 (entfallen)
             raise UpdateError(tr('Das ZIP enthält nur {anzahl} Dateien, die installierte Version hat {installiert}. Es ist unvollständig oder gehört nicht zu diesem Programm. Es wurde nichts verändert.', anzahl=len(release.entries), installiert=len(known)))  # v1.08
         if len(plan.delete) > MAX_DELETE:  # v1.02
-            # raise UpdateError(f"Das Update würde {len(plan.delete)} Dateien löschen (mehr als {MAX_DELETE}): Das ZIP ist vermutlich unvollständig oder gehört zu einer anderen "  # v1.08 (entfallen)
-                              # "Version. Es wurde nichts verändert.")  # v1.08 (entfallen)
-            # raise UpdateError(tr('Das Update würde {anzahl} Dateien löschen (mehr als {grenze}): Das ZIP ist vermutlich unvollständig oder gehört zu einer anderen Version. Es wurde nichts verändert.', anzahl=len(plan.delete), grenze=MAX_DELETE))  # v1.10 (entfallen)
             plan.confirm_delete = True                          # kein Abbruch mehr: der Anwender wird gefragt, ob wirklich so viele Dateien geloescht werden sollen (ein unvollstaendiges ZIP faengt die Pruefung auf die Zahl der Dateien ab)  # v1.10
     changed_all = set(plan.new) | set(plan.changed)
-    # plan.requirements_changed = bool(changed_all & {"install/requirements-web.txt", "pi/requirements-pi.txt"})  # v1.18 (entfallen)
     plan.requirements_changed = bool(changed_all & {"install/requirements-web.txt", "pi/requirements-pi.txt", CONSTRAINTS_FILE})  # v1.18
     plan.pi_changed = any(r.startswith("pi/") for r in changed_all | set(plan.delete))
     return plan
@@ -565,8 +532,6 @@ def _remove_empty_dirs(start: str, project_dir: str) -> None:
         folder = os.path.dirname(folder)
 
 
-# def apply(project_dir: str, release: Release, plan: Plan, progress=None) -> Result:  # v1.02 (entfallen)
-    # """Plan ausfuehren: sichern, neue und geaenderte Dateien schreiben, veraltete loeschen, Liste der installierten Dateien erneuern."""  # v1.02 (entfallen)
 class _Failed(Exception):  # v1.03
     """Ein Schritt des Updates ist fehlgeschlagen (Datei, Meldung): das ganze Update wird zurueckgenommen"""  # v1.03
 
@@ -639,7 +604,6 @@ def _verify(project_dir: str, release: Release, relpaths: list) -> None:  # v1.0
                     raise _Failed(relpath, f"Syntaxfehler ({ex})") from ex  # v1.03
 
 
-# def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_downgrade: bool = False) -> Result:  # v1.10 (entfallen)
 def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_downgrade: bool = False, allow_many_delete: bool = False) -> Result:  # v1.10
     """Plan ausfuehren, ALLES ODER NICHTS: sichern, Journal schreiben, neue und geaenderte Dateien schreiben, veraltete loeschen, alles pruefen, zuletzt recover.py,
     webmobaledlib.py und release_manifest.json, Journal loeschen, Liste der installierten Dateien erneuern. Schlaegt ein Schritt fehl, wird der alte Stand aus der
@@ -647,14 +611,10 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
     Ein ZIP mit aelterer Version wird nur mit allow_downgrade=True installiert (ausdrueckliche Bestaetigung des Anwenders).
     Werden mehr als MAX_DELETE Dateien geloescht, geschieht das nur mit allow_many_delete=True (ebenfalls nach ausdruecklicher Bestaetigung)."""
     if plan.downgrade and not allow_downgrade:  # v1.02
-        # raise UpdateError(f"Das ZIP hat die ältere Version {plan.version_new} (installiert: {plan.version_old}). Ohne ausdrückliche Bestätigung wird nichts verändert.")  # v1.08 (entfallen)
         raise UpdateError(tr('Das ZIP hat die ältere Version {neue_version} (installiert: {installierte_version}). Ohne ausdrückliche Bestätigung wird nichts verändert.', neue_version=plan.version_new, installierte_version=plan.version_old))  # v1.08
-    # if len(plan.delete) > MAX_DELETE:  # v1.10 (entfallen)
     if len(plan.delete) > MAX_DELETE and not allow_many_delete:  # v1.10
-        # raise UpdateError(f"Das Update würde {len(plan.delete)} Dateien löschen (mehr als {MAX_DELETE}). Es wurde nichts verändert.")  # v1.08 (entfallen)
         raise UpdateError(tr('Das Update würde {anzahl} Dateien löschen (mehr als {grenze}). Es wurde nichts verändert.', anzahl=len(plan.delete), grenze=MAX_DELETE))  # v1.08
     result = Result()
-    # todo = len(plan.new) + len(plan.changed) + len(plan.delete)  # v1.03 (entfallen)
     new_set = set(plan.new)  # v1.03
     first = [r for r in plan.new + plan.changed if r not in recover.LAST_FILES]  # v1.03
     final = [r for r in recover.LAST_FILES if r in new_set or r in plan.changed]            # zuletzt: ein Abbruch davor laesst das alte Programm startbar  # v1.03
@@ -670,56 +630,14 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copy2(source, target)
             except OSError as ex:
-                # raise UpdateError(f"Die Sicherung von {relpath} ist fehlgeschlagen ({ex}). Es wurde nichts veraendert.") from ex  # v1.08 (entfallen)
                 raise UpdateError(tr('Die Sicherung von {relpath} ist fehlgeschlagen ({ex}). Es wurde nichts veraendert.', relpath=relpath, ex=ex)) from ex  # v1.08
-    # with zipfile.ZipFile(release.path) as zf:  # v1.03 (entfallen)
-        # for relpath in plan.new + plan.changed:  # v1.03 (entfallen)
-            # local = os.path.join(project_dir, *relpath.split("/"))  # v1.03 (entfallen)
-            # tmp = local + ".update.tmp"  # v1.03 (entfallen)
-            # try:  # v1.03 (entfallen)
-                # mode = _target_mode(local, relpath)  # v1.03 (entfallen)
-                # os.makedirs(os.path.dirname(local), exist_ok=True)  # v1.03 (entfallen)
-                # digest = hashlib.sha256()  # v1.03 (entfallen)
-                # with zf.open(release.entries[relpath]) as src, open(tmp, "wb") as out:  # v1.03 (entfallen)
-                    # for chunk in iter(lambda: src.read(65536), b""):  # v1.03 (entfallen)
-                        # digest.update(chunk)  # v1.03 (entfallen)
-                        # out.write(chunk)  # v1.03 (entfallen)
-                # if digest.hexdigest() != release.hashes[relpath]:                 # beim Schreiben veraendert (Festplatte, Virenscanner, Sicherungsprogramm)?  # v1.03 (entfallen)
-                    # raise OSError("die geschriebene Datei weicht vom Release ab (Prüfsumme)")  # v1.03 (entfallen)
-                # if mode is not None:  # v1.03 (entfallen)
-                    # os.chmod(tmp, mode)  # v1.03 (entfallen)
-                # os.replace(tmp, local)  # v1.03 (entfallen)
-                # result.written.append(relpath)  # v1.03 (entfallen)
-            # except OSError as ex:  # v1.03 (entfallen)
-                # result.failed.append((relpath, str(ex)))  # v1.03 (entfallen)
-                # logger.warning("Update: %s nicht geschrieben: %s", relpath, ex)  # v1.03 (entfallen)
-                # try:  # v1.03 (entfallen)
-                    # os.remove(tmp)  # v1.03 (entfallen)
-                # except OSError:  # v1.03 (entfallen)
-                    # pass  # v1.03 (entfallen)
-            # done += 1  # v1.03 (entfallen)
-            # if progress:  # v1.03 (entfallen)
-                # progress(done, todo, relpath)  # v1.03 (entfallen)
-    # for relpath in plan.delete:  # v1.03 (entfallen)
-        # local = os.path.join(project_dir, *relpath.split("/"))  # v1.03 (entfallen)
         journal = {"format": recover.FORMAT, "state": "applying", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "version_old": plan.version_old,  # v1.03
                    "version_new": release.version, "backup": os.path.abspath(result.backup),  # v1.03
                    "ops": [{"path": r, "kind": "new" if r in new_set else "changed"} for r in first] + [{"path": r, "kind": "delete"} for r in plan.delete] +  # v1.03
                           [{"path": r, "kind": "new" if r in new_set else "changed"} for r in final]}  # v1.03
         try:
-            # os.remove(local)  # v1.03 (entfallen)
-            # result.deleted.append(relpath)  # v1.03 (entfallen)
-            # _remove_empty_dirs(os.path.dirname(local), project_dir)  # v1.03 (entfallen)
             recover.write_journal(project_dir, journal)  # v1.03
         except OSError as ex:
-            # result.failed.append((relpath, str(ex)))  # v1.03 (entfallen)
-            # logger.warning("Update: %s nicht geloescht: %s", relpath, ex)  # v1.03 (entfallen)
-        # done += 1  # v1.03 (entfallen)
-        # if progress:  # v1.03 (entfallen)
-            # progress(done, todo, relpath)  # v1.03 (entfallen)
-    # failed_paths = {p for p, _ in result.failed}  # v1.03 (entfallen)
-    # write_manifest(release.version, {r: h for r, h in release.hashes.items() if r not in failed_paths})  # v1.03 (entfallen)
-            # raise UpdateError(f"Das Journal des Updates konnte nicht geschrieben werden ({ex}). Es wurde nichts veraendert.") from ex  # v1.08 (entfallen)
             raise UpdateError(tr('Das Journal des Updates konnte nicht geschrieben werden ({ex}). Es wurde nichts veraendert.', ex=ex)) from ex  # v1.08
         try:  # v1.03
             with zipfile.ZipFile(release.path) as zf:  # v1.03
@@ -747,10 +665,6 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
             restored, problems = recover.rollback(project_dir, journal)  # v1.03
             if not problems:  # v1.03
                 recover.clear_journal(project_dir)  # v1.03
-                # raise UpdateError(f"Das Update ist fehlgeschlagen ({ex.relpath}: {ex.message}). Der vorherige Stand wurde automatisch wiederhergestellt ({restored} Dateien), "  # v1.08 (entfallen)
-                                  # "es ist nichts verändert. Bitte das Programm beenden, was die Datei sperrt (Sicherungs- oder Virenprogramm), und das Update wiederholen.") from ex  # v1.08 (entfallen)
-            # raise UpdateError(f"Das Update ist fehlgeschlagen ({ex.relpath}: {ex.message}), und das Zurücksetzen war nicht vollständig ({'; '.join(problems[:3])}). "  # v1.08 (entfallen)
-                              # "Beim nächsten Start versucht das Programm es erneut. Hilft das nicht: repair.py ausführen (Anleitung, Abschnitt 9.6).") from ex  # v1.08 (entfallen)
                 raise UpdateError(tr('Das Update ist fehlgeschlagen ({datei}: {meldung}). Der vorherige Stand wurde automatisch wiederhergestellt ({restored} Dateien), es ist nichts verändert. Bitte das Programm beenden, was die Datei sperrt (Sicherungs- oder Virenprogramm), und das Update wiederholen.', datei=ex.relpath, meldung=ex.message, restored=restored)) from ex  # v1.08
             raise UpdateError(tr('Das Update ist fehlgeschlagen ({datei}: {meldung}), und das Zurücksetzen war nicht vollständig ({probleme}). Beim nächsten Start versucht das Programm es erneut. Hilft das nicht: repair.py ausführen (Anleitung, Abschnitt 9.6).', datei=ex.relpath, meldung=ex.message, probleme='; '.join(problems[:3]))) from ex  # v1.08
         except BaseException:                                  # unerwarteter Fehler oder Abbruch: den alten Stand wiederherstellen und den Fehler weitergeben  # v1.03
@@ -761,8 +675,6 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
         recover.clear_journal(project_dir)  # v1.03
     write_manifest(release.version, dict(release.hashes))  # v1.03
     _prune_backups()
-    # logger.info("Update auf %s: %d geschrieben, %d geloescht, %d Fehler, Sicherung %s", release.version, len(result.written),  # v1.03 (entfallen)
-                # len(result.deleted), len(result.failed), result.backup or "-")  # v1.03 (entfallen)
     try:  # v1.03
         cache_release(release.path, release.version)  # v1.03
     except OSError:  # v1.03
@@ -826,7 +738,6 @@ def pip_install(project_dir: str, timeout: float = 900.0):
     req = requirements_file(project_dir)
     if not os.path.isfile(req):
         return True, "Keine Anforderungsdatei gefunden: nichts zu installieren."
-    # cmd = [sys.executable, "-m", "pip", "install", "--prefer-binary", "-r", req]  # v1.18 (entfallen)
     cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "--prefer-binary", "-r", req]  # v1.18
     constraints = os.path.join(project_dir, *CONSTRAINTS_FILE.split("/"))  # v1.18
     if os.path.isfile(constraints):  # v1.18
@@ -847,6 +758,5 @@ def describe(plan: Plan, limit: int = 40) -> list:
             lines.append(f"{title} ({len(items)}):")
             lines += [f"    {i}" for i in items[:limit]]
             if len(items) > limit:
-                # lines.append(f"    ... und {len(items) - limit} weitere")  # v1.08 (entfallen)
                 lines.append(tr('    ... und {anzahl} weitere', anzahl=len(items) - limit))  # v1.08
     return lines

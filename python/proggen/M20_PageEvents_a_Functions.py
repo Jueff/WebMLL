@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-14) - M20_PageEvents_a_Functions.py
+# Datei-Version: 1.23 (2026-12-24) - M20_PageEvents_a_Functions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M20_PageEvents_a_Functions.py
 # Path:           proggen/M20_PageEvents_a_Functions.py
-# Version:        1.22
-# Last Update:    2026-12-14
+# Version:        1.23
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-14  Clear_LED_Nr_Columns: die LED-Nummer einer inaktiven Zeile wird geleert (.Formula = '=""' aendert den Zellwert in der Web-Umsetzung nicht, die alte Nummer blieb stehen)
 #   1.21  2026-12-01  Version 5.90 (Fehlermeldung): Get_LEDNr_from_Set_LEDNrMacro lieferte '15)' statt 15 (die Klammer des Makros // Set_LEDNr(15) blieb im Text, Val der Excel-Fassung ignoriert Text nach der Zahl); die Anzahl der LEDs wurde falsch berechnet. Jetzt nur der Text vor der schliessenden Klammer
 #   1.20  2026-11-27  Sync_Toggle_Buttons_by_Address (Issue 68) tat nichts: Richtung und Adresse im Namen der Taste wurden als Text '00'/'01' verglichen, der Name enthaelt aber ' 0'/' 1' (Format mit Leerzeichen). Jetzt Vergleich der Zahlen: nach dem Zuruecksetzen (zum Beispiel nach Setup uebertragen) sind alle Ein/Aus-Tasten einer Adresse mit Startwert 1 eingeschaltet. Zeilen mit '# v1.20'
@@ -266,10 +267,6 @@ def Update_All_Start_LedNr():
                 Changed = True  # v1.01
         if not Changed:  # v1.01
             break  # v1.01
-    # for Sh in PG.ThisWorkbook.Sheets():  # v1.01 (ersetzt)
-    #     if M28.Is_Data_Sheet(Sh) and Sh.Visible == xlSheetVisible:  # v1.01 (ersetzt)
-    #         Sh.Select()  # v1.01 (ersetzt)
-    #         Update_Start_LedNr()  # v1.01 (ersetzt)
     # 29.12.2023: Juergen - keep active sheet on function exit
     P01.Application.ScreenUpdating = OldScreenupdating
 
@@ -284,7 +281,6 @@ def Get_LEDNr_from_Set_LEDNrMacro(Cmd):
     _fn_return_value = False
     # 15.09.23: Hardi
     #--------------------------------------------------------------------
-    # _fn_return_value = P01.val(Mid(Cmd, 1 + Len('// Set_LEDNr(')))  # v1.21 (entfallen)
     Text = Mid(Cmd, 1 + Len('// Set_LEDNr(')).split(')')[0]  # v1.21: ohne die schliessende Klammer (VBA Val ignoriert den Rest, P01.val nicht)
     _fn_return_value = P01.val(Text.strip())  # v1.21
     return _fn_return_value
@@ -384,7 +380,6 @@ def Update_Start_LedNr(FirstRun=True):
                 else:
                     # 20.04.23: Hardi: Additional Max calc
                     CellLinesS = M30.CellLinesSum(LEDs)  # Summe der LEDs der Zeile (bisher CellLinesSum(""): immer 0, der Hoechststand vor Next_LED(-n) ging verloren)  # v1.02
-                    # CellLinesS = M30.CellLinesSum("") #proggen.clsExtensionMacro.LEDs)  # v1.02 (ersetzt)
                     if CellLinesS < 0:
                         if LEDNr(LEDs_Channel) > M06.MaxLEDNr(LEDs_Channel):
                             M06.MaxLEDNr[LEDs_Channel] = LEDNr(LEDs_Channel)
@@ -570,8 +565,6 @@ def Select_Typ_by_Dialog(Target):
     #------------------------------------------------------
     if not M25.Address_starts_with_a_Number(Target.Row):
         return
-    # if P01.val(M25.Get_Address_String(Target.Row)) < 1:                                           # 08.12.25: Juergen don't allow 0 DCC address  # v1.03  # v1.11 (entfallen)
-    #     return  # v1.03  # v1.11 (entfallen)
     address = M25.Get_Address_String(Target.Row)  # v1.11
     if P01.val(address.split(' - ', 1)[0]) < 1:  # v1.11: Adressspanne "5 - 8": nur die erste Adresse pruefen  # v1.19: auch bei Selectrix (Channel 1 bis 99)
         return  # v1.11
@@ -614,7 +607,6 @@ def SX_Check_Input(Target):  # v1.18
         if Numbers is None:  # v1.18
             return True  # v1.18
         Values = [Numbers.group(1).replace(',', '.')] + ([Numbers.group(2)] if Numbers.group(2) else [])  # v1.18
-        # Ok = all(float(v) == int(float(v)) and 0 <= int(float(v)) <= 99 for v in Values)  # v1.18  # v1.19 (entfallen)
         Ok = all(float(v) == int(float(v)) and 1 <= int(float(v)) <= 99 for v in Values)  # v1.19: Channel 1 bis 99
         Msg = tr("Ungültiger Wert '{wert}': Der Channel muss eine ganze Zahl von 1 bis 99 sein (oder ein Name).", wert=Text)  # v1.19
     if Ok:  # v1.18
@@ -740,7 +732,6 @@ def Proc_Typ_Col(Target):
     else:
         P01.MsgBox('Internal error:',' Unknown M25.Page_ID in \'Proc_Typ_Col\'', vbCritical)
         M30.EndProg()
-    # if P01.Cells(Target.Row, RefCol) != '' and Target == '':  # v1.03 (entfallen)
     if P01.Cells(Target.Row, RefCol) != '' and P01.val(P01.Cells(Target.Row, RefCol)) > 0 and Target == '':  # v1.03
         Select_Typ_by_Dialog(Target)
         Move_Active_Cell()
@@ -811,8 +802,6 @@ def ClearSheet():
 def __set_column_width(sheet):
     M01.set_columnwidth(sheet)
 
-# HELP_WIKI_URL = "https://wiki.mobaledlib.de/anleitungen/spezial/programmgenerator"  # v1.07 (entfallen v1.12)
-# HELP_WIKI_URL = "https://wiki.mobaledlib.de/anleitungen/webmobaledlib/einfuehrung"  # v1.12: das Wiki nennt die Seite einfuehrung        # Online Wiki: die Hilfe zum Programm Generator  # v1.07  # v5.12 (entfallen)
 HELP_WIKI_URL = "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/einfuehrung"  # v1.12: das Wiki nennt die Seite einfuehrung        # Online Wiki: die Hilfe zum Programm Generator  # v1.07  # v5.12
 
 
@@ -822,7 +811,6 @@ def Show_Help():
     ## VB2PY (CheckDirective) VB directive took path 1 on 1
     
     #P01.Shell('Explorer https://wiki.mobaledlib.de/anleitungen/spezial/programmgenerator')
-    # PG.global_controller.call_helppage()  # v1.07 (entfallen)
     # PG.global_controller.call_helppage()   (zeigte die Hilfeseite im Programm: entfallen, die Hilfe ist das Online Wiki)
     Open_Online_Wiki()  # v1.07
 
@@ -896,7 +884,6 @@ def Complete_Addr_Column_with_InCnt(r):
                                 EndAddr = EndAddr + 1
                     else:
                         EndAddr = Addr + InCnt - 1
-            # if Addr != EndAddr and EndAddr != 0 or  ( InCnt > 1 and EBit_Str != '' ) :  # v1.03 (entfallen)
             if ( Addr != EndAddr and EndAddr != 0 or  ( InCnt > 1 and EBit_Str != '' ) ) and P01.val(Addr) > 0 :      # 08.12.25: Juergen address must be at least 1  # v1.03
                 Target.Value = str(Addr) + SBit_Str + ' - ' + str(EndAddr) + EBit_Str
             else:
@@ -949,55 +936,6 @@ def check_conditionalformating(Target, allcolumns=False):
     row = Target.currentcell[0]
     sheet = Target.Worksheet.tksheet  # v1.05
     if row == 1 or row == 2:
-        # Target.Worksheet.tksheet[row-1].bg = "#0000FF"  # v1.05 (entfallen)
-        # Target.Worksheet.tksheet[row-1].fg = "#FFFF00"  # v1.05 (entfallen)
-        # colorchanged = True  # v1.05 (entfallen)
-    # else:  # v1.05 (entfallen)
-        # columnlist = [Target.currentcell[1]]  # v1.05 (entfallen)
-        # controller = Target.Worksheet.Workbook.controller  # v1.05 (entfallen)
-        # RowFormatInput = controller.getConfigData("RowFormatInput")  # v1.05 (entfallen)
-        # colorchanged = False  # v1.05 (entfallen)
-        # if allcolumns:  # v1.05 (entfallen)
-            # columnlist = [2,3,4,7,8,9,11,12,13,14]  # v1.05 (entfallen)
-        # for column in columnlist:  # v1.05 (entfallen)
-            # result = False  # v1.05 (entfallen)
-            # for format_data_idx in RowFormatInput:  # v1.05 (entfallen)
-                # format_data = RowFormatInput.get(format_data_idx)  # v1.05 (entfallen)
-                # compCol = format_data.get("RFCompCol", None)  # v1.05 (entfallen)
-                # if compCol != None and compCol != "0":  # v1.05 (entfallen)
-                    # if int(compCol) == int(column):  # v1.05 (entfallen)
-                        # compValue = format_data.get("RFCompValue", None)  # v1.05 (entfallen)
-                        # compOperator = format_data.get("RFCompOperator", None)  # v1.05 (entfallen)
-                        # compColor = format_data.get("RFColor", None)  # v1.05 (entfallen)
-                        # if allcolumns:  # v1.05 (entfallen)
-                            # changedValue = Target.Worksheet.tksheet.get_cell_data(row-1, column-1)  # v1.05 (entfallen)
-                        # else:  # v1.05 (entfallen)
-                            # changedValue = Target.Value  # v1.05 (entfallen)
-                        # changedValue_str = str(changedValue)  # v1.05 (entfallen)
-                        # if compValue != None and compOperator != None and compColor != None:  # v1.05 (entfallen)
-                            # if compOperator == "Gleich":  # v1.05 (entfallen)
-                                # result = changedValue_str == compValue  # v1.05 (entfallen)
-                            # elif compOperator == "Ungleich":  # v1.05 (entfallen)
-                                # result = changedValue_str != compValue  # v1.05 (entfallen)
-                            # elif compOperator == "Beginnt mit":  # v1.05 (entfallen)
-                                # result = changedValue_str.startswith(compValue)  # v1.05 (entfallen)
-                            # elif compOperator == "Endet mit":  # v1.05 (entfallen)
-                                # result = changedValue_str.endswith(compValue)  # v1.05 (entfallen)
-                            # elif compOperator == "Enthält":  # v1.05 (entfallen)
-                                # result = compValue in changedValue_str  # v1.05 (entfallen)
-                            # if result == True:  # v1.05 (entfallen)
-                                # colorrow = format_data.get("RFColorRow", None)  # v1.05 (entfallen)
-                                # if colorrow and str(colorrow).strip().lower() not in ("0", "false", "falsch", "nein"):      # "0" und "False" als Text (aelterer Konfigurationsstand) bedeuten: nicht ganze Zeile  # v1.05 (entfallen)
-                                    # Target.Worksheet.tksheet[row-1].bg = compColor  # v1.05 (entfallen)
-                                    # colorchanged = True  # v1.05 (entfallen)
-                                # else:  # v1.05 (entfallen)
-                                    # Target.Worksheet.tksheet[row-1, column-1].bg = compColor  # v1.05 (entfallen)
-                                    # colorchanged = True  # v1.05 (entfallen)
-                                # break  # v1.05 (entfallen)
-    # if colorchanged == False:  # v1.05 (entfallen)
-        # Target.Worksheet.tksheet.dehighlight(row-1)  # v1.05 (entfallen)
-        # if allcolumns == False:  # v1.05 (entfallen)
-            # check_conditionalformating(Target, allcolumns=True)  # v1.05 (entfallen)
         sheet[row-1].bg = "#0000FF"  # v1.05
         sheet[row-1].fg = "#FFFF00"  # v1.05
         return  # v1.05
@@ -1185,7 +1123,6 @@ def Update_StartValue(Row):
         Addr = - 2
         # it's a variable
         Channel_or_define = AddrStr
-    # if Addr >= 0:  # v1.03 (entfallen)
     if Addr >= 1:                                                                                   # 08.12.25: Juergen allow only addresses >0  # v1.03
         Inp_TypR = P01.Cells(Row, M25.Inp_Typ_Col)
         if M25.Page_ID == 'DCC' or M25.Page_ID == 'LNet':
@@ -1350,8 +1287,6 @@ def Update_TestButtons(Row, onValue=0, First_Call=True, redraw=False):
     # 03.04.20:
     Addr = M25.Get_First_Number_of_Range(Row, AddrColumn)
     #print("UpdateTestButton Row:",Row," Col:",AddrColumn," Addr:",Addr)
-    # if Addr == '' or P01.val(Addr) < 0:  # v1.03 (entfallen)
-    # if Addr == '' or P01.val(Addr) < 1:  # v1.03  # v1.16 (entfallen)
     if Addr == '' or P01.val(Addr) < (0 if isSx else 1):  # v1.16: bei Selectrix ist Channel 0 gueltig
         if __Rect_List_has_Row(Row):  # v1.03
             ClearButtons(Row)                                                                       # 08.12.25: Juergen clear buttons if address is removed  # v1.03

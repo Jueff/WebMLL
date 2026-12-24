@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-12-13) - clsExtension.py
+# Datei-Version: 1.03 (2026-12-24) - clsExtension.py
 # ----------------------------------------------------------------------------------------------
 # Name:           clsExtension.py
 # Path:           proggen/clsExtension.py
-# Version:        1.02
-# Last Update:    2026-10-21
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  MinimumMobaLedLibVersion (Extensions-Schnittstelle V2); CheckValid prueft self.Name mit M02.PAT_ExtensionName (vorher globale Variable und nicht importiertes Matches); Version K des Excel-Programms
 #   1.02  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
@@ -65,7 +66,6 @@ class clsExtension:
     
     def CheckValid(self):
         _fn_return_value = False
-        # if not Matches(Name, NamePattern):  # v1.01 (entfallen)
         import re  # v1.01
         import proggen.M02_Public as M02  # v1.01
         if not re.match(M02.PAT_ExtensionName, str(self.Name)):                    # Version K: Muster PAT_ExtensionName (vorher: globale Variable Name und fehlendes Matches)  # v1.01

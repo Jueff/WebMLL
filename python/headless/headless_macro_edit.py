@@ -1,14 +1,15 @@
-# Datei-Version: 1.02 (2026-11-27) - headless_macro_edit.py  # v1.02
+# Datei-Version: 1.03 (2026-12-24) - headless_macro_edit.py  # v1.02
 # Name: headless_macro_edit.py
 # Path: headless/headless_macro_edit.py
-# Version: 1.02  # v1.02
-# Last Update: 2026-11-27
+# Version: 1.03  # v1.02
+# Last Update: 2026-12-24
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
 #   1.00  2026-11-19  Syntax und Parameterzahl bei manuell bearbeiteten Makros pruefen
 #   1.01  2026-11-19  Felder der Tabellenzeile (LEDs, InCnt, LocInCh) aus dem Makrotext ableiten wie der Auswahldialog
 #   1.02  2026-11-27  Makros der Extensions (EX.IRReceiverNEC): Name mit Punkt wird akzeptiert, Argumente werden wie im Extension-Dialog nach Typ, Min und Max der Metadaten geprueft (check_extension_arguments)
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 """Syntax checks for manually edited configuration cells and the row fields derived from the macro."""  # v1.01
 from __future__ import annotations
 
@@ -28,7 +29,6 @@ def parse_call(text: str) -> tuple[str, list[str]] | None:
     text = text.strip()
     if not text or text.startswith(("#", "//")):
         return None
-    # match = re.match(r"([A-Za-z_][A-Za-z_0-9]*)\s*\(", text)  # v1.02 (entfallen)
     match = re.match(r"([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)\s*\(", text)  # v1.02: Erweiterungsmakros wie EX.IRReceiverNEC(...)
     if not match:
         raise MacroSyntaxError("Ein Makroaufruf muss mit einem Namen und einer öffnenden Klammer beginnen.")
@@ -83,7 +83,6 @@ def expected_argument_count(template: str, parameter_types: dict[str, str]) -> i
         return None
     count = 0
     for parameter in parsed[1]:
-        # if not re.fullmatch(r"#?[A-Za-z_][A-Za-z_0-9]*", parameter):  # v1.02 (entfallen)
         if not re.fullmatch(r"#?[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*", parameter):  # v1.02: EX.<Extension>.<Parameter>
             return None
         if parameter.startswith("#") or parameter in ("LED", "InCh", "Cx", "B_LED_Cx"):

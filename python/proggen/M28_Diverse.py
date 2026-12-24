@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-11) - M28_Diverse.py
+# Datei-Version: 1.05 (2026-12-24) - M28_Diverse.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M28_Diverse.py
 # Path:           proggen/M28_Diverse.py
-# Version:        1.04
-# Last Update:    2026-12-11
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-11  __Clear_COM_Port_Check: der Start macht die Anschluesse der Blaetter nicht mehr zu negativen Zahlen (Erbe des Excel-Programms: Anschluss je Sitzung neu abfragen). Der Geraetetyp wird stattdessen einmal je Blatt geprueft (M07_COM_Port 1.24). Zeilen mit '# v1.04'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-27  Is_PlatformIO: ist PlatformIO als Entwicklungsumgebung eingestellt?
@@ -296,7 +297,6 @@ def Get_Num_Config_Var_Range(Name, Min, Max, Default=0):
     # VB2PY (UntranslatedCode) On Error GoTo NotFound
     try:
         
-        # value = PG.ThisWorkbook.Sheets(M02.ConfigSheet).Range(Name)  # v1.03 (entfallen)
         found, value = _settings_value(Name)  # v1.03: Wert aus den Programm Einstellungen (leer = Vorgabe)
         if found:  # v1.03
             if str(value).strip() == "":  # v1.03
@@ -404,8 +404,6 @@ def Get_Old_Board(LeftArduino):
         _ret = M02.BOARD_NANO_OLD
     elif InStr(BuildOpt, M02.BOARD_UNO_NORM) > 0:
         _ret = M02.BOARD_UNO_NORM
-    # elif InStr(BuildOpt, M02.BOARD_NANO_EVERY) > 0:  # v1.02 (entfallen)
-    #     _ret = M02.BOARD_NANO_EVERY  # v1.02 (entfallen)
     elif InStr(BuildOpt, M02.BOARD_NANO_FULL) > 0:
         _ret = M02.BOARD_NANO_FULL
         # 28.10.20: Jürgen

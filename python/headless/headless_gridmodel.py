@@ -1,9 +1,9 @@
-# Datei-Version: 1.07 (2026-11-17) - headless_gridmodel.py
+# Datei-Version: 1.08 (2026-12-24) - headless_gridmodel.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_gridmodel.py
 # Path:           headless/headless_gridmodel.py
-# Version:        1.07
-# Last Update:    2026-11-17
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.05  2026-11-04  Zeile 2 (Ueberschriften) der Datenblaetter: Hintergrund RGB(26, 117, 210) = #1A75D2 statt reinem Blau #0000FF
 #   1.06  2026-11-14  Zellen mit Hintergrundfarbe: passende Schriftfarbe (contrast_color), Parameter bold_colored: fette Schrift
 #   1.07  2026-11-17  Datenblaetter: Zeile 1 (Konfiguration) ist wie Zeile 2 nicht von Hand aenderbar (_ro fuer alle Kopfzeilen)
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Uebersetzt ein HeadlessSheet in Spalten- und Zeilendaten fuer AG Grid (ohne NiceGUI-Import,
 daher einzeln testbar)."""
@@ -74,9 +75,7 @@ def build_grid(sheet, icons: dict | None = None, no_edit_cols: set | None = None
                check_cols: set | None = None, max_col: int | None = None,
                tooltip_cols: set | None = None, test_buttons: dict | None = None,  # v1.01
                data_header: bool = True, tooltips_in_cells: bool = False,  # v1.02
-               # row_number_width: int | None = None  # Breite der Spalte Zeilennummer; None: feste Breite (76) wie bisher  # v1.03 (entfallen)
                row_number_width: int | None = None,  # Breite der Spalte Zeilennummer; None: feste Breite (76) wie bisher  # v1.02  # v1.03
-               # display_cols: dict | None = None  # {Spaltenindex: Funktion Wert -> Anzeigetext}: die Zelle wird uebersetzt angezeigt, gespeichert bleibt der Wert (neutrale Tokens)  # v1.04 (entfallen)
                display_cols: dict | None = None,  # {Spaltenindex: Funktion Wert -> Anzeigetext}: die Zelle wird uebersetzt angezeigt, gespeichert bleibt der Wert (neutrale Tokens)  # v1.04
                display_cells: dict | None = None  # {(Zeile, Spalte): Anzeigetext} (0-basiert): einzelne Zellen uebersetzt anzeigen (Spaltenkoepfe mit Tooltip, Namensspalte)  # v1.04
                ,bold_colored: bool = False  # v1.06: Schrift in eingefaerbten Zellen fett
@@ -137,7 +136,6 @@ def build_grid(sheet, icons: dict | None = None, no_edit_cols: set | None = None
     # Datenblaetter: Zeile 2 (Index 1) enthaelt Ueberschriften mit Tooltip, getrennt durch "§".
     header_rows: set[int] = set()
     if data_header and len(data) > 1 and any(isinstance(v, str) and "§" in v for v in data[1]):  # v1.01
-    # if len(data) > 1 and any(isinstance(v, str) and "§" in v for v in data[1]):  # v1.01 (ersetzt)
         header_rows = {0, 1}
 
     # Excel: Zeile 1 (Konfiguration) klein und unauffaellig, Zeile 2 blau mit weisser fetter Schrift, nur ueber die
@@ -145,7 +143,6 @@ def build_grid(sheet, icons: dict | None = None, no_edit_cols: set | None = None
     last_head_col = max((c for c, v in enumerate(data[1]) if str(v).strip() != ""), default=-1) if header_rows else -1
     HEAD_STYLE = {0: {"backgroundColor": "#ffffff", "color": "#555555",
                      "fontSize": "calc(10px * var(--mll-small-scale, 1))"},
-                  # 1: {"backgroundColor": "#0000FF", "color": "#FFFFFF", "fontWeight": "bold",  # v1.05 (entfallen)
                   1: {"backgroundColor": "#1A75D2", "color": "#FFFFFF", "fontWeight": "bold",  # v1.05
                       "whiteSpace": "normal", "lineHeight": "1.15"}}
 
@@ -176,8 +173,6 @@ def build_grid(sheet, icons: dict | None = None, no_edit_cols: set | None = None
                 style = {}
                 if hl.bg:
                     style["backgroundColor"] = hl.bg
-                # if hl.fg:  # v1.06 (ersetzt)
-                    # style["color"] = hl.fg  # v1.06 (ersetzt)
                 fg = hl.fg or (contrast_color(hl.bg) if hl.bg else None)  # v1.06: ohne eigene Schriftfarbe die zur Hintergrundfarbe passende (schwarz/weiss)
                 if fg:  # v1.06
                     style["color"] = fg  # v1.06

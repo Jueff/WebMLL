@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - M01_Gen_Release_Version.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M01_Gen_Release_Version.py
+# Path:           proggen/M01_Gen_Release_Version.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -241,7 +252,6 @@ def __Set_Config_Default_Values_for_Release():
     M28.Set_String_Config_Var('MaxTime_House', '')
     M28.Set_String_Config_Var('DCC_Offset', '')
     M28.Set_String_Config_Var('Color_Test_Mode', '1')
-    # M28.Set_String_Config_Var('USE_SPI_Communication', '0')  # v4.16 (entfallen)
     M28.Set_String_Config_Var('Use_Excel_Console', '0')
     M28.Set_String_Config_Var('LEDNr_Display_Type', '1')
     M28.Set_String_Config_Var('Expert_Mode_aktivate', '')

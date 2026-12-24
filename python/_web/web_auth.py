@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-10) - web_auth.py
+# Datei-Version: 1.06 (2026-12-24) - web_auth.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_auth.py
 # Path:           _web/web_auth.py
-# Version:        1.05
-# Last Update:    2026-11-10
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-11-10  Sitzungs-Cookie nach der Anmeldung: Safari und alle Browser auf dem iPad/iPhone (WebKit) senden die Anmeldung (HTTP Basic) nicht beim Aufbau der WebSocket-Verbindung mit; die Verbindung wurde mit 1008 abgewiesen und brach bei groesseren Aktionen (Wechsel des Blatts) ab. Cookies werden mitgesendet; abgewiesene WebSocket-Verbindungen werden einmal je Adresse ins Protokoll geschrieben (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
 """Passwortschutz (HTTP Basic) fuer die Web-Oberflaeche, wenn sie im Netz erreichbar ist (Raspberry Pi).
@@ -102,8 +103,6 @@ class BasicAuthMiddleware:
         return bool(self.allow_local and client and client[0] in self.LOCAL)
 
     async def __call__(self, scope, receive, send):
-        # if (scope["type"] not in ("http", "websocket") or not web_password.auth_required()  # v1.05 (entfallen)
-        #         or self._is_local(scope) or self._ok(scope)):  # v1.05 (entfallen)
         if scope["type"] not in ("http", "websocket") or not web_password.auth_required() or self._is_local(scope):  # v1.05
             await self.app(scope, receive, send)
             return
@@ -121,7 +120,6 @@ class BasicAuthMiddleware:
                                "oder blockiert Cookies (Safari und alle Browser auf dem iPad senden die Anmeldung nicht mit der WebSocket-Verbindung).", client)  # v1.05
             await send({"type": "websocket.close", "code": 1008})
             return
-        # body = "Anmeldung erforderlich".encode("utf-8")  # v1.04 (entfallen)
         from _web import web_i18n  # v1.04
         body = web_i18n.tr("Anmeldung erforderlich").encode("utf-8")  # v1.04
         await send({"type": "http.response.start", "status": 401, "headers": [

@@ -1,12 +1,13 @@
-# Datei-Version: 1.51 (2026-12-21) - web_tabs.py
+# Datei-Version: 1.52 (2026-12-24) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.51
-# Last Update:    2026-12-21
+# Version:        1.52
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.52  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.51  2026-12-21  Optionaler Reiter Sicherungsverteiler PRO (ShowSicherungsverteilerPro, Vorgabe aus; Adresse /Sicherungsverteiler). Zeilen mit '# v1.51'
 #   1.50  2026-12-20  Hinweis Bootloader des Nano (Einstellung NanoBootloaderDetection): nennt Suchen, Nano oder Uno und die Baudraten 57600 und 115200 (statt der alten Variantennamen und des Knopfes Board und USB Port erkennen). Zeilen mit '# v1.50'
 #   1.49  2026-12-17  Optionaler Reiter Zugzielanzeiger (ShowZugzielanzeiger), Vorgabe aus.
@@ -17,29 +18,6 @@
 #   1.44  2026-12-05  Reiter Timeline Editor2 (patt2, webmobaledlib 6.09): Adresse /TimelineEditor2, Titel, im Anfaenger Modus ausgeblendet. Zeilen mit '# v1.44'
 #   1.43  2026-12-03  Neue Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start nach der Sicherungskopie fragen, Vorgabe an (die Meldung nach einem Absturz laesst sich nicht abschalten). Zeilen mit '# v1.43'
 #   1.42  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.00  2026-10-20  Neu: Adressen der Reiter (/Farbtest, ...) mit dem Zusatz ?vollbild=1, Umleitung bei anderer Schreibweise, Seite mit den gueltigen Adressen bei einem unbekannten Namen
-#   1.01  2026-10-20  Adresse /ServoTest1 fuer den Reiter Servo Test 1
-#   1.02  2026-10-20  Adresse /ServoTest2 fuer den Reiter Servo Test 2
-#   1.03  2026-10-21  Adressen /SoundTest und /DCCKeyboard fuer die Reiter Sound Test und DCC Keyboard
-#   1.04  2026-10-21  Reiter Servo Einstellungen (vorher Servo Test 1) und DM Servo Einstellungen (vorher Servo Test 2, nur mit Option); OPTIONAL_TABS, tab_enabled, apply_param_overrides, is_enabled
-#   1.05  2026-10-21  Adresse /Z21Simulator und Reiter Z21 Simulator (nur mit der Option Z21 Simulator anzeigen); neuer Hinweis der Option
-#   1.06  2026-10-26  Neue Option SaveExcelCharset (Dateien fuer das Excel-Programm im Windows-Zeichensatz speichern) in den Programm Einstellungen (PARAM_ADDITIONS)
-#   1.07  2026-10-27  Das Kontrollkaestchen Pattern Configurator (ShowPatternGenerator) hat im Web keine Wirkung und wird in den Programm Einstellungen nicht mehr angezeigt (PARAM_REMOVALS)
-#   1.08  2026-10-28  Neue Option Standardansicht des Programm Generators (Tabelle, Grafik, Beides) in den Programm Einstellungen
-#   1.09  2026-10-28  Seite fuer unbekannte Adressen in der eingestellten Sprache
-#   1.10  2026-10-28  Adresse nur einmal maskieren (vorher doppelt)
-#   1.11  2026-11-05  Option Check for Updates (CheckVersion, ohne Funktion) entfaellt auf der Seite Programm Einstellungen (PARAM_REMOVALS)
-#   1.12  2026-11-05  Anfaenger Modus: Einstellung BeginnerMode (Programm Einstellungen), is_beginner_mode, BEGINNER_HIDDEN_TABS (Patterngenerator, Z21 Simulator, ProgGenerator Einstellungen); tab_enabled beachtet den Modus
-#   1.13  2026-11-11  Neue Einstellung DetectBootloader (Programm Einstellungen, Spezialeinstellungen): Bootloader des Nano beim Pruefen erkennen
-#   1.14  2026-11-12  Einstellung 'Bootloader des Nano beim Prüfen erkennen': Vorgabe AN, neuer Name NanoBootloaderDetection (vorher DetectBootloader, Vorgabe aus)
-#   1.15  2026-11-14  Neue Option ColoredRowsBold (Programm Einstellungen): Schrift in eingefaerbten Zeilen fett
-#   1.16  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"; Adresse /TimelineEditor (/Patterngenerator bleibt gueltig)
-#   1.17  2026-11-15  Anfaenger Modus blendet zusaetzlich Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor und ARDUINO Einstellungen aus
-#   1.18  2026-11-15  Neue Option Simulator anzeigen (Spezialeinstellungen)
-#   1.19  2026-11-16  Hinweis der Option Simulator anzeigen: Knopf Setup simulieren statt der Auswahl
-#   1.20  2026-11-17  Hinweis der Option Bootloader des Nano beim Pruefen erkennen: Knopf Erkennen statt Haken Automatisch erkennen
-#   1.21  2026-11-17  Hinweis der Option NanoBootloaderDetection: Knopf 'Board und USB Port erkennen'
-#   1.22  2026-11-17  Neue Optionen aus der Seite Config: MinTime_House, MaxTime_House, DCC_Offset (Programm Generator) und SimLedsX, SimLedsY, SimLedSize, SimPosX, SimPosY, SimOffset (Simulatoreinstellungen)
 #   1.23  2026-11-18  Reiter ProgGenerator Einstellungen heisst Tabelle Faerben; neue Optionen AutoColorRows und HideColorButton (Seite Tabelle Faerben, vor den Bedingungen)
 #   1.24  2026-11-19  Neue Einstellung AutoConnect (Allgemeine Einstellungen): beim Start mit der Lichtmaschine verbinden und nach dem Hochladen verbinden; is_auto_connect (Issue 20)
 #   1.25  2026-11-19  Neue Einstellung IncrSaveKey: Tastenkombination fuers inkrementelle Speichern (Allgemeine Einstellungen, Issue 21)
@@ -90,13 +68,9 @@ TAB_URLS = {                                  # Adresse -> Schluessel des Reiter
     "SerialMonitor": "mon",
     "Zugzielanzeiger": "zugziel",  # v1.49
     "Sicherungsverteiler": "sicherungsverteiler",  # v1.51
-    # "ARDUINOEinstellungen": "arduinocfg",  # v1.35 (entfallen)
     "Plattformparameter": "platform",  # v1.48
     "ProgrammEinstellungen": "config",
 }
-# TAB_TITLES = {"pg": "Programm Generator", "patt": "Patterngenerator", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "mon": "Serial Monitor",  # v1.05 (entfallen)
-# TAB_TITLES = {"pg": "Programm Generator", "patt": "Patterngenerator", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serial Monitor",  # v1.05  # v3.43 (entfallen)
-# TAB_TITLES = {"pg": "Programm Generator", "patt": "Timeline Editor", "progcfg": "ProgGenerator Einstellungen", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serial Monitor",  # v1.05  # v1.16  # v1.23 (entfallen)
 TAB_TITLES = {"pg": "Programm Generator", "patt": "Timeline Editor", "progcfg": "Tabelle Färben", "farb": "Farb Test", "servo1": "Servo Einstellungen", "servo2": "DM Servo Einstellungen", "sound": "Sound Test", "dcc": "DCC Keyboard", "z21": "Z21 Simulator", "mon": "Serieller Monitor",  # v1.05  # v1.16  # v1.23  # v1.40: Serieller Monitor
 #              "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen"}  # v1.48 (entfallen)
               "arduinocfg": "ARDUINO Einstellungen", "config": "Programm Einstellungen", "platform": "Plattform Parameter"}  # v1.48
@@ -106,8 +80,6 @@ TAB_TITLES["sicherungsverteiler"] = "Sicherungsverteiler PRO"  # v1.51
 _LOWER = {name.lower(): name for name in TAB_URLS}
 
 # Reiter, die nur mit einer Option erscheinen: Schluessel des Reiters -> ConfigName der Option (Programm Einstellungen)
-# OPTIONAL_TABS = {"servo2": "ShowProgramGenerator"}  # v1.05 (entfallen)
-# OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "patt2": "ShowTimelineEditor2"}  # v1.05  # v1.45: Timeline Editor2  # v1.47 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48 (entfallen)
 # OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams"}  # v1.49 (entfallen)
@@ -115,7 +87,6 @@ _LOWER = {name.lower(): name for name in TAB_URLS}
 OPTIONAL_TABS = {"servo2": "ShowProgramGenerator", "z21": "ShowZ21Simulator", "platform": "ShowPlatformParams", "zugziel": "ShowZugzielanzeiger", "sicherungsverteiler": "ShowSicherungsverteilerPro"}  # v1.05  # v1.45: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter  # v1.51
 # Die Option ShowProgramGenerator (im Original "Programmgenerator anzeigen", im Web ohne Wirkung) schaltet jetzt den Reiter DM Servo Einstellungen: neuer Text
 PARAM_OVERRIDES = {"ShowProgramGenerator": {"Input Text": "DM Servo Einstellungen anzeigen",  # v1.04
-                                            # "Hint": "Der Reiter DM Servo Einstellungen (Servos im Direct Mode) wird angezeigt"}}  # v1.05 (entfallen)
                                             "Hint": "Der Reiter DM Servo Einstellungen (Servos im Direct Mode) wird angezeigt"},  # v1.05
                    "ShowZ21Simulator": {"Hint": "Der Reiter Z21 Simulator wird angezeigt (sofort nach dem Speichern, ohne Neustart)"}}  # v1.05
 
@@ -128,30 +99,20 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "SaveExcelCharset": ({"ParName": "SaveExcelCharset", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "SaveExcelCharset", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.06
                                          "Input Text": "Dateien für das Excel-Programm speichern",  # v1.06
                                          "Hint": "Gespeicherte Dateien (.MLL_pcf und .MLL_pgf) werden im Windows-Zeichensatz geschrieben, damit das Excel-Programm sie lesen kann (Umlaute und Trennzeichen). Enthält eine Datei Zeichen, die dort keinen Platz haben, bleibt sie UTF-8. Das Laden geht mit beiden."},  # v1.06
-                                        # "ShowZ21Simulator")}  # v1.08 (entfallen)
                                         "ShowZ21Simulator"),  # v1.08
                  "GraphDefaultView": ({"ParName": "GraphDefaultView", "Cnt": "1", "Type": "Combo", "Values": ["Tabelle", "Grafik", "Beides"], "ValuesText": ["Tabelle", "Grafik", "Beides"],  # v1.08
                                        "ConfigName": ["graphdefaultview", "graphdefaultviewnumber"], "Min": "0", "Max": "255", "Default": "Tabelle",  # v1.08
                                        "Input Text": "Standardansicht des Programm Generators",  # v1.08
                                        "Hint": "Ansicht, mit der ein Blatt des Programm Generators geöffnet wird: Tabelle, Grafik (Ketten der Makros) oder Beides (Grafik oben, Tabelle unten). Mit den Knöpfen über der Tabelle kann man jederzeit umschalten."},  # v1.08
                                       "SaveExcelCharset"),  # v1.08
-                 # "DetectBootloader": ({"ParName": "DetectBootloader", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "DetectBootloader", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.13  # v1.14 (entfallen)
-                 # "Input Text": "Bootloader des Nano beim Prüfen erkennen",  # v1.13  # v1.14 (entfallen)
-                 # "Hint": "Mit Haken spricht das Programm beim Prüfen des angeschlossenen Nano (Hardware Optionen: Haken „Automatisch erkennen“ und „USB Port erkennen“) den Bootloader an und stellt „Nano Normal (old Bootloader)“ oder „Nano (neue Version)“ passend ein. Ohne Haken (Vorgabe) prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert. Der Haken ist neu und wird erprobt."},  # v1.13  # v1.14 (entfallen)  # v4.67
-                 # "IPUploadTimeout"),  # v1.13  # v1.14 (entfallen)
                  "NanoBootloaderDetection": ({"ParName": "NanoBootloaderDetection", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "NanoBootloaderDetection", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.14: Vorgabe an
                                        "Input Text": "Bootloader des Nano beim Prüfen erkennen",  # v1.13
                                        "Hint": "Mit Haken (Vorgabe) prüft das Programm den Bootloader des angeschlossenen Nano, wenn Sie nach der LichtMaschine suchen oder hochladen (57600 Baud: alter Bootloader, 115200 Baud: neue Version), und stellt die passende Variante ein. Ein Uno bleibt immer ein Uno. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert."},  # v1.14  # v4.67  # v1.50
                                       "IPUploadTimeout"),  # v1.13
                  "AutoColorRows": ({"ParName": "AutoColorRows", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AutoColorRows", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.23
                          "Input Text": "Automatisch einfärben",  # v1.23
-                         # "Hint": "Mit Haken werden die Zeilen nach jeder Änderung einer Zelle automatisch nach den Bedingungen unten eingefärbt. Ohne Haken färbt der Knopf Zeilen Färben (oder Speichern und aktuelle Seite färben)."},  # v1.23  # v1.33 (entfallen)
                          "Hint": "Mit Haken werden die Zeilen nach jeder Änderung einer Zelle automatisch nach den Bedingungen unten eingefärbt. Ohne Haken färben Sie mit Speichern und aktuelle Seite färben oder Speichern und ALLE Seiten färben (Menü Tabelle, Tabelle färben …)."},  # v1.33
                         "RowFormatInput"),  # v1.23
-                 # "HideColorButton": ({"ParName": "HideColorButton", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "HideColorButton", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.23  # v1.33 (entfallen)
-                 # "Input Text": "Zeilen Färben Button verstecken",  # v1.23  # v1.33 (entfallen)
-                 # "Hint": "Mit Haken fehlt der Knopf Zeilen Färben in der Werkzeugleiste (sinnvoll mit „Automatisch einfärben“)."},  # v1.23  # v1.33 (entfallen)
-                 # "RowFormatInput"),  # v1.23  # v1.33 (entfallen)
                  "MinTime_House": ({"ParName": "MinTime_House", "Cnt": "1", "Type": "", "ConfigName": "MinTime_House", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.22
                          "Input Text": "House()-Funktion: Minimale Zeit bis zur nächsten Änderung [s]",  # v1.22  # v1.31
                          "Hint": "Standardzeit der House()-Funktion: Wie lange es mindestens dauert, bis sich die aktiven Räume eines Hauses ändern (0 bis 255 Sekunden). Leer: 50 Sekunden. Zum Testen kann man diesen und den nächsten Wert verkleinern, um die House()-Beleuchtung im Zeitraffer zu sehen."},  # v1.22
@@ -190,7 +151,6 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                         "ShowSimulator"),  # v1.22
                  "ShowSimulator": ({"ParName": "ShowSimulator", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowSimulator", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.18
                                     "Input Text": "Simulator anzeigen",  # v1.18
-                                    # "Hint": "Mit Haken erscheint über der Tabelle die Auswahl Kein Simulator, Nur Simulator, Mit Simulator. Sie gilt statt der Option Simulator der Konfigurationsseite (die dann nicht mehr beachtet wird)."},  # v1.18  # v1.19 (entfallen)
                                     "Hint": "Mit Haken erscheint neben Setup übertragen der Knopf Setup simulieren (nur Simulator, ohne LichtMaschine). Die Option Simulator der Konfigurationsseite wird dann nicht mehr beachtet."},  # v1.19  # v5.74
                                    "NanoBootloaderDetection"),  # v1.18
                  "ESP32S3Support": ({"ParName": "ESP32S3Support", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ESP32S3Support", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.48: Vorgabe aus
@@ -214,10 +174,7 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                         "Hint": "Mit Haken (Vorgabe) fragt das Programm beim nächsten Start, ob die Daten wieder geladen werden sollen, wenn die letzte Sitzung mit Beenden ohne Speichern endete (Meldung Sicherungskopie gefunden). Ohne Haken fragt es nicht, die Sicherungskopie wird dann beim Start gelöscht. Die Meldung nach einem Absturz kommt immer."},  # v1.43
                                        "ShowStartPage"),  # v1.43
                  "LedChannelEditable": ({"ParName": "LedChannelEditable", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "LedChannelEditable", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "0",  # v1.38
-                                         # "Input Text": "Spalte LED/Sound Kanal in der Tabelle änderbar",  # v1.38 (entfallen)
-                                         # "Input Text": "Spalte LM-Anschluss in der Tabelle änderbar",  # v1.39  # v1.40 (entfallen)
                                          "Input Text": "Spalte LM-Ausgang in der Tabelle änderbar",  # v1.40
-                                         # "Hint": "Ohne Haken (Vorgabe) wird die Spalte LM-Anschluss (LM-Ausgang, vorher LED/Sound Kanal) vom Programm gesetzt (aus dem Makro-Dialog) und ist gesperrt. Mit Haken kann man sie in der Tabelle von Hand ändern, auch mit Ausfüllen nach unten; danach berechnet das Programm alle LED Nummern neu. Das ist für Fortgeschrittene: Es liegt in deiner Verantwortung, dass die Kanäle zum Makro passen. Die Änderung gilt ab dem nächsten Anzeigen der Tabelle (zum Beispiel nach einem Blattwechsel)."},  # v1.38  # v1.40 (entfallen)
                                          "Hint": "Ohne Haken (Vorgabe) wird die Spalte LM-Ausgang (vorher LED/Sound Kanal) vom Programm gesetzt (aus dem Makro-Dialog) und ist gesperrt. Mit Haken kann man sie in der Tabelle von Hand ändern, auch mit Ausfüllen nach unten; danach berechnet das Programm alle LED Nummern neu. Das ist für Fortgeschrittene: Es liegt in deiner Verantwortung, dass die Kanäle zum Makro passen. Die Änderung gilt ab dem nächsten Anzeigen der Tabelle (zum Beispiel nach einem Blattwechsel)."},  # v1.40
                                         "ShowHiddentables"),  # v1.38
                  "LedOffOnDisconnect": ({"ParName": "LedOffOnDisconnect", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "LedOffOnDisconnect", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "0",  # v1.32
@@ -243,7 +200,6 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "ThemeMode": ({"ParName": "ThemeMode", "Cnt": "1", "Type": "Combo", "Values": ["Hell", "Hell mit Kontrast", "Dunkel", "Dunkel mit Tabelle", "Wie System"], "ValuesText": ["Hell", "Hell mit Kontrast", "Dunkel", "Dunkel mit Tabelle", "Wie System"], "ConfigName": ["ThemeMode", "ThemeModeIdx"], "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "Hell",  # v1.28
                                 "Input Text": "Darstellung der Oberfläche",  # v1.28
                                 "Hint": "Hell (Vorgabe, bisheriger Stil), Hell mit Kontrast (kräftigere Blattreiter und dunklere Hinweistexte), Dunkel, Dunkel mit Tabelle oder Wie System (folgt dem Betriebssystem oder Browser, mit dem Kontraststil). Bei Dunkel gilt der Dunkle Modus für Menüs, Dialoge und Formulare, die Tabelle mit den Blattreitern bleibt zur besseren Lesbarkeit der Zellfarben hell, Dunkel mit Tabelle zeigt auch die Tabellen dunkel (fest eingestellte Farben bleiben, wie sie sind). Die Änderung gilt nach dem Speichern der Einstellungen sofort."},  # v1.28
-                               # "UploadPortMode")}  # v1.28  # v1.45 (entfallen)
                                "UploadPortMode"),  # v1.28
 #                  "ShowTimelineEditor2": ({"ParName": "ShowTimelineEditor2", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowTimelineEditor2", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.45  # v1.47 (entfallen)
 #                                          "Input Text": "Timeline Editor2 anzeigen",  # v1.45  # v1.47 (entfallen)
@@ -277,7 +233,6 @@ if os.name != "nt":                                     # Start ohne Konsolenfen
 
 
 # Optionen des Tk-Programms, die im Web keine Wirkung haben und deshalb nicht angezeigt werden: Der Reiter Patterngenerator ist immer da
-# PARAM_REMOVALS = ("ShowPatternGenerator",)  # v1.07 (entfallen)
 # PARAM_REMOVALS = ("ShowPatternGenerator", "CheckVersion")  # v1.11  # v1.47 (entfallen)
 PARAM_REMOVALS = ("ShowPatternGenerator", "CheckVersion", "ShowTimelineEditor2")  # v1.11  # v1.47
 
@@ -313,8 +268,6 @@ def is_auto_connect(ctrl) -> bool:  # v1.24
 
 
 BEGINNER_PARAM = "BeginnerMode"  # v1.12
-# BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21")  # v1.12: im Anfaenger Modus nicht sichtbar (Patterngenerator, ProgGenerator Einstellungen, Z21 Simulator)  # v1.17 (entfallen)
-# BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44 (entfallen)
 # BEGINNER_HIDDEN_TABS = ("patt", "patt2", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47 (entfallen)
 # BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47  # v1.48 (entfallen)
 BEGINNER_HIDDEN_TABS = ("patt", "progcfg", "z21", "servo1", "sound", "dcc", "mon", "arduinocfg", "platform")  # v1.17: auch Servo Einstellungen, Sound Test, DCC Keyboard, Serial Monitor, ARDUINO Einstellungen  # v1.44: Timeline Editor2  # v1.47  # v1.48: Plattform Parameter
@@ -401,16 +354,9 @@ def tr(text, **values):  # v1.09
 def not_found_page(path: str) -> str:
     """Seite fuer eine unbekannte Adresse: Liste der gueltigen Adressen"""
     shown = html.escape("/" + str(path or "").strip("/"))
-    # items = "".join(f'<li><a href="/{name}">/{name}</a>: {html.escape(TAB_TITLES[tab])} (<a href="/{name}?vollbild=1">im Vollbild</a>)</li>' for name, tab in TAB_URLS.items())  # v1.09 (entfallen)
-    # return ("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>webMobaLedLib: Adresse unbekannt</title>"  # v1.09 (entfallen)
     items = "".join(f'<li><a href="/{name}">/{name}</a>: {html.escape(tr(TAB_TITLES[tab]))} (<a href="/{name}?vollbild=1">{html.escape(tr("im Vollbild"))}</a>)</li>' for name, tab in TAB_URLS.items())  # v1.09
-    # return ("<!doctype html><html lang=\"" + html.escape(html_lang()) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + html.escape(tr("webMobaLedLib: Adresse unbekannt")) + "</title>"  # v1.09  # v5.09 (entfallen)
     return ("<!doctype html><html lang=\"" + html.escape(html_lang()) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + html.escape(tr("MobaLedLib Studio: Adresse unbekannt")) + "</title>"  # v1.09  # v5.09
             "<style>body{font-family:sans-serif;margin:2em;color:#222}li{margin:.4em 0}a{color:#1565c0}</style></head><body>"
-            # f"<h1>Die Adresse {shown} gibt es nicht</h1>"  # v1.09 (entfallen)
-            # "<p>Die Reiter lassen sich direkt aufrufen. Mit dem Zusatz <code>?vollbild=1</code> öffnet sich der Reiter im Vollbild.</p>"  # v1.09 (entfallen)
-            # f"<ul><li><a href=\"/\">/</a>: Startseite (Programm Generator)</li>{items}</ul></body></html>")  # v1.09 (entfallen)
-            # f"<h1>{html.escape(tr('Die Adresse {adresse} gibt es nicht', adresse=shown))}</h1>"  # v1.10 (entfallen)
             f"<h1>{html.escape(tr('Die Adresse {adresse} gibt es nicht', adresse='/' + str(path or '').strip('/')))}</h1>"  # v1.10
             f"<p>{html.escape(tr('Die Reiter lassen sich direkt aufrufen. Mit dem Zusatz ?vollbild=1 öffnet sich der Reiter im Vollbild.'))}</p>"  # v1.09
             f"<ul><li><a href=\"/\">/</a>: {html.escape(tr('Startseite (Programm Generator)'))}</li>{items}</ul></body></html>")  # v1.09

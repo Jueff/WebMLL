@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-21) - headless_dyn_config.py
+# Datei-Version: 1.15 (2026-12-24) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.14
-# Last Update:    2026-12-21
+# Version:        1.15
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
 #   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
 #   1.12  2026-12-14  send_blob: bleibt die Antwort auf einen DATA-Block aus, wird die ganze Uebertragung (BEGIN, alle DATA-Blöcke, END) bis zu zweimal von vorn wiederholt (SEND_ATTEMPTS); danach bleibt es bei 'Keine Antwort auf DATA n'. Fehler vom Geraet (~MLLERR) werden nicht wiederholt. Zeilen mit '# v1.12'
@@ -60,16 +61,12 @@ logger = logging.getLogger("webmobaledlib.arduino")
 SIG_PLACEHOLDER = "@@MLLSIG@@"
 MARK_BEGIN = "//MLLDYN_BEGIN"
 MARK_END = "//MLLDYN_END"
-# SIG_SALT = "mlldyn-2"                       # v1.01 (entfallen)
 SIG_SALT = "mlldyn-5"                       # bei Aenderungen am Format der Konfigurationsdatei oder am Protokoll erhoehen  # v1.01
 BLOB_MAGIC = b"MLLC"
-# BLOB_VERSION = 2  # v1.01 (entfallen)
-# BLOB_VERSION = 5  # v1.01  # v1.03 (entfallen)
 BLOB_VERSION = 8  # v1.03: entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.09 (8: Mainboard LEDs im Abschnitt Parameter)
 MAX_MAINBOARD_LEDS = 8  # v1.09: entspricht MLL_MAX_MB in MLLDynConfig.h
 MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)
 SIG_LEN = 16
-# BLOB_HEADER = struct.Struct("<4sBBH5II16s")  # v1.01 (entfallen)
 BLOB_HEADER = struct.Struct("<4sBBH6II16s")  # Kennung, Version, reserviert, RAM, Laenge Config/Ext/Store/L2V/Startwerte/Parameter, CRC32 der Nutzdaten, Signatur der Firmware  # v1.01
 MAX_LED_CHANNELS = 16                       # so viele LED-Kanaele kennt die Firmware (MLL_MAX_LED_CH in MLLDynConfig.h)  # v1.01
 HEADER_FILE = "LEDs_AutoProg.h"  # v1.01
@@ -133,7 +130,6 @@ def _versions_desc(pattern):
 def find_avr_tools(extra_bin_dirs=(), extra_plat_dirs=()):
     """{'bin': Ordner mit avr-g++, 'plat': Ordner mit cores/arduino} oder None"""
     home = os.path.expanduser("~")
-    # core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(home, ".platformio")  # v1.10 (entfallen)
     import headless.headless_pio_cache as HC  # v1.10
     core = HC.core_dir(home=home)  # v1.10: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
     packages = os.path.join(core, "packages")
@@ -193,9 +189,6 @@ def parse_params(header_text):  # v1.01
         return [int(x) for x in re.sub(r"\s", "", m.group(1)).split(",") if x] if m else []  # v1.01
     channels = numbers("MLL_P_CHANNEL_LEDS")  # v1.01
     flat = numbers("MLL_P_CONTROLLER_CONFIG")  # v1.01
-    # if len(flat) % 3:  # v1.01  # v1.03 (entfallen)
-        # raise DynConfigError("MLL_P_CONTROLLER_CONFIG: je Controller werden drei Werte erwartet (Pin, erste LED, LED-Anzahl)")  # v1.01  # v1.03 (entfallen)
-    # controllers = [flat[i:i + 3] for i in range(0, len(flat), 3)]  # v1.01  # v1.03 (entfallen)
     if len(flat) % 4:  # v1.03: 4 Werte pro Controller (Pin, LEDChannel, LEDOffset, LEDCount)
         raise DynConfigError("MLL_P_CONTROLLER_CONFIG: je Controller werden vier Werte erwartet (Pin, LED-Kanal, erste LED, LED-Anzahl)")  # v1.03
     controllers = [flat[i:i + 4] for i in range(0, len(flat), 4)]  # v1.03: Pin, LEDChannel, LEDOffset, LEDCount
@@ -217,14 +210,10 @@ def pack_params(params):  # v1.01
     if controller_count != len(controllers) or controller_count > MAX_LED_CHANNELS:  # v1.01
         raise DynConfigError("Parameter der Konfiguration sind ungueltig (ControllerCount %d, %d Eintraege in MLL_P_CONTROLLER_CONFIG)" % (controller_count, len(controllers)))  # v1.01
     led_total = max(num_leds, sum(channels))  # v1.01
-    # for pin, offset, count in controllers:  # v1.01  # v1.03 (entfallen)
-        # if not 0 <= pin <= 0xFF or not 0 <= offset <= 0xFFFF or not 0 <= count <= 0xFFFF or offset + count > led_total:  # v1.01  # v1.03 (entfallen)
-            # raise DynConfigError("Parameter der Konfiguration sind ungueltig (Controller Pin %s, erste LED %s, LED-Anzahl %s, LEDs gesamt %d)" % (pin, offset, count, led_total))  # v1.01  # v1.03 (entfallen)
     for pin, led_channel, offset, count in controllers:  # v1.03: 4 Werte
         if not 0 <= pin <= 0xFF or not 0 <= led_channel < MAX_LED_CHANNELS or not 0 <= offset <= 0xFFFF or not 0 <= count <= 0xFFFF or offset + count > led_total:  # v1.03
             raise DynConfigError("Parameter der Konfiguration sind ungueltig (Controller Pin %s, LED-Kanal %s, erste LED %s, LED-Anzahl %s, LEDs gesamt %d)" % (pin, led_channel, offset, count, led_total))  # v1.03
     out = struct.pack("<HHHB", num_leds, start_send, total_send, len(channels)) + b"".join(struct.pack("<H", c) for c in channels)  # v1.01
-    # out += struct.pack("<B", controller_count) + b"".join(struct.pack("<BHH", pin, offset, count) for pin, offset, count in controllers)  # v1.01  # v1.03 (entfallen)
     out += struct.pack("<B", controller_count) + b"".join(struct.pack("<BBHH", pin, led_channel, offset, count) for pin, led_channel, offset, count in controllers)  # v1.03: 4 Werte pro Controller
     # v1.09: Mainboard LEDs (ESP32/Pico): u8 Anzahl, je Eintrag u8 Pin (255 = Status LED des ESP32 auf LED Kanal 7), u8 LED-Nummer (1..3), u16 Eingang
     mainboard = [tuple(m) for m in (params.get("mainboard") or [])]  # v1.09
@@ -312,15 +301,11 @@ def build_blob(sketch_dir, lib_src, tools, workdir, sig):
         params_dict = parse_params(fh.read())  # v1.01
     params_dict["mainboard"] = mainboard  # v1.09
     params = pack_params(params_dict)  # v1.01
-    # return pack_blob(config, ext, store, l2v, start, ram_size, sig)  # v1.01 (entfallen)
     return pack_blob(config, ext, store, l2v, start, ram_size, sig, params)  # v1.01
 
 
-# def pack_blob(config, ext, store, l2v, start, ram_size, sig):  # v1.01 (entfallen)
 def pack_blob(config, ext, store, l2v, start, ram_size, sig, params=b""):  # v1.01
-    # payload = config + ext + store + l2v + start  # v1.01 (entfallen)
     payload = config + ext + store + l2v + start + params  # v1.01
-    # head = BLOB_HEADER.pack(BLOB_MAGIC, BLOB_VERSION, 0, ram_size, len(config), len(ext), len(store), len(l2v), len(start), zlib.crc32(payload) & 0xFFFFFFFF, sig.encode("ascii"))  # v1.01 (entfallen)
     head = BLOB_HEADER.pack(BLOB_MAGIC, BLOB_VERSION, 0, ram_size, len(config), len(ext), len(store), len(l2v), len(start), len(params), zlib.crc32(payload) & 0xFFFFFFFF, sig.encode("ascii"))  # v1.01
     return head + payload
 
@@ -631,8 +616,6 @@ def _send_blob_once(link, blob, progress=None):  # v1.12
     log = logging.getLogger("dyn_cfg")  # v1.03
 
     link.clear()
-    # link.send("~MLLCFG BEGIN %d %08x" % (len(blob), blob_crc(blob)))  # v1.03 (entfallen)
-    # if link.read("READY", 5.0) is None:  # v1.03 (entfallen)
     cmd = "~MLLCFG BEGIN %d %08x" % (len(blob), blob_crc(blob))  # v1.03
     log.info("TX: %s", cmd)  # v1.03
     link.send(cmd)  # v1.03
@@ -644,7 +627,6 @@ def _send_blob_once(link, blob, progress=None):  # v1.12
     try:
         while pos < len(blob):
             chunk = blob[pos:pos + CHUNK_BYTES]
-            # link.send("~MLLCFG DATA %d %s" % (pos, chunk.hex()))  # v1.03 (entfallen)
             cmd = "~MLLCFG DATA %d %s" % (pos, chunk.hex())  # v1.03
             log.debug("TX: %s", cmd)  # v1.03
             link.send(cmd)  # v1.03
@@ -658,8 +640,6 @@ def _send_blob_once(link, blob, progress=None):  # v1.12
             pos += len(chunk)
             if progress:
                 progress(pos, len(blob))
-        # link.send("~MLLCFG END")  # v1.03 (entfallen)
-        # if link.read("OK", 10.0) is None:  # v1.03 (entfallen)
         cmd = "~MLLCFG END"  # v1.03
         log.info("TX: %s", cmd)  # v1.03
         link.send(cmd)  # v1.03
@@ -680,7 +660,6 @@ def list_port_names():
     """Liefert Liste von (device, vid, pid, serial_number, location) für alle seriellen Anschlüsse."""
     try:
         import serial.tools.list_ports as lp
-        # return [(p.device, p.vid) for p in lp.comports()]  # v1.03 (entfallen)
         return [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in lp.comports()]  # v1.03
     except Exception:                                      # noqa: BLE001
         return []

@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-21) - M42_Dyn_Config.py
+# Datei-Version: 1.22 (2026-12-24) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.21
-# Last Update:    2026-12-21
+# Version:        1.22
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.21  2026-12-21  Schnelles Update: Die Startmeldung in der Konfigurationsdatei enthaelt Datum und Uhrzeit des Erzeugens; deshalb war die Konfiguration im Geraet nach jeder Minute 'anders', obwohl sich nichts geaendert hatte (zum Beispiel nach zweimal Blattwechsel). Try_Config_Only merkt sich je Anschluss bzw. WLAN-Adresse, was zuletzt uebertragen wurde (_LAST_SENT, Pruefsumme im Geraet und stable_blob_crc); stimmt die Pruefsumme im Geraet mit der zuletzt uebertragenen ueberein und unterscheidet sich die neue Datei nur im Zeitstempel, gilt die Konfiguration als schon aktuell. Zeilen mit '# v1.21'
 #   1.20  2026-12-19  Issue 239: Meldet die Firmware 'MLLCFG not supported' (DynConfigNotSupported), wird ueber WLAN nicht mehr dreimal versucht: sofort Rueckfall auf das ganze Programm mit verstaendlicher Meldung (USB und WLAN gleich). Nach dem Flashen nur eine Fehlermeldung. Zeilen mit '# v1.20'
 #   1.19  2026-12-17  Schnelles Update: ist die Konfiguration im Geraet schon aktuell, merkt sich Try_Config_Only das (Already_Current, einmal lesbar); M08 zeigt dann den Hinweis 'Schon übertragen' und laesst das Fenster laenger offen. Zeilen mit '# v1.19'
@@ -60,7 +61,6 @@ log = logging.getLogger("webmobaledlib.arduino")
 
 OPTION_KEY = "serial_cfg"
 
-# _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False}  # v1.01  # v1.14 (entfallen)
 # _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": ""}  # v1.01  # v1.14  # v1.16  # v1.19 (entfallen)
 _LAST_SENT = {}  # v1.21: Anschluss (gross) oder WLAN-Adresse -> (Pruefsumme der zuletzt uebertragenen Konfigurationsdatei, ihre stable_blob_crc), je als 8 Hexziffern
 _state = {"active": False, "off": False, "tools": None, "tools_checked": False, "env": "", "pico": False, "sig": "", "blob": None, "blob_file": "", "output": False, "lines": [], "fallback": False, "send_failed": "", "already_current": False}  # v1.01  # v1.14  # v1.16  # v1.19
@@ -170,8 +170,6 @@ def Decide(CreateFilesOnly, HeaderOnly, firmware_key=""):  # v1.02
     port = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
     if not M28.Is_PlatformIO():
         why = "nur mit PlatformIO moeglich"
-    # elif _is_ip(port) or (board == M02.HT_ESP32 and P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL + 1) not in ("", None)):  # v1.02 (entfallen)
-        # why = "nicht beim Hochladen per WLAN (IP-Adresse)"  # v1.02 (entfallen)
     elif board == M02.HT_PICO and _is_ip(port):  # v1.02: Pico-WLAN bleibt beim bisherigen Weg
         why = "Pico-Konfiguration nur ueber USB"  # v1.02
     elif _tools() is None:
@@ -280,7 +278,6 @@ def _open_output():  # v1.01
     page = _page()  # v1.01
     try:  # v1.01
         page.set_title(_t("Schnelles Update: Konfiguration übertragen"))  # v1.01
-        # page.delete_text_from_textwindow()  # v1.01 (entfallen v1.15: der Aufrufer hat das Fenster schon geleert und den Starttext geschrieben)
         PG.global_controller.showFramebyName("ARDUINOMonitorPage")  # v1.01
     except Exception:                                      # noqa: BLE001  # v1.01
         log.debug("Ausgabefenster nicht zu oeffnen", exc_info=True)  # v1.01
@@ -407,7 +404,6 @@ def Try_Config_Only(ComPort, *, host="", password="", shared=False):  # v1.05  #
     return _try_config_once(ComPort, shared=shared)  # v1.05: USB bleibt bei einem Versuch  # v1.13
 
 
-# def Try_Config_Only(ComPort):  # v1.02 (entfallen)
 def _send_config(link, blob, host="", password=""):  # v1.04
     done = [0]  # v1.04
     report = _progress()  # v1.04
@@ -444,9 +440,7 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
     """True wenn das Geraet die Firmware dieser Kopfdatei hat und die Konfiguration uebertragen wurde (oder schon aktuell ist). Sonst False: dann das ganze Programm hochladen."""
     blob = _state["blob"]
     t0 = time.time()  # v1.01
-    # _open_output()  # v1.05 (entfallen: Ausgabe bleibt zwischen Versuchen erhalten)
     try:
-        # link = DC.Link(ComPort, dtr=_state["pico"])  # v1.02 (entfallen)
         if shared and not host:  # v1.13: die offene Verbindung benutzen
             link = DC.SharedLink(PG.global_controller)  # v1.13
         else:  # v1.13
@@ -485,13 +479,11 @@ def _try_config_once(ComPort, *, host="", password="", shared=False):  # v1.05  
             return True
         _status("Die Konfiguration wird uebertragen ...")
         _out(_t("Die Firmware im Gerät passt. Das Programm wird nicht neu hochgeladen, es wird nur die Konfiguration übertragen ({n} Bytes).", n=len(blob)))  # v1.01
-        # DC.send_blob(link, blob, _progress())  # v1.04 (entfallen)
         _send_config(link, blob, host, password)  # v1.04
         _LAST_SENT[key_] = (crc_, stable_)  # v1.21
         log.info("Konfiguration getrennt: %d Bytes uebertragen, das Geraet startet neu", len(blob))
         _out(_t("Fertig: Die Konfiguration wurde in {seconds} s übertragen, das Gerät startet neu.", seconds="%.1f" % (time.time() - t0)), "OK")  # v1.01
         return True
-    # except DC.DynConfigError as e:  # v1.02 (entfallen)
     except (DC.DynConfigError, OSError) as e:  # v1.02
         if isinstance(e, DC.DynConfigNotSupported):  # v1.20: Firmware ohne ~MLLCFG
             if host:  # v1.20
@@ -518,8 +510,6 @@ def Found_Port():  # v1.10
     """Anschluss, an dem der Pico nach dem letzten Upload gefunden wurde (None, wenn keiner)."""  # v1.10
     return _state.get("found_port")  # v1.10
 
-# def After_Full_Flash(ComPort):  # v1.02 (entfallen)
-# def After_Full_Flash(ComPort, *, host="", password=""):  # v1.02  # v1.06 (entfallen)
 def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, expected_location=None):  # v1.02  # v1.06
     """Nach dem Flashen die Konfiguration schicken. True wenn sie im Geraet angekommen ist.
     expected_serial/expected_location: Serial Number und Location des Pico VOR dem Upload (für erneute Erkennung nach Reboot)."""
@@ -528,17 +518,6 @@ def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, exp
     t0 = time.time()  # v1.01
     _out("")  # v1.01
     _out(_t("Das Programm ist hochgeladen. Jetzt wird die Konfiguration übertragen ..."))  # v1.01
-    # port = DC.wait_for_port(ComPort, _state["pico"], 25.0)  # v1.02 (entfallen)
-    # if port is None:  # v1.02 (entfallen)
-        # log.warning("Konfiguration getrennt: der Anschluss %s erscheint nach dem Hochladen nicht wieder", ComPort)  # v1.02 (entfallen)
-        # _out(_t("Der Anschluss {port} erscheint nach dem Hochladen nicht wieder. Die Konfiguration wurde nicht übertragen.", port=ComPort), "Error")  # v1.01  # v1.02 (entfallen)
-        # return False  # v1.02 (entfallen)
-    # try:  # v1.02 (entfallen)
-        # link = DC.Link(port, dtr=_state["pico"])  # v1.02 (entfallen)
-    # except Exception as e:                                 # noqa: BLE001  # v1.02 (entfallen)
-        # log.warning("Konfiguration getrennt: Anschluss %s nicht zu oeffnen: %s", port, e)  # v1.02 (entfallen)
-        # _out(_t("Der Anschluss {port} lässt sich nicht öffnen ({reason}). Die Konfiguration wurde nicht übertragen.", port=port, reason=e), "Error")  # v1.01  # v1.02 (entfallen)
-        # return False  # v1.02 (entfallen)
     if host:  # v1.02
         deadline = time.monotonic() + 30.0  # v1.02
         while True:  # v1.02
@@ -546,14 +525,11 @@ def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, exp
                 link = DC.TcpLink(host, password)  # v1.02
                 link.close()  # v1.05: Bereitschaft geprueft; jeder Versuch bekommt eine neue Sitzung
                 return _wlan_attempts(lambda: _try_config_once(ComPort, host=host, password=password), after_flash=True)  # v1.05
-                # break  # v1.05 (entfallen)  # v1.02
             except (OSError, DC.DynConfigError):  # v1.02
                 if time.monotonic() >= deadline:  # v1.02
                     _out(_t("Die Konfiguration konnte nicht übertragen werden ({reason}).", reason="WLAN-Verbindung nach Neustart nicht verfuegbar"), "Error")  # v1.02
                     return False  # v1.02
                 time.sleep(0.5)  # v1.02
-    # else:  # v1.02  # v1.06 (entfallen)
-        # port = DC.wait_for_port(ComPort, _state["pico"], 25.0)  # v1.02  # v1.06 (entfallen)
     else:  # v1.02: USB (Pico/ESP32/Arduino)  # v1.06
         # Nach Upload (insbesondere Pico) wartet das Geraet auf Neustart.  # v1.06
         # Port suchen, Verbindung oeffnen, dann warten bis Firmware bereit ist (Retry bis 5x mit 500ms).  # v1.06
@@ -565,12 +541,6 @@ def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, exp
             log.warning("Konfiguration getrennt: der Anschluss %s erscheint nach dem Hochladen nicht wieder", ComPort)  # v1.02
             _out(_t("Der Anschluss {port} erscheint nach dem Hochladen nicht wieder. Die Konfiguration wurde nicht übertragen.", port=ComPort), "Error")  # v1.01  # v1.02
             return False  # v1.02
-        # try:  # v1.02  # v1.06 (entfallen)
-            # link = DC.Link(port, dtr=_state["pico"])  # v1.02  # v1.06 (entfallen)
-        # except Exception as e:                                 # noqa: BLE001  # v1.02  # v1.06 (entfallen)
-            # log.warning("Konfiguration getrennt: Anschluss %s nicht zu oeffnen: %s", port, e)  # v1.02  # v1.06 (entfallen)
-            # _out(_t("Der Anschluss {port} lässt sich nicht öffnen ({reason}). Die Konfiguration wurde nicht übertragen.", port=port, reason=e), "Error")  # v1.01  # v1.02  # v1.06 (entfallen)
-            # return False  # v1.02  # v1.06 (entfallen)
 
         link = None  # v1.06
         for attempt in range(5):  # max 5 Versuche  # v1.06
@@ -631,12 +601,10 @@ def After_Full_Flash(ComPort, *, host="", password="", expected_serial=None, exp
             log.warning("Konfiguration getrennt: Firmware %s statt %s", info.get("sig"), _state["sig"])
             return False  # v1.02: keine fremde Konfiguration senden
         _out(_t("Die Konfiguration wird übertragen ({n} Bytes) ...", n=len(blob)))  # v1.01
-        # DC.send_blob(link, blob, _progress())  # v1.04 (entfallen)
         _send_config(link, blob, host, password)  # v1.04
         log.info("Konfiguration getrennt: %d Bytes uebertragen, das Geraet startet neu", len(blob))
         _out(_t("Fertig: Die Konfiguration wurde in {seconds} s übertragen, das Gerät startet neu.", seconds="%.1f" % (time.time() - t0)), "OK")  # v1.01
         return True
-    # except DC.DynConfigError as e:  # v1.02 (entfallen)
     except (DC.DynConfigError, OSError) as e:  # v1.02
         log.warning("Konfiguration getrennt: %s", e)
         _out(_t("Die Konfiguration konnte nicht übertragen werden ({reason}).", reason=e), "Error")  # v1.01

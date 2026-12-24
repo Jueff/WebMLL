@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-11-30) - web_form_house.py
+# Datei-Version: 1.13 (2026-12-24) - web_form_house.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_house.py
 # Path:           _web/web_form_house.py
-# Version:        1.12
-# Last Update:    2026-11-30
+# Version:        1.13
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-11-30  Version 5.86: Hilfetext Ersetzen: 'nur beim gleichen RGB-Farbkanal' statt LM-Ausgang (Web_Languages.csv)
 #   1.11  2026-11-30  Version 5.85 (WCAG 2.1, Kontrast): Raumauswahl: gewaehlter Raum dunkelblau gefuellt mit weisser Schrift, die anderen mit dunkelgrauem Rand und Text
 #   1.09  2026-11-26  Version 5.51 (Wuensche von Tester): der LED Kanal steht oben unter der Beschreibung (wie in den anderen Makro-Dialogen, das nachtraegliche Aendern in der Tabelle ist nicht mehr moeglich); der Haken Individuelle Zeiten steht ueber den Reglern fuer die Zeiten
@@ -94,13 +95,9 @@ def replace_problem(rooms: list[str], idx: int, new_label: str, chan_of: dict) -
     if old == new:
         return None
     if old == "RGB":
-        # return (f"'{rooms[idx]}' belegt eine ganze RGB-LED (alle 3 Kanäle). Er kann nur durch einen Effekt ersetzt werden, "  # v1.05 (entfallen)
-                # "der ebenfalls eine RGB-LED belegt. Sonst bitte 'Einfügen' wählen.")  # v1.05 (entfallen)
         return (tr("'{raum}' belegt eine ganze RGB-LED (alle 3 Kanäle). Er kann nur durch einen Effekt ersetzt werden, der ebenfalls eine RGB-LED belegt. Sonst bitte 'Einfügen' wählen.", raum=rooms[idx]))  # v1.05
     color = CHANNEL_COLOR.get(old, "")
     ch = old + (f" ({color})" if color else "")
-    # return (f"'{rooms[idx]}' belegt den Einzelkanal {ch}. Er kann nur durch einen Effekt mit demselben Einzelkanal {old} "  # v1.05 (entfallen)
-            # "ersetzt werden, sonst würde eine andere LED angesprochen. Sonst bitte 'Einfügen' wählen.")  # v1.05 (entfallen)
     return (tr("'{raum}' belegt den Einzelkanal {ch}. Er kann nur durch einen Effekt mit demselben Einzelkanal {old} ersetzt werden, sonst würde eine andere LED angesprochen. Sonst bitte 'Einfügen' wählen.", raum=rooms[idx], ch=ch, old=old))  # v1.05
 
 
@@ -188,7 +185,6 @@ def build_result(mode: str, st: dict, rgb_count: int) -> str:
 def check_numbers(mode: str, st: dict, led_channels: int):
     """Liefert eine Fehlermeldung oder None. Bereiche wie in den (im Original nicht angeschlossenen)
     LimmitActivInput-Aufrufen."""
-    # checks = [("LED Kanal", st["led_channel"], 0, led_channels - 1)]  # v1.10 (entfallen)
     checks = [("LM-Ausgang", st["led_channel"], 0, led_channels - 1)]  # v1.10
     if mode == "House":
         checks += [("Min. Anzahl", st["min_cnt"], 0, 127), ("Max. Anzahl", st["max_cnt"], 1, 255)]
@@ -198,10 +194,8 @@ def check_numbers(mode: str, st: dict, led_channels: int):
         try:
             v = float(str(val).strip())
         except ValueError:
-            # return f"'{name}' ist keine Zahl."  # v1.05 (entfallen)
             return tr("'{name}' ist keine Zahl.", name=name)  # v1.05
         if v != int(v) or v < lo or v > hi:
-            # return f"'{name}' muss eine ganze Zahl zwischen {lo} und {hi} sein."  # v1.05 (entfallen)
             return tr("'{name}' muss eine ganze Zahl zwischen {lo} und {hi} sein.", name=name, lo=lo, hi=hi)  # v1.05
     return None
 
@@ -355,10 +349,7 @@ async def _house_async(spec: dict, st: dict):
                                            max(int(spec.get("led_channels", 256)) - 1, parse_int_safe(st["led_channel"])), slider=False)  # v1.09
             with ui.row().classes("items-center gap-4"):
                 _tip(ui, ui.label(T.get("Label_Beleuchtungstypen_txt", "")).classes("text-bold"), TIP_F.get("on_limit"))  # v1.07
-                # ui.label(T.get("Label_Beleuchtungstypen_txt", "")).classes("text-bold")  # v1.07 (entfallen)
-                # edit_mode = ui.toggle(["Einfügen", "Ersetzen"], value="Einfügen").props("dense no-caps")     # nicht "mode": das ist House/GasLights  # v1.06 (entfallen)
                 edit_mode = ui.toggle({"Einfügen": tr_ctx("Einfügen", "Raum"), "Ersetzen": tr("Ersetzen")}, value="Einfügen").props("dense no-caps")  # v1.06: der Wert bleibt der deutsche Text (edit_mode.value == "Ersetzen"), angezeigt wird die Übersetzung; nicht "mode": das ist House/GasLights
-                # ui.label("Ersetzen: der markierte Raum wird durch den gewählten Typ ersetzt (nur bei gleichem LM-Ausgang)."  # v1.12 (entfallen)
                 ui.label("Ersetzen: der markierte Raum wird durch den gewählten Typ ersetzt (nur beim gleichen RGB-Farbkanal)."  # v1.12
                          ).classes("text-caption text-grey-8")
             with ui.column().classes("gap-1"):
@@ -366,42 +357,28 @@ async def _house_async(spec: dict, st: dict):
                     with ui.row().classes("gap-1 items-center"):
                         for lab in labels:
                             _tip(ui, ui.button(lab, on_click=lambda l=lab: add_room(l)).props("dense outline no-caps size=sm"), TIP_B.get(lab))  # v1.07
-                            # ui.button(lab, on_click=lambda l=lab: add_room(l)).props("dense outline no-caps size=sm")  # v1.07 (entfallen)
                         if row_i in (0, 2) and mode == "House":
                             ui.label("*")
             if mode == "House":
                 ui.label(T.get("Label_NotchangableCol_txt", "")).classes("text-caption").style("white-space: pre-line")
             with ui.row().classes("items-center w-full"):
                 _tip(ui, ui.label(T.get("label4_txt", "")).classes("text-bold"), TIP_F.get("on_limit"))  # v1.07
-                # ui.label(T.get("label4_txt", "")).classes("text-bold")  # v1.07 (entfallen)
                 ui.label(T.get("label5_txt", "")).classes("text-caption")
                 ui.space()
                 count_lbl = _tip(ui, ui.label(""), TIP_F.get("on_limit"))  # v1.07
-                # count_lbl = ui.label("")  # v1.07 (entfallen)
             rooms_box = ui.row().classes("gap-1 w-full").style("min-height: 3.5em; border: 1px solid #ccc; padding: 4px")
             with ui.row().classes("items-center w-full"):
                 ui.button(T.get("button_delete_room_txt", "Lösche Raum"), on_click=lambda: del_room()).props("outline")
                 ui.space()
                 rgb_lbl = _tip(ui, ui.label("").classes("text-caption"), TIP_F.get("on_limit"))  # v1.07
-                # rgb_lbl = ui.label("").classes("text-caption")  # v1.07 (entfallen)
             with ui.grid(columns=2).classes("w-full gap-x-8"):
-                # w = {}  # v1.09 (entfallen: steht oben)
                 if mode == "House":
                     w["indiv"] = ui.checkbox(T.get("IndividualTimes_CheckBox_txt", ""), value=st["indiv"])  # v1.09: der Haken steht ueber den Zeit-Reglern
                     ui.label("")  # v1.09
-                    # w["min_cnt"] = ui.input(label=T.get("Label1_MinCnt_txt", ""), value=str(st["min_cnt"])).props("outlined dense")  # v1.08 (entfallen)
-                    # w["min_time"] = ui.input(label=T.get("MinTime_Label_txt", ""), value=str(st["min_time"])).props("outlined dense")  # v1.08 (entfallen)
-                    # w["max_cnt"] = ui.input(label=T.get("Label2_MaxCnt_txt", ""), value=str(st["max_cnt"])).props("outlined dense")  # v1.08 (entfallen)
-                    # w["max_time"] = ui.input(label=T.get("MaxTime_Label_txt", ""), value=str(st["max_time"])).props("outlined dense")  # v1.08 (entfallen)
                     w["min_cnt"] = _NumRow(ui, T.get("Label1_MinCnt_txt", ""), st["min_cnt"], 0, 127)  # v1.08: Bereiche wie check_numbers
                     w["min_time"] = _NumRow(ui, T.get("MinTime_Label_txt", ""), st["min_time"], 0, 254)  # v1.08
                     w["max_cnt"] = _NumRow(ui, T.get("Label2_MaxCnt_txt", ""), st["max_cnt"], 1, 255)  # v1.08
                     w["max_time"] = _NumRow(ui, T.get("MaxTime_Label_txt", ""), st["max_time"], 0, 254)  # v1.08
-                    # w["indiv"] = ui.checkbox(T.get("IndividualTimes_CheckBox_txt", ""), value=st["indiv"])  # v1.09 (entfallen: steht jetzt vor den Reglern)
-                    # ui.label("")  # v1.09 (entfallen)
-                # w["led_channel"] = ui.input(label=T.get("Label9_LED_Channel_txt", "LED Kanal"), value=str(st["led_channel"])).props("outlined dense")  # v1.08 (entfallen)
-                # w["led_channel"] = _NumRow(ui, T.get("Label9_LED_Channel_txt", "LED Kanal"), st["led_channel"], 0,  # v1.08  # v1.09 (entfallen: steht oben)
-                #                            max(int(spec.get("led_channels", 256)) - 1, parse_int_safe(st["led_channel"])), slider=False)  # v1.08  # v1.09 (entfallen)
                 w["inv"] = ui.checkbox(T.get("InpInversBox_txt", ""), value=st["inv"])
             for _k, _tk in (("min_cnt", "min_cnt"), ("max_cnt", "max_cnt"), ("min_time", "min_time"), ("max_time", "max_time"),  # v1.07: Tooltips der Felder
                             ("indiv", "indiv"), ("led_channel", "led_channel"), ("inv", "inv")):  # v1.07
@@ -446,7 +423,6 @@ async def _house_async(spec: dict, st: dict):
                         ui.label("").classes("text-grey")
                     for i, r in enumerate(st["rooms"]):
                         ui.button(r, on_click=lambda i=i: select(i)).props(
-                            # f"dense no-caps size=sm {'color=primary' if i == sel['i'] else 'outline color=grey-8'}")  # v5.85 (entfallen)
                             f"dense no-caps size=sm {'color=primary' if i == sel['i'] else 'outline color=grey-9'}")  # v5.85 (WCAG: grey-9 statt grey-8)
                 n = len(st["rooms"])
                 count_lbl.set_text(T.get("RoomCnt_Label_txt", "Anzahl:0").split(":")[0] + ": " + str(n))

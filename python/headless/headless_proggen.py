@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-24) - headless_proggen.py
+# Datei-Version: 1.13 (2026-12-24) - headless_proggen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_proggen.py
 # Path:           headless/headless_proggen.py
-# Version:        1.12
+# Version:        1.13
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-12-24  Die 21 Methoden der Tk-Seite werden nicht mehr zur Laufzeit uebernommen (_BORROWED): Die Seite erbt sie aus headless_upload.UploadMethods und headless_page.GeneratorPageBase (Issue 241, Schritt B). Zeilen mit '# v1.12'
 #   1.08  2026-10-17  Web-Formulare Select_ProgGen_Dest_Form und Select_ProgGen_Src_Form (Export/Import des Patterngenerators) installieren; davor bis 1.07 (2026-10-15), nicht erfasst
 #   1.09  2026-11-05  Erster Start einer Neuinstallation (noch keine gespeicherte Tabelle im Datenordner): PlatformIO wird als Entwicklungsumgebung eingestellt, wenn es gefunden wird (neue Funktion new_install_defaults)
@@ -151,9 +152,6 @@ class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
 
         self.workbook.SetInitWorkbookFunction(F00.workbook_init)
         PG.ThisWorkbook = self.workbook
-        # if new_install:  # v1.09 (entfallen)
-        #     # new_install_defaults()  # v1.09 (entfallen)
-        #     new_install_defaults(controller)  # v1.10 (entfallen: schon in Workbook_Open, siehe first_start_hook)
         hook = getattr(_X02_first, "first_start_hook", None)  # v1.11: Workbook_Open hat ihn nicht aufgerufen (zum Beispiel weil der Ereignisaufruf ausblieb): jetzt nachholen
         if new_install and hook:  # v1.11
             _X02_first.first_start_hook = None  # v1.11

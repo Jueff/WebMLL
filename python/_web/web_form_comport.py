@@ -1,12 +1,13 @@
-# Datei-Version: 1.64 (2026-12-22) - web_form_comport.py
+# Datei-Version: 1.65 (2026-12-24) - web_form_comport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_comport.py
 # Path:           _web/web_form_comport.py
-# Version:        1.64
-# Last Update:    2026-12-22
+# Version:        1.65
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.65  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.64  2026-12-22  type SICHERUNGSVERTEILER wird als 'Sicherungsverteiler' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.64'
 #   1.63  2026-12-21  Geräteauswahl: eine generische Regel (web_device_rules) statt Sonderfällen. SelectDevice(key, storedPort, allowIdentityChange, allowDeviceKeyChange) steuert sie; SelectPicoDevice ruft sie auf. Die Gruppe des key steht zuerst (Geräte, deren Regel-Sets (detectionRules) passen und deren Identität (~MLLINFO) stimmt oder nicht ermittelt werden kann), andere MobaLedLib Geräte stehen bei gleicher Hardware dabei (wählbar mit allowIdentityChange, OK fragt nach, der Text nennt das gesuchte Gerät). 'Unbekannte Ports anzeigen' gilt in allen Auswahlen: Geräte anderer Hardware stehen in ihrer Gruppe (bei der LichtMaschine wählbar, OK fragt nach dem Gerät), Anschlüsse ohne Regel in 'Unbekannt' (ohne Abfrage). Der gespeicherte Anschluss ist von der Regelprüfung ausgenommen. Ein bestätigter Identitätswechsel wird gemerkt (Set_Foreign_Confirmed). Nano: nur '#?' (Query_Nano_Device), die klassische Antwort oder ~MLLINFO; Blinken mit ~MLLIDENT nach der Hardware des Geräts (auch in der Firmware-Auswahl des Pico), sonst mit 50 Baud ohne Reset; Bootloader-Abfrage (Reset!) erst bei OK und für jedes ATMEGA-Gerät; das Bild folgt dem gewählten Gerät. Zeilen mit '# v1.63'
 #   1.62  2026-12-20  Typ-Spalte der Geräteauswahl 160 px statt 90 px, damit Typen wie ESP32-S3 oder ZUGZIELANZEIGER ohne Umbruch in die Zeile passen. Zeilen mit '# v1.62'
@@ -47,50 +48,6 @@
 #   1.38  2026-11-25  Meldung 'Kein COM Port erkannt' erscheint nicht mehr, wenn angeschlossene Geraete in der Liste stehen; ein offline gespeicherter Anschluss wird nur gewaehlt, wenn kein Geraet angeschlossen ist. Zeilen mit '# v1.38'
 #   1.37  2026-11-25  Kennzeichen Device_Dialog_Open (M07_COM_Port_New) waehrend der Dialog offen ist. Zeilen mit '# v1.37'
 #   1.36  2026-11-25  Jede Typ-/Versionsabfrage steht mit Ergebnis und Dauer im Protokoll (vorher nur ueber 100 ms). Zeilen mit '# v1.36'
-#   1.35  2026-11-25  Hinweis 'OK, wenn die LEDs am richtigen Gerät schnell blinken.' entfaellt im Dialog (Text der Board-Ansicht leer). Zeilen mit '# v1.35'
-#   1.34  2026-11-25  Typ- und Versionserkennung laeuft bei jedem Oeffnen des Dialogs neu (auch die gemerkten Servo-Module in M07.SERVO_PORTS werden verworfen). Zeilen mit '# v1.34'
-#   1.33  2026-11-25  Versionsabfrage fuer Nano/Uno (Gruppe Classic) mit '#?' (Query_Nano_Info); Typ 'Nano' erst nach positiver Antwort, davor 'unbekannt'. Zeilen mit '# v1.33'
-#   1.32  2026-11-25  Typ der ESP32/Pico-Zeilen ist zuerst 'unbekannt' und wird nur bei positiver Antwort der Firmware gesetzt (ESP32 / Pico). Zeilen mit '# v1.32'
-#   1.31  2026-11-25  Typ wird erst nach dem letzten erfolglosen Versuch 'unbekannt' (vorher gleich nach der ersten Abfrage); erster Wiederholungsversuch nach 3 s. Zeilen mit '# v1.31'
-#   1.30  2026-11-25  Dialog oeffnet sofort nach der USB-Erkennung; Typ und Version werden im Hintergrund nachgeladen (eine Warteschlange, gewaehlte Zeile zuerst). Abfragen dauern ueber 100 ms: Eintrag im Protokoll. Zeilen mit '# v1.30'
-#   1.29  2026-11-25  Servo-Module werden auch abgefragt, wenn sie beim erneuten Oeffnen des Dialogs schon als Servo bekannt sind (Version fehlte). Zeilen mit '# v1.29'
-#   1.28  2026-11-25  Pico ohne Firmware-Antwort bleibt in der Gruppe Pico; nur der Typ in der Zeile heisst 'unbekannt'. Zeilen mit '# v1.28'
-#   1.27  2026-11-25  Pico ohne Firmware-Antwort wird als 'unbekannt' gefuehrt (nicht als Pico). Zeilen mit '# v1.27'
-#   1.26  2026-11-25  Blauer Hinweistext (Version) in der Zeile entfernt; die Version steht in der Spalte Version. Zeilen mit '# v1.26'
-#   1.25  2026-11-25  Geraeteliste: Abfrage von ~MLLINFO wird nach 10 s wiederholt (hoechstens 3 Versuche, z. B. wenn das Geraet gerade rebootet hat); Spalten als CSS-Raster, damit Kopfzeile und Zeilen untereinander ausgerichtet sind. Zeilen mit '# v1.25'
-#   1.24  2026-11-25  Letzte Spalte heisst 'USB Kennung' (Bezeichnung des Anschlusses, z. B. 'Silicon Labs CP210x USB to UART Bridge (COM3)'). Zeilen mit '# v1.24'
-#   1.23  2026-11-25  Spalte USB-ID entfernt. Zeilen mit '# v1.23'
-#   1.22  2026-11-25  Hinweis je Geraet: nur die Version (V5.28), wie beim Servo-Modul. Zeilen mit '# v1.22'
-#   1.21  2026-11-25  Hinweis je Geraet: statt Firmware-Signatur und Konfigurationsstatus die webMLL-Version, mit der die Firmware gebaut wurde ('gebaut mit webMLL 5.28'). Zeilen mit '# v1.21'
-#   1.20  2026-11-25  Geraeteliste: feste Spalten Typ, Port, USB-ID (VID:PID), Version (aus ~MLLINFO) und Bezeichnung, untereinander ausgerichtet. Firmware-Text als Hinweis an der Version. Zeilen mit '# v1.20'
-#   1.19  2026-11-25  PicoServo-Tiny (Servo-Modul) wird erkannt: antwortet er auf '~MLLINFO' mit 'type=PICOSERVO ver=...', steht er in der Geraeteliste in der Gruppe
-#                     'Servo-Module (nicht waehlbar)' mit Version; er ist nicht als Lichtmaschine waehlbar (kein Auswahl, kein Blinken, kein Typwechsel). Zeilen mit '# v1.19'
-#   1.18  2026-11-25  Geraeteliste: ESP32 und Pico werden nach der Erkennung im Hintergrund per '~MLLCFG INFO' abgefragt; die Firmware-Signatur und der Konfigurationsstatus
-#                     werden in der Zeile des Geraets nachgetragen (ohne die Liste neu aufzubauen). Antwort fehlt: 'keine Firmware-Antwort' (je Anschluss nur eine Abfrage).
-#                     Zeilen mit '# v1.18'
-#   1.17  2026-11-25  Korrektur zu 1.16: Name des Anschlusses steht wieder in der Liste; entfallen ist nur die Statuszeile ueber der Liste (Name des gewaehlten Anschlusses).
-#                     Fehlermeldungen (z. B. 'Kein COM Port erkannt') erscheinen weiter. Zeilen mit '# v1.17'
-#   1.16  2026-11-25  Geräteauswahl: einleitender Satz ('Es wird der COM Port überprüft ...') und Name des Anschlusses (z. B. 'Silicon Labs CP210x ...') entfallen,
-#                     Liste doppelt so hoch (520 px), Typabfrage mit OK links und Abbrechen rechts (mll-default/mll-cancel). Zeilen mit '# v1.16'
-#   1.15  2026-11-25  Weitere Texte: 'OK, wenn die LEDs am richtigen Gerät schnell blinken.', 'Kein Gerät gefunden. Bitte das Gerät per USB anschließen.' Zeilen mit '# v1.15'
-#   1.14  2026-11-25  Texte des Dialogs der Lichtmaschine: 'an dem die Lichtmaschine angeschlossen ist', 'Gefundene Geräte', Hinweis zur Liste (statt Pfeiltasten);
-#                     roter Hinweis 'Tipp: Der ausgewählte Arduino blinkt schnell' entfernt. Zeilen mit '# v1.14'
-#   1.13  2026-11-25  Protokoll und Board-Variante wieder aus dem Dialog entfernt: sie stehen jetzt auf der Hauptseite (Optionen, Reiter Lichtmaschine); der Dialog ist nur noch die Auswahlliste
-#   1.12  2026-11-25  (v1.13 entfallen) Board-Variante (Nano alt/neu/Full, Uno) im unteren Bereich des Dialogs (kommt aus dem Reiter Lichtmaschine der Optionen); find_image() auf Modulebene
-#   1.11  2026-11-25  Dialog der Lichtmaschine neu (Zeilen mit '# v1.11'): Liste aller gefundenen Boards gruppiert nach Classic / Pro / Pico mit Typ und Anschluss; das im Blatt
-#                     eingestellte Board steht immer drin (offline, wenn es nicht am USB haengt); 'Unbekannte Ports' (Vorgabe aus) fuegt die Gruppe 'unbekannt' hinzu, beim OK
-#                     wird der Typ abgefragt; Bild rechts folgt der Auswahl.
-#                     Die anderen Dialoge (rechter Arduino, ISP, WLAN) bleiben unveraendert.
-#   1.02  2026-10-15  Web-Ersatz fuer Select_COM_Port_Userform (Original, nicht erfasst)
-#   1.09  2026-11-22  Issue 37: nach dem Wechsel des Boards ueber 'Andere Typen' werden Bild, Beschreibungstext und roter Hinweis des Dialogs neu gesetzt
-#   1.08  2026-11-19  Bilddatei unabhaengig von Gross- und Kleinschreibung suchen (LED_Image heisst LED_image.png: unter Linux und auf dem Pi fehlte das Bild; Issue 27, Juergen)
-#   1.07  2026-11-14  'Andere Typen' anklickbar: Rueckfrage, Typwechsel (zuletzt benutzte Variante), Anschluss waehlen; Abbrechen stellt den alten Typ wieder her
-#   1.06  2026-11-14  Zeile 'Andere Typen: COM3(ESP32), COM5(Pico)' wie in Excel
-#   1.03  2026-10-21  Update_SpinButton: ohne offenen Dialog den Zeitgeber der blinkenden LEDs beenden (stand 10 Minuten lang auf COM6 und blockierte esptool)
-#   1.04  2026-10-26  Unbekannte Ports anzeigen ist unter Linux und macOS nur noch an, wenn kein bekannter Anschluss (zum Beispiel ttyUSB0) gefunden wird
-#   1.05  2026-10-28  neu angeschlossenes Geraet wird gewaehlt (0 = keine Vorgabe, Anschluss am Ende der Liste); Protokollzeile bei Aenderung der Anschlussliste
-#   1.10  2026-11-23  Identify (Juergen Winkler): ESP32/Pico: beim Wechsel des Anschlusses '~MLLIDENT 0' an den alten und '~MLLIDENT 1' an den neuen Anschluss, '~MLLIDENT 0' beim Schliessen
-#                     des Dialogs und wenn kein Anschluss mehr da ist (_old_comport). Zeilen mit '# v1.10'
 # ----------------------------------------------------------------------------------------------
 """Web-Ersatz fuer proggen/Select_COM_Port_Userform.py (Auswahl des Arduino/Pico-Ports).
 
@@ -179,7 +136,6 @@ async def _comport_async(form, spec):
             with ui.row().classes("no-wrap w-full items-start"):
                 with ui.column().classes("grow gap-2"):
                     ui.label(spec["title"]).classes("text-h6")
-                    # ui.label(spec["text"]).style("white-space: pre-line")  # v1.09 (entfallen)
                     text_lbl = ui.label(spec["text"]).style("white-space: pre-line")  # v1.09: Referenz fuer den Boardwechsel
                     status = ui.label("").classes("text-grey-8").style("white-space: pre-line")
                     error = ui.label("").classes("text-red-8 text-bold").style("white-space: pre-line")
@@ -192,10 +148,6 @@ async def _comport_async(form, spec):
                         other_box = ui.row().classes("items-center gap-1 text-caption")  # v1.07: Andere Typen, anklickbar
                         ui.label(spec["hint"]).style("white-space: pre-line")
                 with ui.column().classes("items-end gap-2").style("min-width: 200px"):
-                    # if spec["red_hint"]:  # v1.09 (entfallen)
-                    #     ui.label(spec["red_hint"]).classes("text-red-8").style("white-space: pre-line")  # v1.09 (entfallen)
-                    # if spec["image"]:  # v1.09 (entfallen)
-                    #     ui.image(spec["image"]).classes("w-48")  # v1.09 (entfallen)
                     red_lbl = ui.label(spec["red_hint"] or "").classes("text-red-8").style("white-space: pre-line")  # v1.09: immer anlegen, damit der Boardwechsel sie aendern kann
                     red_lbl.set_visibility(bool(spec["red_hint"]))  # v1.09
                     img = ui.image(spec["image"] or "").classes("w-48")  # v1.09
@@ -280,15 +232,12 @@ async def _comport_async_new(form, spec):  # v1.11
                         ui.label(spec["list_title"]).classes("text-subtitle2")
                         chk = ui.checkbox(spec["unknown_text"], value=False)  # v1.48 (v1.46: in der Firmware-Auswahl aktiv)
                         # chk.set_visibility(bool(form._fw_mode))  # v1.63: nur die Firmware-Auswahl des Pico zeigt unbekannte Anschluesse  # v1.63 (entfallen: das Kontrollkaestchen gilt in allen Auswahlen)
-                    # list_box = ui.column().classes("w-full gap-0 border rounded").style("max-height: 260px; overflow-y: auto")  # v1.16 (entfallen)
                     list_box = ui.column().classes("w-full gap-0 border rounded").style("max-height: 520px; overflow-y: auto")  # v1.16: Liste doppelt so hoch
                     if spec["hint"]:
                         ui.label(spec["hint"]).classes("text-caption").style("white-space: pre-line")
                 with ui.column().classes("items-end gap-2").style("min-width: 200px"):
                     red_lbl = ui.label(spec["red_hint"] or "").classes("text-red-8").style("white-space: pre-line")
                     red_lbl.set_visibility(bool(spec["red_hint"]))
-                    # img = ui.image(spec["image"] or "").classes("w-48")  # v1.55 (entfallen)
-                    # img.set_visibility(bool(spec["image"]))  # v1.55 (entfallen)
                     with ui.element("div").classes("w-48 shrink-0").style("height: 9rem"):  # v1.55: Bildflaeche immer gleich gross; ohne Bild bleibt sie leer
                         img = ui.image(spec["image"] or "").props("fit=contain").classes("w-full h-full")  # v1.55: Bild eingepasst
                         img.set_visibility(bool(spec["image"]))  # v1.55
@@ -358,9 +307,6 @@ async def _comport_async_new(form, spec):  # v1.11
                     return
                 form._sel_dev = dev
                 form._sel_user = True  # v1.49: eigene Wahl des Anwenders
-                # if row and row["typ"] in form._GROUPS and row["typ"] != form._sheet_group():  # v1.52 (entfallen: der Typ wird in den Hardware Optionen gewaehlt, die Liste zeigt nur passende Geraete)
-                #     if form._apply_group(row["typ"]):  # v1.52 (entfallen)
-                #         refresh_view()  # v1.52 (entfallen)
                 refresh_view()  # v1.46: das Bild folgt dem gewaehlten Geraet  # v1.51: auch ausserhalb der Firmware-Auswahl (Bild der Plattform)
                 form._compute_new()                                         # Ident und Blinken folgen sofort der Auswahl
                 render_list()
@@ -410,15 +356,7 @@ async def _comport_async_new(form, spec):  # v1.11
                     return  # v1.47
                 row = form._row(form._sel_dev)
                 if row and row["typ"] == "unbekannt" and not form._fw_mode:  # v1.45: bei der Firmware-Auswahl ist ein unbekanntes Geraet erlaubt (kein Typ, kein Blatt)
-                    # typ = await ask_type(row["dev"])  # v1.52 (entfallen: keine Typabfrage, es gilt der Typ des Blattes)
-                    # if typ is None:  # v1.52 (entfallen)
-                    #     return                                              # Dialog bleibt offen  # v1.52 (entfallen)
-                    # if form._apply_group(typ):  # v1.52 (entfallen)
-                    #     refresh_view()  # v1.52 (entfallen)
-                    # row["typ"] = typ  # v1.52 (entfallen)
                     row["typ"] = form._sheet_group()  # v1.52: ein unbekannter Anschluss gilt als Geraet des eingestellten Typs
-                # elif row and row["typ"] in form._GROUPS and row["typ"] != form._sheet_group():  # v1.52 (entfallen: die Liste enthaelt keine anderen Typen mehr)
-                #     form._apply_group(row["typ"])                           # Vorauswahl einer anderen Gruppe ohne Klick  # v1.52 (entfallen)
                 confirmed_ = False  # v1.63
                 if form._needs_confirm(row):  # v1.54: anderes MobaLedLib Geraet als Lichtmaschine: Sicherheitsabfrage, Nein laesst den Dialog offen
                     if not await confirm_other(row):  # v1.54
@@ -576,17 +514,10 @@ def make_class(Base):
             else:  # v1.09
                 picture = "LED_Image"  # v1.09
                 M08.SetArduName("LED")  # v1.09
-            # text = M09.Get_Language_Str("Es wird der COM Port überprüft bzw. ausgewählt, an den der #1# angeschlossen ist.").replace("#1#", M08.GetArduName())  # v1.09  # v1.14 (entfallen)
-            # text = M09.Get_Language_Str("Es wird der COM Port überprüft bzw. ausgewählt, an dem die Lichtmaschine angeschlossen ist.")  # v1.14: Lichtmaschine statt 'LED Arduino'  # v1.16 (entfallen)
             text = ""  # v1.16: der einleitende Satz wird nicht mehr angezeigt
             red_hint = ""  # v1.09
             if is_arduino:  # v1.09
-                # text = text + vbCr + vbCr + M09.Get_Language_Str("OK, wenn die LEDs am richtigen Arduino schnell blinken.")  # v1.09  # v1.15 (entfallen)
-                # text = text + vbCr + vbCr + M09.Get_Language_Str("OK, wenn die LEDs am richtigen Gerät schnell blinken.")  # v1.09  # v1.15: Gerät statt Arduino  # v1.16 (entfallen)
-                # text = M09.Get_Language_Str("OK, wenn die LEDs am richtigen Gerät schnell blinken.")  # v1.09  # v1.15  # v1.16: ohne den einleitenden Satz  # v1.35 (entfallen)
                 text = ""  # v1.35: kein Hinweistext mehr ueber der Geraeteliste
-                # red_hint = M09.Get_Language_Str("Tipp: Der ausgewählte Arduino blinkt schnell")  # v1.09  # v1.14 (entfallen: Hinweis ganz entfernt)
-            # return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev) or self._find_image(picture)}  # v1.09  # v1.51: Bild der Plattform des gewaehlten Geraets, wenn vorhanden  # v1.55 (entfallen)
             if picture == "PICOWL_Image":  # v1.55: Pico mit WLAN (alter Dialog): wie bisher
                 return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev) or self._find_image(picture)}  # v1.09  # v1.51
             row_ = self._row(self._sel_dev) if self._sel_dev else None  # v1.55
@@ -774,7 +705,6 @@ def make_class(Base):
         def _is_selectable(self, r):  # v1.45: Servo-Module (andere MobaLedLib Geraete) sind als Lichtmaschine nicht waehlbar, als Ziel der Firmware-Installation schon
             if not r.get("sel", True):  # v1.63: gesperrt laut Regel der Geraeteauswahl
                 return False  # v1.63
-            # return self._fw_mode or r["typ"] != "Servo"  # v1.54 (entfallen)
             if not self._fw_mode and str(getattr(self, "_port_chips", {}).get(r["dev"], "")) == "ESP32S3_USB":  # v1.59: ESP32-S3 am USB-Stecker ist gesperrt (der Treiber verliert Daten), der UART-Stecker gilt
                 return False  # v1.59
             # return self._fw_mode or r["typ"] != "Servo" or self._sheet_group() == "Pico"  # v1.54: bei der Lichtmaschine Pico waehlbar (OK fragt nach, needs_confirm)  # v1.63 (entfallen)
@@ -839,9 +769,6 @@ def make_class(Base):
         def _classify_group(self, comport):  # v1.11
             t = M07.Classify_Port(comport)
             if not t:
-                # d = str(getattr(comport, "description", "") or "")  # v1.52 (entfallen)
-                # if "USB Serial Port" in d or "tty" in d:                    # wie die Nano-Erkennung im Excel-Programm  # v1.52 (entfallen)
-                #     t = "Nano"  # v1.52 (entfallen)
                 from headless import headless_usb_detect as UD  # v1.52: schwache Regeln aus detectionRules (USB Serial Port, tty: wie die Nano-Erkennung im Excel-Programm)
                 t = UD.legacy_type(UD.platform_for_port(comport, weak=True))  # v1.52
             return {"Nano": "Classic", "ESP32": "Pro", "Pico": "Pico", "Servo": "Servo"}.get(t, "unbekannt")  # v1.19
@@ -860,12 +787,10 @@ def make_class(Base):
                     usb = ("%04X:%04X" % (cp.vid, cp.pid)) if cp.vid is not None and cp.pid is not None else ""  # v1.20: USB-ID wie VID:PID
                     grp = self._classify_group(cp)
                     pico_usb = "PICO" in UD.platforms_for_port(cp)  # v1.52: Pico-Geraet nach den Regeln detectionRules (vorher fest: USB-Hersteller 2E8A)
-                    # if self._fw_mode and not (grp in ("Pico", "Servo", "unbekannt") or cp.vid == 0x2E8A):  # v1.45: Firmware-Auswahl: Pico-Geraete, andere MobaLedLib Geraete und (mit dem Kontrollkaestchen) unbekannte Anschluesse; kein Nano, kein ESP32  # v1.46  # v1.52 (entfallen)
                     # if self._fw_mode and not (grp in ("Pico", "Servo", "unbekannt") or pico_usb):  # v1.45  # v1.46  # v1.52  # v1.63 (entfallen: die Regel der Geraeteauswahl entscheidet)
                     #     continue  # v1.45  # v1.63 (entfallen)
                     desc = str(cp.description or "").strip()
                     sn = str(getattr(cp, "serial_number", "") or "").strip()  # v1.44: Pico: Seriennummer hinter der Bezeichnung
-                    # if (grp in ("Pico", "Servo") or cp.vid == 0x2E8A) and sn and sn not in desc:  # v1.44: jedes Pico-Geraet (USB-Hersteller 2E8A), auch Servo/Sound/2x3  # v1.52 (entfallen)
                     if (grp in ("Pico", "Servo") or pico_usb) and sn and sn not in desc:  # v1.44: jedes Pico-Geraet, auch Servo/Sound/2x3  # v1.52
                         desc = "%s %s" % (desc, sn)
                     res.append((grp, str(cp.device), desc, usb))
@@ -921,7 +846,6 @@ def make_class(Base):
                     # typ = sheet                                             # der im Blatt eingetragene Anschluss gilt als Board des Blattes  # v1.63 (entfallen)
                 # if typ == "unbekannt" and not self._show_unknown:  # v1.63 (entfallen)
                     # continue  # v1.63 (entfallen)
-                # if not self._fw_mode and typ != "unbekannt" and typ != sheet:  # v1.52: nur Geraete des eingestellten Haupttyps (keine Gruppen anderer Typen, keine anderen MobaLedLib Geraete)  # v1.53 (entfallen)
                 # if not self._fw_mode and typ != "unbekannt" and typ != sheet and not (typ == "Servo" and sheet == "Pico"):  # v1.52  # v1.53  # v1.61 (entfallen)
                 #     continue  # v1.52  # v1.61 (entfallen)
                 # v1.61: Der Typ des Blatts zuerst. Geräte anderer Typen erscheinen nur mit 'Unbekannte Ports anzeigen' (bei OK fragt _is_other_type den Typ)
@@ -980,7 +904,6 @@ def make_class(Base):
             selectable = [r["dev"] for r in rows if self._is_selectable(r)]  # v1.45
             sel = self._sel_dev
             if sel not in selectable:
-                # new = [d for d in selectable if self._prev_devs is not None and d not in self._prev_devs and not self._row_offline(rows, d)]  # v1.54 (entfallen)
                 auto = [r["dev"] for r in rows if self._is_selectable(r) and not self._not_auto(r)]  # v1.54: andere MobaLedLib Geraete nie von selbst waehlen  # v1.61: auch Geraete anderer Typen nicht
                 new = [d for d in auto if self._prev_devs is not None and d not in self._prev_devs and not self._row_offline(rows, d)]  # v1.54
                 if new:
@@ -988,7 +911,6 @@ def make_class(Base):
                 elif stored in [r["dev"] for r in online]:               # v1.38: der gespeicherte Anschluss nur, wenn er auch angeschlossen ist
                     sel = stored
                 else:
-                    # pref = [r for r in online if r["typ"] == sheet] or online  # v1.54 (entfallen)
                     pref = [r for r in online if r["typ"] == sheet] or [r for r in online if not self._not_auto(r)]  # v1.54: ein anderes MobaLedLib Geraet nur durch Klick  # v1.61: Geraete anderer Typen auch nur durch Klick
                     sel = pref[0]["dev"] if pref else (stored if stored in selectable else None)   # v1.38: nur ohne angeschlossenes Geraet bleibt der gespeicherte (offline) gewaehlt
             if self._fw_mode and self._fw_platform and not self._sel_user:  # v1.49: ein Geraet derselben Plattform wie die Firmware bevorzugen (die Abfrage liefert die Plattform erst nach und nach)
@@ -1332,7 +1254,6 @@ def make_class(Base):
                 return [], "", ""
             spin = self._sel_index
             spin_max = len(LocalComPorts) - 1
-            # if DefaultPort != " ":  # v1.05 (entfallen)
             if DefaultPort not in (" ", 0, "", None):                       # 0 heisst 'keine Vorgabe' (so ruft der Zeitgeber der blinkenden LEDs auf): sonst wurde ein neu angeschlossenes Geraet nie gewaehlt  # v1.05
                 for i in range(len(LocalComPorts)):
                     if DefaultPort == LocalComPorts[i]:
@@ -1449,7 +1370,6 @@ def make_class(Base):
                     ui_["status"].set_visibility(False)
                 else:
                     ui_["status"].set_text(str(Msg))
-                    # ui_["status"].set_visibility(True)  # v1.17 (entfallen)
                     ui_["status"].set_visibility(not getattr(self, "_new_layout", False))  # v1.17: Geraeteauswahl: Name des Anschlusses steht schon in der Liste, keine Statuszeile darueber
                     ui_["error"].set_visibility(False)
             ui_["loop"].call_soon_threadsafe(apply)
@@ -1511,7 +1431,6 @@ def make_class(Base):
                            "separated by ';'" + vbCr + "Wrong: '" + Buttons + "'", vbCritical, "Internal Error")
                 M30.EndProg()
             windows = P01.checkplatform("Windows") is True
-            # self._show_unknown = not windows  # v1.04 (entfallen)
             self._show_unknown = self._initial_show_unknown(windows)  # v1.04
             hints = info["hints"]
             hint = ""
@@ -1521,9 +1440,6 @@ def make_class(Base):
                     hint = hints[2]
                 hint = M09.Get_Language_Str(hint)
             image = ""
-            # img_file = os.path.join(here, "images", Picture + ".png")  # v1.08 (entfallen)
-            # if os.path.exists(img_file):  # v1.08 (entfallen)
-            #     image = "/mll_images/" + Picture + ".png"  # v1.08 (entfallen)
             try:  # v1.08: Dateiname ohne Beachtung der Gross-/Kleinschreibung (LED_Image -> LED_image.png), sonst fehlt das Bild unter Linux
                 wanted = (Picture + ".png").lower()  # v1.08
                 found = next((f for f in os.listdir(os.path.join(here, "images")) if f.lower() == wanted), None)  # v1.08
@@ -1547,7 +1463,6 @@ def make_class(Base):
                 self._remember_variant(self._orig_buildopt)
             self._new_layout = bool(Show_ComPort and not wlan_device and Picture in ("LED_Image", "ESP32_Image", "PICO_Image"))  # v1.11
             if self._new_layout:  # v1.11: neuer Dialog der Lichtmaschine
-                # self._show_unknown = bool(self._fw_mode)  # v1.46 (entfallen v1.48: auch in der Firmware-Auswahl zunaechst aus)
                 self._show_unknown = False  # v1.48
                 self._rows, self._sel_dev, self._prev_devs = [], None, None
                 import proggen.M07_COM_Port_New as _M07B  # v1.39
@@ -1565,11 +1480,8 @@ def make_class(Base):
                 # v1.55: kein Rueckfall auf das Bild des Aufrufers (Picture, bei Uno das Bild der Classic): ohne Bild der Lichtmaschine bleibt die Flaeche leer
                 spec = {"title": Title, "text": view["text"], "red_hint": view["red_hint"], "image": view["image"], "hint": hint, "buttons": buttons,
                         "list_title": tr("Gefundene Geräte"), "unknown_text": tr(info["unknown"] or "Unbekante Ports anzeigen"),  # v1.14: Geräte statt Boards
-                        # "none_text": tr("Kein Board gefunden. Bitte das Board per USB anschließen."),  # v1.15 (entfallen)
                         "none_text": tr("Kein Gerät gefunden. Bitte das Gerät per USB anschließen."),  # v1.15: Gerät statt Board
                         "col_type": tr("Typ"), "col_port": tr("Port"), "col_usb": tr("USB-ID"), "col_version": tr("Version"), "col_name": tr("USB Kennung"), "offline_text": tr("offline"),
-                        # "groups": {"Classic": "Classic (Nano / Uno)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte") if self._fw_mode else tr("Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar"),"unbekannt": tr("Unbekannt")},  # v1.45  # v1.52 (entfallen)
-                        # "groups": {"Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte") if self._fw_mode else tr("Andere MobaLedLib Geräte - nicht als Lichtmaschine wählbar"),"unbekannt": tr("Unbekannt")},  # v1.45  # v1.52: Uno ist ein eigener Haupttyp  # v1.54 (entfallen)
                         "groups": {**self._key_groups(), "Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
                         "confirm_title": _wtr("Anderes MobaLedLib Gerät verwenden?"),  # v1.54
                         # "confirm_text": ...  # v1.54  # v1.63  # v1.63 (entfallen: ein Text fuer jedes gesuchte Geraet)

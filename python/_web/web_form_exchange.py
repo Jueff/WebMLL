@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-10) - web_form_exchange.py
+# Datei-Version: 1.08 (2026-12-24) - web_form_exchange.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_exchange.py
 # Path:           _web/web_form_exchange.py
-# Version:        1.07
-# Last Update:    2026-12-10
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07 2026-12-10 moosbewohner: Nach OK oder Abbrechen in die aufrufende Timeline-Ansicht zurückkehren; fehlende Zieladresse vor direktem Upload nur bei eingangsgesteuerten Abläufen mit Steuerungsabfrage und vorhandener Typauswahl ergänzen; automatische Abläufe freigeben.
 #   1.06 2026-12-06 moosbewohner: Direktübertragung nach Timeline-Export über die gemeinsame Setup-Funktion mit WLAN/USB-Auswahl.
 #   1.05  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -130,7 +131,6 @@ def _clean(text: str) -> str:
 class ExchangeBanner:
     """Hinweisband ueber der Tabelle des Programm Generators; erscheint, wenn der Patterngenerator eine Zeile braucht"""
 
-#     def __init__(self, ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):  # v1.06 (entfallen)
     def __init__(self, ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=None):  # v1.06
         self.transfer_setup=transfer_setup  # v1.06
         self.show_tab = show_tab                         # (name) -> Reiter umschalten ("pg" oder "patt")
@@ -143,7 +143,6 @@ class ExchangeBanner:
             self.title = ui.label("").style("color: #c62828; font-weight: 600")
             self.text = ui.label("").style("white-space: pre-line")
             with ui.row().classes("items-center gap-4"):
-                # self.chk_arduino = ui.checkbox("gleich zum Arduino schicken")  # v1.04 (entfallen)
                 self.chk_arduino = ui.checkbox(tr("gleich zur LichtMaschine schicken"))  # v1.04: Lichtmaschine statt Arduino, uebersetzt  # v5.74
                 self.chk_back = ui.checkbox("Anschließend zurück zum Timeline Editor", value=True)  # v1.02
                 ui.button("OK", on_click=self.on_ok).props("dense no-caps color=primary").classes("px-4")
@@ -240,7 +239,6 @@ class ExchangeBanner:
         exported=False  # v1.06
         target=None  # v1.07
         if form.kind == "dest":
-#             form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value)  # v1.06 (entfallen)
             form.SendToArduino_CheckBox.Value = bool(self.chk_arduino.value) and not send_after_export  # v1.06
             form.GoBack_CheckBox.Value = bool(self.chk_back.value)
         prev_this = getattr(X02, "ThisWorkbook", None)
@@ -266,7 +264,6 @@ class ExchangeBanner:
             await self.run_in_worker(work)
         except Exception as ex:                          # noqa: BLE001
             logger.exception("Zeilenauswahl: OK fehlgeschlagen")
-            # ui.notify(f"Fehler: {ex}", type="negative")  # v1.01 (entfallen)
             ui.notify(tr('Fehler: {ex}', ex=ex), type="negative")  # v1.01
             return  # v1.06
         self.refresh_pg()
@@ -297,8 +294,6 @@ class ExchangeBanner:
         self.show_tab(getattr(form,"web_return_tab","patt"))  # v1.07
 
 
-# def build_banner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook):  # v1.06 (entfallen)
 def build_banner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=None):  # v1.06
     """Im Behaelter des Programm Generators aufrufen (legt das Hinweisband an und meldet es am Controller an)"""
-#     return ExchangeBanner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook)  # v1.06 (entfallen)
     return ExchangeBanner(ctrl, show_tab, run_in_worker, refresh_pg, get_workbook, transfer_setup=transfer_setup)  # v1.06

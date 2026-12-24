@@ -1,12 +1,13 @@
-# Datei-Version: 1.37 (2026-12-23) - M07_COM_Port_New.py
+# Datei-Version: 1.38 (2026-12-24) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.37
-# Last Update:    2026-12-23
+# Version:        1.38
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
 #                     neu und antwortet erst nach dem Bootloader: dort wieder 1,5 s (_Nano_Timeout). Set_Foreign_Confirmed merkt sich das Board des Blatts: die Bestaetigung gilt nicht mehr,
 #                     wenn das Blatt danach auf ein anderes Board umgestellt wird. Zeilen mit '# v1.37'
@@ -24,18 +25,6 @@
 #   1.25  2026-11-26  Eine Verbindung pro Geraet: _SERIAL_LOCK ist die gemeinsame Sperre web_serial.PORT_ACCESS_LOCK (auch Verbinden und Erkennung); die Abfragen pruefen NACH dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal oeffnen, kein falsches 'blockiert'); _Main_Connection nur bei fertigem Handshake. Zeilen mit '# v1.25'
 #   1.1.24  2026-11-26  Query_Nano_Bootloader legt das Ergebnis in M07.BOOTLOADER_CACHE ab. Zeilen mit '# v1.24'
 #   1.23  2026-11-26  Query_Nano_Bootloader(): Bootloader des Nano ermitteln (alt/neu/Full) fuer die Geraeteauswahl. Zeilen mit '# v1.23'
-#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
-#   1.01  2026-10-28  Hinweis 'PICO im Bootmodus gefunden' funktioniert: Test_IsPicoInBootMode war ein leerer Rumpf, AskBootPico wurde nie auf True gesetzt
-#   1.02  2026-10-28  M12 im Aufruf importieren (nicht am Anfang des Moduls)
-#   1.03  2026-10-28  Zeitgeber der blinkenden LEDs: Pico/ESP32 unter Linux und macOS nicht jede Sekunde oeffnen; Pruefung des Bootmodus darf den Zeitgeber nicht beenden
-#   1.04  2026-11-11  Das Auswahlfenster der Anschluesse nennt den Arduino 'LED Arduino' (vorher 'LED Arduino Arduino': SetArduName haengt 'Arduino' selbst an)
-#   1.05  2026-11-23  Identify (Juergen Winkler): ESP32/Pico (LED-Zentrale, ohne WLAN): die LEDs auf der Hauptplatine der gewaehlten Zentrale blinken (Firmware MLLIdentify.h). Der Zeitgeber
-#                     des Dialogs schickt jede Sekunde '~MLLIDENT 1' (Anschluss kurz oeffnen, senden, schliessen; kein DetectArduino), Ident_Stop() schickt nach dem Dialog '~MLLIDENT 0'. Neuer
-#                     Parameter MainBoard, Hinweistext fuer ESP32/Pico. Zeilen mit '# v1.05'
-#   1.06  2026-11-25  Texte: Fenstertitel 'Geräteauswahl' (statt 'Auswahl des COM Ports'), 'Bitte Gerät an einen USB Anschluss ... anschließen' (statt 'LED Arduino');
-#                     roter Hinweis 'Tipp: Der ausgewählte Arduino blinkt schnell' entfernt. Zeilen mit '# v1.06'
-#   1.07  2026-11-25  Weitere Texte: 'OK, wenn die LEDs am richtigen Gerät schnell blinken.', 'Achtung: Das Gerät wird von einem anderen Programm benutzt.' (jede Zeile
-#                     einzeln uebersetzt). Zeilen mit '# v1.07'
 #   1.08  2026-11-25  Query_Device_Info(): ESP32/Pico mit '~MLLCFG INFO' nach der Firmware fragen (Antwort: proto, sig, valid, free). Kurz oeffnen wie _Ident_Send_Cmd,
 #                     Aufruf im Hintergrund durch web_form_comport (Geraeteliste). Zeilen mit '# v1.08'
 #   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
@@ -340,7 +329,6 @@ def _Release_Main_Connection(Port):  # v1.10
         logging.getLogger(__name__).debug("Verbindung des Hauptprogramms nicht getrennt", exc_info=True)
 
 
-# _SERIAL_LOCK = threading.Lock()   # v1.11: ein Zugriff auf einen Anschluss gleichzeitig (MLLIDENT-Thread und Abfrage von Typ und Version)  # v1.25 (entfallen: gemeinsame Sperre mit web_serial)
 try:  # v1.25: dieselbe Sperre wie beim Verbinden des Hauptprogramms (web_serial._open_and_handshake) und der Erkennung (M07.DetectArduino): ein Zugriff auf Anschluesse gleichzeitig
     from _web.web_serial import PORT_ACCESS_LOCK as _SERIAL_LOCK  # v1.25
 except Exception:                                                  # noqa: BLE001  # v1.25
@@ -838,7 +826,6 @@ def __Blink_Arduino_LED():
         # Rescan COM Ports
         if not M07.CheckCOMPort.startswith("IP:"):
             if M07.CheckCOMPort != "999":
-                # __CheckCOMPort_Res, DeviceSignatur = M07.DetectArduino(M07.CheckCOMPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur, 1, PrintDebug= __PRINT_DEBUG)  # v1.03 (entfallen)
                 # v1.05: ESP32/Pico (LED-Zentrale): MLLIDENT statt DetectArduino.
                 # Fuer Pico/ESP (Zentrale): MLLIDENT KeepAlive ueber Polling senden (Ident_Send_Keepalive),  # v1.05
                 # KEIN DetectArduino (Port-Konflikt vermeiden).  # v1.05
@@ -870,10 +857,8 @@ def __Blink_Arduino_LED():
                         F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str('Kein PICO WL (mDNS Gerät) erkannt.' + vbCr + 'Bitte PICO WL einschalten'))
 
                     else:
-                        # F00.Select_COM_Port_UserForm.Show_Status(True, Replace(M09.Get_Language_Str("Kein COM Port erkannt." + vbCr + "Bitte #1 an einen USB Anschluss des Computers anschließen"), "#1", M08.GetArduName()))  # v1.06 (entfallen)
                         F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Kein COM Port erkannt.", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Bitte Gerät an einen USB Anschluss des Computers anschließen", False, M09.xlWhole))  # v1.06: Gerät statt 'LED Arduino'
                 else:
-                    # F00.Select_COM_Port_UserForm.Show_Status(True, Replace(M09.Get_Language_Str("Achtung: Der #1 wird von einem anderen Programm benutzt." + vbCr + "(Serieller Monitor?)" + vbCr + "Das Programm muss geschlossen werden! "), "#1", M08.GetArduName()))  # v1.07 (entfallen)
                     F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Achtung: Das Gerät wird von einem anderen Programm benutzt.", False, M09.xlWhole) + vbCr  # v1.07: Gerät statt 'LED Arduino'
                                                              + M09.Get_Language_Str("(Serieller Monitor?)", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Das Programm muss geschlossen werden!", False, M09.xlWhole))  # v1.07
             else:
@@ -881,7 +866,6 @@ def __Blink_Arduino_LED():
         else:
             Ident_Send_Keepalive(None)  # v1.05
             F00.Select_COM_Port_UserForm.Show_Status(False, M07.CheckCOMPort_Txt)
-        # Test_IsPicoInBootMode()  # v1.03 (entfallen)
         try:                                                               # eine Ausnahme darf den Zeitgeber nicht beenden: er aktualisiert auch die Liste der Anschluesse  # v1.03
             Test_IsPicoInBootMode()  # v1.03
         except Exception:                                              # noqa: BLE001  # v1.03
@@ -908,9 +892,7 @@ def __Blink_Arduino_LED():
         Debug.Print("Blink_LED end")
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort_IO - ByRef 
-# def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArduino, Buttons, ComPort_IO):  # v1.05 (entfallen)
 def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArduino, Buttons, ComPort_IO, MainBoard=False):  # v1.05: MainBoard: der Dialog gehoert zur LED-Zentrale (ESP32/Pico: Erkennen per MLLIdentify)
-    # global __CheckCOMPort_Res, PicoWL  # v1.03 (entfallen)
     global __CheckCOMPort_Res, PicoWL, _Dialog_for_Arduino  # v1.03
     fn_return_value = None
     Res = Long()
@@ -940,7 +922,6 @@ def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArdui
     #  >0: Selected COM Port
     # The variable "CheckCOMPort_Res" is >= 0 if the Port is available
     if IsArduino:
-        # hint = M09.Get_Language_Str(( 'Tipp: Der ausgewählte Arduino blinkt schnell' )) #VBA Error?  # v1.06 (entfallen: Hinweis ganz entfernt)
         hint = ''  # v1.06
         PicoWL = False
     else:
@@ -1002,7 +983,6 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
             IsArduino = False
         else:
             Picture = 'LED_Image'
-            # M08.SetArduName('LED Arduino')  # v1.04 (entfallen: ergab 'LED Arduino Arduino')
             M08.SetArduName('LED')  # v1.04
     elif (ComPortColumn == M25.COMPrtR_COL):
         Picture = 'DCC_image'
@@ -1017,13 +997,10 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
     Text = Replace(M09.Get_Language_Str("Es wird der COM Port überprüft " + "bzw. ausgewählt, an den der #1# angeschlossen ist."), "#1#", M08.GetArduName())
                
     if IsArduino:
-        # Text = Text + vbCr + vbCr + M09. Get_Language_Str("OK, wenn die LEDs am richtigen Arduino schnell blinken.")  # v1.07 (entfallen)
         Text = Text + vbCr + vbCr + M09.Get_Language_Str("OK, wenn die LEDs am richtigen Gerät schnell blinken.", False, M09.xlWhole)  # v1.07: Gerät statt Arduino
     elif Picture in ('ESP32_Image', 'PICO_Image'):  # v1.05
         Text = Text + vbCr + vbCr + Replace(M09.Get_Language_Str("OK, wenn die LEDs auf der Hauptplatine des richtigen #1# schnell blinken."), "#1#", M08.GetArduName())  # v1.05
       
-    # Res, ComPort = Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), M09.Get_Language_Str("Auswahl des COM Ports"), Text, Picture, IsArduino, M09.Get_Language_Str(' ; A Abbruch; O Ok'), ComPort)  # v1.05 (entfallen)
-    # Res, ComPort = Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), M09.Get_Language_Str("Auswahl des COM Ports"), Text, Picture, IsArduino, M09.Get_Language_Str(' ; A Abbruch; O Ok'), ComPort, MainBoard=(ComPortColumn == M25.COMPort_COL))  # v1.05  # v1.06 (entfallen)
     Res, ComPort = Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), M09.Get_Language_Str("Geräteauswahl", False, M09.xlWhole), Text, Picture, IsArduino, M09.Get_Language_Str(' ; A Abbruch; O Ok'), ComPort, MainBoard=(ComPortColumn == M25.COMPort_COL))  # v1.05  # v1.06: Titel Geräteauswahl
     fn_return_value = ( Res == 3 )
     return fn_return_value, ComPort
@@ -1087,7 +1064,6 @@ def Test_IsPicoInBootMode():                                                    
     import proggen.M12_Copy_Prog as M12                                              # hier, nicht oben: sonst ein Kreis der Importe  # v1.02
     if not M08.AskBootPico:
         return
-# def test_is_pico_in_boot_mode():  # v1.01 (entfallen)
     drive_letters, drive_names, cnt = M30.enum_disk_drives(False)  # v1.01
     for i in range(cnt):  # v1.01
         message = M09.Get_Language_Str("PICO im Bootmodus gefunden\nSoll der PICO mit einer Start-Firmware initialisiert werden?")  # v1.01

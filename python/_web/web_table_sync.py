@@ -1,11 +1,12 @@
-# Datei-Version: 1.12 (2026-12-11) - web_table_sync.py
+# Datei-Version: 1.13 (2026-12-24) - web_table_sync.py
 # Name: web_table_sync.py
 # Path: _web/web_table_sync.py
-# Version: 1.12
-# Last Update: 2026-12-11
+# Version: 1.13
+# Last Update: 2026-12-24
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10 2026-11-26 Mindestlaenge des Verbindungscodes sechs statt zwoelf Zeichen; bestehende Codes unveraendert.
 #   1.11  2026-11-27  Version 5.55: LED-Kanal fuer eingefuegte Zeilen heisst LM-Ausgang
 #   1.12  2026-12-11  Version 6.21: Einstellungen nicht speicherbar (Datenordner nicht beschreibbar): Warnung im Protokoll statt Absturz beim Start
@@ -125,12 +126,6 @@ def install(app, ctrl, workbook, version):  # v1.06
             refresh()  # v1.06
 
     async def start_refresh():  # v1.06
-        # v1.05 (entfallen) if settings.get("enabled"):
-        # v1.05 (entfallen) try:
-        # v1.05 (entfallen) state["share"] = await run.io_bound(sync.Share, settings["name"], settings["code"], package())
-        # v1.05 (entfallen) except Exception:
-        # v1.05 (entfallen) import logging
-        # v1.05 (entfallen) logging.getLogger(__name__).exception("Tabellenfreigabe beim Start")
         asyncio.create_task(refresh_loop())  # v1.06
 
     app.on_startup(start_refresh)  # v1.06
@@ -189,7 +184,6 @@ def install(app, ctrl, workbook, version):  # v1.06
             with ui.row().classes("w-full items-center justify-between no-wrap mll-sync-heading"):  # v1.06
                 with ui.row().classes("items-center gap-3 no-wrap"):  # v1.06
                     ui.icon("sync", size="26px").classes("text-primary")  # v1.06
-                    # ui.label(tr("Tabellenabgleich – Testkopie")).classes("text-h6")  # v1.03 (entfallen)
                     ui.label(tr("Datenübertragung")).classes("text-h6")  # v1.03
                 ui.button(icon="close", on_click=dialog.close).props("flat round dense").tooltip(tr("Schließen"))  # v1.06
             with ui.tabs().classes("w-full mll-sync-tabs") as tabs:  # v1.06
@@ -209,8 +203,6 @@ def install(app, ctrl, workbook, version):  # v1.06
                         try:  # v1.06
                             if not selected.value:  # v1.06
                                 raise ValueError(tr("Bitte Tabellen auswählen."))  # v1.06
-                            # if len(code.value or "") < 12:  # v1.10 (entfallen)
-                            #     raise ValueError(tr("Der Verbindungscode muss mindestens 12 Zeichen haben."))  # v1.10 (entfallen)
                             if len(code.value or "") < 6:  # v1.10
                                 raise ValueError(tr("Der Verbindungscode muss mindestens 6 Zeichen haben."))  # v1.10
                             settings.update(name=source_name.value.strip() or socket.gethostname(), code=code.value, selected=list(selected.value))  # v1.06
@@ -257,7 +249,6 @@ def install(app, ctrl, workbook, version):  # v1.06
                         ui.button(tr("Firewall einrichten"), on_click=firewall).props("flat dense")  # v1.06
                         ui.label(tr("Im Heimnetz: TCP 45875 und UDP 45874 nur im privaten Netzwerk freigeben.")).classes("text-caption")  # v1.06
                 with ui.tab_panel(receive_tab).classes("mll-sync-pane"):  # v1.06
-                    # address = ui.input(tr("Quelladresse"), value=settings.get("source", ""), placeholder="http://192.168.10.20:45875").props("outlined dense").classes("w-full")  # v1.09 (entfallen)
                     source_host, source_port, source_scheme = split_source_address(settings.get("source", ""))  # v1.09
                     with ui.row().classes("w-full flex-nowrap items-start gap-2"):  # v1.09
                         address = ui.input(tr("Quelladresse"), value=source_host, placeholder="192.168.10.20").props("outlined dense").classes("grow min-w-0")  # v1.09
@@ -275,10 +266,8 @@ def install(app, ctrl, workbook, version):  # v1.06
                                     def choose(item=item):  # v1.06
                                         nonlocal source_scheme  # v1.09
                                         selected_host, selected_port, source_scheme = split_source_address(item["address"])  # v1.09
-                                        # address.value = item["address"]  # v1.09 (entfallen)
                                         address.value = selected_host  # v1.09
                                         port.value = selected_port  # v1.09
-                                    # ui.button(item["name"] + " · " + item["address"], on_click=choose).props("outline")  # v1.09 (entfallen)
                                     ui.button(item["name"] + " · " + item["address"].split("://", 1)[-1], on_click=choose).props("outline")  # v1.09
                             status.set_text(tr("Gefundene Quellen: {count}", count=len(found)))  # v1.06
                         except Exception as error:  # v1.06
@@ -287,13 +276,11 @@ def install(app, ctrl, workbook, version):  # v1.06
                     async def preview():  # v1.06
                         status.set_text(tr("Verbindung wird geprüft …"))  # v1.06
                         try:  # v1.06
-                            # raw = await run.io_bound(sync.fetch, address.value, source_code.value)  # v1.09 (entfallen)
                             endpoint = source_address(address.value, port.value, source_scheme)  # v1.09
                             raw = await run.io_bound(sync.fetch, endpoint, source_code.value)  # v1.09
                             incoming = sync.validate(raw)  # v1.06
                             current = capture()  # v1.06
                             sync.merge(current, raw, local_columns=local_columns())  # v1.06
-                            # settings.update(source=address.value.strip(), source_code=source_code.value)  # v1.09 (entfallen)
                             settings.update(source=endpoint, source_code=source_code.value)  # v1.09
                             sync.save_settings(folder, settings)  # v1.06
                             names = list(incoming["sheets"])  # v1.06
@@ -333,7 +320,6 @@ def install(app, ctrl, workbook, version):  # v1.06
                                         accepted.value = False  # v1.06
 
                                     def selection():  # v1.06
-                                        # return dict(source_name=source_sheet.value, rows=source_rows.value, target_name=target_sheet.value, where=position.value, target_row=target_row.value)  # v1.06 (entfallen v1.07)
                                         import proggen.M25_Columns as columns  # v1.07
                                         target = next(sheet for sheet in workbook().sheets if sheet.Name == target_sheet.value)  # v1.07
                                         try:  # v1.07
@@ -387,7 +373,6 @@ def install(app, ctrl, workbook, version):  # v1.06
                                             apply(raw)  # v1.06
                                             ui.notify(tr("Tabellen übernommen. Das letzte Backup wurde erneuert."), type="positive")  # v1.06
                                         dialog.close()  # v1.06
-                                        # status.set_text(tr("Bitte die Programmseite neu laden."))  # v1.08 (entfallen)
                                         if on_changed is not None:  # v1.08
                                             on_changed()  # v1.08
                                         status.set_text(tr("Zeilen eingefügt und neu berechnet.") if mode.value == "insert" else tr("Tabellen übernommen. Das letzte Backup wurde erneuert."))  # v1.08

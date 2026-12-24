@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-01) - headless_git.py
+# Datei-Version: 1.02 (2026-12-24) - headless_git.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_git.py
 # Path:           headless/headless_git.py
-# Version:        1.01
-# Last Update:    2026-11-01
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-11-01  Neu: Git-Client finden und installieren unter Windows (winget, sonst das Installationsprogramm von Git for Windows mit Erlaubnis-Abfrage) und macOS
 #                     (Homebrew, sonst die Kommandozeilen-Entwicklerwerkzeuge von Apple); Linux bleibt in M08_ARDUINO (install_git.sh)
 #   1.01  2026-11-01  ensure_on_path benutzt die Pfadregeln des Zielsystems (ntpath unter Windows, posixpath sonst)
@@ -131,7 +132,6 @@ def ensure_on_path(git_path, env=None, platform=None):
     platform = platform or sys.platform
     windows = platform.startswith("win")
     sep = ";" if windows else ":"
-    # folder = os.path.dirname(str(git_path))  # v1.01 (entfallen)
     folder = (ntpath if windows else posixpath).dirname(str(git_path))                  # Pfadregeln des Zielsystems (auch beim Pruefen auf einem anderen System)  # v1.01
     if not folder:
         return False

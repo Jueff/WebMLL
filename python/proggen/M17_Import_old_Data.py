@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-02) - M17_Import_old_Data.py
+# Datei-Version: 1.07 (2026-12-24) - M17_Import_old_Data.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M17_Import_old_Data.py
 # Path:           proggen/M17_Import_old_Data.py
-# Version:        1.06
-# Last Update:    2026-12-02
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-02  Schneller: beim Anlegen einer neuen Seite liest Studio die Vorlage aus csv/Prog_Generator_MobaLedLib.xlsm; dafuer wird jetzt der Zwischenspeicher mit dieser Mappe benutzt (vorher ersetzte jede neue Seite den Zwischenspeicher, und die Excel-Datei wurde fuer jede Seite zweimal neu gelesen). Zeilen mit # v1.06
 #   1.05  2026-12-02  Import_Data_Sheets_from_Excel_File: Rueckruf progress(Nr, Anzahl, Name) vor jeder Seite (Fortschrittsanzeige). Zeilen mit # v1.05
 #   1.04  2026-12-02  Neu: Import_Data_Sheets_from_Excel_File (Importieren v. altem Prog. im Web, Issue 107): alle Daten-Tabellenblaetter (DCC, Selectrix, CAN, LNet und Kopien) einer Prog_Generator-Datei (.xlsm) werden komplett uebernommen (openpyxl, wie beim ersten Anlegen der Seiten); Config, Languages usw. nicht
@@ -128,7 +129,6 @@ def Select_and_Open_Old_Version(OldProgGeneratorFilename):
     # Select the old version of the Prog_Generator and open it
     # 19.01.24 Juergen only ask user for previous filename if OldProgGeneratorFilename isn't given
     if OldProgGeneratorFilename == '':
-        # path = M02.Get_MobaUserDir()  # v1.03 (entfallen)
         path = M02a.Get_MobaUserDir()  # v1.03
     else:
         path = GetPathOnly(OldProgGeneratorFilename)
@@ -186,7 +186,6 @@ def Import_from_Old_Version_CallBack(Do_Import, Import_FromAllSheets):
 
 def Remove_Selection_in_Sheet(Sh):
     #----------------------------------------------------
-    # if M28.Is_Data_Sheet(Sh) and Sh.Visible == xlSheetVisible:  # v1.01 (ersetzt)
     if M28.Is_Data_Sheet(Sh) and Sh.Visible in (xlSheetVisible, True):  # v1.01
         # 25.04.20: Added: And Sh.Visible = xlSheetVisible
         Sh.Select()
@@ -248,7 +247,6 @@ def Old_Version_exists():
     ActDir = String()
     #-----------------------------------------------
     ActDir = M30.FileName(PG.ThisWorkbook.Path)
-    # path = M02.Get_MobaUserDir() + 'MobaLedLib_*'  # v1.03 (entfallen)
     path = M02a.Get_MobaUserDir() + 'MobaLedLib_*'  # v1.03
     Name = Dir(path, vbDirectory)
     while Name != '':
@@ -257,7 +255,6 @@ def Old_Version_exists():
             return fn_return_value
         Name = Dir()
     # Since Version 1.9.6 the data are stored in the directory "MobaLedlib" and use the prefix "Ver_"  ' 26.10.20:
-    # path = M02.Get_MobaUserDir() + 'MobaLedLib/Ver_*'  # v1.03 (entfallen)
     path = M02a.Get_MobaUserDir() + 'MobaLedLib/Ver_*'  # v1.03
     Name = Dir(path, vbDirectory)
     while Name != '':
@@ -279,7 +276,6 @@ def Import_from_Old_Version_If_exists(CheckExisting, OldProgGeneratorFilename):
 # VB2PY (UntranslatedCode) Option Explicit
 
 
-# def Import_Data_Sheets_from_Excel_File(FileName):  # v1.04  # v1.05 (entfallen)
 def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progress(Nr, Anzahl, Seitenname) wird vor jeder Seite gerufen
     """Importieren v. altem Prog. (Web, Issue 107): uebernimmt den kompletten Inhalt aller Daten-Tabellenblaetter der Prog_Generator-Datei FileName (.xlsm).
     Daten-Tabellenblaetter sind die Seiten mit der Seiten-ID DCC, Selectrix, CAN oder LNet (auch Kopien); 'Examples', Config, Languages usw. werden nicht gelesen.
@@ -314,7 +310,6 @@ def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progr
     P01.Application.EnableEvents = False
     try:
         wb.wb, wb.ws_filename = xl, FileName                       # die schon gelesene Mappe nutzen (LoadSheetfromExcelWorkbook liest sonst noch einmal)
-        # for name, page_id in old_sheets:  # v1.05 (entfallen)
         for nr, (name, page_id) in enumerate(old_sheets, 1):  # v1.05
             if progress is not None:  # v1.05
                 try:  # v1.05
@@ -332,7 +327,6 @@ def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progr
                     created_ok = getattr(M18, '__Copy_and_Clear_Sheet')(name, page_id)  # v1.06
                     default_cache = (wb.wb, wb.ws_filename)  # v1.06: falls die Vorlage jetzt neu gelesen wurde, merken
                     wb.wb, wb.ws_filename = xl, FileName  # v1.06
-                    # if not getattr(M18, '__Copy_and_Clear_Sheet')(name, page_id):  # v1.06 (entfallen)
                     if not created_ok:  # v1.06
                         result["skipped"].append((name, "create"))
                         continue

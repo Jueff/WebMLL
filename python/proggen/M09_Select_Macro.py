@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.03 (2026-12-17) - M09_Select_Macro.py
+# Datei-Version: 1.04 (2026-12-24) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.03
-# Last Update:    2026-12-17
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.03 2026-12-17 Multiplexer-Parameterdialog anbinden, Adresse und lokale Eingänge übernehmen.
 #   1.01  2026-11-26  Makro aus der Tabelle Lib_Macros ohne den Kommentar der Zelle (Text nach dem §) lesen: Fehler 'Parameter Val1§Duration 0 not possible nicht gefunden' beim Makro Button; Kopf eingefuegt, davor nicht erfasst
 #   1.02  2026-11-27  Version 5.55: Bei einem neuen Makro wird der LM-Ausgang (LED/Sound Kanal) mit dem der naechsten Zeile darueber voreingestellt, wenn das Makro keinen eigenen Vorgabewert hat
@@ -528,7 +529,6 @@ def __SelectMacros_Sub():
         _with2 = PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)
         DlgTyp = _with2.Cells(SelRow, M02.SM_Typ___COL)
         LEDs = _with2.Cells(SelRow, M02.SM_LEDS__COL)
-        # Macro = _with2.Cells(SelRow, M02.SM_Macro_COL)  # v1.01 (entfallen)
         Macro = str(_with2.Cells(SelRow, M02.SM_Macro_COL)).split('§')[0]  # v1.01: Kommentar der Zelle (Text nach dem §) gehoert nicht zum Makro: sonst 'Parameter Val1§Duration 0 not possible nicht gefunden' (Makro Button)
         LedChannels = P01.val(_with2.Cells(SelRow, M02.SM_SngLEDCOL))
         Def_Channel = P01.val(_with2.Cells(SelRow, M02.SM_DefCh_COL))

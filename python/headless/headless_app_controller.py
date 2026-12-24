@@ -1,9 +1,9 @@
-# Datei-Version: 1.11 (2026-12-12) - headless_app_controller.py
+# Datei-Version: 1.12 (2026-12-24) - headless_app_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_app_controller.py
 # Path:           headless/headless_app_controller.py
-# Version:        1.11
-# Last Update:    2026-12-12
+# Version:        1.12
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +11,7 @@
 #   1.10  2026-11-12  ARDUINOTest wird bei jedem Zugriff aus den Einstellungen gelesen (Eigenschaft); vorher einmal beim Start: das Einschalten von 'Test ARDUINO Programm Creation' wirkte erst nach einem Neustart (Rueckmeldung des Entwicklers zu 3.22: es kamen keine Fragen)
 #   1.11  2026-12-12  Arbeitsbereiche: data_dir ist der Ordner der Anlagendaten (aktiver Arbeitsbereich), die Programm Einstellungen
 #                     (MobaLedTest_config.json, MobaLedTest_param.json) liegen in settings_dir (Datenordner) und gelten fuer alle Bereiche
+#   1.12  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """HeadlessAppController: Tk-freier Ersatz fuer pyMobaLedLibapp (Startprogramm).
 
@@ -369,7 +370,6 @@ class HeadlessAppController(SerialMixin, HeadlessController):
         self.IPUploadTimeout = g("IPUploadTimeout")
         self.smallscreen = False
         # Flags, die M06_Write_Header / M08_ARDUINO am globalen Controller lesen (wie pyMobaLedLibapp)
-        # self.ARDUINOTest = g("ARDUINOTest")  # v1.10 (entfallen: Eigenschaft, immer der aktuelle Wert)
         self.useESP32WinBat = self.command_line_args.get("useESP32WINBAT", False)
         self.execute_upload = True
 

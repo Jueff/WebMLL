@@ -1,11 +1,12 @@
-# Datei-Version: 1.16 (2026-12-22) - web_timeline.py
+# Datei-Version: 1.17 (2026-12-24) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.16
-# Last Update: 2026-12-22
+# Version: 1.17
+# Last Update: 2026-12-24
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.17  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.16 2026-12-22 moosbewohner: Von Main und Hilfsseiten aus die Auswahl anderer löschbarer Timelines öffnen; Schutz unverändert.
 #   1.15 2026-12-17 moosbewohner (Pull Request 216, Version 6.42): Knopf Multiplexer öffnet den Multiplexer-Editor; Multiplexer-Code aus aktuellen Timeline-Einstellungen statt gespeichertem Ergebnis erzeugen, deaktivierte Goto-Reste ignorieren, aktives Blatt erhalten. Zeilen mit '# v1.15'
 #   1.14 2026-12-17 Harold Linke: Version 6.39: Die Standardbeschreibung der Blätter („Mit diesem Blatt kann die Konfiguration …“, steht deutsch in den .MLL_pcf-Dateien) erscheint in der Sprache der Oberfläche (Übersetzungen aus csv/PA_Languages.csv); gespeichert wird sie nur, wenn man sie ändert.
@@ -75,13 +76,11 @@ logger=logging.getLogger(__name__)  # v1.00
 
 # def picture_layout(shapes, prefix=312, step_width=66):  # v1.01  # v1.12 (entfallen)
 def picture_layout(shapes, prefix=312, step_width=66, columns=None):  # v1.12
-#     """Bilder nach ihrer gespeicherten Reihenfolge unter Spalten 2, 4, 6 usw.; Größen bleiben erhalten."""  # v1.01  # v1.07 (entfallen)
     """Bilder unter Spalten 2, 4, 6 usw. auf Spaltenbreite skalieren; Quelldaten bleiben erhalten."""  # v1.07
     pictures=sorted((dict(p) for p in shapes if p.get('kind')=='pic'),key=lambda p:p.get('x',0))  # v1.01
     for index,picture in enumerate(pictures):  # v1.01
         picture['h']=picture['h']*step_width/picture['w']  # v1.07
         picture['w']=step_width  # v1.07
-#         picture['x']=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.01  # v1.04 (entfallen)
         anchor=prefix+step_width*(1.5+2*index)-picture['w']/2  # v1.04
         picture['x']=max(anchor,pictures[index-1]['x']+pictures[index-1]['w']+24) if index else anchor  # v1.04
         if columns and picture.get('url') in columns:picture['x']=prefix+step_width*(columns[picture['url']]-1)  # v1.12
@@ -89,10 +88,8 @@ def picture_layout(shapes, prefix=312, step_width=66, columns=None):  # v1.12
     return pictures  # v1.01
 
 TIMELINE_TOOLS = (  # v1.02
-#     ('Timeline übertragen','','upload','positive','on_export'),  # v1.02  # v1.03 (entfallen)
 #     ('Timeline übertragen','Buttons_TL.png','','','on_export'),  # v1.11  # v1.11 (entfallen)
     ('Timeline übertragen','Timeline_send.png','','','on_export'),  # v1.11
-#     ('Timeline abrufen','','download','negative','import_pattern'),  # v1.02  # v1.03 (entfallen)
 #     ('Timeline abrufen','Buttons_TL.png','','','import_pattern'),  # v1.11  # v1.11 (entfallen)
     ('Timeline abrufen','Timeline_retrieve.png','','','import_pattern'),  # v1.11
 #     ('Timeline simulieren','Btn_Simulate.png','','','on_test'),  # v1.11  # v1.11 (entfallen)
@@ -110,7 +107,6 @@ TIMELINE_TOOLS = (  # v1.02
     ('Multiplexer','Timeline_multiplexer.png','','','on_multiplexer'),  # v1.15
 )  # v1.02
 
-# class TimelineView(web_pattgen.PatternView):  # v1.00  # v1.09 (entfallen)
 # class TimelineView(TimelineTabsMixin,web_pattgen.PatternView):  # v1.11 (entfallen)
 class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternView):  # v1.11
     options_title='Beispiele'  # v1.11
@@ -126,20 +122,12 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         # Original dialogs and actions keep their existing widgets and lifecycle, outside the visible editor.  # v1.00
         with ui.column().classes('hidden') as self.compatibility:  # v1.00
             super().__init__(ctrl,page,grid_scale,offer_download)  # v1.00
-#         self.frame=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:auto')  # v1.00  # v1.08 (entfallen)
         self.frame=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:hidden')  # v1.08
         with self.frame:  # v1.00
             self.content=ui.column().classes('w-full no-wrap').style('flex:1;min-height:0;overflow:auto')  # v1.08
             with self.content:  # v1.08
-#             self.toolbar=ui.row().classes('items-center gap-2 w-full')  # v1.02 (entfallen)
                 self.toolbar=ui.row().classes('items-center gap-2 w-full mll-timeline-toolbar')  # v1.02
                 with self.toolbar:  # v1.00
-#                 self.selection=ui.select(self.visible_names(),value=self.ws.Name,label='Blatt',on_change=self.select_sheet).props('outlined dense')  # v1.00  # v1.08 (entfallen)
-#                 ui.button('Test Pattern',on_click=self.on_test).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
-#                 ui.button('Neues Blatt',on_click=self.on_new_sheet).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
-#                 ui.button('Export zu ProgGen',on_click=self.on_export).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
-#                 ui.button('Import von ProgGen',on_click=self.import_pattern).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
-#                 ui.button('Optionen',on_click=self.on_options).props('outline dense no-caps')  # v1.00  # v1.02 (entfallen)
                     self.timeline_buttons=[]  # v1.02
                     self.toolbar_icons=[]  # v1.02
                     self.toolbar_labels=[]  # v1.02
@@ -158,17 +146,12 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                             with button:  # v1.02
                                 self.placeholder_icons.append(ui.icon(icon,color=color).style('order:-1'))  # v1.02
                     self.apply_toolbar_size()  # v1.02
-#                 ui.button('Bild einfügen',on_click=self.on_insert_picture).props('outline dense no-caps')  # v1.00  # v1.04 (entfallen)
-#                 web_toolbar.build_tool_button(ui,'Btn_Timeline_Picture.png',tr('Bild einfügen').replace(' ','\n',1),tr('Bild einfügen'),self.on_insert_picture,str(directory/'images_btn'),str(directory/'images'),self.toolbar_icons,self.toolbar_labels)  # v1.04  # v1.05 (entfallen)
-#                     ui.button('Spezialmodus',on_click=self.special_mode).props('outline dense no-caps')  # v1.00  # v1.08 (entfallen)
                 self.desc_expansion=ui.expansion('Beschreibung',icon='info').props('dense').classes('w-full')  # v1.00
                 with self.desc_expansion:  # v1.00
-#                     self.desc_input=ui.textarea(value=self.page.description(self.ws),on_change=self.on_description_change).props('outlined dense autogrow').classes('w-full')  # v1.00  # v1.09 (entfallen)
 #                     self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09  # v1.14 (entfallen)
                     self.desc_input=ui.textarea(value=shown_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.14
                     self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.09
                 self.editor_area=ui.column().classes('w-full no-wrap')  # v1.00
-#             self.picture_area=ui.element('div').classes('w-full').style('position:relative;margin-top:24px;flex-shrink:0')  # v1.00  # v1.01 (entfallen)
             self.sheet_tabs=ui.tabs(on_change=self.on_sheet_tab).props('dense align=left no-caps active-color=primary indicator-color=transparent').classes('w-full sheet-tabs mll-timeline-sheet-tabs').style('flex-shrink:0')  # v1.09
             self.rebuild_tabs()  # v1.08
         self.reload_editor()  # v1.00
@@ -185,19 +168,14 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             self.update_description()  # v1.00
             self.previous=read_pattern(self.page,self.ws)  # v1.00
             self.signature=fingerprint(self.previous)  # v1.00
-#             self.selection.options=self.visible_names()  # v1.00  # v1.08 (entfallen)
-#             self.selection.value=self.ws.Name  # v1.00  # v1.08 (entfallen)
-#             self.selection.update()  # v1.00  # v1.08 (entfallen)
             self.rebuild_tabs()  # v1.08
             self.editor_area.clear()  # v1.00
             with self.editor_area:  # v1.00
-#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value))  # v1.00  # v1.01 (entfallen)
 #                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
 #                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Goto-Einstellungen':partial(self.timeline_original_dialog,13),'Spezialmodule':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
 #                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
 #                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Spezialmodus':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11
-#             self.show_pictures()  # v1.00  # v1.01 (entfallen)
             self._shown_version=self.ws.tksheet.version  # v1.11
         finally:  # v1.00
             self._applying=False  # v1.00
@@ -225,18 +203,12 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         candidate=ws if ws is not None else self.ws  # v1.06
         if candidate.Name not in self.timeline_names():  # v1.08
             ws=self.page.first_sheet()  # v1.06
-#         super().show(ws)  # v1.00  # v1.09 (entfallen)
-#         if self.editor is not None:  # v1.00  # v1.09 (entfallen)
-#             self.reload_editor()  # v1.00  # v1.09 (entfallen)
         host=getattr(self,'frame',self.compatibility)  # v1.09
         with host:  # v1.09
             super().show(ws)  # v1.09
             if self.editor is not None:  # v1.09
                 self.reload_editor()  # v1.09
 
-#     def visible_names(self):  # v1.06  # v1.08 (entfallen)
-#         main=self.page.find_sheet('Main')  # v1.06  # v1.08 (entfallen)
-#         return ([main.Name] if main is not None else [])+[ws.Name for ws in self.page.data_sheets()]  # v1.06  # v1.08 (entfallen)
     def visible_names(self):  # v1.08
         return super().visible_names()  # v1.08
 
@@ -248,9 +220,6 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         if getattr(self,"_tabs_guard",False) or event.value is None:  # v1.08
             return  # v1.08
         if event.value not in self.timeline_names() or event.value not in self.visible_names():  # v1.08
-#             if hasattr(self,'selection'):  # v1.06  # v1.08 (entfallen)
-#                 self.selection.value=self.ws.Name if self.ws.Name in self.visible_names() else self.page.first_sheet().Name  # v1.06  # v1.08 (entfallen)
-#                 self.selection.update()  # v1.06  # v1.08 (entfallen)
             if hasattr(self,'sheet_tabs'):  # v1.08
                 self._tabs_guard=True  # v1.08
                 try:  # v1.08
@@ -601,30 +570,10 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
     async def special_mode(self):  # v1.00
         await self.action(lambda ws:self.page.run_cell_dialog(ws,15,5))  # v1.00
 
-#     def show_pictures(self):  # v1.00  # v1.01 (entfallen)
-#         self.picture_area.clear()  # v1.00  # v1.01 (entfallen)
-#         pictures=[p for p in self.shapes_payload(self.ws) if p.get('kind')=='pic']  # v1.00  # v1.01 (entfallen)
-#         if not pictures:  # v1.00  # v1.01 (entfallen)
-#             self.picture_area.style('height:0')  # v1.00  # v1.01 (entfallen)
-#             return  # v1.00  # v1.01 (entfallen)
-#         left=min(p.get('x',0) for p in pictures)  # v1.00  # v1.01 (entfallen)
-#         top=min(p.get('y',0) for p in pictures)  # v1.00  # v1.01 (entfallen)
-#         height=0  # v1.00  # v1.01 (entfallen)
-#         with self.picture_area:  # v1.00  # v1.01 (entfallen)
-#             for pic in pictures:  # v1.00  # v1.01 (entfallen)
-#                 x,y=pic.get('x',0)-left,pic.get('y',0)-top  # v1.00  # v1.01 (entfallen)
-#                 width,h=pic.get('w',100),pic.get('h',100)  # v1.00  # v1.01 (entfallen)
-#                 ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:{y}px;width:{width}px;height:{h}px').props('fit=contain no-spinner')  # v1.00  # v1.01 (entfallen)
-#                 height=max(height,y+h)  # v1.00  # v1.01 (entfallen)
-#         self.picture_area.style(f'height:{height}px')  # v1.00  # v1.01 (entfallen)
     def show_pictures(self,pattern):  # v1.01
 #         pictures=picture_layout(self.shapes_payload(self.ws))  # v1.01  # v1.12 (entfallen)
         positions={web_pattgen.picture_url(path):column for path,column in picture_columns(self.page,self.ws).items()}  # v1.12
         pictures=picture_layout(self.shapes_payload(self.ws),columns=positions)  # v1.12
-#         if not pictures:  # v1.01  # v1.05 (entfallen)
-#             return  # v1.01  # v1.05 (entfallen)
-#         height=max(p['h'] for p in pictures)  # v1.01  # v1.05 (entfallen)
-#         width=max(312+66*len(pattern.steps),max(p['x']+p['w'] for p in pictures))  # v1.01  # v1.05 (entfallen)
         icon_size=80  # v1.05
         icon_x=312+66*(1.5+2*len(pictures))-icon_size/2  # v1.05
         if pictures:  # v1.05
@@ -637,7 +586,6 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             add_picture.tooltip(tr('Bild einfügen'))  # v1.05
             for pic in pictures:  # v1.01
                 x,w,h=pic['x'],pic['w'],pic['h']  # v1.01
-#                 ui.image(pic['url']).style(f'position:absolute;left:{x}px;top:0;width:{w}px;height:{h}px').props('fit=contain no-spinner')  # v1.01  # v1.04 (entfallen)
                 shapes=sorted((shape for shape in self.page.pictures_of(self.ws) if getattr(shape,'Visible',True) is not False and web_pattgen.picture_url(str(shape.Name))==pic['url']),key=lambda shape:float(shape.Left))  # v1.04
                 occurrence=sum(1 for previous in pictures[:pictures.index(pic)] if previous['url']==pic['url'])  # v1.04
                 shape=shapes[occurrence] if occurrence<len(shapes) else None  # v1.04

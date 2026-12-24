@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-11-19) - M06_Write_Header_LED2Var.py
+# Datei-Version: 1.03 (2026-12-24) - M06_Write_Header_LED2Var.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_LED2Var.py
 # Path:           proggen/M06_Write_Header_LED2Var.py
-# Version:        1.02
-# Last Update:    2026-11-19
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Add_LED_Name_Entry (Makros Name_LED_Number und Name_LED_Offset), LED_Names_Tab (Version K des Excel-Programms)
 #   1.02  2026-11-19  Konfiguration getrennt von der Firmware (M42_Dyn_Config): LED2Var_Tab zwischen //MLLDYN_BEGIN und //MLLDYN_END nur fuer CONFIG_ONLY
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -101,7 +102,6 @@ LED2Var_Tab = String()
 LED_Names_Tab = String()                                    # Version K  # v1.01
 
 def Init_HeaderFile_Generation_LED2Var(firstSheet):
-    # global LED2Var_Tab  # v1.01 (entfallen)
     global LED2Var_Tab, LED_Names_Tab  # v1.01
     _fn_return_value = None
     #--------------------------------------------------------------

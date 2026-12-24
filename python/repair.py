@@ -1,9 +1,9 @@
-# Datei-Version: 1.05 (2026-11-24) - repair.py
+# Datei-Version: 1.06 (2026-12-24) - repair.py
 # ----------------------------------------------------------------------------------------------
 # Name:           repair.py
 # Path:           repair.py
-# Version:        1.05
-# Last Update:    2026-11-24
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.03  2026-10-26  platformio.ini im Ordner python wird von der Reparatur nicht ersetzt (VOLATILE_PATHS)
 #   1.04  2026-11-18  Ein ZIP darf neben dem Ordner python die Datei START_HIER.txt enthalten (wird ignoriert)
 #   1.05  2026-11-24  Anzeigename MobaLedLib Studio in den Meldungen. Zeilen mit '# v5.09'
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Reparatur der Installation von webMobaLedLib. Nur Standardbibliothek, braucht das Programm nicht: laeuft auch, wenn webmobaledlib.py nicht mehr startet.
 
@@ -57,8 +58,6 @@ LAST_FILES = ("recover.py", "webmobaledlib.py", "release_manifest.json")
 STATIC_SUFFIXES = (".py", ".csv", ".xlsm", ".bat", ".sh", ".command", ".service", ".md", ".json", ".png", ".jpg", ".ico", ".icns", ".uf2", ".hex")
 MUTABLE_DIRS = ("LEDs_AutoProg/", "LEDs_AutoConfig/", "Configuration/", "processed_output/")
 EXEC_SUFFIXES = (".sh", ".command")
-# GENERATED_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")      # vom Programm erzeugt: nie vergleichen, nie schreiben (wie in release_tools.py)  # v1.02 (entfallen)
-# VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")        # vom Programm spaeter geaendert: nie vergleichen und nie ersetzen, nur fehlende wieder herstellen (wie in release_tools.py)  # v1.03 (entfallen)
 VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd", "platformio.ini")        # vom Programm spaeter geaendert: nie vergleichen und nie ersetzen, nur fehlende wieder herstellen (wie in release_tools.py)  # v1.03
 EXEC_NAMES = {"mobaledlib-set-hostname"}
 MIN_FILES = 200
@@ -104,8 +103,6 @@ def version_key(version: str):
     return (int(match.group(1)), int(match.group(2))) if match else None
 
 
-# def is_generated(rel: str) -> bool:  # v1.02 (entfallen)
-    # return any(fnmatch.fnmatchcase(rel.replace("\\", "/").lower(), pattern.lower()) for pattern in GENERATED_PATHS)  # v1.02 (entfallen)
 def is_volatile(rel: str) -> bool:  # v1.02
     return any(fnmatch.fnmatchcase(rel.replace("\\", "/").lower(), pattern.lower()) for pattern in VOLATILE_PATHS)  # v1.02
 
@@ -217,7 +214,6 @@ def cache_candidates(data: str) -> list:
 def find_problems(project: str, manifest: dict, everything: bool = False) -> list:
     problems = []
     for rel, meta in sorted(manifest["files"].items()):
-        # if is_generated(rel):  # v1.02 (entfallen)
         if is_volatile(rel):                                         # vom Programm geaendert (oder noch nicht erzeugt): kein Fehler  # v1.02
             continue  # v1.01
         path = os.path.join(project, *rel.split("/"))
@@ -265,7 +261,6 @@ def write_one(zf, zipname: str, expected: str, project: str, rel: str) -> None:
 
 
 def main(argv=None) -> int:
-    # ap = argparse.ArgumentParser(description="webMobaLedLib: Installation prüfen und reparieren")  # v5.09 (entfallen)
     ap = argparse.ArgumentParser(description="MobaLedLib Studio: Installation prüfen und reparieren")  # v5.09
     ap.add_argument("--project", default=os.path.dirname(os.path.abspath(__file__)))
     ap.add_argument("--zip", default="", help="ein vollständiges Release (webmobaledlib.zip) von Hand angeben")
@@ -278,7 +273,6 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     project = os.path.abspath(args.project)
     data = data_dir()
-    # say(f"webMobaLedLib: Prüfung und Reparatur\n  Ordner: {project}\n  Datenordner: {data}")  # v5.09 (entfallen)
     say(f"MobaLedLib Studio: Prüfung und Reparatur\n  Ordner: {project}\n  Datenordner: {data}")  # v5.09
     if not os.path.isdir(project):
         say("FEHLER: Der Ordner gibt es nicht.")
@@ -358,13 +352,11 @@ def main(argv=None) -> int:
     # 4. Abweichungen gegenueber dem Release
     todo = []
     for rel, meta in new_manifest["files"].items():
-        # if is_generated(rel):  # v1.02 (entfallen)
         path = os.path.join(project, *rel.split("/"))  # v1.02
         if is_volatile(rel):                                         # nur wenn sie fehlt, aus dem Release holen; eine vorhandene wird nie ersetzt  # v1.02
             if not os.path.isfile(path):  # v1.02
                 todo.append(rel)  # v1.02
             continue  # v1.01
-        # path = os.path.join(project, *rel.split("/"))  # v1.02 (entfallen)
         if not os.path.isfile(path):
             todo.append(rel)
         elif args.all or is_static(rel):
@@ -417,7 +409,6 @@ def main(argv=None) -> int:
     after = find_problems(project, new_manifest, everything=args.all)
     if failed or after:
         say(f"\nERGEBNIS: nicht vollständig repariert ({failed} Fehler beim Schreiben, {len(after)} Abweichungen). Mögliche Ursache: Ein anderes Programm sperrt Dateien "
-            # "(Sicherungs- oder Virenprogramm, laufendes webMobaLedLib). Bitte beenden und noch einmal ausführen.")  # v5.09 (entfallen)
             "(Sicherungs- oder Virenprogramm, laufendes MobaLedLib Studio). Bitte beenden und noch einmal ausführen.")  # v5.09
         for rel, why in after[:15]:
             say(f"    {why}: {rel}")
@@ -433,7 +424,6 @@ def main(argv=None) -> int:
     except OSError:
         pass
     say(f"\nERGEBNIS: Repariert. Version {new_manifest.get('version')}, {len(order)} Dateien geschrieben, alle Dateien stimmen mit dem Release überein.\n"
-        # "Bitte webMobaLedLib neu starten (Raspberry Pi: sudo systemctl restart mobaledlib-web).")  # v5.09 (entfallen)
         "Bitte MobaLedLib Studio neu starten (Raspberry Pi: sudo systemctl restart mobaledlib-web).")  # v5.09
     return 0
 

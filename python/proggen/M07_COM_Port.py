@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-14) - M07_COM_Port.py
+# Datei-Version: 1.27 (2026-12-24) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.26
-# Last Update:    2026-12-14
+# Version:        1.27
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
 #   1.24  2026-12-11  Typpruefung des eingetragenen Anschlusses einmal je Blatt (Check_Port_Type_Once): meldet sich am Anschluss der Tabelle (COMn) ein anderer Geraetetyp als im Blatt (Nano, ESP32, Pico), oeffnet sich vor dem Hochladen und den Testfunktionen der Dialog Board und USB Port erkennen; unbekannte Geraete und nicht vorhandene Anschluesse werden nicht beanstandet. Der Start macht die Anschluesse im Blatt nicht mehr negativ (M28 1.04). Der ermittelte Typ eines Anschlusses gilt fuer alle Blaetter mit demselben Anschluss (keine erneute Abfrage). Zeilen mit '# v1.24'
@@ -168,7 +169,6 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
         ctrl = PG.global_controller  # v1.13
         if ComPortColumn != M25.COMPort_COL or not ctrl.is_connection_open():  # v1.13: nur Lichtmaschine mit aktiver Verbindung
             return False  # v1.13
-        # port = str(ctrl.getConfigData("serportname") or "").strip()  # v1.13  # v1.19 (entfallen)
         port = str(getattr(ctrl, "ARDUINO_current_portname", "") or ctrl.getConfigData("serportname") or "").strip()  # v1.19
         if port == "" or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v1.13: WLAN: nicht hier
             return False  # v1.13
@@ -544,9 +544,6 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
             if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.03
                 continue                              # Linux: ttyS0 ... ttyS31 sind Platzhalter ohne Geraet (auch mit "unbekannte Ports anzeigen" nie in der Liste)  # v1.03
             # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 ) ) or ( ESP_Inst == True and InStr(comport.description, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and InStr(comport.description, 'USB\\\\VID_2E8A&PID_000A\\') > 0 ):
-            # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 or InStr(comport.description, 'FT232') > 0 or InStr(comport.hwid, 'VID:PID=0403:') > 0 ) ) or ( ESP_Inst == True and ( InStr(comport.description, 'Silicon Labs CP210x') > 0 or InStr(comport.description, 'CP2102 USB to UART') > 0 or getattr(comport, 'vid', None) == 0x10C4 ) )  or  ( PICO_Inst == True and InStr(comport.hwid, 'USB VID:PID=2E8A:000A') > 0 ):  # v1.02 (entfallen)
-            # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 or InStr(comport.description, 'FT232') > 0 or InStr(comport.hwid, 'VID:PID=0403:') > 0 ) ) or ( ESP_Inst == True and ( InStr(comport.description, 'Silicon Labs CP210x') > 0 or InStr(comport.description, 'CP2102 USB to UART') > 0 or getattr(comport, 'vid', None) == 0x10C4 ) )  or  ( PICO_Inst == True and ( InStr(comport.hwid, 'USB VID:PID=2E8A:') > 0 or InStr(comport.hwid, 'USB VID:PID=239A:813D') > 0 ) ):  # v1.02  # v1.05 (entfallen)
-            # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 or InStr(comport.description, 'FT232') > 0 or InStr(comport.hwid, 'VID:PID=0403:') > 0 or ( getattr(comport, 'vid', None) in NANO_LIKE_VIDS ) ) ) or ( ESP_Inst == True and ( InStr(comport.description, 'Silicon Labs CP210x') > 0 or InStr(comport.description, 'CP2102 USB to UART') > 0 or getattr(comport, 'vid', None) == 0x10C4 ) )  or  ( PICO_Inst == True and ( InStr(comport.hwid, 'USB VID:PID=2E8A:') > 0 or InStr(comport.hwid, 'USB VID:PID=239A:813D') > 0 ) ):  # v1.05  # v1.21 (entfallen)
             if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328):  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
                 Ports.append(comport.device)
                 ResNames.append(comport.description)
@@ -565,8 +562,6 @@ def Check_If_Port_is_Available(PortNr, BoardType=None):  # v1.09: BoardType wie 
 
     ResNames = vbObjectInitialize(objtype=String)
     #--------------------------------------------------------------------------
-    # Ports, ResNames = EnumComPorts(False, ResNames)  # v1.05 (entfallen)
-    # Ports, ResNames = EnumComPorts(_Accept_Unknown_Ports(), ResNames)  # v1.05 (entfallen: mit BoardType)
     Ports, ResNames = EnumComPorts(_Accept_Unknown_Ports(BoardType), ResNames, BoardType=BoardType)  # v1.09: ein gewaehlter Anschluss gilt auch mit unbekannter Beschreibung (Nano)
     fn_return_value = M30.Is_Contained_in_Array(PortNr, Ports)
     return fn_return_value
@@ -581,16 +576,6 @@ SERVO_PORTS = {}  # v1.15: Anschluss -> Version, an denen ein PicoServo-Tiny (Se
 def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32 / "") anhand VID und Beschreibung, wie die Excel-Anzeige "Andere Typen"
     if str(getattr(comport, 'device', '') or '') in SERVO_PORTS:  # v1.15: Servo-Modul erkannt: weder Lichtmaschine noch Pico
         return 'Servo'
-    # desc = str(getattr(comport, 'description', '') or '')  # v1.21 (entfallen)
-    # hwid = str(getattr(comport, 'hwid', '') or '').upper()  # v1.21 (entfallen)
-    # vid = getattr(comport, 'vid', None)  # v1.21 (entfallen)
-    # if vid == 0x2E8A or 'VID:PID=2E8A:' in hwid or 'VID:PID=239A:813D' in hwid:  # v1.21 (entfallen)
-    # return 'Pico'  # v1.21 (entfallen)
-    # if vid == 0x10C4 or 'CP210x' in desc or 'CP2102 USB to UART' in desc:  # v1.21 (entfallen)
-    # return 'ESP32'  # v1.21 (entfallen)
-    # if vid in NANO_LIKE_VIDS or 'CH340' in desc or 'Arduino' in desc or 'FT232' in desc or 'USB2.0-Ser' in desc or 'VID:PID=0403:' in hwid:  # v1.21 (entfallen)
-    # return 'Nano'  # v1.21 (entfallen)
-    # return ''  # v1.21 (entfallen)
     return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''
 
 
@@ -629,10 +614,6 @@ def Find_Nano_Like_Device(PortNr):  # v1.04
                 continue  # v1.04
             vid = getattr(comport, "vid", None)  # v1.04
             text = (str(comport.description) + " " + str(getattr(comport, "manufacturer", "") or "") + " " + str(getattr(comport, "product", "") or ""))  # v1.04
-            # if vid == 0x2E8A:  # v1.04  # v1.21 (entfallen)
-            # return ""  # v1.04  # v1.21 (entfallen)
-            # if vid in NANO_LIKE_VIDS or "CH340" in text or "CH341" in text or "Arduino" in text or "USB2.0-Serial" in text:  # v1.04  # v1.21 (entfallen)
-            # return str(comport.description).strip() or "Arduino"  # v1.04  # v1.21 (entfallen)
             if _UD().platform_for_port(comport) == "AM328":  # v1.21: Regeln detectionRules; ein Pico oder ESP32 hat Vorrang (priority)
                 return str(comport.description).strip() or "Arduino"  # v1.21
     except Exception:                                                        # noqa: BLE001  # v1.04
@@ -649,8 +630,6 @@ def Check_If_Port_is_Available_And_Get_Name(PortNr, BoardType=None):  # v1.09: B
 
     Res = int()
     #--------------------------------------------------------------------------------------
-    # Ports,ResNames = EnumComPorts(False, ResNames)  # v1.05 (entfallen)
-    # Ports,ResNames = EnumComPorts(_Accept_Unknown_Ports(), ResNames)  # v1.05 (entfallen)
     Ports,ResNames = EnumComPorts(_Accept_Unknown_Ports(BoardType), ResNames, BoardType=BoardType)  # v1.09
     Res = M30.Get_Position_In_Array(PortNr, Ports)
     if Res >= 0:
@@ -724,7 +703,6 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
         BaudRate = 115200
     SleepTime = 20
     Loops = DETECT_LOOPS_BOOTLOADER if Detect_Bootloader_Enabled() else 8  # v1.06: mit der Bootloader-Pruefung nur ein Durchlauf je Baudrate (sonst Kurzweg: der erste Durchlauf antwortet)
-    # for i in vbForRange(1, 8):  # v1.06 (entfallen)
     for i in vbForRange(1, Loops):  # v1.06
         # In case of an error we check each baudrate 4 times because sometimes the Baudrate is not detected if started with the wrong Baudrate   13.10.20: old:  For i = 1 To 6
         if DebugPrint:
@@ -783,7 +761,6 @@ def getdeviceinformation():
                 logging.info("ATMEGA328P")
             else:
                 logging.info("Device Signatur: %s",str(DeviceSignatur))
-    # return False, DeviceSignatur  # v1.05 (entfallen: gab immer False zurueck, auch wenn der Bootloader die Signatur lieferte)
     return Res, DeviceSignatur  # v1.05
     
 
@@ -907,8 +884,6 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
             logging.debug(e, exc_info=True)  # v1.05
             logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05
             return -3, None  # v1.05
-        # if Left(CheckCOMPort_Txt, 18) == 'Arduino NANO Every':  # v1.05 (entfallen v1.09: Nano Every wird nicht mehr unterstuetzt)
-        #     return (1 if baudrate == 115200 else 0), None  # v1.05 (entfallen)
         if (not Detect_Bootloader_Enabled()) or baudrate not in SYNC_BAUDRATES:  # v1.05: Kurzweg: der Anschluss laesst sich oeffnen (die Wahl des Benutzers bleibt)
             return 1, None  # v1.05
         try:  # now get in sync (Bootloader ansprechen)  # v1.05
@@ -922,7 +897,6 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
                 ser.reset_input_buffer()  # v1.07: Ausgabe des Sketches und Reste verwerfen
             except BaseException as e:                                 # noqa: BLE001  # v1.07
                 logging.debug(e, exc_info=True)  # v1.07
-            # for i in range(No_of_trials):  # v1.07 (entfallen: einmal senden und 2 s warten; der alte Bootloader war dann schon im Sketch)
             for i in range(SYNC_ATTEMPTS):  # v1.07: GET_SYNC wiederholt senden (je Versuch nur einmal lesen)
                 message = __transact(Cmnd_STK_GET_SYNC, 2, 1)  # v1.07
                 if message == Resp_STK_INSYNC + Resp_STK_OK:  # v1.05

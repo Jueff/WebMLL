@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-23) - web_log.py
+# Datei-Version: 1.24 (2026-12-24) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.23
-# Last Update:    2026-12-23
+# Version:        1.24
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-23  Neu set_progress(value, text): Fortschrittsleiste unter der Titelzeile, erst sichtbar, wenn der Upload beginnt (sonst ausgeblendet). Der Fortschritt wird aus der Ausgabe gelesen (esptool 'Writing at ... (NN %)' mit Bereichen wie in headless_zugziel, avrdude '|####| NN%', espota 'Uploading ... NN%'), bei ProgGen und Zugzielanzeiger (jeder Upload im Fenster Kompilieren und Hochladen). Die Leiste hat das Format des Update-Dialogs der webMLL (ui.linear_progress ohne Prozentzahl in der Leiste, darunter der Text 'Upload-Fortschritt: NN %' in klein und grau); kein Rueckwaertsgleiten, 100 % sobald esptool fertig ist ('Hard resetting via'), am Ende gruen oder rot (finish_progress, von close_later_if_ok und beim Ende des Vorgangs in set_running). Zeilen mit '# v1.23'
 #   1.22  2026-12-22  Nach einem Neuladen der Seite erschien das Fenster nicht mehr (Aufbau und Upload liefen unsichtbar): das Fenster wird fuer die neue Seite neu angelegt. Zeilen mit '# v1.22'
 #   1.21  2026-12-18  Compiler-Zeilen (Compiling ...) und Fortschritt beim Hochladen (Loading into Flash, Verifying Flash) ersetzen im Fenster die vorige Zeile statt untereinander zu stehen; das Protokoll enthaelt weiterhin jede Zeile (rewrite_overwrite_lines in web_ansi 1.01). Zeilen mit '# v1.21'
@@ -135,8 +136,6 @@ _DRAG_JS = """
 class WebLog:
     def __init__(self, controller):
         self.ctrl = controller
-        # self.lines: list[tuple[str, str]] = []        # (Text, Klassen) fuer spaeteres Oeffnen  # v1.16 (entfallen)
-        # self._pending = []  # v1.15 (entfallen, v1.16)
         self._screen = AnsiScreen(max_rows=3000, on_line_end=self._on_line_end)  # v1.16: Inhalt des Fensters (Terminal-Emulator)
         self._lock = threading.Lock()  # v1.16: der Worker-Thread schreibt, der Ereignis-Thread zeigt an
         self._view = []  # v1.16: HTML der Zeilen, die im Browser stehen
@@ -170,7 +169,6 @@ class WebLog:
 
     # ------------------------------------------------------------------ Schnittstelle der Tk-Seite
     def delete_text_from_textwindow(self):
-        # self.lines.clear()  # v1.16 (entfallen)
         with self._lock:  # v1.16
             self._screen.clear()  # v1.16: neuer Lauf, leerer Inhalt
             self._overwrite_open = False  # v1.21
@@ -187,8 +185,6 @@ class WebLog:
         self._on_loop(self._cancel_close)
         self._on_loop(self._request_flush)  # v1.16: die Anzeige leert sich beim naechsten Abgleich
         self._reset_progress()  # v1.23
-        # self._on_loop(self._pending.clear)  # v1.15 (entfallen, v1.16)
-        # self._on_loop(lambda: self._log.clear() if self._log is not None else None)  # v1.16 (entfallen)
 
     def add_text_to_textwindow(self, text="", nl="", highlight=None):
         classes = HIGHLIGHT_CLASSES.get(highlight, "")
@@ -201,17 +197,6 @@ class WebLog:
         if txt == "":
             return
         self._last_activity = time.monotonic()  # v1.13: Ausgabe im Gang = Vorgang laeuft
-        # if txt.endswith("\n"):                 # ein abschliessender Zeilenumbruch erzeugt keine Leerzeile  # v1.16 (entfallen)
-        #     txt = txt[:-1]
-        # for line in txt.split("\n"):  # v1.16 (entfallen): Zeile fuer Zeile, Netzwerkmeldungen (v1.06), Protokoll, _enqueue (v1.15)
-        #     if is_ide_network_noise(line):
-        #         self._noise_count = getattr(self, "_noise_count", 0) + 1
-        #         continue
-        #     self.lines.append((line, classes))
-        #     self._last_activity = time.monotonic()
-        #     if line.strip():
-        #         arduino_log.log(logging.WARNING if highlight == "Error" else logging.INFO, "%s", line)
-        #     self._on_loop(lambda l=line, c=classes: self._enqueue(l, c))
         # v1.16: der Text geht durch den Terminal-Emulator: Farben, CR (Fortschritt ueberschreibt die Zeile), Cursor und Loeschen.
         # Zeilen, die mit LF enden, werden in _on_line_end protokolliert bzw. ausgeblendet (Netzwerkmeldungen der IDE).
         with self._lock:
@@ -261,8 +246,6 @@ class WebLog:
                     with ui.row().classes("items-center w-full") as self._head:  # v1.14: Titelzeile = Griff zum Verschieben
                         self._title_label = ui.label(self.title).classes("text-h6")
                         ui.space()
-                        # ui.button("Vorgang abbrechen", on_click=self._terminate).props("color=negative outline dense")  # v1.08 (entfallen)
-                        # ui.button("Schließen", on_click=self._dialog.close).props("flat dense")  # v1.08 (entfallen)
                         self._btn_cancel = ui.button("Vorgang abbrechen", on_click=self._terminate).props("color=negative outline dense")  # v1.08
                         self._btn_close = ui.button("Schließen", on_click=self._dialog.close).props("flat dense")  # v1.08
                     ui.add_css(_PROGRESS_CSS)  # v1.23
@@ -270,11 +253,6 @@ class WebLog:
                         self._prog_bar = ui.linear_progress(value=0, show_value=False).classes("w-full mll-log-progress")  # v1.23: wie im Update-Dialog der webMLL
                         self._prog_label = ui.label("").classes("text-caption text-grey-8")  # v1.23
                     self._prog_box.set_visibility(False)  # v1.23
-                    # self._log = ui.log(max_lines=3000).classes("w-full mll-log").style(  # v1.16 (entfallen)
-                    #     "height: 36vh; min-height: 8rem; max-height: calc(100vh - 16rem); font-family: monospace; font-size: 12px; white-space: pre")
-                    # for line, classes in self.lines:  # v1.16 (entfallen)
-                    #     self._log.push(line, classes=classes or None)
-                    # self._pending.clear()  # v1.15 (entfallen, v1.16)
                     # v1.16: statt ui.log eine Spalte mit HTML-Zeilen (Farben innerhalb einer Zeile); Rollen ueber _scroll_down
                     self._log = ui.column().classes("w-full mll-log").style(
                         "height: 36vh; min-height: 8rem; max-height: calc(100vh - 16rem); overflow-y: auto; gap: 0; font-family: monospace; font-size: 12px; white-space: pre")
@@ -301,7 +279,6 @@ class WebLog:
             self._idle_polls = getattr(self, "_idle_polls", 0) + 1  # v1.12
             if self._idle_polls < 3:  # v1.12
                 return  # v1.12
-        # if running == self._running:  # v1.12 (entfallen: gleiche Pruefung folgt)
         if running == self._running:
             return
         self._running = running
@@ -476,9 +453,6 @@ class WebLog:
             if self._dialog is None or not self._dialog.value:        # nicht vorhanden oder schon geschlossen
                 return
             if note is not None:
-                # if not self.lines or self.lines[-1][0] != note:  # v1.16 (entfallen)
-                #     self.lines.append((note, "text-grey-7"))
-                #     self._push(note, "text-grey-7")
                 with self._lock:  # v1.16
                     if self._screen.last_text() != note:
                         self._screen.write(note + "\n", "text-grey-7")
@@ -506,21 +480,6 @@ class WebLog:
 
     FLUSH_INTERVAL = 0.1  # v1.15: Sekunden zwischen zwei Aktualisierungen des Fensters
     DRAG_HOLD_MAX = 8.0  # v1.15: laenger werden Meldungen beim Ziehen nicht zurueckgehalten (falls das Loslassen nie ankommt)
-
-    # def _enqueue(self, line, classes):  # v1.15 (entfallen, v1.16): im Ereignis-Thread
-    #     self._pending.append((line, classes))
-    #     if not self._flush_scheduled:
-    #         self._flush_scheduled = True
-    #         loop = self._loop or wd._bridge.get("loop")
-    #         if loop is None:
-    #             self._flush_scheduled = False
-    #             return
-    #         loop.call_later(self.FLUSH_INTERVAL, self._flush)
-    #
-    # def _flush(self):  # v1.15: alle gesammelten Zeilen auf einmal anzeigen (entfallen, v1.16 ersetzt durch _sync_view)
-    #     pending, self._pending = self._pending, []
-    #     for line, classes in pending:
-    #         self._push(line, classes)
 
     def _request_flush(self):  # v1.16: im Ereignis-Thread; die Anzeige wird in FLUSH_INTERVAL aktualisiert (Aenderungen gesammelt)
         if self._flush_scheduled:
@@ -565,7 +524,6 @@ class WebLog:
                     self._elems.append(ui.html(html_row, sanitize=False))  # die Zeilen sind nur feste Farben und escapte Texte (web_ansi)
                     self._view.append(html_row)
             self._scroll_down()
-        # except RuntimeError:                               # v1.07: Browserseite wurde geschlossen/neu geladen  # v1.17 (entfallen)
         except (RuntimeError, ValueError):                 # v1.07: Browserseite wurde geschlossen/neu geladen; v1.17: ValueError 'list.remove(x): x not in list' bei geloeschtem Client
             self._log = None
             self._elems = []
@@ -604,8 +562,6 @@ class WebLog:
         if not on:
             self._flush()
 
-    # def _push(self, line, classes):  # v1.15 (entfallen, v1.16)
-    #     if self._log is not None:
     #         try:  # v1.07
     #             self._log.push(line, classes=classes or None)
     #         except RuntimeError:

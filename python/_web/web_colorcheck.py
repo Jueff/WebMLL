@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-11-30) - web_colorcheck.py
+# Datei-Version: 1.15 (2026-12-24) - web_colorcheck.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_colorcheck.py
 # Path:           _web/web_colorcheck.py
-# Version:        1.14
-# Last Update:    2026-11-30
+# Version:        1.15
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.05  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
 #   1.06  2026-11-14  Dialog Farbpalette: Reihenfolge Ja, Nein, Abbrechen
@@ -470,7 +471,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
     model = ColorCheckModel(ctrl)
     macro = ctrl.MacroDef.data.get("ColorCheckPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title", "Farben Test")
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or ""  # v1.05 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"))  # v1.05
     button_text, button_tip = "Palette an SetColTab-Macro übergeben\nund Farbtester beenden", ""
     for key in macro.get("Params", []):                                  # der Knopf ist ein Parameter des Makros
@@ -635,7 +635,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
                 ui.label(title).classes("text-h6")
                 ui.label(text).style("white-space: pre-line")
                 with ui.row().classes("justify-end w-full"):
-                    # ui.button("Abbrechen (A)", ...)  # v1.06 (entfallen: steht jetzt rechts)
                     ui.button("Ja (J)", on_click=lambda: dlg.submit(True)).props("color=primary data-key=J").classes("mll-default")  # v1.06
                     ui.button("Nein (N)", on_click=lambda: dlg.submit(False)).props("outline data-key=N")  # v1.06
                     ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v1.06
@@ -784,9 +783,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
     return api
 
 
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest"):  # v1.08  # v1.09 (entfallen)
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None):  # v1.08  # v1.09: slots  # v1.10 (entfallen)
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None):  # v1.08  # v1.09: slots  # v1.10: led  # v1.12 (entfallen)
 async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None, passive=False):  # v1.08  # v1.09: slots  # v1.10: led  # v1.12: passive
     """Mini-Farbtest als Fenster: Farbrad, Helligkeit, R/G/B, HEXA, LED-Adresse/Kanal/Anzahl; die Farbe geht live an die LED.
     rgb: Startfarbe (r, g, b) oder None (zuletzt benutzte Farbe). Rueckgabe: (r, g, b) bei OK, sonst None.
@@ -888,8 +884,6 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
                 with ui.row().classes("items-center gap-2 no-wrap"):  # v1.08
                     ui.label("HEXA").classes("w-16")  # v1.08
                     refs["hexa"] = ui.input(value=model.hexa).props("dense outlined").classes("w-32")  # v1.08
-                    # refs["hexa"].on("blur", lambda _: changed(model.on_hexa, refs["hexa"].value))  # v1.08  # v1.12 (entfallen)
-                    # refs["hexa"].on("keydown.enter", lambda _: changed(model.on_hexa, refs["hexa"].value))  # v1.08  # v1.12 (entfallen)
                     refs["hexa"].on("blur", lambda _: hexa_commit())  # v1.12: nur bei geaendertem Wert (Verlassen des Feldes sendet nichts)
                     refs["hexa"].on("keydown.enter", lambda _: hexa_commit())  # v1.12
                 refs["preview"] = ui.element("div").style("width: 150px; height: 50px; border: 1px solid #777; display: flex; align-items: center; justify-content: center; text-align: center")  # v1.08
@@ -902,11 +896,9 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
             refs["chan"] = number(width="w-20", min=0, max=10, step=1, value=model.ledchannel, format="%d", on_change=lambda e: changed(lambda: model.set_ledchannel(intval(e.value)), send=False))  # v1.08  # v1.12
             ui.label("Anzahl")  # v1.08
             refs["cnt"] = number(width="w-24", min=1, max=4095, step=1, value=model.ledcount, format="%d", on_change=lambda e: changed(lambda: model.set_ledcount(intval(e.value, 1)), send=False))  # v1.08  # v1.12
-            # ui.button("Blinken Ein/Aus", on_click=lambda: changed(model.blinking_on_off)).props("outline no-caps dense")  # v1.08  # v1.11 (entfallen)
             ui.button("Blinken Ein/Aus", on_click=lambda: toggle_blink()).props("outline no-caps dense")  # v1.11
         with ui.row().classes("justify-end w-full"):  # v1.08
             ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v1.08
-            # ui.button("OK", on_click=lambda: dlg.submit((model.red, model.green, model.blue))).props("color=primary data-key=O").classes("mll-default")  # v1.08  # v1.09 (entfallen)
             ui.button("OK", on_click=lambda: ok()).props("color=primary data-key=O").classes("mll-default")  # v1.08  # v1.09
     def hexa_commit():  # v1.12
         if str(refs["hexa"].value or "").strip().upper() != str(model.hexa or "").strip().upper():  # v1.12
