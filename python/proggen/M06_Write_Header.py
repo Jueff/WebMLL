@@ -1,12 +1,13 @@
-# Datei-Version: 1.31 (2026-12-18) - M06_Write_Header.py
+# Datei-Version: 1.32 (2026-12-24) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.31
-# Last Update:    2026-12-18
+# Version:        1.32
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.31  2026-12-18  Gerätetyp-Prüfung vor dem Hochladen: M08.Check_Device_Type_For_Sheet vor dem Erzeugen der Kopfdatei (nicht beim Erzeugen nur der Dateien). Zeilen mit '# v1.31'
 #   1.30 2026-12-17 Multiplexer-Zähler beim Erzeugen jeder Kopfdatei zurücksetzen.
 #   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v1.29'
@@ -148,7 +149,6 @@ import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
-import tkinter as tk
 import urllib.request
 try:
     import requests

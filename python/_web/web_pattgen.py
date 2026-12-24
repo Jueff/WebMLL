@@ -1,12 +1,13 @@
-# Datei-Version: 1.29 (2026-12-23) - web_pattgen.py
+# Datei-Version: 1.30 (2026-12-24) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.29
-# Last Update:    2026-12-23
+# Version:        1.30
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.30  2026-12-24  Umleitung von tk.messagebox (web_dialogs.redirect_messagebox) entfernt: alle Meldungen laufen direkt ueber X02.MsgBox (Issue 241, Schritt B)
 #   1.29 2026-12-23 Harold Linke: 'Bitte warten' bei Aktionen erst nach 0,5 s (sonst blitzt es bei jedem Klick auf eine Zelle auf) und nicht über einem Dialog, der auf den Anwender wartet. Zeilen mit # v1.29
 #   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
@@ -454,14 +455,11 @@ class PatternView:
         web_dialogs.set_bridge(asyncio.get_running_loop(), self.client)  # v1.08
 
         def worker():  # v1.01
-            web_dialogs.redirect_messagebox(True)           # Meldungen der Makros (tk.messagebox) im Browser zeigen  # v1.01
             try:  # v1.01
                 with self.page.activated():  # v1.01
                     fn(ws)  # v1.01
             except SystemExit:  # v1.01
                 raise RuntimeError("Das Makro wurde mit EndProg beendet") from None  # v1.01
-            finally:  # v1.01
-                web_dialogs.redirect_messagebox(False)  # v1.01
         ok = True  # v1.01
         try:  # v1.01
             await run.io_bound(worker)  # v1.01

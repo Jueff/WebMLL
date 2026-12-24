@@ -1,3 +1,15 @@
+# Datei-Version: 1.01 (2026-12-24) - M06b_Read_MLLConfig.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M06b_Read_MLLConfig.py
+# Path:           proggen/M06b_Read_MLLConfig.py
+# Version:        1.01
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
+#   1.01  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -87,7 +99,6 @@ import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
-import tkinter as tk
 
 import sys
 

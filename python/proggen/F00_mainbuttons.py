@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-14) - F00_mainbuttons.py
+# Datei-Version: 1.05 (2026-12-24) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  notimplemented zeigt die Meldung ueber MsgBox; Rueckruf fuer Klicks auf die Tk-Zeichenflaeche und Import von tkinter entfernt (Issue 241, Schritt B). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-27  PlatformIO: keine Pruefung der ARDUINO IDE und der Bibliotheken beim Start, Sketchbook-Pfad = Python-Ordner, Erweiterungen werden geladen
 #   1.02  2026-11-15  Simulator beim Start ueber M39.Sim_Autostart
@@ -49,7 +50,6 @@
 
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
-import tkinter as tk
 import sys
 import os  # v1.04
 
@@ -336,7 +336,6 @@ def workbook_init(workbook):
     for sheet in workbook.sheets:
         worksheet_init(sheet)
     #Workbook_Open()    
-    P01.Application.set_canvas_leftclickcmd(M32.DCCSend)    
     
 def worksheet_init(act_worksheet):
     return
@@ -386,9 +385,7 @@ def init_UserForms():
 
     
 def notimplemented(command):
-    n = tk.messagebox.showinfo(command,
-                           "Not implemented yet",
-                            parent=PG.dialog_parent)    
+    P01.MsgBox("Not implemented yet", vbInformation, command)  # v1.05    
 
 # VB2PY (UntranslatedCode) Option Explicit
 

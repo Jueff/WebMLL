@@ -1,12 +1,13 @@
-# Datei-Version: 1.62 (2026-12-22) - M08_ARDUINO.py
+# Datei-Version: 1.63 (2026-12-24) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.62
-# Last Update:    2026-12-22
+# Version:        1.63
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
 #   1.61  2026-12-22  Check_Device_Type_For_Sheet: ein in der Geraeteauswahl bestaetigter Identitaetswechsel (M07_COM_Port_New.Is_Foreign_Confirmed) sperrt nicht noch einmal, die Meldung 'Geraetetyp passt nicht zum Blatt' kommt nicht mehr nach der Zustimmung. Zeilen mit '# v1.61'
 #   1.60  2026-12-22  Meldung 'Hochladen fehlgeschlagen': antwortet am Anschluss kein ESP32 (esptool: Failed to connect to ESP32), nennt sie zusaetzlich die weiteren ESP32-Anschluesse am PC
@@ -176,7 +177,6 @@ import ExcelAPI.XLA_Application as P01
 
 import mlpyproggen.Prog_Generator as PG
 
-import tkinter as tk
 
 """ Die MobaLedLib wird nur dann Installiert wenn sie nicht vorhanden ist
  - Das Excel sheet würde sich selber überschreiben

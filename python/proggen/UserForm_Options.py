@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-14) - UserForm_Options.py
+# Datei-Version: 1.08 (2026-12-24) - UserForm_Options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           UserForm_Options.py
 # Path:           proggen/UserForm_Options.py
-# Version:        1.07
-# Last Update:    2026-12-14
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Pico WLAN aktualisieren: Dateiauswahl und Rueckfrage direkt ueber die Web-Dialoge statt ueber tkinter (Issue 241, Schritt B). Zeilen mit '# v1.08'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-26  Beschriftungen: Installiere Korrekturversion (vorher Installiere Beta Test) und Hilfe im Forum (vorher Mail an Hardi) (Aenderung des Entwicklers)
 #   1.02  2026-10-27  PlatformIO: ESP32 und Pico sind waehlbar, auch wenn die Pakete der ARDUINO IDE fehlen
@@ -58,6 +59,7 @@ from vb2py.vbdebug import *
 from vb2py.vbconstants import *
 
 import tkinter as tk
+from _web import web_dialogs  # v1.08
 from tkinter import ttk
 import urllib
 from mlpyproggen.tooltip import Tooltip
@@ -243,20 +245,15 @@ class CUserForm_Options:
             PG.ThisWorkbook.Activate()
             WorkDir = PG.ThisWorkbook.Path + "/hex-files/Pico_WH_mDNS"
 
-            filenameandpath = tk.filedialog.askopenfilename(filetypes=[("hex-File","*.ipr")], initialdir=WorkDir)
+            filenameandpath = web_dialogs.web_askopenfilename(filetypes=[("hex-File","*.ipr")], initialdir=WorkDir)  # v1.08
             if not filenameandpath:
                 return
             if not os.path.exists(filenameandpath):
                 #print ('file does not exist')
                 return
             
-            res=tk.messagebox.askyesno(title="UPdate Firmware", message="Das Update dauert ca 3 Minuten. Upload starten?")
-            if res == None:
-                return
-            if res:
-                pass
-            else:
-                return
+            if P01.MsgBox("Das Update dauert ca 3 Minuten. Upload starten?", vbYesNo, "UPdate Firmware") != vbYes:  # v1.08
+                return  # v1.08
             try:
                 
                 # Prepare the file payload

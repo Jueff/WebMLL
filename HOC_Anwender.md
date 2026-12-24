@@ -1,9 +1,17 @@
-Datei-Version: 1.262 (2026-12-23) - HOC_Anwender.md
-Stand: Version 6.62
+Datei-Version: 1.263 (2026-12-24) - HOC_Anwender.md
+Stand: Version 6.63
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Gilt ab Version 1.39. Neueste Version oben.
+
+## Version 6.63 (2026-12-24): Aufgeräumt, Teil 2
+
+Neue Funktionen:
+- Keine. Der Programmteil für Meldungen, Kompilieren und Hochladen ist vom alten Programm getrennt; die Bedienung bleibt gleich.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.62 (2026-12-23): Aufgeräumt
 

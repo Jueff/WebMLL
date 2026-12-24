@@ -1,5 +1,5 @@
-Datei-Version: 1.264 (2026-12-23) - HOC_intern.md
-Stand: Version 6.62
+Datei-Version: 1.265 (2026-12-24) - HOC_intern.md
+Stand: Version 6.63
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,52 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.63 (2026-12-24): Grundlage ohne Tk, Schritt B (Issue 241)
+
+**Anlass.** Issue 241, Schritt B des Konzepts: Meldungen, Hochladen und die Excel-Schicht hingen noch an Tk-Klassen, die im Web nur als Hülle liefen.
+
+**Umsetzung.** Gelöschter Code ist ganz gelöscht und nicht auskommentiert (Harold, 2026-12-24). Letzter Stand mit diesem Code: Version 6.62.
+- Kompilieren und Hochladen: Die Methoden stehen unverändert in `headless/headless_upload.py`, der Zugriff auf die Einstellungen in `headless/headless_page.py`. Die Seiten erben sie, statt sie beim Start aus den Tk-Seiten zu kopieren (`_BORROWED`).
+- `Prog_Generator.py` und `Pattern_Generator.py` enthalten nur noch die gemeinsamen Variablen, die Beschreibung der Arbeitsmappe und die Rückrufe.
+- `MsgBox`, `InputBox`, `Shell` und die Dateidialoge führen fest zu `_web/web_dialogs.py`. `install()`, `install_filedialogs()` und `redirect_messagebox()` entfallen.
+- `XLA_Application.py`: Notebook, Reitermenü, Zeichnen von Formen und Rahmenlinien, Tk-Farbauswahl und der Schalter `HEADLESS` entfernt.
+- Nicht mehr aufgerufene Methoden entfernt: `upload_to_ARDUINO` (alter Start der ARDUINO IDE), `start_ARDUINO_program_Popen`, `start_ARDUINO_program_Run`, `write_stdout_to_text_window`, `upload_to_ARDUINO_end`, `EndProg`, `ClearStatusbar` und `Show_Status_for_a_while` der Seite.
+
+**Anderes Verhalten ohne Browser.** Eine reine Meldung liefert jetzt OK statt Nein. `InputBox` liefert einen leeren Text, vorher brach sie mit einem Fehler ab. Fragen gelten weiter als Nein oder Abbrechen, Meldungen vom Start erscheinen weiter beim ersten Verbinden.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.30 | Tk-Zeichencode entfernt, Meldungen und Dateidialoge fest verbunden |
+| `_web/web_dialogs.py` | 1.23 | fest verbunden, Verhalten ohne Browser (`no_browser_msgbox`) |
+| `_web/web_pattgen.py` | 1.30 | Umleitung von `tk.messagebox` entfernt |
+| `headless/headless_page.py` | 1.00 | neu: gemeinsame Basis der beiden Seiten |
+| `headless/headless_upload.py` | 1.00 | neu: Kompilieren und Hochladen |
+| `headless/headless_proggen.py` | 1.12 | erbt die Methoden |
+| `headless/headless_pattgen.py` | 1.25 | erbt die Methoden |
+| `headless/headless_smoke.py` | 1.02 | Ausgabe von `HEADLESS` entfernt |
+| `mlpyproggen/Prog_Generator.py` | 1.15 | Tk-Seite entfernt |
+| `mlpyproggen/Pattern_Generator.py` | 1.02 | Tk-Seite entfernt |
+| `pattgen/M65_Special_Modules.py` | 1.01 | Dateiauswahl über Web-Dialog |
+| `pgcommon/G00_common.py` | 1.01 | `InputBox` fest verbunden |
+| `proggen/F00_mainbuttons.py` | 1.05 | `notimplemented` über `MsgBox`, Tk-Import entfernt |
+| `proggen/M06_Write_Header.py` | 1.32 | Tk-Import entfernt |
+| `proggen/M06_Write_MLLConfig.py` | 1.02 | Tk-Import entfernt |
+| `proggen/M06b_Read_MLLConfig.py` | 1.01 | Tk-Import entfernt |
+| `proggen/M08_ARDUINO.py` | 1.63 | Tk-Import entfernt |
+| `proggen/UserForm_Options.py` | 1.08 | Pico WLAN: Dateiauswahl und Rückfrage über Web-Dialoge |
+| `proggen/Userform_RowFormat.py`, `proggen/Userform_Testgrafik.py` | - | gelöscht (nur von der Tk-Seite benutzt) |
+| `test_ohne_tk_grundlage.py` | 1.00 | neu |
+| `test_build_upload_failure.py`, `test_upload_output.py` | 1.04 | neuer Ort der Methoden |
+| `webmobaledlib.py` | 6.63 | VERSION, REQUIRED_FILES, `web_dialogs.install()` entfällt |
+
+Geprüft (Cloud-Container, Python 3.12), 6.62 und 6.63 im Vergleich: Der gespeicherte Inhalt aller Blätter beider Arbeitsmappen ist gleich, ebenso Kopieren, Umbenennen und Löschen eines Blatts und das Log-Fenster bei Erfolg und Fehler für alle fünf Startbilder (Ersatzbefehl statt Compiler). 135 von 137 Testdateien bestehen, `test_esp32s3.py` und `test_hardware_type.py` schlagen wie mit 6.62 fehl. Im Browser ohne Fehler: Startmeldung, Hardware-Optionen, Dialog-Assistent, Makroauswahl, Tabelle löschen, Neue Tabelle, Setup übertragen bis zur Prüfung des Anschlusses. `test_firmware_build.py` lief nicht. Nicht geprüft: echtes Kompilieren und Hochladen, Windows, Raspberry Pi, die Dateiauswahl bei Pico WLAN und ATtiny.
+
+Für das nächste Release in die Checkliste:
+- Setup auf Nano, ESP32 und Pico übertragen, je einmal mit Erfolg und einmal ohne angeschlossenes Gerät: Meldungen und Log-Fenster wie bisher.
+- Während des Kompilierens „Vorgang abbrechen“: Der Vorgang endet, der Anschluss ist wieder frei.
+- Konfiguration speichern und laden, neue Tabelle anlegen, Tabelle löschen: Dialoge wie bisher.
+- Timeline Editor: Beispiel laden und zum Programm Generator übertragen.
 
 ## 6.62 (2026-12-23): Alten Tk-Code entfernen, Schritt A (Issue 241)
 

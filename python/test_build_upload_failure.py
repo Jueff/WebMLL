@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-22) - test_build_upload_failure.py
+# Datei-Version: 1.04 (2026-12-24) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.03
-# Last Update:    2026-12-22
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
 #   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Zeilenenden: M08_ARDUINO.py wird auf CRLF vereinheitlicht, Web_Languages.csv darf LF oder CRLF haben (nicht gemischt); unter Linux und im Cloud-Klon
@@ -38,7 +39,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 M08_PATH = os.path.join(ROOT, "proggen", "M08_ARDUINO.py")
-PG_PATH = os.path.join(ROOT, "mlpyproggen", "Prog_Generator.py")
+PG_PATH = os.path.join(ROOT, "headless", "headless_upload.py")  # v1.04
 NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "Build_Error_Lines", "Upload_Error_Line", "Error_List_Text",
              "_Clear_Last_Output", "_Last_Output", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",
              # "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")  # v1.02 (entfallen)

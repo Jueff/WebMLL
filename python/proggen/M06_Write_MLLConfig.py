@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-11-25) - M06_Write_MLLConfig.py
+# Datei-Version: 1.02 (2026-12-24) - M06_Write_MLLConfig.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_MLLConfig.py
 # Path:           proggen/M06_Write_MLLConfig.py
-# Version:        1.01
-# Last Update:    2026-11-25
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-11-25  Texte bei der Pruefung des Pico WLAN: 'mit einem anderen Gerät', 'des angeschlossenen Geräts' (statt Arduino). Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
@@ -106,7 +107,6 @@ import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
-import tkinter as tk
 
 import socket, time
 

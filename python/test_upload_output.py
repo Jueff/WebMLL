@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-22) - test_upload_output.py
+# Datei-Version: 1.04 (2026-12-24) - test_upload_output.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_upload_output.py
 # Path:           test_upload_output.py
-# Version:        1.03
-# Last Update:    2026-12-22
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-24  start_ARDUINO_program_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Nur die Aufrufe des Programm Generators (arduino_type=Mode) zählen: M08 1.62 hat einen weiteren Aufruf für eigene Programme ohne Blatt. Zeilen mit '# v1.03'
 #   1.02  2026-11-27  _open_output (M42 1.15) leert das Fenster nicht mehr
 #   1.01  2026-11-27  Nach einem Rueckfall wird das Fenster nicht mehr geleert (M08 1.43, Prog_Generator 1.13: preface entfaellt)
@@ -120,7 +121,7 @@ class M42Tests(unittest.TestCase):
 
 class WindowTests(unittest.TestCase):
     def run_start(self, **kw):
-        source, node = function_source("mlpyproggen/Prog_Generator.py", "start_ARDUINO_program_cmd")
+        source, node = function_source("headless/headless_upload.py", "start_ARDUINO_program_cmd")
         ns = {}
         for sub in ast.walk(node):
             if isinstance(sub, ast.Name) and not hasattr(builtins, sub.id):
@@ -145,7 +146,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(events[0], ("delete",))
 
     def test_no_preface_parameter_any_more(self):
-        _source, node = function_source("mlpyproggen/Prog_Generator.py", "start_ARDUINO_program_cmd")
+        _source, node = function_source("headless/headless_upload.py", "start_ARDUINO_program_cmd")
         self.assertNotIn("preface", [a.arg for a in node.args.args])
 
 
@@ -153,7 +154,7 @@ class StartTextTests(unittest.TestCase):
     TEXT = "Vorbereitung des Programms gestartet"
 
     def test_no_english_literal_left_in_the_code(self):
-        tree = ast.parse(read("mlpyproggen/Prog_Generator.py"))
+        tree = ast.parse(read("headless/headless_upload.py"))
         literals = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
         self.assertNotIn("Preparation of Program Started", literals)
         self.assertIn(self.TEXT, literals)

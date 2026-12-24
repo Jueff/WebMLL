@@ -1,3 +1,15 @@
+# Datei-Version: 1.01 (2026-12-24) - G00_common.py
+# ----------------------------------------------------------------------------------------------
+# Name:           G00_common.py
+# Path:           pgcommon/G00_common.py
+# Version:        1.01
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
+#   1.01  2026-12-24  InputBox fuehrt fest zum Web-Dialog statt zum Tk-Formular Userform_SimpleInput (Issue 241, Schritt B). Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -36,6 +48,7 @@ from vb2py.vbfunctions import *
 # fromx vb2py.vbdebug import *
 import sys
 import ExcelAPI.XLA_Application as X02
+from _web import web_dialogs  # v1.01
 #import mlpyproggen.Pattern_Generator as PG
 import proggen.M09_Language as M09
 import pattgen.M30_Tools as M30
@@ -126,12 +139,7 @@ def New_Sheet():
         #M30.Protect_Active_Sheet()
 
 def InputBox(Message:str, Title:str, Default=None):
-    #res = tk.simpledialog.askstring(Title,Message,initialvalue=Default,parent=PG.dialog_parent)
-    F00.Userform_SimpleInput.Show(Message,Title,Default)
-    res = F00.Userform_SimpleInput.UserForm_res
-    if res == None:
-        res=""
-    return res
+    return web_dialogs.web_inputbox(Message, Title, Default)  # v1.01
 
 def _T(text):
     return M09_Language.Get_Language_Str(text)

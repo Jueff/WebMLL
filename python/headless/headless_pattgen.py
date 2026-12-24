@@ -1,12 +1,13 @@
-# Datei-Version: 1.24 (2026-12-21) - headless_pattgen.py
+# Datei-Version: 1.25 (2026-12-24) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.24
-# Last Update:    2026-12-21
+# Version:        1.25
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-24  Zugriff auf die Einstellungen kommt aus headless_page.GeneratorPageBase statt zur Laufzeit aus der entfernten Tk-Seite (Issue 241, Schritt B). Zeilen mit '# v1.25'
 #   1.24 2026-12-21 Jürgen Winkler: Export im Pattern-Format (mll_pcf_, mll_pcf_zip_) legt die Ordner im aufgeräumten Temp-Ordner des Programmlaufs an (headless_tempdir); der Zwischenordner wird nach dem Packen der ZIP-Datei gelöscht. Zeilen mit # v1.24
 #   1.23 2026-12-10 moosbewohner: ZIP-Import mit optionaler Timeline-Auswahl vor dem Laden. Produktname in der Exportauswahl/Meldung vereinheitlicht; alte Exporte im Dateinamen mit _oldVersion markieren. Export-Kanalzahl mindestens bis zur letzten befüllten LED-Zeile führen, Leerformatierungen ignorieren. Mehrzeilige PCF-Textfelder für den zeilenweisen Original-VBA-Lader mit | serialisieren. Excel-Zeichensatz pro Export explizit wählen und nicht darstellbare Zeichen melden. Bestehenden PCF-/Bilderexport um explizit ausgewählte Timelines ergänzen. Herkunft geladener Beispiele speichern und unveränderte Beispiele gezielt löschen. Zahlenformat der Beschreibung überschreibt nicht mehr den Goto-Parameterparser.
 #   1.00  2026-10-17  neu: Tk-freie Seite des Patterngenerators (Arbeitsmappe PatternWorkbook ohne Tk oeffnen, Formulare als Platzhalter, activated())
@@ -34,11 +35,9 @@
 #   1.21  2026-11-14  RGB-Modus je Blatt aus PCF-Dateien merken, set_led_color, set_step_color, PCF-ZIP mit Bildern (Beitrag des Fork-Entwicklers)
 #   1.22  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
 # ----------------------------------------------------------------------------------------------
-"""Tk-freier Ersatz fuer Pattern_GeneratorPage: baut die Arbeitsmappe "PatternWorkbook" des Patterngenerators.
+"""Seite Pattern Generator: baut die Arbeitsmappe "PatternWorkbook" des Patterngenerators.
 
-Entspricht dem Teil von Pattern_GeneratorPage.__init__, der die Arbeitsmappe anlegt (ohne Frames und Knoepfe). Die Beschreibung der
-Arbeitsmappe kommt aus Pattern_Generator.build_workbook_dict (gemeinsame Quelle mit der Tk-Seite). Voraussetzung: MLL_HEADLESS=1 und
-die Headless-Variante von ExcelAPI/XLA_Application.py (wie beim Programmgenerator, siehe headless_proggen.py).
+Die Beschreibung der Arbeitsmappe kommt aus Pattern_Generator.build_workbook_dict, der Zugriff auf die Einstellungen aus headless_page.py.
 
 Die Seite macht den Programmgenerator NICHT zum inaktiven Arbeitsbuch: Nach dem Oeffnen bleibt das zuvor aktive Arbeitsbuch aktiv. Fuer alle
 Aktionen des Patterngenerators (Zelle aendern, Knoepfe) gibt es activated(): es schaltet fuer die Dauer des Aufrufs auf PatternWorkbook um
@@ -64,7 +63,8 @@ import userdata                                    # Datenordner ausserhalb des 
 from ExcelAPI.headless_sheet import Selected  # v1.03
 
 import ExcelAPI.XLA_Application as X02
-import mlpyproggen.Pattern_Generator as PGP        # importiert tkinter, instanziiert aber keine GUI
+import mlpyproggen.Pattern_Generator as PGP
+from headless.headless_page import GeneratorPageBase  # v1.25
 import pattgen.D00_Forms as D00
 import pattgen.DieseArbeitsmappe as AM
 import pattgen.M01_Public_Constants_a_Var as M01  # v1.04
@@ -460,7 +460,7 @@ def set_description_lines(lines, text):  # v1.17
     return lines[:box["start"]] + block + lines[box["end"]:], True  # v1.17
 
 
-class HeadlessPatternGeneratorPage:
+class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
     workbookname = "PatternWorkbook"
 
     def __init__(self, controller):
@@ -1243,26 +1243,3 @@ class HeadlessPatternGeneratorPage:
             if visible is not False or show_hidden:
                 result.append(ws)
         return result
-
-
-# ----------------------------------------------------------------------------------------------
-# Methoden der Tk-Seite (Pattern_GeneratorPage), die nur auf self.controller arbeiten (Konfigurationszugriff)
-_BORROWED = ("getConfigData", "readConfigData", "setConfigData", "setParamData", "get_param_config_dict")
-for _name in _BORROWED:
-    _fn = PGP.Pattern_GeneratorPage.__dict__.get(_name)
-    if _fn is None:
-        logger.warning("Methode %s in Pattern_GeneratorPage nicht gefunden", _name)
-    else:
-        setattr(HeadlessPatternGeneratorPage, _name, _fn)
-
-
-def _update(self):
-    pass
-
-
-def _after(self, ms, func=None, *args):
-    return self.controller.after(ms, func, *args)
-
-
-HeadlessPatternGeneratorPage.update = _update
-HeadlessPatternGeneratorPage.after = _after

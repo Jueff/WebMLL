@@ -1,27 +1,22 @@
-# Datei-Version: 1.11 (2026-11-08) - headless_proggen.py
+# Datei-Version: 1.12 (2026-12-24) - headless_proggen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_proggen.py
 # Path:           headless/headless_proggen.py
-# Version:        1.11
-# Last Update:    2026-11-08
+# Version:        1.12
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-24  Die 21 Methoden der Tk-Seite werden nicht mehr zur Laufzeit uebernommen (_BORROWED): Die Seite erbt sie aus headless_upload.UploadMethods und headless_page.GeneratorPageBase (Issue 241, Schritt B). Zeilen mit '# v1.12'
 #   1.08  2026-10-17  Web-Formulare Select_ProgGen_Dest_Form und Select_ProgGen_Src_Form (Export/Import des Patterngenerators) installieren; davor bis 1.07 (2026-10-15), nicht erfasst
 #   1.09  2026-11-05  Erster Start einer Neuinstallation (noch keine gespeicherte Tabelle im Datenordner): PlatformIO wird als Entwicklungsumgebung eingestellt, wenn es gefunden wird (neue Funktion new_install_defaults)
 #   1.10  2026-11-05  Erster Start einer Neuinstallation: zusaetzlich Anfaenger Modus einschalten (new_install_defaults(controller) setzt BeginnerMode = 1)
 #   1.11  2026-11-08  Erster Start einer Neuinstallation: Die Voreinstellungen (PlatformIO, Anfaenger Modus) werden schon in Workbook_Open gesetzt (Haken first_start_hook), vor der Pruefung der ARDUINO IDE; vorher kam beim ersten Start die Meldung 'Die ARDUINO IDE wurde nicht gefunden', obwohl PlatformIO installiert war
 # ----------------------------------------------------------------------------------------------
-"""Tk-freier Ersatz fuer Prog_GeneratorPage: baut die Arbeitsmappe "ProgGenerator".
+"""Seite Programm Generator: baut die Arbeitsmappe "ProgGenerator".
 
-Entspricht dem Teil von Prog_GeneratorPage.__init__, der das Workbook anlegt (ohne Frames,
-Buttonleiste und Infolabel). Das workbook_dict kommt aus Prog_Generator.build_workbook_dict
-(gemeinsame Quelle mit der Tk-Seite). Voraussetzung: MLL_HEADLESS=1 und die Headless-Variante
-von ExcelAPI/XLA_Application.py.
-
-Nicht enthalten: create_button_list (Toolbar), Statusleiste, Upload/Compile-Methoden der Seite.
-Fehlende Attribute der Seite zeigen sich als AttributeError, sobald andere Module sie ueber
-ThisWorkbook.macro_caller benutzen.
+Das workbook_dict kommt aus Prog_Generator.build_workbook_dict. Kompilieren und Hochladen stehen in headless_upload.py, der Zugriff auf
+die Einstellungen in headless_page.py.
 """
 from __future__ import annotations
 
@@ -30,8 +25,11 @@ import os
 
 import userdata                               # Datenordner ausserhalb des Projektordners
 
-import mlpyproggen.Prog_Generator as PG        # importiert tkinter, instanziiert aber keine GUI
+import mlpyproggen.Prog_Generator as PG
 import proggen.F00_mainbuttons as F00
+from arduino_prefs import sanitize_arduino_prefs, ensure_arduino_prefs      # noqa: F401  (siehe arduino_prefs.py)  # v1.12
+from headless.headless_page import GeneratorPageBase  # v1.12
+from headless.headless_upload import UploadMethods  # v1.12
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +73,7 @@ class HeadlessStatusForm:
         return _call
 
 
-class HeadlessProgGeneratorPage:
+class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
     def __init__(self, controller):
         self.controller = controller
         self.Application = controller.ExcelApplication
@@ -172,6 +170,16 @@ class HeadlessProgGeneratorPage:
 
     ThisWorkbook = property(fget=get_ThisWorkbook, fset=set_ThisWorkbook)
 
+    def execute_shell_cmd(self, cmd_str, message1, empty_text=True):  # v1.12: vorher von aussen um die Methode der Tk-Seite gelegt
+        installing = "--install-" in str(cmd_str)                       # Bibliotheken und Boards installieren
+        weblog = getattr(self.controller, "weblog", None)
+        if weblog is not None:
+            from _web import web_log
+            weblog.set_title(web_log.INSTALL_TITLE if installing else web_log.DEFAULT_TITLE)
+        if installing:
+            sanitize_arduino_prefs()                                    # Einstellungen der ARDUINO IDE 1.8 pruefen
+        return super().execute_shell_cmd(cmd_str, message1, empty_text)
+
 
 def new_install_defaults(controller=None):  # v1.09 / v1.10: controller fuer den Anfaenger Modus
     """Erster Start einer Neuinstallation: PlatformIO ist die Entwicklungsumgebung, wenn es gefunden wird (die Installationsskripte installieren es mit).
@@ -191,53 +199,3 @@ def new_install_defaults(controller=None):  # v1.09 / v1.10: controller fuer den
             logger.info("Neuinstallation: Anfaenger Modus ist eingeschaltet")  # v1.10
         except Exception:  # noqa: BLE001  # v1.10
             logger.debug("Anfaenger Modus nicht gesetzt", exc_info=True)  # v1.10
-
-
-# ----------------------------------------------------------------------------------------------
-# Methoden der Tk-Seite (Prog_GeneratorPage), die nur auf self.controller und dem Textfenster arbeiten
-# (Kompilieren/Hochladen, Statuszeile, Konfigurationszugriff). Sie werden unveraendert uebernommen, damit
-# es eine einzige Quelle gibt; das Textfenster liefert controller.getFramebyName("ARDUINOMonitorPage").
-_BORROWED = ("getConfigData", "readConfigData", "setConfigData", "setParamData", "get_param_config_dict",
-             "Update_Compile_Time", "Stop_Compile_Time_Display", "ClearStatusbar", "Show_Status_for_a_while",
-             "RowFormat_Button_click", "upload_to_ARDUINO_Button_click", "upload_to_ARDUINO_end",
-             "start_ARDUINO_program_cmd", "terminate_process", "execute_shell_cmd", "start_ARDUINO_program_Run",
-             "start_ARDUINO_program_Popen", "write_stdout_to_text_window", "upload_to_ARDUINO", "EndProg",
-             "checkcolor")                       # checkcolor: M60.Open_MobaLedCheckColors -> Farbtest mit Farbtabelle oeffnen
-for _name in _BORROWED:
-    _fn = PG.Prog_GeneratorPage.__dict__.get(_name)
-    if _fn is None:
-        logger.warning("Methode %s in Prog_GeneratorPage nicht gefunden", _name)
-    else:
-        setattr(HeadlessProgGeneratorPage, _name, _fn)
-
-
-def _update(self):
-    pass
-
-
-def _after(self, ms, func=None, *args):
-    return self.controller.after(ms, func, *args)
-
-
-HeadlessProgGeneratorPage.update = _update
-HeadlessProgGeneratorPage.after = _after
-
-
-# ------------------------------------------------------------------------------------------------ ARDUINO IDE 1.8: Einstellungen
-from arduino_prefs import sanitize_arduino_prefs, ensure_arduino_prefs      # noqa: E402,F401  (siehe arduino_prefs.py)
-
-_orig_execute_shell_cmd = HeadlessProgGeneratorPage.execute_shell_cmd
-
-
-def _execute_shell_cmd(self, cmd_str, message1, empty_text=True):
-    installing = "--install-" in str(cmd_str)                       # Bibliotheken und Boards installieren
-    weblog = getattr(self.controller, "weblog", None)
-    if weblog is not None:
-        from _web import web_log
-        weblog.set_title(web_log.INSTALL_TITLE if installing else web_log.DEFAULT_TITLE)
-    if installing:
-        sanitize_arduino_prefs()
-    return _orig_execute_shell_cmd(self, cmd_str, message1, empty_text)
-
-
-HeadlessProgGeneratorPage.execute_shell_cmd = _execute_shell_cmd
