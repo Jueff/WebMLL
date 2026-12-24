@@ -1,13 +1,12 @@
-# Datei-Version: 6.66 (2026-12-24) - webmobaledlib.py
+# Datei-Version: 6.67 (2026-12-24) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.66
+# Version:        6.67
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.37  2026-12-17  Timeline Editor, Übertragen mit Goto Mode und nur einem Startpunkt: kein Fehler 'Seite gewechselt während der Eingabe in einer Zelle' mehr (M13_Goto_Act 1.01, Test test_goto_act_workbook.py)
 #   6.38  2026-12-17  Pull Requests 202 bis 213 (Jueff): Simulator-Hinweis nur bei Setup simulieren (M39 1.16); Startblatt wird aktiviert;
 #                     Statusanzeige Pro-S3 (headless_usb_detect 1.05); Umlaute in der Liste der USB Geraete (web_usb_list 1.02); CH343 ist kein Nano
 #                     (headless_usb_detect 1.06, Lichtmaschinen_prop 1.16); MllReplyLine mit Format und Varargs (Firmware); Autoconnect nach der
@@ -82,6 +81,7 @@
 #   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
 #   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
+#   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -95,7 +95,6 @@ Ablage: Projektordner (neben pyMobaLedLib.py). Start:
 
 Die Fenster (Optionen, Geraeteauswahl, Makros ...) stehen je in einer Datei in _web/forms/.
 """
-import argparse
 import copy  # v6.12: Schnappschuss des Blatts fuer Rueckgaengig von Zeilenbefehlen
 import time
 import pstats
@@ -109,7 +108,6 @@ import os
 import re  # v1.75
 import platform
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -168,10 +166,6 @@ except Exception:                                          # noqa: BLE001  der S
     if sys.stdout is None or sys.stderr is None:  # v6.26: pythonw.exe ohne Ziel fuer Ausgaben
         sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")  # v6.26
 
-
-def start_message(text: str, error: bool = True) -> bool:  # v6.26
-    """Meldung beim Start als Fenster, wenn das Programm unter Windows ohne Konsolenfenster laeuft (sonst steht sie in der Konsole)"""  # v6.26
-    return bool(win_console and win_console.message(text, error))  # v6.26
 
 # Mindestversionen der Dateien, die zu diesem Stand gehoeren (Zeile "Datei-Version" am Anfang jeder Datei). Beim Einspielen einzelner Dateien fehlte schon zweimal eine;
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
@@ -441,6 +435,13 @@ REQUIRED_FILES = {  # v1.75
     "mlpyproggen/__init__.py": "1.00", "pi/install_pi.sh": "1.16", "pi_check.py": "1.06",  # v6.66 (Issue 241)
     "proggen/M06_Write_MLLConfig.py": "1.04", "proggen/M06b_Read_MLLConfig.py": "1.02",  # v6.66 (Issue 241)
     "headless/headless_controller.py": "1.02", "headless/headless_start.py": "1.04",  # v6.66 (Issue 241)
+    "_web/web_js.py": "1.00", "_web/web_logic.py": "1.00", "_web/web_start.py": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/cell_context.js": "1.00", "_web/mll_js/cell_keydown.js": "1.00", "_web/mll_js/cell_renderer.js": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/cell_style.js": "1.00", "_web/mll_js/clipboard.js": "1.00", "_web/mll_js/copy_helper.js": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/dblclick.js": "1.00", "_web/mll_js/dialog_keys.js": "1.00", "_web/mll_js/drop.js": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
+    "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -544,98 +545,6 @@ except Exception:                                     # noqa: BLE001  # v2.79
     logger.debug("headless_ssl nicht benutzbar", exc_info=True)  # v2.79
 
 
-def connect_device_label(ctrl, connected, sheet_port=""):  # v5.42
-    """Typ und Anschluss der LichtMaschine fuer die Verbindungsmeldung, z. B. 'Pro/COM3'. Verbunden: der aktive Anschluss, sonst der des Blatts (sheet_port)."""  # v5.74
-    port = str(getattr(ctrl, "ARDUINO_current_portname", "") or "").strip() if connected else ""  # v5.42
-    if not connected and str(getattr(ctrl, "connectstatus_text", "")).strip() in ("Verbindung verloren", tr("Verbindung verloren")):  # v5.58: nach einem Verbindungsverlust der verlorene Anschluss
-        port = str(getattr(ctrl, "lost_port", "") or "").strip()  # v5.58
-    if not port:  # v5.42
-        port = str(sheet_port or "").strip()  # v5.42: nur der Anschluss des Blatts, nicht die globale Einstellung
-        if port.isdigit():  # v5.42
-            port = "COM" + port  # v5.42
-        if port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v5.42
-            port = ""  # v5.42
-    try:  # v5.42
-        import proggen.M02a_Public as _M02a  # v5.42
-        import proggen.M02_Public as _M02  # v5.42
-        bt = _M02a.Get_BoardTyp()  # v5.42
-        typ = "Pro" if bt == _M02.HT_ESP32 else ("Pico" if bt == _M02.HT_PICO else "Classic")  # v5.42
-        if typ == "Pro" and port:  # v6.38: der Chip am Anschluss bestimmt den Namen (ESP32-S3: Pro-S3)
-            import headless.headless_usb_detect as _UD  # v6.38
-            typ = _UD.display_name(_UD.chip_for_device(port), typ)  # v6.38
-    except Exception:                                                      # noqa: BLE001  # v5.42
-        logger.debug("Typ der LichtMaschine fuer die Verbindungsmeldung nicht lesbar", exc_info=True)  # v5.42  # v5.74
-        typ = ""  # v5.42
-    return "/".join(x for x in (typ, port) if x)  # v5.42
-
-
-async def autoconnect_wait_idle(state, wait=5.0, step=0.1):  # v6.32
-    """Wartet hoechstens 'wait' Sekunden, bis kein Vorgang (state['busy']: Laden, Kompilieren, Hochladen, ...) mehr laeuft. True = frei, False = noch ein Vorgang aktiv.
-    Der automatische Verbindungsaufbau beim Start verbindet nur bei True: ein offener Anschluss blockiert sonst den Upload (esptool: 'Could not open COM3')."""  # v6.32
-    for _ in range(max(1, int(wait / step))):  # v6.32
-        if not state.get("busy"):  # v6.32
-            return True  # v6.32
-        await asyncio.sleep(step)  # v6.32
-    return not state.get("busy")  # v6.32
-
-
-# MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28 (entfallen)
-MONITOR_LEAVE_TABS = ("pg", "farb", "patt", "servo1", "servo2", "sound", "dcc")  # v5.62  # v6.09: auch Timeline Editor2  # v6.28
-
-
-def monitor_left_for_sheet(old_tab, new_tab):  # v5.60
-    """Wechsel vom Seriellen Monitor (mon) in den Programm Generator (pg), Farb Test, Servo Test, Sound Test, DCC Keyboard oder Patterngenerator: die Verbindung gehoert dann wieder zum Blatt (Board, Anschluss, EFFECT Mode)."""  # v5.60  # v5.62
-    return old_tab == "mon" and new_tab in MONITOR_LEAVE_TABS  # v5.60  # v5.62
-
-
-def translate_connect_status(text, device=""):  # v2.91, v5.42: device = 'Pro/COM3' wird angezeigt
-    """Verbindungsstatus (kommt aus dem Controller auf Deutsch: 'Nicht verbunden', 'Nicht Verbunden', 'Verbunden COM5 - EFFECT Mode') in der eingestellten Sprache"""  # v2.91
-    t = str(text or "")  # v2.91
-    if t.strip() in ("Verbindung verloren", tr("Verbindung verloren")):  # v5.58: wie Nicht verbunden mit Typ und Anschluss
-        return tr("Verbindung verloren") + (" - " + device if device else "")  # v5.58
-    if t.strip().lower() == "nicht verbunden":  # v2.91
-        return tr("Nicht verbunden") + (" - " + device if device else "")  # v2.91, v5.42
-    m = re.fullmatch(r"Verbunden (.+) - (EFFECT|DIRECT) Mode", t)  # v2.91
-    if m and device:  # v5.42
-        return tr("Verbunden mit ") + device + " - " + m.group(2) + " Mode"  # v5.42
-    if m:  # v2.91
-        return tr("Verbunden {port} - " + m.group(2) + " Mode", port=m.group(1))  # v2.91
-    return tr(t) if t.strip() else t  # v2.91
-
-
-def plan_active_toggle(rows, active_of, has_content, hook="*"):  # v2.93
-    """Leertaste in der Tabelle: Welcher Wert kommt in die Spalte Aktiv, und in welche Zeilen?
-    rows: die markierten Zeilen; active_of(r): Inhalt der Zelle Aktiv; has_content(r): False bei ganz leeren Zeilen (die bleiben unveraendert).
-    Massgeblich ist die oberste markierte Zeile mit Inhalt: hat sie einen Haken, wird er bei allen entfernt, sonst bei allen gesetzt.
-    Rueckgabe: (neuer Wert, Zeilen, die geschrieben werden muessen)"""  # v2.93
-    rows = sorted(set(rows))  # v2.93
-
-    def used(r):  # v6.33: Issue 187: eine sonst leere Zeile, in der nur der Haken steht, zaehlt mit (der Haken liess sich vorher nicht entfernen)
-        return has_content(r) or str(active_of(r)).strip() != ""  # v6.33
-    # first = next((r for r in rows if has_content(r)), None)  # v2.93  # v6.33 (entfallen)
-    first = next((r for r in rows if used(r)), None)  # v6.33
-    if first is None:  # v2.93
-        return hook, []  # v2.93
-    target = "" if str(active_of(first)).strip() != "" else hook  # v2.93
-    # todo = [r for r in rows if has_content(r) and (str(active_of(r)).strip() != "") != (target != "")]  # v2.93  # v6.33 (entfallen)
-    todo = [r for r in rows if used(r) and (str(active_of(r)).strip() != "") != (target != "")]  # v6.33
-    return target, todo  # v2.93
-
-
-def apply_active_toggle(ws, rows, ec, value, X02, M20, M25):  # v2.93
-    """Schreibt value in die Spalte Aktiv (0-basiert ec) der Zeilen (0-basiert). Ohne Ereignisse je Zelle (jedes Ereignis rechnet die LED-Nummern neu);
-    danach EINE Neuberechnung wie in Global_Worksheet_SelectionChange des Excel-Programms."""  # v2.93
-    ws.Activate()  # v2.93
-    old_events = X02.Application.EnableEvents  # v2.93
-    X02.Application.EnableEvents = False  # v2.93
-    try:  # v2.93
-        for r in rows:  # v2.93
-            X02.CRange(r + 1, ec + 1, ws=ws).Value = value  # v2.93
-    finally:  # v2.93
-        X02.Application.EnableEvents = old_events  # v2.93
-    M25.Make_sure_that_Col_Variables_match(ws)  # v2.93
-    M20.Update_Start_LedNr()  # v2.93
-
 import warnings  # v6.45  # noqa: E402
 warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
 from nicegui import app as nicegui_app, context, run, ui               # noqa: E402
@@ -658,6 +567,20 @@ from headless.headless_app_controller import HeadlessAppController     # noqa: E
 from headless.headless_gridmodel import build_grid, col_letter, row_number_width                      # noqa: E402  # v1.96
 from _web import web_dialogs                                    # noqa: E402
 from ExcelAPI.headless_sheet import Selected                    # noqa: E402  (liegt im Ordner ExcelAPI)
+from _web.web_logic import (  # noqa: E402,F401  # v6.67
+    connect_device_label, autoconnect_wait_idle, MONITOR_LEAVE_TABS, monitor_left_for_sheet, translate_connect_status, plan_active_toggle,  # v6.67
+    apply_active_toggle, INCR_SAVE_PARAM, INCR_SAVE_DEFAULT, parse_shortcut, event_col_id, decor_signature, renderer_columns, style_columns,  # v6.67
+    icon_column_width, TOOLBAR_ICON_PX, icon_scale, theme_choice, theme_value,  # v6.67
+)  # v6.67
+from _web.web_js import (  # noqa: E402,F401  # v6.67
+    JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
+    JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CELL_STYLE, JS_CELL_CONTEXT, EDIT_CELL_JS, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67
+    cell_renderer_js, font_scales, font_css, theme_js,  # v6.67
+)  # v6.67
+from _web.web_start import (  # noqa: E402,F401  # v6.67
+    start_message, parse_arguments, wait_for_old_instance, running_instance_info, port_owner, notify_user, open_browser, browser_host,  # v6.67
+    open_browser_when_ready, spawn_restart, port_in_use, lan_addresses,  # v6.67
+)  # v6.67
 
 ctrl = None
 page = None
@@ -1012,144 +935,6 @@ def toolbar_buttons():
     ]
 
 
-def event_col_id(a: dict) -> str:
-    """Spalten-ID eines AG-Grid-Ereignisses. cellValueChanged liefert 'colId', cellClicked
-    nicht in jeder Version; dann steht sie in 'colDef' oder 'column'."""
-    if a.get("colId"):
-        return str(a["colId"])
-    for key in ("colDef", "column"):
-        d = a.get(key)
-        if isinstance(d, dict):
-            for k in ("colId", "field"):
-                if d.get(k):
-                    return str(d[k])
-    return ""
-
-
-JS_CELL_STYLE = ("params => { const st = (params.data && params.data._st) ? params.data._st[params.colDef.field] : null; "  # v2.25
-                 "const style = Object.assign({backgroundColor: '', color: ''}, st || {}); "  # v3.28
-                 "const hit = (window.mllFind && params.data) ? window.mllFind[params.data._r + ':' + params.colDef.field] : 0; "  # v3.28: Treffer der Suche (1 = Treffer, 2 = aktueller Treffer)
-                 "if (hit) { style.backgroundColor = (hit === 2) ? '#FF9800' : '#FFEB3B'; style.color = '#000000'; } "  # v3.28
-                 "return style; }")  # v3.28
-
-# Skript fuer Strg+F, Enter, Esc im Suchfeld
-JS_FIND = """
-window.mllFind = window.mllFind || {};
-(function () {
-  function send(step) { var a = {step: step}; if (typeof emitEvent === 'function') { emitEvent('mll_find', a); } }
-  document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'f' || e.key === 'F')) {
-      var inp = document.querySelector('.mll-find-input input');
-      if (inp && inp.offsetParent !== null) { e.preventDefault(); inp.focus(); inp.select(); }   // Strg+F: Suchfeld statt Suche des Browsers (nur wenn das Feld sichtbar ist)
-      return;
-    }
-    if (e.target && e.target.closest && e.target.closest('.mll-find-input')) {
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); send(e.shiftKey ? -1 : 1); }
-      else if (e.key === 'Escape') { send(0); e.target.blur(); }
-    }
-  }, true);
-})();
-"""
-# Tastenkombination fuers inkrementelle Speichern (Issue 21): einstellbar in den Programm Einstellungen (IncrSaveKey), Vorgabe Strg+Umschalt+S.
-# window.mllIncrKey = {ctrl, shift, alt, key} wird vom Server gesetzt (Seitenaufbau und nach jeder Aenderung der Einstellung).
-# Die Tastenkombination kann vom Betriebssystem oder von einem Programm (zum Beispiel Greenshot) belegt sein: dann eine andere einstellen.  # v4.17
-# v4.23: Quasar-Menues (Kontextmenue der Tabelle u.a.) im sichtbaren Bereich halten. Ist das Menue hoeher als das Fenster oder beginnt es ueber dem
-# oberen Rand (nicht maximierter Browser), wird es auf Fensterhoehe begrenzt (blaettert dann mit der Maus) und an den oberen Rand geschoben.
-JS_MENU_FIT = """
-(function () {
-  function fit(m) {
-    try {
-      var r = m.getBoundingClientRect(), vh = window.innerHeight, pad = 8;
-      if (!r.height) return;
-      if (r.height > vh - 2 * pad) { m.style.maxHeight = (vh - 2 * pad) + 'px'; m.style.overflowY = 'auto'; r = m.getBoundingClientRect(); }
-      if (r.top < pad) { m.style.top = pad + 'px'; }
-      else if (r.bottom > vh - pad) { m.style.top = Math.max(pad, vh - pad - r.height) + 'px'; }
-    } catch (e) { }
-  }
-  function scan(n) {
-    if (n.nodeType !== 1) return;
-    var menus = n.classList && n.classList.contains('q-menu') ? [n] : (n.querySelectorAll ? n.querySelectorAll('.q-menu') : []);
-    Array.prototype.forEach.call(menus, function (m) { [30, 150, 400].forEach(function (ms) { setTimeout(function () { fit(m); }, ms); }); });
-  }
-  new MutationObserver(function (list) { list.forEach(function (rec) { rec.addedNodes.forEach(scan); }); })
-    .observe(document.documentElement, { childList: true, subtree: true });
-})();
-"""
-
-# Tastenkuerzel ueberall auf der Seite (Issue 49): Strg+Z Rueckgaengig, Strg+Y / Strg+Umschalt+Z Wiederholen, Strg+S Speichern.
-# Nicht in Eingabefeldern und Zellen im Bearbeitungsmodus (dort gilt Rueckgaengig des Browsers) und nicht, solange ein Dialog offen ist.
-JS_HOTKEYS = """
-(function () {
-  document.addEventListener('keydown', function (e) {
-    // F5 (wie Visual Studio): Setup uebertragen. Die Taste laedt nie die Seite neu (Strg+F5 und Umschalt+F5 bleiben dem Browser).  // v5.73
-    if (e.key === 'F5' && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {  // v5.73
-      e.preventDefault(); e.stopPropagation();  // v5.73
-      var t5 = e.target, tag5 = t5 && t5.tagName ? t5.tagName.toUpperCase() : '';  // v5.73
-      if (e.repeat || tag5 === 'INPUT' || tag5 === 'TEXTAREA' || tag5 === 'SELECT' || (t5 && t5.isContentEditable) || document.querySelector('.q-dialog')) { return; }  // v5.73
-      if (typeof emitEvent === 'function') { emitEvent('mll_hotkey', {op: 'transfer'}); }  // v5.73
-      return;  // v5.73
-    }  // v5.73
-    if (!e.key || !(e.ctrlKey || e.metaKey) || e.altKey) { return; }
-    var key = e.key.toLowerCase(), op = null;
-    if (key === 'z' && !e.shiftKey) { op = 'undo'; }
-    else if (key === 'y' || (key === 'z' && e.shiftKey)) { op = 'redo'; }
-    else if (key === 's' && !e.shiftKey) { op = 'save'; }
-    if (!op) { return; }
-    var t = e.target, tag = t && t.tagName ? t.tagName.toUpperCase() : '';
-    var editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable);
-    if (op === 'save') { e.preventDefault(); }      // nie der Browser-Dialog 'Seite speichern'
-    if (editing || document.querySelector('.q-dialog')) { return; }
-    e.preventDefault(); e.stopPropagation();
-    if (typeof emitEvent === 'function') { emitEvent('mll_hotkey', {op: op}); }
-  }, true);
-})();
-"""
-
-
-JS_INCR_SAVE = """
-window.mllIncrKey = window.mllIncrKey || null;
-(function () {
-  document.addEventListener('keydown', function (e) {
-    var k = window.mllIncrKey;
-    if (!k || !e.key) { return; }
-    if (((e.ctrlKey || e.metaKey) === !!k.ctrl) && (e.shiftKey === !!k.shift) && (e.altKey === !!k.alt) && e.key.toLowerCase() === k.key) {
-      e.preventDefault(); e.stopPropagation();
-      if (typeof emitEvent === 'function') { emitEvent('mll_incr_save', {}); }
-    }
-  }, true);
-})();
-"""
-
-INCR_SAVE_PARAM = "IncrSaveKey"  # v4.17
-INCR_SAVE_DEFAULT = "Strg+Umschalt+S"  # v4.17
-
-
-def parse_shortcut(text):  # v4.17
-    """'Strg+Umschalt+S' -> {'ctrl': True, 'shift': True, 'alt': False, 'key': 's'}; None, wenn die Angabe nicht zu verstehen ist oder weder Strg noch Alt noch eine F-Taste enthaelt
-    (sonst wuerde eine einfache Buchstabentaste beim Tippen ausgeloest). Erlaubt: Strg/Ctrl/Cmd, Umschalt/Shift, Alt, dazu ein Zeichen oder F1 bis F24."""  # v4.17
-    names = {"strg": "ctrl", "ctrl": "ctrl", "control": "ctrl", "ctl": "ctrl", "cmd": "ctrl", "meta": "ctrl", "umschalt": "shift", "shift": "shift", "alt": "alt"}  # v4.17
-    mods = {"ctrl": False, "shift": False, "alt": False}  # v4.17
-    key = ""  # v4.17
-    parts = [p.strip() for p in str(text or "").replace(" ", "").split("+")]  # v4.17
-    if parts and parts[-1] == "" and len(parts) >= 2:  # v4.17: 'Strg++' = Plus-Taste
-        parts = parts[:-2] + ["+"]  # v4.17
-    for i, part in enumerate(parts):  # v4.17
-        low = part.lower()  # v4.17
-        if i < len(parts) - 1:  # v4.17
-            if low not in names:  # v4.17
-                return None  # v4.17
-            mods[names[low]] = True  # v4.17
-        else:  # v4.17
-            if re.fullmatch(r"f([1-9]|1[0-9]|2[0-4])", low) or len(part) == 1:  # v4.17
-                key = low  # v4.17
-            else:  # v4.17
-                return None  # v4.17
-    if not key or not (mods["ctrl"] or mods["alt"] or re.fullmatch(r"f\d+", key)):  # v4.17
-        return None  # v4.17
-    return {**mods, "key": key}  # v4.17
-# Zellen mit Symbol (Shape vom Typ Bild) und Testtasten: Bild/Tasten plus Text; Text nur als textContent
-# (kein HTML aus Zelleninhalten). Die Testtasten melden Maus runter/hoch mit dem Ereignis mll_tb an den Server
-# (bridge_id = Element, das das Ereignis annimmt).
 def shapes_report(ws) -> str:  # v1.51
     """Fuer MLL_DEBUG_SHAPES: Zahl der Shapes des Blatts (Symbole, Testtasten, nicht zuzuordnende) und aktives Arbeitsbuch und Blatt der Excel-Schicht."""  # v1.51
     import ExcelAPI.XLA_Application as X02  # v1.51
@@ -1169,424 +954,7 @@ def shapes_report(ws) -> str:  # v1.51
             f"Shapes {len(shapes)}: Symbole {pics}, Testtasten {btns}, nicht zuzuordnen {unbound}")  # v1.51
 
 
-def decor_signature(rows) -> frozenset:  # v1.52
-    """Zellen mit Symbol oder Testtaste: {(Zeile, Feld)}. Aendert sich diese Menge (Symbol oder Knopf kommt dazu oder faellt weg), wird die ganze
-    Tabelle gesendet; die gezielte Aktualisierung zeigte neue Symbole und Knoepfe einer neuen Zeile nicht (Pruefung mit MLL_GRID_UPDATE=full)."""
-    return frozenset((r["_r"], k) for r in rows for key in ("_img", "_tb") for k in (r.get(key) or {}))  # v1.52
-
-
-def renderer_columns(rows) -> set:  # v1.50
-    """Spalten, deren Zellen der Renderer aus Zusatzfeldern der Zeile zeichnet (Testknoepfe _tb, Symbole _img). AG Grid zeichnet solche
-    Zellen bei einer Aktualisierung nur neu, wenn sich der Zellwert aendert: nach applyTransaction muessen sie mit refreshCells(force) neu gezeichnet werden."""
-    cols = set()  # v1.50
-    for r in rows:  # v1.50
-        cols.update((r.get("_tb") or {}).keys())  # v1.50
-        cols.update((r.get("_img") or {}).keys())  # v1.50
-    return cols  # v2.23
-
-
-def style_columns(old_rows, new_rows) -> set:  # v2.23
-    """Spalten, in denen sich der Stil (Hintergrund- und Schriftfarbe, Feld _st) einer Zeile zwischen dem Stand des Browsers (old_rows) und dem neuen Stand
-    (new_rows) unterscheidet. AG Grid wertet cellStyle nach applyTransaction nur fuer Zellen neu aus, deren Wert sich aendert: Eine neue oder entfernte Farbe
-    (Zeilen faerben, ganze Zeile an oder aus) blieb in allen anderen Spalten stehen, nur Typ und Symbol (Renderer, refreshCells) zeigten sie."""
-    old_by_id = {r["_r"]: (r.get("_st") or {}) for r in old_rows}  # v2.23
-    cols = set()  # v2.23
-    for r in new_rows:  # v2.23
-        old_st, new_st = old_by_id.get(r["_r"], {}), (r.get("_st") or {})  # v2.23
-        if old_st != new_st:  # v2.23
-            cols.update(k for k in set(old_st) | set(new_st) if old_st.get(k) != new_st.get(k))  # v2.23
-    return cols  # v1.50
-
-
 ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschrift der Spalte Icon (icons/Icon_Icon.png, 64 x 64, weiss)
-
-
-def icon_column_width(scale: float = 1.0) -> int:  # v6.16
-    """Breite der Spalte Icon in Pixeln: Symbol (18 px wie im cell_renderer_js), Rand der Zelle (2 x 2 px, CSS mll-icon-col) und Rahmen, mit der Schriftgroesse der Tabelle skaliert"""  # v6.16
-    return int(round(18 * scale)) + 4 + 4  # v6.16
-
-
-def cell_renderer_js(bridge_id: int) -> str:
-    return ("params => { const box = document.createElement('span'); "
-            "const u = params.data && params.data._img && params.data._img[params.colDef.field]; "
-            "if (u) { const i = document.createElement('img'); i.src = u; i.style.height = Math.round(18 * (window.mllGridScale || 1)) + 'px'; "  # v2.77
-            "i.style.flex = 'none'; i.style.marginRight = '3px'; box.style.display = 'flex'; box.style.alignItems = 'center'; box.style.height = '100%'; "  # v2.77
-            "i.style.verticalAlign = 'middle'; box.appendChild(i); "
-            "} "  # v2.77
-            "const v = (params.valueFormatted !== undefined && params.valueFormatted !== null) ? params.valueFormatted : params.value; "
-            "const tb = params.data && params.data._tb && params.data._tb[params.colDef.field]; "  # v3.89: Testtasten in der Spalte Typ, hinter dem vollen Typtext (Pull Request #7 von moosbewohner)
-            "box.style.whiteSpace = params.node.rowPinned ? 'pre-line' : 'nowrap'; "  # v3.89
-            "if (tb) { box.style.display = 'flex'; box.style.alignItems = 'center'; "
-            "const label = document.createElement('span'); label.textContent = String(v ?? ''); "  # v3.89
-            "label.style.flex = '0 0 ' + ((params.labelWidth || 64)) + 'px'; label.style.whiteSpace = 'nowrap'; box.appendChild(label); "  # v3.89: Breite des laengsten Typtextes (cellRendererParams.labelWidth): alle Tasten stehen an derselben Stelle, der Text bleibt ganz lesbar
-            "const holder = document.createElement('span'); holder.style.whiteSpace = 'nowrap'; "  # v3.89
-            "holder.style.display = 'inline-flex'; holder.style.alignItems = 'center'; "  # v3.27
-            "tb.forEach((b, k) => { const s = document.createElement('span'); s.className = 'mll-tb'; "
-            "s.textContent = b.t; s.style.background = b.c; s.title = b.n; "
-            "const send = (phase) => { const a = {row: params.data._r, k: k, phase: phase}; "
-            "if (typeof emitEvent === 'function') { emitEvent('mll_tb', a); } "
-            "else { getElement(" + str(bridge_id) + ").$emit('mll_tb', a); } }; "
-            "const stop = ev => { ev.stopPropagation(); }; "
-            "['click', 'dblclick', 'mousedown', 'mouseup'].forEach(t => s.addEventListener(t, stop)); "
-            "s.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); "
-            "try { s.setPointerCapture(ev.pointerId); } catch (e) {} send('down'); }); "
-            "s.addEventListener('pointerup', ev => { ev.stopPropagation(); send('up'); }); "
-            "holder.appendChild(s); }); box.appendChild(holder); } else if (v !== undefined && v !== null) { box.append(String(v)); } "  # v3.89
-            "return box; }")
-
-
-JS_EDITABLE = "params => !(params.data && params.data._ro)"
-
-# Text fuer Kopieren/Ausschneiden: die Zelle; auf der Zeilennummer oder bei mehreren markierten Zeilen die ganzen Zeilen
-# (Spalten mit Tabulator, Zeilen mit Zeilenumbruch, wie Excel). Wird vom Rechtsklick und von Strg+C/X benutzt.
-JS_COPY_HELPER = """
-window.mllCopyText = function (api, node, colId, value) {
-  const cell = (value === undefined || value === null) ? '' : String(value);
-  let rows = api.getSelectedRows();
-  const inSel = rows.some(d => d._r === node.data._r);
-  if (colId === '_rn' || (inSel && rows.length > 1)) {
-    if (!inSel) rows = [node.data];
-    rows = rows.slice().sort((a, b) => a._r - b._r);
-    const cols = api.getAllDisplayedColumns().map(c => c.getColId()).filter(id => /^c\\d+$/.test(id));
-    return rows.map(d => cols.map(id => (d[id] === undefined || d[id] === null) ? '' : String(d[id])).join('\\t')).join('\\n');
-  }
-  return cell;
-};
-// v4.55: welche Zeilen (_r) und Spalten (Index) der Text enthaelt: der Server ordnet ihnen beim Kopieren die Feldfarben zu
-window.mllCopyMeta = function (api, node, colId) {
-  let rows = api.getSelectedRows();
-  const inSel = rows.some(d => d._r === node.data._r);
-  if (colId === '_rn' || (inSel && rows.length > 1)) {
-    if (!inSel) rows = [node.data];
-    rows = rows.slice().sort((a, b) => a._r - b._r);
-    const cols = api.getAllDisplayedColumns().map(c => c.getColId()).filter(id => /^c\\d+$/.test(id)).map(id => parseInt(id.slice(1)));
-    return {rows: rows.map(d => d._r), cols: cols};
-  }
-  return {rows: [node.data._r], cols: [parseInt(String(colId).slice(1))]};
-};
-// v5.27: Eingabemodus wie in Excel: Wurde die Eingabe durch Tippen eines Zeichens begonnen, beenden die Pfeiltasten die Eingabe und wechseln in die Nachbarzelle
-// (schnelle Eingabe von Adressen). Nach F2, Doppelklick oder Enter bleibt der Cursor im Text (Bearbeiten-Modus); F2 schaltet im Eingabemodus ebenfalls dorthin um.
-// Zelle, die der Anwender zuletzt selbst angesteuert hat (Tastatur, Maus). Der Server setzt die Auswahl auch selbst (zum Beispiel auf die Zelle Typ, wenn er den Dialog
-// oeffnet), das geht ueber api.setFocusedCell: solche Aufrufe (mllProgUntil) zaehlen nicht. Nach dem Dialog bekommt diese Zelle den Tastaturfokus zurueck.
-window.mllUserCell = null;
-window.mllProgUntil = 0;
-window.mllWrapApi = function (api) {
-  if (api.mllOrigSetFocus) return;
-  const orig = api.setFocusedCell.bind(api);
-  api.mllOrigSetFocus = orig;
-  api.setFocusedCell = function () { window.mllProgUntil = Date.now() + 120; return orig.apply(null, arguments); };
-};
-window.mllCellFocused = function (e) {
-  window.mllApi = e.api;
-  window.mllWrapApi(e.api);
-  if (Date.now() < window.mllProgUntil || e.rowIndex === null || e.rowIndex === undefined || !e.column || e.rowPinned) return;
-  const node = e.api.getDisplayedRowAtIndex(e.rowIndex);
-  if (node) window.mllUserCell = {rowId: node.id, colId: e.column.getColId()};
-};
-// Die Tabelle wird nach Befehlen neu aufgebaut (neue Grid-API): die aktuelle API immer ueber das NiceGUI-Element holen, window.mllApi kann veraltet sein.
-window.mllGetApi = function () {
-  const el = document.querySelector('.nicegui-aggrid');
-  // const id = el ? parseInt(String(el.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
-  const id = el ? parseInt(String(el.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: NiceGUI 4 nennt das Element 'ng-143', NiceGUI 3 (Python 3.10) 'c143'
-  try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
-  return window.mllApi;
-};
-// Befehle, die der Server ausfuehrt und danach die Tabelle neu zeichnet (Entf, Ausschneiden, Einfuegen, Ausfuellen, Rueckgaengig): der Fokus bleibt in der Zelle.
-window.mllRefocusLater = function () {
-  [300, 700, 1300].forEach(d => setTimeout(() => window.mllRefocus(), d));
-};
-window.mllRefocus = function () {
-  const api = window.mllGetApi();
-  if (!api || document.querySelector('.q-dialog')) return;
-  window.mllWrapApi(api);
-  const a = document.activeElement;
-  if (a && a !== document.body && (a.closest('.ag-cell') || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
-  let target = null;
-  const uc = window.mllUserCell;
-  if (uc) { const node = api.getRowNode(uc.rowId); if (node && node.rowIndex !== null && node.rowIndex !== undefined) target = {rowIndex: node.rowIndex, colId: uc.colId}; }
-  if (!target) { const fc = api.getFocusedCell(); if (fc) target = {rowIndex: fc.rowIndex, colId: fc.column.getColId()}; }
-  if (target) (api.mllOrigSetFocus || api.setFocusedCell)(target.rowIndex, target.colId, undefined, true);
-};
-window.mllTypedStart = false;
-// Das Flag wird in der Capture-Phase gesetzt (vor AG Grid): AG Grid startet das Bearbeiten schon im keydown, noch vor dem Ereignis cellKeyDown.
-if (!window.mllKeyHook) {
-  window.mllKeyHook = true;
-  document.addEventListener('keydown', ev => {
-    const t = ev.target;
-    if (t && t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && t.closest && t.closest('.ag-cell')) {
-      window.mllTypedStart = !!(ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey);
-    }
-  }, true);
-}
-window.mllArrowNav = function (api, ev) {
-  const inp = ev.target;
-  if (!inp || inp.dataset.mllNav !== '1') return;
-  if (ev.key === 'F2') { inp.dataset.mllNav = '0'; return; }
-  const dirs = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
-  const d = dirs[ev.key];
-  if (!d || ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return;
-  const fc = api.getFocusedCell();
-  if (!fc) return;
-  ev.preventDefault(); ev.stopPropagation();
-  api.stopEditing(false);
-  let colKey = fc.column.getColId();
-  if (d[1]) {
-    const cols = api.getAllDisplayedColumns().filter(c => c.getColId() !== '_rn');
-    const i = cols.findIndex(c => c.getColId() === colKey) + d[1];
-    if (i >= 0 && i < cols.length) colKey = cols[i].getColId();
-  }
-  const rowIndex = Math.max(0, Math.min(api.getDisplayedRowCount() - 1, fc.rowIndex + d[0]));
-  (api.mllOrigSetFocus || api.setFocusedCell)(rowIndex, colKey, undefined, true);
-};
-window.mllEditStarted = function (e) {
-  if (!window.mllTypedStart) return;
-  setTimeout(() => {
-    const inp = document.querySelector('.ag-cell-inline-editing input');
-    if (!inp || inp.dataset.mllNav) return;
-    inp.dataset.mllNav = '1';
-    inp.addEventListener('keydown', ev => window.mllArrowNav(e.api, ev), true);
-  }, 0);
-};
-"""
-
-# v6.19: Wunsch Harold: mehrere Zeilen wie in Excel mit der Maus markieren. Linke Maustaste auf einer Zeilennummer druecken, bis zur letzten
-# gewuenschten Zeile ziehen und loslassen. Am oberen und unteren Rand rollt die Tabelle mit. Waehrend des Ziehens setzt der Browser die Auswahl
-# (Quelle 'mllRowDrag', on_selection_changed uebergeht sie), beim Loslassen meldet er die Zeilen einmal mit 'mll_row_drag' an den Server.
-JS_ROW_DRAG = """
-window.mllRowDrag = null;
-window.mllRowDragEnd = 0;
-window.mllRowDragApi = function (el) {
-  const g = el && el.closest ? el.closest('.nicegui-aggrid') : null;
-  // const id = g ? parseInt(String(g.id).replace('ng-', ''), 10) : NaN;  // v6.20 (entfallen)
-  const id = g ? parseInt(String(g.id).replace(/^\\D+/, ''), 10) : NaN;  // v6.20: auch 'c143' (NiceGUI 3)
-  try { const c = isNaN(id) ? null : getElement(id); if (c && c.api) return c.api; } catch (err) { /* Element noch nicht da */ }
-  return window.mllGetApi ? window.mllGetApi() : null;
-};
-// Bereich der Datenzeilen auf dem Bildschirm (ohne Kopfzeile und angeheftete Zeilen). AG Grid 35 (NiceGUI 4) hat .ag-grid-viewport mit Kopf und
-// angehefteten Zeilen darin, AG Grid 34 (NiceGUI 3, Python 3.10) .ag-body-viewport.
-window.mllRowDragArea = function (d) {
-  const r = d.vp.getBoundingClientRect();
-  let top = r.top, bottom = r.bottom;
-  d.grid.querySelectorAll('.ag-header, .ag-grid-pinned-top-rows, .ag-floating-top').forEach(e => { const b = e.getBoundingClientRect(); if (b.height > 0) top = Math.max(top, b.bottom); });
-  d.grid.querySelectorAll('.ag-grid-pinned-bottom-rows, .ag-floating-bottom').forEach(e => { const b = e.getBoundingClientRect(); if (b.height > 0) bottom = Math.min(bottom, b.top); });
-  return {top: top, bottom: bottom};
-};
-window.mllRowDragUpdate = function () {
-  const d = window.mllRowDrag;
-  if (!d) return;
-  const r = window.mllRowDragArea(d);
-  const y = Math.max(r.top + 2, Math.min(r.bottom - 2, d.y));
-  const el = document.elementFromPoint(d.x, y);
-  const rowEl = el && el.closest ? el.closest('.ag-row') : null;
-  if (!rowEl || !d.grid.contains(rowEl) || rowEl.classList.contains('ag-row-pinned') || rowEl.closest('.ag-floating-top, .ag-floating-bottom')) return;
-  const node = d.api.getRowNode(rowEl.getAttribute('row-id'));
-  if (!node || node.rowPinned || node.rowIndex === null || node.rowIndex === undefined) return;
-  if (node.rowIndex === d.end && d.moved) return;
-  if (node.rowIndex === d.start && !d.moved) return;
-  d.moved = true;
-  d.end = node.rowIndex;
-  const lo = Math.min(d.start, d.end), hi = Math.max(d.start, d.end);
-  const want = [];
-  for (let i = lo; i <= hi; i++) { const n = d.api.getDisplayedRowAtIndex(i); if (n && n.data && !n.rowPinned) want.push(n); }
-  const off = d.api.getSelectedNodes().filter(n => n.rowIndex === null || n.rowIndex < lo || n.rowIndex > hi);
-  if (off.length) d.api.setNodesSelected({nodes: off, newValue: false, source: 'mllRowDrag'});
-  d.api.setNodesSelected({nodes: want, newValue: true, source: 'mllRowDrag'});
-};
-window.mllRowDragStop = function () {
-  const d = window.mllRowDrag;
-  window.mllRowDrag = null;
-  document.body.classList.remove('mll-rowdrag');
-  if (!d) return;
-  clearInterval(d.timer);
-  if (!d.moved) return;
-  window.mllRowDragEnd = Date.now();
-  const rows = d.api.getSelectedRows().map(x => x._r).filter(x => x !== undefined && x !== null);
-  if (typeof emitEvent === 'function') emitEvent('mll_row_drag', {rows: rows, end: (d.api.getDisplayedRowAtIndex(d.end) || {data: {}}).data._r});
-};
-if (!window.mllRowDragHook) {
-  window.mllRowDragHook = true;
-  document.addEventListener('mousedown', ev => {
-    if (ev.button !== 0 || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const cell = ev.target && ev.target.closest ? ev.target.closest('.mll-grid-wrap .ag-cell[col-id="_rn"]') : null;
-    if (!cell) return;
-    const rowEl = cell.closest('.ag-row');
-    if (!rowEl || rowEl.classList.contains('ag-row-pinned') || rowEl.closest('.ag-floating-top, .ag-floating-bottom')) return;
-    const grid = cell.closest('.ag-root-wrapper');
-    const vp = grid ? grid.querySelector('.ag-grid-viewport, .ag-body-viewport') : null;
-    const api = window.mllRowDragApi(cell);
-    if (!api || !vp) return;
-    const node = api.getRowNode(rowEl.getAttribute('row-id'));
-    if (!node || node.rowIndex === null || node.rowIndex === undefined) return;
-    const cr = cell.getBoundingClientRect();
-    const d = {api: api, grid: grid, vp: vp, start: node.rowIndex, end: node.rowIndex, moved: false, x: cr.left + cr.width / 2, y: ev.clientY, timer: null};
-    d.timer = setInterval(() => {
-      const r = window.mllRowDragArea(d);
-      let step = 0;
-      if (d.y < r.top + 12) step = -Math.min(60, 6 + (r.top + 12 - d.y));
-      else if (d.y > r.bottom - 12) step = Math.min(60, 6 + (d.y - r.bottom + 12));
-      if (step) { vp.scrollTop += step; window.mllRowDragUpdate(); }
-    }, 50);
-    window.mllRowDrag = d;
-    document.body.classList.add('mll-rowdrag');
-  }, true);
-  document.addEventListener('mousemove', ev => {
-    const d = window.mllRowDrag;
-    if (!d) return;
-    if (!(ev.buttons & 1)) { window.mllRowDragStop(); return; }
-    d.y = ev.clientY;
-    window.mllRowDragUpdate();
-  }, true);
-  document.addEventListener('mouseup', ev => { if (window.mllRowDrag && ev.button === 0) window.mllRowDragStop(); }, true);
-  window.addEventListener('blur', () => window.mllRowDragStop());
-  // nach dem Ziehen keinen Klick auf die Zelle unter der Maus auswerten (sonst bliebe nur diese Zeile markiert)
-  document.addEventListener('click', ev => {
-    if (Date.now() - window.mllRowDragEnd < 300 && ev.target && ev.target.closest && ev.target.closest('.mll-grid-wrap')) {
-      ev.stopPropagation(); ev.preventDefault();
-    }
-  }, true);
-}
-"""
-
-# Rechtsklick auf eine Zelle: merkt sich die Zelle (fuer die Menueeintraege im Browser) und meldet sie dem Server.
-JS_CELL_CONTEXT = ("e => { if (!e.node || !e.node.data) return; "
-                   "window.mllCtxApi = e.api; "
-                   "window.mllCtx = {r: e.node.data._r, col: e.column.getColId(), rowIndex: e.rowIndex, "
-                   "pinned: e.node.rowPinned || null, text: window.mllCopyText(e.api, e.node, e.column.getColId(), e.value), "
-                   "meta: window.mllCopyMeta(e.api, e.node, e.column.getColId())}; "  # v4.55
-                   "emitEvent('mll_ctx', window.mllCtx); }")
-
-# Kontextmenue "Zelle bearbeiten": Das Bearbeiten wird im Browser gestartet, ERST NACHDEM sich das Menue geschlossen hat. Gibt das Menue beim Schliessen
-# (Ausblenden nach etwa 300 ms) den Fokus an die vorherige Stelle zurueck, verliert der gerade geoeffnete Editor ihn sofort und das Bearbeiten endet
-# (stopEditingWhenCellsLoseFocus). Deshalb ein Versuch nach 400 ms und, falls dann noch nichts bearbeitet wird, ein zweiter nach 800 ms. F2 geht
-# direkt, weil dort kein Menue beteiligt ist.
-EDIT_CELL_JS = ("() => { const c = window.mllCtx, api = window.mllCtxApi; if (!c || !api || c.pinned) return; "
-                "const go = () => { try { api.setFocusedCell(c.rowIndex, c.col); api.startEditingCell({rowIndex: c.rowIndex, colKey: c.col}); } "
-                "catch (err) { console.error('Zelle bearbeiten:', err); } }; "
-                "setTimeout(go, 400); "
-                "setTimeout(() => { if (!api.getEditingCells || api.getEditingCells().length === 0) go(); }, 800); }")
-
-# Tastenkuerzel in der Tabelle (nicht beim Bearbeiten): Strg+C/X/V und Entf wie im Kontextmenue.
-JS_CELL_KEYDOWN = ("e => { if (e.editing || !e.event || !e.node || !e.node.data) return; const k = e.event; "
-                   "const ctrl = k.ctrlKey || k.metaKey; const col = e.column.getColId(); const r = e.node.data._r; "
-                   "if (k.key === 'Delete' || (ctrl && ['x', 'v', 'd', 'z', 'y'].includes(k.key.toLowerCase()))) window.mllRefocusLater(); "  # v5.27: nach dem Neuzeichnen der Tabelle den Fokus zurueck
-                   "const txt = window.mllCopyText(e.api, e.node, col, e.value); "
-                   "if (ctrl && k.key.toLowerCase() === 'c') { window.mllClipSet(txt); "  # v4.55: Text und Feldfarben (Server merkt sich die Farben zum Text)
-                   "emitEvent('mll_cell_op', {op: 'copy', r: r, col: col, text: txt, meta: window.mllCopyMeta(e.api, e.node, col)}); } "  # v4.55
-                   "else if (ctrl && k.key.toLowerCase() === 'x') { window.mllClipSet(txt); "  # v3.57
-                   "emitEvent('mll_cell_op', {op: 'cut', r: r, col: col, text: txt, meta: window.mllCopyMeta(e.api, e.node, col)}); } "  # v4.55
-                   "else if (ctrl && k.key.toLowerCase() === 'v') { k.preventDefault(); "  # v4.55: mit Umschalt nur der Text
-                   "window.mllClipGet().then(t => emitEvent('mll_cell_op', {op: 'paste', r: r, col: col, text: t, text_only: !!k.shiftKey})); } "  # v4.55
-                   "else if (ctrl && !k.shiftKey && k.key.toLowerCase() === 'd') { k.preventDefault(); "  # v3.93: Nach unten ausfuellen
-                   "emitEvent('mll_cell_op', {op: 'filldown', r: r, col: col}); } "  # v3.93
-                   "else if (ctrl && !k.shiftKey && k.key.toLowerCase() === 'z') { k.preventDefault(); "  # v4.02: Rueckgaengig
-                   "emitEvent('mll_cell_op', {op: 'undo', r: r, col: col}); } "  # v4.02
-                   "else if (ctrl && (k.key.toLowerCase() === 'y' || (k.shiftKey && k.key.toLowerCase() === 'z'))) { k.preventDefault(); "  # v4.02: Wiederholen
-                   "emitEvent('mll_cell_op', {op: 'redo', r: r, col: col}); } "  # v4.02
-                   "else if (k.key === 'F3') { k.preventDefault(); emitEvent('mll_cell_op', {op: 'minicolor', r: r, col: col}); } "  # v4.58: Mini-Farbtest
-                   "else if (k.key === 'Delete' && !k.repeat) { emitEvent('mll_cell_op', {op: 'delete', r: r, col: col}); } }")  # v5.32: ohne Tastenwiederholung
-
-# Kopfzeilen-Tooltips (Text hinter dem "§" der Ueberschrift) aus den Zeilendaten
-JS_TOOLTIP = ("params => (params.data && params.data._tt && params.data._tt[params.colDef.field]) "
-              "? params.data._tt[params.colDef.field] : null")
-
-CSS_GRID = """
-.ag-root-wrapper { font-family: var(--mll-grid-font, Arial), Helvetica, sans-serif; font-size: calc(13px * var(--mll-grid-scale, 1)); }
-.ag-cell { border-right: 1px solid #d4d4d4; border-bottom: 1px solid #e3e3e3; padding: 0 4px; line-height: 21px; }
-.ag-header-cell { font-family: var(--mll-grid-font, Arial), Helvetica, sans-serif; font-size: calc(12px * var(--mll-grid-scale, 1)); background: #f3f3f3; }
-.ag-pinned-left-cols-container .ag-cell { background: #f3f3f3; }
-.mll-center { text-align: center; }
-.mll-grid-wrap .ag-cell.mll-icon-col:not([col-id='_rn']), .mll-grid-wrap .ag-header-cell.mll-icon-col { padding-left: 2px !important; padding-right: 2px !important; }  /* v6.16: Symbolspalte (J) so schmal wie das Symbol, staerker als der Zellrand aus web_layout (--mll-outer-margin) */
-.ag-cell.mll-icon-col > span { justify-content: center; width: 100%; }  /* v6.16 */
-.ag-cell.mll-icon-col img { margin-right: 0 !important; }  /* v6.16 */
-.ag-header-cell.mll-icon-col .ag-header-cell-label { justify-content: center; }  /* v6.16 */
-/* v4.44 (Issue 51): Dunkler Modus: Tabellen (AG Grid) bleiben hell (v4.48: ausser bei Dunkel mit Tabelle, Klasse mll-grid-dark), damit die Zellfarben lesbar bleiben */
-html:not(.mll-grid-dark) body.body--dark .ag-theme-balham, html:not(.mll-grid-dark) body.body--dark .ag-theme-balham-dark, html:not(.mll-grid-dark) body.body--dark .nicegui-aggrid {
-    --ag-background-color: #ffffff !important; --ag-foreground-color: #181d1f !important; --ag-header-background-color: #f3f3f3 !important; --ag-header-foreground-color: #181d1f !important;
-    --ag-odd-row-background-color: #ffffff !important; --ag-border-color: #d4d4d4 !important; --ag-secondary-border-color: #e3e3e3 !important; --ag-row-border-color: #e3e3e3 !important;
-    --ag-row-hover-color: #eef3f8 !important; --ag-selected-row-background-color: #d6e6f7 !important; --ag-control-panel-background-color: #f3f3f3 !important;
-    --ag-input-border-color: #999999 !important; --ag-disabled-foreground-color: #666666 !important; --ag-chip-background-color: #e3e3e3 !important;
-    --ag-range-selection-border-color: #1976d2 !important; --ag-modal-overlay-background-color: rgba(255,255,255,0.66) !important;
-    background-color: #ffffff !important; color: #181d1f !important; color-scheme: light; }
-html:not(.mll-grid-dark) body.body--dark .ag-root-wrapper, html:not(.mll-grid-dark) body.body--dark .ag-root, html:not(.mll-grid-dark) body.body--dark .ag-center-cols-viewport { background-color: #ffffff; color: #181d1f; }
-html:not(.mll-grid-dark) body.body--dark .ag-header-cell, html:not(.mll-grid-dark) body.body--dark .ag-header-cell-text { color: #181d1f; }
-html:not(.mll-grid-dark) body.body--dark .ag-pinned-left-cols-container .ag-cell { color: #181d1f; }
-html:not(.mll-grid-dark) body.body--dark .mll-grid-wrap { background: #ffffff; }
-/* v4.46 (Issue 51): Dunkler Modus: graue Hinweistexte (Quasar text-grey-*) waren auf dunklem Grund kaum lesbar */
-body.body--dark .text-grey, body.body--dark .text-grey-5, body.body--dark .text-grey-6, body.body--dark .text-grey-7, body.body--dark .text-grey-8, body.body--dark .text-grey-9 { color: #d0d7de !important; }
-body.body--dark .q-field__label, body.body--dark .q-field__hint { color: #c4ccd4; }
-/* Seite fuellt genau das Fenster: Kopfzeile, Menue, Reiter und Werkzeugleiste behalten ihre Groesse, die Tabelle nimmt den Rest */
-.q-page { display: flex; }
-/* v4.77 (Issue 34): Dialoge und Menues muessen immer ueber der Seite liegen (fest am Fenster). Mit dem vollstaendigen Quasar-Stylesheet aendert das nichts; fehlt es (Mac, Cache), landeten sie unter der Tabelle */
-.q-dialog.fullscreen { position: fixed !important; top: 0; left: 0; right: 0; bottom: 0; z-index: 6000; }
-.q-menu, .q-tooltip { position: fixed !important; }
-.nicegui-content { width: 100%; height: 100vh; flex: 1 1 auto; flex-wrap: nowrap; overflow: auto; }
-/* v5.69: iPad/Safari: 100vh ist hoeher als der sichtbare Bereich (Adressleiste), die Knoepfe unten im Dialog waren nicht erreichbar. dvh = sichtbare Hoehe. */
-@supports (height: 100dvh) {
-  .nicegui-content { height: 100dvh; }
-  .q-dialog__inner--minimized > div { max-height: calc(100dvh - 24px) !important; }
-  .q-dialog__inner > .q-card[style*="max-height"] { max-height: calc(100dvh - 24px) !important; }
-}
-.main-tabs { border-bottom: 1px solid #c9c9c9; margin-bottom: 4px; }
-.nicegui-content .mll-header { row-gap: 0 !important; }                 /* v4.19: !important, damit nicht der Standardabstand 16 px von NiceGUI gewinnt */
-html:not(.mll-compact) .mll-header .mll-menu .q-btn { min-height: 28px !important; }   /* v4.19: Menuetasten 36 px -> 28 px hoch */
-html:not(.mll-compact) .mll-title { line-height: 1.3; }                     /* v4.19: Titel nicht 32 px hoch */
-/* html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab { min-height: 36px; } (v4.19, entfallen) */
-html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab, html:not(.mll-compact) .main-tabs .q-tab__content { min-height: 32px !important; height: 32px !important; padding-top: 0 !important; padding-bottom: 0 !important; }   /* v4.20 */   /* v4.19: Reiter 48 px -> 36 px hoch */
-/* v4.16: weniger Platz zwischen Titel, Menue und Reitern (Issue 22) */
-html:not(.mll-compact) .mll-header { margin-bottom: -8px; }     /* v4.16: Abstand zur Reiterleiste 16 px -> 8 px; das kompakte Layout hat schon 2 px */
-.main-tabs .q-tab { font-size: calc(15px * var(--mll-label-scale, 1)); }
-.sheet-tabs { background: #dbe4ee; border: 1px solid #b8c7d8; border-top: 2px solid #8fa8c2; min-height: 30px; }  /* v4.47: klassischer Stil (Hell) wieder wie vor 4.44 */
-.sheet-tabs .q-tab { text-transform: none; min-height: 28px; padding: 0 16px; color: #243b53; }  /* v4.47 */
-.sheet-tabs .q-tab--active { background: #ffffff; color: #102a43; font-weight: 600; box-shadow: inset 0 3px 0 #1976d2; }  /* v4.47 */
-/* v4.47 (Issue 51): Stil Hell mit Kontrast, Dunkel und Wie System: Klasse mll-contrast am html-Element */
-.mll-contrast .sheet-tabs { background: #c3d0de; border: 1px solid #5b7490; border-top: 2px solid #5b7490; min-height: 30px; }
-.mll-contrast .sheet-tabs .q-tab { color: #0b1f33; border-right: 1px solid #5b7490; }
-.mll-contrast .sheet-tabs .q-tab--active { background: #ffffff; color: #000000; font-weight: 700; box-shadow: inset 0 4px 0 #0d47a1, inset 0 -3px 0 #0d47a1; }
-html.mll-contrast body:not(.body--dark) .text-grey-6, html.mll-contrast body:not(.body--dark) .text-grey-7, html.mll-contrast body:not(.body--dark) .text-grey-8 { color: #212121 !important; }
-.sheet-tabs { position: relative; }
-.sheet-tabs .q-tab[data-tabc] { background: var(--tab-color); color: var(--tab-fg); }
-.sheet-tabs .q-tab--active[data-tabc] { background: linear-gradient(to bottom, var(--tab-mid), var(--tab-light) 55%, #ffffff); color: #102a43; box-shadow: inset 0 3px 0 var(--tab-color); }
-.sheet-tabs .mll-tab-dragging { opacity: 0.45; }
-.mll-grid-wrap.mll-dropping { outline: 3px dashed #1976d2; outline-offset: -4px; }
-.mll-grid-wrap.mll-dropping::after { content: "MLL_PGF-Datei hier loslassen"; position: absolute; left: 50%; top: 40%; transform: translateX(-50%);
-    background: rgba(25, 118, 210, 0.92); color: #fff; padding: 14px 26px; border-radius: 6px; font-size: 18px; pointer-events: none; z-index: 20; }
-/* v4.49: Hinweistexte (Quasar-Tooltips): bisher weisse Schrift auf mittelgrauem Grund (verschwimmt auf manchen Bildschirmen); jetzt heller Grund, dunkle Schrift, Rand, in allen Darstellungen gleich */
-.q-tooltip { background: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); font-size: calc(13px * var(--mll-label-scale, 1)); line-height: 1.35; padding: 6px 10px; }
-.ag-tooltip { white-space: pre-wrap; max-width: 700px; font-size: calc(13px * var(--mll-grid-scale, 1)); background-color: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a !important; }  /* v4.49: Hell/dunkle Schrift wie .q-tooltip */
-/* v5.28: Testtasten 16 statt 18 Pixel (passen sicher in die Zeile, auch die gelben Selectrix-Taster ohne Text), feste Groesse (flex: none), 1 Pixel weiter oben in der Zelle. Die bisherigen Zeilen stehen als Kommentar darunter. */
-.mll-tb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle;  /* v3.27 */
-          flex: none; position: relative; top: -1px;  /* v5.28 */
-          min-width: calc(16px * var(--mll-grid-scale, 1)); height: calc(16px * var(--mll-grid-scale, 1)); padding: 0 2px;  /* v3.27, v5.28: 16 statt 18 Pixel */
-          line-height: 1; border: 1px solid #000; margin-left: 3px;  /* v3.27 */
-          text-align: center; font-size: calc(10px * var(--mll-grid-scale, 1)); cursor: pointer; user-select: none; touch-action: none; }  /* v5.28: Schrift 10 statt 11 Pixel */
-.mll-find .q-checkbox__label, .mll-find .q-field__native { font-size: 14px; }  /* v3.30 / v3.31: Schrift wie die Knoepfe */
-.mll-find .q-field--dense .q-field__control, .mll-find .q-field--dense .q-field__marginal { height: 28px; min-height: 28px; }  /* v3.30 / v3.31 / v3.32: Loeschkreuz mittig */
-.mll-find .q-field__marginal { align-items: center; }  /* v3.32 */
-.mll-find .q-field__native { min-height: 28px; padding-top: 0; padding-bottom: 0; }  /* v3.32 */
-/* Schriftgroessen aus den Programm Einstellungen (Variablen werden von font_css gesetzt; Standardwerte = Faktor 1) */
-.text-h5 { font-size: calc(1.5rem * var(--mll-title-scale, 1)) !important; }
-.text-h6 { font-size: calc(1.25rem * var(--mll-title-scale, 1)) !important; }
-body, .q-btn, .q-tab, .q-item, .q-field__label, .q-checkbox__label, .q-radio__label, .q-toggle__label {
-    font-size: calc(14px * var(--mll-label-scale, 1)); }
-.q-field__native, .q-field__input, .q-select__dialog, .q-field__marginal { font-size: calc(16px * var(--mll-input-scale, 1)); }
-"""
-
-# Schriftgroessen: Faktor = eingestellte Punktgroesse / Standardgroesse (Standard = bisheriges Aussehen)
-FONT_DEFAULTS = {"FontTitle": 12.0, "FontLabel": 8.0, "FontSpinbox": 8.0, "FontNormal": 11.0, "FontSmall": 8.0}
-
-
-def font_scales(ctrl) -> dict:
-    """Faktoren fuer Titel, Beschriftung, Eingabefelder, Tabelle und kleine Tabellenschrift (Programm Einstellungen);
-    Standardwerte ergeben 1.0, dann sieht alles aus wie bisher."""
-    def factor(key):
-        try:
-            v = float(ctrl.getConfigData(key))
-        except (TypeError, ValueError):
-            v = FONT_DEFAULTS[key]
-        return min(max(v, 4.0), 40.0) / FONT_DEFAULTS[key]
-    name = "".join(ch for ch in str(ctrl.getConfigData("FontName") or "Arial") if ch not in "\\\"';{}<>")
-    return {"title": factor("FontTitle"), "label": factor("FontLabel"), "input": factor("FontSpinbox"),
-            "grid": factor("FontNormal"), "small": factor("FontSmall"), "name": name or "Arial"}
 
 
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
@@ -1631,7 +999,7 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.66 (2026-12-24)"  # v6.66
+VERSION = "6.67 (2026-12-24)"  # v6.67
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1672,369 +1040,8 @@ TIMING_DEBUG = os.environ.get("MLL_DEBUG_TIMING", "0") == "1"        # Zeitmessu
 SHAPES_DEBUG = os.environ.get("MLL_DEBUG_SHAPES", "0") == "1"        # Symbole und Testtasten im Protokoll (MLL_DEBUG_SHAPES=1): Zeilen SHAPES:  # v1.51
 SCROLL_DEBUG = os.environ.get("MLL_DEBUG_SCROLL", "0") == "1"      # Meldungen zur Bildlaufposition (ein mit MLL_DEBUG_SCROLL=1)
 
-# Bildlaufposition der Tabelle: wird das Grid neu befuellt (Haken gesetzt, Zelle geaendert ...), springt AG Grid sonst an den
-# Anfang. mllFreeze merkt sich die Position VOR der Aktualisierung, mllRestore stellt sie danach wieder her. Beim Wechsel auf
-# ein anderes Blatt gilt die zuletzt dort gemerkte Position (neues Blatt: ganz oben).
-SCROLL_JS = """<script>
-// JavaScript-Fehler im Browser (zum Beispiel ein AG-Grid-Aufruf, den die Version nicht kennt) ins Protokoll des Servers melden
-window.mllErrCount = 0;
-window.mllReportError = function (msg) {
-  if (window.mllErrCount < 20 && typeof emitEvent === 'function') { window.mllErrCount++; emitEvent('mll_jserror', String(msg)); }
-};
-window.addEventListener('error', function (e) { window.mllReportError(e.message + ' (' + (e.filename || '?') + ':' + (e.lineno || '?') + ')'); });
-window.addEventListener('unhandledrejection', function (e) {
-  var r = e.reason; window.mllReportError('Promise: ' + (r && (r.stack || r.message) ? (r.stack || r.message) : r));
-});
-window.mllScroll = {}; window.mllCur = ''; window.mllFrozen = false; window.mllFrozenTop = 0;
-window.mllGuard = {el: null, top: 0, until: 0};
-window.mllLast = new WeakMap(); window.mllSeen = new WeakSet();
-window.mllTrace = {until: 0, n: 0, t0: 0};
-window.mllTraceLog = function (msg) {
-  var tr = window.mllTrace;
-  if (window.mllDebugOn && Date.now() < tr.until && tr.n < 80) { tr.n++; window.mllDebug('t=' + (Date.now() - tr.t0) + 'ms ' + msg); }
-};
-window.mllTops = function () {
-  var s = window.mllScrollers().map(function (el) { return el.className.split(' ')[0] + '=' + el.scrollTop; });
-  var sc = document.scrollingElement, nc = document.querySelector('.nicegui-content');
-  s.push('Seite=' + (sc ? sc.scrollTop : '?')); s.push('nicegui-content=' + (nc ? nc.scrollTop : '?'));
-  return s.join(', ');
-};
-window.mllDebugOn = false;
-window.mllDebug = function (msg) { if (window.mllDebugOn && typeof emitEvent === 'function') emitEvent('mll_debug', msg); };
-window.mllDescribe = function (el) {
-  return el.tagName.toLowerCase() + '.' + String(el.className).split(' ').join('.') +
-         ' (scrollHeight ' + el.scrollHeight + ', clientHeight ' + el.clientHeight + ')';
-};
-// Alle senkrecht scrollbaren Elemente im Grid. Je nach AG-Grid-Version scrollt .ag-body-viewport oder ein eigener Bereich fuer
-// die senkrechte Bildlaufleiste: deshalb nicht ein bestimmtes Element annehmen, sondern danach suchen.
-window.mllScrollers = function () {
-  var root = document.querySelector('.ag-root-wrapper'), out = [];
-  if (!root) return out;
-  var all = root.querySelectorAll('*');
-  for (var i = 0; i < all.length; i++) {
-    var el = all[i];
-    if (el.scrollHeight > el.clientHeight + 4) {
-      var oy = getComputedStyle(el).overflowY;
-      if (oy === 'auto' || oy === 'scroll') out.push(el);
-    }
-  }
-  return out;
-};
-window.mllVp = function () {
-  var best = null;
-  window.mllScrollers().forEach(function (el) { if (!best || el.scrollHeight > best.scrollHeight) best = el; });
-  return best;
-};
-(function () {
-  // Bildlaufereignisse bubbeln nicht: im Capture-Modus am document abfangen, egal welches Element im Grid scrollt
-  document.addEventListener('scroll', function (e) {
-    var t = e.target;
-    var isDoc = (t === document || t === document.documentElement || t === document.body);
-    if (window.mllDebugOn && t) {
-      var inG = !isDoc && t.closest && t.closest('.ag-root-wrapper');
-      var cls = String(t.className || '');
-      if (isDoc || inG || /nicegui-content|q-page|q-layout/.test(cls)) {
-        var cv = isDoc ? (document.scrollingElement ? document.scrollingElement.scrollTop : 0) : t.scrollTop;
-        window.mllTraceLog('Bildlauf ' + (isDoc ? 'Seite' : window.mllDescribe(t)) + ' auf ' + cv + ' (vorher ' + (window.mllLast.get(t) || 0) +
-                           ') frozen=' + window.mllFrozen);
-      }
-    }
-    if (!t || !t.closest || !t.closest('.ag-root-wrapper')) return;
-    var cur = t.scrollTop, prev = window.mllLast.get(t) || 0, g = window.mllGuard;
-    if (window.mllDebugOn && !window.mllSeen.has(t) && t.scrollHeight > t.clientHeight + 4) {
-      window.mllSeen.add(t); window.mllDebug('Bildlauf-Element: ' + window.mllDescribe(t));
-    }
-    if (cur < 5 && prev > 100) {
-      window.mllDebug('Sprung nach oben: ' + window.mllDescribe(t) + ' von ' + prev + ' auf ' + cur + ' | frozen=' + window.mllFrozen +
-                      ' | Wachposten aktiv=' + (Date.now() < g.until) + ' clickTop=' + g.top);
-      // Unerwarteter Sprung an den Anfang kurz nach einem Klick oder einer Taste in der Tabelle: rueckgaengig machen
-      if (Date.now() < g.until && g.top > 100 && !window.mllFrozen && t === g.el) { t.scrollTop = g.top; cur = t.scrollTop; }
-    }
-    if (!window.mllFrozen && t.scrollHeight > t.clientHeight + 4) window.mllScroll[window.mllCur] = cur;
-    window.mllLast.set(t, cur);
-  }, true);
-  function arm(e) {
-    var t = e.target;
-    if (t && t.closest && t.closest('.ag-root-wrapper')) {
-      window.mllTrace = {until: Date.now() + 3000, n: 0, t0: Date.now()};
-      window.mllTraceLog(e.type + ' im Grid, Positionen: ' + window.mllTops());
-      var vp = window.mllVp();
-      window.mllGuard.el = vp; window.mllGuard.top = vp ? vp.scrollTop : 0;
-      window.mllGuard.until = Date.now() + 2500;
-      var a = window.mllAnchor();
-      if (a && typeof emitEvent === 'function') emitEvent('mll_anchor', {idx: a.idx, off: a.off, sheet: window.mllCur});
-    }
-  }
-  document.addEventListener('focusin', function (e) {
-    window.mllTraceLog('Fokus auf ' + (e.target && e.target.tagName ? e.target.tagName.toLowerCase() + '.' + String(e.target.className).split(' ')[0] : '?'));
-  }, true);
-  document.addEventListener('pointerdown', arm, true);
-  document.addEventListener('keydown', arm, true);
-  // v4.84: Ankerzeile auch beim Druck auf einen Knopf ausserhalb der Tabelle (Zeile einfuegen) und nach jedem Bildlauf melden, damit sie nie veraltet ist
-  function sendAnchor() {
-    var a = window.mllAnchor();
-    if (a && typeof emitEvent === 'function') emitEvent('mll_anchor', {idx: a.idx, off: a.off, sheet: window.mllCur});
-  }
-  document.addEventListener('pointerdown', function (e) {
-    if (!(e.target && e.target.closest && e.target.closest('.ag-root-wrapper'))) sendAnchor();
-  }, true);
-  var anchorTimer = null;
-  document.addEventListener('scroll', function (e) {
-    var t = e.target;
-    if (!t || !t.closest || !t.closest('.ag-root-wrapper') || window.mllFrozen) return;
-    if (anchorTimer) clearTimeout(anchorTimer);
-    anchorTimer = setTimeout(sendAnchor, 200);
-  }, true);
-  // Bewusstes Scrollen (Mausrad, Touch) beendet den Wachposten sofort
-  ['wheel', 'touchmove'].forEach(function (t) {
-    document.addEventListener(t, function () { window.mllGuard.until = 0; }, {capture: true, passive: true});
-  });
-})();
-// Fehlersuche (MLL_DEBUG_SCROLL): meldet, wer im Grid scrollt (scrollTop, scrollTo, scrollBy, scrollIntoView)
-window.mllInstallDebugHook = function () {
-  function inGrid(el) { return el && el.closest && el.closest('.ag-root-wrapper'); }
-  function where() { return (new Error().stack || '').split('\\n').slice(2, 8).join(' <- '); }
-  var d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
-  Object.defineProperty(Element.prototype, 'scrollTop', {
-    get: d.get, configurable: true,
-    set: function (v) {
-      if (inGrid(this) && v < 5 && d.get.call(this) > 100) {
-        window.mllDebug('scrollTop = ' + v + ' gesetzt auf ' + window.mllDescribe(this) + ' (vorher ' + d.get.call(this) + ') von: ' + where());
-      }
-      d.set.call(this, v);
-    }
-  });
-  ['scrollTo', 'scrollBy', 'scrollIntoView'].forEach(function (name) {
-    var orig = Element.prototype[name];
-    Element.prototype[name] = function () {
-      if (inGrid(this)) window.mllDebug(name + '(' + Array.prototype.slice.call(arguments).map(function (a) { return JSON.stringify(a); }).join(', ') +
-                                         ') auf ' + window.mllDescribe(this) + ' von: ' + where());
-      return orig.apply(this, arguments);
-    };
-  });
-};
-// Ankerzeile: erste sichtbare Zeile der Tabelle (AG-Grid-Zeilenindex) und Abstand ihres Oberrands zum sichtbaren Bereich.
-// Die Pixelposition taugt zum Wiederherstellen nicht, wenn sich Zeilenhoehen oder der Aufbau aendern; ueber den Zeilenindex
-// findet AG Grid die Stelle selbst (ensureIndexVisible auf dem Server).
-window.mllAnchor = function () {
-  var vp = window.mllVp();
-  if (!vp) return null;
-  var vr = vp.getBoundingClientRect(), best = null;
-  document.querySelectorAll('.ag-root-wrapper .ag-center-cols-container .ag-row').forEach(function (row) {
-    var r = row.getBoundingClientRect(), idx = parseInt(row.getAttribute('row-index'), 10);
-    if (r.bottom > vr.top + 1 && !isNaN(idx) && (best === null || idx < best.idx)) best = {idx: idx, off: Math.max(0, vr.top - r.top)};
-  });
-  return best;
-};
-window.mllAdjust = function (off) {
-  setTimeout(function () {
-    window.mllScrollers().forEach(function (el) { el.scrollTop = el.scrollTop + off; });
-    window.mllTraceLog('mllAdjust(' + off + ') Positionen: ' + window.mllTops());
-  }, 40);
-};
-window.mllFreeze = function (name) {
-  window.mllTraceLog('mllFreeze(' + name + ') Positionen: ' + window.mllTops());
-  var vp = window.mllVp();
-  // Zielposition = die zuletzt VOM BENUTZER erreichte Position (aus den Bildlaufereignissen). Die aktuelle Position des Elements
-  // taugt nicht: Der Browser setzt sie ohne Ereignis auf 0, wenn AG Grid die Zeilen neu aufbaut, und das passiert hier schon,
-  // bevor dieser Aufruf beim Browser ankommt (Protokoll Version 1.02: Klick bei 1400, mllFreeze liest 0).
-  var seen = window.mllScroll[name], live = vp ? vp.scrollTop : 0;
-  window.mllFrozenTop = (name === window.mllCur) ? (seen !== undefined ? seen : live) : (seen || 0);
-  window.mllCur = name; window.mllFrozen = true;
-};
-window.mllRestore = function () {
-  var tries = 0, top = window.mllFrozenTop, stop = false;
-  var halt = function () { stop = true; };
-  // Greift der Benutzer waehrend der Wiederherstellung selbst ein, wird sie sofort beendet
-  ['wheel', 'touchmove', 'mousedown', 'keydown'].forEach(function (t) { window.addEventListener(t, halt, {once: true, capture: true}); });
-  var done = function () {
-    ['wheel', 'touchmove', 'mousedown', 'keydown'].forEach(function (t) { window.removeEventListener(t, halt, true); });
-    var vp = window.mllVp();
-    var skipped = window.mllSkipRestore; window.mllSkipRestore = false;   // v3.34: die Suche hat die Wiederherstellung abgebrochen (Sprung zum Treffer auf einem anderen Blatt)
-    window.mllScroll[window.mllCur] = (stop || skipped) ? (vp ? vp.scrollTop : top) : top;  // v3.34
-    window.mllFrozen = false;
-    window.mllTraceLog('Wiederherstellung beendet (Ziel ' + top + ', abgebrochen=' + stop + ') Positionen: ' + window.mllTops());
-  };
-  var apply = function () {
-    if (window.mllSkipRestore) { stop = true; }   // v3.34: nicht auf die alte Position zurueckstellen
-    if (!stop) {
-      window.mllScrollers().forEach(function (el) { if (Math.abs(el.scrollTop - top) > 1) el.scrollTop = top; });
-    }
-    if (!stop && ++tries < 30) { setTimeout(apply, 50); } else { done(); }     // bis zu 1,5 s nachfuehren
-  };
-  setTimeout(apply, 0);
-};
-</script>"""
-
-# Zwischenablage (3.57): navigator.clipboard gibt es nur in sicheren Kontexten (https oder localhost). Beim Zugriff ueber http://<raspi>:Port (zum Beispiel
-# Edge vom PC auf den Raspberry Pi) fehlt es, Kopieren und Einfuegen schlugen mit "The browser denied access to clipboard" fehl. Deshalb merkt sich die Seite
-# den kopierten Text zusaetzlich selbst (window.mllClipText, sessionStorage) und nimmt ihn beim Einfuegen, wenn die System-Zwischenablage nicht lesbar ist.
-CLIP_JS = """<script>
-window.mllClipText = '';
-try { window.mllClipText = sessionStorage.getItem('mllClip') || ''; } catch (e) {}
-window.mllClipSet = function (t) {
-  window.mllClipText = t;
-  try { sessionStorage.setItem('mllClip', t); } catch (e) {}
-  try {
-    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(function () {}); return; }
-    var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
-    document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a);
-  } catch (e) {}
-};
-window.mllClipGet = async function () {
-  try {
-    if (navigator.clipboard && window.isSecureContext) { var t = await navigator.clipboard.readText(); if (t !== undefined && t !== null) return t; }
-  } catch (e) {}
-  return window.mllClipText || '';
-};
-</script>"""
-
-# Drag and Drop einer MLL_PGF-Datei auf die Tabelle: Rahmen und Hinweis beim Ziehen, beim Loslassen Upload und Meldung an den Server
-DROP_JS = """<script>
-(function () {
-  var depth = 0;
-  function wrap() { return document.querySelector('.mll-grid-wrap'); }
-  function hasFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
-  function overGrid(e) { return !!(e.target && e.target.closest && e.target.closest('.mll-grid-wrap')); }
-  function setOn(on) { var w = wrap(); if (w) w.classList.toggle('mll-dropping', on); }
-  document.addEventListener('dragenter', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    if (overGrid(e)) { depth++; setOn(true); }
-  }, true);
-  document.addEventListener('dragover', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();                                           // sonst oeffnet der Browser die Datei selbst
-    e.dataTransfer.dropEffect = overGrid(e) ? 'copy' : 'none';
-  }, true);
-  document.addEventListener('dragleave', function (e) {
-    if (!hasFiles(e) || !overGrid(e)) return;
-    depth = Math.max(0, depth - 1);
-    if (depth === 0) setOn(false);
-  }, true);
-  document.addEventListener('drop', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    depth = 0; setOn(false);
-    if (!overGrid(e)) return;                                      // ausserhalb der Tabelle: nichts tun (nicht navigieren)
-    e.stopPropagation();
-    var files = e.dataTransfer.files;
-    if (!files || !files.length) return;
-    var f = files[0];
-    if (!/[.]mll_pgf$/i.test(f.name)) { emitEvent('mll_drop', {error: 'type', name: f.name}); return; }
-    fetch('/mll_drop', {method: 'POST', headers: {'X-File-Name': encodeURIComponent(f.name)}, body: f})
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { emitEvent('mll_drop', {token: j.token, name: f.name, size: f.size, count: files.length}); })
-      .catch(function (err) { emitEvent('mll_drop', {error: 'upload', name: f.name, msg: String(err)}); });
-  }, true);
-})();
-</script>"""
-
-TOOLBAR_ICON_PX = 80                                       # Breite der Symbole der Werkzeugleiste bei 100 %
-
-
-def icon_scale(ctrl) -> float:
-    """PGIconSize (Programm Einstellungen) in Prozent: 100 = normal, 50 = halb so gross. Werte unter 10 (z. B. der
-    Vorgabewert 1 der Parameterbeschreibung) gelten als "nicht eingestellt" und ergeben 100 %."""
-    try:
-        v = float(ctrl.getConfigData("PGIconSize"))
-    except (TypeError, ValueError):
-        v = 100.0
-    if v < 10:
-        v = 100.0
-    return min(v, 300.0) / 100.0
-
-
-def font_css(ctrl) -> str:
-    s = font_scales(ctrl)
-    return (":root{--mll-title-scale:%.3f;--mll-label-scale:%.3f;--mll-input-scale:%.3f;--mll-grid-scale:%.3f;"
-            "--mll-small-scale:%.3f;--mll-grid-font:'%s';}" % (s["title"], s["label"], s["input"], s["grid"], s["small"], s["name"]))
-
-JS_ROW_HEIGHT = ("params => Math.round((params.node.rowPinned ? "  # v3.71: eine Zeile je Datenzeile (kein Zeilenumbruch mehr)
-                 "(params.data && params.data._r === 0 ? 18 : 46) : 22) * (window.mllGridScale || 1))")  # v3.71
 
 ICON_CLICK_DELAY = 0.2                                    # Sekunden: so lange wartet der Einfachklick auf das Makro-Symbol auf einen zweiten Klick (Doppelklick = gleich der Dialog des Makros)  # v5.73
-
-JS_DBLCLICK = """
-<script>
-// Doppelklick auf Name und Beleuchtung (Spalten und erste Datenzeile setzt der Server in window.mllDbl): Makroauswahl statt Bearbeiten. Mit Umschalt: Bearbeiten.
-// Schalter in den Programm Einstellungen (Standard an seit 5.27). Die Capture-Phase faengt das Ereignis vor AG Grid ab, sonst startet das Bearbeiten.
-window.mllDbl = {on: false, cols: [], typeCol: null, iconCol: null, first: 0};  // v5.73
-document.addEventListener('dblclick', function (e) {
-  const d = window.mllDbl;
-  if (!d) return;   // v3.71
-  const cell = e.target && e.target.closest ? e.target.closest('.ag-cell') : null;
-  // if (!cell || cell.classList.contains('ag-cell-inline-editing')) return;          // im Editor selbst nichts abfangen  // v6.47 (entfallen)
-  if (!cell || !cell.closest('.mll-proggen-grid') || cell.classList.contains('ag-cell-inline-editing')) return; // v6.47 (Pull Request 247): nur die Tabelle des Programm Generators, im Editor selbst nichts abfangen
-  const col = cell.getAttribute('col-id');
-  const isIcon = !!col && col === d.iconCol;   // v5.73: Doppelklick auf das Makro-Symbol: gleich der Dialog des Makros (immer, auch mit Umschalt)
-  if (e.shiftKey && !isIcon) return;   // v5.27: Umschalt + Doppelklick bearbeitet den Text (Experten)  // v5.73
-  if (!col || (!isIcon && col !== d.typeCol && (!d.on || !d.cols.includes(col)))) return;   // v3.71: die Spalte Typ oeffnet immer die Typauswahl  // v5.73
-  const row = cell.closest('.ag-row');
-  const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
-  if (isNaN(r) || r < d.first) return;
-  e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
-  emitEvent('mll_dblmacro', {r: r, col: col, quick: isIcon});  // v5.73
-}, true);
-</script>
-"""
-
-JS_SPACE_KEY = """
-<script>
-// Leertaste in der Tabelle (nur die Zelle hat den Fokus, kein Eingabefeld, kein Dialog offen): Haken der markierten Zeilen umschalten (Server: mll_space).
-// Die Capture-Phase faengt die Taste vor AG Grid ab, sonst schaltet AG Grid die Auswahl der Zeile um.
-document.addEventListener('keydown', function (e) {
-  if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-  if (document.querySelector('.q-dialog')) return;
-  const cell = e.target;
-  // if (!cell || !cell.classList || !cell.classList.contains('ag-cell') || cell.classList.contains('ag-cell-inline-editing')) return;  // v6.47 (entfallen)
-  if (!cell || !cell.classList || !cell.classList.contains('ag-cell') || !cell.closest('.mll-proggen-grid') || cell.classList.contains('ag-cell-inline-editing')) return; // v6.47 (Pull Request 247): andere Editoren nicht abfangen
-  const col = cell.getAttribute('col-id');
-  const row = cell.closest('.ag-row');
-  const r = row ? parseInt(row.getAttribute('row-id'), 10) : NaN;
-  if (!col || isNaN(r)) return;
-  e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
-  emitEvent('mll_space', {r: r, col: col});
-}, true);
-</script>
-"""  # v2.93
-
-JS_DIALOG_KEYS = """
-<script>
-// Enter = Standardknopf (mll-default), Esc = Abbrechen (mll-cancel) des obersten Dialogs.
-document.addEventListener('keydown', function (e) {
-  const dialogs = document.querySelectorAll('.q-dialog');
-  if (!dialogs.length) return;
-  const dlg = dialogs[dialogs.length - 1];
-  if (!dlg.querySelector('.mll-default, .mll-cancel')) return;
-  const t = e.target;
-  if (e.key === 'Enter') {
-    if (t && (t.tagName === 'BUTTON' || t.tagName === 'A')) return;      // Enter auf einem Knopf: der Knopf selbst
-    if (t && t.tagName === 'TEXTAREA' && !e.ctrlKey) return;            // mehrzeilig: Strg+Enter bestaetigt
-    if (t && t.closest && t.closest('.q-select, .q-menu')) return;      // Auswahlliste bedienen
-    const b = dlg.querySelector('.mll-default');
-    if (b && !b.disabled) { e.preventDefault(); b.click(); }
-  } else if (e.key === 'Escape') {
-    if (document.querySelector('.q-menu')) return;                       // erst die offene Auswahlliste schliessen
-    const b = dlg.querySelector('.mll-cancel');
-    if (b && !b.disabled) { e.preventDefault(); e.stopPropagation(); b.click(); }
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    if (t && t.tagName === 'BUTTON') {                                   // zwischen den Knoepfen einer Reihe wechseln
-      const row = [...t.parentElement.querySelectorAll('button')].filter(x => !x.disabled);
-      const i = row.indexOf(t);
-      if (i >= 0 && row.length > 1) {
-        e.preventDefault();
-        row[(i + (e.key === 'ArrowRight' ? 1 : row.length - 1)) % row.length].focus();
-      }
-    }
-  } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    const b = dlg.querySelector('[data-key="' + e.key.toUpperCase() + '"]');
-    if (b && !b.disabled) { e.preventDefault(); b.click(); }
-  }
-}, true);
-</script>
-"""
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
@@ -2059,35 +1066,6 @@ def safe_shutdown():  # v3.24
     except Exception:                                      # noqa: BLE001  # v3.24
         logger.debug("Beenden: Absicherung nicht gestartet", exc_info=True)  # v3.24
     nicegui_app.shutdown()  # v3.24
-
-
-def theme_choice(ctrl):  # v4.47: gewaehlte Stufe: "hell", "kontrast", "dunkel" oder "system"
-    try:  # v4.47
-        raw = str(ctrl.getConfigData("ThemeMode") or "").strip().lower()  # v4.47
-        if raw in ("", "none"):  # v4.47
-            raw = str(ctrl.getConfigData("ThemeModeIdx") or "").strip().lower()  # v4.47
-    except Exception:                                      # noqa: BLE001  # v4.47
-        raw = ""  # v4.47
-    if raw in ("hell mit kontrast", "light with contrast", "1"):  # v4.47
-        return "kontrast"  # v4.47
-    if raw in ("dunkel mit tabelle", "dark with table", "3"):  # v4.48
-        return "dunkeltabelle"  # v4.48
-    if raw in ("dunkel", "dark", "2"):  # v4.47
-        return "dunkel"  # v4.47
-    if raw in ("wie system", "system", "auto", "4"):  # v4.47  # v4.48
-        return "system"  # v4.47
-    return "hell"  # v4.47
-
-
-def theme_value(ctrl):  # v4.44 (Issue 51)
-    """Einstellung Darstellung der Oberflaeche: False = hell (Vorgabe, auch Hell mit Kontrast), True = dunkel, None = wie System"""
-    c = theme_choice(ctrl)  # v4.47
-    return True if c in ("dunkel", "dunkeltabelle") else (None if c == "system" else False)  # v4.47  # v4.48
-
-
-def theme_js(value, contrast=False, grid_dark=False):  # v4.44: JavaScript, das die Darstellung im Browser umschaltet (nach dem Speichern der Einstellungen)  # v4.47: contrast  # v4.48: grid_dark
-    return ("if (window.Quasar && Quasar.Dark) { Quasar.Dark.set(%s); } document.documentElement.classList.toggle('mll-contrast', %s); document.documentElement.classList.toggle('mll-grid-dark', %s);"  # v4.48
-            % ("true" if value is True else ("'auto'" if value is None else "false"), "true" if contrast else "false", "true" if grid_dark else "false"))  # v4.48
 
 
 PRIMARY_COLOR = "#0B57A4"  # v5.85: Kontrast auf Weiss 7,2:1 (WCAG AAA); NiceGUI-Standard #5898D4 nur 3,1:1
@@ -5225,7 +4203,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         await op_fill("series")  # v3.93
 
 
-
     CONSTRGB_RE = re.compile(r"^(\s*ConstRGB\s*\()(.*)(\)\s*)$", re.I | re.S)  # v4.59: Makro ConstRGB(LED, InCh, R0, G0, B0, R1, G1, B1)
 
     def constrgb_parts(text):  # v4.59
@@ -8332,222 +7309,12 @@ async def not_found(request, exception):  # v1.82
     return JSONResponse({"detail": "Not Found"}, status_code=404)  # v1.82
 
 
-def running_instance_info(host: str, port: int):
-    """Version und Prozessnummer der Instanz, die schon auf dem Port laeuft. None: keine Antwort oder eine aeltere Version ohne diese Abfrage"""
-    import urllib.request
-    check_host = "127.0.0.1" if host in ("", "0.0.0.0") else host
-    try:
-        with urllib.request.urlopen(f"http://{check_host}:{port}/mll-version", timeout=3) as resp:
-            lines = resp.read().decode("utf-8", "replace").split("\n")
-            if resp.status == 200 and lines[0].startswith("webmobaledlib "):
-                return {"version": lines[0][len("webmobaledlib "):].strip(), "pid": lines[1].strip() if len(lines) > 1 else "?"}
-    except Exception:                                   # noqa: BLE001  (nicht erreichbar, 404 einer alten Version, kein Programm von uns)
-        pass
-    return None
-
-
-def port_owner(port: int) -> str:  # v6.21
-    """Programm, das den Port belegt (Issue 126: ein fremdes Programm hielt 8080 besetzt): 'Name (Prozess 1234)', sonst ''. Darf nie scheitern."""  # v6.21
-    try:  # v6.21
-        if os.name == "nt":  # v6.21
-            hidden = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}  # v6.21
-            out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=10, **hidden).stdout  # v6.21
-            pid = ""  # v6.21
-            for line in out.splitlines():  # v6.21: lauschender Port: fremde Adresse 0.0.0.0:0 (unabhaengig von der Sprache von netstat)
-                parts = line.split()  # v6.21
-                if len(parts) >= 5 and parts[1].endswith(f":{port}") and parts[2] in ("0.0.0.0:0", "[::]:0"):  # v6.21
-                    pid = parts[-1]  # v6.21
-                    break  # v6.21
-            if not pid.isdigit():  # v6.21
-                return ""  # v6.21
-            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=10, **hidden).stdout  # v6.21
-            name = out.strip().split(",")[0].strip('"') if out.strip().startswith('"') else ""  # v6.21
-            return f"{name or '?'} (Prozess {pid})"  # v6.21
-        if shutil.which("ss"):  # v6.21: Linux, Raspberry Pi (Name und Nummer nur fuer eigene Prozesse ohne sudo)
-            out = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], capture_output=True, text=True, timeout=10).stdout  # v6.21
-            m = re.search(r'users:\(\("([^"]+)",pid=(\d+)', out)  # v6.21
-            if m:  # v6.21
-                return f"{m.group(1)} (Prozess {m.group(2)})"  # v6.21
-        if shutil.which("lsof"):  # v6.21: macOS
-            out = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpc"], capture_output=True, text=True, timeout=10).stdout  # v6.21
-            pid = next((line[1:] for line in out.splitlines() if line.startswith("p")), "")  # v6.21
-            name = next((line[1:] for line in out.splitlines() if line.startswith("c")), "")  # v6.21
-            if pid:  # v6.21
-                return f"{name or '?'} (Prozess {pid})"  # v6.21
-    except Exception:                                   # noqa: BLE001  # v6.21
-        logger.debug("Programm auf Port %s nicht ermittelt", port, exc_info=True)  # v6.21
-    return ""  # v6.21
-
-
-def notify_user(text: str) -> None:
-    # """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung"""  # v6.26 (entfallen)
-    """Meldung auch zeigen, wenn kein Terminal da ist (Start per Symbol): Linux notify-send, macOS Mitteilung, Windows ohne Konsolenfenster ein Fenster"""  # v6.26
-    try:
-        if sys.platform.startswith("linux") and shutil.which("notify-send"):
-            subprocess.Popen(["notify-send", "-a", "MobaLedLib Studio", "MobaLedLib Studio", text])  # v5.09
-        elif sys.platform == "darwin":
-            subprocess.Popen(["osascript", "-e", f"display notification {json.dumps(text)} with title \"MobaLedLib Studio\""])  # v5.09
-        elif os.name == "nt":  # v6.26
-            start_message(text, error=False)  # v6.26: Windows ohne Konsolenfenster: Fenster mit der Meldung
-    except OSError:
-        pass
-
-
-# Browser, die unter Linux probiert werden, wenn der Standardweg (xdg-open) nichts oeffnet. Die Chromium-Familie zuerst: Nur dort gibt es "Speichern unter".
-KNOWN_BROWSERS = ("google-chrome", "google-chrome-stable", "chrome", "chromium", "chromium-browser", "brave-browser", "brave", "brave-browser-stable",
-                  "microsoft-edge", "microsoft-edge-stable", "vivaldi", "vivaldi-stable", "opera", "firefox", "epiphany", "falkon")
-
-
-def _run_opener(cmd: list, timeout: float = 3.0) -> bool:
-    """Befehl zum Oeffnen starten. Endet er mit Fehler (zum Beispiel xdg-open ohne eingetragenen Standardbrowser), gilt das als gescheitert.
-    Laeuft er nach dem Zeitlimit noch (ein Browser, der in diesem Prozess weiterlaeuft), gilt es als geoeffnet."""
-    try:
-        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))
-    except OSError:
-        return False
-    try:
-        return proc.wait(timeout=timeout) == 0
-    except subprocess.TimeoutExpired:
-        return True
-
-
-def open_browser(url: str, timeout: float = 3.0) -> str:
-    """Oeffnet die Adresse im Browser des Anwenders und gibt zurueck, auf welchem Weg das gelang (leer: gar nicht).
-    Reihenfolge: Umgebungsvariable MLL_BROWSER (Programm, auch mit Argumenten), BROWSER, dann der Standardbrowser des Systems (Windows: Standard-App,
-    macOS: open, Linux: xdg-open, gio open, sensible-browser, x-www-browser), dann bekannte Browser (Chrome, Chromium, Brave, Edge, Vivaldi, Opera,
-    Firefox ...) und zuletzt das Modul webbrowser von Python. Ein Weg, der mit Fehler endet, wird uebersprungen."""
-    import shlex
-    candidates = []
-    for var in ("MLL_BROWSER", "BROWSER"):
-        for entry in filter(None, os.environ.get(var, "").split(os.pathsep)):
-            parts = shlex.split(entry, posix=(os.name != "nt"))
-            if parts and shutil.which(parts[0]):
-                candidates.append((f"{var} ({parts[0]})", [a.replace("%s", url) for a in parts] if any("%s" in a for a in parts) else parts + [url]))
-    if os.name == "nt":
-        try:
-            os.startfile(url)                                  # noqa: S606  Standard-App fuer Webadressen
-            return "Standardbrowser (Windows)"
-        except OSError:
-            pass
-    elif sys.platform == "darwin":
-        candidates.append(("open (macOS)", ["open", url]))
-    else:
-        for name, cmd in (("xdg-open", ["xdg-open", url]), ("gio open", ["gio", "open", url]), ("sensible-browser", ["sensible-browser", url]),
-                          ("x-www-browser", ["x-www-browser", url])):
-            if shutil.which(cmd[0]):
-                candidates.append((name, cmd))
-        candidates += [(b, [b, url]) for b in KNOWN_BROWSERS if shutil.which(b)]
-    for name, cmd in candidates:
-        if _run_opener(cmd, timeout):
-            return name
-        logger.info("Browser-Aufruf ueber %s hat nicht geklappt", name)
-    try:
-        import webbrowser
-        if webbrowser.open(url):
-            return "webbrowser (Python)"
-    except Exception:                                           # noqa: BLE001
-        logger.debug("webbrowser.open fehlgeschlagen", exc_info=True)
-    return ""
-
-
-def browser_host(host: str) -> str:  # v1.66
-    """Adresse, mit der der Browser auf DIESEM Rechner den Server erreicht. Bei 0.0.0.0 (alle Adressen) localhost, sonst die Adresse, auf der der Server
-    lauscht: Mit MLL_HOST=192.168.x.x lauscht er nicht auf localhost (Browser: Seite nicht gefunden)."""
-    if host in ("", "0.0.0.0", "::", "127.0.0.1", "localhost"):                   # der Standard 127.0.0.1 bleibt bei localhost: gleiche Adresse wie bisher  # v1.66
-        return "localhost"  # v1.66
-    return f"[{host}]" if ":" in host and not host.startswith("[") else host  # v1.66
-
-
-def open_browser_when_ready(host: str, port: int) -> None:
-    """Wartet im Hintergrund, bis der Server Anfragen annimmt, und oeffnet dann den Browser (wie NiceGUI mit show=True, aber mit open_browser)."""
-    check_host = "127.0.0.1" if host in ("", "0.0.0.0") else host
-
-    def worker():
-        for _ in range(480):                                    # bis zu 4 Minuten (langsamer Start)
-            try:
-                socket.create_connection((check_host, port), timeout=0.5).close()
-                break
-            except OSError:
-                time.sleep(0.5)
-        else:
-            return
-        url = f"http://{browser_host(host)}:{port}"  # v1.66
-        method = open_browser(url)
-        if method:
-            logger.info("Browser geoeffnet (%s): %s", method, url)
-        else:
-            msg = f"Der Browser konnte nicht geoeffnet werden. Bitte die Adresse von Hand eingeben: {url}   (anderer Browser: Umgebungsvariable MLL_BROWSER)"
-            logger.warning(msg)
-            print("\n" + msg)
-            notify_user(msg)
-
-    import threading
-    threading.Thread(target=worker, name="browser-oeffnen", daemon=True).start()
-
-
-def spawn_restart() -> bool:
-    """Neuen Prozess starten, der wartet, bis dieser beendet ist (--restart), und dann den Server startet (nach einem Update).
-    Dieselben Argumente (Adresse, Port ...), ohne Browser: Der offene Reiter laedt sich selbst neu."""
-    keep = [a for a in sys.argv[1:] if a not in ("--open-if-running", "--no-browser", "--restart")]
-    cmd = [sys.executable, os.path.join(here, "webmobaledlib.py"), *keep, "--restart", "--no-browser"]
-    try:
-        log = open(os.path.join(userdata.data_dir(), "webmobaledlib-console.log"), "ab")
-        kwargs = {"stdin": subprocess.DEVNULL, "stdout": log, "stderr": log, "cwd": here, "env": dict(os.environ, MLL_HEADLESS="1")}
-        if os.name == "nt":
-            kwargs["creationflags"] = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-        else:
-            kwargs["start_new_session"] = True
-        proc = subprocess.Popen(cmd, **kwargs)  # v5.69
-        logger.info("Neustart vorbereitet (neuer Prozess %s): %s", proc.pid, " ".join(cmd))  # v5.69
-        return True
-    except OSError:
-        logger.exception("Neustart: der neue Prozess konnte nicht gestartet werden")
-        return False
-
-
-def port_in_use(host: str, port: int) -> bool:
-    check_host = "127.0.0.1" if host in ("", "0.0.0.0") else host
-    with socket.socket() as s:
-        s.settimeout(0.5)
-        return s.connect_ex((check_host, port)) == 0
-
-
-def lan_addresses() -> list[str]:
-    """IPv4-Adressen dieses Rechners im Netz (fuer die Anzeige beim Start)"""
-    found = []
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))                 # es wird nichts gesendet, nur die Route bestimmt
-            found.append(s.getsockname()[0])
-    except OSError:
-        pass
-    return [a for a in found if not a.startswith("127.")]
-
-
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default=None,  # v1.77
-                        help="Adresse, auf der der Server lauscht (0.0.0.0: im ganzen Netz erreichbar); Umgebung: MLL_HOST; sonst die Einstellung Zugriff aus dem Netz in den Programm Einstellungen")  # v1.77
-    parser.add_argument("--port", type=int, default=int(os.environ.get("MLL_PORT", "8080")), help="Umgebung: MLL_PORT")
-    parser.add_argument("--no-browser", action="store_true", default=os.environ.get("MLL_NO_BROWSER") == "1",
-                        help="Browser nicht automatisch oeffnen (Dienst ohne Bildschirm); Umgebung: MLL_NO_BROWSER=1")
-    parser.add_argument("--loglevel", help="Stufe der Protokolldatei: DEBUG (Standard), INFO, WARNING, ERROR, CRITICAL; Umgebung: MLL_LOGLEVEL")
-    parser.add_argument("--logfile", help="Name der Protokolldatei (im Datenordner; Standard webmobaledlib.log), \"stdout\" = keine Datei; Umgebung: MLL_LOGFILE")
-    parser.add_argument("--restart", action="store_true", help=argparse.SUPPRESS)      # intern: nach einem Update auf das Ende der alten Instanz warten
-    parser.add_argument("--open-if-running", action="store_true",
-                        help="Laeuft die Oberflaeche schon, nur den Browser oeffnen und beenden (fuer die Starter unter Windows/macOS)")
-    args, _ = parser.parse_known_args()
+    args = parse_arguments()  # v6.67
     from _web import web_network  # v1.77
     args.host, host_source = web_network.resolve_host(args.host)         # Aufruf, MLL_HOST, Einstellung in den Programm Einstellungen, 127.0.0.1  # v1.77
     if args.restart:                                         # nach einem Update: warten, bis die alte Instanz beendet ist (Port frei)
-        logger.info("Neustart: warte auf das Ende der alten Instanz (Port %s)", args.port)  # v5.69
-        for _n in range(120):  # v5.69
-            if not port_in_use(args.host, args.port):
-                logger.info("Neustart: Port %s ist frei nach %s s", args.port, _n)  # v5.69
-                break
-            time.sleep(1.0)
-        else:  # v5.69
-            logger.error("Neustart: die alte Instanz hat den Port %s nach 120 s nicht freigegeben", args.port)  # v5.69
+        wait_for_old_instance(args.host, args.port)  # v6.67
 
     def open_running_instance():
         """Es laeuft schon eine Instanz auf dem Port: nur den Browser auf sie richten (und warnen, wenn es eine andere Version ist)"""

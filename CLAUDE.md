@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.06 (2026-12-24), gilt für Version 6.66*
+*Datei-Version: 1.07 (2026-12-24), gilt für Version 6.67*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -43,6 +43,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Import aus dem Excel-Programm: `python/proggen/M17_Import_old_Data.py`, `M18_Save_Load.py` (Funktion `__Copy_and_Clear_Sheet`, Schleife begrenzt seit 5.96).
 - Startseite: `python/_web/web_startpage.py`; Einstellungen: `_web/web_tabs.py` (Parameter) und `_web/web_params.py` (Gruppen).
 - Fenster: je Fenster eine Datei in `python/_web/forms/` (seit 6.65), angelegt in `F00_mainbuttons.init_UserForms` und `pattgen/D00_Forms.init_UserForms`. Der Dialog läuft über `web_dialogs.call_in_loop`, ohne Browser gilt Abbrechen.
+- Hauptdatei (seit 6.67): Logik ohne Oberfläche in `_web/web_logic.py`, Startfunktionen in `_web/web_start.py`, JavaScript und CSS in `_web/mll_js/` (je Datei ein Kopf bis zur ersten Leerzeile, geladen von `_web/web_js.py`). Seitenaufbau `build_page()` und `main()` bleiben in `webmobaledlib.py`; `build_page()` nur nach Rücksprache aufteilen (Issue 234).
 - Tk: Seit 6.66 importiert keine Datei mehr `tkinter`; `python/test_ohne_tk_grundlage.py` prüft das. Meldungen über `P01.MsgBox`, Dateien über `web_dialogs`. Einzige Ausnahme: Auswahl von `g++` in `simulator_linux/compiler_install.py` (eigener Prozess).
 - Farbbalken im Parameterdialog: `_web/forms/macro_params.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
 - PlatformIO unter Linux: die Platine liegt in `python/Boards/`, die `platformio.ini` nennt `boards_dir = Boards` (Issue 112).

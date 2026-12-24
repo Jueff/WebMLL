@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-24) - test_symbol_doppelklick.py
+# Datei-Version: 1.03 (2026-12-24) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.67 (Issue 234): JS_DBLCLICK steht jetzt in _web/mll_js/dblclick.js (web_js)
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-20  Doppelklick nur noch in der Tabelle des Programm Generators und nur im Reiter pg (webmobaledlib 6.47, Pull Request 247): Ersatz tabs im Namensraum, Ersatzzelle kennt .mll-proggen-grid. Zeilen mit '# v1.01'
 #   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.73, web_macro_tree 1.15)
@@ -34,6 +35,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 MAIN = os.path.join(ROOT, "webmobaledlib.py")
+from _web import web_js  # noqa: E402  # v1.03
 
 
 def main_tree():
@@ -46,11 +48,6 @@ def nested(name, namespace):
     node = next(n for n in ast.walk(main_tree()) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
     exec(compile(ast.Module(body=[node], type_ignores=[]), MAIN, "exec"), namespace)
     return namespace[name]
-
-
-def module_constant(name):
-    node = next(n for n in main_tree().body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets))
-    return ast.literal_eval(node.value)
 
 
 # ------------------------------------------------------------------ web_macro_tree.macro_result_for_text
@@ -317,7 +314,7 @@ console.log(JSON.stringify(out));
 @unittest.skipUnless(NODE, "node nicht gefunden")
 class JavaScriptTests(unittest.TestCase):
     def run_cases(self, mll, cases):
-        script = module_constant("JS_DBLCLICK").split("<script>")[1].split("</script>")[0]
+        script = web_js.JS_DBLCLICK.split("<script>")[1].split("</script>")[0]  # v1.03
         env = dict(os.environ, JS_SRC=script, JS_CFG=json.dumps({"mll": mll, "cases": cases}))
         res = subprocess.run([NODE, "-e", JS_HARNESS], capture_output=True, text=True, timeout=30, env=env, encoding="utf-8")
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -360,7 +357,7 @@ class WiringTests(unittest.TestCase):
 
     def test_update_dbl_sends_icon_column(self):
         self.assertIn('"iconCol": icon_col', self.source)
-        self.assertIn("iconCol: null", self.source)
+        self.assertIn("iconCol: null", web_js.JS_DBLCLICK)  # v1.03
 
     def test_hint_text_translated_in_all_languages(self):
         from _web import web_i18n
