@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-24) - test_hardware_type.py
+# Datei-Version: 1.11 (2026-12-24) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.10
+# Version:        1.11
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  Geräteauswahl (web_form_comport 1.63): Regel b: Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' in ihrer Gruppe (wählbar mit allowDeviceKeyChange), die Gruppe des Blatts zuerst. Zeilen mit '# v1.08'
@@ -55,8 +56,6 @@ PORTS = [port("COM3", 0x1A86, "USB-SERIAL CH340 (COM3)", 0x7523),               
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

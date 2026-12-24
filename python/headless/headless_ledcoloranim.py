@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-04) - headless_ledcoloranim.py
+# Datei-Version: 1.01 (2026-12-24) - headless_ledcoloranim.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ledcoloranim.py
 # Path:           headless/headless_ledcoloranim.py
-# Version:        1.00
-# Last Update:    2026-11-04
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): Kommentar angepasst
 #   1.00  2026-11-04  Neu: Logik des Dialogs LED Farb-Animation (Makro LEDColorAnim) ohne Oberflaeche: drei Kurven (Rot, Gruen, Blau oder H, S, V), das Makro erzeugen und wieder einlesen.
 #                     Aufbauend auf headless_servoanim.py (Kurven, Zeitstufen); uebernommen aus proggen/Userform_LEDColorAnim.py und Userform_Animation.py (Tk)
 # ----------------------------------------------------------------------------------------------
@@ -39,7 +40,7 @@ CURVE_NAMES = ("Rot", "Grün", "Blau")
 
 
 def hsv_to_led_color(h256, s256, v256):
-    """H, S, V (je 0 bis 255) in R, G, B (je 0 bis 255), wie hsv_to_LEDcolor des Originals (tkcolorpicker.functions.hsv_to_rgb)"""
+    """H, S, V (je 0 bis 255) in R, G, B (je 0 bis 255), wie hsv_to_LEDcolor des Originals"""
     h360 = round((h256 * 360) / 256.)
     s100 = round(s256 * 100 / 256.)
     v100 = round(v256 * 100 / 256.)

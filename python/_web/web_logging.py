@@ -1,14 +1,15 @@
-# Datei-Version: 1.07 (2026-12-15) - web_logging.py
+# Datei-Version: 1.08 (2026-12-24) - web_logging.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_logging.py
 # Path:           _web/web_logging.py
-# Version:        1.07
-# Last Update:    2026-12-16
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.06  2026-11-26  Die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
 #   1.07  2026-12-15  (PR 198, Jueff) Haenger-Waechter: steht die Ereignisschleife ueber 5 s still, schreibt er einmal je Haenger die Aufrufe aller Threads in webmobaledlib-crash.log (faulthandler schreibt nur bei einem Absturz); eigener Faden. Kopf nach den Regeln ergaenzt (2026-12-16). Zeilen mit '# v1.07'
+#   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): Zeilen zu tkinter und MLL_TK_ROOT entfallen
 # ----------------------------------------------------------------------------------------------
 """Protokoll (Logging) der Web-Oberflaeche, im gleichen Stil wie im Original pyMobaLedLib.py.
 
@@ -133,22 +134,14 @@ def log_environment(logger: logging.Logger) -> None:
         except importlib.metadata.PackageNotFoundError:
             pass
     logger.info("Pakete: %s", ", ".join(found) or "keine gefunden")
-    logger.info("Umgebung: Sitzung=%s DISPLAY=%s WAYLAND_DISPLAY=%s MLL_TK_ROOT=%s MLL_HEADLESS=%s",
+    logger.info("Umgebung: Sitzung=%s DISPLAY=%s WAYLAND_DISPLAY=%s MLL_HEADLESS=%s",
                 os.environ.get("XDG_SESSION_TYPE", "-"), os.environ.get("DISPLAY", "-"), os.environ.get("WAYLAND_DISPLAY", "-"),
-                os.environ.get("MLL_TK_ROOT", "-"), os.environ.get("MLL_HEADLESS", "-"))
+                os.environ.get("MLL_HEADLESS", "-"))
     try:
         from _web import web_pi_status  # v1.05
         web_pi_status.log_banner()                                           # Raspberry Pi: Modell, Unterspannung, Temperatur, Speicher (sonst nichts)  # v1.05
     except Exception:                                                        # noqa: BLE001  # v1.05
         logger.debug("Raspberry Pi: Status nicht lesbar", exc_info=True)  # v1.05
-    try:  # v1.05
-        import tkinter
-        if getattr(tkinter, "__file__", "") == "<no_tk>":
-            logger.info("tkinter: Ersatz no_tk (kein Tk noetig)")
-        else:
-            logger.info("tkinter %s: echtes Tk", tkinter.TkVersion)
-    except Exception as ex:                                              # noqa: BLE001
-        logger.info("tkinter nicht verfuegbar (%s)", type(ex).__name__)
 
 
 class _AbortedRequestFilter(logging.Filter):

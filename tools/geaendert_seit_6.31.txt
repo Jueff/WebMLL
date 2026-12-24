@@ -373,3 +373,16 @@ python/test_fenster_dateien.py
 python/test_hue_led.py
 python/test_macro_tree_dblclick.py
 python/test_timeline_transfer.py
+python/headless/headless_controller.py
+python/headless/headless_ledcoloranim.py
+python/headless/headless_start.py
+python/headless/headless_startup.py
+python/mlpyproggen/__init__.py
+python/mobaledlib-web.service
+python/pi/mobaledlib-web.service
+python/pi/requirements-pi.txt
+python/pi_check.py
+python/test_headless_contract.py
+python/test_timeline_flash_v38.py
+python/tools/csv_to_json_macro.py
+python/tools/csv_to_json_param.py

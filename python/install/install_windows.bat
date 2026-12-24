@@ -1,5 +1,6 @@
 @echo off
-REM Datei-Version: 1.17 (2026-12-19) - install_windows.bat
+REM Datei-Version: 1.18 (2026-12-24) - install_windows.bat
+REM 1.18: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 REM 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 REM 1.16: PlatformIO wird mit "python.exe -m platformio" geprueft und aufgerufen statt mit pio.exe: Smart App Control (Windows 11)
 REM       blockt pio.exe, den unsignierten Starter von pip (WinError 4551). Das Programm legt dafuer penv\mll_bin\pio.cmd an (M08_ARDUINO 1.47).
@@ -250,7 +251,6 @@ REM --- Test der Installation
 if "%NOCHECK%"=="1" goto :fertig
 echo.
 echo Test der Installation (dauert etwa eine Minute) ...
-set "MLL_TK_ROOT=0"
 set "MLL_HEADLESS=1"
 "%VENV%\Scripts\python.exe" "%APPDIR%\pi_check.py"
 if errorlevel 1 echo Der Test meldet Probleme, siehe die Meldungen oben.

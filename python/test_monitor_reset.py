@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - test_monitor_reset.py
+# Datei-Version: 1.01 (2026-12-24) - test_monitor_reset.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_reset.py
 # Path:           test_monitor_reset.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-21  Neu: Reset auslösen im Serial Monitor (web_serial 1.47, reset_kind, reset_device)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_monitor_reset.py
@@ -64,8 +65,6 @@ class FakeSerial:
 class MonitorResetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         cls.ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

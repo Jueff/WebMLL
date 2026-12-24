@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - test_fenster_dateien.py
+# Datei-Version: 1.01 (2026-12-24) - test_fenster_dateien.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fenster_dateien.py
 # Path:           test_fenster_dateien.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): Hardware Optionen, Wartung und Firmware installieren im Anfänger Modus; Meldefenster des WLAN-Pico
 #   1.00  2026-12-24  Neu: je Fenster eine Datei in _web/forms/ (Version 6.65, Issue 241, Schritt C)
 # ----------------------------------------------------------------------------------------------
 """Fenster des Programms (_web/forms/): F00.init_UserForms legt sie direkt an, niemand importiert die alten Tk-Formulare, ohne Browser gilt jedes Fenster als
@@ -67,8 +68,6 @@ class ImportTests(unittest.TestCase):
 class FormTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         import userdata
         from headless.headless_app_controller import HeadlessAppController
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})
@@ -110,6 +109,27 @@ class FormTests(unittest.TestCase):
         form = macro_params.UserForm_Other()
         form.Show_UserForm_Other("LED,Cx,InCh", "Const", "", "1", True, 0, 0)
         self.assertEqual(form.UserForm_Res, "<Abort>")
+
+    def test_options_windows_in_beginner_mode(self):
+        """Hardware Optionen ohne die Reiter fuer Fortgeschrittene; die eigenen Fenster Wartung und Firmware installieren haben immer Reiter"""
+        from _web import web_tabs
+        from _web.forms import options
+        form, tabs = self.F00.UserForm_Options, {}
+        for beginner in (False, True):
+            for view in (None, "wartung", "firmware"):
+                with mock.patch.object(web_tabs, "is_beginner_mode", return_value=beginner), mock.patch.dict(options.VIEW, {"only": view}):
+                    spec = form._web_spec(False)
+                    self.assertEqual(spec["view"], view)
+                    tabs[beginner, view] = [t["name"] for t in spec["tabs"]]
+        self.assertTrue(all(tabs.values()), tabs)
+        self.assertEqual({k: v for (b, k), v in tabs.items() if b}, {k: v for (b, k), v in tabs.items() if not b})
+
+    def test_wlan_pico_messages_go_to_upload_window(self):
+        """Die Meldungen der Uebertragung an den Pico ueber WLAN stehen im Fenster Kompilieren und Hochladen"""
+        import proggen.M06_Write_MLLConfig as M06cfg
+        window = object()
+        with mock.patch.object(self.ctrl, "weblog", window):
+            self.assertIs(M06cfg._upload_log(), window)
 
     def house_result(self, name, rooms):
         from _web.forms import house

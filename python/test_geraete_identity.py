@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-24) - test_geraete_identity.py
+# Datei-Version: 1.03 (2026-12-24) - test_geraete_identity.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_identity.py
 # Path:           test_geraete_identity.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-22  devices enthält den Sicherungsverteiler PRO (SVP). Zeilen mit '# v1.01'
 #   1.00  2026-12-21  Neu: devices mit type und identity (Lichtmaschinen_prop.json 1.18), andere MobaLedLib Geräte als devices statt platforms, Kennung aus ~MLLINFO -> Gerät und Hardware
@@ -26,8 +27,6 @@ os.environ["MLL_HEADLESS"] = "1"  # kein Browser, eigener Datenordner (wie test_
 os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
-import no_tk  # v1.00: vor allen Importen der Oberfläche
-no_tk.install()
 
 OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328")}  # v1.01
 

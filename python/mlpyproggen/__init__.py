@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - __init__.py
+# ----------------------------------------------------------------------------------------------
+# Name:           __init__.py
+# Path:           mlpyproggen/__init__.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.66 (Issue 241, Schritt D): Importe der alten Tk-Seiten entfernt
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         MobaLedCheckColors: Color checker for WS2812 and WS2811 based MobaLedLib
@@ -54,8 +65,3 @@
 # ***************************************************************************
 
 from mlpyproggen.configfile import ConfigFile
-from mlpyproggen.ConfigurationPage import ConfigurationPage
-from mlpyproggen.SerialMonitorPage import SerialMonitorPage
-from mlpyproggen.ColorCheckPage import ColorCheckPage
-from mlpyproggen.colorwheel import ColorWheel
-from mlpyproggen.lightgradientbar import LightGradientBar

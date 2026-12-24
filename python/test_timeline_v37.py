@@ -1,11 +1,12 @@
-# Datei-Version: 1.06 (2026-12-24) - test_timeline_v37.py
+# Datei-Version: 1.07 (2026-12-24) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.06
+# Version: 1.07
 # Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04 2026-12-11 moosbewohner: Speicherung und Kopie beider Darstellungs-Ausnahmen prüfen.
@@ -19,8 +20,6 @@ import unittest  # v1.00
 from copy import deepcopy  # v1.00
 from pathlib import Path  # v1.00
 from unittest.mock import patch  # v1.00
-import no_tk  # v1.00
-no_tk.install(force=True)  # v1.00
 from _web.timeline_editor import TimelineEditor, Pattern, Step, Channel, GotoActivation  # v1.00
 from _web.timeline_columns import delete_step, inspect_delete  # v1.00
 from _web.timeline_history import History, EditorSnapshot  # v1.00

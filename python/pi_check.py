@@ -1,18 +1,19 @@
-# Datei-Version: 1.05 (2026-11-08) - pi_check.py
+# Datei-Version: 1.06 (2026-12-24) - pi_check.py
 # ----------------------------------------------------------------------------------------------
 # Name:           pi_check.py
 # Path:           pi_check.py
-# Version:        1.05
-# Last Update:    2026-11-08
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.66 (Issue 241, Schritt D): Prüfung auf den tkinter-Ersatz entfällt
 #   1.05  2026-11-08  PlatformIO ist der Standard: Der Test meldet bei PlatformIO die Entwicklungsumgebung (OK oder Hinweis, wenn es fehlt) und nicht mehr 'ARDUINO IDE nicht gefunden'; die Einstellungsdatei der IDE ist dann nicht noetig (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
 """Prueft die Installation der Web-Oberflaeche (Raspberry Pi, aber auch jeder andere Rechner).
 
 Aufruf im Projektordner (neben webmobaledlib.py):
-    MLL_HEADLESS=1 MLL_TK_ROOT=0 venv/bin/python pi_check.py
+    MLL_HEADLESS=1 venv/bin/python pi_check.py
 
 Es wird nichts veraendert. Das Programm meldet fuer jeden Punkt OK, HINWEIS oder FEHLT und startet am Ende die
 Excel-Schicht ohne Tk, laedt alle Blaetter und prueft den Pfad der ARDUINO IDE.
@@ -27,7 +28,6 @@ import sys
 import traceback
 
 os.environ.setdefault("MLL_HEADLESS", "1")
-os.environ["MLL_TK_ROOT"] = "0"                       # kein Tk: wie als Dienst ohne Bildschirm
 here = os.path.dirname(os.path.abspath(__file__))
 if here not in sys.path:
     sys.path.insert(0, here)
@@ -103,11 +103,7 @@ if problems:
     print(f"\n{len(problems)} Problem(e) gefunden. Bitte die Zeilen mit FEHLT beheben und den Test wiederholen.")
     sys.exit(1)
 try:
-    import webmobaledlib                                # richtet auch den Ersatz fuer tkinter ein
-    import tkinter
-    report("OK" if getattr(tkinter, "__file__", "") == "<no_tk>" else "HINWEIS",
-           "tkinter-Ersatz (no_tk) aktiv" if getattr(tkinter, "__file__", "") == "<no_tk>" else
-           "echtes tkinter geladen (MLL_TK_ROOT=0 wirkt nicht?)")
+    import webmobaledlib
     webmobaledlib.start_backend()
     ctrl = webmobaledlib.ctrl
     wb = webmobaledlib.page.workbook

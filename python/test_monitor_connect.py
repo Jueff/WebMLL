@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-12-21) - test_monitor_connect.py
+# Datei-Version: 1.11 (2026-12-24) - test_monitor_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_connect.py
 # Path:           test_monitor_connect.py
-# Version:        1.10
-# Last Update:    2026-12-21
+# Version:        1.11
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.10)
 #   1.09  2026-11-27  Waehrend einer Konfigurationsuebertragung gehen ~MLLCFG-Zeilen an cfg_lines und nicht in den Serial Monitor (web_serial 1.31)
 #   1.08  2026-11-27  Geraete, die das Schreiben blockieren, Unsinn senden oder nur halb antworten, halten das Verbinden nicht auf (web_serial 1.30)
@@ -74,8 +75,6 @@ class FakeSerial:
 class MonitorConnectTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         cls.ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

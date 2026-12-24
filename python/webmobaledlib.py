@@ -1,17 +1,12 @@
-# Datei-Version: 6.65 (2026-12-24) - webmobaledlib.py
+# Datei-Version: 6.66 (2026-12-24) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.65
+# Version:        6.66
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.36  2026-12-16  Pull Requests 195 bis 199 (Jueff): Pin-Bereiche x-y in den Pin-Listen der Plattformparameter (M30_Tools 1.04);
-#                     optionaler Reiter Plattform Parameter fuer Entwickler (web_platform_params 1.00, web_tabs 1.48, Einstellung
-#                     ShowPlatformParams); ESP32-S3 als Untertyp der LichtMaschine Pro, experimentell hinter der Einstellung ESP32S3Support
-#                     (Schalter an headless_usb_detect.S3_PROVIDER); Haenger-Waechter in web_logging 1.07; Pico-Bootmodus findet
-#                     serial_transport beim Aufruf als Datei (headless_pico 1.06). VERSION und REQUIRED_FILES. Zeilen mit '# v6.36'
 #   6.37  2026-12-17  Timeline Editor, Übertragen mit Goto Mode und nur einem Startpunkt: kein Fehler 'Seite gewechselt während der Eingabe in einer Zelle' mehr (M13_Goto_Act 1.01, Test test_goto_act_workbook.py)
 #   6.38  2026-12-17  Pull Requests 202 bis 213 (Jueff): Simulator-Hinweis nur bei Setup simulieren (M39 1.16); Startblatt wird aktiviert;
 #                     Statusanzeige Pro-S3 (headless_usb_detect 1.05); Umlaute in der Liste der USB Geraete (web_usb_list 1.02); CH343 ist kein Nano
@@ -86,6 +81,7 @@
 #   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
 #   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
+#   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -181,7 +177,7 @@ def start_message(text: str, error: bool = True) -> bool:  # v6.26
 # dann stuerzt ein Teil ab oder tut nichts. Die Pruefung beim Start meldet es im Protokoll, auf der Konsole und mit einer roten Meldung oben auf der Seite.
 REQUIRED_FILES = {  # v1.75
     "ExcelAPI/headless_sheet.py": "1.03", "ExcelAPI/XLA_Application.py": "1.22", "headless/headless_pattgen.py": "1.22", "_web/web_pattgen.py": "1.24", "_web/web_fullscreen.py": "1.02", "_web/web_tabs.py": "1.23", "_web/web_update.py": "1.13", "release_tools.py": "1.09", "recover.py": "1.00", "repair.py": "1.04", "_web/web_z21.py": "1.03", "headless/headless_gridmodel.py": "1.05", "_web/web_soundtest.py": "1.02", "_web/web_dcckeyboard.py": "1.02", "_web/web_servotest.py": "2.08", "_web/web_servotest2.py": "1.02", "_web/web_serial.py": "1.06",  # v1.76 (headless_pattgen 1.13)  # v2.78  # v3.56  # v3.91
-    "_web/web_access.py": "1.13", "_web/web_esp32_ota.py": "1.04", "headless/headless_esp32_ota.py": "1.09", "ExcelAPI/XLA_Application.py": "1.24", "_web/web_sheet_tabs.py": "1.05", "proggen/M28_Diverse.py": "1.03", "proggen/M06_Write_Header.py": "1.09", "_web/web_serial.py": "1.10", "proggen/M06_Write_Header.py": "1.09", "_web/web_colorcheck.py": "1.10", "headless/headless_startup.py": "1.01", "no_tk.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.10", "proggen/M07_COM_Port.py": "1.11", "mlpyproggen/Prog_Generator.py": "1.09", "proggen/M08_ARDUINO.py": "1.20", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.02",  # v1.78 (web_access 1.09)  # v2.75  # v3.37  # v3.56  # v3.91
+    "_web/web_access.py": "1.13", "_web/web_esp32_ota.py": "1.04", "headless/headless_esp32_ota.py": "1.09", "ExcelAPI/XLA_Application.py": "1.24", "_web/web_sheet_tabs.py": "1.05", "proggen/M28_Diverse.py": "1.03", "proggen/M06_Write_Header.py": "1.09", "_web/web_serial.py": "1.10", "proggen/M06_Write_Header.py": "1.09", "_web/web_colorcheck.py": "1.10", "headless/headless_startup.py": "1.01", "proggen/M37_Inst_Libraries.py": "1.06", "arduino_prefs.py": "1.02", "_web/web_dialogs.py": "1.10", "proggen/M07_COM_Port.py": "1.11", "mlpyproggen/Prog_Generator.py": "1.09", "proggen/M08_ARDUINO.py": "1.20", "_web/web_network.py": "1.01", "_web/web_firewall.py": "1.03", "pattgen/M08_Load_Sheet_Data.py": "1.02",  # v1.78 (web_access 1.09)  # v2.75  # v3.37  # v3.56  # v3.91
     "proggen/M06_Write_Header.py": "1.10", "proggen/M20_PageEvents_a_Functions.py": "1.12", "vb2py/vbfunctions.py": "1.01", "proggen/M18_Save_Load.py": "1.04", "proggen/M06_Write_Header_SW.py": "1.07", "proggen/M18_Save_Load.py": "1.05", "_web/web_log.py": "1.07", "proggen/M20_PageEvents_a_Functions.py": "1.12", "proggen/M03_Dialog.py": "1.03", "_web/web_layout.py": "1.20", "_web/web_params.py": "1.10", "_web/web_tabs.py": "1.23", "proggen/M08_ARDUINO.py": "1.22", "_web/web_z21.py": "1.04", "_web/web_dcckeyboard.py": "1.05", "_web/web_update.py": "1.16", "headless/headless_gridmodel.py": "1.07", "fast_paths.py": "1.01", "proggen/M20_PageEvents_a_Functions.py": "1.13", "_web/web_firewall.py": "1.04", "_web/web_esp32_ota.py": "1.06",  # v2.54  # v3.56  # v3.91  # v4.51
     "proggen/M18a_Load_PicoConfig.py": "1.01", "proggen/M17_Import_old_Data.py": "1.01",  # v1.75
     "proggen/M02_Public.py": "1.05", "proggen/M02a_Public.py": "1.02", "proggen/M03_Dialog.py": "1.01", "proggen/M06_Write_Header_LED2Var.py": "1.01", "_web/web_i18n.py": "1.11", "headless/headless_pattern_test.py": "1.00", "_web/web_pattern_test.py": "1.00", "headless/headless_ledcoloranim.py": "1.00", "headless/headless_ssl.py": "1.00", "_web/mll_servocurve.js": "1.03", "headless/headless_servoanim.py": "1.02", "headless/headless_isp.py": "1.00", "headless/headless_hex_upload.py": "1.01", "_web/web_layout.py": "1.13", "_web/web_toolbar.py": "1.03", "headless/headless_pio_cache.py": "1.00", "headless/headless_git.py": "1.01", "_web/mll_tabs.js": "1.00", "_web/web_sheet_tabs.py": "1.05", "proggen/M70_Exp_Libraries.py": "1.01", "proggen/M08_Install_FastBootLoader.py": "1.03", "proggen/M07_COM_Port_New.py": "1.04", "headless/headless_pico.py": "1.02", "_web/web_form_firmware.py": "1.03", "_web/web_auth.py": "1.05", "headless/headless_graph_layout.py": "1.06", "headless/headless_graph_ops.py": "1.08", "headless/headless_graph.py": "1.07", "_web/mll_graph.js": "1.16", "_web/web_graph.py": "1.16", "proggen/DieseArbeitsmappe.py": "1.04", "proggen/F00_mainbuttons.py": "1.02", "proggen/M28_Diverse.py": "1.03", "_web/web_pi_status.py": "1.00", "_web/web_logging.py": "1.05", "_web/web_log.py": "1.06", "mlpyproggen/DefaultConstants.py": "1.01", "vb2py/vbclasses.py": "1.04", "_web/web_params.py": "1.10", "headless/headless_gridmodel.py": "1.06", "proggen/M06_Write_Header_SW.py": "1.04", "proggen/M07_COM_Port.py": "1.11", "proggen/M09_Language.py": "1.07", "proggen/M10_Par_Description.py": "1.02", "proggen/M30_Tools.py": "1.02", "proggen/M32_DCC.py": "1.04", "proggen/M38_Extensions.py": "1.06", "headless/headless_extensions.py": "1.02", "proggen/clsExtension.py": "1.01",  # v2.88  # v3.50  # v3.56  # v3.91
@@ -439,6 +435,12 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M18a_Load_PicoConfig.py": "1.03", "proggen/M22_Hide_UnHide.py": "1.00", "proggen/M23_Add_Move_Del_Row.py": "1.00",  # v6.65 (Issue 241)
     "proggen/M24_Mouse_Insert_Pos.py": "1.00", "proggen/M33_WebApi.py": "1.00", "proggen/M37_Inst_Libraries.py": "1.08",  # v6.65 (Issue 241)
     "proggen/M38_Extensions.py": "1.11", "proggen/M39_Simulator.py": "1.19", "proggen/M60_CheckColors.py": "1.03",  # v6.65 (Issue 241)
+    "_web/forms/options.py": "1.104", "_web/web_colorcheck.py": "1.16", "_web/web_logging.py": "1.08",  # v6.66 (Issue 241)
+    "headless/headless_app_controller.py": "1.13", "headless/headless_ledcoloranim.py": "1.01", "headless/headless_startup.py": "1.02",  # v6.66 (Issue 241)
+    "install/install_linux.sh": "1.14", "install/install_mac.command": "1.18", "install/install_windows.bat": "1.18",  # v6.66 (Issue 241)
+    "mlpyproggen/__init__.py": "1.00", "pi/install_pi.sh": "1.16", "pi_check.py": "1.06",  # v6.66 (Issue 241)
+    "proggen/M06_Write_MLLConfig.py": "1.04", "proggen/M06b_Read_MLLConfig.py": "1.02",  # v6.66 (Issue 241)
+    "headless/headless_controller.py": "1.02", "headless/headless_start.py": "1.04",  # v6.66 (Issue 241)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -634,15 +636,6 @@ def apply_active_toggle(ws, rows, ec, value, X02, M20, M25):  # v2.93
     M25.Make_sure_that_Col_Variables_match(ws)  # v2.93
     M20.Update_Start_LedNr()  # v2.93
 
-# Tk: Die Python-UserForms legen Tk-Variablen an (siehe headless/headless_start.py). Standard auf ALLEN Systemen: der Ersatz no_tk, es wird weder
-# Tk noch ein Bildschirm des Servers gebraucht (wie auf dem Raspberry Pi als Dienst). MLL_TK_ROOT=1 versucht stattdessen, ein unsichtbares
-# echtes Tk-Wurzelfenster anzulegen (nur zum Vergleichen bei Fehlern; ohne tkinter oder Display gilt wieder der Ersatz).
-import no_tk                                                       # noqa: E402
-
-_hidden_root = no_tk.real_tk_root() if os.environ.get("MLL_TK_ROOT", "0") == "1" else None
-if _hidden_root is None:
-    no_tk.install()
-
 import warnings  # v6.45  # noqa: E402
 warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
 from nicegui import app as nicegui_app, context, run, ui               # noqa: E402
@@ -692,9 +685,6 @@ def start_backend():
     ctrl = HeadlessAppController(mainfile_dir=here, command_line_args=ARGS, data_dir=area_dir, settings_dir=userdata.data_dir())  # v6.24
     logger.info("MLL Proggenerator %s, Datenordner %s", getattr(ctrl, "ProgVersion", "?"), userdata.data_dir())
     logger.info("Arbeitsbereich %s, Anlagendaten in %s", arbeitsbereich.current_name(), area_dir)  # v6.24
-    logger.info("Tk: %s", "echtes unsichtbares Wurzelfenster (MLL_TK_ROOT=1)" if globals().get("_hidden_root") is not None else "Ersatz no_tk (kein Tk noetig)")
-    if globals().get("_hidden_root") is not None:
-        ctrl.attach_tk_root(_hidden_root)       # Uebergang: Tk-Formulare erwarten ein Tk-Widget als Controller
     if os.environ.get("MLL_PRINT_STATUS") == "1":
         ctrl.on_status.append(lambda text, fg: print("STATUS:", text))     # nur zur Fehlersuche: Konsolenausgabe ist langsam
     ctrl.create_excel_application()
@@ -1641,7 +1631,7 @@ def font_scales(ctrl) -> dict:
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.65 (2026-12-24)"  # v6.65
+VERSION = "6.66 (2026-12-24)"  # v6.66
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -2141,7 +2131,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html(SCROLL_JS)
     ui.add_head_html(DROP_JS)
     ui.add_head_html(CLIP_JS)  # v3.57
-    from _web import web_sim_ui  # v6.28: erst hier importieren, sonst laedt M39 tkinter vor dem Ersatz no_tk
+    from _web import web_sim_ui  # v6.28
     web_sim_ui.attach_card()                           # LED-Simulator im Browser (Linux)  # v3.55, v6.28: nach _web/web_sim_ui.py verlegt
     ui.on("mll_jserror", lambda e: logger.warning("Browser-Fehler: %s", e.args))
     if SCROLL_DEBUG:                                                  # Fehlersuche Bildlaufposition
@@ -8745,12 +8735,6 @@ def main():
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)
         logger.info("Beendet mit Strg+C")  # v5.42
     # Ab hier ist der Server beendet (Knopf "Beenden", Strg+C oder systemctl stop)
-    root = globals().get("_hidden_root")
-    if root is not None:
-        try:
-            root.destroy()
-        except Exception:                         # noqa: BLE001
-            pass
     logging.shutdown()
     print("Programm beendet.")
 

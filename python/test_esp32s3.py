@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-24) - test_esp32s3.py
+# Datei-Version: 1.06 (2026-12-24) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
 #   1.03  2026-12-18  FastLED-Eintraege mit Besitzer (fastled/FastLED@=...); ESP32-S3 erwartet FastLED 3.9.13 (M02 1.08). Zeilen mit '# v1.03'
@@ -44,8 +45,6 @@ def port(device, vid, desc, pid):
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

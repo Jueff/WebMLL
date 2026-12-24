@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-24) - web_colorcheck.py
+# Datei-Version: 1.16 (2026-12-24) - web_colorcheck.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_colorcheck.py
 # Path:           _web/web_colorcheck.py
-# Version:        1.15
+# Version:        1.16
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-24  Version 6.66 (Issue 241, Schritt D): Farbumrechnungen stehen nur noch hier, tkcolorpicker entfällt (gleiche Ergebnisse)
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.05  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
@@ -27,7 +28,7 @@ Teile:
   * wheel_png: das Farbrad als PNG (reines Python, ohne Pillow). Es haengt von der LED-Korrektur ab (cr, cg, cb).
   * build: die Oberflaeche in NiceGUI.
 
-Umrechnungen kommen aus tkcolorpicker.functions, wenn vorhanden (identisch zur Tk-Version), sonst aus eigenen Kopien.
+Umrechnungen stehen in diesem Modul (gleiche Ergebnisse wie die fruehere Tk-Version).
 """
 from __future__ import annotations
 
@@ -69,41 +70,34 @@ def _round2(x):
     return int(round(x))
 
 
-def _rgb_to_hsv(r, g, b):
+def rgb_to_hsv(r, g, b):
     h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
     return _round2(h * 360), _round2(s * 100), _round2(v * 100)
 
 
-def _hsv_to_rgb(h, s, v):
+def hsv_to_rgb(h, s, v):
     r, g, b = colorsys.hsv_to_rgb(h / 360.0, s / 100.0, v / 100.0)
     return _round2(r * 255), _round2(g * 255), _round2(b * 255)
 
 
-def _rgb_to_hexa(*args):
+def rgb_to_hexa(*args):
     if len(args) == 1:
         args = args[0]
-    return ("#%02x%02x%02x" % tuple(int(a) for a in args[:3])).upper()      # wie tkcolorpicker.functions: Grossbuchstaben
+    return ("#%02x%02x%02x" % tuple(int(a) for a in args[:3])).upper()      # Grossbuchstaben
 
 
-def _hexa_to_rgb(color):
+def hexa_to_rgb(color):
     return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
 
 
-def _convert_K_to_RGB(colour_temperature):
-    """Farbtemperatur (Kelvin) -> RGB nach dem Algorithmus von Tanner Helland (Ersatz, falls tkcolorpicker fehlt)."""
+def convert_K_to_RGB(colour_temperature):
+    """Farbtemperatur (Kelvin) -> RGB nach dem Algorithmus von Tanner Helland."""
     t = min(max(colour_temperature, 1000), 40000) / 100.0
     red = 255 if t <= 66 else 329.698727446 * math.pow(t - 60, -0.1332047592)
     green = (99.4708025861 * math.log(t) - 161.1195681661) if t <= 66 else 288.1221695283 * math.pow(t - 60, -0.0755148492)
     blue = 255 if t >= 66 else (0 if t <= 19 else 138.5177312231 * math.log(t - 10) - 305.0447927307)
     clamp = lambda x: int(min(max(x, 0), 255))                  # noqa: E731
     return clamp(red), clamp(green), clamp(blue)
-
-
-try:
-    from tkcolorpicker.functions import rgb_to_hsv, hsv_to_rgb, rgb_to_hexa, hexa_to_rgb, convert_K_to_RGB
-except Exception:                                                  # noqa: BLE001
-    rgb_to_hsv, hsv_to_rgb, rgb_to_hexa, hexa_to_rgb, convert_K_to_RGB = (
-        _rgb_to_hsv, _hsv_to_rgb, _rgb_to_hexa, _hexa_to_rgb, _convert_K_to_RGB)
 
 
 def correct_hue_for_disp(h):

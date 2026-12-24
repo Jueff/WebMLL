@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-24) - test_pico_device_dialog.py
+# Datei-Version: 1.08 (2026-12-24) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-23  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.19; platforms haben das Feld group; Geraet SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.06'
 #   1.05  2026-12-21  Regel b und c der Geräteauswahl (web_form_comport 1.63): Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' gesperrt in ihrer Gruppe, ZZA nur mit dem Kontrollkästchen; ~MLLIDENT nach der Hardware des gewählten Geräts; Lichtmaschinen_prop.json 1.18: Sound/Servo, S88 Gateway und ZZA stehen in devices (type, identity), platforms enthält nur AM328, ESP32 und PICO. Zeilen mit '# v1.05'
@@ -51,8 +52,6 @@ PORTS = [port("COM3", 0x1A86, "USB-SERIAL CH340 (COM3)", 0x7523),               
 class FirmwareDeviceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

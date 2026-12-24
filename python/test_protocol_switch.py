@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-21) - test_protocol_switch.py
+# Datei-Version: 1.03 (2026-12-24) - test_protocol_switch.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_protocol_switch.py
 # Path:           test_protocol_switch.py
-# Version:        1.02
-# Last Update:    2026-12-21
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
 #   1.01  2026-11-27  Testtasten: nach dem Zuruecksetzen sind alle Ein/Aus-Tasten einer Adresse mit Startwert 1 eingeschaltet (M20 1.20)
 #   1.00  2026-11-25  Neu: Wechsel eines Blatts zwischen Selectrix und DCC/LNet/CAN (headless_protocol_switch 1.00), Umrechnung der Adressen, Testtasten, Pgf-Export und -Import
@@ -69,8 +70,6 @@ class MathTests(unittest.TestCase):
 class SheetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

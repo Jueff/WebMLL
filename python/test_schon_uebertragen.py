@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-17) - test_schon_uebertragen.py
+# Datei-Version: 1.01 (2026-12-24) - test_schon_uebertragen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_schon_uebertragen.py
 # Path:           test_schon_uebertragen.py
-# Version:        1.00
-# Last Update:    2026-12-17
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-17  Neu (6.41): Schnelles Update, Konfiguration schon aktuell: M42.Already_Current (einmal lesbar), web_log.hold_open
 #                     (Fenster bleibt mindestens 10 s offen, auch bei 'sofort schliessen'), M08.Show_Already_Current (Meldung 10 s), Uebersetzung
 # ----------------------------------------------------------------------------------------------
@@ -23,11 +24,6 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-try:
-    import tkinter  # noqa: F401
-except ImportError:                                            # Container ohne tkinter: Ersatz (no_tk.py)
-    import no_tk
-    no_tk.install()
 try:
     import serial  # noqa: F401
 except ImportError:

@@ -536,3 +536,12 @@ python/proggen/M23_Add_Move_Del_Row.py
 python/proggen/M24_Mouse_Insert_Pos.py
 python/proggen/M33_WebApi.py
 python/test_fenster_dateien.py
+python/headless/headless_controller.py
+python/headless/headless_ledcoloranim.py
+python/headless/headless_start.py
+python/headless/headless_startup.py
+python/mlpyproggen/__init__.py
+python/mobaledlib-web.service
+python/pi_check.py
+python/tools/csv_to_json_macro.py
+python/tools/csv_to_json_param.py
