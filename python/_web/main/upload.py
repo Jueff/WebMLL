@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - upload.py
+# Datei-Version: 1.01 (2026-12-25) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Hochladen: Setup uebertragen (USB, ESP32 ueber WLAN), Setup simulieren, minimale ESP32-Firmware.
@@ -45,7 +46,7 @@ class Upload:
     async def simulate_setup(self):  # v3.58
         """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
         from _web import web_sim_ui
-        await web_sim_ui.simulate_setup(self.page.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28
+        await web_sim_ui.simulate_setup(self.page.commands.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28  # v1.01
 
     async def transfer_setup(self):  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
@@ -64,7 +65,7 @@ class Upload:
         import proggen.M08_ARDUINO as ota_arduino
         import proggen.M28_Diverse as ota_options
         board = self.page.connection.esp32_board()
-        usb = self.page.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup übertragen")
+        usb = self.page.commands.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup übertragen")  # v1.01
         settings = headless_esp32_ota.load_settings()
         if not board or not settings["wifi"] or (os.name != "nt" and not ota_options.Is_PlatformIO()):
             await usb()
@@ -98,7 +99,7 @@ class Upload:
                 firewall_hint=web_esp32_ota.HINT_FIREWALL, network_settings=settings,  # v3.94  # v4.79
             )  # v3.94
 
-        await self.page.run_command(transfer, "ESP32-Setup übertragen")()
+        await self.page.commands.run_command(transfer, "ESP32-Setup übertragen")()  # v1.01
 
     async def minimal_firmware(self):  # v3.39
         """Reiter OTA: minimale Firmware (DCC + Heartbeat-LED, WLAN und OTA an) ueber USB auf den ESP32 laden"""

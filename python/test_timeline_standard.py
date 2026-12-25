@@ -1,11 +1,12 @@
-# Datei-Version: 1.02 (2026-12-24) - test_timeline_standard.py
+# Datei-Version: 1.03 (2026-12-25) - test_timeline_standard.py
 # Name: test_timeline_standard.py
 # Path: test_timeline_standard.py
-# Version: 1.02
-# Last Update: 2026-12-24
+# Version: 1.03
+# Last Update: 2026-12-25
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Version 6.74 (Issue 234): build_patt benutzt offer_download von MainPage. Zeilen mit '# v1.03'
 #   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.01 2026-12-17 Harold Linke: Version 6.42: build_patt setzt mux_to_generator (Rückkehr zum Programmgenerator aus dem Multiplexer, Pull Request 216). Zeilen mit '# v1.01'
 #   1.00 2026-12-13 Einziger Timeline-Reiter, alte Adresse, entfernte Sichtbarkeitsoption und neuer Host.
@@ -53,7 +54,7 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
         function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='build_patt')  # v1.00
         page,ctrl=object(),object()  # v1.00
 #       scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock()}  # v1.00  # v1.01 (entfallen)
-        scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock(),'tabs':Mock()}  # v1.01
+        scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'main_page':Mock(),'logger':Mock(),'ui':Mock(),'tabs':Mock()}  # v1.01  # v1.03
         view=SimpleNamespace()  # v1.01: build_patt setzt view.mux_to_generator (6.42)
 #       with patch.object(web_timeline,'build',return_value='new-view') as build:  # v1.00  # v1.01 (entfallen)
         with patch.object(web_timeline,'build',return_value=view) as build:  # v1.01

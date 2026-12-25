@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - dcc_buttons.py
+# Datei-Version: 1.01 (2026-12-25) - dcc_buttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           dcc_buttons.py
 # Path:           _web/main/dcc_buttons.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.73, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Testtasten (DCCSend).
@@ -88,7 +89,7 @@ class DccButtons:
                     t_tb = time.perf_counter()  # v1.49
                     await self.page.run_in_worker(lambda: self.tb_press(ws_, shape))
                     t_tb2 = time.perf_counter()  # v1.49
-                    self.page.show(ws_)                       # Umschalter aendern Name, Farbe und Text
+                    self.page.table.show(ws_)                       # Umschalter aendern Name, Farbe und Text  # v1.01
                     try:  # v2.61
                         self.page.graphics.refresh_graph(ws_, True)    # auch in der Grafik (Kette und Anlage): die Farbe und der Text der Testtaste aendern sich, die Version der Tabelle nicht  # v2.61  # v6.71
                     except Exception:               # noqa: BLE001  die Grafik darf die Testtaste nie stoeren  # v2.61

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - editing.py
+# Datei-Version: 1.01 (2026-12-25) - editing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           editing.py
 # Path:           _web/main/editing.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.73, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Bearbeiten: Eingaben in die Tabelle (mit Pruefung des Makrotexts), Rueckgaengig und Wiederholen, das Kontextmenue der Zellen,
@@ -280,11 +281,11 @@ class Editing:
                 logger.exception("Rueckgaengig des Zeilenbefehls fehlgeschlagen")  # v6.12
                 src.append(entry)  # v6.12
                 ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v6.12
-                self.page.show(ws)  # v6.12
+                self.page.table.show(ws)  # v6.12  # v1.01
                 return  # v6.12
             dst.append(entry)  # v6.12
             self.page.graphics.graph_state["key"] = None  # v6.12: Grafik neu aufbauen  # v6.71
-            self.page.show(ws)  # v6.12
+            self.page.table.show(ws)  # v6.12  # v1.01
             ui.notify((tr("Wiederholt: {aktion}", aktion=entry["label"]) if redo  # v6.12
                        else tr("Rückgängig: {aktion}", aktion=entry["label"])), type="positive")  # v6.12
             return  # v6.12
@@ -410,7 +411,7 @@ class Editing:
                 return candidate
 
     def restore_grid_row(self, ws, row):
-        self.page.show(ws)
+        self.page.table.show(ws)  # v1.01
         original = next((r for r in self.page.grid.options.get("rowData", []) if r.get("_r") == row - 1), None)
         if original is not None:
             self.page.grid.run_grid_method("applyTransaction", {"update": [original]})
@@ -426,19 +427,19 @@ class Editing:
         ws = self.page.state["ws"]
         if self.page.state["busy"]:
             ui.notify("Es laeuft noch ein Vorgang - bitte warten.", type="warning")
-            self.page.show(ws)
+            self.page.table.show(ws)  # v1.01
             return
         row = int(a["data"]["_r"]) + 1
         col = int(event_col_id(a)[1:]) + 1
-        if row - 1 < self.first_data_row0() or col - 1 in self.page.readonly_columns(ws):  # v3.72: Kopfzeilen und berechnete Spalten werden nicht von Hand geaendert
+        if row - 1 < self.first_data_row0() or col - 1 in self.page.columns.readonly_columns(ws):  # v3.72: Kopfzeilen und berechnete Spalten werden nicht von Hand geaendert  # v1.01
             logger.info("Eingabe in %s!%s,%s abgelehnt (schreibgeschuetzt)", ws.Name, row, col)  # v3.72
-            self.page.show(ws)  # v3.72
+            self.page.table.show(ws)  # v3.72  # v1.01
             return  # v3.72
 
         new_value = a["newValue"]
         if new_value is None:                    # Zelle im Grid geleert (null) -> wie Excel: leerer Text
             new_value = ""
-        if M09.CANONICAL_TOKENS and col - 1 == self.page.typ_column(ws):  # v2.14
+        if M09.CANONICAL_TOKENS and col - 1 == self.page.columns.typ_column(ws):  # v2.14  # v1.01
             new_value = M09.Token_Canonical(new_value)                  # in der Spalte Typ wird ein Token der Anzeigesprache als neutrales (deutsches) Token gespeichert  # v2.14
 
         undo_before = self.undo_cell(ws, row - 1, col - 1)  # v4.02
@@ -496,7 +497,7 @@ class Editing:
                         if fields:  # v4.38
                             self.apply_macro_fields(ws, row, fields)  # v4.38
                 if data_sheet and col == int(M25.LED_Cha_Col):  # v5.52: Kanal in der Tabelle geaendert: Start LedNr neu berechnen
-                    self.page.recalc_led_start(ws)  # v5.52
+                    self.page.columns.recalc_led_start(ws)  # v5.52  # v1.01
                 self.auto_color_rows(ws)  # v3.92
                 if self.page.shapes_debug:  # v1.51
                     logger.info("SHAPES: nach dem Schreiben: %s", self.page.shapes_report(ws))  # v1.51
@@ -509,7 +510,7 @@ class Editing:
             ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v2.16
         else:  # v4.02
             self.undo_record(ws, before, tr("Zelleingabe"), undo_rows, include_unchanged=is_macro)  # v4.02
-        self.page.show(ws)                                 # Handler koennen weitere Zellen geaendert haben
+        self.page.table.show(ws)                                 # Handler koennen weitere Zellen geaendert haben  # v1.01
 
     def col_index(self, col_id: str) -> int:
         return int(str(col_id)[1:])
@@ -548,7 +549,7 @@ class Editing:
         except Exception:                            # noqa: BLE001
             rows = []
         if len(rows) > 1 and r in rows:
-            ncols = self.page.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()
+            ncols = self.page.columns.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()  # v1.01
             return [(rr, cc) for rr in rows for cc in range(0, ncols)]
         return [(r, c)]
 
@@ -646,7 +647,7 @@ class Editing:
                 if block:  # v6.11
                     self.after_block_write(ws, block)  # v6.11
                 if data_sheet and any(c + 1 == int(M25.LED_Cha_Col) for (_r, c), _v in items):  # v5.52: Ausfuellen, Einfuegen, Rueckgaengig im Kanal
-                    self.page.recalc_led_start(ws)  # v5.52
+                    self.page.columns.recalc_led_start(ws)  # v5.52  # v1.01
                 if colors:  # v4.55: Feldfarben nach dem Schreiben setzen (vor dem Einfaerben nach den Regeln, das manuelle Farben auslaesst)
                     self.apply_manual_colors(ws, colors)  # v4.55
                 self.auto_color_rows(ws)  # v3.92
@@ -659,11 +660,11 @@ class Editing:
         except Exception as ex:                      # noqa: BLE001
             logger.exception("Schreiben fehlgeschlagen")
             ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v2.16
-            self.page.show(ws)  # v4.02
+            self.page.table.show(ws)  # v4.02  # v1.01
             return False  # v4.02
         if record and (undo_before or colors_before):  # v4.02  # v4.55
             self.undo_record(ws, undo_before, label or tr("Änderung"), undo_rows, colors_before=colors_before)  # v4.02  # v4.55
-        self.page.show(ws)
+        self.page.table.show(ws)  # v1.01
         return True  # v4.02
 
     def clip_norm(self, t) -> str:  # v4.55
@@ -697,7 +698,7 @@ class Editing:
     async def op_clear(self, _=None):                      # Entf und Ausschneiden (der Text ist schon in der Zwischenablage)
         if self.ctx_ok():
             if self.ctx_is_rn():                          # Zeilennummer: der ganze Inhalt der Zeilen
-                ncols = self.page.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()
+                ncols = self.page.columns.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()  # v1.01
                 cells = [(rr, cc) for rr in await self.ctx_rows(int(self.ctx_state["r"])) for cc in range(0, ncols)]
             else:
                 cells = await self.target_cells(int(self.ctx_state["r"]), self.col_index(self.ctx_state["col"]))
@@ -740,7 +741,7 @@ class Editing:
         except Exception as ex:                      # noqa: BLE001
             logger.exception("Symbole nach dem Einfuegen nicht aktualisiert")
             ui.notify(tr('Symbole: {ex}', ex=ex), type="warning")  # v2.16
-        self.page.show(ws)
+        self.page.table.show(ws)  # v1.01
 
     async def op_paste_insert(self, e):                    # Paste (Zeilen einfuegen): neue Zeilen statt Ueberschreiben
         await self.op_paste(e, insert=True)
@@ -822,7 +823,7 @@ class Editing:
             except Exception as ex:                  # noqa: BLE001
                 logger.exception("Zeilen einfuegen fehlgeschlagen")
                 ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.16
-                self.page.show(self.page.state["ws"])
+                self.page.table.show(self.page.state["ws"])  # v1.01
                 return
             ws_ins = self.page.state["ws"]  # v6.12
             await self.write_cells(items, label=tr("Einfügen"), record=False, colors=colmap or None)  # v6.12: ein Schritt fuer Einfuegen und Schreiben (unten)
@@ -859,10 +860,10 @@ class Editing:
             ui.notify(tr("Keine Zeile darüber zum Ausfüllen"), type="warning")  # v3.93
             return  # v3.93
         if self.ctx_is_rn():  # v3.93
-            cols = list(range(0, self.page.last_column(ws) or ws.tksheet.get_total_columns()))  # v3.93
+            cols = list(range(0, self.page.columns.last_column(ws) or ws.tksheet.get_total_columns()))  # v3.93  # v1.01
         else:  # v3.93
             cols = [self.col_index(self.ctx_state["col"])]  # v3.93
-        ro = self.page.readonly_columns(ws) or set()  # v3.93
+        ro = self.page.columns.readonly_columns(ws) or set()  # v3.93  # v1.01
         items = []  # v3.93
         for c in cols:  # v3.93
             if c in ro:  # v3.93
@@ -984,8 +985,8 @@ class Editing:
         if self.page.state["busy"]:  # v2.93
             ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")  # v2.93
             return  # v2.93
-        ec = self.page.enable_column(ws)  # v2.93
-        if ec is None or self.page.is_libraries_sheet(ws):  # v2.93: nur Datenblaetter
+        ec = self.page.columns.enable_column(ws)  # v2.93  # v1.01
+        if ec is None or self.page.columns.is_libraries_sheet(ws):  # v2.93: nur Datenblaetter  # v1.01
             return  # v2.93
         data = ws.tksheet.data  # v2.93
         floor = self.first_data_row0()  # v2.93
@@ -1006,7 +1007,7 @@ class Editing:
         except Exception as ex:                      # noqa: BLE001  # v2.93
             logger.exception("Aktiv umschalten fehlgeschlagen")  # v2.93
             ui.notify(tr('Fehler beim Schreiben: {ex}', ex=ex), type="negative")  # v2.93
-        self.page.show(ws)  # v2.93
+        self.page.table.show(ws)  # v2.93  # v1.01
 
     async def on_space(self, e):  # v2.93: Leertaste in der Tabelle
         a = e.args or {}  # v2.93
@@ -1041,7 +1042,7 @@ class Editing:
     async def color_cells(self, r, c, rn) -> list:  # v4.55
         """Zellen (zeile0, spalte0), die Farbe setzen/entfernen betrifft: die Zelle, bei der Zeilennummer alle Zellen der markierten Zeilen."""  # v4.55
         if rn:  # v4.55
-            ncols = self.page.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()  # v4.55
+            ncols = self.page.columns.last_column(self.page.state["ws"]) or self.page.state["ws"].tksheet.get_total_columns()  # v4.55  # v1.01
             return [(rr, cc) for rr in await self.ctx_rows(r) for cc in range(0, ncols)]  # v4.55
         return await self.target_cells(r, c)  # v4.55
 
@@ -1064,7 +1065,7 @@ class Editing:
         import proggen.M25_Columns as M25
         from _web.forms import macro_tree  # v5.73
         ws_.tksheet.set_selection(cells={(r, c)}, current=(r, c))  # v5.73
-        await self.page.fire_selection_event(ws_)  # v5.73
+        await self.page.selection.fire_selection_event(ws_)  # v5.73  # v1.01
 
         def lookup():  # v5.73
             ws_.Activate()  # v5.73
@@ -1081,7 +1082,7 @@ class Editing:
         elif text:  # v5.73
             ui.notify(tr("Das Makro in dieser Zeile ist nicht bekannt. Die Makroauswahl wird geöffnet."), type="warning")  # v5.73
         try:  # v5.73
-            await self.page.open_macro_dialog(ws_)  # v5.73
+            await self.page.selection.open_macro_dialog(ws_)  # v5.73  # v1.01
         finally:  # v5.73
             macro_tree.clear_forced()  # v5.73
 
@@ -1126,10 +1127,10 @@ class Editing:
                 M20.Select_Typ_by_Dialog(X02.Cells(r + 1, c + 1))  # v3.71
 
             await self.page.run_in_worker(choose_type)  # v3.71
-            self.page.show(ws_)  # v3.71
+            self.page.table.show(ws_)  # v3.71  # v1.01
             return  # v3.71
         if not web_layout.get_dblclick(self.page.ctrl) or c + 1 not in (M25.LanName_Col, M25.Config__Col):  # v3.71
             return  # v3.71
         ws_.tksheet.set_selection(cells={(r, c)}, current=(r, c))
-        await self.page.fire_selection_event(ws_)
-        await self.page.open_macro_dialog(ws_)
+        await self.page.selection.fire_selection_event(ws_)  # v1.01
+        await self.page.selection.open_macro_dialog(ws_)  # v1.01

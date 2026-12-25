@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-25) - test_symbol_doppelklick.py
+# Datei-Version: 1.06 (2026-12-25) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-25  Version 6.74 (Issue 234): on_cell_clicked und update_dbl kommen aus _web/main/ (selection.py, table.py). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.73 (Issue 234): on_dblmacro und quick_edit_macro kommen aus _web/main/editing.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.71 (Issue 234): graph_follow kommt aus main_page.graphics. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.67 (Issue 234): JS_DBLCLICK steht jetzt in _web/mll_js/dblclick.js (web_js)
@@ -18,11 +19,10 @@
 
 Prueft:
   * web_macro_tree.macro_result_for_text: dieselbe Suche wie die Makroauswahl (Text bis zur Klammer, Rueckfall ueber den Namen, nur Makros im Baum)
-  * on_cell_clicked aus webmobaledlib.py (mit ast aus dem Quelltext geholt), on_dblmacro / quick_edit_macro aus _web/main/editing.py (Ersatzobjekte): Einfachklick wartet und oeffnet
+  * on_cell_clicked aus _web/main/selection.py, on_dblmacro / quick_edit_macro aus _web/main/editing.py (Ersatzobjekte): Einfachklick wartet und oeffnet
     die Makroauswahl; ein Doppelklick bricht das ab und oeffnet den Dialog des Makros mit force_result; unbekanntes Makro: Hinweis; leere Zelle: Makroauswahl
   * JS_DBLCLICK (mit node, falls vorhanden): Doppelklick auf das Symbol meldet quick, Umschalt auf Name bleibt 'Bearbeiten'
   * Der neue Hinweistext ist in allen sechs Sprachen uebersetzt (echter Uebersetzer web_i18n)"""
-import ast
 import asyncio
 import json
 import os
@@ -36,23 +36,10 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-MAIN = os.path.join(ROOT, "webmobaledlib.py")
 import ExcelAPI  # noqa: E402  # v1.05
 import proggen  # noqa: E402  # v1.05
 from _web import web_js  # noqa: E402  # v1.03
-from _web.main import editing  # noqa: E402  # v1.05
-
-
-def main_tree():
-    with open(MAIN, "r", encoding="utf-8") as fh:
-        return ast.parse(fh.read())
-
-
-def nested(name, namespace):
-    """Verschachtelte (async) Funktion aus dem Quelltext holen und im Namensraum ausfuehren"""
-    node = next(n for n in ast.walk(main_tree()) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
-    exec(compile(ast.Module(body=[node], type_ignores=[]), MAIN, "exec"), namespace)
-    return namespace[name]
+from _web.main import editing, selection, table  # noqa: E402  # v1.05  # v1.06
 
 
 # ------------------------------------------------------------------ web_macro_tree.macro_result_for_text
@@ -67,12 +54,12 @@ class MacroResultTests(unittest.TestCase):
         self.m09 = types.SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=lambda s: self.find.get(s, 0))
         self.patches = [mock.patch.object(wmt, "collect_macro_rows", lambda: (items, info)),
                         mock.patch.object(wmt, "leaf_rows_of", lambda it: {10, 20}),
-                        mock.patch.dict(sys.modules, {"proggen.M09_Select_Macro": self.m09})]
+                        mock.patch.dict(sys.modules, {"proggen.M09_Select_Macro": self.m09}), mock.patch.object(proggen, "M09_Select_Macro", self.m09, create=True)]  # v1.06
         for p in self.patches:
             p.start()
 
     def tearDown(self):
-        for p in self.patches:
+        for p in reversed(self.patches):  # v1.06
             p.stop()
 
     def test_empty_text(self):
@@ -110,7 +97,7 @@ class Event:
 
 
 class Env:
-    """Ersatzobjekte fuer die verschachtelten Funktionen von webmobaledlib.py"""
+    """Ersatzobjekte fuer die Bereiche Auswahl und Bearbeiten der Hauptseite"""  # v1.06
     ICON = 2
     CONFIG = 4
 
@@ -150,18 +137,22 @@ class Env:
         import _web.forms
         self._old_attr = getattr(_web.forms, "macro_tree", None)
         _web.forms.macro_tree = wmt
-        page = types.SimpleNamespace(state=self.state, ctrl=self.ns["ctrl"], tabs=self.ns["tabs"], show=mock.Mock(), run_in_worker=run_in_worker,  # v1.05
-                                     fire_selection_event=fire_selection_event, open_macro_dialog=lambda ws_: self.ns["open_macro_dialog"](ws_))  # v1.05
+        page = types.SimpleNamespace(state=self.state, ctrl=self.ns["ctrl"], tabs=self.ns["tabs"], table=mock.Mock(), run_in_worker=run_in_worker, scroll_debug=False, graphics=mock.Mock(),  # v1.05  # v1.06
+                                     columns=types.SimpleNamespace(is_libraries_sheet=lambda ws_: False, library_select_column=lambda: -1, enable_column=lambda ws_: 0, icon_column=lambda ws_: self.ICON),  # v1.06
+                                     selection=types.SimpleNamespace(fire_selection_event=fire_selection_event, open_macro_dialog=lambda ws_: self.ns["open_macro_dialog"](ws_)))  # v1.05  # v1.06
         self.patches = [mock.patch.object(editing, name, self.ns[name]) for name in ("ui", "tr", "logger", "web_layout")]  # v1.05
-        for name, module in (("M25_Columns", "M25"), ("M02_Public", "M02"), ("M28_Diverse", "M28"), ("M20_PageEvents_a_Functions", "M20")):  # v1.05
+        for name, module in (("M25_Columns", "M25"), ("M02_Public", "M02"), ("M28_Diverse", "M28"), ("M20_PageEvents_a_Functions", "M20"), ("M37_Inst_Libraries", "M37")):  # v1.05  # v1.06
             self.patches += [mock.patch.dict(sys.modules, {"proggen." + name: self.ns[module]}), mock.patch.object(proggen, name, self.ns[module], create=True)]  # v1.05
         self.patches += [mock.patch.dict(sys.modules, {"ExcelAPI.XLA_Application": self.ns["X02"]}), mock.patch.object(ExcelAPI, "XLA_Application", self.ns["X02"], create=True)]  # v1.05
+        self.patches += [mock.patch.object(selection, name, self.ns[name]) for name in ("ui", "tr", "logger", "ICON_CLICK_DELAY", "event_col_id")]  # v1.06
         for patcher in self.patches:  # v1.05
             patcher.start()  # v1.05
         area = editing.Editing(page)  # v1.05
         self.quick = area.quick_edit_macro  # v1.05
         self.on_dbl = area.on_dblmacro  # v1.05
-        self.on_click = nested("on_cell_clicked", self.ns)
+        clicks = selection.Selection(page)  # v1.06
+        clicks.fire_selection_event, clicks.open_macro_dialog = page.selection.fire_selection_event, page.selection.open_macro_dialog  # v1.06
+        self.on_click = clicks.on_cell_clicked  # v1.06
 
     def close(self):
         for patcher in reversed(self.patches):  # v1.05
@@ -369,12 +360,9 @@ class JavaScriptTests(unittest.TestCase):
 
 # ------------------------------------------------------------------ Uebersetzung und Aufruf
 class WiringTests(unittest.TestCase):
-    def setUp(self):
-        with open(MAIN, "r", encoding="utf-8") as fh:
-            self.source = fh.read()
-
     def test_update_dbl_sends_icon_column(self):
-        self.assertIn('"iconCol": icon_col', self.source)
+        with open(table.__file__, encoding="utf-8") as fh:  # v1.06
+            self.assertIn('"iconCol": icon_col', fh.read())  # v1.06
         self.assertIn("iconCol: null", web_js.JS_DBLCLICK)  # v1.03
 
     def test_hint_text_translated_in_all_languages(self):

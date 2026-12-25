@@ -1,5 +1,5 @@
-Datei-Version: 1.275 (2026-12-25) - HOC_intern.md
-Stand: Version 6.73
+Datei-Version: 1.276 (2026-12-25) - HOC_intern.md
+Stand: Version 6.74
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,45 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.74 (2026-12-25): Tabelle und Werkzeugleiste aus build_page() herausgelöst (Issue 234, Paket 6)
+
+**Anlass.** Sechstes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 7 (Reiter, Einstellungen, Startablauf, Rest) ist noch nicht freigegeben.
+
+**Umsetzung.**
+- Fünf neue Klassen in `_web/main/`, Aufbau wie in 6.68. 47 Funktionen sind verschoben, drei davon nach `MainPage`.
+- Die Tabelle ist auf drei Dateien verteilt (Anzeige, Spalten, Auswahl), damit keine zu groß wird.
+- `Toolbar.build()` legt die Knöpfe an, `Commands.build()` merkt sich die Befehle, die `run_command` erkennt.
+- `activate`, `show`, `run_command` und die Spaltenfunktionen werden direkt im Bereich aufgerufen und nicht mehr in `main_page` eingetragen.
+- `webmobaledlib.py` hat noch 2.407 statt 3.517 Zeilen.
+
+**Prüfung.** Alle 47 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.73. Vergleich mit 6.73 im Browser, Anzeige und Meldungen gleich: Zeile einfügen, löschen, duplizieren und verschieben (auch mit Escape), je mit Rückgängig, aus- und einblenden, Dialog Wizard öffnen, Hardware Optionen, neue Tabelle und Tabelle löschen bis zur Rückfrage, geschützte Kopfzeilen, Klick und Doppelklick auf Symbol, Name und Aktiv, Zeilen mit der Maus markieren, Spaltenbreite ziehen, Blattwechsel, Tabelle neu berechnen und reparieren, Haken in Libraries, PGF speichern bis „Datei bereit“, Alle Spalten, Einfügen nach dem Scrollen, Suche, Programm Einstellungen übernehmen, dazu die Vergleiche aus Paket 4 und 5. Nicht geprüft: Windows, Raspberry Pi, iPad, Setup übertragen und simulieren.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/table.py` | 1.00 | neu: Klasse `Table` (Blatt anzeigen und wechseln, Schaltflächen des Blatts, Zelle markieren, Tabelle neu berechnen und reparieren, Anzeige nachziehen) |
+| `_web/main/columns.py` | 1.00 | neu: Klasse `Columns` (Bedeutung der Spalten, letzte Spalte und Zeile, Start LedNr neu berechnen) |
+| `_web/main/selection.py` | 1.00 | neu: Klasse `Selection` (Klicks, markierte Zeilen, Verschieben, Escape, Spaltenbreite, Haken in Libraries) |
+| `_web/main/commands.py` | 1.00 | neu: Klasse `Commands` (`run_command` mit Rückgängig für Zeilenbefehle, Diagnose bei Hängern) |
+| `_web/main/toolbar.py` | 1.00 | neu: Klasse `Toolbar` (Knöpfe anlegen, Größe der Symbole, Anfänger Modus, Knopf Alle Spalten) |
+| `_web/main/main_page.py` | 1.05 | fünf neue Bereiche; `run_in_worker`, `offer_download` und `flush_downloads` stehen jetzt hier; 17 Einträge für Funktionen aus `build_page()` entfallen |
+| `_web/main/connection.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/dcc_buttons.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/editing.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/graphics.py` | 1.02 | ruft die neuen Bereiche direkt auf |
+| `_web/main/printing.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/quit.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/saving.py` | 1.04 | ruft die neuen Bereiche direkt auf |
+| `_web/main/search.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/sheet_tabs.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/upload.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `webmobaledlib.py` | 6.74 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.05 | neue Bereiche; Blattwechsel, Zeilenklick, Escape, Zeilenbefehle, geschützte Zeilen, Fehlermeldung, `run_in_worker` |
+| `test_symbol_doppelklick.py` | 1.06 | `on_cell_clicked` aus `Selection`, nichts mehr aus dem Quelltext herausgeschnitten |
+| `test_sheet_connection.py` | 1.05 | `_start_sheet_conn` aus `Table` |
+| `test_macro_edit.py` | 1.06 | Ersatz für die Hauptseite angepasst |
+| `test_issue187_space.py` | 1.02 | Werkzeugleiste in `toolbar.py` |
+| `test_timeline_standard.py` | 1.03 | `offer_download` aus `MainPage` |
 
 ## 6.73 (2026-12-25): Bearbeiten und Testtasten aus build_page() herausgelöst (Issue 234, Paket 5)
 

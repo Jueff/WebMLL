@@ -1,7 +1,7 @@
-# Datei-Version: 1.05 (2026-12-25) - test_macro_edit.py
+# Datei-Version: 1.06 (2026-12-25) - test_macro_edit.py
 # Name: test_macro_edit.py
 # Path: test_macro_edit.py
-# Version: 1.05
+# Version: 1.06
 # Last Update: 2026-12-25
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
@@ -12,6 +12,7 @@
 #   1.03  2026-12-14  Attrappe M25 um LED_Cha_Col ergaenzt (Issue 168)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-12-25  Version 6.73 (Issue 234): Pruefung, Makrofelder und Zelleingabe kommen aus _web/main/editing.py. Zeilen mit '# v1.05'
+#   1.06  2026-12-25  Version 6.74 (Issue 234): Ersatz fuer die Hauptseite mit den Bereichen Tabelle und Spalten. Zeilen mit '# v1.06'
 """Tests for the syntax checks used by the configuration cell editor."""
 import csv
 import sys  # v1.05
@@ -250,8 +251,8 @@ class GridEditTests(unittest.IsolatedAsyncioTestCase):
         patcher = mock.patch.object(editing, 'ui')  # v1.05
         patcher.start()  # v1.05
         self.addCleanup(patcher.stop)  # v1.05
-        self.area = editing.Editing(SimpleNamespace(state={'ws': self.ws, 'busy': False}, show=Mock(), readonly_columns=lambda ws: set(),  # v1.05
-                                                    typ_column=lambda ws: 4, run_in_worker=worker, shapes_debug=False))  # v1.05
+        self.area = editing.Editing(SimpleNamespace(state={'ws': self.ws, 'busy': False}, table=SimpleNamespace(show=Mock()), run_in_worker=worker, shapes_debug=False,  # v1.05  # v1.06
+                                                    columns=SimpleNamespace(readonly_columns=lambda ws: set(), typ_column=lambda ws: 4)))  # v1.05  # v1.06
         for name, function in {'first_data_row0': lambda: 2, 'macro_field_values': lambda ws, text: self.field_result,  # v1.05
                                'apply_macro_fields': lambda ws, row, fields: self.applied.append((row, fields)),  # v1.05
                                'validate_macro_text': lambda ws, text: parse_call(text), 'correct_macro_text': correct,  # v1.05

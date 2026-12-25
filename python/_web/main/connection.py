@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - connection.py
+# Datei-Version: 1.01 (2026-12-25) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Verbindung: mit der LichtMaschine verbinden und trennen, automatisch verbinden, Verbindung an das Blatt anpassen,
@@ -113,10 +114,10 @@ class Connection:
             logger.debug("Tastenkombination nicht gemeldet", exc_info=True)  # v4.17
 
     async def _connect_command(self):
-        await self.page.run_command(lambda: self.page.ctrl.connect(), "Verbinden")()
+        await self.page.commands.run_command(lambda: self.page.ctrl.connect(), "Verbinden")()  # v1.01
 
     async def _connect_usb_command(self):  # v3.42: Antwort USB im Dialog WLAN oder USB: nicht erneut WLAN versuchen
-        await self.page.run_command(lambda: self.page.ctrl.connect(wlan=False), "Verbinden")()
+        await self.page.commands.run_command(lambda: self.page.ctrl.connect(wlan=False), "Verbinden")()  # v1.01
 
     def wifi_target(self):  # v3.42
         """(Adresse, Passwort) der eingetragenen ESP32-WLAN-Verbindung des aktiven Blatts, sonst None -> USB"""
@@ -175,7 +176,7 @@ class Connection:
         settings = headless_esp32_ota.load_settings()
         if self.usb_port_missing() and not self.wifi_target():  # v4.04: noch kein Anschluss: gleich das Fenster Board und USB Port erkennen oeffnen (Reiter Lichtmaschine)
             ui.notify(tr("Es ist noch kein USB-Anschluss eingestellt. Bitte „Board und USB Port erkennen“ drücken. Danach wird automatisch verbunden."), type="info")  # v4.04
-            await self.page.run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.04
+            await self.page.commands.run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.04  # v1.01
             return  # v4.04
         if self.esp32_board() and settings["wifi"] and settings["ota"]:
             target = await web_esp32_ota.ask_target(web_esp32_ota.target_address(settings), allow_usb=True, connect=True, saved_password=settings["password"])
@@ -183,7 +184,7 @@ class Connection:
                 return
             if target != "usb":
                 host, password = target
-                await self.page.run_command(lambda: self.page.ctrl.connect_esp32(host, password), "ESP32 über WLAN verbinden")()
+                await self.page.commands.run_command(lambda: self.page.ctrl.connect_esp32(host, password), "ESP32 über WLAN verbinden")()  # v1.01
                 if not self.page.ctrl.is_connection_open():
                     ui.notify(tr("Keine ESP32-WLAN-Verbindung. IP-Adresse, Firmware und OTA-Passwort prüfen."), type="negative")
                 self.after_connect()
@@ -203,7 +204,7 @@ class Connection:
 
     async def disconnect_arduino(self):  # v4.14
         """Verbindung trennen und merken, dass beim naechsten Start nicht automatisch verbunden werden soll"""  # v4.14
-        await self.page.run_command(lambda: self.page.ctrl.disconnect(), "Trennen")()  # v4.14
+        await self.page.commands.run_command(lambda: self.page.ctrl.disconnect(), "Trennen")()  # v4.14  # v1.01
         try:  # v4.14
             self.page.ctrl.setConfigData("LastConnected", "0")  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14
@@ -211,13 +212,13 @@ class Connection:
 
     async def reconnect_arduino(self):  # v4.14
         if self.page.ctrl.is_connection_open():  # v4.14
-            await self.page.run_command(lambda: self.page.ctrl.disconnect(), "Trennen")()  # v4.14
+            await self.page.commands.run_command(lambda: self.page.ctrl.disconnect(), "Trennen")()  # v4.14  # v1.01
         await self.connect_arduino()  # v4.14
 
     async def change_board(self):  # v4.14
         """Board wechseln: Fenster Optionen mit Board und USB Port erkennen (Reiter LichtMaschine)"""  # v4.14  # v5.74
         import proggen.M20_PageEvents_a_Functions as M20
-        await self.page.run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.14
+        await self.page.commands.run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.14  # v1.01
 
     def _port_present(self, port) -> bool:  # v4.14
         """Gibt es den Anschluss (zum Beispiel COM3, /dev/ttyUSB0) im Rechner?"""  # v4.14
