@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-11) - test_identify.py
+# Datei-Version: 1.04 (2026-12-25) - test_identify.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_identify.py
 # Path:           test_identify.py
-# Version:        1.03
-# Last Update:    2026-12-11
+# Version:        1.04
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-25  Ersatzobjekt für M02 um SF_PRO_SOUND_LED ergänzt (M06 1.43). Zeile mit '# v1.04'
 #   1.03  2026-12-11  Ohne schnelles Update (DynMode falsch) bleiben die Mainboard_LED Defines in der Kopfdatei (M06 1.27, Remove_Mainboard_LED_Defines mit DynMode); Write_Identify_Defines schreibt MLL_IDENTIFY auch ohne Konfigurationsdatei (ESP32: MLL_STATUS_LED_OFFSET, Pico: MLL_LED_BUS_PINS); die ino bindet MLLAdminCommunication.h dafuer ein
 #   1.02  2026-11-27  Pico: keine Mainboard_LED Defines mehr in der Kopfdatei (M06 1.26): Write_Pico_Mainboard_LED_Defines entfaellt, Remove_Mainboard_LED_Defines gilt auch fuer den Pico; MLLIdentify.h 1.01 setzt die Pins als Ausgang
 #   1.01  2026-11-27  ESP32: Remove_Mainboard_LED_Defines entfernt die Zeilen #undef/#define Mainboard_LEDn aus dem Konfigurationstext, andere Boards und andere Zeilen bleiben (M06 1.23)
@@ -57,7 +58,8 @@ def proc_special(cmd):
     import vb2py.vbfunctions as vbf
     ns = dict(vars(vbf))
     m02 = types.SimpleNamespace(MB_LED_NR_STR='D2 D3 D4 D5 A3 A2 A1 D7 D8 D9 D10 D11 D12 D13 A4 A5 A0', MB_LED_PIN_NR='0  1  2  3  4  5  6  7  8  9  10  11  12  13  14 15 16',
-                                SF_LED_TO_VAR='LED_to_Var(', SF_SERIAL_SOUND_PIN='SOUND_CHANNEL_DEFINITON(', SF_NAME_LED_NUMBER='Name_LED_Number', SF_NAME_LED_OFFSET='Name_LED_Offset')
+                                SF_LED_TO_VAR='LED_to_Var(', SF_SERIAL_SOUND_PIN='SOUND_CHANNEL_DEFINITON(', SF_PRO_SOUND_LED='SOUND_PRO_DEFINITON(',  # v1.04
+                                SF_NAME_LED_NUMBER='Name_LED_Number', SF_NAME_LED_OFFSET='Name_LED_Offset')
     ns.update({"M02": m02, "M06SW": types.SimpleNamespace(PIN_A3_Is_Used=lambda: False)})
     exec(load_function("Do_Replace_Sym_Pin_Name"), ns)
     exec(load_function("Proc_Special_Functions"), ns)

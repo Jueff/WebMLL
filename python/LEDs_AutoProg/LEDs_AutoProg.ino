@@ -1,3 +1,5 @@
+// Datei-Version: SoundPro 1.00 (2026-12-28, Jürgen Winkler): MLLMainLoop() ruft vor FastLED.show() SoundModulePro::beforeShow() auf (Makro SOUND_PRO_DEFINITON, nur ESP32 und Pico).
+//                Zeilen mit '// v7.03'. Entfallen: nichts.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -2459,6 +2461,9 @@ void MLLMainLoop(){
 #if defined(MLL_DYNAMIC_CONFIG) || defined(MLL_IDENTIFY)  // v1.03  // v1.07
   MllIdentUpdate();                     // ~MLLIDENT: blink the mainboard/status LEDs (overrides Set_Mainboard_LEDs() while active, before FastLED.show())  // v1.03
 #endif  // v1.03
+#ifdef USE_SOUND_PRO                                                                                          // v7.03
+  SoundModulePro::beforeShow();         // SOUND_PRO_DEFINITON: next command for the sound modules Pro         // v7.03
+#endif                                                                                                        // v7.03
   FastLED.show();                       // Show the LEDs (send the leds[] array to the LED stripe)
 
 #if defined(USE_DMX_PIN)                                                                                      // 19.01.21: Juergen

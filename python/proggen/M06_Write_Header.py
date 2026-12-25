@@ -1,12 +1,13 @@
-# Datei-Version: 1.42 (2026-12-28) - M06_Write_Header.py
+# Datei-Version: 1.43 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.42
+# Version:        1.43
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.43  2026-12-28  Makro SOUND_PRO_DEFINITON (Soundmodul Pro am LED-Bus). Zeilen mit '# v1.43'
 #   1.42  2026-12-28  Issue 380: Write_Header_File_and_Upload_to_Arduino in kleinere Funktionen geteilt, Verhalten unverändert. Zeilen mit '# v1.42'
 #   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
@@ -604,6 +605,10 @@ def Proc_Special_Functions(Row, Cmd, LEDNr, ChannelBaseOffset, Channel):  # v1.0
         fret, Cmd = M06Sound.Add_SoundPin_Entry(Row, Cmd, LEDNr)
         if not fret:
             return _fn_return_value, Cmd
+    if InStr(Cmd, M02.SF_PRO_SOUND_LED) > 0:  # v1.43
+        fret, Cmd = M06Sound.Add_ProSound_Entry(Row, Cmd, LEDNr)  # v1.43
+        if not fret:  # v1.43
+            return _fn_return_value, Cmd  # v1.43
     _fn_return_value = True
     return _fn_return_value, Cmd
 
