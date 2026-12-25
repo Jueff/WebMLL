@@ -1,9 +1,17 @@
-Datei-Version: 1.272 (2026-12-25) - HOC_Anwender.md
-Stand: Version 6.72
+Datei-Version: 1.273 (2026-12-25) - HOC_Anwender.md
+Stand: Version 6.73
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.73 (2026-12-25): Aufgeräumt, Teil 11
+
+Neue Funktionen:
+- Keine. Bearbeiten der Tabelle und Testtasten stehen im Programm jetzt in eigenen Dateien; Aussehen und Bedienung bleiben gleich.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.72 (2026-12-25): Blatt duplizieren
 

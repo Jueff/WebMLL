@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - saving.py
+# Datei-Version: 1.03 (2026-12-25) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Version 6.73 (Issue 234): Rueckgaengig und Wiederholen ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70 (Issue 234): Verbindung und Hochladen ueber die Bereiche self.page.connection und self.page.upload. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69 (Issue 234): Neustart ueber den Bereich Update (self.page.update.restart_program)
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -183,9 +184,9 @@ class Saving:
     async def on_hotkey(self, e):  # v4.38 (Issue 49)
         op = (getattr(e, "args", None) or {}).get("op")
         if op == "undo":
-            await self.page.op_undo_redo(False)
+            await self.page.editing.op_undo_redo(False)  # v1.03
         elif op == "redo":
-            await self.page.op_undo_redo(True)
+            await self.page.editing.op_undo_redo(True)  # v1.03
         elif op == "save":
             await self.permanent_save()
         elif op == "transfer":  # v5.73: F5 = Knopf Setup uebertragen, nur im Reiter Programm Generator

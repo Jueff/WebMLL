@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.04 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-25  Version 6.73: Bereiche Bearbeiten und Testtasten (Rueckgaengig, Kopieren, Ausfuellen, Leertaste, Mini-Farbtest). Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.71: Bereiche Blattreiter und Grafik, dazu ihre Funktionen vor dem ersten Gebrauch. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70: Bereiche Verbindung und Hochladen, Knopf und Statuszeile vor dem ersten refresh_status. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69: jeder Bereich wird geprueft, Tabelle fuer die Suche schon beim Aufbau, Suche und Druckseite. Zeilen mit '# v1.01'
@@ -18,7 +19,7 @@ Prueft die aus build_page() herausgeloesten Bereiche der Hauptseite:
   * jedes self.page.<Name> in _web/main/ gibt es in MainPage, jedes self.page.<Bereich>.<Funktion> in der Klasse des Bereichs
   * kein Bereich braucht webmobaledlib.py
   * die Tabelle ist eingetragen, bevor build_page() das erste Blatt zeigt (sonst fehlen die Markierungen der Suche)
-  * Suche, Druckseite, Blattreiter und Grafik mit nachgebildeter Hauptseite
+  * Suche, Druckseite, Blattreiter, Grafik, Bearbeiten und Testtasten mit nachgebildeter Hauptseite
   * das Programm (eigener Prozess, ohne LichtMaschine) wird zweimal geoeffnet: jedes Browserfenster bekommt eigene Objekte, alle Elemente und Funktionen sind eingetragen
 Nicht geprueft: Bedienung im Browser."""
 import ast
@@ -38,9 +39,10 @@ from unittest import mock  # v1.01
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
-AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics")  # v1.01: Bereiche, je Datei in _web/main/ einer
+AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons")  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
-SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url")   # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
+SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url",
+          "collect_test_buttons", "shapes_debug", "shapes_report", "sync_shapes", "timing_debug")   # v1.04  # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
 
 
 def serve(port):
@@ -125,10 +127,10 @@ class SourceTests(unittest.TestCase):
             self.assertLess(text.index("    main_page.%s = %s" % (name, name)), text.index("main_page.connection.refresh_status"), name)
 
     def test_sheet_tabs_have_what_they_need_during_the_build(self):  # v1.03
-        """Die Blattreiter fuellen sich schon beim Aufbau; ab page_ready wechseln sie mit activate() das Blatt"""
+        """Die Blattreiter fuellen sich schon beim Aufbau; ab page_ready wechseln sie mit activate() das Blatt. Das Kontextmenue braucht den Traeger der Tabelle"""  # v1.04
         with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
             text = fh.read()
-        for early, late in (("main_page.load_sheet_dict = ", "main_page.sheet_tabs.build()"), ("main_page.activate = ", 'main_page.sheet_tabs.tabs_guard["page_ready"] = ')):
+        for early, late in (("main_page.load_sheet_dict = ", "main_page.sheet_tabs.build()"), ("main_page.grid_wrap = ", "main_page.editing.build()"), ("main_page.activate = ", 'main_page.sheet_tabs.tabs_guard["page_ready"] = ')):
             self.assertEqual(text.count(early), 1, early)
             self.assertLess(text.index(early), text.index(late), early)
 
@@ -262,6 +264,120 @@ class GraphicsTests(unittest.TestCase):  # v1.03
         self.assertEqual(self.area.graph_state["pos"]["DCC"], {7: (10, 20)})
         self.assertIsNone(self.area.lundo_label(self.sheet))
         self.area.refresh_graph.assert_called_once_with(self.sheet, True)
+
+
+class EditingTests(unittest.TestCase):  # v1.04
+    """Bearbeiten mit einem nachgebildeten Blatt (kein Datenblatt: vier Zeilen, drei Spalten)"""
+    def setUp(self):
+        from _web.main import editing
+        from proggen import M28_Diverse as M28
+        import ExcelAPI.XLA_Application as X02
+        self.data = [["V01", "a", ""], ["", "b", ""], ["", "c", ""], ["x", "d", ""]]
+        self.sheet = mock.Mock(tksheet=mock.Mock(spec=["data", "get_total_columns", "set_selection"], data=self.data))
+        self.sheet.Name = "Notizen"
+        self.sheet.tksheet.get_total_columns.return_value = 3
+        self.page = mock.MagicMock()
+        self.page.state = {"ws": self.sheet, "busy": False}
+        self.page.last_column.return_value = 3
+        self.page.ctrl.getConfigData.return_value = "0"
+        self.selected = []
+
+        async def selected_rows():
+            return [{"_r": r} for r in self.selected]
+
+        async def run_in_worker(func):
+            return func()
+        self.page.grid.get_selected_rows = selected_rows
+        self.page.run_in_worker = run_in_worker
+        data = self.data
+
+        class Cell:
+            def __init__(self, row, col, ws):
+                self.__dict__["pos"] = (row - 1, col - 1)
+
+            def __setattr__(self, name, value):
+                data[self.pos[0]][self.pos[1]] = value
+        for patcher in (mock.patch.object(editing, "ui"), mock.patch.object(M28, "Is_Data_Sheet", return_value=False), mock.patch.object(X02, "CRange", Cell),
+                        mock.patch.object(X02, "Application", mock.Mock(EnableEvents=True))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.editing = editing
+        self.area = editing.Editing(self.page)
+
+    def at(self, row, col):
+        self.area.ctx_state.update(r=row, col=col)
+
+    def column(self, col):
+        return [row[col] for row in self.data]
+
+    def test_fill_series_undo_and_redo(self):
+        self.selected = [0, 1, 2]
+        self.at(0, "c0")
+        asyncio.run(self.area.op_fill_series())
+        self.assertEqual(self.column(0), ["V01", "V02", "V03", "x"])
+        self.assertIn("2", self.area.undo_menu_label(False))
+        asyncio.run(self.area.op_undo())
+        self.assertEqual(self.column(0), ["V01", "", "", "x"])
+        asyncio.run(self.area.op_redo())
+        self.assertEqual(self.column(0), ["V01", "V02", "V03", "x"])
+        self.assertEqual(len(self.area.undo_stack(self.sheet)["undo"]), 1)
+
+    def test_undo_after_other_row_count_is_refused(self):
+        self.at(3, "c0")
+        asyncio.run(self.area.op_clear())
+        self.data.append(["", "", ""])
+        asyncio.run(self.area.op_undo())
+        self.assertEqual(self.data[3][0], "")
+        self.assertEqual(self.area.undo_stack(self.sheet)["undo"], [])
+
+    def test_paste_repeats_the_block_in_the_marked_rows(self):
+        self.selected = [0, 1, 2, 3]
+        self.at(0, "c1")
+        asyncio.run(self.area.op_paste(mock.Mock(args={"text": "1\r\n2\r\n"})))
+        self.assertEqual(self.column(1), ["1", "2", "1", "2"])
+
+    def test_cut_clears_only_the_cell(self):
+        self.at(1, "c1")
+        asyncio.run(self.area.op_cut(mock.Mock(args={"text": "b", "meta": None})))
+        self.assertEqual(self.data[1], ["", "", ""])
+        self.assertEqual(self.column(1), ["a", "", "c", "d"])
+
+    def test_busy_page_writes_nothing(self):
+        self.page.state["busy"] = True
+        self.assertFalse(asyncio.run(self.area.write_cells([((0, 0), "neu")])))
+        self.assertEqual(self.data[0][0], "V01")
+
+    def test_constrgb_numbers(self):
+        text = "ConstRGB(#LED, #InCh, 0, 0, 0, 127, 1, 2)"
+        parts = self.area.constrgb_parts(text)
+        self.assertEqual(parts[3], [0, 0, 0, 127, 1, 2])
+        self.assertEqual(self.area.constrgb_text(parts, [1, 2, 3, 4, 5, 6]), "ConstRGB(#LED, #InCh, 1, 2, 3, 4, 5, 6)")
+        self.assertIsNone(self.area.constrgb_parts("ConstRGB(#LED, #InCh, 0, 0, 0, 256, 1, 2)"))
+        self.assertIsNone(self.area.constrgb_parts("Const(#LED, C1, #InCh, 0, 127)"))
+
+
+class DccButtonsTests(unittest.TestCase):  # v1.04
+    def test_down_presses_and_up_releases(self):
+        from _web.main import dcc_buttons
+        sheet, shape = mock.Mock(), mock.Mock()
+        shape.Name = "S0023 R 01"
+        page = mock.MagicMock(timing_debug=False, state={"ws": sheet, "busy": False}, collect_test_buttons=lambda ws: {(4, 6): [shape]})
+
+        async def run_in_worker(func):
+            return func()
+        page.run_in_worker = run_in_worker
+        with mock.patch.object(dcc_buttons, "ui"):
+            area = dcc_buttons.DccButtons(page)
+            area.tb_press, area.tb_release = mock.Mock(), mock.Mock()
+            for args in ({"phase": "up"}, {"phase": "down", "row": 5, "k": 0}, {"phase": "down", "row": 4, "k": 1}):
+                asyncio.run(area.on_testbutton(mock.Mock(args=args)))
+            area.tb_press.assert_not_called()
+            area.tb_release.assert_not_called()
+            asyncio.run(area.on_testbutton(mock.Mock(args={"phase": "down", "row": 4, "k": 0})))
+            area.tb_press.assert_called_once_with(sheet, shape)
+            page.graphics.refresh_graph.assert_called_once_with(sheet, True)
+            asyncio.run(area.on_testbutton(mock.Mock(args={"phase": "up"})))
+            area.tb_release.assert_called_once_with("S0023 R 01")
 
 
 class TwoWindowsTest(unittest.TestCase):

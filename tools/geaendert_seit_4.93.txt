@@ -580,3 +580,5 @@ python/_web/main/connection.py
 python/_web/main/upload.py
 python/_web/main/sheet_tabs.py
 python/_web/main/graphics.py
+python/_web/main/dcc_buttons.py
+python/_web/main/editing.py

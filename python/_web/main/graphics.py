@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - graphics.py
+# Datei-Version: 1.01 (2026-12-25) - graphics.py
 # ----------------------------------------------------------------------------------------------
 # Name:           graphics.py
 # Path:           _web/main/graphics.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.73 (Issue 234): Zeilenbefehle und Mini-Farbtest ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.71, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Grafik: Umschalter Tabelle, Grafik, Beides, die Ketten mit dem Makrobaum, die Anlagenansicht (Bild, Positionen, Rueckgaengig,
@@ -221,7 +222,7 @@ class Graphics:
                 return  # v2.32
             model = self.graph_state.get("model") or {"chains": [], "other": []}  # v2.32
             channel = graph_ops.target_channel(model, self.selected_row(ws_))  # v2.32
-            index = graph_ops.insertion_index(model, channel, self.page.first_data_row0())  # v2.32
+            index = graph_ops.insertion_index(model, channel, self.page.editing.first_data_row0())  # v2.32  # v1.01
             await self.place_macro(macro, lib_row, mode, channel, index)  # v2.36
 
     async def on_graph_drop(self, macro, lib_row, target, shift):  # v2.37
@@ -236,10 +237,10 @@ class Graphics:
             model = self.graph_state.get("model") or {"chains": [], "other": []}  # v2.36
             if (target or {}).get("kind") == "plant":        # auf die Flaeche der Anlagenansicht: wie das +, das Kaestchen steht danach an der Ablagestelle  # v2.40
                 channel = graph_ops.target_channel(model, self.selected_row(ws_))  # v2.40
-                index = graph_ops.insertion_index(model, channel, self.page.first_data_row0())  # v2.40
+                index = graph_ops.insertion_index(model, channel, self.page.editing.first_data_row0())  # v2.40  # v1.01
                 await self.place_macro(macro, lib_row, "params" if shift else "full", channel, index, plant_pos=(target.get("x"), target.get("y")))  # v2.40
                 return  # v2.40
-            index, channel = graph_ops.drop_position(model, target, self.page.first_data_row0())  # v2.36
+            index, channel = graph_ops.drop_position(model, target, self.page.editing.first_data_row0())  # v2.36  # v1.01
             await self.place_macro(macro, lib_row, "params" if shift else "full", channel, index)  # v2.37
 
     async def confirm_delete(self, row, name, count=1):  # v2.45
@@ -306,8 +307,8 @@ class Graphics:
             await self.on_graph_hit(row, True)  # v2.38
             return  # v2.38
         if cmd == "minicolor":  # v4.83: Mini-Farbtest (F3 / Kontextmenue) wie in der Tabelle; kein graph_lock, der Dialog bleibt offen
-            if self.page.state["ws"] is not None and not self.page.state["busy"] and row is not None and int(row) >= self.page.first_data_row0():  # v4.83
-                await self.page.mini_color_cells([(int(row), int(M25.Config__Col) - 1)])  # v4.83
+            if self.page.state["ws"] is not None and not self.page.state["busy"] and row is not None and int(row) >= self.page.editing.first_data_row0():  # v4.83  # v1.01
+                await self.page.editing.mini_color_cells([(int(row), int(M25.Config__Col) - 1)])  # v4.83  # v1.01
             return  # v4.83
         async with self.graph_lock:  # v2.38
             ws_ = self.page.state["ws"]  # v2.38
@@ -380,9 +381,9 @@ class Graphics:
                         ui.notify(self.KETTE_TEXT(), type="warning")  # v3.21
                     return  # v2.60
                 try:  # v2.60
-                    snap_g = await self.page.run_in_worker(lambda: self.page.sheet_snapshot(ws_))  # v6.12
+                    snap_g = await self.page.run_in_worker(lambda: self.page.editing.sheet_snapshot(ws_))  # v6.12  # v1.01
                     await self.page.run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_, all_rows=self.graph_all_rows(ws_))))  # v3.21
-                    await self.page.run_in_worker(lambda: self.page.sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
+                    await self.page.run_in_worker(lambda: self.page.editing.sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12  # v1.01
                 except Exception as ex:                      # noqa: BLE001  # v2.60
                     logger.exception("Zeilen nicht verschoben")  # v2.60
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.60
@@ -406,9 +407,9 @@ class Graphics:
                         ui.notify(self.KETTE_TEXT(), type="warning")  # v3.21
                     return                                   # nichts zu tun oder nicht erlaubt (andere Kette): die Grafik laesst es gar nicht zu  # v2.38
                 try:  # v2.38
-                    snap_g = await self.page.run_in_worker(lambda: self.page.sheet_snapshot(ws_))  # v6.12
+                    snap_g = await self.page.run_in_worker(lambda: self.page.editing.sheet_snapshot(ws_))  # v6.12  # v1.01
                     await self.page.run_in_worker(lambda: graph_ops.move_row(ws_, row, move_to))  # v2.38
-                    await self.page.run_in_worker(lambda: self.page.sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
+                    await self.page.run_in_worker(lambda: self.page.editing.sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12  # v1.01
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht verschoben")  # v2.38
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.38
@@ -426,13 +427,13 @@ class Graphics:
                 if not await self.confirm_delete(row, node.get("label") or node.get("makro") or "", count=len(rows_)):  # v2.45
                     return  # v2.38
                 try:  # v2.38
-                    snap_g = await self.page.run_in_worker(lambda: self.page.sheet_snapshot(ws_))  # v6.12
+                    snap_g = await self.page.run_in_worker(lambda: self.page.editing.sheet_snapshot(ws_))  # v6.12  # v1.01
                     await self.page.run_in_worker(lambda: [graph_ops.delete_row(ws_, r_) for r_ in sorted(rows_, reverse=True)])             # von unten nach oben: die Zeilennummern darueber bleiben gueltig  # v2.45
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht geloescht")  # v2.38
                     ui.notify(tr('Fehler beim Löschen: {ex}', ex=ex), type="negative")  # v2.38
                 else:  # v6.12
-                    await self.page.run_in_worker(lambda: self.page.sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12
+                    await self.page.run_in_worker(lambda: self.page.editing.sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12  # v1.01
                 self.page.show(ws_)  # v2.38
 
     def on_anchor(self, e):
