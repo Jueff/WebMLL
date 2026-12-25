@@ -1,9 +1,17 @@
-Datei-Version: 1.276 (2026-12-25) - HOC_Anwender.md
-Stand: Version 6.76
+Datei-Version: 1.277 (2026-12-25) - HOC_Anwender.md
+Stand: Version 6.77
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.77 (2026-12-25): Farbkreis flüssiger
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Der Farbkreis im Farb Test und im Mini-Farbtest staut sich auf langsamen Rechnern nicht mehr.
 
 ## Version 6.76 (2026-12-25): Farb Test schneller
 

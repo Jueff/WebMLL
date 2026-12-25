@@ -434,3 +434,4 @@ python/_web/main/menu.py
 python/_web/main/settings.py
 python/_web/main/startup.py
 python/_web/main/tab_pages.py
+python/test_farbrad.py
