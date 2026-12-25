@@ -1,5 +1,5 @@
-Datei-Version: 1.269 (2026-12-24) - HOC_intern.md
-Stand: Version 6.67
+Datei-Version: 1.270 (2026-12-25) - HOC_intern.md
+Stand: Version 6.68
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,30 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.68 (2026-12-25): Speichern und Beenden aus build_page() herausgelöst (Issue 234, Paket 1)
+
+**Anlass.** `build_page()` wird in sieben Paketen aufgeteilt. Paket 1 und 2 hat Harold am 2026-12-25 freigegeben, Paket 3 bis 7 noch nicht.
+
+**Umsetzung.**
+- Neuer Ordner `_web/main/`: je Bereich eine Klasse in einer eigenen Datei. `build_page()` legt bei jedem Seitenaufbau ein neues `MainPage` an, jedes Browserfenster hat also eigene Objekte.
+- Ein Bereich erreicht Elemente und andere Bereiche erst beim Aufruf über `self.page`, zum Beispiel `self.page.saving.save_now()`. Was noch in `build_page()` steht, trägt `build_page()` am Ende des Aufbaus in `main_page` ein.
+- 33 Funktionen sind verschoben, nicht verbessert. Die Marker `# vX.YY` sind mitgezogen und nennen die Version von `webmobaledlib.py`. Auskommentierte Zeilen mit „(entfallen)“ sind in den neuen Dateien nicht mehr enthalten.
+- `webmobaledlib.py` hat noch 6.894 statt 7.523 Zeilen.
+- Der Zustand der Zwischensicherung (`_AUTOSAVE`) gilt wie bisher für alle Browserfenster gemeinsam und steht jetzt in `saving.py`.
+
+**Prüfung.** Die verschobenen Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.67. Vergleich mit 6.67 im Browser über fünf Programmstarts, Ergebnis gleich: Zelle ändern, Strg+S, inkrementell speichern, Absturz nach der Zwischensicherung und Wiederherstellen, Beenden ohne Speichern und Wiederherstellen, Beenden mit Speichern, Beenden ohne Änderung (keine Rückfrage). Ebenso PGF-Datei laden wie beim Ziehen auf die Tabelle, Sicherungsdatei öffnen, Einstellungen sichern, ZIP der Einstellungen prüfen. Nicht geprüft: Windows, Raspberry Pi (Herunterfahren, neu starten), Neustart nach „Übernehmen und neu starten“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/__init__.py` | 1.00 | neu: Ordner der Bereiche, gibt `MainPage` weiter |
+| `_web/main/main_page.py` | 1.00 | neu: `MainPage`, gemeinsames Objekt der Hauptseite je Browserfenster |
+| `_web/main/saving.py` | 1.00 | neu: Klasse `Saving` (Strg+S, Zwischenspeichern, Wiederherstellen, inkrementelles Speichern, Sicherungsdatei öffnen, Einstellungen sichern und übernehmen, PGF-Datei ziehen) |
+| `_web/main/quit.py` | 1.00 | neu: Klasse `Quit` (Beenden, Raspberry Pi herunterfahren und neu starten), `safe_shutdown` |
+| `webmobaledlib.py` | 6.68 | legt `MainPage` an und benutzt die Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.00 | neu: Namen der Bereiche, zwei Browserfenster mit eigenen Objekten |
+| `test_quit_unchanged.py` | 1.02 | lädt `Quit` und `Saving` statt des Quelltexts |
+| `test_zugziel_studio_save.py` | 1.01 | lädt `Saving` statt des Quelltexts |
 
 ## 6.67 (2026-12-24): webmobaledlib.py aufgeteilt (Issue 234, Schritt E)
 

@@ -1,19 +1,12 @@
-# Datei-Version: 6.67 (2026-12-24) - webmobaledlib.py
+# Datei-Version: 6.68 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.67
-# Last Update:    2026-12-24
+# Version:        6.68
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.38  2026-12-17  Pull Requests 202 bis 213 (Jueff): Simulator-Hinweis nur bei Setup simulieren (M39 1.16); Startblatt wird aktiviert;
-#                     Statusanzeige Pro-S3 (headless_usb_detect 1.05); Umlaute in der Liste der USB Geraete (web_usb_list 1.02); CH343 ist kein Nano
-#                     (headless_usb_detect 1.06, Lichtmaschinen_prop 1.16); MllReplyLine mit Format und Varargs (Firmware); Autoconnect nach der
-#                     Geraeteauswahl still, Chip-Pruefung unter der Anschluss-Sperre (web_serial 1.44, web_form_comport 1.60, serial_transport 1.02);
-#                     Geraete anderer Typen in der Geraeteauswahl (web_form_comport 1.61, web_form_options 1.98); Startmeldung ESP32S3 (M06 1.29,
-#                     serial_transport 1.03); showColor statt clearLeds; MLLIDENT nur an ESP32 und Pico (M07_COM_Port_New 1.35); extensions.loop()
-#                     im Thread von Update(). VERSION und REQUIRED_FILES. Zeilen mit '# v6.38'
 #   6.39  2026-12-17  Fehlende Uebersetzungen: Mouseover-Texte wurden nie uebersetzt (web_i18n 1.12), Menue Werkzeuge mit Wartung und Firmware installieren,
 #                     Fenster Erweiterungen (web_form_options 1.99), Kontextmenue der Goto-Zeile (timeline_editor 1.10), Standardbeschreibung der Blaetter im
 #                     Timeline Editor (web_timeline 1.14, csv/PA_Languages.csv), 39 neue Texte und 255 fehlende Uebersetzungen in csv/Web_Languages.csv.
@@ -82,6 +75,7 @@
 #   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
 #   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
 #   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
+#   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -442,6 +436,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.00", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.00",  # v6.68 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -577,6 +572,9 @@ from _web.web_js import (  # noqa: E402,F401  # v6.67
     JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CELL_STYLE, JS_CELL_CONTEXT, EDIT_CELL_JS, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67
     cell_renderer_js, font_scales, font_css, theme_js,  # v6.67
 )  # v6.67
+from _web.main import MainPage                                  # noqa: E402  # v6.68
+from _web.main.quit import safe_shutdown                        # noqa: E402  # v6.68
+from _web.main.saving import _DROPPED                           # noqa: E402  # v6.68
 from _web.web_start import (  # noqa: E402,F401  # v6.67
     start_message, parse_arguments, wait_for_old_instance, running_instance_info, port_owner, notify_user, open_browser, browser_host,  # v6.67
     open_browser_when_ready, spawn_restart, port_in_use, lan_addresses,  # v6.67
@@ -630,16 +628,6 @@ def start_backend():
     headless_startup.end()  # v1.79
 
 
-def _current_language_number() -> int:  # v2.46
-    """Nummer der eingestellten Sprache (0 Deutsch, 1 English ...); 0, wenn sie sich nicht ermitteln laesst"""  # v2.46
-    try:  # v2.46
-        from _web import web_i18n  # v2.46
-        n = web_i18n.current_language()  # v2.46
-        return n if isinstance(n, int) and 0 <= n < 7 else 0  # v2.46
-    except Exception:                                  # noqa: BLE001  # v2.46
-        return 0  # v2.46
-
-
 @nicegui_app.get("/beendet")
 def beendet_seite(saved: int = 1, lang: int = -1):  # v2.46
     """Abschlussseite nach dem Beenden. Die Sprache kommt in der Adresse mit (lang), weil das Programm dann schon beendet ist."""  # v2.46
@@ -660,7 +648,6 @@ def beendet_seite(saved: int = 1, lang: int = -1):  # v2.46
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Der Browser schickt den Inhalt per POST an /mll_drop, der Server legt ihn in
 # einen eigenen temporaeren Ordner und gibt nur eine Kennung zurueck. Geladen werden nur Dateien, die so abgelegt wurden.
-_DROPPED: dict = {}
 MAX_DROP_BYTES = 50 * 1024 * 1024
 
 
@@ -999,7 +986,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.67 (2026-12-24)"  # v6.67
+VERSION = "6.68 (2026-12-25)"  # v6.68
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1007,18 +994,6 @@ VERSION = "6.67 (2026-12-24)"  # v6.67
 # Raspberry Pi herunterfahren/neu starten aus dem Menue Datei. Nur unter Linux und nur, wenn MLL_ALLOW_SHUTDOWN=1 gesetzt ist
 # (der Installer traegt es in /etc/mobaledlib-web.env ein und legt die sudo-Regel fuer "systemctl poweroff/reboot" an).
 SHUTDOWN_ALLOWED = platform.system() == "Linux" and os.environ.get("MLL_ALLOW_SHUTDOWN") == "1"
-
-
-def systemctl_path() -> str:
-    return shutil.which("systemctl") or "/usr/bin/systemctl"
-
-
-def sudo_allows(action: str) -> bool:
-    """Darf dieser Benutzer "sudo systemctl <action>" ohne Passwort ausfuehren? (sudo -n -l prueft nur, fuehrt nichts aus)"""
-    try:
-        return subprocess.run(["sudo", "-n", "-l", systemctl_path(), action], capture_output=True, timeout=10).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
 
 
 # Wartezeit des Servers auf die (Wieder-)Verbindung des Browsers in Sekunden (NiceGUI: reconnect_timeout, Standard 3 s). Auf langsamen Rechnern
@@ -1045,27 +1020,9 @@ ICON_CLICK_DELAY = 0.2                                    # Sekunden: so lange w
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
-# _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False}  # v6.22 (entfallen: sig_clean)
-_AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False,
-             "sig_clean": None}  # v6.22: sig_clean = Signatur des geladenen bzw. zuletzt dauerhaft gespeicherten Stands (None: noch nicht festgehalten, False: nach dem Wiederherstellen nie unveraendert, bis gespeichert wird)
 _RECOVERY = {"checked": False}
 _STARTPAGE = {"done": False, "open": False}  # v5.23: die Startseite wird einmal je Programmlauf gezeigt
 _AUTOCONNECT = {"done": False}  # v4.14: Verbinden beim Start nur einmal je Programmlauf (nicht bei jedem neuen Browserfenster)
-AUTOSAVE_IDLE = 3.0          # Sekunden Ruhe nach der letzten Aenderung
-AUTOSAVE_INTERVAL = 30.0     # frueheste Zeit zwischen zwei Sicherungen
-
-
-def safe_shutdown():  # v3.24
-    """Programm beenden: vorher jede offene serielle Verbindung schliessen und einen Waechter starten, der den Prozess nach einer Frist hart beendet, falls er haengen bleibt
-    (Rueckmeldung des Excel-Entwicklers: Nach Beenden blieb manchmal die serielle Schnittstelle verbunden, der Serverprozess lebte weiter, der COM Port war gesperrt)."""  # v3.24
-    try:  # v3.24
-        from headless import headless_shutdown  # v3.24
-        import mlpyproggen.Prog_Generator as _PG_exit  # v3.24
-        headless_shutdown.force_close_serial(ctrl, getattr(_PG_exit, "global_controller", None))  # v3.24
-        headless_shutdown.start_exit_watchdog()  # v3.24
-    except Exception:                                      # noqa: BLE001  # v3.24
-        logger.debug("Beenden: Absicherung nicht gestartet", exc_info=True)  # v3.24
-    nicegui_app.shutdown()  # v3.24
 
 
 PRIMARY_COLOR = "#0B57A4"  # v5.85: Kontrast auf Weiss 7,2:1 (WCAG AAA); NiceGUI-Standard #5898D4 nur 3,1:1
@@ -1136,6 +1093,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     wb = page.workbook
     state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
+    main_page = MainPage(ctrl, wb, state, VERSION)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68
 
     def dismiss_move_note():
         n = state.get("move_note")
@@ -1351,127 +1309,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 logger.exception("Symbole/Testtasten fuer Blatt %s nicht aufgebaut", getattr(sheet, "Name", "?"))
         state["ws"].Activate()
 
-    def close_session(save: bool) -> bool:
-        """Programm ordentlich abschliessen (Shapes nachfuehren, Seiteneinstellungen sichern, Arduino trennen, Workbook speichern,
-        Zwischensicherung loeschen). False bei einem Fehler (dann wurde nichts beendet)."""
-        try:
-            try:  # v1.87
-                from _web import web_servotest  # v1.87
-                web_servotest.stop_all(wait=True)  # Servo Test: Wert 0 und Direktmodus beenden, bevor die Verbindung zum Arduino getrennt wird  # v1.87
-                from _web import web_servotest2  # v1.91
-                web_servotest2.stop_all(wait=True)  # Servo Test 2: Direktmodus beenden  # v1.91
-                from _web import web_soundtest as _sound_page  # v1.95
-                _sound_page.stop_all(wait=True)  # Sound Test: laufenden Impuls beenden, Direktmodus beenden  # v1.95
-                from _web import web_z21 as _z21_page  # v2.05
-                _z21_page.stop_all()  # Z21 Simulator: UDP-Socket schliessen  # v2.05
-            except Exception:                      # noqa: BLE001  # v1.87
-                logger.debug("Servo Test nicht gestoppt", exc_info=True)  # v1.87
-            if save:
-                sync_all_sheets()                  # Top_val/TopLeftCell_Row der Shapes zur Zeile passend speichern
-                try:
-                    if state.get("colorcheck") is not None:     # nur wenn die Seite Farb Test aufgebaut wurde (sie entsteht beim ersten Oeffnen)
-                        state["colorcheck"].save_config()      # letzte Farbe, LED, Palette der Seite Farb Test
-                except Exception:                  # noqa: BLE001
-                    logger.debug("Farbtest-Einstellungen nicht gesichert", exc_info=True)
-            if not save:
-                keep_discarded_state()  # v4.02: verworfene Aenderungen aufheben (Angebot beim naechsten Start)
-            ctrl.shutdown_program(save=save)
-        except Exception as ex:                  # noqa: BLE001
-            logger.exception("Beenden: Speichern fehlgeschlagen")
-            ui.notify(tr('Fehler beim Speichern: {ex}', ex=ex), type="negative")  # v2.16
-            return False
-        remove_autosave()                          # normal beendet: die Zwischensicherung wird nicht mehr gebraucht
-        return True
-
-    async def power_action(reboot: bool):
-        """Raspberry Pi herunterfahren oder neu starten: erst Programm ordentlich beenden (mit oder ohne Speichern), dann
-        "sudo systemctl poweroff|reboot". Vorher wird geprueft, dass sudo das ohne Passwort erlaubt, damit das Programm nicht beendet
-        wird und der Rechner dann doch weiterlaeuft."""
-        action, what = ("reboot", "neu starten") if reboot else ("poweroff", "herunterfahren")
-        if state["busy"]:
-            ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
-            return
-        if not await run.io_bound(sudo_allows, action):
-            ui.notify(tr("Der Raspberry Pi kann nicht {what}: Dem Dienstbenutzer fehlt die sudo-Regel für 'systemctl {action}'. Abhilfe: im Ordner pi 'sudo bash install_pi.sh --no-check' ausführen.", what=what, action=action), type="negative", timeout=15000)  # v2.16
-            return
-        unchanged = nothing_to_save()  # v6.22: seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geaendert: keine Frage nach dem Speichern (gesichert wird trotzdem), nur die Bestaetigung
-        with ui.dialog() as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(tr('Raspberry Pi {what}?', what=what)).classes("text-h6")  # v2.16
-            # ui.label(tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ')  # v2.20  # v6.22 (entfallen)
-            ui.label((tr('Das Programm wird beendet. Mit "Speichern" werden vorher die Tabellen und die Konfiguration gesichert. ') if not unchanged else "")  # v2.20  # v6.22
-                     + (tr('Danach startet der Raspberry Pi neu.') if reboot else  # v2.20
-                        tr('Danach fährt der Raspberry Pi herunter. Erst wenn die grüne LED nicht mehr blinkt, darf der Strom getrennt werden.')))  # v2.20
-            with ui.row().classes("justify-end w-full"):
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
-                if not unchanged:  # v6.22
-                    ui.button("Ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props("color=negative outline data-key=O")  # v6.22 (eingerueckt)
-                ui.button(tr('Speichern und {what} (S)', what=what), on_click=lambda: dlg.submit("save")).props(  # v2.16
-                    "color=primary data-key=S").classes("mll-default")
-        choice = await dlg
-        web_dialogs.safe_delete(dlg)
-        if choice is None:
-            return
-        _power_lang = _current_language_number()                                  # v5.66: vor dem Schliessen merken (danach liefert das Programm Deutsch)
-        if not close_session(choice == "save"):
-            return
-        logger.info("Raspberry Pi wird %s (%s)", what, "mit Speichern" if choice == "save" else "ohne Speichern")
-        ui.navigate.to(f"/heruntergefahren?reboot={1 if reboot else 0}&lang={_current_language_number()}")  # v2.46
-        notify_other_clients("reboot" if reboot else "poweroff", choice == "save", _power_lang)            # v5.66: die anderen Browser
-        await asyncio.sleep(2.5)                                              # Zeit, die Abschlussseite auszuliefern
-        subprocess.Popen(["sudo", "-n", systemctl_path(), action])
-
-    def notify_other_clients(kind, saved, lang):  # v5.66
-        """Beenden: Meldung mit Knopf Neu verbinden an alle anderen Browser (der eigene wechselt auf /beendet bzw. /heruntergefahren)"""  # v5.66
-        try:  # v5.66
-            from _web import web_shutdown_notice  # v5.66
-            web_shutdown_notice.broadcast(kind, saved, skip=context.client, lang=lang)  # v5.66
-        except Exception:                                  # noqa: BLE001  eine Meldung darf das Beenden nie verhindern  # v5.66
-            logger.debug("Beenden: andere Browser nicht benachrichtigt", exc_info=True)  # v5.66
-
-    async def quit_program():
-        if nothing_to_save():  # v6.22: nichts geaendert: keine Rueckfrage, es wird wie bei 'Speichern und beenden' gesichert (die Einstellungen, zum Beispiel der Anschluss der LichtMaschine, gehen nicht verloren)
-            logger.info("Beenden: seit dem letzten Sichern nichts geaendert, keine Rueckfrage")  # v6.22
-            await finish_quit("save")  # v6.22
-            return  # v6.22
-        with ui.dialog() as dlg, ui.card():
-            ui.label("Programm beenden?").classes("text-h6")
-            ui.label("Beim Speichern werden die Tabellen und die Konfiguration wie beim Beenden der "
-                     "Tk-Version gesichert.")
-            with ui.row():
-                ui.button("Speichern und beenden (S)", on_click=lambda: dlg.submit("save")).props(
-                    "color=primary data-key=S").classes("mll-default")
-                ui.button("Beenden ohne Speichern (O)", on_click=lambda: dlg.submit("nosave")).props(
-                    "color=negative outline data-key=O")
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
-        choice = await dlg
-        try:
-            web_dialogs.safe_delete(dlg)
-        except Exception:                                  # noqa: BLE001  (die Seite wurde inzwischen neu geladen: der Dialog ist schon weg)
-            logger.debug("Beenden-Dialog nicht entfernt", exc_info=True)
-        if choice is None:
-            return
-        await finish_quit(choice)  # v6.22
-
-    async def finish_quit(choice):  # v6.22: Beenden nach der Wahl im Dialog oder ohne Rueckfrage (unveraenderter Stand)
-        zugziel_view = zugziel_state.get('view')  # v6.47
-        if zugziel_view is not None:  # v6.47
-            if zugziel_view.building:  # v6.47
-                ui.notify(tr('Es läuft noch ein Vorgang. Bitte warten.'), type='warning')  # v6.47
-                return  # v6.47
-            if choice == 'save' and not await zugziel_view.save():  # v6.47
-                return  # v6.47
-        _close_lang = _current_language_number()                      # vor dem Schliessen merken: danach liefert das Programm Deutsch  # v2.46
-        if not close_session(choice == "save"):
-            return
-        logger.info("Programm wird beendet (%s)", "mit Speichern" if choice == "save" else "ohne Speichern")
-        try:
-            ui.navigate.to(f"/beendet?saved={1 if choice == 'save' else 0}&lang={_close_lang}")     # Abschlussseite statt Abfrage-Fenster  # v2.46
-            notify_other_clients("quit", choice == "save", _close_lang)                                      # v5.66: die anderen Browser: Meldung mit Knopf Neu verbinden
-            await asyncio.sleep(2.0)                                              # Zeit, die Seite auszuliefern
-        except Exception:                                  # noqa: BLE001  (Seite nicht mehr da: trotzdem beenden)
-            logger.debug("Abschlussseite nicht gezeigt", exc_info=True)
-        safe_shutdown()  # v3.24
-
     info = ui.label("").classes("text-caption text-grey-8 mll-info")        # Zeilen x Spalten des aktiven Blatts (nur Programm Generator)
 
     with header_row:                                              # Statusmeldung und Beenden: von allen Registerkarten aus erreichbar
@@ -1494,7 +1331,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         connect_btn.tooltip(tr("Ohne Verbindung: mit der LichtMaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42  # v5.74
         web_fullscreen.button()                                       # Vollbild ein und aus: neben Beenden, in jedem Reiter erreichbar und auch im Vollbild sichtbar  # v1.81
         with ui.column().classes("items-end gap-0 mll-quitcol"):  # v3.78: unter dem Knopf Beenden die Version der MobaLedLib (nur mit der ARDUINO IDE)
-            ui.button("Beenden", on_click=quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78
+            ui.button("Beenden", on_click=main_page.quit.quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78  # v6.68
             lib_version_label = ui.label("").classes("text-caption mll-libver").style("white-space: nowrap; line-height: 1.1")  # v3.78 (Version der MobaLedLib wie in Excel: Ver.3.5.0-K)
 
     STATUS_TTL = 10.0                                             # Sekunden, die eine Meldung nach der letzten Aenderung stehen bleibt
@@ -4576,7 +4413,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     if hasattr(ui, "on"):  # v3.28
         ui.on("mll_find", on_find_event)  # v3.28
         async def on_incr_save_event(e):  # v4.15
-            await incremental_save()  # v4.15
+            await main_page.saving.incremental_save()  # v4.15  # v6.68
         ui.on("mll_incr_save", on_incr_save_event)  # v4.15: Strg+Umschalt+S
 
     # ------------------------------------------------------------------ Toolbar-Aktionen
@@ -4875,7 +4712,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Sichern, beenden und neu starten. Dienst auf dem Pi: systemd startet das Programm von selbst neu (Restart=always). Sonst startet
         ein neuer Prozess, der auf das Ende dieses wartet. Der offene Browserreiter laedt sich neu, sobald das Programm wieder antwortet."""
         logger.info("Neustart: Sitzung wird gesichert (Prozess %s)", os.getpid())  # v5.69
-        if not close_session(True):
+        if not main_page.quit.close_session(True):  # v6.68
             logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
             ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
             return
@@ -4891,7 +4728,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69
         await asyncio.sleep(1.0)
         logger.info("Neustart: dieses Programm wird jetzt beendet (Prozess %s)", os.getpid())  # v5.69
-        safe_shutdown()  # v3.24
+        safe_shutdown(ctrl)  # v3.24  # v6.68
 
     async def run_update(test):  # v2.59
         """Hilfe -> Update webMobaLedLib: laedt das neueste Release, vergleicht jede Datei und ersetzt nur, was sich geaendert hat.
@@ -4950,7 +4787,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 shared.update(done=done, total=total, text=relpath)
 
             try:
-                await run.io_bound(save_now)                    # Tabellen sichern, bevor etwas veraendert wird
+                await run.io_bound(main_page.saving.save_now)                    # Tabellen sichern, bevor etwas veraendert wird  # v6.68
                 result = await run.io_bound(wu.apply, here, release, plan, progress, allow_downgrade, allow_many_delete)  # v2.65
             except wu.UpdateError as ex:
                 finish(str(ex), error=True)
@@ -5162,451 +4999,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Hilfe -> Update Testversion: das neueste Release, auch ein Pre-Release, nach Rueckfrage"""  # v2.59
         await run_update(True)  # v2.59
 
-    def main_workbook_file():
-        return wb.workbookfilename or os.path.join(ctrl.data_dir, userdata.flat(ctrl.tempworkbookFilname) + "_" + wb.Name + ".json")
-
-    def autosave_path():
-        return os.path.splitext(main_workbook_file())[0] + ".autosave.json"
-
-    def workbook_signature():
-        # return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items()))) for s in list(wb.sheets))  # v2.63 Name und Reiterfarbe  # v2.63  # v3.94  # v6.35 (entfallen)
-        return tuple((id(s), s.tksheet.version, len(getattr(s, "shapelist", []) or []), getattr(s, "view_layout_ver", 0), s.Name, getattr(s, "tab_color", ""), tuple(sorted((getattr(s, "esp32_options", None) or {}).items())), tuple(sorted((getattr(s, "esp32_wlan", None) or {}).items()))) for s in list(wb.sheets))  # v6.35: auch die WLAN/OTA-Einstellungen (Issue 191)
-
-    def nothing_to_save() -> bool:  # v6.22
-        """Beenden: Seit dem Laden bzw. dem letzten dauerhaften Speichern (Strg+S) wurde an den Tabellen nichts geaendert und es laeuft kein Vorgang: dann entfaellt die Rueckfrage.
-        Bezug ist nicht die Zwischensicherung (autosave): sonst wuerden Aenderungen, die nur zwischengesichert sind, ohne Frage dauerhaft gespeichert und es gaebe kein 'Beenden ohne Speichern' mehr.
-        Solange der Stand noch nicht festgehalten ist (kurz nach dem Start, vor dem ersten Durchlauf von autosave_tick), nach dem Wiederherstellen einer Sicherung oder wenn etwas laeuft, gilt das nicht: es wird wie bisher gefragt."""  # v6.22
-        try:  # v6.22
-            clean = _AUTOSAVE["sig_clean"]  # v6.22
-            if not isinstance(clean, tuple) or state["busy"] or _AUTOSAVE["running"]:  # v6.22
-                return False  # v6.22
-            return workbook_signature() == clean  # v6.22
-        except Exception:                                  # noqa: BLE001  (Blatt wird gerade neu aufgebaut: lieber fragen)  # v6.22
-            return False  # v6.22
-
-    def save_now():
-        sync_all_sheets()
-        path = autosave_path()
-        tmp = path + ".tmp"
-        wb.Save(filename=tmp)                    # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Sicherung nicht
-        os.replace(tmp, path)
-        _AUTOSAVE["saved_at"] = time.monotonic()
-        _AUTOSAVE["sig_saved"] = workbook_signature()
-        autosave_label.set_text(tr("Zwischengespeichert") + " " + time.strftime("%H:%M:%S"))  # v3.03
-        autosave_label.set_visibility(True)  # v4.16
-
-    def discarded_path():  # v4.02
-        return os.path.splitext(main_workbook_file())[0] + ".discarded.json"
-
-    def remove_discarded():  # v4.02
-        try:
-            if os.path.exists(discarded_path()):
-                os.remove(discarded_path())
-        except OSError:
-            logger.debug("Verworfener Stand nicht loeschbar", exc_info=True)
-
-    def keep_discarded_state():  # v4.02
-        """Beenden ohne Speichern: ungesicherte Aenderungen als 'verworfener Stand' aufheben (wird beim naechsten Start einmal angeboten)."""
-        try:
-            changed = workbook_signature() != _AUTOSAVE["sig_saved"] and _AUTOSAVE["sig_saved"] is not None
-            if changed:
-                sync_all_sheets()
-                tmp = discarded_path() + ".tmp"
-                wb.Save(filename=tmp)
-                os.replace(tmp, discarded_path())
-                logger.info("Verworfener Stand gesichert: %s", discarded_path())
-            elif os.path.exists(autosave_path()):
-                os.replace(autosave_path(), discarded_path())      # Zwischensicherung ist der letzte Stand
-                logger.info("Zwischensicherung als verworfener Stand aufgehoben")
-        except Exception:                                          # noqa: BLE001
-            logger.exception("Verworfener Stand nicht gesichert")
-
-    def remove_autosave():
-        try:
-            if os.path.exists(autosave_path()):
-                os.remove(autosave_path())
-        except OSError:
-            logger.debug("Sicherung nicht loeschbar", exc_info=True)
-
-    async def autosave_tick():
-        if state["busy"] or _AUTOSAVE["running"]:
-            return
-        try:
-            sig, now = workbook_signature(), time.monotonic()
-        except Exception:                                      # noqa: BLE001  (Blatt wird gerade neu aufgebaut)
-            return
-        if sig != _AUTOSAVE["sig_seen"]:
-            _AUTOSAVE["sig_seen"], _AUTOSAVE["changed_at"] = sig, now
-        if _AUTOSAVE["sig_clean"] is None:  # v6.22
-            _AUTOSAVE["sig_clean"] = sig  # v6.22: der geladene Stand ist der Bezug fuer 'nichts geaendert' beim Beenden
-        if _AUTOSAVE["sig_saved"] is None:
-            _AUTOSAVE["sig_saved"] = sig                       # erster Durchlauf: der geladene Stand gilt als gesichert
-            return
-        if sig == _AUTOSAVE["sig_saved"]:
-            return                                             # nichts Neues
-        if now - _AUTOSAVE["changed_at"] < AUTOSAVE_IDLE or now - _AUTOSAVE["saved_at"] < AUTOSAVE_INTERVAL:
-            return                                             # der Anwender arbeitet noch / zu frueh nach der letzten Sicherung
-        _AUTOSAVE["running"] = state["busy"] = True            # waehrend des Sicherns keine Befehle annehmen
-        try:
-            await run.io_bound(save_now)
-        except Exception:                                      # noqa: BLE001
-            logger.exception("Zwischenspeichern fehlgeschlagen")
-        finally:
-            _AUTOSAVE["running"] = state["busy"] = False
-
-    async def permanent_save(_=None):  # v4.38 (Issue 49): Strg+S wie im Excel-Programm: dauerhaft in die Hauptdatei, nicht nur in die Zwischensicherung
-        if state["busy"]:
-            ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")
-            return
-        _AUTOSAVE["running"] = state["busy"] = True
-        try:
-            zza_view = zugziel_state.get('view') if tabs.value == 'zugziel' else None  # v6.47
-            if zza_view is not None:  # v6.47
-                if zza_view.building:  # v6.47
-                    ui.notify(tr('Es läuft noch ein Vorgang. Bitte warten.'), type='warning')  # v6.47
-                    return  # v6.47
-                if not await zza_view.save():return  # v6.47
-            def work():
-                sync_all_sheets()
-                ctrl.SaveConfigData()
-                ctrl.SaveParamData()
-                path = main_workbook_file()
-                tmp = path + ".tmp"
-                wb.Save(filename=tmp)                # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Datei nicht
-                os.replace(tmp, path)
-                _AUTOSAVE["sig_saved"] = workbook_signature()
-                _AUTOSAVE["sig_clean"] = _AUTOSAVE["sig_saved"]  # v6.22: dauerhaft gespeichert: Bezug fuer 'nichts geaendert' beim Beenden
-                _AUTOSAVE["saved_at"] = time.monotonic()
-                remove_autosave()                    # die Zwischensicherung ist jetzt veraltet
-                remove_discarded()
-            await run.io_bound(work)
-            autosave_label.set_text(tr("Gespeichert") + " " + time.strftime("%H:%M:%S"))
-            autosave_label.set_visibility(True)
-            ui.notify(tr("Gespeichert"), type="positive")
-        except Exception as ex:                      # noqa: BLE001
-            logger.exception("Speichern fehlgeschlagen")
-            ui.notify(tr("Fehler beim Speichern: {ex}", ex=ex), type="negative")
-        finally:
-            _AUTOSAVE["running"] = state["busy"] = False
-
-    async def on_hotkey(e):  # v4.38 (Issue 49)
-        op = (getattr(e, "args", None) or {}).get("op")
-        if op == "undo":
-            await op_undo_redo(False)
-        elif op == "redo":
-            await op_undo_redo(True)
-        elif op == "save":
-            await permanent_save()
-        elif op == "transfer":  # v5.73: F5 = Knopf Setup uebertragen, nur im Reiter Programm Generator
-            if tabs.value != "pg":  # v5.73
-                return  # v5.73
-            if state["busy"]:  # v5.73
-                ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v5.73
-                return  # v5.73
-            await transfer_setup()  # v5.73
-
-    ui.on("mll_hotkey", on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey
-
-    async def autosave_manual():
-        if state["busy"]:
-            ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
-            return
-        _AUTOSAVE["running"] = state["busy"] = True
-        try:
-            await run.io_bound(save_now)
-            ui.notify("Zwischengespeichert.", type="positive")
-        except Exception as ex:                                # noqa: BLE001
-            logger.exception("Zwischenspeichern fehlgeschlagen")
-            ui.notify(tr('Zwischenspeichern fehlgeschlagen: {ex}', ex=ex), type="negative")  # v2.16
-        finally:
-            _AUTOSAVE["running"] = state["busy"] = False
-
-    def ask_discarded_enabled() -> bool:  # v6.03
-        """Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start fragen, Vorgabe an"""
-        try:  # v6.03
-            text = str(ctrl.getConfigData("AskDiscardedOnStart") or "").strip().lower()  # v6.03
-        except Exception:  # noqa: BLE001  # v6.03
-            return True  # v6.03
-        return text == "" or text in ("1", "true", "ja", "yes", "an", "ein", "on")  # v6.03
-
-    async def offer_discarded():  # v4.02
-        """Einmaliges Angebot: beim letzten Beenden ohne Speichern verworfene Aenderungen wiederherstellen."""
-        path = discarded_path()
-        if not os.path.exists(path):
-            return
-        if not ask_discarded_enabled():  # v6.03: Abfrage abgeschaltet: die Sicherungskopie wird verworfen
-            remove_discarded()  # v6.03
-            return  # v6.03
-        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(tr("Sicherungskopie gefunden")).classes("text-h6")  # v6.03
-            ui.label(tr("Die letzte Sitzung wurde mit „Beenden ohne Speichern“ beendet ({when}). Eine Sicherungskopie dieser Daten ist noch vorhanden. Möchtest du sie doch wieder laden?", when=when))  # v6.03
-            with ui.row().classes("justify-end w-full"):
-                ui.button("Nein (N)", on_click=lambda: dlg.submit("no")).props("flat data-key=N").classes("mll-cancel")
-                ui.button("Wiederherstellen (W)", on_click=lambda: dlg.submit("restore")).props("color=primary data-key=W").classes("mll-default")
-        choice = await dlg
-        web_dialogs.safe_delete(dlg)
-        logger.info("Verworfener Stand vom %s: Auswahl %s", when, choice)
-        if choice == "restore":
-            await run_command(lambda: wb.Load(filename=path), "Wiederherstellen", live=False)()
-            _AUTOSAVE["sig_saved"] = None
-            _AUTOSAVE["sig_clean"] = False  # v6.22: der wiederhergestellte Stand weicht von der Datei ab: beim Beenden fragen
-        remove_discarded()                                         # nur einmal anbieten
-
-    async def offer_recovery():
-        path = autosave_path()
-        if not os.path.exists(path):
-            await offer_discarded()  # v4.02
-            return
-        remove_discarded()  # v4.02: nach einem Absturz gilt der neuere Zwischenstand
-        main = main_workbook_file()
-        if os.path.exists(main) and os.path.getmtime(main) >= os.path.getmtime(path):
-            remove_autosave()                                  # veraltet: die normale Sicherung ist neuer
-            return
-        when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(os.path.getmtime(path)))
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-            ui.label(tr("Gesicherter Stand gefunden")).classes("text-h6")  # v6.03
-            ui.label(tr("Die letzte Sitzung wurde nicht mit „Beenden“ geschlossen (zum Beispiel Absturz, Stromausfall oder geschlossenes Browserfenster). Eine automatische Sicherung vom {when} ist neuer als der gespeicherte Stand. Möchtest du sie laden? Mit „Verwerfen“ bleibt der gespeicherte Stand.", when=when))  # v6.03
-            with ui.row().classes("justify-end w-full"):
-                ui.button("Verwerfen (V)", on_click=lambda: dlg.submit("discard")).props("flat data-key=V").classes("mll-cancel")
-                ui.button("Wiederherstellen (W)", on_click=lambda: dlg.submit("restore")).props("color=primary data-key=W").classes("mll-default")
-        choice = await dlg
-        web_dialogs.safe_delete(dlg)
-        logger.info("Zwischengespeicherter Stand vom %s: Auswahl %s", when, choice)  # v3.70
-        if choice == "restore":
-            await run_command(lambda: wb.Load(filename=path), "Wiederherstellen", live=False)()
-            await connection_after_restore()  # v5.42: Board oder Anschluss im wiederhergestellten Blatt koennen andere sein
-        else:
-            remove_autosave()
-            M25.Col_from_Sheet = ''  # v3.70: Spaltennummern des aktiven Blatts neu einlesen
-            _AUTOSAVE["sig_saved"] = None  # v3.70
-            try:  # v4.11 (Issue 16): aktives Blatt der Makro-Schicht neu setzen
-                state["ws"].Activate()  # v4.11
-            except Exception:  # noqa: BLE001  # v4.11
-                logger.debug("Activate nach Verwerfen fehlgeschlagen", exc_info=True)  # v4.11
-
-    # ------------------------------------------------------------------ Inkrementelles Speichern (v4.15, Issue 21)
-    INCR_KEY = "IncrementalSave"  # Konfiguration: {Workbook-Datei: {"dir": Ordner, "base": Basisname}}
-
-    def incr_config() -> dict:  # v4.15
-        try:  # v4.15
-            raw = ctrl.getConfigData(INCR_KEY)  # v4.15
-            data = raw if isinstance(raw, dict) else json.loads(str(raw or "{}"))  # v4.15
-            return dict(data.get(main_workbook_file(), {}))  # v4.15
-        except Exception:                                  # noqa: BLE001  # v4.15
-            return {}  # v4.15
-
-    def incr_config_save(cfg: dict):  # v4.15
-        try:  # v4.15
-            raw = ctrl.getConfigData(INCR_KEY)  # v4.15
-            data = raw if isinstance(raw, dict) else json.loads(str(raw or "{}"))  # v4.15
-        except Exception:                                  # noqa: BLE001  # v4.15
-            data = {}  # v4.15
-        data[main_workbook_file()] = cfg  # v4.15
-        ctrl.setConfigData(INCR_KEY, json.dumps(data, ensure_ascii=False))  # v4.15
-
-    def incr_default_target() -> dict:  # v4.15
-        base = os.path.splitext(os.path.basename(main_workbook_file()))[0]  # v4.15
-        return {"dir": os.path.join(ctrl.data_dir, "Sicherungen"), "base": base}  # v4.15
-
-    def incr_files(folder: str, base: str | None = None) -> list:  # v4.15
-        """Sicherungsdateien <Name>_<Nummer>.json im Ordner: [(Nummer, Pfad, Name)], mit base nur dieses Namens"""  # v4.15
-        rx = re.compile(r"^(?P<b>.+)_(?P<n>\d{4,}|\d{4}\.\d{2}\.\d{2}_\d{2}\.\d{2}\.\d{2}(?:_\d+)?)\.json$", re.IGNORECASE)  # v4.50: Nummer (alt) oder Datum und Uhrzeit
-        res = []  # v4.15
-        try:  # v4.15
-            for name in os.listdir(folder):  # v4.15
-                m = rx.match(name)  # v4.15
-                if m and (base is None or m.group("b") == base):  # v4.15
-                    res.append((int(m.group("n")) if m.group("n").isdigit() else 0, os.path.join(folder, name), name))  # v4.50: Datum und Uhrzeit: Nummer 0
-        except OSError:  # v4.15
-            pass  # v4.15
-        return res  # v4.15
-
-    async def ask_incr_target(cfg: dict):  # v4.15
-        """Ordner und Basisname der Sicherungsdateien erfragen. Ergebnis {"dir", "base"} oder None (Abbrechen)."""  # v4.15
-        cur = {**incr_default_target(), **{k: v for k, v in cfg.items() if v}}  # v4.15
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[640px] max-w-full"):  # v4.15
-            ui.label(tr("Sicherungsort für das inkrementelle Speichern")).classes("text-h6")  # v4.15
-            ui.label(tr("An den Namen werden bei jedem Speichern Datum und Uhrzeit angehängt, zum Beispiel MobaLedLib_2026.11.20_20.05.03.json. Der Ordner liegt auf dem Rechner, auf dem das Programm läuft."))  # v4.50  (v4.15: vierstellige Nummer)
-            folder_in = ui.input(tr("Ordner"), value=cur["dir"]).classes("w-full")  # v4.15
-            base_in = ui.input(tr("Name der Sicherungsdatei (ohne Datum und Uhrzeit)"), value=cur["base"]).classes("w-full")  # v4.15
-            with ui.row().classes("justify-end w-full"):  # v4.15
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v4.15
-                ui.button("OK (O)", on_click=lambda: dlg.submit((folder_in.value, base_in.value))).props("color=primary data-key=O").classes("mll-default")  # v4.15
-        choice = await dlg  # v4.15
-        web_dialogs.safe_delete(dlg)  # v4.15
-        if not choice:  # v4.15
-            return None  # v4.15
-        folder = str(choice[0] or "").strip()  # v4.15
-        base = re.sub(r'[\\/:*?"<>|]', "_", str(choice[1] or "").strip())  # v4.15
-        if not folder or not base:  # v4.15
-            ui.notify(tr("Ordner und Name dürfen nicht leer sein."), type="warning")  # v4.15
-            return None  # v4.15
-        return {"dir": folder, "base": base}  # v4.15
-
-    async def change_incr_target():  # v4.15
-        new = await ask_incr_target(incr_config())  # v4.15
-        if new:  # v4.15
-            incr_config_save(new)  # v4.15
-            ui.notify(tr("Sicherungsort gespeichert: {ordner}", ordner=new["dir"]), type="positive")  # v4.15
-
-    async def incremental_save():  # v4.15
-        """Tastenkombination (Programm Einstellungen) oder Menue Datei: das komplette Workbook als <Name>_<Jahr.Monat.Tag_Std.Min.Sek>.json sichern (bis 4.49: Nummer)"""  # v4.15  # v4.50
-        if state["busy"]:  # v4.15
-            ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v4.15
-            return  # v4.15
-        cfg = incr_config()  # v4.15
-        if not cfg.get("dir") or not cfg.get("base"):  # v4.15: erstes Speichern: nach Ort und Namen fragen
-            cfg = await ask_incr_target(cfg)  # v4.15
-            if not cfg:  # v4.15
-                return  # v4.15
-            incr_config_save(cfg)  # v4.15
-        folder, base = cfg["dir"], cfg["base"]  # v4.15
-        try:  # v4.15
-            os.makedirs(folder, exist_ok=True)  # v4.15
-        except OSError as ex:  # v4.15
-            ui.notify(tr("Der Ordner kann nicht angelegt werden: {fehler}", fehler=ex), type="negative")  # v4.15
-            return  # v4.15
-        path = os.path.join(folder, "%s_%s.json" % (base, time.strftime("%Y.%m.%d_%H.%M.%S")))  # v4.50: MobaLedLib_2026.11.20_20.05.03.json
-        _k = 1  # v4.50
-        while os.path.exists(path):  # v4.50: zweimal in derselben Sekunde: _2, _3 ...
-            _k += 1  # v4.50
-            path = os.path.join(folder, "%s_%s_%d.json" % (base, time.strftime("%Y.%m.%d_%H.%M.%S"), _k))  # v4.50
-        await run_command(lambda: (sync_all_sheets(), wb.Save(filename=path)), "Inkrementell speichern", live=False)()  # v4.15
-        if os.path.exists(path):  # v4.15
-            ui.notify(tr("Gesichert: {datei}", datei=os.path.basename(path)), type="positive")  # v4.15
-            logger.info("Inkrementell gespeichert: %s", path)  # v4.15
-        else:  # v4.15
-            ui.notify(tr("Das Speichern ist fehlgeschlagen. Siehe Protokoll."), type="negative")  # v4.15
-
-    def settings_table_prefix():  # v4.24: Namensanfang der Tabellen-Sicherungen im Datenordner
-        return userdata.flat(ctrl.tempworkbookFilname)  # v4.24
-
-    async def export_settings():  # v4.24
-        """Datei -> Einstellungen sichern: ZIP mit den Einstellungen des Anwenders zum Speichern anbieten (Issue 29)"""  # v4.24
-        from _web import web_settings_transfer as wst  # v4.24
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-full"):  # v4.24
-            ui.label(tr("Einstellungen sichern")).classes("text-h6")  # v4.24
-            ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Passwort, Zugriff aus dem Netz, USB-Anschluss und Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24
-            ui.label(tr("Die Tabellen sind nicht enthalten: Sie kommen mit Datei → ProgrammGenerator-Workbook speichern als und von Datei lesen auf den anderen PC.")).classes("text-caption")  # v4.24
-
-            def make():  # v4.24
-                try:  # v4.24
-                    try:  # v4.24
-                        sync_all_sheets()  # v4.24: Tabellen vor dem Sichern in den Datenordner schreiben
-                        if state.get("colorcheck") is not None:  # v4.24
-                            state["colorcheck"].save_config()  # v4.24
-                        ctrl.SaveConfigData()  # v4.24: Konfiguration in den Datenordner schreiben
-                    except Exception:  # noqa: BLE001  # v4.24
-                        logger.debug("Einstellungen vor dem Sichern nicht geschrieben", exc_info=True)  # v4.24
-                    data, files = wst.export_zip(userdata.data_dir(), VERSION, settings_table_prefix(), False)  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)
-                except Exception as ex:  # noqa: BLE001  # v4.24
-                    logger.exception("Einstellungen sichern")  # v4.24
-                    ui.notify(str(ex), type="negative")  # v4.24
-                    return  # v4.24
-                name = "webMobaLedLib_Einstellungen_%s.zip" % time.strftime("%Y-%m-%d_%H%M")  # v4.24
-                ui.download(data, name)  # v4.24
-                ui.notify(tr("Einstellungen gesichert: {anzahl} Dateien in {name}", anzahl=len(files), name=name), type="positive")  # v4.24
-                dlg.close()  # v4.24
-            with ui.row().classes("justify-end w-full"):  # v4.24
-                ui.button("Abbrechen (A)", on_click=dlg.close).props("flat data-key=A").classes("mll-cancel")  # v4.24
-                ui.button(tr("ZIP-Datei erstellen"), on_click=make).classes("mll-default")  # v4.24
-        dlg.open()  # v4.24
-
-    async def import_settings():  # v4.24
-        """Datei -> Einstellungen uebernehmen: ZIP waehlen, pruefen, fuer den naechsten Start bereitlegen und neu starten (Issue 29)"""  # v4.24
-        from _web import web_settings_transfer as wst  # v4.24
-        box = {"data": None, "info": None}  # v4.24
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[640px] max-w-full"):  # v4.24
-            ui.label(tr("Einstellungen übernehmen")).classes("text-h6")  # v4.24
-            info_label = ui.label("").classes("text-body2")  # v4.24
-            tables_cb = ui.checkbox(tr("Tabellen aus der ZIP-Datei ebenfalls übernehmen (ersetzt die Tabellen dieses PCs)"), value=False)  # v4.24
-            tables_cb.set_visibility(False)  # v4.24
-            hint = ui.label(tr("Die vorhandenen Einstellungen werden vorher gesichert. USB-Anschluss und Fensterlage dieses PCs bleiben. Das Programm wird danach neu gestartet.")).classes("text-caption")  # v4.24
-            hint.set_visibility(False)  # v4.24
-
-            async def on_up(e):  # v4.24
-                try:  # v4.24
-                    _name, data = await web_dialogs._read_upload(e)  # v4.24
-                    data = bytes(data) if isinstance(data, (bytes, bytearray)) else str(data).encode("utf-8")  # v4.24
-                    info = wst.inspect_zip(data, settings_table_prefix())  # v4.24
-                except ValueError as ex:  # v4.24
-                    ui.notify(str(ex), type="negative")  # v4.24
-                    return  # v4.24
-                box["data"], box["info"] = data, info  # v4.24
-                info_label.set_text(tr("Gesichert am {datum} auf {rechner} mit MobaLedLib Studio {version}, {anzahl} Dateien.",  # v4.24  # v5.09
-                                       datum=info.get("date", "?"), rechner=info.get("computer", "?"), version=info.get("version", "?"), anzahl=info.get("count", 0)))  # v4.24
-                tables_cb.set_visibility(bool(info.get("tables")))  # v4.24
-                hint.set_visibility(True)  # v4.24
-                go_btn.enable()  # v4.24
-            ui.upload(on_upload=on_up, auto_upload=True, max_files=1, label=tr("ZIP-Datei der Einstellungen hierher ziehen oder zum Auswählen klicken")).classes("w-full").props('accept=".zip"')  # v4.24
-
-            async def go():  # v4.24
-                if not box["data"]:  # v4.24
-                    return  # v4.24
-                try:  # v4.24
-                    count = await run.io_bound(wst.stage_import, box["data"], userdata.data_dir(), bool(tables_cb.value))  # v4.24
-                except Exception as ex:  # noqa: BLE001  # v4.24
-                    logger.exception("Einstellungen uebernehmen")  # v4.24
-                    ui.notify(str(ex), type="negative")  # v4.24
-                    return  # v4.24
-                dlg.close()  # v4.24
-                ui.notify(tr("Die Einstellungen sind bereit: {anzahl} Dateien. Das Programm wird neu gestartet.", anzahl=count), type="positive")  # v4.24
-                await restart_program()  # v4.24
-            with ui.row().classes("justify-end w-full"):  # v4.24
-                ui.button("Abbrechen (A)", on_click=dlg.close).props("flat data-key=A").classes("mll-cancel")  # v4.24
-                go_btn = ui.button(tr("Übernehmen und neu starten"), on_click=go).classes("mll-default")  # v4.24
-                go_btn.disable()  # v4.24
-        dlg.open()  # v4.24
-
-    async def open_backup():  # v4.15
-        """Datei -> Sicherungsdatei oeffnen: Liste der Sicherungen im Ordner (neueste zuerst), eine auswaehlen und als Workbook lesen"""  # v4.15
-        cur = {**incr_default_target(), **{k: v for k, v in incr_config().items() if v}}  # v4.15
-        columns = [{"name": "name", "label": tr("Datei"), "field": "name", "align": "left"},  # v4.15
-                   {"name": "time", "label": tr("Zeitpunkt"), "field": "time", "align": "left"},  # v4.15
-                   {"name": "size", "label": tr("Größe"), "field": "size", "align": "right"}]  # v4.15
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[760px] max-w-full"):  # v4.15
-            ui.label(tr("Sicherungsdatei öffnen")).classes("text-h6")  # v4.15
-            with ui.row().classes("w-full items-end no-wrap"):  # v4.15
-                folder_in = ui.input(tr("Ordner"), value=cur["dir"]).classes("grow")  # v4.15
-                ui.button(tr("Anzeigen"), on_click=lambda: refresh()).props("flat")  # v4.15
-            table = ui.table(columns=columns, rows=[], row_key="path", selection="single").classes("w-full").props("dense")  # v4.15
-            ui.label(tr("Das aktuelle Workbook wird durch die gewählte Sicherung ersetzt. Ungesicherte Änderungen gehen verloren.")).classes("text-caption")  # v4.15
-
-            def refresh():  # v4.15
-                rows = []  # v4.15
-                for _n, path, name in incr_files(str(folder_in.value or "").strip()):  # v4.15
-                    try:  # v4.15
-                        st = os.stat(path)  # v4.15
-                    except OSError:  # v4.15
-                        continue  # v4.15
-                    rows.append({"name": name, "path": path, "mtime": st.st_mtime,  # v4.15
-                                 "time": time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(st.st_mtime)), "size": "%d KB" % max(1, st.st_size // 1024)})  # v4.15
-                rows.sort(key=lambda r: r["mtime"], reverse=True)  # v4.15
-                table.rows = rows[:300]  # v4.15
-                table.selected.clear()  # v4.15
-                table.update()  # v4.15
-            table.on("rowDblclick", lambda e: dlg.submit(e.args[1]["path"]) if len(e.args) > 1 else None)  # v4.15
-            folder_in.on("keydown.enter", lambda: refresh())  # v4.15
-            with ui.row().classes("justify-end w-full"):  # v4.15
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v4.15
-                ui.button("Öffnen (Ö)", on_click=lambda: dlg.submit(table.selected[0]["path"] if table.selected else None)).props("color=primary data-key=Ö").classes("mll-default")  # v4.15
-        refresh()  # v4.15
-        choice = await dlg  # v4.15
-        web_dialogs.safe_delete(dlg)  # v4.15
-        if not choice:  # v4.15
-            return  # v4.15
-        logger.info("Sicherungsdatei oeffnen: %s", choice)  # v4.15
-        await run_command(lambda: wb.Load(filename=choice), "Sicherungsdatei öffnen", live=False)()  # v4.15
-        _AUTOSAVE["sig_saved"] = None  # v4.15
-        _AUTOSAVE["sig_clean"] = False  # v6.22: die Sicherungsdatei weicht von der Hauptdatei ab: beim Beenden fragen
-        try:  # v4.15: der gewaehlte Ordner wird der Sicherungsordner
-            cfg = incr_config()  # v4.15
-            cfg.setdefault("base", incr_default_target()["base"])  # v4.15
-            cfg["dir"] = os.path.dirname(choice)  # v4.15
-            incr_config_save(cfg)  # v4.15
-        except Exception:                                  # noqa: BLE001  # v4.15
-            logger.debug("Sicherungsordner nicht gemerkt", exc_info=True)  # v4.15
+    ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
     import proggen.M06_Write_MLLConfig as M06cfg
     _connect_command = run_command(lambda: ctrl.connect(), "Verbinden")
@@ -6492,7 +5885,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
 
     from _web import web_arbeitsbereich  # v6.24
-    web_arbeitsbereich.install(settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24
+    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24  # v6.68
 
     def toggle_zugziel():  # v6.47
         from _web import web_tabs  # v6.47
@@ -6502,16 +5895,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     MENU = {
         "Datei": [
-            ("Speichern (Strg+S)", permanent_save),  # v4.38 (Issue 49)
-            ("Jetzt zwischenspeichern", autosave_manual),
+            ("Speichern (Strg+S)", main_page.saving.permanent_save),  # v4.38 (Issue 49)  # v6.68
+            ("Jetzt zwischenspeichern", main_page.saving.autosave_manual),  # v6.68
             None,
             ("Arbeitsbereich", web_arbeitsbereich.menu_entries()),  # v6.24: Untermenue
             None,  # v6.24
             ("ProgrammGenerator-Workbook von Datei lesen", run_command(lambda: wb.Load(), "Workbook lesen", live=False)),
             ("ProgrammGenerator-Workbook speichern als", run_command(lambda: (sync_all_sheets(), wb.Save()), "Workbook speichern")),
-            ("Inkrementell speichern", incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)
-            ("Sicherungsdatei öffnen …", open_backup),  # v4.15
-            ("Sicherungsort ändern …", change_incr_target),  # v4.15
+            ("Inkrementell speichern", main_page.saving.incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)  # v6.68
+            ("Sicherungsdatei öffnen …", main_page.saving.open_backup),  # v4.15  # v6.68
+            ("Sicherungsort ändern …", main_page.saving.change_incr_target),  # v4.15  # v6.68
             None,
             ("ProgrammGenerator: PGF-Datei lesen", run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),
             ("ProgrammGenerator: PGF-Datei speichern", run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),
@@ -6520,7 +5913,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("ProgrammGenerator: Anlagenansicht speichern ...", layout_export),  # v2.40
             ("Tabelle drucken …", open_print_dialog),  # v4.62
             None,
-            ("Beenden ...", quit_program),
+            ("Beenden ...", main_page.quit.quit_program),  # v6.68
         ],
         "Tabelle": [
             ("Tabelle färben …", open_progcfg, "progcfg"),  # v4.51: die Regelseite (vorher Reiter Tabelle Faerben)
@@ -6536,8 +5929,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Spezial", lambda: open_settings_group("Spezialeinstellungen")),  # v4.51
             ("Erweiterungen …", open_extensions),  # v4.51: Schritt 2 verschiebt die Erweiterungen hierher, bis dahin das Optionenfenster auf dem Reiter Erweiterungen
             None,  # v4.51
-            ("Einstellungen sichern …", export_settings),  # v4.24  # v4.51 (aus dem Menue Datei)
-            ("Einstellungen übernehmen …", import_settings),  # v4.24  # v4.51 (aus dem Menue Datei)
+            ("Einstellungen sichern …", main_page.saving.export_settings),  # v4.24  # v4.51 (aus dem Menue Datei)  # v6.68
+            ("Einstellungen übernehmen …", main_page.saving.import_settings),  # v4.24  # v4.51 (aus dem Menue Datei)  # v6.68
         ],
         "Werkzeuge": [  # v5.49 (Issue 75, Juergen): Datenuebertragung, Firmware und Wartung stehen nicht mehr in den Einstellungen und Hardware Optionen; im Anfaenger Modus ausgeblendet
             ("Zugzielanzeiger anzeigen", toggle_zugziel, "zugziel_toggle"),  # v6.47
@@ -6557,8 +5950,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ],
     }
     if SHUTDOWN_ALLOWED:
-        MENU["Datei"] += [None, ("Raspberry Pi herunterfahren ...", lambda: power_action(False)),
-                          ("Raspberry Pi neu starten ...", lambda: power_action(True))]
+        MENU["Datei"] += [None, ("Raspberry Pi herunterfahren ...", lambda: main_page.quit.power_action(False)),  # v6.68
+                          ("Raspberry Pi neu starten ...", lambda: main_page.quit.power_action(True))]  # v6.68
     from _web import web_toolbar  # v6.33: NO_FOCUS_JS fuer die Menueknoepfe (Issue 187)
     with menu_slot:
         for title, items in MENU.items():
@@ -6591,40 +5984,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         autosave_label.move(menu_slot)
     apply_optional_tabs()                              # Menueeintraege Tabelle faerben und Simulator im Anfaenger Modus ausblenden  # v4.51
 
-    async def on_drop(e):
-        """Eine MLL_PGF-Datei wurde auf die Tabelle gezogen: nach Rueckfrage wie "PGF-Datei lesen" laden"""
-        a = e.args if isinstance(e.args, dict) else {}
-        name = str(a.get("name", "?"))
-        if a.get("error") == "type":
-            ui.notify(tr("'{name}' ist keine MLL_PGF-Datei (*.MLL_pgf).", name=name), type="warning")  # v2.16
-            return
-        if a.get("error"):
-            ui.notify(tr("Die Datei '{name}' konnte nicht übertragen werden: {meldung}", name=name, meldung=a.get('msg', '')), type="negative")  # v2.16
-            return
-        path = _DROPPED.pop(a.get("token"), None)
-        if not path or not os.path.exists(path):
-            ui.notify("Die Datei wurde nicht gefunden. Bitte noch einmal ziehen.", type="warning")
-            return
-        folder = os.path.dirname(path)
-        try:
-            if state["busy"]:
-                ui.notify("Es läuft noch ein Vorgang - bitte warten.", type="warning")
-                return
-            extra = tr('\n\nEs wurde nur die erste von {anzahl} Dateien übernommen.', anzahl=a['count']) if int(a.get("count") or 1) > 1 else ""  # v2.20
-            with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
-                ui.label("PGF-Datei laden").classes("text-h6")
-                ui.label(tr("Die Datei '{name}' laden?{extra}", name=name, extra=extra)).style("white-space: pre-line")  # v2.16
-                with ui.row().classes("justify-end w-full"):
-                    ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(False)).props("flat data-key=A").classes("mll-cancel")
-                    ui.button("Laden (J)", on_click=lambda: dlg.submit(True)).props("color=primary data-key=J").classes("mll-default")
-            answer = await dlg
-            web_dialogs.safe_delete(dlg)
-            if answer:
-                await run_command(lambda: M18.Read_PGF(path), f"PGF laden: {name}", live=False)()
-        finally:
-            shutil.rmtree(folder, ignore_errors=True)
-
-    ui.on("mll_drop", on_drop)
+    ui.on("mll_drop", main_page.saving.on_drop)  # v6.68
 
     toolbar_icons = []                                 # Symbole der Funktionsknoepfe (Groesse aus PGIconSize)
     toolbar_labels = []                                # Beschriftungen der Funktionsknoepfe (Schriftgroesse folgt der Groesse der Symbole)  # v2.68
@@ -7115,10 +6475,21 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     mark("Farbtest")
 
-    ui.timer(5.0, autosave_tick)
+    # Elemente und Funktionen von build_page(), die die Bereiche in _web/main/ benutzen  # v6.68
+    main_page.autosave_label = autosave_label  # v6.68
+    main_page.connection_after_restore = connection_after_restore  # v6.68
+    main_page.op_undo_redo = op_undo_redo  # v6.68
+    main_page.restart_program = restart_program  # v6.68
+    main_page.run_command = run_command  # v6.68
+    main_page.sync_all_sheets = sync_all_sheets  # v6.68
+    main_page.tabs = tabs  # v6.68
+    main_page.transfer_setup = transfer_setup  # v6.68
+    main_page.zugziel_state = zugziel_state  # v6.68
+
+    ui.timer(5.0, main_page.saving.autosave_tick)  # v6.68
     if not _RECOVERY["checked"]:
         _RECOVERY["checked"] = True
-        ui.timer(0.8, offer_recovery, once=True)
+        ui.timer(0.8, main_page.saving.offer_recovery, once=True)  # v6.68
 
     async def run_startup_tasks():  # v1.79
         """Fragen und Meldungen vom Start des Programms (es war noch kein Browser da) jetzt zeigen und die zurueckgestellte Pruefung der ARDUINO Bibliotheken ausfuehren"""  # v1.79
