@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.01 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.69: jeder Bereich wird geprueft, Tabelle fuer die Suche schon beim Aufbau, Suche und Druckseite. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): MainPage und die Bereiche der Hauptseite (_web/main/)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_main_page.py
@@ -14,6 +15,8 @@
 Prueft die aus build_page() herausgeloesten Bereiche der Hauptseite:
   * jedes self.page.<Name> in _web/main/ gibt es in MainPage, jedes self.page.<Bereich>.<Funktion> in der Klasse des Bereichs
   * kein Bereich braucht webmobaledlib.py
+  * die Tabelle ist eingetragen, bevor build_page() das erste Blatt zeigt (sonst fehlen die Markierungen der Suche)
+  * Suche und Druckseite mit nachgebildeter Hauptseite
   * das Programm (eigener Prozess, ohne LichtMaschine) wird zweimal geoeffnet: jedes Browserfenster bekommt eigene Objekte, alle Elemente und Funktionen sind eingetragen
 Nicht geprueft: Bedienung im Browser."""
 import ast
@@ -27,12 +30,14 @@ import threading
 import time
 import unittest
 import urllib.request
+from unittest import mock  # v1.01
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
+AREAS = ("saving", "quit", "update", "printing", "search")  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
-SHARED = ("ctrl", "wb", "version")                       # fuer das ganze Programm gemeinsam, alles andere je Browserfenster
+SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop")   # v1.01: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
 
 
 def serve(port):
@@ -60,7 +65,7 @@ def serve(port):
             result = {"count": len(pages),
                       "missing": sorted({k for p in pages for k, v in vars(p).items() if v is None}),
                       "same": sorted(k for k in vars(pages[0]) if vars(pages[0])[k] is vars(pages[1])[k]),
-                      "linked": all(p.saving.page is p and p.quit.page is p for p in pages)}
+                      "linked": all(getattr(p, name).page is p for p in pages for name in AREAS)}  # v1.01
         except Exception as ex:  # noqa: BLE001
             result["error"] = repr(ex)
         print(MARK + json.dumps(result), flush=True)
@@ -99,11 +104,58 @@ class SourceTests(unittest.TestCase):
                 elif text[0] == "self" and len(text) == 2 and name not in ("__init__.py", "main_page.py"):
                     self.assertIn(text[1], self.members(name), name)
 
+    def test_every_area_is_listed(self):  # v1.01
+        self.assertEqual(sorted(n + ".py" for n in AREAS), sorted(set(self.trees) - {"__init__.py", "main_page.py"}))
+
+    def test_grid_is_known_before_the_first_sheet(self):  # v1.01
+        """show() markiert schon beim Aufbau die Treffer der Suche; ein Fehler dort wuerde nur im Protokoll stehen"""
+        with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(text.count("    main_page.grid = grid "), 1)
+        self.assertLess(text.index("    main_page.grid = grid "), text.index('    find_hooks["marks"] = '))
+
     def test_no_part_needs_the_main_file(self):
         for name, tree in self.trees.items():
             for node in ast.walk(tree):
                 modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
                 self.assertNotIn("webmobaledlib", modules, name)
+
+
+class AreaTests(unittest.TestCase):  # v1.01
+    """Suche und Drucken mit einer nachgebildeten Hauptseite"""
+    def setUp(self):
+        self.page = mock.MagicMock()
+
+    def test_search_steps_and_ends(self):
+        from _web.main import search
+        with mock.patch.object(search, "ui") as ui:
+            area = search.Search(self.page)
+            sheet = mock.Mock(Name="DCC")
+            sheet.Name = "DCC"
+            self.page.state = {"ws": sheet, "sheets": {"DCC": sheet}}
+            self.page.find_input.value = "RGB"
+            area.find_state["matches"] = [("DCC", 2, 11), ("DCC", 5, 6)]
+            area.find_step(1)
+            area.find_step(1)
+            self.assertEqual(area.find_state["idx"], 1)
+            self.page.focus_cell.assert_called_with(sheet.tksheet, 5, 6)
+            self.page.find_count.set_text.assert_called_with("2 / 2")
+            ui.run_javascript.assert_called_with('window.mllFind = {"2:c11": 1, "5:c6": 2};')
+            area.find_step(0)
+            self.assertEqual(area.find_state, {"matches": [], "idx": None})
+            ui.run_javascript.assert_called_with("window.mllFind = {};")
+
+    def test_print_page(self):
+        from _web.main import printing
+        area = printing.Printing(self.page)
+        area.print_grid = lambda ws: ([(1, "Aktiv", True), (6, "<Typ>", True)], [{"_r": 3, "c1": "x", "c6": "a&b"}, {"_r": 4, "c1": "", "c6": "zwei"}])
+        self.page.enable_column.return_value = 1
+        sheet = mock.Mock()
+        sheet.Name = "DCC"
+        html = area.print_html(sheet, [6], False, True, {4})
+        self.assertIn("&lt;Typ&gt;", html)
+        self.assertIn("a&amp;b", html)
+        self.assertNotIn("zwei", html)
 
 
 class TwoWindowsTest(unittest.TestCase):

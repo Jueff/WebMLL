@@ -1,5 +1,5 @@
-Datei-Version: 1.270 (2026-12-25) - HOC_intern.md
-Stand: Version 6.68
+Datei-Version: 1.271 (2026-12-25) - HOC_intern.md
+Stand: Version 6.69
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,28 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.69 (2026-12-25): Update, Drucken und Suche aus build_page() herausgelöst (Issue 234, Paket 2)
+
+**Anlass.** Zweites der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 1 (6.68) hat Harold unter Windows getestet. Paket 3 bis 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Drei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 14 Funktionen sind verschoben, nicht verbessert.
+- `main_page.grid` wird gleich nach dem Anlegen der Tabelle eingetragen, nicht erst am Ende: Schon beim Aufbau der Seite werden die Treffer der Suche markiert, und ein Fehler dort stünde nur im Protokoll.
+- `PRINT_JOBS` steht in `printing.py`. Die Seite `/mll-print` bleibt in `webmobaledlib.py`.
+- `webmobaledlib.py` hat noch 6.300 statt 6.894 Zeilen.
+
+**Prüfung.** Die verschobenen Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.68. Vergleich mit 6.68 im Browser, Ergebnis gleich: Suche (Weiter, Zurück, Wort, Alle, Blattwechsel, Esc), Druckfenster und Druckansicht, Logfile anzeigen und herunterladen, Update suchen, Testversion auswählen, Update aus einer ZIP-Datei mit Neustart (6.68 auf eine Probeversion). Nicht geprüft: Windows, Raspberry Pi (Neustart über systemd).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/update.py` | 1.00 | neu: Klasse `Update` (Update, Testversion, Neustart, Logfile anzeigen) |
+| `_web/main/printing.py` | 1.00 | neu: Klasse `Printing` (Tabelle drucken) und `PRINT_JOBS` für die Seite `/mll-print` |
+| `_web/main/search.py` | 1.00 | neu: Klasse `Search` (Suchfeld, Strg+F) |
+| `_web/main/main_page.py` | 1.01 | drei neue Bereiche, dazu `here`, `log_info` und die Elemente der Suche |
+| `_web/main/saving.py` | 1.01 | Neustart über `self.page.update.restart_program()` |
+| `webmobaledlib.py` | 6.69 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.01 | alle Bereiche, Suche und Druckseite |
 
 ## 6.68 (2026-12-25): Speichern und Beenden aus build_page() herausgelöst (Issue 234, Paket 1)
 

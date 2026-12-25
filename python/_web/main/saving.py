@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - saving.py
+# Datei-Version: 1.01 (2026-12-25) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.69 (Issue 234): Neustart ueber den Bereich Update (self.page.update.restart_program)
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Speichern: Strg+S, Zwischenspeichern und Wiederherstellen, inkrementelles Speichern, Sicherungsdatei oeffnen,
@@ -32,6 +33,9 @@ except Exception:                                      # noqa: BLE001  ohne die 
 
 logger = logging.getLogger("webmobaledlib")
 
+# Zwischenspeichern der Tabellen. Eigene Datei neben der normalen Sicherung (<temp>_<Name>.json), damit
+# "Beenden ohne Speichern" den alten Stand behaelt. Nach einem Absturz wird beim Start angeboten, diesen Stand
+# wiederherzustellen. Die Sicherung wird beim normalen Beenden geloescht.
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
 _AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False,
              "sig_clean": None}  # v6.22: sig_clean = Signatur des geladenen bzw. zuletzt dauerhaft gespeicherten Stands (None: noch nicht festgehalten, False: nach dem Wiederherstellen nie unveraendert, bis gespeichert wird)
@@ -435,7 +439,7 @@ class Saving:
                     return  # v4.24
                 dlg.close()  # v4.24
                 ui.notify(tr("Die Einstellungen sind bereit: {anzahl} Dateien. Das Programm wird neu gestartet.", anzahl=count), type="positive")  # v4.24
-                await self.page.restart_program()  # v4.24
+                await self.page.update.restart_program()  # v4.24  # v1.01
             with ui.row().classes("justify-end w-full"):  # v4.24
                 ui.button("Abbrechen (A)", on_click=dlg.close).props("flat data-key=A").classes("mll-cancel")  # v4.24
                 go_btn = ui.button(tr("Übernehmen und neu starten"), on_click=go).classes("mll-default")  # v4.24
