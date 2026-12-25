@@ -19,6 +19,8 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Prüfung.** Im Container je Farbe 110 ms (6.61 und 6.74) auf unter 1 ms, im Browser mit nachgebildeter Verbindung zweiter Wechsel zum Farb Test 0,3 s auf 0,12 s, zurück 0,34 s auf 0,07 s. Nicht geprüft: Hardware.
 
+**Offen.** Harold meldet 6.69 als schnell. Der Sendeweg ist in 6.69 und 6.74 gleich, im Container sind Ruhelast und Farbtest beider Versionen gleich. In Harolds Protokoll wechselt dieselbe Suche in einem Lauf (6.75) zwischen etwa 0,13 s und 0,65 s je Farbe, Grund unbekannt.
+
 | Datei | Version | Änderung |
 |---|---|---|
 | `proggen/M30_Tools.py` | 1.05 | `Get_Platform_String` merkt sich fehlende Parameter |
