@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.08 (2026-12-25), gilt für Version 6.68*
+*Datei-Version: 1.09 (2026-12-25), gilt für Version 6.68*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -18,7 +18,7 @@ Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programm
 ## Lieferung nach jeder Änderung
 Skripte im Ordner `tools/` (Projektordner, neben `python/`):
 - `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_6.31.txt` (Basis des kumulativen ZIPs, Option `--basis`) sowie `tools/geaendert_seit_4.93.txt` (für `release_bauen.py`).
-- `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). Kopfzeile der Skripte lesen.
+- `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). War das vorige Paket ein Test-Release: `--offiziell <Version des letzten offiziellen Releases>` angeben. Die Release-Hinweise enthalten nur die Änderungen seit dem letzten offiziellen Release (Harold, 2026-12-25). Kopfzeile der Skripte lesen.
 
 Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei ZIPs, in der Struktur der `webmobaledlib.zip`:
 1. `Aenderungen_seit_Stand_6.31_Stand_<neu>.zip` (kumulativ, alle Änderungen seit 6.31; bis 6.31 hieß es `…seit_Stand_4.93…`, Harold 2026-12-15)
@@ -35,7 +35,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 ## Wünsche und Releases
 - Gesammelte Wünsche erst bauen, wenn Harold **„umsetzen“** schreibt (vorher nach Aufwand sortiert antworten). Blockierende Fehler von Testern gern sofort einzeln.
 - Einen vollständigen **Release** (ZIP, PDFs, Versionsliste) nur, wenn Harold **„Release“** oder „Release-Stand“ schreibt.
-- **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (Abschnitt „Neu seit …“ vor dem vorigen), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
+- **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (nur Änderungen seit dem letzten offiziellen Release), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
 - Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 485), Datei-Versionen anheben.
 
 ## Technik, die man kennen sollte
