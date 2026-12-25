@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-12-24) - web_colorcheck.py
+# Datei-Version: 1.17 (2026-12-25) - web_colorcheck.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_colorcheck.py
 # Path:           _web/web_colorcheck.py
-# Version:        1.16
-# Last Update:    2026-12-24
+# Version:        1.17
+# Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-25  Version 6.77: Farbrad wird als Bild ueber eine eigene Adresse geladen (WHEEL_ROUTE) statt mit jeder Mausbewegung neu mitgeschickt, Mausbewegungen hoechstens alle 60 ms (wheel_image): der Farb Test staute sich auf langsamen Rechnern. Zeilen mit '# v1.17'
 #   1.16  2026-12-24  Version 6.66 (Issue 241, Schritt D): Farbumrechnungen stehen nur noch hier, tkcolorpicker entfällt (gleiche Ergebnisse)
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -32,7 +33,6 @@ Umrechnungen stehen in diesem Modul (gleiche Ergebnisse wie die fruehere Tk-Vers
 """
 from __future__ import annotations
 
-import base64
 import colorsys
 import logging
 import math
@@ -122,7 +122,7 @@ def _png(width, height, rows):
 _wheel_cache: dict = {}
 
 
-def wheel_png_uri(size: int, cr: int, cg: int, cb: int) -> str:
+def wheel_png(size: int, cr: int, cg: int, cb: int) -> bytes:  # v1.17
     """Farbrad (wie ColorWheel._fill): Farbton aus dem Winkel, Saettigung aus dem Abstand, Helligkeit 100;
     die Farben werden mit COLORCOR_MAX / Korrekturwert der LED skaliert; ausserhalb des Kreises weiss."""
     key = (size, cr, cg, cb)
@@ -146,9 +146,40 @@ def wheel_png_uri(size: int, cr: int, cg: int, cb: int) -> str:
             else:
                 row += b"\xff\xff\xff"
         rows.append(row)
-    uri = "data:image/png;base64," + base64.b64encode(_png(size, size, rows)).decode("ascii")
-    _wheel_cache[key] = uri
-    return uri
+    _wheel_cache[key] = _png(size, size, rows)  # v1.17
+    return _wheel_cache[key]  # v1.17
+
+
+WHEEL_ROUTE = "/mll-farbrad"  # v1.17
+_wheel_route_done = {"on": False}  # v1.17
+
+
+def wheel_url(size: int, cr: int, cg: int, cb: int) -> str:  # v1.17
+    """Adresse des Farbrads. NiceGUI sendet bei jeder Aenderung des Kreuzes alle Eigenschaften des Bildes; als data:-Adresse waren das rund 60 kB je Mausbewegung."""
+    if not _wheel_route_done["on"]:
+        _wheel_route_done["on"] = True
+        from fastapi import Response
+        from nicegui import app
+
+        @app.get(WHEEL_ROUTE + "/{size}_{r}_{g}_{b}.png")
+        def _wheel_image(size: int, r: int, g: int, b: int):                   # ohne async: rechnet neben der Ereignisschleife
+            if size != ColorCheckModel.WHEEL or not all(1 <= c <= 255 for c in (r, g, b)):
+                return Response(status_code=404)
+            return Response(wheel_png(size, r, g, b), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+    return f"{WHEEL_ROUTE}/{size}_{cr}_{cg}_{cb}.png"
+
+
+WHEEL_THROTTLE = 0.06  # v1.17: hoechstens so oft (Sekunden) meldet der Browser die Maus; die letzte Position kommt immer an
+
+
+def wheel_image(ui, model, on_pick):  # v1.17
+    """Farbrad mit Kreuz anlegen. on_pick(x, y): Klick oder Ziehen mit gedrueckter linker Taste, in Pixeln des Bildes.
+    Der Browser filtert Bewegungen ohne Taste heraus und fasst schnelle Bewegungen zusammen, sonst stauen sie sich auf langsamen Rechnern."""
+    image = ui.interactive_image(wheel_url(model.WHEEL, model.cor_red, model.cor_green, model.cor_blue), events=["mousedown", "mousemove"], cross=False)
+    image.style("width: 100%; height: auto; border: 1px solid #aaa; cursor: crosshair")
+    image.on("mouse", lambda e: on_pick(float(e.args["x"]), float(e.args["y"])), throttle=WHEEL_THROTTLE,
+             js_handler="(e) => { if (e.mouse_event_type === 'mousedown' || (e.buttons & 1)) emit({x: e.image_x, y: e.image_y}); }")
+    return image
 
 
 # --------------------------------------------------------------------------- Logik
@@ -552,10 +583,9 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
         model.on_bar(intval(refs["bar"].value))
         sync()
 
-    def on_wheel_mouse(e):
-        if e.type == "mousedown" or (e.type == "mousemove" and (getattr(e, "buttons", 0) or 0) & 1):
-            model.on_wheel(e.image_x, e.image_y)
-            sync()
+    def on_wheel_pick(x, y):  # v1.17
+        model.on_wheel(x, y)  # v1.17
+        sync()
 
     def on_led(_=None):
         if guard["on"]:
@@ -607,7 +637,7 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
         cor = [max(int(c * factor), 1) for c in cor]
         if cor != [model.cor_red, model.cor_green, model.cor_blue]:
             model.cor_red, model.cor_green, model.cor_blue = cor
-            refs["wheel"].set_source(wheel_png_uri(model.WHEEL, *cor))
+            refs["wheel"].set_source(wheel_url(model.WHEEL, *cor))  # v1.17
             pal_snapshot["v"] = None
             sync()
 
@@ -689,9 +719,7 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
                         refs["bar"] = ui.slider(min=0, max=100, step=1, value=model.wheel_v, on_change=on_bar).props(
                             "thumb-color=red track-color=transparent selection-color=transparent dense").style(
                             "position: absolute; left: 0; right: 0; top: 0; height: 18px")
-                    refs["wheel"] = ui.interactive_image(wheel_png_uri(model.WHEEL, model.cor_red, model.cor_green, model.cor_blue),
-                                                         on_mouse=on_wheel_mouse, events=["mousedown", "mousemove"], cross=False,
-                                                         ).style("width: 100%; height: auto; border: 1px solid #aaa; cursor: crosshair")
+                    refs["wheel"] = wheel_image(ui, model, on_wheel_pick)  # v1.17
                 with ui.column().classes("gap-3 cc-right"):                           # alles rechts neben dem Farbrad
                     with ui.row().classes("items-start gap-3"):                       # HSV und RGB nebeneinander
                         with ui.card().classes("p-2 gap-1").props("flat bordered"):
@@ -850,9 +878,8 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
     def number(width="w-24", **kw):  # v1.08
         return ui.number(**kw).props("dense outlined debounce=350").classes(width)  # v1.08
 
-    def on_mouse(e):  # v1.08
-        if e.type == "mousedown" or (e.type == "mousemove" and (getattr(e, "buttons", 0) or 0) & 1):  # v1.08
-            changed(model.on_wheel, e.image_x, e.image_y)  # v1.08
+    def on_wheel_pick(x, y):  # v1.17
+        changed(model.on_wheel, x, y)  # v1.17
 
     with ui.dialog().props("persistent") as dlg, ui.card().classes("max-w-full gap-2").style("width: 760px; max-height: 96vh; overflow-y: auto"):  # v1.08
         ui.label(title).classes("text-h6")  # v1.08
@@ -867,8 +894,7 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
                 with ui.element("div").style("position: relative; width: 100%; height: 18px; border: 1px solid #666; background: linear-gradient(to right, #000, #fff)"):  # v1.08
                     refs["bar"] = ui.slider(min=0, max=100, step=1, value=model.wheel_v, on_change=lambda e: changed(lambda: model.on_bar(intval(e.value)))).props(  # v1.08
                         "thumb-color=red track-color=transparent selection-color=transparent dense").style("position: absolute; left: 0; right: 0; top: 0; height: 18px")  # v1.08
-                refs["wheel"] = ui.interactive_image(wheel_png_uri(model.WHEEL, model.cor_red, model.cor_green, model.cor_blue), on_mouse=on_mouse,  # v1.08
-                                                     events=["mousedown", "mousemove"], cross=False).style("width: 100%; height: auto; border: 1px solid #aaa; cursor: crosshair")  # v1.08
+                refs["wheel"] = wheel_image(ui, model, on_wheel_pick)  # v1.17
             with ui.column().classes("gap-2 grow"):  # v1.08
                 for label, k in (("Rot", "r"), ("Grün", "g"), ("Blau", "b")):  # v1.08
                     with ui.row().classes("items-center gap-2 no-wrap"):  # v1.08

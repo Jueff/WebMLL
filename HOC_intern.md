@@ -1,5 +1,5 @@
-Datei-Version: 1.278 (2026-12-25) - HOC_intern.md
-Stand: Version 6.76
+Datei-Version: 1.279 (2026-12-25) - HOC_intern.md
+Stand: Version 6.77
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,22 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.77 (2026-12-25): Farbkreis im Farb Test staut sich nicht mehr
+
+**Anlass.** Harold, 2026-12-25, erster Test nach 6.76: Der Farb Test wird nach etwa zwei Minuten langsam und reagiert dann nicht mehr. Später mit 6.76 nicht mehr nachstellbar; das Protokoll von 6.76 zeigt keine Blockaden der Ereignisschleife und gleich bleibende Sendezeiten.
+
+**Ursache (im Container nachgestellt).** Das Farbrad war als `data:`-Adresse eingebettet. NiceGUI sendet bei jeder Änderung alle Eigenschaften eines Elements, also rund 60 kB je Mausbewegung, und die Mausbewegungen waren nicht begrenzt. Ein langsamer Browser kommt nicht nach und arbeitet die Meldungen erst später ab. Besteht seit Einführung der Seite.
+
+**Umsetzung.** Das Farbrad kommt über die Adresse `/mll-farbrad/…png` (`wheel_url`) und wird vom Browser zwischengespeichert. Der Browser meldet nur Klicks und Bewegungen mit gedrückter linker Taste, höchstens alle 60 ms, die letzte Position immer (`wheel_image`, auch für den Mini-Farbtest). Das Farbrad wird nicht mehr beim Aufbau der Seite berechnet.
+
+**Prüfung.** Dauertest im Browser mit allen Reitern, 5-fach gebremster Browser, je Runde 4 s Ziehen: Nachlauf 3,5 bis 8,2 s mit 6.76, höchstens 0,17 s mit 6.77; übertragen 38 MB gegen 0,5 MB je Runde (ungebremst). Mini-Farbtest: Klick im Farbrad und OK. Nicht geprüft: Hardware, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_colorcheck.py` | 1.17 | Farbrad über eigene Adresse, Mausbewegungen gedrosselt |
+| `webmobaledlib.py` | 6.77 | VERSION und REQUIRED_FILES |
+| `test_farbrad.py` | 1.00 | neu: Adresse des Farbrads, Drosselung |
 
 ## 6.76 (2026-12-25): Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt
 

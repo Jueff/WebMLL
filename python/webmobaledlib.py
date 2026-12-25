@@ -1,17 +1,12 @@
-# Datei-Version: 6.76 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.77 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.76
+# Version:        6.77
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.47  2026-12-20  Pull Requests 246, 248-250 von Jueff und 247 von moosbewohner: Simulator-Pruefung bei Testtasten ohne Build-Check (M39_Simulator 1.17);
-#                     Protokoll Steuerleitungen ohne ESP32-Hinweis (serial_transport 1.04); Bild fuer Sound/Servo in der Geraeteauswahl (Lichtmaschinen_prop.json 1.17);
-#                     optionaler Reiter Zugzielanzeiger (web_zugziel, headless_zugziel*, Firmware unter zugzielanzeiger/, Einstellung ShowZugzielanzeiger, Menue Werkzeuge),
-#                     Geraetekennung vor ESP32-Upload (headless_firmware_identity 1.00, M08_ARDUINO 1.57, headless_esp32_ota 1.22); Doppelklick und Leertaste nur in der
-#                     Tabelle des Programm Generators (Klasse mll-proggen-grid). VERSION und REQUIRED_FILES. Zeilen mit '# v6.47'
 #   6.48  2026-12-20  Neue Symbole der Knoepfe Setup uebertragen und Setup simulieren im Programm Generator (images_btn: Btn_Send_to_ARDUINO.png, Btn_Simulate.png;
 #                     Harold, gleiche Groesse 214 x 164, keine Codeaenderung). VERSION. Zeilen mit '# v6.48'
 #   6.49  2026-12-20  Issue 254: neue Versionen der Extensions P_Schedule 0.34 (P_ScheduleMLX) und P_ScheduleDuo 0.27 (P_ScheduleDuoMLX) unter libraries/
@@ -57,6 +52,7 @@
 #   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
 #   6.75  2026-12-25  Version 6.75 (Issue 234, Paket 7): Bereiche Reiter, Einstellungen, Menue und Startablauf aus build_page() in _web/main/ (tab_pages.py, settings.py, menu.py, startup.py). Zeilen mit '# v6.75'
 #   6.76  2026-12-25  Version 6.76: Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt (proggen/M30_Tools 1.05). Zeilen mit '# v6.76'
+#   6.77  2026-12-25  Version 6.77: Farbkreis im Farb Test staut sich auf langsamen Rechnern nicht mehr (_web/web_colorcheck 1.17). Zeilen mit '# v6.77'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -419,6 +415,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/main/table.py": "1.00", "_web/main/columns.py": "1.00", "_web/main/selection.py": "1.00", "_web/main/commands.py": "1.01", "_web/main/toolbar.py": "1.00",  # v6.74 (Issue 234)
     "_web/main/tab_pages.py": "1.00", "_web/main/settings.py": "1.00", "_web/main/menu.py": "1.00", "_web/main/startup.py": "1.00",  # v6.75 (Issue 234)
     "proggen/M30_Tools.py": "1.05",  # v6.76
+    "_web/web_colorcheck.py": "1.17",  # v6.77
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -958,7 +955,7 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.76 (2026-12-25)"  # v6.76
+VERSION = "6.77 (2026-12-25)"  # v6.77
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
