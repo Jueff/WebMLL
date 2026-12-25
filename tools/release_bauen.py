@@ -1,19 +1,23 @@
-# Datei-Version: 1.01 (2026-12-14) - release_bauen.py
-# gilt für Version 6.29
+# Datei-Version: 1.02 (2026-12-25) - release_bauen.py
+# gilt für Version 6.67
 # History of Change
 #   1.00  2026-12-03  Neu
 #   1.01  2026-12-14  Entfernte Dateien (tools/entfernt_seit_4.93.txt) nicht mehr aus dem vorigen Paket übernehmen (PR 165, Issue 163)
+#   1.02  2026-12-25  RELEASE_Hinweise nur noch ab dem letzten offiziellen Release (Harold): neue Option --offiziell, ältere
+#                     Abschnitte entfallen (Verlauf: HOC_Anwender.md)
 """Baut Release_Stand_<neu>.zip (das Lieferpaket, nicht das GitHub-Release; das baut zip_erstellen.bat).
 
 Aufruf (im Projektordner, neben python/ und wiki/):
     python tools/release_bauen.py --neu 6.06 --vorige 6.05 --vorpaket Release_Stand_6.05.zip \
-        --notizen neu_606.md --forum forum_606.txt [--datum 2026-12-10] [--ausgabe ausgabe]
+        --notizen neu_606.md --forum forum_606.txt [--offiziell 6.05] [--datum 2026-12-10] [--ausgabe ausgabe]
 
 Voraussetzungen:
   * Das vorige Release-Paket (--vorpaket): daraus kommen die alten Dateien und die alten Texte.
   * tools/geaendert_seit_4.93.txt: Liste der Dateien seit Stand 4.93 (pflegt tools/aenderungs_zips.py).
   * tools/entfernt_seit_4.93.txt (optional): entfernte Dateien, die nicht mehr ins Dateien-ZIP kommen.  # v1.01
   * --notizen: Markdown-Abschnitt für RELEASE_Hinweise, beginnt mit '**Neu seit <vorige> (<erste> bis <neu>):**'.
+  * --offiziell: Version des letzten offiziellen Releases (Vorgabe: --vorige). Angeben, wenn --vorige ein Test-Release ist.  # v1.02
+    RELEASE_Hinweise enthält nur die Abschnitte seit dieser Version, ältere aus dem vorigen Paket entfallen.  # v1.02
   * --forum: Text für das Forum (Forum_Aenderungen_<neu>.txt).
   * pandoc und wkhtmltopdf für die beiden PDF (fehlen sie, werden die PDF des vorigen Releases übernommen, mit Warnung).
 Vorher: Dateiversionen in python/install/ANLEITUNG_Installation.md und BETATEST_Checkliste.md angehoben,
@@ -63,6 +67,30 @@ def seitenstand(pfad):
     return m.group(1) if m else "?"
 
 
+def zahl(v):  # v1.02: '6.54' -> (6, 54), zum Vergleichen
+    a, b = v.split(".")
+    return int(a), int(b)
+
+
+def hinweise_seit(alt, notizen, offiziell, neu):  # v1.02
+    """Release-Hinweise mit den Abschnitten seit dem letzten offiziellen Release: neuer Abschnitt, dann passende alte."""
+    i = re.search(r"(?m)^## Neu seit ", alt)
+    if not i:
+        sys.exit("In RELEASE_Hinweise wurde keine Überschrift '## Neu seit ...' gefunden")
+    ende = re.search(r"(?m)^## ", alt[i.end():])
+    teil = alt[i.start():i.end() + ende.start()] if ende else alt[i.start():]
+    starts = [m.start() for m in re.finditer(r"(?m)^\*\*Neu seit \d+\.\d+", teil)] + [len(teil)]
+    if len(starts) == 1:
+        sys.exit("In RELEASE_Hinweise wurde kein Abschnitt '**Neu seit ...:**' gefunden")
+    bleiben = [notizen.strip()]
+    for a, b in zip(starts, starts[1:]):
+        abschnitt = teil[a:b].strip()
+        if zahl(re.match(r"\*\*Neu seit (\d+\.\d+)", abschnitt).group(1)) >= zahl(offiziell):
+            bleiben.append(abschnitt)
+    return (alt[:i.start()] + f"## Neu seit Version {offiziell} (bis {neu})\n\n" + "\n\n".join(bleiben)
+            + "\n\nÄltere Änderungen: siehe HOC_Anwender.md.\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--neu", required=True)
@@ -70,6 +98,7 @@ def main():
     ap.add_argument("--vorpaket", required=True)
     ap.add_argument("--notizen", required=True)
     ap.add_argument("--forum", required=True)
+    ap.add_argument("--offiziell", default=None)  # v1.02
     ap.add_argument("--datum", default=datetime.date.today().isoformat())
     ap.add_argument("--ausgabe", default=os.path.join(ROOT, "ausgabe"))
     a = ap.parse_args()
@@ -203,11 +232,12 @@ def main():
     h = h.replace(f"Gilt für MobaLedLib Studio {VP}", f"Gilt für MobaLedLib Studio {V}").replace(f"# MobaLedLib Studio {VP}", f"# MobaLedLib Studio {V}")
     h = h.replace(f"(Anleitung, Version {VP})", f"(Anleitung, Version {V})")
     h = re.sub(r"\(Checkliste für Betatester, Version [\d.]+\)", f"(Checkliste für Betatester, Version {cl})", h)
-    h = h.replace(f"(3.94 bis {VP})", f"(3.94 bis {V})")
-    m = re.search(r"(?m)^\*\*Neu seit .*?:\*\*", h)
-    if not m:
-        sys.exit("In RELEASE_Hinweise wurde kein Abschnitt '**Neu seit ...:**' gefunden")
-    h = h[:m.start()] + rd(a.notizen).rstrip("\n") + "\n\n" + h[m.start():]
+    # h = h.replace(f"(3.94 bis {VP})", f"(3.94 bis {V})")  # v1.02 (entfallen)
+    # m = re.search(r"(?m)^\*\*Neu seit .*?:\*\*", h)  # v1.02 (entfallen)
+    # if not m:  # v1.02 (entfallen)
+    #     sys.exit("In RELEASE_Hinweise wurde kein Abschnitt '**Neu seit ...:**' gefunden")  # v1.02 (entfallen)
+    # h = h[:m.start()] + rd(a.notizen).rstrip("\n") + "\n\n" + h[m.start():]  # v1.02 (entfallen)
+    h = hinweise_seit(h, rd(a.notizen), a.offiziell or VP, V)  # v1.02
     wr(os.path.join(pkg, f"RELEASE_Hinweise_{V}.md"), h)
     shutil.copy(a.forum, os.path.join(pkg, f"Forum_Aenderungen_{V}.txt"))
 
