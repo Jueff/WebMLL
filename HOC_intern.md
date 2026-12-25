@@ -1,5 +1,5 @@
-Datei-Version: 1.276 (2026-12-25) - HOC_intern.md
-Stand: Version 6.74
+Datei-Version: 1.277 (2026-12-25) - HOC_intern.md
+Stand: Version 6.75
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,38 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.75 (2026-12-25): Reiter, Einstellungen, Menü und Startablauf aus build_page() herausgelöst (Issue 234, Paket 7)
+
+**Anlass.** Letztes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Damit ist die Aufteilung von `build_page()` abgeschlossen.
+
+**Umsetzung.**
+- Vier neue Klassen in `_web/main/`, Aufbau wie in 6.68. 38 Funktionen sind verschoben, `area_snapshot` nach `Saving`, `update_lib_version` nach `Update`.
+- `TabPages.build()` legt die Karten der Reiter an, `Menu.build()` die Menüleiste, `Settings.build()` die Einstellungsseiten, `Startup.build()` die Zeitgeber für den Start.
+- `open_settings` ist gelöscht: Es wurde seit 4.56 (Einstellungen als Fenster) nirgends mehr aufgerufen.
+- In `build_page()` bleiben Kopfzeile, Reiterleiste, Suchfeld, Tabelle und das Verbinden der Bereiche (378 Zeilen, vor Paket 1: 6.179). `webmobaledlib.py` hat noch 1.644 statt 2.407 Zeilen.
+
+**Prüfung.** Alle 38 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.74. Vergleich mit 6.74 im Browser, Anzeige und Meldungen gleich: jeder Reiter (auch die mit Option), alle Menüs und fast alle Einträge (nicht „Workbook von Datei lesen“ und „Beenden“), Adressen wie `/Farbtest?vollbild=1`, Rückfrage beim Verlassen geänderter Einstellungen, Sprachwechsel, Tabelle färben, Arbeitsbereich duplizieren, Startseite, Wiederherstellen nach Absturz. Nicht geprüft: Hardware.
+
+**Aufgefallen, nicht geändert.** Die Prüfung der Übersetzungen (`web_i18n.extract`) liest `_web/forms/` seit 6.65 nicht. Dort fehlt genau ein Text im Katalog: „Unbekante Ports anzeigen“ (`select_com_port.py`, mit Schreibfehler).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/tab_pages.py` | 1.00 | neu: Klasse `TabPages` (Karten der Reiter, Aufbau beim ersten Öffnen, Wechsel des Reiters, Reiter mit Option, Reiter aus der Adresse) |
+| `_web/main/settings.py` | 1.00 | neu: Klasse `Settings` (Seiten und Fenster der Einstellungen, gespeicherte Einstellungen wirksam machen, Zeilenfarben anwenden) |
+| `_web/main/menu.py` | 1.00 | neu: Klasse `Menu` (Menüleiste, Hilfe, Über, Firmware installieren, Wartung, Zugzielanzeiger ein- und ausblenden) |
+| `_web/main/startup.py` | 1.00 | neu: Klasse `Startup` (Zwischenspeichern im Takt, Wiederherstellen, Meldungen vom Start, automatisch verbinden, Startseite) |
+| `_web/main/main_page.py` | 1.06 | vier neue Bereiche; Einträge für Sprache, Darstellung und Version der MobaLedLib |
+| `_web/main/saving.py` | 1.05 | `area_snapshot` aus `build_page()` |
+| `_web/main/update.py` | 1.01 | `update_lib_version` aus `build_page()` |
+| `_web/main/commands.py` | 1.01 | ruft `update_lib_version` im Bereich Update auf |
+| `_web/web_i18n.py` | 1.14 | Prüfung der Übersetzungen liest auch `_web/main/` |
+| `webmobaledlib.py` | 6.75 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES; nicht mehr benutzte Importe entfernt |
+| `test_main_page.py` | 1.06 | neue Bereiche: Reiterwechsel, Rückfrage beim Verlassen der Einstellungen, Sprachwechsel, Startablauf, Startseite |
+| `test_timeline_standard.py` | 1.04 | `build_patt` aus `TabPages`, nichts mehr aus dem Quelltext herausgeschnitten |
+| `test_issue187_space.py` | 1.03 | Menü in `menu.py` |
+| `test_monitor_connect.py` | 1.12 | Funktionen aus `web_logic.py` |
+| `test_verbindungstyp_s3.py` | 1.02 | Funktionen aus `web_logic.py` |
 
 ## 6.74 (2026-12-25): Tabelle und Werkzeugleiste aus build_page() herausgelöst (Issue 234, Paket 6)
 

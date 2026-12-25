@@ -1,9 +1,9 @@
-# Datei-Version: 1.13 (2026-12-24) - web_i18n.py
+# Datei-Version: 1.14 (2026-12-25) - web_i18n.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_i18n.py
 # Path:           _web/web_i18n.py
-# Version:        1.13
-# Last Update:    2026-12-24
+# Version:        1.14
+# Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -22,6 +22,7 @@
 #                     Elemente mit eigener tooltip-Methode (ui.select); Auszug: die Namen der Menues in MENU (ein Wort, zum Beispiel Werkzeuge) werden mit eingesammelt
 #   1.11  2026-11-10  tr_ctx(text, context): Uebersetzung fuer gleiche deutsche Woerter mit verschiedener Bedeutung (Katalogeintrag 'Text [Kontext]', sonst wie tr); Deutsch bleibt unveraendert
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.14  2026-12-25  Version 6.75 (Issue 234): Auszug liest auch die Bereiche der Hauptseite in _web/main/ (Menue, Reiter). Zeilen mit '# v1.14'
 # ----------------------------------------------------------------------------------------------
 """Mehrsprachige Web-Oberflaeche (Konzept siehe HOC_intern.md, Version 2.14, im Release-Stand 6.61).
 
@@ -425,6 +426,9 @@ def extract(project: str = ""):
     project = project or PROJECT
     keys, fstrings = set(), []
     files = [os.path.join(project, "webmobaledlib.py")] + [os.path.join(project, "_web", f) for f in sorted(os.listdir(os.path.join(project, "_web"))) if f.endswith(".py") and f != "web_i18n.py"]
+    main_dir = os.path.join(project, "_web", "main")  # v1.14: Bereiche der Hauptseite (Menue, Reiter ...)
+    if os.path.isdir(main_dir):  # v1.14
+        files += [os.path.join(main_dir, f) for f in sorted(os.listdir(main_dir)) if f.endswith(".py")]  # v1.14
     for path in files:
         found, fs = extract_file(path)
         keys.update(str(k) for k in found if isinstance(k, ForcedKey) or GERMAN_HINT.search(k) or k[:1].isupper())

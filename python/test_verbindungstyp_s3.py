@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-21) - test_verbindungstyp_s3.py
+# Datei-Version: 1.02 (2026-12-25) - test_verbindungstyp_s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_verbindungstyp_s3.py
 # Path:           test_verbindungstyp_s3.py
-# Version:        1.01
-# Last Update:    2026-12-21
+# Version:        1.02
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.75 (Issue 234): connect_device_label und translate_connect_status aus _web/web_logic.py. Zeile mit '# v1.02'
 #   1.00  2026-12-16  Neu: Statusanzeige 'Verbunden mit Pro-S3/COMx' bei einem ESP32-S3 (webmobaledlib 6.37)
 #   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
 # ----------------------------------------------------------------------------------------------
@@ -32,7 +33,7 @@ os.chdir(ROOT)
 import proggen.M02_Public as M02  # noqa: E402
 import proggen.M02a_Public as M02a  # noqa: E402
 import headless.headless_usb_detect as UD  # noqa: E402
-import webmobaledlib as W  # noqa: E402
+from _web import web_logic as W  # noqa: E402  # v1.02
 
 
 class VerbindungstypS3(unittest.TestCase):

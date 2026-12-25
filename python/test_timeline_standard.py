@@ -1,11 +1,12 @@
-# Datei-Version: 1.03 (2026-12-25) - test_timeline_standard.py
+# Datei-Version: 1.04 (2026-12-25) - test_timeline_standard.py
 # Name: test_timeline_standard.py
 # Path: test_timeline_standard.py
-# Version: 1.03
+# Version: 1.04
 # Last Update: 2026-12-25
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.04  2026-12-25  Version 6.75 (Issue 234): build_patt aus der Klasse TabPages laden statt aus dem Quelltext. Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.74 (Issue 234): build_patt benutzt offer_download von MainPage. Zeilen mit '# v1.03'
 #   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.01 2026-12-17 Harold Linke: Version 6.42: build_patt setzt mux_to_generator (Rückkehr zum Programmgenerator aus dem Multiplexer, Pull Request 216). Zeilen mit '# v1.01'
@@ -15,7 +16,7 @@ import unittest  # v1.00
 from contextlib import nullcontext  # v1.00
 from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
-from unittest.mock import patch,Mock  # v1.00
+from unittest.mock import patch,MagicMock,Mock  # v1.00  # v1.04
 from _web import web_tabs  # v1.00
 
 ROOT=Path(__file__).resolve().parent  # v1.00
@@ -50,24 +51,20 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
 
     def test_canonical_tab_builds_new_editor_with_shared_workbook(self):  # v1.00
         from _web import web_timeline  # v1.00
-        tree=ast.parse((ROOT/'webmobaledlib.py').read_text(encoding='utf-8'))  # v1.00
-        function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='build_patt')  # v1.00
-        page,ctrl=object(),object()  # v1.00
-#       scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'offer_download':Mock(),'logger':Mock(),'ui':Mock()}  # v1.00  # v1.01 (entfallen)
-        scope={'patt_container':nullcontext(),'patt_state':{},'_PATT':{'page':page},'ctrl':ctrl,'font_scales':lambda ctrl:{'grid':1.25},'main_page':Mock(),'logger':Mock(),'ui':Mock(),'tabs':Mock()}  # v1.01  # v1.03
+        from _web.main import tab_pages  # v1.04
+        page,main_page=object(),MagicMock()  # v1.04
         view=SimpleNamespace()  # v1.01: build_patt setzt view.mux_to_generator (6.42)
-#       with patch.object(web_timeline,'build',return_value='new-view') as build:  # v1.00  # v1.01 (entfallen)
-        with patch.object(web_timeline,'build',return_value=view) as build:  # v1.01
-            exec(compile(ast.Module(body=[function],type_ignores=[]),'webmobaledlib.py','exec'),scope)  # v1.00
-            scope['build_patt']()  # v1.00
+        area=tab_pages.TabPages(main_page)  # v1.04
+        area.patt_container=nullcontext()  # v1.04
+        with patch.object(web_timeline,'build',return_value=view) as build,patch.dict(tab_pages._PATT,page=page),patch.object(tab_pages,'font_scales',return_value={'grid':1.25}),patch.object(tab_pages,'logger') as logger:  # v1.04
+            area.build_patt()  # v1.04
+            self.assertEqual(build.call_args.args[2](),1.25)  # v1.04
         build.assert_called_once()  # v1.00
         self.assertIs(build.call_args.args[1],page)  # v1.00
-#       self.assertEqual(scope['patt_state']['view'],'new-view')  # v1.00  # v1.01 (entfallen)
-        self.assertIs(scope['patt_state']['view'],view)  # v1.01
-        scope['patt_state']['view'].mux_to_generator()  # v1.01
-        scope['tabs'].set_value.assert_called_once_with('pg')  # v1.01
-        self.assertEqual(build.call_args.args[2](),1.25)  # v1.00
-        scope['logger'].exception.assert_not_called()  # v1.00
+        self.assertIs(area.patt_state['view'],view)  # v1.04
+        view.mux_to_generator()  # v1.04
+        main_page.tabs.set_value.assert_called_once_with('pg')  # v1.04
+        logger.exception.assert_not_called()  # v1.04
 
     def test_exchange_returns_to_canonical_tab(self):  # v1.00
         from _web.web_timeline import TimelineView  # v1.00

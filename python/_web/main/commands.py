@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - commands.py
+# Datei-Version: 1.01 (2026-12-25) - commands.py
 # ----------------------------------------------------------------------------------------------
 # Name:           commands.py
 # Path:           _web/main/commands.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.75 (Issue 234): Version der MobaLedLib ueber den Bereich Update. Zeile mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.74, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Befehle: einen Befehl der Werkzeugleiste oder des Menues ausfuehren (run_command), mit Rueckgaengig fuer Zeilenbefehle,
@@ -208,7 +209,7 @@ class Commands:
             if getattr(self.page.state["ws"], "Flag_move", False):
                 self.page.state["move_note"] = ui.notification("Zeilen verschieben: Bitte die Zielzeile anklicken. Mit Esc abbrechen.",
                                                      type="info", timeout=None, close_button="OK")
-            self.page.update_lib_version()                       # Version der MobaLedLib neu lesen (zum Beispiel nach der Installation der Bibliotheken)  # v2.02
+            self.page.update.update_lib_version()                       # Version der MobaLedLib neu lesen (zum Beispiel nach der Installation der Bibliotheken)  # v2.02  # v1.01
             # Blattliste kann sich geaendert haben (Neue/Loesche Tabelle)
             self.page.table.load_sheet_dict()
             self.page.table.hook_selection()

@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-24) - test_monitor_connect.py
+# Datei-Version: 1.12 (2026-12-25) - test_monitor_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_connect.py
 # Path:           test_monitor_connect.py
-# Version:        1.11
-# Last Update:    2026-12-24
+# Version:        1.12
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-25  Version 6.75 (Issue 234): connect_device_label, translate_connect_status und monitor_left_for_sheet aus _web/web_logic.py. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.10)
 #   1.09  2026-11-27  Waehrend einer Konfigurationsuebertragung gehen ~MLLCFG-Zeilen an cfg_lines und nicht in den Serial Monitor (web_serial 1.31)
@@ -176,7 +177,7 @@ class MonitorConnectTests(unittest.TestCase):
         self.assertTrue(port.closed)
         self.assertEqual(self.ctrl.connect_status[1], "red")
         self.assertIn("verloren", self.ctrl.connect_status[0].lower())
-        import webmobaledlib as W
+        from _web import web_logic as W  # v1.12
         label = W.connect_device_label(self.ctrl, False, "COM3")                # Anschluss des Blatts: COM3, verloren ging COM76
         self.assertTrue(label.endswith("COM76"), label)
         shown = W.translate_connect_status(self.ctrl.connectstatus_text, label)
@@ -344,7 +345,7 @@ class MonitorConnectTests(unittest.TestCase):
         self.assertEqual(self.ctrl.ARDUINO_current_portname, "COM72")
 
     def test_leaving_the_monitor_for_a_sheet_resyncs_the_connection(self):
-        import webmobaledlib as W
+        from _web import web_logic as W  # v1.12
         self.assertTrue(W.monitor_left_for_sheet("mon", "pg"))
         self.assertFalse(W.monitor_left_for_sheet("pg", "mon"))
         for tab in ("farb", "servo1", "servo2", "sound", "dcc", "patt"):

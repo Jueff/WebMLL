@@ -430,3 +430,7 @@ python/_web/main/commands.py
 python/_web/main/selection.py
 python/_web/main/table.py
 python/_web/main/toolbar.py
+python/_web/main/menu.py
+python/_web/main/settings.py
+python/_web/main/startup.py
+python/_web/main/tab_pages.py

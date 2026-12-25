@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - update.py
+# Datei-Version: 1.01 (2026-12-25) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.75 (Issue 234): update_lib_version (Version der MobaLedLib in der Kopfzeile) aus build_page() uebernommen
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Update: neueste Version oder Testversion laden und einspielen, Programm neu starten, Protokoll anzeigen.
@@ -413,3 +414,20 @@ class Update:
     async def update_test_program(self):  # v2.59
         """Hilfe -> Update Testversion: das neueste Release, auch ein Pre-Release, nach Rueckfrage"""  # v2.59
         await self.run_update(True)  # v2.59
+
+    def update_lib_version(self):  # v2.01
+        try:  # v2.01
+            import proggen.M37_Inst_Libraries as M37_ver  # v2.01
+            ver = str(M37_ver.Get_Lib_Version("MobaLedLib")).strip()  # v2.01
+        except Exception:                                  # noqa: BLE001  # v2.01
+            ver = ""  # v2.01
+        text = ("Ver." + ver) if ver else ""  # v2.01
+        try:  # v3.78: mit PlatformIO ist die Version der Bibliothek im Arduino Ordner nicht massgebend (PlatformIO nimmt die eigene Kopie) -> ausblenden
+            import proggen.M28_Diverse as M28_pio  # v3.78
+            if M28_pio.Is_PlatformIO():  # v3.78
+                text = ""  # v3.78
+        except Exception:                                  # noqa: BLE001  # v3.78
+            logger.debug("Is_PlatformIO nicht ermittelbar", exc_info=True)  # v3.78
+        if self.page.lib_version_label.text != text:  # v2.01
+            self.page.lib_version_label.set_text(text)  # v2.01
+        self.page.lib_version_label.set_visibility(bool(text))  # v3.78

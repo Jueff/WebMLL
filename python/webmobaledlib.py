@@ -1,18 +1,12 @@
-# Datei-Version: 6.74 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.75 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.74
+# Version:        6.75
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.45  2026-12-19  Pull Requests 224, 226-229, 231, 233, 235, 236 von Jueff: Geraetetyp-Pruefung vor dem Uebertragen (M08_ARDUINO 1.56, M06_Write_Header 1.31; CH340 am
-#                     ESP32-Blatt sperrt nicht), LED-Kette mit showColor statt clearLeds loeschen (M06_Write_Header_SW 1.22, headless_esp32_ota 1.21), FastLED mit Besitzer
-#                     fastled/FastLED und 3.9.13 auch fuer den ESP32-S3 (M08 1.55, M02_Public 1.08), Fortschrittszeilen im Log-Fenster ersetzen sich (web_ansi 1.01,
-#                     web_log 1.21), offener Anschluss in den Meldungen (web_serial 1.46, _open_portname), Sprachcode ohne getdefaultlocale (XLA_Application 1.28),
-#                     PicoFastpin.h ohne volatile-Warnungen, Firmware-Build-Tests (test_firmware_build.py); Issue 232: Warnung opentelemetry._logs unterdrueckt.
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.45'
 #   6.46  2026-12-19  Issues 237-239 von Jueff: Antwort 'MLLCFG not supported' wird ueber WLAN nicht dreimal versucht, sofort das ganze Programm mit verstaendlicher
 #                     Meldung (M42_Dyn_Config 1.20, headless_dyn_config 1.13); OTA-Fortschritt am LichtMaschine-Display (ESP32Extensions.h 1.02, U8G2UserInterface.h 1.3,
 #                     UserInterface.h/.cpp 1.01); Installer warnen bei Python 3.10 (install_windows 1.17, install_linux 1.13, install_mac 1.17, install_pi 1.15).
@@ -65,6 +59,7 @@
 #   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 #   6.73  2026-12-25  Version 6.73 (Issue 234, Paket 5): Bereiche Bearbeiten und Testtasten aus build_page() in _web/main/ (editing.py, dcc_buttons.py). Zeilen mit '# v6.73'
 #   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
+#   6.75  2026-12-25  Version 6.75 (Issue 234, Paket 7): Bereiche Reiter, Einstellungen, Menue und Startablauf aus build_page() in _web/main/ (tab_pages.py, settings.py, menu.py, startup.py). Zeilen mit '# v6.75'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -81,7 +76,6 @@ Die Fenster (Optionen, Geraeteauswahl, Makros ...) stehen je in einer Datei in _
 import time
 import asyncio
 import inspect
-import json
 import logging
 import os
 import re  # v1.75
@@ -361,7 +355,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_firewall.py": "1.05",  # v6.64 (Issue 241)
     "_web/web_form_firmware.py": "1.08", "_web/web_form_firmware_download.py": "1.04",  # v6.64 (Issue 241)
     "_web/web_graph.py": "1.18", "_web/web_house_tips.py": "1.03",  # v6.64 (Issue 241)
-    "_web/web_i18n.py": "1.13", "_web/web_layout.py": "1.24", "_web/web_log.py": "1.24",  # v6.64 (Issue 241)
+    "_web/web_i18n.py": "1.14", "_web/web_layout.py": "1.24", "_web/web_log.py": "1.24",  # v6.64 (Issue 241)
     "_web/web_network.py": "1.02", "_web/web_params.py": "1.22",  # v6.64 (Issue 241)
     "_web/web_pattgen.py": "1.31", "_web/web_serial.py": "1.49", "_web/web_servotest.py": "2.22",  # v6.64 (Issue 241)
     "_web/web_servotest2.py": "1.08", "_web/web_sheet_tabs.py": "1.08", "_web/web_soundtest.py": "1.08",  # v6.64 (Issue 241)
@@ -419,13 +413,14 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
-    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.05", "_web/main/quit.py": "1.01", "_web/main/saving.py": "1.04",  # v6.68 (Issue 234)  # v6.69
-    "_web/main/printing.py": "1.01", "_web/main/search.py": "1.01", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.06", "_web/main/quit.py": "1.01", "_web/main/saving.py": "1.05",  # v6.68 (Issue 234)  # v6.69
+    "_web/main/printing.py": "1.01", "_web/main/search.py": "1.01", "_web/main/update.py": "1.01",  # v6.69 (Issue 234)
     "_web/main/connection.py": "1.01", "_web/main/upload.py": "1.01",  # v6.70 (Issue 234)
     "_web/main/sheet_tabs.py": "1.01", "_web/main/graphics.py": "1.02",  # v6.71 (Issue 234)
     "_web/web_sheet_tabs.py": "1.09",  # v6.72
     "_web/main/editing.py": "1.01", "_web/main/dcc_buttons.py": "1.01",  # v6.73 (Issue 234)
-    "_web/main/table.py": "1.00", "_web/main/columns.py": "1.00", "_web/main/selection.py": "1.00", "_web/main/commands.py": "1.00", "_web/main/toolbar.py": "1.00",  # v6.74 (Issue 234)
+    "_web/main/table.py": "1.00", "_web/main/columns.py": "1.00", "_web/main/selection.py": "1.00", "_web/main/commands.py": "1.01", "_web/main/toolbar.py": "1.00",  # v6.74 (Issue 234)
+    "_web/main/tab_pages.py": "1.00", "_web/main/settings.py": "1.00", "_web/main/menu.py": "1.00", "_web/main/startup.py": "1.00",  # v6.75 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -531,7 +526,7 @@ except Exception:                                     # noqa: BLE001  # v2.79
 
 import warnings  # v6.45  # noqa: E402
 warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
-from nicegui import app as nicegui_app, context, run, ui               # noqa: E402
+from nicegui import app as nicegui_app, context, ui               # noqa: E402  # v6.75
 try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Web_Languages.csv, _web/web_i18n.py)  # v2.14
     from _web import web_i18n                                            # noqa: E402  # v2.14
     web_i18n.install(ui)  # v2.14
@@ -549,14 +544,11 @@ def tr(text, **values):  # v2.16
 
 from headless.headless_app_controller import HeadlessAppController     # noqa: E402
 from _web import web_dialogs                                    # noqa: E402
-from _web.web_logic import (  # noqa: E402,F401  # v6.67
-    connect_device_label, MONITOR_LEAVE_TABS, monitor_left_for_sheet, translate_connect_status,  # v6.67  # v6.70  # v6.73
-    TOOLBAR_ICON_PX, icon_scale, theme_choice, theme_value,  # v6.67  # v6.74
-)  # v6.67
+from _web.web_logic import theme_choice, theme_value             # noqa: E402  # v6.67  # v6.75
 from _web.web_js import (  # noqa: E402,F401  # v6.67
     JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
     JS_SPACE_KEY, JS_DIALOG_KEYS, JS_CELL_STYLE, JS_CELL_CONTEXT, JS_CELL_KEYDOWN, JS_EDITABLE, JS_TOOLTIP, JS_ROW_HEIGHT,  # v6.67  # v6.73
-    cell_renderer_js, font_scales, font_css, theme_js,  # v6.67
+    cell_renderer_js, font_scales, font_css,  # v6.67  # v6.75
 )  # v6.67
 from _web.main import MainPage                                  # noqa: E402  # v6.68
 from _web.main.printing import PRINT_JOBS                       # noqa: E402  # v6.69
@@ -568,7 +560,6 @@ from _web.web_start import (  # noqa: E402,F401  # v6.67
 
 ctrl = None
 page = None
-_PATT = {"page": None}                                   # v1.39  Seite des Patterngenerators (wird beim ersten Oeffnen des Reiters angelegt)
 
 
 def start_backend():
@@ -969,7 +960,7 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.74 (2026-12-25)"  # v6.74
+VERSION = "6.75 (2026-12-25)"  # v6.75
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1000,9 +991,6 @@ SCROLL_DEBUG = os.environ.get("MLL_DEBUG_SCROLL", "0") == "1"      # Meldungen z
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
-_RECOVERY = {"checked": False}
-_STARTPAGE = {"done": False, "open": False}  # v5.23: die Startseite wird einmal je Programmlauf gezeigt
-_AUTOCONNECT = {"done": False}  # v4.14: Verbinden beim Start nur einmal je Programmlauf (nicht bei jedem neuen Browserfenster)
 
 
 PRIMARY_COLOR = "#0B57A4"  # v5.85: Kontrast auf Weiss 7,2:1 (WCAG AAA); NiceGUI-Standard #5898D4 nur 3,1:1
@@ -1054,18 +1042,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ui.on("mll_debug", lambda e: logger.info("SCROLL: %s", e.args))
     ui.add_head_html('<style id="mll-fonts">' + font_css(ctrl) + '</style><script>window.mllGridScale=%.3f;</script>'
                      % font_scales(ctrl)["grid"])
-    import ExcelAPI.XLA_Application as X02
     import proggen.M09_Language as M09          # wie in Prog_Generator.py (Get_Language_Str)
     try:  # v2.14
         lang_active = {"value": int(M09.Get_ExcelLanguage())}           # Sprache, in der die Seite gerade aufgebaut ist (Sprachwechsel in den Programm Einstellungen)  # v2.14
     except Exception:                                                   # noqa: BLE001  # v2.14
         lang_active = {"value": 0}  # v2.14
-    import proggen.M02_Public as M02
     import proggen.M28_Diverse as M28
 
     wb = page.workbook
     state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
+    main_page.lang_active = lang_active  # v6.75
+    main_page.dark_mode_el = dark_mode_el  # v6.75
 
     main_page.table.load_sheet_dict()  # v6.74
     try:  # v3.91: Werte der Seite Config einmalig in die Programm Einstellungen uebernehmen (Config ist jetzt versteckt)
@@ -1149,27 +1137,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47 (entfallen)
     # optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.60 (entfallen)
-    optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab, "sicherungsverteiler": sv_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.60
+    main_page.tabs = tabs  # v6.75
+    main_page.tab_pages.optional_tabs = {"servo2": servo2_tab, "z21": z21_tab, "patt": patt_tab, "platform": platform_tab, "zugziel": zugziel_tab, "sicherungsverteiler": sv_tab}  # v4.51: Tabelle Faerben ist kein Reiterkopf mehr (Menueeintrag, siehe menu_elems)  # v6.09: Timeline Editor2  # v6.28  # v6.36: Plattform Parameter  # v6.47  # v6.60  # v6.75
 
-    menu_elems = {}                                    # Menueeintraege mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet  # v4.51
-
-    def apply_optional_tabs():  # v1.96
-        """Reiter mit Option ein- oder ausblenden; ist der ausgeblendete gerade offen, zurueck zum Programm Generator"""  # v1.96
-        from _web import web_tabs  # v1.96
-        for key_, item_ in menu_elems.items():  # v4.51: Menueeintraege Tabelle faerben und Simulator im Anfaenger Modus ausblenden
-            item_.set_visibility(web_tabs.tab_enabled("progcfg", ctrl) if key_ == "progcfg" else not web_tabs.is_beginner_mode(ctrl))  # v4.51
-        if tabs.value == "progcfg" and not web_tabs.tab_enabled("progcfg", ctrl):  # v4.51: Anfaenger Modus eingeschaltet, Regelseite offen: zurueck zum Programm Generator
-            tabs.set_value("pg")  # v4.51
-        for tab_key, element in optional_tabs.items():  # v1.96
-            on = web_tabs.tab_enabled(tab_key, ctrl)  # v1.96
-            element.set_visibility(on)  # v1.96
-            if not on and tabs.value == tab_key:  # v1.96
-                tabs.set_value("pg")  # v1.96
-        toggle = menu_elems.get('zugziel_toggle')  # v6.47
-        if toggle is not None:  # v6.47
-            toggle.default_slot.children[0].set_text(tr('Zugzielanzeiger ausblenden') if web_tabs.tab_enabled('zugziel', ctrl) else tr('Zugzielanzeiger anzeigen'))  # v6.47
-    apply_optional_tabs()  # v1.96
+    main_page.tab_pages.apply_optional_tabs()  # v1.96  # v6.75
     pg_container = ui.column().classes("w-full gap-2 mll-pg").style("flex: 1 1 0; min-height: 0; flex-wrap: nowrap")
+    main_page.tab_pages.pg_container = pg_container  # v6.75
     pg_container.__enter__()                     # alles bis "pg_container.__exit__" gehoert zur Karte Programm Generator
     mark("Kopf, Menue, Reiter")
 
@@ -1196,9 +1169,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     find_next = ui.button(icon="keyboard_arrow_down").props("flat dense round size=sm").classes("mll-find-btn").tooltip(tr("Nächster Treffer (Eingabetaste)"))  # v3.28
                 find_count = ui.label("").classes("text-caption mll-find-count").style("white-space: nowrap; min-width: 40px; text-align: center")  # v3.28 / v3.30 schmaler
         find_row.set_visibility(False)                          # nur fuer Datenblaetter  # v3.28
-        def apply_sim_select():  # v3.56
-            web_sim_ui.apply_visibility()  # v6.28: nach _web/web_sim_ui.py verlegt
-
         ui.space()  # v2.01
 
     info = ui.label("").classes("text-caption text-grey-8 mll-info")        # Zeilen x Spalten des aktiven Blatts (nur Programm Generator)
@@ -1226,6 +1196,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         with ui.column().classes("items-end gap-0 mll-quitcol"):  # v3.78: unter dem Knopf Beenden die Version der MobaLedLib (nur mit der ARDUINO IDE)
             ui.button("Beenden", on_click=main_page.quit.quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78  # v6.68
             lib_version_label = ui.label("").classes("text-caption mll-libver").style("white-space: nowrap; line-height: 1.1")  # v3.78 (Version der MobaLedLib wie in Excel: Ver.3.5.0-K)
+            main_page.lib_version_label = lib_version_label  # v6.75
 
     # gleich hier: refresh_status laeuft schon waehrend des Aufbaus  # v6.70
     main_page.conn_label = conn_label  # v6.70
@@ -1233,24 +1204,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     main_page.connect_btn = connect_btn  # v6.70
     main_page.connect_arrow = connect_arrow  # v6.70
 
-    def update_lib_version():  # v2.01
-        try:  # v2.01
-            import proggen.M37_Inst_Libraries as M37_ver  # v2.01
-            ver = str(M37_ver.Get_Lib_Version("MobaLedLib")).strip()  # v2.01
-        except Exception:                                  # noqa: BLE001  # v2.01
-            ver = ""  # v2.01
-        text = ("Ver." + ver) if ver else ""  # v2.01
-        try:  # v3.78: mit PlatformIO ist die Version der Bibliothek im Arduino Ordner nicht massgebend (PlatformIO nimmt die eigene Kopie) -> ausblenden
-            import proggen.M28_Diverse as M28_pio  # v3.78
-            if M28_pio.Is_PlatformIO():  # v3.78
-                text = ""  # v3.78
-        except Exception:                                  # noqa: BLE001  # v3.78
-            logger.debug("Is_PlatformIO nicht ermittelbar", exc_info=True)  # v3.78
-        if lib_version_label.text != text:  # v2.01
-            lib_version_label.set_text(text)  # v2.01
-        lib_version_label.set_visibility(bool(text))  # v3.78
-
-    update_lib_version()                                   # Version der MobaLedLib rechts in der Knopfzeile: beim Aufbau der Seite, nach der Pruefung beim Start und nach jedem Befehl (zum Beispiel einer Installation der Bibliotheken) lesen, nicht laufend  # v2.02
+    main_page.update.update_lib_version()                                   # Version der MobaLedLib rechts in der Knopfzeile: beim Aufbau der Seite, nach der Pruefung beim Start und nach jedem Befehl (zum Beispiel einer Installation der Bibliotheken) lesen, nicht laufend  # v2.02  # v6.75
     ui.timer(0.5, main_page.connection.refresh_status)  # v6.70
     main_page.connection.refresh_status()  # v6.70
 
@@ -1346,23 +1300,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     icon_dir = os.path.join(here, "images")
 
     # ---- Menue: Datei, Tabelle, Hilfe (ARDUINO folgt mit der seriellen Schnittstelle)
-    import proggen.M18_Save_Load as M18
-
-    def help_url():
-        import proggen.M20_PageEvents_a_Functions as _M20h; return _M20h.HELP_WIKI_URL  # v5.12
-
-    def open_help():
-        url = help_url()
-        if url:
-            web_dialogs.web_shell(f'start "{url}"')
-        else:
-            X02.MsgBox("Es ist keine Hilfeseite eingetragen.", 64, "Hilfe")
-
-    def about():
-        # X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + ctrl.data_dir, 64, "About")  # v2.20  # v5.09  # v6.24 (entfallen)
-        import arbeitsbereich  # v6.24
-        X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + userdata.data_dir()  # v6.24
-                   + "\n\n" + tr("Arbeitsbereich: {name}", name=arbeitsbereich.current_name()) + "\n" + ctrl.data_dir, 64, "About")  # v6.24
 
     ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
@@ -1387,167 +1324,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt
     web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70
 
-    async def open_settings(tab, group=None):  # v4.51
-        """Seite Programm Einstellungen (config) oder Regelseite Tabelle faerben (progcfg) oeffnen und zur Gruppe springen (Frage nach ungesicherten Aenderungen stellt on_tab)"""  # v4.51
-        tabs.set_value(tab)  # v4.51
-        if group:  # v4.51
-            ui.run_javascript("(function(g){let n=0;const t=setInterval(function(){const e=document.querySelector('[data-group=\"'+g+'\"]');n++;"  # v4.51
-                              "if(e&&e.offsetParent!==null){clearInterval(t);e.scrollIntoView({behavior:'smooth',block:'start'});}else if(n>50){clearInterval(t);}},100);})(%s)" % json.dumps(group))  # v4.51
-
-    async def open_extensions():  # v4.51
-        """Fenster Erweiterungen (vorher Reiter im Optionenfenster)"""  # v4.51  # v4.53
-        from _web.forms import options as _wfo  # v4.53
-        await _wfo.open_extensions_window()  # v4.53: eigenes Fenster, Haken sofort wirksam, Schliessen
-
-    async def open_settings_window(macro, group=None, extra=None, on_save=None, after_save=None, buttons=None, width=900):  # v4.56
-        """Einstellungen als Fenster: Inhalt scrollt, die Knoepfe unten bleiben sichtbar.
-        buttons: [(Text, Nacharbeit)]; ohne Angabe Abbrechen (A) und Speichern (S). Rueckgabe: True (gespeichert), False (abgebrochen) oder "pg" (Knopf mit Nacharbeit: danach in den Programm Generator)"""  # v4.56
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("max-w-full").style(f"width: {width}px; max-height: 96vh; display: flex; flex-direction: column; flex-wrap: nowrap"):  # v4.56
-            with ui.column().classes("w-full").style("overflow-y: auto; flex: 1 1 auto; min-height: 0; flex-wrap: nowrap"):  # v4.56
-                cfg_page = web_params.build_settings_page(ctrl, macro, on_save=on_save, after_save=after_save, extra=extra, embedded=True, group=group)  # v4.56
-            with ui.row().classes("justify-end w-full").style("flex: 0 0 auto"):  # v4.56
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(False)).props("flat data-key=A").classes("mll-cancel")  # v4.56
-                if buttons:  # v4.56
-                    for text, follow_up in buttons:  # v4.56
-                        ui.button(text, on_click=lambda f=follow_up: (cfg_page.save(f), dlg.submit("pg"))).props("color=primary no-caps")  # v4.56
-                else:  # v4.56
-                    ui.button("Speichern (S)", on_click=lambda: (cfg_page.save(), dlg.submit(True))).props("color=primary data-key=S").classes("mll-default")  # v4.56
-        result = await dlg  # v4.56
-        web_dialogs.safe_delete(dlg)  # v4.56
-        return result  # v4.56
-
-    async def open_settings_group(group):  # v4.56
-        """Menue Einstellungen: eine Gruppe der Programm Einstellungen als Fenster (vorher die lange Seite)"""  # v4.56
-        await open_settings_window("ConfigurationPage", group=group, extra=web_access.WebAccess(ctrl), on_save=on_settings_save, after_save=after_settings_save)  # v4.56
-
-    async def open_progcfg():  # v4.56
-        """Menue Tabelle, Tabelle faerben ...: Regelseite als Fenster; nach dem Faerben in den Programm Generator"""  # v4.56
-        result = await open_settings_window("ProgGenConfigPage", buttons=[(tr("Speichern und aktuelle Seite färben"), after_progcfg_save),  # v4.56
-                                                                         (tr("Speichern und ALLE Seiten färben"), after_progcfg_save_all)], width=1000)  # v4.56
-        if result == "pg":  # v4.56
-            tabs.set_value("pg")  # v4.56
-
-    async def open_arduino_settings():  # v4.52
-        """Fenster ARDUINO-IDE Einstellungen (vorher Reiter ARDUINO Einstellungen) mit Speichern und Abbrechen; oeffnet ueber dem Optionenfenster"""  # v4.52
-        await open_settings_window("ARDUINOConfigPage", extra=web_params.ArduinoPaths(ctrl))  # v4.56
-
     from _web.forms import options as _wfo  # v4.52
-    _wfo.arduino_settings_handler = open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen
+    _wfo.arduino_settings_handler = main_page.settings.open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v6.75
     _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)
 
-    async def open_firmware_install():  # v5.49 (Issue 75)
-        """Menue Werkzeuge, Firmware installieren …: das Fenster mit dem Reiter Firmware Installation der Hardware Optionen"""  # v5.49
-        await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="firmware"), "Firmware installieren")()  # v5.49  # v6.74
-
-    async def open_maintenance():  # v5.49 (Issue 75)
-        """Menue Werkzeuge, Wartung …: Entwicklungsumgebung (PlatformIO oder ARDUINO-IDE) und Update der Bibliotheken, vorher Reiter der Hardware Optionen"""  # v5.49
-        await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="wartung"), "Wartung")()  # v5.49  # v6.74
-
-    def area_snapshot(target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
-        import ExcelAPI.XLA_Application as P01  # v6.24
-        main_page.table.sync_all_sheets()  # v6.24  # v6.74
-        for w in list(P01.Workbooks):  # v6.24
-            w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
-
     from _web import web_arbeitsbereich  # v6.24
-    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, area_snapshot, main_page.update.restart_program)  # v6.24  # v6.69
+    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, main_page.saving.area_snapshot, main_page.update.restart_program)  # v6.24  # v6.69  # v6.75
 
-    def toggle_zugziel():  # v6.47
-        from _web import web_tabs  # v6.47
-        ctrl.setConfigData('ShowZugzielanzeiger', '0' if web_tabs.is_enabled(ctrl.getConfigData('ShowZugzielanzeiger')) else '1')  # v6.47
-        ctrl.SaveConfigData()  # v6.47
-        apply_optional_tabs()  # v6.47
-
-    MENU = {
-        "Datei": [
-            ("Speichern (Strg+S)", main_page.saving.permanent_save),  # v4.38 (Issue 49)  # v6.68
-            ("Jetzt zwischenspeichern", main_page.saving.autosave_manual),  # v6.68
-            None,
-            ("Arbeitsbereich", web_arbeitsbereich.menu_entries()),  # v6.24: Untermenue
-            None,  # v6.24
-            ("ProgrammGenerator-Workbook von Datei lesen", main_page.commands.run_command(lambda: wb.Load(), "Workbook lesen", live=False)),  # v6.74
-            ("ProgrammGenerator-Workbook speichern als", main_page.commands.run_command(lambda: (main_page.table.sync_all_sheets(), wb.Save()), "Workbook speichern")),  # v6.74
-            ("Inkrementell speichern", main_page.saving.incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)  # v6.68
-            ("Sicherungsdatei öffnen …", main_page.saving.open_backup),  # v4.15  # v6.68
-            ("Sicherungsort ändern …", main_page.saving.change_incr_target),  # v4.15  # v6.68
-            None,
-            ("ProgrammGenerator: PGF-Datei lesen", main_page.commands.run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),  # v6.74
-            ("ProgrammGenerator: PGF-Datei speichern", main_page.commands.run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),  # v6.74
-            ("Importieren v. altem Programm …", main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), "Importieren v. altem Programm", live=False)),  # v4.54 (vorher Reiter Dateien in den Optionen)  # v6.74
-            ("ProgrammGenerator: Anlagenansicht laden ...", main_page.graphics.layout_import),  # v2.40  # v6.71
-            ("ProgrammGenerator: Anlagenansicht speichern ...", main_page.graphics.layout_export),  # v2.40  # v6.71
-            ("Tabelle drucken …", main_page.printing.open_print_dialog),  # v4.62  # v6.69
-            None,
-            ("Beenden ...", main_page.quit.quit_program),  # v6.68
-        ],
-        "Tabelle": [
-            ("Tabelle färben …", open_progcfg, "progcfg"),  # v4.51: die Regelseite (vorher Reiter Tabelle Faerben)
-            ("Tabelle neu berechnen", main_page.commands.run_command(main_page.table.recalc_table, "Tabelle neu berechnen")),  # v2.11  # v6.74
-            ("Tabelle reparieren (Symbole und Testtasten neu aufbauen) ...", main_page.commands.run_command(main_page.table.repair_table, "Tabelle reparieren")),  # v2.11  # v6.74
-        ],
-        "Einstellungen": [  # v4.51 (Vorschlag Michael): die Seiten Programm Einstellungen als Menueeintraege
-            ("Allgemein", lambda: open_settings_group("Allgemeine Einstellungen")),  # v4.51
-            ("Programm Generator", lambda: open_settings_group("Programm Generator")),  # v4.51
-            ("Farb Test", lambda: open_settings_group("Farb Test Einstellungen")),  # v4.51
-            ("Simulator", lambda: open_settings_group("Simulatoreinstellungen"), "sim"),  # v4.51: nur im Experten Modus
-            ("Netzzugriff", lambda: open_settings_group("Zugriff aus dem Netz")),  # v4.51
-            ("Spezial", lambda: open_settings_group("Spezialeinstellungen")),  # v4.51
-            ("Erweiterungen …", open_extensions),  # v4.51: Schritt 2 verschiebt die Erweiterungen hierher, bis dahin das Optionenfenster auf dem Reiter Erweiterungen
-            None,  # v4.51
-            ("Einstellungen sichern …", main_page.saving.export_settings),  # v4.24  # v4.51 (aus dem Menue Datei)  # v6.68
-            ("Einstellungen übernehmen …", main_page.saving.import_settings),  # v4.24  # v4.51 (aus dem Menue Datei)  # v6.68
-        ],
-        "Werkzeuge": [  # v5.49 (Issue 75, Juergen): Datenuebertragung, Firmware und Wartung stehen nicht mehr in den Einstellungen und Hardware Optionen; im Anfaenger Modus ausgeblendet
-            ("Zugzielanzeiger anzeigen", toggle_zugziel, "zugziel_toggle"),  # v6.47
-            ("Datenübertragung", lambda: __import__("_web.web_table_sync", fromlist=["open_dialog"]).open_dialog(on_changed=main_page.table.refresh_after_transfer)),  # v4.89 (Pull Request 57)  # v5.49 (aus dem Menue Einstellungen)  # v6.74
-            ("Firmware installieren …", open_firmware_install),  # v5.49
-            ("ESP32-Firmware über WLAN hochladen …", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)),  # v5.49 (auch im Reiter WLAN (OTA))
-            ("Liste der USB Geräte …", lambda: __import__("_web.web_usb_list", fromlist=["open_dialog"]).open_dialog()),  # v5.70: Daten fuer die Regeln detectionRules (csv/Lichtmaschinen_prop.json)
-            None,  # v5.49
-            ("Wartung …", open_maintenance),  # v5.49: Entwicklungsumgebung (PlatformIO, ARDUINO-IDE), Zwischenspeicher, Update der Bibliotheken
-        ],
-        "Hilfe": [
-            ("Hilfe öffnen", main_page.commands.run_command(open_help, "Hilfe")),  # v6.74
-            ("Logfile anzeigen", main_page.update.show_logfile),  # v6.69
-            ("Update MobaLedLib Studio ...", main_page.update.update_program),  # v5.09  # v6.69
-            ("Update Testversion ...", main_page.update.update_test_program),  # v2.59  # v6.69
-            ("Über ...", main_page.commands.run_command(about, "Über")),  # v6.74
-        ],
-    }
-    if SHUTDOWN_ALLOWED:
-        MENU["Datei"] += [None, ("Raspberry Pi herunterfahren ...", lambda: main_page.quit.power_action(False)),  # v6.68
-                          ("Raspberry Pi neu starten ...", lambda: main_page.quit.power_action(True))]  # v6.68
-    from _web import web_toolbar  # v6.33: NO_FOCUS_JS fuer die Menueknoepfe (Issue 187)
-    with menu_slot:
-        for title, items in MENU.items():
-            with ui.button(tr(title)).props("flat no-caps dense").classes("q-px-sm") as menu_button:  # v5.49
-                if title == "Werkzeuge":  # v5.49: das ganze Menue im Anfaenger Modus ausblenden (apply_optional_tabs)
-                    menu_elems["werkzeuge"] = menu_button  # v5.49
-                menu_button.on("mousedown", js_handler=web_toolbar.NO_FOCUS_JS)  # v6.33: Issue 187: der Menueknopf nimmt beim Mausklick keinen Fokus an
-                # with ui.menu():  # v6.33 (entfallen)
-                with ui.menu().props("no-refocus").on("hide", js_handler="() => { if (window.mllRefocusLater) window.mllRefocusLater(); }"):  # v6.33: Issue 187: beim Schliessen (Klick in die Tabelle) bekommt der Menueknopf den Fokus nicht zurueck (sonst oeffnete die Leertaste das Menue wieder), sondern die zuletzt benutzte Zelle
-                    for entry in items:
-                        if entry is None:
-                            ui.separator()
-                        elif isinstance(entry[1], (list, tuple)):  # v6.24: Untermenue (Datei -> Arbeitsbereich)
-                            with ui.menu_item(entry[0], auto_close=False):  # v6.24
-                                with ui.item_section().props("side"):  # v6.24
-                                    ui.icon("keyboard_arrow_right")  # v6.24
-                                # with ui.menu().props('anchor="top end" self="top start" auto-close'):  # v6.24  # v6.33 (entfallen)
-                                with ui.menu().props('anchor="top end" self="top start" auto-close no-refocus'):  # v6.24, v6.33
-                                    for sub in entry[1]:  # v6.24
-                                        if sub is None:  # v6.24
-                                            ui.separator()  # v6.24
-                                        else:  # v6.24
-                                            ui.menu_item(sub[0], on_click=sub[1])  # v6.24
-                        else:
-                            mi = ui.menu_item(entry[0], on_click=entry[1])  # v4.51
-                            if len(entry) > 2:  # v4.51: Eintrag mit Schluessel (progcfg, sim): im Anfaenger Modus ausgeblendet
-                                menu_elems[entry[2]] = mi  # v4.51
-        ui.space()
-        status_label.move(menu_slot)  # v4.74: Meldung des Programms links neben Zwischengespeichert
-        autosave_label.move(menu_slot)
-    apply_optional_tabs()                              # Menueeintraege Tabelle faerben und Simulator im Anfaenger Modus ausblenden  # v4.51
+    main_page.autosave_label = autosave_label  # v6.75
+    main_page.menu.build(menu_slot, SHUTDOWN_ALLOWED)  # v6.75
 
     ui.on("mll_drop", main_page.saving.on_drop)  # v6.68
 
@@ -1559,434 +1344,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     pg_container.__exit__(None, None, None)
     mark("Menue, Werkzeugleiste")
 
-    # ---- Karte Serial Monitor
-    from _web import web_serial_page
-    mon_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")
-    with mon_container:
-        def _serial_status():  # v5.52: derselbe Text und dieselbe Farbe wie neben dem zentralen Verbindungsknopf (refresh_status)
-            try:
-                _open = bool(ctrl.is_connection_open())
-            except Exception:                                  # noqa: BLE001
-                _open = False
-            try:
-                _sheet = main_page.connection._stored_ports()[0]  # v6.70
-            except Exception:                                  # noqa: BLE001
-                _sheet = ""
-            return (translate_connect_status(getattr(ctrl, "connectstatus_text", ""), connect_device_label(ctrl, _open, _sheet)),
-                    str(getattr(ctrl, "connectstatus_fg", "")).lower())
-        web_serial_page.build(ctrl, main_page.commands.run_command, {"toggle": main_page.connection.connect_from_header, "status": _serial_status, "sheet_port": lambda: main_page.connection._stored_ports()[0],  # v6.70  # v6.74
-                                                  "texts": (tr("Verbinden"), tr("Trennen"))})  # v5.52  # v5.53: der Knopf heisst nur Verbinden
-    mon_container.set_visibility(False)
-    mark("Serial Monitor")
-
-    # ---- Zugzielanzeiger: eigener ESP32, gemeinsame Studio-Laufzeit und PlatformIO.  # v6.47
-    zugziel_container = ui.column().classes('w-full').style('flex:1 1 0;min-height:0;overflow:hidden;flex-wrap:nowrap')  # v6.47
-    zugziel_container.set_visibility(False)  # v6.47
-    zugziel_state = {'view': None}  # v6.47
-
-    run_zugziel_job = main_page.commands.run_exclusive_job  # v6.60  # v6.74
-
-    def build_zugziel():  # v6.47
-        from _web import web_zugziel  # v6.47
-        with zugziel_container:  # v6.47
-            zugziel_state['view'] = web_zugziel.build(ctrl, job_runner=run_zugziel_job, on_back=lambda: tabs.set_value('pg'))  # v6.47
-
-    # ---- Sicherungsverteiler PRO: Nano (ATMEGA) mit ACS712 und Display; Werkzeugleiste, Geräteauswahl und Build wie der Programm Generator  # v6.60
-    sv_container = ui.column().classes('w-full').style('flex:1 1 0;min-height:0;overflow:hidden;flex-wrap:nowrap')  # v6.60
-    sv_container.set_visibility(False)  # v6.60
-    def build_sicherungsverteiler():  # v6.60
-        from _web import web_sicherungsverteiler  # v6.60
-        with sv_container:  # v6.60
-            sv_state['view'] = web_sicherungsverteiler.build(ctrl, job_runner=main_page.commands.run_exclusive_job, get_px=lambda: int(round(TOOLBAR_ICON_PX * icon_scale(ctrl))), get_str=M09.Get_Language_Str, after=main_page.toolbar.refocus_table)  # v6.60  # v6.74
-
-    # ---- Karte Patterngenerator (Version 1.39): wird erst beim ersten Oeffnen aufgebaut, die Arbeitsmappe gibt es nur einmal
-    patt_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v1.39
-    patt_container.set_visibility(False)  # v1.39
-    patt_state = {"view": None}  # v1.39
-
-    def build_patt():  # v1.39
-        """Arbeitsmappe des Patterngenerators oeffnen (einmal je Programmlauf, dauert einige Sekunden) und die Tabelle anzeigen"""
-        with patt_container:  # v1.39
-            try:  # v1.39
-                from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v1.39  erst hier: nach dem Laden der Excel-Schicht
-#                 from _web import web_pattgen  # v1.39  # v6.28 (entfallen)
-                from _web import web_timeline  # v6.28
-                if _PATT["page"] is None:  # v1.39
-                    _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v1.39
-#                 patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28 (entfallen)
-                patt_state["view"] = web_timeline.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=main_page.offer_download)  # v1.60  # v6.28  # v6.74
-                patt_state["view"].mux_to_generator = lambda: tabs.set_value("pg")  # v6.42
-            except Exception:  # noqa: BLE001  # v1.39
-                logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
-                ui.label("Der Timeline Editor konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe \u2192 Logfile anzeigen).").classes("text-negative")  # v1.39
-#     # ---- Reiter Timeline Editor2 (Version 6.09): neue Implementierung des Timeline Editors zum Testen; die Seite /timeline2 im iframe (web_timeline2), erst beim ersten Oeffnen  # v6.09  # v6.28 (entfallen)
-#     patt2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v6.09  # v6.28 (entfallen)
-#     patt2_container.set_visibility(False)  # v6.09  # v6.28 (entfallen)
-#     patt2_state = {"view": None}  # v6.15  # v6.28 (entfallen)
-#     def build_patt2():  # v6.09  # v6.28 (entfallen)
-# #         """Reiter Timeline Editor2: iframe mit der Seite /timeline2"""  # v6.09  # v6.15 (entfallen)  # v6.28 (entfallen)
-#         """Reiter Timeline Editor2: angebundener Timeline Editor mit der gemeinsamen Pattern-Arbeitsmappe (Beitrag moosbewohner)"""  # v6.15  # v6.28 (entfallen)
-#         from _web import web_timeline2  # v6.09  # v6.28 (entfallen)
-#         with patt2_container:  # v6.09  # v6.28 (entfallen)
-# #             web_timeline2.build(ui)  # v6.09  # v6.15 (entfallen)  # v6.28 (entfallen)
-#             try:  # v6.15  # v6.28 (entfallen)
-#                 from headless.headless_pattgen import HeadlessPatternGeneratorPage  # v6.15  # v6.28 (entfallen)
-#                 if _PATT["page"] is None:  # v6.15  # v6.28 (entfallen)
-#                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v6.15  # v6.28 (entfallen)
-#                 patt2_state["view"] = web_timeline2.build(ui, ctrl=ctrl, page=_PATT["page"], grid_scale=lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v6.15  # v6.28 (entfallen)
-#             except Exception:  # v6.15  # v6.28 (entfallen)
-#                 logger.exception("Der Timeline Editor2 konnte nicht aufgebaut werden")  # v6.15  # v6.28 (entfallen)
-#                 ui.label(tr("Der Timeline Editor2 konnte nicht aufgebaut werden. Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).")).classes("text-negative")  # v6.15  # v6.28 (entfallen)
-
-    # ---- Einstellungsseiten (aus MacroDef/MacroParamDef erzeugt): Programm, ProgGenerator, ARDUINO
-    from _web import web_params
-    from _web import web_access                                  # Passwort fuer den Zugriff aus dem Netz (auf der Seite Programm Einstellungen)
-    web_access.HOOKS["restart"] = main_page.update.restart_program                # der Schalter Zugriff aus dem Netz startet das Programm neu  # v1.77  # v6.69
-    settings_pages = {}                                # Reiter -> (Seite, Titel der Rueckfrage, Text der Rueckfrage)
-    settings_containers = {}
-
-    def on_settings_save(values):                      # ConfigurationPage.save_config (vor dem Sichern)
-        try:
-            if "maxLEDcount" in values:  # v4.56
-                ctrl.set_maxLEDcnt(int(values["maxLEDcount"]))  # v4.56
-        except (TypeError, ValueError):
-            logger.debug("maxLEDcount nicht numerisch: %r", values.get("maxLEDcount"))
-
-    def after_settings_save(values):                   # nach dem Sichern: Einstellungen in der Oberflaeche wirksam machen
-        try:                                           # Sprachwechsel: Zwischenspeicher leeren und die Seite in allen Browsern neu aufbauen (alle Texte in der neuen Sprache)  # v2.14
-            lang_now = int(M09.Get_ExcelLanguage())  # v2.14
-        except Exception:                              # noqa: BLE001  # v2.14
-            lang_now = lang_active["value"]  # v2.14
-        if lang_now != lang_active["value"]:  # v2.14
-            logger.info("Sprache gewechselt: %s -> %s", lang_active["value"], lang_now)  # v2.14
-            lang_active["value"] = lang_now  # v2.14
-            M09.Language_Changed()  # v2.14
-            if web_i18n is not None:  # v2.14
-                web_i18n.language_changed()  # v2.14
-                web_i18n.reload_all_clients()  # v2.14
-            return  # v2.14
-        ctrl.show_hiddentables = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")
-        main_page.toolbar.b_cols.set_visibility(ctrl.show_hiddentables)                              # Knopf Alle Spalten nur mit "versteckte Tabellen anzeigen"  # v2.77  # v6.74
-        if not ctrl.show_hiddentables and state.get("all_cols"):                   # Einstellung aus, Knopf war gedrueckt: wieder nur die Spalten bis Q (die Tabelle wird unten neu aufgebaut)  # v2.77
-            state["all_cols"] = False  # v2.77
-            main_page.toolbar.cols_label.set_text("Alle\nSpalten")  # v2.77  # v6.74
-            main_page.toolbar.cols_tip.set_text("Auch die Spalten hinter Q anzeigen (zum Beispiel die LED-Zahlen der Kanäle 1 bis 9 in Zeile 1)")  # v2.77  # v6.74
-        try:  # v3.91: Gruppe Simulatoreinstellungen nur im Experten Modus
-            settings_pages["config"][0].panel.apply_beginner()  # v3.91
-        except Exception:                              # noqa: BLE001  # v3.91
-            logger.debug("Gruppen des Anfaenger Modus nicht nachgefuehrt", exc_info=True)  # v3.91
-        apply_optional_tabs()                          # DM Servo Einstellungen anzeigen: Reiter ein- oder ausblenden, ohne Neustart  # v1.96
-        apply_sim_select()                             # Option Simulator anzeigen: Auswahl ein- oder ausblenden  # v3.56
-        main_page.toolbar.apply_beginner_buttons()                       # Anfaenger Modus: Knopf Zeilen Faerben  # v2.96  # v6.74
-        main_page.sheet_tabs.rebuild_sheet_tabs()                           # versteckte Tabellen als Reiter ein-/ausblenden  # v6.71
-        scales = font_scales(ctrl)
-        ui.run_javascript("let s=document.getElementById('mll-fonts'); if(!s){s=document.createElement('style'); "
-                          "s.id='mll-fonts'; document.head.appendChild(s);} s.textContent=%s; window.mllGridScale=%.3f;"
-                          % (json.dumps(font_css(ctrl)), scales["grid"]))
-        ui.run_javascript(theme_js(theme_value(ctrl), theme_choice(ctrl) != "hell", theme_choice(ctrl) == "dunkeltabelle"))  # v4.47: Klasse mll-contrast; Dark/Light-Wert setzt weiter das Element (siehe 4.45)
-        dark_mode_el.value = theme_value(ctrl)  # v4.45: Darstellung der Oberflaeche (Hell, Dunkel, Wie System)
-        main_page.toolbar.apply_icon_size()                              # Groesse der Symbole der Funktionsknoepfe (PGIconSize)  # v6.74
-        ui.run_javascript(web_layout.apply_js(web_layout.get_mode(ctrl)))          # kompaktes Layout (Programm Einstellungen, Darstellung)
-        main_page.table.update_dbl(state["ws"], force=True)            # Doppelklick auf Name und Beleuchtung (Programm Einstellungen, Bedienung der Tabelle)  # v6.74
-        main_page.table.show(state["ws"])                              # Zeilenhoehen und Symbole der Tabelle neu  # v6.74
-        if state.get("colorcheck") is not None:
-            state["colorcheck"].update_correction()    # LED-Korrektur im Farbtest (falls die Seite schon aufgebaut ist)
-
-    def color_sheets(all_sheets):                      # v3.88: Zeilenfarben anwenden: aktuelles Blatt oder alle Datenblaetter
-        try:  # v3.88
-            current = state["ws"]  # v3.88
-            targets = [current]  # v3.88
-            if all_sheets:  # v3.88
-                targets = [w for w in state["sheets"].values() if M28.Is_Data_Sheet(w)]  # v3.88
-            n_rules = len(ctrl.getConfigData("RowFormatInput") or {})  # v3.88
-            for w in targets:  # v3.88
-                try:  # v3.88
-                    w.Activate()                       # wie run_command: aktives Blatt setzen, sonst faerbt apply_formatting ein anderes Blatt  # v3.88
-                    X02.ActiveCell()  # v3.88
-                    page.RowFormat_Button_click()  # v3.88
-                except Exception:                      # noqa: BLE001  # v3.88
-                    logger.exception("Zeilenfarben anwenden fehlgeschlagen: Blatt %s", w.Name)  # v3.88
-            current.Activate()  # v3.88
-            X02.ActiveCell()  # v3.88
-            logger.info("Zeilenfarben angewandt: %s Blatt/Blaetter, %s Bedingungen", len(targets), n_rules)  # v3.88
-            main_page.table.show(current)  # v3.88  # v6.74
-        except Exception as exc:                       # noqa: BLE001  # v3.88
-            logger.exception("Zeilenfarben anwenden fehlgeschlagen")  # v3.88
-            ui.notify("Zeilenfarben konnten nicht angewandt werden: %s" % exc, type="negative")  # v3.88
-
-    def after_progcfg_save(values):                    # v3.88: Speichern und aktuelle Seite faerben
-        main_page.toolbar.apply_beginner_buttons()                       # Haken Zeilen Faerben Button verstecken  # v3.92  # v6.74
-        color_sheets(False)  # v3.88
-
-    def after_progcfg_save_all(values):                # v3.88: Speichern und ALLE Seiten faerben
-        main_page.toolbar.apply_beginner_buttons()                       # v3.92  # v6.74
-        color_sheets(True)  # v3.88
-
-    ask_settings = ("Die Einstellungen wurden verändert. Sollen die geänderten Einstellungen gesichert werden?")
-    settings_defs = {                                  # Reiter -> (Makro der Seite, save_cb, after_cb, Zusatz, Titel und Text der Rueckfrage)
-        "config": ("ConfigurationPage", on_settings_save, after_settings_save, web_access.WebAccess, "Sie verlassen die Einstellungen", ask_settings),
-        "progcfg": ("ProgGenConfigPage", None, after_progcfg_save, None, "Sie verlassen die Einstellungen", ask_settings),  # v3.88
-        "arduinocfg": ("ARDUINOConfigPage", None, None, web_params.ArduinoPaths, "Sie verlassen die ARDUINO Einstellungen",
-                       "Die ARDUINO Einstellungen wurden verändert. Sollen die geänderten ARDUINO Einstellungen gesichert werden?")}
-    for tab in settings_defs:
-        container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")
-        container.set_visibility(False)
-        settings_containers[tab] = container
-
-    def build_settings(tab):                           # Inhalt einer Einstellungsseite (aus MacroDef/MacroParamDef)
-        macro, save_cb, after_cb, extra_cls, ask_title, ask_text = settings_defs[tab]
-        with settings_containers[tab]:
-            if macro in ctrl.MacroDef.data:
-                cfg_page = web_params.build_settings_page(ctrl, macro, on_save=save_cb, after_save=after_cb,  # v3.88
-                                                          extra=extra_cls(ctrl) if extra_cls else None,  # v3.88
-                                                          save_buttons=([(tr("Speichern und aktuelle Seite färben"), after_progcfg_save),  # v3.88
-                                                                         (tr("Speichern und ALLE Seiten färben"), after_progcfg_save_all)] if tab == "progcfg" else None))  # v3.88
-                settings_pages[tab] = (cfg_page, ask_title, ask_text)
-            else:
-                ui.label(tr('Die Seite {macro} ist in MacroDef nicht definiert.', macro=macro)).classes("text-grey-7")  # v2.16
-
-    mark("Einstellungsseiten (Behaelter)")
-
-    # ---- Karte Farb Test
-    from _web import web_colorcheck
-    farb_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")
-    farb_container.set_visibility(False)
-
-    def build_farb():                                  # das Farbrad zu berechnen dauert auf langsamen Rechnern mehrere Sekunden
-        with farb_container:
-            state["colorcheck"] = web_colorcheck.build(ctrl, goto_generator=lambda: tabs.set_value("pg"),
-                                                       is_active=lambda: tabs.value == "farb", run_command=main_page.commands.run_command)  # v6.74
-
-    # ---- Karte Servo Test 1 (wie der Farb Test: Direktmodus zum Arduino)
-    from _web import web_servotest  # v1.83
-    servo_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v1.83
-    servo_container.set_visibility(False)  # v1.83
-
-    def build_servo():  # v1.83
-        with servo_container:  # v1.83
-            state["servo1"] = web_servotest.build(ctrl, is_active=lambda: tabs.value == "servo1", connect=main_page.connection.connect_arduino)      # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.86  # v6.70
-            context.client.on_disconnect(lambda *_: state["servo1"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Wert 0 senden, nichts haengen lassen  # v1.87
-
-    # ---- Karte Servo Test 2 (Direct Mode Servos: direkte Steuerung)
-    from _web import web_servotest2  # v1.91
-    servo2_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v1.91
-    servo2_container.set_visibility(False)  # v1.91
-
-    def build_servo2():  # v1.91
-        with servo2_container:  # v1.91
-            state["servo2"] = web_servotest2.build(ctrl, is_active=lambda: tabs.value == "servo2")  # v1.91
-            context.client.on_disconnect(lambda *_: state["servo2"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Direktmodus beenden  # v1.91
-
-    # ---- Karte Sound Test (Direktmodus zum Arduino) und DCC Keyboard (Kommandos @ AAA CC 01)
-    from _web import web_soundtest, web_dcckeyboard, web_z21  # v2.05
-    sound_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v1.95
-    sound_container.set_visibility(False)  # v1.95
-    dcc_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v1.95
-    dcc_container.set_visibility(False)  # v1.95
-    z21_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v2.05
-    z21_container.set_visibility(False)  # v2.05
-
-    platform_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: auto; flex-wrap: nowrap")  # v6.36
-    platform_container.set_visibility(False)  # v6.36
-
-    def build_platform():  # v6.36
-        from _web import web_platform_params  # v6.36
-        with platform_container:  # v6.36
-            state["platform"] = web_platform_params.build(ctrl, is_active=lambda: tabs.value == "platform")  # v6.36
-
-    def build_z21():  # v2.05
-        with z21_container:  # v2.05
-            state["z21"] = web_z21.build(ctrl, is_active=lambda: tabs.value == "z21")            # der Simulator selbst gehoert dem Programm und laeuft beim Wechsel des Reiters weiter  # v2.05
-
-    def build_sound():  # v1.95
-        with sound_container:  # v1.95
-            state["sound"] = web_soundtest.build(ctrl, is_active=lambda: tabs.value == "sound", connect=main_page.connection.connect_arduino)       # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.95  # v6.70
-            context.client.on_disconnect(lambda *_: state["sound"].page_closed())          # Browser zu, neu geladen oder Verbindung weg: Impuls beenden, Direktmodus beenden  # v1.95
-
-    def build_dcc():  # v1.95
-        with dcc_container:  # v1.95
-            state["dcc"] = web_dcckeyboard.build(ctrl, is_active=lambda: tabs.value == "dcc")  # v1.95
-
-    built = set()
-
-    def ensure_built(tab_name):
-        """Seite beim ersten Oeffnen aufbauen (Einstellungsseiten, Farb Test, Servo Test 1 und 2); die Behaelter sind schon da"""  # v1.91
-#         if tab_name in built or not (tab_name in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
-        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
-        # if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60 (entfallen)
-        if tab_name in built or not (tab_name in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or tab_name in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60
-            return
-        built.add(tab_name)
-        t_tab = time.monotonic()
-        if tab_name == "farb":
-            build_farb()
-        elif tab_name == "servo1":  # v1.83
-            build_servo()  # v1.83
-        elif tab_name == "servo2":  # v1.91
-            build_servo2()  # v1.91
-        elif tab_name == "sound":  # v1.95
-            build_sound()  # v1.95
-        elif tab_name == "dcc":  # v1.95
-            build_dcc()  # v1.95
-        elif tab_name == "z21":  # v2.05
-            build_z21()  # v2.05
-        elif tab_name == "zugziel":  # v6.47
-            build_zugziel()  # v6.47
-        elif tab_name == "sicherungsverteiler":  # v6.60
-            build_sicherungsverteiler()  # v6.60
-        elif tab_name == "platform":  # v6.36
-            build_platform()  # v6.36
-        elif tab_name == "patt":  # v1.39
-            build_patt()  # v1.39
-#         elif tab_name == "patt2":  # v6.09  # v6.28 (entfallen)
-#             build_patt2()  # v6.09  # v6.28 (entfallen)
-        else:
-            build_settings(tab_name)
-        logger.info("Seite '%s' aufgebaut in %.1f s", tab_name, time.monotonic() - t_tab)
-
-    if not LAZY_TABS:                                  # MLL_LAZY_TABS=0: alles gleich aufbauen
-        # for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21"):  # v2.05  # v6.36 (entfallen)
-        for tab_name in (*settings_defs, "farb", "servo1", "servo2", "sound", "dcc", "z21", "platform"):  # v2.05  # v6.36
-            ensure_built(tab_name)
-    tab_state = {"cur": "pg"}
-
-    async def on_tab(e):
-        if tab_state.pop("skip", False):                       # programmgesteuertes Zuruecksetzen des Reiters
-            return
-        old_tab, new_tab = tab_state["cur"], e.value
-        if old_tab == 'zugziel' and new_tab != old_tab and zugziel_state['view'] is not None:  # v6.47
-            if not await zugziel_state['view'].save():  # v6.47
-                tab_state['skip'] = True  # v6.47
-                tabs.set_value(old_tab)  # v6.47
-                return  # v6.47
-        if new_tab == 'zugziel' and not _wt.tab_enabled('zugziel', ctrl):  # v6.47
-            tabs.set_value('pg')  # v6.47
-            return  # v6.47
-        if new_tab == 'sicherungsverteiler' and not _wt.tab_enabled('sicherungsverteiler', ctrl):  # v6.60
-            tabs.set_value('pg')  # v6.60
-            return  # v6.60
-        entry = settings_pages.get(old_tab)
-        if entry is not None and new_tab != old_tab and entry[0].changed():
-            cfg_page, ask_title, ask_text = entry
-            with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):
-                ui.label(ask_title).classes("text-h6")
-                ui.label(ask_text)
-                with ui.row().classes("justify-end w-full"):
-                    ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")
-                    ui.button("Nein (N)", on_click=lambda: dlg.submit(False)).props("outline data-key=N")
-                    ui.button("Ja (J)", on_click=lambda: dlg.submit(True)).props("color=primary data-key=J").classes("mll-default")
-            answer = await dlg
-            web_dialogs.safe_delete(dlg)
-            if answer is None:                                   # zurueck zur Einstellungsseite
-                tab_state["skip"] = True
-                tabs.set_value(old_tab)
-                return
-            if answer:
-                cfg_page.save()
-#         if new_tab not in built and (new_tab in ("farb", "patt", "patt2", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28 (entfallen)
-        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36 (entfallen)
-        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47 (entfallen)
-        # if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60 (entfallen)
-        if new_tab not in built and (new_tab in ("farb", "patt", "servo1", "servo2", "sound", "dcc", "z21", "platform", "zugziel", "sicherungsverteiler") or new_tab in settings_defs):  # v2.05  # v6.09: patt2  # v6.28  # v6.36  # v6.47  # v6.60
-            ui.notify("Die Seite wird aufgebaut ...", timeout=4000)
-            await asyncio.sleep(0.15)                          # die Meldung noch senden, bevor der Aufbau den Server blockiert
-        ensure_built(new_tab)
-        tab_state["cur"] = new_tab
-        pg_container.set_visibility(new_tab == "pg")
-        farb_container.set_visibility(new_tab == "farb")
-        servo_container.set_visibility(new_tab == "servo1")  # v1.83
-        servo2_container.set_visibility(new_tab == "servo2")  # v1.91
-        sound_container.set_visibility(new_tab == "sound")  # v1.95
-        dcc_container.set_visibility(new_tab == "dcc")  # v1.95
-        z21_container.set_visibility(new_tab == "z21")  # v2.05
-        platform_container.set_visibility(new_tab == "platform")  # v6.36
-        patt_container.set_visibility(new_tab == "patt")  # v1.39
-#         patt2_container.set_visibility(new_tab == "patt2")  # v6.09  # v6.28 (entfallen)
-#         if new_tab == "patt2" and old_tab != "patt2" and patt2_state["view"] is not None:  # v6.15  # v6.28 (entfallen)
-#             patt2_state["view"].refresh()  # v6.15  # v6.28 (entfallen)
-        if new_tab == "patt" and old_tab != "patt" and patt_state["view"] is not None:  # v1.39
-            patt_state["view"].refresh()  # v1.39  Tabelle und Blattreiter auffrischen
-        mon_container.set_visibility(new_tab == "mon")
-        zugziel_container.set_visibility(new_tab == "zugziel")  # v6.47
-        sv_container.set_visibility(new_tab == "sicherungsverteiler")  # v6.60
-        for tab_name, container in settings_containers.items():
-            container.set_visibility(new_tab == tab_name)
-        if old_tab == "farb" and new_tab != "farb":
-            state["colorcheck"].tab_unselected()           # Direktmodus beenden, LEDs aus
-            if new_tab == "pg":
-                ctrl.checkcolor_callback = None            # ohne "Palette uebergeben" verlassen: der Rueckruf ist ueberholt
-        if old_tab == "servo1" and new_tab != "servo1" and state.get("servo1") is not None:  # v1.83
-            state["servo1"].tab_unselected()               # gedrueckte Tasten loslassen, Programmieren abbrechen, Direktmodus beenden  # v1.83
-        if old_tab == "servo2" and new_tab != "servo2" and state.get("servo2") is not None:  # v1.91
-            state["servo2"].tab_unselected()               # ENTER loslassen, Direktmodus beenden  # v1.91
-        if old_tab == "sound" and new_tab != "sound" and state.get("sound") is not None:  # v1.95
-            state["sound"].tab_unselected()                # laufenden Impuls beenden, Direktmodus beenden  # v1.95
-        if old_tab == "dcc" and new_tab != "dcc" and state.get("dcc") is not None:  # v1.95
-            state["dcc"].tab_unselected()  # v1.95
-        if monitor_left_for_sheet(old_tab, new_tab):  # v5.60, v5.62: der Serielle Monitor ist der Direktmodus und kann mit einem anderen Anschluss verbunden sein: zurueck in den EFFECT Mode mit dem Anschluss des Blatts (nichts, wenn schon richtig verbunden); vor dem Start des Direktmodus der Seite
-            try:  # v5.62
-                await main_page.connection.sync_connection_to_sheet(state["ws"], force=bool(getattr(ctrl, "monitor_connected", False)), restart=False)  # v5.61, v5.62  # v6.70
-            except Exception:                              # noqa: BLE001  # v5.62
-                logger.warning("Verbindung beim Verlassen des Seriellen Monitors nicht umgestellt", exc_info=True)  # v5.62
-        if new_tab in ("farb", "servo1", "servo2", "sound") and old_tab != new_tab and not state["busy"]:  # v3.25: Seiten mit Direktmodus verbinden selbst
-            try:  # v3.25
-                if ctrl.is_connection_open():  # v5.38: Verbindung da: Merker fuer den fehlgeschlagenen Versuch loeschen
-                    state["auto_connect_failed"] = False  # v5.38
-                elif state.get("auto_connect_failed"):  # v5.38: der Versuch ist schon einmal gescheitert und gemeldet worden: nicht bei jedem Reiterwechsel erneut (Testtasten und Menue Verbinden versuchen es weiter)
-                    logger.info("Automatisches Verbinden beim Oeffnen des Reiters %s uebersprungen (frueherer Versuch gescheitert)", new_tab)  # v5.38
-                else:  # v5.38
-                    await main_page.connection._connect_command()  # v3.25: ohne after_connect: tab_selected startet den Direktmodus gleich danach  # v6.70
-                    state["auto_connect_failed"] = not ctrl.is_connection_open()  # v5.38: gescheitert: die Meldung kam einmal
-            except Exception:                              # noqa: BLE001  # v3.25
-                logger.warning("Automatisches Verbinden beim Oeffnen des Reiters %s fehlgeschlagen", new_tab, exc_info=True)  # v3.25
-        if new_tab == "farb" and old_tab != "farb":
-            state["colorcheck"].tab_selected(coltab=ctrl.coltab if old_tab == "pg" else None)
-        if new_tab == "servo1" and old_tab != "servo1" and state.get("servo1") is not None:  # v1.83
-            state["servo1"].tab_selected()                 # Direktmodus starten  # v1.83
-        if new_tab == "servo2" and old_tab != "servo2" and state.get("servo2") is not None:  # v1.91
-            state["servo2"].tab_selected()                 # Direktmodus starten, Zeitgeber an  # v1.91
-        if new_tab == "sound" and old_tab != "sound" and state.get("sound") is not None:  # v1.95
-            state["sound"].tab_selected()                  # Direktmodus starten  # v1.95
-        if new_tab == "dcc" and old_tab != "dcc" and state.get("dcc") is not None:  # v1.95
-            state["dcc"].tab_selected()  # v1.95
-        if new_tab == "z21" and old_tab != "z21" and state.get("z21") is not None:  # v2.05
-            state["z21"].tab_selected()                    # Status und Protokollfenster auffrischen  # v2.05
-        if new_tab in settings_pages:
-            settings_pages[new_tab][0].mark_saved()            # store_old_config (tabselected)
-    tabs.on_value_change(on_tab)
-    if start_tab != "pg" and not _web_tabs.tab_enabled(start_tab, ctrl):                       # Adresse eines ausgeschalteten Reiters (/ServoTest2)  # v1.96
-        if start_tab in _web_tabs.BEGINNER_HIDDEN_TABS and _web_tabs.is_beginner_mode(ctrl):  # v2.96
-            ui.notify(tr('Der Reiter {reiter} gibt es im Anfänger Modus nicht. Umschalten: Programm Einstellungen, Allgemeine Einstellungen, Haken "Anfänger Modus" entfernen.', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.96
-#         elif start_tab == "patt2":  # v6.10  # v6.28 (entfallen)
-#             ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Timeline Editor2 anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.10  # v6.28 (entfallen)
-        elif start_tab == "platform":  # v6.36
-            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, Spezialeinstellungen, "Plattform Parameter anzeigen (Entwickler)".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v6.36
-        else:  # v2.96
-            ui.notify(tr('Der Reiter {reiter} ist ausgeschaltet. Einschalten: Programm Einstellungen, "DM Servo Einstellungen anzeigen".', reiter=_web_tabs.TAB_TITLES.get(start_tab, start_tab)), type="warning")  # v2.16
-    elif start_tab != "pg":                                 # Adresse eines Reiters (zum Beispiel /Farbtest): wie ein Klick auf den Reiter  # v1.96
-        tabs.set_value(start_tab)  # v1.82
-    if fullscreen:                                        # Knopf und Beschriftung nach dem Aufbau der Seite angleichen  # v1.82
-        ui.timer(0.6, lambda: ui.run_javascript("if (window.mllFull) window.mllSetFull(true)"), once=True)  # v1.82
-
-    def web_show_page(name):
-        """Aufruf aus dem Hintergrund-Thread (Makro, z. B. M60.Open_MobaLedCheckColors): Registerkarte umschalten."""
-        target = {"ColorCheckPage": "farb", "ProgGeneratorPage": "pg"}.get(name)
-        if target:
-            loop.call_soon_threadsafe(lambda: tabs.set_value(target))
-    ctrl.web_show_page = web_show_page
-
+    # ---- Karten der uebrigen Reiter, Reiter der Adresse
+    main_page.tab_pages.build(mark, LAZY_TABS)  # v6.75
+    main_page.tab_pages.open_start_tab(start_tab, fullscreen)  # v6.75
     mark("Farbtest")
 
     # Elemente und Funktionen von build_page(), die die Bereiche in _web/main/ benutzen  # v6.68
-    main_page.autosave_label = autosave_label  # v6.68
-    main_page.tabs = tabs  # v6.68
-    main_page.zugziel_state = zugziel_state  # v6.68
     main_page.grid_update = GRID_UPDATE  # v6.74
     main_page.row_height_fixed = ROW_HEIGHT_FIXED  # v6.74
     main_page.scroll_debug = SCROLL_DEBUG  # v6.74
     main_page.test_button_data = test_button_data  # v6.74
-    main_page.update_lib_version = update_lib_version  # v6.74
     main_page.collect_test_buttons = collect_test_buttons  # v6.73
     main_page.shapes_debug = SHAPES_DEBUG  # v6.73
     main_page.shapes_report = shapes_report  # v6.73
@@ -2002,137 +1369,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     main_page.find_input = find_input  # v6.69
     main_page.find_word = find_word  # v6.69
 
-    ui.timer(5.0, main_page.saving.autosave_tick)  # v6.68
-    if not _RECOVERY["checked"]:
-        _RECOVERY["checked"] = True
-        ui.timer(0.8, main_page.saving.offer_recovery, once=True)  # v6.68
-
-    async def run_startup_tasks():  # v1.79
-        """Fragen und Meldungen vom Start des Programms (es war noch kein Browser da) jetzt zeigen und die zurueckgestellte Pruefung der ARDUINO Bibliotheken ausfuehren"""  # v1.79
-        from headless import headless_startup as startup  # v1.79
-        pending, messages = startup.take_pending(), startup.take_messages()  # v1.79
-        if not pending and not messages:  # v1.79
-            return  # v1.79
-
-        def work():  # v1.79
-            import ExcelAPI.XLA_Application as xla  # v1.79
-            if messages:  # v1.79
-                xla.MsgBox(startup.message_text(messages), 64, "Meldungen beim Start des Programms")  # v1.79
-            for name, func in pending:  # v1.79
-                try:  # v1.79
-                    func()  # v1.79
-                except Exception:                                  # noqa: BLE001  # v1.79
-                    logger.exception("%s ist fehlgeschlagen", name)  # v1.79
-        weblog = getattr(ctrl, "weblog", None)  # v1.93
-        if weblog is not None:  # v1.93
-            weblog.last_result = None                  # Ergebnis des Log-Fensters fuer diesen Lauf neu bestimmen  # v1.93
-        await main_page.run_in_worker(work)  # v1.79  # v6.74
-        if weblog is not None:  # v1.93
-            weblog.close_later_if_ok()                 # wie nach jedem Befehl: das Fenster der Installation nach Erfolg nach 10 s schliessen  # v1.93
-        update_lib_version()                           # die Pruefung der Bibliotheken beim Start ist fertig: Version der MobaLedLib lesen  # v2.02
-        main_page.table.show(state["ws"])  # v1.79  # v6.74
-    ui.timer(1.5, run_startup_tasks, once=True)  # v1.79
-
-    async def startup_extensions():  # v3.98
-        for _ in range(7200):  # v5.23: solange die Startseite offen ist, kommt die Frage nach den Erweiterungen nicht dazwischen
-            if not _STARTPAGE["open"]:  # v5.23
-                break  # v5.23
-            await asyncio.sleep(0.5)  # v5.23
-        if await main_page.graphics.offer_extensions():  # v3.98  # v6.71
-            main_page.table.show(state["ws"])  # v3.98  # v6.74
-
-    async def start_with_choice(central, machine):  # v5.23: Knopf Anfangen der Startseite
-        """Tabellen anderer Zentralen verbergen, die Tabelle der Zentrale oeffnen, Startprogramm der LichtMaschine laden, Board einstellen"""  # v5.23  # v5.74
-        from _web import web_startpage as SP  # v5.23
-        page_ids = {}  # v5.23
-        for w_ in wb.sheets:  # v5.23
-            if getattr(w_, "Visible", True) is False:  # v5.23
-                continue  # v5.23
-            try:  # v5.23
-                page_ids[w_.Name] = str(w_.Cells(M02.SH_VARS_ROW, M02.PAGE_ID_COL)).strip()  # v5.23
-            except Exception:                              # noqa: BLE001  # v5.23
-                logger.debug("Kennung der Tabelle %s nicht gelesen", w_.Name, exc_info=True)  # v5.23
-        hide, show_, target = SP.plan_sheets(page_ids, central)  # v5.23
-        target_ws = None  # v5.23
-        for w_ in wb.sheets:  # v5.23
-            if w_.Name in hide:  # v5.23
-                w_.user_hidden = True  # v5.23
-            elif w_.Name in show_:  # v5.23
-                w_.user_hidden = False  # v5.23
-                if w_.Name == target:  # v5.23
-                    target_ws = w_  # v5.23
-        if target_ws is None:  # v5.23
-            ui.notify(tr("Die Tabelle der gewählten Zentrale wurde nicht gefunden."), type="warning")  # v5.23
-            return  # v5.23
-        main_page.table.activate(target_ws)  # v5.23  # v6.74
-        main_page.sheet_tabs.rebuild_sheet_tabs()  # v5.23  # v6.71
-        program = SP.program_file(here, machine, central)  # v5.23
-        logger.info("Startseite: Zentrale %s, LichtMaschine %s, Tabelle %s, Startprogramm %s", central, machine, target, program or "-")  # v5.23  # v5.74
-
-        def work():  # v5.23
-            import proggen.M28_Diverse as _M28  # v5.23
-            if program:  # v5.23
-                M18.Read_PGF(program, True)  # v5.23: in die aktive Tabelle
-            board_kind = SP.board_of(machine)  # v5.34: Board aus csv/Lichtmaschinen_prop.json (Nano, ESP32, Pico)
-            if board_kind == "ESP32":  # v5.34
-                board = M02.BOARD_ESP32  # v5.23
-            elif board_kind == "Pico":  # v5.34
-                board = M02.BOARD_PICO  # v5.23
-            else:  # v5.23: Nano: einen schon eingestellten Nano behalten (Bootloader), sonst Nano mit neuem Bootloader
-                board = None if str(_M28.Get_Old_Board(True)).startswith("--board arduino:avr:nano") else M02.BOARD_NANO_NEW  # v5.23
-            if board:  # v5.23
-                _M28.Change_Board_Typ(True, board)  # v5.23
-        await main_page.commands.run_command(work, tr("Startseite: Tabelle vorbereiten"), live=False)()  # v5.23  # v6.74
-        main_page.table.show(state["ws"])  # v5.23  # v6.74
-
-    async def startup_startpage():  # v5.23
-        """Startseite fuer Einsteiger (Einstellung ShowStartPage, Vorgabe an)"""  # v5.23
-        from _web import web_startpage as SP  # v5.23
-        if not SP.is_enabled(ctrl):  # v5.23
-            return  # v5.23
-        for _ in range(50):  # v5.23
-            if not state["busy"]:  # v5.23
-                break  # v5.23
-            await asyncio.sleep(0.1)  # v5.23
-
-        async def sp_detect():  # v5.23
-            own_port, other_port = main_page.connection._stored_ports()  # v5.23  # v6.70
-            all_found = []  # v5.93
-            found = await run.io_bound(main_page.connection._search_lichtmaschine, own_port, other_port, "", all_found)  # v5.23  # v5.93: auch die Liste aller gefundenen Geraete  # v6.70
-            if not found:  # v5.23
-                return None, "", ["%s (%s)" % (dev, typ) for dev, typ in all_found]  # v5.93: bei mehreren Geraeten nennt die Startseite sie
-            return SP.machine_for_port_type(found[1]), found[0]  # v5.23
-        _STARTPAGE["open"] = True  # v5.23
-        try:  # v5.23
-            res = await SP.show_start_page(here, tr, detect=sp_detect, beginner=_web_tabs.is_beginner_mode(ctrl))  # v5.23
-        except Exception:                                  # noqa: BLE001  # v5.23
-            logger.exception("Startseite fehlgeschlagen")  # v5.23
-            res = None  # v5.23
-        finally:  # v5.23
-            _STARTPAGE["open"] = False  # v5.23
-        if not res:  # v5.23
-            return  # v5.23
-        if res.get("hide"):  # v5.23
-            SP.save_hide(ctrl)  # v5.23
-        if res.get("excel"):  # v5.99 (Issue 107): Umsteiger von der Excel-Version
-            try:  # v5.99
-                ctrl.setConfigData(_web_tabs.BEGINNER_PARAM, "0")  # v5.99: Anfaenger-Modus aus
-                ctrl.SaveConfigData()  # v5.99
-            except Exception:                              # noqa: BLE001  # v5.99
-                logger.warning("Anfaenger-Modus nicht ausgeschaltet", exc_info=True)  # v5.99
-            logger.info("Startseite: Umsteiger von Excel, Daten uebernehmen")  # v5.99
-            await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), tr("Importieren v. altem Programm"), live=False)()  # v5.99: wie Menue Datei, Importieren v. altem Programm  # v6.74
-            ui.navigate.reload()                           # v5.99: ohne Anfaenger-Modus sind wieder alle Reiter und Funktionen da
-            return  # v5.99
-        if res.get("go") and res.get("central") and res.get("machine"):  # v5.23
-            await start_with_choice(res["central"], res["machine"])  # v5.23
-    if not _AUTOCONNECT["done"]:  # v4.14: einmal je Programmlauf, parallel zum Laden der Tabellen
-        _AUTOCONNECT["done"] = True  # v4.14
-        ui.timer(2.0, main_page.connection.startup_autoconnect, once=True)  # v4.14  # v6.70
-    ui.timer(3.0, startup_extensions, once=True)  # v3.98: die geöffnete Datei benutzt eine ausgeschaltete Erweiterung?
-    if not _STARTPAGE["done"]:  # v5.23: Startseite fuer Einsteiger, einmal je Programmlauf
-        _STARTPAGE["done"] = True  # v5.23
-        ui.timer(1.0, startup_startpage, once=True)  # v5.23
+    main_page.startup.build()  # v6.75
 
     main_page.table.show(state["ws"])  # v6.74
     mark("Tabelle fuellen (show)")
