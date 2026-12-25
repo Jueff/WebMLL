@@ -1,8 +1,8 @@
-# Datei-Version: 1.12 (2026-12-24) - headless_app_controller.py
+# Datei-Version: 1.13 (2026-12-24) - headless_app_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_app_controller.py
 # Path:           headless/headless_app_controller.py
-# Version:        1.12
+# Version:        1.13
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -12,6 +12,7 @@
 #   1.11  2026-12-12  Arbeitsbereiche: data_dir ist der Ordner der Anlagendaten (aktiver Arbeitsbereich), die Programm Einstellungen
 #                     (MobaLedTest_config.json, MobaLedTest_param.json) liegen in settings_dir (Datenordner) und gelten fuer alle Bereiche
 #   1.12  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.13  2026-12-24  Version 6.66 (Issue 241, Schritt D): Übergang zur Tk-Wurzel (attach_tk_root) entfällt
 # ----------------------------------------------------------------------------------------------
 """HeadlessAppController: Tk-freier Ersatz fuer pyMobaLedLibapp (Startprogramm).
 
@@ -81,25 +82,6 @@ class HeadlessAppController(SerialMixin, HeadlessController):
 
         self.readConfigData()
         self._init_from_config()
-
-    # ------------------------------------------------------------------ Uebergang: Tk-Wurzel
-    def attach_tk_root(self, root):
-        """Uebergangsloesung: Die Python-UserForms (Userform_*.py) benutzen den Controller als
-        Tk-Elternfenster (tk.StringVar(self.controller), tk.Toplevel(self.controller)). Alle hier
-        nicht vorhandenen Attribute werden deshalb an die unsichtbare Tk-Wurzel weitergereicht.
-        Entfaellt, sobald die Formulare durch Web-Dialoge ersetzt sind."""
-        self.__dict__["_tk_root"] = root
-
-    def __str__(self):
-        # Tk uebergibt Widgets als Pfadnamen (z. B. top.transient(controller)); fuer die Wurzel ist das "."
-        root = self.__dict__.get("_tk_root")
-        return str(root) if root is not None else object.__str__(self)
-
-    def __getattr__(self, name):
-        root = self.__dict__.get("_tk_root")
-        if root is not None and not name.startswith("__"):
-            return getattr(root, name)
-        raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
     # ------------------------------------------------------------------ Konfiguration (wie Original)
     def readConfigData(self):

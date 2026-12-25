@@ -1,11 +1,12 @@
-# Datei-Version: 1.07 (2026-12-24) - test_timeline_toolbar.py
+# Datei-Version: 1.08 (2026-12-24) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.07
+# Version: 1.08
 # Last Update: 2026-12-24
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06 2026-12-22 Schutz von Main mit erlaubter Mehrfachauswahl anderer Timelines prüfen.
 #   1.05 2026-12-17 Harold Linke: Version 6.42: Knopf Multiplexer (Pull Request 216) am Ende der Werkzeugleiste erwartet. Zeilen mit '# v1.05'
@@ -129,8 +130,6 @@ if __name__=='__main__':  # v1.00
 
 class MultiDeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.04
     async def test_only_selected_data_sheets_and_cancel(self):  # v1.04
-        import no_tk  # v1.04
-        no_tk.install(force=True)  # v1.04
         from _web.web_timeline import TimelineView  # v1.04
         for accepted in [False,True]:  # v1.04
             with self.subTest(accepted=accepted):  # v1.04

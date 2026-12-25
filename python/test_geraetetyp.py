@@ -1,10 +1,11 @@
-# Datei-Version: 1.03 (2026-12-23) - test_geraetetyp.py
+# Datei-Version: 1.04 (2026-12-24) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.03
-# Last Update:    2026-12-23
+# Version:        1.04
+# Last Update:    2026-12-24
 # History of Change:
+#   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.03  2026-12-23  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.03'
 #   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
 #   1.01  2026-12-19  Blatt ESP32, gefunden Nano (CH340): nicht gesperrt (M08 1.56). Zeilen mit '# v1.01'
@@ -52,8 +53,6 @@ class Fake:
 class CheckDeviceType(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         import proggen.M08_ARDUINO as M08
         cls.M08 = M08
 

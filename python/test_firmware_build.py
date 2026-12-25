@@ -1,14 +1,15 @@
-# Datei-Version: 1.01 (2026-12-21) - test_firmware_build.py
+# Datei-Version: 1.02 (2026-12-24) - test_firmware_build.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_firmware_build.py
 # Path:           test_firmware_build.py
-# Version:        1.01
-# Last Update:    2026-12-21
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-18  Neu: Firmware-Varianten bauen (Nano, Pico, ESP32, ESP32-S3 mit DCC; ESP32 mit DCC und DMX, Selectrix, LNet, CAN; ohne und mit schnellem Upload; OTA-Firmware). Zeilen mit '# v1.00'
 #   1.01  2026-12-21  Konfigurationstests: Platinen-Gruppen (Nano, Pico, ESP32, ESP32-S3), je Platine nur die passende Variante (Nano ohne schnellen Upload, sonst schnell), Konfigurationen in ihrem Blattnamen laden, Fehlerzeilen des Build-Protokolls, Dauer je Lauf. Zeilen mit '# v1.01'
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_firmware_build.py [-v]
 
@@ -81,8 +82,6 @@ class WorkbookTestCase(unittest.TestCase):
     """Eine Arbeitsmappe fuer alle Varianten (wie test_esp32s3.py)."""
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

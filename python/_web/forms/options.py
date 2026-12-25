@@ -1,12 +1,13 @@
-# Datei-Version: 1.103 (2026-12-24) - options.py
+# Datei-Version: 1.104 (2026-12-24) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.103
+# Version:        1.104
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.104 2026-12-24  Version 6.66 (Issue 241, Schritt D): die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster)
 #   1.103  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr)
 #   1.102 2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.101 2026-12-21  Die Erkennung haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18, devices.detect entfaellt): device_groups gruppiert nach der Gruppe der Plattform (Uno gehoert zur Gruppe AM328, die Menuegruppen bleiben wie vorher), detect_sets_for_main liefert die Plattformen der LichtMaschinen mit dem Haupttyp. Zeilen mit '# v1.101'
@@ -50,7 +51,6 @@
 #   1.76  2026-11-26  Firmware installieren (Pico): der Anschluss wird mit der Geraeteauswahl der Lichtmaschine gewaehlt (web_form_comport 1.45, SelectPicoDevice) statt mit dem eigenen kleinen Dialog; nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete sind waehlbar. Zeilen mit '# v1.76'
 #   1.75  2026-11-26  Version 5.49 (Issue 75, Juergen): Menue Werkzeuge: die Reiter Entwicklungsumgebung und Update (Wartung) und Firmware Installation stehen nicht mehr in den Hardware Optionen, sondern oeffnen als eigene Fenster ueber Werkzeuge -> Wartung und Werkzeuge -> Firmware installieren (VIEW, Show(view=...))
 #   1.74  2026-11-26  Wurde der COM Port der Lichtmaschine in der Hardwaresuche (Geraeteauswahl) geaendert, verbindet das Programm nach dem Schliessen der Optionen automatisch (Einstellung AutoConnect); eine Verbindung zum alten Anschluss wird vorher getrennt. Zeilen mit '# v1.74'
-#   1.73  2026-11-26  Displaytyp: Liste nur mit '0,96"' und '1,3"', Standard 2 (0,96") wie in ESP32Extensions.h. Zeilen mit '# v1.73'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -1306,7 +1306,7 @@ class CUserForm_Options:
                 ["__WLAN_Pico_Button_Click"] if wlan_inst else ["__FastBootloader_Button_Click"]),  # v1.07
                 "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE; der Knopf fuer den WLAN-Pico nur eine Webseite  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
-        if beginner:  # v1.44: im Anfaenger Modus fehlen die Reiter Entwicklungsumgebung und Firmware Installation
+        if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren
             tabs = [t_ for t_ in tabs if t_["name"] not in (tr("Entwicklungsumgebung"), tr("Firmware Installation"))]  # v1.44
         view = VIEW["only"]  # v1.75: Menue Werkzeuge (Issue 75)
         names_ide = (tr("Entwicklungsumgebung"), M09.Get_Language_Str("Update"))  # v1.75

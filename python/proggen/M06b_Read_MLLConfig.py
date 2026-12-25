@@ -1,14 +1,15 @@
-# Datei-Version: 1.01 (2026-12-24) - M06b_Read_MLLConfig.py
+# Datei-Version: 1.02 (2026-12-24) - M06b_Read_MLLConfig.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06b_Read_MLLConfig.py
 # Path:           proggen/M06b_Read_MLLConfig.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): nicht benutzter Import der alten Tk-Seite entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -93,7 +94,6 @@ import proggen.M39_Simulator as M39
 #import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
 import mlpyproggen.Prog_Generator as PG
-import mlpyproggen.ARDUINOMonitorPage as AMP
 
 import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *

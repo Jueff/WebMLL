@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-17) - test_other_device_connect.py
+# Datei-Version: 1.01 (2026-12-24) - test_other_device_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_other_device_connect.py
 # Path:           test_other_device_connect.py
-# Version:        1.00
-# Last Update:    2026-12-17
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-17  Neu (Version 6.40, web_serial 1.45): Verbinden mit einem Anschluss, an dem die Geräteauswahl ein anderes MobaLedLib-Gerät erkannt hat (PICOSERVO),
 #                     zeigt die eigene Meldung „Keine LichtMaschine an diesem Anschluss“; ein Pico ohne Antwort bekommt den Hinweis auf eine andere Firmware und BOOTSEL
 # ----------------------------------------------------------------------------------------------
@@ -24,8 +25,6 @@ os.environ["MLL_HEADLESS"] = "1"
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-import no_tk  # noqa: E402  (ersetzt tkinter, wie die anderen Tests)
-no_tk.install()
 from serial.tools import list_ports  # noqa: E402
 from _web import web_serial as WS  # noqa: E402
 import proggen.M07_COM_Port_New as M07New  # noqa: E402

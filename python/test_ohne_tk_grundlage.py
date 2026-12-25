@@ -1,33 +1,43 @@
-# Datei-Version: 1.00 (2026-12-24) - test_ohne_tk_grundlage.py
+# Datei-Version: 1.01 (2026-12-24) - test_ohne_tk_grundlage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_ohne_tk_grundlage.py
 # Path:           test_ohne_tk_grundlage.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Modul des Programms darf Tk importieren; das Programm startet ohne tkinter
 #   1.00  2026-12-24  Neu (Issue 241, Schritt B): Grundmodule ohne tkinter, Meldungen ohne Browser, Methoden der Seiten
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_ohne_tk_grundlage.py
 
-Prueft, dass die Grundmodule tkinter nicht mehr importieren, dass Meldungen ohne Browser das Standardergebnis liefern und beim Start
+Prueft, dass kein Modul Tk importiert und das Programm ohne tkinter startet, dass Meldungen ohne Browser das Standardergebnis liefern und beim Start
 vorgemerkt werden, und dass die Seiten alle Methoden haben, die die uebersetzten Excel-Module ueber dialog_parent aufrufen.
 Nicht geprueft: die Dialoge im Browser und das Hochladen auf Hardware."""
 import ast
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-WITHOUT_TK = ("ExcelAPI/XLA_Application.py", "ExcelAPI/headless_sheet.py", "_web/web_dialogs.py", "_web/web_pattgen.py",
-              "headless/headless_page.py", "headless/headless_upload.py", "headless/headless_proggen.py", "headless/headless_pattgen.py",
-              "mlpyproggen/Prog_Generator.py", "mlpyproggen/Pattern_Generator.py", "pgcommon/G00_common.py", "pattgen/M65_Special_Modules.py",
-              "proggen/F00_mainbuttons.py", "proggen/M06_Write_Header.py", "proggen/M06_Write_MLLConfig.py", "proggen/M06b_Read_MLLConfig.py",
-              "proggen/M08_ARDUINO.py")
+SKIP_DIRS = {"__pycache__", ".pio", "libraries", "LEDs_AutoProg", "venv", "venv_web"}
+TK_MODULES = {"tkinter", "Tkinter", "tksheet", "tkcolorpicker", "no_tk", "ttkwidgets", "customtkinter"}
+# Einzige Ausnahme: das Auswahlfenster fuer g++ (pick_path_dialog) laeuft in einem eigenen Python-Prozess, der Code steht dort als Text
+TK_IN_TEXT = {"simulator_linux/compiler_install.py"}
+
+
+def python_files():
+    for folder, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            if name.endswith(".py"):
+                yield os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/")
 
 
 def tree_of(path):
@@ -40,13 +50,31 @@ def methods(path, cls):
 
 
 class ImportTests(unittest.TestCase):
-    def test_no_tkinter(self):
-        for path in WITHOUT_TK:
+    def test_no_tk_import_in_any_file(self):
+        """Kein Modul des Programms importiert Tk, auch nicht innerhalb einer Funktion oder als Text fuer einen eigenen Prozess"""
+        found, in_text, count = [], set(), 0
+        for path in python_files():
+            count += 1
             for node in ast.walk(tree_of(path)):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
-                self.assertFalse([n for n in names if n.split(".")[0] in ("tkinter", "tksheet")], path)
-                if isinstance(node, ast.Name):
-                    self.assertNotIn(node.id, ("tk", "ttk"), path)
+                found += [f"{path}:{node.lineno} {n}" for n in names if n.split(".")[0] in TK_MODULES]
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and not path.startswith("test_") and re.search(r"^\s*(import|from) tkinter\b", node.value, re.M):
+                    in_text.add(path)
+        self.assertGreater(count, 300)
+        self.assertEqual(found, [])
+        self.assertEqual(in_text, TK_IN_TEXT)
+
+    def test_program_starts_without_tk(self):
+        """Programm und Programmgenerator starten auch dann, wenn jeder Import von tkinter scheitert"""
+        code = ("import sys\nsys.modules['tkinter'] = None\nimport webmobaledlib as w\nw.start_backend()\n"
+                "print('Blaetter', len(w.page.workbook.sheets), sorted(m for m in sys.modules if m.split('.')[0] in ('no_tk', 'tkcolorpicker')))")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            env = dict(os.environ, MLL_DATA_DIR=folder, MLL_HEADLESS="1", PYTHONIOENCODING="utf-8")
+            done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=110)
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+        line = next(x for x in done.stdout.splitlines() if x.startswith("Blaetter"))
+        self.assertGreater(int(line.split()[1]), 5)
+        self.assertTrue(line.endswith("[]"), line)
 
 
 class NoBrowserTests(unittest.TestCase):

@@ -1,14 +1,15 @@
-# Datei-Version: 1.01 (2026-12-21) - test_chip_lock.py
+# Datei-Version: 1.02 (2026-12-24) - test_chip_lock.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_chip_lock.py
 # Path:           test_chip_lock.py
-# Version:        1.01
-# Last Update:    2026-12-21
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-16  Neu: Chip-Prüfung mit esptool nur wenn nötig (Verbinden ohne Info, web_serial.chip_check_needed/verify_esp32_chip) und unter PORT_ACCESS_LOCK (serial_transport.locked_call), dieselbe Sperre wie Ident und Verbinden
 #   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_chip_lock.py
 
@@ -162,8 +163,6 @@ class ConnectChipCheck(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         cls.ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

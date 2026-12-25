@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-21) - test_port_hint.py
+# Datei-Version: 1.04 (2026-12-24) - test_port_hint.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_port_hint.py
 # Path:           test_port_hint.py
-# Version:        1.03
-# Last Update:    2026-12-21
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.03  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.03)
 #   1.02  2026-12-14  Hinweis einheitlich *<Anschluss> auf allen Plattformen (M07_COM_Port 1.26: Port_Hint, Force_Port_Dialog; F00_mainbuttons 1.04: port_set_busy); Tests mit -3 und COM<n> nur unter Windows
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -45,8 +46,6 @@ windows_only = unittest.skipUnless(os.name == "nt", "Hinweis -3 und *3 (Nummer =
 class PortHintTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})

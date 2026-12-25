@@ -1,5 +1,5 @@
-Datei-Version: 1.267 (2026-12-24) - HOC_intern.md
-Stand: Version 6.65
+Datei-Version: 1.268 (2026-12-24) - HOC_intern.md
+Stand: Version 6.66
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,74 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.66 (2026-12-24): Letzte Reste von Tk entfernt (Issue 241, Schritt D)
+
+**Anlass.** Schritt D des Konzepts zum Aufräumen und die Korrektur des Fensters „Firmware installieren“ im Anfänger Modus, beides von Harold am 2026-12-24 beauftragt.
+
+**Umsetzung.**
+- `no_tk.py` (Ersatz für `tkinter`), der Formular-Generator `ExcelAPI/XLF_FormGenerator.py`, `tkcolorpicker/`, `scrolledFrame/` und die alten Tk-Seiten in `mlpyproggen/` sind gelöscht (15 Dateien, siehe `tools/entfernt_seit_4.93.txt`). Die Farbumrechnungen stehen in `_web/web_colorcheck.py`.
+- Die Umgebungsvariable `MLL_TK_ROOT` entfällt. Steht sie noch in einer Startdatei oder im Dienst, wird sie nicht beachtet.
+- `test_ohne_tk_grundlage.py` meldet jeden neuen Import von Tk in einer Python-Datei und startet das Programm mit gesperrtem `tkinter`.
+- Einzige Ausnahme: `simulator_linux/compiler_install.pick_path_dialog` (Simulator, Knopf „Pfad angeben“ für `g++`) öffnet weiter ein Tk-Auswahlfenster in einem eigenen Python-Prozess. Das Programm braucht den Pfad auf dem Rechner; der Dateidialog im Browser liefert nur eine Kopie der Datei.
+- `tools/csv_to_json_macro.py` und `csv_to_json_param.py` bekommen die CSV-Datei als Parameter.
+- Korrektur: Die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter. Der Fehler ist auch in 6.61 enthalten. Anwender erreichen ihn dort nicht, weil das Menü Werkzeuge im Anfänger Modus ausgeblendet ist.
+- Korrektur: Die Übertragung an den Pico über WLAN (experimentell) schreibt ihre Meldungen ins Fenster Kompilieren und Hochladen. Vorher brach sie ab, weil sie die alte Tk-Seite suchte.
+
+**Prüfung.** Vergleich mit 6.65 (301 Makros, Optionen und Geräteauswahl für acht Boards, 1486 Fälle): gleich, bis auf die beiden korrigierten Fenster. Farbumrechnungen: 30.000 Zufallswerte und alle Farbtemperaturen gleich. Im Browser: Programmseiten, Farbtest, Wartung und Firmware installieren (Anfänger Modus und Experten Modus). 136 von 138 Testdateien bestehen; `test_esp32s3` und `test_hardware_type` scheitern im Container an englischen Texten wie vorher. Nicht geprüft: Hardware, Windows, Raspberry Pi, Pico über WLAN, `test_firmware_build.py`.
+
+**Schon vorher vorhanden, nicht geändert.** Pico über WLAN (`M06_Write_MLLConfig.create_MLL_PGF_and_call_WEBapp`): Den Aufruf `addtoclipboard` gibt es in der Weboberfläche nicht, die Funktion bricht dort ab. `webbrowser.open` öffnet die Seite außerdem auf dem Rechner, auf dem das Programm läuft.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/options.py` | 1.104 | die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster) |
+| `_web/web_colorcheck.py` | 1.16 | Farbumrechnungen stehen nur noch hier, tkcolorpicker entfällt (gleiche Ergebnisse) |
+| `_web/web_logging.py` | 1.08 | Zeilen zu tkinter und MLL_TK_ROOT entfallen |
+| `headless/headless_app_controller.py` | 1.13 | Übergang zur Tk-Wurzel (attach_tk_root) entfällt |
+| `headless/headless_controller.py` | 1.02 | Kommentar angepasst |
+| `headless/headless_ledcoloranim.py` | 1.01 | Kommentar angepasst |
+| `headless/headless_start.py` | 1.04 | kein Ersatz für tkinter (no_tk) mehr |
+| `headless/headless_startup.py` | 1.02 | Beschreibung angepasst (record_message kommt aus web_dialogs) |
+| `install/ANLEITUNG_Installation.md` | 6.66 | Hinweise zu Tk und `MLL_TK_ROOT` angepasst |
+| `install/install_linux.sh` | 1.14 | `MLL_TK_ROOT` entfällt |
+| `install/install_mac.command` | 1.18 | `MLL_TK_ROOT` entfällt |
+| `install/install_windows.bat` | 1.18 | `MLL_TK_ROOT` entfällt |
+| `mlpyproggen/__init__.py` | 1.00 | Importe der alten Tk-Seiten entfernt |
+| `mobaledlib-web.service` | – | `MLL_TK_ROOT` entfällt |
+| `pi/install_pi.sh` | 1.16 | `MLL_TK_ROOT` entfällt |
+| `pi/mobaledlib-web.service` | 1.04 | `MLL_TK_ROOT` entfällt |
+| `pi/requirements-pi.txt` | 1.03 | Hinweis auf Tk angepasst |
+| `pi_check.py` | 1.06 | Prüfung auf den tkinter-Ersatz entfällt |
+| `proggen/M06_Write_MLLConfig.py` | 1.04 | Meldungen der Übertragung an den Pico über WLAN gehen ins Fenster Kompilieren und Hochladen (vorher Abbruch, weil es die alte Tk-Seite nicht gibt) |
+| `proggen/M06b_Read_MLLConfig.py` | 1.02 | nicht benutzter Import der alten Tk-Seite entfernt |
+| `test_chip_lock.py` | 1.02 | ohne no_tk |
+| `test_dyn_config_zeitstempel.py` | 1.01 | ohne no_tk |
+| `test_esp32s3.py` | 1.06 | ohne no_tk |
+| `test_fenster_dateien.py` | 1.01 | Hardware Optionen, Wartung und Firmware installieren im Anfänger Modus; Meldefenster des WLAN-Pico |
+| `test_firmware_build.py` | 1.02 | ohne no_tk |
+| `test_geraete_identity.py` | 1.03 | ohne no_tk |
+| `test_geraetetyp.py` | 1.04 | ohne no_tk |
+| `test_goto_act_workbook.py` | 1.01 | ohne no_tk |
+| `test_hardware_type.py` | 1.11 | ohne no_tk |
+| `test_headless_contract.py` | 1.03 | nur noch der Selbsttest; der Vergleich mit tksheet (Tk) entfällt |
+| `test_monitor_connect.py` | 1.11 | ohne no_tk |
+| `test_monitor_reset.py` | 1.01 | ohne no_tk |
+| `test_multiplexer_original.py` | 1.01 | ohne no_tk |
+| `test_ohne_tk_grundlage.py` | 1.01 | kein Modul des Programms darf Tk importieren; das Programm startet ohne tkinter |
+| `test_other_device_connect.py` | 1.01 | ohne no_tk |
+| `test_pico_device_dialog.py` | 1.08 | ohne no_tk |
+| `test_port_hint.py` | 1.04 | ohne no_tk |
+| `test_port_type_check.py` | 1.02 | ohne no_tk |
+| `test_protocol_switch.py` | 1.03 | ohne no_tk |
+| `test_schon_uebertragen.py` | 1.01 | ohne no_tk |
+| `test_timeline_flash_v38.py` | 1.01 | ohne no_tk |
+| `test_timeline_standard.py` | 1.02 | ohne no_tk |
+| `test_timeline_toolbar.py` | 1.08 | ohne no_tk |
+| `test_timeline_transfer.py` | 1.03 | ohne no_tk |
+| `test_timeline_v37.py` | 1.07 | ohne no_tk |
+| `tools/csv_to_json_macro.py` | 1.00 | die CSV-Datei wird als Parameter angegeben statt über ein Tk-Fenster |
+| `tools/csv_to_json_param.py` | 1.00 | die CSV-Datei wird als Parameter angegeben statt über ein Tk-Fenster |
+| `webmobaledlib.py` | 6.66 | kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt |
 
 ## 6.65 (2026-12-24): Je Fenster eine Datei (Issue 241, Schritt C)
 

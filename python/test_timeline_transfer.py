@@ -1,19 +1,18 @@
-# Datei-Version: 1.02 (2026-12-24) - test_timeline_transfer.py
+# Datei-Version: 1.03 (2026-12-24) - test_timeline_transfer.py
 # Name: test_timeline_transfer.py
 # Path: test_timeline_transfer.py
-# Version: 1.02
+# Version: 1.03
 # Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01 2026-12-10 moosbewohner: Ersetzen, neues Blatt und Abbrechen im Abruf sowie Adressabfrage vor Direktupload prüfen. Initialisierung neuer Importblätter und Version nach Neuladen prüfen. Import-Rückkehr und Auswahl des neu importierten Blatts prüfen.
 #   1.00 2026-12-06 moosbewohner: Timeline-Direktübertragung verwendet die gemeinsame Setup-Funktion.
 import unittest  # v1.00
 from unittest.mock import Mock,AsyncMock,MagicMock,patch  # v1.01
 from types import SimpleNamespace  # v1.00
-import no_tk  # v1.00
-no_tk.install(force=True)  # v1.00
 
 class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     def banner(self,send=True,valid=True,hook=True):  # v1.00

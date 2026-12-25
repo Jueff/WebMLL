@@ -1,25 +1,26 @@
-# Datei-Version: 1.01 (2026-10-27) - headless_startup.py
+# Datei-Version: 1.02 (2026-12-24) - headless_startup.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_startup.py
 # Path:           headless/headless_startup.py
-# Version:        1.01
-# Last Update:    2026-10-27
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-20  Neu: Fragen und Meldungen, die beim Start des Programms gestellt werden (kein Browser verbunden), werden beim ersten Verbinden gezeigt; die Pruefung der ARDUINO Bibliotheken wird bis dahin zurueckgestellt
 #   1.01  2026-10-27  PlatformIO: die zurueckgestellte Pruefung der ARDUINO Bibliotheken und Boards beim ersten Browser entfaellt
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): Beschreibung angepasst (record_message kommt aus web_dialogs)
 # ----------------------------------------------------------------------------------------------
 """Fragen und Meldungen beim Start des Programms.
 
 Beim Start der Excel-Schicht (DieseArbeitsmappe.Workbook_Open) fragt das Programm zum Beispiel, ob fehlende ARDUINO Bibliotheken installiert werden sollen. Zu diesem
-Zeitpunkt ist noch kein Browser verbunden: Der Ersatz no_tk antwortete mit "Nein" und schrieb die Frage nur ins Protokoll. Der Anwender sah nichts ausser "Fehler 1 beim
+Zeitpunkt ist noch kein Browser verbunden: Die Antwort war dann "Nein", und die Frage stand nur im Protokoll. Der Anwender sah nichts ausser "Fehler 1 beim
 Ausfuehren des Update Programms" im Protokoll (Raspberry Pi, erster Start). Jetzt gilt:
 
 - Die Pruefung der Bibliotheken und Boards (M37.Install_Missing_Libraries_and_Board) wird waehrend des Starts nicht ausgefuehrt, sondern vorgemerkt (take_pending) und
   laeuft, sobald ein Browser verbunden ist. Dann erscheint die Frage dort.
-- Meldungen ohne Antwort aus dem Start (Hinweise, Warnungen, Fehler, automatisch mit "Nein" beantwortete Fragen) werden gesammelt (record_message, aufgerufen vom Ersatz
-  no_tk) und beim ersten Verbinden in einem Dialog gezeigt (take_messages).
+- Meldungen ohne Antwort aus dem Start (Hinweise, Warnungen, Fehler, automatisch mit "Nein" beantwortete Fragen) werden gesammelt (record_message, aufgerufen von
+  web_dialogs) und beim ersten Verbinden in einem Dialog gezeigt (take_messages).
 """
 from __future__ import annotations
 
@@ -68,7 +69,7 @@ def install() -> None:
 
 
 def record_message(kind: str, title, message) -> None:
-    """Meldung vom Start merken (nur waehrend des Starts, aufgerufen vom Ersatz no_tk)"""
+    """Meldung vom Start merken (nur waehrend des Starts, aufgerufen von web_dialogs)"""
     if STATE["starting"] and len(MESSAGES) < MAX_MESSAGES:
         MESSAGES.append((kind, str(title or ""), str(message or "")))
 

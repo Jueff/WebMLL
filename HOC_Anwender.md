@@ -1,9 +1,17 @@
-Datei-Version: 1.265 (2026-12-24) - HOC_Anwender.md
-Stand: Version 6.65
+Datei-Version: 1.266 (2026-12-24) - HOC_Anwender.md
+Stand: Version 6.66
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.66 (2026-12-24): Aufgeräumt, Teil 5
+
+Neue Funktionen:
+- Keine. Die letzten Reste der alten Fenstertechnik (Tk) sind entfernt.
+
+Korrekturen:
+- Die Fenster Wartung und Firmware installieren öffnen sich auch dann, wenn der Anfänger Modus eingeschaltet ist.
 
 ## Version 6.65 (2026-12-24): Aufgeräumt, Teil 4
 

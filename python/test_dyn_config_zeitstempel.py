@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - test_dyn_config_zeitstempel.py
+# Datei-Version: 1.01 (2026-12-24) - test_dyn_config_zeitstempel.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config_zeitstempel.py
 # Path:           test_dyn_config_zeitstempel.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-21  Neu: Schnelles Update überträgt eine unveränderte Konfiguration nicht noch einmal, wenn sich nur Datum und Uhrzeit der Startmeldung unterscheiden
 #                     (headless_dyn_config 1.14 stable_blob_crc, M42_Dyn_Config 1.21 _LAST_SENT)
 # ----------------------------------------------------------------------------------------------
@@ -23,9 +24,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("MLL_HEADLESS", "1")
 
-import no_tk  # noqa: E402
 
-no_tk.install()
 import headless.headless_dyn_config as DC  # noqa: E402
 import proggen.M42_Dyn_Config as M42  # noqa: E402
 

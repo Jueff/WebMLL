@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - test_multiplexer_original.py
+# Datei-Version: 1.01 (2026-12-24) - test_multiplexer_original.py
 # Name: test_multiplexer_original.py
 # Path: test_multiplexer_original.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: GPL V3
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 import os  # v1.00
 import tempfile  # v1.00
@@ -21,8 +22,6 @@ class MultiplexerOriginalTests(unittest.TestCase):  # v1.00
         cls.directory = tempfile.TemporaryDirectory(prefix='mll-multiplexer-test-',ignore_cleanup_errors=True)  # v1.00
         cls.environment = patch.dict(os.environ, MLL_DATA_DIR=cls.directory.name, MLL_HEADLESS='1')  # v1.00
         cls.environment.start()  # v1.00
-        import no_tk  # v1.00
-        no_tk.install(force=True)  # v1.00
         import webmobaledlib  # v1.00
         if webmobaledlib.ctrl is None:  # v1.00
             webmobaledlib.start_backend()  # v1.00
