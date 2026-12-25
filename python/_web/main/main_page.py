@@ -1,12 +1,14 @@
-# Datei-Version: 1.04 (2026-12-25) - main_page.py
+# Datei-Version: 1.05 (2026-12-25) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste; run_in_worker, offer_download und flush_downloads
+#                       stehen jetzt hier. Zeilen mit '# v1.05', Zeilen mit '# v2.16' bis '# v4.90' nennen die Version von webmobaledlib.py, aus der sie stammen
 #   1.04  2026-12-25  Version 6.73 (Issue 234): Bereiche Bearbeiten und Testtasten. Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.71 (Issue 234): Bereiche Blattreiter und Grafik. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70 (Issue 234): Bereiche Verbindung und Hochladen. Zeilen mit '# v1.02'
@@ -18,6 +20,16 @@
 build_page() in webmobaledlib.py legt es bei jedem Seitenaufbau neu an, nie einmal fuer das ganze Programm: Jedes Browserfenster hat eigene Elemente.
 Die Bereiche erreichen Elemente und andere Bereiche erst beim Aufruf ueber dieses Objekt (zum Beispiel self.page.saving.save_now()),
 weil manche Elemente beim Aufbau erst nach ihnen entstehen."""
+import asyncio  # v1.05
+import json  # v1.05
+import logging  # v1.05
+import os  # v1.05
+
+from nicegui import app as nicegui_app, context, run, ui  # v1.05
+
+from _web import web_dialogs  # v1.05
+from _web.main.columns import Columns  # v1.05
+from _web.main.commands import Commands  # v1.05
 from _web.main.connection import Connection  # v1.02
 from _web.main.dcc_buttons import DccButtons  # v1.04
 from _web.main.editing import Editing  # v1.04
@@ -26,9 +38,19 @@ from _web.main.printing import Printing  # v1.01
 from _web.main.quit import Quit
 from _web.main.saving import Saving
 from _web.main.search import Search  # v1.01
+from _web.main.selection import Selection  # v1.05
 from _web.main.sheet_tabs import SheetTabs  # v1.03
+from _web.main.table import Table  # v1.05
+from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
 from _web.main.upload import Upload  # v1.02
+try:  # v1.05
+    from _web.web_i18n import tr  # v1.05
+except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter  # v1.05
+    def tr(text, **values):  # v1.05
+        return text.format(**values) if values else text  # v1.05
+
+logger = logging.getLogger("webmobaledlib")  # v1.05
 
 
 class MainPage:
@@ -43,8 +65,11 @@ class MainPage:
         self.log_info = log_info                   # Protokoll: {"file": Datei oder None, "level": Stufe}  # v1.01
         self.shapes_debug = None                   # Symbole und Testtasten im Protokoll (MLL_DEBUG_SHAPES)  # v1.04
         self.timing_debug = None                   # Zeitmessung im Protokoll (MLL_DEBUG_TIMING)  # v1.04
+        self.scroll_debug = None                   # Bildlaufposition im Protokoll (MLL_DEBUG_SCROLL)  # v1.05
+        self.grid_update = None                    # Tabelle senden: "delta" (nur geaenderte Zeilen) oder "full" (MLL_GRID_UPDATE)  # v1.05
+        self.row_height_fixed = None               # feste Zeilenhoehe (MLL_ROWHEIGHT)  # v1.05
 
-        # Elemente: build_page() traegt sie nach dem Aufbau ein, grid, grid_wrap, Knopf und Statuszeile schon vorher  # v1.01  # v1.02  # v1.04
+        # Elemente: build_page() traegt sie nach dem Aufbau ein, grid, grid_wrap, view_toggle, sv_state, loop, Knopf und Statuszeile schon vorher  # v1.01  # v1.02  # v1.04
         self.autosave_label = None                 # Text „Zwischengespeichert“ in der Menuezeile
         self.tabs = None                           # Reiter
         self.zugziel_state = None                  # Reiter Zugzielanzeiger: {"view": Ansicht oder None}
@@ -65,32 +90,19 @@ class MainPage:
         self.find_row = None                       # Suche: Rahmen um alle Felder  # v1.03
         self.grid_wrap = None                      # Traeger der Tabelle  # v1.03
         self.view_toggle = None                    # Umschalter Tabelle, Grafik, Beides  # v1.03
+        self.info = None                           # Zeile unter der Werkzeugleiste: Zeilen des aktiven Blatts  # v1.05
+        self.controls_row = None                   # Schaltflaechen des Blatts (zum Beispiel Libraries)  # v1.05
+        self.sv_state = None                       # Reiter Sicherungsverteiler PRO: {"view": Ansicht oder None}  # v1.05
 
-        # Funktionen, die noch in build_page() (oder webmobaledlib.py) stehen: build_page() traegt sie nach dem Aufbau ein,
-        # activate und load_sheet_dict schon vorher, weil die Blattreiter sie beim Aufbau brauchen  # v1.03
-        self.activate = None  # v1.01
+        # Funktionen, die noch in build_page() (oder webmobaledlib.py) stehen: build_page() traegt sie nach dem Aufbau ein  # v1.05
         self.collect_icons = None  # v1.03
         self.collect_test_buttons = None  # v1.04
-        self.enable_column = None  # v1.01
-        self.fire_selection_event = None  # v1.03
-        self.focus_cell = None  # v1.01
         self.graph_test_buttons = None  # v1.03
-        self.icon_column = None  # v1.03
         self.icon_large_url = None  # v1.03
-        self.is_libraries_sheet = None  # v1.04
-        self.last_column = None  # v1.01
-        self.load_sheet_dict = None  # v1.03
-        self.offer_download = None  # v1.01
-        self.open_macro_dialog = None  # v1.03
-        self.readonly_columns = None  # v1.04
-        self.recalc_led_start = None  # v1.04
-        self.run_command = None
-        self.run_in_worker = None  # v1.03
         self.shapes_report = None  # v1.04
-        self.show = None  # v1.03
-        self.sync_all_sheets = None
         self.sync_shapes = None  # v1.04
-        self.typ_column = None  # v1.01
+        self.test_button_data = None  # v1.05
+        self.update_lib_version = None  # v1.05
 
         # Bereiche
         self.saving = Saving(self)
@@ -104,3 +116,69 @@ class MainPage:
         self.graphics = Graphics(self)  # v1.03
         self.editing = Editing(self)  # v1.04
         self.dcc_buttons = DccButtons(self)  # v1.04
+        self.columns = Columns(self)  # v1.05
+        self.table = Table(self)  # v1.05
+        self.selection = Selection(self)  # v1.05
+        self.commands = Commands(self)  # v1.05
+        self.toolbar = Toolbar(self)  # v1.05
+
+    def offer_download(self, path, name):
+        """Dialog "Datei bereit": Speichern unter ... (Dateiauswahl des Browsers, nur Chromium: Edge, Chrome) oder
+        normaler Download in den Downloads-Ordner. Der Speichern-unter-Dialog des Browsers darf nur direkt nach einem
+        Klick geoeffnet werden; deshalb laeuft der JavaScript-Teil direkt im Klick (js_handler), nicht ueber den Server."""
+        url = nicegui_app.add_static_file(local_file=path)
+        js = ("async () => { const name = " + json.dumps(name) + ", url = " + json.dumps(url) + "; "
+              "try { if (window.showSaveFilePicker) { "
+              "const h = await window.showSaveFilePicker({suggestedName: name}); "
+              "const r = await fetch(url); const b = await r.blob(); "
+              "const w = await h.createWritable(); await w.write(b); await w.close(); "
+              "} else { const a = document.createElement('a'); a.href = url; a.download = name; "
+              "document.body.appendChild(a); a.click(); a.remove(); } "
+              "} catch (err) { if (!err || err.name !== 'AbortError') alert('Speichern fehlgeschlagen: ' + err); } "
+              "emit(); }")
+        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):
+            ui.label("Datei bereit").classes("text-h6")
+            ui.label(name).classes("text-bold")
+            ui.label("Speichern unter ... fragt nach dem Speicherort (Edge, Chrome). Sonst landet die Datei im "  # v4.72
+                     "Downloads-Ordner.").classes("text-caption text-grey-8 mll-saveas-hint")  # v4.72
+            ui.label("Dieser Zugang erlaubt keine Auswahl des Speicherorts: Der Browser bietet sie nur mit Edge oder Chrome "  # v4.72
+                     "und nur über https oder auf dem Rechner selbst (localhost) an. Die Datei landet im Downloads-Ordner "  # v4.72
+                     "(in den Browser-Einstellungen lässt sich „Vor dem Download nach dem Speicherort fragen“ einschalten).").classes("text-caption text-grey-8 mll-saveas-nohint").style("display: none")  # v4.72
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Verwerfen", on_click=dlg.close).props("flat").classes("mll-cancel")
+                ui.button("In den Downloads-Ordner",
+                          on_click=lambda: (ui.download(open(path, "rb").read(), name), dlg.close())).props("outline")
+                ui.button("Speichern unter ...").classes("mll-default mll-saveas").on("click", lambda: dlg.close(), js_handler=js)  # v4.72 (Klasse mll-saveas)
+        dlg.open()
+        # v4.72: Ohne showSaveFilePicker (Firefox, oder http statt https im Netz) wuerde der Knopf nur in den Downloads-Ordner speichern: ausblenden
+        ui.run_javascript("setTimeout(() => { if (typeof window.showSaveFilePicker !== 'function') { "
+                          "document.querySelectorAll('.mll-saveas').forEach(e => e.style.display = 'none'); "
+                          "document.querySelectorAll('.mll-saveas-hint').forEach(e => e.style.display = 'none'); "
+                          "document.querySelectorAll('.mll-saveas-nohint').forEach(e => e.style.display = ''); } }, 150);")  # v4.72
+
+    def flush_downloads(self):
+        """Dateien, die ein Befehl "gespeichert" hat (asksaveasfilename), dem Anwender zum Speichern anbieten."""
+        for path, name in web_dialogs.take_downloads():
+            try:
+                if os.path.exists(path):
+                    self.offer_download(path, name)
+                else:
+                    ui.notify(tr('Die Datei {name} wurde nicht erzeugt.', name=name), type="warning")  # v2.16
+            except Exception as ex:                  # noqa: BLE001
+                logger.exception("Download von %s fehlgeschlagen", name)
+                ui.notify(tr('Download fehlgeschlagen: {ex}', ex=ex), type="negative")  # v2.16
+
+    async def run_in_worker(self, fn):
+        """fn im Worker-Thread ausfuehren. Dialoge (MsgBox/InputBox) erscheinen waehrenddessen im
+        Browser, der Worker wartet auf die Antwort. Waehrenddessen sind weitere Befehle gesperrt."""
+        self.state["busy_n"] = self.state.get("busy_n", 0) + 1  # v4.90: Zaehler, damit ein zweiter, kurzer Befehl (zum Beispiel Verbinden) busy nicht abschaltet, solange der erste (Kompilieren) noch laeuft (Issue 60)
+        self.state["busy"] = True
+        try:  # v4.35: set_bridge innerhalb try, sonst blieb busy bei einem Fehler (kein Browserbezug) dauerhaft gesetzt: "Es laeuft noch ein Vorgang"
+            web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)
+            return await run.io_bound(fn)
+        finally:
+            self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90
+            if self.state["busy_n"] == 0:  # v4.90
+                web_dialogs.clear_bridge()
+                self.state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft
+                self.flush_downloads()

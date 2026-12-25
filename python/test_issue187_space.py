@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - test_issue187_space.py
+# Datei-Version: 1.02 (2026-12-25) - test_issue187_space.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issue187_space.py
 # Path:           test_issue187_space.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.74 (Issue 234): die Knoepfe baut _web/main/toolbar.py. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.67 (Issue 234): plan_active_toggle steht jetzt in _web/web_logic.py
 #   1.00  2026-12-15  Neu (Issue 187): Leertaste schaltet auch Zeilen um, in denen nur der Haken steht (plan_active_toggle);
 #                     Knoepfe der Werkzeugleiste nehmen beim Mausklick keinen Fokus an und rufen nach dem Befehl after auf (web_toolbar 1.04);
@@ -136,8 +137,8 @@ class ToolbarTests(unittest.TestCase):
         asyncio.run(ui.on_click())
 
     def test_program_generator_passes_refocus(self):
-        src = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
-        self.assertIn("after=refocus_table)", src)
+        src = open(os.path.join(ROOT, "_web", "main", "toolbar.py"), encoding="utf-8").read()  # v1.02
+        self.assertIn("after=self.refocus_table)", src)  # v1.02
         self.assertIn('window.mllRefocusLater', src)
 
     def test_menu_bar_no_refocus(self):

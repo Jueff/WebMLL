@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.05 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Spalten, Tabelle, Auswahl, Befehle und Werkzeugleiste, dazu run_in_worker in MainPage. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.73: Bereiche Bearbeiten und Testtasten (Rueckgaengig, Kopieren, Ausfuellen, Leertaste, Mini-Farbtest). Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.71: Bereiche Blattreiter und Grafik, dazu ihre Funktionen vor dem ersten Gebrauch. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70: Bereiche Verbindung und Hochladen, Knopf und Statuszeile vor dem ersten refresh_status. Zeilen mit '# v1.02'
@@ -19,7 +20,7 @@ Prueft die aus build_page() herausgeloesten Bereiche der Hauptseite:
   * jedes self.page.<Name> in _web/main/ gibt es in MainPage, jedes self.page.<Bereich>.<Funktion> in der Klasse des Bereichs
   * kein Bereich braucht webmobaledlib.py
   * die Tabelle ist eingetragen, bevor build_page() das erste Blatt zeigt (sonst fehlen die Markierungen der Suche)
-  * Suche, Druckseite, Blattreiter, Grafik, Bearbeiten und Testtasten mit nachgebildeter Hauptseite
+  * Suche, Druckseite, Blattreiter, Grafik, Bearbeiten, Testtasten, Spalten, Tabelle, Auswahl und Befehle mit nachgebildeter Hauptseite
   * das Programm (eigener Prozess, ohne LichtMaschine) wird zweimal geoeffnet: jedes Browserfenster bekommt eigene Objekte, alle Elemente und Funktionen sind eingetragen
 Nicht geprueft: Bedienung im Browser."""
 import ast
@@ -39,10 +40,11 @@ from unittest import mock  # v1.01
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
-AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons")  # v1.01: Bereiche, je Datei in _web/main/ einer
+AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons",
+         "columns", "table", "selection", "commands", "toolbar")  # v1.05  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
 SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url",
-          "collect_test_buttons", "shapes_debug", "shapes_report", "sync_shapes", "timing_debug")   # v1.04  # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
+          "collect_test_buttons", "shapes_debug", "shapes_report", "sync_shapes", "timing_debug", "scroll_debug", "grid_update", "row_height_fixed", "test_button_data")   # v1.04  # v1.05  # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
 
 
 def serve(port):
@@ -117,7 +119,7 @@ class SourceTests(unittest.TestCase):
         with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertEqual(text.count("    main_page.grid = grid "), 1)
-        self.assertLess(text.index("    main_page.grid = grid "), text.index('    find_hooks["marks"] = '))
+        self.assertLess(text.index("    main_page.grid = grid "), text.index('    main_page.table.build()'))  # v1.05
 
     def test_header_is_known_before_the_first_status(self):  # v1.02
         """refresh_status laeuft schon waehrend des Aufbaus der Seite"""
@@ -127,10 +129,12 @@ class SourceTests(unittest.TestCase):
             self.assertLess(text.index("    main_page.%s = %s" % (name, name)), text.index("main_page.connection.refresh_status"), name)
 
     def test_sheet_tabs_have_what_they_need_during_the_build(self):  # v1.03
-        """Die Blattreiter fuellen sich schon beim Aufbau; ab page_ready wechseln sie mit activate() das Blatt. Das Kontextmenue braucht den Traeger der Tabelle"""  # v1.04
+        """Die Blattreiter fuellen sich schon beim Aufbau; ab page_ready wechseln sie mit activate() das Blatt. Das Kontextmenue braucht den Traeger der Tabelle, die Werkzeugleiste den Umschalter der Ansicht"""  # v1.04  # v1.05
         with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
             text = fh.read()
-        for early, late in (("main_page.load_sheet_dict = ", "main_page.sheet_tabs.build()"), ("main_page.grid_wrap = ", "main_page.editing.build()"), ("main_page.activate = ", 'main_page.sheet_tabs.tabs_guard["page_ready"] = ')):
+        for early, late in (("main_page.grid_wrap = ", "main_page.editing.build()"), ("main_page.loop = ", "main_page.table.build()"), ("main_page.table.find_hooks[", 'main_page.sheet_tabs.tabs_guard["page_ready"] = '),
+                            ("main_page.view_toggle = ", "main_page.toolbar.build("), ("main_page.sv_state = ", "main_page.toolbar.build("), ("main_page.commands.build()", "main_page.toolbar.build("),
+                            ("main_page.info = ", "    main_page.table.show(state[\"ws\"])  # v6.74\n    mark("), ("main_page.controls_row = ", "    main_page.table.show(state[\"ws\"])  # v6.74\n    mark(")):  # v1.05
             self.assertEqual(text.count(early), 1, early)
             self.assertLess(text.index(early), text.index(late), early)
 
@@ -158,7 +162,7 @@ class AreaTests(unittest.TestCase):  # v1.01
             area.find_step(1)
             area.find_step(1)
             self.assertEqual(area.find_state["idx"], 1)
-            self.page.focus_cell.assert_called_with(sheet.tksheet, 5, 6)
+            self.page.table.focus_cell.assert_called_with(sheet.tksheet, 5, 6)
             self.page.find_count.set_text.assert_called_with("2 / 2")
             ui.run_javascript.assert_called_with('window.mllFind = {"2:c11": 1, "5:c6": 2};')
             area.find_step(0)
@@ -169,7 +173,7 @@ class AreaTests(unittest.TestCase):  # v1.01
         from _web.main import printing
         area = printing.Printing(self.page)
         area.print_grid = lambda ws: ([(1, "Aktiv", True), (6, "<Typ>", True)], [{"_r": 3, "c1": "x", "c6": "a&b"}, {"_r": 4, "c1": "", "c6": "zwei"}])
-        self.page.enable_column.return_value = 1
+        self.page.columns.enable_column.return_value = 1
         sheet = mock.Mock()
         sheet.Name = "DCC"
         html = area.print_html(sheet, [6], False, True, {4})
@@ -204,7 +208,7 @@ class SheetTabsTests(unittest.TestCase):  # v1.03
     def test_hide_the_active_sheet(self):
         self.area.tab_hide("DCC")
         self.assertTrue(self.sheets["DCC"].user_hidden)
-        self.page.activate.assert_called_once_with(self.sheets["Anlage"])
+        self.page.table.activate.assert_called_once_with(self.sheets["Anlage"])
         self.assertEqual(self.area.hidden_sheet_names(), ["DCC"])
         self.sheets["Hafen"].user_hidden = True
         self.assertFalse(self.area.tab_can_hide("Anlage"))
@@ -212,13 +216,13 @@ class SheetTabsTests(unittest.TestCase):  # v1.03
     def test_hidden_start_sheet_during_and_after_the_build(self):
         self.sheets["DCC"].user_hidden = True
         self.area.rebuild_sheet_tabs()
-        self.page.activate.assert_not_called()
+        self.page.table.activate.assert_not_called()
         self.assertIs(self.page.state["ws"], self.sheets["Anlage"])
         self.assertEqual(self.area.tab_names, ["Anlage", "Hafen"])
         self.page.state["ws"] = self.sheets["DCC"]
         self.area.tabs_guard["page_ready"] = True
         self.area.rebuild_sheet_tabs()
-        self.page.activate.assert_called_once_with(self.sheets["Anlage"])
+        self.page.table.activate.assert_called_once_with(self.sheets["Anlage"])
 
     def test_rename_takes_the_graphics_along(self):
         self.page.graphics.graph_state.update(view={"Anlage": "Grafik"}, pos={"Anlage": {1: (2, 3)}})
@@ -278,7 +282,7 @@ class EditingTests(unittest.TestCase):  # v1.04
         self.sheet.tksheet.get_total_columns.return_value = 3
         self.page = mock.MagicMock()
         self.page.state = {"ws": self.sheet, "busy": False}
-        self.page.last_column.return_value = 3
+        self.page.columns.last_column.return_value = 3
         self.page.ctrl.getConfigData.return_value = "0"
         self.selected = []
 
@@ -378,6 +382,170 @@ class DccButtonsTests(unittest.TestCase):  # v1.04
             page.graphics.refresh_graph.assert_called_once_with(sheet, True)
             asyncio.run(area.on_testbutton(mock.Mock(args={"phase": "up"})))
             area.tb_release.assert_called_once_with("S0023 R 01")
+
+
+class TableTests(unittest.TestCase):  # v1.05
+    """Spalten, Tabelle und Auswahl mit einem nachgebildeten Blatt (kein Datenblatt)"""
+    def setUp(self):
+        from _web.main import columns, selection, table
+        from proggen import M28_Diverse as M28
+        self.data = [["a", ""], ["", "b"], ["", ""]]
+        self.sheet = mock.MagicMock(Flag_move=False, _mll_last_entry=None)
+        self.sheet.Name = "Notizen"
+        self.sheet.tksheet = mock.Mock(data=self.data, version=1, displayed_rows=None)
+        self.page = mock.MagicMock(scroll_debug=False)
+        self.page.state = {"ws": None, "busy": False}
+        self.page.wb.sheets = [self.sheet]
+        self.columns = self.page.columns = columns.Columns(self.page)
+        self.table = table.Table(self.page)
+        self.selection = selection.Selection(self.page)
+        self.ui = mock.MagicMock()
+        for patcher in (mock.patch.object(table, "ui", self.ui), mock.patch.object(selection, "ui", self.ui), mock.patch.object(M28, "Is_Data_Sheet", return_value=False)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_columns_of_a_plain_sheet(self):
+        for name in ("icon_column", "enable_column", "typ_column", "tooltip_columns", "last_column"):
+            self.assertIsNone(getattr(self.columns, name)(self.sheet), name)
+        self.assertEqual(self.columns.readonly_columns(self.sheet), set())
+        self.assertEqual(self.columns.last_entry_row(self.sheet), 2)
+        self.data[2][0] = "neu"
+        self.assertEqual(self.columns.last_entry_row(self.sheet), 2)               # gemerkt, bis sich der Zaehler aendert
+        self.sheet.tksheet.version = 2
+        self.assertEqual(self.columns.last_entry_row(self.sheet), 3)
+
+    def test_activate_shows_the_sheet_and_adapts_search_and_connection(self):
+        calls = []
+        self.table.show = lambda ws: calls.append("show")
+        self.table._start_sheet_conn = lambda ws: calls.append("conn")
+        self.page.sheet_tabs.tab_bar.value, self.page.sheet_tabs.tab_names, self.page.sheet_tabs.tabs_guard = "DCC", ["DCC", "Notizen"], {"on": False}
+        self.table.activate(self.sheet)
+        self.assertEqual(calls, ["show"])                                          # beim Aufbau der Seite: Suche und Verbindung fehlen noch
+        self.table.find_hooks["marks"] = lambda: calls.append("marks")
+        self.table.sheet_conn_hook["fn"] = mock.Mock()
+        self.table.activate(self.sheet)
+        self.assertEqual(calls, ["show", "show", "marks", "conn"])
+        self.assertIs(self.page.state["ws"], self.sheet)
+        self.page.ctrl.setConfigData.assert_called_with("LastSheet", "Notizen")
+        self.page.sheet_tabs.tab_bar.set_value.assert_called_with("Notizen")
+        self.assertFalse(self.page.sheet_tabs.tabs_guard["on"])
+
+    def test_refresh_only_while_a_command_changes_the_sheet(self):
+        self.table.show = mock.Mock()
+        self.page.state["ws"] = self.sheet
+        self.table.refresh_while_busy()
+        self.table.show.assert_not_called()
+        self.page.state["busy"] = True
+        self.table.refresh_while_busy()
+        self.table.show.assert_called_once_with(self.sheet)
+
+    def test_selection_of_the_macros_is_followed_once(self):
+        self.sheet.tksheet.on_select = []
+        self.table.hook_selection()
+        self.table.hook_selection()
+        self.assertEqual(self.sheet.tksheet.on_select, [self.table.on_prog_select])
+
+    def test_click_on_a_row_number_selects_the_row(self):
+        self.page.state["ws"] = self.sheet
+        asyncio.run(self.selection.on_cell_clicked(mock.Mock(args={"data": {"_r": 1}, "colId": "_rn"})))
+        self.sheet.tksheet.set_selection.assert_called_once_with(rows={1}, cells={(1, 0)}, current=(1, 0), type_="row")
+        self.page.graphics.graph_follow.assert_called_once_with(1)
+
+    def test_escape_ends_moving_rows(self):
+        note = mock.Mock()
+        self.page.state.update(ws=self.sheet, move_note=note)
+        event = mock.Mock()
+        event.action.keydown, event.key.escape = True, True
+        self.selection.on_key(event)
+        self.ui.notify.assert_not_called()
+        self.sheet.Flag_move = True
+        self.selection.on_key(event)
+        self.assertFalse(self.sheet.Flag_move)
+        self.assertIsNone(self.page.state["move_note"])
+        self.ui.notify.assert_called_once()
+
+
+class CommandsTests(unittest.TestCase):  # v1.05
+    def setUp(self):
+        from _web.main import commands
+        import ExcelAPI.XLA_Application as X02
+        from proggen import M28_Diverse as M28
+        self.sheet = mock.MagicMock()
+        self.sheet.Name = "DCC"
+        self.sheet.tksheet.data = [[""]] * 9
+        self.sheet.tksheet.get_selected_rows.return_value = [4]
+        self.sheet.tksheet.get_selected_cells.return_value = [(4, 0)]
+        self.sheet.tksheet.displayed_row_to_data.side_effect = lambda row: row
+        self.page = mock.MagicMock()
+        self.page.state = {"ws": self.sheet, "busy": False}
+        self.page.wb.sheets = [self.sheet]
+        self.page.ctrl.weblog = None
+        self.page.editing.first_data_row0.return_value = 2
+        self.page.graphics.offer_extensions = mock.AsyncMock(return_value=False)
+        self.page.selection.fire_selection_event = mock.AsyncMock()
+
+        async def run_in_worker(func):
+            return func()
+        self.page.run_in_worker = run_in_worker
+        self.area = commands.Commands(self.page)
+        self.area.after_row_command = mock.Mock()
+        self.ui = mock.MagicMock()
+        for patcher in (mock.patch.object(commands, "ui", self.ui), mock.patch.object(X02, "ActiveSheet", self.sheet, create=True), mock.patch.object(X02, "ActiveCell"),
+                        mock.patch.object(M28, "Is_Data_Sheet", return_value=True), mock.patch.object(self.area, "hang_watch_start"), mock.patch.object(self.area, "hang_watch_stop")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_row_command_goes_into_the_history_and_marks_the_copy(self):
+        self.area.F00_copy = mock.Mock(side_effect=lambda: None)
+        self.area.row_command_labels = {self.area.F00_copy: "Zeilen dupliziert"}
+        asyncio.run(self.area.run_command(self.area.F00_copy, "Duplizieren")())
+        self.assertEqual(self.area.F00_copy.call_count, 1)
+        self.area.after_row_command.assert_called_once_with(self.sheet, 5, 1)
+        self.page.editing.sheet_record.assert_called_once()
+        self.page.graphics.select_row.assert_called_once_with(self.sheet, 5)
+        self.page.table.show.assert_called_once_with(self.sheet)
+
+    def test_header_rows_are_protected(self):
+        self.sheet.tksheet.get_selected_rows.return_value = [1]
+        self.area.F00_delete = mock.Mock()
+        asyncio.run(self.area.run_command(self.area.F00_delete, "Loeschen")())
+        self.area.F00_delete.assert_not_called()
+        self.ui.notify.assert_called_once()
+
+    def test_busy_page_refuses_and_an_error_is_shown(self):
+        func = mock.Mock(side_effect=ValueError("kaputt"))
+        self.page.state["busy"] = True
+        asyncio.run(self.area.run_command(func, "Test")())
+        func.assert_not_called()
+        self.page.state["busy"] = False
+        with self.assertLogs("webmobaledlib", "ERROR"):
+            asyncio.run(self.area.run_command(func, "Test")())
+        self.assertIn("kaputt", self.ui.notify.call_args[0][0])
+        self.page.table.show.assert_called_once_with(self.sheet)
+
+
+class WorkerTests(unittest.TestCase):  # v1.05
+    def test_busy_until_the_last_command_ends(self):
+        from _web.main import main_page
+        page = main_page.MainPage(mock.Mock(), mock.Mock(), {"busy": False}, "0", ROOT, {})
+        page.offer_download = mock.Mock()
+        seen = []
+
+        async def io_bound(func):
+            await asyncio.sleep(0)
+            return func()
+
+        async def both():
+            return await asyncio.gather(page.run_in_worker(lambda: seen.append(dict(page.state)) or 1), page.run_in_worker(lambda: seen.append(dict(page.state)) or 2))
+        with mock.patch.object(main_page, "run", mock.Mock(io_bound=io_bound)), mock.patch.object(main_page, "context"), mock.patch.object(main_page, "ui") as ui, \
+                mock.patch.object(main_page.web_dialogs, "take_downloads", return_value=[(__file__, "a.txt"), (__file__ + ".fehlt", "b.txt")]), \
+                mock.patch.object(main_page.web_dialogs, "set_bridge"), mock.patch.object(main_page.web_dialogs, "clear_bridge") as clear:
+            self.assertEqual(asyncio.run(both()), [1, 2])
+        self.assertEqual(seen[0], {"busy": True, "busy_n": 2})
+        self.assertEqual(page.state, {"busy": False, "busy_n": 0})
+        clear.assert_called_once_with()
+        page.offer_download.assert_called_once_with(__file__, "a.txt")
+        ui.notify.assert_called_once()
 
 
 class TwoWindowsTest(unittest.TestCase):

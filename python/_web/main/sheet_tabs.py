@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - sheet_tabs.py
+# Datei-Version: 1.01 (2026-12-25) - sheet_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           sheet_tabs.py
 # Path:           _web/main/sheet_tabs.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.71, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Blattreiter: Reiter der Blaetter am unteren Tabellenrand, ihr Kontextmenue (umbenennen, duplizieren, Farbe, verschieben,
@@ -78,7 +79,7 @@ class SheetTabs:
             return
         target = self.page.state["sheets"].get(e.value)
         if target is not None and target is not self.page.state["ws"]:
-            self.page.activate(target)
+            self.page.table.activate(target)  # v1.01
 
     def sheet_original_names(self):  # v2.63
         """Namen der Blaetter des Programms (DCC, Selectrix, CAN, LNet und die Systemblaetter): sie lassen sich nicht umbenennen"""  # v2.63
@@ -101,7 +102,7 @@ class SheetTabs:
                 self.tabs_guard["fixing"] = True  # v4.07
                 try:  # v4.07
                     if self.tabs_guard.get("page_ready"):  # v6.28: im Betrieb wie bisher (Tabelle neu zeichnen, LastSheet, Anschluss des Blatts)
-                        self.page.activate(first_visible[0])  # v6.28
+                        self.page.table.activate(first_visible[0])  # v6.28  # v1.01
                     else:  # v6.28 (PR 157, Issue 156): beim Aufbau der Seite ist activate() noch nicht definiert (NameError, HTTP 500): nur das Blatt merken und aktivieren, die Reiter baut rebuild_sheet_tabs danach
                         self.page.state["ws"] = first_visible[0]  # v6.28
                         try:  # v6.28
@@ -112,7 +113,7 @@ class SheetTabs:
                     self.tabs_guard["fixing"] = False  # v4.07
         self.tabs_guard["on"] = True
         try:
-            self.page.load_sheet_dict()  # v2.63
+            self.page.table.load_sheet_dict()  # v2.63  # v1.01
             self.tab_bar.clear()
             self.tab_names[:] = self.visible_sheet_names()
             originals = self.sheet_original_names()  # v2.63
@@ -216,7 +217,7 @@ class SheetTabs:
             ui.notify(tr("Das Blatt konnte nicht dupliziert werden: {ex}", ex=ex), type="negative")  # v2.63
             return  # v2.63
         self.rebuild_sheet_tabs()  # v2.63
-        self.page.activate(new_ws)  # v2.63
+        self.page.table.activate(new_ws)  # v2.63  # v1.01
 
     def hidden_sheet_names(self):  # v3.90
         return [w.Name for w in self.page.wb.sheets if getattr(w, "user_hidden", False) and self.sheet_allowed(w)]  # v6.25: versteckte Systemblaetter (Config, Languages ...) nicht anbieten
@@ -238,7 +239,7 @@ class SheetTabs:
         if self.page.state["ws"] is ws_:  # v3.90
             target = self.page.state["sheets"].get(WT.next_after_hide(order, name) or "")  # v6.25
             if target is not None:  # v3.90
-                self.page.activate(target)  # v3.90
+                self.page.table.activate(target)  # v3.90  # v1.01
         self.rebuild_sheet_tabs()  # v3.90
 
     def tab_show_hidden(self):  # v3.90
@@ -256,7 +257,7 @@ class SheetTabs:
                     w.sheet_was_modified(None)  # v3.90
                     first = first or w  # v6.25
             if first is not None and not self.sheet_shown(self.page.state["ws"]):  # v6.25: aktiv war ein Systemblatt (Config, Languages ...) oder ein verstecktes Blatt: zum ersten eingeblendeten wechseln
-                self.page.activate(first)  # v6.25
+                self.page.table.activate(first)  # v6.25  # v1.01
             self.rebuild_sheet_tabs()  # v3.90
         with self.tabs_host:  # v6.25: Dialog ausserhalb des Reiter-Kontextmenues anlegen (das Menue wird beim Neuaufbau der Reiter geloescht)
             WT.show_hidden_dialog(ui, names, do_show)  # v6.25
@@ -269,5 +270,5 @@ class SheetTabs:
 
         def apply(selected, columns):  # v4.08
             WT.copy_column_widths(source, [self.page.state["sheets"][n] for n in selected], columns)  # v4.08
-            self.page.show(self.page.state["ws"])  # v4.08
+            self.page.table.show(self.page.state["ws"])  # v4.08  # v1.01
         WT.show_copy_widths_dialog(ui, name, names, apply, source.tksheet.get_total_columns())  # v4.08

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - graphics.py
+# Datei-Version: 1.02 (2026-12-25) - graphics.py
 # ----------------------------------------------------------------------------------------------
 # Name:           graphics.py
 # Path:           _web/main/graphics.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.73 (Issue 234): Zeilenbefehle und Mini-Farbtest ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.71, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -71,17 +72,17 @@ class Graphics:
                     await asyncio.sleep(0.1)  # v2.31
             if self.page.state["busy"]:  # v2.31
                 return  # v2.31
-            ic = self.page.icon_column(ws_)  # v2.31
+            ic = self.page.columns.icon_column(ws_)  # v2.31  # v1.02
             col = ic if ic is not None else 0  # v2.31
             if dbl:  # v2.31
                 ws_.tksheet.set_selection(cells={(row, col)}, current=(row, col))      # die Makroauswahl liest die aktive Zelle (wie der Klick auf das Symbol)  # v2.31
             else:  # v2.31
                 self.select_row(ws_, row)  # v2.31
             try:  # v2.31
-                self.page.focus_cell(ws_.tksheet, row, col)            # die Tabelle springt zur Zeile (set_selection loest on_select nicht aus)  # v2.31
+                self.page.table.focus_cell(ws_.tksheet, row, col)            # die Tabelle springt zur Zeile (set_selection loest on_select nicht aus)  # v2.31  # v1.02
             except Exception:                              # noqa: BLE001  # v2.31
                 logger.debug("Tabelle nicht auf die Zeile gesetzt", exc_info=True)  # v2.31
-            await self.page.fire_selection_event(ws_)  # v2.31
+            await self.page.selection.fire_selection_event(ws_)  # v2.31  # v1.02
             self.graph_panel.select(row)  # v2.31
             if dbl:  # v2.31
                 from _web.forms import macro_tree  # v2.43
@@ -95,7 +96,7 @@ class Graphics:
                     if known:  # v2.43
                         macro_tree.force_result(f"{known[0]},{known[1]}")  # v2.43
                 try:  # v2.43
-                    await self.page.open_macro_dialog(ws_)  # v2.43
+                    await self.page.selection.open_macro_dialog(ws_)  # v2.43  # v1.02
                 finally:  # v2.43
                     macro_tree.clear_forced()  # v2.43
                 if self.page.state["ws"] is ws_:  # v2.31
@@ -133,7 +134,7 @@ class Graphics:
         except Exception as ex:                      # noqa: BLE001  # v2.35
             logger.exception("Dialog fehlgeschlagen")  # v2.35
             ui.notify(tr('Makroauswahl: {ex}', ex=ex), type="negative")  # v2.35
-        self.page.show(ws)  # v2.35
+        self.page.table.show(ws)  # v2.35  # v1.02
 
     def on_tree_filter(self, text):  # v2.32
         if self.tree_state["items"] is None:  # v2.32
@@ -160,7 +161,7 @@ class Graphics:
         ws_ = self.page.state["ws"]  # v2.36
         if ws_ is None:  # v2.36
             return  # v2.36
-        ic = self.page.icon_column(ws_)  # v2.36
+        ic = self.page.columns.icon_column(ws_)  # v2.36  # v1.02
         col = ic if ic is not None else 0  # v2.36
         full = (mode == "full")  # v2.36
         placeholder = ""  # v2.36
@@ -179,16 +180,16 @@ class Graphics:
         except Exception as ex:                      # noqa: BLE001  # v2.36
             logger.exception("Zeile fuer das Makro nicht eingefuegt")  # v2.36
             ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.36
-            self.page.show(ws_)  # v2.36
+            self.page.table.show(ws_)  # v2.36  # v1.02
             return  # v2.36
         if not full:  # v2.36
             macro_tree.force_result(f"{macro},{lib_row}")             # das Makro ist schon gewaehlt: kein Baum, gleich die Parameter  # v2.36
         try:  # v2.36
-            await self.page.fire_selection_event(ws_)  # v2.36
+            await self.page.selection.fire_selection_event(ws_)  # v2.36  # v1.02
             if full:  # v2.36
                 await self.open_guided_dialog(ws_)  # v2.36
             else:  # v2.36
-                await self.page.open_macro_dialog(ws_)  # v2.36
+                await self.page.selection.open_macro_dialog(ws_)  # v2.36  # v1.02
         finally:  # v2.36
             macro_tree.clear_forced()  # v2.36
         if self.page.state["ws"] is ws_ and graph_ops.is_unused_row(ws_, new_r, placeholder):         # abgebrochen (leer oder nur der vorgemerkte Text): die neue Zeile wieder entfernen  # v2.36
@@ -196,7 +197,7 @@ class Graphics:
                 await self.page.run_in_worker(lambda: graph_ops.remove_row(ws_, new_r))  # v2.36
             except Exception:                      # noqa: BLE001  # v2.36
                 logger.exception("Leere Zeile nicht entfernt")  # v2.36
-            self.page.show(ws_)  # v2.36
+            self.page.table.show(ws_)  # v2.36  # v1.02
         elif self.page.state["ws"] is ws_:  # v2.36
             if plant_pos is not None:                        # aus der Anlagenansicht abgelegt: das neue Kaestchen steht an der Ablagestelle  # v2.40
                 from headless import headless_graph_layout as GL  # v2.40
@@ -387,9 +388,9 @@ class Graphics:
                 except Exception as ex:                      # noqa: BLE001  # v2.60
                     logger.exception("Zeilen nicht verschoben")  # v2.60
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.60
-                    self.page.show(ws_)  # v2.60
+                    self.page.table.show(ws_)  # v2.60  # v1.02
                     return  # v2.60
-                self.page.show(ws_)  # v2.60
+                self.page.table.show(ws_)  # v2.60  # v1.02
                 first_node = next((n for c in (self.graph_state.get("model") or {}).get("chains", []) for n in c["nodes"] if n["id"] == plan["ids"][0]), None)  # v2.60
                 if first_node is not None and self.page.state["ws"] is ws_:  # v2.60
                     self.select_row(ws_, first_node["row"])  # v2.60
@@ -413,9 +414,9 @@ class Graphics:
                 except Exception as ex:                      # noqa: BLE001  # v2.38
                     logger.exception("Zeile nicht verschoben")  # v2.38
                     ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.38
-                    self.page.show(ws_)  # v2.38
+                    self.page.table.show(ws_)  # v2.38  # v1.02
                     return  # v2.38
-                self.page.show(ws_)  # v2.38
+                self.page.table.show(ws_)  # v2.38  # v1.02
                 new_node = next((n for c in (self.graph_state.get("model") or {}).get("chains", []) for n in c["nodes"] if n["id"] == node["id"]), None)  # v2.38
                 if new_node is not None and self.page.state["ws"] is ws_:  # v2.38
                     self.select_row(ws_, new_node["row"])  # v2.38
@@ -434,7 +435,7 @@ class Graphics:
                     ui.notify(tr('Fehler beim Löschen: {ex}', ex=ex), type="negative")  # v2.38
                 else:  # v6.12
                     await self.page.run_in_worker(lambda: self.page.editing.sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12  # v1.01
-                self.page.show(ws_)  # v2.38
+                self.page.table.show(ws_)  # v2.38  # v1.02
 
     def on_anchor(self, e):
         """Ankerzeile aus dem Browser (beim Klick/Tastendruck in der Tabelle): erste sichtbare Zeile und Versatz"""

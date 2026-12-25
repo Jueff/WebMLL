@@ -1,14 +1,12 @@
-# Datei-Version: 6.73 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.74 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.73
+# Version:        6.74
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.44  2026-12-18  WLAN-Verbindung zum ESP32 (Firmware): MllReplyLine rief flush() auch fuer den WLAN-Stream auf, WiFiClient::flush() verwirft dort die schon
-#                     empfangenen Zeilen; Konfiguration ueber WLAN blieb haengen (MLLAdminCommunication.h 1.04, flush nur fuer Serial). Nur VERSION. Zeilen mit '# v6.44'
 #   6.45  2026-12-19  Pull Requests 224, 226-229, 231, 233, 235, 236 von Jueff: Geraetetyp-Pruefung vor dem Uebertragen (M08_ARDUINO 1.56, M06_Write_Header 1.31; CH340 am
 #                     ESP32-Blatt sperrt nicht), LED-Kette mit showColor statt clearLeds loeschen (M06_Write_Header_SW 1.22, headless_esp32_ota 1.21), FastLED mit Besitzer
 #                     fastled/FastLED und 3.9.13 auch fuer den ESP32-S3 (M08 1.55, M02_Public 1.08), Fortschrittszeilen im Log-Fenster ersetzen sich (web_ansi 1.01,
@@ -66,6 +64,7 @@
 #   6.71  2026-12-25  Version 6.71 (Issue 234, Paket 4): Bereiche Blattreiter und Grafik aus build_page() in _web/main/ (sheet_tabs.py, graphics.py). Zeilen mit '# v6.71'
 #   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 #   6.73  2026-12-25  Version 6.73 (Issue 234, Paket 5): Bereiche Bearbeiten und Testtasten aus build_page() in _web/main/ (editing.py, dcc_buttons.py). Zeilen mit '# v6.73'
+#   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -80,9 +79,6 @@ Ablage: Projektordner (neben pyMobaLedLib.py). Start:
 Die Fenster (Optionen, Geraeteauswahl, Makros ...) stehen je in einer Datei in _web/forms/.
 """
 import time
-import pstats
-import io
-import cProfile
 import asyncio
 import inspect
 import json
@@ -93,7 +89,6 @@ import platform
 import subprocess
 import sys
 import tempfile
-import types
 import uuid
 
 
@@ -424,12 +419,13 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
-    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.04", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.03",  # v6.68 (Issue 234)  # v6.69
-    "_web/main/printing.py": "1.00", "_web/main/search.py": "1.00", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
-    "_web/main/connection.py": "1.00", "_web/main/upload.py": "1.00",  # v6.70 (Issue 234)
-    "_web/main/sheet_tabs.py": "1.00", "_web/main/graphics.py": "1.01",  # v6.71 (Issue 234)
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.05", "_web/main/quit.py": "1.01", "_web/main/saving.py": "1.04",  # v6.68 (Issue 234)  # v6.69
+    "_web/main/printing.py": "1.01", "_web/main/search.py": "1.01", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
+    "_web/main/connection.py": "1.01", "_web/main/upload.py": "1.01",  # v6.70 (Issue 234)
+    "_web/main/sheet_tabs.py": "1.01", "_web/main/graphics.py": "1.02",  # v6.71 (Issue 234)
     "_web/web_sheet_tabs.py": "1.09",  # v6.72
-    "_web/main/editing.py": "1.00", "_web/main/dcc_buttons.py": "1.00",  # v6.73 (Issue 234)
+    "_web/main/editing.py": "1.01", "_web/main/dcc_buttons.py": "1.01",  # v6.73 (Issue 234)
+    "_web/main/table.py": "1.00", "_web/main/columns.py": "1.00", "_web/main/selection.py": "1.00", "_web/main/commands.py": "1.00", "_web/main/toolbar.py": "1.00",  # v6.74 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -552,13 +548,10 @@ def tr(text, **values):  # v2.16
 
 
 from headless.headless_app_controller import HeadlessAppController     # noqa: E402
-from headless.headless_gridmodel import build_grid, row_number_width            # noqa: E402  # v1.96  # v6.69
 from _web import web_dialogs                                    # noqa: E402
-from ExcelAPI.headless_sheet import Selected                    # noqa: E402  (liegt im Ordner ExcelAPI)
 from _web.web_logic import (  # noqa: E402,F401  # v6.67
     connect_device_label, MONITOR_LEAVE_TABS, monitor_left_for_sheet, translate_connect_status,  # v6.67  # v6.70  # v6.73
-    event_col_id, decor_signature, renderer_columns, style_columns,  # v6.67  # v6.70  # v6.73
-    icon_column_width, TOOLBAR_ICON_PX, icon_scale, theme_choice, theme_value,  # v6.67
+    TOOLBAR_ICON_PX, icon_scale, theme_choice, theme_value,  # v6.67  # v6.74
 )  # v6.67
 from _web.web_js import (  # noqa: E402,F401  # v6.67
     JS_FIND, JS_MENU_FIT, JS_HOTKEYS, JS_INCR_SAVE, JS_COPY_HELPER, JS_ROW_DRAG, CSS_GRID, SCROLL_JS, CLIP_JS, DROP_JS, JS_DBLCLICK,  # v6.67
@@ -934,9 +927,6 @@ def shapes_report(ws) -> str:  # v1.51
             f"Shapes {len(shapes)}: Symbole {pics}, Testtasten {btns}, nicht zuzuordnen {unbound}")  # v1.51
 
 
-ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschrift der Spalte Icon (icons/Icon_Icon.png, 64 x 64, weiss)
-
-
 # VERSION = "6.19 (2026-12-07)"  # v6.19  # v6.20 (entfallen)
 # VERSION = "6.20 (2026-12-07)"  # v6.20 (entfallen)
 # VERSION = "6.21 (2026-12-11)"  # v6.21  # v6.22 (entfallen)
@@ -979,7 +969,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.73 (2026-12-25)"  # v6.73
+VERSION = "6.74 (2026-12-25)"  # v6.74
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1007,9 +997,6 @@ ROW_HEIGHT_FIXED = os.environ.get("MLL_ROWHEIGHT", "1") != "0"
 TIMING_DEBUG = os.environ.get("MLL_DEBUG_TIMING", "0") == "1"        # Zeitmessung von show() und der Testtasten im Protokoll (MLL_DEBUG_TIMING=1)  # v1.49
 SHAPES_DEBUG = os.environ.get("MLL_DEBUG_SHAPES", "0") == "1"        # Symbole und Testtasten im Protokoll (MLL_DEBUG_SHAPES=1): Zeilen SHAPES:  # v1.51
 SCROLL_DEBUG = os.environ.get("MLL_DEBUG_SCROLL", "0") == "1"      # Meldungen zur Bildlaufposition (ein mit MLL_DEBUG_SCROLL=1)
-
-
-ICON_CLICK_DELAY = 0.2                                    # Sekunden: so lange wartet der Einfachklick auf das Makro-Symbol auf einen zweiten Klick (Doppelklick = gleich der Dialog des Makros)  # v5.73
 
 
 # Zwischenspeichern: gemeinsamer Zustand ueber alle Browserfenster
@@ -1068,38 +1055,19 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     ui.add_head_html('<style id="mll-fonts">' + font_css(ctrl) + '</style><script>window.mllGridScale=%.3f;</script>'
                      % font_scales(ctrl)["grid"])
     import ExcelAPI.XLA_Application as X02
-    from _web import web_log as web_log_titles
     import proggen.M09_Language as M09          # wie in Prog_Generator.py (Get_Language_Str)
     try:  # v2.14
         lang_active = {"value": int(M09.Get_ExcelLanguage())}           # Sprache, in der die Seite gerade aufgebaut ist (Sprachwechsel in den Programm Einstellungen)  # v2.14
     except Exception:                                                   # noqa: BLE001  # v2.14
         lang_active = {"value": 0}  # v2.14
     import proggen.M02_Public as M02
-    import proggen.M25_Columns as M25
     import proggen.M28_Diverse as M28
-    import proggen.M30_Tools as M30
-    import proggen.M37_Inst_Libraries as M37
-    import proggen.M09_Select_Macro as M09SM
-    import proggen.M20_PageEvents_a_Functions as M20
-    import proggen.M27_Sheet_Icons as M27
 
     wb = page.workbook
     state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
 
-    def dismiss_move_note():
-        n = state.get("move_note")
-        state["move_note"] = None
-        if n is not None:
-            try:
-                n.dismiss()
-            except Exception:                      # noqa: BLE001
-                logger.debug("Hinweis konnte nicht geschlossen werden", exc_info=True)
-
-    def load_sheet_dict():
-        state["sheets"] = {ws.Name: ws for ws in wb.sheets}
-
-    load_sheet_dict()
+    main_page.table.load_sheet_dict()  # v6.74
     try:  # v3.91: Werte der Seite Config einmalig in die Programm Einstellungen uebernehmen (Config ist jetzt versteckt)
         taken = M28.Migrate_Config_to_Settings(ctrl, wb)  # v3.91
         if taken:  # v3.91
@@ -1213,7 +1181,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         view_toggle = web_viewswitch.ViewSwitch(ui, {v: tr(v) for v in web_viewswitch.VIEWS}, {v: tr(text) for v, text in web_viewswitch.TOOLTIPS.items()},  # v3.20
                                                 os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: main_page.graphics.set_view(view), tr=tr)  # v6.07: ein Knopf, Tooltip uebersetzt  # v6.71
         view_toggle.set_visibility(False)                       # nur fuer Datenblaetter  # v2.29
-        find_hooks = {"marks": None}  # v3.28: wird von der Suche gesetzt (Markierung der Treffer nach Blattwechsel)
+        main_page.view_toggle = view_toggle  # v6.74
         with ui.row().classes("items-center gap-1 mll-find no-wrap").style("border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(128, 128, 128, 0.12)") as find_row:  # v3.28: Suche ueber die ganze Tabelle; v3.29: Rahmen und Hintergrund um alle Felder
             # (die Elemente der Suche lagen direkt in find_row)  # v3.75
             # v3.76: normal zwei Spalten: links Suchfeld und darunter Wort/Alle, rechts die Pfeile und darunter der Zaehler; kompakt (CSS display: contents) wie frueher eine Zeile
@@ -1233,75 +1201,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
         ui.space()  # v2.01
 
-    def sync_all_sheets():
-        for sheet in list(wb.sheets):
-            try:
-                sync_shapes(sheet)
-            except Exception:                      # noqa: BLE001
-                logger.exception("Shapes von Blatt %s nicht nachgefuehrt", getattr(sheet, "Name", "?"))
-
-    def refresh_after_transfer():  # v4.89 (Pull Request 57, moosbewohner)
-        """Nach externer Tabellenuebernahme denselben Anzeigeweg wie run_command nutzen."""  # v4.89
-        load_sheet_dict()  # v4.89
-        hook_selection()  # v4.89
-        current = wb.ActiveSheet if wb.ActiveSheet in wb.sheets else wb.sheets[0]  # v4.89
-        state["ws"] = current  # v4.89
-        main_page.sheet_tabs.rebuild_sheet_tabs()  # v4.89  # v6.71
-        show(current)  # v4.89
-
-    def recalc_table():  # v1.59
-        """Menue Tabelle: Proggenerator Tabelle neuberechnen. Alle Tabellenblaetter neu rechnen (LED-Zahlen je Kanal und Start-LED-Nummern, auch die
-        der eingebundenen Blaetter), danach fuer das aktive Blatt wie "Symbole aktualisieren" und "Testtasten neu aufbauen"."""
-        active = X02.ActiveSheet  # v1.59
-        M20.Update_All_Start_LedNr()  # v1.59
-        active.Select()                                  # Update_All_Start_LedNr waehlt nacheinander alle Blaetter  # v1.59
-        M25.Make_sure_that_Col_Variables_match()  # v1.59
-        active.refreshicons()                            # Symbole aktualisieren (rechnet das Blatt noch einmal und zeichnet neu)  # v1.59
-        M20.ResetTestButtons(False)                      # Testtasten auf den Stand der Tabelle bringen  # v1.59
-
-    def repair_table():  # v2.11
-        """Menue Tabelle -> Tabelle reparieren: nach Rueckfrage Symbole und Testtasten ALLER Datenblaetter neu aufbauen (rebuild_decorations).
-        Das ist die Reparatur fuer fehlende oder falsch stehende Symbole und Testtasten; "Tabelle neu berechnen" legt fehlende nicht an."""
-        answer = X02.MsgBox("Symbole und Testtasten aller Datenblätter werden gelöscht und aus dem Tabelleninhalt neu angelegt. Bei großen Tabellen kann das einige Sekunden dauern.\n\n"  # v2.11
-                            "Das ist nur nötig, wenn Symbole oder Testtasten fehlen oder an der falschen Zeile stehen. Sonst genügt \"Tabelle neu berechnen\".\n\nJetzt reparieren?",  # v2.11
-                            4 + 32, "Tabelle reparieren")                                              # Ja/Nein mit Fragezeichen  # v2.11
-        if answer != 6:                                                                              # 6 = Ja  # v2.11
-            return  # v2.11
-        rebuild_decorations()  # v2.11
-
-    def rebuild_decorations():
-        """Reparatur: Symbole und Testtasten aller Datenblaetter aus dem Tabelleninhalt neu anlegen (wie beim Laden
-        einer PGF-Datei). Aendert die Namen in der Spalte Name nicht von Hand, sondern setzt sie aus dem Makro."""
-        for sheet in list(wb.sheets):
-            try:
-                if not M28.Is_Data_Sheet(sheet):
-                    continue
-                sheet.Activate()
-                for shape in list(getattr(sheet, "shapelist", []) or []):
-                    name = str(getattr(shape, "Name_val", "") or "")
-                    is_pic = getattr(shape, "Type", None) == getattr(X02, "msoPicture", object()) or \
-                        name.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".svg"))
-                    if is_pic or getattr(shape, "OnAction", "") == "DCCSend":
-                        sheet.deleteshape(shape)
-                M25.Make_sure_that_Col_Variables_match()
-                for row in range(int(M02.FirstDat_Row), int(M30.LastUsedRow()) + 1):
-                    cfg = X02.Cells(row, M25.Config__Col)
-                    if cfg != "":
-                        M27.FindMacro_and_Add_Icon_and_Name(cfg, row, sheet)
-                # ResetTestButtons aktualisiert nur vorhandene Testtasten (ohne sie legt es keine an, ausser fuer die erste Zeile).
-                # Neu anlegen kann Update_TestButtons(redraw=True), wie das Neuzeichnen des Blatts in Excel.
-                for row in range(int(M02.FirstDat_Row), int(M30.LastUsedRow()) + 1):  # v1.52
-                    start = X02.Cells(row, M25.Start_V_Col)  # v1.52
-                    if start != "":  # v1.52
-                        M20.Update_TestButtons(row, X02.val(start), redraw=True)  # v1.52
-                    else:  # v1.52
-                        M20.Update_TestButtons(row, redraw=True)  # v1.52
-                sync_shapes(sheet)
-            except Exception:                      # noqa: BLE001
-                logger.exception("Symbole/Testtasten fuer Blatt %s nicht aufgebaut", getattr(sheet, "Name", "?"))
-        state["ws"].Activate()
-
     info = ui.label("").classes("text-caption text-grey-8 mll-info")        # Zeilen x Spalten des aktiven Blatts (nur Programm Generator)
+    main_page.info = info  # v6.74
 
     with header_row:                                              # Statusmeldung und Beenden: von allen Registerkarten aus erreichbar
         ui.space()
@@ -1318,7 +1219,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     ui.menu_item(tr("Neu verbinden"), on_click=lambda: main_page.connection.reconnect_arduino())  # v4.14  # v6.70
                     ui.menu_item(tr("Gerät wechseln …"), on_click=lambda: main_page.connection.change_board())  # v4.14  # v5.26: Gerät statt Board  # v6.70
                     ui.separator()  # v4.51
-                    ui.menu_item(tr("Alle LED aus"), on_click=lambda: run_command(lambda: ctrl.led_off(), "Alle LED aus")())  # v4.51 (vorher Menue Lichtmaschine)
+                    ui.menu_item(tr("Alle LED aus"), on_click=lambda: main_page.commands.run_command(lambda: ctrl.led_off(), "Alle LED aus")())  # v4.51 (vorher Menue Lichtmaschine)  # v6.74
             connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Gerät wechseln oder alle LED aus"))  # v4.52  # v5.26: wie der Menuepunkt
         connect_btn.tooltip(tr("Ohne Verbindung: mit der LichtMaschine verbinden. Mit Verbindung: Trennen. Neu verbinden und mehr: Pfeil neben dem Knopf"))  # v4.51, v5.42  # v5.74
         web_fullscreen.button()                                       # Vollbild ein und aus: neben Beenden, in jedem Reiter erreichbar und auch im Vollbild sichtbar  # v1.81
@@ -1359,13 +1260,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # Schaltflaechen, die die Blattdefinition mitbringt (Abschnitt "Controls" in der Definition des Blatts, z. B. Libraries:
     # Check actual versions / Install selected / Delete selected). In Tk liegen sie als Formulare auf der Tabelle.
     controls_row = ui.row().classes("items-center gap-2 w-full")
+    main_page.controls_row = controls_row  # v6.74
     controls_row.set_visibility(False)
-    controls_cache = {"key": None}
 
     # Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen des Patterngenerators: Hinweisband ueber der Tabelle statt der Tk-Fenster
     from _web.forms import exchange_banner  # v1.46
-    exchange_banner.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28
-                                   refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: main_page.upload.transfer_setup())  # v6.15  # v6.70
+    exchange_banner.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: main_page.run_in_worker(fn),  # v1.46  # v6.28  # v6.74
+                                   refresh_pg=lambda: main_page.table.show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: main_page.upload.transfer_setup())  # v6.15  # v6.70  # v6.74
 
     main_page.graphics.build()  # v6.71
 
@@ -1402,410 +1303,16 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     mark("Tabelle angelegt")
 
     # ------------------------------------------------------------------ Blattreiter am unteren Tabellenrand (wie in Excel)
-    main_page.load_sheet_dict = load_sheet_dict      # gleich hier: die Reiter werden schon beim Aufbau gefuellt  # v6.71
     main_page.sheet_tabs.build()  # v6.71
-
-    shown = {"version": -1, "shapes": -1}
-
-    def icon_column(ws):
-        """0-basierter Index der Symbolspalte eines Datenblatts (sonst None)."""
-        try:
-            if M28.Is_Data_Sheet(ws):                 # erst pruefen: Make_sure_... meldet bei Nicht-Datenblaettern einen Fehler
-                M25.Make_sure_that_Col_Variables_match(ws)
-                return int(M25.MacIcon_Col) - 1
-        except Exception:                        # noqa: BLE001
-            logger.debug("Symbolspalte nicht ermittelbar", exc_info=True)
-        return None
-
-    dbl_sent = {"key": None}
-
-    def update_dbl(ws, force=False):
-        """Dem Browser sagen, ob und in welchen Spalten ein Doppelklick die Makroauswahl oeffnet (nur Datenblaetter, Schalter in den Einstellungen)."""
-        cols, type_col, icon_col, first = [], None, None, 0  # v5.73
-        try:
-            if M28.Is_Data_Sheet(ws):
-                M25.Make_sure_that_Col_Variables_match(ws)
-                cols = [f"c{int(M25.LanName_Col) - 1}", f"c{int(M25.Config__Col) - 1}"]
-                type_col = f"c{int(M25.Inp_Typ_Col) - 1}"  # v3.71
-                ic_ = icon_column(ws)  # v5.73
-                icon_col = f"c{ic_}" if ic_ is not None else None  # v5.73
-                first = int(M02.FirstDat_Row) - 1
-        except Exception:                                    # noqa: BLE001
-            logger.debug("Spalten fuer den Doppelklick nicht ermittelbar", exc_info=True)
-        on = bool(cols) and web_layout.get_dblclick(ctrl)
-        key = (on, tuple(cols), type_col, icon_col, first)  # v5.73
-        if key != dbl_sent["key"] or force:
-            dbl_sent["key"] = key
-            ui.run_javascript("window.mllDbl = %s;" % json.dumps({"on": on, "cols": cols, "typeCol": type_col, "iconCol": icon_col, "first": first}))  # v5.73
-
-    def is_libraries_sheet(ws) -> bool:
-        return ws.Name == M02.LIBRARYS__SH
-
-    def library_select_column() -> int:
-        """0-basierter Index der Spalte "Select" des Blatts Libraries (dort steht der Haken der zu installierenden Zeilen)"""
-        return int(M37.SelectRow_Col) - 1
-
-    def recalc_led_start(ws) -> None:  # v5.52
-        """Start LedNr aller Zeilen neu berechnen (wie nach einer Aenderung des Kanals im Makro-Dialog); die Ereignisse sind aus, damit nichts doppelt laeuft"""  # v5.52
-        old_events = X02.Application.EnableEvents  # v5.52
-        X02.Application.EnableEvents = False  # v5.52
-        try:  # v5.52
-            ws.Activate()  # v5.52
-            M25.Make_sure_that_Col_Variables_match(ws)  # v5.52
-            M20.Update_Start_LedNr()  # v5.52
-        except Exception:  # noqa: BLE001  # v5.52
-            logger.exception("Start LedNr konnten nicht neu berechnet werden")  # v5.52
-        finally:  # v5.52
-            X02.Application.EnableEvents = old_events  # v5.52
-
-    def led_channel_editable() -> bool:  # v5.51
-        """Einstellung LedChannelEditable (Programm Generator, Vorgabe aus): Spalte LED/Sound Kanal von Hand aenderbar"""  # v5.51
-        try:  # v5.51
-            return str(ctrl.getConfigData("LedChannelEditable") or "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on")  # v5.51
-        except Exception:                        # noqa: BLE001  # v5.51
-            return False  # v5.51
-
-    def readonly_columns(ws):  # v3.72
-        """0-basierte Indizes der Spalten eines Datenblatts, die nicht von Hand bearbeitet werden: Symbol, Aktiv (Haken: Klick oder Leertaste)
-        und alle Spalten ab LED Nr (vom Programm berechnet, wie in Excel gesperrt). Sonst leere Menge."""  # v3.72
-        try:  # v3.72
-            if M28.Is_Data_Sheet(ws):  # v3.72
-                M25.Make_sure_that_Col_Variables_match(ws)  # v3.72
-                cols = set(range(int(M25.LED_Nr__Col) - 1, 1024))  # v3.72
-                cols.add(int(M02.Enable_Col) - 1)  # v3.72
-                if led_channel_editable() and int(M25.LED_Cha_Col) > 0:  # v5.51: Einstellung LedChannelEditable: die Spalte LED/Sound Kanal ist von Hand aenderbar (Eingabe, Ausfuellen nach unten, Einfuegen)
-                    cols.discard(int(M25.LED_Cha_Col) - 1)  # v5.51
-                if int(M25.MacIcon_Col) > 0:  # v3.72
-                    cols.add(int(M25.MacIcon_Col) - 1)  # v3.72
-                return cols  # v3.72
-        except Exception:                        # noqa: BLE001  # v3.72
-            logger.debug("Schreibgeschuetzte Spalten nicht ermittelbar", exc_info=True)  # v3.72
-        return set()  # v3.72
-
-    def enable_column(ws):
-        """0-basierter Index der Spalte "Aktiv" (Haken) eines Datenblatts, beim Blatt Libraries der Spalte "Select"."""
-        if is_libraries_sheet(ws):
-            return library_select_column()
-        try:
-            if M28.Is_Data_Sheet(ws):                 # erst pruefen: Make_sure_... meldet bei Nicht-Datenblaettern einen Fehler
-                M25.Make_sure_that_Col_Variables_match(ws)
-                return int(M02.Enable_Col) - 1
-        except Exception:                        # noqa: BLE001
-            logger.debug("Aktiv-Spalte nicht ermittelbar", exc_info=True)
-        return None
-
-    def typ_column(ws):  # v2.14
-        """0-basierter Index der Spalte Typ (AnAus, Tast, Rot, Gruen) eines Datenblatts, sonst None (fuer die uebersetzte Anzeige der Tokens, nur mit M09.CANONICAL_TOKENS)."""  # v2.14
-        try:  # v2.14
-            if M28.Is_Data_Sheet(ws):  # v2.14
-                M25.Make_sure_that_Col_Variables_match(ws)  # v2.14
-                return int(M25.Inp_Typ_Col) - 1  # v2.14
-        except Exception:                        # noqa: BLE001  # v2.14
-            logger.debug("Spalte Typ nicht ermittelbar", exc_info=True)  # v2.14
-        return None  # v2.14
-
-    def tooltip_columns(ws):
-        """Beschreibung, Name und Konfiguration (G, K, L): Tooltip mit dem vollstaendigen Inhalt."""
-        try:
-            if M28.Is_Data_Sheet(ws):                 # erst pruefen: Make_sure_... meldet bei Nicht-Datenblaettern einen Fehler
-                M25.Make_sure_that_Col_Variables_match(ws)
-                cols = {getattr(M25, n, None) for n in ("Descrip_Col", "LanName_Col", "Config__Col")}
-                cols = {int(c) - 1 for c in cols if c}
-                return cols or {6, 10, 11}
-        except Exception:                        # noqa: BLE001
-            logger.debug("Tooltip-Spalten nicht ermittelbar", exc_info=True)
-        return None
-
-    def last_column(ws):
-        """Anzahl der angezeigten Spalten eines Datenblatts (bis Spalte Q, M30.LastColumnDatSheet); sonst alle.
-        Mit dem Knopf "Alle Spalten" (state["all_cols"]) werden bei Datenblaettern ebenfalls alle Spalten angezeigt."""
-        if state.get("all_cols"):  # v1.56
-            return None  # v1.56
-        try:
-            if M28.Is_Data_Sheet(ws):                 # erst pruefen: Make_sure_... meldet bei Nicht-Datenblaettern einen Fehler
-                M25.Make_sure_that_Col_Variables_match(ws)
-                return int(M30.LastColumnDatSheet())
-        except Exception:                        # noqa: BLE001
-            logger.debug("LastColumnDatSheet nicht ermittelbar", exc_info=True)
-        return None
-
-    def last_entry_row(ws) -> int:
-        """Letzte Zeile (1-basiert) mit Eintraegen. M30.LastUsedRow liefert hier die ganze Tabellenlaenge, weil die leeren
-        Zeilen am Ende formatiert sind. Datenblaetter: nur die Eingabespalten (Filter ... Beleuchtung) zaehlen, nicht der
-        Haken in Aktiv und nicht die berechneten Spalten. Wird je Blatt zusammen mit dem Aenderungszaehler gemerkt."""
-        sh = ws.tksheet
-        cached = getattr(ws, "_mll_last_entry", None)
-        if cached and cached[0] == sh.version:
-            return cached[1]
-        floor, cols = 0, None
-        try:
-            if M28.Is_Data_Sheet(ws):                 # erst pruefen: Make_sure_... meldet bei Nicht-Datenblaettern einen Fehler
-                M25.Make_sure_that_Col_Variables_match(ws)
-                floor = int(M02.FirstDat_Row) - 1
-                enable = int(M02.Enable_Col) - 1
-                cols = [c for c in range(int(M25.Config__Col)) if c != enable]
-        except Exception:                            # noqa: BLE001
-            floor, cols = 0, None
-        data = sh.data
-        last = 0
-        for r in range(len(data) - 1, floor - 1, -1):
-            row = data[r]
-            cells = row if cols is None else [row[c] for c in cols if c < len(row)]
-            if any(v is not None and str(v).strip() != "" for v in cells):
-                last = r + 1
-                break
-        ws._mll_last_entry = (sh.version, last)
-        return last
-
-    def sheet_controls(ws) -> list:
-        """CommandButtons aus dem Abschnitt "Controls" der Blattdefinition, in der Reihenfolge Zeile/Spalte der Formulare"""
-        try:
-            controls = ws.Workbook.sheetdict.get(ws.Name, {}).get("Controls") or {}
-        except Exception:                                  # noqa: BLE001
-            return []
-        forms = [f for k, f in controls.items() if k != "Default" and isinstance(f, dict)]
-        forms.sort(key=lambda f: (f.get("Row") or 0, f.get("Col") or 0))
-        found = []
-        for form in forms:
-            for comp in form.get("Components") or []:
-                if comp.get("Type") == "CommandButton" and comp.get("Command"):
-                    found.append({"name": comp.get("Name", ""), "command": comp["Command"],
-                                  "caption": M09.Get_Language_Str(comp.get("Caption", "") or comp.get("Name", "")),
-                                  "tip": M09.Get_Language_Str(comp.get("ControlTipText", "")) if comp.get("ControlTipText") else ""})
-        return found
-
-    def refresh_controls(ws):
-        items = sheet_controls(ws)
-        key = (ws.Name, tuple((i["name"], i["command"], i["caption"]) for i in items))
-        if key == controls_cache["key"]:
-            return
-        controls_cache["key"] = key
-        controls_row.clear()
-        with controls_row:
-            for item in items:
-                func = getattr(ws.Workbook, "jumptable", {}).get(item["command"])
-                if func is None:
-                    logger.info("Schaltflaeche '%s' von Blatt %s: Funktion '%s' nicht in der JumpTable", item["caption"], ws.Name,
-                                item["command"])
-                    continue
-                btn = ui.button(item["caption"], on_click=run_command(func, item["caption"])).props("outline no-caps dense")
-                if item["tip"]:
-                    btn.tooltip(item["tip"])
-        controls_row.set_visibility(len(controls_row.default_slot.children) > 0)
 
     ui.on("mll_anchor", main_page.graphics.on_anchor)  # v6.71
 
-    def show(ws):
-        t_start = time.perf_counter()  # v1.49
-        try:
-            refresh_controls(ws)
-        except Exception:                                  # noqa: BLE001
-            logger.debug("Schaltflaechen des Blatts nicht aufgebaut", exc_info=True)
-        update_dbl(ws)
-        version = ws.tksheet.version
-        shown["shapes"] = len(getattr(ws, "shapelist", []) or [])
-        ic = icon_column(ws)
-        ec = enable_column(ws)
-        shown_rows = getattr(ws.tksheet, "displayed_rows", None)                  # Breite der Zeilennummer nach der groessten angezeigten Nummer (_r + 1)  # v1.96
-        max_row_number = (max(shown_rows) + 1) if shown_rows else len(getattr(ws.tksheet, "data", None) or [])  # v1.96
-        buttons_by_cell = test_button_data(ws)  # v3.89: alle Testtasten einer Zeile stehen in der Spalte Typ (Pull Request #7, moosbewohner)
-        type_col = typ_column(ws)  # v3.89
-        if type_col is not None:  # v3.89
-            buttons_by_row = {}  # v3.89
-            for (row, _column), buttons in sorted(buttons_by_cell.items()):  # v3.89
-                buttons_by_row.setdefault(row, []).extend(buttons)  # v3.89
-            buttons_by_cell = {(row, type_col): buttons for row, buttons in buttons_by_row.items()}  # v3.89
-        column_defs, rows, pinned, meta = build_grid(ws.tksheet, collect_icons(ws),
-                                                     no_edit_cols=(readonly_columns(ws) or ({ic} if ic is not None else None)),  # v3.72
-                                                     check_cols={ec} if ec is not None else None,
-                                                     max_col=last_column(ws), tooltip_cols=tooltip_columns(ws),
-                                                     test_buttons=buttons_by_cell,  # v3.89
-                                                     display_cols=({typ_column(ws): M09.Token_Display} if M09.CANONICAL_TOKENS and typ_column(ws) is not None else None),  # v2.14
-                                                     display_cells=M09.Get_Display_Cells(ws),        # Spaltenkoepfe (mit Tooltip) und Namensspalte in der eingestellten Sprache  # v2.15
-                                                     bold_colored=str(ctrl.getConfigData("ColoredRowsBold") or "").strip().lower() in ("1", "true", "ja", "yes", "an", "ein", "on"),  # v3.27: Schrift in eingefaerbten Zeilen fett (Option)
-                                                     row_number_width=row_number_width(max_row_number, font_scales(ctrl)["grid"]))  # v1.96
-        if ic is not None and M28.Is_Data_Sheet(ws):  # v6.16: Spalte Icon: Ueberschrift als Symbol statt Text, Spalte so schmal wie das Symbol
-            icon_field = f"c{ic}"  # v6.16
-            for head in pinned:  # v6.16
-                if head.get("_r") == 1:  # v6.16: Zeile 2 (Ueberschriften); der Tooltip (_tt) bleibt
-                    head[icon_field] = ""  # v6.16
-                    head.setdefault("_img", {})[icon_field] = ICON_HEADER_URL  # v6.16
-            icon_width = icon_column_width(font_scales(ctrl)["grid"])  # v6.16
-            for column in column_defs:  # v6.16
-                if column.get("field") == icon_field:  # v6.16
-                    column.update(width=icon_width, minWidth=icon_width, maxWidth=icon_width, resizable=False, cellClass="mll-icon-col", headerClass="mll-icon-col")  # v6.16
-                    break  # v6.16
-        if M28.Is_Data_Sheet(ws):
-            M25.Make_sure_that_Col_Variables_match(ws)
-            config_field = f"c{M25.Config__Col - 1}"
-            for column in column_defs:
-                if column.get("field") == config_field:
-                    column.update(cellEditor="agLargeTextCellEditor", cellEditorPopup=True,
-                                  cellEditorParams={"rows": 8, "cols": 65, "maxLength": 20000})
-        if type_col is not None and buttons_by_cell:  # v3.89: Spalte Typ so breit, dass der ganze Typtext und alle Tasten Platz haben
-            scale = font_scales(ctrl)["grid"]  # v3.89
-            shown_text = {r_["_r"]: str(r_.get(f"c{type_col}") or "") for r_ in rows}  # v3.89
-            label_width = int(max(len(shown_text.get(row, "")) * 6 + 10 for row in buttons_by_cell) * scale)  # v3.89: laengster Typtext einer Zeile mit Tasten
-            button_width = max(sum(max(18, 6 * len(button["t"]) + 6) * scale + 3 for button in buttons) for buttons in buttons_by_cell.values())  # v3.89
-            required_width = int(label_width + button_width + 17)  # v3.89
-            for column in column_defs:  # v3.89
-                if column.get("field") == f"c{type_col}":  # v3.89
-                    column["cellRendererParams"] = {"labelWidth": label_width}  # v3.89
-                    column["minWidth"] = max(column.get("minWidth", 0), required_width)  # v3.89
-                    column["width"] = max(column.get("width", 0), column["minWidth"])  # v3.89
-                    break  # v3.89
-        t_build = time.perf_counter()  # v1.49
-        if SHAPES_DEBUG:  # v1.51
-            logger.info("SHAPES: show(%s): %s | Zeilen mit Testtasten %s | Zeilen mit Symbol %s", ws.Name, shapes_report(ws),  # v1.51
-                        sorted(r["_r"] for r in rows if r.get("_tb"))[:40], sorted(r["_r"] for r in rows if r.get("_img"))[:40])  # v1.51
-        header_height = int(round(24 * font_scales(ctrl)["grid"]))
-        row_height = int(round(22 * font_scales(ctrl)["grid"]))
-        # Aufbau der Spalten ohne die Breiten: Zieht der Benutzer eine Spalte breiter, kennt AG Grid die Breite schon; ein
-        # Neuaufbau des ganzen Grids (der die Bildlaufposition kostet) ist dafuer nicht noetig.
-        layout = (ws.Name, (header_height, row_height if ROW_HEIGHT_FIXED else None),
-                  tuple((c.get("colId") or c.get("field"), c.get("hide"), c.get("editable"),
-                         ":tooltipValueGetter" in c, c.get("cellClass"), c.get("headerName"), c.get("pinned"), c.get("minWidth"), (c.get("cellRendererParams") or {}).get("labelWidth")) for c in column_defs))  # v3.89
-        full_update = layout != shown.get("layout") or GRID_UPDATE == "full"
-        widths = {(c.get("colId") or c.get("field")): c.get("width") for c in column_defs}      # Breiten, die der Browser kennt (Stand der letzten Anzeige)  # v1.49
-        old_rows = grid.options.get("rowData") or []              # Stand, den der Browser gerade hat
-        old_pinned = grid.options.get("pinnedTopRowData") or []
-        if not full_update and decor_signature(rows) != decor_signature(old_rows):  # v1.52
-            full_update = True                             # Symbole oder Testtasten kommen dazu oder fallen weg: alles senden (wie bis 1.48)  # v1.52
-        # Bleibt der Aufbau der Spalten gleich und kennt der Server die Ankerzeile des letzten Klicks (juenger als 6 s, gleiches
-        # Blatt), wird danach genau diese Zeile wieder an den oberen Rand gestellt. Sonst die Pixelposition wie bisher merken.
-        anchor = state.get("anchor")
-        use_anchor = bool(not full_update and anchor and anchor.get("sheet") == ws.Name and time.monotonic() - anchor["mono"] < 6.0)
-        if not use_anchor:
-            try:
-                grid.client.run_javascript(f"mllFreeze({json.dumps(ws.Name)})")      # Bildlaufposition vor der Aktualisierung merken
-            except Exception:                              # noqa: BLE001
-                logger.debug("mllFreeze nicht ausgefuehrt", exc_info=True)
-        if full_update and SCROLL_DEBUG and shown.get("layout"):
-            old_l, new_l = shown["layout"], layout
-            diff = [(i, a, b) for i, (a, b) in enumerate(zip(old_l[2], new_l[2])) if a != b][:3]
-            logger.info("SCROLL: Spaltenaufbau geaendert: Blatt %r -> %r, Kopfhoehe %s -> %s, Spalten %d -> %d, Unterschiede %s",
-                        old_l[0], new_l[0], old_l[1], new_l[1], len(old_l[2]), len(new_l[2]), diff)
-        shown["layout"] = layout
-        # Jede Zuweisung an grid.options laesst NiceGUI die ganze Tabelle an den Browser schicken, AG Grid baut dann Spalten und Zeilen neu auf
-        # (auf langsamen Rechnern eine lange weisse Flaeche, auch wenn sich nur eine Zeile geaendert hat). Im unveraenderten Fall werden die
-        # Optionen deshalb still nachgefuehrt (dict.__setitem__ umgeht die Beobachtung) und nur die Unterschiede mit run_grid_method gesendet.
-        opts = grid.options  # v1.49
-        put = (lambda k, v: opts.__setitem__(k, v)) if full_update else (lambda k, v: dict.__setitem__(opts, k, v))  # v1.49
-        put("headerHeight", header_height)  # v1.49
-        if ROW_HEIGHT_FIXED:
-            put("rowHeight", row_height)  # v1.49
-        put("columnDefs", column_defs)  # v1.49
-        put("rowData", rows)  # v1.49
-        put("pinnedTopRowData", pinned)  # v1.49
-        changed_rows: list = []
-        refresh_cols: set = set()  # v1.50
-        mode = "komplett"
-        if not full_update:
-            if widths != shown.get("widths"):              # Breiten wurden von einem Makro geaendert (Ziehen meldet on_column_resized): Spalten neu senden  # v1.49
-                grid.run_grid_method("setGridOption", "columnDefs", column_defs)  # v1.49
-            same_rows = [r["_r"] for r in old_rows] == [r["_r"] for r in rows]
-            if same_rows:
-                # Gleiche Zeilen wie im Browser: nur die geaenderten schicken (applyTransaction). AG Grid fasst die anderen Zeilen
-                # nicht an, die Bildlaufposition bleibt, und es wird weniger uebertragen.
-                old_by_id = {r["_r"]: r for r in old_rows}
-                changed_rows = [r for r in rows if old_by_id[r["_r"]] != r]
-                mode = f"{len(changed_rows)} geaenderte Zeilen"
-                if pinned != old_pinned:
-                    grid.run_grid_method("setGridOption", "pinnedTopRowData", pinned)
-                if changed_rows:
-                    grid.run_grid_method("applyTransaction", {"update": changed_rows})
-                    refresh_cols = renderer_columns(changed_rows) | renderer_columns([old_by_id[r["_r"]] for r in changed_rows])  # v1.50
-                    refresh_cols |= style_columns(old_rows, changed_rows)  # Farben, die sich geaendert haben (Zeilen faerben)  # v2.23
-            else:                                          # Zeilen eingefuegt/geloescht/ausgeblendet: alle Zeilen austauschen
-                mode = "alle Zeilen"
-                grid.run_grid_method("setGridOption", "pinnedTopRowData", pinned)
-                grid.run_grid_method("setGridOption", "rowData", rows)
-                refresh_cols = renderer_columns(rows) | renderer_columns(old_rows)  # v1.50
-                refresh_cols |= style_columns(old_rows, rows)  # Farben, die sich geaendert haben (Zeilen faerben)  # v2.23
-        else:
-            grid.update()                                  # neue Spalten (anderes Blatt, Schrift geaendert): alles neu senden
-        if refresh_cols:                                   # Testknoepfe und Symbole stehen in Zusatzfeldern der Zeile: die Zellen neu zeichnen lassen  # v1.50
-            grid.run_grid_method("refreshCells", {"columns": sorted(refresh_cols), "force": True})  # v1.50
-        if SHAPES_DEBUG:  # v1.51
-            logger.info("SHAPES: gesendet (%s), refreshCells fuer Spalten %s", mode, sorted(refresh_cols))  # v1.51
-        shown["widths"] = widths  # v1.49
-        if TIMING_DEBUG:  # v1.49
-            try:  # v1.49
-                sent = len(json.dumps(changed_rows if mode.endswith("geaenderte Zeilen") else rows)) // 1024  # v1.49
-            except (TypeError, ValueError):  # v1.49
-                sent = -1  # v1.49
-            t_sent = time.perf_counter()  # v1.49
-            logger.info("TIMING: show(%s) %s: Aufbau der Zeilen %d ms, Vergleich und Senden %d ms, gesamt %d ms, %d Zeilen, ca. %d KB gesendet",  # v1.49
-                        ws.Name, mode, (t_build - t_start) * 1000, (t_sent - t_build) * 1000, (t_sent - t_start) * 1000, len(rows), sent)  # v1.49
-        if SCROLL_DEBUG:
-            logger.info("SCROLL: show(%s) %s, %d Zeilen", ws.Name, mode, len(rows))
-        try:
-            if use_anchor:
-                if SCROLL_DEBUG:
-                    logger.info("SCROLL: Ankerzeile Index %s (+%.0f px) wird wieder an den oberen Rand gestellt", anchor["idx"], anchor["off"])
-                grid.run_grid_method("ensureIndexVisible", anchor["idx"], "top")
-                grid.client.run_javascript(f"mllAdjust({anchor['off']:.1f})")
-                if len(rows) != len(old_rows):  # v4.84: Zeilen eingefuegt/geloescht: nach dem Neuberechnen der Zeilen im Browser die Ankerzeile noch einmal an den Rand stellen (die neue Zeile darf die Anzeige nicht verschieben)
-                    def _again(idx_=anchor["idx"], off_=anchor["off"]):  # v4.84
-                        try:  # v4.84
-                            grid.run_grid_method("ensureIndexVisible", idx_, "top")  # v4.84
-                            grid.client.run_javascript(f"mllAdjust({off_:.1f})")  # v4.84
-                        except Exception:                  # noqa: BLE001  # v4.84
-                            logger.debug("Ankerzeile nicht noch einmal gesetzt", exc_info=True)  # v4.84
-                    asyncio.get_running_loop().call_later(0.3, _again)  # v4.84
-            else:
-                grid.client.run_javascript("mllRestore()")                       # ... und danach wiederherstellen
-        except Exception:                                  # noqa: BLE001
-            logger.debug("Bildlaufposition nicht wiederhergestellt", exc_info=True)
-        shown["version"] = version
-        try:
-            last_used = last_entry_row(ws)
-        except Exception:                                      # noqa: BLE001
-            logger.debug("letzte Zeile mit Eintraegen nicht bestimmbar", exc_info=True)
-            last_used = None
-        if last_used:
-            text = tr('Zeile {zeile} letzte benutzte Zeile von {zeilen} Zeilen', zeile=last_used, zeilen=meta['rows'])  # v2.20
-        elif last_used == 0:
-            text = tr('Keine Einträge, {zeilen} Zeilen', zeilen=meta['rows'])  # v2.20
-        else:
-            text = f"{meta['rows']} Zeilen"
-        if meta["shown_rows"] != meta["rows"]:                 # Zeilen ausgeblendet (Aus- oder Einblenden)
-            text += f", {meta['shown_rows']} sichtbar"
-        info.set_text(text)
-        try:  # v2.29
-            main_page.graphics.apply_graph_view(ws)  # v2.29  # v6.71
-            main_page.graphics.refresh_graph(ws)  # v2.29  # v6.71
-        except Exception:                                  # noqa: BLE001  die Grafik darf die Tabelle nie stoeren  # v2.29
-            logger.exception("Grafische Ansicht nicht aktualisiert")  # v2.29
-
     # --- programmgesteuerte Auswahl (Makro ruft Cells(r, c).Select()): Zelle im Grid markieren
     loop = asyncio.get_running_loop()
-
-    def focus_cell(sheet, r, c):
-        if state["ws"] is None or state["ws"].tksheet is not sheet:
-            return
-        try:  # v2.29
-            if web_graph.show_graph(main_page.graphics.graph_view_for(state["ws"])):  # v2.29  # v6.71
-                main_page.graphics.graph_panel.select(r)                        # die Grafik folgt der Auswahl der Tabelle  # v2.29  # v6.71
-        except Exception:                                  # noqa: BLE001  # v2.29
-            logger.debug("Auswahl in der Grafik nicht gesetzt", exc_info=True)  # v2.29
-        pinned_ids = [p["_r"] for p in grid.options.get("pinnedTopRowData", [])]
-        body_ids = [x["_r"] for x in grid.options.get("rowData", [])]
-        if SCROLL_DEBUG:
-            logger.info("SCROLL: focus_cell(Zeile=%s, Spalte=%s) -> %s", r, c,
-                        "angeheftete Zeile" if r in pinned_ids else (f"Index {body_ids.index(r)}" if r in body_ids else "nicht in der Tabelle"))
-        try:
-            if r in pinned_ids:
-                grid.run_grid_method("setFocusedCell", pinned_ids.index(r), f"c{c}", "top")
-            elif r in body_ids:
-                idx = body_ids.index(r)
-                grid.run_grid_method("ensureIndexVisible", idx)
-                grid.run_grid_method("setFocusedCell", idx, f"c{c}")
-        except Exception:                        # noqa: BLE001
-            logger.debug("focus_cell fehlgeschlagen", exc_info=True)
+    main_page.loop = loop                           # gleich hier: die Auswahl der Makros meldet sich aus dem Worker  # v6.74
 
     # ------------------------------------------------------------------ Suche ueber die ganze Tabelle (v3.28)
-    find_hooks["marks"] = main_page.search.find_marks  # v3.28  # v6.69
+    main_page.table.find_hooks["marks"] = main_page.search.find_marks  # v3.28  # v6.69  # v6.74
 
     find_input.on_value_change(lambda e: main_page.search.find_recompute())  # v3.28  # v6.69
     find_word.on_value_change(lambda e: main_page.search.find_recompute())  # v3.28  # v6.69
@@ -1813,369 +1320,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     find_next.on_click(lambda: main_page.search.find_step(1))  # v3.28  # v6.69
     find_prev.on_click(lambda: main_page.search.find_step(-1))  # v3.28  # v6.69
 
-    def on_prog_select(sheet, row, col):         # laeuft im Worker-Thread
-        r, c = sheet.displayed_row_to_data(row), sheet.displayed_column_to_data(col)
-        loop.call_soon_threadsafe(focus_cell, sheet, r, c)
+    main_page.table.build()  # v6.74
 
-    def hook_selection():
-        for w_ in wb.sheets:
-            if on_prog_select not in w_.tksheet.on_select:
-                w_.tksheet.on_select.append(on_prog_select)
-
-    hook_selection()
-
-    # --- waehrend ein Befehl laeuft (gefuehrter Dialog!) Tabelle nachziehen, wenn sich etwas aendert
-    def refresh_while_busy():
-        ws_ = state["ws"]
-        if not state["busy"] or not state.get("live", True) or ws_ is None:
-            return
-        # Das Neuzeichnen blockiert den Server (und bremst den Befehl); deshalb hoechstens so oft, dass es
-        # weniger als ein Achtel der Zeit kostet.
-        if time.monotonic() - shown.get("last", 0.0) < max(0.5, 8 * shown.get("cost", 0.0)):
-            return
-        shapes_now = len(getattr(ws_, "shapelist", []) or [])
-        if ws_.tksheet.version != shown["version"] or shapes_now != shown["shapes"]:
-            t0 = time.monotonic()
-            try:
-                show(ws_)
-            except Exception:                    # noqa: BLE001  (Blatt wird gerade im Worker veraendert)
-                logger.debug("refresh_while_busy uebersprungen", exc_info=True)
-            shown["cost"] = time.monotonic() - t0
-            shown["last"] = time.monotonic()
-
-    ui.timer(0.5, refresh_while_busy)
-
-    sheet_conn_hook = {"fn": None}  # v4.90 (Issue 59): wird beim Seitenaufbau weiter unten gesetzt
-
-    def _start_sheet_conn(ws):  # v6.56
-        """Verbindung an das Blatt anpassen (sheet_conn_hook) als Aufgabe im Kontext der Seite: ui.notify braucht den Client, in einer blossen Aufgabe fehlt der Slot (Fehler 'The current slot cannot be determined')."""
-        try:  # v6.56
-            client = ui.context.client  # v6.56
-        except Exception:                                  # noqa: BLE001  # v6.56: ausserhalb einer Seite: ohne Client (Meldungen entfallen dann)
-            client = None  # v6.56
-
-        async def _run():  # v6.56
-            if client is None:  # v6.56
-                await sheet_conn_hook["fn"](ws)  # v6.56
-                return  # v6.56
-            with client:  # v6.56
-                await sheet_conn_hook["fn"](ws)  # v6.56
-        asyncio.get_running_loop().create_task(_run())  # v6.56
-
-    def activate(ws):
-        state["ws"] = ws
-        try:  # v3.24: Blatt merken, beim Neustart wird es wieder gewaehlt
-            ctrl.setConfigData("LastSheet", str(ws.Name))  # v3.24
-        except Exception:                      # noqa: BLE001  # v3.24
-            logger.debug("LastSheet nicht gemerkt", exc_info=True)  # v3.24
-        try:
-            ws.Activate()           # setzt ActiveSheet wie das Tk-Ereignis NotebookTabChanged
-        except Exception:           # noqa: BLE001
-            logger.exception("Activate fehlgeschlagen")
-        if main_page.sheet_tabs.tab_bar.value != ws.Name:  # v6.71
-            if ws.Name not in main_page.sheet_tabs.tab_names:  # v6.71
-                main_page.sheet_tabs.rebuild_sheet_tabs()  # v6.71
-            else:
-                main_page.sheet_tabs.tabs_guard["on"] = True  # v6.71
-                try:
-                    main_page.sheet_tabs.tab_bar.set_value(ws.Name)  # v6.71
-                finally:
-                    main_page.sheet_tabs.tabs_guard["on"] = False  # v6.71
-        show(ws)
-        if find_hooks["marks"] is not None:  # v3.28: Treffer der Suche auf dem neuen Blatt markieren
-            find_hooks["marks"]()  # v3.28
-        if sheet_conn_hook["fn"] is not None:  # v4.90 (Issue 59): Verbindung an den Anschluss des neuen Blatts anpassen
-            try:  # v4.90
-                # asyncio.get_running_loop().create_task(sheet_conn_hook["fn"](ws))  # v4.90  # v6.56 (entfallen: eine blosse Aufgabe hat keinen Slot, ui.notify scheiterte mit 'The current slot cannot be determined')
-                _start_sheet_conn(ws)  # v6.56
-            except RuntimeError:                           # noqa: BLE001  # v4.90: ausserhalb der Ereignisschleife
-                pass  # v4.90
-
-    main_page.activate = activate                    # gleich hier: rebuild_sheet_tabs wechselt ab jetzt mit activate() das Blatt  # v6.71
     main_page.sheet_tabs.tabs_guard["page_ready"] = True  # v6.28: ab hier ist activate() definiert (rebuild_sheet_tabs)  # v6.71
 
-
-    # ------------------------------------------------------------------ Auswahl
-    async def fire_selection_event(ws):
-        """Wie das tksheet-Ereignis all_select_events: ruft Worksheet_SelectionChange der Makros auf. Dabei wird auch
-        die globale Selection der Excel-Schicht gesetzt, die z. B. M23.Proc_Copy_Row (P01.Selection.Row) liest."""
-        if state["busy"]:
-            logger.info("Klick auf Zelle ignoriert: Programm ist beschaeftigt (Blatt %s)", getattr(ws, "Name", "?"))  # v3.70
-            return
-        try:
-            if not M28.Is_Data_Sheet(ws):         # die Ereignisse (Worksheet_SelectionChange) gibt es nur auf Datenblaettern;
-                return                            # auf Config, Par_description ... meldet Make_sure_that_Col_Variables_match sonst einen Fehler
-        except Exception:                         # noqa: BLE001
-            return
-        ev = types.SimpleNamespace(selected=ws.tksheet.get_currently_selected())
-        was_moving = bool(getattr(ws, "Flag_move", False))
-        version_before = ws.tksheet.version
-        move_rows, move_dest = [], None  # v4.88: die zu verschiebenden Zeilen und die angeklickte Zielzeile (Daten-Zeilen), um sie danach zu markieren
-        if was_moving:  # v4.88
-            try:  # v4.88
-                move_rows = sorted(int(x) for x in (getattr(ws, "lastselectedRows", None) or ()))  # v4.88
-                cur_ = ev.selected  # v4.88
-                move_dest = int(ws.tksheet.displayed_row_to_data(cur_.row)) if cur_ is not None and cur_.row is not None else None  # v4.88
-            except Exception:                      # noqa: BLE001  # v4.88
-                move_rows, move_dest = [], None  # v4.88
-
-        move_snap: dict = {}  # v6.12
-
-        def fire():
-            try:
-                if was_moving:  # v6.12: Stand vor dem Verschieben (Rueckgaengig)
-                    try:  # v6.12
-                        move_snap["before"] = main_page.editing.sheet_snapshot(ws)  # v6.12  # v6.73
-                    except Exception:              # noqa: BLE001  # v6.12
-                        logger.exception("Stand vor dem Verschieben nicht gesichert")  # v6.12
-                ws.Activate()  # v4.11: ActiveSheet/ActiveCell der Makros muessen zum angeklickten Blatt gehoeren (nach "Verwerfen" zeigten sie auf ein altes Blatt-Objekt, Issue 16)
-                ws.tksheet.emit("cell_select", ev)      # EventSH_cellselected: Ziel von "Verschiebe Zeilen", Linksklick-Callback
-                ws.Evt_SheetSelectionChange(ev)
-            except SystemExit:
-                pass
-        try:
-            await run_in_worker(fire)
-        except Exception:                          # noqa: BLE001
-            logger.debug("SelectionChange-Ereignis fehlgeschlagen", exc_info=True)
-        moved = was_moving and not getattr(ws, "Flag_move", False)
-        if moved and move_snap.get("before") is not None:  # v6.12
-            try:  # v6.12
-                await run_in_worker(lambda: main_page.editing.sheet_record(ws, move_snap["before"], tr("Zeilen verschoben")))  # v6.12  # v6.73
-            except Exception:                      # noqa: BLE001  # v6.12
-                logger.exception("Verschieben nicht im Verlauf")  # v6.12
-        if ws.tksheet.version != version_before:
-            logger.info("Klick auf Zelle %s: Version %s -> %s", ws.tksheet.get_currently_selected(), version_before, ws.tksheet.version)
-        if SCROLL_DEBUG:
-            logger.info("SCROLL: Auswahl-Ereignis fertig: Version %s -> %s, neu zeichnen=%s", version_before, ws.tksheet.version,
-                        bool(moved or ws.tksheet.version != version_before))
-        if moved:
-            dismiss_move_note()
-            ui.notify("Zeilen verschoben", type="positive")
-        if moved or ws.tksheet.version != version_before:
-            show(ws)           # nur bei echten Aenderungen neu zeichnen: sonst verschwindet die Markierung im Grid
-        if moved and move_rows and move_dest is not None:  # v4.88: die verschobenen Zeilen markieren (tksheet.move_rows setzt sie vor die Zielzeile)
-            try:  # v4.88
-                first_ = move_dest - sum(1 for x in move_rows if x < move_dest)  # v4.88
-                new_rows = list(range(first_, first_ + len(move_rows)))  # v4.88
-                ws.tksheet.set_selection(rows=set(new_rows), cells={(new_rows[0], 0)}, current=(new_rows[0], 0), type_="row")  # v4.88
-                for i_, r_ in enumerate(new_rows):  # v4.88
-                    grid.run_row_method(str(r_), "setSelected", True, i_ == 0)  # v4.88
-                main_page.graphics.graph_follow(new_rows[0])  # v4.88  # v6.71
-            except Exception:                      # noqa: BLE001  # v4.88
-                logger.debug("Verschobene Zeilen nicht markiert", exc_info=True)  # v4.88
-
-    async def open_macro_dialog(ws):
-        """Wie ein Klick auf das Symbol (Shape) in Tk: Makroauswahl mit dem aktuellen Makro der Zeile."""
-        def work():
-            ws.Activate()
-            try:
-                X02.ActiveCell()
-                M09SM.SelectMacros()
-            except SystemExit:
-                raise RuntimeError("Das Makro wurde mit EndProg beendet") from None
-        try:
-            await run_in_worker(work)
-        except Exception as ex:                      # noqa: BLE001
-            logger.exception("Makroauswahl fehlgeschlagen")
-            ui.notify(tr('Makroauswahl: {ex}', ex=ex), type="negative")  # v2.16
-        show(ws)
-
-    async def toggle_library_select(ws, r, c):
-        """Haken in der Spalte "Select" des Blatts Libraries setzen oder entfernen (Auswahl fuer Install/Delete selected)"""
-        def work():
-            ws.Activate()
-            cell = X02.CRange(r + 1, c + 1, ws=ws)
-            old_events = X02.Application.EnableEvents
-            X02.Application.EnableEvents = False
-            try:
-                cell.Value = "" if str(cell.Value or "") != "" else chr(M02.Hook_CHAR)
-            finally:
-                X02.Application.EnableEvents = old_events
-        try:
-            await run_in_worker(work)
-        except Exception:                                    # noqa: BLE001
-            logger.exception("Auswahl in Libraries nicht umgeschaltet")
-        show(ws)
-
-    async def on_cell_clicked(e):
-        a = e.args
-        data = a.get("data") or {}
-        col_id = event_col_id(a)
-        if not state.get("click_logged"):
-            state["click_logged"] = True
-            logger.info("cellClicked Argumente: %s -> Spalte '%s'", sorted(a.keys()), col_id)
-        if "_r" not in data:
-            return
-        state["icon_click"] = None  # v5.73: ein neuer Klick bricht den wartenden Einfachklick auf das Symbol ab
-        click_t = time.monotonic()  # v5.73: Zeitpunkt dieses Klicks (ein Doppelklick danach bricht den Einfachklick ab, auch wenn dieser seine Marke erst nach dem Doppelklick setzt)
-        r = int(data["_r"])
-        if col_id == "_rn":                     # Klick auf die Zeilennummer: ganze Zeile
-            # Wie in Excel ist die aktive Zelle einer markierten Zeile ihre erste Zelle; die Makros
-            # (ActiveCell, getSelectedCell) lesen die ausgewaehlten ZELLEN, nicht nur die Zeilen.
-            state["ws"].tksheet.set_selection(rows={r}, cells={(r, 0)}, current=(r, 0), type_="row")
-            main_page.graphics.graph_follow(r)  # v2.30  # v6.71
-            await fire_selection_event(state["ws"])
-            return
-        if not col_id.startswith("c"):
-            return
-        c = int(col_id[1:])
-        if SCROLL_DEBUG:
-            logger.info("SCROLL: Klick auf Zeile %s, Spalte %s (Zeilenindex im Grid: %s)", r, c, a.get("rowIndex"))
-        state["ws"].tksheet.set_selection(cells={(r, c)}, current=(r, c))
-        main_page.graphics.graph_follow(r)                                      # die Grafik folgt der Auswahl in der Tabelle (set_selection loest on_select/focus_cell nicht aus)  # v2.30  # v6.71
-        ws0 = state["ws"]
-        if is_libraries_sheet(ws0) and c == library_select_column() and r + 1 >= int(M37.First_Dat_Row) and not state["busy"]:
-            await toggle_library_select(ws0, r, c)           # wie Is_Libraries_Select_Column im Excel-Original
-            return
-        ws_ = state["ws"]  # v3.72
-        if c == enable_column(ws_) and not is_libraries_sheet(ws_):  # v3.72: Doppelklick auf den Haken (Spalte Aktiv) zaehlt wie ein Einzelklick
-            now = time.monotonic()  # v3.72
-            last = state.get("enable_click")  # v3.72
-            state["enable_click"] = (r, c, now)  # v3.72
-            if last and last[0] == r and last[1] == c and now - last[2] < 0.5:  # v3.72
-                return  # v3.72: zweiter Klick des Doppelklicks
-        await fire_selection_event(state["ws"])
-        ws_ = state["ws"]
-        if not state["busy"] and c == icon_column(ws_) and r + 1 >= M02.FirstDat_Row:  # v5.73
-            token = object()  # v5.73
-            state["icon_click"] = token  # v5.73: wartet auf einen zweiten Klick; der Doppelklick (on_dblmacro, quick) und jeder weitere Klick loeschen die Marke
-            await asyncio.sleep(ICON_CLICK_DELAY)  # v5.73
-            if state.get("icon_click") is not token or state.get("icon_dbl_t", 0) >= click_t or state["busy"]:  # v5.73
-                return  # v5.73
-            state["icon_click"] = None  # v5.73
-            await open_macro_dialog(ws_)  # v5.73
-
-    async def on_selection_changed(e):
-        if isinstance(e.args, dict) and e.args.get("source") == "mllRowDrag":  # v6.19: waehrend des Ziehens auf der Zeilennummer; die Zeilen kommen beim Loslassen mit mll_row_drag
-            return  # v6.19
-        rows = await grid.get_selected_rows()
-        sh = state["ws"].tksheet
-        cur = sh.get_currently_selected() or Selected()
-        # gespeichert sind angezeigte Indizes -> fuer set_selection zurueck in Datenindizes
-        cells = {(sh.displayed_row_to_data(r), sh.displayed_column_to_data(c)) for r, c in sh.get_selected_cells()}
-        sel_rows = {int(r["_r"]) for r in rows}
-        current = (sh.displayed_row_to_data(cur.row), sh.displayed_column_to_data(cur.column))
-        if not cells and sel_rows:               # nur Zeilen markiert: aktive Zelle = erste Zelle der ersten Zeile
-            first = min(sel_rows)
-            cells, current = {(first, 0)}, (first, 0)
-        sh.set_selection(rows=sel_rows, cells=cells, current=current)
-        if sel_rows:  # v2.30
-            main_page.graphics.graph_follow(min(sel_rows))  # v2.30  # v6.71
-
-    def on_key(e):
-        if e.action.keydown and getattr(e.key, "escape", False):
-            ws_ = state["ws"]
-            if getattr(ws_, "Flag_move", False):
-                ws_.Flag_move = False
-                dismiss_move_note()
-                ui.notify("Verschieben abgebrochen", type="warning")
-    ui.keyboard(on_key=on_key)
-
-    async def on_column_resized(e):
-        if e.args.get("finished") is False:          # waehrend des Ziehens nichts tun
-            return
-        try:
-            cols = await grid.run_grid_method("getColumnState", timeout=5)        # Standard 1 s: auf langsamen Rechnern zu kurz
-        except Exception:                            # noqa: BLE001
-            logger.debug("getColumnState fehlgeschlagen", exc_info=True)
-            return
-        sh = state["ws"].tksheet
-        changed = False
-        for c in cols or []:
-            cid = str(c.get("colId", ""))
-            if cid.startswith("c") and cid[1:].isdigit() and c.get("width"):
-                idx = int(cid[1:])
-                if idx == icon_column(state["ws"]):  # v6.16: Spalte Icon hat eine feste Anzeigebreite (Symbol), die gespeicherte Breite bleibt
-                    continue  # v6.16
-                width = int(round(c["width"]))
-                old_width = sh.column_width(idx)
-                if old_width != width:
-                    sh.column_width(idx, width)
-                    shown.setdefault("widths", {})[f"c{idx}"] = width        # der Browser kennt die Breite schon: show() sendet die Spalten nicht neu  # v1.49
-                    try:                              # wie tkEvent_column_width_resize: Shapes rechts davon mitnehmen
-                        state["ws"].moveShapesHorizontal(top_left_cell_column=idx + 1, deltaX=width - old_width)
-                    except Exception:                 # noqa: BLE001
-                        logger.debug("moveShapesHorizontal fehlgeschlagen", exc_info=True)
-                    changed = True
-        if changed:
-            shown["version"] = sh.version            # die Anzeige ist schon aktuell: kein Neuzeichnen noetig
-
-    grid.on("columnResized", on_column_resized)
-    grid.on("cellClicked", on_cell_clicked)
-    grid.on("selectionChanged", on_selection_changed)
-
-    async def on_row_drag(e):  # v6.19: Zeilen mit gedrueckter Maustaste auf der Zeilennummer markiert (JS_ROW_DRAG)
-        rows_ = sorted({int(r_) for r_ in ((e.args or {}).get("rows") or []) if isinstance(r_, (int, float))})  # v6.19
-        if not rows_:  # v6.19
-            return  # v6.19
-        first = rows_[0]  # v6.19: wie in Excel ist die aktive Zelle die erste Zelle der obersten markierten Zeile
-        state["ws"].tksheet.set_selection(rows=set(rows_), cells={(first, 0)}, current=(first, 0), type_="row")  # v6.19
-        main_page.graphics.graph_follow(first)  # v6.19  # v6.71
-        await fire_selection_event(state["ws"])  # v6.19
-
-    ui.on("mll_row_drag", on_row_drag)  # v6.19
-
-    # ------------------------------------------------------------------ Bearbeiten
-    def offer_download(path, name):
-        """Dialog "Datei bereit": Speichern unter ... (Dateiauswahl des Browsers, nur Chromium: Edge, Chrome) oder
-        normaler Download in den Downloads-Ordner. Der Speichern-unter-Dialog des Browsers darf nur direkt nach einem
-        Klick geoeffnet werden; deshalb laeuft der JavaScript-Teil direkt im Klick (js_handler), nicht ueber den Server."""
-        url = nicegui_app.add_static_file(local_file=path)
-        js = ("async () => { const name = " + json.dumps(name) + ", url = " + json.dumps(url) + "; "
-              "try { if (window.showSaveFilePicker) { "
-              "const h = await window.showSaveFilePicker({suggestedName: name}); "
-              "const r = await fetch(url); const b = await r.blob(); "
-              "const w = await h.createWritable(); await w.write(b); await w.close(); "
-              "} else { const a = document.createElement('a'); a.href = url; a.download = name; "
-              "document.body.appendChild(a); a.click(); a.remove(); } "
-              "} catch (err) { if (!err || err.name !== 'AbortError') alert('Speichern fehlgeschlagen: ' + err); } "
-              "emit(); }")
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):
-            ui.label("Datei bereit").classes("text-h6")
-            ui.label(name).classes("text-bold")
-            ui.label("Speichern unter ... fragt nach dem Speicherort (Edge, Chrome). Sonst landet die Datei im "  # v4.72
-                     "Downloads-Ordner.").classes("text-caption text-grey-8 mll-saveas-hint")  # v4.72
-            ui.label("Dieser Zugang erlaubt keine Auswahl des Speicherorts: Der Browser bietet sie nur mit Edge oder Chrome "  # v4.72
-                     "und nur über https oder auf dem Rechner selbst (localhost) an. Die Datei landet im Downloads-Ordner "  # v4.72
-                     "(in den Browser-Einstellungen lässt sich „Vor dem Download nach dem Speicherort fragen“ einschalten).").classes("text-caption text-grey-8 mll-saveas-nohint").style("display: none")  # v4.72
-            with ui.row().classes("justify-end w-full"):
-                ui.button("Verwerfen", on_click=dlg.close).props("flat").classes("mll-cancel")
-                ui.button("In den Downloads-Ordner",
-                          on_click=lambda: (ui.download(open(path, "rb").read(), name), dlg.close())).props("outline")
-                ui.button("Speichern unter ...").classes("mll-default mll-saveas").on("click", lambda: dlg.close(), js_handler=js)  # v4.72 (Klasse mll-saveas)
-        dlg.open()
-        # v4.72: Ohne showSaveFilePicker (Firefox, oder http statt https im Netz) wuerde der Knopf nur in den Downloads-Ordner speichern: ausblenden
-        ui.run_javascript("setTimeout(() => { if (typeof window.showSaveFilePicker !== 'function') { "
-                          "document.querySelectorAll('.mll-saveas').forEach(e => e.style.display = 'none'); "
-                          "document.querySelectorAll('.mll-saveas-hint').forEach(e => e.style.display = 'none'); "
-                          "document.querySelectorAll('.mll-saveas-nohint').forEach(e => e.style.display = ''); } }, 150);")  # v4.72
-
-    def flush_downloads():
-        """Dateien, die ein Befehl "gespeichert" hat (asksaveasfilename), dem Anwender zum Speichern anbieten."""
-        for path, name in web_dialogs.take_downloads():
-            try:
-                if os.path.exists(path):
-                    offer_download(path, name)
-                else:
-                    ui.notify(tr('Die Datei {name} wurde nicht erzeugt.', name=name), type="warning")  # v2.16
-            except Exception as ex:                  # noqa: BLE001
-                logger.exception("Download von %s fehlgeschlagen", name)
-                ui.notify(tr('Download fehlgeschlagen: {ex}', ex=ex), type="negative")  # v2.16
-
-    async def run_in_worker(fn):
-        """fn im Worker-Thread ausfuehren. Dialoge (MsgBox/InputBox) erscheinen waehrenddessen im
-        Browser, der Worker wartet auf die Antwort. Waehrenddessen sind weitere Befehle gesperrt."""
-        state["busy_n"] = state.get("busy_n", 0) + 1  # v4.90: Zaehler, damit ein zweiter, kurzer Befehl (zum Beispiel Verbinden) busy nicht abschaltet, solange der erste (Kompilieren) noch laeuft (Issue 60)
-        state["busy"] = True
-        try:  # v4.35: set_bridge innerhalb try, sonst blieb busy bei einem Fehler (kein Browserbezug) dauerhaft gesetzt: "Es laeuft noch ein Vorgang"
-            web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)
-            return await run.io_bound(fn)
-        finally:
-            state["busy_n"] = max(0, state.get("busy_n", 1) - 1)  # v4.90
-            if state["busy_n"] == 0:  # v4.90
-                web_dialogs.clear_bridge()
-                state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft
-                flush_downloads()
+    main_page.selection.build()  # v6.74
 
     main_page.grid_wrap = grid_wrap                 # gleich hier: das Kontextmenue haengt am Traeger der Tabelle  # v6.73
     main_page.editing.build()  # v6.73
@@ -2192,190 +1341,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await main_page.saving.incremental_save()  # v4.15  # v6.68
         ui.on("mll_incr_save", on_incr_save_event)  # v4.15: Strg+Umschalt+S
 
-    # ------------------------------------------------------------------ Toolbar-Aktionen
-    def hang_watch_start(label):  # v4.30
-        """Diagnose: steht der Vorgang nach 25 s noch, schreibt faulthandler den Stand aller Threads an hang_dump.txt im Datenordner."""
-        try:
-            import faulthandler
-            path = os.path.join(userdata.data_dir(), "hang_dump.txt")
-            if os.path.isfile(path) and os.path.getsize(path) > 1000000:
-                os.remove(path)
-            dump = open(path, "a", encoding="utf-8")
-            dump.write("\n===== %s: Befehl '%s' (nach 25 s noch aktiv) =====\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), label))
-            dump.flush()
-            faulthandler.dump_traceback_later(25, repeat=False, file=dump)
-            return dump
-        except Exception:  # noqa: BLE001
-            logger.debug("hang_dump.txt nicht angelegt", exc_info=True)
-            return None
-
-    def hang_watch_stop(dump):  # v4.30
-        try:
-            import faulthandler
-            faulthandler.cancel_dump_traceback_later()
-            if dump is not None:
-                dump.close()
-        except Exception:  # noqa: BLE001
-            pass
-
-    import proggen.F00_mainbuttons as F00_insert_mod  # v4.85
-    F00_insert = F00_insert_mod.Insert_Button_Click  # v4.85: wird in run_command erkannt
-    F00_delete = F00_insert_mod.Del_Button_Click  # v4.86
-    F00_copy = F00_insert_mod.Copy_Button_Click  # v4.87
-    F00_options = F00_insert_mod.Options_Button_Click  # v4.91
-    F00_clear = F00_insert_mod.ClearSheet_Button_Click  # v6.12
-    ROW_COMMAND_LABELS = {F00_insert: "Zeilen eingefügt", F00_delete: "Zeilen gelöscht", F00_copy: "Zeilen dupliziert", F00_clear: "Tabelle gelöscht"}  # v6.12: Zeilenbefehle mit Rueckgaengig
-
-    def after_row_command(ws, first_new0, count: int) -> None:  # v6.13
-        """Nach Zeilen loeschen und Zeilen duplizieren (Werkzeugleiste): Start LedNr aller Zeilen neu berechnen; bei Duplizieren (first_new0 = erste Kopie, 0-basiert)
-        die Testtasten der Kopien anlegen. Bisher blieben die alten LED-Nummern stehen, und die Kopie hatte keine Testtaste."""  # v6.13
-        if not M28.Is_Data_Sheet(ws):  # v6.13
-            return  # v6.13
-        old_events = X02.Application.EnableEvents  # v6.13
-        X02.Application.EnableEvents = False  # v6.13
-        try:  # v6.13
-            ws.Activate()  # v6.13
-            M25.Make_sure_that_Col_Variables_match(ws)  # v6.13
-            if first_new0 is not None:  # v6.13
-                for row in range(int(first_new0) + 1, int(first_new0) + 1 + int(count)):  # v6.13
-                    start = X02.Cells(row, M25.Start_V_Col)  # v6.13
-                    if start != "":  # v6.13
-                        M20.Update_TestButtons(row, X02.val(start))  # v6.13
-                    else:  # v6.13
-                        M20.Update_TestButtons(row)  # v6.13
-            M20.Update_Start_LedNr()  # v6.13
-            sync_shapes(ws)  # v6.13
-        except Exception:                          # noqa: BLE001  # v6.13
-            logger.exception("Start LedNr/Testtasten nach dem Zeilenbefehl nicht aktualisiert")  # v6.13
-        finally:  # v6.13
-            X02.Application.EnableEvents = old_events  # v6.13
-
-    def run_command(func, label, live=True):
-        async def handler():
-            if state["busy"]:
-                ui.notify("Es laeuft noch ein Vorgang - bitte warten.", type="warning")
-                return
-            state["live"] = live
-            weblog = getattr(ctrl, "weblog", None)
-            if weblog is not None:
-                weblog.last_result = None              # Ergebnis des Log-Fensters fuer diesen Befehl neu bestimmen
-                weblog.set_title(web_log_titles.DEFAULT_TITLE)    # Installationen setzen ihren eigenen Titel (execute_shell_cmd)
-            ws = state["ws"]
-            sh = ws.tksheet
-            insert_at = None  # v4.85
-            copy_count = 1  # v6.13
-            if func is F00_insert or func is F00_delete or func is F00_copy:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86: auch Zeilen loeschen (die Zeile an dieser Stelle, damit mehrfaches Loeschen geht)
-                try:  # v4.85
-                    sel_rows_ = sorted(sh.get_selected_rows(get_cells_as_rows=True))  # v4.85
-                    insert_at = min(int(sh.displayed_row_to_data(x)) for x in sel_rows_) if sel_rows_ else main_page.graphics.selected_row(ws)  # v4.85  # v6.71
-                    if func is F00_copy and insert_at is not None:  # v4.87: die Kopie steht unter den markierten Zeilen: die erste kopierte Zeile markieren
-                        insert_at += max(len(sel_rows_), 1)  # v4.87
-                        copy_count = max(len(sel_rows_), 1)  # v6.13: Anzahl der Kopien (Testtasten anlegen)
-                except Exception:                  # noqa: BLE001  # v4.85
-                    insert_at = main_page.graphics.selected_row(ws)  # v4.85  # v6.71
-            if func is F00_insert or func is F00_delete or func is F00_copy:  # v5.50 (Issue 77): die Zeilen 1 und 2 der Datenblaetter sind geschuetzt
-                try:  # v5.50
-                    sel_all_ = [int(sh.displayed_row_to_data(x)) for x in sh.get_selected_rows(get_cells_as_rows=True)]  # v5.50
-                    protected_ = M28.Is_Data_Sheet(ws) and (not sel_all_ or min(sel_all_) < main_page.editing.first_data_row0())  # v5.50: ohne Auswahl und in den Kopfzeilen  # v6.73
-                except Exception:                  # noqa: BLE001  # v5.50
-                    protected_ = False  # v5.50
-                if protected_:  # v5.50
-                    ui.notify(tr("Die Zeilen 1 und 2 sind geschützt und können nicht eingefügt, gelöscht oder kopiert werden. Bitte zuerst eine Zeile ab Zeile 3 markieren."), type="warning")  # v5.50
-                    return  # v5.50
-            logger.info("Befehl '%s' auf Blatt %s: Auswahl Zeilen=%s Zellen=%s aktuell=%s", label, ws.Name,
-                        sorted(sh.get_selected_rows()), sorted(sh.get_selected_cells()),
-                        sh.get_currently_selected())
-
-            row_snap: dict = {}  # v6.12
-
-            def work():
-                ws.Activate()
-                try:
-                    sync_shapes(ws)                # Bindung und Positionen vor dem Befehl auf den aktuellen Stand
-                except Exception:                  # noqa: BLE001
-                    logger.debug("sync_shapes (vorher) fehlgeschlagen", exc_info=True)
-                if func in ROW_COMMAND_LABELS:  # v6.12: Stand vor dem Zeilenbefehl (Rueckgaengig)
-                    try:  # v6.12
-                        row_snap["before"] = main_page.editing.sheet_snapshot(ws)  # v6.12  # v6.73
-                    except Exception:              # noqa: BLE001  # v6.12
-                        logger.exception("Stand vor dem Befehl nicht gesichert")  # v6.12
-                try:
-                    ac = X02.ActiveCell()          # setzt die globale Selection aus der aktuellen Auswahl
-                    logger.info("Aktive Zelle vor dem Befehl: Zeile=%s Spalte=%s | Selection.Row=%s",
-                                ac.Row, ac.Column, getattr(X02.Selection, "Row", None))
-                except Exception:                  # noqa: BLE001
-                    logger.debug("ActiveCell() vor dem Befehl fehlgeschlagen", exc_info=True)
-                profiler = cProfile.Profile() if os.environ.get("MLL_PROFILE") == "1" else None
-                if profiler:
-                    profiler.enable()
-                hang_dump = hang_watch_start(label)  # v4.30
-                try:
-                    if any(p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
-                           for p in inspect.signature(func).parameters.values()):
-                        func(None)              # Tk uebergibt bei manchen Handlern ein Event
-                    else:
-                        func()
-                except SystemExit:              # M30.EndProg() ruft sys.exit(0): darf den Server nicht beenden
-                    raise RuntimeError("Das Makro wurde mit EndProg beendet (siehe Meldungen davor)") from None
-                finally:
-                    hang_watch_stop(hang_dump)  # v4.30
-                    try:
-                        sync_shapes(ws)         # geaenderte Zeilen -> Shapes nachfuehren, geloeschte Zeilen -> Shapes entfernen
-                    except Exception:           # noqa: BLE001
-                        logger.debug("sync_shapes (nachher) fehlgeschlagen", exc_info=True)
-                    if profiler:                # Fehlersuche: MLL_PROFILE=1 schreibt die teuersten Funktionen ins Log
-                        profiler.disable()
-                        out = io.StringIO()
-                        pstats.Stats(profiler, stream=out).sort_stats("cumulative").print_stats(40)
-                        logger.info("PROFIL fuer '%s':\n%s", label, out.getvalue())
-            failed = False
-            try:
-                await run_in_worker(work)
-                if (func is F00_delete or func is F00_copy) and ws in wb.sheets:  # v6.13: Start LedNr und Testtasten der Kopien wie nach einer Eingabe
-                    await run_in_worker(lambda: after_row_command(ws, insert_at if func is F00_copy else None, copy_count))  # v6.13
-                if row_snap.get("before") is not None and ws in wb.sheets:  # v6.12: Seite entfernt (Tabelle loeschen, Ja): kein Schritt
-                    await run_in_worker(lambda: main_page.editing.sheet_record(ws, row_snap["before"], tr(ROW_COMMAND_LABELS[func])))  # v6.12  # v6.73
-            except Exception as ex:             # noqa: BLE001
-                failed = True
-                logger.exception("Befehl '%s' fehlgeschlagen", label)
-                ui.notify(tr('{befehl}: Fehler {typ}: {ex}\nEinzelheiten im Protokoll (Hilfe → Logfile anzeigen).', befehl=label.replace(chr(13), ' ').replace(chr(10), ' '), typ=type(ex).__name__, ex=ex), type="negative", multi_line=True, timeout=0, close_button="OK")  # v2.16
-            if weblog is not None:
-                if failed:
-                    weblog.close_later_if_ok(on_error=True)  # Log-Fenster nach Fehlern nach der Einstellung bei Fehler schliessen
-                else:
-                    weblog.close_later_if_ok()      # Log-Fenster (z. B. Bibliotheken installieren) nach Erfolg nach der Einstellung schliessen
-            dismiss_move_note()
-            if getattr(state["ws"], "Flag_move", False):
-                state["move_note"] = ui.notification("Zeilen verschieben: Bitte die Zielzeile anklicken. Mit Esc abbrechen.",
-                                                     type="info", timeout=None, close_button="OK")
-            update_lib_version()                       # Version der MobaLedLib neu lesen (zum Beispiel nach der Installation der Bibliotheken)  # v2.02
-            # Blattliste kann sich geaendert haben (Neue/Loesche Tabelle)
-            load_sheet_dict()
-            hook_selection()
-            current = X02.ActiveSheet if getattr(X02, "ActiveSheet", None) in wb.sheets else state["ws"]
-            if (func is F00_options or label.replace(chr(10), " ").replace(chr(13), " ").strip() == "Optionen") and ws in wb.sheets:  # v4.91 (Issue 59): die Optionen (Board wechseln, Erkennen) lassen das Blatt aktiv, das offen war (die Schleife ueber alle Blaetter darf den Reiter nicht umschalten)
-                current = ws  # v4.91
-                try:  # v4.91
-                    ws.Activate()  # v4.91
-                except Exception:                  # noqa: BLE001  # v4.91
-                    logger.debug("Blatt nach den Optionen nicht aktiviert", exc_info=True)  # v4.91
-            if current not in wb.sheets:
-                current = wb.sheets[0]
-            state["ws"] = current
-            main_page.sheet_tabs.rebuild_sheet_tabs()  # v6.71
-            show(current)
-            if insert_at is not None and not failed and current is ws:  # v4.85: die eingefuegte Zeile als aktuelle Zeile markieren
-                try:  # v4.85
-                    if func is F00_delete:  # v4.86: nach dem Loeschen nicht hinter die letzte Zeile und nicht in den Kopf
-                        insert_at = max(min(int(insert_at), len(current.tksheet.data) - 1), main_page.editing.first_data_row0())  # v4.86  # v6.73
-                    main_page.graphics.select_row(current, int(insert_at))  # v4.85  # v6.71
-                    main_page.graphics.graph_follow(int(insert_at))  # v4.85  # v6.71
-                    await fire_selection_event(current)  # v4.85
-                except Exception:                  # noqa: BLE001  # v4.85
-                    logger.debug("Eingefuegte Zeile nicht markiert", exc_info=True)  # v4.85
-            if await main_page.graphics.offer_extensions():                   # v3.98: eine Datei (zum Beispiel per Laden) benutzt eine ausgeschaltete Erweiterung  # v6.71
-                show(current)  # v3.98
-        return handler
+    main_page.commands.build()  # v6.74
 
     icon_dir = os.path.join(here, "images")
 
@@ -2410,7 +1376,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70
 
-    sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70
+    main_page.table.sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70  # v6.74
     ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70
 
     from _web import web_esp32_ota
@@ -2471,15 +1437,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     async def open_firmware_install():  # v5.49 (Issue 75)
         """Menue Werkzeuge, Firmware installieren …: das Fenster mit dem Reiter Firmware Installation der Hardware Optionen"""  # v5.49
-        await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="firmware"), "Firmware installieren")()  # v5.49
+        await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="firmware"), "Firmware installieren")()  # v5.49  # v6.74
 
     async def open_maintenance():  # v5.49 (Issue 75)
         """Menue Werkzeuge, Wartung …: Entwicklungsumgebung (PlatformIO oder ARDUINO-IDE) und Update der Bibliotheken, vorher Reiter der Hardware Optionen"""  # v5.49
-        await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="wartung"), "Wartung")()  # v5.49
+        await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options.Show(view="wartung"), "Wartung")()  # v5.49  # v6.74
 
     def area_snapshot(target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
         import ExcelAPI.XLA_Application as P01  # v6.24
-        sync_all_sheets()  # v6.24
+        main_page.table.sync_all_sheets()  # v6.24  # v6.74
         for w in list(P01.Workbooks):  # v6.24
             w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
 
@@ -2499,15 +1465,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             None,
             ("Arbeitsbereich", web_arbeitsbereich.menu_entries()),  # v6.24: Untermenue
             None,  # v6.24
-            ("ProgrammGenerator-Workbook von Datei lesen", run_command(lambda: wb.Load(), "Workbook lesen", live=False)),
-            ("ProgrammGenerator-Workbook speichern als", run_command(lambda: (sync_all_sheets(), wb.Save()), "Workbook speichern")),
+            ("ProgrammGenerator-Workbook von Datei lesen", main_page.commands.run_command(lambda: wb.Load(), "Workbook lesen", live=False)),  # v6.74
+            ("ProgrammGenerator-Workbook speichern als", main_page.commands.run_command(lambda: (main_page.table.sync_all_sheets(), wb.Save()), "Workbook speichern")),  # v6.74
             ("Inkrementell speichern", main_page.saving.incremental_save),  # v4.15  # v4.17 (ohne Tastenkombination: sie ist einstellbar)  # v6.68
             ("Sicherungsdatei öffnen …", main_page.saving.open_backup),  # v4.15  # v6.68
             ("Sicherungsort ändern …", main_page.saving.change_incr_target),  # v4.15  # v6.68
             None,
-            ("ProgrammGenerator: PGF-Datei lesen", run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),
-            ("ProgrammGenerator: PGF-Datei speichern", run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),
-            ("Importieren v. altem Programm …", run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), "Importieren v. altem Programm", live=False)),  # v4.54 (vorher Reiter Dateien in den Optionen)
+            ("ProgrammGenerator: PGF-Datei lesen", main_page.commands.run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),  # v6.74
+            ("ProgrammGenerator: PGF-Datei speichern", main_page.commands.run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),  # v6.74
+            ("Importieren v. altem Programm …", main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), "Importieren v. altem Programm", live=False)),  # v4.54 (vorher Reiter Dateien in den Optionen)  # v6.74
             ("ProgrammGenerator: Anlagenansicht laden ...", main_page.graphics.layout_import),  # v2.40  # v6.71
             ("ProgrammGenerator: Anlagenansicht speichern ...", main_page.graphics.layout_export),  # v2.40  # v6.71
             ("Tabelle drucken …", main_page.printing.open_print_dialog),  # v4.62  # v6.69
@@ -2516,8 +1482,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ],
         "Tabelle": [
             ("Tabelle färben …", open_progcfg, "progcfg"),  # v4.51: die Regelseite (vorher Reiter Tabelle Faerben)
-            ("Tabelle neu berechnen", run_command(recalc_table, "Tabelle neu berechnen")),  # v2.11
-            ("Tabelle reparieren (Symbole und Testtasten neu aufbauen) ...", run_command(repair_table, "Tabelle reparieren")),  # v2.11
+            ("Tabelle neu berechnen", main_page.commands.run_command(main_page.table.recalc_table, "Tabelle neu berechnen")),  # v2.11  # v6.74
+            ("Tabelle reparieren (Symbole und Testtasten neu aufbauen) ...", main_page.commands.run_command(main_page.table.repair_table, "Tabelle reparieren")),  # v2.11  # v6.74
         ],
         "Einstellungen": [  # v4.51 (Vorschlag Michael): die Seiten Programm Einstellungen als Menueeintraege
             ("Allgemein", lambda: open_settings_group("Allgemeine Einstellungen")),  # v4.51
@@ -2533,7 +1499,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ],
         "Werkzeuge": [  # v5.49 (Issue 75, Juergen): Datenuebertragung, Firmware und Wartung stehen nicht mehr in den Einstellungen und Hardware Optionen; im Anfaenger Modus ausgeblendet
             ("Zugzielanzeiger anzeigen", toggle_zugziel, "zugziel_toggle"),  # v6.47
-            ("Datenübertragung", lambda: __import__("_web.web_table_sync", fromlist=["open_dialog"]).open_dialog(on_changed=refresh_after_transfer)),  # v4.89 (Pull Request 57)  # v5.49 (aus dem Menue Einstellungen)
+            ("Datenübertragung", lambda: __import__("_web.web_table_sync", fromlist=["open_dialog"]).open_dialog(on_changed=main_page.table.refresh_after_transfer)),  # v4.89 (Pull Request 57)  # v5.49 (aus dem Menue Einstellungen)  # v6.74
             ("Firmware installieren …", open_firmware_install),  # v5.49
             ("ESP32-Firmware über WLAN hochladen …", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)),  # v5.49 (auch im Reiter WLAN (OTA))
             ("Liste der USB Geräte …", lambda: __import__("_web.web_usb_list", fromlist=["open_dialog"]).open_dialog()),  # v5.70: Daten fuer die Regeln detectionRules (csv/Lichtmaschinen_prop.json)
@@ -2541,11 +1507,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Wartung …", open_maintenance),  # v5.49: Entwicklungsumgebung (PlatformIO, ARDUINO-IDE), Zwischenspeicher, Update der Bibliotheken
         ],
         "Hilfe": [
-            ("Hilfe öffnen", run_command(open_help, "Hilfe")),
+            ("Hilfe öffnen", main_page.commands.run_command(open_help, "Hilfe")),  # v6.74
             ("Logfile anzeigen", main_page.update.show_logfile),  # v6.69
             ("Update MobaLedLib Studio ...", main_page.update.update_program),  # v5.09  # v6.69
             ("Update Testversion ...", main_page.update.update_test_program),  # v2.59  # v6.69
-            ("Über ...", run_command(about, "Über")),
+            ("Über ...", main_page.commands.run_command(about, "Über")),  # v6.74
         ],
     }
     if SHUTDOWN_ALLOWED:
@@ -2585,67 +1551,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     ui.on("mll_drop", main_page.saving.on_drop)  # v6.68
 
-    toolbar_icons = []                                 # Symbole der Funktionsknoepfe (Groesse aus PGIconSize)
-    toolbar_labels = []                                # Beschriftungen der Funktionsknoepfe (Schriftgroesse folgt der Groesse der Symbole)  # v2.68
     sv_state = {'view': None}                          # Reiter Sicherungsverteiler PRO (seine Werkzeugleiste folgt der Groesse der Symbole, siehe apply_icon_size)  # v6.60
+    main_page.sv_state = sv_state  # v6.74
 
-    def refocus_table():  # v6.33
-        """Nach einem Befehl der Werkzeugleiste: Tastaturfokus zurueck in die zuletzt benutzte Zelle (Issue 187: sonst wirkt die Leertaste nicht auf die Zeilen)"""  # v6.33
-        ui.run_javascript("if (window.mllRefocusLater) window.mllRefocusLater();")  # v6.33
-
-    def apply_icon_size():
-        px = int(round(TOOLBAR_ICON_PX * icon_scale(ctrl)))
-        # for img in toolbar_icons + view_toggle.images:  # v3.20: auch die Symbole des Umschalters Tabelle, Grafik, Beides  # v6.60 (entfallen)
-            # img.style(f"width: {px}px")  # v6.60 (entfallen)
-        web_toolbar.apply_size(toolbar_icons + view_toggle.images, toolbar_labels + view_toggle.labels, px)  # v6.60: gemeinsame Funktion (auch Sicherungsverteiler PRO); Symbole des Umschalters Tabelle, Grafik, Beides inbegriffen
-        if sv_state.get('view') is not None:  # v6.60
-            sv_state['view'].toolbar.apply()  # v6.60
-        # for lbl in toolbar_labels:  # v2.68 (v3.20 entfallen)
-        # for lbl in toolbar_labels + view_toggle.labels:  # v3.20  # v6.60 (entfallen)
-            # lbl.style(f"font-size: {web_toolbar.label_px(px)}px")  # v2.68  # v6.60 (entfallen)
-
-    from _web import web_toolbar                       # Knoepfe der Werkzeugleiste: Symbol ohne Text, uebersetzter Text, eingedrueckt waehrend der Befehl laeuft  # v2.68
-    beginner_buttons = []  # v2.96: Knoepfe, die im Anfaenger Modus fehlen (Zeilen Faerben)
-    with toolbar_slot:
-        for icon, text, tooltip, func in toolbar_buttons():
-            label = web_toolbar.translate_label(M09.Get_Language_Str, text)              # in der eingestellten Sprache (Blatt Languages, sonst Katalog der Web-Oberflaeche)  # v2.68
-            is_wiki = icon == "Btn_Help.png"                          # Online Wiki: der Browser oeffnet es selbst im neuen Tab (kein Umweg ueber den Server, den Popup-Blocker sperren koennten)  # v2.54
-            if is_wiki:  # v2.54
-                func = lambda: None                                          # der Server tut nichts: das Oeffnen macht der Klick im Browser (js_handler unten)  # v2.54
-            # b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33 (entfallen)
-            #                                   os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68  # v6.33 (entfallen)
-            b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (main_page.upload.transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (main_page.upload.simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33  # v6.70
-                                              os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels,  # v6.33
-                                              after=refocus_table)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft; danach Fokus zurueck in die Tabelle (Issue 187)  # v2.68, v6.33
-            if icon == "Btn_Simulate.png":  # v3.58
-                web_sim_ui.register_button(b)  # v3.58, v6.28
-                apply_sim_select()  # v3.58
-            if icon == "Btn_Color_Row.png":  # v2.96
-                beginner_buttons.append(b)  # v2.96
-            if is_wiki:  # v2.54
-                import json as _json  # v2.54
-                import proggen.M20_PageEvents_a_Functions as _M20  # v2.54
-                b.on("click", js_handler="() => window.open(" + _json.dumps(_M20.HELP_WIKI_URL) + ", '_blank', 'noopener')")  # v2.54
-        # Datenblaetter zeigen nur die Spalten bis Q (M30.LastColumnDatSheet). Dieser Knopf blendet auch die Spalten dahinter ein
-        # (zum Beispiel die LED-Zahlen der Kanaele 1 bis 9 in Zeile 1) und wieder aus.
-        def toggle_all_cols():  # v1.56
-            state["all_cols"] = not state["all_cols"]  # v1.56
-            cols_label.set_text("Spalten\nbis Q" if state["all_cols"] else "Alle\nSpalten")  # v1.56
-            cols_tip.set_text("Nur die Spalten bis Q anzeigen" if state["all_cols"] else "Auch die Spalten hinter Q anzeigen (zum Beispiel die LED-Zahlen der Kanäle 1 bis 9 in Zeile 1)")  # v1.56
-            if state.get("ws") is not None:  # v1.56
-                show(state["ws"])                          # andere Spalten: die Tabelle wird neu aufgebaut  # v1.56
-        with ui.button(on_click=toggle_all_cols).props("flat no-caps dense").classes("items-center mll-tool") as b_cols:  # v1.56
-            cols_label = ui.label("Alle\nSpalten").classes("text-xs text-center mll-tool-text").style("white-space: pre-line")  # v1.56
-            cols_tip = ui.tooltip("Auch die Spalten hinter Q anzeigen (zum Beispiel die LED-Zahlen der Kanäle 1 bis 9 in Zeile 1)")  # v1.56
-        b_cols.set_visibility(web_toolbar.hidden_tables_on(ctrl.getConfigData("ShowHiddentables")))     # der Knopf ist nur zum Testen da: nur mit "Programmgenerator versteckte Tabellen anzeigen"  # v2.77
-    def apply_beginner_buttons():  # v2.96
-        """Im Anfaenger Modus fehlt der Knopf Zeilen Faerben (der Reiter ProgGenerator Einstellungen, in dem man die Farben festlegt, auch)"""  # v2.96
-        from _web import web_tabs  # v2.96
-        show_expert = not web_tabs.is_beginner_mode(ctrl)  # v4.51: die Option Zeilen Faerben Button verstecken entfaellt (der Knopf auch)
-        for element in beginner_buttons:  # v2.96
-            element.set_visibility(show_expert)  # v2.96
-    apply_beginner_buttons()  # v2.96
-    apply_icon_size()
+    main_page.toolbar.build(toolbar_slot, toolbar_buttons(), icon_dir)  # v6.74
 
     pg_container.__exit__(None, None, None)
     mark("Menue, Werkzeugleiste")
@@ -2665,7 +1574,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 _sheet = ""
             return (translate_connect_status(getattr(ctrl, "connectstatus_text", ""), connect_device_label(ctrl, _open, _sheet)),
                     str(getattr(ctrl, "connectstatus_fg", "")).lower())
-        web_serial_page.build(ctrl, run_command, {"toggle": main_page.connection.connect_from_header, "status": _serial_status, "sheet_port": lambda: main_page.connection._stored_ports()[0],  # v6.70
+        web_serial_page.build(ctrl, main_page.commands.run_command, {"toggle": main_page.connection.connect_from_header, "status": _serial_status, "sheet_port": lambda: main_page.connection._stored_ports()[0],  # v6.70  # v6.74
                                                   "texts": (tr("Verbinden"), tr("Trennen"))})  # v5.52  # v5.53: der Knopf heisst nur Verbinden
     mon_container.set_visibility(False)
     mark("Serial Monitor")
@@ -2675,12 +1584,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     zugziel_container.set_visibility(False)  # v6.47
     zugziel_state = {'view': None}  # v6.47
 
-    # async def run_zugziel_job(work):  # v6.47  # v6.60 (entfallen)
-    async def run_exclusive_job(work):  # v6.60: für Zugzielanzeiger und Sicherungsverteiler PRO
-        if state['busy'] or main_page.upload.minimal_state['running']:  # v6.47  # v6.70
-            raise ValueError(tr('Es läuft noch ein Vorgang. Bitte warten.'))  # v6.47
-        return await run_in_worker(work)  # v6.47: gemeinsamer Studio-Worker sperrt weitere Vorgänge.
-    run_zugziel_job = run_exclusive_job  # v6.60
+    run_zugziel_job = main_page.commands.run_exclusive_job  # v6.60  # v6.74
 
     def build_zugziel():  # v6.47
         from _web import web_zugziel  # v6.47
@@ -2693,7 +1597,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def build_sicherungsverteiler():  # v6.60
         from _web import web_sicherungsverteiler  # v6.60
         with sv_container:  # v6.60
-            sv_state['view'] = web_sicherungsverteiler.build(ctrl, job_runner=run_exclusive_job, get_px=lambda: int(round(TOOLBAR_ICON_PX * icon_scale(ctrl))), get_str=M09.Get_Language_Str, after=refocus_table)  # v6.60
+            sv_state['view'] = web_sicherungsverteiler.build(ctrl, job_runner=main_page.commands.run_exclusive_job, get_px=lambda: int(round(TOOLBAR_ICON_PX * icon_scale(ctrl))), get_str=M09.Get_Language_Str, after=main_page.toolbar.refocus_table)  # v6.60  # v6.74
 
     # ---- Karte Patterngenerator (Version 1.39): wird erst beim ersten Oeffnen aufgebaut, die Arbeitsmappe gibt es nur einmal
     patt_container = ui.column().classes("w-full").style("flex: 1 1 0; min-height: 0; overflow: hidden; flex-wrap: nowrap")  # v1.39
@@ -2710,7 +1614,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 if _PATT["page"] is None:  # v1.39
                     _PATT["page"] = HeadlessPatternGeneratorPage(ctrl)  # v1.39
 #                 patt_state["view"] = web_pattgen.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28 (entfallen)
-                patt_state["view"] = web_timeline.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=offer_download)  # v1.60  # v6.28
+                patt_state["view"] = web_timeline.build(ctrl, _PATT["page"], lambda: font_scales(ctrl)["grid"], offer_download=main_page.offer_download)  # v1.60  # v6.28  # v6.74
                 patt_state["view"].mux_to_generator = lambda: tabs.set_value("pg")  # v6.42
             except Exception:  # noqa: BLE001  # v1.39
                 logger.exception("Der Timeline Editor konnte nicht aufgebaut werden")  # v3.43  # v1.39
@@ -2762,18 +1666,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 web_i18n.reload_all_clients()  # v2.14
             return  # v2.14
         ctrl.show_hiddentables = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")
-        b_cols.set_visibility(ctrl.show_hiddentables)                              # Knopf Alle Spalten nur mit "versteckte Tabellen anzeigen"  # v2.77
+        main_page.toolbar.b_cols.set_visibility(ctrl.show_hiddentables)                              # Knopf Alle Spalten nur mit "versteckte Tabellen anzeigen"  # v2.77  # v6.74
         if not ctrl.show_hiddentables and state.get("all_cols"):                   # Einstellung aus, Knopf war gedrueckt: wieder nur die Spalten bis Q (die Tabelle wird unten neu aufgebaut)  # v2.77
             state["all_cols"] = False  # v2.77
-            cols_label.set_text("Alle\nSpalten")  # v2.77
-            cols_tip.set_text("Auch die Spalten hinter Q anzeigen (zum Beispiel die LED-Zahlen der Kanäle 1 bis 9 in Zeile 1)")  # v2.77
+            main_page.toolbar.cols_label.set_text("Alle\nSpalten")  # v2.77  # v6.74
+            main_page.toolbar.cols_tip.set_text("Auch die Spalten hinter Q anzeigen (zum Beispiel die LED-Zahlen der Kanäle 1 bis 9 in Zeile 1)")  # v2.77  # v6.74
         try:  # v3.91: Gruppe Simulatoreinstellungen nur im Experten Modus
             settings_pages["config"][0].panel.apply_beginner()  # v3.91
         except Exception:                              # noqa: BLE001  # v3.91
             logger.debug("Gruppen des Anfaenger Modus nicht nachgefuehrt", exc_info=True)  # v3.91
         apply_optional_tabs()                          # DM Servo Einstellungen anzeigen: Reiter ein- oder ausblenden, ohne Neustart  # v1.96
         apply_sim_select()                             # Option Simulator anzeigen: Auswahl ein- oder ausblenden  # v3.56
-        apply_beginner_buttons()                       # Anfaenger Modus: Knopf Zeilen Faerben  # v2.96
+        main_page.toolbar.apply_beginner_buttons()                       # Anfaenger Modus: Knopf Zeilen Faerben  # v2.96  # v6.74
         main_page.sheet_tabs.rebuild_sheet_tabs()                           # versteckte Tabellen als Reiter ein-/ausblenden  # v6.71
         scales = font_scales(ctrl)
         ui.run_javascript("let s=document.getElementById('mll-fonts'); if(!s){s=document.createElement('style'); "
@@ -2781,10 +1685,10 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                           % (json.dumps(font_css(ctrl)), scales["grid"]))
         ui.run_javascript(theme_js(theme_value(ctrl), theme_choice(ctrl) != "hell", theme_choice(ctrl) == "dunkeltabelle"))  # v4.47: Klasse mll-contrast; Dark/Light-Wert setzt weiter das Element (siehe 4.45)
         dark_mode_el.value = theme_value(ctrl)  # v4.45: Darstellung der Oberflaeche (Hell, Dunkel, Wie System)
-        apply_icon_size()                              # Groesse der Symbole der Funktionsknoepfe (PGIconSize)
+        main_page.toolbar.apply_icon_size()                              # Groesse der Symbole der Funktionsknoepfe (PGIconSize)  # v6.74
         ui.run_javascript(web_layout.apply_js(web_layout.get_mode(ctrl)))          # kompaktes Layout (Programm Einstellungen, Darstellung)
-        update_dbl(state["ws"], force=True)            # Doppelklick auf Name und Beleuchtung (Programm Einstellungen, Bedienung der Tabelle)
-        show(state["ws"])                              # Zeilenhoehen und Symbole der Tabelle neu
+        main_page.table.update_dbl(state["ws"], force=True)            # Doppelklick auf Name und Beleuchtung (Programm Einstellungen, Bedienung der Tabelle)  # v6.74
+        main_page.table.show(state["ws"])                              # Zeilenhoehen und Symbole der Tabelle neu  # v6.74
         if state.get("colorcheck") is not None:
             state["colorcheck"].update_correction()    # LED-Korrektur im Farbtest (falls die Seite schon aufgebaut ist)
 
@@ -2805,17 +1709,17 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             current.Activate()  # v3.88
             X02.ActiveCell()  # v3.88
             logger.info("Zeilenfarben angewandt: %s Blatt/Blaetter, %s Bedingungen", len(targets), n_rules)  # v3.88
-            show(current)  # v3.88
+            main_page.table.show(current)  # v3.88  # v6.74
         except Exception as exc:                       # noqa: BLE001  # v3.88
             logger.exception("Zeilenfarben anwenden fehlgeschlagen")  # v3.88
             ui.notify("Zeilenfarben konnten nicht angewandt werden: %s" % exc, type="negative")  # v3.88
 
     def after_progcfg_save(values):                    # v3.88: Speichern und aktuelle Seite faerben
-        apply_beginner_buttons()                       # Haken Zeilen Faerben Button verstecken  # v3.92
+        main_page.toolbar.apply_beginner_buttons()                       # Haken Zeilen Faerben Button verstecken  # v3.92  # v6.74
         color_sheets(False)  # v3.88
 
     def after_progcfg_save_all(values):                # v3.88: Speichern und ALLE Seiten faerben
-        apply_beginner_buttons()                       # v3.92
+        main_page.toolbar.apply_beginner_buttons()                       # v3.92  # v6.74
         color_sheets(True)  # v3.88
 
     ask_settings = ("Die Einstellungen wurden verändert. Sollen die geänderten Einstellungen gesichert werden?")
@@ -2851,7 +1755,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     def build_farb():                                  # das Farbrad zu berechnen dauert auf langsamen Rechnern mehrere Sekunden
         with farb_container:
             state["colorcheck"] = web_colorcheck.build(ctrl, goto_generator=lambda: tabs.set_value("pg"),
-                                                       is_active=lambda: tabs.value == "farb", run_command=run_command)
+                                                       is_active=lambda: tabs.value == "farb", run_command=main_page.commands.run_command)  # v6.74
 
     # ---- Karte Servo Test 1 (wie der Farb Test: Direktmodus zum Arduino)
     from _web import web_servotest  # v1.83
@@ -3076,39 +1980,27 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     # Elemente und Funktionen von build_page(), die die Bereiche in _web/main/ benutzen  # v6.68
     main_page.autosave_label = autosave_label  # v6.68
-    main_page.run_command = run_command  # v6.68
-    main_page.sync_all_sheets = sync_all_sheets  # v6.68
     main_page.tabs = tabs  # v6.68
     main_page.zugziel_state = zugziel_state  # v6.68
+    main_page.grid_update = GRID_UPDATE  # v6.74
+    main_page.row_height_fixed = ROW_HEIGHT_FIXED  # v6.74
+    main_page.scroll_debug = SCROLL_DEBUG  # v6.74
+    main_page.test_button_data = test_button_data  # v6.74
+    main_page.update_lib_version = update_lib_version  # v6.74
     main_page.collect_test_buttons = collect_test_buttons  # v6.73
-    main_page.is_libraries_sheet = is_libraries_sheet  # v6.73
-    main_page.readonly_columns = readonly_columns  # v6.73
-    main_page.recalc_led_start = recalc_led_start  # v6.73
     main_page.shapes_debug = SHAPES_DEBUG  # v6.73
     main_page.shapes_report = shapes_report  # v6.73
     main_page.sync_shapes = sync_shapes  # v6.73
     main_page.timing_debug = TIMING_DEBUG  # v6.73
     main_page.collect_icons = collect_icons  # v6.71
     main_page.find_row = find_row  # v6.71
-    main_page.fire_selection_event = fire_selection_event  # v6.71
     main_page.graph_test_buttons = graph_test_buttons  # v6.71
-    main_page.icon_column = icon_column  # v6.71
     main_page.icon_large_url = icon_large_url  # v6.71
-    main_page.open_macro_dialog = open_macro_dialog  # v6.71
-    main_page.run_in_worker = run_in_worker  # v6.71
-    main_page.show = show  # v6.71
-    main_page.view_toggle = view_toggle  # v6.71
     main_page.generator = page  # v6.70
-    main_page.enable_column = enable_column  # v6.69
     main_page.find_all = find_all  # v6.69
     main_page.find_count = find_count  # v6.69
     main_page.find_input = find_input  # v6.69
     main_page.find_word = find_word  # v6.69
-    main_page.focus_cell = focus_cell  # v6.69
-    main_page.last_column = last_column  # v6.69
-    main_page.loop = loop  # v6.69
-    main_page.offer_download = offer_download  # v6.69
-    main_page.typ_column = typ_column  # v6.69
 
     ui.timer(5.0, main_page.saving.autosave_tick)  # v6.68
     if not _RECOVERY["checked"]:
@@ -3134,11 +2026,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         weblog = getattr(ctrl, "weblog", None)  # v1.93
         if weblog is not None:  # v1.93
             weblog.last_result = None                  # Ergebnis des Log-Fensters fuer diesen Lauf neu bestimmen  # v1.93
-        await run_in_worker(work)  # v1.79
+        await main_page.run_in_worker(work)  # v1.79  # v6.74
         if weblog is not None:  # v1.93
             weblog.close_later_if_ok()                 # wie nach jedem Befehl: das Fenster der Installation nach Erfolg nach 10 s schliessen  # v1.93
         update_lib_version()                           # die Pruefung der Bibliotheken beim Start ist fertig: Version der MobaLedLib lesen  # v2.02
-        show(state["ws"])  # v1.79
+        main_page.table.show(state["ws"])  # v1.79  # v6.74
     ui.timer(1.5, run_startup_tasks, once=True)  # v1.79
 
     async def startup_extensions():  # v3.98
@@ -3147,7 +2039,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 break  # v5.23
             await asyncio.sleep(0.5)  # v5.23
         if await main_page.graphics.offer_extensions():  # v3.98  # v6.71
-            show(state["ws"])  # v3.98
+            main_page.table.show(state["ws"])  # v3.98  # v6.74
 
     async def start_with_choice(central, machine):  # v5.23: Knopf Anfangen der Startseite
         """Tabellen anderer Zentralen verbergen, die Tabelle der Zentrale oeffnen, Startprogramm der LichtMaschine laden, Board einstellen"""  # v5.23  # v5.74
@@ -3172,7 +2064,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if target_ws is None:  # v5.23
             ui.notify(tr("Die Tabelle der gewählten Zentrale wurde nicht gefunden."), type="warning")  # v5.23
             return  # v5.23
-        activate(target_ws)  # v5.23
+        main_page.table.activate(target_ws)  # v5.23  # v6.74
         main_page.sheet_tabs.rebuild_sheet_tabs()  # v5.23  # v6.71
         program = SP.program_file(here, machine, central)  # v5.23
         logger.info("Startseite: Zentrale %s, LichtMaschine %s, Tabelle %s, Startprogramm %s", central, machine, target, program or "-")  # v5.23  # v5.74
@@ -3190,8 +2082,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 board = None if str(_M28.Get_Old_Board(True)).startswith("--board arduino:avr:nano") else M02.BOARD_NANO_NEW  # v5.23
             if board:  # v5.23
                 _M28.Change_Board_Typ(True, board)  # v5.23
-        await run_command(work, tr("Startseite: Tabelle vorbereiten"), live=False)()  # v5.23
-        show(state["ws"])  # v5.23
+        await main_page.commands.run_command(work, tr("Startseite: Tabelle vorbereiten"), live=False)()  # v5.23  # v6.74
+        main_page.table.show(state["ws"])  # v5.23  # v6.74
 
     async def startup_startpage():  # v5.23
         """Startseite fuer Einsteiger (Einstellung ShowStartPage, Vorgabe an)"""  # v5.23
@@ -3229,7 +2121,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception:                              # noqa: BLE001  # v5.99
                 logger.warning("Anfaenger-Modus nicht ausgeschaltet", exc_info=True)  # v5.99
             logger.info("Startseite: Umsteiger von Excel, Daten uebernehmen")  # v5.99
-            await run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), tr("Importieren v. altem Programm"), live=False)()  # v5.99: wie Menue Datei, Importieren v. altem Programm
+            await main_page.commands.run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), tr("Importieren v. altem Programm"), live=False)()  # v5.99: wie Menue Datei, Importieren v. altem Programm  # v6.74
             ui.navigate.reload()                           # v5.99: ohne Anfaenger-Modus sind wieder alle Reiter und Funktionen da
             return  # v5.99
         if res.get("go") and res.get("central") and res.get("machine"):  # v5.23
@@ -3242,7 +2134,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         _STARTPAGE["done"] = True  # v5.23
         ui.timer(1.0, startup_startpage, once=True)  # v5.23
 
-    show(state["ws"])
+    main_page.table.show(state["ws"])  # v6.74
     mark("Tabelle fuellen (show)")
     logger.info("Seite aufgebaut in %.1f s (Client %s)", time.monotonic() - t_page, context.client.id)
 
@@ -3267,8 +2159,6 @@ for _name, _tab in _web_tabs.TAB_URLS.items():  # v1.82
 
 from _web import web_timeline2 as _web_timeline2           # noqa: E402  Seite /timeline2 (Inhalt des Reiters Timeline Editor2)  # v6.09
 _web_timeline2.register(ui)  # v6.09
-
-
 
 
 @nicegui_app.get("/mll-print/{token}")  # v4.62

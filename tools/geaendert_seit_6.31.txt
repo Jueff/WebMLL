@@ -425,3 +425,8 @@ python/_web/main/graphics.py
 python/test_sheet_tabs_hide.py
 python/_web/main/dcc_buttons.py
 python/_web/main/editing.py
+python/_web/main/columns.py
+python/_web/main/commands.py
+python/_web/main/selection.py
+python/_web/main/table.py
+python/_web/main/toolbar.py
