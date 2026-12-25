@@ -410,3 +410,8 @@ python/_web/web_js.py
 python/_web/web_logic.py
 python/_web/web_start.py
 python/test_web_aufteilung.py
+python/_web/main/__init__.py
+python/_web/main/main_page.py
+python/_web/main/quit.py
+python/_web/main/saving.py
+python/test_main_page.py
