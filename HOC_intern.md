@@ -435,6 +435,8 @@ Geprüft: Mit einer minimalen Konfiguration (DCC, 2 LEDs) für Nano, ESP32 und P
 
 Geprüft für das Test-Release (Cloud-Container, Linux, PlatformIO 6.1.18): `test_firmware_build.py` 17 von 17 Varianten ohne Fehler (Nano, Pico, ESP32, ESP32-S3). Von 135 Testdateien schlagen 4 fehl, keine wegen einer Änderung von 6.61: `test_esp32s3.py` und `test_hardware_type.py` (englische Texte), `test_headless_contract.py` (bekannte Abweichung zu tksheet, nur mit Display), `test_zugziel_toolbar.py` (Fehler beim Aufräumen des Tests, die Prüfungen selbst laufen durch). `test_firmware_dblclick_page.py` ist eine Seite zum Ansehen, kein Test.
 
+**Release V4.0.1-6.61** (2026-12-25): `Release_Stand_6.61.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.54 (V4.0.0). Enthält 6.55 bis 6.61. Ersetzt das gleichnamige Paket des Test-Release. Der Ordner `python` ist unverändert gegenüber dem Test-Release `test_V4.0.1-6.61`, das Harold am 2026-12-25 als getestet und in Ordnung gemeldet hat; deshalb kein neuer Testlauf. Neu sind nur Release-Hinweise, Forum-Text, Versionsliste und Wiki seiten_update 1.37. Die Aufräum-Versionen ab 6.62 gehören zu V4.1.0 und sind nicht enthalten.
+
 In die Checkliste aufgenommen:
 - Farbtest am Nano: Programm zum Nano schicken, Farbtest öffnen, eine LED einfärben, danach „Alle LEDs aus“. Die LED zeigt die Farbe, danach sind alle LEDs aus.
 - Servo Test am Nano: Servo Test öffnen und einen Servo bewegen. Der Servo folgt wie bisher.
