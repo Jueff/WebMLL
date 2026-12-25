@@ -1,7 +1,7 @@
-Datei-Version: 1.46 (2026-12-23) - RELEASE_Hinweise_6.61.md
-Gilt für MobaLedLib Studio 6.61 (Test-Release für V4.0.1)
+Datei-Version: 1.47 (2026-12-25) - RELEASE_Hinweise_6.61.md
+Gilt für MobaLedLib Studio 6.61 (Release V4.0.1)
 
-# MobaLedLib Studio 6.61 (Test-Release für V4.0.1)
+# MobaLedLib Studio 6.61 (Release V4.0.1)
 
 Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.61) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 4.97).
 Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update MobaLedLib Studio …**, danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
@@ -14,22 +14,18 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 
 ## Neu seit Version 3.93 (3.94 bis 6.61)
 
-**Neu seit 6.60 (6.61), zweites Test-Release für V4.0.1:**
-- **Mehr Platz auf dem Arduino Nano (6.61, Pull Request 297 von Jueff):** Das Programm der LichtMaschine braucht rund 1,9 kByte weniger Speicher, es passen größere Konfigurationen auf den Nano.
-- **Farbtest am Nano (6.61, Pull Request 297):** „Alle LEDs aus“ schaltet auch beim Arduino Nano alle LEDs aus.
-- **Firmware:** Beides wirkt erst, wenn das Programm einmal neu auf den Nano übertragen ist.
-- **Offen:** Harold hat am 2026-12-23 Farbtest und DCC am Nano sowie ESP32 und Pico erfolgreich geprüft. Noch zu prüfen ist der Servo Test am Nano. Die offenen Punkte aus 6.60 gelten weiter, vor allem Raspberry Pi/Linux und der Sicherungsverteiler PRO (Checkliste: die letzten 30 Punkte, gekennzeichnet mit 6.55 bis 6.61).
-
-**Neu seit 6.54 (6.55 bis 6.60), Test-Release für V4.0.1:**
+**Neu seit 6.54 (6.55 bis 6.61), Release V4.0.1:**
 - **Neue Geräteauswahl (6.59, Pull Request 292 von Jueff):** Die Liste zeigt zuerst die Geräte, die zum Blatt passen. Mit „Unbekannte Ports anzeigen“ erscheinen auch Geräte anderer Typen, sie lassen sich nach einer Rückfrage verwenden. Unter Windows startet der Nano bei der Suche nicht mehr neu, sein Bootloader wird erst bei OK geprüft.
 - **Sicherungsverteiler PRO (6.60, Pull Request 293 von Jueff):** Neuer optionaler Reiter (Einstellungen → Spezial, Vorgabe aus). Namen, Grenzen und Farben einstellen und auf einen eigenen Arduino Nano mit Display übertragen.
+- **Mehr Platz auf dem Arduino Nano (6.61, Pull Request 297 von Jueff):** Das Programm der LichtMaschine braucht rund 1,9 kByte weniger Speicher, es passen größere Konfigurationen auf den Nano. „Alle LEDs aus“ im Farbtest schaltet auch beim Nano alle LEDs aus.
 - **WLAN und OTA (6.58):** Eine ausgeschaltete LichtMaschine wird nach etwa 15 Sekunden erkannt (Issue 245). Bricht das Hochladen über WLAN mittendrin ab, startet das Programm bis zu zwei neue Versuche.
 - **Bedienung (6.57, Pull Requests 279 und 280 von Jueff, 289 und 291 von moosbewohner):** Fortschrittsleiste beim Hochladen. Serieller Monitor mit „Reset auslösen“ und „Automatisch scrollen“ (Issue 258). Timeline Editor mit richtigen Zeiten in der Simulation und lesbarem Dunkelmodus. Zugzielanzeiger mit der Werkzeugleiste des Programm Generators.
 - **Korrekturen (6.56, Pull Requests 275 bis 278, 281, 284 und 287 von Jueff):** Das Fenster „Kompilieren und Hochladen“ erscheint auch nach dem Neuladen der Seite. Nach einem Blattwechsel verbindet sich das Programm mit dem richtigen Gerät. Zeiten im Simulator und P_Schedule berichtigt. Die WLAN-Suche geht auch, wenn der ESP32 schon verbunden ist. Ohne Änderung wird nicht noch einmal übertragen.
 - **Funktionserklärung (6.55):** Auf kleinen Bildschirmen ist die Erklärung in der Parametereingabe wieder lesbar.
-- **Firmware:** Einige Korrekturen wirken erst, wenn die Firmware einmal neu hochgeladen ist (WLAN-Suche, Aussetzer beim Hochladen über WLAN, P_Schedule).
+- **Firmware:** Einige Korrekturen wirken erst, wenn die Firmware einmal neu hochgeladen ist (Speicher und Farbtest am Nano, WLAN-Suche, Aussetzer beim Hochladen über WLAN, P_Schedule).
+- **Version der Bibliothek:** Die Bibliothek MobaLedLib bleibt bei 3.6.0, deshalb steht im Programm und in der Startmeldung der LichtMaschine weiter 3.6.0.
 - **Wiki:** Verbinden und Übertragen, Serial Monitor, ESP32 per WLAN und OTA, Die Werkzeug-Reiter und Programm Einstellungen ergänzt. Die Seite Seiten Update markiert alle Seiten, die seit Paket 6.35 geändert oder neu sind (13 von 42).
-- **Offen:** ESP32 und Uno hat Harold am 2026-12-23 erfolgreich geprüft. Noch zu prüfen sind vor allem Nano, Pico, Raspberry Pi/Linux und der Sicherungsverteiler PRO (Checkliste: Punkte mit 6.55 bis 6.60).
+- **Geprüft:** Das Programm ist unverändert gegenüber dem Test-Release 6.61, das Harold als getestet und in Ordnung freigegeben hat. Einzeln bestätigt sind Farbtest und DCC am Nano sowie ESP32, Pico und Uno. Checklistenpunkte mit „zu prüfen“ sind nicht einzeln bestätigt.
 
 **Neu seit 6.52 (6.53 bis 6.54):**
 - **ESP32 über WLAN nach dem Hochladen (6.53, Pull Request 273 von Jueff):** Nach einem OTA-Upload antwortet der ESP32 bis zum Neustart nicht mehr mit der alten Firmware. Die Konfiguration wird danach zuverlässig übertragen, „MLLCFG not supported“ entfällt. Die neue Firmware muss dafür einmal hochgeladen sein. Harold hat den Firmware-Build und zwei OTA-Durchgänge an einem ESP32 erfolgreich geprüft.
