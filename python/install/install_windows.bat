@@ -1,4 +1,6 @@
 @echo off
+REM Datei-Version: 1.19 (2026-12-26) - install_windows.bat
+REM 1.19: Optionen /nopause (vom Setup-Programm: ohne Warten am Ende; Exitcode 0 = fertig, 2 = fertig, der Test meldet Probleme) und /yes (ohne Rueckfrage, Python per winget). Fehler von winget werden mit Fehlercode gemeldet. Vorhandene Python-Umgebung (venv_web) wird geprueft und bei Defekt neu angelegt
 REM Datei-Version: 1.18 (2026-12-24) - install_windows.bat
 REM 1.18: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 REM 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
@@ -19,8 +21,12 @@ REM   /platformio PlatformIO (Ersatz fuer die ARDUINO IDE) in eine eigene Python
 REM   /nopio     PlatformIO NICHT installieren (zum Beispiel wer nur die ARDUINO IDE benutzt)
 REM   /nogit     git NICHT installieren
 REM   /nocheck   ohne den Test der Installation am Ende
+REM   /nopause   ohne Warten am Ende, wenn alles gut ging (der Installer ruft so auf; bei Fehlern wird trotzdem gewartet)
 setlocal EnableExtensions
 set "NOCHECK=0"
+set "NOPAUSE=0"
+set "ASSUME_YES=0"
+set "CHECKFAIL=0"
 set "WITHIDE=0"
 set "WITHLIBS=0"
 set "WITHPIO=1"
@@ -28,6 +34,8 @@ set "WITHGIT=1"
 set "FASTLED=3.9.12"
 for %%A in (%*) do (
   if /i "%%A"=="/nocheck" set "NOCHECK=1"
+  if /i "%%A"=="/nopause" set "NOPAUSE=1"
+  if /i "%%A"=="/yes" set "ASSUME_YES=1"
   if /i "%%A"=="/libs" set "WITHLIBS=1"
   if /i "%%A"=="/platformio" set "WITHPIO=1"
   if /i "%%A"=="/nopio" set "WITHPIO=0"
@@ -78,23 +86,39 @@ echo Python 3.10 oder neuer wurde nicht gefunden.
 echo.
 where winget >nul 2>&1
 if errorlevel 1 goto :kein_winget
+REM 1.19: /yes (vom Installer): ohne Rueckfrage installieren
+if "%ASSUME_YES%"=="1" goto :winget_python
 choice /c JN /m "Python 3.12 jetzt mit winget installieren"
 if errorlevel 2 goto :kein_winget
+:winget_python
 winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+set "WRC=%ERRORLEVEL%"
 echo.
+if "%WRC%"=="0" goto :python_gesucht
+echo WARNUNG: winget meldet Fehlercode %WRC% bei der Installation von Python 3.12.
+echo Es wird trotzdem nach Python gesucht (manchmal ist es installiert, obwohl eine Meldung kam) ...
+:python_gesucht
 echo Python wird gesucht und die Installation fortgesetzt ...
 set "PYTRIED=1"
 goto :suche_python
 
 :neustart
+REM Python ist nach der Installation nicht zu finden. Ein Neustart ist meist NICHT noetig: der Python-Launcher py.exe liegt in C:\Windows und wird gleich gefunden.
+if not "%WRC%"=="0" goto :python_fehler
 echo.
-echo Python wurde installiert, ist aber in diesem Fenster noch nicht bekannt.
-echo Bitte den PC NEU STARTEN (oder ab- und wieder anmelden) und danach
-echo install_windows.bat noch einmal starten.
-echo Hat die Installation von Python Fehler gemeldet, bitte Python 3.12 von
-echo https://www.python.org/downloads/windows/ installieren (Haken "Add python.exe to PATH").
-pause
-exit /b 0
+echo Python 3.12 wurde installiert, ist aber in diesem Fenster noch nicht zu finden.
+echo Bitte install_windows.bat noch einmal starten. Hilft das nicht, den PC neu starten
+echo und danach install_windows.bat erneut starten.
+if not "%NOPAUSE%"=="1" pause
+exit /b 1
+
+:python_fehler
+echo.
+echo FEHLER: Python 3.12 konnte nicht installiert werden (winget-Fehlercode %WRC%).
+echo Ursachen: kein Internet, Installation abgebrochen, Windows-Abfrage (UAC) abgelehnt oder winget fehlt.
+echo Bitte Python 3.12 von https://www.python.org/downloads/windows/ installieren
+echo (Haken "Add python.exe to PATH" und "py launcher" setzen), danach install_windows.bat erneut starten.
+goto :fehler
 
 :kein_winget
 echo Bitte Python 3.12 von https://www.python.org/downloads/windows/ installieren
@@ -117,6 +141,14 @@ echo.
 
 REM --- 2. Python-Umgebung und Pakete
 echo [1/4] Python-Umgebung anlegen: %VENV%
+REM 1.19: vorhandene Umgebung pruefen. Zeigt sie auf ein Python, das es nicht mehr gibt (zum Beispiel nach einer Deinstallation), startet sie nicht: dann neu anlegen
+if exist "%VENV%\Scripts\python.exe" (
+  "%VENV%\Scripts\python.exe" -c "import sys" >nul 2>&1
+  if errorlevel 1 (
+    echo Die vorhandene Python-Umgebung startet nicht ^(Python fehlt vermutlich^): wird neu angelegt.
+    rmdir /s /q "%VENV%"
+  )
+)
 if not exist "%VENV%\Scripts\python.exe" (
   %PY% -m venv "%VENV%"
   if errorlevel 1 goto :fehler
@@ -253,7 +285,11 @@ echo.
 echo Test der Installation (dauert etwa eine Minute) ...
 set "MLL_HEADLESS=1"
 "%VENV%\Scripts\python.exe" "%APPDIR%\pi_check.py"
-if errorlevel 1 echo Der Test meldet Probleme, siehe die Meldungen oben.
+if errorlevel 1 (
+  echo Der Test meldet Probleme, siehe die Meldungen oben.
+  set "CHECKFAIL=1"
+)
+if not "%CHECKFAIL%"=="1" echo Test abgeschlossen: Kein Fehler gefunden.
 
 :fertig
 REM 1.15: Lief die Installation als Administrator, gehoeren die angelegten Ordner eventuell nicht dem Benutzer. Rechte fuer den Benutzer setzen.
@@ -275,11 +311,17 @@ echo  Hinweis: Das Kompilieren und Hochladen laeuft mit PlatformIO (wurde mit
 echo  installiert). Die ARDUINO IDE 1.8.19 (NICHT die IDE 2.x) ist nur noch
 echo  optional: install_windows.bat /ide  (siehe ANLEITUNG_Installation, Kapitel 2.2 und 3).
 echo ============================================================
+REM /nopause (vom Installer aufgerufen): ohne Warten beenden. Exitcode 0 = fertig, 2 = fertig, aber der Test meldet Probleme.
+if "%NOPAUSE%"=="1" (
+  if "%CHECKFAIL%"=="1" exit /b 2
+  exit /b 0
+)
 pause
+if "%CHECKFAIL%"=="1" exit /b 2
 exit /b 0
 
 :fehler
 echo.
 echo Die Installation wurde nicht abgeschlossen.
-pause
+if not "%NOPAUSE%"=="1" pause
 exit /b 1

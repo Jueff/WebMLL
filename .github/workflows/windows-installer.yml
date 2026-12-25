@@ -1,0 +1,60 @@
+# Datei-Version: 1.00 (2026-11-29) - windows-installer.yml
+# Baut das Windows-Setup (MobaLedLib_Studio_Setup_V<Version>.exe) mit Inno Setup auf einem Windows-Runner.
+# Die Version kommt aus der Zeile "# Version:" in python/webmobaledlib.py.
+# Ergebnis: Workflow-Artefakt (bei jedem Start von Hand oder bei einem veroeffentlichten Release) und bei einem
+# veroeffentlichten Release zusaetzlich als Datei am Release.
+name: Windows-Installer
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-setup:
+    runs-on: windows-latest
+    steps:
+      - name: Quellen holen
+        uses: actions/checkout@v4
+
+      - name: Inno Setup 6 installieren
+        run: choco install innosetup --no-progress -y
+
+      - name: Version aus webmobaledlib.py lesen
+        id: ver
+        shell: pwsh
+        run: |
+          $line = Select-String -Path python/webmobaledlib.py -Pattern '^# Version:\s+(\S+)' | Select-Object -First 1
+          $v = $line.Matches.Groups[1].Value
+          if (-not $v) { throw 'Version nicht gefunden' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Version: $v"
+
+      - name: Setup bauen
+        shell: pwsh
+        working-directory: python/install/windows_setup
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "ISCC nicht gefunden: $iscc" }
+          & $iscc "/DMyAppVersion=${{ steps.ver.outputs.version }}" MobaLedLib_Studio.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup meldet Fehler ($LASTEXITCODE)" }
+
+      - name: Setup als Workflow-Artefakt ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobaLedLib_Studio_Setup_V${{ steps.ver.outputs.version }}
+          path: python/install/windows_setup/output/MobaLedLib_Studio_Setup_V${{ steps.ver.outputs.version }}.exe
+          if-no-files-found: error
+
+      - name: Setup an das Release anhaengen
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $exe = "python/install/windows_setup/output/MobaLedLib_Studio_Setup_V${{ steps.ver.outputs.version }}.exe"
+          gh release upload $env:TAG $exe --clobber
