@@ -1,14 +1,12 @@
-# Datei-Version: 6.69 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.70 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.69
+# Version:        6.70
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.40  2026-12-17  Verbinden mit einem Pico, auf dem eine andere Firmware laeuft (PicoServo-Tiny): eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des
-#                     allgemeinen Textes, Hinweis auf BOOTSEL (web_serial 1.45, csv/Web_Languages.csv, test_other_device_connect 1.00). VERSION und REQUIRED_FILES. Zeilen mit '# v6.40'
 #   6.41  2026-12-17  Schnelles Update (ESP32/Pico): zweites Setup uebertragen ohne Aenderung: das Fenster Kompilieren und Hochladen bleibt 10 s offen und
 #                     die Meldung 'Schon übertragen' erscheint fuer 10 s (M08_ARDUINO 1.53, M42_Dyn_Config 1.19, web_log 1.20, web_dialogs 1.20, Web_Languages.csv).
 #                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.41'
@@ -73,6 +71,7 @@
 #   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
 #   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
 #   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
+#   6.70  2026-12-25  Version 6.70 (Issue 234, Paket 3): Bereiche Verbindung und Hochladen aus build_page() in _web/main/ (connection.py, upload.py). Zeilen mit '# v6.70'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -432,8 +431,9 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
-    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.01", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.01",  # v6.68 (Issue 234)  # v6.69
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.02", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.02",  # v6.68 (Issue 234)  # v6.69
     "_web/main/printing.py": "1.00", "_web/main/search.py": "1.00", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
+    "_web/main/connection.py": "1.00", "_web/main/upload.py": "1.00",  # v6.70 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -560,8 +560,8 @@ from headless.headless_gridmodel import build_grid, row_number_width            
 from _web import web_dialogs                                    # noqa: E402
 from ExcelAPI.headless_sheet import Selected                    # noqa: E402  (liegt im Ordner ExcelAPI)
 from _web.web_logic import (  # noqa: E402,F401  # v6.67
-    connect_device_label, autoconnect_wait_idle, MONITOR_LEAVE_TABS, monitor_left_for_sheet, translate_connect_status, plan_active_toggle,  # v6.67
-    apply_active_toggle, INCR_SAVE_PARAM, INCR_SAVE_DEFAULT, parse_shortcut, event_col_id, decor_signature, renderer_columns, style_columns,  # v6.67
+    connect_device_label, MONITOR_LEAVE_TABS, monitor_left_for_sheet, translate_connect_status, plan_active_toggle,  # v6.67  # v6.70
+    apply_active_toggle, event_col_id, decor_signature, renderer_columns, style_columns,  # v6.67  # v6.70
     icon_column_width, TOOLBAR_ICON_PX, icon_scale, theme_choice, theme_value,  # v6.67
 )  # v6.67
 from _web.web_js import (  # noqa: E402,F401  # v6.67
@@ -983,7 +983,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.69 (2026-12-25)"  # v6.69
+VERSION = "6.70 (2026-12-25)"  # v6.70
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1314,14 +1314,14 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     status_label = ui.label("").classes("mll-status").style("white-space: nowrap; margin-right: 12px")  # v4.74: Meldung des Programms (verschwindet nach einigen Sekunden); wird unten neben Zwischengespeichert gesetzt
     with header_row:  # v4.74
         with ui.button_group().props("unelevated"):  # v4.14: Knopf mit Pfeil: Verbindung trennen, neu verbinden, Board wechseln
-            connect_btn = ui.button(tr("Mit LichtMaschine verbinden"), on_click=lambda: connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14  # v5.74
+            connect_btn = ui.button(tr("Mit LichtMaschine verbinden"), on_click=lambda: main_page.connection.connect_from_header()).props("unelevated no-caps dense color=negative").classes("mll-connect")  # v4.14  # v5.74  # v6.70
             connect_arrow = ui.button(icon="arrow_drop_down").props("unelevated dense color=negative")  # v4.14
             with connect_arrow:  # v4.14
                 with ui.menu():  # v4.14
-                    ui.menu_item(tr("Verbinden"), on_click=lambda: connect_arduino())  # v4.51 (vorher Menue Lichtmaschine)
-                    ui.menu_item(tr("Trennen"), on_click=lambda: disconnect_arduino())  # v4.14, v5.42: wie der Knopf
-                    ui.menu_item(tr("Neu verbinden"), on_click=lambda: reconnect_arduino())  # v4.14
-                    ui.menu_item(tr("Gerät wechseln …"), on_click=lambda: change_board())  # v4.14  # v5.26: Gerät statt Board
+                    ui.menu_item(tr("Verbinden"), on_click=lambda: main_page.connection.connect_arduino())  # v4.51 (vorher Menue Lichtmaschine)  # v6.70
+                    ui.menu_item(tr("Trennen"), on_click=lambda: main_page.connection.disconnect_arduino())  # v4.14, v5.42: wie der Knopf  # v6.70
+                    ui.menu_item(tr("Neu verbinden"), on_click=lambda: main_page.connection.reconnect_arduino())  # v4.14  # v6.70
+                    ui.menu_item(tr("Gerät wechseln …"), on_click=lambda: main_page.connection.change_board())  # v4.14  # v5.26: Gerät statt Board  # v6.70
                     ui.separator()  # v4.51
                     ui.menu_item(tr("Alle LED aus"), on_click=lambda: run_command(lambda: ctrl.led_off(), "Alle LED aus")())  # v4.51 (vorher Menue Lichtmaschine)
             connect_arrow.tooltip(tr("Verbinden, Verbindung trennen, neu verbinden, Gerät wechseln oder alle LED aus"))  # v4.52  # v5.26: wie der Menuepunkt
@@ -1331,84 +1331,11 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.button("Beenden", on_click=main_page.quit.quit_program, icon="power_settings_new").props("color=negative outline dense").classes("mll-quit")  # v3.78  # v6.68
             lib_version_label = ui.label("").classes("text-caption mll-libver").style("white-space: nowrap; line-height: 1.1")  # v3.78 (Version der MobaLedLib wie in Excel: Ver.3.5.0-K)
 
-    STATUS_TTL = 10.0                                             # Sekunden, die eine Meldung nach der letzten Aenderung stehen bleibt
-    STATUS_COLORS = {"green": "#2e7d32", "red": "#c62828", "orange": "#ef6c00", "blue": "#1565c0", "darkgreen": "#1b5e20"}
-
-    def minimal_done():  # v4.27
-        """True, wenn der letzte Lauf im Log-Fenster der Upload der Minimalen Firmware war und der beendet ist (das Formular OTA haelt busy weiter)."""
-        try:
-            return minimal_state.get("done_id") == ctrl.weblog.run_id
-        except NameError:  # minimal_state entsteht erst weiter unten im Seitenaufbau
-            return False
-
-    def refresh_status():
-        """Alte Meldungen ausblenden: Waehrend ein Befehl laeuft bleibt die Meldung stehen, danach noch STATUS_TTL Sekunden."""
-        now = time.monotonic()
-        if state["busy"]:
-            state["status_active"] = now
-        try:  # v4.25: Log-Fenster: Schliessen erst nach dem Vorgang, Vorgang abbrechen nur waehrend er laeuft (Issue 28)
-            try:  # v4.25
-                other = bool(minimal_state["running"])  # v4.25: Minimale Firmware per USB laeuft nicht ueber busy
-            except NameError:  # v4.25: minimal_state entsteht erst weiter unten im Seitenaufbau
-                other = False  # v4.25
-            ctrl.weblog.set_running((state["busy"] or other) and not minimal_done())  # v4.25  # v4.27
-        except Exception:  # noqa: BLE001  # v4.25
-            logger.debug("Log-Fenster: Zustand nicht gesetzt", exc_info=True)  # v4.25
-        ref = max(getattr(ctrl, "statusmessage_time", 0.0), state.get("status_active", 0.0))
-        text = ctrl.statusmessage_text if now - ref < STATUS_TTL else ""
-        color = STATUS_COLORS.get(str(getattr(ctrl, "statusmessage_fg", "")).lower(), "#616161")
-        if status_label.text != text:
-            status_label.set_text(text)
-        status_label.style(f"color: {color}")
-        try:  # v5.42
-            _conn_now = bool(ctrl.is_connection_open())  # v5.42
-        except Exception:                                  # noqa: BLE001  # v5.42
-            _conn_now = False  # v5.42
-        try:  # v5.42
-            _sheet_port = _stored_ports()[0]  # v5.42
-        except Exception:                                  # noqa: BLE001  # v5.42
-            _sheet_port = ""  # v5.42
-        conn = translate_connect_status(getattr(ctrl, "connectstatus_text", ""), connect_device_label(ctrl, _conn_now, _sheet_port))  # v2.91, v5.27, v5.42: Typ und Anschluss immer sichtbar
-        if conn_label.text != conn:
-            conn_label.set_text(conn)
-        conn_label.style("color: " + STATUS_COLORS.get(str(getattr(ctrl, "connectstatus_fg", "")).lower(), "#616161"))
-        try:  # v2.01
-            connected = bool(ctrl.is_connection_open())  # v2.01
-        except Exception:                                  # noqa: BLE001  # v2.01
-            connected = False  # v2.01
-        _busy = bool(getattr(ctrl, "connecting", False))  # v5.56: Verbindungsaufbau laeuft: beide Knoepfe grau, gesperrt, Verbinden...
-        if _busy != state.get("connecting_shown"):  # v5.56
-            state["connecting_shown"] = _busy  # v5.56
-            if _busy:  # v5.56
-                connect_btn.set_text(tr("Verbinden..."))  # v5.56
-                connect_btn.props("color=grey"); connect_btn.disable()  # v5.56
-                connect_arrow.props("color=grey"); connect_arrow.disable()  # v5.56
-            else:  # v5.56
-                connect_btn.enable()  # v5.56
-                connect_arrow.enable()  # v5.56
-                state["connected_shown"] = None  # v5.56: Text und Farbe neu setzen
-        if _busy:  # v5.56
-            return  # v5.56
-        if state.get("connected_shown") != connected:                   # Knopf Mit ARDUINO verbinden: rot ohne Verbindung, gruen mit Verbindung  # v2.01
-            state["connected_shown"] = connected  # v2.01
-            connect_btn.set_text(tr("Trennen") if connected else tr("Mit LichtMaschine verbinden"))  # v3.83, v5.42: mit Verbindung heisst der Knopf Trennen  # v5.74
-            connect_btn.props("color=positive" if connected else "color=negative")  # v2.01
-            connect_arrow.props("color=positive" if connected else "color=negative")  # v4.14
-            if connected:  # v4.14: die Verbindung merken: beim naechsten Start wird sie wiederhergestellt
-                try:  # v4.14
-                    ctrl.setConfigData("LastConnected", "1")  # v4.14
-                except Exception:                              # noqa: BLE001  # v4.14
-                    logger.debug("LastConnected nicht gespeichert", exc_info=True)  # v4.14
-        try:  # v4.17: Tastenkombination fuers inkrementelle Speichern an den Browser melden (beim Aufbau und nach einer Aenderung der Einstellung)
-            keytext = str(ctrl.getConfigData(INCR_SAVE_PARAM) or "").strip() or INCR_SAVE_DEFAULT  # v4.17
-            if state.get("incr_key_sent") != keytext:  # v4.17
-                state["incr_key_sent"] = keytext  # v4.17
-                spec = parse_shortcut(keytext)  # v4.17
-                ui.run_javascript("window.mllIncrKey = " + json.dumps(spec) + ";")  # v4.17
-                if spec is None:  # v4.17
-                    ui.notify(tr("Die Tastenkombination „{taste}“ für das inkrementelle Speichern ist ungültig. Beispiel: Strg+Umschalt+S. Es gilt keine Tastenkombination, der Menüpunkt geht weiter.", taste=keytext), type="warning")  # v4.17
-        except Exception:                                  # noqa: BLE001  # v4.17
-            logger.debug("Tastenkombination nicht gemeldet", exc_info=True)  # v4.17
+    # gleich hier: refresh_status laeuft schon waehrend des Aufbaus  # v6.70
+    main_page.conn_label = conn_label  # v6.70
+    main_page.status_label = status_label  # v6.70
+    main_page.connect_btn = connect_btn  # v6.70
+    main_page.connect_arrow = connect_arrow  # v6.70
 
     def update_lib_version():  # v2.01
         try:  # v2.01
@@ -1428,8 +1355,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         lib_version_label.set_visibility(bool(text))  # v3.78
 
     update_lib_version()                                   # Version der MobaLedLib rechts in der Knopfzeile: beim Aufbau der Seite, nach der Pruefung beim Start und nach jedem Befehl (zum Beispiel einer Installation der Bibliotheken) lesen, nicht laufend  # v2.02
-    ui.timer(0.5, refresh_status)
-    refresh_status()
+    ui.timer(0.5, main_page.connection.refresh_status)  # v6.70
+    main_page.connection.refresh_status()  # v6.70
 
     tb_bridge = ui.element("div").style("display:none")     # nimmt die Ereignisse der Testtasten an
     # Traeger fuer das Kontextmenue (ui.aggrid zeigt keine Kinder an). Er fuellt den Rest der Fensterhoehe; die Tabelle liegt
@@ -1443,7 +1370,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # Zeilenauswahl fuer Export zu ProgGen und Import von ProgGen des Patterngenerators: Hinweisband ueber der Tabelle statt der Tk-Fenster
     from _web.forms import exchange_banner  # v1.46
     exchange_banner.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28
-                                   refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: transfer_setup())  # v6.15
+                                   refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: main_page.upload.transfer_setup())  # v6.15  # v6.70
 
     graph_state = {"view": {}, "key": None, "guard": False}           # Ansicht je Blatt (Name -> Tabelle, Grafik oder Beides)  # v2.29
 
@@ -4530,18 +4457,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
-    import proggen.M06_Write_MLLConfig as M06cfg
-    _connect_command = run_command(lambda: ctrl.connect(), "Verbinden")
-    _connect_usb_command = run_command(lambda: ctrl.connect(wlan=False), "Verbinden")   # v3.42: Antwort USB im Dialog WLAN oder USB: nicht erneut WLAN versuchen
-
-    def wifi_target():  # v3.42
-        """(Adresse, Passwort) der eingetragenen ESP32-WLAN-Verbindung des aktiven Blatts, sonst None -> USB"""
-        if not esp32_board():
-            return None
-        wanted = headless_esp32_ota.load_settings()
-        host = web_esp32_ota.target_address(wanted)
-        return (host, wanted["password"]) if wanted["wifi"] and wanted["ota"] and host and wanted["password"] else None
-    ctrl.wifi_target_provider = wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01
+    ctrl.wifi_target_provider = main_page.connection.wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01  # v6.70
     try:  # v6.36: Einstellung 'ESP32-S3 Unterstützung (experimentell)' (Programm Einstellungen, Spezialeinstellungen): schaltet alle ESP32-S3-Funktionen (headless_usb_detect.s3_enabled)
         import headless.headless_usb_detect as _UDs  # v6.36
         from _web import web_tabs as _wts  # v6.36
@@ -4549,675 +4465,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     except Exception:                                  # noqa: BLE001  # v6.36
         logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 
-    def after_connect():  # v2.01
-        """Nach dem Verbinden (Knopf oder Menue): ein offener Reiter mit Direktmodus (Servo Einstellungen, DM Servo Einstellungen, Sound Test) startet ihn neu"""  # v2.01
-        try:  # v2.01
-            connected = bool(ctrl.is_connection_open())  # v2.01
-        except Exception:                                  # noqa: BLE001  # v2.01
-            connected = False  # v2.01
-        if not connected:  # v2.01
-            return  # v2.01
-        try:  # v6.30: Das Gerät am Anschluss ist ein anderer Typ als im Blatt eingestellt: sichtbarer Hinweis (gesendet wird nach dem verbundenen Gerät, serial_transport.current_policy)
-            import serial_transport as _ST  # v6.30
-            conn_t, sheet_t = _connected_type(), _sheet_board_type()  # v6.30
-            # if _ST.type_mismatch(conn_t, sheet_t):  # v6.30  # v6.32 (entfallen: ohne Typ in der Startmeldung galt das Gerät als Nano, z. B. ESP32 mit "no configuration")
-            if _ST.type_mismatch(_startmessage_type(), sheet_t):  # v6.32: Gerät ohne Typangabe (Startmeldung Ver 2 oder keine) gilt als unbekannt, keine Warnung
-                logger.info("Verbunden ist %s, das Blatt ist für %s eingestellt", conn_t, sheet_t)  # v6.30
-                ui.notify(tr("Verbunden ist ein {verbunden}, das Blatt ist aber für {blatt} eingestellt. Gesendet wird nach dem verbundenen Gerät. Bitte die LichtMaschine in den Hardware Optionen anpassen.", verbunden=conn_t, blatt=sheet_t), type="warning", timeout=15000)  # v6.30
-        except Exception:                                  # noqa: BLE001  # v6.30
-            logger.debug("Typ des verbundenen Geräts nicht verglichen", exc_info=True)  # v6.30
-        page = state.get(tabs.value)  # v2.01
-        if page is not None and hasattr(page, "on_connected"):  # v2.01
-            try:  # v2.01
-                page.on_connected()  # v2.01
-            except Exception:                              # noqa: BLE001  # v2.01
-                logger.warning("Reiter %s nach dem Verbinden nicht aktualisiert", tabs.value, exc_info=True)  # v2.01
+    web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70
 
-    def usb_port_missing() -> bool:  # v4.04
-        port = str(ctrl.getConfigData("serportname") or "").strip()
-        return port == "" or port.upper() in ("NO DEVICE", "COM?")
-
-    async def auto_connect_after_detect(client=None):  # v4.04  # v4.26: client = Seite des Befehls
-        """Nach 'Board und USB Port erkennen' (LichtMaschine): gleich per USB verbinden. Wird gestartet, wenn das Optionsfenster geschlossen ist."""  # v5.74
-        for _ in range(200):                           # der Befehl Optionen laeuft noch kurz weiter (busy): bis 20 s warten
-            if not state["busy"]:
-                break
-            await asyncio.sleep(0.1)
-        if state["busy"] or ctrl.is_connection_open() or usb_port_missing():
-            return
-        logger.info("Automatisch verbinden nach Board und USB Port erkennen")
-        if client is None:  # v4.26
-            logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
-            return  # v4.26
-        with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
-            # await _connect_usb_command()  # v4.26  # v6.38 (entfallen: zeigte bei Fehlern den Dialog 'Falsche oder keine Antwort', obwohl niemand verbinden wollte)
-            await run.io_bound(lambda: _silent_connect(None, False, chip_check=True))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
-            after_connect()  # v4.26
-
-    web_dialogs._bridge["auto_connect"] = auto_connect_after_detect  # v4.04
-
-    async def connect_arduino():  # v2.01
-        state["auto_connect_failed"] = False  # v5.38: der Anwender verbindet selbst: spaetere Reiterwechsel duerfen wieder einmal versuchen
-        settings = headless_esp32_ota.load_settings()
-        if usb_port_missing() and not wifi_target():  # v4.04: noch kein Anschluss: gleich das Fenster Board und USB Port erkennen oeffnen (Reiter Lichtmaschine)
-            ui.notify(tr("Es ist noch kein USB-Anschluss eingestellt. Bitte „Board und USB Port erkennen“ drücken. Danach wird automatisch verbunden."), type="info")  # v4.04
-            await run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.04
-            return  # v4.04
-        if esp32_board() and settings["wifi"] and settings["ota"]:
-            target = await web_esp32_ota.ask_target(web_esp32_ota.target_address(settings), allow_usb=True, connect=True, saved_password=settings["password"])
-            if target is None:
-                return
-            if target != "usb":
-                host, password = target
-                await run_command(lambda: ctrl.connect_esp32(host, password), "ESP32 über WLAN verbinden")()
-                if not ctrl.is_connection_open():
-                    ui.notify(tr("Keine ESP32-WLAN-Verbindung. IP-Adresse, Firmware und OTA-Passwort prüfen."), type="negative")
-                after_connect()
-                return
-        await _connect_usb_command() if (esp32_board() and settings["wifi"] and settings["ota"]) else await _connect_command()  # v2.01 / v3.42: nach der Antwort USB nur USB
-        after_connect()  # v2.01
-
-    async def connect_from_header():  # v2.01
-        """Knopf Mit LichtMaschine verbinden: ohne Verbindung verbinden; mit Verbindung trennen (v5.42)"""  # v2.01  # v5.74
-        try:  # v2.01
-            if ctrl.is_connection_open():  # v2.01
-                await disconnect_arduino()  # v5.42: der Knopf heisst dann Trennen
-                return  # v2.01
-        except Exception:                                  # noqa: BLE001  # v2.01
-            pass  # v2.01
-        await connect_arduino()  # v2.01
-    # ------------------------------------------------------------------ Verbinden beim Start und nach dem Hochladen (v4.14, Issue 20)
-    async def disconnect_arduino():  # v4.14
-        """Verbindung trennen und merken, dass beim naechsten Start nicht automatisch verbunden werden soll"""  # v4.14
-        await run_command(lambda: ctrl.disconnect(), "Trennen")()  # v4.14
-        try:  # v4.14
-            ctrl.setConfigData("LastConnected", "0")  # v4.14
-        except Exception:                                  # noqa: BLE001  # v4.14
-            logger.debug("LastConnected nicht gespeichert", exc_info=True)  # v4.14
-
-    async def reconnect_arduino():  # v4.14
-        if ctrl.is_connection_open():  # v4.14
-            await run_command(lambda: ctrl.disconnect(), "Trennen")()  # v4.14
-        await connect_arduino()  # v4.14
-
-    async def change_board():  # v4.14
-        """Board wechseln: Fenster Optionen mit Board und USB Port erkennen (Reiter LichtMaschine)"""  # v4.14  # v5.74
-        await run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.14
-
-    def _port_present(port) -> bool:  # v4.14
-        """Gibt es den Anschluss (zum Beispiel COM3, /dev/ttyUSB0) im Rechner?"""  # v4.14
-        port = str(port or "").strip()  # v4.14
-        if port.isdigit():  # v4.14
-            port = "COM" + port  # v4.14
-        if not port or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v4.14
-            return False  # v4.14
-        try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            return any(str(cp.device).upper() == port.upper() for cp in _lp.comports(include_links=False))  # v4.14
-        except Exception:                                  # noqa: BLE001  # v4.14
-            return False  # v4.14
-
-    def _silent_connect(port=None, wlan=None, dtr=None, esp32=None, verify=None, chip_check=False):  # v4.14, v5.42  # v6.38: chip_check
-        """Im Hintergrund-Thread: ohne Dialoge verbinden (ctrl.connect_silent: unter der Verbindungs-Sperre; eine schon offene Verbindung bleibt, es entsteht nie eine zweite).
-        esp32=(Adresse, Passwort): per WLAN, sonst USB (port) bzw. wie ctrl.connect. verify: Funktion ohne Argument, False = wieder trennen."""  # v4.14, v5.42
-        try:  # v4.14
-            # return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify))  # v5.42  # v6.38 (entfallen)
-            # return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify, chip_check=chip_check))  # v6.38 (entfallen: alle Aufrufer bekamen chip_check)
-            extra = {"chip_check": True} if chip_check else {}  # v6.38: chip_check nur im Ablauf nach der Geräteauswahl übergeben, die übrigen Aufrufe bleiben wie bisher
-            return bool(ctrl.connect_silent(port=port, wlan=wlan, dtr=dtr, esp32=esp32, verify=verify, **extra))  # v6.38
-        except Exception:                                  # noqa: BLE001  # v4.14
-            logger.info("Stilles Verbinden fehlgeschlagen", exc_info=True)  # v4.14
-            return False  # v4.14
-
-    def _sheet_board_type():  # v4.90 (Issue 59): Typ der Lichtmaschine laut Blatt (Build Optionen): "ESP32", "Pico", "Nano" oder "" (nicht eingetragen)
-        try:  # v4.90
-            opts = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or "").lower()  # v4.90
-        except Exception:                                  # noqa: BLE001  # v4.90
-            return ""  # v4.90
-        if not opts.strip():  # v4.90
-            return ""  # v4.90
-        return "ESP32" if "esp32" in opts else ("Pico" if "rp2040" in opts else "Nano")  # v4.90
-
-    def _search_lichtmaschine(own_port, other_port, want_type="", found_list=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen
-
-        """Genau eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14  # v5.74
-        import proggen.M07_COM_Port as _M07  # v4.14
-        cands = []  # v4.14
-        try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            for cp in _lp.comports(include_links=False):  # v4.14
-                if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v4.14
-                    continue  # v4.14
-                t = _M07.Classify_Port(cp)  # v4.14
-                if t:  # v4.14
-                    cands.append((str(cp.device), t))  # v4.14
-        except Exception:                                  # noqa: BLE001  # v4.14
-            logger.debug("Anschlussliste nicht lesbar", exc_info=True)  # v4.14
-            return None  # v4.14
-        if other_port:  # v4.14
-            cands = [c for c in cands if c[0].upper() != other_port.upper()]  # v4.14
-        if want_type:  # v4.90 (Issue 59): nur eine Lichtmaschine vom Typ des aktiven Blatts (nicht den Nano COM16 verbinden, wenn das Blatt einen ESP32 meint)
-            cands = [c for c in cands if c[1] == want_type]  # v4.90
-        own = [c for c in cands if own_port and c[0].upper() == own_port.upper()]  # v4.14
-        if own:  # v4.14
-            return own[0]  # v4.14
-        if found_list is not None:  # v5.93
-            found_list.extend(cands)  # v5.93
-        return cands[0] if len(cands) == 1 else None  # v4.14: bei mehreren Geraeten nicht raten
-
-    def _stored_ports():  # v4.14
-        """(Anschluss der LichtMaschine, Anschluss LNet/DCC) aus der Konfiguration bzw. dem Blatt, sonst ''"""  # v4.14  # v5.74
-        def one(col):  # v4.14
-            try:  # v4.14
-                raw = str(state["ws"].Cells(M02.SH_VARS_ROW, col)).strip().lstrip("*").strip()  # v4.14
-            except Exception:                              # noqa: BLE001  # v4.14
-                return ""  # v4.14
-            if raw.isdigit():  # v4.14
-                return ("COM" + raw) if os.name == "nt" else ""  # v4.14
-            return raw if raw.upper() not in ("COM?", "NO DEVICE") and not raw.upper().startswith("IP:") else ""  # v4.14
-        own = str(ctrl.getConfigData("serportname") or "").strip()  # v4.14
-        if own.isdigit():  # v4.14
-            own = "COM" + own  # v4.14
-        if own.upper() in ("NO DEVICE", "COM?") or own.upper().startswith("IP:"):  # v4.14
-            own = ""  # v4.14
-        if _port_hint_flag():  # v5.42: negative Zahl im Blatt = Hinweis: zuerst dieser Anschluss (COM<n>)
-            import proggen.M07_COM_Port as _M07h  # v6.30
-            return _M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)), one(M25.COMPrtR_COL)  # v6.30: Hinweis *COM3, */dev/ttyUSB0 oder -3 (Excel) auf allen Plattformen
-        return one(M25.COMPort_COL) or own, one(M25.COMPrtR_COL)  # v4.90 (Issue 59): der Anschluss des aktiven Blatts hat Vorrang vor der globalen Einstellung
-
-    def _port_hint_flag() -> bool:  # v5.42: Blatt hat im Anschluss der Lichtmaschine eine negative Zahl (Hinweis fuer den Auto-Reconnect)
-        try:  # v5.42
-            import proggen.M07_COM_Port as _M07h  # v6.30
-            return bool(_M07h.Port_Hint_From_Value(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL)))  # v6.30: *COM3, */dev/ttyUSB0 oder -3 (Excel)
-        except Exception:                                  # noqa: BLE001  # v5.42
-            return False  # v5.42
-
-    def _store_hint_port(port=""):  # v5.50: Der Anschluss im Blatt war eine negative Zahl (Hinweis) und die Verbindung ist zustande gekommen: den gefundenen Anschluss (COM3) ins Blatt eintragen
-        try:  # v5.50
-            if not _port_hint_flag() or state["ws"] is None or getattr(ctrl, "ARDUINO_IP", False):  # v5.50
-                return  # v5.50
-            found = str(getattr(ctrl, "ARDUINO_current_portname", "") or port or "").strip()  # v5.50
-            if not found or found.upper().startswith("IP:") or found.upper() in ("NO DEVICE", "COM?"):  # v5.50
-                return  # v5.50
-            state["ws"].CellDict[M02.SH_VARS_ROW, M25.COMPort_COL] = found  # v5.50
-            logger.info("Anschluss-Hinweis: Geraet gefunden, Anschluss %s ins Blatt eingetragen", found)  # v5.50
-        except Exception:                                  # noqa: BLE001  # v5.50
-            logger.debug("Anschluss nicht ins Blatt eingetragen", exc_info=True)  # v5.50
-
-    def _connected_type() -> str:  # v5.42: Typ der offenen Verbindung aus der Startmeldung ('LEDs_AutoProg Ver 3: PICO ...'): "ESP32", "Pico" oder "Nano"
-        msg = str(getattr(ctrl, "ARDUINO_startmessage", "") or "")  # v5.42: ARDUINO_boardtype ist immer leer
-        m = re.search(r"Ver \d+: (\S+)", msg)  # v5.42
-        tok = m.group(1).upper() if m else ""  # v5.42
-        # return "ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano")  # v5.42  # v6.38 (entfallen)
-        return "ESP32S3" if tok == "ESP32S3" else ("ESP32" if tok == "ESP32" else ("Pico" if tok == "PICO" else "Nano"))  # v5.42  # v6.38: ESP32S3 eigener Typ
-
-    def _open_portname(fallback="") -> str:  # v6.45: Anschluss (COM25, /dev/ttyUSB0) bzw. Adresse der offenen Verbindung für Meldungen; nicht die Einstellung serportname (stand nach einem Gerätewechsel noch auf dem früheren Anschluss)
-        return str(getattr(ctrl, "ARDUINO_current_portname", "") or fallback or "")  # v6.45
-
-    def _startmessage_type() -> str:  # v6.32: Typ laut Startmeldung ('PICO', 'ESP32', 'AM328') oder '' wenn die Meldung keinen Typ nennt (Ver 2 "no configuration", keine Meldung)
-        import serial_transport as _ST  # v6.32
-        return _ST.connected_type_from_startmessage(getattr(ctrl, "ARDUINO_startmessage", ""))  # v6.32
-
-    def _connected_type_ok() -> bool:  # v5.42: passt der verbundene Typ zum Blatt?
-        want = _sheet_board_type()  # v5.42
-        # return (not want) or _connected_type() == want  # v5.42  # v6.32 (entfallen: Gerät ohne Typangabe in der Startmeldung galt als Nano und wurde am Hinweis-Anschluss getrennt)
-        import serial_transport as _ST  # v6.32
-        return not _ST.type_mismatch(_startmessage_type(), want)  # v6.32: unbekannter Typ (kein Ver 3) = passt, wie in _connected_type_known
-
-    async def startup_autoconnect():  # v4.14
-        """Beim Start (parallel zum Laden der Tabellen, im eigenen Thread): 1. die Verbindung wiederherstellen, die beim letzten Beenden aktiv war;
-        2. sonst eine angeschlossene LichtMaschine (Nano, ESP32, Pico) suchen und, wenn es genau eine gibt, verbinden. Ohne Dialoge; abschaltbar in den Programm Einstellungen."""  # v4.14
-        if not _web_tabs.is_auto_connect(ctrl) or ctrl.is_connection_open():  # v4.14
-            return  # v4.14
-        # for _ in range(50):                                # kurz warten, bis der Start (Laden der Datei) fertig ist: hoechstens 5 s  # v4.14  # v6.32 (entfallen)
-        #     if not state["busy"]:  # v4.14  # v6.32 (entfallen)
-        #         break  # v4.14  # v6.32 (entfallen)
-        #     await asyncio.sleep(0.1)  # v4.14  # v6.32 (entfallen)
-        if not await autoconnect_wait_idle(state):  # v6.32: kurz warten, bis der Start (Laden der Datei) fertig ist (hoechstens 5 s); laeuft dann noch ein Vorgang (Kompilieren, Hochladen), nicht verbinden: der offene Anschluss blockiert den Upload
-            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
-            return  # v6.32
-        last = str(ctrl.getConfigData("LastConnected") or "").strip() == "1"  # v4.14
-        own_port, other_port = _stored_ports()  # v4.14
-        target = None  # v4.14
-        try:  # v4.14
-            target = wifi_target()  # v4.14
-        except Exception:                                  # noqa: BLE001  # v4.14
-            logger.debug("WLAN-Ziel nicht ermittelbar", exc_info=True)  # v4.14
-        logger.info("Automatisch verbinden: letzte Verbindung aktiv=%s, Anschluss '%s', LNet/DCC '%s', WLAN-Ziel %s", last, own_port, other_port, target[0] if target else "-")  # v4.14
-        ok, what = False, ""  # v4.14
-        hint = _port_hint_flag()  # v5.42
-        if state["busy"]:  # v6.32: der Anwender hat inzwischen einen Vorgang gestartet (zum Beispiel Hochladen): nicht verbinden
-            logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
-            return  # v6.32
-        if (last or hint) and (target or _port_present(own_port)):  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
-            what = target[0] if target else own_port  # v4.14
-            ok = await run.io_bound(_silent_connect, None if target else own_port, True if target else False, None, None, _connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
-        if not ok and not ctrl.is_connection_open() and not hint and not state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
-            found = await run.io_bound(_search_lichtmaschine, own_port, other_port, _sheet_board_type())  # v4.90: Typ des Blatts beachten
-            if found:  # v4.14
-                dev, typ = found  # v4.14
-                logger.info("Automatisch verbinden: gefunden %s (%s)", dev, typ)  # v4.14
-                what = dev  # v4.14
-                ok = await run.io_bound(_silent_connect, dev, False, True if typ == "Pico" else None)  # v4.14
-                if ok:  # v4.14
-                    try:  # v4.14
-                        ctrl.setConfigData("serportname", dev)  # v4.14
-                    except Exception:                      # noqa: BLE001  # v4.14
-                        logger.debug("Anschluss nicht gespeichert", exc_info=True)  # v4.14
-        if ok:  # v4.14
-            if hint:  # v5.50
-                _store_hint_port(what)  # v5.50
-            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.14  # v5.74
-            after_connect()  # v4.14
-        else:  # v4.14
-            logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14
-
-    async def connection_after_restore():  # v5.42
-        """Nach 'Zwischengespeicherter Stand' wiederherstellen: Typ (Nano, ESP32, Pico) oder Anschluss im Blatt koennen andere sein als die offene Verbindung.
-        Dann die Verbindung trennen und die LichtMaschine des Blatts suchen und verbinden (Autoconnect). Ohne offene Verbindung geschieht nichts."""
-        try:  # v5.42
-            if not ctrl.is_connection_open() or state["ws"] is None:  # v5.42
-                return  # v5.42
-            sheet_type = _sheet_board_type()  # v5.42: "ESP32", "Pico", "Nano" oder "" (nicht eingetragen)
-            conn_type = _connected_type()  # v5.42
-            type_changed = bool(sheet_type) and sheet_type != conn_type  # v5.42
-            sheet_port, other_port = _stored_ports()  # v5.42
-            current = str(getattr(ctrl, "ARDUINO_current_portname", "") or "").strip()  # v5.42
-            via_ip = bool(getattr(ctrl, "ARDUINO_IP", False))  # v5.42
-            port_changed = (not via_ip) and bool(sheet_port) and current.upper() != sheet_port.upper()  # v5.42
-            logger.info("Wiederhergestellt: Blatt-Typ '%s' (offen '%s'), Anschluss '%s' (offen '%s')", sheet_type or "-", conn_type, sheet_port or "-", current or "-")  # v5.42
-            if not (type_changed or port_changed):  # v5.42
-                return  # v5.42
-            hint_now = _port_hint_flag()  # v5.42
-
-            def _reconnect_for_sheet():  # v5.42: im Hintergrund-Thread; Trennen und Neu verbinden unter derselben Sperre (kein anderer Verbindungsaufbau dazwischen)
-                with ctrl._conn_lock:  # v5.42
-                    ctrl.disconnect()  # v5.42
-                    if sheet_port and not type_changed and _port_present(sheet_port):  # v5.42: gleicher Typ, Anschluss im Rechner da
-                        if _silent_connect(sheet_port, False, True if conn_type == "Pico" else None):  # v5.42
-                            return sheet_port  # v5.42
-                    if not hint_now:  # v5.42: sonst die Lichtmaschine des Blatt-Typs suchen (nicht bei Hinweis)
-                        found = _search_lichtmaschine(sheet_port, other_port, sheet_type)  # v5.42
-                        if found:  # v5.42
-                            dev, typ = found  # v5.42
-                            if _silent_connect(dev, False, True if typ == "Pico" else None):  # v5.42
-                                return dev  # v5.42
-                return ""  # v5.42
-            what = await run.io_bound(_reconnect_for_sheet)  # v5.42
-            ok = bool(what)  # v5.42
-            if ok:  # v5.42
-                if hint_now:  # v5.50
-                    _store_hint_port(what)  # v5.50
-                try:  # v5.42
-                    ctrl.setConfigData("serportname", what)  # v5.42
-                except Exception:                      # noqa: BLE001  # v5.42
-                    logger.debug("Anschluss nicht gespeichert", exc_info=True)  # v5.42
-                ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v5.42  # v5.74
-                after_connect()  # v5.42
-            else:  # v5.42
-                logger.info("Wiederhergestellt: keine passende LichtMaschine gefunden")  # v5.42  # v5.74
-                ui.notify(tr("Die Verbindung wurde getrennt, weil Typ oder Anschluss im wiederhergestellten Stand anders sind. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v5.42  # v5.74
-        except Exception:                                  # noqa: BLE001  # v5.42
-            logger.debug("Verbindung nach dem Wiederherstellen nicht angepasst", exc_info=True)  # v5.42
-
-    # (Fassung 4.90/4.91 von sync_connection_to_sheet ersetzt in 4.92)
-    async def sync_connection_to_sheet(ws, force=False, restart=True):  # v4.90 (Issue 59)  # v5.61: force = auch beim selben Anschluss neu verbinden (Direktmodus des Monitors -> EFFECT Mode)  # v4.92: auch WLAN (ESP32) und der Wechsel zwischen WLAN und USB
-        """Blattwechsel: Gehoert zum neuen Blatt eine andere Verbindung (USB-Anschluss oder ESP32 per WLAN) als die offene, die Verbindung schliessen und die des Blatts aufbauen.
-        Ohne Verbindung im Blatt (kein Anschluss, kein WLAN-Ziel) oder ohne offene Verbindung geschieht nichts."""  # v4.90
-        try:  # v4.90
-            if not ctrl.is_connection_open() or state["ws"] is not ws:  # v4.91
-                return  # v4.90
-            sheet_port, _ = _stored_ports()  # v4.90: Anschluss des aktiven Blatts (sonst globale Einstellung)
-            raw = str(ws.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v4.90
-            has_usb = not (raw == "" or raw.upper() in ("COM?", "NO DEVICE") or not sheet_port)  # v4.92
-            target = None  # v4.92
-            try:  # v4.92
-                target = wifi_target()  # v4.92: ESP32 mit WLAN und OTA im aktiven Blatt
-            except Exception:                              # noqa: BLE001  # v4.92
-                logger.debug("WLAN-Ziel nicht ermittelbar", exc_info=True)  # v4.92
-            current = str(getattr(ctrl, "ARDUINO_current_portname", "") or "").strip()  # v4.90
-            via_ip = bool(getattr(ctrl, "ARDUINO_IP", False))  # v4.92
-            if force and target is None and not has_usb and current and not via_ip:  # v5.61: Blatt ohne Anschluss: im EFFECT Mode am bisherigen Anschluss neu verbinden
-                sheet_port, has_usb = current, True  # v5.61
-            if target is None and not has_usb:  # v4.92: das Blatt hat keine eigene Verbindung: Verbindung bleibt
-                want, have = _sheet_board_type(), _connected_type()  # v5.61: ausser sie gehoert zu einer anderen Lichtmaschine (Typ laut Blatt, Typ aus der Startmeldung)
-                if want and _connected_type_known() and have != want and not force and not state["busy"]:  # v5.61
-                    logger.info("Blattwechsel %s: Blatt ohne eigene Verbindung, Blatt-Typ '%s', verbunden '%s': Verbindung getrennt", ws.Name, want, have)  # v5.61
-                    await run.io_bound(_disconnect_locked)  # v5.61
-                    ui.notify(tr("Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have}).", want=want, have=have), type="warning")  # v5.61  # v5.74
-                return  # v4.92
-            logger.info("Blattwechsel %s: USB-Anschluss '%s', WLAN-Ziel %s, offene Verbindung '%s' (WLAN: %s)", ws.Name, sheet_port if has_usb else "-", target[0] if target else "-", current, via_ip)  # v4.91  # v4.92
-            if target is not None:  # v4.92
-                if via_ip and current == target[0] and not force:  # v4.92: schon mit diesem ESP32 verbunden
-                    return  # v4.92
-            elif not via_ip and current.upper() == sheet_port.upper() and not force:  # v4.92: schon mit diesem Anschluss verbunden
-                return  # v4.92
-            for _ in range(50):                            # laeuft noch ein Befehl: kurz warten  # v4.90
-                if not state["busy"]:  # v4.90
-                    break  # v4.90
-                await asyncio.sleep(0.1)  # v4.90
-            if state["busy"] or state["ws"] is not ws:  # v4.92
-                logger.info("Blattwechsel: Verbindung bleibt (beschaeftigt=%s)", state["busy"])  # v4.92
-                return  # v4.92
-            ok, what = False, ""  # v4.92
-            if target is not None:  # v4.92
-                logger.info("Blattwechsel: Verbindung %s -> WLAN %s", current, target[0])  # v4.92
-                ok = await run.io_bound(_switch_wifi, target[0], target[1])  # v4.92
-                what = target[0]  # v4.92
-            if not ok and has_usb and _port_present(sheet_port):  # v4.92: kein WLAN-Ziel oder nicht erreichbar: USB-Anschluss des Blatts
-                logger.info("Blattwechsel: Verbindung %s -> %s", current, sheet_port)  # v4.90
-                hint_verify = (lambda: (not _connected_type_known()) or _connected_type_ok()) if _port_hint_flag() else None  # v5.61: Hinweis-Anschluss (negative Zahl): meldet sich dort eine andere Lichtmaschine, wieder trennen (und den Anschluss nicht ins Blatt eintragen)
-                ok = await run.io_bound(_switch_connection, sheet_port, _sheet_board_type() == "Pico", hint_verify)  # v4.90  # v5.61
-                what = sheet_port  # v4.92
-                if ok:  # v4.92
-                    _store_hint_port(sheet_port)  # v5.50: negative Zahl im Blatt (Hinweis): den gefundenen Anschluss eintragen
-                    try:  # v4.90
-                        ctrl.setConfigData("serportname", sheet_port)  # v4.90
-                    except Exception:                      # noqa: BLE001  # v4.90
-                        logger.debug("Anschluss nicht gespeichert", exc_info=True)  # v4.90
-            if ok:  # v4.92
-                ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.90  # v5.74
-                if _connected_type_known() and not _connected_type_ok():  # v5.61: am eingestellten Anschluss meldet sich ein anderer Typ als im Blatt: warnen (der Anschluss bleibt, der Anwender hat ihn eingestellt)
-                    ui.notify(tr("Achtung: Am Anschluss {port} meldet sich eine andere LichtMaschine ({have}) als im Blatt eingestellt ({want}).", port=what, have=_connected_type(), want=_sheet_board_type()), type="warning")  # v5.61  # v5.74
-                if restart:  # v5.62: beim Reiterwechsel startet der Reiter den Direktmodus danach selbst
-                    after_connect()  # v4.90
-            else:  # v4.92
-                logger.info("Blattwechsel: keine Verbindung hergestellt")  # v4.92
-                await run.io_bound(_disconnect_locked)  # v5.61: keine Verbindung zu einer anderen Lichtmaschine stehen lassen (der Anschluss des Blatts fehlt oder meldet sich nicht)
-                ui.notify(tr("Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken.", port=(target[0] if target else sheet_port)), type="warning")  # v5.61  # v5.74
-        except Exception:                                  # noqa: BLE001  # v4.90
-            logger.debug("Verbindung nicht an das Blatt angepasst", exc_info=True)  # v4.90
-
-    def _switch_wifi(host, password):  # v4.92: im Hintergrund-Thread
-        with ctrl._conn_lock:  # v5.42: Trennen und Verbinden zusammen (kein anderer Verbindungsaufbau dazwischen)
-            try:  # v4.92
-                ctrl.disconnect()  # v4.92
-            except Exception:                              # noqa: BLE001  # v4.92
-                logger.debug("Trennen vor dem Wechsel fehlgeschlagen", exc_info=True)  # v4.92
-            return _silent_connect(None, None, None, (host, password))  # v4.92
-
-    def _connected_type_known() -> bool:  # v5.61: gibt es eine Startmeldung der verbundenen Lichtmaschine (sonst ist der Typ unbekannt und es wird nichts getrennt oder gewarnt)
-        return bool(re.search(r"Ver \d+: \S+", str(getattr(ctrl, "ARDUINO_startmessage", "") or "")))  # v5.61
-
-    def _disconnect_locked():  # v5.61: im Hintergrund-Thread: eine offene Verbindung unter der Verbindungs-Sperre trennen
-        with ctrl._conn_lock:  # v5.61
-            try:  # v5.61
-                if ctrl.is_connection_open():  # v5.61
-                    ctrl.disconnect()  # v5.61
-            except Exception:                              # noqa: BLE001  # v5.61
-                logger.debug("Trennen fehlgeschlagen", exc_info=True)  # v5.61
-
-    def _switch_connection(port, dtr, verify=None):  # v5.61: im Hintergrund-Thread
-        with ctrl._conn_lock:  # v5.42: Trennen und Verbinden zusammen (kein anderer Verbindungsaufbau dazwischen)
-            try:  # v4.90
-                ctrl.disconnect()  # v4.90
-            except Exception:                              # noqa: BLE001  # v4.90
-                logger.debug("Trennen vor dem Wechsel fehlgeschlagen", exc_info=True)  # v4.90
-            return _silent_connect(port, False, True if dtr else None, None, verify)  # v5.61
-
-    sheet_conn_hook["fn"] = sync_connection_to_sheet  # v4.90
-    ctrl.sheet_port_provider = lambda: (_stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts
-
-    def _connect_for_sheet():  # v6.56: im Hintergrund-Thread: mit dem Geraet des aktiven Blatts verbinden (WLAN-Ziel oder USB-Anschluss wie bei sync_connection_to_sheet)
-        target = wifi_target()  # v6.56
-        if target is not None:  # v6.56
-            return _silent_connect(None, None, None, target)  # v6.56
-        port, _ = _stored_ports()  # v6.56
-        if port and _port_present(port):  # v6.56
-            return _silent_connect(port, False, True if _sheet_board_type() == "Pico" else None)  # v6.56
-        return False  # v6.56
-
-    async def connect_after_upload():  # v4.14
-        """Nach dem Hochladen zur LichtMaschine: mit dieser LichtMaschine verbinden (nach einer WLAN-Uebertragung ueber WLAN)."""  # v4.14  # v5.74
-        info = dict(ota_arduino.Last_Upload)  # v4.14
-        ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
-        if not info.get("ok") or not _web_tabs.is_auto_connect(ctrl):  # v4.14
-            return  # v4.14
-        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v4.14
-            if not state["busy"]:  # v4.14
-                break  # v4.14
-            await asyncio.sleep(0.1)  # v4.14
-        host = info.get("host") or ""  # v4.14
-        ok = False  # v4.14
-        ws_up = state["ws"]  # v6.56: das Blatt, von dem aus hochgeladen wurde
-        if host:  # v4.14: der ESP32 startet nach dem Update neu: einige Sekunden warten, dann bis zu 5 Versuche
-            password = headless_esp32_ota.load_settings().get("password", "")  # v4.14
-            await asyncio.sleep(6)  # v4.14
-            for _ in range(5):  # v4.14
-                if state["ws"] is not ws_up:  # v6.56: waehrend des Wartens wurde das Blatt gewechselt: nicht mehr mit dem Geraet des alten Blatts verbinden
-                    break  # v6.56
-                ok = await run.io_bound(_silent_connect, None, None, None, (host, password))  # v4.14
-                if ok:  # v4.14
-                    break  # v4.14
-                await asyncio.sleep(3)  # v4.14
-        else:  # v4.14: Nano, ESP32 und Pico per USB: der Arduino startet nach dem Hochladen neu
-            await asyncio.sleep(2)  # v4.14
-            for _ in range(2):  # v4.14
-                if state["ws"] is not ws_up:  # v6.56
-                    break  # v6.56
-                ok = await run.io_bound(_silent_connect, None, False, None)  # v4.14
-                if ok:  # v4.14
-                    break  # v4.14
-                await asyncio.sleep(2)  # v4.14
-        if state["ws"] is not ws_up:  # v6.56: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
-            if ok:  # v6.56: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
-                await sync_connection_to_sheet(state["ws"])  # v6.56
-                return  # v6.56
-            else:  # v6.56: noch nicht verbunden: gleich mit dem Geraet des neuen Blatts
-                ok, host = await run.io_bound(_connect_for_sheet), ""  # v6.56
-        if ok:  # v4.14
-            # ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=host or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v4.14  # v5.74  # v6.45 (entfallen: serportname konnte ein früheres Gerät nennen)
-            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=_open_portname(host)), type="positive")  # v6.45
-            after_connect()  # v4.14
-        else:  # v4.14
-            ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v4.14  # v5.74
+    sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70
+    ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70
 
     from _web import web_esp32_ota
-    import proggen.M02a_Public as ota_boards
-    import proggen.M06_Write_Header as ota_header
     import proggen.M08_ARDUINO as ota_arduino
     import proggen.M28_Diverse as ota_options
     from headless import headless_esp32_ota
 
-    def esp32_board():
-        options = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value)
-        match = re.search(r"(?<![\w:])esp32:esp32:esp32(?=[:\s]|$)(?::[\w=,.-]+)?", options)
-        return match.group(0) if match else ""
-
-    async def simulate_setup():  # v3.58
-        """Knopf Setup simulieren: wie Setup uebertragen, aber nur an den Simulator (nicht an die LichtMaschine); die Einstellungen aendern sich dabei nicht"""  # v3.58  # v5.74
-        await web_sim_ui.simulate_setup(run_command(page.upload_to_ARDUINO_Button_click, "Setup simulieren"))  # v6.28
-
-    def _open_connection():  # v6.30: die offene Verbindung (Anschluss oder WLAN-Adresse, Typ) oder None
-        try:  # v6.30
-            if not ctrl.is_connection_open():  # v6.30
-                return None  # v6.30
-            return {"target": str(getattr(ctrl, "ARDUINO_current_portname", "") or ""), "wlan": bool(getattr(ctrl, "ARDUINO_IP", False)), "type": _connected_type()}  # v6.30
-        except Exception:                                  # noqa: BLE001  # v6.30
-            logger.debug("Offene Verbindung nicht ermittelt", exc_info=True)  # v6.30
-            return None  # v6.30
-
-    async def restore_connection(before):  # v6.30
-        """Nach einem fehlgeschlagenen Kompilieren oder Hochladen: wieder mit derselben LichtMaschine verbinden (USB-Anschluss oder WLAN-Adresse wie vorher). Vor dem Vorgang
-        wird die Verbindung getrennt, damit der Anschluss frei ist; die LichtMaschine selbst wurde nicht veraendert."""  # v6.30
-        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v6.30
-            if not state["busy"]:  # v6.30
-                break  # v6.30
-            await asyncio.sleep(0.1)  # v6.30
-        target = before.get("target") or ""  # v6.30
-        if before.get("wlan") and target:  # v6.30
-            password = headless_esp32_ota.load_settings().get("password", "")  # v6.30
-            ok = await run.io_bound(_silent_connect, None, None, None, (target, password))  # v6.30
-        else:  # v6.30
-            ok = await run.io_bound(_silent_connect, target or None, False, True if before.get("type") == "Pico" else None)  # v6.30
-        logger.info("Nach dem fehlgeschlagenen Vorgang wieder verbunden: %s (%s)", "ja" if ok else "nein", target or "-")  # v6.30
-        if ok:  # v6.30
-            # ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=target or str(ctrl.getConfigData("serportname") or "")), type="positive")  # v6.30  # v6.45 (entfallen: serportname konnte ein früheres Gerät nennen)
-            ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=_open_portname(target)), type="positive")  # v6.45
-            after_connect()  # v6.30
-        else:  # v6.30
-            ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v6.30
-
-    async def transfer_setup():  # v4.14
-        """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
-        ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
-        was_open = _open_connection()  # v6.30: Verbindung vor dem Vorgang merken
-        await _transfer_setup()  # v4.14
-        upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30
-        await connect_after_upload()  # v4.14
-        if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine laeuft mit der alten Firmware weiter, die Verbindung wieder aufbauen
-            await restore_connection(was_open)  # v6.30
-
-    async def _transfer_setup():  # v4.14 (vorher transfer_setup)
-        board = esp32_board()
-        usb = run_command(page.upload_to_ARDUINO_Button_click, "Setup übertragen")
-        settings = headless_esp32_ota.load_settings()
-        if not board or not settings["wifi"] or (os.name != "nt" and not ota_options.Is_PlatformIO()):
-            await usb()
-            return
-        target = "usb"
-        if settings["ota"]:
-            target = await web_esp32_ota.ask_target(web_esp32_ota.target_address(settings), allow_usb=True, saved_password=settings["password"])
-            if target is None:
-                return
-        host, upload_password = ("", "") if target == "usb" else target
-        password = settings["password"]
-        if settings["ota"] and not re.fullmatch(r"[!-~]{1,64}", password or ""):  # v4.03: Passwort fehlt auf diesem Rechner (Arbeitsmappe von einem anderen PC)
-            answer = await web_esp32_ota.ask_password(allow_no_ota=(target == "usb"))  # v4.03
-            if answer is None:  # v4.03
-                return  # v4.03
-            if answer == "":  # v4.03: nur fuer diese Uebertragung ohne OTA
-                settings = dict(settings, ota=False)  # v4.03
-            else:  # v4.03
-                password = answer  # v4.03
-                try:  # v4.03
-                    headless_esp32_ota.save_settings(dict(settings, password=answer))  # v4.03
-                except (ValueError, OSError) as ex:  # v4.03
-                    ui.notify(str(ex), type="negative")  # v4.03
-                    return  # v4.03
-        port = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
-
-        def transfer():
-            ota_arduino.Compile_and_Upload_ESP32_Setup(  # v3.94
-                ctrl, board, port, host=host, upload_password=upload_password,  # v3.94
-                password=password, hostname=settings["hostname"], ota=settings["ota"],  # v3.94
-                firewall_hint=web_esp32_ota.HINT_FIREWALL, network_settings=settings,  # v3.94  # v4.79
-            )  # v3.94
-
-        await run_command(transfer, "ESP32-Setup übertragen")()
-
     headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt
-
-    minimal_state = {"running": False}  # v3.40a
-
-    async def minimal_firmware():  # v3.39
-        """Reiter OTA: minimale Firmware (DCC + Heartbeat-LED, WLAN und OTA an) ueber USB auf den ESP32 laden"""
-        board = esp32_board()
-        if not board:
-            ui.notify(tr("Nur mit der Zentrale ESP32 möglich."), type="warning")
-            return
-        settings = headless_esp32_ota.load_settings()
-        port = str(state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
-        password = settings["password"]
-        used_port = [port]  # v4.95: der gepruefte Anschluss
-
-        def transfer():
-            log = ctrl.weblog
-            log.set_title(tr("Minimale ESP32-Firmware über USB übertragen"))
-            log.delete_text_from_textwindow()
-            log.show()
-            header = None
-            saved = None
-            watch = ota_arduino.Build_Watch(log.add_text_to_textwindow)  # v6.43
-            try:
-                import proggen.M07_COM_Port as _M07p  # v4.95
-                _found = _M07p.Ensure_Existing_USB_Port(M25.COMPort_COL)  # v4.95: der Anschluss muss am Rechner existieren
-                if not _found:  # v4.95
-                    raise ValueError(tr("Der USB-Anschluss {port} ist nicht vorhanden. Bitte „Board und USB Port erkennen“ ausführen.").replace("{port}", port))  # v4.95
-                used_port[0] = _found  # v4.95
-                network = headless_esp32_ota.validate_network(settings)  # v4.95: feste IP-Adresse auch in der minimalen Firmware (None = DHCP)
-                sketch = os.path.join(ota_arduino.GetWorkbookPath(), M02.Ino_Dir_LED)
-                header = os.path.join(sketch, "LEDs_AutoProg.h")
-                if os.path.isfile(header):
-                    with open(header, "rb") as handle:
-                        saved = handle.read()
-                with open(header, "w", encoding="utf-8", newline="\n") as handle:  # nur fuer diesen Build; danach wird die eigene Konfiguration wiederhergestellt
-                    # handle.write(headless_esp32_ota.minimal_header())  # v6.52 (entfallen)
-                    handle.write(headless_esp32_ota.minimal_header(VERSION.split()[0]))  # v6.52: Version fuer die Antwort auf ~MLLINFO
-                log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))
-                pio = None
-                if ota_options.Is_PlatformIO():
-                    pio = ota_arduino.Find_PIO()
-                    if not ota_arduino.Ensure_Git('esp32'):  # v4.98
-                        raise ValueError(tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))  # v4.98
-                    log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))
-                    image, partitions = headless_esp32_ota.build_platformio_project(
-                        # sketch, pio, password, log.add_text_to_textwindow,  # v6.43 (entfallen)
-                        sketch, pio, password, watch,  # v6.43: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets (M08 Build_Watch)
-                        lambda path: ota_arduino.Write_PIO_Project("esp32", path),
-                        hostname=settings["hostname"], ota=True, network=network,  # v4.95
-                    )
-                else:
-                    log.add_text_to_textwindow(tr("Build-Umgebung: Arduino Builder"))
-                    image, partitions = headless_esp32_ota.build_project(
-                        sketch, ota_arduino.Find_ArduinoExe(), ota_boards.Get_Sketchbook_Path(),
-                        board, password, log.add_text_to_textwindow,
-                        hostname=settings["hostname"], ota=True, network=network,  # v4.95
-                    )
-                if ctrl.is_connection_open():
-                    ctrl.disconnect()
-                log.add_text_to_textwindow(tr("Firmware wird per USB übertragen …"))
-                headless_esp32_ota.flash_usb(used_port[0], image, partitions, log.add_text_to_textwindow, pio=pio)  # v4.95
-                log.add_text_to_textwindow(tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
-            except ValueError as error:
-                log.add_text_to_textwindow(tr(str(error)), highlight="Error")
-                if watch.broken:  # v6.43: Linkerfehler im ESP32-Paket von PlatformIO
-                    log.add_text_to_textwindow(ota_arduino.Broken_ESP32_Framework_Hint(), highlight="Error")  # v6.43
-            except (OSError, subprocess.TimeoutExpired):
-                log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")
-            finally:
-                if header:
-                    try:
-                        if saved is not None:
-                            with open(header, "wb") as handle:
-                                handle.write(saved)
-                        elif os.path.isfile(header):
-                            os.remove(header)
-                    except OSError:
-                        pass
-
-        # nicht ueber run_command: Das Formular ARDUINO Einstellungen laeuft selbst als Befehl und haelt state["busy"] (sonst kam immer "Es laeuft noch ein Vorgang")  # v3.40a
-        if minimal_state["running"]:
-            ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")
-            return
-        minimal_state["running"] = True
-        ws = state["ws"]
-
-        def work():
-            import faulthandler  # v4.28
-            dump = None  # v4.28
-            try:  # v4.28: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads in hang_dump.txt geschrieben
-                dump = open(os.path.join(userdata.data_dir(), "hang_dump.txt"), "w", encoding="utf-8")  # v4.28
-                faulthandler.dump_traceback_later(25, repeat=False, file=dump)  # v4.28
-            except Exception:  # noqa: BLE001  # v4.28
-                logger.debug("hang_dump.txt nicht angelegt", exc_info=True)  # v4.28
-            try:  # v4.28
-                ws.Activate()  # v4.28
-                transfer()  # v4.28
-            finally:  # v4.28
-                try:  # v4.28
-                    faulthandler.cancel_dump_traceback_later()  # v4.28
-                    if dump is not None:  # v4.28
-                        dump.close()  # v4.28
-                except Exception:  # noqa: BLE001  # v4.28
-                    pass  # v4.28
-        try:
-            await run.io_bound(work)
-        finally:
-            minimal_state["running"] = False
-            minimal_state["done_id"] = ctrl.weblog.run_id  # v4.27: Lauf im Log-Fenster ist zu Ende, auch wenn das Formular noch busy ist
-
-    web_esp32_ota.minimal_firmware_handler = minimal_firmware  # v3.39
+    web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70
 
     async def open_settings(tab, group=None):  # v4.51
         """Seite Programm Einstellungen (config) oder Regelseite Tabelle faerben (progcfg) oeffnen und zur Gruppe springen (Frage nach ungesicherten Aenderungen stellt on_tab)"""  # v4.51
@@ -5412,7 +4671,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 func = lambda: None                                          # der Server tut nichts: das Oeffnen macht der Klick im Browser (js_handler unten)  # v2.54
             # b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33 (entfallen)
             #                                   os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft  # v2.68  # v6.33 (entfallen)
-            b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33
+            b = web_toolbar.build_tool_button(ui, icon, label, M09.Get_Language_Str(tooltip), (main_page.upload.transfer_setup if icon == "Btn_Send_to_ARDUINO.png" else (main_page.upload.simulate_setup if icon == "Btn_Simulate.png" else run_command(func, web_toolbar.single_line(label)))),  # v2.68, v3.58  # v6.33  # v6.70
                                               os.path.join(here, "images_btn"), icon_dir, toolbar_icons, toolbar_labels,  # v6.33
                                               after=refocus_table)     # Symbol (images_btn, ohne Text) und uebersetzter Text; eingedrueckt, solange der Befehl laeuft; danach Fokus zurueck in die Tabelle (Issue 187)  # v2.68, v6.33
             if icon == "Btn_Simulate.png":  # v3.58
@@ -5458,12 +4717,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except Exception:                                  # noqa: BLE001
                 _open = False
             try:
-                _sheet = _stored_ports()[0]
+                _sheet = main_page.connection._stored_ports()[0]  # v6.70
             except Exception:                                  # noqa: BLE001
                 _sheet = ""
             return (translate_connect_status(getattr(ctrl, "connectstatus_text", ""), connect_device_label(ctrl, _open, _sheet)),
                     str(getattr(ctrl, "connectstatus_fg", "")).lower())
-        web_serial_page.build(ctrl, run_command, {"toggle": connect_from_header, "status": _serial_status, "sheet_port": lambda: _stored_ports()[0],
+        web_serial_page.build(ctrl, run_command, {"toggle": main_page.connection.connect_from_header, "status": _serial_status, "sheet_port": lambda: main_page.connection._stored_ports()[0],  # v6.70
                                                   "texts": (tr("Verbinden"), tr("Trennen"))})  # v5.52  # v5.53: der Knopf heisst nur Verbinden
     mon_container.set_visibility(False)
     mark("Serial Monitor")
@@ -5475,7 +4734,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     # async def run_zugziel_job(work):  # v6.47  # v6.60 (entfallen)
     async def run_exclusive_job(work):  # v6.60: für Zugzielanzeiger und Sicherungsverteiler PRO
-        if state['busy'] or minimal_state['running']:  # v6.47
+        if state['busy'] or main_page.upload.minimal_state['running']:  # v6.47  # v6.70
             raise ValueError(tr('Es läuft noch ein Vorgang. Bitte warten.'))  # v6.47
         return await run_in_worker(work)  # v6.47: gemeinsamer Studio-Worker sperrt weitere Vorgänge.
     run_zugziel_job = run_exclusive_job  # v6.60
@@ -5658,7 +4917,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def build_servo():  # v1.83
         with servo_container:  # v1.83
-            state["servo1"] = web_servotest.build(ctrl, is_active=lambda: tabs.value == "servo1", connect=connect_arduino)      # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.86
+            state["servo1"] = web_servotest.build(ctrl, is_active=lambda: tabs.value == "servo1", connect=main_page.connection.connect_arduino)      # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.86  # v6.70
             context.client.on_disconnect(lambda *_: state["servo1"].page_closed())         # Browser zu, neu geladen oder Verbindung weg: Wert 0 senden, nichts haengen lassen  # v1.87
 
     # ---- Karte Servo Test 2 (Direct Mode Servos: direkte Steuerung)
@@ -5694,7 +4953,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     def build_sound():  # v1.95
         with sound_container:  # v1.95
-            state["sound"] = web_soundtest.build(ctrl, is_active=lambda: tabs.value == "sound", connect=connect_arduino)       # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.95
+            state["sound"] = web_soundtest.build(ctrl, is_active=lambda: tabs.value == "sound", connect=main_page.connection.connect_arduino)       # Taste Verbinden: wie der Menuepunkt ARDUINO -> Verbinden  # v1.95  # v6.70
             context.client.on_disconnect(lambda *_: state["sound"].page_closed())          # Browser zu, neu geladen oder Verbindung weg: Impuls beenden, Direktmodus beenden  # v1.95
 
     def build_dcc():  # v1.95
@@ -5820,7 +5079,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             state["dcc"].tab_unselected()  # v1.95
         if monitor_left_for_sheet(old_tab, new_tab):  # v5.60, v5.62: der Serielle Monitor ist der Direktmodus und kann mit einem anderen Anschluss verbunden sein: zurueck in den EFFECT Mode mit dem Anschluss des Blatts (nichts, wenn schon richtig verbunden); vor dem Start des Direktmodus der Seite
             try:  # v5.62
-                await sync_connection_to_sheet(state["ws"], force=bool(getattr(ctrl, "monitor_connected", False)), restart=False)  # v5.61, v5.62
+                await main_page.connection.sync_connection_to_sheet(state["ws"], force=bool(getattr(ctrl, "monitor_connected", False)), restart=False)  # v5.61, v5.62  # v6.70
             except Exception:                              # noqa: BLE001  # v5.62
                 logger.warning("Verbindung beim Verlassen des Seriellen Monitors nicht umgestellt", exc_info=True)  # v5.62
         if new_tab in ("farb", "servo1", "servo2", "sound") and old_tab != new_tab and not state["busy"]:  # v3.25: Seiten mit Direktmodus verbinden selbst
@@ -5830,7 +5089,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 elif state.get("auto_connect_failed"):  # v5.38: der Versuch ist schon einmal gescheitert und gemeldet worden: nicht bei jedem Reiterwechsel erneut (Testtasten und Menue Verbinden versuchen es weiter)
                     logger.info("Automatisches Verbinden beim Oeffnen des Reiters %s uebersprungen (frueherer Versuch gescheitert)", new_tab)  # v5.38
                 else:  # v5.38
-                    await _connect_command()  # v3.25: ohne after_connect: tab_selected startet den Direktmodus gleich danach
+                    await main_page.connection._connect_command()  # v3.25: ohne after_connect: tab_selected startet den Direktmodus gleich danach  # v6.70
                     state["auto_connect_failed"] = not ctrl.is_connection_open()  # v5.38: gescheitert: die Meldung kam einmal
             except Exception:                              # noqa: BLE001  # v3.25
                 logger.warning("Automatisches Verbinden beim Oeffnen des Reiters %s fehlgeschlagen", new_tab, exc_info=True)  # v3.25
@@ -5874,13 +5133,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     # Elemente und Funktionen von build_page(), die die Bereiche in _web/main/ benutzen  # v6.68
     main_page.autosave_label = autosave_label  # v6.68
-    main_page.connection_after_restore = connection_after_restore  # v6.68
     main_page.op_undo_redo = op_undo_redo  # v6.68
     main_page.run_command = run_command  # v6.68
     main_page.sync_all_sheets = sync_all_sheets  # v6.68
     main_page.tabs = tabs  # v6.68
-    main_page.transfer_setup = transfer_setup  # v6.68
     main_page.zugziel_state = zugziel_state  # v6.68
+    main_page.generator = page  # v6.70
     main_page.activate = activate  # v6.69
     main_page.enable_column = enable_column  # v6.69
     main_page.find_all = find_all  # v6.69
@@ -5987,9 +5245,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await asyncio.sleep(0.1)  # v5.23
 
         async def sp_detect():  # v5.23
-            own_port, other_port = _stored_ports()  # v5.23
+            own_port, other_port = main_page.connection._stored_ports()  # v5.23  # v6.70
             all_found = []  # v5.93
-            found = await run.io_bound(_search_lichtmaschine, own_port, other_port, "", all_found)  # v5.23  # v5.93: auch die Liste aller gefundenen Geraete
+            found = await run.io_bound(main_page.connection._search_lichtmaschine, own_port, other_port, "", all_found)  # v5.23  # v5.93: auch die Liste aller gefundenen Geraete  # v6.70
             if not found:  # v5.23
                 return None, "", ["%s (%s)" % (dev, typ) for dev, typ in all_found]  # v5.93: bei mehreren Geraeten nennt die Startseite sie
             return SP.machine_for_port_type(found[1]), found[0]  # v5.23
@@ -6019,7 +5277,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             await start_with_choice(res["central"], res["machine"])  # v5.23
     if not _AUTOCONNECT["done"]:  # v4.14: einmal je Programmlauf, parallel zum Laden der Tabellen
         _AUTOCONNECT["done"] = True  # v4.14
-        ui.timer(2.0, startup_autoconnect, once=True)  # v4.14
+        ui.timer(2.0, main_page.connection.startup_autoconnect, once=True)  # v4.14  # v6.70
     ui.timer(3.0, startup_extensions, once=True)  # v3.98: die geöffnete Datei benutzt eine ausgeschaltete Erweiterung?
     if not _STARTPAGE["done"]:  # v5.23: Startseite fuer Einsteiger, einmal je Programmlauf
         _STARTPAGE["done"] = True  # v5.23

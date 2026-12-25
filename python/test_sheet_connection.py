@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-21) - test_sheet_connection.py
+# Datei-Version: 1.04 (2026-12-25) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.03
-# Last Update:    2026-12-21
+# Version:        1.04
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-25  Version 6.70 (Issue 234): laedt die Klasse Connection aus _web/main/ statt den Quelltext von webmobaledlib.py; dazu Kopfzeile, Hochladen und Start. Zeilen mit '# v1.04'
 #   1.03  2026-12-21  Verbinden nach dem Hochladen (connect_after_upload, webmobaledlib 6.53): wechselt das Blatt, bevor die Verbindung steht, gehoert sie zum neuen Blatt. Zeilen mit '# v1.03'. Die Anpassung nach dem Blattwechsel laeuft im Kontext des Clients (_start_sheet_conn), ui.notify scheiterte in der blossen Aufgabe.
 #   1.02  2026-12-15  _startmessage_type mit auslesen: _connected_type_ok nutzt sie seit webmobaledlib 6.32 (Pull Request 182). Zeilen mit '# v1.02'
 #   1.01  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -15,30 +16,28 @@
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_sheet_connection.py
 
-Holt die verschachtelten Funktionen (sync_connection_to_sheet, _stored_ports, _connected_type ...) mit ast aus webmobaledlib.py und fuehrt sie mit Ersatzobjekten aus:
+Laedt die Klasse Connection aus _web/main/connection.py (sync_connection_to_sheet, _stored_ports, _connected_type ...) und fuehrt sie mit einer nachgebildeten Hauptseite aus
+(nur _start_sheet_conn steht noch in webmobaledlib.py und wird mit ast geholt):
 ein Ersatz-Controller (offen/zu, Geraete mit Startmeldung je Anschluss oder WLAN-Adresse, connect_silent wie in _web/web_serial.py mit verify), ein Ersatz-Blatt (Zellen),
 eine Ersatz-Oberflaeche (Meldungen). Die Texte der Meldungen werden mit dem echten Uebersetzer in allen Sprachen geprueft.
 Nicht geprueft: echte Hardware, Browser, der Ablauf in NiceGUI (activate -> Hook), die Anschlussliste des Rechners (_port_present wird ersetzt)."""
 import ast
 import asyncio
-import logging
 import os
-import re
 import sys
 import textwrap
 import threading
 import types
 import unittest
+from unittest import mock  # v1.04
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
+from _web.main import connection as CON  # noqa: E402  # v1.04
+from _web.main import upload as UP  # noqa: E402  # v1.04
+import proggen.M07_COM_Port as M07  # noqa: E402  # v1.04
 
-# NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02 (entfallen)
-#          "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet")  # v1.02 (entfallen)
-NAMES = ("_silent_connect", "_sheet_board_type", "_stored_ports", "_port_hint_flag", "_store_hint_port", "_connected_type", "_connected_type_ok",  # v1.02
-         "_connected_type_known", "_disconnect_locked", "_switch_connection", "_switch_wifi", "sync_connection_to_sheet", "_startmessage_type",  # v1.02: _connected_type_ok braucht _startmessage_type
-         "connect_after_upload", "_connect_for_sheet", "_open_portname")  # v1.03: Verbinden nach dem Hochladen
+SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
 
 T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have})."  # v5.74
 T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken."  # v5.74
@@ -141,33 +140,38 @@ class NoWait:
 
 
 class SheetConnectionTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.sources = extract(NAMES)
-
-    def build(self, ws, devices, present=(), wifi=None, busy=False):
+    def build(self, ws, devices, present=(), wifi=None, busy=False):  # v1.04
+        """(Controller, Oberflaeche, Aufrufe von after_connect, Connection) mit einer nachgebildeten Hauptseite"""
         ctrl = FakeCtrl(devices)
         ui = Ui()
         calls = []
-        state = {"ws": ws, "busy": busy}
-        ns = {"os": os, "re": re, "asyncio": NoWait, "logger": logging.getLogger("test_sheet_connection"), "ctrl": ctrl, "ui": ui, "run": Run(), "state": state,
-              "M02": types.SimpleNamespace(SH_VARS_ROW=Sheet.ROW), "M25": types.SimpleNamespace(BUILDOP_COL=Sheet.COL_OPTS, COMPort_COL=Sheet.COL_PORT, COMPrtR_COL=Sheet.COL_PORTR),
-              "tr": lambda text, **values: text.format(**values), "wifi_target": lambda: wifi, "after_connect": lambda: calls.append("after_connect")}
-        for name in NAMES:
-            exec(compile(self.sources[name], name, "exec"), ns)
+        modules = {"M02_Public": types.SimpleNamespace(SH_VARS_ROW=Sheet.ROW), "M07_COM_Port": M07,
+                   "M25_Columns": types.SimpleNamespace(BUILDOP_COL=Sheet.COL_OPTS, COMPort_COL=Sheet.COL_PORT, COMPrtR_COL=Sheet.COL_PORTR),
+                   "M08_ARDUINO": types.SimpleNamespace(Last_Upload={"ok": True, "host": "mobaledlib.local"})}
+        package = types.ModuleType("proggen")
+        vars(package).update(modules)
+        self.patch(mock.patch.dict(sys.modules, {"proggen": package, **{"proggen." + name: module for name, module in modules.items()}}))
+        self.patch(mock.patch.multiple(CON, asyncio=NoWait, ui=ui, run=Run(), tr=lambda text, **values: text.format(**values)))
+        con = CON.Connection(types.SimpleNamespace(ctrl=ctrl, state={"ws": ws, "busy": busy}))
         upper = {str(p).upper() for p in present}
-        ns["_port_present"] = lambda port: str(port).upper() in upper
-        return ctrl, ui, calls, ns
+        con._port_present = lambda port: str(port).upper() in upper
+        con.wifi_target = lambda: wifi
+        con.after_connect = lambda: calls.append("after_connect")
+        return ctrl, ui, calls, con
 
-    def sync(self, ns, ws, **kw):
-        asyncio.run(ns["sync_connection_to_sheet"](ws, **kw))
+    def patch(self, patcher):  # v1.04
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def sync(self, con, ws, **kw):
+        asyncio.run(con.sync_connection_to_sheet(ws, **kw))
 
     # ------------------------------------------------------------------ Anschluss
     def test_other_port_is_connected(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ctrl.log, ["disconnect", "connect COM7"])
@@ -177,30 +181,30 @@ class SheetConnectionTests(unittest.TestCase):
 
     def test_same_port_stays(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM7": MSG["ESP32"]}, present=["COM7"])
+        ctrl, ui, calls, con = self.build(ws, {"COM7": MSG["ESP32"]}, present=["COM7"])
         ctrl.attach("COM7")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertEqual(ctrl.log, [])
         self.assertEqual(ui.messages, [])
 
     def test_port_missing_leaves_no_old_connection(self):
         ws = Sheet("ESP", port="COM9", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertFalse(ctrl.open, "die Verbindung zum Pico darf nicht stehen bleiben")
         self.assertEqual(ui.messages, [("warning", T_UNREACHABLE.format(port="COM9"))])
         self.assertEqual(calls, [])
 
     def test_other_type_at_explicit_port_warns(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM7": MSG["Pico"]}, present=["COM7"])
-        self.sync(ns, ws)  # ohne offene Verbindung geschieht nichts
+        ctrl, ui, calls, con = self.build(ws, {"COM7": MSG["Pico"]}, present=["COM7"])
+        self.sync(con, ws)  # ohne offene Verbindung geschieht nichts
         self.assertEqual((ctrl.log, ui.messages), ([], []))
         ctrl.attach("COM5")
         ctrl.devices["COM5"] = MSG["ESP32"]
         ctrl.ARDUINO_startmessage = MSG["ESP32"]
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertIn(("warning", T_WARN_TYPE.format(port="COM7", have="Pico", want="ESP32")), ui.messages)
@@ -208,42 +212,42 @@ class SheetConnectionTests(unittest.TestCase):
     # ------------------------------------------------------------------ Blatt ohne eigene Verbindung
     def test_sheet_without_connection_other_type_is_disconnected(self):
         ws = Sheet("ESP", port="COM?", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertFalse(ctrl.open)
         self.assertEqual(ui.messages, [("warning", T_OTHER_TYPE.format(want="ESP32", have="Pico"))])
 
     def test_sheet_without_connection_same_type_stays(self):
         ws = Sheet("Pico", port="", opts="rp2040")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual((ctrl.log, ui.messages), ([], []))
 
     def test_unknown_type_is_never_disconnected(self):
         ws = Sheet("ESP", port="", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": ""}, present=["COM5"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": ""}, present=["COM5"])
         ctrl.attach("COM5")                                    # keine Startmeldung: Typ unbekannt
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual(ui.messages, [])
 
     def test_sheet_without_connection_and_type_stays(self):
         ws = Sheet("Neu", port="", opts="")                    # Typ nicht eingetragen
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
 
     # ------------------------------------------------------------------ Hinweis-Anschluss (negative Zahl)
     @unittest.skipUnless(os.name == "nt", "Hinweis COM<n> gilt nur unter Windows")
     def test_hint_with_other_device_is_disconnected_and_not_stored(self):
         ws = Sheet("ESP", port="-7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["Pico"]}, present=["COM5", "COM7"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["Pico"]}, present=["COM5", "COM7"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertFalse(ctrl.open, "am Hinweis-Anschluss meldet sich ein Pico: nicht verbunden lassen")
         self.assertEqual(ws.Cells(Sheet.ROW, Sheet.COL_PORT), "-7", "der Anschluss darf nicht ins Blatt eingetragen werden")
         self.assertEqual(ui.messages, [("warning", T_UNREACHABLE.format(port="COM7"))])
@@ -251,9 +255,9 @@ class SheetConnectionTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Hinweis COM<n> gilt nur unter Windows")
     def test_hint_with_matching_device_is_stored(self):
         ws = Sheet("ESP", port="-7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"])
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"])
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ws.Cells(Sheet.ROW, Sheet.COL_PORT), "COM7")
@@ -263,19 +267,17 @@ class SheetConnectionTests(unittest.TestCase):
         """Ablauf: Hochladen vom WLAN-Blatt 'ESP' (WLAN-Ziel), danach Verbinden; switch_at: 'sleep' = der Anwender wechselt waehrend des Wartens zum Blatt 'Pico' (USB COM7), 'connect' = waehrend des Verbindens, None = nie"""
         old = Sheet("ESP", port="COM3", opts="esp32")
         new = Sheet("Pico", port="COM7", opts="rp2040")
-        ctrl, ui, calls, ns = self.build(old, {("IP", "mobaledlib.local"): MSG["ESP32"], "COM7": MSG["Pico"]}, present=["COM7"])
-        state = ns["state"]
-        ns["wifi_target"] = lambda: wifi_for_old if state["ws"] is old else None
-        ns["ota_arduino"] = types.SimpleNamespace(Last_Upload={"ok": True, "host": "mobaledlib.local"})
-        ns["_web_tabs"] = types.SimpleNamespace(is_auto_connect=lambda c: True)
-        ns["headless_esp32_ota"] = types.SimpleNamespace(load_settings=lambda: {"password": "pw"})
+        ctrl, ui, calls, con = self.build(old, {("IP", "mobaledlib.local"): MSG["ESP32"], "COM7": MSG["Pico"]}, present=["COM7"])
+        state = con.page.state
+        con.wifi_target = lambda: wifi_for_old if state["ws"] is old else None
+        self.patch(mock.patch.multiple(CON, _web_tabs=types.SimpleNamespace(is_auto_connect=lambda c: True), headless_esp32_ota=types.SimpleNamespace(load_settings=lambda: {"password": "pw"})))
 
         class Sleeper:
             @staticmethod
             async def sleep(_seconds):
                 if switch_at == "sleep":
                     state["ws"] = new
-        ns["asyncio"] = Sleeper
+        self.patch(mock.patch.object(CON, "asyncio", Sleeper))
         real = ctrl.connect_silent
 
         def connect_silent(*a, **k):
@@ -284,7 +286,7 @@ class SheetConnectionTests(unittest.TestCase):
                 state["ws"] = new                              # der Anwender wechselt, waehrend die Verbindung entsteht
             return result
         ctrl.connect_silent = connect_silent
-        asyncio.run(ns["connect_after_upload"]())
+        asyncio.run(con.connect_after_upload())
         return ctrl, ui, calls
 
     def test_after_upload_without_sheet_change_connects_to_the_uploaded_device(self):  # v1.03
@@ -355,44 +357,109 @@ class SheetConnectionTests(unittest.TestCase):
     # ------------------------------------------------------------------ beschaeftigt, WLAN
     def test_busy_keeps_connection_without_messages(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"], busy=True)
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"], busy=True)
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM5")
         self.assertEqual((ctrl.log, ui.messages), ([], []))
 
     def test_wlan_target_is_preferred(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], ("IP", "10.0.0.5"): MSG["ESP32"]}, present=["COM5"], wifi=("10.0.0.5", "pw"))
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], ("IP", "10.0.0.5"): MSG["ESP32"]}, present=["COM5"], wifi=("10.0.0.5", "pw"))
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertTrue(ctrl.open and ctrl.ARDUINO_IP)
         self.assertEqual(ctrl.ARDUINO_current_portname, "10.0.0.5")
         self.assertEqual(ctrl.log, ["disconnect", "connect 10.0.0.5"])
 
     def test_wlan_unreachable_falls_back_to_usb(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"], wifi=("10.0.0.5", "pw"))
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"], "COM7": MSG["ESP32"]}, present=["COM5", "COM7"], wifi=("10.0.0.5", "pw"))
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertFalse(ctrl.ARDUINO_IP)
 
     def test_wlan_and_usb_unreachable_leave_no_connection(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"], wifi=("10.0.0.5", "pw"))
+        ctrl, ui, calls, con = self.build(ws, {"COM5": MSG["Pico"]}, present=["COM5"], wifi=("10.0.0.5", "pw"))
         ctrl.attach("COM5")
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertFalse(ctrl.open)
         self.assertEqual(ui.messages, [("warning", T_UNREACHABLE.format(port="10.0.0.5"))])
 
     def test_wlan_connection_stays_for_the_same_target(self):
         ws = Sheet("ESP", port="COM7", opts="esp32")
-        ctrl, ui, calls, ns = self.build(ws, {("IP", "10.0.0.5"): MSG["ESP32"]}, present=[], wifi=("10.0.0.5", "pw"))
+        ctrl, ui, calls, con = self.build(ws, {("IP", "10.0.0.5"): MSG["ESP32"]}, present=[], wifi=("10.0.0.5", "pw"))
         ctrl.attach("10.0.0.5", ip=True)
-        self.sync(ns, ws)
+        self.sync(con, ws)
         self.assertEqual((ctrl.log, ui.messages), ([], []))
+
+
+class HeaderAndUploadTests(unittest.TestCase):  # v1.04
+    """Knopf in der Kopfzeile, Verbinden, Setup uebertragen"""
+
+    def setUp(self):
+        self.page = mock.MagicMock()
+        self.page.state = {"ws": Sheet("ESP", port="COM7", opts="esp32"), "busy": False}
+        self.page.ctrl.connecting = False
+        self.page.ctrl.statusmessage_time = 0.0
+        self.page.upload = UP.Upload(self.page)
+        self.con = self.page.connection = CON.Connection(self.page)
+        self.con._stored_ports = lambda: ("COM7", "")
+
+    def test_button_follows_the_connection(self):
+        with mock.patch.object(CON, "ui"), mock.patch.object(CON, "connect_device_label", return_value=""), mock.patch.object(CON, "translate_connect_status", return_value=""):
+            for connected, text in ((False, "Mit LichtMaschine verbinden"), (True, "Trennen")):
+                self.page.ctrl.is_connection_open.return_value = connected
+                self.con.refresh_status()
+                self.page.connect_btn.set_text.assert_called_with(CON.tr(text))
+            self.page.ctrl.connecting = True
+            self.con.refresh_status()
+            self.page.connect_btn.disable.assert_called_once()
+
+    def test_log_window_knows_the_minimal_firmware(self):
+        log = self.page.ctrl.weblog
+        with mock.patch.object(CON, "ui"), mock.patch.object(CON, "connect_device_label", return_value=""), mock.patch.object(CON, "translate_connect_status", return_value=""):
+            self.con.refresh_status()
+            log.set_running.assert_called_with(False)
+            self.page.upload.minimal_state["running"] = True
+            self.con.refresh_status()
+            log.set_running.assert_called_with(True)
+            self.page.upload.minimal_state["done_id"] = log.run_id
+            self.con.refresh_status()
+            log.set_running.assert_called_with(False)
+
+    def test_connect_commands(self):
+        started = []
+
+        def run_command(func, label):
+            async def handler():
+                started.append(label)
+                func()
+            return handler
+        self.page.run_command = run_command
+        asyncio.run(self.con._connect_command())
+        self.page.ctrl.connect.assert_called_with()
+        asyncio.run(self.con._connect_usb_command())
+        self.page.ctrl.connect.assert_called_with(wlan=False)
+        self.assertEqual(started, ["Verbinden", "Verbinden"])
+
+    def test_failed_transfer_restores_the_connection(self):
+        import proggen.M08_ARDUINO as M08
+        for ok, opened, wanted in ((False, {"target": "COM7"}, True), (True, {"target": "COM7"}, False), (False, None, False)):
+            con = self.page.connection = mock.Mock(connect_after_upload=mock.AsyncMock(), restore_connection=mock.AsyncMock())
+            con._open_connection.return_value = opened
+            last = {}
+
+            async def transfer(value=ok):
+                last["ok"] = value
+            self.page.upload._transfer_setup = transfer
+            with mock.patch.object(M08, "Last_Upload", last):
+                asyncio.run(self.page.upload.transfer_setup())
+            con.connect_after_upload.assert_awaited_once()
+            self.assertEqual(con.restore_connection.await_count, int(wanted), (ok, opened))
 
 
 class CatalogTests(unittest.TestCase):
@@ -401,9 +468,11 @@ class CatalogTests(unittest.TestCase):
     def test_texts_in_source_and_all_languages(self):
         from _web import web_i18n
         web_i18n.load_catalog(force=True)
+        with open(CON.__file__, encoding="utf-8") as fh:  # v1.04
+            source = fh.read()
         values = {"want": "ESP32", "have": "Pico", "port": "COM7"}
         for text in (T_OTHER_TYPE, T_UNREACHABLE, T_WARN_TYPE):
-            self.assertIn(text, SRC, "Text fehlt in webmobaledlib.py: %s" % text[:40])
+            self.assertIn(text, source, "Text fehlt in connection.py: %s" % text[:40])
             german = text.format(**{k: v for k, v in values.items() if "{" + k + "}" in text})
             seen = set()
             for language in range(0, 7):
