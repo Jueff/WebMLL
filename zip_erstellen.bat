@@ -1,5 +1,5 @@
 @echo off
-REM Datei-Version: 1.12 (2026-12-14) - zip_erstellen.bat
+REM Datei-Version: 1.13 (2026-12-26) - zip_erstellen.bat
 REM Erstellt webmobaledlib.zip aus dem Ordner python. Dieses Skript liegt im Ordner NEBEN dem Ordner python
 REM (also im Ordner, der python enthaelt) und wird dort gestartet (Doppelklick). Vorher werden alle
 REM __pycache__-Ordner im Ordner python geloescht. Die ZIP-Datei bekommt denselben Platz wie das Skript;
@@ -20,6 +20,7 @@ REM (Configuration.cpp.d/.o/.elf, LEDConfig.bin, L2VConfig.bin, AddressConfig.bi
 REM Das Programm erzeugt sie bei Bedarf neu (fehlende Dateien fuehren seit M39_Simulator 1.04 nicht zum Absturz). Siehe SKIP_GEN.
 REM Seit 1.07 baut Python das ZIP (release_tools.py zip), nicht mehr tar oder PowerShell: Dateinamen mit Umlauten (zum Beispiel vorsignal_grün.png) bekommen dabei das
 REM UTF-8-Kennzeichen. Ohne es entpackte der Raspberry Pi diese Dateien mit falschem Namen, und das Programm meldete beim Start fehlende Dateien.
+REM Seit 1.13: install\windows_setup\output (Setup-EXE aus dem Installer-Bau) kommt nicht ins ZIP (nach dem Kopieren entfernt; release_tools.py SKIP_PATHS).
 REM Seit 1.06 nicht im ZIP: der Ordner .pio (PlatformIO legt ihn im Ordner python an, mehrere hundert MB).
 REM
 REM Seit 1.03: Vor dem Packen wird die Pruefliste release_manifest.json (Version, Art "full", SHA-256 jeder Datei) in die Dateien fuer das ZIP geschrieben, nach dem
@@ -64,6 +65,8 @@ echo       Nicht im ZIP: %SKIP_DIRS% %SKIP_FILES% %SKIP_GEN%
 if exist "%STAGE%" rd /s /q "%STAGE%"
 robocopy "%SRC%" "%STAGE%\%SRC%" /E /XD %SKIP_DIRS% /XF %SKIP_FILES% %SKIP_GEN% /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto :fehler
+REM 1.13: die Setup-EXE aus dem Installer-Bau gehoert nicht ins ZIP
+if exist "%STAGE%\%SRC%\install\windows_setup\output" rd /s /q "%STAGE%\%SRC%\install\windows_setup\output"
 
 echo [2b/3] Pruefliste release_manifest.json erstellen ...
 where py >nul 2>&1 && set "PY=py -3"

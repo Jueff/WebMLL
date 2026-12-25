@@ -205,3 +205,6 @@ python/Configuration/dyn/*.o
 
 # Pruefliste des Releases: schreibt zip_erstellen.bat beim Bauen ins ZIP (Issue 241)
 python/release_manifest.json
+
+# Installer-Ausgabe (Setup-EXE, wird im Release-Workflow gebaut)
+python/install/windows_setup/output/

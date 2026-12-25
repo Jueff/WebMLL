@@ -1,9 +1,9 @@
-# Datei-Version: 1.10 (2026-12-24) - release_tools.py
+# Datei-Version: 1.11 (2026-12-26) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
-# Version:        1.10
-# Last Update:    2026-12-24
+# Version:        1.11
+# Last Update:    2026-12-26
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -18,6 +18,7 @@
 #   1.08  2026-11-08  Alte Schreibweisen von Dateinamen (install/legacy_names.txt, Zeilen 'alter Name = neuer Name'): Pruefliste und ZIP enthalten sie als zusaetzliche Eintraege mit dem Inhalt der neuen Datei. Das Update einer aelteren Version (deren Update-Code Dateien in anderer Schreibweise loescht) loescht unter Windows und macOS sonst die neu geschriebenen Symbole und bricht mit 'nach dem Schreiben nicht lesbar' ab
 #   1.09  2026-11-18  START_HIER.txt liegt im ZIP neben dem Ordner python (zip: weitere Dateien als 3. Argument ab, check: ROOT_FILES sind ausserhalb von python erlaubt)
 #   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.11  2026-12-26  Setup-EXE (install/windows_setup/output) kommt nicht ins Release (SKIP_PATHS, is_skipped)  # v1.11
 # ----------------------------------------------------------------------------------------------
 """Pruefliste (Manifest) und Pruefungen fuer das Release von webMobaLedLib. Nur Standardbibliothek: laeuft auch, wenn das Programm selbst nicht mehr startet.
 
@@ -53,6 +54,8 @@ PROGRAM = "webMobaLedLib"
 SKIP_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode", ".pio"}                 # .pio: PlatformIO legt es im Ordner python an (mehrere hundert MB)  # v1.06
 BIG_UNPACKED_MB = 100                                                                           # ein Release ist entpackt rund 32 MB gross: viel mehr ist ein Hinweis auf Ueberfluessiges im ZIP  # v1.06
 SKIP_FILES = ("MobaLedTest_param.json", "MobaLedTest_config.json", "web_password.json", "*.log", "*.log.*", "*.autosave.json", "*.tmp", "*.update.tmp", "temp_workbook*", ".update_*")
+# Erzeugte Dateien aus dem Installer-Bau (Setup-EXE, Pfad ab dem Ordner python): nie im Release  # v1.11
+SKIP_PATHS = ("install/windows_setup/output",)  # v1.11
 # Dateien im Ordner LEDs_AutoProg, die das Programm spaeter selbst aendert (erzeugt: LEDs_AutoProg.h und die .cmd-Dateien). Sie GEHOEREN ins Release und in die Pruefliste,
 # aber eine Abweichung ist kein Fehler: Sie werden beim Pruefen der Installation, im Update (nicht ersetzt, nicht geloescht) und in der Reparatur nicht verglichen.
 # Nur diese Pfade; andere .cmd-Dateien wie Restart_ProgGen.cmd, hex-files/*.cmd oder Configuration/build.cmd werden wie alle Dateien behandelt.
@@ -78,6 +81,8 @@ def is_skipped(rel: str) -> bool:
     parts = rel.split("/")
     if any(p in SKIP_DIRS for p in parts):
         return True
+    if any(rel == p or rel.startswith(p + "/") for p in SKIP_PATHS):  # v1.11
+        return True  # v1.11
     return any(fnmatch.fnmatch(parts[-1], pattern) for pattern in SKIP_FILES)
 
 
