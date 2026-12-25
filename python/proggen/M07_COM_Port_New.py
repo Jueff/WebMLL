@@ -1,12 +1,13 @@
-# Datei-Version: 1.39 (2026-12-24) - M07_COM_Port_New.py
+# Datei-Version: 1.41 (2026-12-25) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.39
-# Last Update:    2026-12-24
+# Version:        1.41
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.41  2026-12-25  Blinken der Geräteauswahl: ist der Dialog während eines Takts geschlossen worden (Update_SpinButton setzt den Anschluss auf ' '), endet der Takt; bisher wurde ' ' als Anschluss geöffnet. Zeilen mit '# v1.41'
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
@@ -821,6 +822,8 @@ def __Blink_Arduino_LED():
     if F00.port_is_available(M07.CheckCOMPort):    
         Debug.Print("Blink_LED start")
         F00.Select_COM_Port_UserForm.Update_SpinButton(0)
+        if not F00.port_is_available(M07.CheckCOMPort):  # v1.41: Dialog inzwischen zu (CheckCOMPort = ' '): nichts öffnen, Zeitgeber endet
+            return  # v1.41
         # Rescan COM Ports
         if not M07.CheckCOMPort.startswith("IP:"):
             if M07.CheckCOMPort != "999":
