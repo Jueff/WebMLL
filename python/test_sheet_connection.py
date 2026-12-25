@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-25) - test_sheet_connection.py
+# Datei-Version: 1.06 (2026-12-25) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-25  Doppelter Aufruf von Setup übertragen und Verbinden bei laufendem Vorgang (upload.py 1.02, connection.py 1.02). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): _start_sheet_conn kommt aus _web/main/table.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.70 (Issue 234): laedt die Klasse Connection aus _web/main/ statt den Quelltext von webmobaledlib.py; dazu Kopfzeile, Hochladen und Start. Zeilen mit '# v1.04'
 #   1.03  2026-12-21  Verbinden nach dem Hochladen (connect_after_upload, webmobaledlib 6.53): wechselt das Blatt, bevor die Verbindung steht, gehoert sie zum neuen Blatt. Zeilen mit '# v1.03'. Die Anpassung nach dem Blattwechsel laeuft im Kontext des Clients (_start_sheet_conn), ui.notify scheiterte in der blossen Aufgabe.
@@ -437,6 +438,42 @@ class HeaderAndUploadTests(unittest.TestCase):  # v1.04
         asyncio.run(self.con._connect_usb_command())
         self.page.ctrl.connect.assert_called_with(wlan=False)
         self.assertEqual(started, ["Verbinden", "Verbinden"])
+
+    def test_second_transfer_is_rejected_completely(self):  # v1.06
+        import proggen.M08_ARDUINO as M08
+        con = self.page.connection = mock.Mock(connect_after_upload=mock.AsyncMock(), restore_connection=mock.AsyncMock())  # v1.06
+        con._open_connection.return_value = {"target": "COM7"}  # v1.06
+        calls = []  # v1.06
+        last = {"ok": True}  # v1.06
+
+        async def transfer():  # v1.06
+            calls.append(1)  # v1.06
+            await asyncio.sleep(0.05)  # v1.06
+            last["ok"] = True  # v1.06
+        self.page.upload._transfer_setup = transfer  # v1.06
+
+        async def double_click():  # v1.06
+            await asyncio.gather(self.page.upload.transfer_setup(), self.page.upload.transfer_setup())  # v1.06
+        with mock.patch.object(M08, "Last_Upload", last), mock.patch.object(UP, "ui") as ui:  # v1.06
+            asyncio.run(double_click())  # v1.06
+            self.assertEqual(len(calls), 1)  # v1.06
+            con.restore_connection.assert_not_awaited()  # v1.06
+            con.connect_after_upload.assert_awaited_once()  # v1.06
+            self.page.state["busy"] = True  # v1.06: ein anderer Befehl läuft
+            asyncio.run(self.page.upload.transfer_setup())  # v1.06
+            self.assertEqual(len(calls), 1)  # v1.06
+            self.assertEqual(ui.notify.call_count, 2)  # v1.06
+        self.assertFalse(self.page.upload.transferring)  # v1.06
+
+    def test_no_connect_while_a_command_is_still_running(self):  # v1.06
+        import proggen.M08_ARDUINO as M08
+        self.page.state["busy"] = True  # v1.06
+        self.con._silent_connect = mock.Mock()  # v1.06
+        with mock.patch.object(CON.asyncio, "sleep", mock.AsyncMock()), mock.patch.object(M08, "Last_Upload", {"ok": True, "host": ""}), \
+                mock.patch.object(CON._web_tabs, "is_auto_connect", return_value=True):  # v1.06
+            asyncio.run(self.con.restore_connection({"target": "COM7"}))  # v1.06
+            asyncio.run(self.con.connect_after_upload())  # v1.06
+        self.con._silent_connect.assert_not_called()  # v1.06
 
     def test_failed_transfer_restores_the_connection(self):
         import proggen.M08_ARDUINO as M08

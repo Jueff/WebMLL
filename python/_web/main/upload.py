@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - upload.py
+# Datei-Version: 1.02 (2026-12-25) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Setup übertragen: ein zweiter Aufruf während eines laufenden Vorgangs (Doppelklick, F5) wird ganz abgewiesen; bisher verband er mitten im Hochladen wieder mit der LichtMaschine. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -38,6 +39,7 @@ class Upload:
     def __init__(self, page):
         self.page = page
         self.minimal_state = {"running": False}  # v3.40a
+        self.transferring = False  # v1.02
 
     def minimal_done(self):  # v4.27
         """True, wenn der letzte Lauf im Log-Fenster der Upload der Minimalen Firmware war und der beendet ist (das Formular OTA haelt busy weiter)."""
@@ -51,13 +53,20 @@ class Upload:
     async def transfer_setup(self):  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
         import proggen.M08_ARDUINO as ota_arduino
-        ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
-        was_open = self.page.connection._open_connection()  # v6.30: Verbindung vor dem Vorgang merken
-        await self._transfer_setup()  # v4.14
-        upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30
-        await self.page.connection.connect_after_upload()  # v4.14
-        if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine laeuft mit der alten Firmware weiter, die Verbindung wieder aufbauen
-            await self.page.connection.restore_connection(was_open)  # v6.30
+        if self.transferring or self.page.state.get("busy"):  # v1.02: nichts anfassen, sonst wird weiter unten während des laufenden Vorgangs verbunden
+            ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v1.02
+            return  # v1.02
+        self.transferring = True  # v1.02: auch während der Dialoge und des Verbindens danach
+        try:  # v1.02
+            ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14  # v1.02
+            was_open = self.page.connection._open_connection()  # v6.30: Verbindung vor dem Vorgang merken  # v1.02
+            await self._transfer_setup()  # v4.14  # v1.02
+            upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30  # v1.02
+            await self.page.connection.connect_after_upload()  # v4.14  # v1.02
+            if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine läuft mit der alten Firmware weiter, die Verbindung wieder aufbauen  # v1.02
+                await self.page.connection.restore_connection(was_open)  # v6.30  # v1.02
+        finally:  # v1.02
+            self.transferring = False  # v1.02
 
     async def _transfer_setup(self):  # v4.14 (vorher transfer_setup)
         import proggen.M02_Public as M02
