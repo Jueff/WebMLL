@@ -1,14 +1,12 @@
-# Datei-Version: 6.71 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.72 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.71
+# Version:        6.72
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.42  2026-12-17  Multiplexer-Editor im Timeline Editor (Pull Request 216 von moosbewohner): Rueckkehr zum Programmgenerator (mux_to_generator) und
-#                     statische Symbole /mux-icons. VERSION und REQUIRED_FILES. Zeilen mit '# v6.42'
 #   6.43  2026-12-18  ESP32-Kompilierung (Tester-Log 6.42): minimale ESP32-Firmware baut wieder (MllReplyLine fehlte ohne MLL_IDENTIFY: MLLAdminCommunication.h 1.03,
 #                     ESP32WifiUsb.h 1.02, ESP32DeviceConnection.h 1.02); Typwechsel in der Geraeteauswahl beim Hochladen erzeugt die Kopfdatei fuer den neuen Typ neu
 #                     (M08_ARDUINO 1.54, vorher Pico-Pins im ESP32-Build: 'Invalid pin specified'); Hinweis bei beschaedigtem ESP32-Paket von PlatformIO
@@ -70,6 +68,7 @@
 #   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
 #   6.70  2026-12-25  Version 6.70 (Issue 234, Paket 3): Bereiche Verbindung und Hochladen aus build_page() in _web/main/ (connection.py, upload.py). Zeilen mit '# v6.70'
 #   6.71  2026-12-25  Version 6.71 (Issue 234, Paket 4): Bereiche Blattreiter und Grafik aus build_page() in _web/main/ (sheet_tabs.py, graphics.py). Zeilen mit '# v6.71'
+#   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -433,6 +432,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/main/printing.py": "1.00", "_web/main/search.py": "1.00", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
     "_web/main/connection.py": "1.00", "_web/main/upload.py": "1.00",  # v6.70 (Issue 234)
     "_web/main/sheet_tabs.py": "1.00", "_web/main/graphics.py": "1.00",  # v6.71 (Issue 234)
+    "_web/web_sheet_tabs.py": "1.09",  # v6.72
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -982,7 +982,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.71 (2026-12-25)"  # v6.71
+VERSION = "6.72 (2026-12-25)"  # v6.72
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
