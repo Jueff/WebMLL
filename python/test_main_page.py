@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.03 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Version 6.71: Bereiche Blattreiter und Grafik, dazu ihre Funktionen vor dem ersten Gebrauch. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70: Bereiche Verbindung und Hochladen, Knopf und Statuszeile vor dem ersten refresh_status. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69: jeder Bereich wird geprueft, Tabelle fuer die Suche schon beim Aufbau, Suche und Druckseite. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): MainPage und die Bereiche der Hauptseite (_web/main/)
@@ -17,10 +18,11 @@ Prueft die aus build_page() herausgeloesten Bereiche der Hauptseite:
   * jedes self.page.<Name> in _web/main/ gibt es in MainPage, jedes self.page.<Bereich>.<Funktion> in der Klasse des Bereichs
   * kein Bereich braucht webmobaledlib.py
   * die Tabelle ist eingetragen, bevor build_page() das erste Blatt zeigt (sonst fehlen die Markierungen der Suche)
-  * Suche und Druckseite mit nachgebildeter Hauptseite
+  * Suche, Druckseite, Blattreiter und Grafik mit nachgebildeter Hauptseite
   * das Programm (eigener Prozess, ohne LichtMaschine) wird zweimal geoeffnet: jedes Browserfenster bekommt eigene Objekte, alle Elemente und Funktionen sind eingetragen
 Nicht geprueft: Bedienung im Browser."""
 import ast
+import asyncio  # v1.03
 import json
 import os
 import socket
@@ -36,9 +38,9 @@ from unittest import mock  # v1.01
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
-AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload")  # v1.01: Bereiche, je Datei in _web/main/ einer
+AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics")  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
-SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator")   # v1.01: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
+SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url")   # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
 
 
 def serve(port):
@@ -122,6 +124,14 @@ class SourceTests(unittest.TestCase):
         for name in ("conn_label", "status_label", "connect_btn", "connect_arrow"):
             self.assertLess(text.index("    main_page.%s = %s" % (name, name)), text.index("main_page.connection.refresh_status"), name)
 
+    def test_sheet_tabs_have_what_they_need_during_the_build(self):  # v1.03
+        """Die Blattreiter fuellen sich schon beim Aufbau; ab page_ready wechseln sie mit activate() das Blatt"""
+        with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
+            text = fh.read()
+        for early, late in (("main_page.load_sheet_dict = ", "main_page.sheet_tabs.build()"), ("main_page.activate = ", 'main_page.sheet_tabs.tabs_guard["page_ready"] = ')):
+            self.assertEqual(text.count(early), 1, early)
+            self.assertLess(text.index(early), text.index(late), early)
+
     def test_no_part_needs_the_main_file(self):
         for name, tree in self.trees.items():
             for node in ast.walk(tree):
@@ -164,6 +174,94 @@ class AreaTests(unittest.TestCase):  # v1.01
         self.assertIn("&lt;Typ&gt;", html)
         self.assertIn("a&amp;b", html)
         self.assertNotIn("zwei", html)
+
+
+class SheetTabsTests(unittest.TestCase):  # v1.03
+    """Blattreiter mit drei nachgebildeten Blaettern: DCC gehoert zum Programm, Anlage und Hafen sind Kopien"""
+    def setUp(self):
+        from _web.main import graphics, sheet_tabs
+        self.page = mock.MagicMock()
+        self.page.ctrl.getConfigData.return_value = "0"
+        self.sheets = {}
+        for name in ("DCC", "Anlage", "Hafen"):
+            sheet = mock.Mock(Visible=True, user_hidden=False, tab_color="")
+            sheet.Name = name
+            self.sheets[name] = sheet
+        self.page.wb.sheets = list(self.sheets.values())
+        self.page.wb.sheetdict = {"DCC": None}
+        self.page.state = {"ws": self.sheets["DCC"], "sheets": self.sheets}
+        self.page.graphics = graphics.Graphics(self.page)
+        self.area = sheet_tabs.SheetTabs(self.page)
+        self.area.tab_bar = mock.MagicMock()
+        for target, name in ((sheet_tabs, "ui"), (sheet_tabs.WT, "build_tab")):
+            patcher = mock.patch.object(target, name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.WT = sheet_tabs.WT
+
+    def test_hide_the_active_sheet(self):
+        self.area.tab_hide("DCC")
+        self.assertTrue(self.sheets["DCC"].user_hidden)
+        self.page.activate.assert_called_once_with(self.sheets["Anlage"])
+        self.assertEqual(self.area.hidden_sheet_names(), ["DCC"])
+        self.sheets["Hafen"].user_hidden = True
+        self.assertFalse(self.area.tab_can_hide("Anlage"))
+
+    def test_hidden_start_sheet_during_and_after_the_build(self):
+        self.sheets["DCC"].user_hidden = True
+        self.area.rebuild_sheet_tabs()
+        self.page.activate.assert_not_called()
+        self.assertIs(self.page.state["ws"], self.sheets["Anlage"])
+        self.assertEqual(self.area.tab_names, ["Anlage", "Hafen"])
+        self.page.state["ws"] = self.sheets["DCC"]
+        self.area.tabs_guard["page_ready"] = True
+        self.area.rebuild_sheet_tabs()
+        self.page.activate.assert_called_once_with(self.sheets["Anlage"])
+
+    def test_rename_takes_the_graphics_along(self):
+        self.page.graphics.graph_state.update(view={"Anlage": "Grafik"}, pos={"Anlage": {1: (2, 3)}})
+        with mock.patch.object(self.WT, "ask_name", mock.AsyncMock(return_value="Bahnhof")):
+            asyncio.run(self.area.tab_rename("DCC"))
+            self.sheets["DCC"].rename_sheet.assert_not_called()
+            asyncio.run(self.area.tab_rename("Anlage"))
+        self.sheets["Anlage"].rename_sheet.assert_called_once_with("Bahnhof")
+        self.assertEqual((self.page.graphics.graph_state["view"], self.page.graphics.graph_state["pos"]), ({"Bahnhof": "Grafik"}, {"Bahnhof": {1: (2, 3)}}))
+
+
+class GraphicsTests(unittest.TestCase):  # v1.03
+    def setUp(self):
+        from _web.main import graphics
+        self.page = mock.MagicMock()
+        self.sheet = mock.Mock(view_layout=None, view_layout_ver=0)
+        self.sheet.Name = "DCC"
+        self.page.state = {"ws": self.sheet, "busy": False}
+        self.area = graphics.Graphics(self.page)
+        self.area.graph_panel = mock.MagicMock()
+        import proggen.M28_Diverse as M28
+        for patcher in (mock.patch.object(graphics, "ui"), mock.patch.object(M28, "Is_Data_Sheet", return_value=True)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_view_shows_table_and_graphics(self):
+        self.area.refresh_graph = mock.Mock()
+        for view, table, graph in (("Tabelle", True, False), ("Grafik", False, True), ("Beides", True, True)):
+            self.area.set_view(view)
+            self.assertEqual(self.area.graph_view_for(self.sheet), view)
+            self.page.grid_wrap.set_visibility.assert_called_with(table)
+            self.area.graph_panel.set_visible.assert_called_with(graph, both=table and graph)
+            self.page.view_toggle.set_value.assert_called_with(view)
+        self.assertFalse(self.area.graph_state["guard"])
+
+    def test_undo_in_the_plant_view(self):
+        self.area.refresh_graph = mock.Mock()
+        self.area.graph_state["pos"] = {"DCC": {7: (10, 20)}}
+        self.area.lundo_push(self.sheet, "Verschieben")
+        self.area.graph_state["pos"]["DCC"][7] = (300, 400)
+        self.assertEqual(self.area.lundo_label(self.sheet), "Verschieben")
+        asyncio.run(self.area.layout_undo(self.sheet))
+        self.assertEqual(self.area.graph_state["pos"]["DCC"], {7: (10, 20)})
+        self.assertIsNone(self.area.lundo_label(self.sheet))
+        self.area.refresh_graph.assert_called_once_with(self.sheet, True)
 
 
 class TwoWindowsTest(unittest.TestCase):
