@@ -1,9 +1,17 @@
-Datei-Version: 1.275 (2026-12-25) - HOC_Anwender.md
-Stand: Version 6.75
+Datei-Version: 1.276 (2026-12-25) - HOC_Anwender.md
+Stand: Version 6.76
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.76 (2026-12-25): Farb Test schneller
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Mit verbundener LichtMaschine reagieren Farb Test, Servo Test und der Wechsel zwischen den Reitern wieder schnell.
 
 ## Version 6.75 (2026-12-25): Aufgeräumt, Teil 13
 

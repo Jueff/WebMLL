@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-15) - test_pinbereiche.py
+# Datei-Version: 1.01 (2026-12-25) - test_pinbereiche.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pinbereiche.py
 # Path:           test_pinbereiche.py
-# Version:        1.00
-# Last Update:    2026-12-15
+# Version:        1.01
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Fehlender Parameter: mit Silent nur einmal im Blatt suchen, ohne Silent kommt die Fehlermeldung (M30_Tools 1.05)
 #   1.00  2026-12-15  Neu: Pin-Bereiche x-y in den Pin-Listen (*_Pins) der Plattformparameter (M30_Tools 1.04)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_pinbereiche.py   (keine Hardware nötig)
@@ -84,6 +85,13 @@ class GetPlatformStringTests(unittest.TestCase):
             self.assertEqual(M30.Get_Platform_String("ESP32", "A_Pins").strip(), "1 2 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 21")
             self.assertEqual(M30.Get_Platform_String("PICO", "A_Pins"), " 26 27 ")
             self.assertEqual(M30.Get_Platform_String("AM328", "LedCount"), "1-3")
+            before = wb.Sheets.call_count
+            for _ in range(5):                                 # fehlt im Blatt: nur beim ersten Mal suchen (sonst bei jedem Senden, Farb Test langsam)
+                self.assertEqual(M30.Get_Platform_String("AM328", "TxRepeat", True, True), "")
+            self.assertEqual(wb.Sheets.call_count, before + 1)
+            with mock.patch.object(M30, "Show_Missing_Platform_Parameter_Error") as show:
+                self.assertEqual(M30.Get_Platform_String("AM328", "TxRepeat"), "")
+            show.assert_called_once_with("AM328", "TxRepeat")
 
 
 if __name__ == "__main__":

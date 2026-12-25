@@ -1,5 +1,5 @@
-Datei-Version: 1.277 (2026-12-25) - HOC_intern.md
-Stand: Version 6.75
+Datei-Version: 1.278 (2026-12-25) - HOC_intern.md
+Stand: Version 6.76
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,22 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.76 (2026-12-25): Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt
+
+**Anlass.** Harold, 2026-12-25: Der Wechsel zum Farb Test und das Verschieben der Farbe im Farbkreis sind sehr langsam; ohne verbundene LichtMaschine ist es schneller, in 6.74 ist es genauso.
+
+**Ursache.** Kein Fehler der Aufteilung, er besteht seit 6.32 (auch in V4.0.1). Vor jedem Senden liest `serial_transport` die Sendeparameter der Plattform (`TxRepeat`, `TxQueueMax` usw.). Elf davon fehlen im Blatt `Platform_Parameters`. `M30.Get_Platform_String` merkte sich nur gefundene Werte, die fehlenden wurden bei jedem Senden neu im ganzen Blatt gesucht, bei Farben zweimal. In Harolds Protokoll dauerte das 0,65 s je Farbe und blockierte die Ereignisschleife.
+
+**Umsetzung.** `Get_Platform_String` merkt sich auch fehlende und leere Parameter (Schlüssel mit `?` in `PlatformParams`, wird von `Clear_Platform_Parameter_Cache` mit geleert). Es gelten wie bisher die Werte aus `PLATFORM_FALLBACK`. Aufrufe ohne `Silent` suchen weiter und zeigen die Fehlermeldung.
+
+**Prüfung.** Im Container je Farbe 110 ms (6.61 und 6.74) auf unter 1 ms, im Browser mit nachgebildeter Verbindung zweiter Wechsel zum Farb Test 0,3 s auf 0,12 s, zurück 0,34 s auf 0,07 s. Nicht geprüft: Hardware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M30_Tools.py` | 1.05 | `Get_Platform_String` merkt sich fehlende Parameter |
+| `webmobaledlib.py` | 6.76 | VERSION und REQUIRED_FILES |
+| `test_pinbereiche.py` | 1.01 | fehlender Parameter wird nur einmal gesucht |
 
 ## 6.75 (2026-12-25): Reiter, Einstellungen, Menü und Startablauf aus build_page() herausgelöst (Issue 234, Paket 7)
 
