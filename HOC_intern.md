@@ -1,5 +1,5 @@
-Datei-Version: 1.274 (2026-12-25) - HOC_intern.md
-Stand: Version 6.72
+Datei-Version: 1.275 (2026-12-25) - HOC_intern.md
+Stand: Version 6.73
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -9,6 +9,33 @@ Pfade beziehen sich auf den Ordner `python`.
 
 ---
 
+## 6.73 (2026-12-25): Bearbeiten und Testtasten aus build_page() herausgelöst (Issue 234, Paket 5)
+
+**Anlass.** Fünftes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 6 und 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Zwei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 62 Funktionen sind verschoben.
+- `Editing.build()` legt das Kontextmenü an und meldet die Ereignisse der Tabelle an. `grid_wrap` wird deshalb schon vorher in `main_page` eingetragen.
+- `validate_macro_text` ist damit einzeln testbar (Schritt 4 aus Issue 234).
+- Die Datei der Testtasten heißt `dcc_buttons.py`, weil `test_…` im Projekt für Testdateien steht.
+- Grafik und Speichern rufen den Bereich Bearbeiten direkt auf (`self.page.editing.…`).
+- `webmobaledlib.py` hat noch 3.517 statt 4.624 Zeilen.
+
+**Prüfung.** Alle 62 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.72. Vergleich mit 6.72 im Browser, Anzeige und Meldungen gleich: Zelle bearbeiten, Rückgängig und Wiederholen, Kopieren, Ausschneiden, Einfügen (auch nur Text), Löschen, nach unten ausfüllen, Reihe fortsetzen, ganze Zeilen kopieren, einfügen, ersetzen und leeren, Aktiv über Menü und Leertaste, Farbe setzen, mitkopieren und entfernen, falschen Makrotext berichtigen oder verwerfen, Doppelklick auf Typ, Symbol und Name, Adresse mit Typauswahl, Testtaste ohne LichtMaschine, Mini-Farbtest öffnen. Nicht geprüft: Windows, Raspberry Pi, iPad, Testtasten und Mini-Farbtest mit LichtMaschine.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/editing.py` | 1.00 | neu: Klasse `Editing` (Eingabe in Zellen, Prüfung des Makrotexts, Rückgängig und Wiederholen, Kontextmenü, Kopieren, Einfügen, Ausfüllen, Löschen, Feldfarben, Mini-Farbtest, Aktiv, Doppelklick auf Typ, Name und Makro) |
+| `_web/main/dcc_buttons.py` | 1.00 | neu: Klasse `DccButtons` (Testtasten drücken und loslassen) |
+| `_web/main/main_page.py` | 1.04 | zwei neue Bereiche, dazu die Funktionen, die sie brauchen; fünf Einträge entfallen |
+| `_web/main/graphics.py` | 1.01 | ruft den Bereich Bearbeiten direkt auf |
+| `_web/main/saving.py` | 1.03 | Rückgängig und Wiederholen über den Bereich Bearbeiten |
+| `webmobaledlib.py` | 6.73 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.04 | neue Bereiche; Reihe fortsetzen, Rückgängig und Wiederholen, Einfügen, Ausschneiden, ConstRGB, Testtasten |
+| `test_macro_edit.py` | 1.05 | lädt `Editing` statt Funktionen aus dem Quelltext herauszuschneiden |
+| `test_symbol_doppelklick.py` | 1.05 | `on_dblmacro` und `quick_edit_macro` aus `Editing` |
+| `test_zugziel.py` | 1.01 | `on_dblmacro` aus `Editing` |
+
 ## 6.72 (2026-12-25): Tabelle nach „Blatt duplizieren“ nicht aktualisiert
 
 **Anlass.** Harold beim Test von 6.71: „Blatt duplizieren“ endet mit `RuntimeError: The parent element this slot belongs to has been deleted`.
@@ -17,7 +44,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Umsetzung.** `web_sheet_tabs.beside_tabs`: Befehle des Kontextmenüs, die auf ein Fenster warten, laufen an der Stelle der Reiterleiste statt im Menü. Das gilt auch für die Reiter der Timeline.
 
-**Hänger.** Das Protokoll endet mit „Die Ereignisschleife haengt seit 5 s“. Beim Nachstellen trat kein Hänger auf, die Ursache ist nicht geklärt.
+**Hänger.** Das Protokoll endet mit „Die Ereignisschleife haengt seit 5 s“. Ursache war laut Harold ein Stopp im Wing-Debugger, kein Fehler im Programm.
 
 **Prüfung.** Im Browser mit wechselnden Spalten: vorher in V4.0.1-6.61, 6.70 und 6.71 falsch, jetzt richtig. Der neue Test schlägt ohne die Korrektur fehl.
 

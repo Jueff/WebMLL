@@ -1,8 +1,9 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: test_zugziel.py | Version: 1.00 | Author: moosbewohner
-# Path: test_zugziel.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-25)
+# Name: test_zugziel.py | Version: 1.01 | Author: moosbewohner
+# Path: test_zugziel.py | Last Update: 2026-12-25
 # Licence: LGPL V2.1
-# History: 1.00 2026-12-16 JSON, C++-Export, Zuordnung und PlatformIO-Projekt prüfen.
+# History: 1.01 2026-12-25 Harold Linke: on_dblmacro kommt aus _web/main/editing.py (Version 6.73, Issue 234).
+#          1.00 2026-12-16 JSON, C++-Export, Zuordnung und PlatformIO-Projekt prüfen.
 import copy  # v1.00
 import io  # v1.00
 import json  # v1.00
@@ -852,14 +853,9 @@ class RowClipboardTests(unittest.IsolatedAsyncioTestCase):  # v1.00
 
 class ScopedEditorShortcutTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     async def test_proggen_macro_event_does_not_run_on_zza_tab(self):  # v1.00
-        import ast  # v1.00
         from types import SimpleNamespace  # v1.00
-        source=Path(__file__).with_name('webmobaledlib.py').read_text(encoding='utf-8')  # v1.00
-        tree=ast.parse(source)  # v1.00
-        handler=next(n for n in ast.walk(tree) if isinstance(n,ast.AsyncFunctionDef) and n.name=='on_dblmacro')  # v1.00
-        env={'tabs':SimpleNamespace(value='zugziel')}  # v1.00
-        exec(compile(ast.Module(body=[handler],type_ignores=[]),'<dblmacro>', 'exec'),env)  # v1.00
-        await env['on_dblmacro'](SimpleNamespace(args={'r':3,'col':'c4'}))  # v1.00
+        from _web.main.editing import Editing  # v1.01
+        await Editing(SimpleNamespace(tabs=SimpleNamespace(value='zugziel'))).on_dblmacro(SimpleNamespace(args={'r':3,'col':'c4'}))  # v1.01
 
     def test_only_dcc_and_switch_columns_are_read_only(self):  # v1.00
         from _web.web_zugziel import Editor  # v1.00

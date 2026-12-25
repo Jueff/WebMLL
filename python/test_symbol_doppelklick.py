@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-25) - test_symbol_doppelklick.py
+# Datei-Version: 1.05 (2026-12-25) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.73 (Issue 234): on_dblmacro und quick_edit_macro kommen aus _web/main/editing.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.71 (Issue 234): graph_follow kommt aus main_page.graphics. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.67 (Issue 234): JS_DBLCLICK steht jetzt in _web/mll_js/dblclick.js (web_js)
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
@@ -17,7 +18,7 @@
 
 Prueft:
   * web_macro_tree.macro_result_for_text: dieselbe Suche wie die Makroauswahl (Text bis zur Klammer, Rueckfall ueber den Namen, nur Makros im Baum)
-  * on_cell_clicked / on_dblmacro / quick_edit_macro aus webmobaledlib.py (mit ast aus dem Quelltext geholt, Ersatzobjekte): Einfachklick wartet und oeffnet
+  * on_cell_clicked aus webmobaledlib.py (mit ast aus dem Quelltext geholt), on_dblmacro / quick_edit_macro aus _web/main/editing.py (Ersatzobjekte): Einfachklick wartet und oeffnet
     die Makroauswahl; ein Doppelklick bricht das ab und oeffnet den Dialog des Makros mit force_result; unbekanntes Makro: Hinweis; leere Zelle: Makroauswahl
   * JS_DBLCLICK (mit node, falls vorhanden): Doppelklick auf das Symbol meldet quick, Umschalt auf Name bleibt 'Bearbeiten'
   * Der neue Hinweistext ist in allen sechs Sprachen uebersetzt (echter Uebersetzer web_i18n)"""
@@ -36,7 +37,10 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 MAIN = os.path.join(ROOT, "webmobaledlib.py")
+import ExcelAPI  # noqa: E402  # v1.05
+import proggen  # noqa: E402  # v1.05
 from _web import web_js  # noqa: E402  # v1.03
+from _web.main import editing  # noqa: E402  # v1.05
 
 
 def main_tree():
@@ -146,14 +150,27 @@ class Env:
         import _web.forms
         self._old_attr = getattr(_web.forms, "macro_tree", None)
         _web.forms.macro_tree = wmt
-        self.quick = nested("quick_edit_macro", self.ns)
-        self.on_dbl = nested("on_dblmacro", self.ns)
+        page = types.SimpleNamespace(state=self.state, ctrl=self.ns["ctrl"], tabs=self.ns["tabs"], show=mock.Mock(), run_in_worker=run_in_worker,  # v1.05
+                                     fire_selection_event=fire_selection_event, open_macro_dialog=lambda ws_: self.ns["open_macro_dialog"](ws_))  # v1.05
+        self.patches = [mock.patch.object(editing, name, self.ns[name]) for name in ("ui", "tr", "logger", "web_layout")]  # v1.05
+        for name, module in (("M25_Columns", "M25"), ("M02_Public", "M02"), ("M28_Diverse", "M28"), ("M20_PageEvents_a_Functions", "M20")):  # v1.05
+            self.patches += [mock.patch.dict(sys.modules, {"proggen." + name: self.ns[module]}), mock.patch.object(proggen, name, self.ns[module], create=True)]  # v1.05
+        self.patches += [mock.patch.dict(sys.modules, {"ExcelAPI.XLA_Application": self.ns["X02"]}), mock.patch.object(ExcelAPI, "XLA_Application", self.ns["X02"], create=True)]  # v1.05
+        for patcher in self.patches:  # v1.05
+            patcher.start()  # v1.05
+        area = editing.Editing(page)  # v1.05
+        self.quick = area.quick_edit_macro  # v1.05
+        self.on_dbl = area.on_dblmacro  # v1.05
         self.on_click = nested("on_cell_clicked", self.ns)
 
     def close(self):
+        for patcher in reversed(self.patches):  # v1.05
+            patcher.stop()  # v1.05
         import _web.forms
         if self._old_attr is not None:
             _web.forms.macro_tree = self._old_attr
+        else:  # v1.05
+            del _web.forms.macro_tree  # v1.05
         self.mod.stop()
 
     def make_ws(self):
@@ -363,7 +380,8 @@ class WiringTests(unittest.TestCase):
     def test_hint_text_translated_in_all_languages(self):
         from _web import web_i18n
         text = "Das Makro in dieser Zeile ist nicht bekannt. Die Makroauswahl wird geöffnet."
-        self.assertIn(text, self.source)
+        with open(editing.__file__, encoding="utf-8") as fh:  # v1.05
+            self.assertIn(text, fh.read())  # v1.05
         seen = set()
         for n in range(1, 7):
             with web_i18n.use_language(n):

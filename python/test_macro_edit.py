@@ -1,8 +1,8 @@
-# Datei-Version: 1.04 (2026-12-24) - test_macro_edit.py  # v1.03
+# Datei-Version: 1.05 (2026-12-25) - test_macro_edit.py
 # Name: test_macro_edit.py
 # Path: test_macro_edit.py
-# Version: 1.04  # v1.03
-# Last Update: 2026-12-24
+# Version: 1.05
+# Last Update: 2026-12-25
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
@@ -11,17 +11,30 @@
 #   1.02  2026-11-27  Test fuer Makronamen mit Punkt (EX.IRReceiverNEC)
 #   1.03  2026-12-14  Attrappe M25 um LED_Cha_Col ergaenzt (Issue 168)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.05  2026-12-25  Version 6.73 (Issue 234): Pruefung, Makrofelder und Zelleingabe kommen aus _web/main/editing.py. Zeilen mit '# v1.05'
 """Tests for the syntax checks used by the configuration cell editor."""
-import ast
 import csv
-import logging
+import sys  # v1.05
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock  # v1.05
 from unittest.mock import Mock
 
+import ExcelAPI  # v1.05
+import proggen  # v1.05
+from _web.main import editing  # v1.05
 from headless import headless_macro_edit as macro_edit
 from headless.headless_macro_edit import MacroSyntaxError, expected_argument_count, parse_call
+
+
+def fake_modules(testcase, **modules):  # v1.05
+    """Ersatz fuer Module, die editing.py beim Aufruf laedt, zum Beispiel M25_Columns=..."""  # v1.05
+    for name, module in modules.items():  # v1.05
+        package = ExcelAPI if name == 'XLA_Application' else proggen  # v1.05
+        for patcher in (mock.patch.dict(sys.modules, {package.__name__ + '.' + name: module}), mock.patch.object(package, name, module, create=True)):  # v1.05
+            patcher.start()  # v1.05
+            testcase.addCleanup(patcher.stop)  # v1.05
 
 
 class MacroEditTests(unittest.TestCase):
@@ -92,10 +105,6 @@ class MacroEditTests(unittest.TestCase):
 
     def test_library_count_validation(self):
         root = Path(__file__).parent
-        source = (root / 'webmobaledlib.py').read_text(encoding='utf-8')
-        tree = ast.parse(source)
-        function = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'validate_macro_text')
-        module = ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[]))
         with (root / 'csv' / 'Lib_Macros.csv').open(encoding='utf-8-sig', newline='') as f:
             rows = list(csv.reader(f, delimiter=';'))
         with (root / 'csv' / 'Par_Description.csv').open(encoding='utf-8-sig', newline='') as f:
@@ -110,13 +119,11 @@ class MacroEditTests(unittest.TestCase):
         by_name = {r[15]: i for i, r in enumerate(rows) if len(r) > 16 and r[15]}
         lib = SimpleNamespace(Cells=lambda row, col: rows[row][col - 1])
         param_sheet = SimpleNamespace(tksheet=SimpleNamespace(data=parameters))
-        env = {'macro_edit': macro_edit, 'M09SM': SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=lambda s: by_name.get(s, 0)),
-               'M02': SimpleNamespace(LIBMACROS_SH='lib', PAR_DESCR_SH='params', SM_Typ___COL=1,
-                                      SM_Mode__COL=2, SM_Macro_COL=15, PAT_LEDVariableName=r'^[A-Za-z][A-Za-z0-9_]*$'),  # v1.02
-               'wb': SimpleNamespace(Sheets=lambda name: lib if name == 'lib' else param_sheet),
-               'tr': lambda text, **kw: text.format(**kw)}
-        exec(compile(module, 'webmobaledlib.py', 'exec'), env)
-        validate = env['validate_macro_text']
+        fake_modules(self, M09_Select_Macro=SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=lambda s: by_name.get(s, 0)),  # v1.05
+                     M02_Public=SimpleNamespace(LIBMACROS_SH='lib', PAR_DESCR_SH='params', SM_Typ___COL=1,  # v1.05
+                                                SM_Mode__COL=2, SM_Macro_COL=15, PAT_LEDVariableName=r'^[A-Za-z][A-Za-z0-9_]*$'))  # v1.02  # v1.05
+        page = SimpleNamespace(wb=SimpleNamespace(Sheets=lambda name: lib if name == 'lib' else param_sheet))  # v1.05
+        validate = editing.Editing(page).validate_macro_text  # v1.05
         ws = SimpleNamespace(Activate=Mock())
         validate(ws, 'Const(#LED, C1, #InCh, 0, 255)')
         with self.assertRaises(MacroSyntaxError):
@@ -169,9 +176,6 @@ class RowFieldTests(unittest.TestCase):  # v1.01
         self.assertIsNone(macro_edit.macro_row_fields({'typ': '', 'leds': '1'}, '#define X', {}, None))
 
     def test_apply_macro_fields(self):
-        source = (Path(__file__).parent / 'webmobaledlib.py').read_text(encoding='utf-8')
-        function = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef) and n.name == 'apply_macro_fields')
-        module = ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[]))
         data = {(5, 4): '^ C1-2'}
 
         class Cell:
@@ -188,23 +192,19 @@ class RowFieldTests(unittest.TestCase):  # v1.01
                               Complete_Addr_Column_with_InCnt=lambda row: calls.append(('addr', row)),
                               Update_TestButtons=lambda row: calls.append(('buttons', row)),
                               Update_Start_LedNr=lambda: calls.append(('start',)))
-        env = {'X02': SimpleNamespace(CRange=lambda row, col, ws: Cell(row, col), Application=SimpleNamespace(EnableEvents=True)),
-               'M25': SimpleNamespace(LEDs____Col=4, InCnt___Col=5, LocInCh_Col=6), 'M20': m20}
-        exec(compile(module, 'webmobaledlib.py', 'exec'), env)
-        env['apply_macro_fields'](None, 5, {'leds': 'C1-1', 'incnt': 2, 'locinch': 0})
+        x02 = SimpleNamespace(CRange=lambda row, col, ws: Cell(row, col), Application=SimpleNamespace(EnableEvents=True))  # v1.05
+        fake_modules(self, XLA_Application=x02, M25_Columns=SimpleNamespace(LEDs____Col=4, InCnt___Col=5, LocInCh_Col=6), M20_PageEvents_a_Functions=m20)  # v1.05
+        area = editing.Editing(None)  # v1.05
+        area.apply_macro_fields(None, 5, {'leds': 'C1-1', 'incnt': 2, 'locinch': 0})  # v1.05
         self.assertEqual((data[(5, 4)], data[(5, 5)], data[(5, 6)]), ('^ C1-1', 2, 0))
         self.assertEqual(calls, [('addr', 5), ('buttons', 5), ('start',)])
-        env['apply_macro_fields'](None, 5, {'leds': '1', 'incnt': None, 'locinch': 0})
+        area.apply_macro_fields(None, 5, {'leds': '1', 'incnt': None, 'locinch': 0})  # v1.05
         self.assertEqual((data[(5, 4)], data[(5, 5)]), ('1', 2))
-        self.assertTrue(env['X02'].Application.EnableEvents)
+        self.assertTrue(x02.Application.EnableEvents)  # v1.05
 
 
 class GridEditTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        source = (Path(__file__).parent / 'webmobaledlib.py').read_text(encoding='utf-8')
-        tree = ast.parse(source)
-        function = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == 'on_cell_changed')
-        module = ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[]))
         self.data = [[''] * 12 for _ in range(3)]
         self.data[2][11] = 'Const(1)'
         self.data[2][10] = 'Eigener Name'
@@ -238,31 +238,29 @@ class GridEditTests(unittest.IsolatedAsyncioTestCase):
             return self.corrected
         def undo_record(ws, before, label, rows, **kwargs):
             self.records.append((before, kwargs))
-        self.env = {
-            'state': {'ws': self.ws, 'busy': False}, 'ui': SimpleNamespace(notify=Mock()),
-            'show': Mock(), 'first_data_row0': lambda: 2, 'readonly_columns': lambda ws: set(),
-            'event_col_id': lambda a: 'c11', 'M09': SimpleNamespace(CANONICAL_TOKENS=False),
-            'typ_column': lambda ws: 4, 'undo_cell': lambda ws, r, c: self.data[r][c],
-            'undo_row_count': lambda ws: len(self.data), 'M28': SimpleNamespace(Is_Data_Sheet=lambda ws: True),
-            # 'M25': SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,  # v1.03 (entfallen)
-            #                        InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3),  # v1.01  # v1.03 (entfallen)
-            'M25': SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,  # v1.03
-                                   InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3,  # v1.03
-                                   LED_Cha_Col=0),  # v1.03: webmobaledlib liest seit 5.52 M25.LED_Cha_Col (Issue 168); 0 = Spalte nicht im Test
-            'macro_field_values': lambda ws, text: self.field_result, 'apply_macro_fields': lambda ws, row, fields: self.applied.append((row, fields)),  # v1.01
-            'macro_edit': macro_edit, 'run_in_worker': worker, 'validate_macro_text': lambda ws, text: parse_call(text),
-            'correct_macro_text': correct, 'restore_grid_row': lambda ws, row: self.restored.append(('restore', row)),
-            'X02': SimpleNamespace(CRange=lambda row, col, ws: Cell(row, col)),
-            'M09SM': SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=find, Add_Icon_and_Name=add_icon),
-            'M27': SimpleNamespace(Del_one_Icon_in_IconCol=lambda row, ws: self.icons.append(('delete', row)),
-                                   FindMacro_and_Add_Icon_and_Name=Mock()),
-            'SHAPES_DEBUG': False, 'auto_color_rows': Mock(), 'logger': logging.getLogger(__name__),
-            'tr': lambda text, **kw: text.format(**kw), 'undo_record': undo_record,
-        }
-        exec(compile(module, 'webmobaledlib.py', 'exec'), self.env)
+        fake_modules(  # v1.05
+            self, M09_Language=SimpleNamespace(CANONICAL_TOKENS=False), M28_Diverse=SimpleNamespace(Is_Data_Sheet=lambda ws: True),  # v1.05
+            M25_Columns=SimpleNamespace(Config__Col=12, LanName_Col=11, Make_sure_that_Col_Variables_match=Mock(), LEDs____Col=4,  # v1.03  # v1.05
+                                        InCnt___Col=5, LocInCh_Col=6, DCC_or_CAN_Add_Col=7, SX_Channel_Col=0, SX_Bitposi_Col=0, Inp_Typ_Col=3,  # v1.03
+                                        LED_Cha_Col=0),  # v1.03: Zelleingabe liest seit 5.52 M25.LED_Cha_Col (Issue 168); 0 = Spalte nicht im Test
+            XLA_Application=SimpleNamespace(CRange=lambda row, col, ws: Cell(row, col)),  # v1.05
+            M09_Select_Macro=SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=find, Add_Icon_and_Name=add_icon),  # v1.05
+            M27_Sheet_Icons=SimpleNamespace(Del_one_Icon_in_IconCol=lambda row, ws: self.icons.append(('delete', row)),  # v1.05
+                                            FindMacro_and_Add_Icon_and_Name=Mock()))  # v1.05
+        patcher = mock.patch.object(editing, 'ui')  # v1.05
+        patcher.start()  # v1.05
+        self.addCleanup(patcher.stop)  # v1.05
+        self.area = editing.Editing(SimpleNamespace(state={'ws': self.ws, 'busy': False}, show=Mock(), readonly_columns=lambda ws: set(),  # v1.05
+                                                    typ_column=lambda ws: 4, run_in_worker=worker, shapes_debug=False))  # v1.05
+        for name, function in {'first_data_row0': lambda: 2, 'macro_field_values': lambda ws, text: self.field_result,  # v1.05
+                               'apply_macro_fields': lambda ws, row, fields: self.applied.append((row, fields)),  # v1.05
+                               'validate_macro_text': lambda ws, text: parse_call(text), 'correct_macro_text': correct,  # v1.05
+                               'restore_grid_row': lambda ws, row: self.restored.append(('restore', row)),  # v1.05
+                               'auto_color_rows': Mock(), 'undo_record': undo_record}.items():  # v1.05
+            setattr(self.area, name, function)  # v1.05
 
     async def change(self, value):
-        await self.env['on_cell_changed'](SimpleNamespace(args={'data': {'_r': 2}, 'newValue': value}))
+        await self.area.on_cell_changed(SimpleNamespace(args={'data': {'_r': 2}, 'newValue': value, 'colId': 'c11'}))  # v1.05
 
     async def test_invalid_can_restore(self):
         await self.change('Fire(')
