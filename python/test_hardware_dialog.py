@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-24) - test_hardware_dialog.py
+# Datei-Version: 1.06 (2026-12-24) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-21  Regel b der Geräteauswahl (web_form_comport 1.63): ein Anschluss ohne Regel steht nur mit dem Kontrollkästchen in der Gruppe unbekannt. Zeilen mit '# v1.04'
 #   1.03  2026-12-15  Offline-Zeile des gespeicherten Anschlusses nur ohne angeschlossenes waehlbares Geraet (web_form_comport 1.58). Zeilen mit '# v6.32'
@@ -18,9 +19,10 @@
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_hardware_dialog.py
 
-Benutzt die echten Funktionen von _web/web_form_comport.py (WebSelectComPort._compute_new) und headless/headless_sheet_settings.py. Ersetzt werden nur die serielle
+Benutzt die echten Funktionen von _web/forms/select_com_port.py (CSelect_COM_Port_UserForm._compute_new) und headless/headless_sheet_settings.py. Ersetzt werden nur die serielle
 Schnittstelle (Liste der Anschluesse), das Blatt (Zellen, Zeilen) und die Ident-Befehle an die LichtMaschine.
 Nicht geprueft: Oberflaeche (NiceGUI), echte Arbeitsmappe, Hardware."""
+import importlib.util
 import os
 import sys
 import types
@@ -53,20 +55,14 @@ class FakeM07:
 
 
 def make_form(board="AM328"):
-    from _web import web_form_comport as W
-    base_mod = types.ModuleType("fake_select_com_port")
-    base_mod.__file__ = os.path.join(ROOT, "proggen", "fake.py")
+    # eigene Kopie des Moduls mit Ersatzwerten fuer die Excel-Module: das echte Modul bleibt fuer andere Tests unveraendert
+    spec = importlib.util.spec_from_file_location("fake_select_com_port", os.path.join(ROOT, "_web", "forms", "select_com_port.py"))
+    W = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(W)
     for name, value in dict(M07=FakeM07, M09=NS(Get_Language_Str=lambda s: s), M30=NS(isInitialised=lambda x: bool(x)),
-                            M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), vbCritical=0, vbCr="\n",
-                            InStr=lambda a, b: 0, PortNames=[], LocalComPorts=[], OldL_ComPorts=[], LocalPrintDebug=False).items():
-        setattr(base_mod, name, value)
-    sys.modules["fake_select_com_port"] = base_mod
-
-    class Base:
-        def ShowDialog(self):
-            pass
-    Base.__module__ = "fake_select_com_port"
-    form = W.make_class(Base)()
+                            M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), InStr=lambda a, b: 0).items():
+        setattr(W, name, value)
+    form = W.CSelect_COM_Port_UserForm()
     form._sheet_group = lambda: {"ESP32": "Pro", "PICO": "Pico"}.get(board, "Classic")
     form._sheet_is_uno = lambda: False  # v1.01
     form._info_refresh = lambda *a, **k: None  # v1.01: keine Abfrage ueber die Anschluesse

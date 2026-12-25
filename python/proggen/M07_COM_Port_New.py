@@ -1,12 +1,13 @@
-# Datei-Version: 1.38 (2026-12-24) - M07_COM_Port_New.py
+# Datei-Version: 1.39 (2026-12-24) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.38
+# Version:        1.39
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
 #                     neu und antwortet erst nach dem Bootloader: dort wieder 1,5 s (_Nano_Timeout). Set_Foreign_Confirmed merkt sich das Board des Blatts: die Bestaetigung gilt nicht mehr,
@@ -25,8 +26,6 @@
 #   1.25  2026-11-26  Eine Verbindung pro Geraet: _SERIAL_LOCK ist die gemeinsame Sperre web_serial.PORT_ACCESS_LOCK (auch Verbinden und Erkennung); die Abfragen pruefen NACH dem Warten auf die Sperre noch einmal, ob das Hauptprogramm inzwischen verbunden hat (nicht ein zweites Mal oeffnen, kein falsches 'blockiert'); _Main_Connection nur bei fertigem Handshake. Zeilen mit '# v1.25'
 #   1.1.24  2026-11-26  Query_Nano_Bootloader legt das Ergebnis in M07.BOOTLOADER_CACHE ab. Zeilen mit '# v1.24'
 #   1.23  2026-11-26  Query_Nano_Bootloader(): Bootloader des Nano ermitteln (alt/neu/Full) fuer die Geraeteauswahl. Zeilen mit '# v1.23'
-#   1.08  2026-11-25  Query_Device_Info(): ESP32/Pico mit '~MLLCFG INFO' nach der Firmware fragen (Antwort: proto, sig, valid, free). Kurz oeffnen wie _Ident_Send_Cmd,
-#                     Aufruf im Hintergrund durch web_form_comport (Geraeteliste). Zeilen mit '# v1.08'
 #   1.22  2026-11-26  Jeder type in '~MLLINFO' ausser LICHTMASCHINE macht das Geraet zu einem 'Anderen MobaLedLib Geraet' (OTHER_TYPES haelt den type-String). Zeilen mit '# v1.22'
 #   1.21  2026-11-26  Ohne gueltige Antwort protokolliert Query_Info alles Empfangene (repr, ungueltige Zeichen gekennzeichnet; ~MLLERR-Zeilen eingeschlossen), ebenso Query_Nano_Info. Zeilen mit '# v1.21'
 #   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
@@ -126,7 +125,6 @@ import proggen.F00_mainbuttons as F00
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 
-#Select_COM_Port_UserForm = D08.CSelect_COM_Port_UserForm()
 
 """ Select the Arduino COM Port
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -220,7 +218,7 @@ on_ledon = False
 PicoWL = False
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
-Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt web_form_comport): stilles Verbinden ruht
+Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
 _Dialog_for_Arduino = True                                    # der Dialog gehoert zu einem Arduino (blinkende LEDs): nur dann wird der Anschluss jede Sekunde geoeffnet und geprueft  # v1.03
 _Ident_Active = False                                          # v1.05: MLLIDENT aktiv (Dialog offen, MainBoard, Pico/ESP)
 

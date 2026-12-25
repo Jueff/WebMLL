@@ -1,11 +1,12 @@
-# Datei-Version: 1.05 (2026-12-24) - test_timeline_v37.py
+# Datei-Version: 1.06 (2026-12-24) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.05
+# Version: 1.06
 # Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04 2026-12-11 moosbewohner: Speicherung und Kopie beider Darstellungs-Ausnahmen prüfen.
 #   1.03 2026-12-10 moosbewohner: Originalberechnung mit kleinem/großem x und n gegen Makrofamilien prüfen. ZIP-Import mit Auswahl, Abbruch, Alle und Namenskollisionen sowie Export-Dateinamen prüfen. 18/45-Kanäle, reservierte Kanäle und echte Dateiexporte prüfen. Mehrzeilige Beschreibung gegen Excel-Line-Input prüfen. RGB-Schalter mit dem Original-VBA-Trennverhalten prüfen. Excel-/UTF-8-Export und nicht darstellbare Zeichen prüfen. Neues Original-Importblatt erhält RGB-Steuerelement vor Anzeige. Explizite Timeline-Auswahl exportieren, übrige Blätter ausschließen. Herkunft, geänderte Beispiele und eigene Kopien gegen Massenlöschen schützen. Gemeinsame Zielschäfte und Reihenfolge innerer/äußerer Sprünge. Rote Sprünge mit Punkten, getrennten Höhen und versetzten Zielanschlüssen. Originale Counter-/Zufallsmakros mit ganzzahliger Startpunktanzahl prüfen. v38-Übernahme mit echten Aktivierungs-/Blattdaten und Minuten prüfen. Goto-Verbindungen für kombinierte, vorwärts/rückwärts und eigene Ziele prüfen. 60 Sek / 0 ms gegen Originalberechnung prüfen. Spezialmodule validieren und Originalblatteinstellungen erhalten. Goto-Kombinationen gegen Original und Aktivierungsparameter-Rundlauf. Schriftfarbe nach erneutem Lesen und Dateiexport/-import erhalten.
@@ -491,26 +492,25 @@ class WorkbookTests(unittest.TestCase):  # v1.00
             self.assertEqual([issue.column for issue in editor.duration_issues()],[1])  # v1.03
 
     def test_original_goto_parameter_dialog_and_validation(self):  # v1.03
-        from headless.headless_pattgen import HeadlessUserFormOther, HeadlessPresenters, check_param_value, _description_number  # v1.03
-        from pattgen import M14_Select_GotoAct as M14  # v1.03
+        from headless.headless_pattgen import _description_number  # v1.03
+        from _web.forms import pattern_params  # v1.03
         from ExcelAPI import XLA_Application as X02  # v1.03
-        form=HeadlessUserFormOther()  # v1.03
+        form=pattern_params.UserForm_Other()  # v1.03
         with self.page.activated():  # v1.03
             self.page.use(self.ws)  # v1.03
             meta=form.meta('Timeout')  # v1.03
             self.assertEqual(meta['max'],1048560)  # v1.03
-            self.assertIsNone(check_param_value(meta,'5 Min'))  # v1.03
-            self.assertIsNotNone(check_param_value(meta,'9000000'))  # v1.03
-            with patch.object(HeadlessPresenters,'params',return_value=['0','30 Sek']):  # v1.03
+            self.assertIsNone(pattern_params.check_param_value(meta,'5 Min'))  # v1.03
+            self.assertIsNotNone(pattern_params.check_param_value(meta,'9000000'))  # v1.03
+            with patch.object(pattern_params.wd,'call_in_loop',return_value=['0','30 Sek']):  # v1.03
                 form.Show_UserForm_Other('Flags,Timeout','Counter','Test')  # v1.03
-            self.assertEqual(M14.Userform_Res,'Counter(0, 30 Sek)')  # v1.03
+            self.assertEqual(form.UserForm_Res,'Counter(0, 30 Sek)')  # v1.03
         self.assertEqual(_description_number(12.5),'12.5')  # v1.03
 
-    def test_timeline_build_installs_original_presenters(self):  # v1.03
+    def test_timeline_build(self):  # v1.03
         from _web import web_timeline  # v1.03
-        with patch.object(web_timeline.web_pattgen.web_form_select,'install') as install, patch.object(web_timeline,'TimelineView') as view:  # v1.03
+        with patch.object(web_timeline,'TimelineView') as view:  # v1.03
             result=web_timeline.build('ctrl','page','scale')  # v1.03
-            install.assert_called_once_with()  # v1.03
             self.assertIs(result,view.return_value)  # v1.03
 
     def test_original_random_goto_time_units(self):  # v1.03

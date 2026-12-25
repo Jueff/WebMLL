@@ -1,8 +1,8 @@
-# Datei-Version: 1.07 (2026-12-24) - M37_Inst_Libraries.py
+# Datei-Version: 1.08 (2026-12-24) - M37_Inst_Libraries.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M37_Inst_Libraries.py
 # Path:           proggen/M37_Inst_Libraries.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -14,6 +14,7 @@
 #   1.05  2026-10-26  Nach dem Laden der Bibliothek von GitHub wird ein Ordner mit dem Zusatz -longInpAddresses umbenannt (Excel 3.5.0-K-long; Aenderung des Entwicklers, vorher mit der Marke V2.18)
 #   1.06  2026-10-27  PlatformIO: keine Pruefung der ARDUINO Bibliotheken und Boards (Install_Missing_Libraries_and_Board), Version der MobaLedLib aus libraries/MobaLedLib/library.properties (Get_Lib_Version)
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.08  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -83,7 +84,6 @@ import proggen.M08_ARDUINO as M08
 import proggen.M08_Fast_ARDUINO as M08F
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M24_Mouse_Insert_Pos as M24
@@ -98,8 +98,6 @@ import proggen.M60_CheckColors as M60
 import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
 
-import proggen.Userform_Select_Typ_DCC as D02
-import proggen.StatusMsg_Userform as D09
 import  proggen.F00_mainbuttons as F00
 
 import ExcelAPI.XLA_Application as P01

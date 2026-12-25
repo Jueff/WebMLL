@@ -1,25 +1,25 @@
-# Datei-Version: 1.04 (2026-12-24) - web_form_ledcoloranim.py
+# Datei-Version: 1.05 (2026-12-24) - led_color_anim.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_ledcoloranim.py
-# Path:           _web/web_form_ledcoloranim.py
-# Version:        1.04
+# Name:           led_color_anim.py
+# Path:           _web/forms/led_color_anim.py
+# Version:        1.05
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Umzug von _web/web_form_ledcoloranim.py: Texte und Listen stehen hier, das Tk-Formular Userform_LEDColorAnim.py entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.03  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
+#   1.02  2026-11-27  Version 5.57: Feld Anschluss-Kanal heisst LM-Ausgang, mit Tooltip
+#   1.01  2026-11-25  Text: 'Es ist kein Gerät verbunden ...' (statt Arduino). Zeilen mit '# v1.01'
 #   1.00  2026-11-04  Neu: Dialog "LED Farb-Animation" (Makro LEDColorAnim) im Browser. Ersetzt proggen/Userform_LEDColorAnim.py (Tk); Rechnung in headless_ledcoloranim.py (drei Kurven),
 #                     Grafik in mll_servocurve.js (mehrere Kurven), Fenster, Ereignisse, Test und Verbindung wie bei web_form_servoanim.py
-#   1.01  2026-11-25  Text: 'Es ist kein Gerät verbunden ...' (statt Arduino). Zeilen mit '# v1.01'
-#   1.02  2026-11-27  Version 5.57: Feld Anschluss-Kanal heisst LM-Ausgang, mit Tooltip
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer proggen/Userform_LEDColorAnim.py (Dialog zum Makro LEDColorAnim).
+"""Fenster für das Makro LEDColorAnim (Aufruf aus M09_Select_Macro).
 
-Aufbau wie ``web_form_servoanim.py`` (und mit dessen Hilfen: Texte aus dem Original, Fenster, globales Ereignis ``mll_servo``, Absage der ARDUINO-Verbindung); dazu:
-drei Kurven (Rot, Gruen, Blau; bei der Ausfuehrung HSV Farbton, Saettigung, Helligkeit) mit eigenem Start- und Endwert, die Auswahl der **aktiven** Kurve (nur ihre Punkte lassen sich
-ziehen; die Zeit eines Punkts gilt fuer alle drei Kurven), und eine Farbflaeche, die die gerade gesendete Farbe zeigt. Abweichungen vom Original: siehe headless_ledcoloranim.py; die Textfelder
-fuer Name und Kurzbeschreibung gibt es nicht; Einfuegen und Loeschen der Punkte mit Knoepfen.
+Aufbau wie servo_anim.py (und mit dessen Hilfen: Fenster, globales Ereignis mll_servo, Absage der ARDUINO-Verbindung); dazu drei Kurven (Rot, Grün, Blau;
+bei der Ausführung HSV Farbton, Sättigung, Helligkeit) mit eigenem Start- und Endwert, die Auswahl der aktiven Kurve (nur ihre Punkte lassen sich ziehen; die
+Zeit eines Punkts gilt für alle drei Kurven) und eine Farbfläche, die die gerade gesendete Farbe zeigt. Die Rechnung steht in headless/headless_ledcoloranim.py.
 """
 from __future__ import annotations
 
@@ -28,18 +28,60 @@ import json
 import logging
 
 from _web import web_dialogs as wd
-from _web import web_form_servoanim as SW
+from _web.forms import servo_anim as SW
 import headless.headless_ledcoloranim as LM
 import headless.headless_servoanim as SM
-try:
-    from _web.web_i18n import tr
-except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch
-    def tr(text, **values):
-        return text.format(**values) if values else text
+from _web.web_i18n import tr
 
 logger = logging.getLogger(__name__)
 
 GRAPH_COLORS = ("#e53935", "#43a047", "#1e88e5")      # Rot, Gruen, Blau
+
+
+# Beschriftungen und Listen (deutsche Schlüssel der Tabelle Languages)
+TITLE = "LED Farb-Animation"
+TEXTS = {
+    "Label": "LED Farb-Animation\n\n ermöglicht die Animation der Farbe einer RGB-LED-Beleuchtung.",
+    "Anim_Address_Label": "LED Adressse",
+    "Frame4": "EIN/Aus-schalt Parameter",
+    "Ein_Label": "EIN",
+    "Aus_Label": "AUS",
+    "Anim_PauseS_Ein_Label": "Start(ms)",
+    "Anim_DauerEin_Label": "Dauer (ms)",
+    "Anim_PauseE_Ein_Label": "Ende(ms)",
+    "Frame6": "Kurven Parameter",
+    "LEDCurveType_Label": "Farbverlauf:",
+    "Anim_CurveType_ListBox": "Farbverlauf",
+    "Frame61": "Farbe",
+    "Start_Label": "Start",
+    "Ende_Label": "Ende",
+    "Anim_Anfangswert_Label": "Rot",
+    "Anim_AnfangsGwert_Label": "Grün",
+    "Anim_AnfangsBwert_Label": " Blau",
+    "Ueberblendung": "ARDUINO Überblendung AUS",
+    "Frame7": "Ausführung Parameter",
+    "LEDRunType_Label": "Ausführung:",
+    "Anim_RunType_ListBox": "Ausführung",
+    "Frame3": "Zeitstufen Parameter",
+    "LEDTimeStepType_Label": "Zeitstufen",
+    "Anim_TimeStepType_ListBox": "Zeitstufen",
+    "Anim_Abstand_Label": "Stufenabstand (msec)",
+    "Frame2": "Kurvenverlauf",
+    "Kurve_Zeit_Label": "Zeit:",
+    "Kurve_Wert_Label": "Wert:",
+    "Active_Curve_Label": "Aktiv:",
+    "OK_Button": "OK",
+    "Abort_Button": "Abbrechen",
+    "Update_Button": "Update Grafik",
+    "Test_Button": "Starte Test",
+    "Help_Button": "Hilfe",
+}
+LISTS = {
+    "Anim_CurveType_ListBox": ["Linear", "Beschleunigung", "Individuell"],
+    "Anim_RunType_ListBox": ["Wiederholen", "PingPong", "Ein/Aus", "HSV"],
+    "Anim_TimeStepType_ListBox": ["Automatisch", "Fix", "Individuell"],
+    "Active_Curve_ListBox": ["Rot", "Grün", "Blau"],
+}
 
 
 async def _ledcoloranim_async(spec: dict):
@@ -357,38 +399,20 @@ async def _ledcoloranim_async(spec: dict):
     return res
 
 
-def make_factory(Base):
-    info = SW.harvest(Base, attr="Main_Menu_Form_RSC")
-    if not info["texts"] or "OK_Button" not in info["texts"]:
-        raise RuntimeError("UserForm_LEDColorAnim: Texte nicht aus dem Quelltext lesbar")
+# ------------------------------------------------------------------ Klasse
+class UserForm_LEDColorAnim:
+    def __init__(self, controller=None):
+        self.controller = controller
+        self.Userform_Res = ""
+        self.IsActive = False
+        self.MacroName = "LEDColorAnim"
+        self.use_NButtons = False
 
-    class WebUserFormLEDColorAnim:
-        def __init__(self, controller=None):
-            self.controller = controller
-            self.Userform_Res = ""
-            self.IsActive = False
-            self.MacroName = "LEDColorAnim"
-            self.use_NButtons = False
-
-        def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel, use_NButtons=False):
-            self.MacroName, self.use_NButtons = MacroName, use_NButtons
-            cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
-            spec = {"macro": MacroName, "config": "" if cfg is None else str(cfg), "texts": info["texts"], "lists": info["lists"], "title": info["title"]}
-            self.IsActive = True
-            action, macro = wd.call_in_loop(_ledcoloranim_async, spec, default=(None, ""))
-            self.Userform_Res = macro if action == "ok" else ""
-            self.IsActive = False
-
-    def factory(controller=None):
-        if wd.bridge_usable():
-            return WebUserFormLEDColorAnim(controller)
-        return Base(controller)                      # Hauptthread: Tk-Original
-
-    return factory
-
-
-def install():
-    import proggen.Userform_LEDColorAnim as D16
-    if getattr(D16.UserForm_LEDColorAnim, "__name__", "") != "factory":
-        D16.UserForm_LEDColorAnim = make_factory(D16.UserForm_LEDColorAnim)
-        logger.info("Web-Formular installiert (UserForm_LEDColorAnim)")
+    def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel, use_NButtons=False):
+        self.MacroName, self.use_NButtons = MacroName, use_NButtons
+        cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
+        spec = {"macro": MacroName, "config": "" if cfg is None else str(cfg), "texts": TEXTS, "lists": LISTS, "title": TITLE}
+        self.IsActive = True
+        action, macro = wd.call_in_loop(_ledcoloranim_async, spec, default=(None, ""))
+        self.Userform_Res = macro if action == "ok" else ""
+        self.IsActive = False

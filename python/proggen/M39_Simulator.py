@@ -1,8 +1,8 @@
-# Datei-Version: 1.18 (2026-12-24) - M39_Simulator.py
+# Datei-Version: 1.19 (2026-12-24) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.18
+# Version:        1.19
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
@@ -28,6 +28,7 @@
 #   1.16  2026-12-16  Hinweis zu Extensions ohne Simulator (_win_own_dll): Log und Dialog nur bei Setup simulieren (Knopf); die Pruefung beim Start und AnAus melden ihn nicht mehr, ein Hinweisfenster erscheint also nicht mehr einmal je Sitzung beim Start. Zeilen mit '# v1.16'
 #   1.17  2026-12-19  Testtasten ohne Simulator: IsSimulatorActive und SendToSimulator prüfen nur noch, ob das Simulatorfenster offen ist (kein Build-Check und kein Laden der DLL je Taste); loaddll lädt eine schon geladene DLL nicht erneut; die Meldung 'Simulator bauen fehlgeschlagen' erscheint nur noch bei geänderter Ursache. Zeilen mit '# v1.17'
 #   1.18  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.19  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -91,7 +92,6 @@ import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25

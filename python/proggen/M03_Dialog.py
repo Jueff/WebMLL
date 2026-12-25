@@ -1,8 +1,8 @@
-# Datei-Version: 1.04 (2026-12-24) - M03_Dialog.py
+# Datei-Version: 1.05 (2026-12-24) - M03_Dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M03_Dialog.py
 # Path:           proggen/M03_Dialog.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -12,6 +12,7 @@
 #   1.02  2026-11-17  Dialog Wizard in einer Zeile mit Daten: in den Spalten A bis C startet der Dialog der Adress-Spalte statt der Meldung 'Kein Dialog vorhanden' (Entscheidung der Community)
 #   1.03  2026-11-17  Dialog Wizard in der Spalte Typ einer Zeile ohne Adresse: Dialog der Adress-Spalte statt der Typauswahl
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -57,9 +58,6 @@ from vb2py.vbconstants import *
 import pgcommon.G00_common as G00
 
 
-import proggen.Userform_DialogGuide1 as D01
-import proggen.Userform_Description as D03
-import proggen.UserForm_Connector as D04
 
 import mlpyproggen.Prog_Generator as PG
 
@@ -74,7 +72,6 @@ import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25

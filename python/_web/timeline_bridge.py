@@ -1,11 +1,12 @@
-# Datei-Version: 1.02 (2026-12-11) - timeline_bridge.py
+# Datei-Version: 1.03 (2026-12-24) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.02
-# Last Update: 2026-12-11
+# Version: 1.03
+# Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): TIME_UNITS aus forms/pattern_params.py
 #   1.02 2026-12-11 moosbewohner: Gemischte LED-Darstellung pro Timeline speichern und wiederherstellen.
 #   1.01 2026-12-10 moosbewohner: Originalberechnung nach Übernahme aller Eingaben explizit abschließen.
 #   1.01 2026-12-10 moosbewohner: Aktivierungszeiten der v38-Eingabe für das Original normalisieren. Goto-Zeitparameter aus Originaldialogen mit Sekunden/Minuten lesen. Goto-Flags und Timeout einlesen und verlustfrei übertragen. Bezeichnungsschriftfarbe in originaler Zellformatierung speichern.
@@ -26,7 +27,7 @@ def number(value, default=0):  # v1.00
         return default  # v1.00
 
 def goto_time(value):  # v1.01
-    from headless.headless_pattgen import TIME_UNITS  # v1.01
+    from _web.forms.pattern_params import TIME_UNITS  # v1.01
     match=re.fullmatch(r'\s*(\d+(?:[.,]\d+)?)\s*(Min|Sek|sek|Sec|sec|Ms|ms)?\s*',str(value))  # v1.01
     if match:  # v1.01
         return int(float(match[1].replace(',','.'))*TIME_UNITS.get(match[2],1))  # v1.01

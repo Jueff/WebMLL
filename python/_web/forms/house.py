@@ -1,61 +1,112 @@
-# Datei-Version: 1.13 (2026-12-24) - web_form_house.py
+# Datei-Version: 1.14 (2026-12-24) - house.py
 # ----------------------------------------------------------------------------------------------
-# Name:           web_form_house.py
-# Path:           _web/web_form_house.py
-# Version:        1.13
+# Name:           house.py
+# Path:           _web/forms/house.py
+# Version:        1.14
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-24  Umzug von _web/web_form_house.py: Texte und Kanaltabelle stehen hier, das Tk-Formular Userform_House.py entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-11-30  Version 5.86: Hilfetext Ersetzen: 'nur beim gleichen RGB-Farbkanal' statt LM-Ausgang (Web_Languages.csv)
 #   1.11  2026-11-30  Version 5.85 (WCAG 2.1, Kontrast): Raumauswahl: gewaehlter Raum dunkelblau gefuellt mit weisser Schrift, die anderen mit dunkelgrauem Rand und Text
-#   1.09  2026-11-26  Version 5.51 (Wuensche von Tester): der LED Kanal steht oben unter der Beschreibung (wie in den anderen Makro-Dialogen, das nachtraegliche Aendern in der Tabelle ist nicht mehr moeglich); der Haken Individuelle Zeiten steht ueber den Reglern fuer die Zeiten
 #   1.10  2026-11-27  Version 5.55: LED Kanal heisst LM-Ausgang; Anzahl wird Anzahl Raeume, RGB LED Kanaele wird Anzahl RGB-LEDs
+#   1.09  2026-11-26  Version 5.51 (Wuensche von Tester): der LED Kanal steht oben unter der Beschreibung (wie in den anderen Makro-Dialogen, das nachtraegliche Aendern in der Tabelle ist nicht mehr moeglich); der Haken Individuelle Zeiten steht ueber den Reglern fuer die Zeiten
 #   1.08  2026-11-24  Zahlenfelder wie im Parameterformular der Makros: Regler mit Zahlenfeld, minus/plus und Mausrad bei Min./Max. Anzahl und Zeiten, LED Kanal als Zahlenfeld mit minus/plus und Mausrad (Klasse _NumRow). Zeilen mit '# v1.08'
 #   1.07  2026-11-19  Tooltips wie im Excel-Programm: an den Knoepfen der Raumeffekte (House, GasLights) und an den Feldern des Dialogs (Texte in web_house_tips.py, uebersetzt ueber die Tabelle Languages)
 #   1.06  2026-11-10  Der Schalter Einfuegen/Ersetzen (ui.toggle) wird uebersetzt: 'Einfuegen' mit dem Kontext Raum (nicht 'aus der Zwischenablage einfuegen'), der Wert bleibt der deutsche Text (fruehere Versionen ohne Eintrag)
 # ----------------------------------------------------------------------------------------------
-"""Web-Ersatz fuer proggen/Userform_House.py (House und GasLights).
+"""Fenster für die Makros House und GasLights (Aufruf aus M09_Select_Macro).
 
-Das Original baut das Tk-Fenster schon im Konstruktor; deshalb wird hier die ganze Klasse ersetzt
-(Fabrikfunktion in install()). Die Texte werden zur Laufzeit aus dem Quelltext des Originals gelesen
-(ast), damit Beschriftungen und Uebersetzungen mit dem Original synchron bleiben.
-
-Abweichungen vom Original (bewusst):
-  * Die ausgewaehlten Beleuchtungen sind eine Liste (Chips) statt eines Textfeldes mit Cursor. Ein Klick
-    waehlt die Einfuegeposition, neue Beleuchtungen kommen dahinter, "Loesche Raum" entfernt die gewaehlte.
-  * Die Zaehlung der RGB-Kanaele folgt der aktuellen Reihenfolge der Liste (Original: Reihenfolge des
-    Hinzufuegens, nach dem Loeschen sogar mit den Raumnamen).
-  * Bei keinem Raum oder ungueltigen Zahlen bleibt der Dialog offen (Original schliesst ihn).
+  * Die ausgewählten Beleuchtungen sind eine Liste (Chips). Ein Klick wählt die Einfügeposition, neue Beleuchtungen kommen dahinter,
+    "Lösche Raum" entfernt die gewählte.
+  * Die Zählung der RGB-Kanäle folgt der aktuellen Reihenfolge der Liste.
+  * Bei keinem Raum oder ungültigen Zahlen bleibt der Dialog offen.
 """
 from __future__ import annotations
 
-import ast
-import inspect
 import logging
 import re
-import sys
-import textwrap
 
+import ExcelAPI.XLA_Application as P01
+import mlpyproggen.Prog_Generator as PG
+import proggen.M02_Public as M02
+import proggen.M06_Write_MLLConfig as M06WC
+import proggen.M09_Language as M09
+import proggen.M25_Columns as M25
 from _web import web_dialogs as wd
-try:  # v1.05
-    from _web.web_i18n import tr  # v1.05
-    from _web.web_i18n import tr_ctx  # v1.06
-except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.05
-    def tr_ctx(text, context, **values):  # v1.06
-        return text  # v1.06
-
-    def tr(text, **values):  # v1.05
-        return text.format(**values) if values else text  # v1.05
+from _web import web_house_tips
+from _web.web_i18n import tr, tr_ctx
 
 logger = logging.getLogger(__name__)
 
-TEXT_NAMES = ("title", "Description_Label_txt", "Label_Beleuchtungstypen_txt", "Label_NotchangableCol_txt",
-              "label4_txt", "label5_txt", "RoomCnt_Label_txt", "Label1_MinCnt_txt", "Label2_MaxCnt_txt",
-              "Used_RGB_LEDs_Label_txt", "MinTime_Label_txt", "MaxTime_Label_txt", "Label9_LED_Channel_txt",
-              "IndividualTimes_CheckBox_txt", "button_delete_room_txt", "InpInversBox_txt", "button1_txt",
-              "button2_txt", "button_patch_txt")
+# Beschriftungen (deutsche Schlüssel der Tabelle Languages)
+TEXTS = {
+    "title": 'House: Simulation eines "belebten" Hauses  in dem zufällig und abwechselnd  nur einige der Räume beleuchtet sind',
+    "Description_Label_txt": ("Das ist vermutlich die am häufigsten genutzte Funktion auf einer Modelleisenbahn. Mit Ihr wird ein „belebtes“ Haus nachgebildet. In diesem Haus sind "
+              "zufällig nur einige der Räume beleuchtet. Die Farbe und die Helligkeit der Beleuchtungen können individuell vorgegeben werden. Es lassen sich auch "
+              "bestimmte Effekte wie Fernseher flackern oder ein offener Kamin für einzelne Räume konfigurieren. Außerdem kann das Einschaltverhalten angepasst "
+              "werden (Neonröhrenflackern oder langsam heller werdende Gaslampen)."),
+    "Label_Beleuchtungstypen_txt": "Mögliche Beleuchtungstypen:",
+    "Label_NotchangableCol_txt": ("* = Unveränderbare Farben\n      Alle anderen Farben können mit dem Set_ColTab Befehl\n      und dem Farbtest Programm angepasst werden.\n      Die "
+              "Candle Farben werden über Set_CandleTab angepasst."),
+    "label4_txt": "Ausgewählte Beleuchtungen:",
+    "label5_txt": "Mit einem Klick in das Feld unten kann die Position zum Einfügen / Löschen der Beleuchtungen gewählt werden. ",
+    "RoomCnt_Label_txt": "Anzahl:0",
+    "Label1_MinCnt_txt": "Minimale Anzahl der zufällig aktiven Beleuchtungen",
+    "Label2_MaxCnt_txt": "Maximale Anzahl der zufällig aktiven Beleuchtungen",
+    "Used_RGB_LEDs_Label_txt": "RGB LED Kanäle: 0",
+    "MinTime_Label_txt": "Minimale Zeit bis zur nächsten Änderung [sek]",
+    "MaxTime_Label_txt": "Maximale Zeit bis zur nächsten Änderung [sek]",
+    "Label9_LED_Channel_txt": "LED Kanal",
+    "IndividualTimes_CheckBox_txt": "Individuelle Zeiten",
+    "button_delete_room_txt": "Lösche Raum",
+    "InpInversBox_txt": "Eingang invertieren",
+    "button1_txt": "Abbrechen",
+    "button2_txt": "Ok",
+    "button_patch_txt": "Patch",
+}
+GASLIGHTS_TITLE = "Gaslights: Die Gaslaternen werden zufällig, nacheinander aktiviert. Sie erreichen erst nach einiger Zeit die volle Helligkeit und flackern manchmal."
+GASLIGHTS_DESCRIPTION = ("Straßenlaternen sind ein wichtiger Bestandteil einer virtuellen Stadt. Sie beleuchten die nächtlichen Straßen und erzeugen eine warme Atmosphäre "
+              "insbesondere, wenn es sich um Gaslaternen handelt. Die Lampen gehen zufällig an und werden dann langsam heller bis sie die volle Helligkeit "
+              "erreichen. Außerdem ist noch ein zufälliges Flackern implementiert welches durch Schwankungen im Gasdruck oder durch Windböen entstehen kann.")
+
+# Reihen der Knöpfe
+HOUSE_BUTTONS = [
+    ["ROOM_DARK", "ROOM_BRIGHT", "ROOM_WARM_W", "ROOM_RED", "ROOM_D_RED"],
+    ["ROOM_COL0", "ROOM_COL1", "ROOM_COL2", "ROOM_COL3", "ROOM_COL4", "ROOM_COL5", "ROOM_COL345"],
+    ["FIRE", "FIRED", "FIREB", "ROOM_CHIMNEY", "ROOM_CHIMNEYD", "ROOM_CHIMNEYB"],
+    ["ROOM_TV0", "ROOM_TV0_CHIMNEY", "ROOM_TV0_CHIMNEYD", "ROOM_TV0_CHIMNEYB", "ROOM_TV1", "ROOM_TV1_CHIMNEY", "ROOM_TV1_CHIMNEYD", "ROOM_TV1_CHIMNEYB"],
+    ["NEON_LIGHT", "NEON_LIGHT1", "NEON_LIGHT2", "NEON_LIGHT3", "NEON_LIGHTD", "NEON_LIGHT1D", "NEON_LIGHT2D", "NEON_LIGHT3D"],
+    ["NEON_LIGHTM", "NEON_LIGHT1M", "NEON_LIGHT2M", "NEON_LIGHT3M", "NEON_LIGHTL", "NEON_LIGHT1L", "NEON_LIGHT2L", "NEON_LIGHT3L"],
+    ["NEON_DEF_D", "NEON_DEF1D", "NEON_DEF2D", "NEON_DEF3D", "CANDLE", "CANDLE1", "CANDLE2", "CANDLE3"],
+    ["SINGLE_LED1", "SINGLE_LED2", "SINGLE_LED3", "SINGLE_LED1D", "SINGLE_LED2D", "SINGLE_LED3D"],
+    ["GAS_LIGHT", "GAS_LIGHT1", "GAS_LIGHT2", "GAS_LIGHT3", "GAS_LIGHTD", "GAS_LIGHT1D", "GAS_LIGHT2D", "GAS_LIGHT3D"],
+    ["SKIP_ROOM", "SKIP_ROOM"],
+]
+GASLIGHTS_BUTTONS = [
+    ["NEON_LIGHT", "NEON_LIGHT1", "NEON_LIGHT2", "NEON_LIGHT3", "NEON_LIGHTD", "NEON_LIGHT1D", "NEON_LIGHT2D", "NEON_LIGHT3D"],
+    ["NEON_LIGHTM", "NEON_LIGHT1M", "NEON_LIGHT2M", "NEON_LIGHT3M", "NEON_LIGHTL", "NEON_LIGHT1L", "NEON_LIGHT2L", "NEON_LIGHT3L"],
+    ["NEON_DEF_D", "NEON_DEF1D", "NEON_DEF2D", "NEON_DEF3D", "CANDLE", "CANDLE1", "CANDLE2", "CANDLE3"],
+    ["SINGLE_LED1", "SINGLE_LED2", "SINGLE_LED3", "SINGLE_LED1D", "SINGLE_LED2D", "SINGLE_LED3D"],
+    ["GAS_LIGHT", "GAS_LIGHT1", "GAS_LIGHT2", "GAS_LIGHT3", "GAS_LIGHTD", "GAS_LIGHT1D", "GAS_LIGHT2D", "GAS_LIGHT3D"],
+    ["SKIP_ROOM", "SKIP_ROOM"],
+]
+
+# Belegte Kanäle: ein RGB-Raum belegt eine ganze RGB-LED, sonst Farbkanal 1, 2 oder 3
+ROOM_CHANNELS = {
+    "ROOM_DARK": "RGB", "ROOM_BRIGHT": "RGB", "ROOM_WARM_W": "RGB", "ROOM_RED": "RGB", "ROOM_D_RED": "RGB", "ROOM_COL0": "RGB", "ROOM_COL1": "RGB",
+    "ROOM_COL2": "RGB", "ROOM_COL3": "RGB", "ROOM_COL4": "RGB", "ROOM_COL5": "RGB", "ROOM_COL345": "RGB", "FIRE": "RGB", "FIRED": "RGB",
+    "FIREB": "RGB", "ROOM_CHIMNEY": "RGB", "ROOM_CHIMNEYD": "RGB", "ROOM_CHIMNEYB": "RGB", "ROOM_TV0": "RGB", "ROOM_TV0_CHIMNEY": "RGB",
+    "ROOM_TV0_CHIMNEYD": "RGB", "ROOM_TV0_CHIMNEYB": "RGB", "ROOM_TV1": "RGB", "ROOM_TV1_CHIMNEY": "RGB", "ROOM_TV1_CHIMNEYD": "RGB",
+    "ROOM_TV1_CHIMNEYB": "RGB", "NEON_LIGHT": "RGB", "NEON_LIGHT1": "1", "NEON_LIGHT2": "2", "NEON_LIGHT3": "3", "NEON_LIGHTD": "RGB",
+    "NEON_LIGHT1D": "1", "NEON_LIGHT2D": "2", "NEON_LIGHT3D": "3", "NEON_LIGHT3M": "3", "NEON_LIGHTM": "RGB", "NEON_LIGHT1M": "1", "NEON_LIGHT2M": "2",
+    "NEON_LIGHT3L": "3", "NEON_LIGHTL": "RGB", "NEON_LIGHT1L": "1", "NEON_LIGHT2L": "2", "SINGLE_LED1": "1", "SINGLE_LED2": "2", "NEON_DEF_D": "RGB",
+    "NEON_DEF1D": "1", "NEON_DEF2D": "2", "NEON_DEF3D": "3", "SINGLE_LED3": "3", "GAS_LIGHT3D": "3", "GAS_LIGHT1": "1", "GAS_LIGHT": "RGB",
+    "CANDLE": "RGB", "CANDLE1": "1", "CANDLE2": "2", "CANDLE3": "3", "GAS_LIGHT2": "2", "GAS_LIGHT3": "3", "GAS_LIGHTD": "RGB", "GAS_LIGHT1D": "1",
+    "GAS_LIGHT2D": "2", "SKIP_ROOM": "RGB", "SINGLE_LED1D": "1", "SINGLE_LED2D": "2", "SINGLE_LED3D": "3",
+}
 
 
 # ------------------------------------------------------------------ reine Logik
@@ -111,28 +162,6 @@ def calc_min_cnt(led_cnt: int) -> int:
 
 def calc_max_cnt(led_cnt: int) -> int:
     return int(round(2 * led_cnt / 3))
-
-
-def parse_channel_table(text: str) -> dict[str, str]:
-    """' ROOM_DARK:RGB  NEON_LIGHT1:1 ...' -> {'ROOM_DARK': 'RGB', ...} (erster Eintrag gewinnt)."""
-    table: dict[str, str] = {}
-    for name, ch in re.findall(r"(\S+):(\S+)", text):
-        table.setdefault(name, ch)
-    return table
-
-
-def split_button_rows(button_str: str) -> list[list[str]]:
-    rows, cur = [], []
-    for label in button_str.split(","):
-        label = label.strip()
-        if label == "NL":
-            rows.append(cur)
-            cur = []
-        elif label:
-            cur.append(label)
-    if cur:
-        rows.append(cur)
-    return rows
 
 
 def parse_config_line(mode: str, cfg: str) -> dict | None:
@@ -200,55 +229,6 @@ def check_numbers(mode: str, st: dict, led_channels: int):
     return None
 
 
-# ------------------------------------------------------------------ Texte aus dem Original-Quelltext
-def _is_lang_call(node) -> bool:
-    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "Get_Language_Str" and len(node.args) == 1)
-
-
-def _const_str(node):
-    """Konstanten und '+'-Verkettungen von Konstanten auswerten (sonst None)."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        a, b = _const_str(node.left), _const_str(node.right)
-        return None if a is None or b is None else a + b
-    return None
-
-
-def harvest(Base, M09) -> dict:
-    """Beschriftungen, Kanaltabelle und Gaslights-Texte aus dem Quelltext des Originals lesen."""
-    out: dict = {"texts": {}, "gas": []}
-    src = textwrap.dedent(inspect.getsource(Base.__init__))
-    for node in ast.walk(ast.parse(src)):
-        if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            tgt = node.targets[0]
-            if isinstance(tgt, ast.Attribute) and isinstance(tgt.value, ast.Name) and tgt.value.id == "self":
-                if _is_lang_call(node.value):
-                    key = _const_str(node.value.args[0])
-                    if key is not None:
-                        out["texts"][tgt.attr] = M09.Get_Language_Str(key)
-                elif tgt.attr.endswith("LED_ChannelsList"):
-                    s = _const_str(node.value)
-                    if s:
-                        out["channels"] = parse_channel_table(s)
-    mode_fn = Base.__dict__.get("_UserForm_House__SetMode")
-    if mode_fn:
-        for node in ast.walk(ast.parse(textwrap.dedent(inspect.getsource(mode_fn)))):
-            if _is_lang_call(node):
-                key = _const_str(node.args[0])
-                if key is not None:
-                    out["gas"].append(M09.Get_Language_Str(key))
-    out["tips"] = {"buttons": {}, "fields": {}}  # v1.07
-    try:  # v1.07: Tooltips (deutsche Schluessel der Tabelle Languages -> Sprache des Programms)
-        from _web import web_house_tips as _ht  # v1.07
-        out["tips"]["buttons"] = {k: M09.Get_Language_Str(v) for k, v in _ht.BUTTON_TIPS.items()}  # v1.07
-        out["tips"]["fields"] = {k: M09.Get_Language_Str(v) for k, v in _ht.FIELD_TIPS.items()}  # v1.07
-    except Exception:  # noqa: BLE001  # v1.07
-        logger.debug("Tooltips des Dialogs nicht geladen", exc_info=True)  # v1.07
-    return out
-
-
 # ------------------------------------------------------------------ Dialog (Event-Loop)
 def _tip(ui, element, text):  # v1.07
     """Tooltip an ein Element haengen (Aufruf im Browserbezug); ohne Text passiert nichts."""
@@ -269,7 +249,7 @@ class _NumRow:  # v1.08
     """Zahleneingabe wie im Parameterformular der Makros: Regler (wenn slider=True) und Zahlenfeld mit minus/plus und Mausrad.
     Schnittstelle wie ein Eingabefeld (value als Text, set_value, set_enabled, on_value_change). Ist der Startwert keine Zahl, bleibt es ein Textfeld."""  # v1.08
     def __init__(self, ui, label, value, lo, hi, slider=True, width_label="w-64"):  # v1.08
-        from _web.web_form_other import _stepper, _wheel, parse_int  # v1.08
+        from _web.forms.macro_params import _stepper, _wheel, parse_int  # v1.08
         self.lo, self.hi = lo, max(hi, lo)  # v1.08
         self._plain = parse_int(value) is None  # v1.08
         self.slider = None  # v1.08
@@ -477,104 +457,83 @@ async def _house_async(spec: dict, st: dict):
     return res
 
 
-# ------------------------------------------------------------------ Klasse / Fabrik
-def make_factory(Base):
-    ns = sys.modules[Base.__module__].__dict__
-    M09, M02, M25, P01, M06WC = (ns[n] for n in ("M09", "M02", "M25", "P01", "M06WC"))
-    vbCritical, vbInformation = ns["vbCritical"], ns["vbInformation"]
-    info = harvest(Base, M09)
-    if not info["texts"] or "channels" not in info:
-        raise RuntimeError("UserForm_House: Texte oder Kanaltabelle nicht aus dem Quelltext lesbar")
+# ------------------------------------------------------------------ Klasse
+class UserForm_House:
+    def __init__(self, MacroName="House"):
+        self.MacroName = MacroName
+        self.Userform_Res = ""
+        self.res = False
+        self.IsActive = False
 
-    class WebUserFormHouse:
-        def __init__(self, MacroName="House"):
-            self.MacroName = MacroName
-            self.Userform_Res = ""
-            self.res = False
-            self.IsActive = False
-
-        def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel,
-                                    CV_Adress=None, CV_used=None):
-            mode = MacroName
-            texts = dict(info["texts"])
-            title, descr = texts.get("title", ""), texts.get("Description_Label_txt", "")
-            if mode == "GasLights" and len(info["gas"]) >= 2:
-                title, descr = info["gas"][0], info["gas"][1]
-            st = {"rooms": [], "min_cnt": "1", "max_cnt": "255", "min_time": "1", "max_time": "255",
-                  "indiv": False, "inv": False, "led_channel": str(Def_Channel)}
-            cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
-            cfg = "" if cfg is None else str(cfg)
-            old = parse_config_line(mode, cfg)
-            if old:
-                st.update({k: v for k, v in old.items() if v != "" or k in ("rooms",)})
-                st["led_channel"] = str(LED_Channel)
-                led_cnt = len(st["rooms"])
-                if st["rooms"]:
-                    st["min_changed"] = str(calc_min_cnt(led_cnt)) != str(st["min_cnt"])
-                    st["max_changed"] = str(calc_max_cnt(led_cnt)) != str(st["max_cnt"])
-            spec = {"mode": mode, "title": title, "description": descr, "texts": texts,
-                    "channels": info["channels"], "tips": info.get("tips", {"buttons": {}, "fields": {}}),  # v1.07
-                    "button_rows": split_button_rows(ns["house_button_list_str"] if mode == "House"
-                                                     else ns["gaslights_button_list_str"]),
-                    "led_channels": M02.LED_CHANNELS,  # v1.08
-                    "patch": CV_Adress is not None and CV_Adress != 0}
-            self.CV_Adress, self.CV_Used = CV_Adress, CV_used
-            self.IsActive = True
-            self.Userform_Res = ""
-            while True:
-                action, vals = wd.call_in_loop(_house_async, spec, st, default=(None, None))
-                if action is None:
-                    self.Userform_Res = ""
-                    break
-                st = vals
-                if not st["rooms"]:
-                    P01.MsgBox(M09.Get_Language_Str("Das Haus enthält noch keine Räume" + "\r"
-                                                    + "Bitte wählen die mindestens einen Raumtyp aus"),
-                               vbInformation, M09.Get_Language_Str("Kein Raum ausgewählt"))
-                    continue
-                err = check_numbers(mode, st, M02.LED_CHANNELS)
-                if err:
-                    P01.MsgBox(err, vbInformation, M09.Get_Language_Str("Ungültige Eingabe"))
-                    continue
-                rgb = count_used_rgb_channels([info["channels"].get(r, "RGB") for r in st["rooms"]])
-                result = build_result(mode, st, rgb)
-                if action == "patch":
-                    self._patch(result)
-                    continue
-                self.Userform_Res = result
+    def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel,
+                                CV_Adress=None, CV_used=None):
+        mode = MacroName
+        texts = {k: M09.Get_Language_Str(v) for k, v in TEXTS.items()}
+        title, descr = texts["title"], texts["Description_Label_txt"]
+        if mode == "GasLights":
+            title, descr = M09.Get_Language_Str(GASLIGHTS_TITLE), M09.Get_Language_Str(GASLIGHTS_DESCRIPTION)
+        st = {"rooms": [], "min_cnt": "1", "max_cnt": "255", "min_time": "1", "max_time": "255",
+              "indiv": False, "inv": False, "led_channel": str(Def_Channel)}
+        cfg = ConfigLine.Value if hasattr(ConfigLine, "Value") else ConfigLine
+        cfg = "" if cfg is None else str(cfg)
+        old = parse_config_line(mode, cfg)
+        if old:
+            st.update({k: v for k, v in old.items() if v != "" or k in ("rooms",)})
+            st["led_channel"] = str(LED_Channel)
+            led_cnt = len(st["rooms"])
+            if st["rooms"]:
+                st["min_changed"] = str(calc_min_cnt(led_cnt)) != str(st["min_cnt"])
+                st["max_changed"] = str(calc_max_cnt(led_cnt)) != str(st["max_cnt"])
+        spec = {"mode": mode, "title": title, "description": descr, "texts": texts,
+                "channels": ROOM_CHANNELS,
+                "tips": {"buttons": {k: M09.Get_Language_Str(v) for k, v in web_house_tips.BUTTON_TIPS.items()},
+                         "fields": {k: M09.Get_Language_Str(v) for k, v in web_house_tips.FIELD_TIPS.items()}},
+                "button_rows": HOUSE_BUTTONS if mode == "House" else GASLIGHTS_BUTTONS,
+                "led_channels": M02.LED_CHANNELS,  # v1.08
+                "patch": CV_Adress is not None and CV_Adress != 0}
+        self.CV_Adress, self.CV_Used = CV_Adress, CV_used
+        self.IsActive = True
+        self.Userform_Res = ""
+        while True:
+            action, vals = wd.call_in_loop(_house_async, spec, st, default=(None, None))
+            if action is None:
+                self.Userform_Res = ""
                 break
-            self.IsActive = False
-            self.res = bool(self.Userform_Res)
-            P01.ActiveSheet.Redraw_table()
+            st = vals
+            if not st["rooms"]:
+                P01.MsgBox(M09.Get_Language_Str("Das Haus enthält noch keine Räume" + "\r"
+                                                + "Bitte wählen die mindestens einen Raumtyp aus"),
+                           wd.vbInformation, M09.Get_Language_Str("Kein Raum ausgewählt"))
+                continue
+            err = check_numbers(mode, st, M02.LED_CHANNELS)
+            if err:
+                P01.MsgBox(err, wd.vbInformation, M09.Get_Language_Str("Ungültige Eingabe"))
+                continue
+            rgb = count_used_rgb_channels([ROOM_CHANNELS.get(r, "RGB") for r in st["rooms"]])
+            result = build_result(mode, st, rgb)
+            if action == "patch":
+                self._patch(result)
+                continue
+            self.Userform_Res = result
+            break
+        self.IsActive = False
+        self.res = bool(self.Userform_Res)
+        P01.ActiveSheet.Redraw_table()
 
-        def _patch(self, res):
-            """Wie patch_cmd des Originals (Patch-Datei auf den Pico laden)."""
-            import time
-            try:
-                import requests
-                pico_ip = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)[3:]
-                url = f"http://{pico_ip}/"
-                patchfile = M06WC.generate_patch_file(res, CV_adress=self.CV_Adress, CV_used=self.CV_Used)
-                with open(patchfile, "rb") as fh:
-                    response = requests.post(url + "extensionbackup", files={"file": fh},
-                                             timeout=ns["PG"].IPUploadTimeout)
-                if response.status_code == 200:
-                    time.sleep(1)
-                    requests.get(url + "extensionuse", timeout=5)
-            except Exception as ex:                            # noqa: BLE001
-                logger.exception("Patch fehlgeschlagen")
-                P01.MsgBox("Patch fehlgeschlagen: " + str(ex), vbCritical, "Patch")
-
-    def factory(MacroName="House"):
-        if wd.bridge_usable():
-            return WebUserFormHouse(MacroName)
-        return Base(MacroName=MacroName)                    # Hauptthread: Tk-Original
-
-    return factory
-
-
-def install():
-    import proggen.Userform_House as D06
-    if getattr(D06.UserForm_House, "__name__", "") != "factory":
-        D06.UserForm_House = make_factory(D06.UserForm_House)
-        logger.info("Web-Formular installiert (UserForm_House)")
+    def _patch(self, res):
+        """Wie patch_cmd des Originals (Patch-Datei auf den Pico laden)."""
+        import time
+        try:
+            import requests
+            pico_ip = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)[3:]
+            url = f"http://{pico_ip}/"
+            patchfile = M06WC.generate_patch_file(res, CV_adress=self.CV_Adress, CV_used=self.CV_Used)
+            with open(patchfile, "rb") as fh:
+                response = requests.post(url + "extensionbackup", files={"file": fh},
+                                         timeout=PG.IPUploadTimeout)
+            if response.status_code == 200:
+                time.sleep(1)
+                requests.get(url + "extensionuse", timeout=5)
+        except Exception as ex:                            # noqa: BLE001
+            logger.exception("Patch fehlgeschlagen")
+            P01.MsgBox("Patch fehlgeschlagen: " + str(ex), wd.vbCritical, "Patch")

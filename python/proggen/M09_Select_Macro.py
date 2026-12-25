@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.04 (2026-12-24) - M09_Select_Macro.py
+# Datei-Version: 1.05 (2026-12-24) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/ (macro_tree, macro_params, house, servo_anim, led_color_anim); Zweige LEDAnim und MultiLEDColorAnim entfernt (diese Makros gibt es nicht)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.03 2026-12-17 Multiplexer-Parameterdialog anbinden, Adresse und lokale Eingänge übernehmen.
 #   1.01  2026-11-26  Makro aus der Tabelle Lib_Macros ohne den Kommentar der Zelle (Text nach dem §) lesen: Fehler 'Parameter Val1§Duration 0 not possible nicht gefunden' beim Makro Button; Kopf eingefuegt, davor nicht erfasst
@@ -59,7 +60,6 @@ from vb2py.vbconstants import *
 # fromx proggen.M06_Write_Header_SW import *
 # fromx proggen.M08_ARDUINO import *
 # fromx proggen.M09_Language import *
-# fromx proggen.M09_SelectMacro_Treeview import *
 # fromx proggen.M10_Par_Description import *
 # fromx proggen.M20_PageEvents_a_Functions import *
 # fromx proggen.M25_Columns import *
@@ -80,7 +80,6 @@ import proggen.M02_Public as M02
 #import proggen.M07_COM_Port as M07
 #import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25
@@ -92,12 +91,7 @@ import proggen.M30_Tools as M30
 import proggen.M60_CheckColors as M60
 #import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
-import proggen.Userform_House as D06
-import proggen.Userform_Other as D07
-import proggen.Userform_LEDAnim as D14
-import proggen.Userform_ServoAnim as D15
-import proggen.Userform_LEDColorAnim as D16
-import proggen.Userform_Multiple_LEDColorAnim as D17
+from _web.forms import house, led_color_anim, macro_params, macro_tree, servo_anim
 import pattgen.M17_Import_a_Dec_Macro as PA17
 
 import mlpyproggen.Prog_Generator as PG
@@ -198,14 +192,12 @@ def __Proc_General_With_Other_Par(Macro, Description, LedChannels, Show_Channel,
     Param = Split(Parts(1), ',')
     # IF statement added by Misha 18-4-2020                                   ' 14.06.20: Added from Mishas version
     if Left(Macro, Len('Multiplexer')) == 'Multiplexer':
-#         UserForm_Create_Multiplexer = D07.UserForm_Other() #*HL dummy - multiplexer not implemented  # v1.03 (entfallen)
-#         UserForm_Create_Multiplexer.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels,LED_Channel) # Added LED_Channel by Misha 30-01-2025)  # v1.03 (entfallen)
         global Userform_Res_Address  # v1.03
         from _web.web_multiplexer import show_parameters  # v1.03
         result, Userform_Res_Address = show_parameters(str(P01.Cells(P01.ActiveCell().Row, M25.Config__Col).Value), str(P01.Cells(P01.ActiveCell().Row, M25.Descrip_Col).Value), str(P01.Cells(P01.ActiveCell().Row, M25.DCC_or_CAN_Add_Col).Value), LED_Channel)  # v1.03
         return result  # v1.03
     else:
-        UserForm_Other = D07.UserForm_Other()
+        UserForm_Other = macro_params.UserForm_Other()
         UserForm_Other.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels, Show_Channel, LED_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
     # End IF statement added by Misha 18-4-2020
     _ret = UserForm_Other.UserForm_Res
@@ -510,7 +502,7 @@ def __SelectMacros_Sub():
     ActMacro = Replace(Trim(P01.Cells(P01.ActiveCell().Row, M25.Config__Col).Value), 'HouseT(', 'House(')
     if True: # M28.Get_Bool_Config_Var('Use_TreeView_for_Macros'): #standard list not supported
         Sort_for_TreeView_based_Makro()
-        SelectMacro_Res = M09SMT.SelectMacro_TreeView(ActMacro)
+        SelectMacro_Res = macro_tree.SelectMacro_TreeView(ActMacro)
     else:
         # Problem: Wenn der Dialog an der Stelle geöffnet wird an der sich die Maus befindet, dann wird das Element an der Maus Position augewählt ;-(
         # Hab noch keine Idee wie ich das beheben kann. Die folgenden Zeilen helfen nicht
@@ -552,7 +544,7 @@ def __SelectMacros_Sub():
             # 21.10.21: Old: Description = .Cells(SelRow, SM_ShrtD_COL + ActLanguage * DeltaCol_Lib_Macro_Lang)  ' 24.02.20:    "
         _select4 = DlgTyp
         if (_select4 == 'House'):
-            UserForm_House = D06.UserForm_House(MacroName=MacroName)
+            UserForm_House = house.UserForm_House(MacroName=MacroName)
             UserForm_House.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
             Res = UserForm_House.Userform_Res
         elif (_select4 == 'ColTab'):
@@ -565,25 +557,17 @@ def __SelectMacros_Sub():
             if MacroName == "Pattern":
                 _call_patternconfigurator(P01.Cells(P01.ActiveCell().Row, M25.Config__Col), P01.ActiveCell().Row)
             elif MacroName == "ServoAnim":
-                UserForm_PCAnim = D15.UserForm_ServoAnim(PG.global_controller)
+                UserForm_PCAnim = servo_anim.UserForm_ServoAnim(PG.global_controller)
                 UserForm_PCAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
                 Res = UserForm_PCAnim.Userform_Res
             elif MacroName == "ServoAnim2B":
-                UserForm_PCAnim = D15.UserForm_ServoAnim(PG.global_controller)
+                UserForm_PCAnim = servo_anim.UserForm_ServoAnim(PG.global_controller)
                 UserForm_PCAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel, use_NButtons=True)
                 Res = UserForm_PCAnim.Userform_Res            
-            elif MacroName == "LEDAnim":
-                UserForm_LEDAnim = D14.UserForm_LEDAnim(PG.global_controller)
-                UserForm_LEDAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
-                Res = UserForm_LEDAnim.Userform_Res
             elif MacroName == "LEDColorAnim":
-                UserForm_LEDColorAnim = D16.UserForm_LEDColorAnim(PG.global_controller)
+                UserForm_LEDColorAnim = led_color_anim.UserForm_LEDColorAnim(PG.global_controller)
                 UserForm_LEDColorAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
                 Res = UserForm_LEDColorAnim.Userform_Res
-            elif MacroName == "MultiLEDColorAnim":
-                UserForm_Multiple_LEDColorAnim = D17.UserForm_Multiple_LEDColorAnim(PG.global_controller)
-                UserForm_Multiple_LEDColorAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
-                Res = UserForm_Multiple_LEDColorAnim.Userform_Res            
         elif (_select4 == ''):
             Res = __Proc_General(LEDs, Macro, Description, LedChannels, Act_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
         else:

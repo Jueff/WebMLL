@@ -1,11 +1,104 @@
-Datei-Version: 1.266 (2026-12-24) - HOC_intern.md
-Stand: Version 6.64
+Datei-Version: 1.267 (2026-12-24) - HOC_intern.md
+Stand: Version 6.65
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
 Enthält die Versionen ab 6.00. Ältere Einträge stehen in der `HOC_intern.md` im Release-Stand 6.61. Basis der Versionsnummer ist `VERSION` in `webmobaledlib.py`.
 Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Datei, Version, Änderung). Neueste Version oben.
 Pfade beziehen sich auf den Ordner `python`.
+
+---
+
+## 6.65 (2026-12-24): Je Fenster eine Datei (Issue 241, Schritt C)
+
+**Anlass.** Schritt C des Konzepts zum Aufräumen, von Harold am 2026-12-24 beauftragt. Bisher legte das Programm zuerst die alten Tk-Fenster an und ersetzte sie danach durch die Fenster im Browser; Texte und Knöpfe wurden dafür zur Laufzeit aus dem Quelltext der alten Dateien gelesen.
+
+**Umsetzung.**
+- Jedes Fenster ist eine Datei in `_web/forms/`. `proggen/F00_mainbuttons.init_UserForms` und `pattgen/D00_Forms.init_UserForms` legen die Fenster direkt an, mit denselben Namen und Rückgabewerten wie bisher. Texte stehen fest in der Datei des Fensters.
+- Die alten Tk-Fenster und die `install`-Funktionen entfallen (41 Dateien, darunter die verschobenen `_web/web_form_*.py`). Sie stehen in `tools/entfernt_seit_4.93.txt`.
+- Ohne Browser gilt jedes Fenster als abgebrochen (`web_dialogs.call_in_loop`), die Meldung steht im Protokoll.
+- `python/release_manifest.json` steht nicht mehr in Git (sie war vom Stand 3.42). `zip_erstellen.bat` schreibt sie beim Bauen in das ZIP. Ohne die Datei prüft das Programm beim Start nichts, die Meldung „Dateien fehlen“ erscheint bei einem ZIP des Zweigs also nicht mehr.
+- Korrektur: Abbrechen nach einer Fehlermeldung in der Zeilenauswahl für den Export aus dem Timeline Editor blendet das Hinweisband aus (vorher wurde das falsche Fenster geschlossen).
+
+**Prüfung.** Vergleich mit 6.64: alle 301 Makros der Makroauswahl mit Vorgaben, falschen Werten, geänderten Werten, Abbrechen und erneutem Öffnen, dazu Optionen und Geräteauswahl für acht Boards: gleiche Texte, Vorgaben, Meldungen und Ergebnisse. Im Browser 25 Fälle geöffnet, abgebrochen und mit OK bestätigt: gleiche Anzeige und gleiches Ergebnis. Nicht geprüft: Hardware, Windows, Raspberry Pi.
+
+**Schon vorher vorhanden, nicht geändert.** Im Anfänger Modus öffnet sich das Fenster „Firmware installieren“ nicht (`forms/options.py`, keine Reiter übrig).
+
+**Beim nächsten Release.**
+- `release_tools.py check` erlaubt höchstens 5 % fehlende Dateien gegenüber dem vorigen ZIP; mit diesem Schritt ist die Grenze überschritten. Vor dem Release anpassen.
+- Checkliste: jedes Fenster öffnen, etwas ändern, abbrechen, mit OK bestätigen (Assistent, Makroauswahl, Parameter, Haus, Straßenlaternen, Servo Animation, LED Farb-Animation, Hardware Optionen, Geräteauswahl, Wartung, Firmware installieren, Export und Import des Timeline Editors, Goto Aktivierung, Spezial Mode).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/__init__.py` | 1.00 | Paketdatei |
+| `_web/forms/confirm_license.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/connector.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/description.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/dialog_guide.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/exchange_banner.py` | 1.09 | aus web_form_exchange.py; die Formulare stehen in select_dest.py und select_src.py, das Band liest und setzt ihre Attribute SendToArduino und GoBack |
+| `_web/forms/house.py` | 1.14 | Umzug von _web/web_form_house.py: Texte und Kanaltabelle stehen hier, das Tk-Formular Userform_House.py entfällt |
+| `_web/forms/led_color_anim.py` | 1.05 | Umzug von _web/web_form_ledcoloranim.py: Texte und Listen stehen hier, das Tk-Formular Userform_LEDColorAnim.py entfällt |
+| `_web/forms/macro_params.py` | 1.30 | Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt |
+| `_web/forms/macro_tree.py` | 1.18 | Umzug von _web/web_macro_tree.py: M09_Select_Macro ruft SelectMacro_TreeView direkt auf, SelectMacrosTreeForm.py und M09_SelectMacro_Treeview.py entfallen |
+| `_web/forms/options.py` | 1.103 | aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr) |
+| `_web/forms/pattern_params.py` | 1.00 | Neu: aus web_form_select.py (params_dialog) und headless_pattgen.py (HeadlessUserFormOther, check_param_value) |
+| `_web/forms/pattern_select.py` | 1.02 | Aus web_form_select.py und headless_pattgen.py zusammengeführt: Dialog und Formular in einer Datei, HeadlessPresenters und install() entfallen |
+| `_web/forms/select_com_port.py` | 1.66 | aus web_form_comport.py und proggen/Select_COM_Port_Userform.py zu einer Datei zusammengefasst (Klasse CSelect_COM_Port_UserForm, Texte fest im Modul, kein Tk-Formular mehr) |
+| `_web/forms/select_dest.py` | 1.00 | Neu: aus web_form_exchange.py und Select_ProgGen_Dest_Form.py |
+| `_web/forms/select_row.py` | 1.00 | Neu: gemeinsame Grundlage von select_dest.py und select_src.py aus web_form_exchange.py und den Tk-Formularen |
+| `_web/forms/select_src.py` | 1.00 | Neu: aus web_form_exchange.py und Select_ProgGen_Src_Form.py |
+| `_web/forms/select_typ_dcc.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/select_typ_sx.py` | 1.00 | Neu: Fenster aus web_dialogs.py und dem Tk-Formular zusammengeführt |
+| `_web/forms/servo_anim.py` | 1.10 | Umzug von _web/web_form_servoanim.py: Texte und Listen stehen hier, das Tk-Formular Userform_ServoAnim.py entfällt |
+| `_web/forms/status_msg.py` | 1.00 | Neu: Statusanzeige aus headless_proggen.py (HeadlessStatusForm) mit festen Methoden |
+| `_web/timeline_bridge.py` | 1.03 | TIME_UNITS aus forms/pattern_params.py |
+| `_web/web_device_rules.py` | 1.01 | Verweis auf forms/select_com_port.py |
+| `_web/web_dialogs.py` | 1.25 | die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis |
+| `_web/web_graph.py` | 1.19 | Verweis auf forms/macro_tree.py |
+| `_web/web_pattgen.py` | 1.32 | Fenster aus forms/pattern_select.py werden in pattgen/D00_Forms.py angelegt, kein install mehr |
+| `_web/web_sicherungsverteiler.py` | 1.01 | Verweis auf forms/select_com_port.py |
+| `_web/web_timeline.py` | 1.18 | kein install der Fenster mehr nötig |
+| `headless/headless_pattgen.py` | 1.27 | Fenster des Patterngenerators nach _web/forms/ (pattern_select, pattern_params, status_msg) verschoben |
+| `headless/headless_proggen.py` | 1.14 | HeadlessStatusForm nach _web/forms/status_msg.py, F00.init_UserForms wird nicht mehr ersetzt |
+| `headless/headless_servoanim.py` | 1.04 | Verweis auf forms/servo_anim.py |
+| `headless/headless_usb_detect.py` | 1.09 | Verweis auf forms/select_com_port.py |
+| `pattgen/D00_Forms.py` | 1.00 | init_UserForms legt die Fenster aus _web/forms/ an |
+| `pattgen/M14_Select_GotoAct.py` | 1.00 | Parameterfenster aus _web/forms/pattern_params.py |
+| `pattgen/M60_Select_LED.py` | 1.00 | Eingabe der LED Nummer aus _web/forms/pattern_select.py |
+| `proggen/F00_mainbuttons.py` | 1.07 | init_UserForms legt die Fenster aus _web/forms/ direkt an; unbenutzte Formulare entfallen |
+| `proggen/M01_Gen_Release_Version.py` | 1.01 | Importe gelöschter Formulare entfernt |
+| `proggen/M03_Dialog.py` | 1.05 | Importe gelöschter Formulare entfernt |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.04 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M07_COM_Port_New.py` | 1.39 | Verweis auf _web/forms/select_com_port.py |
+| `proggen/M09_Select_Macro.py` | 1.05 | Fenster aus _web/forms/ (macro_tree, macro_params, house, servo_anim, led_color_anim); Zweige LEDAnim und MultiLEDColorAnim entfernt (diese Makros gibt es nicht) |
+| `proggen/M17_Import_old_Data.py` | 1.08 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M18_Save_Load.py` | 1.15 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M18a_Load_PicoConfig.py` | 1.03 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M22_Hide_UnHide.py` | 1.00 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M23_Add_Move_Del_Row.py` | 1.00 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M24_Mouse_Insert_Pos.py` | 1.00 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M33_WebApi.py` | 1.00 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M37_Inst_Libraries.py` | 1.08 | Importe gelöschter Formulare entfernt |
+| `proggen/M38_Extensions.py` | 1.11 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M39_Simulator.py` | 1.19 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `proggen/M60_CheckColors.py` | 1.03 | Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt |
+| `test_erkennung_plattform.py` | 1.01 | an _web/forms/ angepasst |
+| `test_esp32s3.py` | 1.05 | an _web/forms/ angepasst |
+| `test_fenster_dateien.py` | 1.00 | Neu: je Fenster eine Datei in _web/forms/ |
+| `test_geraete_identity.py` | 1.02 | an _web/forms/ angepasst |
+| `test_geraeteauswahl_typwechsel.py` | 1.01 | an _web/forms/ angepasst |
+| `test_hardware_dialog.py` | 1.06 | an _web/forms/ angepasst |
+| `test_hardware_type.py` | 1.10 | an _web/forms/ angepasst |
+| `test_hue_led.py` | 1.02 | an _web/forms/ angepasst |
+| `test_macro_tree_dblclick.py` | 1.05 | an _web/forms/ angepasst |
+| `test_sicherungsverteiler_pro.py` | 1.11 | an _web/forms/ angepasst |
+| `test_symbol_doppelklick.py` | 1.02 | an _web/forms/ angepasst |
+| `test_timeline_transfer.py` | 1.02 | an _web/forms/ angepasst |
+| `test_timeline_v37.py` | 1.06 | an _web/forms/ angepasst |
+| `webmobaledlib.py` | 6.65 | Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen; VERSION, REQUIRED_FILES |
+| `HOC_intern.md`, `HOC_Anwender.md` | 1.267, 1.265 | Version 6.65 |
+| `CLAUDE.md` | 1.05 | Orte der Fenster |
+| `.gitignore` | | `release_manifest.json` |
 
 ---
 

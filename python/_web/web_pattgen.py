@@ -1,19 +1,19 @@
-# Datei-Version: 1.31 (2026-12-24) - web_pattgen.py
+# Datei-Version: 1.32 (2026-12-24) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.31
+# Version:        1.32
 # Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus forms/pattern_select.py werden in pattgen/D00_Forms.py angelegt, kein install mehr
 #   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.30  2026-12-24  Umleitung von tk.messagebox (web_dialogs.redirect_messagebox) entfernt: alle Meldungen laufen direkt ueber X02.MsgBox (Issue 241, Schritt B)
 #   1.29 2026-12-23 Harold Linke: 'Bitte warten' bei Aktionen erst nach 0,5 s (sonst blitzt es bei jedem Klick auf eine Zelle auf) und nicht über einem Dialog, der auf den Anwender wartet. Zeilen mit # v1.29
 #   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
-#   1.03  2026-10-17  Entf, Strg+C/X/V und Kontextmenue fuer Zellen (mll_pcell_op, JS_KEYDOWN, JS_CONTEXT, menu_row), on_cell_op
 #   1.04  2026-10-17  Aktualisierung ohne Neuaufbau (applyTransaction, setGridOption): Bildlauf und Markierung bleiben bei einer Aenderung erhalten
 #   1.05  2026-10-17  Optionen im unveraenderten Fall still nachfuehren (Zuweisung an grid.options baute die Zeilen im Browser neu auf), Wiederherstellung von Bildlauf und Markierung (mllPRestore)
 #   1.06  2026-10-17  Knoepfe Export zu ProgGen und Import von ProgGen
@@ -64,7 +64,7 @@ import os  # v1.12
 
 from nicegui import app, context, run, ui  # v1.12
 
-from _web import web_dialogs, web_form_select  # v1.10
+from _web import web_dialogs
 from headless.headless_gridmodel import FULL_TEXT_TOOLTIP, build_grid
 try:  # v1.18
     from _web.web_i18n import tr  # v1.18
@@ -1330,6 +1330,5 @@ def picture_url(path: str) -> str:  # v1.12
 
 
 def build(ctrl, page, grid_scale, offer_download=None) -> PatternView:  # v1.07
-    web_form_select.install()  # v1.10
     return PatternView(ctrl, page, grid_scale, offer_download)  # v1.07
 

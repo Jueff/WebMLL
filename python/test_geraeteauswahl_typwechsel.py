@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-16) - test_geraeteauswahl_typwechsel.py
+# Datei-Version: 1.01 (2026-12-24) - test_geraeteauswahl_typwechsel.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraeteauswahl_typwechsel.py
 # Path:           test_geraeteauswahl_typwechsel.py
-# Version:        1.00
-# Last Update:    2026-12-16
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.00  2026-12-16  Neu: Geräteauswahl der LichtMaschine (web_form_comport 1.60, web_form_options 1.98): Geräte anderer Typen mit 'Unbekannte Ports anzeigen', bei OK die Abfrage der LichtMaschine laut USB-Kennung; device_list und store_sheet_device mit echten Aufrufen
 # ----------------------------------------------------------------------------------------------
 """Die Oberfläche (NiceGUI) lässt sich hier nicht starten; für den Dialog wird der Aufbau des Quelltexts geprüft, device_list und store_sheet_device mit echten Aufrufen."""
@@ -15,7 +16,7 @@ import os
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "_web", "web_form_comport.py")
+SRC = os.path.join(HERE, "_web", "forms", "select_com_port.py")
 
 
 def _source():
@@ -69,7 +70,7 @@ class TestGenerischeFunktionen(unittest.TestCase):
     """device_list und store_sheet_device (web_form_options 1.98)"""
 
     def test_device_list_is_flat_and_complete(self):
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         devices = WO.device_list()
         keys = [k for k, _n, _m in devices]
         for key in ("Classic", "Mini", "Uno", "Pro", "PicoZero", "MoLLi"):
@@ -79,7 +80,7 @@ class TestGenerischeFunktionen(unittest.TestCase):
 
     def test_store_sheet_device(self):
         from types import SimpleNamespace
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         sheet = SimpleNamespace(esp32_options={"oled": "Aus"})
         self.assertTrue(WO.store_sheet_device(sheet, "Pro"))
         self.assertEqual(sheet.esp32_options, {"oled": "Aus", "device": "Pro"})

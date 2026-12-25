@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-24) - headless_proggen.py
+# Datei-Version: 1.14 (2026-12-24) - headless_proggen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_proggen.py
 # Path:           headless/headless_proggen.py
-# Version:        1.13
+# Version:        1.14
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-24  Version 6.65 (Issue 241, Schritt C): HeadlessStatusForm nach _web/forms/status_msg.py, F00.init_UserForms wird nicht mehr ersetzt
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-12-24  Die 21 Methoden der Tk-Seite werden nicht mehr zur Laufzeit uebernommen (_BORROWED): Die Seite erbt sie aus headless_upload.UploadMethods und headless_page.GeneratorPageBase (Issue 241, Schritt B). Zeilen mit '# v1.12'
 #   1.08  2026-10-17  Web-Formulare Select_ProgGen_Dest_Form und Select_ProgGen_Src_Form (Export/Import des Patterngenerators) installieren; davor bis 1.07 (2026-10-15), nicht erfasst
@@ -33,45 +34,6 @@ from headless.headless_page import GeneratorPageBase  # v1.12
 from headless.headless_upload import UploadMethods  # v1.12
 
 logger = logging.getLogger(__name__)
-
-
-class HeadlessStatusForm:
-    """Ersatz fuer proggen.StatusMsg_Userform.StatusMsg_UserForm (Tk-Toplevel mit Statusanzeige).
-
-    ShowDialog(...) und set-/update-artige Aufrufe leiten Texte an controller.set_statusmessage.
-    Alle anderen Aufrufe werden nur protokolliert (INFO), damit sichtbar wird, welche Methoden
-    der Originaldialog hat und benutzt wird."""
-
-    def __init__(self, controller):
-        self._c = controller
-        self._main = ""                 # Haupttext ("Programmiere PICO ...")
-
-    def ShowDialog(self, *args, **kwargs):
-        text = " ".join(a for a in args if isinstance(a, str) and a)
-        logger.info("StatusMsg.ShowDialog%r", args)
-        if text:
-            self._main = " ".join(text.split())
-            self._c.set_statusmessage(self._main)
-
-    def Set_ActSheet_Label(self, text="", *args, **kwargs):
-        """Die Laufzeit-Anzeige ersetzt den Haupttext nicht mehr, sondern wird angehaengt."""
-        main = self._main
-        self._c.set_statusmessage(f"{main}  [{text}]" if main else str(text))
-
-    def destroy(self, *args, **kwargs):
-        self._main = ""
-
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-
-        def _call(*args, **kwargs):
-            logger.info("StatusMsg.%s%r", name, args)
-            texts = [a for a in args if isinstance(a, str) and a]
-            if texts and name.lower().startswith(("set", "update", "show", "text")):
-                self._c.set_statusmessage(" ".join(texts))
-            return None
-        return _call
 
 
 class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
@@ -111,23 +73,6 @@ class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
 
         workbook_dict = PG.build_workbook_dict(self.default_font, self.default_smallfont, self.default_boldfont)
         PG.IPUploadTimeout = controller.IPUploadTimeout
-
-        # Die Tk-Formulare werden von F00.workbook_init -> init_UserForms() angelegt. Nach dem
-        # Anlegen ersetzen wir die Dialoge, die im Headless-Betrieb nicht als Tk-Fenster
-        # erscheinen duerfen (derzeit: Statusdialog).
-        _orig_init_userforms = F00.init_UserForms
-
-        def _init_userforms_headless():
-            _orig_init_userforms()
-            F00.StatusMsg_UserForm = HeadlessStatusForm(controller)
-            try:
-                from _web import web_dialogs
-                web_dialogs.install_forms(F00)     # Web-Versionen der Formulare des gefuehrten Dialogs
-                from _web import web_form_exchange  # v1.08  # v1.08
-                web_form_exchange.install_forms(F00, controller)  # v1.08  Zeilenauswahl fuer Export/Import des Patterngenerators  # v1.08
-            except Exception:                       # noqa: BLE001
-                logger.exception("Web-Formulare konnten nicht installiert werden")
-        F00.init_UserForms = _init_userforms_headless
 
         new_install = not os.path.exists(temp_workbook_filename)  # v1.09: noch keine gespeicherte Tabelle: erster Start einer Neuinstallation
         import ExcelAPI.XLA_Application as _X02_first  # v1.11

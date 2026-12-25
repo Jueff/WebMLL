@@ -1,11 +1,12 @@
-# Datei-Version: 1.17 (2026-12-24) - web_timeline.py
+# Datei-Version: 1.18 (2026-12-24) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.17
+# Version: 1.18
 # Last Update: 2026-12-24
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.18  2026-12-24  Version 6.65 (Issue 241, Schritt C): kein install der Fenster mehr nötig
 #   1.17  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.16 2026-12-22 moosbewohner: Von Main und Hilfsseiten aus die Auswahl anderer löschbarer Timelines öffnen; Schutz unverändert.
 #   1.15 2026-12-17 moosbewohner (Pull Request 216, Version 6.42): Knopf Multiplexer öffnet den Multiplexer-Editor; Multiplexer-Code aus aktuellen Timeline-Einstellungen statt gespeichertem Ergebnis erzeugen, deaktivierte Goto-Reste ignorieren, aktives Blatt erhalten. Zeilen mit '# v1.15'
@@ -632,5 +633,4 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
 
 
 def build(ctrl,page,grid_scale,offer_download=None):  # v1.00
-    web_pattgen.web_form_select.install()  # v1.11
     return TimelineView(ctrl,page,grid_scale,offer_download)  # v1.00

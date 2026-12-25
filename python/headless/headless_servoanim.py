@@ -1,8 +1,8 @@
-# Datei-Version: 1.03 (2026-12-24) - headless_servoanim.py
+# Datei-Version: 1.04 (2026-12-24) - headless_servoanim.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_servoanim.py
 # Path:           headless/headless_servoanim.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
@@ -12,11 +12,12 @@
 #   1.01  2026-11-04  Kurvenpunkte aus dem Makro lesen, wie es in der Tabelle steht (ohne $Kanal am Ende: Zeile endet mit ')'); Zeilenende \n, \r\n oder \r: die Kurve Individuell war beim Wiederoeffnen leer
 #   1.02  2026-11-04  Parameterliste und Vorgaben als Klassenwerte (PARAM_NAMES, DEFAULTS), damit die LED-Farb-Animation sie ersetzen kann
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.04  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/servo_anim.py
 # ----------------------------------------------------------------------------------------------
 """Logik des Servo-Animationsdialogs ohne Tk und ohne Browser.
 
 Das Original (``proggen/Userform_Animation.py`` und ``Userform_ServoAnim.py``) vermischt Rechnung, Tk-Oberflaeche und Arduino-Zugriff. Hier steht nur die Rechnung, damit der Dialog im
-Browser (``_web/web_form_servoanim.py``) und die Pruefungen sie benutzen koennen. Die Ergebnisse sind Zeichen fuer Zeichen dieselben wie beim Original (Vergleichstest in
+Browser (``_web/forms/servo_anim.py``) und die Pruefungen sie benutzen koennen. Die Ergebnisse sind Zeichen fuer Zeichen dieselben wie beim Original (Vergleichstest in
 ``test_servoanim.py``): Kurvenpunkte, Zeitabstaende und das erzeugte Makro.
 
 Parameter (Reihenfolge wie in der Kommentarzeile ``#ServoAnim(...)`` des Makros, 16 Werte):

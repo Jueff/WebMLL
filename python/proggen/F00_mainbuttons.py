@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-24) - F00_mainbuttons.py
+# Datei-Version: 1.07 (2026-12-24) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.65 (Issue 241, Schritt C): init_UserForms legt die Fenster aus _web/forms/ direkt an; unbenutzte Formulare entfallen
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-12-24  notimplemented zeigt die Meldung ueber MsgBox; Rueckruf fuer Klicks auf die Tk-Zeichenflaeche und Import von tkinter entfernt (Issue 241, Schritt B). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -78,21 +79,8 @@ import proggen.M37_Inst_Libraries as M37
 import proggen.M38_Extensions as M38
 import proggen.M39_Simulator as M39
 
-import proggen.Userform_DialogGuide1 as D01
-import proggen.Userform_Select_Typ_DCC as D02
-import proggen.Userform_Select_Typ_SX as D02SX
-import proggen.Userform_Description as D03
-import proggen.UserForm_Connector as D04
-import proggen.StatusMsg_Userform as D09
-import proggen.Select_COM_Port_Userform as D08
-import proggen.UserForm_Options as D10
-import proggen.Userform_SimpleInput as D11
-import proggen.Select_ProgGen_Src_Form as D12
-import proggen.Select_ProgGen_Dest_Form as D13
-import proggen.Userform_LEDAnim as D14
-import proggen.Userform_ServoAnim as D15
-import proggen.Userform_LEDColorAnim as D16
-import proggen.UserForm_ConfirmLicense as UF_Conf
+from _web.forms import (confirm_license, connector, description, dialog_guide, options, select_com_port, select_dest, select_src, select_typ_dcc, select_typ_sx,
+                        status_msg)
 import pgcommon.G00_common as G00
 
 def Arduino_Button_Click(event=None):
@@ -362,26 +350,22 @@ def worksheet_redraw(sheet):
     
     
 def init_UserForms():
-    global StatusMsg_UserForm, UserForm_Select_Typ_DCC, UserForm_Select_Typ_SX, Select_COM_Port_UserForm,UserForm_Options,UserForm_DialogGuide1,UserForm_Description,UserForm_Connector
-    global Userform_SimpleInput,Select_ProgGen_Src_Form, Select_ProgGen_Dest_Form, UserForm_PCAnim,  UserForm_LEDColorAnim,  UserForm_LEDAnim,  UserForm_ConfirmLicense
-    
-    UserForm_DialogGuide1 = D01.UserForm_DialogGuide1()
-    UserForm_Select_Typ_DCC = D02.UserForm_Select_Typ_DCC()
-    UserForm_Select_Typ_SX = D02SX.UserForm_Select_Typ_SX()
-    UserForm_Description = D03.UserForm_Description()
-    UserForm_Connector = D04.UserForm_Connector(PG.global_controller)
-    Select_COM_Port_UserForm = D08.CSelect_COM_Port_UserForm()
-    StatusMsg_UserForm = D09.CStatusMsg_UserForm()
-    UserForm_Options = D10.CUserForm_Options()
-    Userform_SimpleInput = D11.UserForm_SimpleInput()
-    Select_ProgGen_Src_Form = D12.CSelect_ProgGen_Src_Form(PG.global_controller)
-    Select_ProgGen_Dest_Form = D13.CSelect_ProgGen_Dest_Form(PG.global_controller)
-    UserForm_PCAnim = D15.UserForm_ServoAnim(PG.global_controller)
-    UserForm_LEDAnim = D14.UserForm_LEDAnim(PG.global_controller)
-    UserForm_LEDColorAnim = D16.UserForm_LEDColorAnim(PG.global_controller)
-    UserForm_ConfirmLicense = UF_Conf.CUserForm_ConfirmLicense(PG.global_controller)
+    """Fenster des Programmgenerators anlegen (je Fenster eine Datei in _web/forms/)"""
+    global StatusMsg_UserForm, UserForm_Select_Typ_DCC, UserForm_Select_Typ_SX, Select_COM_Port_UserForm, UserForm_Options, UserForm_DialogGuide1, UserForm_Description
+    global UserForm_Connector, Select_ProgGen_Src_Form, Select_ProgGen_Dest_Form, UserForm_ConfirmLicense
+    UserForm_DialogGuide1 = dialog_guide.UserForm_DialogGuide1()
+    UserForm_Select_Typ_DCC = select_typ_dcc.UserForm_Select_Typ_DCC()
+    UserForm_Select_Typ_SX = select_typ_sx.UserForm_Select_Typ_SX()
+    UserForm_Description = description.UserForm_Description()
+    UserForm_Connector = connector.UserForm_Connector()
+    Select_COM_Port_UserForm = select_com_port.CSelect_COM_Port_UserForm()
+    StatusMsg_UserForm = status_msg.CStatusMsg_UserForm(PG.global_controller)
+    UserForm_Options = options.CUserForm_Options()
+    Select_ProgGen_Src_Form = select_src.CSelect_ProgGen_Src_Form(PG.global_controller)
+    Select_ProgGen_Dest_Form = select_dest.CSelect_ProgGen_Dest_Form(PG.global_controller)
+    UserForm_ConfirmLicense = confirm_license.CUserForm_ConfirmLicense()
 
-    
+
 def notimplemented(command):
     P01.MsgBox("Not implemented yet", vbInformation, command)  # v1.05    
 

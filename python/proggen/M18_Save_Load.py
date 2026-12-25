@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-24) - M18_Save_Load.py
+# Datei-Version: 1.15 (2026-12-24) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.14
+# Version:        1.15
 # Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.14  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.13  2026-12-02  __Copy_and_Clear_Sheet: die Schleife nach dem Kopieren der Vorlage ist begrenzt (lief endlos, wenn von der Kopie nur ein Teil der Zeilen angezeigt wird); Importieren v. altem Prog. mit neuen Seiten blieb dadurch haengen. Zeilen mit # v1.13
 #   1.12  2026-11-30  PGF speichern, Seiten waehlen: versteckte Tabellen (user_hidden, Reiter Tabelle verstecken) werden nicht mehr angeboten. Zeilen mit '# v1.12'
@@ -75,7 +76,6 @@ import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M25_Columns as M25

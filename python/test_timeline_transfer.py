@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-10) - test_timeline_transfer.py
+# Datei-Version: 1.02 (2026-12-24) - test_timeline_transfer.py
 # Name: test_timeline_transfer.py
 # Path: test_timeline_transfer.py
-# Version: 1.01
-# Last Update: 2026-12-10
+# Version: 1.02
+# Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01 2026-12-10 moosbewohner: Ersetzen, neues Blatt und Abbrechen im Abruf sowie Adressabfrage vor Direktupload prüfen. Initialisierung neuer Importblätter und Version nach Neuladen prüfen. Import-Rückkehr und Auswahl des neu importierten Blatts prüfen.
 #   1.00 2026-12-06 moosbewohner: Timeline-Direktübertragung verwendet die gemeinsame Setup-Funktion.
 import unittest  # v1.00
@@ -16,12 +17,12 @@ no_tk.install(force=True)  # v1.00
 
 class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     def banner(self,send=True,valid=True,hook=True):  # v1.00
-        from _web.web_form_exchange import ExchangeBanner  # v1.00
+        from _web.forms.exchange_banner import ExchangeBanner  # v1.00
         banner=object.__new__(ExchangeBanner);order=[]  # v1.00
-        form=SimpleNamespace(kind='dest',IsActive=True,Callback_Proc=Mock(),SendToArduino_CheckBox=SimpleNamespace(Value=False),GoBack_CheckBox=SimpleNamespace(Value=False))  # v1.00
+        form=SimpleNamespace(kind='dest',IsActive=True,Callback_Proc=Mock(),SendToArduino=False,GoBack=False)  # v1.00
         def ok():  # v1.00
-            order.append(('export',form.SendToArduino_CheckBox.Value))  # v1.00
-            if valid:form.IsActive=False;form.Callback_Proc(True,form.SendToArduino_CheckBox.Value,False)  # v1.00
+            order.append(('export',form.SendToArduino))  # v1.00
+            if valid:form.IsActive=False;form.Callback_Proc(True,form.SendToArduino,False)  # v1.00
         async def worker(fn):fn()  # v1.00
         async def transfer():order.append(('transfer',None))  # v1.00
         form.OK_Button_Click=ok;banner.form=form;banner.chk_arduino=SimpleNamespace(value=send);banner.chk_back=SimpleNamespace(value=True)  # v1.00
@@ -47,7 +48,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
 
     async def test_failed_export_restores_callback_and_never_uploads(self):  # v1.00
         b,f,order=self.banner();callback=f.Callback_Proc;f.OK_Button_Click=Mock(side_effect=RuntimeError('test export failure'))  # v1.00
-        with patch('_web.web_form_exchange.ui.notify'):await b.on_ok()  # v1.00
+        with patch('_web.forms.exchange_banner.ui.notify'):await b.on_ok()  # v1.00
         self.assertIs(f.Callback_Proc,callback);b.transfer_setup.assert_not_awaited();b.refresh_pg.assert_not_called()  # v1.00
 
     async def test_source_returns_to_new_timeline(self):  # v1.01
@@ -111,7 +112,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         b,f,_=self.banner(send=False);await b.on_ok();b.ensure_export_address.assert_not_called()  # v1.01
 
     async def test_direct_address_prompt_preserves_existing_and_accepts_text(self):  # v1.01
-        from _web.web_form_exchange import ExchangeBanner  # v1.01
+        from _web.forms.exchange_banner import ExchangeBanner  # v1.01
         import proggen.M25_Columns as M25  # v1.01
         import pgcommon.G00_common as G00  # v1.01
         for existing,entered,expected,result in [('', '27','27',True),('', 'SwitchB7','SwitchB7',True),('12',None,'12',True),('', '', '',False)]:  # v1.01
@@ -125,7 +126,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
                 self.assertEqual(cells[4].Value,expected)  # v1.01
 
     async def test_cancelled_control_choice_keeps_address_empty(self):  # v1.01
-        from _web.web_form_exchange import ExchangeBanner  # v1.01
+        from _web.forms.exchange_banner import ExchangeBanner  # v1.01
         import proggen.M25_Columns as M25  # v1.01
         cells={4:SimpleNamespace(Value=''),12:SimpleNamespace(Value='// Activation: N_Buttons\nInCh_to_TmpVar(#InCh, 3)'),15:SimpleNamespace(Value=3)}  # v1.01
         ws=SimpleNamespace(Activate=Mock(),Cells=lambda row,col:cells[col])  # v1.01
@@ -134,7 +135,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         self.assertEqual(cells[4].Value,'');self.assertEqual(cells[15].Value,3)  # v1.01
 
     async def test_goto_input_policy_from_real_activation_macros(self):  # v1.01
-        from _web.web_form_exchange import ExchangeBanner  # v1.01
+        from _web.forms.exchange_banner import ExchangeBanner  # v1.01
         from _web.timeline_activation import activation_lines  # v1.01
         for kind in ['N_Buttons','N_OneTimeBut','Binary','Counter','RandButton','RandomTime','RandomCount','RandomPingPong','Nothing','']:  # v1.01
             with self.subTest(kind=kind):  # v1.01
@@ -145,7 +146,7 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):  # v1.00
             self.assertEqual(ExchangeBanner.export_input_policy('// Activation: '+kind+'\nMacro(#InCh)'),'required')  # v1.01
 
     async def test_automatic_goto_keeps_address_empty_and_preserves_existing_input(self):  # v1.01
-        from _web.web_form_exchange import ExchangeBanner  # v1.01
+        from _web.forms.exchange_banner import ExchangeBanner  # v1.01
         from _web.timeline_activation import activation_lines  # v1.01
         import proggen.M25_Columns as M25  # v1.01
         for kind,existing in [('RandomTime',''),('RandomCount',''),('RandomPingPong',''),('RandomTime','SwitchB7'),('Nothing','')]:  # v1.01
