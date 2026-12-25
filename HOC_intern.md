@@ -1,5 +1,5 @@
-Datei-Version: 1.273 (2026-12-25) - HOC_intern.md
-Stand: Version 6.71
+Datei-Version: 1.274 (2026-12-25) - HOC_intern.md
+Stand: Version 6.72
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,24 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.72 (2026-12-25): Tabelle nach „Blatt duplizieren“ nicht aktualisiert
+
+**Anlass.** Harold beim Test von 6.71: „Blatt duplizieren“ endet mit `RuntimeError: The parent element this slot belongs to has been deleted`.
+
+**Ursache.** „Duplizieren“ wartet auf das Fenster mit dem Namen, baut dann die Reiter neu auf und zeigt danach die Kopie an. Beim Neuaufbau wird das Kontextmenü gelöscht, in dem der Befehl läuft. Der nächste Aufruf von `ui.run_javascript` scheitert, die Anzeige bricht ab: Der Reiter der Kopie ist gewählt, die Tabelle zeigt noch das vorige Blatt. Sichtbar wird es, wenn das vorige Blatt andere Spalten hat (zum Beispiel Selectrix aktiv, DCC duplizieren), sonst fällt der Aufruf weg. Der Fehler steckt auch in 6.70 und in V4.0.1-6.61 und hängt nicht am Aufräumen und nicht an der NiceGUI-Version (nachgestellt mit 4.1.0).
+
+**Umsetzung.** `web_sheet_tabs.beside_tabs`: Befehle des Kontextmenüs, die auf ein Fenster warten, laufen an der Stelle der Reiterleiste statt im Menü. Das gilt auch für die Reiter der Timeline.
+
+**Hänger.** Das Protokoll endet mit „Die Ereignisschleife haengt seit 5 s“. Beim Nachstellen trat kein Hänger auf, die Ursache ist nicht geklärt.
+
+**Prüfung.** Im Browser mit wechselnden Spalten: vorher in V4.0.1-6.61, 6.70 und 6.71 falsch, jetzt richtig. Der neue Test schlägt ohne die Korrektur fehl.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_sheet_tabs.py` | 1.09 | `beside_tabs` für die Befehle des Kontextmenüs |
+| `webmobaledlib.py` | 6.72 | nur VERSION und REQUIRED_FILES |
+| `test_sheet_tabs_hide.py` | 1.01 | Befehl läuft nach dem Neuaufbau der Reiter weiter |
 
 ## 6.71 (2026-12-25): Blattreiter und Grafik aus build_page() herausgelöst (Issue 234, Paket 4)
 

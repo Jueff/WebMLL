@@ -1,12 +1,14 @@
-# Datei-Version: 1.08 (2026-12-24) - web_sheet_tabs.py
+# Datei-Version: 1.09 (2026-12-25) - web_sheet_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_sheet_tabs.py
 # Path:           _web/web_sheet_tabs.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-25
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-25  Fehler nach Blatt duplizieren ('The parent element this slot belongs to has been deleted'): Befehle des Kontextmenues, die auf ein
+#                     Fenster warten, laufen neben den Reitern statt im Menue, das beim Neuaufbau geloescht wird. Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-12  Fehler Tabelle verstecken: Systemblaetter (Config, Languages ...) zaehlen nicht als sichtbar (can_hide, next_after_hide);
 #                     Callback can_hide_tab(name); Dialog Versteckte Tabellen wird nach dem Schliessen geloescht. Zeilen mit '# v1.07'
@@ -29,6 +31,7 @@
 """
 from __future__ import annotations
 
+import inspect  # v1.09
 import logging
 import os
 
@@ -244,6 +247,20 @@ async def ask_color(ui, title, value):
     return result or None
 
 
+def beside_tabs(slot, func):  # v1.09
+    """Befehl des Kontextmenues so aufrufen, dass er das Loeschen der Reiter uebersteht: Ein async-Befehl wartet auf ein Fenster und baut danach die
+    Reiter neu auf. Sein Menue ist dann geloescht, und jeder weitere Aufruf von ui (Tabelle anzeigen, Meldung) scheitert. Er laeuft deshalb in slot,
+    dem Platz, in dem die Reiterleiste steht. Befehle ohne async haelt NiceGUI bis zum Ende selbst fest."""
+    async def run(awaitable):
+        with slot:
+            return await awaitable
+
+    def call(*args):
+        result = func(*args)
+        return run(result) if inspect.isawaitable(result) else result
+    return call
+
+
 def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_right, callbacks):
     """Einen Reiter anlegen (im aktuellen ui.tabs): mit der Farbe, dem Namen fuer das Ziehen (data-sheet) und dem Kontextmenue.
     callbacks: {'rename', 'duplicate', 'step', 'color', 'color_custom'}; sie werden mit dem Namen (und step bzw. der Farbe) aufgerufen."""
@@ -254,6 +271,8 @@ def build_tab(ui, name, color, can_rename_tab, can_duplicate, can_left, can_righ
     if style:
         tab._props["data-tabc"] = "1"
         tab.style(style)
+    slot = tab.parent_slot.parent.parent_slot                               # Platz der Reiterleiste  # v1.09
+    callbacks = {**callbacks, **{key: beside_tabs(slot, callbacks[key]) for key in ("rename", "duplicate", "step", "color", "color_custom", "hide") if key in callbacks}}  # v1.09
     with tab:
         with ui.context_menu():
             item = ui.menu_item(tr("Umbenennen …"), on_click=lambda: callbacks["rename"](name))
