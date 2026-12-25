@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-24) - M07_COM_Port.py
+# Datei-Version: 1.28 (2026-12-25) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.27
-# Last Update:    2026-12-24
+# Version:        1.28
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-25  Bootloader-Abfrage trennt die offene Verbindung des Hauptprogramms sauber (Empfangsthread zuerst beendet), sonst meldete er beim Hochladen fälschlich 'Verbindung verloren' und die automatische Neuverbindung startete. Zeilen mit '# v1.28'
 #   1.27  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
@@ -851,7 +852,8 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
     try:  # close the port if it is open and reopen it with DTR = False  # v1.05
         old_connection = PG.global_controller.arduino  # v1.05
         if old_connection and old_connection.is_open:  # v1.05
-            old_connection.close()  # v1.05
+            # old_connection.close()  # v1.05  # v1.28 (entfallen)
+            M07New._Release_Main_Connection()  # v1.28: Empfangsthread vor dem Schließen beenden, sonst 'Verbindung verloren' und Neuverbindung mitten im Hochladen
             if os.name == 'nt':  # v1.05
                 time.sleep(REOPEN_PAUSE_WIN)  # v1.05
         # hack for Mac

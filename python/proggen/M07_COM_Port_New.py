@@ -1,12 +1,13 @@
-# Datei-Version: 1.39 (2026-12-24) - M07_COM_Port_New.py
+# Datei-Version: 1.40 (2026-12-25) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.39
-# Last Update:    2026-12-24
+# Version:        1.40
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.40  2026-12-25  _Release_Main_Connection ohne Anschluss: trennt jede offene Verbindung (Bootloader-Abfrage M07_COM_Port). Zeilen mit '# v1.40'
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
@@ -315,13 +316,13 @@ def _Ident_Board():  # v1.05
     return None  # v1.05
 
 
-def _Release_Main_Connection(Port):  # v1.10
-    """Trennt die Verbindung des Hauptprogramms, wenn sie an diesem Anschluss haengt. Ueber close_arduino_connection_after_write_error,
+def _Release_Main_Connection(Port=None):  # v1.10  # v1.40
+    """Trennt die Verbindung des Hauptprogramms, wenn sie an diesem Anschluss hängt (ohne Port: immer). Ueber close_arduino_connection_after_write_error,
     damit der Empfangsthread vorher sauber beendet wird; sonst meldet er 'Handle ist ungueltig' (GetOverlappedResult)."""
     try:
         con = PG.global_controller
         old = con.arduino
-        if old is not None and getattr(old, "port", None) == Port:
+        if old is not None and (Port is None or getattr(old, "port", None) == Port):  # v1.40
             con.close_arduino_connection_after_write_error(expected_port=old, lock_timeout=0)  # v1.25: wir halten schon die Anschluss-Sperre: nicht auf _conn_lock warten (Reihenfolge der Sperren)
     except Exception:                                          # noqa: BLE001
         logging.getLogger(__name__).debug("Verbindung des Hauptprogramms nicht getrennt", exc_info=True)
