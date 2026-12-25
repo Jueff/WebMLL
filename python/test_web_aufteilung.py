@@ -1,0 +1,122 @@
+# Datei-Version: 1.00 (2026-12-24) - test_web_aufteilung.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_web_aufteilung.py
+# Path:           test_web_aufteilung.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
+# ----------------------------------------------------------------------------------------------
+"""Aufruf: python test_web_aufteilung.py
+
+Prueft die aus webmobaledlib.py herausgeloesten Dateien:
+  * webmobaledlib.py uebernimmt jeden Namen aus _web/web_logic.py, _web/web_js.py und _web/web_start.py, den es benutzt, und legt keinen davon noch einmal an
+  * jede Datei in _web/mll_js/ hat einen Kopf mit Versionsnummer, der nicht an den Browser geht, und wird von web_js.py benutzt
+  * das JavaScript ist gueltig (mit Node.js, sonst uebersprungen); Funktionen fuer AG Grid lassen sich in Klammern setzen
+  * Startparameter, Adresse fuer den Browser und Aufruf fuer den Neustart"""
+import ast
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_aufteilung_"))
+from _web import web_js, web_logic, web_start  # noqa: E402
+
+NODE = shutil.which("node")
+PARTS = {"_web.web_logic": web_logic, "_web.web_js": web_js, "_web.web_start": web_start}
+EXPRESSIONS = ("JS_CELL_STYLE", "JS_CELL_CONTEXT", "EDIT_CELL_JS", "JS_CELL_KEYDOWN", "JS_EDITABLE", "JS_TOOLTIP", "JS_ROW_HEIGHT")
+SCRIPTS = ("JS_FIND", "JS_MENU_FIT", "JS_HOTKEYS", "JS_INCR_SAVE", "JS_COPY_HELPER", "JS_ROW_DRAG", "SCROLL_JS", "CLIP_JS", "DROP_JS", "JS_DBLCLICK", "JS_SPACE_KEY", "JS_DIALOG_KEYS")
+
+
+class NameTests(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
+            self.tree = ast.parse(fh.read())
+
+    def test_imported_names_exist_and_are_not_defined_twice(self):
+        own = {n.name for n in self.tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        own |= {t.id for n in self.tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+        found = set()
+        for node in self.tree.body:
+            if isinstance(node, ast.ImportFrom) and node.module in PARTS:
+                found.add(node.module)
+                for alias in node.names:
+                    self.assertTrue(hasattr(PARTS[node.module], alias.name), alias.name)
+                    self.assertNotIn(alias.name, own)
+        self.assertEqual(found, set(PARTS))
+
+    def test_no_part_needs_the_main_file(self):
+        for module in PARTS.values():
+            with open(module.__file__, encoding="utf-8") as fh:
+                self.assertNotRegex(fh.read(), r"(?m)^\s*(import webmobaledlib|from webmobaledlib)")
+
+
+class ScriptFileTests(unittest.TestCase):
+    def test_header_and_use(self):
+        with open(web_js.__file__, encoding="utf-8") as fh:
+            source = fh.read()
+        names = sorted(os.listdir(web_js.FOLDER))
+        self.assertEqual(sorted(set(re.findall(r'load\("([^"]+)"\)', source))), names)
+        for name in names:
+            with open(os.path.join(web_js.FOLDER, name), encoding="utf-8") as fh:
+                head = "".join(fh.readline() for _ in range(8))
+            self.assertRegex(head, r"Datei-Version:\s*\d+\.\d+", name)
+            self.assertNotIn("Datei-Version", web_js.load(name), name)
+
+    def test_script_tags_are_closed(self):
+        for name in SCRIPTS:
+            text = getattr(web_js, name)
+            self.assertEqual(text.count("<script>"), text.count("</script>"), name)
+
+    def test_renderer_gets_the_element(self):
+        text = web_js.cell_renderer_js(4711)
+        self.assertIn("getElement(4711)", text)
+        self.assertNotIn("BRIDGE_ID", text)
+
+    @unittest.skipUnless(NODE, "Node.js fehlt")
+    def test_javascript_is_valid(self):
+        texts = {n: re.sub(r"</?script>", "", getattr(web_js, n)) for n in SCRIPTS}
+        texts.update({n: "return (" + getattr(web_js, n) + ")" for n in EXPRESSIONS})     # so wertet NiceGUI sie aus
+        texts["cell_renderer_js"] = "return (" + web_js.cell_renderer_js(1) + ")"
+        code = ("const t = JSON.parse(require('fs').readFileSync(0, 'utf8')); const bad = [];"
+                "for (const [n, s] of Object.entries(t)) { try { const f = new Function(s); if (s.startsWith('return') && typeof f() !== 'function') bad.push(n); }"
+                " catch (e) { bad.push(n + ': ' + e.message); } } console.log(JSON.stringify(bad));")
+        res = subprocess.run([NODE, "-e", code], input=json.dumps(texts), capture_output=True, text=True, timeout=30, encoding="utf-8")
+        self.assertEqual(json.loads(res.stdout), [], res.stderr)
+
+
+class StartTests(unittest.TestCase):
+    def test_arguments(self):
+        with mock.patch.dict(os.environ, {"MLL_PORT": "8123"}), mock.patch.object(sys, "argv", ["webmobaledlib.py", "--no-browser", "--unbekannt"]):
+            args = web_start.parse_arguments()
+        self.assertEqual((args.host, args.port, args.no_browser, args.restart, args.open_if_running), (None, 8123, True, False, False))
+
+    def test_browser_host(self):
+        self.assertEqual([web_start.browser_host(h) for h in ("0.0.0.0", "127.0.0.1", "192.168.1.5", "fe80::1")], ["localhost", "localhost", "192.168.1.5", "[fe80::1]"])
+
+    def test_restart_starts_the_main_file(self):
+        with mock.patch.object(web_start.subprocess, "Popen") as popen, mock.patch.object(sys, "argv", ["webmobaledlib.py", "--port", "8123", "--open-if-running"]):
+            self.assertTrue(web_start.spawn_restart())
+        cmd, kwargs = popen.call_args[0][0], popen.call_args[1]
+        kwargs["stdout"].close()
+        self.assertEqual(cmd[1:], [os.path.join(ROOT, "webmobaledlib.py"), "--port", "8123", "--restart", "--no-browser"])
+        self.assertEqual(kwargs["cwd"], ROOT)
+
+    def test_wait_ends_when_the_port_is_free(self):
+        with mock.patch.object(web_start, "port_in_use", side_effect=[True, True, False]) as used, mock.patch.object(web_start.time, "sleep") as sleep:
+            web_start.wait_for_old_instance("127.0.0.1", 8123)
+        self.assertEqual((used.call_count, sleep.call_count), (3, 2))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

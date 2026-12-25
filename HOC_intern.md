@@ -1,5 +1,5 @@
-Datei-Version: 1.268 (2026-12-24) - HOC_intern.md
-Stand: Version 6.66
+Datei-Version: 1.269 (2026-12-24) - HOC_intern.md
+Stand: Version 6.67
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,48 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.67 (2026-12-24): webmobaledlib.py aufgeteilt (Issue 234, Schritt E)
+
+**Anlass.** Schritt E des Konzepts zum Aufräumen (Issue 234, Schritte 1 bis 3), von Harold am 2026-12-24 freigegeben.
+
+**Umsetzung.**
+- `webmobaledlib.py` hat noch 7.523 statt 8.756 Zeilen. Herausgelöst sind die Logik ohne Oberfläche (`_web/web_logic.py`), JavaScript und CSS (`_web/web_js.py` mit 18 Dateien in `_web/mll_js/`) und der Start (`_web/web_start.py`). `main()` bleibt in `webmobaledlib.py` und steuert den Ablauf.
+- `webmobaledlib.py` übernimmt alle benutzten Namen per Import. Andere Dateien müssen nicht geändert werden.
+- Jede Datei in `_web/mll_js/` hat einen Kopf. Er endet mit der ersten Leerzeile und geht nicht an den Browser. Neue Skripte bekommen eine Zeile in `web_js.py` und einen Eintrag in REQUIRED_FILES.
+- In den fünf Funktionen für die Tabelle (`cell_style`, `cell_context`, `edit_cell`, `cell_keydown`, `cell_renderer`) stehen die Anweisungen jetzt auf eigenen Zeilen, die übrigen 13 Texte sind zeichengleich.
+- Offen (Issue 234, Schritte 4 und 5): `build_page()` mit rund 6.200 Zeilen, erst nach Rücksprache mit Harold.
+
+**Prüfung.** Die 13 Texte sind zeichengleich mit 6.66, die fünf umbrochenen Funktionen haben denselben Syntaxbaum. Vergleich mit 6.66 im Browser: Zeilen und Farben, Leertaste, Suche, Kopieren, Kontextmenü, Zelle bearbeiten, Zeilen mit der Maus markieren, Doppelklick, Esc und F5 liefern dasselbe, keine Fehler im Browser. Start bei belegtem Port, mit `--open-if-running` und der Neustart (`--restart`) geprüft. Nicht geprüft: Windows, Raspberry Pi, Ziehen einer Datei auf die Tabelle, Testtasten in der Tabelle.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_logic.py` | 1.00 | neu: Verbindungstexte, Haken der Spalte Aktiv, Tastenkombinationen, Spalten der Tabelle, Darstellung |
+| `_web/web_js.py` | 1.00 | neu: lädt die Dateien aus `_web/mll_js/`, dazu Schriftgrößen und Darstellung |
+| `_web/web_start.py` | 1.00 | neu: Startparameter, Port, Browser, Neustart |
+| `_web/mll_js/cell_context.js` | 1.00 | neu: Rechtsklick auf eine Zelle |
+| `_web/mll_js/cell_keydown.js` | 1.00 | neu: Tastenkuerzel in der Tabelle |
+| `_web/mll_js/cell_renderer.js` | 1.00 | neu: Inhalt der Zellen mit Symbol und Testtasten |
+| `_web/mll_js/cell_style.js` | 1.00 | neu: Hintergrund- und Schriftfarbe der Zellen (Feld _st), Treffer der Suche |
+| `_web/mll_js/clipboard.js` | 1.00 | neu: Zwischenablage |
+| `_web/mll_js/copy_helper.js` | 1.00 | neu: Kopieren, Einfuegen, Fokus und Pfeiltasten der Tabelle |
+| `_web/mll_js/dblclick.js` | 1.00 | neu: Doppelklick auf Name, Beleuchtung, Typ und Symbol |
+| `_web/mll_js/dialog_keys.js` | 1.00 | neu: Tasten in Dialogen (Enter, Esc, Pfeile, Buchstaben) |
+| `_web/mll_js/drop.js` | 1.00 | neu: MLL_PGF-Datei auf die Tabelle ziehen |
+| `_web/mll_js/edit_cell.js` | 1.00 | neu: Kontextmenue "Zelle bearbeiten" |
+| `_web/mll_js/find.js` | 1.00 | neu: Strg+F, Enter und Esc im Suchfeld |
+| `_web/mll_js/grid.css` | 1.00 | neu: Aussehen der Hauptseite und der Tabelle. */ |
+| `_web/mll_js/hotkeys.js` | 1.00 | neu: Tastenkuerzel der ganzen Seite |
+| `_web/mll_js/incr_save.js` | 1.00 | neu: Tastenkombination fuers inkrementelle Speichern (Issue 21): einstellbar in den Programm Einstellungen (IncrSaveKey), Vorgabe Strg+Umschalt+S |
+| `_web/mll_js/menu_fit.js` | 1.00 | neu: Menues im sichtbaren Bereich halten |
+| `_web/mll_js/row_drag.js` | 1.00 | neu: mehrere Zeilen mit der Maus auf der Zeilennummer markieren |
+| `_web/mll_js/scroll.js` | 1.00 | neu: Bildlaufposition der Tabelle, Fehler im Browser melden |
+| `_web/mll_js/space_key.js` | 1.00 | neu: Leertaste schaltet die Haken |
+| `webmobaledlib.py` | 6.67 | übernimmt die Namen aus den drei neuen Dateien; VERSION und REQUIRED_FILES |
+| `test_web_aufteilung.py` | 1.00 | neu: Aufteilung, Köpfe und Gültigkeit der JavaScript-Dateien, Startparameter, Neustart |
+| `test_hotkey_f5.py` | 1.01 | liest `JS_HOTKEYS` aus `web_js` |
+| `test_issue187_space.py` | 1.01 | benutzt `web_logic.plan_active_toggle` |
+| `test_symbol_doppelklick.py` | 1.03 | liest `JS_DBLCLICK` aus `web_js` |
 
 ## 6.66 (2026-12-24): Letzte Reste von Tk entfernt (Issue 241, Schritt D)
 

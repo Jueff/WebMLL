@@ -1,36 +1,34 @@
-# Datei-Version: 1.00 (2026-11-30) - test_hotkey_f5.py
+# Datei-Version: 1.01 (2026-12-24) - test_hotkey_f5.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hotkey_f5.py
 # Path:           test_hotkey_f5.py
-# Version:        1.00
-# Last Update:    2026-11-30
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.67 (Issue 234): JS_HOTKEYS steht jetzt in _web/mll_js/hotkeys.js (web_js)
 #   1.00  2026-11-30  Neu (Version 5.73): Taste F5 löst Setup übertragen aus (JS_HOTKEYS), Verhalten mit einem Ersatz für document und emitEvent (Node.js)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_hotkey_f5.py
 
-Holt JS_HOTKEYS aus webmobaledlib.py und führt es mit Node.js gegen ein Ersatzobjekt für document aus.
+Holt JS_HOTKEYS aus _web/web_js.py und führt es mit Node.js gegen ein Ersatzobjekt für document aus.
 Ohne Node.js werden die Tests übersprungen."""
-import ast
 import json
 import os
 import shutil
 import subprocess
+import sys  # v1.01
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)  # v1.01
+from _web import web_js  # noqa: E402  # v1.01
 
 
 def hotkeys_js():
-    with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as f:
-        tree = ast.parse(f.read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "JS_HOTKEYS" for t in node.targets):
-            return ast.literal_eval(node.value)
-    raise AssertionError("JS_HOTKEYS fehlt")
+    return web_js.JS_HOTKEYS  # v1.01
 
 
 HARNESS = """
