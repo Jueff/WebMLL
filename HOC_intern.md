@@ -1,5 +1,5 @@
-Datei-Version: 1.271 (2026-12-25) - HOC_intern.md
-Stand: Version 6.69
+Datei-Version: 1.272 (2026-12-25) - HOC_intern.md
+Stand: Version 6.70
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,32 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.70 (2026-12-25): Verbindung und Hochladen aus build_page() herausgelöst (Issue 234, Paket 3)
+
+**Anlass.** Drittes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 4 bis 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Zwei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 38 Funktionen sind verschoben.
+- Die Knöpfe und Texte der Kopfzeile werden gleich nach dem Anlegen in `main_page` eingetragen, weil `refresh_status` schon beim Aufbau der Seite läuft.
+- In `refresh_status` und `minimal_done` entfällt die Abfrage auf `NameError`: Der Zustand der minimalen Firmware (`minimal_state`) steht jetzt von Anfang an in `Upload`.
+- Die Anmeldungen bei anderen Modulen (`wifi_target_provider`, `sheet_port_provider`, `minimal_firmware_handler` und weitere) bleiben in `build_page()`.
+- `webmobaledlib.py` hat noch 5.558 statt 6.300 Zeilen.
+
+**Prüfung.** 36 der 38 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.69, die beiden anderen sind oben genannt. Vergleich mit 6.69 im Browser mit nachgebildeten Geräten (Nano, Pico, ESP32 an seriellen Pseudo-Anschlüssen), Meldungen und Ablauf gleich: automatisch verbinden, Knopf und Menü der Kopfzeile, Blattwechsel mit anderem Gerät, falschem Typ und ohne Anschluss, Verbinden nach gelungenem und fehlgeschlagenem Übertragen, Blattwechsel währenddessen, Fenster für ESP32 (WLAN, USB, fehlendes Passwort), minimale Firmware, Verbindung nach dem Wiederherstellen. Kompilieren und Hochladen waren dabei durch Ersatzfunktionen ersetzt. Nicht geprüft: echte Hardware, Windows, Raspberry Pi, „Setup simulieren“ im Browser.
+
+**Test an Hardware.** Verbinden und Hochladen mit Nano, ESP32 (USB und WLAN) und Pico, Blattwechsel zwischen Blättern mit verschiedenen Geräten, minimale ESP32-Firmware, Setup simulieren.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/connection.py` | 1.00 | neu: Klasse `Connection` (Verbinden, Trennen, automatisch verbinden, Verbindung zum Blatt, Verbinden nach dem Hochladen, Kopfzeile) |
+| `_web/main/upload.py` | 1.00 | neu: Klasse `Upload` (Setup übertragen, Setup simulieren, minimale ESP32-Firmware) |
+| `_web/main/main_page.py` | 1.02 | zwei neue Bereiche, dazu `generator` (Seite des Programm Generators) und die Elemente der Kopfzeile |
+| `_web/main/saving.py` | 1.02 | ruft Verbindung und Hochladen über die neuen Bereiche auf |
+| `webmobaledlib.py` | 6.70 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_sheet_connection.py` | 1.04 | lädt `Connection` statt des Quelltexts; neu: Kopfzeile, Verbinden, Verbindung nach fehlgeschlagenem Übertragen |
+| `test_main_page.py` | 1.02 | neue Bereiche, Reihenfolge beim Aufbau |
+| `test_autoconnect_busy.py` | 1.01 | lädt die Funktion aus `web_logic.py` |
 
 ## 6.69 (2026-12-25): Update, Drucken und Suche aus build_page() herausgelöst (Issue 234, Paket 2)
 

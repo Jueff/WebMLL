@@ -418,3 +418,5 @@ python/test_main_page.py
 python/_web/main/printing.py
 python/_web/main/search.py
 python/_web/main/update.py
+python/_web/main/connection.py
+python/_web/main/upload.py

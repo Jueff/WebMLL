@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - saving.py
+# Datei-Version: 1.02 (2026-12-25) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.70 (Issue 234): Verbindung und Hochladen ueber die Bereiche self.page.connection und self.page.upload. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69 (Issue 234): Neustart ueber den Bereich Update (self.page.update.restart_program)
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -193,7 +194,7 @@ class Saving:
             if self.page.state["busy"]:  # v5.73
                 ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v5.73
                 return  # v5.73
-            await self.page.transfer_setup()  # v5.73
+            await self.page.upload.transfer_setup()  # v5.73  # v1.02
 
     async def autosave_manual(self):
         if self.page.state["busy"]:
@@ -264,7 +265,7 @@ class Saving:
         logger.info("Zwischengespeicherter Stand vom %s: Auswahl %s", when, choice)  # v3.70
         if choice == "restore":
             await self.page.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()
-            await self.page.connection_after_restore()  # v5.42: Board oder Anschluss im wiederhergestellten Blatt koennen andere sein
+            await self.page.connection.connection_after_restore()  # v1.02  # v5.42: Board oder Anschluss im wiederhergestellten Blatt koennen andere sein
         else:
             self.remove_autosave()
             M25.Col_from_Sheet = ''  # v3.70: Spaltennummern des aktiven Blatts neu einlesen

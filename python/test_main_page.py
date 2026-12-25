@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.02 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.70: Bereiche Verbindung und Hochladen, Knopf und Statuszeile vor dem ersten refresh_status. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69: jeder Bereich wird geprueft, Tabelle fuer die Suche schon beim Aufbau, Suche und Druckseite. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): MainPage und die Bereiche der Hauptseite (_web/main/)
 # ----------------------------------------------------------------------------------------------
@@ -35,9 +36,9 @@ from unittest import mock  # v1.01
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
-AREAS = ("saving", "quit", "update", "printing", "search")  # v1.01: Bereiche, je Datei in _web/main/ einer
+AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload")  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
-SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop")   # v1.01: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
+SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator")   # v1.01: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
 
 
 def serve(port):
@@ -113,6 +114,13 @@ class SourceTests(unittest.TestCase):
             text = fh.read()
         self.assertEqual(text.count("    main_page.grid = grid "), 1)
         self.assertLess(text.index("    main_page.grid = grid "), text.index('    find_hooks["marks"] = '))
+
+    def test_header_is_known_before_the_first_status(self):  # v1.02
+        """refresh_status laeuft schon waehrend des Aufbaus der Seite"""
+        with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
+            text = fh.read()
+        for name in ("conn_label", "status_label", "connect_btn", "connect_arrow"):
+            self.assertLess(text.index("    main_page.%s = %s" % (name, name)), text.index("main_page.connection.refresh_status"), name)
 
     def test_no_part_needs_the_main_file(self):
         for name, tree in self.trees.items():
