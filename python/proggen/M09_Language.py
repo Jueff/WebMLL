@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-11-30) - M09_Language.py
+# Datei-Version: 1.11 (2026-12-24) - M09_Language.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Language.py
 # Path:           proggen/M09_Language.py
-# Version:        1.10
-# Last Update:    2026-11-30
+# Version:        1.11
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Get_Language_Identifier (Sprachnummer -> DE, EN, NL, FR, IT, ES; Version K des Excel-Programms)
@@ -884,7 +885,6 @@ def __Header_Cells(Sh, Lang):  # v1.03
     for row in rows[FirstLangRow - 1:]:  # v1.03
         if len(row) > 3 and str(row[0]) in cell_types and str(row[1]).strip() != '':  # v1.03
             pos = __Cell_Pos(row[1])  # v1.03
-            # if pos is None or pos[0] >= len(data) or pos[1] >= len(data[pos[0]]):  # v1.05 (entfallen)
             if pos is None or pos[0] >= len(data):  # v1.05
                 continue  # v1.03
             texts = {__Norm(str(row[2 + i]).split('§')[0]) for i in range(len(row) - 2)}  # v1.05
@@ -894,7 +894,6 @@ def __Header_Cells(Sh, Lang):  # v1.03
             used.add(pos)  # v1.05
             cur = str(data[pos[0]][pos[1]])  # v1.03
             label, _, tip = cur.partition('§')  # v1.03
-            # if label.strip() == '' or __Norm(label) not in {__Norm(str(row[2 + i]).split('§')[0]) for i in range(len(row) - 2)}:  # v1.05 (entfallen)
             if label.strip() == '':  # v1.05
                 continue  # v1.03
             new = __Pick(row, Lang)  # v1.03
@@ -903,7 +902,6 @@ def __Header_Cells(Sh, Lang):  # v1.03
             if '§' in cur:  # v1.03
                 crow = comments.get(str(row[1]).split('§')[0].strip().upper())  # v1.03
                 new_tip = __Pick(crow, Lang) if crow is not None else ''  # v1.03
-                # new = new + '§' + (new_tip if new_tip != '' else tip)  # v1.03 (entfallen)
                 new = new + '§' + (new_tip if new_tip != '' else __Tip_From_Catalog(tip, Lang))  # v1.06: ohne Eintrag in Languages der Text aus dem Katalog
             result[pos] = new  # v1.03
     try:  # v1.05: Ueberschriften ohne Eintrag in der Tabelle Languages (Name, LED/ Sound Kanal ...): Katalog der Web-Oberflaeche
@@ -920,7 +918,6 @@ def __Header_Cells(Sh, Lang):  # v1.03
                 new = catalog_text(flat, Lang)  # v1.05
                 new_tip = __Tip_From_Catalog(tip, Lang) if '§' in cur else tip  # v1.06
                 if (new and new != flat) or (new_tip != tip):  # v1.06: die Ueberschrift und/oder der Tooltip stehen im Katalog
-                    # result[(r, c)] = new + ('§' + tip if '§' in cur else '')  # v1.05 (entfallen)
                     result[(r, c)] = (new if new and new != flat else label) + ('§' + new_tip if '§' in cur else '')  # v1.06
     except Exception:  # noqa: BLE001  # v1.05
         pass  # v1.05
@@ -940,8 +937,6 @@ def __Display_Name(Config, Lang):  # v1.03
                 name = M09SM.Get_Language_Text(LibMacRow, M02.SM_LName_COL, Lang)  # v1.03
                 if name == '':  # v1.03
                     name = PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH).Cells(LibMacRow, M02.SM_Name__COL)  # v1.03
-            # elif str(Config).startswith('//'):  # v1.03 (entfallen v1.07)
-                # name = 'Pico Config'  # v1.03 (entfallen v1.07: Testrest, setzte bei Pins LED Bus, LED Nummer, NextLED, Reserve LED nach dem PGF-Import den Namen Pico Config)
             elif 'Pattern' in str(Config):  # v1.03
                 name = Get_Language_Str('Muster') + ' Pattern_Configurator'  # v1.03
         except Exception:  # v1.03
@@ -950,9 +945,7 @@ def __Display_Name(Config, Lang):  # v1.03
     return __NameCache[key]  # v1.03
 
 
-# LM_COLUMN_LABEL = 'LM-Anschluss'  # v1.08: neuer Name der Spalte LED/ Sound Kanal (Anzeige)  # v1.09 (entfallen)
 LM_COLUMN_LABEL = 'LM-Ausgang'  # v1.08: neuer Name der Spalte LED/ Sound Kanal (Anzeige)  # v1.09
-# LM_COLUMN_TIP = 'Benutzter LM-Ausgang (Lichtmaschine Ausgang). 0 = Standard, 1 = Taster. Wird automatisch vom Programm geschrieben. Achtung: Nur ändern, wenn die Einstellung „Spalte LM-Anschluss in der Tabelle änderbar“ eingeschaltet ist.'  # v1.08  # v1.09 (entfallen)
 LM_COLUMN_TIP = 'Benutzter LM-Ausgang (LichtMaschine Ausgang). 0 = Standard, 1 = Taster. Wird automatisch vom Programm geschrieben. Achtung: Nur ändern, wenn die Einstellung „Spalte LM-Ausgang in der Tabelle änderbar“ eingeschaltet ist.'  # v1.09  # v5.74
 
 

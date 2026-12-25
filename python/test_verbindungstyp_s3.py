@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-16) - test_verbindungstyp_s3.py
+# Datei-Version: 1.01 (2026-12-21) - test_verbindungstyp_s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_verbindungstyp_s3.py
 # Path:           test_verbindungstyp_s3.py
-# Version:        1.00
-# Last Update:    2026-12-16
+# Version:        1.01
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-16  Neu: Statusanzeige 'Verbunden mit Pro-S3/COMx' bei einem ESP32-S3 (webmobaledlib 6.37)
+#   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_verbindungstyp_s3.py
 
@@ -22,7 +23,9 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.01
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.01 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.01
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 

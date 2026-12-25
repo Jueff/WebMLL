@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-10-21) - M10_Par_Description.py
+# Datei-Version: 1.03 (2026-12-24) - M10_Par_Description.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M10_Par_Description.py
 # Path:           proggen/M10_Par_Description.py
-# Version:        1.02
-# Last Update:    2026-10-21
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Neu: Get_Par_Prefix (Option pf=<Praefix> der Tabelle Par_Description); __Get_ParDesc_Row mit Parameter ShowError (Version K des Excel-Programms)
 #   1.02  2026-10-21  Get_Par_Prefix liest die Tabelle Par_Description einmal (Name -> Praefix) statt je Aufruf mit Find zu suchen: die Erzeugung der Header-Datei war dadurch mehr als zehnmal langsamer; Reset_Par_Prefix_Cache
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -95,7 +96,6 @@ CHAN_TYPE_LED = 2
 CHAN_TYPE_SERIAL = 3
 __FirstDatRow = 2
 
-# def __Get_ParDesc_Row(Sh, Name):  # v1.01 (entfallen)
 def __Get_ParDesc_Row(Sh, Name, ShowError=True):  # v1.01
     global ParName_COL
     fn_return_value = None
@@ -107,9 +107,6 @@ def __Get_ParDesc_Row(Sh, Name, ShowError=True):  # v1.01
     r = with_0.Range(with_0.Cells(1, ParName_COL), with_0.Cells(M30.LastUsedRowIn(Sh), ParName_COL))
     f = r.Find(What= Name, after= r.CellsFct(__FirstDatRow, 1), LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
     if f is None:
-        # Debug.Print('Fehlender Parameter: ' + Name)  # v1.01 (entfallen)
-        # P01.MsgBox('Fehler: Der Parameter Name \'' + Name + '\' wurde nicht im Sheet \'' + Sh.Name + '\' gefunden!', vbCritical, 'Internal Error')  # v1.01 (entfallen)
-        # M30.EndProg()  # v1.01 (entfallen)
         if ShowError:  # v1.01
             Debug.Print('Fehlender Parameter: ' + Name)  # v1.01
             P01.MsgBox('Fehler: Der Parameter Name \'' + Name + '\' wurde nicht im Sheet \'' + Sh.Name + '\' gefunden!', vbCritical, 'Internal Error')  # v1.01
@@ -168,13 +165,6 @@ def Get_Par_Prefix(ParName):  # v1.01
     # Praefix eines Parameters (Option "pf=<Praefix>" in der Tabelle Par_Description, zum Beispiel pf=_LED_ABS_), sonst ""
     # Die Tabelle wird einmal gelesen (Name -> Praefix). Eine Suche mit Find je Argument jeder Makrozeile machte die Erzeugung der Header-Datei mehr als zehnmal langsamer.
     #---------------------------------------------------------------------------------------------------------------------------------------
-    # Sh = PG.ThisWorkbook.Sheets(M02.PAR_DESCR_SH)  # v1.02 (entfallen)
-    # Row = __Get_ParDesc_Row(Sh, ParName, False)  # v1.02 (entfallen)
-    # if Row > 0:  # v1.02 (entfallen)
-        # Opt = str(Sh.Cells(Row, Par_Opt_COL))  # v1.02 (entfallen)
-        # if Left(Opt, 3) == 'pf=':  # v1.02 (entfallen)
-            # return Mid(Opt, 4)  # v1.02 (entfallen)
-    # return ''  # v1.02 (entfallen)
     global __Par_Prefix_Cache  # v1.02
     if __Par_Prefix_Cache is None:  # v1.02
         cache = {}  # v1.02

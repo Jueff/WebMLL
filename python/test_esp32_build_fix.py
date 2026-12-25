@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-18) - test_esp32_build_fix.py
+# Datei-Version: 1.02 (2026-12-21) - test_esp32_build_fix.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_build_fix.py
 # Path:           test_esp32_build_fix.py
-# Version:        1.01
-# Last Update:    2026-12-18
-# Author:         Harold Linke
+# Version:        1.02
+# Last Update:    2026-12-21
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
 #   1.01  2026-12-18  6.44: MllReplyLine ruft flush() nur fuer Serial (WiFiClient::flush verwirft empfangene Daten): Test mit zweitem Stream. Zeilen mit '# v1.01'
 #   1.00  2026-12-18  Neu (6.43): MllReplyLine auch ohne MLL_DYNAMIC_CONFIG/MLL_IDENTIFY (minimale ESP32-Firmware), Kopfdatei neu nach Typwechsel
 #                     in der Geraeteauswahl (M08 Board_Changed_Restart), Erkennung des beschaedigten ESP32-Pakets (M08 Broken_ESP32_Framework, Build_Watch)
@@ -22,6 +23,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from headless import headless_tempdir  # v1.02
 import unittest
 from types import SimpleNamespace
 
@@ -63,7 +65,8 @@ class Firmware(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("g++"), "g++ fehlt")
     def test_compile_without_identify(self):
-        folder = tempfile.mkdtemp(prefix="mll_reply_")
+#        folder = tempfile.mkdtemp(prefix="mll_reply_")  # v1.02 (entfallen)
+        folder = headless_tempdir.new_folder("mll_reply_")  # v1.02
         src = os.path.join(folder, "t.cpp")
         with open(src, "w", encoding="utf-8") as handle:
             handle.write('#include <cstdio>\n#include <cstdint>\n#include <cstddef>\n'

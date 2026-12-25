@@ -1,14 +1,17 @@
-# Datei-Version: 1.05 (2026-12-22) - test_pico_device_dialog.py
+# Datei-Version: 1.08 (2026-12-24) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.05
-# Last Update:    2026-12-22
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.05  2026-12-21  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.18; platforms haben das Feld group; Plattform SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.05'
-#   1.04  2026-12-21  Regel b und c der Geräteauswahl (web_form_comport 1.63): Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' gesperrt in ihrer Gruppe, ZZA nur mit dem Kontrollkästchen; ~MLLIDENT nach der Hardware des gewählten Geräts; Lichtmaschinen_prop.json 1.18: Sound/Servo, S88 Gateway und ZZA stehen in devices (type, identity), platforms enthält nur AM328, ESP32 und PICO. Zeilen mit '# v1.04'
+#   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.06  2026-12-23  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.19; platforms haben das Feld group; Geraet SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.06'
+#   1.05  2026-12-21  Regel b und c der Geräteauswahl (web_form_comport 1.63): Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' gesperrt in ihrer Gruppe, ZZA nur mit dem Kontrollkästchen; ~MLLIDENT nach der Hardware des gewählten Geräts; Lichtmaschinen_prop.json 1.18: Sound/Servo, S88 Gateway und ZZA stehen in devices (type, identity), platforms enthält nur AM328, ESP32 und PICO. Zeilen mit '# v1.05'
+#   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
 #   1.03  2026-12-20  Eigene ZZA-Plattform und Bild in der Gerätesuche prüfen (Pull Request 247); Bild SoundServo_image.jpg für MLL512V1 (Pull Request 250). Zeilen mit '# v1.03'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.01  2026-11-27  Normaler Modus (web_form_comport 1.52): nur Geraete des Typs des Blattes; platforms der Lichtmaschinen_prop.json 1.06 enthaelt auch AM328, ESP32, PICO;
@@ -27,7 +30,9 @@ from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.04
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.04 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.04
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
@@ -47,8 +52,6 @@ PORTS = [port("COM3", 0x1A86, "USB-SERIAL CH340 (COM3)", 0x7523),               
 class FirmwareDeviceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         from headless.headless_app_controller import HeadlessAppController
         import userdata
         ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})
@@ -81,7 +84,7 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.M07New.Ident_Send_Keepalive, self.M07New._Ident_Post = self.saved
         self.M07.SERVO_PORTS.pop("COM6", None)
 
-    def test_firmware_selection_blinks_with_mllident_for_the_selected_pico(self):  # v1.04: ~MLLIDENT nach der Hardware des gewaehlten Geraets, nicht nach dem Blatt
+    def test_firmware_selection_blinks_with_mllident_for_the_selected_pico(self):  # v1.05: ~MLLIDENT nach der Hardware des gewaehlten Geraets, nicht nach dem Blatt
         import proggen.M07_COM_Port_New as N
         self.addCleanup(N.Ident_Set_Device, None, None)
         self.form._compute_new()
@@ -105,9 +108,9 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.form._show_unknown = True                                                 # Kontrollkaestchen eingeschaltet
         self.form._compute_new()
         rows = {r["dev"]: r["typ"] for r in self.form._rows}
-        # self.assertEqual(rows, {"COM5": "Pico", "COM6": "Pico", "COM8": "unbekannt"})  # Nano und ESP32 bleiben ausgeschlossen  # v1.04 (entfallen)
-        self.assertEqual(rows, {"COM5": "Pico", "COM6": "Pico", "COM8": "unbekannt", "COM3": "Classic", "COM7": "Classic", "COM4": "Pro"})  # v1.04: Regel b: andere Hardware in ihrer Gruppe, gesperrt
-        self.assertEqual({r["dev"] for r in self.form._rows if self.form._is_selectable(r)}, {"COM5", "COM6", "COM8"})  # v1.04: ohne allowDeviceKeyChange
+        # self.assertEqual(rows, {"COM5": "Pico", "COM6": "Pico", "COM8": "unbekannt"})  # Nano und ESP32 bleiben ausgeschlossen  # v1.05 (entfallen)
+        self.assertEqual(rows, {"COM5": "Pico", "COM6": "Pico", "COM8": "unbekannt", "COM3": "Classic", "COM7": "Classic", "COM4": "Pro"})  # v1.05: Regel b: andere Hardware in ihrer Gruppe, gesperrt
+        self.assertEqual({r["dev"] for r in self.form._rows if self.form._is_selectable(r)}, {"COM5", "COM6", "COM8"})  # v1.05: ohne allowDeviceKeyChange
 
     def test_no_image_for_other_mobaledlib_devices(self):
         self.M07.SERVO_PORTS["COM6"] = "Servo"
@@ -177,24 +180,21 @@ class FirmwareDeviceTests(unittest.TestCase):
     def test_devices_and_platforms_are_separate_lists(self):
         from _web import web_startpage as SP
         machines = SP.load_machines(ROOT)
-        # self.assertEqual([m["key"] for m in machines], ["Classic", "Mini", "Pro", "PicoZero", "MoLLi"])   # nur Lichtmaschinen  # v1.01 (entfallen)
         import json  # v1.01
         with open(os.path.join(ROOT, "csv", "Lichtmaschinen_prop.json"), encoding="utf-8") as fh:  # v1.01
             data = json.load(fh)  # v1.01
-        # self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"]])  # v1.01: nur Lichtmaschinen (devices), auch mit weiteren Eintraegen (Uno)  # v1.04 (entfallen)
-        self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"])  # v1.01  # v1.04: andere MobaLedLib Geraete (type) sind keine LichtMaschinen
-        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP"})  # v1.05  # v1.05
+        # self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"]])  # v1.01: nur Lichtmaschinen (devices), auch mit weiteren Eintraegen (Uno)  # v1.05 (entfallen)
+        self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"])  # v1.01  # v1.05: andere MobaLedLib Geraete (type) sind keine LichtMaschinen
+        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP"})  # v1.05  # v1.06
         self.assertTrue({"Classic", "Mini", "Pro", "PicoZero", "MoLLi"} <= {m["key"] for m in machines})  # v1.01
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}
-        # self.assertEqual(set(platforms), {"MLL512V1", "MLLS88GWV1"})  # v1.01 (entfallen)
         # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1"})  # v1.01: Lichtmaschinen_prop.json 1.06 nennt auch die Plattformen der Lichtmaschinen (Namen der Gruppen in den Hardware Optionen)  # v1.03 (entfallen)
-        # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.03  # v1.04 (entfallen)
-        self.assertEqual(set(platforms), {"AM328", "Uno", "ESP32", "PICO"})  # v1.03  # v1.05: nur die Hardware; Uno hat eigene Regeln (Gruppe AM328)
+        # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.03  # v1.05 (entfallen)
+        self.assertEqual(set(platforms), {"AM328", "Uno", "ESP32", "PICO"})  # v1.03  # v1.06: nur die Hardware; Uno hat eigene Regeln (Gruppe AM328)
         for entry in platforms.values():
-            # self.assertEqual(set(entry), {"platform", "name", "text", "image"})  # v1.01 (entfallen)
-            # self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15  # v1.04 (entfallen)
-            self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority", "group"})  # v1.01: web_startpage 1.14, 1.15  # v1.05: group (web_startpage 1.21)
+            # self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15  # v1.05 (entfallen)
+            self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority", "group"})  # v1.01  # v1.06: group (web_startpage 1.22)
         self.assertIn("Selectrix", SP.supported_protocols("Classic"))                    # Feld protocols (frueher centrals)
         self.assertNotIn("Selectrix", SP.supported_protocols("PicoZero"))
         self.assertEqual(SP.machine_for_port_type("Pico"), "PicoZero")
@@ -207,14 +207,14 @@ class FirmwareDeviceTests(unittest.TestCase):
             os.makedirs(os.path.join(base, "csv"))
             os.makedirs(os.path.join(base, "images"))
             open(os.path.join(base, "images", "mit.png"), "wb").write(b"x")
-            data = {"devices": [{"key": "A", "name": "LichtMaschine A", "platform": "PICO", "board": "Pico", "protocols": ["DCC"]}],  # v1.04
+            data = {"devices": [{"key": "A", "name": "LichtMaschine A", "platform": "PICO", "board": "Pico", "protocols": ["DCC"]}],  # v1.05
                     "platforms": [{"platform": "P1", "name": "Mit Bild", "image": "mit.png"}, {"platform": "P2", "name": "Ohne Bild", "image": ""},
                                   {"platform": "P3", "name": "Datei fehlt", "image": "fehlt.png"}]}
             with open(os.path.join(base, "csv", "Lichtmaschinen_prop.json"), "w", encoding="utf-8") as fh:
                 json.dump(data, fh)
             self.assertEqual(SP.platform_name("P1", base), "Mit Bild")
             self.assertEqual(SP.platform_name("p2", base), "Ohne Bild")                  # Gross-/Kleinschreibung egal
-            self.assertEqual(SP.platform_name("PICO", base), "LichtMaschine A")          # nicht in platforms: die devices  # v1.04
+            self.assertEqual(SP.platform_name("PICO", base), "LichtMaschine A")          # nicht in platforms: die devices  # v1.05
             self.assertIsNone(SP.platform_name("UNBEKANNT", base))
             self.assertEqual(SP.platform_image("P1", base), "mit.png")
             self.assertIsNone(SP.platform_image("P2", base))                             # kein Bild eingetragen
@@ -247,12 +247,12 @@ class FirmwareDeviceTests(unittest.TestCase):
     def test_zza_platform_image_in_device_search_keeps_lightmachine_selection_blocked(self):  # v1.03
         self.M07.SERVO_PORTS["COM6"] = "1.03"  # v1.03
         self.form._info["COM6"] = (0, {"kind": "other", "type": "ZUGZIELANZEIGER", "ver": "1.03", "platform": "ZZA"}, 1)  # v1.03
-        self.form._show_unknown = True  # v1.04: das ZZA (ESP32) ist andere Hardware als der Pico: nur mit 'Unbekannte Ports anzeigen' in der Liste
+        self.form._show_unknown = True  # v1.05: das ZZA (ESP32) ist andere Hardware als der Pico: nur mit 'Unbekannte Ports anzeigen' in der Liste
         self.form._compute_new()  # v1.03
         self.form._sel_dev = "COM6"  # v1.03
         self.assertEqual(self.form._device_platform("COM6"), "ZZA")  # v1.03
         self.assertEqual(self.form._board_view()["image"], "/mll_images/ZZA_image.png")  # v1.03
-        self.assertFalse(self.form._is_selectable(self.form._row("COM6")))  # v1.03  # v1.04: gesperrt (kein allowDeviceKeyChange)
+        self.assertFalse(self.form._is_selectable(self.form._row("COM6")))  # v1.03  # v1.05: gesperrt (kein allowDeviceKeyChange)
 
     def test_other_mobaledlib_devices_are_selectable(self):
         self.M07.SERVO_PORTS["COM6"] = "Servo"                                         # als Servo-Modul erkannt
@@ -260,7 +260,7 @@ class FirmwareDeviceTests(unittest.TestCase):
         rows = {r["dev"]: r for r in self.form._rows}
         self.assertEqual(rows["COM6"]["typ"], "Servo")
         self.assertTrue(self.form._is_selectable(rows["COM6"]))
-        self.assertFalse(rows["COM6"]["confirm"])                                      # v1.04: in der Firmware-Auswahl ohne Sicherheitsabfrage (confirmIdentityChange aus)
+        self.assertFalse(rows["COM6"]["confirm"])                                      # v1.05: in der Firmware-Auswahl ohne Sicherheitsabfrage (confirmIdentityChange aus)
 
     def test_stored_port_that_is_gone_is_not_listed(self):
         self.form._stored_port = "COM9"
@@ -288,8 +288,6 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.form._compute_new()
         devs = [r["dev"] for r in self.form._rows]
         self.assertIn("COM3", devs)
-        # self.assertIn("COM4", devs)  # v1.01 (entfallen: web_form_comport 1.52 zeigt nur Geraete des Typs des Blattes)
-        # self.assertIn("COM5", devs)  # v1.01 (entfallen)
         self.assertNotIn("COM4", devs)  # v1.01: ESP32 und Pico fehlen bei einem Classic-Blatt
         self.assertNotIn("COM5", devs)  # v1.01
 

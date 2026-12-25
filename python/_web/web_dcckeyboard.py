@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-11-30) - web_dcckeyboard.py
+# Datei-Version: 1.07 (2026-12-24) - web_dcckeyboard.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dcckeyboard.py
 # Path:           _web/web_dcckeyboard.py
-# Version:        1.06
-# Last Update:    2026-11-30
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter DCC Keyboard (mlpyproggen/DCC_KeyboardPage.py ohne Tk): 32 Schalter mit rotem und gruenem Knopf, Basisadresse, Kommando @ AAA CC 01
 #   1.01  2026-10-23  Texte mit eingesetzten Werten (f-Strings) mit tr("... {name}", name=...) umgestellt, damit sie uebersetzt werden
@@ -21,7 +22,7 @@ Der DCC-Keyboard-Simulator schickt dem ARDUINO direkt die Kommandos, die sonst d
 DCC-Schalter ausprobieren kann:  @ AAA CC 01  (AAA: Adresse mit mindestens drei Stellen, CC: Kanal 00 = rot, 01 = gruen, danach ein Zeilenende).
 32 Adressen (Basisadresse + 0 bis 31), je ein roter und ein gruener Knopf, in vier Gruppen zu acht.
 
-Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.95):
+Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.95, im Release-Stand 6.61):
   * Das Kommando geht in einem Stueck an die serielle Schicht (sie sendet ohnehin Zeichen fuer Zeichen); das Original rief send_to_ARDUINO je Zeichen auf.
   * Wie im Original verbindet die Seite beim ersten Tastendruck selbst (connect_if_not_connected), im Hintergrund, damit die Oberflaeche nicht haengt. Gelingt das nicht,
     kommt eine Meldung; das Original schwieg.
@@ -148,7 +149,6 @@ def build(ctrl, is_active=None):
     model = DCCModel(ctrl)
     macro = ctrl.MacroDef.data.get("DCCKeyboardPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title") or "DCC-Keyboard"
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or ""  # v1.02 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"))  # v1.02
     ui.add_head_html("<style>" + CSS + "</style>")
     refs: dict = {"red": [], "guard": False}
@@ -159,7 +159,6 @@ def build(ctrl, is_active=None):
         refs["description"].set_text(description if opened else description.split("\n")[0])
         shape = "white-space: pre-line; overflow: visible; text-overflow: clip" if opened else "white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
         refs["description"].style(f"background: #f0f0f0; color: #212121; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.04
-        # refs["description"].style(f"background: #f0f0f0; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.04 (entfallen)
         refs["desc_toggle"].props(f"icon={'expand_less' if opened else 'expand_more'}")
 
     def toggle_description(_=None):
@@ -186,8 +185,6 @@ def build(ctrl, is_active=None):
         if not ctrl.is_connection_open():
             ok = await asyncio.get_running_loop().run_in_executor(None, model.ensure_connected)
             if not ok:
-                # ui.notify("Nicht mit dem ARDUINO verbunden (ARDUINO → Verbinden).", type="warning")  # v1.03 (entfallen)
-                # ui.notify("Nicht mit der Lichtmaschine verbunden (Lichtmaschine → Verbinden).", type="warning")  # v1.03  # v1.05 (entfallen)
                 ui.notify("Nicht mit der LichtMaschine verbunden (Knopf Mit LichtMaschine verbinden).", type="warning")  # v1.05  # v5.74
                 return
         model.send(index, channel)
@@ -196,7 +193,6 @@ def build(ctrl, is_active=None):
         color = "red" if channel == 0 else "green"
         button = ui.button(str(model.address(index)) if channel == 0 else "", on_click=lambda i=index, c=channel: pressed(i, c))
         button.props(f"unelevated no-caps color={color}").classes("mll-dcc-btn")
-        # button.tooltip(f"Kanal {channel} ({'rot' if channel == 0 else 'grün'})")  # v1.01 (entfallen)
         button.tooltip(tr('Kanal {channel} ({farbe})', channel=channel, farbe=tr('rot') if channel == 0 else tr('grün')))  # v1.01
         return button
 

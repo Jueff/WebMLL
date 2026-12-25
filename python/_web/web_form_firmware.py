@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-11-30) - web_form_firmware.py
+# Datei-Version: 1.08 (2026-12-24) - web_form_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_firmware.py
 # Path:           _web/web_form_firmware.py
-# Version:        1.07
-# Last Update:    2026-11-30
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-11-30  Doppelklick auf einen Eintrag der Liste loest Installieren aus (wie OK). Ein Klick baut die Liste nicht mehr neu auf (nur Markierung und Symbol wechseln), sonst gehen die Elemente zwischen den beiden Klicks verloren. Zeilen mit '# v1.07'
 #   1.00  2026-10-28  Neu: Firmware-Dialog fuer den Raspberry Pi Pico (Select_Firmware_Form der Version K)
 #   1.01  2026-11-12  Excel-Programm 3.5.0L3: Knopf Firmware laden (Download aus dem Internet, danach wird die neue Firmware vorgewaehlt); der Dialog oeffnet auch ohne Firmware-Dateien (mit Hinweis, Installieren gesperrt)
@@ -73,7 +74,6 @@ async def firmware_async(groups: list, folder: str, download=None, rescan=None, 
                         return  # v1.01
                     with ui.row().classes("w-full no-wrap items-start"):
                         with ui.scroll_area().classes("grow").style("height: 400px; min-width: 0; border: 1px solid #e0e0e0"):  # v1.06: hoeher und breiter (vorher w-1/2, 280 px)
-                            # radio = ui.radio({i: line(g) for i, g in enumerate(groups)}, value=state["i"])  # v1.01 (vorher value=0)  # v1.04 (entfallen: Liste mit Ueberschrift je Plattform)
                             list_box = ui.column().classes("w-full gap-0")  # v1.04
                         with ui.column().style("width: 232px; flex: none"):  # v1.06: schmaler, so breit wie die Knoepfe Installieren und Abbrechen (vorher w-1/2)
                             version = ui.select({j: v["version"] for j, v in enumerate(groups[state["i"]]["versions"])}, value=state["j"], label=tr("Version")).classes("w-full")  # v1.01  # v1.06 (vorher w-64)
@@ -92,7 +92,6 @@ async def firmware_async(groups: list, folder: str, download=None, rescan=None, 
                         state["i"], state["j"] = int(i), 0                                       # eine andere Firmware: ihre hoechste Version
                         version.set_options({j: v["version"] for j, v in enumerate(groups[state["i"]]["versions"])}, value=0)
                         refresh()
-                        # render_groups()  # v1.07 (entfallen: die Zeilen bleiben bestehen, damit der Doppelklick sie trifft)
                         mark_rows()  # v1.07
 
                     def on_dblclick(i):  # v1.07: Doppelklick auf einen Eintrag = Installieren (wie OK)
@@ -174,55 +173,3 @@ async def firmware_async(groups: list, folder: str, download=None, rescan=None, 
     wd.safe_delete(dlg)
     return answer
 
-
-# async def firmware_async(groups: list, folder: str):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     """Dialog zur Auswahl von Firmware und Version; Rueckgabe Pfad der UF2-Datei oder None"""  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     from nicegui import ui  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     state = {"i": 0, "j": 0}  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     def line(g):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#         top = g["versions"][0]  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#         return f"{g['base']}    {top['version']}    {top['short']}"  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     with wd._bridge["client"]:  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[820px] max-w-full"):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             ui.label(tr("Firmware für den Raspberry Pi Pico auswählen")).classes("text-h6")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             ui.label(tr("Ordner: {ordner}", ordner=folder)).classes("text-caption text-grey-7")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             with ui.row().classes("w-full no-wrap items-start"):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 with ui.scroll_area().classes("w-1/2").style("height: 280px; border: 1px solid #e0e0e0"):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     radio = ui.radio({i: line(g) for i, g in enumerate(groups)}, value=0)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 with ui.column().classes("w-1/2"):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     version = ui.select({j: v["version"] for j, v in enumerate(groups[0]["versions"])}, value=0, label=tr("Version")).classes("w-64")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     short = ui.label(groups[0]["versions"][0]["short"]).classes("text-subtitle1")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     detail = ui.label(groups[0]["versions"][0]["detail"]).style("white-space: pre-wrap")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             def refresh():  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 v = groups[state["i"]]["versions"][state["j"]]  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 short.set_text(v["short"])  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 detail.set_text(v["detail"])  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             def pick_group(e):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 if e.value is None:  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     return  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 state["i"], state["j"] = int(e.value), 0                                 # eine andere Firmware: ihre hoechste Version  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 version.set_options({j: v["version"] for j, v in enumerate(groups[state["i"]]["versions"])}, value=0)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 refresh()  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             def pick_version(e):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 if e.value is None:  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                     return  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 state["j"] = int(e.value)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 refresh()  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             radio.on_value_change(pick_group)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             version.on_value_change(pick_version)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             def ok():  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 v = groups[state["i"]]["versions"][state["j"]]  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 dlg.submit(os.path.join(folder, v["file"]))  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#             with ui.row().classes("justify-end w-full"):  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(None)).props("flat")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#                 ui.button(tr("Installieren"), on_click=ok).props("color=primary")  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     dlg.open()  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     answer = await dlg  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     wd.safe_delete(dlg)  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)
-#     return answer  # v1.01 (entfallen: ersetzt durch die Fassung mit Download und Hinweis ohne Firmware)

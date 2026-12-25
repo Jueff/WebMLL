@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.15 (2026-12-19) - install_pi.sh
+# Datei-Version: 1.16 (2026-12-24) - install_pi.sh
+# 1.16: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 # 1.15: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 # 1.14: Pakete mit --upgrade und den getesteten Versionen aus install/constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI)
 # 1.13: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
@@ -224,7 +225,7 @@ systemctl stop mobaledlib-web 2>/dev/null || true            # damit der Test de
 
 if [ "$RUN_CHECK" = "1" ]; then
   echo; echo "Test der Installation (dauert etwas) ..."
-  (cd "$APPDIR" && sudo -u "$SERVICE_USER" env MLL_HEADLESS=1 MLL_TK_ROOT=0 "$APPDIR/venv/bin/python" "$APPDIR/pi_check.py") || \
+  (cd "$APPDIR" && sudo -u "$SERVICE_USER" env MLL_HEADLESS=1 "$APPDIR/venv/bin/python" "$APPDIR/pi_check.py") || \
     echo "Der Test meldet Probleme (siehe oben). Der Dienst wird trotzdem eingerichtet."
 fi
 

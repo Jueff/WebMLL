@@ -1,5 +1,6 @@
 #!/bin/bash
-# Datei-Version: 1.17 (2026-12-19) - install_mac.command
+# Datei-Version: 1.18 (2026-12-24) - install_mac.command
+# 1.18: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 # 1.17: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung; die Installation laeuft weiter
 # 1.16: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.15: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
@@ -245,7 +246,7 @@ fi
 if [ "$CHECK" = "1" ]; then
   echo
   echo "Test der Installation (dauert etwa eine Minute) ..."
-  MLL_TK_ROOT=0 MLL_HEADLESS=1 "$VENV/bin/python" "$APPDIR/pi_check.py" || echo "Der Test meldet Probleme, siehe die Meldungen oben."
+  MLL_HEADLESS=1 "$VENV/bin/python" "$APPDIR/pi_check.py" || echo "Der Test meldet Probleme, siehe die Meldungen oben."
 fi
 
 echo

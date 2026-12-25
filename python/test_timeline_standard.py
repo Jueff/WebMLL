@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-17) - test_timeline_standard.py
+# Datei-Version: 1.02 (2026-12-24) - test_timeline_standard.py
 # Name: test_timeline_standard.py
 # Path: test_timeline_standard.py
-# Version: 1.01
-# Last Update: 2026-12-17
+# Version: 1.02
+# Last Update: 2026-12-24
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.01 2026-12-17 Harold Linke: Version 6.42: build_patt setzt mux_to_generator (Rückkehr zum Programmgenerator aus dem Multiplexer, Pull Request 216). Zeilen mit '# v1.01'
 #   1.00 2026-12-13 Einziger Timeline-Reiter, alte Adresse, entfernte Sichtbarkeitsoption und neuer Host.
 import ast  # v1.00
@@ -47,8 +48,6 @@ class TimelineStandardTests(unittest.TestCase):  # v1.00
         self.assertEqual(next(k.value.value for k in call.keywords if k.arg=='label'),'Timeline Editor')  # v1.00
 
     def test_canonical_tab_builds_new_editor_with_shared_workbook(self):  # v1.00
-        import no_tk  # v1.00
-        no_tk.install(force=True)  # v1.00
         from _web import web_timeline  # v1.00
         tree=ast.parse((ROOT/'webmobaledlib.py').read_text(encoding='utf-8'))  # v1.00
         function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='build_patt')  # v1.00

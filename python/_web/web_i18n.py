@@ -1,9 +1,9 @@
-# Datei-Version: 1.12 (2026-12-17) - web_i18n.py
+# Datei-Version: 1.13 (2026-12-24) - web_i18n.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_i18n.py
 # Path:           _web/web_i18n.py
-# Version:        1.12
-# Last Update:    2026-12-17
+# Version:        1.13
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -21,8 +21,9 @@
 #   1.12  2026-12-17  Version 6.39: Mouseover-Texte (element.tooltip('...')) wurden nie uebersetzt: nicegui hat kein Attribut Element, der Ersatz griff nicht. Jetzt nicegui.element.Element und alle
 #                     Elemente mit eigener tooltip-Methode (ui.select); Auszug: die Namen der Menues in MENU (ein Wort, zum Beispiel Werkzeuge) werden mit eingesammelt
 #   1.11  2026-11-10  tr_ctx(text, context): Uebersetzung fuer gleiche deutsche Woerter mit verschiedener Bedeutung (Katalogeintrag 'Text [Kontext]', sonst wie tr); Deutsch bleibt unveraendert
+#   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
-"""Mehrsprachige Web-Oberflaeche (Konzept siehe HOC_intern.md, Version 2.14).
+"""Mehrsprachige Web-Oberflaeche (Konzept siehe HOC_intern.md, Version 2.14, im Release-Stand 6.61).
 
 Die Texte stehen im Programm auf Deutsch (der deutsche Text ist der Schluessel, wie in der Tabelle Languages des Excel-Programms). Die Uebersetzungen stehen in einem
 eigenen Katalog  csv/Web_Languages.csv  (Spalten wie die Sprachnummern von M09.Get_ExcelLanguage: 0 Deutsch, 1 English, 2 Nederlands, 3 Francais, 4 Italiano, 5 Espanol, 6 Dansk).
@@ -58,7 +59,6 @@ PROJECT = os.path.dirname(HERE)
 CATALOG_FILE = os.path.join(PROJECT, "csv", "Web_Languages.csv")
 TEST_MARK = ("⟦", "⟧")
 
-# _state = {"catalog": None, "mtime": None, "path": None}  # v1.03 (entfallen)
 _state = {"catalog": None, "mtime": None, "path": None, "sheet": None}  # v1.03
 _installed = {"done": False, "originals": []}
 
@@ -125,10 +125,6 @@ def tr(text, **values):
     elif lang != 0:
         stripped = text.strip()
         row = load_catalog().get(text) or load_catalog().get(stripped)
-        # if row:  # v1.06 (entfallen)
-            # chosen = row[lang].strip() if lang < len(row) else ""  # v1.06 (entfallen)
-            # if not chosen and lang != 1 and len(row) > 1:  # v1.06 (entfallen)
-                # chosen = row[1].strip()                                # English als Rueckfall  # v1.06 (entfallen)
         srow = sheet_index().get(_norm(text))  # v1.06
         # Reihenfolge: gewaehlte Sprache im Katalog, gewaehlte Sprache in der Tabelle Languages, dann dasselbe fuer English (vorher stand ein englischer Katalogtext vor
         # einer vorhandenen niederlaendischen Uebersetzung der Tabelle: gemischte Sprachen)
@@ -140,14 +136,6 @@ def tr(text, **values):
                     chosen = ""  # v1.06
             if chosen:
                 out = _fit(text, stripped, chosen)                     # fuehrende und folgende Leerzeichen bleiben  # v1.05
-        # else:                                                          # nicht im Katalog: die Tabelle Languages des Excel-Programms (Formulare, Meldungen)  # v1.06 (entfallen)
-            # srow = sheet_index().get(_norm(text))  # v1.06 (entfallen)
-            # if srow:  # v1.06 (entfallen)
-                # for column in (lang, 1):  # v1.06 (entfallen)
-                    # chosen = srow[column].strip() if column < len(srow) else ""  # v1.06 (entfallen)
-                    # if chosen and not chosen.lower().startswith("todo"):  # v1.06 (entfallen)
-                        # out = _fit(text, stripped, chosen)  # v1.06 (entfallen)
-                        # break  # v1.06 (entfallen)
                 break  # v1.06
     return out.format(**values) if values else out
 
@@ -182,7 +170,6 @@ def catalog_text(text: str, lang: int = -1):  # v1.04
     for column in (lang, 1):  # v1.04
         chosen = row[column].strip() if column < len(row) else ""  # v1.04
         if chosen:  # v1.04
-            # return text.replace(stripped, chosen, 1) if text != stripped else chosen  # v1.05 (entfallen)
             return _fit(text, stripped, chosen)  # v1.05
     return None  # v1.04
 
@@ -222,7 +209,6 @@ def sheet_index() -> dict:  # v1.03
 
 def language_changed() -> None:
     """Nach einem Sprachwechsel: Katalog neu lesen"""
-    # _state.update(catalog=None, mtime=None)  # v1.03 (entfallen)
     _state.update(catalog=None, mtime=None, sheet=None)  # v1.03
 
 
@@ -371,7 +357,6 @@ def reload_all_clients() -> None:
 
 
 # --------------------------------------------------------------------------- Auszug und Abdeckung
-# TEXT_CALLS = {"label", "button", "checkbox", "switch", "expansion", "menu_item", "link", "badge", "chip", "tab", "input", "number", "textarea", "select", "tooltip", "notify"}  # v1.01 (entfallen)
 TEXT_CALLS = {"label", "button", "checkbox", "switch", "expansion", "menu_item", "link", "badge", "chip", "tab", "input", "number", "textarea", "select", "tooltip", "notify", "tr"}  # v1.01
 NEUTRAL_WORDS = {"webmobaledlib", "max", "min"}                       # f-Strings, die nur solche Woerter enthalten, brauchen keine Uebersetzung  # v1.01
 TEXT_KEYWORDS = {"text", "label", "message", "placeholder", "caption"}
@@ -405,7 +390,6 @@ def extract_file(path: str):
             if re.search(r"[A-Za-zÄÖÜäöüß]{2,}", text) and (force or not text.startswith(("http", "/", "#", ".", "<", "{"))):
                 keys.append(ForcedKey(text) if force else text)
         elif isinstance(node, ast.JoinedStr):
-            # fstrings.append((getattr(node, "lineno", 0), ast.unparse(node)[:120]))  # v1.01 (entfallen)
             words = re.findall(r"[A-Za-zÄÖÜäöüß]{2,}", "".join(v.value for v in node.values if isinstance(v, ast.Constant)))  # v1.01
             if any(w.lower() not in NEUTRAL_WORDS for w in words):               # ohne Woerter (nur Werte) oder nur neutrale Woerter: nichts zu uebersetzen  # v1.01
                 fstrings.append((getattr(node, "lineno", 0), ast.unparse(node)[:120]))  # v1.01
@@ -413,13 +397,11 @@ def extract_file(path: str):
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and _call_name(node) in TEXT_CALLS:
             name = _call_name(node)
-            # positions = ELEMENT_TEXTS.get(name, ((0,), ()))[0] if name != "notify" else (0,)  # v1.01 (entfallen)
             positions = ELEMENT_TEXTS.get(name, ((0,), ()))[0] if name not in ("notify", "tr") else (0,)  # v1.01
             for pos in positions:
                 if pos < len(node.args):
                     add(node.args[pos], force=(name == "tr"))
             for kw in node.keywords:
-                # if kw.arg in TEXT_KEYWORDS:  # v1.01 (entfallen)
                 if kw.arg in TEXT_KEYWORDS and name != "tr":                   # bei tr(...) sind die Schluesselwoerter die Werte, nicht Texte  # v1.01
                     add(kw.value)
         elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in ("PARAM_OVERRIDES", "PARAM_ADDITIONS") for t in node.targets):  # v1.02

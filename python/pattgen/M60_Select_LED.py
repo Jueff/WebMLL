@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - M60_Select_LED.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M60_Select_LED.py
+# Path:           pattgen/M60_Select_LED.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Eingabe der LED Nummer aus _web/forms/pattern_select.py
+# ----------------------------------------------------------------------------------------------
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 import pattgen.M30_Tools as M30
@@ -8,6 +19,7 @@ import pattgen.M01_Public_Constants_a_Var as M01
 import pattgen.M09_Language
 import proggen.M07_COM_Port as M07
 import pattgen.D00_Forms as D00
+from _web.forms.pattern_select import led_address_dialog
 
 """----------------------
 -----------------------------------------
@@ -128,31 +140,11 @@ def Select_Special_Mode():
         _fn_return_value = True
     return _fn_return_value
 
-def Select_LED_Address_Dialog():
-    _fn_return_value = None
-    PortId = Integer()
-    #-----------------------------------------------------
-    _fn_return_value = - 1
-    PortId = M07.Get_USB_Port_with_Dialog()
-    if PortId > 0:
-        LastLEDNr = pattgen.M55_PWM_Data_Send.Open_Port_With_Error_Msg_and_get_LastLED(PortId)
-        if LastLEDNr <= 0:
-            return _fn_return_value
-        _fn_return_value = Select_LED_Address.ShowForm(PortId, LastLEDNr - 1)
-        Debug.Print('Select_LED_Address_Dialog = ' + Select_LED_Address_Dialog())
-        # Debug
-    pattgen.M55_PWM_Data_Send.End_Test_and_Close(PortId)
-    return _fn_return_value
-
 def Get_LED_Address_Dialog():
     Res = Integer()
     #----------------------------------
-    Res = Select_LED_Address_Dialog()
+    Res = led_address_dialog()
     if Res >= 0:
         X02.RangeDict['RGB_Modul_Nr'] = Res
-
-def Test_Without_LED_Write_Select_LED_Address():
-    #UT----------------------------------------------------
-    Debug.Print(Select_LED_Address.ShowForm(0, 10))
 
 # VB2PY (UntranslatedCode) Option Explicit

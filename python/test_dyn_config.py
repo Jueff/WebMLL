@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-11) - test_dyn_config.py
+# Datei-Version: 1.08 (2026-12-24) - test_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config.py
 # Path:           test_dyn_config.py
-# Version:        1.07
-# Last Update:    2026-12-11
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-11  Issue 134: Ausgangskanal-Defines (START_VARIABLES, Nummern der Zielvariablen) zwischen den Marken MLLDYN ändern die Signatur nicht, ohne die Marken schon. Zeilen mit '# v1.07'
 #   1.06  2026-11-27  Format 8: Anzahl der Mainboard LEDs im Parameter-Block, Aufbau und ungueltige Mainboard LEDs, Bau der Konfigurationsdatei mit der Tabelle (build_blob). Zeilen mit '# v1.06'
 #   1.05  2026-11-27  Eingangskanal-Defines und TOTAL_SWITCHES_* stehen zwischen den Marken MLLDYN: die Signatur beruecksichtigt die Nummern weiterhin (headless_dyn_config 1.08). Zeilen mit '# v1.05'
@@ -51,18 +52,13 @@ def test_format():
     blob = DC.pack_blob(b"\x01\x02\x03", b"\x04", b"", b"\x05\x06", b"\x2c\x01\x01", 9, SIG)
     magic, ver, _, ram, l0, l1, l2, l3, l4, l5, crc, sig = DC.BLOB_HEADER.unpack(blob[:DC.BLOB_HEADER.size])
     check("Kopf 52 Bytes", DC.BLOB_HEADER.size == 52)
-    # check("Kennung, Version, RAM", magic == b"MLLC" and ver == 5 and ram == 9)  # v1.03 (entfallen)
     check("Kennung, Version, RAM", magic == b"MLLC" and ver == DC.BLOB_VERSION == 8 and ram == 9)  # v1.03  # v1.06: Format 8
     check("Laengen", (l0, l1, l2, l3, l4, l5) == (3, 1, 0, 2, 3, 0))
     check("CRC ueber die Nutzdaten", crc == zlib.crc32(blob[52:]) & 0xFFFFFFFF)
     check("Signatur im Kopf an Position 36", sig.decode() == SIG and blob[36:52].decode() == SIG)
-    # params = DC.pack_params({"num_leds": 123, "channels": [100, 20, 3], "controller_count": 2, "controllers": [[27, 0, 100], [16, 120, 3]], "leds_per_channel": ",100,20,3", "start_msg": "Ver 3 x", "start_send": 7, "total_send": 40})  # v1.03 (entfallen)
     params = DC.pack_params({"num_leds": 123, "channels": [100, 20, 3], "controller_count": 2, "controllers": [[27, 0, 0, 100], [16, 2, 120, 3]], "leds_per_channel": ",100,20,3", "start_msg": "Ver 3 x", "start_send": 7, "total_send": 40})  # v1.03
     blob = DC.pack_blob(b"\x01", b"", b"", b"", b"", 1, SIG, params)
     check("Parameter im Kopf und am Ende", DC.BLOB_HEADER.unpack(blob[:52])[9] == len(params) and blob.endswith(params))
-    # check("Parameter: Aufbau", params == struct.pack("<HHHB3HB", 123, 7, 40, 3, 100, 20, 3, 2) + struct.pack("<BHHBHH", 27, 0, 100, 16, 120, 3) + b",100,20,3\0Ver 3 x\0", params)  # v1.03 (entfallen)
-    # for bad in ({"num_leds": 70000}, {"channels": [1] * 17}, {"channels": [70000]}, {"controller_count": 2, "controllers": [[27, 0, 1]]},  # v1.03 (entfallen)
-                # {"num_leds": 10, "controllers": [[27, 5, 6]]}, {"num_leds": 10, "controllers": [[256, 0, 1]]}, {"num_leds": 17, "controllers": [[1, i, 1] for i in range(17)]}):  # v1.03 (entfallen)
     check("Parameter: Aufbau", params == struct.pack("<HHHB3HB", 123, 7, 40, 3, 100, 20, 3, 2) + struct.pack("<BBHHBBHH", 27, 0, 0, 100, 16, 2, 120, 3) + struct.pack("<B", 0) + b",100,20,3\0Ver 3 x\0", params)  # v1.03  # v1.06: Anzahl Mainboard LEDs (0)
     mb_params = DC.pack_params({"num_leds": 1, "controller_count": 0, "mainboard": [(255, 1, 1000), (13, 2, 7)]})  # v1.06
     check("Mainboard LEDs: Aufbau (Anzahl, Pin, LED-Nummer, Eingang)", mb_params[-(1 + 8 + 2):] == b"\x02" + struct.pack("<BBH", 255, 1, 1000) + struct.pack("<BBH", 13, 2, 7) + b"\0\0", mb_params)  # v1.06
@@ -166,13 +162,11 @@ def test_paths():
 # ---------------------------------------------------------------- Parameter
 def test_params():
     p = DC.parse_params(HEADER)
-    # p_expected = {"num_leds": 25, "channels": [20, 0, 5, 0, 0, 0, 0, 0, 0, 0], "controller_count": 2, "controllers": [[27, 0, 20], [16, 20, 5]], "leds_per_channel": ",20,0,5",  # v1.03 (entfallen)
     p_expected = {"num_leds": 25, "channels": [20, 0, 5, 0, 0, 0, 0, 0, 0, 0], "controller_count": 2, "controllers": [[27, 0, 0, 20], [16, 2, 20, 5]], "leds_per_channel": ",20,0,5",  # v1.03
                   "start_msg": "LEDs_AutoProg Ver 3: ESP32 1.1.26 12:00", "start_send": 0, "total_send": 11}
     check("parse_params: LED-Anzahl, Kanaele, Controller-Tabelle, Texte, Send-Inputs", p == p_expected, p)
     check("parse_params: klassische Kopfdatei ohne Parameter", DC.parse_params("#define NUM_LEDS mllNumLeds\n") == {"num_leds": 0, "channels": [], "controller_count": 0, "controllers": [], "leds_per_channel": "", "start_msg": "", "start_send": 0, "total_send": 0})
     try:
-        # DC.parse_params("#define MLL_P_CONTROLLER_CONFIG 27,0\n")  # v1.03 (entfallen)
         DC.parse_params("#define MLL_P_CONTROLLER_CONFIG 27,0,0\n")  # v1.03: drei statt vier Werte
         check("parse_params: unvollstaendige Controller-Tabelle wird abgelehnt", False)
     except DC.DynConfigError:
@@ -183,8 +177,6 @@ def test_params():
     chans = struct.unpack("<%dH" % n_ch, raw[7:7 + 2 * n_ch])
     pos = 7 + 2 * n_ch
     controller_count = raw[pos]
-    # ctrl = [struct.unpack("<BHH", raw[pos + 1 + 5 * i:pos + 6 + 5 * i]) for i in range(controller_count)]  # v1.03 (entfallen)
-    # check("Rundlauf: LED-Anzahl, Kanaele und Controller aus dem Blob", num == 25 and n_ch == 10 and chans[:3] == (20, 0, 5) and controller_count == 2 and ctrl == [(27, 0, 20), (16, 20, 5)], (num, n_ch, chans, controller_count, ctrl))  # v1.03 (entfallen)
     ctrl = [struct.unpack("<BBHH", raw[pos + 1 + 6 * i:pos + 7 + 6 * i]) for i in range(controller_count)]  # v1.03
     check("Rundlauf: LED-Anzahl, Kanaele und Controller aus dem Blob", num == 25 and n_ch == 10 and chans[:3] == (20, 0, 5) and controller_count == 2 and ctrl == [(27, 0, 0, 20), (16, 2, 20, 5)], (num, n_ch, chans, controller_count, ctrl))  # v1.03
 

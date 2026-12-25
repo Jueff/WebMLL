@@ -1,9 +1,9 @@
-# Datei-Version: 1.05 (2026-12-21) - web_toolbar.py
+# Datei-Version: 1.06 (2026-12-24) - web_toolbar.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_toolbar.py
 # Path:           _web/web_toolbar.py
-# Version:        1.05
-# Last Update:    2026-12-21
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -17,6 +17,7 @@
 #                     Hochladen neu, statt die Haken der markierten Zeilen umzuschalten. Neuer Parameter after: wird nach dem Ende des Befehls
 #                     aufgerufen (Programm Generator: Fokus zurueck in die Tabelle). Zeilen mit '# v1.04'
 #   1.05  2026-12-21  Gemeinsame Werkzeugleiste für weitere Reiter: apply_size (Größe der Symbole und Schrift, vorher nur im Programm Generator) und die Klasse Toolbar (Zeile, Knöpfe, Größe) im Stil des Programm Generators (Reiter Sicherungsverteiler PRO). Zeilen mit '# v1.05'
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Knoepfe der Werkzeugleiste des Programm Generators.
 
@@ -46,8 +47,6 @@ NO_FOCUS_JS = "(e) => { if (e.button === 0) e.preventDefault(); }"  # v1.04: mou
 
 def clean_label(text) -> str:
     """Text fuer die Beschriftung: Zeilenumbrueche (vbCr aus dem Blatt Languages, vbCrLf, \\n) werden zu \\n, Leerraum am Rand der Zeilen entfaellt"""
-    # text = str(text or "").replace("\r\n", "\n").replace("\r", "\n")  # v1.02 (entfallen)
-    # return "\n".join(line.strip() for line in text.split("\n")).strip("\n")  # v1.02 (entfallen)
     text = str(text or "").replace("\r\n", "\n").replace("\r", "\n").replace("|", "\n")                # '|' ist im Blatt Languages der Zeilenumbruch (in der Spalte Daenisch steht er ohne echten Umbruch: 'Indsaet | linie')  # v1.02
     return "\n".join(line.strip() for line in text.split("\n") if line.strip())  # v1.02
 

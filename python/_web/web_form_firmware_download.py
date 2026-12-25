@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-11-26) - web_form_firmware_download.py
+# Datei-Version: 1.04 (2026-12-24) - web_form_firmware_download.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_firmware_download.py
 # Path:           _web/web_form_firmware_download.py
-# Version:        1.03
-# Last Update:    2026-11-26
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +11,7 @@
 #   1.01  2026-11-12  Der ausgewaehlte Eintrag im Baum ist gelb hinterlegt (vorher wechselte nur die Schriftfarbe von Schwarz nach Grau)
 #   1.03  2026-11-26  Firmware aus einer lokalen ZIP-Datei installieren: unter der Liste das Auswahlfeld fuer ZIP-Dateien (wie bei Hilfe, Update Testversion); die ZIP-Datei muss eine *.uf2 enthalten und wird in den Firmware-Ordner entpackt. Zeilen mit '# v1.03'
 #   1.02  2026-11-14  Dialog Firmware herunterladen: Herunterladen links, Abbrechen rechts
+#   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """Dialog "Firmware Herunterladen" fuer den Raspberry Pi Pico im Browser.
@@ -256,7 +257,6 @@ async def firmware_download_async(folder: str, texts: dict, lang: str = "EN"):
             ui.label(flow.t(T_HINT)).classes("text-caption text-grey-8").style("white-space: pre-wrap")
             with ui.row().classes("w-full no-wrap items-start"):
                 with ui.scroll_area().classes("w-1/2").style("height: 300px; border: 1px solid #e0e0e0"):
-                    # tree = ui.tree(nodes, node_key="id", label_key="label")  # v1.01 (entfallen)
                     tree = ui.tree(nodes, node_key="id", label_key="label").classes("mll-fwtree")  # v1.01
                 with ui.column().classes("w-1/2"):
                     short_label = ui.label("").classes("text-subtitle1")

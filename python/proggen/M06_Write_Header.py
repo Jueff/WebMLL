@@ -1,12 +1,14 @@
-# Datei-Version: 1.31 (2026-12-18) - M06_Write_Header.py
+# Datei-Version: 1.33 (2026-12-24) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.31
-# Last Update:    2026-12-18
+# Version:        1.33
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.32  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.31  2026-12-18  Gerätetyp-Prüfung vor dem Hochladen: M08.Check_Device_Type_For_Sheet vor dem Erzeugen der Kopfdatei (nicht beim Erzeugen nur der Dateien). Zeilen mit '# v1.31'
 #   1.30 2026-12-17 Multiplexer-Zähler beim Erzeugen jeder Kopfdatei zurücksetzen.
 #   1.29  2026-12-16  Startmeldung des ESP32-S3 mit dem Typ ESP32S3 ('LEDs_AutoProg Ver 3: ESP32S3 ...'), sonst wie bisher (ESP32 oder PICO). Zeilen mit '# v1.29'
@@ -28,9 +30,6 @@
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 #   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.01  2026-10-18  LED Kanal von Zeilen ohne Eintrag: Previous_LEDChannel als Modulvariable von M06 (global in Create_Header_Entry und ProcessSheet), Bedingung auf den Zellentext statt Trim(Val()) (nie leer); LED_to_Var in eingebundenen Blaettern bekam Kanal 0 und dessen Offset (LED2Var_Tab stimmte nicht mit Excel); davor Original-Port, nicht erfasst
-#   1.02  2026-10-18  Create_HeaderFile: vor dem Erzeugen alle Blaetter neu rechnen (Update_All_Start_LedNr), das aktive Blatt danach wieder auswaehlen
-#   1.03  2026-10-21  Version K des Excel-Programms: Makros Name_LED_Number und Name_LED_Offset (Proc_Special_Functions), Variable #ChannelOffset (Generate_Config_Line mit ChannelBaseOffset), Adresse 0 (Addr >= 1 in Create_Header_Entry, Addr >= 0 in ProcessLine), keine Pruefung des Boards bei nur Simulator, START_MSG ohne Test_Suffix, inch_t in HandleValue_t
 #   1.04  2026-10-21  Meldung 'Anzahl der verwendeten Eingangskanaele ist zu gross': MaxInput und Channel als Zeichenkette (Replace mit einer Zahl stuerzte ab) und die Klammern richtig gesetzt (MsgBox bekam nur den ersten Teil als Text, Titel und Symbol fehlten)
 #   1.05  2026-11-12  Einstellung 'Test ARDUINO Programm Creation' (ARDUINOTest): Die Fragen nach jedem Schritt kommen jetzt als Web-Dialog (P01.MsgBox) statt tk.messagebox (ohne Tk lieferte askyesno immer Nein: 'Headerfileerstellung abgebrochen - Die Headerdatei wurde nicht geschrieben', Windows 11, Log des Testers)
 #   1.06  2026-11-14  Create_HeaderFile(HeaderOnly): nur die Header-Datei erzeugen (ESP32-OTA); Display-Block des ESP32 (UI_MLLTime) nach Bearbeitung im Browser wieder auf mehrere Zeilen (Beitrag von moosbewohner, Pull Request 11)
@@ -148,7 +147,6 @@ import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
-import tkinter as tk
 import urllib.request
 try:
     import requests
@@ -167,7 +165,6 @@ InChTxt = String()                                      # List of all defined DC
 Undefined_Input_Var = String()                          # List of all undefined input variables in the first step
 Undef_Input_Var_Row = String()
 
-# AddrList = vbObjectInitialize(objtype=Long)  # v1.21 (entfallen: begann mit dem Element 0)
 AddrList = []                                          # v1.21: bereits belegte Eingangsadressen (siehe AddressExists)
 LocInChNr = Long()
 CurrentCounterId = Long()
@@ -201,7 +198,6 @@ Status_LED_Offset = -1                # Index der ersten LED von LED Kanal 7 in 
 #-------------------------------------------------------
 def Init_HeaderFile_Generation():
 #-------------------------------------------------------
-    # global LocInChNr, CurrentCounterId, Ext_AddrTxt, Store_ValuesTxt, Store_Val_Written, InChTxt, ConfigTxt, ErrorText, Channel, LEDNr, AddrComment, Start_Values, Undefined_Input_Var, DayAndNightTimer, includeCount, Start_LED_Channel, LEDs_per_Channel, Max_Channels, LEDs_per_ChannelList  # v1.03 (entfallen)
     global LocInChNr, CurrentCounterId, Ext_AddrTxt, Store_ValuesTxt, Store_Val_Written, InChTxt, ConfigTxt, ErrorText, Channel, LEDNr, AddrComment, Start_Values, Undefined_Input_Var, Undef_Input_Var_Row, DayAndNightTimer, includeCount, Start_LED_Channel, LEDs_per_Channel, Max_Channels, LEDs_per_ChannelList  # v1.03
     _fn_return_value = False
     
@@ -211,7 +207,6 @@ def Init_HeaderFile_Generation():
 
     Nr = Long()
     
-    # Erase(AddrList)  # v1.21 (entfallen: setzte nur Nullen)
     del AddrList[:]  # v1.21
     M80.MltPlxr = 0  # v1.30
     M25.Make_sure_that_Col_Variables_match()
@@ -303,22 +298,7 @@ def Add_Status_LED_Macro():  # v1.17
         ConfigTxt = ConfigTxt + M30.AddSpaceToLen(Cmd, 300) + ' */' + vbCrLf  # v1.17
     Status_LED_Offset = Start_LED_Channel(Ch)  # v1.17
 #-------------------------------------------------------  # v1.17
-# def Write_Pico_Mainboard_LED_Defines(fp, Config_Txt):  # v1.17  # v1.26 (entfallen)
 #-------------------------------------------------------  # v1.17
-#     """Pico (Konfiguration getrennt, MLL_IDENTIFY): MLLIdentify.h laesst die drei LEDs der Hauptplatine (Pins LED1_PIN..LED3_PIN = 13, 12, 11) blinken  # v1.26 (entfallen)
-#     und setzt voraus, dass die Pins Ausgaenge sind. Das sind sie nur, wenn Mainboard_LED1..3 definiert ist (setup() in LEDs_AutoProg.ino).  # v1.26 (entfallen)
-#     Mainboard_LEDn ist die Nummer des Eingangskanals, dessen Zustand die LED zeigt (Set_Mainboard_LEDs), nicht der Pin: fehlende Defines werden  # v1.26 (entfallen)
-#     deshalb mit SI_0 (immer 0, LED aus) geschrieben. Definiert die Tabelle die LED selbst (Mainboard_LED(1, ...), auch als D3/D4/D5),  # v1.26 (entfallen)
-#     wird nichts geschrieben: sonst warnt der Compiler 'Mainboard_LED1 redefined'. Zur Sicherheit stehen die Zeilen zusaetzlich in #ifndef."""  # v1.26 (entfallen)
-#     import re  # v1.17  # v1.26 (entfallen)
-#     if M02a.Get_BoardTyp() != M02.HT_PICO:  # v1.17  # v1.26 (entfallen)
-#         return  # v1.17  # v1.26 (entfallen)
-#     for Nr, Alias in ((1, 'D3'), (2, 'D4'), (3, 'D5')):  # v1.17  # v1.26 (entfallen)
-#         if re.search(r'^\s*#\s*define\s+Mainboard_LED(' + str(Nr) + '|_' + Alias + r')\b', Config_Txt, re.MULTILINE):  # v1.17  # v1.26 (entfallen)
-#             continue  # v1.17: in der Tabelle definiert  # v1.26 (entfallen)
-#         VBFiles.writeText(fp, '#ifndef Mainboard_LED' + str(Nr), '\n')  # v1.17  # v1.26 (entfallen)
-#         VBFiles.writeText(fp, '#define Mainboard_LED' + str(Nr) + ' SI_0                       // Pico: mainboard LED ' + str(Nr) + ' is an output and off (blinks with ~MLLIDENT, MLLIdentify.h)', '\n')  # v1.17  # v1.26 (entfallen)
-#         VBFiles.writeText(fp, '#endif', '\n')  # v1.17  # v1.26 (entfallen)
 # def Remove_Mainboard_LED_Defines(Config_Txt):  # v1.23  # v1.27 (entfallen)
 def Remove_Mainboard_LED_Defines(Config_Txt, DynMode=True):  # v1.27
 #-------------------------------------------------------  # v1.23
@@ -327,7 +307,6 @@ def Remove_Mainboard_LED_Defines(Config_Txt, DynMode=True):  # v1.27
     import re  # v1.23
     if not DynMode:  # v1.27: ohne Konfigurationsdatei liest die Firmware Mainboard_LEDn aus der Kopfdatei (LEDs_AutoProg.ino)
         return Config_Txt  # v1.27
-    # if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.23  # v1.26 (entfallen)
     if M02a.Get_BoardTyp() not in (M02.HT_ESP32, M02.HT_PICO):  # v1.26
         return Config_Txt  # v1.23
     return re.sub(r'(?m)^[ \t]*#[ \t]*(?:undef|define)[ \t]+Mainboard_LED\w*\b[^\r\n]*(?:\r?\n|\Z)', '', Config_Txt)  # v1.23
@@ -582,7 +561,6 @@ def Do_Replace_Sym_Pin_Name(Cmd, PinStr):
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Cmd - ByRef 
 #----------------------------------------------------
-# def Proc_Special_Functions(Row, Cmd, LEDNr, Channel):  # v1.03 (entfallen)
 def Proc_Special_Functions(Row, Cmd, LEDNr, ChannelBaseOffset, Channel):  # v1.03
 #----------------------------------------------------
     _fn_return_value = False
@@ -631,7 +609,6 @@ def Proc_Special_Functions(Row, Cmd, LEDNr, ChannelBaseOffset, Channel):  # v1.0
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Channel_or_define - ByVal 
 #----------------------------------------------------
-# def Generate_Config_Line(LEDNr, Channel_or_define, r, Config_Col, Addr):  # v1.03 (entfallen)
 def Generate_Config_Line(LEDNr, ChannelBaseOffset, Channel_or_define, r, Config_Col, Addr):  # v1.03
 #----------------------------------------------------
     
@@ -702,7 +679,6 @@ def Generate_Config_Line(LEDNr, ChannelBaseOffset, Channel_or_define, r, Config_
             Inc_LocInChNr = True
             # 18.11.19:
             
-        # fret,Cmd = Proc_Special_Functions(r, Cmd, LEDNr, Channel_or_define) #*HL  # v1.03 (entfallen)
         if InStr(Cmd, '#ChannelOffset') > 0:                                                         # 08.12.25: Juergen introduce variable #ChannelOffset  # v1.03
             Cmd = Replace(Cmd, '#ChannelOffset', str(ChannelBaseOffset))  # v1.03
         fret,Cmd = Proc_Special_Functions(r, Cmd, LEDNr, ChannelBaseOffset, Channel_or_define) #*HL  # v1.03
@@ -889,7 +865,6 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         Addr = - 2
         # it's a variable
         Channel_or_define = AddrStr
-    # if Addr >= 0:  # v1.03 (entfallen)
     if Addr >= 1:                                                                                    # 08.12.25: Juergen special handling for address 0  # v1.03
         Inp_TypR = P01.Cells(r, M25.Inp_Typ_Col)
         if IsRM == False:  
@@ -944,7 +919,6 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         return _fn_return_value
     LEDNr = M20.Get_LED_Nr(LEDNr, r, LEDs_Channel)
     # Entry for the configuration array which contains the macros
-    # Res = Generate_Config_Line(LEDNr + LEDOffset[LEDs_Channel], Channel_or_define, r, M25.Config__Col, Addr)  # v1.03 (entfallen)
     Res = Generate_Config_Line(LEDNr + LEDOffset[LEDs_Channel], Start_LED_Channel[LEDs_Channel], Channel_or_define, r, M25.Config__Col, Addr)   # v1.03
     # 17.04.23 Juergen
     if Res == '#ERROR#':
@@ -1010,7 +984,6 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         Store_ValuesTxt = Store_ValuesTxt + TextLine + vbCrLf
         # 21.12.22 replace vbcr with vbcrlf
     #end change 01.05.20: Jürgen
-    # if Addr >= 0:  # v1.03 (entfallen)
     if Addr >= 1:                                                                                    # 08.12.25: Juergen allow only addresses >0  # v1.03
         # Defines for expert users and duplicate adresses
         InChTxt = InChTxt + Generate_Define_Line(Addr, r, Channel, Comment, IsRM)
@@ -1299,7 +1272,6 @@ def Write_ATTINY_GBM_H_if_used(fp):
 
 
 #--------------------------------------------------------------------------------------------
-# def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False): #20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files  # v1.14 (entfallen)
 def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfig=False, DynFirmwareKey=""):  # v1.14 #20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
 #--------------------------------------------------------------------------------------------
     _fn_return_value = False
@@ -1310,7 +1282,6 @@ def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfi
     LED_Offset = vbObjectInitialize((M02.LED_CHANNELS - 1,), Long)
     
     if PG.global_controller.ARDUINOTest:
-        # answer = tk.messagebox.askyesno ('ARDUINOTest','Erzeugen der Headerdatei wird gestartet',default='yes')  # v1.05 (entfallen)
         answer = P01.MsgBox('Erzeugen der Headerdatei wird gestartet', vbQuestion + vbYesNo, 'ARDUINOTest') == vbYes  # v1.05: Web-Dialog
         if answer == False:
             P01.set_statusmessage("Headerfileerstellung abgebrochen - Die Headerdatei wurde nicht geschrieben")
@@ -1353,21 +1324,16 @@ def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfi
     #    return _fn_return_value
     
     # 04.03.22 Juergen: If shift key is pressed to configuration is sent to the simulator only, also if Autostart Option 3  = simulatorOnly
-    # shift_pressed = P01.GetAsyncKeyState(P01.__VK_SHIFT)  # v1.07 (entfallen)
     shift_pressed = bool(P01.GetAsyncKeyState(P01.VK_SHIFT))  # v1.07
     Debug.Print("Shift_pressed: %s",shift_pressed)
     
     # 17.03.22 Juergen: shift key is reverses simualtor option
     #SimulatorOnly = Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) = 3 and GetAsyncKeyState(VK_SHIFT) = 0
-    # SimulatorOnly = M28.Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) == 3 and shift_pressed  # v1.07 (entfallen)
-    # SimulatorOnly = M28.Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) == 3 and not shift_pressed  # v1.07 (entfallen v1.08)
     SimulatorOnly = M39.Get_Sim_Mode() == 3 and not shift_pressed  # v1.07 wie VBA: Umschalttaste kehrt die Option um  # v1.08
         
     if not SimulatorOnly:
-        # SimulatorOnly = M28.Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0) != 3 and shift_pressed  # v1.08 (entfallen)
         SimulatorOnly = M39.Get_Sim_Mode() != 3 and shift_pressed  # v1.08
        
-    # if SimulatorOnly and CreateFilesOnly == False and M02a.Get_BoardTyp() == M02.HT_AM328:  # v1.03 (entfallen)
     if SimulatorOnly and not (CreateFilesOnly or HeaderOnly):                                                  # 08.12.25: Juergen remove platform check  # v1.03
         Debug.Print(" go to UploadToSimulator")
         _fn_return_value = M39.UploadToSimulator(True)
@@ -1380,7 +1346,6 @@ def Create_HeaderFile(CreateFilesOnly = False, *, HeaderOnly=False, DynamicConfi
         return _fn_return_value
     if M37.CheckArduinoHomeDir() == False:
         return _fn_return_value
-    # _fn_return_value = Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly, LEDsInUse=LEDs_per_Channel, HeaderOnly=HeaderOnly)  # v1.15 (entfallen)
     _fn_return_value = Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly, LEDsInUse=LEDs_per_Channel, HeaderOnly=HeaderOnly, DynamicConfig=DynamicConfig, DynFirmwareKey=DynFirmwareKey)  # v1.15
     # 20.12.21: Jürgen return result of called function
     return _fn_return_value
@@ -1414,7 +1379,6 @@ def ProcessSheet(SheetName, firstSheet, addressOffset, LEDsOffset, LEDsInUse):
     _fn_return_value = False
     # 20.10.23: Juergen fix #10763
     
-    # M02a.Previous_LEDChannel = 0 # ' 13.02.2025 Juergen  fix ToDo's #27  # v1.01 (ersetzt: die Variable steht jetzt in M06, M02a hatte eine eigene, die niemand las)
     Previous_LEDChannel = 0 # ' 13.02.2025 Juergen  fix ToDo's #27  # v1.01
     for idx in vbForRange(0, M02.LED_CHANNELS - 1):
         MaxLEDNrInSheet[idx] = - 1
@@ -1537,8 +1501,6 @@ def ProcessLine(r, sx, addressOffset, LEDsOffset, LEDsInUse, MaxLEDNrInSheet):
                         Add_to_Err(P01.Cells(r, M25.DCC_or_CAN_Add_Col), M09.Get_Language_Str('Die Ausgewählte Funktion in Zeile ') + str(r) + M09.Get_Language_Str(' ist immer aktiv und kann nicht über DCC, LNet oder CAN geschaltet werden.'))
                     Addr = - 1
                     # No address given of InCnt <= 0 or empty
-                # elif Addr >= 1 and Addr + addressOffset <= MaxAddr:  # v1.03 (entfallen)
-                # elif Addr >= 0 and Addr + addressOffset <= MaxAddr:                                    # 08.12.25: Juergen  # v1.03  # v1.21 (entfallen)
                 elif Addr >= 1 and Addr + addressOffset <= MaxAddr:                                    # v1.21: Adresse 0 ist nicht erlaubt
                     # Valid adress range
                     Addr = Addr + addressOffset
@@ -1589,11 +1551,9 @@ def Store_ValuesTxt_Used():
     _fn_return_value = ( Store_ValuesTxt != '' )
     return _fn_return_value
 
-# def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=None, *, HeaderOnly=False):  # v1.15 (entfallen)
 def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=None, *, HeaderOnly=False, DynamicConfig=False, DynFirmwareKey=""):  # v1.15 #20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
     global ErrorText, Ext_AddrTxt, Store_ValuesTxt, InChTxt, LocInChNr, Channel, ConfigTxt, LEDs_per_ChannelList, Start_Values
     if PG.global_controller.ARDUINOTest:
-        # answer = tk.messagebox.askyesno ('ARDUINOTest','Schreiben der Headerdatei wird gestartet',default='yes')  # v1.05 (entfallen)
         answer = P01.MsgBox('Schreiben der Headerdatei wird gestartet', vbQuestion + vbYesNo, 'ARDUINOTest') == vbYes  # v1.05: Web-Dialog
         if answer == False:
             P01.set_statusmessage("Headerfileerstellung abgebrochen - Die Headerdatei wurde nicht geschrieben")
@@ -1624,7 +1584,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     # 20.12.21: Jürgen add CreateFilesOnly for programatically generation of header files
     #----------------------------------------------------
     
-    # ErrorText=""   # v1.14 (entfallen): loeschte die Fehler aus ProcessSheet (Init_HeaderFile_Generation setzt ErrorText schon zu Beginn zurueck)
     if M08.Block_ESP32S3_USB():  # v1.28: ESP32-S3 am USB-Stecker: gesperrt (Meldung kommt von M08), der Anwender muss den UART-Stecker waehlen
         return False  # v1.28
     if not CreateFilesOnly and not HeaderOnly and not M08.Check_Device_Type_For_Sheet():  # v1.31: Typ des Blattes passt nicht zum Geraet am Anschluss: nichts uebertragen (Meldung kommt von M08)
@@ -1654,7 +1613,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     except:
         pass
     Debug.Print("Write_Header - Filename:"+Name)
-    # DynMode = M42.Decide(CreateFilesOnly, HeaderOnly)                                                          # v1.07: ESP32/Pico: Konfiguration getrennt von der Firmware  # v1.14 (entfallen)
     DynMode = M42.Decide(CreateFilesOnly, HeaderOnly and not DynamicConfig, DynFirmwareKey)                                                          # v1.07: ESP32/Pico: Konfiguration getrennt von der Firmware  # v1.14
     Ext_AddrTxt=DelTailingEmptyLines(Ext_AddrTxt)
     Store_ValuesTxt=DelTailingEmptyLines(Store_ValuesTxt)
@@ -1708,8 +1666,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     VBFiles.writeText(fp, '#include <MobaLedLib.h>', '\n')
     VBFiles.writeText(fp, '', '\n')
     # 30.03.25 Juergen/Harold: add board type to version information
-    # VBFiles.writeText(fp, '#define START_MSG "LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + M02.Test_Suffix + " " + P01.Format(P01.Date_str(), 'dd.mm.yy') + ' ' + P01.Format(P01.Time_str(), 'hh:mm') + '"', '\n')  # v1.03 (entfallen)
-    # Start_Msg = 'LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + " " + P01.Format(P01.Date_str(), 'dd.mm.yy') + ' ' + P01.Format(P01.Time_str(), 'hh:mm')  # v1.12  # v1.16 (entfallen: Date_str liefert je nach Rechner das US-Format)
     import datetime as _dt  # v1.16
     Start_Typ = 'ESP32S3' if M02.Is_ESP32S3(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or '')) else M02a.Get_BoardTyp()  # v1.29: ESP32-S3 meldet sich als ESP32S3
     # Start_Msg = 'LEDs_AutoProg Ver 3: ' + M02a.Get_BoardTyp() + " " + M37.Get_Lib_Version("MobaLedLib") + " " + _dt.datetime.now().strftime("%d.%m.%y %H:%M")  # v1.16  # v1.29 (entfallen)
@@ -1738,7 +1694,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.writeText(fp, '#define MLL_P_CHANNEL_LEDS ' + ','.join(str(int(LEDs_per_Channel(Nr))) for Nr in range(M02.LED_CHANNELS)), '\n')  # v1.12
         Controllers = M06SW.Get_LED_Controller_List()  # v1.12: je FastLED-Controller Pin, erste LED, LED-Anzahl (SETUP_FASTLED, mllControllerConfig)
         VBFiles.writeText(fp, '#define MLL_P_CONTROLLER_COUNT ' + str(len(Controllers)), '\n')  # v1.12
-        # VBFiles.writeText(fp, '#define MLL_P_CONTROLLER_CONFIG ' + ', '.join(str(Pin) + ',' + str(Off) + ',' + str(Cnt) for _Ch, Pin, Off, Cnt in Controllers) + '   // Pin,LEDOffset,LEDCount per controller', '\n')  # v1.12  # v1.17 (entfallen)
         VBFiles.writeText(fp, '#define MLL_P_CONTROLLER_CONFIG ' + ', '.join(str(Pin) + ',' + str(Ch) + ',' + str(Off) + ',' + str(Cnt) for Ch, Pin, Off, Cnt in Controllers) + '   // Pin,LEDChannel,LEDOffset,LEDCount per controller', '\n')  # v1.17
         if M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.24: Pins der Mainboard LEDs (Tabelle MLL_MB_TAB in der Konfigurationsdatei, headless_dyn_config.py)
             for Nr, Pin in ((1, 13), (2, 12), (3, 11)):  # v1.24: wie LED1_PIN..LED3_PIN in LEDs_AutoProg.ino (Pico)
@@ -1782,10 +1737,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         House_Max_T = 150
         # Default value used in the library
     if P01.val(House_Min_T) > P01.val(House_Max_T) or P01.val(House_Max_T) == 0:
-        # PG.ThisWorkbook.Sheets(M02.ConfigSheet).Select()  # v1.09 (entfallen: die Zeiten stehen in den Programm Einstellungen)
-        # P01.Range('MinTime_House').Select()  # v1.09 (entfallen)
         #XLWA.Sleep(100)
-        # P01.MsgBox(M09.Get_Language_Str('Fehler auf der \'Config\' Seite:' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09 (entfallen)
         P01.MsgBox(M09.Get_Language_Str('Fehler in den Programm Einstellungen (Programm Generator):' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09
         M30.EndProg()
     VBFiles.writeText(fp, '', '\n')
@@ -1794,12 +1746,9 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     if (_select64 == 'J') or (_select64 == 'Y') or (_select64 == '1'):
         VBFiles.writeText(fp, '#define RECEIVE_LED_COLOR_PER_RS232' + vbCrLf, '\n')
         # 21.12.22 replace vbcr with vbcrlf
-    # if M28.Get_Bool_Config_Var('USE_SPI_Communication') or M25.Page_ID == 'CAN':  # v1.25 (entfallen)
     if M25.Page_ID == 'CAN':  # v1.25: SPI (USE_SPI_COM) wird nicht mehr unterstuetzt
         # 14.05.20: Change the heartbeat LED pin
         # 04.10.20: Added: Page_ID = "CAN"
-        # if M28.Get_Bool_Config_Var('USE_SPI_Communication'):  # v1.25 (entfallen)
-            # VBFiles.writeText(fp, '#define USE_SPI_COM                    // Use the SPI bus for the communication in addition to the RS232 if J13 is closed. If no DCC commands are configured the A1 pin of the DCC Arduino is disabled', '\n')  # v1.25 (entfallen)
         if M02a.Get_BoardTyp() == M02.HT_AM328: # ' 23.12.24 Jürgen: A3 is only in use with Nano board
             if M06SW.PIN_A3_Is_Used():
                 VBFiles.writeText(fp, '#define LED_HEARTBEAT_PIN -1           // Disable the heartbeat pin because it\'s used for the SwitchB or SwitchC', '\n')
@@ -1812,11 +1761,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
  
     
     if Ext_AddrTxt_Used():
-        # if M28.Get_Bool_Config_Var('USE_SPI_Communication'):  # v1.25 (entfallen)
-            # # 16.05.20:  # v1.25 (entfallen)
-            # if M06SW.Check_Switch_Lists_for_SPI_Pins() == False:  # v1.25 (entfallen)
-                # VBFiles.closeFile(fp)  # v1.25 (entfallen)
-                # return _fn_return_value  # v1.25 (entfallen)
         VBFiles.writeText(fp, '#define USE_EXT_ADDR', '\n')
         if InStr(M02.Prog_for_Right_Ardu, ' ' + M25.Page_ID + ' ') > 0:
             VBFiles.writeText(fp, '#define USE_RS232_OR_SPI_AS_INPUT      // Use the RS232 or SPI Input to read DCC/SX commands from the second Arduino and from the PC (The SPI is only used if enabled with USE_SPI_COM)', '\n')
@@ -1910,7 +1854,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     display_block = (r"(?m)^([ \t]*)#ifdef[ \t]+ESP32[ \t]+"
                      r"#define[ \t]+USE_ESP32_EXTENSIONS[ \t]+"
                      r"#define[ \t]+USE_UI[ \t]+"
-                     # r"#define[ \t]+UI_MLLTime[ \t]+([0-4])[ \t]*#endif\b")  # v1.10 (entfallen)
                      r"#define[ \t]+UI_MLLTime[ \t]+([0-5])[ \t]*#endif\b")  # v1.10
     ConfigTxt = re.sub(display_block,
                        r"\1#ifdef ESP32\n\1#define USE_ESP32_EXTENSIONS\n\1#define USE_UI\n"
@@ -1935,7 +1878,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
             ):  # v1.10
                 if options.get(key) is True:  # v1.10
                     VBFiles.writeText(fp, f'#ifndef {symbol}\n#define {define}\n#endif', '\n')  # v1.10
-            # VBFiles.writeText(fp, '#endif', '\n')  # v1.10  # v1.18 (entfallen: steht jetzt vor den Defines)
 
     ConfigTxt_Full = ConfigTxt  # v1.24: mit den Mainboard LED Defines (Zweig CONFIG_ONLY, Tabelle .mllmb)
     # ConfigTxt = Remove_Mainboard_LED_Defines(ConfigTxt)  # v1.23: ESP32: keine Mainboard LED Defines in der Kopfdatei (Firmware)  # v1.27 (entfallen)
@@ -1945,7 +1887,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         for cfgline in ConfigTxt.splitlines():  # v1.07
             if re.match(r'\s*#\s*(if|ifdef|ifndef|elif|else|endif|define|undef|include)\b', cfgline):  # v1.07
                 VBFiles.writeText(fp, cfgline, '\n')  # v1.07
-        # Write_Pico_Mainboard_LED_Defines(fp, ConfigTxt)  # v1.17  # v1.26 (entfallen)
         write_esp32_options()  # v1.07
         VBFiles.writeText(fp, '', '\n')  # v1.07
         VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.07
@@ -1955,7 +1896,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     VBFiles.writeText(fp, '// *** Configuration array which defines the behavior of the LEDs ***', '\n')
     VBFiles.writeText(fp, 'MobaLedLib_Configuration()', '\n')
     VBFiles.writeText(fp, '  {', '\n')
-    # VBFiles.writeText(fp, ConfigTxt, '\n')  # v1.24 (entfallen)
     VBFiles.writeText(fp, ConfigTxt_Full if DynMode else ConfigTxt, '\n')  # v1.24: im Modus MLL_DYNAMIC_CONFIG steht der volle Text nur im Zweig CONFIG_ONLY
     if not DynMode:  # v1.07
         write_esp32_options()  # v1.07
@@ -2003,7 +1943,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         # 01.05.20: disabled in Mail from Juergen
         VBFiles.writeText(fp, '', '\n')
         VBFiles.writeText(fp, '// if function returns TRUE the calling loop stops', '\n')
-        # VBFiles.writeText(fp, 'typedef bool(*HandleValue_t) (uint8_t CallbackType, uint8_t ValueId, uint8_t* Value, uint16_t EEPromAddr, uint8_t TargetValueId, uint8_t Options);', '\n')  # v1.03 (entfallen)
         VBFiles.writeText(fp, 'typedef bool(*HandleValue_t) (uint8_t CallbackType, inch_t ValueId, uint8_t* Value, uint16_t EEPromAddr, inch_t TargetValueId, uint8_t Options);', '\n')  # v1.03
         VBFiles.writeText(fp, '', '\n')
         VBFiles.writeText(fp, '', '\n')
@@ -2069,7 +2008,6 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     # VB2PY (UntranslatedCode) On Error GoTo 0
     if Channel - 1 > MaxInput:
         #P01.MsgBox(M09.Get_Language_Str('Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!' + vbCr + 'Es sind maximal 250 verfügbar. Die Konfiguration enthält aber ') + str(Channel - 1) + '.' + vbCr + vbCr + M09.Get_Language_Str('Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. ' + vbCr + 'Außerdem werden sie als interne Zwischenspeicher benötigt.'), vbCritical, M09.Get_Language_Str('Anzahl der InCh Variablen überschritten'))
-        # P01.MsgBox(Replace(M09.Get_Language_Str("Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!" + vbCr + "Es sind maximal #1# verfügbar. Die Konfiguration enthält aber "), "#1#", MaxInput)) + Channel + "." + vbCr + vbCr + M09.Get_Language_Str("Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. " + vbCr + "Außerdem werden sie als interne Zwischenspeicher benötigt."), vbCritical, M09.Get_Language_Str("Anzahl der InCh Variablen überschritten")  # v1.04 (entfallen)
         P01.MsgBox(Replace(M09.Get_Language_Str("Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!" + vbCr + "Es sind maximal #1# verfügbar. Die Konfiguration enthält aber "), "#1#", str(MaxInput)) + str(Channel) + "." + vbCr + vbCr + M09.Get_Language_Str("Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. " + vbCr + "Außerdem werden sie als interne Zwischenspeicher benötigt."), vbCritical, M09.Get_Language_Str("Anzahl der InCh Variablen überschritten"))  # v1.04
         M30.EndProg()
         
@@ -2086,13 +2024,11 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     # 02.12.21: Juergen see forum post #7085
     comport = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value
     
-    # if HeaderOnly:  # v1.14 (entfallen)
     if HeaderOnly and not DynamicConfig:  # v1.14
         return True
 
     if DynMode and not M42.Finalize(Name):  # v1.07: Konfigurationsdatei und Signatur; sonst die Kopfdatei klassisch (mit allen Tabellen) neu schreiben
         M42.Disable_Once("die Konfigurationsdatei konnte nicht erzeugt werden")  # v1.07
-        # return Create_HeaderFile(CreateFilesOnly, HeaderOnly=HeaderOnly)  # v1.07  # v1.14 (entfallen)
         return Create_HeaderFile(CreateFilesOnly, HeaderOnly=HeaderOnly, DynamicConfig=DynamicConfig, DynFirmwareKey=DynFirmwareKey)  # v1.07  # v1.14
     if HeaderOnly:  # v1.14
         return True  # v1.14

@@ -1,13 +1,15 @@
-# Datei-Version: 1.05 (2026-12-21) - test_hardware_dialog.py
+# Datei-Version: 1.07 (2026-12-25) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.04
-# Last Update:    2026-12-21
+# Version:        1.07
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.05  2026-12-20  Die Anschlussliste kommt aus serial_transport.list_com_ports (eine Quelle): der Test ersetzt sie dort, sonst sieht der Dialog die echten Anschluesse des Rechners. Zeilen mit '# die Anschlussliste hat eine Quelle'
+#   1.07  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports; Test fuer den gesperrten Fake-Anschluss.
+#   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-21  Regel b der Geräteauswahl (web_form_comport 1.63): ein Anschluss ohne Regel steht nur mit dem Kontrollkästchen in der Gruppe unbekannt. Zeilen mit '# v1.04'
 #   1.03  2026-12-15  Offline-Zeile des gespeicherten Anschlusses nur ohne angeschlossenes waehlbares Geraet (web_form_comport 1.58). Zeilen mit '# v6.32'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -18,9 +20,10 @@
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_hardware_dialog.py
 
-Benutzt die echten Funktionen von _web/web_form_comport.py (WebSelectComPort._compute_new) und headless/headless_sheet_settings.py. Ersetzt werden nur die serielle
+Benutzt die echten Funktionen von _web/forms/select_com_port.py (CSelect_COM_Port_UserForm._compute_new) und headless/headless_sheet_settings.py. Ersetzt werden nur die serielle
 Schnittstelle (Liste der Anschluesse), das Blatt (Zellen, Zeilen) und die Ident-Befehle an die LichtMaschine.
 Nicht geprueft: Oberflaeche (NiceGUI), echte Arbeitsmappe, Hardware."""
+import importlib.util
 import os
 import sys
 import types
@@ -53,20 +56,14 @@ class FakeM07:
 
 
 def make_form(board="AM328"):
-    from _web import web_form_comport as W
-    base_mod = types.ModuleType("fake_select_com_port")
-    base_mod.__file__ = os.path.join(ROOT, "proggen", "fake.py")
+    # eigene Kopie des Moduls mit Ersatzwerten fuer die Excel-Module: das echte Modul bleibt fuer andere Tests unveraendert
+    spec = importlib.util.spec_from_file_location("fake_select_com_port", os.path.join(ROOT, "_web", "forms", "select_com_port.py"))
+    W = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(W)
     for name, value in dict(M07=FakeM07, M09=NS(Get_Language_Str=lambda s: s), M30=NS(isInitialised=lambda x: bool(x)),
-                            M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), vbCritical=0, vbCr="\n",
-                            InStr=lambda a, b: 0, PortNames=[], LocalComPorts=[], OldL_ComPorts=[], LocalPrintDebug=False).items():
-        setattr(base_mod, name, value)
-    sys.modules["fake_select_com_port"] = base_mod
-
-    class Base:
-        def ShowDialog(self):
-            pass
-    Base.__module__ = "fake_select_com_port"
-    form = W.make_class(Base)()
+                            M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), InStr=lambda a, b: 0).items():
+        setattr(W, name, value)
+    form = W.CSelect_COM_Port_UserForm()
     form._sheet_group = lambda: {"ESP32": "Pro", "PICO": "Pico"}.get(board, "Classic")
     form._sheet_is_uno = lambda: False  # v1.01
     form._info_refresh = lambda *a, **k: None  # v1.01: keine Abfrage ueber die Anschluesse
@@ -77,7 +74,6 @@ def make_form(board="AM328"):
 
 
 def port(dev, vid, desc="x"):
-    # return NS(device=dev, vid=vid, description=desc, hwid="USB VID:PID=0000")  # v1.01 (entfallen)
     return NS(device=dev, vid=vid, pid=0x0001, serial_number="", description=desc, hwid="USB VID:PID=0000")  # v1.01: _scan liest seit web_form_comport 1.20/1.44 auch pid und serial_number
 
 
@@ -87,7 +83,7 @@ class PortDialogTests(unittest.TestCase):
         self.patches = [mock.patch.object(N, "Ident_Send_Keepalive", lambda p: None),
                         mock.patch.object(N, "_Ident_Send_Cmd", lambda *a: None),
                         mock.patch.object(N, "_Ident_Board", lambda: None),
-                        mock.patch("serial_transport.list_com_ports", lambda include_links=False: FakeM07.ports)]  # die Anschlussliste hat eine Quelle (serial_transport.list_com_ports): ohne diese Zeile sieht der Dialog die echten Anschluesse des Rechners
+                        mock.patch("serial_transport.list_com_ports", lambda include_links=False: FakeM07.ports)]  # die Anschlussliste hat eine Quelle: sonst sieht der Dialog die echten Anschluesse
         for p in self.patches:
             p.start()
         FakeM07.ports = [port("COM3", 0x1A86), port("COM5", 0x2E8A), port("COM9", 0x10C4), port("COM12", 0x9999)]
@@ -103,11 +99,8 @@ class PortDialogTests(unittest.TestCase):
         form = make_form()
         form._stored_port = "COM7"
         form._compute_new()
-        # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True), ("Pro", "COM9", False), ("Pico", "COM5", False)])  # v1.01 (entfallen)
         # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True)])  # v1.01: nur Geraete des Typs des Blattes  # v1.04 (entfallen)
         self.assertEqual(self.rows(form), [("Classic", "COM3", False)])  # v1.04: der gespeicherte, nicht angesteckte Anschluss COM7 steht nicht in der Liste
-        # self.assertEqual(form._sel_dev, "COM7")                             # das Board des Blattes ist vorgewaehlt, auch offline  # v1.01 (entfallen)
-        # self.assertEqual(FakeM07.CheckCOMPort, "999")                       # offline: nichts blinken lassen  # v1.01 (entfallen)
         self.assertEqual(form._sel_dev, "COM3")  # v1.01: seit web_form_comport 1.38 ist ein angeschlossenes Geraet des Typs vorgewaehlt, nicht der gespeicherte Anschluss offline
         FakeM07.ports = [p for p in FakeM07.ports if p.device != "COM3"]  # v1.01: ohne angeschlossenes Geraet des Typs
         form._sel_dev = None  # v1.01
@@ -128,7 +121,7 @@ class PortDialogTests(unittest.TestCase):
             self.assertEqual(self.rows(form), expected, plugged)
             self.assertEqual(form._sel_dev, expected[0][1], plugged)  # das angeschlossene Geraet bzw. der gespeicherte Anschluss ist gewaehlt
 
-    def test_running_fake_is_locked(self):  # v1.05: Testwerkzeug: ein Anschluss mit laufendem Fake ist gesperrt
+    def test_running_fake_is_locked(self):  # Testwerkzeug: ein Anschluss mit laufendem Fake ist gesperrt
         with mock.patch("serial_transport.com0com_fake_ports", lambda: {"COM3"}):
             form = make_form()
             form._compute_new()
@@ -157,7 +150,6 @@ class PortDialogTests(unittest.TestCase):
     def test_new_device_is_selected(self):
         form = make_form()
         form._compute_new()
-        # FakeM07.ports = FakeM07.ports + [port("COM20", 0x10C4)]  # v1.01 (entfallen: ein ESP32 erscheint bei einem Classic-Blatt nicht mehr)
         FakeM07.ports = FakeM07.ports + [port("COM20", 0x1A86)]  # v1.01
         form._sel_dev = "gone"
         form._compute_new()

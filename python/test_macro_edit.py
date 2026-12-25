@@ -1,8 +1,8 @@
-# Datei-Version: 1.03 (2026-12-14) - test_macro_edit.py  # v1.03
+# Datei-Version: 1.04 (2026-12-24) - test_macro_edit.py  # v1.03
 # Name: test_macro_edit.py
 # Path: test_macro_edit.py
-# Version: 1.03  # v1.03
-# Last Update: 2026-12-14
+# Version: 1.04  # v1.03
+# Last Update: 2026-12-24
 # Author: Harold Linke, Jürgen Winkler
 # Licence: LGPL V2.1
 # History of Change:
@@ -10,6 +10,7 @@
 #   1.01  2026-11-19  Tests fuer das Neufuellen von LEDs, InCnt und LocInCh nach dem Aendern des Makros
 #   1.02  2026-11-27  Test fuer Makronamen mit Punkt (EX.IRReceiverNEC)
 #   1.03  2026-12-14  Attrappe M25 um LED_Cha_Col ergaenzt (Issue 168)
+#   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 """Tests for the syntax checks used by the configuration cell editor."""
 import ast
 import csv
@@ -75,7 +76,6 @@ class MacroEditTests(unittest.TestCase):
                 'Nach dem Makroaufruf steht zusätzlicher Text.',
                 'Der Makroaufruf hat eine nicht geschlossene Klammer oder Zeichenkette.',
                 'Das Makro erwartet {expected} Parameter, angegeben wurden {actual}.',
-                # 'Fehler beim Prüfen des Makrotexts: {ex}']  # v1.02 (entfallen)
                 'Fehler beim Prüfen des Makrotexts: {ex}',
                 "Der Parameter '{parameter}' muss eine ganze Zahl sein.",
                 "Der Parameter '{parameter}' hat den Wert {value}, zulässig ist der Bereich {range}.",
@@ -87,9 +87,7 @@ class MacroEditTests(unittest.TestCase):
             self.assertTrue(all(catalog[key][:7]), key)
             for language in range(7):
                 with use_language(language):
-                    # result = tr(key, expected=5, actual=3, ex='test')  # v1.02 (entfallen)
                     result = tr(key, expected=5, actual=3, ex='test', parameter='P', value='9', range='0 – 5')  # v1.02
-                # self.assertEqual(result, catalog[key][language].format(expected=5, actual=3, ex='test'))  # v1.02 (entfallen)
                 self.assertEqual(result, catalog[key][language].format(expected=5, actual=3, ex='test', parameter='P', value='9', range='0 – 5'))  # v1.02
 
     def test_library_count_validation(self):
@@ -114,7 +112,6 @@ class MacroEditTests(unittest.TestCase):
         param_sheet = SimpleNamespace(tksheet=SimpleNamespace(data=parameters))
         env = {'macro_edit': macro_edit, 'M09SM': SimpleNamespace(Find_Macro_in_Lib_Macros_Sheet=lambda s: by_name.get(s, 0)),
                'M02': SimpleNamespace(LIBMACROS_SH='lib', PAR_DESCR_SH='params', SM_Typ___COL=1,
-                                      # SM_Mode__COL=2, SM_Macro_COL=15),  # v1.02 (entfallen)
                                       SM_Mode__COL=2, SM_Macro_COL=15, PAT_LEDVariableName=r'^[A-Za-z][A-Za-z0-9_]*$'),  # v1.02
                'wb': SimpleNamespace(Sheets=lambda name: lib if name == 'lib' else param_sheet),
                'tr': lambda text, **kw: text.format(**kw)}

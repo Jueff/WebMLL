@@ -1,19 +1,18 @@
-# Datei-Version: 1.00 (2026-12-10) - test_timeline_flash_v38.py
+# Datei-Version: 1.01 (2026-12-24) - test_timeline_flash_v38.py
 # Name: test_timeline_flash_v38.py
 # Path: test_timeline_flash_v38.py
-# Version: 1.00
-# Last Update: 2026-12-10
+# Version: 1.01
+# Last Update: 2026-12-24
 # Author: Michael (raily74)
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00 2026-12-10 moosbewohner: Michael (raily74): Flash Bedarf gegen die gespeicherten Excel-Werte (Pattern_Configurator_WEB.xlsm, Blaetter Signalsaeule und RGB_Regenbogen_2025) und Uebersetzungen der neuen Texte pruefen.
 import json  # v1.00
 import sys  # v1.00
 import unittest  # v1.00
 from pathlib import Path  # v1.00
 sys.path.insert(0,str(Path(__file__).resolve().parent))  # v1.00
-import no_tk  # v1.00
-no_tk.install(force=True)  # v1.00
 from _web.timeline_editor import TimelineEditor, Pattern, Step, Channel, StartChannel, GotoActivation  # v1.00
 
 # Eingaben und Ergebnis (Zeiten, Pattern-Bytes, Goto-Bytes, Flash Bedarf) aus den Excel-Beispielblaettern.  # v1.00

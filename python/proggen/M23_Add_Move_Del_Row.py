@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - M23_Add_Move_Del_Row.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M23_Add_Move_Del_Row.py
+# Path:           proggen/M23_Add_Move_Del_Row.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -50,7 +61,6 @@ import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
-import proggen.M09_SelectMacro_Treeview as M09SMT
 import proggen.M10_Par_Description as M10
 import proggen.M20_PageEvents_a_Functions as M20
 import proggen.M24_Mouse_Insert_Pos as M24

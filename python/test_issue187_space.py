@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-15) - test_issue187_space.py
+# Datei-Version: 1.01 (2026-12-24) - test_issue187_space.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issue187_space.py
 # Path:           test_issue187_space.py
-# Version:        1.00
-# Last Update:    2026-12-15
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.67 (Issue 234): plan_active_toggle steht jetzt in _web/web_logic.py
 #   1.00  2026-12-15  Neu (Issue 187): Leertaste schaltet auch Zeilen um, in denen nur der Haken steht (plan_active_toggle);
 #                     Knoepfe der Werkzeugleiste nehmen beim Mausklick keinen Fokus an und rufen nach dem Befehl after auf (web_toolbar 1.04);
 #                     Menueleiste ohne Fokus und mit no-refocus
@@ -21,19 +22,11 @@ import unittest
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
+from _web import web_logic  # noqa: E402  # v1.01
 from _web import web_toolbar as WT  # noqa: E402
 
 
-def load_plan():
-    """plan_active_toggle aus webmobaledlib.py holen, ohne das ganze Programm zu laden"""
-    src = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
-    node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "plan_active_toggle")
-    ns = {}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), "plan", "exec"), ns)
-    return ns["plan_active_toggle"]
-
-
-plan = load_plan()
+plan = web_logic.plan_active_toggle  # v1.01
 
 
 def run(rows, data):

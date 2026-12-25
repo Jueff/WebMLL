@@ -1,17 +1,18 @@
-# Datei-Version: 1.00 (2026-12-14) - test_autoconnect_busy.py
+# Datei-Version: 1.01 (2026-12-25) - test_autoconnect_busy.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_autoconnect_busy.py
 # Path:           test_autoconnect_busy.py
-# Version:        1.00
-# Last Update:    2026-12-14
+# Version:        1.01
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.70 (Issue 234): Funktion aus _web/web_logic.py laden, webmobaledlib.py benutzt sie nicht mehr selbst. Zeilen mit '# v1.01'
 #   1.00  2026-12-14  Neu: Der automatische Verbindungsaufbau beim Start verbindet nicht, solange ein Vorgang (Kompilieren, Hochladen) läuft (webmobaledlib autoconnect_wait_idle)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_autoconnect_busy.py
 
-Benutzt die echte Funktion webmobaledlib.autoconnect_wait_idle (das Warten in startup_autoconnect). Nicht geprüft: der Ablauf von startup_autoconnect selbst
+Benutzt die echte Funktion _web.web_logic.autoconnect_wait_idle (das Warten in startup_autoconnect). Nicht geprüft: der Ablauf von startup_autoconnect selbst
 (steckt in der Oberfläche) und echte Hardware."""
 import asyncio
 import os
@@ -22,7 +23,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-import webmobaledlib as W  # noqa: E402
+from _web import web_logic as W  # noqa: E402  # v1.01
 
 
 class AutoconnectBusy(unittest.TestCase):

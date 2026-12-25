@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-10-28) - M70_Exp_Libraries.py
+# Datei-Version: 1.02 (2026-12-24) - M70_Exp_Libraries.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M70_Exp_Libraries.py
 # Path:           proggen/M70_Exp_Libraries.py
-# Version:        1.01
-# Last Update:    2026-10-28
+# Version:        1.02
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-28  AnalogScanner: mit PlatformIO nichts tun, sonst Download mit Python statt powershell (unter Linux Absturz), umbenennen nach dem Entpacken, Fehler als False
 # ----------------------------------------------------------------------------------------------
@@ -96,7 +97,6 @@ def __Download_File(url, dest, timeout=60):  # v1.01
         return False  # v1.01
 
 def __Make_Sure_that_GitHub_Library_Exists(Expected_DirName, ExpectedFilesLst):
-    # fn_return_value = None  # v1.01 (entfallen)
     fn_return_value = False  # v1.01
     DestName_for_ZIP = String()
 
@@ -119,11 +119,6 @@ def __Make_Sure_that_GitHub_Library_Exists(Expected_DirName, ExpectedFilesLst):
         else:
             P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Das Verzeichnis \'#1#\' existiert, es enthält aber ' + 'nicht alle der erwarteten Dateien:'), "#1#", Path + Expected_DirName) + vbCr + '  \'' + ExpectedFilesLst + '\'' + vbCr + vbCr + M09.Get_Language_Str('Das Verzeichnis muss manuell gelöscht werden!'), vbCritical, M09.Get_Language_Str('Fehler: Einige Dateien Fehlen'))
             return fn_return_value
-    # DestName = M02a.Get_Ardu_LibDir() + DestName_for_ZIP  # v1.01 (entfallen)
-    # if M37.WIN7_COMPATIBLE_DOWNLOAD:  # v1.01 (entfallen)
-        # M30.F_shellExec('powershell Invoke-WebRequest "' + 'https://github.com/merose/AnalogScanner/archive/master.zip" -o:' + DestName + '"')  # v1.01 (entfallen)
-    # else:  # v1.01 (entfallen)
-        # if M37.Check_if_curl_is_Available_and_gen_Message_if_not('AnalogScanner', 'https://github.com/merose/AnalogScanner/archive/master.zip') == False:  # v1.01 (entfallen)
     DestName = Path + DestName_for_ZIP  # v1.01
     if not __Download_File('https://github.com/merose/AnalogScanner/archive/master.zip', DestName):  # v1.01
         return fn_return_value  # v1.01
@@ -131,8 +126,6 @@ def __Make_Sure_that_GitHub_Library_Exists(Expected_DirName, ExpectedFilesLst):
     try:  # v1.01
         if not M30.UnzipAFile(DestName, Path):  # v1.01
             return fn_return_value
-        # M30.F_shellExec('powershell curl "' + 'https://github.com/merose/AnalogScanner/archive/master.zip" -o:' + DestName + '"')  # v1.01 (entfallen)
-    # if not M30.UnzipAFile(DestName, Path):  # v1.01 (entfallen)
     except (zipfile.BadZipFile, OSError) as ex:  # v1.01
         P01.MsgBox(M09.Get_Language_Str('Fehler beim entpacken der ZIP-Datei:') + vbCr + '  \'' + DestName + '\'' + vbCr + str(ex), vbCritical, M09.Get_Language_Str('Fehler: Zip-Datei konnte nicht entpackt werden'))  # v1.01
         return fn_return_value
@@ -145,7 +138,6 @@ def __Make_Sure_that_GitHub_Library_Exists(Expected_DirName, ExpectedFilesLst):
         #Name(Path + ExtractedDirName + Expected_DirName)
         # VB2PY (UntranslatedCode) On Error GoTo 0
         if Dir(Path + Expected_DirName, vbDirectory) == '':
-            # pass  # v1.01 (entfallen)
             try:  # v1.01
                 os.rename(Path + ExtractedDirName, Path + Expected_DirName)       # GitHub nennt den Ordner AnalogScanner-master: sonst wird bei jedem Aufruf wieder geladen  # v1.01
             except OSError as ex:  # v1.01
@@ -181,7 +173,6 @@ def __Test_Download_Exe():
     M30.UnzipAFile('C:\\Temp\\TestDownload.zip', 'C:\\Temp\\TestUnZip')
 
 def Make_Sure_that_AnalogScanner_Library_Exists():
-    # fn_return_value = None  # v1.01 (entfallen)
     fn_return_value = False  # v1.01
     #------------------------------------------------------------------------
     import proggen.M28_Diverse as M28  # v1.01

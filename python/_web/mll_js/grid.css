@@ -1,0 +1,92 @@
+/* Datei-Version: 1.00 (2026-12-24) - grid.css
+   ----------------------------------------------------------------------------------------------
+   Name:           grid.css
+   Path:           _web/mll_js/grid.css
+   Version:        1.00
+   Last Update:    2026-12-24
+   Author:         Harold Linke
+   Licence:        LGPL V2.1
+   History of Change:
+     1.00  2026-12-24  Neu (Version 6.67, Issue 234): aus webmobaledlib.py herausgelöst, Inhalt unverändert
+   ----------------------------------------------------------------------------------------------
+   Aussehen der Hauptseite und der Tabelle. */
+
+.ag-root-wrapper { font-family: var(--mll-grid-font, Arial), Helvetica, sans-serif; font-size: calc(13px * var(--mll-grid-scale, 1)); }
+.ag-cell { border-right: 1px solid #d4d4d4; border-bottom: 1px solid #e3e3e3; padding: 0 4px; line-height: 21px; }
+.ag-header-cell { font-family: var(--mll-grid-font, Arial), Helvetica, sans-serif; font-size: calc(12px * var(--mll-grid-scale, 1)); background: #f3f3f3; }
+.ag-pinned-left-cols-container .ag-cell { background: #f3f3f3; }
+.mll-center { text-align: center; }
+.mll-grid-wrap .ag-cell.mll-icon-col:not([col-id='_rn']), .mll-grid-wrap .ag-header-cell.mll-icon-col { padding-left: 2px !important; padding-right: 2px !important; }  /* v6.16: Symbolspalte (J) so schmal wie das Symbol, staerker als der Zellrand aus web_layout (--mll-outer-margin) */
+.ag-cell.mll-icon-col > span { justify-content: center; width: 100%; }  /* v6.16 */
+.ag-cell.mll-icon-col img { margin-right: 0 !important; }  /* v6.16 */
+.ag-header-cell.mll-icon-col .ag-header-cell-label { justify-content: center; }  /* v6.16 */
+/* v4.44 (Issue 51): Dunkler Modus: Tabellen (AG Grid) bleiben hell (v4.48: ausser bei Dunkel mit Tabelle, Klasse mll-grid-dark), damit die Zellfarben lesbar bleiben */
+html:not(.mll-grid-dark) body.body--dark .ag-theme-balham, html:not(.mll-grid-dark) body.body--dark .ag-theme-balham-dark, html:not(.mll-grid-dark) body.body--dark .nicegui-aggrid {
+    --ag-background-color: #ffffff !important; --ag-foreground-color: #181d1f !important; --ag-header-background-color: #f3f3f3 !important; --ag-header-foreground-color: #181d1f !important;
+    --ag-odd-row-background-color: #ffffff !important; --ag-border-color: #d4d4d4 !important; --ag-secondary-border-color: #e3e3e3 !important; --ag-row-border-color: #e3e3e3 !important;
+    --ag-row-hover-color: #eef3f8 !important; --ag-selected-row-background-color: #d6e6f7 !important; --ag-control-panel-background-color: #f3f3f3 !important;
+    --ag-input-border-color: #999999 !important; --ag-disabled-foreground-color: #666666 !important; --ag-chip-background-color: #e3e3e3 !important;
+    --ag-range-selection-border-color: #1976d2 !important; --ag-modal-overlay-background-color: rgba(255,255,255,0.66) !important;
+    background-color: #ffffff !important; color: #181d1f !important; color-scheme: light; }
+html:not(.mll-grid-dark) body.body--dark .ag-root-wrapper, html:not(.mll-grid-dark) body.body--dark .ag-root, html:not(.mll-grid-dark) body.body--dark .ag-center-cols-viewport { background-color: #ffffff; color: #181d1f; }
+html:not(.mll-grid-dark) body.body--dark .ag-header-cell, html:not(.mll-grid-dark) body.body--dark .ag-header-cell-text { color: #181d1f; }
+html:not(.mll-grid-dark) body.body--dark .ag-pinned-left-cols-container .ag-cell { color: #181d1f; }
+html:not(.mll-grid-dark) body.body--dark .mll-grid-wrap { background: #ffffff; }
+/* v4.46 (Issue 51): Dunkler Modus: graue Hinweistexte (Quasar text-grey-*) waren auf dunklem Grund kaum lesbar */
+body.body--dark .text-grey, body.body--dark .text-grey-5, body.body--dark .text-grey-6, body.body--dark .text-grey-7, body.body--dark .text-grey-8, body.body--dark .text-grey-9 { color: #d0d7de !important; }
+body.body--dark .q-field__label, body.body--dark .q-field__hint { color: #c4ccd4; }
+/* Seite fuellt genau das Fenster: Kopfzeile, Menue, Reiter und Werkzeugleiste behalten ihre Groesse, die Tabelle nimmt den Rest */
+.q-page { display: flex; }
+/* v4.77 (Issue 34): Dialoge und Menues muessen immer ueber der Seite liegen (fest am Fenster). Mit dem vollstaendigen Quasar-Stylesheet aendert das nichts; fehlt es (Mac, Cache), landeten sie unter der Tabelle */
+.q-dialog.fullscreen { position: fixed !important; top: 0; left: 0; right: 0; bottom: 0; z-index: 6000; }
+.q-menu, .q-tooltip { position: fixed !important; }
+.nicegui-content { width: 100%; height: 100vh; flex: 1 1 auto; flex-wrap: nowrap; overflow: auto; }
+/* v5.69: iPad/Safari: 100vh ist hoeher als der sichtbare Bereich (Adressleiste), die Knoepfe unten im Dialog waren nicht erreichbar. dvh = sichtbare Hoehe. */
+@supports (height: 100dvh) {
+  .nicegui-content { height: 100dvh; }
+  .q-dialog__inner--minimized > div { max-height: calc(100dvh - 24px) !important; }
+  .q-dialog__inner > .q-card[style*="max-height"] { max-height: calc(100dvh - 24px) !important; }
+}
+.main-tabs { border-bottom: 1px solid #c9c9c9; margin-bottom: 4px; }
+.nicegui-content .mll-header { row-gap: 0 !important; }                 /* v4.19: !important, damit nicht der Standardabstand 16 px von NiceGUI gewinnt */
+html:not(.mll-compact) .mll-header .mll-menu .q-btn { min-height: 28px !important; }   /* v4.19: Menuetasten 36 px -> 28 px hoch */
+html:not(.mll-compact) .mll-title { line-height: 1.3; }                     /* v4.19: Titel nicht 32 px hoch */
+/* html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab { min-height: 36px; } (v4.19, entfallen) */
+html:not(.mll-compact) .main-tabs, html:not(.mll-compact) .main-tabs .q-tab, html:not(.mll-compact) .main-tabs .q-tab__content { min-height: 32px !important; height: 32px !important; padding-top: 0 !important; padding-bottom: 0 !important; }   /* v4.20 */   /* v4.19: Reiter 48 px -> 36 px hoch */
+/* v4.16: weniger Platz zwischen Titel, Menue und Reitern (Issue 22) */
+html:not(.mll-compact) .mll-header { margin-bottom: -8px; }     /* v4.16: Abstand zur Reiterleiste 16 px -> 8 px; das kompakte Layout hat schon 2 px */
+.main-tabs .q-tab { font-size: calc(15px * var(--mll-label-scale, 1)); }
+.sheet-tabs { background: #dbe4ee; border: 1px solid #b8c7d8; border-top: 2px solid #8fa8c2; min-height: 30px; }  /* v4.47: klassischer Stil (Hell) wieder wie vor 4.44 */
+.sheet-tabs .q-tab { text-transform: none; min-height: 28px; padding: 0 16px; color: #243b53; }  /* v4.47 */
+.sheet-tabs .q-tab--active { background: #ffffff; color: #102a43; font-weight: 600; box-shadow: inset 0 3px 0 #1976d2; }  /* v4.47 */
+/* v4.47 (Issue 51): Stil Hell mit Kontrast, Dunkel und Wie System: Klasse mll-contrast am html-Element */
+.mll-contrast .sheet-tabs { background: #c3d0de; border: 1px solid #5b7490; border-top: 2px solid #5b7490; min-height: 30px; }
+.mll-contrast .sheet-tabs .q-tab { color: #0b1f33; border-right: 1px solid #5b7490; }
+.mll-contrast .sheet-tabs .q-tab--active { background: #ffffff; color: #000000; font-weight: 700; box-shadow: inset 0 4px 0 #0d47a1, inset 0 -3px 0 #0d47a1; }
+html.mll-contrast body:not(.body--dark) .text-grey-6, html.mll-contrast body:not(.body--dark) .text-grey-7, html.mll-contrast body:not(.body--dark) .text-grey-8 { color: #212121 !important; }
+.sheet-tabs { position: relative; }
+.sheet-tabs .q-tab[data-tabc] { background: var(--tab-color); color: var(--tab-fg); }
+.sheet-tabs .q-tab--active[data-tabc] { background: linear-gradient(to bottom, var(--tab-mid), var(--tab-light) 55%, #ffffff); color: #102a43; box-shadow: inset 0 3px 0 var(--tab-color); }
+.sheet-tabs .mll-tab-dragging { opacity: 0.45; }
+.mll-grid-wrap.mll-dropping { outline: 3px dashed #1976d2; outline-offset: -4px; }
+.mll-grid-wrap.mll-dropping::after { content: "MLL_PGF-Datei hier loslassen"; position: absolute; left: 50%; top: 40%; transform: translateX(-50%);
+    background: rgba(25, 118, 210, 0.92); color: #fff; padding: 14px 26px; border-radius: 6px; font-size: 18px; pointer-events: none; z-index: 20; }
+/* v4.49: Hinweistexte (Quasar-Tooltips): bisher weisse Schrift auf mittelgrauem Grund (verschwimmt auf manchen Bildschirmen); jetzt heller Grund, dunkle Schrift, Rand, in allen Darstellungen gleich */
+.q-tooltip { background: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); font-size: calc(13px * var(--mll-label-scale, 1)); line-height: 1.35; padding: 6px 10px; }
+.ag-tooltip { white-space: pre-wrap; max-width: 700px; font-size: calc(13px * var(--mll-grid-scale, 1)); background-color: #fffde7 !important; color: #111111 !important; border: 1px solid #5f6b7a !important; }  /* v4.49: Hell/dunkle Schrift wie .q-tooltip */
+/* v5.28: Testtasten 16 statt 18 Pixel (passen sicher in die Zeile, auch die gelben Selectrix-Taster ohne Text), feste Groesse (flex: none), 1 Pixel weiter oben in der Zelle. Die bisherigen Zeilen stehen als Kommentar darunter. */
+.mll-tb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle;  /* v3.27 */
+          flex: none; position: relative; top: -1px;  /* v5.28 */
+          min-width: calc(16px * var(--mll-grid-scale, 1)); height: calc(16px * var(--mll-grid-scale, 1)); padding: 0 2px;  /* v3.27, v5.28: 16 statt 18 Pixel */
+          line-height: 1; border: 1px solid #000; margin-left: 3px;  /* v3.27 */
+          text-align: center; font-size: calc(10px * var(--mll-grid-scale, 1)); cursor: pointer; user-select: none; touch-action: none; }  /* v5.28: Schrift 10 statt 11 Pixel */
+.mll-find .q-checkbox__label, .mll-find .q-field__native { font-size: 14px; }  /* v3.30 / v3.31: Schrift wie die Knoepfe */
+.mll-find .q-field--dense .q-field__control, .mll-find .q-field--dense .q-field__marginal { height: 28px; min-height: 28px; }  /* v3.30 / v3.31 / v3.32: Loeschkreuz mittig */
+.mll-find .q-field__marginal { align-items: center; }  /* v3.32 */
+.mll-find .q-field__native { min-height: 28px; padding-top: 0; padding-bottom: 0; }  /* v3.32 */
+/* Schriftgroessen aus den Programm Einstellungen (Variablen werden von font_css gesetzt; Standardwerte = Faktor 1) */
+.text-h5 { font-size: calc(1.5rem * var(--mll-title-scale, 1)) !important; }
+.text-h6 { font-size: calc(1.25rem * var(--mll-title-scale, 1)) !important; }
+body, .q-btn, .q-tab, .q-item, .q-field__label, .q-checkbox__label, .q-radio__label, .q-toggle__label {
+    font-size: calc(14px * var(--mll-label-scale, 1)); }
+.q-field__native, .q-field__input, .q-select__dialog, .q-field__marginal { font-size: calc(16px * var(--mll-input-scale, 1)); }

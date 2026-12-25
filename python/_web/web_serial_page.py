@@ -1,5 +1,14 @@
-# Datei-Version: 1.07 (2026-11-26) - web_serial_page.py
+# Datei-Version: 1.09 (2026-12-23) - web_serial_page.py
+# ----------------------------------------------------------------------------------------------
+# Name:           web_serial_page.py
+# Path:           _web/web_serial_page.py
+# Version:        1.09
+# Last Update:    2026-12-23
+# Author:         Harold Linke, Jürgen Winkler
+# Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-23  Issue 258: Haken 'Automatisch scrollen' (Vorgabe an): die neueste Meldung bleibt sichtbar, ohne Haken bleibt die Anzeige stehen. Dafuer eigene Anzeige MonitorLog statt ui.log (ui.log folgt nur, wenn die Anzeige genau am Ende steht, und laesst sich nicht abschalten). Zeilen mit '# v1.09'
+#   1.08  2026-12-21  Knopf Reset auslösen (nur bei Nano/Uno und ESP32 mit USB-Verbindung): setzt das Gerät über DTR/RTS zurück, der Anschluss bleibt offen (web_serial 1.47). Zeilen mit '# v1.08'
 #   1.07  2026-11-26  Waehrend des Verbindungsaufbaus ist der Knopf grau, gesperrt und heisst Verbinden...
 #   1.07  2026-11-26  Beim Wechsel des Anschlusses bei bestehender Verbindung zeigen Knopf und Statusanzeige jeden Schritt: erst 'Nicht verbunden' (Knopf Verbinden, rot), dann 'Verbindungsaufbau ... COMx', danach der Zustand des Anschlusses (Trennen, gruen). Zeilen mit '# v1.07'
 #   1.06  2026-11-26  Besteht eine Verbindung und wird in der Portauswahl ein anderer Anschluss gewaehlt, wird getrennt und mit dem neuen Anschluss neu verbunden (nur Mitlesen). Zeilen mit '# v1.06'
@@ -26,6 +35,49 @@ except ImportError:                                   # aeltere Installation ohn
         return text.format(**values) if values else text  # v1.07
 
 logger = logging.getLogger(__name__)
+
+# v1.09: laeuft im Browser: folgt neuen Zeilen und dem Einblenden des Reiters, solange am Element data-autoscroll="1" steht
+_AUTOSCROLL_JS = """(() => {
+  let tries = 0;
+  const start = () => {
+    const box = document.querySelector('.%s');
+    if (!box) { if (tries++ < 100) setTimeout(start, 100); return; }
+    if (box.mllAutoscroll) return;
+    const follow = () => { if (box.dataset.autoscroll === '1') box.scrollTop = box.scrollHeight; };
+    box.mllAutoscroll = follow;
+    new MutationObserver(follow).observe(box, {childList: true, attributes: true, attributeFilter: ['data-autoscroll']});
+    new ResizeObserver(follow).observe(box);
+    follow();
+  };
+  start();
+})()"""  # v1.09
+
+
+class MonitorLog:  # v1.09
+    """Textanzeige mit abschaltbarem automatischem Scrollen (push und clear wie ui.log)."""
+
+    def __init__(self, ui, max_lines=2000):
+        self.ui, self.max_lines = ui, max_lines
+        self.box = ui.element("div").classes("w-full mll-monitor-log").style(
+            "flex: 1 1 0; min-height: 200px; overflow: auto; font-family: monospace; font-size: 13px; white-space: pre-wrap; border: 1px solid #8884; padding: 4px 8px")
+        self.set_autoscroll(True)
+        ui.run_javascript(_AUTOSCROLL_JS % "mll-monitor-log")
+
+    def set_autoscroll(self, on):
+        self.box.props(f'data-autoscroll={"1" if on else "0"}')
+
+    def push(self, line, classes=""):
+        from nicegui.elements.label import Label               # nicht ui.label: das uebersetzt den Text
+        with self.box:
+            for text in str(line).splitlines() or [""]:
+                Label(text).classes(classes)
+        children = self.box.default_slot.children
+        while len(children) > self.max_lines:
+            self.box.remove(0)
+
+    def clear(self):
+        self.box.clear()
+
 
 FG_CLASSES = {"green": "text-green-8", "red": "text-red-8", "orange": "text-orange-8"}
 
@@ -115,6 +167,13 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
         status = ui.label("").classes("text-caption").style("white-space: nowrap")  # v1.03: wie die Statusanzeige neben dem zentralen Knopf
 
     # ---- Eingabe
+    async def do_reset(_=None):  # v1.08
+        ok = await asyncio.to_thread(ctrl.reset_device)  # v1.08: Puls im Hintergrund, der Anschluss bleibt offen und der Empfang laeuft weiter
+        if ok:  # v1.08
+            log.push(time.strftime("%H:%M:%S") + "  " + tr("Reset ausgelöst"), classes="text-orange-8")  # v1.08
+        else:  # v1.08
+            ui.notify(tr("Reset nicht möglich"), type="warning")  # v1.08
+
     def send(_=None):
         text = inp.value or ""
         if not ctrl.is_connection_open():
@@ -128,10 +187,16 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
         inp.on("keydown.enter", send)
         ui.button(send_text, on_click=send).props("color=primary dense no-caps")
         ui.button("Anzeige leeren", on_click=lambda: log.clear()).props("flat dense no-caps")
+        ui.checkbox(tr("Automatisch scrollen"), value=True, on_change=lambda e: log.set_autoscroll(bool(e.value))).props("dense").tooltip(  # v1.09
+            tr("Mit Haken zeigt der Serielle Monitor immer die neueste Meldung. Ohne Haken bleibt die Anzeige stehen."))  # v1.09
+        reset_btn = ui.button(tr("Reset auslösen"), on_click=do_reset).props("outline dense no-caps color=negative")  # v1.08
+        reset_btn.tooltip(tr("Setzt das Gerät zurück (Nano/Uno über DTR, ESP32 über RTS). Der Anschluss bleibt geöffnet."))  # v1.08
+        reset_btn.set_visibility(False)  # v1.08: erst sichtbar, wenn eine Verbindung zu einem Nano/Uno oder ESP32 besteht
 
     # ---- Anzeige
-    log = ui.log(max_lines=2000).classes("w-full").style(
-        "flex: 1 1 0; min-height: 200px; font-family: monospace; font-size: 13px; white-space: pre-wrap")
+    # log = ui.log(max_lines=2000).classes("w-full").style(  # v1.09 (entfallen)
+    #     "flex: 1 1 0; min-height: 200px; font-family: monospace; font-size: 13px; white-space: pre-wrap")  # v1.09 (entfallen)
+    log = MonitorLog(ui)  # v1.09
 
     def poll():
         seq, lines = ctrl.queue.lines_since(state["seq"])
@@ -162,6 +227,10 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
             connected = False
         if state["connected_shown"] != connected:
             state["connected_shown"] = connected
+            try:  # v1.08: Reset-Knopf nur bei Nano/Uno und ESP32 (Typ nur beim Wechsel der Verbindung ermitteln, nicht alle 0,2 s)
+                reset_btn.set_visibility(connected and bool(ctrl.reset_kind()))  # v1.08
+            except Exception:                                  # noqa: BLE001  # v1.08
+                reset_btn.set_visibility(False)  # v1.08
             conn_btn.set_text(text_on if connected else text_off)
             conn_btn.props("color=positive" if connected else "color=negative")
 

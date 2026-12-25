@@ -1,13 +1,14 @@
-# Datei-Version: 1.11 (2026-12-22) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.12 (2026-12-25) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.11
-# Last Update:    2026-12-21
+# Version:        1.12
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.11  2026-12-22  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports, der Test ersetzt sie dort. Zeilen mit '# v1.11'
+#   1.12  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports, der Test ersetzt sie dort.
+#   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
 #   1.09  2026-12-21  Der Text Der Bootloader wird geprüft ... entfällt (kein Fenster, web_form_comport 1.77). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  ~MLLIDENT für jedes ATMEGA-Gerät mit Antwort auf ~MLLINFO (web_form_comport 1.75). Zeilen mit '# v1.08'
@@ -24,7 +25,7 @@
 """Aufruf: python test_sicherungsverteiler_pro.py
 
 Benutzt die echten Funktionen: Einstellungen und Kopfdateien (headless_sicherungsverteiler), PlatformIO-Projekt (headless_hex_upload), Befehl und Fehlerauswertung
-(M08_ARDUINO.Create_PIO_Source_cmd, Compile_and_Upload_Source_Project), Geräteauswahl nur für ATMEGA (web_form_comport._compute_new im ATMEGA-Modus) und die gemeinsame
+(M08_ARDUINO.Create_PIO_Source_cmd, Compile_and_Upload_Source_Project), Geräteauswahl nur für ATMEGA (select_com_port._compute_new im ATMEGA-Modus) und die gemeinsame
 Werkzeugleiste (web_toolbar.Toolbar). Ersetzt werden die Anschlüsse, PlatformIO, die Dialoge und die Oberfläche (aufgezeichnete Aufrufe).
 Nicht geprüft: Oberfläche im Browser, ein echter Lauf von PlatformIO, Hardware (Nano, ACS712, Display)."""
 import json
@@ -53,6 +54,11 @@ class DataTests(unittest.TestCase):
         values['typo']['c_mid'] = '#102030'
         files = H.generated_files(values)
         self.assertEqual(sorted(files), ['Colors.h', 'Name.h', 'Settings.h'])
+        for line in ('#define SV_ROTATE_KEYS 0', '#define SV_SCREENSAVER 0'):   # waehlbar, Vorgabe aus
+            self.assertIn(line, files['Settings.h'])
+        chosen = H.generated_files({'rotate_keys': True, 'screensaver': True})['Settings.h']
+        for line in ('#define SV_ROTATE_KEYS 1', '#define SV_SCREENSAVER 1'):
+            self.assertIn(line, chosen)
         self.assertIn('#define supply1 "12V Netzteil"', files['Name.h'])
         self.assertIn('#define supply2 "Anlage \\"Nord\\""', files['Name.h'])          # Anführungszeichen werden maskiert
         self.assertIn('#define color4 0x00FF10', files['Colors.h'])
@@ -248,7 +254,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         self.T = T
         self.patches = [mock.patch.object(N, 'Ident_Send_Keepalive', lambda p: None), mock.patch.object(N, '_Ident_Send_Cmd', lambda *a: None),
                         mock.patch.object(N, '_Ident_Board', lambda: None),
-                        mock.patch('serial_transport.list_com_ports', lambda include_links=False: T.FakeM07.ports)]  # v1.11: eine Quelle der Anschlussliste
+                        mock.patch('serial_transport.list_com_ports', lambda include_links=False: T.FakeM07.ports)]  # eine Quelle der Anschlussliste
         for p in self.patches:
             p.start()
         T.FakeM07.ports = [T.port('COM3', 0x1A86), T.port('COM5', 0x2E8A), T.port('COM9', 0x10C4), T.port('COM12', 0x9999)]
@@ -388,7 +394,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         self.assertIsNone(N.Ident_Board_For('COM3'))                                      # ohne Antwort: 50 Baud
 
     def test_image_follows_the_selected_device(self):  # v1.05: das Bild neben der Liste folgt dem gewaehlten Geraet
-        from _web import web_form_options as WO
+        from _web.forms import options as WO
         form = self.form()
         rows = self.rows_of(form, {'COM3': {'kind': 'own', 'type': H.TYPE, 'ver': '1.00', 'platform': 'SVP'}, 'COM9': {'kind': 'nano', 'type': 'LICHTMASCHINE'}}, show_unknown=True)
         self.assertEqual(rows['COM9']['typ'], 'Servo')                                   # LichtMaschine unter 'Andere MobaLedLib Geraete'
@@ -494,15 +500,13 @@ class AtmegaSelectionTests(unittest.TestCase):
         form = self.form()
         form._spec = None
         form.chosen_board = '--board x'
-        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(3, '*COM3')) as dialog, \
-                mock.patch('_web.web_form_comport.M09', NS(Get_Language_Str=lambda s, *a: s), create=True):
+        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(3, '*COM3')) as dialog:
             result = form.SelectDevice('Geräteauswahl', H.PLATFORM, 'COM7', text='Text', own_type=H.TYPE)
         self.assertEqual(result, ('COM3', ''))                                           # chosen_board wird bei jedem Aufruf neu bestimmt
         self.assertIsNone(form._spec)
         self.assertFalse(form._sheetless())
         self.assertEqual(dialog.call_args.args[6], 'COM7')                               # gespeicherter Anschluss ist die Vorauswahl
-        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(2, 'COM3')), \
-                mock.patch('_web.web_form_comport.M09', NS(Get_Language_Str=lambda s, *a: s), create=True):
+        with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(2, 'COM3')):
             self.assertEqual(form.SelectDevice('t', H.PLATFORM, ''), ('', ''))           # Abbrechen
 
 

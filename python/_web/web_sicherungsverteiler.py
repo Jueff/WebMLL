@@ -1,13 +1,20 @@
-# Datei-Version: 1.00 (2026-12-21)
-# Name: web_sicherungsverteiler.py | Version: 1.00 | Author: Jürgen Winkler
-# Path: _web/web_sicherungsverteiler.py | Last Update: 2026-12-21
-# Licence: LGPL V2.1
-# History: 1.00 2026-12-21 Neu: Reiter Sicherungsverteiler PRO (ACS712 mit Display, ATMEGA): Werkzeugleiste wie im Programm Generator (web_toolbar.Toolbar), Eingabe von Namen, Grenzwerten und Farben, Übertragen mit der Geräteauswahl und dem Build des Programm Generators.
+# Datei-Version: 1.01 (2026-12-24) - web_sicherungsverteiler.py
+# ----------------------------------------------------------------------------------------------
+# Name:           web_sicherungsverteiler.py
+# Path:           _web/web_sicherungsverteiler.py
+# Version:        1.01
+# Last Update:    2026-12-24
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
+#   1.00  2026-12-21  Neu: Reiter Sicherungsverteiler PRO (ACS712 mit Display, ATMEGA): Werkzeugleiste wie im Programm Generator (web_toolbar.Toolbar), Eingabe von Namen, Grenzwerten und Farben, Übertragen mit der Geräteauswahl und dem Build des Programm Generators.
+# ----------------------------------------------------------------------------------------------
 """Reiter Sicherungsverteiler PRO.
 
 Die Firmware (ACS712 mit ST7735-Display auf einem Arduino Nano, Beispiel ACS712-Display aus MobaLedLib_Docu) bekommt ihre Einstellungen aus dem Reiter:
 zwei Textzeilen, drei Grenzen, die Anzahl der LEDs und die Farben. "Setup übertragen" erzeugt daraus die Kopfdateien (headless_sicherungsverteiler), wählt das Gerät mit
-der Geräteauswahl der LichtMaschine (web_form_comport.SelectDevice mit key SVP) und übersetzt und lädt mit dem Build des Programm Generators hoch
+der Geräteauswahl der LichtMaschine (forms/select_com_port.py, SelectDevice mit key SVP) und übersetzt und lädt mit dem Build des Programm Generators hoch
 (M08_ARDUINO.Compile_and_Upload_Source_Project).
 """
 from __future__ import annotations
@@ -26,11 +33,11 @@ logger = logging.getLogger(__name__)
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_URL = 'https://wiki.mobaledlib.de/anleitungen/bauanleitungen/sicherungsverteiler_pro_221de'
 TITLE = 'Sicherungsverteiler PRO'
-# Knöpfe: (Schlüssel, Symbol, Text, Tooltip) wie in toolbar_buttons() des Programm Generators (gleiche Symbole, gleiche Texte, soweit es sie dort gibt)
+# Knöpfe: (Schlüssel, Symbol, Text, Tooltip) wie in toolbar_buttons() des Programm Generators (gleiche Texte, soweit es sie dort gibt; eigene Symbole für Setup übertragen und Werte zurücksetzen)
 BOOTLOADER_NAMES = {'old': 'alt (57600 Baud)', 'new': 'neu (115200 Baud)', 'full': 'Full (115200 Baud)'}
 TOOLS = (
-    ('send', 'Btn_Send_to_ARDUINO.png', 'Setup\nübertragen', 'Einstellungen und Programm zum Sicherungsverteiler PRO (Arduino Nano) übertragen'),
-    ('defaults', 'Btn_New_Table.png', 'Werte\nzurücksetzen', 'Namen, Grenzen und Farben auf die Vorgaben zurücksetzen'),
+    ('send', 'Btn_SV_Setup.png', 'Setup\nübertragen', 'Einstellungen und Programm zum Sicherungsverteiler PRO (Arduino Nano) übertragen'),
+    ('defaults', 'Btn_SV_Reset.png', 'Werte\nzurücksetzen', 'Namen, Grenzen und Farben auf die Vorgaben zurücksetzen'),
     ('options', 'Btn_Options.png', 'Hardware\nOptionen', 'Optionen für den Sicherungsverteiler PRO: nur Geräte mit Arduino Nano (ATMEGA)'),
     ('help', 'Btn_Help.png', 'Online\nWiki', 'Online Wiki im Webbrowser öffnen'),
 )
@@ -72,6 +79,10 @@ class SicherungsverteilerView:
                 ui.label(tr('Ist Zeile 2 leer, läuft unten die Farbanimation. Unten links steht Zeile 1, ohne Zeile 1 „{name}“.', name=data.DEFAULT_NAME2)).classes('text-caption text-grey-7')
                 self.fields['display_type'] = ui.select({key: tr(text) for key, text in data.DISPLAY_TYPES.items()}, label=tr('Displaytyp'), on_change=self.changed).props('outlined dense').classes('w-full')
                 ui.label(tr('Mit Pixelversatz: Passt das Bild nicht (am Rand versetzt), den anderen Displaytyp wählen.')).classes('text-caption text-grey-7')
+                self.fields['rotate_keys'] = ui.checkbox(tr('Display mit den Tasten drehen'), on_change=self.changed)
+                ui.label(tr('Taste hoch dreht das Display um 180 Grad, Taste runter zurück.')).classes('text-caption text-grey-7')
+                self.fields['screensaver'] = ui.checkbox(tr('Bildschirmschoner nach einer Minute'), on_change=self.changed)
+                ui.label(tr('Eine Taste, ein Kurzschluss oder ein Strom über Grenze 2 schalten das Display wieder ein.')).classes('text-caption text-grey-7')
             with ui.card().classes('gap-2').style('min-width:320px'):
                 ui.label(tr('Grenzen und LEDs')).classes('text-subtitle1')
                 for key, label, tip in (('current_a', tr('Grenze 1 (A)'), tr('Bis hierher gilt der Bereich grün (5 V) oder blau (12 V).')),
@@ -93,7 +104,7 @@ class SicherungsverteilerView:
         """Werte in die Felder schreiben, ohne dass das Ändern der Felder wieder speichert"""
         self.building = True
         try:
-            for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type'):
+            for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type', 'rotate_keys', 'screensaver'):
                 self.fields[key].set_value(values[key])
             for group in ('led', 'typo'):
                 for key in data.COLOR_KEYS:
@@ -102,7 +113,7 @@ class SicherungsverteilerView:
             self.building = False
 
     def collect(self):
-        values = {key: self.fields[key].value for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type')}
+        values = {key: self.fields[key].value for key in ('supply1', 'supply2', 'current_a', 'current_b', 'currentfuse', 'display_type', 'rotate_keys', 'screensaver')}
         values.update({group: {key: self.fields[(group, key)].value for key in data.COLOR_KEYS} for group in ('led', 'typo')})
         values['board'], values['port'] = self.values.get('board', ''), self.values.get('port', '')
         return values

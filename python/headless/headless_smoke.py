@@ -1,4 +1,4 @@
-# Datei-Version: 1.01 (2026-10-13) - headless_smoke.py
+# Datei-Version: 1.02 (2026-12-24) - headless_smoke.py
 """Rauchtest: Excel-Schicht ohne Tk starten.
 
 Ablage: Diese Datei liegt im Ordner headless des Projektordners. ExcelAPI/headless_sheet.py und die angepasste
@@ -22,7 +22,6 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 from headless.headless_controller import HeadlessController    # noqa: E402
 from ExcelAPI import XLA_Application as X02                    # noqa: E402  (Datei = die Headless-Variante)
 
-print("HEADLESS =", X02.HEADLESS)
 
 ctrl = HeadlessController()
 ctrl.on_status.append(lambda text, fg: print("STATUS:", text))

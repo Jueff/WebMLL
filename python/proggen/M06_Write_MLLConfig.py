@@ -1,12 +1,15 @@
-# Datei-Version: 1.01 (2026-11-25) - M06_Write_MLLConfig.py
+# Datei-Version: 1.04 (2026-12-24) - M06_Write_MLLConfig.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_MLLConfig.py
 # Path:           proggen/M06_Write_MLLConfig.py
-# Version:        1.01
-# Last Update:    2026-11-25
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): Meldungen der Übertragung an den Pico über WLAN gehen ins Fenster Kompilieren und Hochladen (vorher Abbruch, weil es die alte Tk-Seite nicht gibt)
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.02  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-11-25  Texte bei der Pruefung des Pico WLAN: 'mit einem anderen Gerät', 'des angeschlossenen Geräts' (statt Arduino). Zeilen mit '# v1.01'
 # ----------------------------------------------------------------------------------------------
@@ -98,7 +101,6 @@ import proggen.M39_Simulator as M39
 #import proggen.M70_Exp_Libraries as M70
 import proggen.M80_Create_Multiplexer as M80
 import mlpyproggen.Prog_Generator as PG
-import mlpyproggen.ARDUINOMonitorPage as AMP
 import pgcommon.G00_common as G00
 import  proggen.F00_mainbuttons as F00
 
@@ -106,7 +108,6 @@ import ExcelAPI.XLA_Application as P01
 from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
-import tkinter as tk
 
 import socket, time
 
@@ -382,6 +383,10 @@ macro_substitue_dict = {"House": [("LED","InCh", "On_Min","On_Limit", "..."), ("
                        }
 
 RAM_Counter = 0
+
+def _upload_log():
+    """Fenster Kompilieren und Hochladen (web_log.WebLog)"""
+    return PG.get_global_controller().getFramebyName("ARDUINOMonitorPage")
 
 def add_RAM_Count(count):
     global RAM_Counter
@@ -1208,8 +1213,8 @@ def generate_config_file_test(LEDsInUse):
                 theSysDirs=[IncludeFileDir,],
                 )
         
-        AMP.PageInstance.add_text_to_textwindow("\n*Analyse LEDs_AutoProg.h file*\n")
-        AMP.PageInstance.update()
+        _upload_log().add_text_to_textwindow("\n*Analyse LEDs_AutoProg.h file*\n")
+        _upload_log().update()
         
         myLex = PpLexer.PpLexer(LEDs_AutoProg_Filename, myH)
         tu_string = ""
@@ -1244,8 +1249,8 @@ def generate_config_file_test(LEDsInUse):
         
         #print("Modified text:", configtbl_part_cleaned, " RAM:", RAMused)
         
-        AMP.PageInstance.add_text_to_textwindow("\n*Generate Configuration*\n")
-        AMP.PageInstance.update()
+        _upload_log().add_text_to_textwindow("\n*Generate Configuration*\n")
+        _upload_log().update()
         
         generate_start_values_tbl(tu_string, "void Set_Start_Values(MobaLedLib_C &MobaLedLib)", "}")
         
@@ -1317,34 +1322,34 @@ def upload_to_PICO(pico_ip, file_path):
     url = f'http://{pico_ip}/'  # Replace with your Pico's IP
     files = {'file': open(file_path, 'rb')}
     try:
-        AMP.PageInstance.add_text_to_textwindow("\n*Send Configuration File to PICO*\n")
-        AMP.PageInstance.add_text_to_textwindow("\n*url: "+url+ "                *\n")
-        AMP.PageInstance.add_text_to_textwindow("\n*File: "+file_path+ " *\n")
-        AMP.PageInstance.add_text_to_textwindow("\n* Start upload *\n")
-        AMP.PageInstance.update()
+        _upload_log().add_text_to_textwindow("\n*Send Configuration File to PICO*\n")
+        _upload_log().add_text_to_textwindow("\n*url: "+url+ "                *\n")
+        _upload_log().add_text_to_textwindow("\n*File: "+file_path+ " *\n")
+        _upload_log().add_text_to_textwindow("\n* Start upload *\n")
+        _upload_log().update()
         uploadurl = url + "extensionbackup"
         response = requests.post(uploadurl, files=files, timeout=PG.IPUploadTimeout)
         if response.status_code == 200:
             #print("File uploaded successfully!")
-            AMP.PageInstance.add_text_to_textwindow(f"\n* Upload sucessfull -  RAM used: {RAMused} *\n")
-            AMP.PageInstance.add_text_to_textwindow("\n* Execute Activation*\n")
-            AMP.PageInstance.update()
+            _upload_log().add_text_to_textwindow(f"\n* Upload sucessfull -  RAM used: {RAMused} *\n")
+            _upload_log().add_text_to_textwindow("\n* Execute Activation*\n")
+            _upload_log().update()
             time.sleep(2)
             activate_url = url + "extensionuse"
             response = requests.get(activate_url, timeout=5)
             if response.status_code == 200:
-                AMP.PageInstance.add_text_to_textwindow("\n* Activation sucessfull *\n")
+                _upload_log().add_text_to_textwindow("\n* Activation sucessfull *\n")
                 fn_return_value = True
             else:
-                AMP.PageInstance.add_text_to_textwindow(f"\n* Activation failed {response.status_code} - {response.text}*\n")
+                _upload_log().add_text_to_textwindow(f"\n* Activation failed {response.status_code} - {response.text}*\n")
                 fn_return_value = False
         else:
             #print(f"Failed to upload: {response.status_code} - {response.text}")
-            AMP.PageInstance.add_text_to_textwindow(f"Failed to upload: {response.status_code} - {response.text}")
+            _upload_log().add_text_to_textwindow(f"Failed to upload: {response.status_code} - {response.text}")
             fn_return_value = False
     except Exception as e:
         #print(f"Error: {e}")
-        AMP.PageInstance.add_text_to_textwindow(f"ERROR: {e}")
+        _upload_log().add_text_to_textwindow(f"ERROR: {e}")
         fn_return_value = False
     return fn_return_value
         
@@ -1430,9 +1435,7 @@ def create_MLLconfig_and_upload_to_PICO(pico_ip, ConfigTxT, LEDsInUse, ComPortCo
     
         if not is_ip_responsive(pico_ip):
             Msg = M09.Get_Language_Str('Fehler: Es ist kein Gerät mit der IP Adresse #1# angeschlossen.')
-            # Msg = Replace(Msg, "#1#", str(pico_ip)) + vbCr + vbCr + M09.Get_Language_Str('Wollen sie es noch mal mit einem anderen Arduino oder einer anderen IP-Adresse versuchen?') + vbCr + vbCr + M09.Get_Language_Str('Mit \'Nein\' wird die Meldung ignoriert und versucht den Arduino trotzdem zu programmieren.')  # v1.01 (entfallen)
             Msg = Replace(Msg, "#1#", str(pico_ip)) + vbCr + vbCr + M09.Get_Language_Str('Wollen sie es noch mal mit einem anderen Gerät oder einer anderen IP-Adresse versuchen?') + vbCr + vbCr + M09.Get_Language_Str('Mit \'Nein\' wird die Meldung ignoriert und versucht den Arduino trotzdem zu programmieren.')  # v1.01: Gerät statt Arduino
-            # select_variable_ = P01.MsgBox(Msg, vbYesNoCancel + vbQuestion, M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen Arduinos'))  # v1.01 (entfallen)
             select_variable_ = P01.MsgBox(Msg, vbYesNoCancel + vbQuestion, M09.Get_Language_Str('Fehler bei der Überprüfung des angeschlossenen Geräts'))  # v1.01: Gerät statt Arduino
             if (select_variable_ == vbYes):
                 Retry = True
@@ -1444,9 +1447,9 @@ def create_MLLconfig_and_upload_to_PICO(pico_ip, ConfigTxT, LEDsInUse, ComPortCo
             elif (select_variable_ == vbNo):
                 pass
         
-    AMP.PageInstance.add_text_to_textwindow("\n*****************************************************\n")
-    AMP.PageInstance.add_text_to_textwindow("\n*Generate Configuration File*\n")
-    AMP.PageInstance.update()
+    _upload_log().add_text_to_textwindow("\n*****************************************************\n")
+    _upload_log().add_text_to_textwindow("\n*Generate Configuration File*\n")
+    _upload_log().update()
     
     file_path = generate_config_file_test(LEDsInUse)
     
@@ -1455,9 +1458,6 @@ def create_MLLconfig_and_upload_to_PICO(pico_ip, ConfigTxT, LEDsInUse, ComPortCo
     #print(repr(config_structure))
     #print(repr(config_structure_orig))
     
-    # AMP.PageInstance.add_text_to_textwindow("\n*****************************************************\n")
-    # AMP.PageInstance.add_text_to_textwindow("\n*Update Table with adresses*\n")
-    # AMP.PageInstance.update()    
     
     # for cfg_line in config_structure:
         # orig_line_ary = config_structure_orig.get(int(cfg_line[0]), "")
@@ -1477,13 +1477,13 @@ def create_MLLconfig_and_upload_to_PICO(pico_ip, ConfigTxT, LEDsInUse, ComPortCo
 
 def create_MLL_PGF_and_call_WEBapp(pico_ip):
     pgf_filename = M08.GetWorkbookPath() + '/' + M02.Ino_Dir_LED + "LEDs_AutoProg.MLL_pgf"
-    AMP.PageInstance.add_text_to_textwindow("\n* Generate PGF File "+ pgf_filename + " *\n")
-    AMP.PageInstance.update()
+    _upload_log().add_text_to_textwindow("\n* Generate PGF File "+ pgf_filename + " *\n")
+    _upload_log().update()
     M18.Save_Sheets_to_pgf(pgf_filename, False, False)
     PG.get_global_controller().addtoclipboard(pgf_filename)
     
-    AMP.PageInstance.add_text_to_textwindow("\n* Open Webapp: "+ pico_ip[3:] + " *\n")
-    AMP.PageInstance.update()    
+    _upload_log().add_text_to_textwindow("\n* Open Webapp: "+ pico_ip[3:] + " *\n")
+    _upload_log().update()    
     
     # URL of your local webapp
     url = "http://" + pico_ip[3:] + "/webapp/mobaledlib"

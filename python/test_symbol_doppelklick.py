@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-20) - test_symbol_doppelklick.py
+# Datei-Version: 1.03 (2026-12-24) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.01
-# Last Update:    2026-12-20
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.67 (Issue 234): JS_DBLCLICK steht jetzt in _web/mll_js/dblclick.js (web_js)
+#   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-20  Doppelklick nur noch in der Tabelle des Programm Generators und nur im Reiter pg (webmobaledlib 6.47, Pull Request 247): Ersatz tabs im Namensraum, Ersatzzelle kennt .mll-proggen-grid. Zeilen mit '# v1.01'
 #   1.00  2026-11-30  Neu: Doppelklick auf das Makro-Symbol der Tabelle oeffnet gleich den Dialog des Makros (webmobaledlib 5.73, web_macro_tree 1.15)
 # ----------------------------------------------------------------------------------------------
@@ -33,6 +35,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 MAIN = os.path.join(ROOT, "webmobaledlib.py")
+from _web import web_js  # noqa: E402  # v1.03
 
 
 def main_tree():
@@ -47,15 +50,10 @@ def nested(name, namespace):
     return namespace[name]
 
 
-def module_constant(name):
-    node = next(n for n in main_tree().body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets))
-    return ast.literal_eval(node.value)
-
-
 # ------------------------------------------------------------------ web_macro_tree.macro_result_for_text
 class MacroResultTests(unittest.TestCase):
     def setUp(self):
-        from _web import web_macro_tree as wmt
+        from _web.forms import macro_tree as wmt
         self.wmt = wmt
         items = [{"row": 10, "name_cell": "Const", "group": "A"}, {"row": 20, "name_cell": "ServoAnim", "group": "B"},
                  {"row": 30, "name_cell": "Hidden", "group": "*Hidden"}]
@@ -141,20 +139,20 @@ class Env:
                    "icon_column": lambda ws_: self.ICON,
                    "tabs": types.SimpleNamespace(value="pg")}  # v1.01: webmobaledlib 6.47
         self.wmt = wmt
-        # "from _web import web_macro_tree" in quick_edit_macro: Ersatzmodul
-        self.mod = mock.patch.dict(sys.modules, {"_web.web_macro_tree": wmt})
+        # "from _web.forms import macro_tree" in quick_edit_macro: Ersatzmodul
+        self.mod = mock.patch.dict(sys.modules, {"_web.forms.macro_tree": wmt})
         self.mod.start()
-        import _web
-        self._old_attr = getattr(_web, "web_macro_tree", None)
-        _web.web_macro_tree = wmt
+        import _web.forms
+        self._old_attr = getattr(_web.forms, "macro_tree", None)
+        _web.forms.macro_tree = wmt
         self.quick = nested("quick_edit_macro", self.ns)
         self.on_dbl = nested("on_dblmacro", self.ns)
         self.on_click = nested("on_cell_clicked", self.ns)
 
     def close(self):
-        import _web
+        import _web.forms
         if self._old_attr is not None:
-            _web.web_macro_tree = self._old_attr
+            _web.forms.macro_tree = self._old_attr
         self.mod.stop()
 
     def make_ws(self):
@@ -316,7 +314,7 @@ console.log(JSON.stringify(out));
 @unittest.skipUnless(NODE, "node nicht gefunden")
 class JavaScriptTests(unittest.TestCase):
     def run_cases(self, mll, cases):
-        script = module_constant("JS_DBLCLICK").split("<script>")[1].split("</script>")[0]
+        script = web_js.JS_DBLCLICK.split("<script>")[1].split("</script>")[0]  # v1.03
         env = dict(os.environ, JS_SRC=script, JS_CFG=json.dumps({"mll": mll, "cases": cases}))
         res = subprocess.run([NODE, "-e", JS_HARNESS], capture_output=True, text=True, timeout=30, env=env, encoding="utf-8")
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -359,7 +357,7 @@ class WiringTests(unittest.TestCase):
 
     def test_update_dbl_sends_icon_column(self):
         self.assertIn('"iconCol": icon_col', self.source)
-        self.assertIn("iconCol: null", self.source)
+        self.assertIn("iconCol: null", web_js.JS_DBLCLICK)  # v1.03
 
     def test_hint_text_translated_in_all_languages(self):
         from _web import web_i18n

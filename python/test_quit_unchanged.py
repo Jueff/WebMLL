@@ -1,45 +1,36 @@
-# Datei-Version: 1.01 (2026-12-20) - test_quit_unchanged.py
+# Datei-Version: 1.02 (2026-12-25) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.01
-# Last Update:    2026-12-20
+# Version:        1.02
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Version 6.68 (Issue 234): laedt die Klassen Quit und Saving aus _web/main/ statt den Quelltext von webmobaledlib.py. Zeilen mit '# v1.02'
 #   1.01  2026-12-20  finish_quit fragt den Zugzielanzeiger (webmobaledlib 6.47, Pull Request 247): Ersatz zugziel_state im Namensraum. Zeile mit '# v1.01'
 #   1.00  2026-12-11  Neu: Beenden ohne Rückfrage, wenn seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geändert wurde (webmobaledlib: nothing_to_save, finish_quit, sig_clean); Raspberry Pi neu starten / herunterfahren: ohne Frage nach dem Speichern
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_quit_unchanged.py
 
-Holt quit_program, finish_quit, power_action, nothing_to_save und autosave_tick mit ast aus webmobaledlib.py und fuehrt sie mit Ersatzobjekten aus (Oberflaeche, Signatur der Tabellen, Sitzung).
+Fuehrt quit_program, finish_quit, power_action (Klasse Quit) sowie nothing_to_save und autosave_tick (Klasse Saving) aus _web/main/ mit Ersatzobjekten aus (Oberflaeche, Signatur der Tabellen, Sitzung).
 Geprueft: unveraenderter Stand = Beenden ohne Rueckfrage und mit Speichern; geaenderter Stand, noch nicht festgehaltener Stand, wiederhergestellter Stand, laufender Vorgang,
 nicht lesbare Signatur = Rueckfrage wie bisher; eine Zwischensicherung gilt nicht als gespeichert; der Bezugsstand wird einmal beim ersten Durchlauf von autosave_tick festgehalten.
 Nicht geprueft: Browser, echtes NiceGUI, Verbinden mit einer LichtMaschine."""
-import ast
 import asyncio
-import logging
 import os
 import sys
-import textwrap
-import time
+import tempfile  # v1.02
 import types
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
-NAMES = ("quit_program", "finish_quit", "nothing_to_save", "autosave_tick", "power_action")
+sys.path.insert(0, ROOT)  # v1.02
+os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_quit_"))  # v1.02
+from _web.main import quit as quit_module, saving as saving_module  # noqa: E402  # v1.02
 
-
-def extract(names):
-    found = {}
-    for node in ast.walk(ast.parse(SRC)):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
-            assert node.name not in found, "Funktion %s mehrfach vorhanden" % node.name
-            found[node.name] = textwrap.dedent(ast.get_source_segment(SRC, node))
-    missing = [n for n in names if n not in found]
-    assert not missing, "fehlt in webmobaledlib.py: %s" % missing
-    return found
+with open(saving_module.__file__, encoding="utf-8") as _fh:  # v1.02
+    SRC = _fh.read()  # v1.02
 
 
 class El:
@@ -105,7 +96,6 @@ class Env:
         self.sig_error = False
         self.saved_calls = 0
         self.sudo_ok, self.popen = True, []
-        src = extract(NAMES)
 
         async def sleep(_):
             return None
@@ -123,27 +113,35 @@ class Env:
 
         self.AUTOSAVE = {"sig_seen": None, "sig_saved": None, "changed_at": 0.0, "saved_at": 0.0, "running": False, "sig_clean": None}
         self.state = {"busy": False}
-        self.ns = {"ui": self.ui, "asyncio": types.SimpleNamespace(sleep=sleep), "logger": logging.getLogger("test_quit_unchanged"), "time": time,
-                   "web_dialogs": types.SimpleNamespace(safe_delete=lambda dlg: None), "_AUTOSAVE": self.AUTOSAVE, "state": self.state,
-                   "workbook_signature": workbook_signature, "save_now": save_now, "AUTOSAVE_IDLE": 0, "AUTOSAVE_INTERVAL": 0,
-                   "run": types.SimpleNamespace(io_bound=io_bound), "_current_language_number": lambda: 1,
-                   "close_session": lambda save: self.closed.append(save) or True,
-                   "notify_other_clients": lambda kind, saved, lang: self.notified.append((kind, saved)),
-                   "safe_shutdown": lambda: self.shutdown.append(True), "tr": lambda text, **k: text.format(**k) if k else text,
-                   "sudo_allows": lambda action: self.sudo_ok, "systemctl_path": lambda: "systemctl",
-                   "subprocess": types.SimpleNamespace(Popen=lambda cmd: self.popen.append(cmd)),
-                   "zugziel_state": {"view": None}}  # v1.01: webmobaledlib 6.47 (Zugzielanzeiger)
-        for text in src.values():
-            exec(text, self.ns)
+        self.page = types.SimpleNamespace(state=self.state, zugziel_state={"view": None}, ctrl=object())  # v1.02
+        self.page.saving = saving_module.Saving(self.page)  # v1.02
+        self.page.quit = quit_module.Quit(self.page)  # v1.02
+        self.page.saving.workbook_signature = workbook_signature  # v1.02
+        self.page.saving.save_now = save_now  # v1.02
+        self.page.quit.close_session = lambda save: self.closed.append(save) or True  # v1.02
+        self.page.quit.notify_other_clients = lambda kind, saved, lang: self.notified.append((kind, saved))  # v1.02
+        dialogs = types.SimpleNamespace(safe_delete=lambda dlg: None)  # v1.02
+        for module in (quit_module, saving_module):  # v1.02
+            module.ui, module.web_dialogs = self.ui, dialogs  # v1.02
+            module.run = types.SimpleNamespace(io_bound=io_bound)  # v1.02
+            module.tr = lambda text, **k: text.format(**k) if k else text  # v1.02
+        saving_module._AUTOSAVE = self.AUTOSAVE  # v1.02
+        saving_module.AUTOSAVE_IDLE = saving_module.AUTOSAVE_INTERVAL = 0  # v1.02
+        quit_module.asyncio = types.SimpleNamespace(sleep=sleep)  # v1.02
+        quit_module._current_language_number = lambda: 1  # v1.02
+        quit_module.safe_shutdown = lambda ctrl: self.shutdown.append(True)  # v1.02
+        quit_module.sudo_allows = lambda action: self.sudo_ok  # v1.02
+        quit_module.systemctl_path = lambda: "systemctl"  # v1.02
+        quit_module.subprocess = types.SimpleNamespace(Popen=lambda cmd: self.popen.append(cmd))  # v1.02
 
     def quit(self):
-        asyncio.run(self.ns["quit_program"]())
+        asyncio.run(self.page.quit.quit_program())  # v1.02
 
     def power(self, reboot):
-        asyncio.run(self.ns["power_action"](reboot))
+        asyncio.run(self.page.quit.power_action(reboot))  # v1.02
 
     def tick(self):
-        asyncio.run(self.ns["autosave_tick"]())
+        asyncio.run(self.page.saving.autosave_tick())  # v1.02
 
     def clean_at_start(self):
         self.AUTOSAVE["sig_clean"] = self.sig

@@ -1,11 +1,14 @@
-# Datei-Version: 1.05 (2026-12-17) - test_timeline_toolbar.py
+# Datei-Version: 1.08 (2026-12-24) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.05
-# Last Update: 2026-12-17
+# Version: 1.08
+# Last Update: 2026-12-24
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.06 2026-12-22 Schutz von Main mit erlaubter Mehrfachauswahl anderer Timelines prüfen.
 #   1.05 2026-12-17 Harold Linke: Version 6.42: Knopf Multiplexer (Pull Request 216) am Ende der Werkzeugleiste erwartet. Zeilen mit '# v1.05'
 #   1.04 2026-12-10 moosbewohner: Mehrfachlöschung schützt Hilfsblätter und nicht ausgewählte Timelines; Abbruch prüfen. Neue Einzelicons für Übertragen und Abrufen prüfen. Beispiele-Knopf und neue unveränderte Anwendericons prüfen. Dateiimport/-export neben Neuer Timeline und Platzhaltericons prüfen.
 #   1.03 2026-12-04 moosbewohner: Regression der ungültigen Auswahl auf Blattreiter umstellen.
@@ -41,10 +44,8 @@ class ToolbarTests(unittest.TestCase):  # v1.00
         self.assertEqual([r[0] for r in rows],['Timeline übertragen','Timeline abrufen','Timeline simulieren','Timeline löschen','Neue Timeline','Import','Export','Beispiele','Multiplexer'])  # v1.05
 #       self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples'])  # v1.04  # v1.05 (entfallen)
         self.assertEqual([r[-1] for r in rows],['on_export','import_pattern','on_test','on_delete_timeline','on_new_sheet','import_timeline_file','export_timeline_file','on_examples','on_multiplexer'])  # v1.05
-#         self.assertEqual([r[2] for r in rows[:2]],['upload','download'])  # v1.00  # v1.01 (entfallen)
         self.assertEqual([r[1] for r in rows[:2]],['Timeline_send.png','Timeline_retrieve.png'])  # v1.04
         self.assertEqual([r[2] for r in rows[:2]],['',''])  # v1.01
-#         for row in rows[2:]:self.assertTrue((ROOT/'images_btn'/row[1]).is_file())  # v1.00  # v1.01 (entfallen)
         for row in rows:self.assertTrue((ROOT/'images_btn'/row[1]).is_file())  # v1.01
 
     def test_toolbar_texts_in_all_languages(self):  # v1.00
@@ -76,8 +77,10 @@ class DeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.00
 
     async def test_main_and_helpers_are_protected(self):  # v1.00
         view=self.make_view();view.page.is_data_sheet.return_value=False  # v1.00
+        view.choose_delete_timelines=Mock()  # v1.06
         await delete_method()(view)  # v1.00
         view.confirm_timeline_delete.assert_not_awaited();view.page.delete_sheet.assert_not_called()  # v1.04
+        view.choose_delete_timelines.assert_called_once_with()  # v1.06
 
     async def test_confirmed_delete_uses_original_sheet_function(self):  # v1.00
         view=self.make_view();target=view.ws  # v1.00
@@ -100,10 +103,8 @@ class SheetSelectionTests(unittest.IsolatedAsyncioTestCase):  # v1.02
         main=SimpleNamespace(Name='Main')  # v1.02
         data=SimpleNamespace(Name='Signal 1')  # v1.02
         view=object.__new__(TimelineView)  # v1.02
-#         view.page=SimpleNamespace(find_sheet=lambda name:main if name=='Main' else None,data_sheets=lambda:[data],first_sheet=lambda:data)  # v1.03 (entfallen)
         helper=SimpleNamespace(Name='Goto_Activation_Entries')  # v1.03
         view.page=SimpleNamespace(find_sheet=lambda name:main if name=='Main' else None,data_sheets=lambda:[data],first_sheet=lambda:data,workbook=SimpleNamespace(sheets=[main,data,helper]),visible_sheets=lambda hidden:[main,data,helper] if hidden else [main,data])  # v1.03
-#         view.ws=main;view.selection=SimpleNamespace(value='Goto_Activation_Entries',update=Mock())  # v1.02  # v1.03 (entfallen)
         view.ws=main;view.sheet_tabs=SimpleNamespace(set_value=Mock())  # v1.03
         view.ctrl=SimpleNamespace(getConfigData=lambda key:True)  # v1.02
         return view  # v1.02
@@ -117,31 +118,18 @@ class SheetSelectionTests(unittest.IsolatedAsyncioTestCase):  # v1.02
     async def test_stale_helper_selection_does_not_open_or_parse_sheet(self):  # v1.02
         view=self.make_view()  # v1.02
         await view.on_sheet_tab(SimpleNamespace(value='Goto_Activation_Entries'))  # v1.02
-#         self.assertEqual(view.ws.Name,'Main');self.assertEqual(view.selection.value,'Main')  # v1.02  # v1.03 (entfallen)
         self.assertEqual(view.ws.Name,'Main')  # v1.03
-#         view.selection.update.assert_called_once()  # v1.02  # v1.03 (entfallen)
         view.sheet_tabs.set_value.assert_called_once_with('Main')  # v1.03
 
     def test_helper_is_never_parsed_as_timeline_data(self):  # v1.03
         view=self.make_view()  # v1.03
         self.assertEqual(view.timeline_names(),['Main','Signal 1'])  # v1.03
 
-#     def test_helpers_remain_hidden_even_when_show_hidden_is_enabled(self):  # v1.02  # v1.03 (entfallen)
-#         view=self.make_view()  # v1.02  # v1.03 (entfallen)
-#         self.assertEqual(view.visible_names(),['Main','Signal 1'])  # v1.02  # v1.03 (entfallen)
-#         for helper in ['PG-Temp','Languages','Goto_Activation_Entries','Special_Mode_Dlg','Par_Description','Named_Ranges']:  # v1.02  # v1.03 (entfallen)
-#             self.assertNotIn(helper,view.visible_names())  # v1.02  # v1.03 (entfallen)
-#     def test_current_helper_is_not_added_back_to_choices(self):  # v1.02  # v1.03 (entfallen)
-#         view=self.make_view();view.ws=SimpleNamespace(Name='Languages')  # v1.02  # v1.03 (entfallen)
-#         self.assertEqual(view.visible_names(),['Main','Signal 1'])  # v1.02  # v1.03 (entfallen)
-
 if __name__=='__main__':  # v1.00
     unittest.main()  # v1.00
 
 class MultiDeleteTests(unittest.IsolatedAsyncioTestCase):  # v1.04
     async def test_only_selected_data_sheets_and_cancel(self):  # v1.04
-        import no_tk  # v1.04
-        no_tk.install(force=True)  # v1.04
         from _web.web_timeline import TimelineView  # v1.04
         for accepted in [False,True]:  # v1.04
             with self.subTest(accepted=accepted):  # v1.04

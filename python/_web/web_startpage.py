@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-22) - web_startpage.py
+# Datei-Version: 1.23 (2026-12-24) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.22
-# Last Update:    2026-12-22
+# Version:        1.23
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-21  Die Erkennung der LichtMaschinen haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18): devices.detect entfaellt, load_platforms liefert group (Uno gehoert zur Gruppe AM328), neu group_map und platform_group. protocols_for_platform und machine_for_port_type rechnen mit der Gruppe der Plattform. Zeilen mit '# v1.22'
 #   1.21  2026-12-21  devices haben type (Vorgabe lichtmaschine) und identity (Kennung aus ~MLLINFO: type oder platform). load_machines liefert nur LichtMaschinen, neu load_devices (alle), device_for_identity und hardware_platform_of. platforms enthaelt nur noch die Hardware (AM328, ESP32, PICO); platform_entry, platform_name und platform_image finden Sound/Servo, S88 Gateway und ZZA ueber devices. Zeilen mit '# v1.21'
 #   1.20  2026-12-02  Version 5.99 (Issue 107): Abfrage oben auf der Startseite: Kommst du von der Excel-Version? Knopf Von Excel umsteigen schliesst die Seite mit {"excel": True, "hide": True}. Zeilen mit # v1.20
@@ -54,7 +55,6 @@ SETTING = "ShowStartPage"                      # Einstellung (Allgemeine Einstel
 CENTRALS = (
     ("DCC", "DCC", "DCC-Zentrale", "DCC"),
     ("Selectrix", "Selectrix", "Selectrix-Zentrale", "Selectrix"),
-    # ("LNet", "LNet", "LocoNet", "LNet"),  # v5.25 (entfallen)
     ("LNet", "LNet", "LNet-Zentrale", "LNet"),  # v5.25
     ("CAN", "CAN", "Märklin CAN-Bus", "CAN"),
     ("None", "Ohne Zentrale", "Es wird die Tabelle DCC benutzt", "DCC"),
@@ -63,13 +63,9 @@ CENTRALS = (
 # Diese Liste gilt, wenn die Datei fehlt oder fehlerhaft ist.
 DEFAULT_MACHINES = (
     {"key": "Classic", "name": "LichtMaschine Classic", "platform": "AM328", "board": "Nano", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": "Nano"},  # v5.74
-    # {"key": "Mini", "name": "Lichtmaschine Mini", "platform": "AM328", "board": "Nano", "protocols": ["DCC"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "LED_image.png", "detect": ""},  # v1.07 (entfallen)
-    # {"key": "Mini", "name": "Lichtmaschine Mini", "platform": "AM328", "board": "Nano", "protocols": ["DCC"], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": ""},  # v1.07  # v1.16 (entfallen)
     {"key": "Mini", "name": "LichtMaschine Mini", "platform": "AM328", "board": "Nano", "protocols": [], "text": "Arduino Nano", "program": "Classic_Mini", "image": "Mini_image.png", "detect": ""},  # v1.07  # v1.16: Mini unterstuetzt kein Protokoll (wie csv/Lichtmaschinen_prop.json 1.11)  # v5.74
     {"key": "Pro", "name": "LichtMaschine Pro", "platform": "ESP32", "board": "ESP32", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "ESP32", "program": "Pro", "image": "ESP32_image.png", "detect": "ESP32"},  # v5.74
-    # {"key": "PicoZero", "name": "Lichtmaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC", "Selectrix", "CAN", "LNet"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico"},  # v1.06 (entfallen)
     {"key": "PicoZero", "name": "LichtMaschine Pico Zero", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": "Pico"},  # v1.06  # v5.74
-    # {"key": "MoLLi", "name": "Lichtmaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "PICO_image.png", "detect": ""},  # v1.07 (entfallen)
     {"key": "MoLLi", "name": "LichtMaschine MoLLi", "platform": "PICO", "board": "Pico", "protocols": ["DCC"], "text": "Raspberry Pi Pico", "program": "Pico_Zero_MoLLi", "image": "MoLLi_image.png", "detect": ""},  # v1.07  # v5.74
 )
 MACHINES_FILE = os.path.join("csv", "Lichtmaschinen_prop.json")
@@ -191,9 +187,7 @@ def load_platforms(base_dir) -> list:  # v1.13
             data = json.load(fh)
         for m in data.get("platforms", []):
             if isinstance(m, dict) and str(m.get("platform", "")).strip():
-                # result.append({"platform": str(m["platform"]).strip(), "name": str(m.get("name", "")), "text": str(m.get("text", "")), "image": str(m.get("image", ""))})  # v1.14 (entfallen)
                 result.append({"platform": str(m["platform"]).strip(), "name": str(m.get("name", "")), "text": str(m.get("text", "")), "image": str(m.get("image", "")),  # v1.14
-                               # "defaultDevice": str(m.get("defaultDevice", "") or "").strip()})  # v1.14: Vorgabe der Lichtmaschine in den Hardware Optionen (key aus devices, leer: keine)  # v1.15 (entfallen)
                                "defaultDevice": str(m.get("defaultDevice", "") or "").strip(),  # v1.14: Vorgabe der Lichtmaschine in den Hardware Optionen (key aus devices, leer: keine)
                                # "sortPriority": sort_priority(m.get("sortPriority"))})  # v1.15: Reihenfolge der Gruppen im Menue der Hardware Optionen  # v1.22 (entfallen)
                                "sortPriority": sort_priority(m.get("sortPriority")),  # v1.15: Reihenfolge der Gruppen im Menue der Hardware Optionen
@@ -294,10 +288,6 @@ def machine_by_key(key):
 
 def machine_for_port_type(port_type):
     """Typ aus der Anschlusserkennung (Nano, ESP32, Pico) -> Schluessel der LichtMaschine; None, wenn unbekannt"""  # v5.74
-    # for m in MACHINES:  # v1.17 (entfallen: detect verweist jetzt auf ein Regel-Set in detectionRules, nicht mehr auf den Typ)
-    #     if m["detect"] and m["detect"] == port_type:  # v1.13  # v1.17 (entfallen)
-    #         return m["key"]  # v1.17 (entfallen)
-    # return None  # v1.17 (entfallen)
     platform = {"Nano": "AM328", "ESP32": "ESP32", "Pico": "PICO"}.get(str(port_type or ""))  # v1.17: Typ -> Plattform
     if not platform:  # v1.17
         return None  # v1.17
@@ -424,7 +414,6 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         st["detect"] = "busy"
         body.refresh()
         try:
-            # key, port = await detect()  # v5.93 (entfallen)
             res = await detect()  # v5.93: (Typ, Anschluss) oder (Typ, Anschluss, Liste der gefundenen Geraete)
             key, port = res[0], res[1]  # v5.93
             st["many"] = list(res[2]) if len(res) > 2 and not key else []  # v5.93: mehrere LichtMaschinen angeschlossen
@@ -453,7 +442,6 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
 
     def step_row(number, *parts):
         with ui.row().classes("w-full no-wrap items-start").style("gap:14px"):
-            # ui.label(str(number)).style("flex:none;width:30px;height:30px;border-radius:50%;background:%s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center" % blue)  # v5.24 (entfallen)
             ui.label(str(number)).style("flex:none;width:30px;height:30px;border-radius:50%%;background:%s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center" % blue)  # v5.24
             with ui.row().classes("items-center").style("gap:8px;flex:1 1 auto;min-width:0"):
                 for part in parts:
@@ -480,7 +468,6 @@ async def show_start_page(base_dir, tr, *, detect, beginner=False):
         with ui.column().classes("w-full").style("gap:12px"):
             ui.label(tr("1. Welche LichtMaschine hast du?")).style("font-size:22px;font-weight:700")  # v5.74
             with ui.element("div").classes("w-full").style(GRID_STYLE):  # v1.05: gleich grosse Kacheln, auch in der letzten Zeile
-                # for m in MACHINES:  # v1.13  # v5.93 (entfallen)
                 for m in sorted(MACHINES, key=lambda x: -x.get("sortPriority", 0)):  # v5.93: nach devices.sortPriority, die groesste Zahl zuerst (gleiche Zahl: Reihenfolge der Datei)
                     tile(m["name"], m["text"], st["machine"] == m["key"], lambda _e=None, k=m["key"]: pick_machine(k), image=m["image"])
             with ui.row().classes("w-full items-center").style("gap:14px;padding:14px 16px;border:%s;border-radius:12px" % border):

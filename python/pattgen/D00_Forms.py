@@ -1,3 +1,14 @@
+# Datei-Version: 1.00 (2026-12-24) - D00_Forms.py
+# ----------------------------------------------------------------------------------------------
+# Name:           D00_Forms.py
+# Path:           pattgen/D00_Forms.py
+# Version:        1.00
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): init_UserForms legt die Fenster aus _web/forms/ an
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
 #         Write header
@@ -31,15 +42,28 @@
 # *
 # *
 # ***************************************************************************
-import mlpyproggen.Pattern_Generator as PG
-import pattgen.Select_GotoNr_Form
-import pattgen.Select_COM_Port_UserForm
-import pattgen.MainMenu_Form
-import pattgen.StatusMsg_UserForm
-import pattgen.Select_from_Sheet_Form
-import pattgen.Examples_UserForm
-import proggen.UserForm_Attiny_direct_program
+import logging
 
+import mlpyproggen.Pattern_Generator as PG
+import _web.forms.pattern_select
+import _web.forms.status_msg
+
+logger = logging.getLogger(__name__)
+
+
+class MissingForm:
+    """Fenster des Excel-Programms, das es im MobaLedLib Studio nicht gibt: Aufrufe werden protokolliert und liefern None."""
+
+    def __init__(self, name):
+        self._name = name
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        def _call(*args, **kwargs):
+            logger.info("Timeline Editor: Fenster %s.%s%r gibt es im Web nicht", self._name, name, args)
+        return _call
 
 
 #***************************
@@ -47,23 +71,13 @@ import proggen.UserForm_Attiny_direct_program
 #***************************
 
 StatusMsg_UserForm = None
-Select_COM_Port_UserForm = None
-Select_GotoNr_Form = None
-MainMenu_Form = None
 Select_from_Sheet_Form = None
-Examples_UserForm = None
+Select_GotoNr_Form = MissingForm("Select_GotoNr_Form")
+MainMenu_Form = MissingForm("MainMenu_Form")
+Examples_UserForm = MissingForm("Examples_UserForm")
 
 def init_UserForms():
-    global StatusMsg_UserForm,  Select_COM_Port_UserForm, Select_GotoNr_Form,MainMenu_Form, Select_from_Sheet_Form, Examples_UserForm,  UserForm_Attiny_direct_program
-    
-    #Select_COM_Port_UserForm = D08.CSelect_COM_Port_UserForm()
-    #StatusMsg_UserForm = D09.CStatusMsg_UserForm()
-   
-    Select_GotoNr_Form = pattgen.Select_GotoNr_Form.CSelect_GotoNr_Form(PG.global_controller)
-    MainMenu_Form = pattgen.MainMenu_Form.CMainMenu_Form(PG.global_controller)
-    Select_COM_Port_UserForm = pattgen.Select_COM_Port_UserForm.CSelect_COM_Port_UserForm(PG.global_controller)
-    StatusMsg_UserForm = pattgen.StatusMsg_UserForm.CStatusMsg_UserForm(PG.global_controller)
-    Select_from_Sheet_Form = pattgen.Select_from_Sheet_Form.CSelect_from_Sheet_Form(PG.global_controller)
-    Examples_UserForm = pattgen.Examples_UserForm.CExamples_UserForm(PG.global_controller)
-    UserForm_Attiny_direct_program = proggen.UserForm_Attiny_direct_program.CAttinyDP_UserForm(PG.global_controller)
-    
+    global StatusMsg_UserForm, Select_from_Sheet_Form
+
+    StatusMsg_UserForm = _web.forms.status_msg.CStatusMsg_UserForm(PG.global_controller)
+    Select_from_Sheet_Form = _web.forms.pattern_select.CSelect_from_Sheet_Form()

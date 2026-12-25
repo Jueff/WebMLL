@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-12-21) - headless_hex_upload.py
+# Datei-Version: 1.03 (2026-12-24) - headless_hex_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_hex_upload.py
 # Path:           headless/headless_hex_upload.py
-# Version:        1.02
-# Last Update:    2026-12-21
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-11-03  Neu: fertige .hex-Datei der Programme fuer den rechten Arduino (DCC, Selectrix, LNet) mit PlatformIO hochladen, ohne die Quelldateien zu uebersetzen
 #   1.01  2026-11-03  Die Datei wird von einem Vorab-Skript (extra_scripts) in den Build-Ordner kopiert: PlatformIO leerte den Ordner und die vorher kopierte firmware.hex fehlte (Source firmware.hex not found, needed by target nobuild)
 #   1.02  2026-12-21  Eigene Programme für einen Nano (Reiter Sicherungsverteiler PRO): ini_text nimmt lib_deps, prepare_source_project legt ein Projekt aus Quelldateien an, build_command übersetzt und lädt hoch (dieselbe platformio.ini, dieselben Platinen wie beim Hochladen der fertigen Dateien). Zeilen mit '# v1.02'
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Fertige Programme (.hex) fuer den rechten Arduino mit PlatformIO hochladen.
 
@@ -128,7 +129,6 @@ def project_dir(base=None, name=PROJECT_NAME) -> str:  # v1.02
     return os.path.join(base if base is not None else tempfile.gettempdir(), name)  # v1.02
 
 
-# def ini_text(environment, boards_dir=None) -> str:  # v1.01 (entfallen)
 # def ini_text(environment, boards_dir=None, hex_path=None) -> str:  # v1.01  # v1.02 (entfallen)
 def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -> str:  # v1.02
     """Inhalt der platformio.ini des Hilfsprojekts: eine Umgebung mit der Platine der Auswahl; upload_flags wie in der platformio.ini des Programms (-u -V); boards_dir nur,
@@ -138,7 +138,6 @@ def ini_text(environment, boards_dir=None, hex_path=None, lib_deps=(), tag='') -
     lines = [MARK, "[platformio]", "src_dir = src"]
     if boards_dir:
         lines.append("boards_dir = " + str(boards_dir).replace("\\", "/"))
-    # lines += ["", "[env:%s]" % environment, "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V", ""]  # v1.01 (entfallen)
     lines += ["", "[env:%s]" % env_name(environment, tag), "platform = atmelavr", "board = " + board, "framework = arduino", "upload_flags =", "    -u", "    -V"]  # v1.01  # v1.02: Name mit tag
     if hex_path:                                                                                    # die Datei kopiert das Vorab-Skript (PRE_SCRIPT) nach dem Aufraeumen des Build-Ordners  # v1.01
         lines += ["extra_scripts = pre:" + PRE_SCRIPT_NAME, "custom_hex_file = " + str(hex_path).replace("\\", "/")]  # v1.01
@@ -157,16 +156,6 @@ def prepare_project(hex_path, environment, boards_dir=None, base=None) -> str:
     with open(os.path.join(root, "src", "main.cpp"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(DUMMY_SOURCE)
     with open(os.path.join(root, "platformio.ini"), "w", encoding="utf-8", newline="\n") as fh:
-        # fh.write(ini_text(environment, boards_dir))  # v1.01 (entfallen)
-    # build = os.path.join(root, ".pio", "build", environment)  # v1.01 (entfallen)
-    # os.makedirs(build, exist_ok=True)  # v1.01 (entfallen)
-    # for name in os.listdir(build):  # v1.01 (entfallen)
-        # if name.lower().startswith("firmware."):  # v1.01 (entfallen)
-            # try:  # v1.01 (entfallen)
-                # os.remove(os.path.join(build, name))  # v1.01 (entfallen)
-            # except OSError:  # v1.01 (entfallen)
-                # logger.debug("alte Datei nicht entfernt: %s", name, exc_info=True)  # v1.01 (entfallen)
-    # shutil.copyfile(hex_path, os.path.join(build, "firmware.hex"))  # v1.01 (entfallen)
         fh.write(ini_text(environment, boards_dir, os.path.abspath(hex_path)))  # v1.01
     with open(os.path.join(root, PRE_SCRIPT_NAME), "w", encoding="utf-8", newline="\n") as fh:  # v1.01
         fh.write(PRE_SCRIPT)  # v1.01

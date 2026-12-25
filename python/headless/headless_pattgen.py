@@ -1,12 +1,16 @@
-# Datei-Version: 1.23 (2026-12-10) - headless_pattgen.py
+# Datei-Version: 1.27 (2026-12-24) - headless_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pattgen.py
 # Path:           headless/headless_pattgen.py
-# Version:        1.23
-# Last Update:    2026-12-10
-# Author:         Harold Linke, moosbewohner
+# Version:        1.27
+# Last Update:    2026-12-24
+# Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster des Patterngenerators nach _web/forms/ (pattern_select, pattern_params, status_msg) verschoben
+#   1.26  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.25  2026-12-24  Zugriff auf die Einstellungen kommt aus headless_page.GeneratorPageBase statt zur Laufzeit aus der entfernten Tk-Seite (Issue 241, Schritt B). Zeilen mit '# v1.25'
+#   1.24 2026-12-21 Jürgen Winkler: Export im Pattern-Format (mll_pcf_, mll_pcf_zip_) legt die Ordner im aufgeräumten Temp-Ordner des Programmlaufs an (headless_tempdir); der Zwischenordner wird nach dem Packen der ZIP-Datei gelöscht. Zeilen mit # v1.24
 #   1.23 2026-12-10 moosbewohner: ZIP-Import mit optionaler Timeline-Auswahl vor dem Laden. Produktname in der Exportauswahl/Meldung vereinheitlicht; alte Exporte im Dateinamen mit _oldVersion markieren. Export-Kanalzahl mindestens bis zur letzten befüllten LED-Zeile führen, Leerformatierungen ignorieren. Mehrzeilige PCF-Textfelder für den zeilenweisen Original-VBA-Lader mit | serialisieren. Excel-Zeichensatz pro Export explizit wählen und nicht darstellbare Zeichen melden. Bestehenden PCF-/Bilderexport um explizit ausgewählte Timelines ergänzen. Herkunft geladener Beispiele speichern und unveränderte Beispiele gezielt löschen. Zahlenformat der Beschreibung überschreibt nicht mehr den Goto-Parameterparser.
 #   1.00  2026-10-17  neu: Tk-freie Seite des Patterngenerators (Arbeitsmappe PatternWorkbook ohne Tk oeffnen, Formulare als Platzhalter, activated())
 #   1.01  2026-10-17  Aktionen fuer den Browser (select_cell, set_value, update_grafik, Spalten, new_sheet, set_rgb_led), Haken RGB LED, protected_columns, info_text
@@ -33,17 +37,15 @@
 #   1.21  2026-11-14  RGB-Modus je Blatt aus PCF-Dateien merken, set_led_color, set_step_color, PCF-ZIP mit Bildern (Beitrag des Fork-Entwicklers)
 #   1.22  2026-11-15  Reiter und Texte "Patterngenerator" heissen jetzt "Timeline Editor"
 # ----------------------------------------------------------------------------------------------
-"""Tk-freier Ersatz fuer Pattern_GeneratorPage: baut die Arbeitsmappe "PatternWorkbook" des Patterngenerators.
+"""Seite Pattern Generator: baut die Arbeitsmappe "PatternWorkbook" des Patterngenerators.
 
-Entspricht dem Teil von Pattern_GeneratorPage.__init__, der die Arbeitsmappe anlegt (ohne Frames und Knoepfe). Die Beschreibung der
-Arbeitsmappe kommt aus Pattern_Generator.build_workbook_dict (gemeinsame Quelle mit der Tk-Seite). Voraussetzung: MLL_HEADLESS=1 und
-die Headless-Variante von ExcelAPI/XLA_Application.py (wie beim Programmgenerator, siehe headless_proggen.py).
+Die Beschreibung der Arbeitsmappe kommt aus Pattern_Generator.build_workbook_dict, der Zugriff auf die Einstellungen aus headless_page.py.
 
 Die Seite macht den Programmgenerator NICHT zum inaktiven Arbeitsbuch: Nach dem Oeffnen bleibt das zuvor aktive Arbeitsbuch aktiv. Fuer alle
 Aktionen des Patterngenerators (Zelle aendern, Knoepfe) gibt es activated(): es schaltet fuer die Dauer des Aufrufs auf PatternWorkbook um
 und danach zurueck. Die Excel-Schicht (X02.ActiveSheet, X02.ThisWorkbook) kennt immer nur ein aktives Arbeitsbuch.
 
-Die Tk-Formulare (Auswahl, Optionen, Beispiele ...) werden nicht angelegt; HeadlessForm ersetzt sie und protokolliert die Aufrufe.
+Die Fenster legt pattgen.D00_Forms.init_UserForms an (Module in _web/forms).
 """
 from __future__ import annotations
 
@@ -57,12 +59,14 @@ import tempfile  # v1.06
 import types  # v1.01
 import zipfile  # v1.06
 
+from headless import headless_tempdir  # v1.24
 import userdata                                    # Datenordner ausserhalb des Projektordners
 
 from ExcelAPI.headless_sheet import Selected  # v1.03
 
 import ExcelAPI.XLA_Application as X02
-import mlpyproggen.Pattern_Generator as PGP        # importiert tkinter, instanziiert aber keine GUI
+import mlpyproggen.Pattern_Generator as PGP
+from headless.headless_page import GeneratorPageBase  # v1.25
 import pattgen.D00_Forms as D00
 import pattgen.DieseArbeitsmappe as AM
 import pattgen.M01_Public_Constants_a_Var as M01  # v1.04
@@ -76,8 +80,6 @@ import pattgen.M60_Select_LED as M60  # v1.07
 import pattgen.M11_To_Prog_Gen as M11  # v1.05
 import pattgen.Tabelle9 as T09  # v1.01
 import pgcommon.G00_common as G00  # v1.01
-from vb2py.vbfunctions import VBMissingArgument  # v1.07
-from headless.headless_proggen import HeadlessStatusForm
 try:  # v1.16
     from _web.web_i18n import tr  # v1.16
 except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.16
@@ -94,145 +96,8 @@ EXAMPLE_COLLECTIONS = (("Basic", "Allgemein"), ("Traffic_Lights", "Ampeln"), ("C
 NON_DATA_SHEETS = (M01.MAIN_SH, M01.LANGUAGES_SH, M01.GOTO_ACTIVATION_SH, M01.PAR_DESCRIPTION_SH, M01.SPECIAL_MODEDLG_SH, "Named_Ranges", "PG-Temp")  # v1.06
 
 
-class HeadlessForm:
-    """Platzhalter fuer ein Tk-Formular des Patterngenerators, das es im Web noch nicht gibt: Aufrufe werden protokolliert (INFO) und liefern None."""
-
-    def __init__(self, name):
-        self._name = name
-        self.UserForm_res = None
-
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-
-        def _call(*args, **kwargs):
-            logger.info("Patterngenerator: Formular %s.%s%r gibt es im Web noch nicht", self._name, name, args)
-            return None
-        return _call
-
-
-FORM_NAMES = ("Select_COM_Port_UserForm", "Select_GotoNr_Form", "MainMenu_Form", "Select_from_Sheet_Form", "Examples_UserForm",
-              "UserForm_Attiny_direct_program")
-
 # Zellen, auf die ein Doppelklick einen Dialog oeffnet (M02_Main.Proc_DoubleClick): Art und Name des benannten Bereichs
 DOUBLECLICK_CELLS = (("special_mode", "Special_Mode"), ("rgb_modul_nr", "RGB_Modul_Nr"), ("goto_act", "Goto_Aktivierung"))  # v1.09
-
-
-class HeadlessPresenters:  # v1.07
-    """Hier setzt die Web-Oberflaeche die Funktionen, die Auswahldialoge im Browser zeigen (Aufruf aus dem Worker-Thread, sie warten auf die Antwort)"""  # v1.07
-    select = None          # Funktion(Anforderung: dict) -> {"action": "select" | "delete" | "abort", "rows": [Zeilen]} oder None  # v1.07
-    number = None          # Funktion(Anforderung: dict) -> int oder None  # v1.07
-    params = None          # Funktion(Anforderung: dict) -> Liste der Werte (Texte) oder None  # v1.09
-
-
-class HeadlessSelectFromSheetForm:  # v1.07
-    """Ersatz fuer Select_from_Sheet_Form: eine Liste aus einem Blatt der Arbeitsmappe zur Auswahl anbieten (Spezial Mode, Goto Aktivierung).
-    Rueckgabe wie im Original: '' (abgebrochen), 'DELETE' oder 'Name,Zeile' (mehrere durch Leerzeichen getrennt). Das Tk-Formular lieferte den ganzen
-    Listeneintrag 'Name : Kurzbeschreibung' als Namen, hier ist es wie in VBA nur der Name."""
-
-    def Show_Form(self, ListDataSh, Dialog_Titel, Head_Label_Txt, Description_Label_Txt, oCheck_Param_Func=VBMissingArgument,  # v1.07
-                  oExpert_CheckBox=VBMissingArgument, oExpert_CheckBox_Checked=VBMissingArgument, oDelete_Button=VBMissingArgument,  # v1.07
-                  oExp_Mode_COL=0, oLowerWin_COL=0, oName_Dat_COL=4, oShortDescCOL=5, oMiddleWinCOL=0, oDialog_Dat_ROW1=4):  # v1.07
-        present = HeadlessPresenters.select  # v1.07
-        if present is None:  # v1.07
-            logger.info("Patterngenerator: Auswahlliste %s: keine Anzeige verfuegbar", ListDataSh)  # v1.07
-            return ""  # v1.07
-
-        def given(value):  # v1.07
-            return value is not VBMissingArgument and value not in ("", None, False)  # v1.07
-        check = getattr(M14, str(oCheck_Param_Func), None) if given(oCheck_Param_Func) else None      # zum Beispiel Check_Param_Goto  # v1.09
-        sheet = X02.Sheets(ListDataSh)  # v1.07
-        last = sheet.get_LastUsedRow()  # v1.07
-        entries = []  # v1.07
-        for r in range(int(oDialog_Dat_ROW1), last + 1):  # v1.07
-            name = str(sheet.Cells(r, oName_Dat_COL)).strip()  # v1.07
-            if name == "" and str(sheet.Cells(r + 1, oName_Dat_COL)).strip() == "" and str(sheet.Cells(r + 2, oName_Dat_COL)).strip() == "":  # v1.07
-                break                                                                   # wie Add_Filtered: drei leere Namen beenden die Liste  # v1.07
-            if name == "":  # v1.07
-                continue  # v1.07
-            if check is not None:  # v1.09
-                try:  # v1.09
-                    if not check(r):  # v1.09
-                        continue  # v1.09
-                except TypeError:                                   # Optionales Argument (zum Beispiel ExpOutCnt) ohne Wert: alle Eintraege zeigen  # v1.09
-                    pass  # v1.09
-            entries.append({  # v1.07
-                "row": r, "name": name,  # v1.07
-                "short": str(sheet.Cells(r, oShortDescCOL)).strip(),  # v1.07
-                "middle": str(sheet.Cells(r, oMiddleWinCOL)).replace("|", "\n").strip() if oMiddleWinCOL > 0 else "",  # v1.07
-                "lower": " ".join(str(sheet.Cells(r, oLowerWin_COL)).split()) if oLowerWin_COL > 0 else "",  # v1.07
-                "expert": oExp_Mode_COL > 0 and str(sheet.Cells(r, oExp_Mode_COL)).strip() != ""})  # v1.07
-        request = {"title": str(Dialog_Titel), "head": str(Head_Label_Txt), "description": str(Description_Label_Txt), "entries": entries,  # v1.07
-                   "expert_caption": str(oExpert_CheckBox) if given(oExpert_CheckBox) else "", "expert_checked": bool(given(oExpert_CheckBox_Checked)),  # v1.07
-                   "delete_button": bool(given(oDelete_Button))}  # v1.07
-        result = present(request)  # v1.07
-        if not result or result.get("action") == "abort":  # v1.07
-            return ""  # v1.07
-        if result.get("action") == "delete":  # v1.07
-            return "DELETE"  # v1.07
-        names = {e["row"]: e["name"] for e in entries}  # v1.07
-        return " ".join(f"{names[row]},{row}" for row in result.get("rows", []) if row in names)  # v1.07
-
-
-TIME_UNITS = {"Min": 60000, "Sek": 1000, "sek": 1000, "Sec": 1000, "sec": 1000, "Ms": 1, "ms": 1}      # wie Userform_Other.Check_Time_String  # v1.09
-
-
-def _number(text):  # v1.09
-    try:  # v1.09
-        return int(float(str(text).replace(",", ".")))  # v1.09
-    except (TypeError, ValueError):  # v1.09
-        return None  # v1.09
-
-
-def check_param_value(meta, text):  # v1.09
-    """Pruefung eines Parameterwerts wie Userform_Other.Check_Time_String und Check_Limit_to_MinMax des Programmgenerators.
-    Zeit: Zahl in ms oder 'Zahl Einheit' (Min, Sek, sek, Sec, sec, Ms, ms) innerhalb Min und Max. Rueckgabe: Fehlertext oder None"""
-    text = str(text).strip()  # v1.09
-    if text == "":  # v1.09
-        # return f"Der Parameter '{meta['name']}' darf nicht leer sein."  # v1.16 (entfallen)
-        return tr("Der Parameter '{parameter}' darf nicht leer sein.", parameter=meta['name'])  # v1.16
-    if meta["type"] != "Time":  # v1.09
-        return None  # v1.09
-    low, high = meta["min"], meta["max"]  # v1.09
-    # hint = f"Der Parameter '{meta['name']}' ist ungültig.\nBitte eine Zeit zwischen {low} ms und {high} ms eingeben, zum Beispiel 30 Sek, 5 Min oder 500 ms."  # v1.16 (entfallen)
-    hint = tr("Der Parameter '{parameter}' ist ungültig.\nBitte eine Zeit zwischen {low} ms und {high} ms eingeben, zum Beispiel 30 Sek, 5 Min oder 500 ms.", parameter=meta['name'], low=low, high=high)  # v1.16
-    parts = text.split(" ")  # v1.09
-    if len(parts) == 1 and _number(parts[0]) is not None:  # v1.09
-        value = _number(parts[0])  # v1.09
-    elif len(parts) == 2 and _number(parts[0]) is not None and parts[1] in TIME_UNITS:  # v1.09
-        value = float(parts[0].replace(",", ".")) * TIME_UNITS[parts[1]]  # v1.09
-    else:  # v1.09
-        return hint  # v1.09
-    if (low is not None and value < low) or (high is not None and value > high):  # v1.09
-        return hint  # v1.09
-    return None  # v1.09
-
-
-class HeadlessUserFormOther:  # v1.09
-    """Ersatz fuer UserForm_Other des Patterngenerators (Parameter eines Makros eingeben, M14_Select_GotoAct.Proc_General). Das Tk-Formular fehlt im
-    Python-Port (der Aufruf endete mit einem Fehler). Die Parameter stehen in der Tabelle Par_Description; das Ergebnis steht in M14.Userform_Res."""
-
-    def meta(self, name):  # v1.09
-        sheet = X02.Sheets(M01.PAR_DESCRIPTION_SH)  # v1.09
-        for r in range(2, sheet.get_LastUsedRow() + 1):  # v1.09
-            if str(sheet.Cells(r, 1)).strip() == name:  # v1.09
-                return {"name": name, "type": str(sheet.Cells(r, 3)).strip(), "min": _number(str(sheet.Cells(r, 4))), "max": _number(str(sheet.Cells(r, 5))),  # v1.09
-                        "default": str(sheet.Cells(r, 6)).strip(), "label": str(sheet.Cells(r, 7)).strip() or name, "hint": str(sheet.Cells(r, 8)).strip()}  # v1.09
-        return {"name": name, "type": "", "min": None, "max": None, "default": "", "label": name, "hint": ""}  # v1.09
-
-    def Show_UserForm_Other(self, Par, Name, Description, *args, **kwargs):  # v1.09
-        M14.Userform_Res = ""  # v1.09
-        present = HeadlessPresenters.params  # v1.09
-        if present is None:  # v1.09
-            logger.info("Patterngenerator: Parameterdialog fuer %s: keine Anzeige verfuegbar", Name)  # v1.09
-            return  # v1.09
-        metas = [self.meta(p.strip()) for p in str(Par).split(",") if p.strip()]  # v1.09
-        request = {"title": str(Name), "description": str(Description), "params": metas,  # v1.09
-                   "validate": lambda values: [check_param_value(m, v) for m, v in zip(metas, values)]}  # v1.09
-        values = present(request)  # v1.09
-        if values is None:  # v1.09
-            return  # v1.09
-        M14.Userform_Res = str(Name) + "(" + ", ".join(str(v).strip() for v in values) + ")"  # v1.09
 
 
 def image_size(path):  # v1.10
@@ -259,30 +124,6 @@ def image_size(path):  # v1.10
                     return int(width), int(height)  # v1.10
                 fh.seek(length - 2, 1)  # v1.10
     raise ValueError("Die Bildgroesse konnte nicht gelesen werden (nur PNG und JPG)")  # v1.10
-
-
-def led_address_dialog():  # v1.07
-    """Ersatz fuer M60.Select_LED_Address_Dialog. Das Original sucht ein Modul am USB-Anschluss und laesst zur Kontrolle die gewaehlte LED blinken.
-    Hier wird nur die Nummer eingegeben (das Blinken gibt es erst mit dem Senden an das Modul). Rueckgabe: Nummer oder -1 bei Abbruch"""
-    present = HeadlessPresenters.number  # v1.07
-    if present is None:  # v1.07
-        return -1  # v1.07
-    try:  # v1.07
-        start = int(float(str(X02.RangeDict["RGB_Modul_Nr"].Value) or 0))  # v1.07
-    except (TypeError, ValueError):  # v1.07
-        start = 0  # v1.07
-    result = present({"title": "RGB Modul Nr", "text": "Nummer der RGB LED am Modul (0 ist die erste LED).", "value": start, "minimum": 0, "maximum": 255})  # v1.07
-    return -1 if result is None else int(result)  # v1.07
-
-
-def init_userforms_headless(controller):
-    """Ersatz fuer pattgen.D00_Forms.init_UserForms: keine Tk-Fenster, sondern Platzhalter (und die Statusanzeige ueber die Statuszeile)"""
-    D00.StatusMsg_UserForm = HeadlessStatusForm(controller)
-    for name in FORM_NAMES:
-        setattr(D00, name, HeadlessForm(name))
-    D00.Select_from_Sheet_Form = HeadlessSelectFromSheetForm()                 # Auswahlliste im Browser (HeadlessPresenters.select)  # v1.07
-    M14.UserForm_Other = HeadlessUserFormOther()                               # Parameter der Goto Aktivierung (Counter, RandomTime ...)  # v1.09
-    M60.Select_LED_Address_Dialog = led_address_dialog                         # Eingabe der LED Adresse im Browser (HeadlessPresenters.number)  # v1.07
 
 
 class HeadlessControl:  # v1.01
@@ -372,15 +213,10 @@ def excel_pcf_lines(lines):  # v1.23
 
 
 def description_box(boxes):  # v1.17
-    # plain = [b for b in boxes if b["lang"] in ("0", "") and b["attrib"] is None]  # v1.18 (entfallen)
-    # pool = [b for b in plain if b["lang"] == "0"] or plain  # v1.18 (entfallen)
     """Das Textfeld, das die Beschreibung des Blatts ist: msoTextBox0 (alte Dateien: msoTextBox ohne Nummer). Eine einzeilige formatierte Ueberschrift
     (Format F... aus {Attrib}, zum Beispiel 'Morsecode by Lorenz') ist keine Beschreibung (auch nicht, wenn es sie allein gibt); von den uebrigen gilt das mit dem laengsten Text. None, wenn es keines gibt.
     msoTextBox0 hat Vorrang vor einem alten msoTextBox ohne Nummer. (Beschreibungen tragen oft ein Format, zum Beispiel einen fetten Anfang: {Attrib}B1,90.)"""
     pool = [b for b in boxes if b["lang"] == "0"] or [b for b in boxes if b["lang"] == ""]  # v1.18
-    # if len(pool) > 1:  # v1.19 (entfallen)
-        # body = [b for b in pool if not (b["lines"] == 1 and (b["attrib"] or "").strip().startswith("F"))]  # v1.19 (entfallen)
-        # pool = body or pool  # v1.19 (entfallen)
     pool = [b for b in pool if not (b["lines"] == 1 and (b["attrib"] or "").strip().startswith("F"))]             # eine einzeilige Ueberschrift mit Farbe ist nie die Beschreibung  # v1.19
     return max(pool, key=lambda b: len(b["text"])) if pool else None  # v1.17
 
@@ -394,12 +230,9 @@ def _kept_attrib(old_text, new_text, attrib):  # v1.18
     for token in attrib.split():  # v1.18
         parts = token[1:].split(",")  # v1.18
         try:  # v1.18
-            # end = max(end, int(float(parts[0])) + int(float(parts[1])) - 1)  # v1.20 (entfallen)
             end = max(end, int(float(parts[1])))                                       # {Attrib}: Format, Anfang, ENDE (kein Laenge; wie M08.Load_Textbox)  # v1.20
         except (ValueError, IndexError):  # v1.18
             return None  # v1.18
-    # reach = end + old_text[:end].count("\n")  # v1.20 (entfallen)
-    # return attrib if end > 0 and old_text[:reach] == new_text[:reach] and len(new_text) >= end else None  # v1.20 (entfallen)
     reach = min(len(old_text), end + old_text[:end].count("\n"))  # v1.20
     return attrib if end > 0 and old_text[:reach] == new_text[:reach] and len(new_text) >= min(end, len(old_text)) else None  # v1.20
 
@@ -458,7 +291,7 @@ def set_description_lines(lines, text):  # v1.17
     return lines[:box["start"]] + block + lines[box["end"]:], True  # v1.17
 
 
-class HeadlessPatternGeneratorPage:
+class HeadlessPatternGeneratorPage(GeneratorPageBase):  # v1.25
     workbookname = "PatternWorkbook"
 
     def __init__(self, controller):
@@ -485,7 +318,6 @@ class HeadlessPatternGeneratorPage:
 
         workbook_dict = PGP.build_workbook_dict(self.default_font, self.default_smallfont, self.default_boldfont, self.Workbook_Open)
         self.workbook_dict = workbook_dict  # v1.01
-        D00.init_UserForms = lambda: init_userforms_headless(controller)       # statt der Tk-Formulare (Aufruf in Workbook_Open)
         # Erster Start: Die Tabellen stammen noch aus den CSV-Dateien (alte Ergebnisse), sie werden einmal neu berechnet
         self.fresh = not os.path.exists(temp_workbook_filename)
 
@@ -628,7 +460,6 @@ class HeadlessPatternGeneratorPage:
         # Datenindizes (0-basiert): HeadlessSheet rechnet auf angezeigte Zeilen um. CRange.Select() setzt die Auswahl ohne diese Umrechnung,
         # dann liegt sie bei ausgeblendeten Zeilen (Patterngenerator: 22) an der falschen Stelle.
         ws.tksheet.set_selection(cells={(row - 1, col - 1)}, current=(row - 1, col - 1))  # v1.01
-        # X02.CRange(row, col, ws=ws).Select()  # v1.01 (ersetzt: falsche Zeile bei ausgeblendeten Zeilen)
         # Wie das tksheet-Ereignis: setzt die globale Selection der Excel-Schicht (Add_or_Del_Columns liest X02.Selection) und ruft
         # Worksheet_SelectionChange des Patterngenerators
         # Das Ereignis erwartet Datenindizes (selected.row + 1 ist die Zeile des Ziels); get_currently_selected() liefert angezeigte Indizes
@@ -671,7 +502,7 @@ class HeadlessPatternGeneratorPage:
     def export_to_proggen(self, ws):  # v1.05
         """Knopf 'Export zu ProgGen': Makro des Blatts in eine Zeile des Programm Generators eintragen.
         Vorher die Pruefungen des Excel-Originals (Makroname, LED-Tabelle, Dauer-Zeile; im Tk-Port waren sie ausgelassen).
-        Die Zeilenauswahl erscheint danach im Browser (web_form_exchange), das Eintragen macht der Rueckruf des Originals."""
+        Die Zeilenauswahl erscheint danach im Browser (forms/exchange_banner.py), das Eintragen macht der Rueckruf des Originals."""
         self.use(ws)  # v1.05
         self.update_table_empty_flag(ws)  # v1.05
         try:  # v1.05
@@ -813,7 +644,6 @@ class HeadlessPatternGeneratorPage:
     def sheet_names_in_file(path):  # v1.06
         """Namen der Blaetter in einer Datei im Pattern-Format (Zeilen SheetName)"""  # v1.06
         names = []  # v1.06
-        # with open(path, encoding="utf-8", errors="replace") as fh:  # v1.14 (entfallen)
         with open(path, encoding=HeadlessPatternGeneratorPage.file_encoding(path), errors="replace") as fh:  # v1.14
             for line in fh:  # v1.06
                 tokens = line.rstrip("\r\n").replace("\t", chr(M01.pcfSep)).split(chr(M01.pcfSep))  # v1.06
@@ -828,7 +658,6 @@ class HeadlessPatternGeneratorPage:
         Speichern wieder geschrieben, damit die Datei fuer die Excel-Version vollstaendig bleibt."""
         sep = chr(M01.pcfSep)  # v1.06
         result, seen, current, sheet = {}, set(), None, None  # v1.06
-        # with open(path, encoding="utf-8", errors="replace") as fh:  # v1.14 (entfallen)
         with open(path, encoding=HeadlessPatternGeneratorPage.file_encoding(path), errors="replace") as fh:  # v1.14
             for line in fh:  # v1.06
                 line = line.rstrip("\r\n")  # v1.06
@@ -975,7 +804,8 @@ class HeadlessPatternGeneratorPage:
             selected=list(selected)  # v1.23
             if not selected or any(sh not in self.workbook.sheets or (sh.Name in NON_DATA_SHEETS and sh.Name!='Main') for sh in selected):  # v1.23
                 raise ValueError(tr('Bitte mindestens eine gültige Timeline auswählen.'))  # v1.23
-        folder = tempfile.mkdtemp(prefix="mll_pcf_")  # v1.06
+#         folder = tempfile.mkdtemp(prefix="mll_pcf_")  # v1.06  # v1.24 (entfallen)
+        folder = headless_tempdir.new_folder("mll_pcf_")  # v1.24
 #         base = ws.Name if ws is not None else "AllExamples"  # v1.23 (entfallen)
         base = ws.Name if ws is not None else ("Timelines" if selected is not None else "AllExamples")  # v1.23
         base = re.sub(r'[\\/:*?"<>|]', "_", base)  # v1.06
@@ -1015,10 +845,12 @@ class HeadlessPatternGeneratorPage:
         extras = [f for f in sorted(os.listdir(folder)) if f != base + ".MLL_pcf"]  # v1.06
         if not extras:  # v1.06
             return pcf, base + ".MLL_pcf"  # v1.06
-        zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_pcf_zip_"), base + ".zip")  # v1.06
+#         zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_pcf_zip_"), base + ".zip")  # v1.06  # v1.24 (entfallen)
+        zip_path = os.path.join(headless_tempdir.new_folder("mll_pcf_zip_"), base + ".zip")  # v1.24
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:  # v1.06
             for f in [base + ".MLL_pcf"] + extras:  # v1.06
                 zf.write(os.path.join(folder, f), f)  # v1.06
+        shutil.rmtree(folder, ignore_errors=True)  # v1.24: Zwischenordner wird nicht mehr gebraucht
         return zip_path, base + ".zip"  # v1.06
 
     def delete_sheet(self, ws):  # v1.06
@@ -1238,26 +1070,3 @@ class HeadlessPatternGeneratorPage:
             if visible is not False or show_hidden:
                 result.append(ws)
         return result
-
-
-# ----------------------------------------------------------------------------------------------
-# Methoden der Tk-Seite (Pattern_GeneratorPage), die nur auf self.controller arbeiten (Konfigurationszugriff)
-_BORROWED = ("getConfigData", "readConfigData", "setConfigData", "setParamData", "get_param_config_dict")
-for _name in _BORROWED:
-    _fn = PGP.Pattern_GeneratorPage.__dict__.get(_name)
-    if _fn is None:
-        logger.warning("Methode %s in Pattern_GeneratorPage nicht gefunden", _name)
-    else:
-        setattr(HeadlessPatternGeneratorPage, _name, _fn)
-
-
-def _update(self):
-    pass
-
-
-def _after(self, ms, func=None, *args):
-    return self.controller.after(ms, func, *args)
-
-
-HeadlessPatternGeneratorPage.update = _update
-HeadlessPatternGeneratorPage.after = _after

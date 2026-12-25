@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-11-01) - M50_Exchange.py
+# Datei-Version: 1.03 (2026-12-24) - M50_Exchange.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M50_Exchange.py
 # Path:           proggen/M50_Exchange.py
-# Version:        1.02
-# Last Update:    2026-11-01
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-28  Get_DestDir_All steht in M02a_Public, nicht in M02_Public
 #   1.02  2026-11-01  Abfrage des LED Kanals: Punkt 3 heisst 'Optionale LED Gruppe 3' (vom Entwickler von Hand korrigiert)
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -155,7 +156,6 @@ def __Get_Pattern_Configurator_Name():
     if Same_Name_already_open(__Default_Pattern_Configurator_Name):
         fn_return_value = P01.Workbooks(__Default_Pattern_Configurator_Name).FullName
     else:
-        # Path = M02.Get_DestDir_All()  # v1.01 (entfallen)
         Path = M02a.Get_DestDir_All()  # v1.01
         # Check if it exists in the user dir
         FullPath = Path + __Default_Pattern_Configurator_Name

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Datei-Version: 1.13 (2026-12-19) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# Datei-Version: 1.14 (2026-12-24) - install_linux.sh, gilt fuer webMobaLedLib 3.47
+# 1.14: MLL_TK_ROOT entfaellt, das Programm braucht kein Tk mehr (Issue 241)
 # 1.13: Issue 237: bei Python 3.10 (kein Support mehr seit Oktober 2026) eine Warnung mit Hinweis auf deadsnakes oder pyenv; die Installation laeuft weiter
 # 1.12: Pakete mit --upgrade und den getesteten Versionen aus constraints-web.txt (opentelemetry-api 1.46.0 brach FastAPI); ein erneuter Lauf repariert die Umgebung
 # 1.11: Symbol heisst MobaLedLib Studio; Symbole mit den frueheren Namen werden entfernt
@@ -194,7 +195,7 @@ if [ "$SERVER" = "1" ]; then   # v1.09
         read -r -s -p "Passwort wiederholen: " pw2; echo
         [ "$pw" = "$pw2" ] || { echo "Die beiden Eingaben sind nicht gleich."; pw=""; tries=$((tries+1)); [ $tries -ge 3 ] && return 1; continue; }
       fi
-      err="$(cd "$APPDIR" && MLL_HEADLESS=1 MLL_TK_ROOT=0 MLL_NEWPW="$pw" "$VENV/bin/python" - <<'PY' 2>&1
+      err="$(cd "$APPDIR" && MLL_HEADLESS=1 MLL_NEWPW="$pw" "$VENV/bin/python" - <<'PY' 2>&1
 import os, sys
 sys.path.insert(0, os.getcwd())
 from _web import web_password as w
@@ -225,7 +226,7 @@ PY
         echo "[Service]"; echo "Type=simple"; echo "User=$(id -un)"; echo "Group=$(id -gn)"
         echo "SupplementaryGroups=dialout"; echo "WorkingDirectory=$APPDIR"
         echo "EnvironmentFile=-/etc/mobaledlib-web.env"
-        echo "Environment=MLL_HEADLESS=1"; echo "Environment=MLL_TK_ROOT=0"; echo "Environment=MLL_NO_BROWSER=1"; echo "Environment=PYTHONUNBUFFERED=1"
+        echo "Environment=MLL_HEADLESS=1"; echo "Environment=MLL_NO_BROWSER=1"; echo "Environment=PYTHONUNBUFFERED=1"
         echo "ExecStart=${XVFB}$VENV/bin/python $APPDIR/webmobaledlib.py"
         echo "Restart=always"; echo "RestartSec=3"; echo
         echo "[Install]"; echo "WantedBy=multi-user.target"
@@ -276,7 +277,7 @@ fi   # v1.09: Ende nur Desktop
 # --- Test der Installation
 if [ "$RUN_CHECK" = "1" ]; then
   echo; echo "Test der Installation (dauert etwa eine Minute) ..."
-  MLL_TK_ROOT=0 MLL_HEADLESS=1 "$VENV/bin/python" "$APPDIR/pi_check.py" || echo "Der Test meldet Probleme, siehe die Meldungen oben."
+  MLL_HEADLESS=1 "$VENV/bin/python" "$APPDIR/pi_check.py" || echo "Der Test meldet Probleme, siehe die Meldungen oben."
 fi
 
 if [ "$SERVER" = "1" ]; then   # v1.09

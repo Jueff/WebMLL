@@ -1,11 +1,13 @@
-# Datei-Version: 1.10 (2026-12-17) - timeline_editor.py
+# Datei-Version: 1.12 (2026-12-24) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.10
-# Last Update: 2026-12-17
+# Version: 1.12
+# Last Update: 2026-12-24
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.12  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.11 2026-12-22 moosbewohner: Manuelles Viertelgeschwindigkeits-Häkchen entfernen; farbige Schritt-Pfeile, mittige Startmarken und lesbare Tabellen in beiden Dunkelmodi.
 #   1.10 2026-12-17 Harold Linke: Version 6.39: Einträge des Kontextmenüs der Goto-Zeile (Neuer Startpunkt, Sprungziel, Springen zu …, Sequenz beenden) laufen durch tr(); vorher standen sie mit dem Zeichen davor nie in der Sprache der Oberfläche.
 #   1.09 2026-12-11 moosbewohner: Verkürzte erste LED-Gruppe bei Start Grün/Blau; gemischte Darstellung per Kontextmenü und Ausnahmesymbole.
 #   1.08 2026-12-10 moosbewohner: Codeanzeige nach dem Speichern einer Checkbox-/Feldänderung erneut aktualisieren.
@@ -18,6 +20,9 @@
 #   1.02 2026-12-06 moosbewohner: Werte-Kontextmenü und LED-Farbauswahl schreiben RGB-Werte in die Tabelle.
 #   1.01 2026-12-04 moosbewohner: Bilder direkt unter der LED-Tabelle innerhalb desselben horizontalen Bildlaufs.
 #   1.00 2026-12-04 moosbewohner: Bereitgestellten Timeline-Editor v0.37 in WebMLL integriert.
+# Zwölf Rahmenfarben der Schritt-Kopfzeile, anschließend wiederholt.  # v1.11
+STEP_HEADER_COLORS = ('#FFE054', '#EF8733', '#EA3323', '#EA337F', '#EA33F7', '#7626F5', '#0000F5', '#377EF7', '#75FBFD', '#75FB8E', '#64D940', '#A1FC4E')  # v1.11
+
 from dataclasses import dataclass, field  # v1.00
 from enum import Enum, IntEnum  # v1.00
 from typing import List  # v1.00
@@ -110,7 +115,6 @@ GOTOS = {'ohne (nur eine Sequenz)': GotoActivation.NONE, 'Taster': GotoActivatio
 GOTO_HELP = {'ohne (nur eine Sequenz)': 'Durchgehender Ablauf als eine einzelne Sequenz.', 'Taster': 'Der zuletzt gedrückte Taster wählt den Startpunkt; erneutes Drücken startet erneut.', 'Einmal-Taster': 'Wie Taster, aber wiederholtes Drücken wird ignoriert. Benötigt 2 Byte RAM.', 'Schalter': 'Fasst mehrere Zustände auf einer Adresse zusammen.', 'Zähler': 'Steuert Startpunkte über einen Zähler; ein Timeout setzt ihn auf 0.', 'Zufallstaste': 'Ein Tastendruck aktiviert einen zufälligen Startpunkt. Keine Schaltzeiten nötig.', 'Zufallssprung': 'Aktiviert nach einer zufälligen Zeit einen zufälligen Startpunkt.', 'Zufallstakt': 'Aktiviert nach einer zufälligen Zeit den nächsten Startpunkt.', 'Zufallstakt-Pendel': 'Wie Zufallstakt, mit Richtungswechsel am Ende.', 'Zielspeicher': 'Springt zu den gespeicherten Zielen der darüberliegenden TmpVar-Zeile.'}  # v1.00
 EDITOR_CSS = '.mll-timeline-v37{--blue:#1976c9;--line:#b3b6ba;--pale:#dfe7f1}.mll-timeline-v37{background:#f7f8fa;color:#17191c}.mll-timeline-v37{padding:12px 14px 22px}.mll-timeline-v37 .title{font-size:20px;font-weight:800;margin:0 0 7px 4px}.mll-timeline-v37 .top{display:grid;grid-template-columns:1.18fr .83fr 1fr 1fr;gap:12px;width:100%;align-items:stretch}.mll-timeline-v37 .cardx{border:1px solid #8c9094;border-radius:9px;background:white;box-shadow:0 2px 5px #0002;padding:8px 12px 7px;height:248px;min-height:248px;max-height:248px;overflow:hidden;position:relative}.mll-timeline-v37 .heading{font-size:17px;font-weight:750;line-height:1;margin:0 0 4px}.mll-timeline-v37 .subhead{font-size:17px;font-weight:750;line-height:1;margin:12px 0 5px}.mll-timeline-v37 .subhead.tight{margin-top:7px}.mll-timeline-v37 .subhead.gap-before{margin-top:16px}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{font-size:16px}.mll-timeline-v37 .cardx .q-field--dense .q-field__control,.mll-timeline-v37 .cardx .q-field--dense .q-field__marginal{height:36px;min-height:36px}.mll-timeline-v37 .cardx .q-field--dense .q-field__label{font-size:13px;top:7px}.mll-timeline-v37 .cardx .q-field--dense.q-field--float .q-field__label{transform:translateY(-36%) scale(.82)}.mll-timeline-v37 .cardx .q-field__native,.mll-timeline-v37 .cardx .q-field__input{padding-top:10px!important;padding-bottom:0!important;line-height:20px!important}.mll-timeline-v37 .cardx .q-field__append,.mll-timeline-v37 .cardx .q-field__prepend{height:36px;align-items:center}.mll-timeline-v37 .field{margin-bottom:5px}.mll-timeline-v37 .flags{gap:0!important}.mll-timeline-v37 .flag{min-height:25px;margin:-2px 0}.mll-timeline-v37 .flag .q-checkbox__label{font-size:14px;line-height:1.05}.mll-timeline-v37 .child{margin-left:25px}.mll-timeline-v37 .child .q-checkbox__label{font-size:13px}.mll-timeline-v37 .dim{opacity:.45}.mll-timeline-v37 .cardx .q-checkbox__inner{font-size:32px;min-width:32px;width:32px;height:32px}.mll-timeline-v37 .cardx .q-checkbox{height:27px;min-height:27px}.mll-timeline-v37 .cardx .q-field{padding-bottom:0;margin-bottom:2px}.mll-timeline-v37 .cardx .q-field__bottom{display:none}.mll-timeline-v37 .cardx .q-field--dense .q-field__control-container{padding-top:0}.mll-timeline-v37 .buildtag{font-size:11px;color:#79828d;margin-left:5px;margin-top:-6px;margin-bottom:5px}.mll-timeline-v37 .headerbar{width:100%;display:flex;align-items:center;justify-content:space-between;margin:0 0 7px}.mll-timeline-v37 .headerbar .title{margin:0}.mll-timeline-v37 .controlbar{display:flex;justify-content:flex-end;margin:0}.mll-timeline-v37 .controlbar .q-btn{font-size:13px;color:#52606d}.mll-timeline-v37 .section-gap{margin-top:13px!important}.mll-timeline-v37 .duration-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .duration-invalid{background:#ffe0e0!important;box-shadow:inset 0 0 0 1px #d64545}.mll-timeline-v37 .duration-invalid .q-field__native{color:#9b1c1c!important}.mll-timeline-v37 .duration-note{grid-column:3 / span 18;min-height:24px!important;height:24px!important;justify-content:flex-start!important;color:#4e5660;font-size:12px;padding-left:5px!important}.mll-timeline-v37 .note-spacer{grid-column:span 2;min-height:24px!important;height:24px!important;border-bottom:1px solid var(--line)}.mll-timeline-v37 .goto-label,.mll-timeline-v37 .goto-space{min-height:72px!important;height:72px!important}.mll-timeline-v37 .goto-space{background:#fff;position:relative;cursor:context-menu;padding:0!important;overflow:visible}.mll-timeline-v37 .goto-space:hover{background:#f7fbff}.mll-timeline-v37 .goto-raw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#245b85;font-size:13px;pointer-events:none}.mll-timeline-v37 .goto-editor{position:absolute;inset:2px;opacity:0;z-index:3;width:calc(100% - 4px);height:calc(100% - 4px)}.mll-timeline-v37 .goto-editor:focus-within{opacity:1;background:#fff}.mll-timeline-v37 .goto-editor .q-field__control,.mll-timeline-v37 .goto-editor .q-field__control-container{height:100%!important;min-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}.mll-timeline-v37 .goto-editor .q-field__native,.mll-timeline-v37 .goto-editor .q-field__input{height:100%!important;min-height:100%!important;text-align:center!important;line-height:68px!important;padding:0!important;font-weight:700;color:#245b85!important;-webkit-text-fill-color:#245b85!important}.mll-timeline-v37 .goto-vis{position:absolute;inset:1px 0;display:grid;grid-template-rows:23px 24px 23px;align-items:center;text-align:center;pointer-events:none;font-size:12px}.mll-timeline-v37 .goto-top{white-space:nowrap;color:#174f7d;align-self:end}.mll-timeline-v37 .ground-mark{font-size:15px;color:#52606d}.mll-timeline-v37 .seq-dot{font-size:15px}.mll-timeline-v37 .seq-nr{font-weight:700}.mll-timeline-v37 .goto-line{border-top:1px solid #aeb9c4;position:relative;height:20px;line-height:1;margin-top:10px}.mll-timeline-v37 .play-mark{color:#1976c9;font-size:17px;position:relative;top:-9px;display:inline-block;line-height:16px}.mll-timeline-v37 .stop-mark{color:#39434c;font-size:17px;position:relative;top:-9px;margin-left:3px;display:inline-block;line-height:16px}.mll-timeline-v37 .goto-bottom{white-space:nowrap;color:#d64545;align-self:start;position:relative;top:-4px}.mll-timeline-v37 .target-dot{font-size:18px;color:#d64545}.mll-timeline-v37 .target-nr{font-weight:700;color:#d64545}.mll-timeline-v37 .jump-mark{font-weight:700;margin-left:3px;color:#d64545;font-size:14px;line-height:1;display:inline-block;position:relative;top:7px}.mll-timeline-v37 .goto-space{z-index:1}.mll-timeline-v37 .goto-vis{z-index:2}.mll-timeline-v37 .data-cell{min-height:25px!important;height:25px!important}.mll-timeline-v37 .channel-head{min-height:31px!important;height:31px!important}.mll-timeline-v37 .timelinebox .q-field--dense .q-field__control,.mll-timeline-v37 .timelinebox .q-field--dense .q-field__marginal{height:24px;min-height:24px}.mll-timeline-v37 .timelinebox .q-field__native,.mll-timeline-v37 .timelinebox .q-field__input{font-size:12px;padding:0 2px!important;line-height:22px!important}.mll-timeline-v37 .timelinebox .q-field__bottom{display:none}.mll-timeline-v37 .designation-cell{padding:0 3px!important;gap:3px;justify-content:stretch!important}.mll-timeline-v37 .designation-input{flex:1;min-width:0}.mll-timeline-v37 .designation-input .q-field__native,.mll-timeline-v37 .designation-input .q-field__input{font-weight:inherit!important;color:var(--designation-fg)!important;-webkit-text-fill-color:var(--designation-fg)!important;opacity:1!important}.mll-timeline-v37 .pattern-data-cell{position:relative;padding:0!important;overflow:hidden}.mll-timeline-v37 .pattern-data-cell.rgb-shared-anchor{overflow:visible!important;z-index:2}.mll-timeline-v37 .pattern-data-cell.rgb-shared-member{overflow:visible!important;z-index:3;background:transparent!important}.mll-timeline-v37 .pattern-visual.rgb-shared-visual{height:300%!important;bottom:auto!important;right:-1px!important;z-index:1;pointer-events:none}.mll-timeline-v37 .rgb-shared-anchor .q-field,.mll-timeline-v37 .rgb-shared-member .q-field{z-index:4!important}.mll-timeline-v37 .pattern-visual{position:absolute;inset:0;z-index:0;pointer-events:none}.mll-timeline-v37 .pattern-fill{position:absolute;inset:0}.mll-timeline-v37 .pattern-data-cell .q-field{position:relative;z-index:2;width:100%;height:100%}.mll-timeline-v37 .pattern-data-cell .q-field__native,.mll-timeline-v37 .pattern-data-cell .q-field__input{text-align:center!important;color:#20252a!important;-webkit-text-fill-color:#20252a!important;font-weight:600}.mll-timeline-v37 .color-dot{min-width:20px!important;width:20px!important;height:20px!important;border:1px solid #7d8790;border-radius:4px;padding:0!important}.mll-timeline-v37 .result{width:94%;margin:18px auto 0}.mll-timeline-v37 .resultbar{display:grid;grid-template-columns:235px 1fr auto;border:1px solid var(--line);background:white;align-items:center}.mll-timeline-v37 .resultlabel{background:var(--pale);font-size:21px;font-weight:750;text-align:center;padding:5px;border-right:1px solid var(--line)}.mll-timeline-v37 .code{font-family:Consolas,monospace;font-size:14px;font-weight:650;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mll-timeline-v37 .flash{font-size:13px;color:#46505a;padding-left:245px}.mll-timeline-v37 .timeline-tools{height:29px;min-width:1500px;padding-left:312px;background:#fff}.mll-timeline-v37 .timeline-tools .q-btn{min-height:25px!important;height:25px!important}.mll-timeline-v37 .timelinebox{width:94%;margin:16px auto 0;overflow-x:auto;border:1px solid var(--line);background:white}.mll-timeline-v37 .grid{display:grid;position:relative;min-width:1500px;grid-template-columns:82px 230px repeat(18,66px)}.mll-timeline-v37 .cell{min-height:34px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:2px 4px}.mll-timeline-v37 .head{background:var(--blue);color:white;font-weight:750;font-size:14px}.mll-timeline-v37 .rowlabel{background:var(--pale);font-weight:750;font-size:14px;justify-content:flex-end;padding-right:12px}.mll-timeline-v37 .note{width:94%;margin:3px auto 12px;padding-left:245px;color:#4e5660;font-size:13px}.mll-timeline-v37 .q-expansion-item{border:1px solid var(--line);background:white;margin-top:8px}@media(max-width:1400px){.mll-timeline-v37 .top{grid-template-columns:1fr 1fr}.mll-timeline-v37 .cardx{min-height:0}}@media(max-width:760px){.mll-timeline-v37 .top{grid-template-columns:1fr}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox,.mll-timeline-v37 .note{width:100%}}\n\n.mll-timeline-v37{width:100%;overflow:auto;min-height:0;flex:1;background:var(--q-page-background,#f7f8fa)}.body--dark .mll-timeline-v37{color:#e6e9ef}.body--dark .mll-timeline-v37 .cardx,.body--dark .mll-timeline-v37 .timelinebox,.body--dark .mll-timeline-v37 .resultbar{background:#29313d;color:#e6e9ef}.mll-timeline-v37 .cardx{height:auto;min-height:248px;max-height:none}.mll-timeline-v37 .result,.mll-timeline-v37 .timelinebox{width:100%}'  # v1.00
 
-# class TimelineEditor:  # v1.00  # v1.02 (entfallen)
 EDITOR_CSS += '.mll-timeline-v37 .led-channel-group{padding:0;display:grid;grid-template-columns:40px 1fr;align-items:stretch}.mll-timeline-v37 .led-channel-group .led-number{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-weight:700}.mll-timeline-v37 .led-channel-group .rgb-letter{display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);font-size:12px}.mll-timeline-v37 .led-channel-group .rgb-letter:last-child{border-bottom:0}.mll-timeline-v37 .led-group-end{border-bottom:2px solid #687786!important}'  # v1.08
 
 # CHANNEL_COLOR_PRESETS = (('Farbe Rot setzen','#FF0000'),('Farbe Grün setzen','#00FF00'),('Farbe Blau setzen','#0000FF'),('Farbe Gelb setzen','#FFFF00'))  # v1.08 (entfallen)
@@ -128,9 +132,59 @@ EDITOR_CSS += '.mll-timeline-v37 .cardx .q-checkbox.flag{height:auto}.mll-timeli
 # Platzhalter wie #LED und #InCh sind gültige Studio-Syntax, keine C++-Fehler.  # v1.08
 EDITOR_CSS += '.mll-timeline-v37 .nicegui-code .err{border:none!important;outline:none!important;box-shadow:none!important}'  # v1.08
 
+# v1.11: Graue Kopfzeile mit farbig umrandeten Pfeilen; Menüs werden nicht abgeschnitten.
+EDITOR_CSS += """
+.mll-timeline-v37 .timelinebox .head{background:#808080;color:#ffffff}
+.mll-timeline-v37 .timelinebox .timeline-step-head{position:relative;isolation:isolate;background:transparent;border-right:0;overflow:visible}
+.mll-timeline-v37 .timeline-step-head::before,.mll-timeline-v37 .timeline-step-head::after{content:'';position:absolute;pointer-events:none;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%,9px 50%)}
+.mll-timeline-v37 .timeline-step-head::before{inset:0 -8px 0 0;background:var(--step-frame);z-index:-2}
+.mll-timeline-v37 .timeline-step-head::after{inset:2px -5px 2px 3px;background:#808080;z-index:-1}
+.mll-timeline-v37 .timeline-step-head[data-step-index='0']::before,.mll-timeline-v37 .timeline-step-head[data-step-index='0']::after{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
+.mll-timeline-v37 .timeline-step-head .q-label{position:relative;pointer-events:none}
+
+.mll-timeline-v37 .goto-vis{grid-template-rows:1fr 24px 1fr}
+.mll-timeline-v37 .goto-line{border-top:0;margin-top:0;height:24px;display:flex;align-items:center;justify-content:center;line-height:1}
+.mll-timeline-v37 .goto-line::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dotted #b3b6ba;pointer-events:none}
+.mll-timeline-v37 .play-mark,.mll-timeline-v37 .stop-mark{position:relative;top:0;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:24px;line-height:24px;background:#ffffff;color:#176a95}
+.mll-timeline-v37 .stop-mark{margin-left:1px}
+.mll-timeline-v37 .goto-top{align-self:center}
+.mll-timeline-v37 .goto-bottom{align-self:center;top:0}
+"""  # v1.11
+
+
+# Tabellenfarben folgen wie im Programm Generator der Option „Dunkel mit Tabelle“.  # v1.11
+EDITOR_CSS += """
+.mll-timeline-v37{--tl-table-bg:#ffffff;--tl-table-fg:#17191c;--tl-label-bg:#dfe7f1;--tl-goto-fg:#245b85;--tl-mark-bg:#ffffff;--tl-table-muted:#4e5660}
+body.body--dark .mll-timeline-v37{background:#272e38;color:#edf1f5;--line:#657382;--pale:#354252}
+body.body--dark .mll-timeline-v37 .cardx,body.body--dark .mll-timeline-v37 .resultbar,body.body--dark .mll-timeline-v37 .q-expansion-item{background:#29313d;color:#edf1f5}
+body.body--dark .mll-timeline-v37 .pattern-heading>.q-expansion-item__container>.q-item{background:#29313d;color:#edf1f5}
+body.body--dark .mll-timeline-v37 .flash,body.body--dark .mll-timeline-v37 .note,body.body--dark .mll-timeline-v37 .buildtag,body.body--dark .mll-timeline-v37 .text-grey-7{color:#c4cdd8!important}
+body.body--dark .mll-timeline-v37 .controlbar .q-btn{color:#90caf9}
+html.mll-grid-dark body.body--dark .mll-timeline-v37{--tl-table-bg:#29313d;--tl-table-fg:#edf1f5;--tl-label-bg:#354252;--tl-goto-fg:#90caf9;--tl-mark-bg:#29313d;--tl-table-muted:#c4cdd8}
+body.body--dark .mll-timeline-v37 .timelinebox,body.body--dark .mll-timeline-v37 .timeline-tools{background:var(--tl-table-bg);color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .timelinebox .rowlabel{background:var(--tl-label-bg);color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .duration-note{color:var(--tl-table-muted)}
+body.body--dark .mll-timeline-v37 .goto-space,body.body--dark .mll-timeline-v37 .goto-editor:focus-within{background:var(--tl-table-bg)}
+body.body--dark .mll-timeline-v37 .goto-space:hover{box-shadow:inset 0 0 0 1px #90caf9}
+body.body--dark .mll-timeline-v37 .goto-raw,body.body--dark .mll-timeline-v37 .goto-top,body.body--dark .mll-timeline-v37 .ground-mark{color:var(--tl-goto-fg)}
+body.body--dark .mll-timeline-v37 .play-mark,body.body--dark .mll-timeline-v37 .stop-mark{background:var(--tl-mark-bg);color:var(--tl-goto-fg)}
+body.body--dark .mll-timeline-v37 .timelinebox .q-field__native,body.body--dark .mll-timeline-v37 .timelinebox .q-field__input{color:var(--tl-table-fg);-webkit-text-fill-color:var(--tl-table-fg)}
+body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native,body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__input{color:var(--tl-table-fg)!important;-webkit-text-fill-color:var(--tl-table-fg)!important}
+body.body--dark .mll-timeline-v37 .goto-editor .q-field__native,body.body--dark .mll-timeline-v37 .goto-editor .q-field__input{color:var(--tl-goto-fg)!important;-webkit-text-fill-color:var(--tl-goto-fg)!important}
+body.body--dark .mll-timeline-v37 .designation-input .q-field__native,body.body--dark .mll-timeline-v37 .designation-input .q-field__input{color:var(--designation-fg)!important;-webkit-text-fill-color:var(--designation-fg)!important}
+body.body--dark .mll-timeline-v37 .duration-invalid .q-field__native{color:#9b1c1c!important;-webkit-text-fill-color:#9b1c1c!important}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native{text-shadow:0 1px 2px #000000}
+"""  # v1.11
+
+# Kräftigere Vorschaufarben nur bei dunkler Tabelle; gespeicherte RGB-/HSV-Werte bleiben unverändert.  # v1.11
+EDITOR_CSS += """
+html.mll-grid-dark body.body--dark .mll-timeline-v37{--tl-alpha-504:.86;--tl-alpha-378:.78;--tl-alpha-230:.34;--tl-main-opacity:.86;--tl-possible-opacity:.34}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-visual{filter:drop-shadow(0 0 .5px #dce5ef)}
+html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field__native{text-shadow:-1px 0 1px #000000,1px 0 1px #000000,0 -1px 1px #000000,0 1px 1px #000000}
+"""  # v1.11
+
 class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
-#     def __init__(self, pattern=None, on_change=None, result_provider=None):  # v1.00  # v1.01 (entfallen)
 #     def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None):  # v1.08  # v1.08 (entfallen)
     def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None, settings_actions=None):  # v1.08
         self.settings_actions=settings_actions or {}  # v1.08
@@ -198,7 +252,6 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                 ui.select(list(LEVELS), value=str(1 << self.pattern.bits), label='Helligkeitswerte', on_change=self.changed(lambda e: (setattr(self.pattern, 'bits', LEVELS[e.value]), self.result.refresh(), self.timeline.refresh()))).props('outlined dense').classes('w-full field').tooltip('Mehr Stufen ermöglichen feinere Übergänge, benötigen aber mehr Speicher. 2 = Ein/Aus; 4 = 25-%-Schritte; 256 = maximale Feinheit.')  # v1.00
                 for label, attr, val in [('Minimale Helligkeit', 'minimum', 0), ('Maximale Helligkeit', 'maximum', 128), ('Helligkeit inaktiv', 'inactive', 0)]:  # v1.00
                     ui.number(label, value=getattr(self.pattern,attr), min=0, max=255, on_change=self.changed(lambda e, a=attr, d=val: (setattr(self.pattern, a, self.integer(e.value, 0, 255, d)), self.result.refresh()))).props('outlined dense').classes('w-full field')  # v1.00
-#                 ui.select(['Aus', 'Ein'], value='Ein' if self.pattern.hsv else 'Aus', label='HSV-Werte statt RGB-Werte verwenden', on_change=self.changed(lambda e: (setattr(self.pattern, 'hsv', e.value == 'Ein'), self.refresh_all()))).props('outlined dense').classes('w-full field').tooltip('Profioption: Die drei Kanäle stehen für H, S und V, jeweils 0 bis 255.')  # v1.00  # v1.07 (entfallen)
                 ui.select(['Aus', 'Ein'], value='Ein' if self.pattern.hsv else 'Aus', label='HSV-Werte statt RGB-Werte verwenden', on_change=self.set_hsv_mode).props('outlined dense').classes('w-full field').tooltip('Profioption: Die drei Kanäle stehen für H, S und V, jeweils 0 bis 255.')  # v1.07
             with ui.element('section').classes('cardx'):  # v1.00
                 ui.label('Art des Ablaufs (Mode)').classes('heading')  # v1.00
@@ -824,7 +877,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     def rgba(self, hex_color, alpha):  # v1.00
         color = self.normalize_hex(hex_color)  # v1.00
         r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))  # v1.00
-        return f'rgba({r},{g},{b},{alpha:.3f})'  # v1.00
+        # return f'rgba({r},{g},{b},{alpha:.3f})'  # v1.00  # v1.11 (entfallen)
+        return f'rgba({r},{g},{b},var(--tl-alpha-{round(alpha * 1000)},{alpha:.3f}))'  # v1.11
 
     def is_sequence_start(self, index):  # v1.00
         return index == 0 or self.parse_goto_token(self.pattern.steps[index].goto)['start']  # v1.00
@@ -892,13 +946,6 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         if group is None:return None  # v1.04
         return tuple(round(255*self.visual_level(self.pattern.steps[step].values[c])) for c in group)  # v1.04
 
-#     def hsv_visual_html(self, channel, step):  # v1.04  # v1.05 (entfallen)
-#         values=self.hsv_values(channel,step)  # v1.04  # v1.05 (entfallen)
-#         if values is None:return ''  # v1.04  # v1.05 (entfallen)
-#         h,s,v=values;rgb=tuple(round(255*c) for c in colorsys.hsv_to_rgb(h/255,s/255,v/255))  # v1.04  # v1.05 (entfallen)
-#         label=f'H {h} · S {s} · V {v}'  # v1.04  # v1.05 (entfallen)
-#         return f'<div class="pattern-visual" title="{label}"><div style="position:absolute;inset:0;background:rgb{rgb};opacity:.22"></div><div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:rgb{rgb}"></div></div>'  # v1.04  # v1.05 (entfallen)
-
     def hsv_visual_html(self, channel, step):  # v1.05
         group=self.rgb_group(channel)  # v1.05
         if group is None or channel!=group[0]:return ''  # v1.05
@@ -912,7 +959,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         prior=0.0 if self.is_sequence_start(step) else self.visual_level(self.pattern.steps[step-1].values[group[2]])  # v1.05
         y1=100-current*100;y0=100-(prior if self.pattern.fade else current)*100  # v1.05
         background=f'linear-gradient(90deg,{begin} 0%,{end} 100%)' if self.pattern.fade else end  # v1.05
-        main=f'<div class="pattern-fill" style="background:{background};opacity:.504;clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05
+        # main=f'<div class="pattern-fill" style="background:{background};opacity:.504;clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05  # v1.11 (entfallen)
+        main=f'<div class="pattern-fill" style="background:{background};opacity:var(--tl-main-opacity,.504);clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.05  # v1.11
         possible=''  # v1.05
         if self.pattern.fade and self.pattern.from_current and self.is_sequence_start(step):  # v1.05
             possible='<div class="pattern-fill x-possible" style="background:#808080;opacity:.46;clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.05
@@ -949,14 +997,17 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             main_bg = self.rgba(base, 0.504 if self.pattern.fade else 0.378)  # v1.00
         if not self.pattern.fade:  # v1.00
             y = 100 - current * 100  # v1.00
-            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.378 if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+            # main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.378 if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{("var(--tl-main-opacity,.378)" if group else 1)};clip-path:polygon(0 {y:.2f}%,100% {y:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         else:  # v1.00
             y0 = 100 - previous * 100  # v1.00
             y1 = 100 - current * 100  # v1.00
-            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.504 if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00
+            # main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{(0.504 if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            main = f'<div class="pattern-fill" style="background:{main_bg};opacity:{("var(--tl-main-opacity,.504)" if group else 1)};clip-path:polygon(0 {y0:.2f}%,100% {y1:.2f}%,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         possible = ''  # v1.00
         if self.pattern.from_current and self.is_sequence_start(step_index):  # v1.00
-            possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{(0.23 if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00
+            # possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{(0.23 if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00  # v1.11 (entfallen)
+            possible = f'<div class="pattern-fill x-possible" style="background:{(main_bg if group else self.rgba(base, 0.23))};opacity:{("var(--tl-possible-opacity,.23)" if group else 1)};clip-path:polygon(0 0,100% 100%,0 100%)"></div>'  # v1.00  # v1.11
         return f"""<div class="pattern-visual{(' rgb-shared-visual' if group else '')}">{possible}{main}</div>"""  # v1.00
 
     def focus_cell_below(self, kind, row_index, col_index=None):  # v1.00
@@ -1061,7 +1112,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         state = 'flag child' + ('' if self.pattern.fade else ' dim')  # v1.00
         ui.checkbox('Vom aktuellen Wert beginnen', value=self.pattern.from_current, on_change=self.changed(lambda e: (setattr(self.pattern, 'from_current', bool(e.value)), self.result.refresh(), self.timeline.refresh()))).props('disable' if not self.pattern.fade else '').classes(state)  # v1.00
         ui.checkbox('Sanft beschleunigen und abbremsen', value=self.pattern.ease, on_change=self.changed(lambda e: (setattr(self.pattern, 'ease', bool(e.value)), self.result.refresh()))).props('disable' if not self.pattern.fade else '').classes(state).tooltip('Beginnt langsam, wird in der Mitte schneller und läuft am Ende weich aus.')  # v1.00
-        ui.checkbox('¼ Geschwindigkeit', value=self.pattern.slow, on_change=self.changed(lambda e: (setattr(self.pattern, 'slow', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
+#         ui.checkbox('¼ Geschwindigkeit', value=self.pattern.slow, on_change=self.changed(lambda e: (setattr(self.pattern, 'slow', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00  # v1.11 (entfallen)
         ui.checkbox('Schaltzustand umkehren', value=self.pattern.invert, on_change=self.changed(lambda e: (setattr(self.pattern, 'invert', bool(e.value)), self.result.refresh()))).classes('flag').tooltip('Kehrt die Wirkung des Steuereingangs um: Aus wird zu Ein und Ein wird zu Aus.')  # v1.00
         ui.checkbox('Abschaltung blockieren', value=self.pattern.no_off, on_change=self.changed(lambda e: (setattr(self.pattern, 'no_off', bool(e.value)), self.result.refresh()))).classes('flag')  # v1.00
 
@@ -1158,9 +1209,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
     @ui.refreshable  # v1.00
     def history_controls(self):  # v1.00
         with ui.row().classes('items-center gap-1'):  # v1.00
-#             ui.button(icon='undo', on_click=self.undo_edit).props('flat dense round' + ('' if self.editor_history.undo_stack else ' disable')).tooltip('Letzte Spaltenoperation rückgängig')  # v1.00  # v1.02 (entfallen)
             ui.button(icon='undo', on_click=self.undo_edit).props('flat dense round' + ('' if self.editor_history.undo_stack else ' disable')).tooltip(tr('Rückgängig'))  # v1.02
-#             ui.button(icon='redo', on_click=self.redo_edit).props('flat dense round' + ('' if self.editor_history.redo_stack else ' disable')).tooltip('Spaltenoperation wiederholen')  # v1.00  # v1.02 (entfallen)
             ui.button(icon='redo', on_click=self.redo_edit).props('flat dense round' + ('' if self.editor_history.redo_stack else ' disable')).tooltip(tr('Wiederholen'))  # v1.02
 
     async def confirm_delete_column(self, index):  # v1.00
@@ -1261,12 +1310,12 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                 ui.label(tr('LED Nr.')).classes('cell head channel-head')  # v1.08
                 ui.label('Bezeichnung').classes('cell head channel-head')  # v1.00
                 for i in range(len(self.pattern.steps)):  # v1.00
-                    with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00
+#                     with ui.element('div').classes('cell head channel-head').style('cursor:context-menu') as column_header:  # v1.00  # v1.11 (entfallen)
+                    with ui.element('div').classes('cell head channel-head timeline-step-head').style(f'cursor:context-menu;--step-frame:{STEP_HEADER_COLORS[i % len(STEP_HEADER_COLORS)]}').props(f'data-step-index={i}') as column_header:  # v1.11
                         ui.label(str(i + 1))  # v1.00
                         with column_header:  # v1.00
                             self.column_context_menu(i)  # v1.00
                 for ch in range(self.pattern.channels):  # v1.00
-                    # ui.label(str(ch + 1)).classes('cell data-cell')  # v1.04 (entfallen)
 #                     hsv_label=('H','S','V')[(int(self.pattern.start)+ch)%3] if self.pattern.hsv else ''  # v1.08 (entfallen)
 # #                     ui.label(f'{ch+1} {hsv_label}'.strip()).classes('cell data-cell').tooltip(tr({'H':'Farbton','S':'Sättigung','V':'Helligkeit'}.get(hsv_label,'Kanal-Nr.')))  # v1.08 (entfallen) (entfallen)
 #                     number_group=self.channel_number_group(ch)  # v1.08 (entfallen)
@@ -1322,21 +1371,17 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
                         self.channel_color_menu(ch)  # v1.08
                     for i, s in enumerate(self.pattern.steps):  # v1.00
                         v = s.values[ch] if ch < len(s.values) else ''  # v1.00
-#                         group = self.rgb_group(ch) if self.pattern.rgb_together and (not self.pattern.hsv) else None  # v1.00  # v1.05 (entfallen)
 #                         group = self.rgb_group(ch) if (self.pattern.rgb_together or self.pattern.hsv) else None  # v1.08 (entfallen)
 #                         group = self.rgb_group(ch) if self.pattern.hsv else (self.rgb_visual_group(ch) if self.pattern.rgb_together else None)  # v1.08  # v1.09 (entfallen)
                         group = self.rgb_group(ch) if self.pattern.hsv else self.shared_rgb_group(ch)  # v1.09
                         group_class = (' rgb-shared-anchor' if ch == group[0] else ' rgb-shared-member') if group else ''  # v1.00
                         with ui.element('div').classes('cell data-cell pattern-data-cell' + group_class+(' led-group-end' if group_end else '')):  # v1.08
                             visual = self.pattern_visual_html(ch, i)  # v1.00
-                            # if visual: ui.html(visual, sanitize=False)  # v1.03 (entfallen)
                             visual_element = ui.html(visual or '', sanitize=False)  # v1.03
                             self.cell_visuals[(ch,i)] = visual_element  # v1.03
-#                             shown_value=str(self.pattern_cell_value(v)) if self.pattern.hsv else str(v)  # v1.04  # v1.06 (entfallen)
                             shown_value=(str(self.pattern_cell_value(v)) if self.pattern_cell_value(v) else '') if self.pattern.hsv else str(v)  # v1.06
                             value_input = ui.input(value=shown_value, on_change=self.changed(lambda e, si=i, c=ch: self.set_step(si, c, e.value))).props(f'dense borderless data-cell={ch}-{i}')  # v1.04
                             self.cell_context_menu(i,ch,value_input)  # v1.02
-                            # value_input.on('blur', lambda e: self.timeline.refresh())  # v1.03 (entfallen)
                             value_input.on('blur', lambda e: self.refresh_cell_visuals())  # v1.03
                             value_input.on('keydown.enter', lambda e: self.timeline.refresh())  # v1.00
                             value_input.on('keydown.enter', lambda e, r=ch, c=i: self.focus_cell_below('value', r, c))  # v1.00

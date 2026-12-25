@@ -1,13 +1,14 @@
-# Datei-Version: 1.04 (2026-12-22) - test_build_upload_failure.py
+# Datei-Version: 1.05 (2026-12-25) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.04
-# Last Update:    2026-12-22
+# Version:        1.05
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.04  2026-12-22  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports. Zeilen mit '# v1.04'
+#   1.05  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports.
+#   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
 #   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
 #   1.01  2026-12-14  Zeilenenden: M08_ARDUINO.py wird auf CRLF vereinheitlicht, Web_Languages.csv darf LF oder CRLF haben (nicht gemischt); unter Linux und im Cloud-Klon
@@ -39,7 +40,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 M08_PATH = os.path.join(ROOT, "proggen", "M08_ARDUINO.py")
-PG_PATH = os.path.join(ROOT, "mlpyproggen", "Prog_Generator.py")
+PG_PATH = os.path.join(ROOT, "headless", "headless_upload.py")  # v1.04
 NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "Build_Error_Lines", "Upload_Error_Line", "Error_List_Text",
              "_Clear_Last_Output", "_Last_Output", "Show_Build_Failed", "Show_Upload_Failed", "Show_Failed_Generic",
              # "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync")  # v1.02 (entfallen)
@@ -372,14 +373,14 @@ class DialogTests(unittest.TestCase):
     def run_esp32(self, output, devices):  # v1.03: devices = {Anschluss: Typ}
         dialogs = Dialogs()  # v1.03
         m07 = mock.MagicMock()  # v1.03
-        st = mock.MagicMock()  # v1.04: eine Quelle der Anschlussliste (serial_transport.list_com_ports)
+        st = mock.MagicMock()  # Testwerkzeug: eine Quelle der Anschlussliste
         if isinstance(devices, Exception):  # v1.03
-            st.list_com_ports.side_effect = devices  # v1.04
+            st.list_com_ports.side_effect = devices
         else:  # v1.03
-            st.list_com_ports.return_value = [mock.MagicMock(device=d) for d in devices]  # v1.04
+            st.list_com_ports.return_value = [mock.MagicMock(device=d) for d in devices]
         proggen = mock.MagicMock(M07_COM_Port=m07)  # v1.03
         with mock.patch.dict(sys.modules, {"proggen": proggen, "proggen.M07_COM_Port": m07}):  # v1.03
-            ns = m08_namespace(P01=dialogs.P01, Device_Type_Of_Port=lambda d: devices[d], ST=st)  # v1.03  # v1.04
+            ns = m08_namespace(P01=dialogs.P01, Device_Type_Of_Port=lambda d: devices[d], ST=st)  # v1.03
             ns["Show_Upload_Failed"](output)  # v1.03
         self.assertEqual(len(dialogs.calls), 1)  # v1.03
         return dialogs.calls[0][1]  # v1.03

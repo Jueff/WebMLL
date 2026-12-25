@@ -1,23 +1,28 @@
-# Datei-Version: 1.00 (2026-12-17)
+# Datei-Version: 1.01 (2026-12-25)
 # Name: test_zugziel_studio_save.py
 # Path: test_zugziel_studio_save.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-25
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-25 Version 6.68 (Issue 234): permanent_save steht in der Klasse Saving (_web/main/saving.py). Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Studio-Speichern sichert aktive ZZA-Eingaben und bricht bei Fehlern ab.
-import ast  # v1.00
+import os  # v1.01
+import sys  # v1.01
+import tempfile  # v1.01
 from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
 import unittest  # v1.00
-from unittest.mock import AsyncMock, Mock  # v1.00
+from unittest.mock import AsyncMock, Mock, patch  # v1.00  # v1.01
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # v1.01
+os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_zugziel_"))  # v1.01
+from _web.main import saving  # noqa: E402  # v1.01
 
 
 class StudioSaveTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     def setup_save(self, *, tab='zugziel', valid=True, building=False):  # v1.00
-        tree = ast.parse(Path(__file__).with_name('webmobaledlib.py').read_text(encoding='utf-8'))  # v1.00
-        node = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == 'permanent_save')  # v1.00
         order = []  # v1.00
         async def save():  # v1.00
             order.append('zza')  # v1.00
@@ -25,11 +30,14 @@ class StudioSaveTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         async def worker(work):  # v1.00
             order.append('studio')  # v1.00
         view = SimpleNamespace(building=building, save=AsyncMock(side_effect=save))  # v1.00
-        scope = {'state': {'busy': False}, '_AUTOSAVE': {}, 'zugziel_state': {'view': view},  # v1.00
-                 'tabs': SimpleNamespace(value=tab), 'run': SimpleNamespace(io_bound=AsyncMock(side_effect=worker)),  # v1.00
-                 'ui': Mock(), 'tr': lambda s, **kwargs:s, 'logger': Mock(),  # v1.00
-                 'autosave_label': Mock(), 'time': SimpleNamespace(strftime=lambda pattern:'12:00')}  # v1.00
-        exec(compile(ast.Module(body=[node], type_ignores=[]), '<studio-save>', 'exec'), scope)  # v1.00
+        scope = {'state': {'busy': False}, 'run': SimpleNamespace(io_bound=AsyncMock(side_effect=worker)), 'ui': Mock()}  # v1.01
+        for name, value in {'_AUTOSAVE': {}, 'run': scope['run'], 'ui': scope['ui'], 'tr': lambda s, **kwargs: s, 'logger': Mock(),  # v1.01
+                            'time': SimpleNamespace(strftime=lambda pattern: '12:00')}.items():  # v1.01
+            patcher = patch.object(saving, name, value)  # v1.01
+            patcher.start()  # v1.01
+            self.addCleanup(patcher.stop)  # v1.01
+        page = SimpleNamespace(state=scope['state'], zugziel_state={'view': view}, tabs=SimpleNamespace(value=tab), autosave_label=Mock())  # v1.01
+        scope['permanent_save'] = saving.Saving(page).permanent_save  # v1.01
         return scope, view, order  # v1.00
 
     async def test_studio_save_collects_zza_before_workbook_save(self):  # v1.00

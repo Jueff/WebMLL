@@ -1,7 +1,8 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: test_zugziel_table_settings.py | Version: 1.00 | Author: moosbewohner
-# Path: test_zugziel_table_settings.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-22)
+# Name: test_zugziel_table_settings.py | Version: 1.01 | Author: moosbewohner
+# Path: test_zugziel_table_settings.py | Last Update: 2026-12-22
 # Licence: LGPL V2.1
+# History: 1.01 2026-12-22 Nachkommastellen, unzulässige Zahlen und Speicherung nach erneutem Laden prüfen.
 # History: 1.00 2026-12-20 Zeichengrenzen und getrennt gespeicherte Spaltenbreiten prüfen.
 import asyncio  # v1.00
 import copy  # v1.00
@@ -126,6 +127,13 @@ class ColumnWidthTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         self.assertEqual(data.column_widths(value, 'texts'), {'c5':250})  # v1.00
         self.assertEqual(data.column_widths(value, 'rails'), {})  # v1.00
 
+    def test_fractional_widths_are_rounded_and_invalid_numbers_rejected(self):  # v1.01
+        value = project()  # v1.01
+        data.remember_column_widths(value, 'texts', {'c2': 100.25, 'c5': 333.5, 'c9': 519.75, 'c0': float('nan'), 'c1': float('inf'), 'c3': True})  # v1.01
+        self.assertEqual(data.column_widths(value, 'texts'), {'c2': 100, 'c5': 334, 'c9': 520})  # v1.01
+        restored = data.load_project(data.export_project(value))  # v1.01
+        self.assertEqual(data.column_widths(restored, 'texts'), {'c2': 100, 'c5': 334, 'c9': 520})  # v1.01
+
     async def test_resize_persists_only_layout_of_correct_station(self):  # v1.00
         with tempfile.TemporaryDirectory() as folder:  # v1.00
             stations = Stations(folder)  # v1.00
@@ -137,15 +145,18 @@ class ColumnWidthTests(unittest.IsolatedAsyncioTestCase):  # v1.00
             before = copy.deepcopy(stations.load(first))  # v1.00
             editor.project['config']['first_dcc_addr'] = '999'  # v1.00
             editor.project['table'][0][5] = 'Unsaved'  # v1.00
-            event = SimpleNamespace(args={'data': {'widths': {'c5':333}}})  # v1.00
+            # event = SimpleNamespace(args={'data': {'widths': {'c5':333}}})  # v1.00  # v1.01 (entfallen)
+            event = SimpleNamespace(args={'data': {'widths': {'c5':333.5}}})  # v1.00  # v1.01
             await editor.column_widths_changed(event, first, 'texts')  # v1.00
             saved = Stations(folder).load(first)  # v1.00
             self.assertEqual(saved['config'], before['config'])  # v1.00
             self.assertEqual(saved['table'], before['table'])  # v1.00
-            self.assertEqual(data.column_widths(saved, 'texts'), {'c5':333})  # v1.00
+            # self.assertEqual(data.column_widths(saved, 'texts'), {'c5':333})  # v1.00  # v1.01 (entfallen)
+            self.assertEqual(data.column_widths(saved, 'texts'), {'c5':334})  # v1.00  # v1.01
             self.assertEqual(data.column_widths(stations.load(second), 'texts'), {})  # v1.00
             await editor.column_widths_changed(SimpleNamespace(args={'data': {'widths': {'c5':444}}}), second, 'texts')  # v1.00
-            self.assertEqual(data.column_widths(stations.load(first), 'texts'), {'c5':333})  # v1.00
+            # self.assertEqual(data.column_widths(stations.load(first), 'texts'), {'c5':333})  # v1.00  # v1.01 (entfallen)
+            self.assertEqual(data.column_widths(stations.load(first), 'texts'), {'c5':334})  # v1.00  # v1.01
 
 
 if __name__ == '__main__':unittest.main()  # v1.00

@@ -1,13 +1,15 @@
-# Datei-Version: 1.24 (2026-12-22) - headless_esp32_ota.py
-# 1.24: Testwerkzeug: Fake-Geraete (com0com_test_namen.json) ohne Loeschen des Dateisystems; Zeilen mit '# v1.24'
+# Datei-Version: 1.26 (2026-12-25) - headless_esp32_ota.py
+# 1.26: Testwerkzeug: Fake-Geraete (com0com_test_namen.json) ohne Loeschen des Dateisystems; Zeilen mit '# v1.24'
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.23
-# Last Update:    2026-12-21
+# Version:        1.25
+# Last Update:    2026-12-24
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.25  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.24  2026-12-23  upload: Bricht die Uebertragung mittendrin ab ('Error Uploading'), wird sie bis zu zweimal wiederholt (OTA_ATTEMPTS); andere Fehler (Passwort, keine Antwort) nicht. Ist der Rueckkanal-Port 32323 noch belegt, wird der naechste freie genommen (back_port). Zeilen mit '# v1.24'
 #   1.23  2026-12-21  Erst-Firmware antwortet auf ~MLLINFO (type=LICHTMASCHINE): _MINIMAL_HEADER enthaelt MLL_FW_VERSION und MLL_IDENTIFY, minimal_header(version) setzt die webMLL-Version ein. Zeilen mit '# v1.23'
 #                 Ausserdem blinkt ~MLLIDENT mit den Status LEDs der Hauptplatine: zweites Pixel auf LED Kanal 7 (Pin 0, ESP32-S3: Pin 13), MLL_STATUS_LED_OFFSET 1, NUM_LEDS 2
 #   1.22 2026-12-19 Bekannte fremde Gerätetypen vor ESP32-USB- und WLAN-Firmware-Upload sperren.
@@ -49,6 +51,7 @@ import subprocess
 import struct
 import sys
 import tempfile
+import time  # v1.24
 from threading import Lock, Timer  # v1.10
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
@@ -97,14 +100,6 @@ def run_streaming(command, report, timeout, secrets=()):  # v1.10
     timer = Timer(timeout, on_timeout)
     timer.daemon = True
     timer.start()
-
-    # proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1)  # v1.15 (entfallen)
-    # for line in proc.stdout:  # v1.15 (entfallen): zeilenweise
-    #     line = line.rstrip("\r\n")
-    #     for secret in secrets:
-    #         line = line.replace(secret, "********")
-    #     if line.strip():
-    #         report(line)
 
     def emit(part):  # v1.15: Teil der Ausgabe (bis zum letzten Zeilenende oder Ruecklauf) mit maskierten Geheimnissen weitergeben
         for secret in secrets:
@@ -164,7 +159,6 @@ def find_uploader():
 
 
 def platformio_packages():
-    # return Path(os.environ.get("PLATFORMIO_CORE_DIR") or Path.home() / ".platformio") / "packages"  # v1.16 (entfallen)
     import headless.headless_pio_cache as HC  # v1.16
     return Path(HC.core_dir()) / "packages"  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
 
@@ -182,6 +176,31 @@ def minimal_header(version="unknown"):  # v1.23
 
 NO_RESPONSE = "No response from device"
 HOST_PORT = 32323  # v1.05: fester Rueckkanal-Port (der ESP32 verbindet sich nach der Anmeldung zum PC zurueck); eine Firewall-Regel braucht eine feste Portnummer
+
+
+def _tr(text, **values):  # v1.24
+    try:
+        from _web.web_i18n import tr
+        return tr(text, **values)
+    except ImportError:
+        return text.format(**values)
+
+
+UPLOAD_ABORTED = "Error Uploading"  # v1.24: Meldung von espota, wenn die Uebertragung nach dem Start abbricht
+OTA_ATTEMPTS = 3  # v1.24
+OTA_RETRY_WAIT = 5.0  # v1.24: Sekunden, bis der ESP32 den abgebrochenen Versuch verworfen hat
+
+
+def back_port():  # v1.24
+    """Port fuer den Rueckkanal: HOST_PORT (Firewall-Regel); ist er vom abgebrochenen Versuch noch belegt (TIME_WAIT unter Linux und macOS), der naechste freie."""
+    for port in range(HOST_PORT, HOST_PORT + OTA_ATTEMPTS):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                continue
+    return HOST_PORT
 
 
 def upload(host, password, filename, image, *, pio=None):
@@ -210,12 +229,25 @@ def upload(host, password, filename, image, *, pio=None):
     with tempfile.TemporaryDirectory(prefix="webmll-ota-") as folder:
         firmware = Path(folder) / "firmware.bin"
         firmware.write_bytes(image)
-        result = subprocess.run(
-            [*uploader, "-i", address, "-p", "3232", "-P", str(HOST_PORT), "-d", "--auth=" + password,
-             "-f", str(firmware)],
-            capture_output=True, text=True, errors="replace", timeout=180,
-        )
-    output = (result.stdout + result.stderr).strip()
+        # result = subprocess.run(  # v1.24 (entfallen)
+        #     [*uploader, "-i", address, "-p", "3232", "-P", str(HOST_PORT), "-d", "--auth=" + password,
+        #      "-f", str(firmware)],
+        #     capture_output=True, text=True, errors="replace", timeout=180,
+        # )
+        outputs = []  # v1.24
+        for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
+            result = subprocess.run(  # v1.24
+                [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
+                 "-f", str(firmware)],
+                capture_output=True, text=True, errors="replace", timeout=180,
+            )
+            outputs.append((result.stdout + result.stderr).strip())
+            if result.returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:
+                break
+            outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
+            time.sleep(OTA_RETRY_WAIT)
+    # output = (result.stdout + result.stderr).strip()  # v1.24 (entfallen)
+    output = "\n".join(outputs)  # v1.24
     if password:
         output = output.replace(password, "********")
     return result.returncode, output
@@ -235,13 +267,11 @@ def arduino_library_dir(packages, sketchbook):
     return libraries
 
 
-# def prepare_ota_sketch(sketch, password, hostname="", ota=True):  # v1.12 (entfallen)
 def prepare_ota_sketch(sketch, password, hostname="", ota=True, network=None):  # v1.12
     if ota and not re.fullmatch(r"[!-~]{1,64}", password):
         raise ValueError("Das OTA-Passwort muss 1 bis 64 druckbare ASCII-Zeichen haben.")
     source = sketch / "LEDs_AutoProg.ino"
     secret = password.replace("\\", "\\\\").replace('"', '\\"')
-    # prefix = "#define USE_WIFI\n#define MLL_OTA_SAVED_WIFI\n"  # v1.09 (entfallen)
     prefix = "#define USE_WIFI\n#define MLL_OTA_SAVED_WIFI\n#include <Arduino.h>\n#include <WiFi.h>\n"  # v1.09
     if hostname:
         prefix += f'#define MLL_WIFI_HOSTNAME "{hostname}"\n'
@@ -251,7 +281,6 @@ def prepare_ota_sketch(sketch, password, hostname="", ota=True, network=None):  
             prefix += f'#define MLL_WIFI_{name} "{network[key]}"\n'  # v1.12
     if ota:
         prefix += (f'#define USE_OTA\n#define MLL_OTA_PASSWORD "{secret}"\n'
-                   # '#include <Arduino.h>\n#include <WiFi.h>\n'  # v1.09 (entfallen)
                    'extern WiFiClient mllDeviceClient;\n'
                    'extern bool mllDeviceAuthenticated;\n'
                    'extern bool mllDeviceNewSession;\n')
@@ -259,7 +288,6 @@ def prepare_ota_sketch(sketch, password, hostname="", ota=True, network=None):  
     return secret
 
 
-# def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostname="", ota=True):  # v1.12 (entfallen)
 def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostname="", ota=True, network=None):  # v1.12
     """Compile an isolated sketch that uses the device's saved Wi-Fi credentials."""
     if fqbn.split(":", 3)[:3] != ["esp32", "esp32", "esp32"]:
@@ -284,7 +312,6 @@ def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostna
         build = Path(folder) / "build"
         build.mkdir()
         shutil.copytree(sketch_dir, sketch)
-        # secret = prepare_ota_sketch(sketch, password, hostname, ota)  # v1.12 (entfallen)
         secret = prepare_ota_sketch(sketch, password, hostname, ota, network)  # v1.12
         command = [
             str(builder), "-compile", "-hardware", str(ide / "hardware"),
@@ -294,8 +321,6 @@ def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostna
             "-libraries", str(libraries), "-fqbn", fqbn,
             "-build-path", str(build), str(sketch / "LEDs_AutoProg.ino"),
         ]
-        # result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=600)  # v1.10 (entfallen)
-        # report((result.stdout + result.stderr).replace(password, "********").replace(secret, "********") if password else result.stdout + result.stderr)  # v1.10 (entfallen)
         returncode = run_streaming(command, report, 600, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
             raise ValueError("ESP32-Kompilierung fehlgeschlagen.")
@@ -328,7 +353,6 @@ def sync_build_tree(source, target):
             file.unlink()
 
 
-# def build_platformio_project(sketch_dir, pio, password, report, write_config, *, hostname="", ota=True):  # v1.12 (entfallen)
 def platformio_build_directory(pio, project, environment="esp32"):  # v1.13
     """PlatformIO resolves ini interpolation and PLATFORMIO_* directory overrides."""  # v1.13
     import json  # v1.13
@@ -359,7 +383,6 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         shutil.copytree(sketch_dir, sketch)
         if not write_config(sketch.as_posix() + "/"):
             raise ValueError("Die PlatformIO-Konfiguration konnte nicht erzeugt werden.")
-        # secret = prepare_ota_sketch(sketch, password, hostname, ota)  # v1.12 (entfallen)
         secret = prepare_ota_sketch(sketch, password, hostname, ota, network)  # v1.12
         project = platformio_ota_project()
         # A fresh generator timestamp alone does not change the project configuration.
@@ -368,7 +391,6 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         if generated.is_file() and cached.is_file():
             def without_timestamp(data):
                 data = re.sub(rb"(?m)^// File creation: [^\r\n]*", b"", data)
-                # return re.sub(rb'(?m)^(#define START_MSG "[^\r\n"]*) \d{2}\.\d{2}\.\d{2} \d{2}:\d{2}"', rb'\1"', data)  # v1.11 (entfallen)
                 return re.sub(rb'(?m)^(#define (?:MLL_P_)?START_MSG "[^\r\n"]*) \d{2}\.\d{2}\.\d{2} \d{2}:\d{2}"', rb'\1"', data)  # v1.11 (dynamische Konfiguration: MLL_P_START_MSG)
 
             previous = cached.read_bytes()
@@ -380,15 +402,9 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         if not ini.is_file() or ini.read_bytes() != config:
             ini.write_bytes(config)
         sync_build_tree(Path(sketch_dir).parent / "libraries", project / "libraries")
-        # result = subprocess.run(  # v1.10 (entfallen)
-        #     [str(pio), "run", "--project-dir", str(project), "-e", "esp32"],  # v1.10 (entfallen)
-        #     capture_output=True, text=True, errors="replace", timeout=900,  # v1.10 (entfallen)
-        # )  # v1.10 (entfallen)
-        # report((result.stdout + result.stderr).replace(password, "********").replace(secret, "********") if password else result.stdout + result.stderr)  # v1.10 (entfallen)
         returncode = run_streaming([str(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
             raise ValueError("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")
-        # build = project / ".pio/build/esp32"  # v1.13 (entfallen)
         build = platformio_build_directory(pio, project)  # v1.13
         logging.getLogger(__name__).info("ESP32 PlatformIO build directory: %s", build)  # v1.13
         try:  # v1.13
@@ -506,25 +522,6 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
     if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.04: auch Linux/Mac
         raise ValueError("Bitte in den ARDUINO-Einstellungen zuerst einen ESP32-COM-Port wählen.")
     port = port.upper() if port[:3].upper() == "COM" else port
-    # if pio:  # v1.14 (entfallen)
-    #     packages = platformio_packages()  # v1.14 (entfallen)
-    #     core = packages / "framework-arduinoespressif32"  # v1.14 (entfallen)
-    #     script = packages / "tool-esptoolpy/esptool.py"  # v1.14 (entfallen)
-    #     python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14 (entfallen)
-    #     if not script.is_file():  # v1.14 (entfallen)
-    #         raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14 (entfallen)
-    #     tool = [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14 (entfallen)
-    # else:  # v1.14 (entfallen)
-    #     core = Path(find_uploader()[-1]).parents[1]  # v1.14 (entfallen)
-    #     tool_root = core.parents[2] / "tools/esptool_py"  # v1.14 (entfallen)
-    #     tools = sorted(  # v1.14 (entfallen)
-    #         (p for name in ("esptool.exe", "esptool") for p in tool_root.glob("*/" + name) if all(x.isdecimal() for x in p.parent.name.split("."))),  # v1.14 (entfallen)
-    #         key=lambda p: tuple(map(int, p.parent.name.split("."))),  # v1.14 (entfallen)
-    #         reverse=True,  # v1.14 (entfallen)
-    #     )  # v1.14 (entfallen)
-    #     if not tools:  # v1.14 (entfallen)
-    #         raise ValueError("esptool fehlt im installierten ESP32-Board-Core.")  # v1.14 (entfallen)
-    #     tool = [str(tools[0])]  # v1.14 (entfallen)
     from headless.headless_firmware_identity import ensure_target  # v1.22
     ensure_target(port, 'LICHTMASCHINE', report=report)  # v1.22
     core, tool = _esptool_tools(pio)  # v1.14
@@ -550,12 +547,6 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
             raise ValueError("Die OTA-Partitionen des ESP32 passen nicht zum Projekt. Zuerst den normalen USB-Upload ausführen.")
         app = work / "application.bin"
         app.write_bytes(image)
-        # result = subprocess.run(  # v1.10 (entfallen)
-        #     [*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"),  # v1.10 (entfallen)
-        #      "0x10000", str(app)],  # v1.10 (entfallen)
-        #     capture_output=True, text=True, errors="replace", timeout=120,  # v1.10 (entfallen)
-        # )  # v1.10 (entfallen)
-        # report(result.stdout + result.stderr)  # v1.10 (entfallen)
         returncode = run_streaming([*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10
         if returncode:  # v1.10
             raise ValueError("ESP32-Upload über USB fehlgeschlagen.")
@@ -677,7 +668,6 @@ def load_settings(sheet=None):
     store = _read_store()
     sheet = sheet or _sheet()
     own = getattr(sheet, "esp32_wlan", None) if sheet is not None else None
-    # base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": ""}  # v1.12 (entfallen)
     base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": "",
             "ip_mode": "dhcp", "ip": "", "gateway": "", "mask": "255.255.255.0", "dns1": "", "dns2": ""}  # v1.12
     # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)  # v1.19 (entfallen)
@@ -702,8 +692,6 @@ def save_settings(settings, sheet=None):
     net = {}  # v1.12
     if settings.get("wifi") and settings.get("ip_mode") == "static":  # v1.12: Eingaben pruefen und bereinigt speichern
         net = validate_network(settings)  # v1.12
-    # settings = dict(settings, hostname=hostname, address=settings["address"].strip(),
-    #                 ota=bool(settings["wifi"] and settings["ota"]))  # v1.12 (entfallen)
     settings = dict(settings, hostname=hostname, address=settings["address"].strip(),
                     ota=bool(settings["wifi"] and settings["ota"]))  # v1.12
     for key in NET_KEYS:  # v1.12
@@ -720,7 +708,6 @@ def save_settings(settings, sheet=None):
         passwords.setdefault(str(store["hostname"]).lower(), store["password"])
         store["passwords"] = passwords
     store.pop("password", None)  # altes Einzelpasswort: jetzt je Geraet
-    # own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address")}  # v1.12 (entfallen)
     own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address") + NET_KEYS}  # v1.12
     # if sheet is not None:  # v1.19 (entfallen)
     #     sheet.esp32_wlan = own  # v1.19 (entfallen)

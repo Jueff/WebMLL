@@ -1,4 +1,4 @@
-# Datei-Version: 1.03 (2026-11-24) - mobaledlib-web.service
+# Datei-Version: 1.04 (2026-12-24) - mobaledlib-web.service
 # 1.03: Anzeigename MobaLedLib Studio in den Meldungen (Name des Symbols unveraendert)
 [Unit]
 Description=MobaLedLib Studio Programmgenerator (Web-Oberflaeche)
@@ -15,7 +15,6 @@ WorkingDirectory=__APPDIR__
 # Host, Port, Passwort: siehe /etc/mobaledlib-web.env (das "-" heisst: Datei darf fehlen)
 EnvironmentFile=-/etc/mobaledlib-web.env
 Environment=MLL_HEADLESS=1
-Environment=MLL_TK_ROOT=0
 Environment=MLL_NO_BROWSER=1
 Environment=PYTHONUNBUFFERED=1
 # Die ARDUINO IDE 1.8 (Java) braucht zum Kompilieren und Hochladen ein Display. xvfb-run stellt ein virtuelles bereit,

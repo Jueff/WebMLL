@@ -1,10 +1,10 @@
-# Datei-Version: 1.05 (2026-12-11) - vbclasses.py
+# Datei-Version: 1.06 (2026-12-24) - vbclasses.py
 # -*- coding: utf -*-
 # ----------------------------------------------------------------------------------------------
 # Name:           vbclasses.py
 # Path:           vb2py/vbclasses.py
-# Version:        1.05
-# Last Update:    2026-12-11
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.03  2026-10-26  VBFiles.to_excel_charset: Datei in den Windows-Zeichensatz (cp1252) umschreiben, wenn alle Zeichen darin Platz haben (fuer das Excel-Programm), sonst UTF-8 lassen
 #   1.04  2026-11-15  VBFiles.openFile: Binaermodus (rb/wb) ohne newline/encoding (Fehler beim Oeffnen von LEDConfig.bin im Simulator)
 #   1.05  2026-12-11  VBFiles.openFile/getInput: Textdateien nur mit LF als Zeilenende (z. B. per git unter Linux/Mac ausgecheckte .MLL_pcf) werden zeilenweise gelesen statt als eine Zeile
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """
@@ -478,8 +479,6 @@ class _VBFiles:
             else:
                 old_file.close()
             #
-            # self._channels[channelid] = open(filename, mode,newline="\r\n", encoding="utf-8")  # v1.02 (entfallen)
-            # self._channels[channelid] = open(filename, mode,newline="\r\n", encoding=self._encoding_for(filename, mode))  # v1.02 (entfallen) v1.04
             if 'b' in mode:  # v1.04 Binaerdateien: weder newline noch encoding erlaubt
                 self._channels[channelid] = open(filename, mode)  # v1.04
             else:  # v1.04

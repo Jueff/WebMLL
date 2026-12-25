@@ -1,9 +1,9 @@
-# Datei-Version: 1.06 (2026-11-15) - headless_graph_layout.py
+# Datei-Version: 1.07 (2026-12-24) - headless_graph_layout.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_graph_layout.py
 # Path:           headless/headless_graph_layout.py
-# Version:        1.06
-# Last Update:    2026-11-15
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -14,6 +14,7 @@
 #   1.04  2026-11-01  Groesse der Kaestchen in der Ansicht Ketten (chain_size, Standard 140, Bereich 30 bis 300), je Blatt, auch in der Datei .MLL_view
 #   1.05  2026-11-12  all_rows (je Blatt, auch in der Datei .MLL_view): Alle aktiven Zeilen in den Ketten zeigen
 #   1.06  2026-11-15  vt (Verteiler zeigen) und vt_side (Stecker nebeneinander) je Blatt, auch in der Datei .MLL_view
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """Grafische Ansicht, Stufe 3: Layout der Anlagenansicht (Hintergrundbild und Positionen der Kaestchen).
@@ -25,7 +26,6 @@ Zeilen; Zeilen ohne Position bekommen eine automatische (auto_place). Das Hinter
 Fuer den Austausch gibt es export_json und import_json (eine Datei .MLL_view mit eingebettetem Bild). Reine Funktionen, ohne Browser testbar.
 Konzept: KONZEPT_Grafische_Ansicht.md"""
 import base64
-# import io  # v1.03 (entfallen)
 import json
 import logging
 
@@ -43,11 +43,7 @@ ALIGN_MODES = ("left", "right", "top", "bottom", "center_x", "center_y", "dist_x
 
 
 def new_layout() -> dict:
-    # """Leeres Layout: Ansicht Ketten, kein Bild, keine Positionen"""  # v1.02 (entfallen)
-    # return {"version": LAYOUT_VERSION, "mode": "chains", "image": None, "size": NODE_SIZE, "nodes": []}  # v1.02 (entfallen)
     """Leeres Layout: Ansicht Ketten, kein Bild, keine Positionen, Raster aus"""  # v1.02
-    # return {"version": LAYOUT_VERSION, "mode": "chains", "image": None, "size": NODE_SIZE, "snap": False, "nodes": []}  # v1.04 (entfallen)
-    # return {"version": LAYOUT_VERSION, "mode": "chains", "image": None, "size": NODE_SIZE, "chain_size": CHAIN_SIZE, "snap": False, "nodes": []}  # v1.05 (entfallen)
     return {"version": LAYOUT_VERSION, "mode": "chains", "image": None, "size": NODE_SIZE, "chain_size": CHAIN_SIZE, "snap": False, "all_rows": False, "vt": True, "vt_side": True, "nodes": []}  # v1.05  # v1.06
 
 
@@ -274,30 +270,9 @@ def image_from_base64(data) -> dict:  # v1.03
     if len(data) > MAX_UPLOAD_BYTES * 4 // 3 + 16:  # v1.03
         raise ValueError("Das Bild ist zu groß (mehr als 15 MB).")  # v1.03
     try:
-        # from PIL import Image  # v1.03 (entfallen)
-    # except ImportError as exc:                          # noqa: BLE001  # v1.03 (entfallen)
-        # raise ValueError("Zum Verarbeiten von Bildern fehlt das Paket Pillow.") from exc  # v1.03 (entfallen)
-    # try:  # v1.03 (entfallen)
-        # img = Image.open(io.BytesIO(raw))  # v1.03 (entfallen)
-        # img.load()  # v1.03 (entfallen)
-    # except Exception as exc:                            # noqa: BLE001  # v1.03 (entfallen)
         raw = base64.b64decode(data, validate=True)  # v1.03
     except (ValueError, TypeError) as exc:  # v1.03
         raise ValueError("Die Datei ist kein Bild, das das Programm lesen kann (PNG, JPG, GIF oder WebP).") from exc
-    # if getattr(img, "is_animated", False):  # v1.03 (entfallen)
-        # img.seek(0)  # v1.03 (entfallen)
-    # img = img.convert("RGBA" if "A" in img.getbands() else "RGB")  # v1.03 (entfallen)
-    # if max(img.size) > MAX_IMAGE_SIDE:  # v1.03 (entfallen)
-        # factor = MAX_IMAGE_SIDE / float(max(img.size))  # v1.03 (entfallen)
-        # img = img.resize((max(1, int(img.size[0] * factor)), max(1, int(img.size[1] * factor))), Image.LANCZOS)  # v1.03 (entfallen)
-    # buf = io.BytesIO()  # v1.03 (entfallen)
-    # if img.mode == "RGBA":  # v1.03 (entfallen)
-        # img.save(buf, "PNG", optimize=True)  # v1.03 (entfallen)
-        # mime = "image/png"  # v1.03 (entfallen)
-    # else:  # v1.03 (entfallen)
-        # img.save(buf, "JPEG", quality=85, optimize=True)  # v1.03 (entfallen)
-        # mime = "image/jpeg"  # v1.03 (entfallen)
-    # return {"data": base64.b64encode(buf.getvalue()).decode("ascii"), "mime": mime, "w": img.size[0], "h": img.size[1]}  # v1.03 (entfallen)
     return process_image(raw)  # v1.03
 
 
@@ -307,7 +282,6 @@ def image_bytes(layout: dict):
     if not isinstance(image, dict) or not image.get("data"):
         return None, None
     try:
-        # return base64.b64decode(image["data"]), str(image.get("mime") or "image/jpeg")  # v1.01 (entfallen)
         raw = base64.b64decode(image["data"], validate=True)                 # ohne validate wuerden ungueltige Zeichen einfach uebergangen  # v1.01
     except (ValueError, TypeError):
         return None, None
@@ -346,7 +320,4 @@ def import_json(text: str) -> dict:
     else:
         image = None
     mode = layout.get("mode") if layout.get("mode") in MODES else "chains"
-    # return {"version": LAYOUT_VERSION, "mode": mode, "image": image, "size": float(layout.get("size") or NODE_SIZE), "nodes": nodes}  # v1.02 (entfallen)
-    # return {"version": LAYOUT_VERSION, "mode": mode, "image": image, "size": clamp_size(layout.get("size") or NODE_SIZE), "snap": bool(layout.get("snap")), "nodes": nodes}  # v1.04 (entfallen)
-    # return {"version": LAYOUT_VERSION, "mode": mode, "image": image, "size": clamp_size(layout.get("size") or NODE_SIZE), "chain_size": clamp_chain_size(layout.get("chain_size") or CHAIN_SIZE), "snap": bool(layout.get("snap")), "nodes": nodes}  # v1.04  # v1.05 (entfallen)
     return {"version": LAYOUT_VERSION, "mode": mode, "image": image, "size": clamp_size(layout.get("size") or NODE_SIZE), "chain_size": clamp_chain_size(layout.get("chain_size") or CHAIN_SIZE), "snap": bool(layout.get("snap")), "all_rows": bool(layout.get("all_rows", False)), "vt": bool(layout.get("vt", True)), "vt_side": bool(layout.get("vt_side", True)), "nodes": nodes}  # v1.05  # v1.06

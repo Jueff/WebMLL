@@ -1,9 +1,9 @@
-# Datei-Version: 1.08 (2026-12-18) - M02_Public.py
+# Datei-Version: 1.09 (2026-12-24) - M02_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02_Public.py
 # Path:           proggen/M02_Public.py
-# Version:        1.08
-# Last Update:    2026-12-18
+# Version:        1.09
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -16,6 +16,7 @@
 #   1.06  2026-11-26  Offizielles Release MobaLedLib 3.6.0: Lib_Version_Nr 3.6.0, Test_Suffix leer
 #   1.07  2026-12-14  ESP32-S3 als Untertyp der LichtMaschine Pro: BOARD_ESP32S3 (Serial am UART-Anschluss), BOARD_ESP32S3_USB (Serial am nativen USB-Anschluss, CDCOnBoot=cdc), Is_ESP32S3, Is_ESP32S3_USB, Same_ESP32_Option, ESP32_Board_for_chip, FASTLED_VERSION_ESP32S3. Zeilen mit '# v1.07'
 #   1.08  2026-12-18  FastLED fuer den ESP32-S3 auf 3.9.13 wie fuer alle Plattformen (3.10.10 loescht mit clearLeds(256) den Speicher hinter leds[]). Zeilen mit '# v1.08'
+#   1.09  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -77,12 +78,7 @@ from ExcelAPI.XLC_Excel_Consts import *
 #
 # ##################################################### Public Const
 
-# Lib_Version_Nr = '3.5.0'  # v1.06 (entfallen)
 Lib_Version_Nr = '3.6.0'  # v1.06                                 # If changed check also "Exp_Prog_Gen_Version" in Pattern_Configurator
-# Test_Suffix = 'C1'                                          # The Excel programs use the same version number than the library to avoid confusion  # v1.01 (entfallen)
-# Test_Suffix = 'K'                                           # The Excel programs use the same version number than the library to avoid confusion  # v1.02 (entfallen)
-# Test_Suffix = 'L'                                           # The Excel programs use the same version number than the library to avoid confusion  # v2.65  # v1.05 (entfallen)
-# Test_Suffix = 'L3'  # v1.06 (entfallen)
 Test_Suffix = ''  # v1.06 Release 3.6.0: kein Zusatz                                        # The Excel programs use the same version number than the library to avoid confusion  # v1.05
 Prog_Version = 'Ver. ' + Lib_Version_Nr + Test_Suffix       # A sufix could be used for beta version
 Prog_Version_Nr = Lib_Version_Nr + Test_Suffix              # Call Gen_Release_Version() to update all sheets
@@ -130,7 +126,6 @@ SUCHE_ICON = "Icons/06_Michael_Suche.ico"
 SUCHE_LINK = "https://suche.mobaledlib.de"
 
 MLLSHOP_ICON = 'Icons/06_Michael_Shop.ico'
-# MLLSHOP_LINK = 'https://eberwein.shop/'  # v1.01 (entfallen)
 MLLSHOP_LINK = 'https://shop.mobaledlib.de'                    # url updated  # v1.01
 MLLFORUM_ICON = 'Icons/06_Michael_Forum.ico'  # v1.01
 MLLFORUM_LINK = 'https://forum.mobaledlib.de'  # v1.01
@@ -272,7 +267,6 @@ MouseHook_Store_Page = 'Start'                      # This page is used to store
 BOARD_NANO_OLD = '--board arduino:avr:nano:cpu=atmega328old'
 BOARD_NANO_FULL = '--board arduino:avr:nano:cpu=atmega328fullmem'
 BOARD_NANO_NEW = '--board arduino:avr:nano:cpu=atmega328'
-# BOARD_NANO_EVERY = '--board arduino:megaavr:nona4809:mode=off'  # v1.04 (entfallen: Nano Every wird nicht mehr unterstuetzt, Excel 3.5.0L3)
 BOARD_UNO_NORM = '--board arduino:avr:uno'
 BOARD_ESP32 = '--board esp32:esp32:esp32:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none'
 BOARD_PICO = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None'

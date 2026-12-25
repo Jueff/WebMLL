@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-19) - test_dyn_config_nofallback.py
+# Datei-Version: 1.02 (2026-12-21) - test_dyn_config_nofallback.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config_nofallback.py
 # Path:           test_dyn_config_nofallback.py
-# Version:        1.01
-# Last Update:    2026-12-19
+# Version:        1.02
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler, Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-21  Umgebung um _LAST_SENT ergaenzt (M42 1.21, Zeitstempel der Startmeldung). Zeilen mit '# v1.02'
 #   1.01  2026-12-19  Issue 239: Umgebung um _not_supported, NOT_SUPPORTED_MSG und DynConfigNotSupported ergaenzt (M42 1.20); neue Tests: 'MLLCFG not supported' ueber WLAN nur ein Versuch, USB gleiche Meldung. Zeilen mit '# v1.01'
 #   1.00  2026-12-14  Neu: passt die Firmware im Geraet und scheitert nur die Uebertragung der Konfiguration, gibt es kein ganzes Programm (M42 1.16); sonst bleibt der Rueckfall
 import ast
@@ -45,6 +46,7 @@ def load_m42(info, send_error=None, open_error=None, info_error=None):  # v1.01
     env = dict(DC=backend, _state=state, log=MagicMock(), _status=MagicMock(), time=MagicMock(), _restore_title=MagicMock(),
                _t=lambda text, **kw: text.format(**kw), _progress=lambda: MagicMock(), _out=MagicMock())
     env["NOT_SUPPORTED_MSG"] = "Firmware ohne schnelle Konfiguration"  # v1.01
+    env["_LAST_SENT"] = {}  # v1.02
     env["_send_config"] = lambda link, blob, host="", password="": backend.send_blob(link, blob)
     exec(compile(ast.Module(body=body, type_ignores=[]), str(source), "exec"), env)
     return env, backend

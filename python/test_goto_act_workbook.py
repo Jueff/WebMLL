@@ -1,17 +1,16 @@
-# Datei-Version: 1.00 (2026-12-17) - test_goto_act_workbook.py
+# Datei-Version: 1.01 (2026-12-24) - test_goto_act_workbook.py
 # Name: test_goto_act_workbook.py
 # Path: test_goto_act_workbook.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-24
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00 2026-12-17 Harold Linke: Goto Mode mit einem Startpunkt muss das aktive Arbeitsbuch zurücksetzen (Übertragen aus dem Timeline Editor).
 import unittest  # v1.00
 from types import SimpleNamespace  # v1.00
 from unittest.mock import patch, Mock  # v1.00
-import no_tk  # v1.00
-no_tk.install(force=True)  # v1.00
 
 class GotoActWorkbookTests(unittest.TestCase):  # v1.00
     def run_case(self, start_points):  # v1.00

@@ -1,9 +1,9 @@
-# Datei-Version: 1.04 (2026-11-16) - web_firewall.py
+# Datei-Version: 1.05 (2026-12-24) - web_firewall.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_firewall.py
 # Path:           _web/web_firewall.py
-# Version:        1.04
-# Last Update:    2026-11-16
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,7 @@
 #   1.02  2026-10-18  Status lesen ohne Administratorrechte auf zwei Wegen (Get-NetFirewall*-Cmdlets und HNetCfg.FwPolicy2), Fehler werden gemeldet statt als keine Regel gewertet, Protokoll, BOM
 #   1.04  2026-11-16  Name der Regel jetzt "webMLL Server <Port>" (passend zu "webMLL OTA 32323"); Regeln mit dem alten Namen "webMobaLedLib*" werden weiter erkannt, ersetzt und entfernt
 #   1.03  2026-10-26  Zusammengesetzte Meldungen (Verkettungen und f-Strings) mit tr(...) uebersetzbar gemacht
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Windows-Firewall fuer den Zugriff auf die Oberflaeche von anderen Rechnern im Netz.
 
@@ -145,7 +146,6 @@ def rule_status(port: int) -> dict:  # v1.01
         res = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", status_script(port)], timeout=40.0)  # v1.02
     except (OSError, subprocess.SubprocessError) as ex:  # v1.02
         logger.warning("Firewall-Status: PowerShell nicht startbar: %s", ex)  # v1.02
-        # return _unknown(f"PowerShell nicht startbar ({ex})")  # v1.03 (entfallen)
         return _unknown(tr('PowerShell nicht startbar ({ex})', ex=ex))  # v1.03
     out = res.stdout.decode("utf-8", "replace")  # v1.02
     status = parse_status(out, port)  # v1.02
@@ -154,7 +154,6 @@ def rule_status(port: int) -> dict:  # v1.01
                 len(status["rules"]), ", ".join(r["name"] for r in status["rules"]) or "-", len(status["blocks"]), status["networks"] or "-", status["errors"] or "-",  # v1.02
                 f", stderr: {err[:200]}" if err else "")  # v1.02
     if not status["known"] and not status["errors"]:  # v1.02
-        # status["errors"].append("keine Antwort von PowerShell" + (f": {err[:200]}" if err else ""))  # v1.03 (entfallen)
         status["errors"].append(tr('keine Antwort von PowerShell') + (f": {err[:200]}" if err else ""))  # v1.03
     return status  # v1.02
 
@@ -172,7 +171,6 @@ def _elevated(program: str, arguments: str) -> tuple:
     if code <= 32:
         if code == 5:
             return False, "Die Administratorrechte wurden nicht erteilt."
-        # return False, f"Der Befehl konnte nicht gestartet werden (Fehler {code})."  # v1.03 (entfallen)
         return False, tr('Der Befehl konnte nicht gestartet werden (Fehler {code}).', code=code)  # v1.03
     return True, ""
 

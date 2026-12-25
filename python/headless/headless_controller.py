@@ -1,6 +1,16 @@
-# Datei-Version: 1.01 (2026-10-12) - headless_controller.py
+# Datei-Version: 1.02 (2026-12-24) - headless_controller.py
+# ----------------------------------------------------------------------------------------------
+# Name:           headless_controller.py
+# Path:           headless/headless_controller.py
+# Version:        1.02
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): Kommentar angepasst
+# ----------------------------------------------------------------------------------------------
 """HeadlessController: Tk-freier Ersatz für den Hauptcontroller (nur die Teilmenge, die
-XLA_Application.py, XLF_FormGenerator.py und die Python-Module tatsächlich aufrufen).
+XLA_Application.py und die Python-Module tatsächlich aufrufen).
 
 Gefunden per Suche nach `controller.` / `global_controller.` in XLA_Application.py:
   set_statusmessage, update, bind, after, winfo_width/height/x/y, blinking_on_off,

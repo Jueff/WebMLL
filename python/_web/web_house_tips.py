@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-30) - web_house_tips.py
+# Datei-Version: 1.03 (2026-12-24) - web_house_tips.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_house_tips.py
 # Path:           _web/web_house_tips.py
-# Version:        1.02
-# Last Update:    2026-11-30
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-11-19  Neu: Tooltips der Raumeffekte (House, GasLights) und der Felder des Dialogs, aus dem Formular UserForm_House des Excel-Programms
 #   1.01  2026-11-27  Version 5.55: Tooltip LM-Ausgang (Lichtmaschine Ausgang)
@@ -93,6 +94,5 @@ FIELD_TIPS = {
     'min_time': 'Der Parameter "Min_T" beschreibt wie lange minimal gewartet wird bis eine Änderung der aktiven der Beleuchtungen erfolgt. Das Programm wählt einen zufälligen Zeitpunkt zwischen "Min_T" und "Max_T". Die Zeit kann zwischen 0 und 254 Sekunden liegen.',
     'max_time': 'Der Parameter "Max_T" beschreibt wie lange maximal gewartet wird bis eine Änderung der aktiven der Beleuchtungen erfolgt. Das Programm wählt einen zufälligen Zeitpunkt zwischen "Min_T" und "Max_T". Die Zeit kann zwischen 0 und 254 Sekunden liegen.',
     'inv': 'Mit diesem Schalter wird der Eingang der House Funktion Invertiert. Das kann z.B. zusammen mit der Schedule Funktion genutzt werden.',
-    # 'led_channel': 'Gibt den verwendeten LED-Kanal an. Es können 4 verschiedene LED-Stränge angesteuert werden. 0 = Normal, 1 = Knopf Druck Aktion, 2, 3 Frei verfügbar.',  # v1.01 (entfallen)
     'led_channel': 'LM-Ausgang (LichtMaschine Ausgang): Gibt den verwendeten Ausgang der LichtMaschine an. Es können 4 verschiedene LED-Stränge angesteuert werden. 0 = Normal, 1 = Knopf Druck Aktion, 2, 3 Frei verfügbar.',  # v1.01  # v5.74
 }

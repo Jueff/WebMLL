@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-05) - test_timeline2.py
+# Datei-Version: 1.01 (2026-12-24) - test_timeline2.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_timeline2.py
 # Path:           test_timeline2.py
-# Version:        1.00
-# Last Update:    2026-12-05
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.00  2026-12-05  Neu: Regressionstest der neuen Implementierung des Timeline Editors (timeline_regression_v37.py aus TimelineEditor_v37_komplett.zip),
 #                     angepasst an den Ort _web/timeline2. Zeilen mit '# v1.00'
 # ----------------------------------------------------------------------------------------------
@@ -22,15 +23,11 @@ from types import SimpleNamespace
 import sys  # v1.00
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # v1.00: Paket _web auch bei Aufruf aus einem anderen Ordner
-# from timeline_columns_v36 import delete_step, inspect_delete  # v1.00 (entfallen)
 from _web.timeline2.timeline_columns_v36 import delete_step, inspect_delete  # v1.00
-# from timeline_history_v32 import History, EditorSnapshot  # v1.00 (entfallen)
 from _web.timeline2.timeline_history_v32 import History, EditorSnapshot  # v1.00
-# from timeline_validation_v33 import validate_times  # v1.00 (entfallen)
 from _web.timeline2.timeline_validation_v33 import validate_times  # v1.00
 
 ROOT = Path(__file__).resolve().parent
-# SOURCE = ROOT / 'pattern_timeline_editor_gui_v37.py'  # v1.00 (entfallen)
 SOURCE = ROOT / '_web' / 'timeline2' / 'pattern_timeline_editor_gui_v37.py'  # v1.00
 
 

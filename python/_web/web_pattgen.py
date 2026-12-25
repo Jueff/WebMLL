@@ -1,18 +1,19 @@
-# Datei-Version: 1.27 (2026-12-10) - web_pattgen.py
+# Datei-Version: 1.32 (2026-12-24) - web_pattgen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_pattgen.py
 # Path:           _web/web_pattgen.py
-# Version:        1.27
-# Last Update:    2026-12-10
+# Version:        1.32
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus forms/pattern_select.py werden in pattgen/D00_Forms.py angelegt, kein install mehr
+#   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.30  2026-12-24  Umleitung von tk.messagebox (web_dialogs.redirect_messagebox) entfernt: alle Meldungen laufen direkt ueber X02.MsgBox (Issue 241, Schritt B)
+#   1.29 2026-12-23 Harold Linke: 'Bitte warten' bei Aktionen erst nach 0,5 s (sonst blitzt es bei jedem Klick auf eine Zelle auf) und nicht über einem Dialog, der auf den Anwender wartet. Zeilen mit # v1.29
+#   1.28 2026-12-22: Gemeinsame Ladeanzeige bei allen Aktionen, Beispielen, Dateiimport und Blattwechsel; verschachtelte Vorgänge sowie Fehler und Abbruch aufräumen.
 #   1.27 2026-12-10 moosbewohner: Mehrere Timelines aus ZIP: Alle importieren oder Checkboxauswahl. Quellreiter vor der asynchronen Zeilenauswahl am Formular merken. Timeline kann den vorhandenen Beispieldialog passend betiteln. Optionalen Zusatzbereich des Timeline-Editors in Optionen anzeigen. Im neuen Timeline-Editor doppelte Dateiaktionen unter Optionen ausblenden. Knopf neben Beispiele laden löscht nur eindeutig zugeordnete unveränderte Beispiele.
 #   1.26 2026-12-04 moosbewohner: Löschbereich der Optionen optional ausblenden; im Original weiter sichtbar.
-#   1.00  2026-10-17  neu: Reiter Patterngenerator, Runde 1: Anzeige der Tabelle (Zellfarben, ausgeblendete Zeilen, Spaltenbreiten) und Blattreiter, noch ohne Bearbeiten
-#   1.01  2026-10-17  Runde 2: Bearbeiten (Spalten A bis D gesperrt), Werkzeugleiste, Beschreibung, Balken der grafischen Anzeige als SVG
-#   1.02  2026-10-17  Spalten nicht an das Fenster anpassen (auto_size_columns aus), Zellraender, rechtsbuendige Beschriftungen, Textueberlauf, Protokoll der Spaltenbreiten
-#   1.03  2026-10-17  Entf, Strg+C/X/V und Kontextmenue fuer Zellen (mll_pcell_op, JS_KEYDOWN, JS_CONTEXT, menu_row), on_cell_op
 #   1.04  2026-10-17  Aktualisierung ohne Neuaufbau (applyTransaction, setGridOption): Bildlauf und Markierung bleiben bei einer Aenderung erhalten
 #   1.05  2026-10-17  Optionen im unveraenderten Fall still nachfuehren (Zuweisung an grid.options baute die Zeilen im Browser neu auf), Wiederherstellung von Bildlauf und Markierung (mllPRestore)
 #   1.06  2026-10-17  Knoepfe Export zu ProgGen und Import von ProgGen
@@ -54,16 +55,16 @@ sind die Spalten in dieser Tabelle nicht verstellbar.
 from __future__ import annotations
 
 import asyncio  # v1.01
+from contextlib import asynccontextmanager  # v1.28
 import bisect  # v1.09
 import hashlib  # v1.12
 import json  # v1.01
 import logging
 import os  # v1.12
 
-# from _web import web_fullscreen                        # (entfallen: ein Knopf in der Kopfzeile)  # v1.17
 from nicegui import app, context, run, ui  # v1.12
 
-from _web import web_dialogs, web_form_select  # v1.10
+from _web import web_dialogs
 from headless.headless_gridmodel import FULL_TEXT_TOOLTIP, build_grid
 try:  # v1.18
     from _web.web_i18n import tr  # v1.18
@@ -140,8 +141,6 @@ JS_STYLE = """
 `;
 })();
 """
-# JS_CELL_STYLE = ("params => (params.data && params.data._st && params.data._st[params.colDef.field]) "  # v1.20 (entfallen)
-                 # "? params.data._st[params.colDef.field] : null")  # v1.20 (entfallen)
 JS_CELL_STYLE = ("params => { const st = (params.data && params.data._st) ? params.data._st[params.colDef.field] : null; "  # v1.20
                  "return Object.assign({backgroundColor: '', backgroundImage: '', backgroundPosition: '', color: ''}, st || {}); }")  # v1.20
 
@@ -295,7 +294,6 @@ class PatternView:
         ui.run_javascript(JS_SCROLL)  # v1.05
 
         with ui.row().classes("items-center gap-2 w-full mll-pattbar"):  # v1.01
-            # web_fullscreen.button()                              # Vollbild ein und aus (entfallen: ein Knopf in der Kopfzeile)  # v1.17
             ui.button("Test Pattern", on_click=self.on_test).props("dense outline no-caps").tooltip("Das Muster auf dem Bildschirm abspielen (die LEDs als Kreise)")  # v1.22
             ui.button("Neues Blatt", on_click=self.on_new_sheet).props("dense outline no-caps").tooltip("Kopie des aktuellen Blatts anlegen")  # v1.01
             ui.button("Aktualisieren", on_click=self.on_update).props("dense outline no-caps").tooltip("Grafik (Balken) neu aufbauen")  # v1.01
@@ -308,10 +306,6 @@ class PatternView:
             ui.button("Bild einfügen", on_click=self.on_insert_picture).props("dense outline no-caps").tooltip("PNG- oder JPG-Bild unter der Tabelle einfügen")  # v1.12
             self.info = ui.label("").classes("text-caption text-grey-8")
 
-        # text = page.info_text()  # v1.21 (entfallen)
-        # if text:  # v1.21 (entfallen)
-            # with ui.expansion("Beschreibung", icon="info").props("dense").classes("w-full mll-pattdesc"):  # v1.21 (entfallen)
-                # ui.label(text).style("white-space: pre-wrap").classes("text-caption")  # v1.21 (entfallen)
         # Beschreibung des Blatts: bei Datenblaettern der Text des Textfelds msoTextBox0 der Datei .MLL_pcf, aenderbar; wird beim Speichern wieder als msoTextBox0 geschrieben
         self._desc_guard = False  # v1.21
         self.desc_expansion = ui.expansion("Beschreibung", icon="info").props("dense").classes("w-full mll-pattdesc")  # v1.21
@@ -393,7 +387,54 @@ class PatternView:
         self.show()
 
     # ------------------------------------------------------------------ Aktionen
-    async def action(self, fn, refresh="always"):  # v1.01
+    NOTICE_DELAY = 0.5  # v1.29: Sekunden, bis eine gewöhnliche Aktion 'Bitte warten' zeigt
+
+    @asynccontextmanager  # v1.28
+    # async def loading(self):  # v1.28  # v1.29 (entfallen)
+    async def loading(self, delay=0):  # v1.29
+        """Eine gemeinsame Anzeige bleibt auch über verschachtelte Ladevorgänge sichtbar."""  # v1.28
+        depth = getattr(self, '_loading_depth', 0)  # v1.28
+        def show():  # v1.29
+            with self.client:  # v1.28
+                self._loading_notice = ui.notification(tr('Bitte warten …'), spinner=True, timeout=None, close_button=False, position='center')  # v1.28
+
+        async def watch():  # v1.29: verzögert zeigen; solange ein Dialog auf den Anwender wartet, ausblenden
+            await asyncio.sleep(delay)  # v1.29
+            while True:  # v1.29
+                asking = getattr(web_dialogs, 'dialogs_waiting', lambda: 0)() > 0  # v1.29
+                if asking and self._loading_notice is not None:  # v1.29
+                    self._loading_notice.dismiss()  # v1.29
+                    self._loading_notice = None  # v1.29
+                elif not asking and self._loading_notice is None:  # v1.29
+                    show()  # v1.29
+                await asyncio.sleep(0.1)  # v1.29
+
+        if depth == 0:  # v1.28
+            self._loading_notice = None  # v1.29
+            if not delay:  # v1.29
+                show()  # v1.29
+            self._loading_watch = asyncio.create_task(watch())  # v1.29
+        self._loading_depth = depth + 1  # v1.28
+        try:  # v1.28
+            await asyncio.sleep(0)  # v1.28: Anzeige vor Worker und Seitenaufbau senden.
+            yield  # v1.28
+        finally:  # v1.28
+            self._loading_depth -= 1  # v1.28
+            if self._loading_depth == 0:  # v1.28
+                self._loading_watch.cancel()  # v1.29
+                if self._loading_notice is not None:  # v1.29
+                    self._loading_notice.dismiss()  # v1.28
+                self._loading_notice = None  # v1.28
+
+    async def action(self, fn, refresh="always"):  # v1.28
+        if self.busy:  # v1.28
+            return await self._action(fn, refresh)  # v1.28
+        # async with self.loading():  # v1.28  # v1.29 (entfallen)
+        async with self.loading(getattr(self, 'NOTICE_DELAY', 0)):  # v1.29
+            return await self._action(fn, refresh)  # v1.28
+
+#     async def action(self, fn, refresh="always"):  # v1.01  # v1.28 (entfallen)
+    async def _action(self, fn, refresh="always"):  # v1.28
         """fn(ws) im Worker-Thread ausfuehren (Dialoge der Makros erscheinen waehrenddessen im Browser). refresh: always, auto (nur wenn sich das
         Blatt geaendert hat) oder never"""
         if self.busy:  # v1.01
@@ -404,21 +445,17 @@ class PatternView:
         web_dialogs.set_bridge(asyncio.get_running_loop(), self.client)  # v1.08
 
         def worker():  # v1.01
-            web_dialogs.redirect_messagebox(True)           # Meldungen der Makros (tk.messagebox) im Browser zeigen  # v1.01
             try:  # v1.01
                 with self.page.activated():  # v1.01
                     fn(ws)  # v1.01
             except SystemExit:  # v1.01
                 raise RuntimeError("Das Makro wurde mit EndProg beendet") from None  # v1.01
-            finally:  # v1.01
-                web_dialogs.redirect_messagebox(False)  # v1.01
         ok = True  # v1.01
         try:  # v1.01
             await run.io_bound(worker)  # v1.01
         except Exception as ex:                          # noqa: BLE001  # v1.01
             ok = False  # v1.01
             logger.exception("Aktion im Patterngenerator fehlgeschlagen")  # v1.01
-            # ui.notify(f"Fehler: {ex}", type="negative")  # v1.18 (entfallen)
             ui.notify(tr('Fehler: {ex}', ex=ex), type="negative")  # v1.18
         finally:  # v1.01
             web_dialogs.clear_bridge()  # v1.01
@@ -541,7 +578,6 @@ class PatternView:
                 result["name"] = self.page.insert_picture(ws, path)  # v1.12
         ok = await self.action(fn)  # v1.12
         if ok and result.get("name"):  # v1.12
-            # ui.notify(f"Das Bild {result['name']} ist unter der Tabelle eingefügt.", type="positive")  # v1.18 (entfallen)
             ui.notify(tr('Das Bild {name} ist unter der Tabelle eingefügt.', name=result['name']), type="positive")  # v1.18
 
     async def remove_pictures(self, dlg):  # v1.12
@@ -549,14 +585,12 @@ class PatternView:
         if not count:  # v1.12
             ui.notify("Auf dieser Seite sind keine Bilder.", type="warning")  # v1.12
             return  # v1.12
-        # if not await self.confirm(f"Alle {count} Bilder der Seite {self.ws.Name} entfernen?\nDie Bilddateien selbst bleiben erhalten.", yes="Entfernen"):  # v1.19 (entfallen)
         if not await self.confirm(tr('Alle {count} Bilder der Seite {blatt} entfernen?\nDie Bilddateien selbst bleiben erhalten.', count=count, blatt=self.ws.Name), yes="Entfernen"):  # v1.19
             return  # v1.12
         dlg.close()  # v1.12
         result = {}  # v1.12
         ok = await self.action(lambda ws: result.update(n=self.page.remove_pictures(ws)))  # v1.12
         if ok:  # v1.12
-            # ui.notify(f"{result.get('n', 0)} Bild(er) entfernt", type="positive")  # v1.18 (entfallen)
             ui.notify(tr('{anzahl} Bild(er) entfernt', anzahl=result.get('n', 0)), type="positive")  # v1.18
 
     async def on_new_sheet(self):  # v1.01
@@ -630,12 +664,6 @@ class PatternView:
                     ui.button("Datei laden ...", on_click=lambda: self.load_own_file(dlg)).props("outline no-caps").tooltip("Datei .MLL_pcf oder .zip (mit Bildern) hochladen")  # v1.27
                     ui.button("Aktuelle Seite speichern", on_click=lambda: self.save_download(False, dlg)).props("outline no-caps")  # v1.27
                     ui.button("Alle Seiten speichern", on_click=lambda: self.save_download(True, dlg)).props("outline no-caps")  # v1.27
-#             ui.separator()  # v1.07  # v1.26 (entfallen)
-#             ui.label("Löschen").classes("text-subtitle2 text-bold")  # v1.07  # v1.26 (entfallen)
-#             with ui.row().classes("gap-2"):  # v1.07  # v1.26 (entfallen)
-#                 ui.button("Aktuelle Seite löschen", on_click=lambda: self.delete_pages(False, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26 (entfallen)
-#                 ui.button("Alle Beispiele löschen", on_click=lambda: self.delete_pages(True, dlg)).props("outline no-caps color=negative")  # v1.07  # v1.26 (entfallen)
-#                 ui.button("Bilder dieser Seite entfernen", on_click=lambda: self.remove_pictures(dlg)).props("outline no-caps color=negative")  # v1.12  # v1.26 (entfallen)
 
             if getattr(self,"options_allow_delete",True):  # v1.26
                 ui.separator()  # v1.07  # v1.26
@@ -647,7 +675,6 @@ class PatternView:
             extra=getattr(self,'options_extra',None)  # v1.27
             if extra is not None:extra(dlg)  # v1.27
             with ui.row().classes("justify-between items-center w-full"):  # v1.07
-                # ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/spezial/patterngenerator", new_tab=True)  # v1.07  # v5.12 (entfallen)
                 ui.link("Hilfe", "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/patterngenerator", new_tab=True)  # v1.07  # v5.12
                 ui.button("Schließen", on_click=dlg.close).props("flat").classes("mll-cancel")  # v1.07
         self._options_dlg = dlg  # v1.08
@@ -663,7 +690,12 @@ class PatternView:
         web_dialogs.safe_delete(dlg)  # v1.07
         return bool(result)  # v1.07
 
-    async def goto_sheet(self, ws):  # v1.07
+    async def goto_sheet(self, ws):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._goto_sheet(ws)  # v1.28
+
+#     async def goto_sheet(self, ws):  # v1.07  # v1.28 (entfallen)
+    async def _goto_sheet(self, ws):  # v1.28
         """Blatt anzeigen (nach Laden und Loeschen): Reiter neu aufbauen, Blatt aktivieren, Tabelle senden"""  # v1.07
         self.ws = ws  # v1.07
         self._last_click = None  # v1.07
@@ -677,11 +709,15 @@ class PatternView:
         added, skipped = result["r"]  # v1.07
         if added:  # v1.07
             await self.goto_sheet(self.page.find_sheet(added[0]))  # v1.07
-        # text = f"{len(added)} Seiten geladen" + (f", {len(skipped)} schon vorhanden (nicht noch einmal geladen)" if skipped else "")  # v1.19 (entfallen)
         text = f"{len(added)} Seiten geladen" + (tr(', {anzahl} schon vorhanden (nicht noch einmal geladen)', anzahl=len(skipped)) if skipped else "")  # v1.19
         ui.notify(text, type="positive" if added else "warning")  # v1.07
 
-    async def load_selected(self, names, dlg):  # v1.07
+    async def load_selected(self, names, dlg):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._load_selected(names, dlg)  # v1.28
+
+#     async def load_selected(self, names, dlg):  # v1.07  # v1.28 (entfallen)
+    async def _load_selected(self, names, dlg):  # v1.28
         if not names:  # v1.07
             ui.notify("Bitte mindestens ein Beispiel auswählen.", type="warning")  # v1.07
             return  # v1.07
@@ -719,7 +755,12 @@ class PatternView:
             web_dialogs.safe_delete(selection)  # v1.27
             return selected  # v1.27
 
-    async def load_own_file(self, dlg):  # v1.07
+    async def load_own_file(self, dlg):  # v1.28
+        async with self.loading():  # v1.28
+            return await self._load_own_file(dlg)  # v1.28
+
+#     async def load_own_file(self, dlg):  # v1.07  # v1.28 (entfallen)
+    async def _load_own_file(self, dlg):  # v1.28
         dlg.close()  # v1.07
         result = {}  # v1.07
 
@@ -741,7 +782,6 @@ class PatternView:
             ui.notify("Es gibt keine Seiten zum Speichern.", type="warning")  # v1.07
             return  # v1.07
         if not all_sheets and not self.page.is_data_sheet(self.ws):  # v1.07
-            # ui.notify(f"Die Seite {self.ws.Name} ist keine Musterseite und kann nicht gespeichert werden.", type="warning")  # v1.18 (entfallen)
             ui.notify(tr('Die Seite {blatt} ist keine Musterseite und kann nicht gespeichert werden.', blatt=self.ws.Name), type="warning")  # v1.18
             return  # v1.07
         dlg.close()  # v1.07
@@ -782,14 +822,11 @@ class PatternView:
             if not count:  # v1.07
                 ui.notify("Es gibt keine Seiten zum Löschen.", type="warning")  # v1.07
                 return  # v1.07
-            # text = (f"Alle {count} Seiten (alle außer Main) löschen?\nDas kann nicht rückgängig gemacht werden. "  # v1.19 (entfallen)
-                    # "Vorher kann man sie mit „Alle Seiten speichern“ sichern.")  # v1.19 (entfallen)
             text = (tr('Alle {count} Seiten (alle außer Main) löschen?\nDas kann nicht rückgängig gemacht werden. Vorher kann man sie mit „Alle Seiten speichern“ sichern.', count=count))  # v1.19
         else:  # v1.07
             if not self.page.is_data_sheet(self.ws):  # v1.07
                 ui.notify("Main und die Hilfsseiten können nicht gelöscht werden.", type="warning")  # v1.07
                 return  # v1.07
-            # text = f"Die Seite {self.ws.Name} löschen?\nDas kann nicht rückgängig gemacht werden."  # v1.19 (entfallen)
             text = tr('Die Seite {blatt} löschen?\nDas kann nicht rückgängig gemacht werden.', blatt=self.ws.Name)  # v1.19
         if not await self.confirm(text):  # v1.07
             return  # v1.07
@@ -798,7 +835,6 @@ class PatternView:
         ok = await self.action(lambda ws: result.update(n=self.page.delete_all_data_sheets() if all_sheets else int(self.page.delete_sheet(ws))), refresh="never")  # v1.07
         if ok:  # v1.07
             await self.goto_sheet(self.page.first_sheet())  # v1.07
-            # ui.notify(f"{result.get('n', 0)} Seite(n) gelöscht", type="positive")  # v1.18 (entfallen)
             ui.notify(tr('{anzahl} Seite(n) gelöscht', anzahl=result.get('n', 0)), type="positive")  # v1.18
 
     async def on_recalc(self):  # v1.01
@@ -838,7 +874,6 @@ class PatternView:
         if self._tabs_guard or e.value is None:
             return
         target = self.page.find_sheet(e.value)  # v1.01
-        # target = self.page.workbook.SheetsDict.get(e.value)  # v1.01 (ersetzt: CSheetsDict hat kein get)
         if target is not None and target is not self.ws:
             self.ws = target
             self._last_click = None  # v1.01
@@ -1295,20 +1330,5 @@ def picture_url(path: str) -> str:  # v1.12
 
 
 def build(ctrl, page, grid_scale, offer_download=None) -> PatternView:  # v1.07
-    web_form_select.install()  # v1.10
     return PatternView(ctrl, page, grid_scale, offer_download)  # v1.07
 
-
-# ----------------------------------------------------------------------------------------------
-# Entfallene Zeilen der Fassung 1.00 (zu loeschende Zeilen bleiben als Kommentar stehen)
-# from nicegui import ui  # v1.01 (entfallen)
-# JS_ROW_HEIGHT = "params => Math.round(22 * (window.mllGridScale || 1))"  # v1.01 (entfallen)
-# """Anzeige eines Blatts der Arbeitsmappe PatternWorkbook mit Blattreitern"""  # v1.01 (entfallen)
-# with ui.row().classes("items-center gap-3 w-full mll-pattinfo"):  # v1.01 (entfallen)
-# ui.label("Patterngenerator").classes("text-subtitle1").style("font-weight: 600")  # v1.01 (entfallen)
-# ui.label("Anzeige der Tabelle (Version 1.39): Bearbeiten folgt.").classes("text-caption text-grey-7")  # v1.01 (entfallen)
-# ":getRowHeight": JS_ROW_HEIGHT,  # v1.01 (entfallen)
-# "defaultColDef": {"resizable": True, "sortable": False, "editable": False, "cellDataType": False,  # v1.01 (entfallen)
-# target.Activate()  # v1.01 (entfallen)
-# """Das Blatt neu an den Browser senden (Zellwerte, Farben, Spaltenbreiten, ausgeblendete Zeilen)"""  # v1.01 (entfallen)
-# column_defs, rows, pinned, meta = build_grid(ws.tksheet, data_header=False, tooltips_in_cells=True)  # v1.01 (entfallen)

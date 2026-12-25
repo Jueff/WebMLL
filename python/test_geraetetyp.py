@@ -1,12 +1,14 @@
-# Datei-Version: 1.03 (2026-12-21) - test_geraetetyp.py
+# Datei-Version: 1.05 (2026-12-25) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.03
-# Last Update:    2026-12-21
+# Version:        1.05
+# Last Update:    2026-12-25
 # History of Change:
-#   1.03  2026-12-20  Die Anschlussliste kommt aus serial_transport.list_com_ports (eine Quelle): der Test ersetzt sie dort statt in M07.portlist (unter 'unittest discover' ersetzen andere Testmodule sys.modules['serial.tools.list_ports']). Zeilen mit '# v1.02'
-#   1.02  2026-12-21  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.02'
+#   1.05  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports.
+#   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
+#   1.03  2026-12-23  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.03'
+#   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
 #   1.01  2026-12-19  Blatt ESP32, gefunden Nano (CH340): nicht gesperrt (M08 1.56). Zeilen mit '# v1.01'
 #   1.00  2026-12-18  Neu: Typpruefung vor dem Schreiben der Kopfdatei (M08 1.53 Check_Device_Type_For_Sheet): Blatttyp gegen das Geraet am eingetragenen Anschluss; ESP32 und ESP32-S3 gelten beide als ESP32. Zeilen mit '# v1.53'
 # ----------------------------------------------------------------------------------------------
@@ -23,7 +25,9 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
+from headless import headless_tempdir  # v1.02
+#os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")  # v1.02 (entfallen)
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")  # v1.02
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
@@ -50,8 +54,6 @@ class Fake:
 class CheckDeviceType(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import no_tk
-        no_tk.install()
         import proggen.M08_ARDUINO as M08
         cls.M08 = M08
 
@@ -154,13 +156,14 @@ class CheckDeviceType(unittest.TestCase):
         ok, msgs = self.run_check("ESP32", "", [])
         self.assertTrue(ok)
 
-    def test_confirmed_other_device_is_not_blocked_again(self):  # v1.02: der Identitaetswechsel wurde in der Geraeteauswahl bestaetigt
+    def test_confirmed_other_device_is_not_blocked_again(self):  # v1.03: der Identitaetswechsel wurde in der Geraeteauswahl bestaetigt
         import proggen.M07_COM_Port_New as M07New
         self.addCleanup(M07New.Set_Foreign_Confirmed, "COM29", False)
         ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
         self.assertFalse(ok)                                                          # ohne Bestaetigung gesperrt
         self.assertEqual(len(msgs), 1)
-        M07New.Set_Foreign_Confirmed("com29", True)                                   # Gross-/Kleinschreibung egal
+        with mock.patch.object(M07New.M02a, "Get_BoardTyp", return_value="AM328"):  # v1.03
+            M07New.Set_Foreign_Confirmed("com29", True)                                   # Gross-/Kleinschreibung egal
         ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
         self.assertTrue(ok)
         self.assertEqual(msgs, [])
@@ -168,9 +171,19 @@ class CheckDeviceType(unittest.TestCase):
         ok, msgs = self.run_check("Nano", "COM29", [dev("COM29", "", "Servo")])
         self.assertFalse(ok)
 
-    def test_confirmation_does_not_help_without_a_device(self):  # v1.02
+    def test_confirmation_ends_with_another_board(self):  # v1.03: nach dem Umstellen des Blatts gilt die Bestaetigung nicht mehr
         import proggen.M07_COM_Port_New as M07New
-        M07New.Set_Foreign_Confirmed("COM29", True)
+        self.addCleanup(M07New.Set_Foreign_Confirmed, "COM29", False)
+        with mock.patch.object(M07New.M02a, "Get_BoardTyp", return_value="PICO"):
+            M07New.Set_Foreign_Confirmed("COM29", True)
+            self.assertTrue(M07New.Is_Foreign_Confirmed("COM29"))
+        with mock.patch.object(M07New.M02a, "Get_BoardTyp", return_value="ESP32"):
+            self.assertFalse(M07New.Is_Foreign_Confirmed("COM29"))
+
+    def test_confirmation_does_not_help_without_a_device(self):  # v1.03
+        import proggen.M07_COM_Port_New as M07New
+        with mock.patch.object(M07New.M02a, "Get_BoardTyp", return_value="AM328"):  # v1.03
+            M07New.Set_Foreign_Confirmed("COM29", True)
         self.addCleanup(M07New.Set_Foreign_Confirmed, "COM29", False)
         ok, msgs = self.run_check("Nano", "COM29", [], answer=2)                      # kein Geraet am Anschluss: die Meldung mit Suchen / Weiter / Abbrechen bleibt
         self.assertEqual(len(msgs), 1)

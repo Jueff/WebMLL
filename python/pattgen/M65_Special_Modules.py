@@ -1,9 +1,21 @@
+# Datei-Version: 1.01 (2026-12-24) - M65_Special_Modules.py
+# ----------------------------------------------------------------------------------------------
+# Name:           M65_Special_Modules.py
+# Path:           pattgen/M65_Special_Modules.py
+# Version:        1.01
+# Last Update:    2026-12-24
+# Author:         Harold Linke
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
+#   1.01  2026-12-24  Dateiauswahl direkt ueber die Web-Dialoge statt ueber tkinter (Issue 241, Schritt B). Zeilen mit '# v1.01'
+# ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
-from tkinter import filedialog
 import ExcelAPI.XLA_Application as X02
+from _web import web_dialogs  # v1.01
 import pattgen.M09_Language as M09
 import pattgen.M30_Tools as M30
 import proggen.M40_ShellandWait as M40
@@ -588,7 +600,7 @@ def Prog_Servo_2(dm_servo_with_LED=False, hexfile_name="DM-TinyServo.hex", fusem
     if Dir(WorkDir + "/"+ hexfile_name) == '':
         # ask for filename - makefile or hexfile_name
         
-        filenameandpath = filedialog.askopenfilename(filetypes=[("hex-File","*.hex"), ("makefile","makefile")], initialdir=WorkDir)
+        filenameandpath = web_dialogs.web_askopenfilename(filetypes=[("hex-File","*.hex"), ("makefile","makefile")], initialdir=WorkDir)  # v1.01
         if not filenameandpath:
             return
         if not os.path.exists(filenameandpath):
@@ -710,7 +722,7 @@ def Upload_firmware_direkt(hexfile_name="RailMail-TinyServo.blthex", AttinyAdres
     if Dir(WorkDir + "/"+ hexfile_name) == '':
         # ask for filename - makefile or hexfile_name
         
-        filenameandpath = filedialog.askopenfilename(filetypes=[("hex-File","*.hex"), ("makefile","makefile")], initialdir=WorkDir)
+        filenameandpath = web_dialogs.web_askopenfilename(filetypes=[("hex-File","*.hex"), ("makefile","makefile")], initialdir=WorkDir)  # v1.01
         if not filenameandpath:
             return
         if not os.path.exists(filenameandpath):

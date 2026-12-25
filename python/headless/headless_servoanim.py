@@ -1,9 +1,9 @@
-# Datei-Version: 1.02 (2026-11-04) - headless_servoanim.py
+# Datei-Version: 1.04 (2026-12-24) - headless_servoanim.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_servoanim.py
 # Path:           headless/headless_servoanim.py
-# Version:        1.02
-# Last Update:    2026-11-04
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,11 +11,13 @@
 #                     das Makro erzeugen (PatternT) und ein vorhandenes Makro wieder einlesen. Uebernommen aus proggen/Userform_Animation.py und Userform_ServoAnim.py (Tk)
 #   1.01  2026-11-04  Kurvenpunkte aus dem Makro lesen, wie es in der Tabelle steht (ohne $Kanal am Ende: Zeile endet mit ')'); Zeilenende \n, \r\n oder \r: die Kurve Individuell war beim Wiederoeffnen leer
 #   1.02  2026-11-04  Parameterliste und Vorgaben als Klassenwerte (PARAM_NAMES, DEFAULTS), damit die LED-Farb-Animation sie ersetzen kann
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.04  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/servo_anim.py
 # ----------------------------------------------------------------------------------------------
 """Logik des Servo-Animationsdialogs ohne Tk und ohne Browser.
 
 Das Original (``proggen/Userform_Animation.py`` und ``Userform_ServoAnim.py``) vermischt Rechnung, Tk-Oberflaeche und Arduino-Zugriff. Hier steht nur die Rechnung, damit der Dialog im
-Browser (``_web/web_form_servoanim.py``) und die Pruefungen sie benutzen koennen. Die Ergebnisse sind Zeichen fuer Zeichen dieselben wie beim Original (Vergleichstest in
+Browser (``_web/forms/servo_anim.py``) und die Pruefungen sie benutzen koennen. Die Ergebnisse sind Zeichen fuer Zeichen dieselben wie beim Original (Vergleichstest in
 ``test_servoanim.py``): Kurvenpunkte, Zeitabstaende und das erzeugte Makro.
 
 Parameter (Reihenfolge wie in der Kommentarzeile ``#ServoAnim(...)`` des Makros, 16 Werte):
@@ -58,7 +60,6 @@ class ServoAnim:
     def __init__(self, macro_name="ServoAnim", use_nbuttons=False, params=None):
         self.macro_name = macro_name
         self.use_nbuttons = bool(use_nbuttons)
-        # self.p = dict(DEFAULTS)  # v1.02 (entfallen)
         self.p = dict(self.DEFAULTS)  # v1.02
         if params:
             self.set_params(**params)
@@ -70,14 +71,11 @@ class ServoAnim:
     # ------------------------------------------------------------------ Parameter
     def set_params(self, **kw):
         for key, value in kw.items():
-            # if key not in DEFAULTS:  # v1.02 (entfallen)
             if key not in self.DEFAULTS:  # v1.02
                 raise KeyError(key)
-            # self.p[key] = _int(value, DEFAULTS[key])  # v1.02 (entfallen)
             self.p[key] = _int(value, self.DEFAULTS[key])  # v1.02
 
     def param_list(self) -> list:
-        # return [self.p[name] for name in PARAM_NAMES]  # v1.02 (entfallen)
         return [self.p[name] for name in self.PARAM_NAMES]  # v1.02
 
     def paramstring(self) -> str:
@@ -327,8 +325,6 @@ class ServoAnim:
         values = sub[0].split(",")
         if len(values) < MIN_PARAMS_IN_MACRO:
             return False
-        # for name, value in zip(PARAM_NAMES, values):  # v1.02 (entfallen)
-            # self.p[name] = _int(value, DEFAULTS[name])  # v1.02 (entfallen)
         for name, value in zip(self.PARAM_NAMES, values):  # v1.02
             self.p[name] = _int(value, self.DEFAULTS[name])  # v1.02
         if self.p["CurveType"] == CURVE_INDIV:
@@ -339,12 +335,10 @@ class ServoAnim:
     def curve_points_from_macro(self, macro_str) -> list:
         """Die Kurvenpunkte [Zeit, Wert] aus der Zeile PatternT (letzte Zeile des Makros)"""
         points: list = []
-        # lines = str(macro_str).split("\n")  # v1.01 (entfallen)
         lines = [ln for ln in re.split(r"\r\n|\r|\n", str(macro_str)) if ln.strip() != ""]          # Zeilenende \n, \r\n oder \r; leere Zeilen weg  # v1.01
         if len(lines) <= 1:
             return points
         first = lines[-1].split(" ")[0]                                        # bei Ein/Aus folgen (nach zwei Leerzeichen) die Werte fuer die Aktivierung
-        # if ")$" in first:                                                      # ohne Aktivierung endet die Zeile mit )$Kanal (das Original kann das nicht lesen)  # v1.01 (entfallen)
         if ")$" in first:                                                      # mit dem Kanal: ...)$Kanal (so erzeugt es build_macro)  # v1.01
             first = first[:first.index(")$")]
         elif first.endswith(")"):                                              # so steht es in der Tabelle: das Programm schneidet bei $ ab, es bleibt die Zeile bis ... )  # v1.01

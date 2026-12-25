@@ -1,6 +1,6 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: web_zugziel.py | Version: 1.00 | Author: moosbewohner
-# Path: _web/web_zugziel.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-22)
+# Name: web_zugziel.py | Version: 1.01 | Author: moosbewohner
+# Path: _web/web_zugziel.py | Last Update: 2026-12-22
 # Licence: LGPL V2.1
 # History: 1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
 #   2026-12-20 Spaltenbreiten je Bahnhof und Tabelle speichern, Eingabefelder begrenzen und DCC-Adressübersicht benennen.
@@ -10,6 +10,7 @@
 #   Halbtransparente Eingabehinweise ohne gespeicherte Beispieldaten.
 #   Neuberechnung bei Gleisänderungen mit bestätigter Adressverschiebung und vollständigem Abbruch.
 #   Kompakte Bereichs- und Bahnhofsleiste, JSON-Export und Studio-Speichern; separate Vorschau und Export-/Build-Knöpfe entfallen.
+# History: 1.01 2026-12-22 Gemeinsame Werkzeugleistenknöpfe wie TLE/ProgGen; Überschrift und Info-Abzeichen entfernt; Suche neben Bahnhofsreitern, gerundete Spaltenbreiten; beide Studio-Dunkelmodi für Tabellen.
 from __future__ import annotations  # v1.00
 
 import copy  # v1.00
@@ -22,13 +23,27 @@ import re  # v1.00
 
 from nicegui import run, ui  # v1.00
 from _web.web_i18n import tr  # v1.00
+from _web import web_toolbar  # v1.01
 from _web.web_zugziel_messages import error_text  # v1.00
 from headless import headless_zugziel as data  # v1.00
 from headless.headless_zugziel_stations import Stations  # v1.00
 import userdata  # v1.00
 from _web.web_zugziel_tools import DeviceTools  # v1.00
 
-COLUMN_WIDTH_EVENT = "e=>{if(e.finished && ['uiColumnResized','autosizeColumns'].includes(e.source))e.api.dispatchEvent({type:'zzaColumnWidths',data:{widths:Object.fromEntries(e.api.getColumnState().map(c=>[c.colId,c.width]))}});}"  # v1.00
+# COLUMN_WIDTH_EVENT = "e=>{if(e.finished && ['uiColumnResized','autosizeColumns'].includes(e.source))e.api.dispatchEvent({type:'zzaColumnWidths',data:{widths:Object.fromEntries(e.api.getColumnState().map(c=>[c.colId,c.width]))}});}"  # v1.00  # v1.01 (entfallen)
+COLUMN_WIDTH_EVENT = "e=>{if(e.finished && ['uiColumnResized','autosizeColumns'].includes(e.source))e.api.dispatchEvent({type:'zzaColumnWidths',data:{widths:Object.fromEntries(e.api.getColumnState().map(c=>[c.colId,Math.round(c.width)]))}});}"  # v1.01
+
+EDITOR_THEME_CSS = """
+.zza-editor{--zza-grid-bg:#ffffff;--zza-grid-odd:#edf1f5;--zza-grid-fg:#181d1f;--zza-grid-header:#f3f4f6;--zza-grid-border:#c9cdd2;--zza-grid-hover:#e3effb;--zza-grid-selected:#c7e0fa}
+html.mll-grid-dark body.body--dark .zza-editor{--zza-grid-bg:#29313d;--zza-grid-odd:#323d4b;--zza-grid-fg:#edf1f5;--zza-grid-header:#354252;--zza-grid-border:#657382;--zza-grid-hover:#3b4e63;--zza-grid-selected:#365d82}
+.zza-editor .ag-root-wrapper{--ag-background-color:var(--zza-grid-bg);--ag-odd-row-background-color:var(--zza-grid-odd);--ag-foreground-color:var(--zza-grid-fg);--ag-text-color:var(--zza-grid-fg);--ag-cell-text-color:var(--zza-grid-fg);--ag-header-text-color:var(--zza-grid-fg);--ag-input-text-color:var(--zza-grid-fg);--ag-input-focus-text-color:var(--zza-grid-fg);--ag-header-background-color:var(--zza-grid-header);--ag-header-foreground-color:var(--zza-grid-fg);--ag-border-color:var(--zza-grid-border);--ag-row-hover-color:var(--zza-grid-hover);--ag-selected-row-background-color:var(--zza-grid-selected)}
+body.body--dark .zza-editor{--zza-action-fg:#edf1f5}
+body.body--dark .zza-editor .text-grey-7{color:#c4cdd8!important}
+body.body--dark .zza-editor .zza-station-tabs .q-tab{color:#b4d7ff}
+body.body--dark .zza-editor .zza-station-tabs .q-tab.q-tab--active{color:#b8e4bc}
+html.mll-grid-dark body.body--dark .zza-editor .ag-header-cell img{filter:drop-shadow(0 0 1px #ffffff)}
+"""  # v1.01: Gleiche Hell-Dunkel-Trennung wie im Programm Generator.
+
 
 LABELS = ('DCC-Adresse', 'Schalter', 'Bezeichnung', 'Uhrzeit', 'Zugnummer', 'Ziel',  # v1.00
           'Zuglauf 1', 'Zuglauf 2', 'Wagenstand', 'Lauftext')  # v1.00
@@ -144,25 +159,27 @@ class Editor(DeviceTools):  # v1.00
         self.building = False  # v1.00
         self.dialog = None if embedded else ui.dialog().props('maximized persistent')  # v1.00
         with (self.dialog if self.dialog else nullcontext()), ui.card().classes('w-full h-full no-wrap zza-editor').style('padding:16px;min-height:0;flex:1 1 0;overflow:hidden;') as self.root:  # v1.00
-            with ui.row().classes('w-full items-center justify-between'):  # v1.00
-                with ui.row().classes('items-center gap-3'):  # v1.00
-                    ui.icon('departure_board', size='32px').classes('text-primary')  # v1.00
-                    ui.label(tr('Zugzielanzeiger')).classes('text-h5 font-bold')  # v1.00
-                    self.station_title = ui.badge(self.station_name).props('outline')  # v1.00
-                    self.station_title.set_visibility(bool(self.station_id))  # v1.00
-                    ui.badge('ESP32 · PlatformIO').props('outline')  # v1.00
-                ui.button(icon='close', on_click=self.close).props('flat round').tooltip(tr('Schließen'))  # v1.00
-            with ui.row().classes('w-full items-center gap-2') as actions:  # v1.00
-                def action(label, image, callback):  # v1.00
-                    with ui.button(on_click=callback).props('outline no-caps').classes('column gap-1') as button:  # v1.00
-                        ui.image('/mll_images_btn/'+image).classes('w-12 h-12').props('fit=contain')  # v1.00
-                        ui.label(tr(label))  # v1.00
-                    return button  # v1.00
-                self.upload_button = action('Übertragen', 'station_upload.png', self.upload_dialog)  # v1.00
-                action('Bahnhof laden', 'station_import.png', self.load_dialog)  # v1.00
-                action('Bahnhof exportieren', 'station_export.png', self.export_json)  # v1.00
-                self.search = ui.input(tr('Suchen'), on_change=lambda e: self.grid.run_grid_method('setGridOption', 'quickFilterText', e.value or '') if getattr(self, 'grid', None) else None).props('dense outlined clearable').classes('ml-auto w-56')  # v1.00
-            self.station_controls = list(actions.default_slot.children)  # v1.00
+            # with ui.row().classes('w-full items-center justify-between'):  # v1.00  # v1.01 (entfallen)
+            # with ui.row().classes('items-center gap-3'):  # v1.00  # v1.01 (entfallen)
+            # ui.icon('departure_board', size='32px').classes('text-primary')  # v1.00  # v1.01 (entfallen)
+            # ui.label(tr('Zugzielanzeiger')).classes('text-h5 font-bold')  # v1.00  # v1.01 (entfallen)
+            # self.station_title = ui.badge(self.station_name).props('outline')  # v1.00  # v1.01 (entfallen)
+            # self.station_title.set_visibility(bool(self.station_id))  # v1.00  # v1.01 (entfallen)
+            # ui.badge('ESP32 · PlatformIO').props('outline')  # v1.00  # v1.01 (entfallen)
+            # ui.button(icon='close', on_click=self.close).props('flat round').tooltip(tr('Schließen'))  # v1.00  # v1.01 (entfallen)
+            # with ui.row().classes('w-full items-center gap-2') as actions:  # v1.00  # v1.01 (entfallen)
+            # def action(label, image, callback):  # v1.00  # v1.01 (entfallen)
+            # with ui.button(on_click=callback).props('outline no-caps').classes('column gap-1') as button:  # v1.00  # v1.01 (entfallen)
+            # ui.image('/mll_images_btn/'+image).classes('w-12 h-12').props('fit=contain')  # v1.00  # v1.01 (entfallen)
+            # ui.label(tr(label))  # v1.00  # v1.01 (entfallen)
+            # return button  # v1.00  # v1.01 (entfallen)
+            # self.upload_button = action('Übertragen', 'station_upload.png', self.upload_dialog)  # v1.00  # v1.01 (entfallen)
+            # action('Bahnhof laden', 'station_import.png', self.load_dialog)  # v1.00  # v1.01 (entfallen)
+            # action('Bahnhof exportieren', 'station_export.png', self.export_json)  # v1.00  # v1.01 (entfallen)
+            # self.search = ui.input(tr('Suchen'), on_change=lambda e: self.grid.run_grid_method('setGridOption', 'quickFilterText', e.value or '') if getattr(self, 'grid', None) else None).props('dense outlined clearable').classes('ml-auto w-56')  # v1.00  # v1.01 (entfallen)
+            # self.station_controls = list(actions.default_slot.children)  # v1.00  # v1.01 (entfallen)
+            ui.add_css(EDITOR_THEME_CSS)  # v1.01
+            self.build_toolbar()  # v1.01
             for control in self.station_controls:control.set_enabled(bool(self.station_id))  # v1.00
             self.status = ui.label(tr('Bereit')).classes('text-sm text-grey-7')  # v1.00
             with ui.dialog().props('persistent') as self.transfer_dialog, ui.card().classes('w-full max-w-5xl'):  # v1.00
@@ -189,6 +206,41 @@ class Editor(DeviceTools):  # v1.00
         if self.dialog:  # v1.00
             self.dialog.on('hide', self.cleanup)  # v1.00
         if not self.station_id:ui.timer(0.2, lambda: self.station_dialog(first=True), once=True)  # v1.00
+
+    def build_toolbar(self):  # v1.01
+        """Die drei Bahnhofsbefehle nutzen dieselben Knöpfe wie TLE und Programm Generator."""  # v1.01
+        self.toolbar_icons = []  # v1.01
+        self.toolbar_labels = []  # v1.01
+        directory = Path(__file__).resolve().parents[1]  # v1.01
+        buttons = []  # v1.01
+        with ui.row().classes('w-full items-start gap-1 mll-toolbar zza-toolbar'):  # v1.01
+            for label, image, callback in (  # v1.01
+                ('Übertragen', 'station_upload.png', self.upload_dialog),  # v1.01
+                ('Bahnhof laden', 'station_import.png', self.load_dialog),  # v1.01
+                ('Bahnhof exportieren', 'station_export.png', self.export_json),  # v1.01
+            ):  # v1.01
+                caption = tr(label).replace(' ', '\n', 1)  # v1.01
+                button = web_toolbar.build_tool_button(ui, image, caption, tr(label), callback, str(directory/'images_btn'), str(directory/'images'), self.toolbar_icons, self.toolbar_labels)  # v1.01
+                button.props(f'aria-label="{tr(label)}"')  # v1.01
+                buttons.append(button)  # v1.01
+            self.upload_button, self.load_button, self.export_button = buttons  # v1.01
+            # self.search = ui.input(tr('Suchen'), on_change=lambda e: self.grid.run_grid_method('setGridOption', 'quickFilterText', e.value or '') if getattr(self, 'grid', None) else None).props('dense outlined clearable').classes('ml-auto w-56')  # v1.01  # v1.01 (entfallen)
+            self.search = None  # v1.01
+            self.close_button = ui.button(icon='close', on_click=self.close).props('flat round').classes('ml-auto').tooltip(tr('Schließen'))  # v1.01
+        self.station_controls = buttons  # v1.01
+        self.apply_toolbar_size()  # v1.01
+
+    def apply_toolbar_size(self):  # v1.01
+        """Symbol- und Schriftgröße folgen PGIconSize wie im Timeline Editor."""  # v1.01
+        try:  # v1.01
+            percent = float(self.controller.getConfigData('PGIconSize')) if self.controller is not None else 100  # v1.01
+        except (TypeError, ValueError):  # v1.01
+            percent = 100  # v1.01
+        size = 80 * min(300, percent if percent >= 10 else 100) / 100  # v1.01
+        for icon in self.toolbar_icons:  # v1.01
+            icon.style(f'width:{size}px')  # v1.01
+        for label in self.toolbar_labels:  # v1.01
+            label.style(f'font-size:{web_toolbar.label_px(size)}px')  # v1.01
 
     def open(self):  # v1.00
         self.dialog.open()  # v1.00
@@ -229,9 +281,9 @@ class Editor(DeviceTools):  # v1.00
         self._address_basis = copy.deepcopy(project)  # v1.00
         self.station_name = self.stations.entry(station_id)['name'] if station_id else ''  # v1.00
         self.path = self.stations.path(station_id) if station_id else self.folder/'Zugzielanzeiger.json'  # v1.00
-        if hasattr(self, 'station_title'):  # v1.00
-            self.station_title.set_text(self.station_name)  # v1.00
-            self.station_title.set_visibility(bool(station_id))  # v1.00
+        # if hasattr(self, 'station_title'):  # v1.00  # v1.01 (entfallen)
+        # self.station_title.set_text(self.station_name)  # v1.00  # v1.01 (entfallen)
+        # self.station_title.set_visibility(bool(station_id))  # v1.00  # v1.01 (entfallen)
         self._last_progress = -1  # v1.00
         self.messages = queue.Queue()  # v1.00
         for control in self.station_controls:control.set_enabled(bool(station_id))  # v1.00
@@ -374,15 +426,19 @@ class Editor(DeviceTools):  # v1.00
         with ui.row().classes('w-full items-center gap-6'):  # v1.00
             with ui.tabs().props('dense inline-label no-caps align=left').classes('shrink-0') as tabs:  # v1.00
                 texts = ui.tab(tr('Zugziele'), icon='list_alt')  # v1.00
-                ui.button(tr('Einstellungen'), icon='settings', color=None, on_click=lambda: self.settings_dialog.open()).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:#000000 !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]')  # v1.00
+                # ui.button(tr('Einstellungen'), icon='settings', color=None, on_click=lambda: self.settings_dialog.open()).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:#000000 !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]')  # v1.00  # v1.01 (entfallen)
+                ui.button(tr('Einstellungen'), icon='settings', color=None, on_click=lambda: self.settings_dialog.open()).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:var(--zza-action-fg,#000000) !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]')  # v1.00  # v1.01
                 rails = ui.tab(tr('Gleiszuordnung'), icon='view_module').tooltip(tr('Gleiszuordnung'))  # v1.00
-                with ui.button(tr('Steuerung'), icon='settings_remote', color=None).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:#000000 !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]'):  # v1.00
+                # with ui.button(tr('Steuerung'), icon='settings_remote', color=None).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:#000000 !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]'):  # v1.00  # v1.01 (entfallen)
+                with ui.button(tr('Steuerung'), icon='settings_remote', color=None).props('flat no-caps').classes('shrink-0 rounded-none').style('min-height:48px;padding:0 16px;font-size:14px;font-weight:500;color:var(--zza-action-fg,#000000) !important;background:transparent !important;box-shadow:none !important;').classes('[&_.q-icon]:text-[18px]'):  # v1.00  # v1.01
                     with ui.menu():  # v1.00
                         ui.menu_item(tr('DCC-Adressübersicht'), on_click=self.address_dialog)  # v1.00
                         ui.separator()  # v1.00
                         for label, operation in [('Gerätestand und Hardwarediagnose','diagnose'),('Anzeige identifizieren','identify'),('Konfiguration vom Gerät abrufen','read')]:  # v1.00
                             ui.menu_item(tr(label), on_click=lambda op=operation:self.device_dialog(op))  # v1.00
             self.station_bar()  # v1.00
+            search_value = self.search.value if self.search is not None else ''  # v1.01
+            self.search = ui.input(tr('Suchen'), value=search_value, on_change=lambda e: self.grid.run_grid_method('setGridOption', 'quickFilterText', e.value or '') if getattr(self, 'grid', None) else None).props('dense outlined clearable').classes('ml-auto w-56')  # v1.01
         self.tabs, self.texts_tab, self.rails_tab = tabs, texts, rails  # v1.00
         tabs.on_value_change(self.section_changed)  # v1.00
         self.ensure_spare_rows()  # v1.00
@@ -401,7 +457,8 @@ class Editor(DeviceTools):  # v1.00
                                       ':onCellContextMenu': 'e => {if(!e.node.isSelected()){e.api.deselectAll();e.node.setSelected(true);}}',  # v1.00
                     ':onCellFocused': 'e => {if(e.rowIndex!==null)e.api.dispatchEvent({type:"spareRowFocused",data:e.api.getDisplayedRowAtIndex(e.rowIndex)?.data});}',  # v1.00
                                       ':getRowId': '(p)=>String(p.data._row)', 'rowHeight': 30},  # v1.00
-                                     auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:#edf1f5;--ag-background-color:#ffffff;')  # v1.00
+                                     # auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:#edf1f5;--ag-background-color:#ffffff;')  # v1.00  # v1.01 (entfallen)
+                                     auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:var(--zza-grid-odd);--ag-background-color:var(--zza-grid-bg);')  # v1.00  # v1.01
                 self.grid.options['context'] = {'zzaElementId': self.grid.id}  # v1.00
                 station_id = self.station_id  # v1.00
                 with ui.context_menu().props('auto-close'):  # v1.00
@@ -424,7 +481,8 @@ class Editor(DeviceTools):  # v1.00
                     ':onCellContextMenu': 'e => {if(!e.node.isSelected()){e.api.deselectAll();e.node.setSelected(true);}}',  # v1.00
                     ':onCellFocused': 'e => {if(e.rowIndex!==null)e.api.dispatchEvent({type:"spareRowFocused",data:e.api.getDisplayedRowAtIndex(e.rowIndex)?.data});}',  # v1.00
                     'suppressMovableColumns': True, 'enableBrowserTooltips': True, ':onColumnResized': COLUMN_WIDTH_EVENT,  # v1.00
-                    'stopEditingWhenCellsLoseFocus': True, 'defaultColDef': {'resizable': True, 'minWidth': 40, 'maxWidth': 4000, 'sortable': False, 'filter': False, 'suppressMovable': True, 'lockPosition': True, 'suppressHeaderMenuButton': True}}, auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:#edf1f5;--ag-background-color:#ffffff;')  # v1.00
+                    # 'stopEditingWhenCellsLoseFocus': True, 'defaultColDef': {'resizable': True, 'minWidth': 40, 'maxWidth': 4000, 'sortable': False, 'filter': False, 'suppressMovable': True, 'lockPosition': True, 'suppressHeaderMenuButton': True}}, auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:#edf1f5;--ag-background-color:#ffffff;')  # v1.00  # v1.01 (entfallen)
+                    'stopEditingWhenCellsLoseFocus': True, 'defaultColDef': {'resizable': True, 'minWidth': 40, 'maxWidth': 4000, 'sortable': False, 'filter': False, 'suppressMovable': True, 'lockPosition': True, 'suppressHeaderMenuButton': True}}, auto_size_columns=False).classes('w-full').style('height:0;min-height:0;flex:1 1 0;--ag-odd-row-background-color:var(--zza-grid-odd);--ag-background-color:var(--zza-grid-bg);')  # v1.00  # v1.01
                 with ui.context_menu().props('auto-close'):  # v1.00
                     ui.menu_item(tr('Zeile löschen'), on_click=lambda sid=station_id: self.delete_context_row(sid, rails=True))  # v1.00
                 self.rail_grid.on('spareRowFocused', lambda e, sid=station_id: self.extend_rows(e, sid, rails=True))  # v1.00

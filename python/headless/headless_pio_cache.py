@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-14) - headless_pio_cache.py
+# Datei-Version: 1.03 (2026-12-24) - headless_pio_cache.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pio_cache.py
 # Path:           headless/headless_pio_cache.py
-# Version:        1.02
-# Last Update:    2026-12-14
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.02  2026-12-14  core_dir: Laufwerk mit ntpath.splitdrive bestimmen (unter Windows gleich; so laesst sich der Windows-Zweig auch unter Linux pruefen, test_pio_core_dir, Issue 168). Zeile mit '# v1.02'
 #   1.01  2026-11-30  core_dir: unter Windows gilt wie in PlatformIO selbst (get_default_core_dir) der Ordner <Laufwerk>:\.platformio, wenn er existiert (zum Beispiel C:\.platformio
 #                     bei Umlauten im Benutzernamen); vorher wurde nur ~/.platformio gesucht und esptool.py, avrdude und die AVR-Werkzeuge nicht gefunden. Zeilen mit '# v1.01'
@@ -41,7 +42,6 @@ PROJECT_CACHE = ".pio"
 GLOBAL_CACHE = ".cache"
 
 
-# def core_dir(env=None, home=None) -> str:  # v1.01 (entfallen)
 def core_dir(env=None, home=None, windows=None, isdir=None) -> str:  # v1.01
     """Kernordner von PlatformIO: PLATFORMIO_CORE_DIR, unter Windows <Laufwerk>:\\.platformio (falls vorhanden), sonst .platformio im Benutzerordner.
     Dieselbe Reihenfolge wie get_default_core_dir in PlatformIO (platformio/project/options.py)."""  # v1.01
@@ -49,7 +49,6 @@ def core_dir(env=None, home=None, windows=None, isdir=None) -> str:  # v1.01
     value = str(env.get("PLATFORMIO_CORE_DIR", "") or "").strip()
     if value:
         return os.path.abspath(os.path.expanduser(value))
-    # return os.path.join(home if home is not None else os.path.expanduser("~"), ".platformio")  # v1.01 (entfallen)
     path = os.path.join(home if home is not None else os.path.expanduser("~"), ".platformio")  # v1.01
     windows = (os.name == "nt") if windows is None else windows  # v1.01
     if windows:  # v1.01: PlatformIO nimmt unter Windows C:\.platformio, sobald es den Ordner gibt (auch neben ~/.platformio)

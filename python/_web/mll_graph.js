@@ -1,4 +1,5 @@
-// Datei-Version: 1.17 (2026-11-23) - mll_graph.js (gilt fuer webMobaLedLib 3.46)
+// Datei-Version: 1.18 (2026-12-24) - mll_graph.js (gilt fuer MobaLedLib Studio 6.64)
+// 1.18: auskommentierte alte Zeile entfernt (Issue 241)
 // 1.17: Mini-Farbtest: Taste F3 auf dem markierten Kaestchen und Eintrag im Kontextmenue (Befehl minicolor)
 // 1.16: Verteiler abschaltbar (model.vt_on) und Stecker nebeneinander (model.vt_side: Klasse mll-g-plugs side, Pfeil zwischen den Steckern)
 // 1.15: Verteiler in der Ansicht Ketten: je Verteilernummer ein Rechteck (mll-g-vt) mit Stecker-Feldern (mll-g-plug); Pfeil Signal zurueck zum Verteiler zwischen den Steckern (n.vt, n.plug, model.vtinfo, model.vt_texts)
@@ -147,7 +148,6 @@
       '<span class="mll-g-pin mll-g-out"></span></div>';
   }
 
-  // function chainHtml(chain, selectedRow, box) {  // 1.15 (entfallen: ohne Verteiler)
   function chainHtml(chain, selectedRow, box, model) {  // 1.15
     var parts = ['<div class="mll-g-chain" data-channel="' + esc(chain.channel) + '"><div class="mll-g-head"><b>' + esc(chain.title) + '</b><span>' + esc(chain.subtitle) + '</span></div>'];
     var nodes = chain.nodes || [];

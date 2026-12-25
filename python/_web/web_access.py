@@ -1,9 +1,9 @@
-# Datei-Version: 1.14 (2026-11-24) - web_access.py
+# Datei-Version: 1.15 (2026-12-24) - web_access.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_access.py
 # Path:           _web/web_access.py
-# Version:        1.14
-# Last Update:    2026-11-24
+# Version:        1.15
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -17,6 +17,7 @@
 #   1.12  2026-11-05  Zusatzkarten einzeln aufbaubar (build_layout, build_table, build_network) und als Plaetze (slots) fuer die Gruppen der Seite Programm Einstellungen
 #   1.13  2026-11-14  Dialoge Passwort/Namen: Einschalten bzw. Namen aendern links, Abbrechen rechts
 #   1.14  2026-11-24  Text zur Firewall-Regel nennt den tatsaechlichen Regelnamen 'webMLL Server <Port>' (vorher 'webMobaLedLib <Port>'). Zeile mit '# v5.10'
+#   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Zusatzfelder der Seite Programm Einstellungen: Passwort fuer den Zugriff auf die Web-Oberflaeche aus dem Netz aendern und (nur auf
 dem Raspberry Pi mit installiertem Hilfsprogramm) den Namen des Rechners im Netz aendern.
@@ -116,11 +117,6 @@ class WebAccess:
 
     def build_network(self):  # v1.12: Zugriff aus dem Netz erlauben und Passwort
         from nicegui import ui
-        # from _web import web_layout  # v1.12 (entfallen)
-        # self.layout = web_layout.LayoutSetting(self.ctrl)  # v1.12 (entfallen)
-        # self.layout.build()  # v1.12 (entfallen)
-        # self.table = web_layout.TableSetting(self.ctrl)  # v1.12 (entfallen)
-        # self.table.build()  # v1.12 (entfallen)
         if not os.environ.get("INVOCATION_ID"):                                 # nicht beim Dienst (Raspberry Pi): dort steht die Adresse in der Einstellungsdatei des Dienstes  # v1.08
             self.build_lan()  # v1.08
         with ui.card().props("flat bordered").classes("w-full gap-2"):
@@ -201,7 +197,6 @@ class WebAccess:
         port = SERVER["port"]  # v1.09
         status = await run.io_bound(wf.rule_status, port)  # v1.09
         if status.get("known", True) and status.get("rules") and not status.get("blocked"):  # v1.09
-            # ui.notify(f"Die Windows-Firewall lässt den Port {port} schon zu.", type="info")  # v1.10 (entfallen)
             ui.notify(tr('Die Windows-Firewall lässt den Port {port} schon zu.', port=port), type="info")  # v1.10
         else:  # v1.09
             await self.add_firewall()  # v1.09
@@ -216,9 +211,6 @@ class WebAccess:
         from nicegui import ui  # v1.08
         with ui.dialog() as dlg, ui.card().classes("w-[560px] max-w-full"):  # v1.08
             ui.label("Zugriff aus dem Netz einschalten").classes("text-h6")  # v1.08
-            # ui.label("Es ist noch kein Passwort eingerichtet. Ohne Passwort kann jeder, der dein Heimnetz erreicht, die Oberfläche benutzen und Programme "  # v1.10 (entfallen)
-                     # "auf den angeschlossenen Arduino laden. Besser jetzt ein Passwort eingeben (mindestens 4 Zeichen). Der Benutzername ist "  # v1.10 (entfallen)
-                     # f"„{web_password.username()}“. Leer lassen: ohne Passwort.").classes("text-body2")  # v1.10 (entfallen)
             ui.label(tr('Es ist noch kein Passwort eingerichtet. Ohne Passwort kann jeder, der dein Heimnetz erreicht, die Oberfläche benutzen und Programme auf den angeschlossenen Arduino laden. Besser jetzt ein Passwort eingeben (mindestens 4 Zeichen). Der Benutzername ist „{benutzer}“. Leer lassen: ohne Passwort.', benutzer=web_password.username())).classes("text-body2")  # v1.10
             entry = ui.input("Passwort", password=True, password_toggle_button=True).props("dense outlined").classes("w-full")  # v1.08
             with ui.row().classes("justify-end w-full gap-2"):  # v1.08
@@ -266,7 +258,6 @@ class WebAccess:
                     ui.label(hint).classes("text-caption text-grey-8")  # v1.05
                 return  # v1.05
             ui.label("Damit ein anderer Rechner im Heimnetz die Oberfläche erreicht, muss die Windows-Firewall den Port zulassen. Der Knopf richtet dafür die "  # v1.05
-                     # "Regel „webMobaLedLib <Port>“ ein (TCP, nur für Privatnetzwerke); eine ältere Regel mit diesem Namen wird dabei ersetzt. Windows fragt dabei nach Administratorrechten: mit „Ja“ bestätigen."  # v1.06  # v5.10 (entfallen)
                      "Regel „webMLL Server <Port>“ ein (TCP, nur für Privatnetzwerke); eine ältere Regel mit diesem Namen wird dabei ersetzt. Windows fragt dabei nach Administratorrechten: mit „Ja“ bestätigen."  # v1.06  # v5.10
                      ).classes("text-caption text-grey-8")  # v1.05
             ui.label("Beim Einschalten von „Zugriff aus dem Netz erlauben“ (oben) wird diese Regel automatisch angelegt.").classes("text-caption text-grey-8")  # v1.09
@@ -285,21 +276,16 @@ class WebAccess:
     def firewall_text(self, status: dict, port: int) -> str:  # v1.06
         if not status.get("known", True):  # v1.06
             reason = "; ".join(status.get("errors") or []) or "keine Antwort"  # v1.07
-            # return f"Der Zustand der Firewall konnte nicht gelesen werden ({reason}). Ob der Port {port} freigegeben ist, lässt sich hier nicht sagen: vom anderen Rechner ausprobieren."  # v1.11 (entfallen)
             return tr('Der Zustand der Firewall konnte nicht gelesen werden ({reason}). Ob der Port {port} freigegeben ist, lässt sich hier nicht sagen: vom anderen Rechner ausprobieren.', reason=reason, port=port)  # v1.11
         ours = [r for r in status["rules"] if r["ours"]]  # v1.06
         others = [r for r in status["rules"] if not r["ours"]]  # v1.06
         describe = lambda rules: ", ".join(f"„{r['name']}“ ({self.profile_text(r['profile'])})" for r in rules)  # v1.06
         if ours:  # v1.06
-            # text = f"Der Port {port} ist freigegeben, Regel {describe(ours)}."  # v1.11 (entfallen)
             text = tr('Der Port {port} ist freigegeben, Regel {regel}.', port=port, regel=describe(ours))  # v1.11
             if others:  # v1.06
-                # text += f" Weitere Regeln, die ihn zulassen und nicht verändert werden: {describe(others)}."  # v1.11 (entfallen)
                 text += tr(' Weitere Regeln, die ihn zulassen und nicht verändert werden: {regeln}.', regeln=describe(others))  # v1.11
             return text  # v1.06
         if others:  # v1.06
-            # return f"Der Port {port} ist durch Regeln freigegeben, die dieses Programm nicht angelegt hat und nicht verändert: {describe(others)}."  # v1.11 (entfallen)
-        # return f"Es gibt noch keine Regel für den Port {port}: Andere Rechner im Netz können die Oberfläche nicht erreichen."  # v1.11 (entfallen)
             return tr('Der Port {port} ist durch Regeln freigegeben, die dieses Programm nicht angelegt hat und nicht verändert: {regeln}.', port=port, regeln=describe(others))  # v1.11
         return tr('Es gibt noch keine Regel für den Port {port}: Andere Rechner im Netz können die Oberfläche nicht erreichen.', port=port)  # v1.11
 
@@ -310,12 +296,9 @@ class WebAccess:
         warnings = []  # v1.05
         if status.get("blocked"):  # v1.06
             names = ", ".join(f"„{r['name']}“" for r in status["blocks"])  # v1.06
-            # warnings.append(f"Eine Blockierregel verhindert den Zugriff: {names}. Eine Blockierregel gewinnt gegen jede Zulassungsregel. Sie muss in der "  # v1.11 (entfallen)
-                            # "Windows-Firewall gelöscht werden (Anleitung, Kapitel 8).")  # v1.11 (entfallen)
             warnings.append(tr('Eine Blockierregel verhindert den Zugriff: {names}. Eine Blockierregel gewinnt gegen jede Zulassungsregel. Sie muss in der Windows-Firewall gelöscht werden (Anleitung, Kapitel 8).', names=names))  # v1.11
         if SERVER["host"] in LOCAL_HOSTS:  # v1.05
             if web_network.SOURCE["name"] in ("cli", "env"):  # v1.09
-                # warnings.append(f"Der Server lauscht nur auf diesem Rechner: Die Adresse {SERVER['host']} ist fest vorgegeben (Startparameter --host oder Umgebungsvariable MLL_HOST).")  # v1.11 (entfallen)
                 warnings.append(tr('Der Server lauscht nur auf diesem Rechner: Die Adresse {adresse} ist fest vorgegeben (Startparameter --host oder Umgebungsvariable MLL_HOST).', adresse=SERVER['host']))  # v1.11
             elif web_network.lan_access():  # v1.09
                 warnings.append("Der Zugriff aus dem Netz ist eingeschaltet, der Server lauscht aber noch nur auf diesem Rechner: Das Programm neu starten (Knopf „Jetzt neu starten“ oben).")  # v1.09
@@ -362,7 +345,6 @@ class WebAccess:
         await self.update_firewall()  # v1.05
         if result == "ok":  # v1.07
             url = self.lan_url()  # v1.05
-            # ui.notify("Die Freigabe ist eingerichtet." + (f" Andere Rechner erreichen die Oberfläche unter {url}" if url else ""), type="positive", timeout=15000)  # v1.11 (entfallen)
             ui.notify("Die Freigabe ist eingerichtet." + (tr(' Andere Rechner erreichen die Oberfläche unter {url}', url=url) if url else ""), type="positive", timeout=15000)  # v1.11
         elif result == "unknown":  # v1.07
             ui.notify("Die Freigabe wurde an Windows übergeben. Ob die Regel besteht, lässt sich hier nicht lesen: bitte vom anderen Rechner ausprobieren.", type="info", timeout=15000)  # v1.07
@@ -392,7 +374,6 @@ class WebAccess:
 
     def refresh_host(self):
         name = socket.gethostname()
-        # self.host_status.set_text(f"Aktueller Name: {name}   (Adresse im Netz: {self.host_url(name)})")  # v1.11 (entfallen)
         self.host_status.set_text(tr('Aktueller Name: {name}   (Adresse im Netz: {adresse})', name=name, adresse=self.host_url(name)))  # v1.11
 
     async def change_host(self):
@@ -407,8 +388,6 @@ class WebAccess:
             return
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):
             ui.label("Namen des Raspberry Pi ändern?").classes("text-h6")
-            # ui.label(f"Der Raspberry Pi heißt danach „{name}“ und ist unter {self.host_url(name)} erreichbar. Die bisherige Adresse "  # v1.10 (entfallen)
-                     # f"({self.host_url(socket.gethostname())}) gilt dann nicht mehr: Öffne die Oberfläche künftig mit der neuen Adresse.")  # v1.10 (entfallen)
             ui.label(tr('Der Raspberry Pi heißt danach „{name}“ und ist unter {adresse} erreichbar. Die bisherige Adresse ({alte_adresse}) gilt dann nicht mehr: Öffne die Oberfläche künftig mit der neuen Adresse.', name=name, adresse=self.host_url(name), alte_adresse=self.host_url(socket.gethostname())))  # v1.10
             with ui.row().classes("justify-end w-full"):
                 ui.button("Namen ändern", on_click=lambda: dlg.submit(True)).props("color=primary").classes("mll-default")  # v1.13
@@ -420,10 +399,8 @@ class WebAccess:
         ok, message = await run.io_bound(run_hostname_helper, name)
         self.host_result.clear()
         if not ok:
-            # ui.notify("Der Name konnte nicht geändert werden: " + (message or "unbekannter Fehler"), type="negative", timeout=15000)  # v1.11 (entfallen)
             ui.notify(tr('Der Name konnte nicht geändert werden: ') + (message or tr('unbekannter Fehler')), type="negative", timeout=15000)  # v1.11
             return
-        # ui.notify(f"Der Name ist jetzt {name}.", type="positive")  # v1.10 (entfallen)
         ui.notify(tr('Der Name ist jetzt {name}.', name=name), type="positive")  # v1.10
         self.refresh_host()
         with self.host_result:
@@ -433,13 +410,10 @@ class WebAccess:
     def refresh(self):
         user = web_password.username()
         if web_password.has_stored():
-            # text = f"Benutzername: {user}. Ein eigenes Passwort ist gesetzt."  # v1.11 (entfallen)
             text = tr('Benutzername: {user}. Ein eigenes Passwort ist gesetzt.', user=user)  # v1.11
         elif web_password.uses_default_password():
-            # text = f"Benutzername: {user}. Es gilt das Standardpasswort „{web_password.DEFAULT_PASSWORD}“."  # v1.11 (entfallen)
             text = tr('Benutzername: {user}. Es gilt das Standardpasswort „{passwort}“.', user=user, passwort=web_password.DEFAULT_PASSWORD)  # v1.11
         elif web_password.env_password():
-            # text = f"Benutzername: {user}. Es gilt das Passwort aus der Einstellungsdatei des Dienstes (MLL_PASSWORD)."  # v1.11 (entfallen)
             text = tr('Benutzername: {user}. Es gilt das Passwort aus der Einstellungsdatei des Dienstes (MLL_PASSWORD).', user=user)  # v1.11
         else:
             text = "Es ist kein Passwort eingerichtet: Wer das Netz erreicht, kann die Oberfläche benutzen."

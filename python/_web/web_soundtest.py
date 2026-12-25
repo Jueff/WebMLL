@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-11-30) - web_soundtest.py
+# Datei-Version: 1.08 (2026-12-24) - web_soundtest.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_soundtest.py
 # Path:           _web/web_soundtest.py
-# Version:        1.07
-# Last Update:    2026-11-30
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter Sound Test (mlpyproggen/SoundCheckPage.py ohne Tk): Adresse, LED Kanal, Impulslaenge, R/G/B, Senden mit Impuls, Direktmodus
 #   1.01  2026-10-21  Die Taste Verbinden entfaellt: verbunden wird mit der Taste Mit ARDUINO verbinden in der Kopfzeile fuer alle Reiter; neu SoundPage.on_connected (Direktmodus nach dem Verbinden)
@@ -25,7 +26,7 @@ und nach der Impulslaenge (ms)
 Adresse = Soundmodul-Adresse plus Versatz des LED-Kanals. Die Werte Adresse, Impulslaenge, R, G und B schicken beim Aendern gleich (ValueChangeEvent im Original),
 der LED Kanal nicht; die Taste schickt immer.
 
-Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.95):
+Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.95, im Release-Stand 6.61):
   * Beim Tippen in ein Feld wird erst 300 ms nach der letzten Eingabe gesendet (sonst ginge fuer 120 je ein Kommando fuer 1, 12 und 120 an die Platine).
   * Das Kommando zum Beenden des Impulses geht an dieselbe Adresse wie das Kommando zum Starten, auch bei Version 1 und einem LED Kanal ungleich 0 (das Original nahm
     bei Version 1 die Adresse ohne Versatz des Kanals) und nicht an die Adresse, die beim Ablauf der Zeit gerade im Feld steht.
@@ -58,8 +59,6 @@ DEFINITION_KEYS = {"Sound_Address": "SoundAddress", "SoundLEDChannel": "SoundLED
                    "Sound_RED": "Sound_RED", "Sound_GREEN": "Sound_GREEN", "Sound_BLUE": "Sound_BLUE"}               # ParName -> Schluessel in MacroParamDef
 DEFAULTS = {                           # (Text, Min, Max, Vorgabe, Hinweis) falls MacroParamDef fehlt
     "Sound_Address": ("Soundmodul-Adresse", 0, 32767, 0, "Adresse des Soundmoduls"),
-    # "SoundLEDChannel": ("LED Kanal", 0, 99, 0, "LED Kanal an dem die Soundplatine angeschlossen ist"),  # v5.55 (entfallen)
-    # "SoundLEDChannel": ("LM-Anschluss", 0, 99, 0, "LM-Anschluss an dem die Soundplatine angeschlossen ist"),  # v5.55  # v1.05 (entfallen)
     "SoundLEDChannel": ("LM-Ausgang", 0, 99, 0, "LM-Ausgang an dem die Soundplatine angeschlossen ist"),  # v1.05
     "Sound_ImpulsLength": ("Impulslänge", 0, 1200, 0, "Länge des Impulses"),
     "Sound_RED": ("Sound Anschluss R", 0, 255, 0, "Sound Anschluss R"),
@@ -108,7 +107,6 @@ class SoundModel:
         self.ctrl = ctrl
         self.later = later or (lambda delay, fn: asyncio.get_running_loop().call_later(delay, fn))
         self.values = {key: self._clamp(key, self._stored(key)) for key in PARAMS}
-        # self.values["SoundLEDChannel"] = min(self.values["SoundLEDChannel"], self.channel_max())  # v1.06 (entfallen)
         self.pending: dict = {}          # laufende Impulse: Adresse der LED -> Haltepunkt zum Abbrechen des geplanten Endes (Liste, mehrere moegliche)
         self.fit_limits()                # LM-Ausgang und Adresse an die Ausgaenge der verbundenen Lichtmaschine anpassen  # v1.06
 
@@ -325,7 +323,6 @@ def build(ctrl, is_active=None, connect=None):
     model = SoundModel(ctrl)
     macro = ctrl.MacroDef.data.get("SoundCheckPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title") or "Sound-Test"
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or ""  # v1.02 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"))  # v1.02
     send_text = (macro.get("Button_1") or "Sound an ARDUINO schicken").replace("\n", " ")
     ui.add_head_html("<style>" + CSS + "</style>")
@@ -337,7 +334,6 @@ def build(ctrl, is_active=None, connect=None):
         refs["description"].set_text(description if opened else description.split("\n")[0])
         shape = "white-space: pre-line; overflow: visible; text-overflow: clip" if opened else "white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
         refs["description"].style(f"background: #f0f0f0; color: #212121; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.03
-        # refs["description"].style(f"background: #f0f0f0; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.03 (entfallen)
         refs["desc_toggle"].props(f"icon={'expand_less' if opened else 'expand_more'}")
 
     def toggle_description(_=None):
@@ -364,12 +360,6 @@ def build(ctrl, is_active=None, connect=None):
     def send_now():
         model.send_sound()
 
-    # async def on_connect():  # v1.01 (entfallen)
-        # if connect is not None:  # v1.01 (entfallen)
-            # await connect()  # v1.01 (entfallen)
-        # if model.connected():  # v1.01 (entfallen)
-            # model.tab_selected()  # v1.01 (entfallen)
-        # refresh()  # v1.01 (entfallen)
     def number(key):
         text, lo, hi, _, hint = model.definition(key)
         if key == "SoundLEDChannel":  # v1.06: Auswahlliste statt Zahlenfeld, nur die vorhandenen Ausgaenge
@@ -378,7 +368,6 @@ def build(ctrl, is_active=None, connect=None):
             field.tooltip(tr(hint) + ". " + tr(TEXT_CHANNEL_HINT))  # v1.06
             refs["fields"][key] = field  # v1.06
             return field  # v1.06
-        # max_ = model.channel_max() if key == "SoundLEDChannel" else hi  # v1.06 (entfallen)
         max_ = model.address_max() if key == "Sound_Address" else hi  # v1.06
         field = ui.number(label=text, value=model.values[key], min=lo, max=max_, step=1, precision=0,
                           on_change=lambda e, k=key: field_changed(k, e.value)).props("dense outlined debounce=300").classes("mll-sound-field")
@@ -401,8 +390,6 @@ def build(ctrl, is_active=None, connect=None):
                 for key in ("Sound_RED", "Sound_GREEN", "Sound_BLUE"):
                     number(key)
         with ui.row().classes("w-full items-stretch no-wrap gap-2"):
-            # connect_button = ui.button("Verbinden", on_click=on_connect).props("outline no-caps").style("min-height: 72px; flex: 1 1 0")  # v1.01 (entfallen)
-            # connect_button.tooltip("Verbinden: wie ARDUINO → Verbinden")  # v1.01 (entfallen)
             refs["send"] = ui.button(send_text, on_click=send_now).props("unelevated no-caps color=primary").classes("mll-sound-send")
     refresh()
     return SoundPage(model, refresh)

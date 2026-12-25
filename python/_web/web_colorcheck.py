@@ -1,12 +1,14 @@
-# Datei-Version: 1.14 (2026-11-30) - web_colorcheck.py
+# Datei-Version: 1.16 (2026-12-24) - web_colorcheck.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_colorcheck.py
 # Path:           _web/web_colorcheck.py
-# Version:        1.14
-# Last Update:    2026-11-30
+# Version:        1.16
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-24  Version 6.66 (Issue 241, Schritt D): Farbumrechnungen stehen nur noch hier, tkcolorpicker entfällt (gleiche Ergebnisse)
+#   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.05  2026-11-05  Beschreibungstext der Seite wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
 #   1.06  2026-11-14  Dialog Farbpalette: Reihenfolge Ja, Nein, Abbrechen
@@ -26,7 +28,7 @@ Teile:
   * wheel_png: das Farbrad als PNG (reines Python, ohne Pillow). Es haengt von der LED-Korrektur ab (cr, cg, cb).
   * build: die Oberflaeche in NiceGUI.
 
-Umrechnungen kommen aus tkcolorpicker.functions, wenn vorhanden (identisch zur Tk-Version), sonst aus eigenen Kopien.
+Umrechnungen stehen in diesem Modul (gleiche Ergebnisse wie die fruehere Tk-Version).
 """
 from __future__ import annotations
 
@@ -68,41 +70,34 @@ def _round2(x):
     return int(round(x))
 
 
-def _rgb_to_hsv(r, g, b):
+def rgb_to_hsv(r, g, b):
     h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
     return _round2(h * 360), _round2(s * 100), _round2(v * 100)
 
 
-def _hsv_to_rgb(h, s, v):
+def hsv_to_rgb(h, s, v):
     r, g, b = colorsys.hsv_to_rgb(h / 360.0, s / 100.0, v / 100.0)
     return _round2(r * 255), _round2(g * 255), _round2(b * 255)
 
 
-def _rgb_to_hexa(*args):
+def rgb_to_hexa(*args):
     if len(args) == 1:
         args = args[0]
-    return ("#%02x%02x%02x" % tuple(int(a) for a in args[:3])).upper()      # wie tkcolorpicker.functions: Grossbuchstaben
+    return ("#%02x%02x%02x" % tuple(int(a) for a in args[:3])).upper()      # Grossbuchstaben
 
 
-def _hexa_to_rgb(color):
+def hexa_to_rgb(color):
     return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
 
 
-def _convert_K_to_RGB(colour_temperature):
-    """Farbtemperatur (Kelvin) -> RGB nach dem Algorithmus von Tanner Helland (Ersatz, falls tkcolorpicker fehlt)."""
+def convert_K_to_RGB(colour_temperature):
+    """Farbtemperatur (Kelvin) -> RGB nach dem Algorithmus von Tanner Helland."""
     t = min(max(colour_temperature, 1000), 40000) / 100.0
     red = 255 if t <= 66 else 329.698727446 * math.pow(t - 60, -0.1332047592)
     green = (99.4708025861 * math.log(t) - 161.1195681661) if t <= 66 else 288.1221695283 * math.pow(t - 60, -0.0755148492)
     blue = 255 if t >= 66 else (0 if t <= 19 else 138.5177312231 * math.log(t - 10) - 305.0447927307)
     clamp = lambda x: int(min(max(x, 0), 255))                  # noqa: E731
     return clamp(red), clamp(green), clamp(blue)
-
-
-try:
-    from tkcolorpicker.functions import rgb_to_hsv, hsv_to_rgb, rgb_to_hexa, hexa_to_rgb, convert_K_to_RGB
-except Exception:                                                  # noqa: BLE001
-    rgb_to_hsv, hsv_to_rgb, rgb_to_hexa, hexa_to_rgb, convert_K_to_RGB = (
-        _rgb_to_hsv, _hsv_to_rgb, _rgb_to_hexa, _hexa_to_rgb, _convert_K_to_RGB)
 
 
 def correct_hue_for_disp(h):
@@ -470,7 +465,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
     model = ColorCheckModel(ctrl)
     macro = ctrl.MacroDef.data.get("ColorCheckPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title", "Farben Test")
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or ""  # v1.05 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"))  # v1.05
     button_text, button_tip = "Palette an SetColTab-Macro übergeben\nund Farbtester beenden", ""
     for key in macro.get("Params", []):                                  # der Knopf ist ein Parameter des Makros
@@ -635,7 +629,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
                 ui.label(title).classes("text-h6")
                 ui.label(text).style("white-space: pre-line")
                 with ui.row().classes("justify-end w-full"):
-                    # ui.button("Abbrechen (A)", ...)  # v1.06 (entfallen: steht jetzt rechts)
                     ui.button("Ja (J)", on_click=lambda: dlg.submit(True)).props("color=primary data-key=J").classes("mll-default")  # v1.06
                     ui.button("Nein (N)", on_click=lambda: dlg.submit(False)).props("outline data-key=N")  # v1.06
                     ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v1.06
@@ -784,9 +777,6 @@ def build(ctrl, goto_generator=None, is_active=None, run_command=None):
     return api
 
 
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest"):  # v1.08  # v1.09 (entfallen)
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None):  # v1.08  # v1.09: slots  # v1.10 (entfallen)
-# async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None):  # v1.08  # v1.09: slots  # v1.10: led  # v1.12 (entfallen)
 async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None, passive=False):  # v1.08  # v1.09: slots  # v1.10: led  # v1.12: passive
     """Mini-Farbtest als Fenster: Farbrad, Helligkeit, R/G/B, HEXA, LED-Adresse/Kanal/Anzahl; die Farbe geht live an die LED.
     rgb: Startfarbe (r, g, b) oder None (zuletzt benutzte Farbe). Rueckgabe: (r, g, b) bei OK, sonst None.
@@ -888,8 +878,6 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
                 with ui.row().classes("items-center gap-2 no-wrap"):  # v1.08
                     ui.label("HEXA").classes("w-16")  # v1.08
                     refs["hexa"] = ui.input(value=model.hexa).props("dense outlined").classes("w-32")  # v1.08
-                    # refs["hexa"].on("blur", lambda _: changed(model.on_hexa, refs["hexa"].value))  # v1.08  # v1.12 (entfallen)
-                    # refs["hexa"].on("keydown.enter", lambda _: changed(model.on_hexa, refs["hexa"].value))  # v1.08  # v1.12 (entfallen)
                     refs["hexa"].on("blur", lambda _: hexa_commit())  # v1.12: nur bei geaendertem Wert (Verlassen des Feldes sendet nichts)
                     refs["hexa"].on("keydown.enter", lambda _: hexa_commit())  # v1.12
                 refs["preview"] = ui.element("div").style("width: 150px; height: 50px; border: 1px solid #777; display: flex; align-items: center; justify-content: center; text-align: center")  # v1.08
@@ -902,11 +890,9 @@ async def open_mini(ctrl, rgb=None, title="Mini-Farbtest", slots=None, led=None,
             refs["chan"] = number(width="w-20", min=0, max=10, step=1, value=model.ledchannel, format="%d", on_change=lambda e: changed(lambda: model.set_ledchannel(intval(e.value)), send=False))  # v1.08  # v1.12
             ui.label("Anzahl")  # v1.08
             refs["cnt"] = number(width="w-24", min=1, max=4095, step=1, value=model.ledcount, format="%d", on_change=lambda e: changed(lambda: model.set_ledcount(intval(e.value, 1)), send=False))  # v1.08  # v1.12
-            # ui.button("Blinken Ein/Aus", on_click=lambda: changed(model.blinking_on_off)).props("outline no-caps dense")  # v1.08  # v1.11 (entfallen)
             ui.button("Blinken Ein/Aus", on_click=lambda: toggle_blink()).props("outline no-caps dense")  # v1.11
         with ui.row().classes("justify-end w-full"):  # v1.08
             ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(None)).props("flat data-key=A").classes("mll-cancel")  # v1.08
-            # ui.button("OK", on_click=lambda: dlg.submit((model.red, model.green, model.blue))).props("color=primary data-key=O").classes("mll-default")  # v1.08  # v1.09 (entfallen)
             ui.button("OK", on_click=lambda: ok()).props("color=primary data-key=O").classes("mll-default")  # v1.08  # v1.09
     def hexa_commit():  # v1.12
         if str(refs["hexa"].value or "").strip().upper() != str(model.hexa or "").strip().upper():  # v1.12

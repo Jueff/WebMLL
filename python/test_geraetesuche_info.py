@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - test_geraetesuche_info.py
+# Datei-Version: 1.01 (2026-12-23) - test_geraetesuche_info.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetesuche_info.py
 # Path:           test_geraetesuche_info.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-23
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-23  Frist fuer '#?': 100 ms nur unter Windows, sonst 1,5 s (M07_COM_Port_New 1.37). Zeilen mit '# v1.01'
 #   1.00  2026-12-21  Neu: Geräteabfrage ohne ~MLLCFG INFO (Query_Info with_cfg=False), Nano nur mit '#?' (Query_Nano_Device), Blinken mit 50 Baud ohne Reset und ~MLLIDENT (M07_COM_Port_New 1.36)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_geraetesuche_info.py
@@ -115,8 +116,12 @@ class QueryInfoTests(unittest.TestCase):
         self.assertEqual(self.commands, ["~MLLCFG INFO", "~MLLINFO"])
 
     def test_nano_info_default_wait_is_100_ms(self):  # Query_Nano_Info: die Antwort auf '#?' muss nach spaetestens 100 ms da sein
-        import inspect
-        self.assertEqual(inspect.signature(N.Query_Nano_Info).parameters["Timeout"].default, 0.1)
+        # import inspect  # v1.01 (entfallen)
+        # self.assertEqual(inspect.signature(N.Query_Nano_Info).parameters["Timeout"].default, 0.1)  # v1.01 (entfallen)
+        with mock.patch.object(N.P01, "checkplatform", lambda name: name == "Windows"):  # v1.01
+            self.assertEqual(N._Nano_Timeout(), 0.1)  # v1.01
+        with mock.patch.object(N.P01, "checkplatform", lambda name: name == "Linux"):  # v1.01: der Nano startet beim Oeffnen neu
+            self.assertEqual(N._Nano_Timeout(), 1.5)  # v1.01
 
     def test_nano_info_answers_and_silent_nano_ends_quickly(self):
         self.device(None, hash_answer="LEDs_AutoProg Ver 3: Nano 3.6.0 20.12.26 20:53,230,1")
@@ -125,7 +130,7 @@ class QueryInfoTests(unittest.TestCase):
         self.assertLessEqual(self.open_timeouts[-1], 0.05)                                    # Lesefrist klein: ein Lesen ohne Daten blockiert nicht die ganze Frist
         self.device("~MLLINFO type=TESTGERAET platform=AM328 ver=1.00")                 # antwortet nicht auf '#?' (sendet nur Messwerte)
         t0 = time.monotonic()
-        self.assertIsNone(N.Query_Nano_Info("COM29"))
+        self.assertIsNone(N.Query_Nano_Info("COM29", Timeout=0.1))  # v1.01
         self.assertLess(time.monotonic() - t0, 0.5)                                            # Senden (20 ms) + 100 ms + '#X' (40 ms), nicht mehr 1,5 s
 
     def test_nano_device_sends_only_hash_question_and_accepts_mllinfo_answer(self):  # v1.00
@@ -144,7 +149,7 @@ class QueryInfoTests(unittest.TestCase):
     def test_nano_device_without_answer_ends_quickly(self):  # v1.00
         self.device("~MLLINFO type=X platform=AM328 ver=1")                                      # antwortet nur auf ~MLLINFO
         t0 = time.monotonic()
-        self.assertEqual(N.Query_Nano_Device("COM9"), (None, None))
+        self.assertEqual(N.Query_Nano_Device("COM9", Timeout=0.1), (None, None))  # v1.01
         self.assertLess(time.monotonic() - t0, 0.5)
 
     def test_nano_device_registers_other_devices(self):  # v1.00: wie Query_Info

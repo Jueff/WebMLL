@@ -1,11 +1,12 @@
-# Datei-Version: 1.10 (2026-12-19) - test_dyn_config_wlan.py
+# Datei-Version: 1.11 (2026-12-24) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.10
-# Last Update: 2026-12-19
+# Version: 1.11
+# Last Update: 2026-12-24
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10 2026-12-19 Issue 239: RetryTests um _not_supported ergaenzt (M42 1.20); 'MLLCFG not supported' wird nicht wiederholt, vor dem Flashen Rueckfall, nach dem Flashen nur Meldung; Leser erkennt die Antwort (DynConfigNotSupported). Zeilen mit '# v1.10'
 #   1.09 2026-12-18 UploadFlowTests: Testumgebung um Build_Watch und Broken_ESP32_Framework_Hint ergaenzt (M08 1.54). Zeilen mit '# v1.09'
 #   1.08 2026-12-17 UploadFlowTests: Testumgebung um Already_Current und Show_Already_Current ergaenzt (M08 1.53); neuer Test: schon aktuell zeigt den Hinweis. Zeilen mit '# v1.08'
@@ -310,7 +311,6 @@ class UploadFlowTests(unittest.TestCase):
         ctrl = MagicMock()
         ctrl.execute_upload = True
         env = dict(M42=dyn, Last_Upload={}, M07=MagicMock(), M25=MagicMock(), M02=SimpleNamespace(Ino_Dir_LED="LEDs_AutoProg"),
-                   # M28=MagicMock(), os=__import__("os"), GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock())  # v1.06 (entfallen)
                    M28=MagicMock(), os=__import__("os"), GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock(),  # v1.06
                    # Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"))  # v1.06  # v1.08 (entfallen)
                    # Ensure_Git=lambda *a, **k: True, subprocess=__import__("subprocess"), Show_Already_Current=MagicMock())  # v1.06  # v1.08  # v1.09 (entfallen)

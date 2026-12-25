@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-15) - test_haenger_waechter.py
+# Datei-Version: 1.01 (2026-12-21) - test_haenger_waechter.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_haenger_waechter.py
 # Path:           test_haenger_waechter.py
-# Version:        1.00
-# Last Update:    2026-12-15
+# Version:        1.01
+# Last Update:    2026-12-21
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-15  Neu: Haenger-Waechter (web_logging 1.07) schreibt bei stehender Ereignisschleife die Aufrufe der Threads in die Absturzdatei, einmal je Haenger
+#   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_haenger_waechter.py
 
@@ -21,6 +22,7 @@ Prueft pruefe_haenger aus _web/web_logging.py mit der echten Funktion und einer 
 import os
 import sys
 import tempfile
+from headless import headless_tempdir  # v1.01
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +33,8 @@ from _web import web_logging  # noqa: E402
 class HaengerWaechterTest(unittest.TestCase):
 
     def setUp(self):
-        self.tmpdir = tempfile.mkdtemp(prefix="haenger_")
+#        self.tmpdir = tempfile.mkdtemp(prefix="haenger_")  # v1.01 (entfallen)
+        self.tmpdir = headless_tempdir.new_folder("haenger_")  # v1.01
         self.crash_path = os.path.join(self.tmpdir, "webmobaledlib-crash.log")
         self.crash_file = open(self.crash_path, "a", encoding="utf-8", buffering=1)
         self.saved = dict(web_logging._state)

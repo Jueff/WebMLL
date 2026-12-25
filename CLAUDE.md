@@ -1,13 +1,13 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.03 (2026-12-20), gilt für Version 6.47*
+*Datei-Version: 1.11 (2026-12-25), gilt für Version 6.70*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
 ## Arbeitsweise (feste Regeln von Harold)
 - **Antworten immer auf Deutsch.** In sichtbaren Texten die Schreibweise **„LichtMaschine“**.
 - **Version:** Maßgeblich ist `VERSION = "x.yy (Datum)"` in `python/webmobaledlib.py`. Es darf genau **eine** aktive VERSION-Zeile geben, ältere stehen als Kommentar. Updater und `release_tools.py` lesen diese Zeile.
-- **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren.
-- **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen.
+- **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren. Die History enthält höchstens die **30 neuesten Einträge** (Harold 2026-12-24), ältere beim Aktualisieren löschen.
+- **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen. **Ausnahme Aufräumen (Issue 241, Harold 2026-12-24):** gelöschter Code wird ganz gelöscht, nicht auskommentiert; auskommentierte Zeilen von vor 6.20 sind seit 6.64 entfernt.
 - **Jede Datei, die geliefert wird**, trägt oben eine Versionsnummer. Dokumente (Anleitung, Checkliste, Release-Hinweise, Wiki-Seiten) tragen Datei-Version **und** „gilt für Version X“.
 - **REQUIRED_FILES** in `webmobaledlib.py`: Für jede geänderte Datei die Mindestversion eintragen (Block vor `}  # v1.75`), sonst erkennt der Updater die Änderung nicht.
 - **Neue Texte** (`tr(...)`) kommen als Zeile in `python/csv/Web_Languages.csv` (7 Spalten: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch; Trennzeichen `;`; Felder mit `;` in Anführungszeichen; Platzhalter wie `{name}` in allen Sprachen gleich). Mindestens Deutsch eintragen, Übersetzungen nachziehen.
@@ -18,7 +18,7 @@ Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programm
 ## Lieferung nach jeder Änderung
 Skripte im Ordner `tools/` (Projektordner, neben `python/`):
 - `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_6.31.txt` (Basis des kumulativen ZIPs, Option `--basis`) sowie `tools/geaendert_seit_4.93.txt` (für `release_bauen.py`).
-- `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). Kopfzeile der Skripte lesen.
+- `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). War das vorige Paket ein Test-Release: `--offiziell <Version des letzten offiziellen Releases>` angeben. Die Release-Hinweise enthalten nur die Änderungen seit dem letzten offiziellen Release (Harold, 2026-12-25). Kopfzeile der Skripte lesen.
 
 Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei ZIPs, in der Struktur der `webmobaledlib.zip`:
 1. `Aenderungen_seit_Stand_6.31_Stand_<neu>.zip` (kumulativ, alle Änderungen seit 6.31; bis 6.31 hieß es `…seit_Stand_4.93…`, Harold 2026-12-15)
@@ -27,6 +27,7 @@ Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei 
 Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib/*.txt`, `HOC_intern.md` und `HOC_Anwender.md` im Hauptordner.
 - **HOC_intern.md:** pro Version ein Abschnitt mit Anlass und Tabelle „Datei, Version, Änderung“.
 - **HOC_Anwender.md:** pro Version „Neue Funktionen:“ und „Korrekturen:“, je Punkt ein kurzer Satz.
+- Beide HOC-Dateien enthalten nur die Versionen **6.xx** (Harold 2026-12-24).
 - Nach der Änderung `python -c "import ast; ast.parse(...)"` für jede geänderte Python-Datei und vorhandene Tests laufen lassen (`python/test_*.py`).
 - **`test_firmware_build.py` läuft nur beim Erzeugen einer Release oder wenn es manuell gestartet wird.** Bei normalen Testläufen wird er ausgelassen, auch nicht bei Änderungen an C++-Code (`.h`, `.ino`, `.cpp`). Grund: Der Test (PlatformIO-Build) ist langsam und scheitert ohne Toolchain.
 - Mehrere zusammengehörige Dateien immer in **einer** ZIP liefern.
@@ -34,14 +35,18 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 ## Wünsche und Releases
 - Gesammelte Wünsche erst bauen, wenn Harold **„umsetzen“** schreibt (vorher nach Aufwand sortiert antworten). Blockierende Fehler von Testern gern sofort einzeln.
 - Einen vollständigen **Release** (ZIP, PDFs, Versionsliste) nur, wenn Harold **„Release“** oder „Release-Stand“ schreibt.
-- **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (Abschnitt „Neu seit …“ vor dem vorigen), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
+- **Release-Inhalt** (Release_Stand_<V>.zip): `webmobaledlib_Dateien_Stand_<V>.zip` (alte Dateien plus geänderte aus der kumulativen ZIP), `webmobaledlib_Wiki_Gesamt_Stand_<V>.zip`, `ANLEITUNG_Installation.pdf`, `BETATEST_Checkliste.pdf` (aus den `.md` unter `python/install/`, Pandoc und wkhtmltopdf), `VERSIONEN_Stand_<V>_<Datum>.txt` (Abschnitt „Neu seit <vorigem Release>“), `RELEASE_Hinweise_<V>.md` (nur Änderungen seit dem letzten offiziellen Release), `Forum_Aenderungen_<V>.txt`, `HOC_intern.md`, `HOC_Anwender.md`, `DATENUEBERTRAGUNG.md`, `README.md`, `START_HIER.md/.txt`, `RELEASE_Ablauf.md`, `DATEIEN_IM_PAKET_Issue26.md`, `zip_erstellen.bat`, ESP32-OTA-Firmware-ZIP (Stand 3.37). Gebaut wird es mit `tools/release_bauen.py`; der Ablauf für das GitHub-Release steht in `RELEASE_Ablauf.md` (das baut `zip_erstellen.bat`).
 - Vor dem Release: Checkliste (`BETATEST_Checkliste.md`) um die neuen Punkte ergänzen (zuletzt bis Punkt 485), Datei-Versionen anheben.
 
 ## Technik, die man kennen sollte
 - Update-Reihenfolge: `web_update.version_key` nimmt das letzte alleinstehende Zahlenpaar aus Tag oder Name (6.00 ist größer als 5.99).
 - Import aus dem Excel-Programm: `python/proggen/M17_Import_old_Data.py`, `M18_Save_Load.py` (Funktion `__Copy_and_Clear_Sheet`, Schleife begrenzt seit 5.96).
 - Startseite: `python/_web/web_startpage.py`; Einstellungen: `_web/web_tabs.py` (Parameter) und `_web/web_params.py` (Gruppen).
-- Farbbalken im Parameterdialog: `_web/web_form_other.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
+- Fenster: je Fenster eine Datei in `python/_web/forms/` (seit 6.65), angelegt in `F00_mainbuttons.init_UserForms` und `pattgen/D00_Forms.init_UserForms`. Der Dialog läuft über `web_dialogs.call_in_loop`, ohne Browser gilt Abbrechen.
+- Hauptdatei (seit 6.67): Logik ohne Oberfläche in `_web/web_logic.py`, Startfunktionen in `_web/web_start.py`, JavaScript und CSS in `_web/mll_js/` (je Datei ein Kopf bis zur ersten Leerzeile, geladen von `_web/web_js.py`). Seitenaufbau `build_page()` und `main()` bleiben in `webmobaledlib.py`; `build_page()` nur nach Rücksprache aufteilen (Issue 234).
+- Bereiche der Hauptseite (seit 6.68): `build_page()` wird in Paketen nach `_web/main/` aufgeteilt, je Bereich eine Klasse (`saving.py`, `quit.py`, seit 6.69 `update.py`, `printing.py`, `search.py`, seit 6.70 `connection.py`, `upload.py`), gemeinsames Objekt `MainPage` (`main_page.py`), je Browserfenster neu. Zugriff nur über `self.page`, was noch in `build_page()` steht, wird dort am Ende in `main_page` eingetragen. Paket 1 bis 3 sind freigegeben, jedes weitere erst nach Rücksprache.
+- Tk: Seit 6.66 importiert keine Datei mehr `tkinter`; `python/test_ohne_tk_grundlage.py` prüft das. Meldungen über `P01.MsgBox`, Dateien über `web_dialogs`. Einzige Ausnahme: Auswahl von `g++` in `simulator_linux/compiler_install.py` (eigener Prozess).
+- Farbbalken im Parameterdialog: `_web/forms/macro_params.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
 - PlatformIO unter Linux: die Platine liegt in `python/Boards/`, die `platformio.ini` nennt `boards_dir = Boards` (Issue 112).
 - Windows und Umlaute im Benutzerprofil (z. B. `C:\Users\Jürgen`): Dateien, die Windows-Programme aufrufen (`pio.cmd`, Stapel- und `.cmd`-Dateien, Startdateien), nie mit `encoding='ascii', errors='replace'` schreiben. Das `?` ersetzt das Zeichen still, der Aufruf findet dann die Datei nicht (Issue 151). Pfade für Befehlsdateien über `GetShortPath` (Windows-API `GetShortPathNameW`) in die 8.3-Form bringen und mit `isascii()` prüfen; ist der Pfad nicht ASCII, lieber einen Fehler melden. Tests dazu in `python/test_pio_umlaut.py`.
 - Die DCC-Testtasten senden `@<Adresse> <Richtung> 01`. Der rote Taster, der nach dem Einschalten erst beim zweiten Druck reagiert, ist ein **Firmware-Fehler** (ENABLE_STORE_STATUS, Jürgen Winkler, ab 10.12. wieder da), nicht im Studio.

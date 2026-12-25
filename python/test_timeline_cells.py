@@ -1,11 +1,12 @@
-# Datei-Version: 1.07 (2026-12-14) - test_timeline_cells.py
+# Datei-Version: 1.08 (2026-12-22) - test_timeline_cells.py
 # Name: test_timeline_cells.py
 # Path: test_timeline_cells.py
-# Version: 1.07
-# Last Update: 2026-12-14
+# Version: 1.08
+# Last Update: 2026-12-22
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.08 2026-12-22 Vorschau-Transparenz mit unveränderten RGB-Werten und hellen Vorgaben prüfen.
 #   1.07 2026-12-14 Harold Linke: MLL_HEADLESS=1 vor allen Importen (die Zelltests laden ExcelAPI.XLA_Application vor webmobaledlib, ohne HEADLESS fehlte CWorkbook.ActiveSheet in WorkbookColorTests); unittest.main() am Ende (Issue 168)
 #   1.06 2026-12-11 moosbewohner: Physische Kanalgruppen, gemischte Ansichten und unveränderte Daten prüfen.
 #   1.05 2026-12-10 moosbewohner: Gruppenfarbe über LED-Nummer als eine Änderung prüfen. Separate RGB-Kanäle, Startfarben und Ansichtswechsel prüfen. RGB-Grafikgruppen, Startfarben und unveränderte Kanalwerte prüfen. HSV-Umschaltung mit Goto-Punkten und 15 Kanälen. RGB-Nummerierung bei allen Startkanälen und unvollständigen LEDs. Farbvorlagen speichern die Bezeichnung und behalten RGB-Werte; sieben Sprachen.
@@ -21,6 +22,7 @@ from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
 from unittest.mock import Mock  # v1.00
 from copy import deepcopy  # v1.00
+import copy  # v1.08
 import test_timeline_v37 as base  # v1.00
 from _web.timeline_editor import Pattern,Step,StartChannel  # v1.00
 from _web.timeline_history import History  # v1.00
@@ -33,6 +35,13 @@ class CellTests(unittest.TestCase):  # v1.00
         editor.result=SimpleNamespace(refresh=Mock(side_effect=editor.commit))  # v1.00
         editor.history_controls=SimpleNamespace(refresh=Mock())  # v1.00
         return editor  # v1.00
+
+    def test_preview_opacity_keeps_rgb_components_and_light_defaults(self):  # v1.08
+        e = self.editor()  # v1.08
+        before = copy.deepcopy(e.pattern)  # v1.08
+        for alpha in (.504, .378, .23):  # v1.08
+            self.assertEqual(e.rgba('#ffe100', alpha), f'rgba(255,225,0,var(--tl-alpha-{round(alpha * 1000)},{alpha:.3f}))')  # v1.08
+        self.assertEqual(e.pattern, before)  # v1.08
 
     def test_color_presets_persist_designation_without_changing_values(self):  # v1.05
         import asyncio  # v1.05

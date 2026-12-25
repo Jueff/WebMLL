@@ -1,11 +1,14 @@
-# Datei-Version: 1.04 (2026-12-11) - test_timeline_v37.py
+# Datei-Version: 1.07 (2026-12-24) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.04
-# Last Update: 2026-12-11
+# Version: 1.07
+# Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
+#   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04 2026-12-11 moosbewohner: Speicherung und Kopie beider Darstellungs-Ausnahmen prüfen.
 #   1.03 2026-12-10 moosbewohner: Originalberechnung mit kleinem/großem x und n gegen Makrofamilien prüfen. ZIP-Import mit Auswahl, Abbruch, Alle und Namenskollisionen sowie Export-Dateinamen prüfen. 18/45-Kanäle, reservierte Kanäle und echte Dateiexporte prüfen. Mehrzeilige Beschreibung gegen Excel-Line-Input prüfen. RGB-Schalter mit dem Original-VBA-Trennverhalten prüfen. Excel-/UTF-8-Export und nicht darstellbare Zeichen prüfen. Neues Original-Importblatt erhält RGB-Steuerelement vor Anzeige. Explizite Timeline-Auswahl exportieren, übrige Blätter ausschließen. Herkunft, geänderte Beispiele und eigene Kopien gegen Massenlöschen schützen. Gemeinsame Zielschäfte und Reihenfolge innerer/äußerer Sprünge. Rote Sprünge mit Punkten, getrennten Höhen und versetzten Zielanschlüssen. Originale Counter-/Zufallsmakros mit ganzzahliger Startpunktanzahl prüfen. v38-Übernahme mit echten Aktivierungs-/Blattdaten und Minuten prüfen. Goto-Verbindungen für kombinierte, vorwärts/rückwärts und eigene Ziele prüfen. 60 Sek / 0 ms gegen Originalberechnung prüfen. Spezialmodule validieren und Originalblatteinstellungen erhalten. Goto-Kombinationen gegen Original und Aktivierungsparameter-Rundlauf. Schriftfarbe nach erneutem Lesen und Dateiexport/-import erhalten.
 #   1.02 2026-12-04 moosbewohner: Proportionale Bildskalierung auf Spaltenbreite und unveränderte Quelle prüfen.
@@ -17,8 +20,6 @@ import unittest  # v1.00
 from copy import deepcopy  # v1.00
 from pathlib import Path  # v1.00
 from unittest.mock import patch  # v1.00
-import no_tk  # v1.00
-no_tk.install(force=True)  # v1.00
 from _web.timeline_editor import TimelineEditor, Pattern, Step, Channel, GotoActivation  # v1.00
 from _web.timeline_columns import delete_step, inspect_delete  # v1.00
 from _web.timeline_history import History, EditorSnapshot  # v1.00
@@ -490,26 +491,25 @@ class WorkbookTests(unittest.TestCase):  # v1.00
             self.assertEqual([issue.column for issue in editor.duration_issues()],[1])  # v1.03
 
     def test_original_goto_parameter_dialog_and_validation(self):  # v1.03
-        from headless.headless_pattgen import HeadlessUserFormOther, HeadlessPresenters, check_param_value, _description_number  # v1.03
-        from pattgen import M14_Select_GotoAct as M14  # v1.03
+        from headless.headless_pattgen import _description_number  # v1.03
+        from _web.forms import pattern_params  # v1.03
         from ExcelAPI import XLA_Application as X02  # v1.03
-        form=HeadlessUserFormOther()  # v1.03
+        form=pattern_params.UserForm_Other()  # v1.03
         with self.page.activated():  # v1.03
             self.page.use(self.ws)  # v1.03
             meta=form.meta('Timeout')  # v1.03
             self.assertEqual(meta['max'],1048560)  # v1.03
-            self.assertIsNone(check_param_value(meta,'5 Min'))  # v1.03
-            self.assertIsNotNone(check_param_value(meta,'9000000'))  # v1.03
-            with patch.object(HeadlessPresenters,'params',return_value=['0','30 Sek']):  # v1.03
+            self.assertIsNone(pattern_params.check_param_value(meta,'5 Min'))  # v1.03
+            self.assertIsNotNone(pattern_params.check_param_value(meta,'9000000'))  # v1.03
+            with patch.object(pattern_params.wd,'call_in_loop',return_value=['0','30 Sek']):  # v1.03
                 form.Show_UserForm_Other('Flags,Timeout','Counter','Test')  # v1.03
-            self.assertEqual(M14.Userform_Res,'Counter(0, 30 Sek)')  # v1.03
+            self.assertEqual(form.UserForm_Res,'Counter(0, 30 Sek)')  # v1.03
         self.assertEqual(_description_number(12.5),'12.5')  # v1.03
 
-    def test_timeline_build_installs_original_presenters(self):  # v1.03
+    def test_timeline_build(self):  # v1.03
         from _web import web_timeline  # v1.03
-        with patch.object(web_timeline.web_pattgen.web_form_select,'install') as install, patch.object(web_timeline,'TimelineView') as view:  # v1.03
+        with patch.object(web_timeline,'TimelineView') as view:  # v1.03
             result=web_timeline.build('ctrl','page','scale')  # v1.03
-            install.assert_called_once_with()  # v1.03
             self.assertIs(result,view.return_value)  # v1.03
 
     def test_original_random_goto_time_units(self):  # v1.03
@@ -691,7 +691,6 @@ class ZLanguageTests(unittest.TestCase):  # v1.00
                         self.assertEqual(tr(key,**values),row[language].format(**values))  # v1.00
 
 class ZPictureLayoutTests(unittest.TestCase):  # v1.01
-#     def test_pictures_are_centered_under_even_columns_without_changing_size(self):  # v1.01  # v1.02 (entfallen)
     def test_pictures_fit_columns_and_preserve_aspect_ratio_and_source(self):  # v1.02
         from _web.web_timeline import picture_layout  # v1.01
         shapes=[{'kind':'pic','url':str(i),'x':477.4+122*i,'y':1398.1+i,'w':52.7,'h':252.65} for i in range(8)]  # v1.01
@@ -702,7 +701,6 @@ class ZPictureLayoutTests(unittest.TestCase):  # v1.01
             self.assertAlmostEqual(pic['x']+pic['w']/2,312+66*(1.5+2*i))  # v1.01
             self.assertEqual(pic['y'],0)  # v1.01
             before=next(p for p in original if p['url']==pic['url'])  # v1.01
-#             self.assertEqual((pic['w'],pic['h']),(before['w'],before['h']))  # v1.01  # v1.02 (entfallen)
             self.assertEqual(pic['w'],66)  # v1.02
             self.assertAlmostEqual(pic['h']/pic['w'],before['h']/before['w'])  # v1.02
         self.assertEqual([p['url'] for p in pictures[-2:]],['small_board','large_board'])  # v1.01

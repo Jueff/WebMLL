@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-11-30) - web_z21.py
+# Datei-Version: 1.08 (2026-12-24) - web_z21.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_z21.py
 # Path:           _web/web_z21.py
-# Version:        1.07
-# Last Update:    2026-11-30
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-21  Neu: Reiter Z21 Simulator (mlpyproggen/Z21MonitorPage.py ohne Tk), Phase 1: Z21-Protokoll ueber UDP 21105 mit einem Arduino (Start, Stop, Taster-Adressen, Protokollfenster)
 #   1.01  2026-10-21  Phase 2: Rueckmeldung (RMBUS) vom Arduino an die Z21-Clients (Zuhoerer fuer die Zeilen JSON:{RMBUS}, zyklische Abfrage ?*, notifyZ21_RMBUS_DATA), LAN_RMBUS_GETDATA antwortet dem Anfragenden, Status mit der Zahl der Clients
@@ -29,7 +30,7 @@ Aufbau:
                 er laeuft weiter, wenn man den Reiter wechselt oder die Seite neu laedt, und endet mit Stop oder mit dem Programm.
   build         die Seite (NiceGUI).
 
-Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 2.05):
+Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 2.05, im Release-Stand 6.61):
   * Ein Arduino (der mit ARDUINO -> Verbinden verbundene). Die Port-Liste (Z21Data: bis zu drei Arduinos mit DCC-Adressbereichen) folgt in Phase 3.
   * Rueckmeldung (RMBUS, Phase 2): Hat ein Client das Broadcast-Flag R-Bus (0x02) gesetzt, fragt der Simulator den Arduino alle 100 ms (Einstellung RMbusTimer x 100 ms) mit ?* und
     gibt die Zeilen JSON:{"RMBUS": ...} (7 Bit je Byte, von web_serial.py aus den Binaernachrichten gebaut) nach 8 Bit umgewandelt als LAN_RMBUS_DATACHANGED an die Clients weiter, wenn
@@ -159,7 +160,6 @@ class Z21Core:
         self.client_RMBUS_GETDATA_dict.pop(client, None)
 
     # ---- Rueckmeldung (RMBUS)
-    # def send_RMBUS_DATA(self, send_data, groupidx=0):  # v1.01 (entfallen)
     def send_RMBUS_DATA(self, send_data, groupidx=0, only_client=None):  # v1.01
         empty = bytearray(12)
         data = bytearray(1)
@@ -167,7 +167,6 @@ class Z21Core:
         data.extend(send_data)
         if len(data) < 10:
             data.extend(empty[len(data):11])
-        # for info_client in list(self.client_RMBUS_GETDATA_dict.keys()):  # v1.01 (entfallen)
         clients = [only_client] if only_client is not None else list(self.client_RMBUS_GETDATA_dict.keys())  # v1.01
         for info_client in clients:  # v1.01
             self.EthSend(0x0F, LAN_RMBUS_DATACHANGED, data[0:12], False, client=info_client)
@@ -178,8 +177,6 @@ class Z21Core:
             self.RMBUS_DATA_bytearray[groupidx] = data
             self.send_RMBUS_DATA(data, groupidx=groupidx)
 
-    # def get_RMBUS_DATA(self, groupidx=0):  # v1.01 (entfallen)
-        # self.send_RMBUS_DATA(self.RMBUS_DATA_bytearray.get(groupidx, bytearray(10)), groupidx=groupidx)  # v1.01 (entfallen)
     def get_RMBUS_DATA(self, groupidx=0, client=None):  # v1.01
         """LAN_RMBUS_GETDATA: den gemerkten Stand der Gruppe an den Anfragenden schicken (im Original nur an die Clients mit dem Flag R-Bus) und den Arduino fragen"""  # v1.01
         self.send_RMBUS_DATA(self.RMBUS_DATA_bytearray.get(groupidx, bytearray(10)), groupidx=groupidx, only_client=client)  # v1.01
@@ -193,8 +190,6 @@ class Z21Core:
         except (ValueError, AttributeError):  # v1.01
             self.log(" - Rückmeldung nicht lesbar: " + str(json_data_str)[:60])  # v1.01
             return  # v1.01
-        # if len(hex_7bit) == 2 and hex_7bit[0] == "?":  # v1.01  # v1.01 (entfallen)
-        # return  # v1.01 (entfallen)
         if not isinstance(hex_7bit, str):  # v1.01
             self.log(" - Rückmeldung nicht lesbar: " + str(hex_7bit)[:60])  # v1.01
             return  # v1.01
@@ -284,7 +279,6 @@ class Z21Core:
             pass
         elif header == LAN_RMBUS_GETDATA:
             self.log(" - LAN_RMBUS_GETDATA " + str(packet[4]))
-            # self.get_RMBUS_DATA(packet[4])  # v1.01 (entfallen)
             self.get_RMBUS_DATA(packet[4], client=client)  # v1.01
         elif header == LAN_SYSTEMSTATE_GETDATA:
             self.log(" - LAN_SYSTEMSTATE_GETDATA")
@@ -418,7 +412,6 @@ class Z21Simulator:
             sock.sendto(data, client)
             logger.debug("Z21 gesendet %s an %s", binascii.hexlify(data), client)
         except OSError as e:
-            # self.emit(f"Fehler beim Senden an {client}: {e}")  # v1.02 (entfallen)
             self.emit(tr('Fehler beim Senden an {client}: {e}', client=client, e=e))  # v1.02
 
     def _connected(self):
@@ -430,8 +423,6 @@ class Z21Simulator:
     def _send_arduino(self, dccaddress, channel, activate):
         command = "@ {:03} {:02} {:02}".format(dccaddress, channel, activate)
         if not self._connected():
-            # self._fragments.append(f" [nicht mit dem ARDUINO verbunden: {command} nicht gesendet]")  # v1.02 (entfallen)
-            # self._fragments.append(tr(' [nicht mit dem ARDUINO verbunden: {command} nicht gesendet]', command=command))  # v1.02  # v1.06 (entfallen)
             self._fragments.append(tr(' [nicht mit dem Gerät verbunden: {command} nicht gesendet]', command=command))  # v1.06: Gerät statt ARDUINO
             return
         self.ctrl.send_to_ARDUINO(command + "\n")
@@ -449,7 +440,6 @@ class Z21Simulator:
             self.core.slicePacket(client, data)
         except Exception as e:                                       # noqa: BLE001
             logger.warning("Z21-Paket nicht bearbeitet", exc_info=True)
-            # self._fragments.append(f" - Fehler: {type(e).__name__}: {e}")  # v1.02 (entfallen)
             self._fragments.append(tr(' - Fehler: {typ}: {e}', typ=type(e).__name__, e=e))  # v1.02
         self.emit(head + "".join(self._fragments))
 
@@ -512,7 +502,6 @@ class Z21Simulator:
         except OSError as e:
             sock.close()
             text = f"Der UDP-Port {self.port} ist nicht frei ({e}). Läuft schon ein anderer Z21-Simulator oder eine Z21-Software?"
-            # self.emit("Fehler: " + text)  # v1.02 (entfallen)
             self.emit(tr('Fehler: ') + text)  # v1.02
             return False, text
         self.ip = self.ip_func()
@@ -526,7 +515,6 @@ class Z21Simulator:
             logger.warning("Verbinden mit dem ARDUINO fehlgeschlagen", exc_info=True)
             connected = False
         if not connected:
-            # self.emit("Hinweis: keine Verbindung zum ARDUINO. Die Befehle werden erst gesendet, wenn „Mit ARDUINO verbinden“ (Kopfzeile) gelungen ist.")  # v3.83 (entfallen)
             self.emit("Hinweis: keine Verbindung zur LichtMaschine. Die Befehle werden erst gesendet, wenn „Mit LichtMaschine verbinden“ (Kopfzeile) gelungen ist.")  # v3.83  # v5.74
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self._loop, args=(sock, self.stop_event), daemon=True, name="Z21Simulator")
@@ -618,7 +606,6 @@ def read_key_addresses():
         with open(filepath, "r", encoding="utf-8", errors="replace") as fh:
             data = fh.readlines()
     except OSError:
-        # return [], "Datei: " + filepath + " nicht gefunden"  # v1.02 (entfallen)
         return [], tr('Datei: ') + filepath + tr(' nicht gefunden')  # v1.02
     return key_address_lines(data), ""
 
@@ -647,7 +634,6 @@ def build(ctrl, is_active=None, simulator=None):
     sim = simulator or get_simulator(ctrl)
     macro = ctrl.MacroDef.data.get("Z21MonitorPage", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title") or "Z21 Simulator"
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or ""  # v1.03 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"))  # v1.03
     texts = [(macro.get(k) or d).replace("\n", " ") for k, d in (("Button_1", "Start Simulator"), ("Button_2", "Stop Simulator"), ("Button_3", "Zeige Taster-Adressen"))]
     ui.add_head_html("<style>" + CSS + "</style>")
@@ -659,7 +645,6 @@ def build(ctrl, is_active=None, simulator=None):
         refs["description"].set_text(description if opened else description.split("\n")[0])
         shape = "white-space: pre-line; overflow: visible; text-overflow: clip" if opened else "white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
         refs["description"].style(f"background: #f0f0f0; color: #212121; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.05
-        # refs["description"].style(f"background: #f0f0f0; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.05 (entfallen)
         refs["desc_toggle"].props(f"icon={'expand_less' if opened else 'expand_more'}")
 
     def toggle_description(_=None):
@@ -669,11 +654,9 @@ def build(ctrl, is_active=None, simulator=None):
     def refresh():
         refresh_description()
         running = sim.running
-        # refs["status"].set_text("Z21 Simulator läuft" if running else "Z21 Simulator gestoppt")  # v1.01 (entfallen)
         n_rm = sim.rmbus_clients() if running else 0  # v1.01
         refs["status"].set_text((tr("Z21 Simulator läuft") + (tr(", Rückmeldung für {n_rm} Programm(e)", n_rm=n_rm) if n_rm else "")) if running else tr("Z21 Simulator gestoppt"))  # v1.02
         refs["status"].style("color: #2e7d32; font-weight: 600" if running else "color: #c62828; font-weight: 600")
-        # refs["address"].set_text(f"Im Steuerprogramm eintragen: IP-Adresse {sim.ip}, Port {sim.port} (UDP)" if running else "")  # v1.02 (entfallen)
         refs["address"].set_text(tr('Im Steuerprogramm eintragen: IP-Adresse {ip}, Port {port} (UDP)', ip=sim.ip, port=sim.port) if running else "")  # v1.02
         refs["start"].set_enabled(not running)
         refs["stop"].set_enabled(running)

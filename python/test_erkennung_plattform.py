@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - test_erkennung_plattform.py
+# Datei-Version: 1.01 (2026-12-24) - test_erkennung_plattform.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_erkennung_plattform.py
 # Path:           test_erkennung_plattform.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.00  2026-12-21  Neu: Die Erkennung haengt an der Plattform (Lichtmaschinen_prop.json 1.18, headless_usb_detect 1.07, web_startpage 1.21, web_form_options 1.101).
 #                     Die Geraeteauswahl (devices_for_port, Regel-Sets, Plattformen, Gruppen im Menue, Haupttyp-Mengen) ist fuer alle devices wie vorher, als Vergleich dient die
 #                     alte Tabelle (devices.detect und eigene Liste detectionRules, Stand 1.17), die hier eingebettet ist.
@@ -29,7 +30,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 from headless import headless_usb_detect as UD  # noqa: E402
-from _web import web_form_options as WO  # noqa: E402
+from _web.forms import options as WO  # noqa: E402
 from _web import web_startpage as SP  # noqa: E402
 
 # Stand vor dem Umbau (Lichtmaschinen_prop.json 1.17): Regel-Sets und devices.detect

@@ -1,5 +1,5 @@
 # pyMobaLedLib – Web-Oberfläche unter Windows und macOS
-*Datei-Version: 1.04 (2026-10-12)*
+*Datei-Version: 1.05 (2026-12-23), gilt für Version 6.62*
 
 Mit den Skripten im Ordner `install` richtest du die Web-Oberfläche auf einem Windows-PC oder einem Mac ein. Die Oberfläche läuft dort
 im Browser (Edge, Chrome, Firefox, Safari) und benutzt dieselben Programmdateien wie auf dem Raspberry Pi. Der Arduino hängt per USB
@@ -22,8 +22,8 @@ wird nicht unterstützt**; viele installieren sie aus Versehen, weil sie auf der
 
 ## 2. Dateien bereitstellen
 
-Der **gesamte Projektordner** (mit `headless_web.py`, `pyMobaLedLib.py` usw.) liegt auf dem Rechner. Der Ordner `install` gehört
-**in diesen Projektordner, neben `headless_web.py`**. Die Skripte berechnen den Projektordner als den Ordner über `install`.
+Der **gesamte Projektordner** (mit `webmobaledlib.py` usw.) liegt auf dem Rechner. Der Ordner `install` gehört
+**in diesen Projektordner, neben `webmobaledlib.py`**. Die Skripte berechnen den Projektordner als den Ordner über `install`.
 
 ## 3. Windows
 
@@ -93,7 +93,7 @@ das habe ich nicht geprüft.
 
 ## 5. Aktualisieren
 
-- Neue Programmdateien in den Projektordner kopieren (die Version steht im Dateikopf, bei `headless_web.py` auch unter dem Titel der
+- Neue Programmdateien in den Projektordner kopieren (die Version steht im Dateikopf, bei `webmobaledlib.py` auch unter dem Titel der
   Oberfläche) und die Oberfläche neu starten.
 - Neue Pakete: Windows `venv_web\Scripts\pip install -U -r install\requirements-web.txt`,
   macOS `venv_web/bin/pip install -U -r install/requirements-web.txt`. Oder das Installationsskript noch einmal ausführen.
