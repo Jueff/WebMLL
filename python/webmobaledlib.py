@@ -1,15 +1,12 @@
-# Datei-Version: 6.70 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.71 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.70
+# Version:        6.71
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.41  2026-12-17  Schnelles Update (ESP32/Pico): zweites Setup uebertragen ohne Aenderung: das Fenster Kompilieren und Hochladen bleibt 10 s offen und
-#                     die Meldung 'Schon übertragen' erscheint fuer 10 s (M08_ARDUINO 1.53, M42_Dyn_Config 1.19, web_log 1.20, web_dialogs 1.20, Web_Languages.csv).
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.41'
 #   6.42  2026-12-17  Multiplexer-Editor im Timeline Editor (Pull Request 216 von moosbewohner): Rueckkehr zum Programmgenerator (mux_to_generator) und
 #                     statische Symbole /mux-icons. VERSION und REQUIRED_FILES. Zeilen mit '# v6.42'
 #   6.43  2026-12-18  ESP32-Kompilierung (Tester-Log 6.42): minimale ESP32-Firmware baut wieder (MllReplyLine fehlte ohne MLL_IDENTIFY: MLLAdminCommunication.h 1.03,
@@ -72,6 +69,7 @@
 #   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
 #   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
 #   6.70  2026-12-25  Version 6.70 (Issue 234, Paket 3): Bereiche Verbindung und Hochladen aus build_page() in _web/main/ (connection.py, upload.py). Zeilen mit '# v6.70'
+#   6.71  2026-12-25  Version 6.71 (Issue 234, Paket 4): Bereiche Blattreiter und Grafik aus build_page() in _web/main/ (sheet_tabs.py, graphics.py). Zeilen mit '# v6.71'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -431,9 +429,10 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
-    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.02", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.02",  # v6.68 (Issue 234)  # v6.69
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.03", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.02",  # v6.68 (Issue 234)  # v6.69
     "_web/main/printing.py": "1.00", "_web/main/search.py": "1.00", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
     "_web/main/connection.py": "1.00", "_web/main/upload.py": "1.00",  # v6.70 (Issue 234)
+    "_web/main/sheet_tabs.py": "1.00", "_web/main/graphics.py": "1.00",  # v6.71 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -983,7 +982,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.70 (2026-12-25)"  # v6.70
+VERSION = "6.71 (2026-12-25)"  # v6.71
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1216,7 +1215,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         toolbar_slot = ui.row().classes("items-start gap-1 mll-toolbar").style("display: contents")  # v3.30: die Knoepfe fliessen in die Zeile der Werkzeugleiste, Tabelle/Grafik/Beides folgen direkt nach "Zeilen Faerben"
         from _web import web_viewswitch                  # Tabelle, Grafik, Beides: Knoepfe mit den neuen Symbolen im Stil der Werkzeugleiste, die gewaehlte Ansicht gelb  # v3.20
         view_toggle = web_viewswitch.ViewSwitch(ui, {v: tr(v) for v in web_viewswitch.VIEWS}, {v: tr(text) for v, text in web_viewswitch.TOOLTIPS.items()},  # v3.20
-                                                os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: set_view(view), tr=tr)  # v6.07: ein Knopf, Tooltip uebersetzt
+                                                os.path.join(here, "images_btn"), web_graph.DEFAULT_VIEW, lambda view: main_page.graphics.set_view(view), tr=tr)  # v6.07: ein Knopf, Tooltip uebersetzt  # v6.71
         view_toggle.set_visibility(False)                       # nur fuer Datenblaetter  # v2.29
         find_hooks = {"marks": None}  # v3.28: wird von der Suche gesetzt (Markierung der Treffer nach Blattwechsel)
         with ui.row().classes("items-center gap-1 mll-find no-wrap").style("border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(128, 128, 128, 0.12)") as find_row:  # v3.28: Suche ueber die ganze Tabelle; v3.29: Rahmen und Hintergrund um alle Felder
@@ -1251,7 +1250,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         hook_selection()  # v4.89
         current = wb.ActiveSheet if wb.ActiveSheet in wb.sheets else wb.sheets[0]  # v4.89
         state["ws"] = current  # v4.89
-        rebuild_sheet_tabs()  # v4.89
+        main_page.sheet_tabs.rebuild_sheet_tabs()  # v4.89  # v6.71
         show(current)  # v4.89
 
     def recalc_table():  # v1.59
@@ -1372,402 +1371,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     exchange_banner.build_banner(ctrl, show_tab=lambda name: tabs.set_value("patt" if name == "patt2" else name), run_in_worker=lambda fn: run_in_worker(fn),  # v1.46  # v6.28
                                    refresh_pg=lambda: show(state["ws"]), get_workbook=lambda: wb, transfer_setup=lambda: main_page.upload.transfer_setup())  # v6.15  # v6.70
 
-    graph_state = {"view": {}, "key": None, "guard": False}           # Ansicht je Blatt (Name -> Tabelle, Grafik oder Beides)  # v2.29
-
-    graph_lock = asyncio.Lock()                                       # Klick, Klick, Doppelklick kommen kurz hintereinander: nacheinander bearbeiten  # v2.31
-
-    def select_row(ws_, r):  # v2.31
-        """Ganze Zeile markieren (wie ein Klick auf die Zeilennummer): in der Tabelle des Blatts und im Grid"""  # v2.31
-        ws_.tksheet.set_selection(rows={r}, cells={(r, 0)}, current=(r, 0), type_="row")  # v2.31
-        try:  # v2.31
-            grid.run_row_method(str(r), "setSelected", True, True)  # v2.31
-        except Exception:                                  # noqa: BLE001  # v2.31
-            logger.debug("Zeile im Grid nicht markiert", exc_info=True)  # v2.31
-
-    async def on_graph_hit(row, dbl, shift=False):  # v2.43
-        """Knoten angeklickt: ganze Zeile markieren (die Tabelle springt dorthin). Doppelklick: Makroauswahl wie beim Klick auf das Symbol.
-        Der Doppelklick wartet, bis die Klicks davor fertig sind (state["busy"]): sonst wurde er verworfen und der Dialog oeffnete sich nicht."""
-        async with graph_lock:  # v2.31
-            ws_ = state["ws"]  # v2.31
-            if ws_ is None:  # v2.31
-                return  # v2.31
-            if dbl:  # v2.31
-                for _ in range(30):  # v2.31
-                    if not state["busy"]:  # v2.31
-                        break  # v2.31
-                    await asyncio.sleep(0.1)  # v2.31
-            if state["busy"]:  # v2.31
-                return  # v2.31
-            ic = icon_column(ws_)  # v2.31
-            col = ic if ic is not None else 0  # v2.31
-            if dbl:  # v2.31
-                ws_.tksheet.set_selection(cells={(row, col)}, current=(row, col))      # die Makroauswahl liest die aktive Zelle (wie der Klick auf das Symbol)  # v2.31
-            else:  # v2.31
-                select_row(ws_, row)  # v2.31
-            try:  # v2.31
-                focus_cell(ws_.tksheet, row, col)            # die Tabelle springt zur Zeile (set_selection loest on_select nicht aus)  # v2.31
-            except Exception:                              # noqa: BLE001  # v2.31
-                logger.debug("Tabelle nicht auf die Zeile gesetzt", exc_info=True)  # v2.31
-            await fire_selection_event(ws_)  # v2.31
-            graph_panel.select(row)  # v2.31
-            if dbl:  # v2.31
-                from _web.forms import macro_tree  # v2.43
-                from headless import headless_graph_ops as graph_ops  # v2.43
-                if shift:                                    # Umschalt-Doppelklick: gleich der Dialog mit den Parametern des vorhandenen Makros (ohne die Makroauswahl)  # v2.43
-                    try:  # v2.43
-                        known = await run_in_worker(lambda: graph_ops.macro_of_row(ws_, row))  # v2.43
-                    except Exception:                        # noqa: BLE001  # v2.43
-                        logger.debug("Makro der Zeile nicht ermittelt", exc_info=True)  # v2.43
-                        known = None  # v2.43
-                    if known:  # v2.43
-                        macro_tree.force_result(f"{known[0]},{known[1]}")  # v2.43
-                try:  # v2.43
-                    await open_macro_dialog(ws_)  # v2.43
-                finally:  # v2.43
-                    macro_tree.clear_forced()  # v2.43
-                if state["ws"] is ws_:  # v2.31
-                    select_row(ws_, row)                     # danach wieder die ganze Zeile  # v2.31
-                    graph_panel.select(row)  # v2.31
-
-    tree_state = {"items": None, "loading": False}                    # Makros aus Lib_Macros fuer den Baum der Grafik (einmal geladen)  # v2.32
-
-    async def load_tree():  # v2.32
-        """Makrobaum der Grafik fuellen (die Daten kommen aus dem Blatt Lib_Macros und werden im Worker-Thread gelesen)"""  # v2.32
-        from _web.forms import macro_tree  # v2.32
-        try:  # v2.32
-            # Nicht run_in_worker: load_tree laeuft als Hintergrundaufgabe (angestossen beim Aufbau der Seite), und run_in_worker braucht den Kontext der Seite
-            # (context.client: "The current slot cannot be determined"). collect_macro_rows liest nur das Blatt Lib_Macros und braucht keinen.
-            items, _info = await asyncio.get_running_loop().run_in_executor(None, macro_tree.collect_macro_rows)  # v2.33
-            tree_state["items"] = items  # v2.32
-            graph_panel.set_tree(macro_tree.graph_tree_nodes(items, graph_panel.filter_text), bool(graph_panel.filter_text.strip()))  # v2.32
-        except Exception:                                  # noqa: BLE001  # v2.32
-            logger.exception("Makrobaum der Grafik nicht geladen")  # v2.32
-        finally:  # v2.32
-            tree_state["loading"] = False  # v2.32
-
-    async def open_guided_dialog(ws):  # v2.35
-        """Wie der Knopf Dialog der Werkzeugleiste (F00.Dialog_Button_Click -> M03.Dialog_Guided_Input): die gefuehrte Eingabe ab der aktiven Zelle"""  # v2.35
-        import proggen.F00_mainbuttons as F00_dlg  # v2.35
-
-        def work():  # v2.35
-            ws.Activate()  # v2.35
-            try:  # v2.35
-                X02.ActiveCell()  # v2.35
-                F00_dlg.Dialog_Button_Click()  # v2.35
-            except SystemExit:  # v2.35
-                raise RuntimeError("Der Dialog wurde mit EndProg beendet") from None  # v2.35
-        try:  # v2.35
-            await run_in_worker(work)  # v2.35
-        except Exception as ex:                      # noqa: BLE001  # v2.35
-            logger.exception("Dialog fehlgeschlagen")  # v2.35
-            ui.notify(tr('Makroauswahl: {ex}', ex=ex), type="negative")  # v2.35
-        show(ws)  # v2.35
-
-    def on_tree_filter(text):  # v2.32
-        if tree_state["items"] is None:  # v2.32
-            return  # v2.32
-        from _web.forms import macro_tree  # v2.32
-        graph_panel.set_tree(macro_tree.graph_tree_nodes(tree_state["items"], text), bool(str(text or "").strip()))  # v2.32
-
-    async def wait_not_busy():  # v2.36
-        """Klicks und Ablegen kommen kurz hintereinander: kurz warten, bis der Befehl davor (state busy) fertig ist"""  # v2.36
-        for _ in range(30):  # v2.36
-            if not state["busy"]:  # v2.36
-                break  # v2.36
-            await asyncio.sleep(0.1)  # v2.36
-        return not state["busy"]  # v2.36
-
-    async def place_macro(macro, lib_row, mode, channel, index, plant_pos=None):  # v2.40
-        """Eine neue Zeile an der Stelle index mit dem LED Kanal channel einfuegen und den Dialog fuer das Makro starten (unter graph_lock aufrufen).
-        mode 'params' (Doppelklick, +, Ablegen): danach nur der Dialog mit den Parametern (das Makro ist gewaehlt).
-        mode 'full' (Knopf Dialog, Ablegen mit Umschalt-Taste): das Makro steht als Text ('House(') in der Zeile, die Zelle in Spalte D ist aktiv und die GEFUEHRTE Eingabe
-        des Dialogknopfs laeuft (Adresse, Typ, Testtasten, Beschreibung, ... Makroauswahl mit dem Makro vorgewaehlt, Parameter), wie von Hand.
-        Abbrechen legt in beiden Faellen keine Zeile an."""
-        from _web.forms import macro_tree  # v2.36
-        from headless import headless_graph_ops as graph_ops  # v2.36
-        ws_ = state["ws"]  # v2.36
-        if ws_ is None:  # v2.36
-            return  # v2.36
-        ic = icon_column(ws_)  # v2.36
-        col = ic if ic is not None else 0  # v2.36
-        full = (mode == "full")  # v2.36
-        placeholder = ""  # v2.36
-        if full:                                         # Text, mit dem die Makroauswahl das Makro vorwaehlt (Spalte "Find Name for detection", zum Beispiel "House(")  # v2.36
-            placeholder = next((it.get("find_name", "") for it in (tree_state["items"] or []) if it["row"] == lib_row), "") or (macro + "(")  # v2.36
-        sel_col = graph_ops.guided_start_column(ws_) if full else col                        # voller Dialog: wie von Hand die Zelle in Spalte D aktivieren, dort beginnt die gefuehrte Eingabe  # v2.36
-
-        def insert():  # v2.36
-            r = graph_ops.insert_macro_row(ws_, index, channel)  # v2.36
-            if full:  # v2.36
-                graph_ops.set_config_text(ws_, r, placeholder)  # v2.36
-            ws_.tksheet.set_selection(cells={(r, sel_col)}, current=(r, sel_col))             # die Dialoge lesen die aktive Zelle  # v2.36
-            return r  # v2.36
-        try:  # v2.36
-            new_r = await run_in_worker(insert)  # v2.36
-        except Exception as ex:                      # noqa: BLE001  # v2.36
-            logger.exception("Zeile fuer das Makro nicht eingefuegt")  # v2.36
-            ui.notify(tr('Fehler beim Einfügen der Zeilen: {ex}', ex=ex), type="negative")  # v2.36
-            show(ws_)  # v2.36
-            return  # v2.36
-        if not full:  # v2.36
-            macro_tree.force_result(f"{macro},{lib_row}")             # das Makro ist schon gewaehlt: kein Baum, gleich die Parameter  # v2.36
-        try:  # v2.36
-            await fire_selection_event(ws_)  # v2.36
-            if full:  # v2.36
-                await open_guided_dialog(ws_)  # v2.36
-            else:  # v2.36
-                await open_macro_dialog(ws_)  # v2.36
-        finally:  # v2.36
-            macro_tree.clear_forced()  # v2.36
-        if state["ws"] is ws_ and graph_ops.is_unused_row(ws_, new_r, placeholder):         # abgebrochen (leer oder nur der vorgemerkte Text): die neue Zeile wieder entfernen  # v2.36
-            try:  # v2.36
-                await run_in_worker(lambda: graph_ops.remove_row(ws_, new_r))  # v2.36
-            except Exception:                      # noqa: BLE001  # v2.36
-                logger.exception("Leere Zeile nicht entfernt")  # v2.36
-            show(ws_)  # v2.36
-        elif state["ws"] is ws_:  # v2.36
-            if plant_pos is not None:                        # aus der Anlagenansicht abgelegt: das neue Kaestchen steht an der Ablagestelle  # v2.40
-                from headless import headless_graph_layout as GL  # v2.40
-                try:  # v2.40
-                    layout = graph_layout_of(ws_)  # v2.40
-                    cache = graph_state.setdefault("pos", {}).setdefault(ws_.Name, {})  # v2.40
-                    cache[ws_.tksheet.row_id(new_r)] = GL.clamp(float(plant_pos[0]), float(plant_pos[1]), layout)  # v2.40
-                    layout_changed(ws_)  # v2.40
-                    refresh_graph(ws_, True)  # v2.40
-                except (TypeError, ValueError):  # v2.40
-                    logger.debug("Ablagestelle unbrauchbar: %r", plant_pos)  # v2.40
-            select_row(ws_, new_r)  # v2.36
-            graph_follow(new_r)  # v2.36
-
-    async def on_tree_hit(macro, lib_row, dbl, mode="params"):  # v2.34
-        """Doppelklick, + oder Dialog auf ein Makro im Baum: eine neue Zeile ans Ende der Kette des markierten Knotens (sonst der ersten Kette)."""  # v2.36
-        if not dbl:  # v2.32
-            return  # v2.32
-        from headless import headless_graph_ops as graph_ops  # v2.32
-        async with graph_lock:  # v2.32
-            ws_ = state["ws"]  # v2.32
-            if ws_ is None or not await wait_not_busy():  # v2.36
-                return  # v2.32
-            model = graph_state.get("model") or {"chains": [], "other": []}  # v2.32
-            channel = graph_ops.target_channel(model, selected_row(ws_))  # v2.32
-            index = graph_ops.insertion_index(model, channel, first_data_row0())  # v2.32
-            await place_macro(macro, lib_row, mode, channel, index)  # v2.36
-
-    async def on_graph_drop(macro, lib_row, target, shift):  # v2.37
-        """Makro aus dem Baum auf die Grafik gezogen und abgelegt: die Stelle (vor oder hinter einem Kaestchen, Ende einer Kette, neue Kette, Spalte Ohne LEDs) bestimmt
-        Zeile und LED Kanal (headless_graph_ops.drop_position). Danach laeuft wie beim Knopf Dialog der GANZE Dialog (gefuehrte Eingabe); mit der Umschalt-Taste nur der
-        Dialog mit den Parametern."""
-        from headless import headless_graph_ops as graph_ops  # v2.36
-        async with graph_lock:  # v2.36
-            ws_ = state["ws"]  # v2.36
-            if ws_ is None or not await wait_not_busy():  # v2.36
-                return  # v2.36
-            model = graph_state.get("model") or {"chains": [], "other": []}  # v2.36
-            if (target or {}).get("kind") == "plant":        # auf die Flaeche der Anlagenansicht: wie das +, das Kaestchen steht danach an der Ablagestelle  # v2.40
-                channel = graph_ops.target_channel(model, selected_row(ws_))  # v2.40
-                index = graph_ops.insertion_index(model, channel, first_data_row0())  # v2.40
-                await place_macro(macro, lib_row, "params" if shift else "full", channel, index, plant_pos=(target.get("x"), target.get("y")))  # v2.40
-                return  # v2.40
-            index, channel = graph_ops.drop_position(model, target, first_data_row0())  # v2.36
-            await place_macro(macro, lib_row, "params" if shift else "full", channel, index)  # v2.37
-
-    async def confirm_delete(row, name, count=1):  # v2.45
-        """Rueckfrage vor dem Loeschen einer Zeile: die Grafik darf nichts ungefragt zerstoeren"""  # v2.38
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[440px] max-w-full"):  # v2.38
-            ui.label(tr("{n} Zeilen löschen?", n=count) if count > 1 else tr("Zeile {zeile} löschen?", zeile=row + 1)).classes("text-h6")  # v2.45
-            ui.label(tr("Die gewählten Makros werden aus der Tabelle entfernt.") if count > 1 else tr("Das Makro „{name}“ wird aus der Tabelle entfernt.", name=name))  # v2.45
-            with ui.row().classes("justify-end w-full"):  # v2.38
-                ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(False)).props("flat")  # v2.38
-                ui.button(tr("Löschen"), on_click=lambda: dlg.submit(True)).props("color=negative")  # v2.38
-        dlg.open()  # v2.38
-        answer = await dlg  # v2.38
-        dlg.delete()  # v2.38
-        return bool(answer)  # v2.38
-
-    ext_asked = set()  # v3.98: Erweiterungen, nach denen in dieser Sitzung schon gefragt wurde
-
-    async def offer_extensions():  # v3.98
-        """Rueckfrage, wenn eine Tabelle eine ausgeschaltete Erweiterung (MLX) benutzt: Jetzt aktivieren? Sonst fehlen die Zeilen stumm."""  # v3.98
-        import headless.headless_extensions as HE  # v3.98
-        try:  # v3.98
-            texts = []  # v3.98
-            for sheet in wb.sheets:  # v3.98
-                for row in (getattr(getattr(sheet, "tksheet", None), "_data", None) or []):  # v3.98
-                    texts.extend(v for v in row if isinstance(v, str) and "EX." in v)  # v3.98
-            hits = [e for e in HE.find_disabled_used(texts) if e["id"] not in ext_asked]  # v3.98
-        except Exception:                                                  # noqa: BLE001  # v3.98
-            logger.debug("Pruefung der Erweiterungen fehlgeschlagen", exc_info=True)  # v3.98
-            return False  # v3.98
-        changed = False  # v3.98
-        for e in hits:  # v3.98
-            ext_asked.add(e["id"])  # v3.98
-            with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[480px] max-w-full"):  # v3.98
-                ui.label(tr("Erweiterung einschalten?")).classes("text-h6")  # v3.98
-                ui.label(tr("Die Datei benutzt die Erweiterung {name}, sie ist ausgeschaltet. Ohne sie fehlen die zugehörigen Zeilen in der erzeugten Datei. Jetzt einschalten?", name=e["name"])).style("white-space: pre-line")  # v3.98
-                with ui.row().classes("justify-end w-full"):  # v3.98
-                    ui.button(tr("Nein"), on_click=lambda: dlg.submit(False)).props("flat")  # v3.98
-                    ui.button(tr("Einschalten"), on_click=lambda: dlg.submit(True)).props("color=primary")  # v3.98
-            dlg.open()  # v3.98
-            answer = await dlg  # v3.98
-            dlg.delete()  # v3.98
-            if not answer:  # v3.98
-                continue  # v3.98
-            try:  # v3.98
-                if HE.status(e) == "missing":  # v3.98
-                    await run.io_bound(HE.download, e)  # v3.98
-                HE.set_enabled(e["id"], True)  # v3.98
-                changed = True  # v3.98
-            except HE.ExtensionError as ex:  # v3.98
-                ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=e["id"], fehler=ex), type="negative")  # v3.98
-        if changed:  # v3.98
-            import proggen.M38_Extensions as M38  # v3.98
-            await run_in_worker(lambda: M38.Load_Extensions())  # v3.98
-        return changed  # v3.98
-
-    def KETTE_TEXT():  # v3.21
-        return tr("Verschieben nicht möglich: Eine Zeile ohne LEDs gehört zur nachfolgenden Zeile mit LEDs und würde dabei in eine andere Kette wechseln.")  # v3.21
-
-    async def on_graph_cmd(cmd, row, target):  # v2.38
-        """Befehle aus der Grafik: move (ein Kaestchen wurde gezogen: NUR innerhalb der eigenen Kette, headless_graph_ops.plan_move), delete (Papierkorb oder Entf, mit Rueckfrage),
-        up und down (Kontextmenue, Nachbar in der Kette), dialog (Kontextmenue: wie der Doppelklick)."""
-        from headless import headless_graph_ops as graph_ops  # v2.38
-        from headless import headless_graph  # v2.38
-        if cmd == "dialog":  # v2.38
-            await on_graph_hit(row, True)  # v2.38
-            return  # v2.38
-        if cmd == "minicolor":  # v4.83: Mini-Farbtest (F3 / Kontextmenue) wie in der Tabelle; kein graph_lock, der Dialog bleibt offen
-            if state["ws"] is not None and not state["busy"] and row is not None and int(row) >= first_data_row0():  # v4.83
-                await mini_color_cells([(int(row), int(M25.Config__Col) - 1)])  # v4.83
-            return  # v4.83
-        async with graph_lock:  # v2.38
-            ws_ = state["ws"]  # v2.38
-            if ws_ is None or not await wait_not_busy():  # v2.38
-                return  # v2.38
-            model = graph_state.get("model") or {"chains": [], "other": []}  # v2.38
-            if cmd == "undo":                                # Strg+Z in der Anlagenansicht  # v2.45
-                await layout_undo(ws_)  # v2.45
-                return  # v2.45
-            if cmd in ("place_many", "align"):               # mehrere Kaestchen gemeinsam verschoben oder ausgerichtet (nur Positionen)  # v2.45
-                from headless import headless_graph_layout as GL  # v2.45
-                layout = graph_layout_of(ws_)  # v2.45
-                cache = graph_state.setdefault("pos", {}).setdefault(ws_.Name, {})  # v2.45
-                by_row = {n["row"]: n for n in GL.model_nodes(model)}  # v2.45
-                t_ = target or {}  # v2.45
-                if cmd == "place_many":  # v2.45
-                    moves = {}  # v2.45
-                    for it in (t_.get("items") or []):  # v2.45
-                        try:  # v2.45
-                            r_, x_, y_ = int(it["row"]), float(it["x"]), float(it["y"])  # v2.45
-                        except (KeyError, TypeError, ValueError):  # v2.45
-                            continue  # v2.45
-                        if r_ in by_row:  # v2.45
-                            moves[by_row[r_]["id"]] = GL.snap_pos(x_, y_, layout)  # v2.45
-                    if not moves:  # v2.45
-                        return  # v2.45
-                    lundo_push(ws_, tr("Verschieben von {n} Kästchen", n=len(moves)))  # v2.45
-                else:  # v2.45
-                    ids = [by_row[r_]["id"] for r_ in (t_.get("rows") or []) if isinstance(r_, int) and r_ in by_row]  # v2.45
-                    moves = GL.align_positions(cache, ids, str(t_.get("mode", "")), layout)  # v2.45
-                    if len(ids) < 2 or not moves or all(cache.get(i_) == moves[i_] for i_ in moves):  # v2.45
-                        return  # v2.45
-                    lundo_push(ws_, tr("Ausrichten von {n} Kästchen", n=len(ids)))  # v2.45
-                cache.update(moves)  # v2.45
-                layout["nodes"] = GL.collect_positions(cache, model)  # v2.45
-                layout_changed(ws_)  # v2.45
-                refresh_graph(ws_, True)  # v2.45
-                return  # v2.45
-            node = headless_graph.find_node(model, row)  # v2.38
-            if node is None:  # v2.38
-                return  # v2.38
-            if cmd == "place":                               # Anlagenansicht: Kaestchen frei auf dem Bild verschoben (nur die Position, die Tabelle bleibt)  # v2.40
-                from headless import headless_graph_layout as GL  # v2.40
-                try:  # v2.40
-                    x, y = float((target or {})["x"]), float((target or {})["y"])  # v2.40
-                except (KeyError, TypeError, ValueError):  # v2.40
-                    return  # v2.40
-                layout = graph_layout_of(ws_)  # v2.40
-                cache = graph_state.setdefault("pos", {}).setdefault(ws_.Name, {})  # v2.40
-                lundo_push(ws_, tr("Verschieben von „{name}“", name=node.get("label") or node.get("makro") or ""))  # v2.45
-                new_pos = GL.snap_pos(x, y, layout)  # v2.45
-                cache[node["id"]] = new_pos  # v2.45
-                layout["nodes"] = GL.collect_positions(cache, model)  # v2.40
-                layout_changed(ws_)  # v2.40
-                if round(new_pos[0]) != round(x) or round(new_pos[1]) != round(y):  # v2.45
-                    refresh_graph(ws_, True)                 # Raster oder Rand: das Kaestchen springt an die endgueltige Stelle  # v2.45
-                else:  # v2.45
-                    plant_controls(ws_)                      # nur der Knopf Rueckgaengig  # v2.45
-                return  # v2.40
-            if cmd == "move_mixed":                          # markierte Kaestchen aus verschiedenen Ketten: nicht gezogen, nur eine Meldung  # v2.60
-                ui.notify(tr("Die markierten Kästchen liegen in verschiedenen Ketten und lassen sich nicht gemeinsam verschieben."), type="warning")  # v2.60
-                return  # v2.60
-            rows_move = [r_ for r_ in ((target or {}).get("rows") or []) if isinstance(r_, int)] if cmd == "move" else []  # v2.60
-            if cmd == "move" and len(rows_move) > 1:         # mehrere markierte Kaestchen einer Kette gemeinsam verschieben  # v2.60
-                plan, why = graph_ops.plan_move_many(model, rows_move, target or {})  # v2.60
-                if plan is None:  # v2.60
-                    if why == "gemischt":  # v2.60
-                        ui.notify(tr("Die markierten Kästchen liegen in verschiedenen Ketten und lassen sich nicht gemeinsam verschieben."), type="warning")  # v2.60
-                    elif why == "kette":  # v3.21
-                        ui.notify(KETTE_TEXT(), type="warning")  # v3.21
-                    return  # v2.60
-                try:  # v2.60
-                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
-                    await run_in_worker(lambda: graph_ops.move_many(ws_, plan, lambda: headless_graph.build_model(ws_, all_rows=graph_all_rows(ws_))))  # v3.21
-                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
-                except Exception as ex:                      # noqa: BLE001  # v2.60
-                    logger.exception("Zeilen nicht verschoben")  # v2.60
-                    ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.60
-                    show(ws_)  # v2.60
-                    return  # v2.60
-                show(ws_)  # v2.60
-                first_node = next((n for c in (graph_state.get("model") or {}).get("chains", []) for n in c["nodes"] if n["id"] == plan["ids"][0]), None)  # v2.60
-                if first_node is not None and state["ws"] is ws_:  # v2.60
-                    select_row(ws_, first_node["row"])  # v2.60
-                    graph_follow(first_node["row"])  # v2.60
-                return  # v2.60
-            if cmd in ("up", "down"):  # v2.38
-                target = graph_ops.neighbour_target(model, row, cmd)  # v2.38
-                if target is None:  # v2.38
-                    return                                   # am Rand der Kette  # v2.38
-                cmd = "move"  # v2.38
-            if cmd == "move":  # v2.38
-                move_to, why = graph_ops.plan_move_ex(model, row, target or {})  # v3.21
-                if move_to is None:  # v2.38
-                    if why == "kette":  # v3.21: in 'Alle Zeilen' wuerde eine Zeile in eine andere Kette wechseln
-                        ui.notify(KETTE_TEXT(), type="warning")  # v3.21
-                    return                                   # nichts zu tun oder nicht erlaubt (andere Kette): die Grafik laesst es gar nicht zu  # v2.38
-                try:  # v2.38
-                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
-                    await run_in_worker(lambda: graph_ops.move_row(ws_, row, move_to))  # v2.38
-                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen verschoben")))  # v6.12
-                except Exception as ex:                      # noqa: BLE001  # v2.38
-                    logger.exception("Zeile nicht verschoben")  # v2.38
-                    ui.notify(tr('Fehler beim Verschieben: {ex}', ex=ex), type="negative")  # v2.38
-                    show(ws_)  # v2.38
-                    return  # v2.38
-                show(ws_)  # v2.38
-                new_node = next((n for c in (graph_state.get("model") or {}).get("chains", []) for n in c["nodes"] if n["id"] == node["id"]), None)  # v2.38
-                if new_node is not None and state["ws"] is ws_:  # v2.38
-                    select_row(ws_, new_node["row"])  # v2.38
-                    graph_follow(new_node["row"])  # v2.38
-            elif cmd == "delete":  # v2.38
-                rows_ = [r_ for r_ in ((target or {}).get("rows") or []) if isinstance(r_, int) and headless_graph.find_node(model, r_) is not None]  # v2.45
-                if len(rows_) < 2:  # v2.45
-                    rows_ = [row]  # v2.45
-                if not await confirm_delete(row, node.get("label") or node.get("makro") or "", count=len(rows_)):  # v2.45
-                    return  # v2.38
-                try:  # v2.38
-                    snap_g = await run_in_worker(lambda: sheet_snapshot(ws_))  # v6.12
-                    await run_in_worker(lambda: [graph_ops.delete_row(ws_, r_) for r_ in sorted(rows_, reverse=True)])             # von unten nach oben: die Zeilennummern darueber bleiben gueltig  # v2.45
-                except Exception as ex:                      # noqa: BLE001  # v2.38
-                    logger.exception("Zeile nicht geloescht")  # v2.38
-                    ui.notify(tr('Fehler beim Löschen: {ex}', ex=ex), type="negative")  # v2.38
-                else:  # v6.12
-                    await run_in_worker(lambda: sheet_record(ws_, snap_g, tr("Zeilen gelöscht")))  # v6.12
-                show(ws_)  # v2.38
-
-    # on_graph_layout ist weiter unten definiert (bei refresh_graph): erst beim Aufruf aufloesen, sonst UnboundLocalError beim Aufbau der Seite
-    graph_panel = web_graph.GraphPanel(ui, on_graph_hit, on_tree_hit, on_tree_filter, on_graph_drop, on_graph_cmd, lambda action, value=None: on_graph_layout(action, value), lambda args: on_graph_image(args))  # v2.47
-    graph_panel.set_visible(False)  # v2.29
+    main_page.graphics.build()  # v6.71
 
     grid_wrap = ui.element("div").classes("w-full mll-grid-wrap").style("flex: 1 1 0; min-height: 160px; position: relative")
     grid_options = {
@@ -1802,260 +1406,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     mark("Tabelle angelegt")
 
     # ------------------------------------------------------------------ Blattreiter am unteren Tabellenrand (wie in Excel)
-    from _web import web_sheet_tabs as WT                                              # Reiterfarben, Kontextmenue, Verschieben  # v2.63  # v2.63
-    tabs_guard = {"on": False}
-    tab_names: list = []                          # Namen der angezeigten Reiter
-
-    def sheet_allowed(ws_):  # v6.25: Blatt darf als Reiter erscheinen (Systemblaetter wie Config, Languages, Named_Ranges nur mit "versteckte Tabellen anzeigen"); user_hidden bleibt unberuecksichtigt
-        show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25
-        if show_hidden:  # v6.25
-            return True  # v6.25
-        try:  # v6.25
-            vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25
-        except Exception:                    # noqa: BLE001  # v6.25
-            vis = True  # v6.25
-        return vis is not False and ws_.Name != M02.ConfigSheet  # v6.25: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen)
-
-    def sheet_shown(ws_):  # v6.25: Blatt steht regulaer als Reiter da (erlaubt und nicht vom Anwender versteckt)
-        return sheet_allowed(ws_) and not getattr(ws_, "user_hidden", False)  # v6.25
-
-    def visible_sheet_names():
-        names = []
-        # show_hidden = str(ctrl.getConfigData("ShowHiddentables")).lower() in ("1", "true")   # "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
-        for ws_ in wb.sheets:
-            # try:  # v6.25 (entfallen)
-            #     vis = ws_.Visible                 # False bei Blaettern, die das Programm ausblendet (Lib_Macros usw.)  # v6.25 (entfallen)
-            # except Exception:                    # noqa: BLE001  # v6.25 (entfallen)
-            #     vis = True  # v6.25 (entfallen)
-            # if ws_.Name == M02.ConfigSheet:  # v3.91: die Seite Config ist versteckt (die Werte stehen in den Programm Einstellungen), sichtbar nur mit "versteckte Tabellen anzeigen"  # v6.25 (entfallen)
-            #     vis = False  # v3.91  # v6.25 (entfallen)
-            # if (vis is not False or show_hidden) and not getattr(ws_, "user_hidden", False):  # v3.90: vom Anwender versteckte Tabellen (Kontextmenue) fehlen  # v6.25 (entfallen)
-            if sheet_shown(ws_):  # v6.25: gleiche Regel wie Verstecken und Einblenden
-                names.append(ws_.Name)
-        cur = state["ws"].Name
-        if cur not in names:
-            names.append(cur)                    # das aktive Blatt ist immer sichtbar
-        return names
-
-    def on_sheet_tab(e):
-        if tabs_guard["on"] or e.value is None:
-            return
-        target = state["sheets"].get(e.value)
-        if target is not None and target is not state["ws"]:
-            activate(target)
-
-    sheet_tabs = ui.tabs(on_change=on_sheet_tab).props("dense align=left no-caps active-color=primary "
-                                                       "indicator-color=transparent").classes("w-full sheet-tabs")
-
-    def sheet_original_names():  # v2.63
-        """Namen der Blaetter des Programms (DCC, Selectrix, CAN, LNet und die Systemblaetter): sie lassen sich nicht umbenennen"""  # v2.63
-        return set(getattr(wb, "sheetdict", {}) or {})  # v2.63
-
-    def is_data_sheet(ws_):  # v2.63
-        try:  # v2.63
-            return bool(M28.Is_Data_Sheet(ws_))          # der Typ steht im Blatt selbst (erste Zeile)  # v2.63
-        except Exception:                                # noqa: BLE001  # v2.63
-            return False  # v2.63
-
-    def rebuild_sheet_tabs():
-        """Reiter neu aufbauen (Blattliste geaendert) bzw. den aktiven Reiter nachfuehren."""
-        if getattr(state["ws"], "user_hidden", False) and not tabs_guard.get("fixing"):  # v4.07: das aktive Blatt ist versteckt (z.B. nach dem Laden einer Arbeitsmappe: Startblatt DCC): erstes sichtbares Blatt waehlen
-            first_visible = [w_ for w_ in wb.sheets if not getattr(w_, "user_hidden", False) and getattr(w_, "Visible", True) is not False  # v4.07
-                             and w_.Name != M02.ConfigSheet]  # v4.07
-            if first_visible:  # v4.07
-                tabs_guard["fixing"] = True  # v4.07
-                try:  # v4.07
-                    # activate(first_visible[0])  # v4.07  # v6.28 (entfallen)
-                    if tabs_guard.get("page_ready"):  # v6.28: im Betrieb wie bisher (Tabelle neu zeichnen, LastSheet, Anschluss des Blatts)
-                        activate(first_visible[0])  # v6.28
-                    else:  # v6.28 (PR 157, Issue 156): beim Aufbau der Seite ist activate() noch nicht definiert (NameError, HTTP 500): nur das Blatt merken und aktivieren, die Reiter baut rebuild_sheet_tabs danach
-                        state["ws"] = first_visible[0]  # v6.28
-                        try:  # v6.28
-                            first_visible[0].Activate()  # v6.28
-                        except Exception:  # noqa: BLE001  v6.28
-                            logger.exception("Activate fehlgeschlagen")  # v6.28
-                finally:  # v4.07
-                    tabs_guard["fixing"] = False  # v4.07
-        tabs_guard["on"] = True
-        try:
-            load_sheet_dict()  # v2.63
-            sheet_tabs.clear()
-            tab_names[:] = visible_sheet_names()
-            originals = sheet_original_names()  # v2.63
-            with sheet_tabs:
-                for i, name in enumerate(tab_names):  # v2.63
-                    ws_ = state["sheets"].get(name)  # v2.63
-                    WT.build_tab(ui, name, getattr(ws_, "tab_color", ""), WT.can_rename(name, originals), ws_ is not None and is_data_sheet(ws_),  # v2.63
-                                 i > 0, i < len(tab_names) - 1, tab_callbacks)  # v2.63
-            sheet_tabs.set_value(state["ws"].Name)
-        finally:
-            tabs_guard["on"] = False
-
-    def tab_apply_order(new_order):  # v2.63
-        wb.reorder_sheets(new_order)  # v2.63
-        rebuild_sheet_tabs()  # v2.63
-
-    def tab_step(name, step):  # v2.63
-        """Reiter um einen sichtbaren Reiter nach links (-1) oder rechts (+1) verschieben (Kontextmenue, auch ohne Alt-Taste)"""  # v2.63
-        plan = WT.plan_step([w.Name for w in wb.sheets], tab_names, name, step)  # v2.63
-        if plan:  # v2.63
-            tab_apply_order(plan)  # v2.63
-
-    def on_tab_move(e):  # v2.63
-        """Ereignis mll_tab_move aus mll_tabs.js: Reiter name wurde mit Alt + Maustaste vor den Reiter before gezogen (None = ans Ende)"""  # v2.63
-        args = e.args if isinstance(getattr(e, "args", None), dict) else {}  # v2.63
-        name, before = args.get("name"), args.get("before")  # v2.63
-        if not isinstance(name, str) or not (before is None or isinstance(before, str)):  # v2.63
-            return  # v2.63
-        plan = WT.plan_move([w.Name for w in wb.sheets], tab_names, name, before)  # v2.63
-        if plan:  # v2.63
-            tab_apply_order(plan)  # v2.63
-
-    def tab_set_color(name, color):  # v2.63
-        ws_ = state["sheets"].get(name)  # v2.63
-        if ws_ is None:  # v2.63
-            return  # v2.63
-        ws_.set_tab_color(color)  # v2.63
-        rebuild_sheet_tabs()  # v2.63
-
-    async def tab_custom_color(name):  # v2.63
-        ws_ = state["sheets"].get(name)  # v2.63
-        if ws_ is None:  # v2.63
-            return  # v2.63
-        value = await WT.ask_color(ui, tr("Reiterfarbe"), getattr(ws_, "tab_color", ""))  # v2.63
-        if value:  # v2.63
-            tab_set_color(name, value)  # v2.63
-
-    async def tab_rename(name):  # v2.63
-        ws_ = state["sheets"].get(name)  # v2.63
-        if ws_ is None:  # v2.63
-            return  # v2.63
-        originals = sheet_original_names()  # v2.63
-        if not WT.can_rename(name, originals):  # v2.63
-            ui.notify(tr("Nur eigene Blätter (Kopien) lassen sich umbenennen."), type="warning")  # v2.63
-            return  # v2.63
-        names = [w.Name for w in wb.sheets]  # v2.63
-        new = await WT.ask_name(ui, tr("Blatt umbenennen"), tr("Neuer Name des Blattes"), name, lambda v: WT.validate_sheet_name(v, names, current=name, reserved=originals))  # v2.63
-        if not new or new == name:  # v2.63
-            return  # v2.63
-        try:  # v2.63
-            ws_.rename_sheet(new)  # v2.63
-        except Exception as ex:                          # noqa: BLE001  # v2.63
-            logger.exception("Blatt nicht umbenannt")  # v2.63
-            ui.notify(tr("Das Blatt konnte nicht umbenannt werden: {ex}", ex=ex), type="negative")  # v2.63
-            return  # v2.63
-        for key in ("pos", "view"):                      # Verzeichnisse der Grafik, die nach dem Namen des Blatts geordnet sind  # v2.63
-            table = graph_state.get(key)  # v2.63
-            if isinstance(table, dict) and name in table:  # v2.63
-                table[new] = table.pop(name)  # v2.63
-        rebuild_sheet_tabs()  # v2.63
-
-    def duplicate_sheet(src, new_name):  # v2.63
-        src.Copy(new_name, copydata=True)                # wie im Tk-Menue (XLA_Application.copy_tab); legt die Kopie am Ende an und macht sie zum aktiven Blatt  # v2.63
-        dst = wb.Sheets(new_name)  # v2.63
-        if getattr(src, "shapelist", None):              # Symbole und Testtasten gehoeren zur Zeile: Copy kopiert nur die Zellen  # v2.63
-            import copy as _copy  # v2.63
-            dst.setData(_copy.deepcopy(src.getData()), copyshapes=True)  # v2.63
-        if getattr(src, "esp32_wlan", None):  # v3.40: gleiche WLAN-Einstellungen wie das Original
-            dst.esp32_wlan = dict(src.esp32_wlan)
-        if getattr(src, "esp32_options", None):  # v3.94
-            dst.esp32_options = {k: v for k, v in src.esp32_options.items() if k != "lnet_license"}  # v3.94  # v5.51: die Bestaetigung der LNet-Lizenz gilt nur fuer das eigene Blatt
-        dst.set_tab_color(getattr(src, "tab_color", ""))  # wie in Excel: die Kopie hat dieselbe Reiterfarbe  # v2.63
-        return dst  # v2.63
-
-    async def tab_duplicate(name):  # v2.63
-        ws_ = state["sheets"].get(name)  # v2.63
-        if ws_ is None:  # v2.63
-            return  # v2.63
-        if not is_data_sheet(ws_):  # v2.63
-            ui.notify(tr("Nur Datenblätter lassen sich duplizieren."), type="warning")  # v2.63
-            return  # v2.63
-        names = [w.Name for w in wb.sheets]  # v2.63
-        originals = sheet_original_names()  # v2.63
-        new = await WT.ask_name(ui, tr("Blatt duplizieren"), tr("Name der Kopie"), WT.unique_name(name, names), lambda v: WT.validate_sheet_name(v, names, reserved=originals))  # v2.63
-        if not new:  # v2.63
-            return  # v2.63
-        try:  # v2.63
-            new_ws = duplicate_sheet(ws_, new)  # v2.63
-        except Exception as ex:                          # noqa: BLE001  # v2.63
-            logger.exception("Blatt nicht dupliziert")  # v2.63
-            ui.notify(tr("Das Blatt konnte nicht dupliziert werden: {ex}", ex=ex), type="negative")  # v2.63
-            return  # v2.63
-        rebuild_sheet_tabs()  # v2.63
-        activate(new_ws)  # v2.63
-
-    def hidden_sheet_names():  # v3.90
-        # return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
-        return [w.Name for w in wb.sheets if getattr(w, "user_hidden", False) and sheet_allowed(w)]  # v6.25: versteckte Systemblaetter (Config, Languages ...) nicht anbieten
-
-    def shown_sheet_names():  # v6.25: regulaere Reiter (ohne das aktive Blatt, das nur wegen der Auswahl dasteht)
-        return [w.Name for w in wb.sheets if sheet_shown(w)]  # v6.25
-
-    # def tab_can_hide():  # v3.90: mindestens eine Tabelle bleibt sichtbar  # v6.25 (entfallen)
-    #     return len([w for w in wb.sheets if not getattr(w, "user_hidden", False)]) > 1  # v3.90  # v6.25 (entfallen)
-    def tab_can_hide(name=None):  # v6.25: mindestens ein anderer regulaerer Reiter bleibt sichtbar (Systemblaetter zaehlen nicht mit)
-        return WT.can_hide(shown_sheet_names(), name)  # v6.25
-
-    def tab_hide(name):  # v3.90: Tabelle verstecken (Kontextmenue am Reiter); ist es die aktive, wird die naechste sichtbare gewaehlt
-        ws_ = state["sheets"].get(name)  # v3.90
-        # if ws_ is None or not tab_can_hide():  # v3.90  # v6.25 (entfallen)
-        if ws_ is None or not tab_can_hide(name):  # v6.25
-            return  # v3.90
-        # order = [w.Name for w in wb.sheets if not getattr(w, "user_hidden", False)]  # v3.90  # v6.25 (entfallen)
-        order = shown_sheet_names()  # v6.25: Nachfolger nur unter den regulaeren Reitern suchen (sonst erschien Config oder Languages)
-        if sheet_allowed(ws_):  # v6.25: ein Systemblatt, das nur als aktives Blatt dasteht, wird nicht versteckt, nur verlassen
-            ws_.user_hidden = True  # v3.90
-            ws_.sheet_was_modified(None)  # v3.90
-        if state["ws"] is ws_:  # v3.90
-            # rest = [n for n in order if n != name]  # v3.90  # v6.25 (entfallen)
-            # pos = order.index(name)  # v3.90  # v6.25 (entfallen)
-            # target = state["sheets"].get(rest[min(pos, len(rest) - 1)])  # v3.90  # v6.25 (entfallen)
-            target = state["sheets"].get(WT.next_after_hide(order, name) or "")  # v6.25
-            if target is not None:  # v3.90
-                activate(target)  # v3.90
-        rebuild_sheet_tabs()  # v3.90
-
-    def tab_show_hidden():  # v3.90
-        names = hidden_sheet_names()  # v3.90
-        if not names:  # v3.90
-            ui.notify(tr("Es gibt keine versteckten Tabellen."), type="info")  # v3.90
-            return  # v3.90
-
-        def do_show(selected):  # v3.90
-            first = None  # v6.25
-            for n in selected:  # v3.90
-                w = state["sheets"].get(n)  # v3.90
-                if w is not None:  # v3.90
-                    w.user_hidden = False  # v3.90
-                    w.sheet_was_modified(None)  # v3.90
-                    first = first or w  # v6.25
-            if first is not None and not sheet_shown(state["ws"]):  # v6.25: aktiv war ein Systemblatt (Config, Languages ...) oder ein verstecktes Blatt: zum ersten eingeblendeten wechseln
-                activate(first)  # v6.25
-            rebuild_sheet_tabs()  # v3.90
-        # WT.show_hidden_dialog(ui, names, do_show)  # v3.90  # v6.25 (entfallen)
-        with tabs_host:  # v6.25: Dialog ausserhalb des Reiter-Kontextmenues anlegen (das Menue wird beim Neuaufbau der Reiter geloescht)
-            WT.show_hidden_dialog(ui, names, do_show)  # v6.25
-
-    def tab_copy_widths(name):  # v4.08 (PR 19, moosbewohner): Spaltenbreiten auf andere Datenblaetter uebertragen
-        source = state["sheets"].get(name)  # v4.08
-        if source is None or not is_data_sheet(source):  # v4.08
-            return  # v4.08
-        names = [n for n in visible_sheet_names() if n != name and is_data_sheet(state["sheets"][n])]  # v4.08
-
-        def apply(selected, columns):  # v4.08
-            WT.copy_column_widths(source, [state["sheets"][n] for n in selected], columns)  # v4.08
-            show(state["ws"])  # v4.08
-        WT.show_copy_widths_dialog(ui, name, names, apply, source.tksheet.get_total_columns())  # v4.08
-
-    tab_callbacks = {"rename": tab_rename, "duplicate": tab_duplicate, "step": tab_step, "color": tab_set_color, "color_custom": tab_custom_color,  # v2.63
-                     "hide": tab_hide, "show_hidden": tab_show_hidden, "hidden_count": lambda: len(hidden_sheet_names()), "can_hide": tab_can_hide}  # v3.90
-    tab_callbacks["can_hide_tab"] = tab_can_hide  # v6.25
-    tabs_host = sheet_tabs.parent_slot.parent  # v6.25: bleibt beim Neuaufbau der Reiter bestehen (Dialoge)
-    tab_callbacks["copy_widths"] = tab_copy_widths  # v4.08
-    ui.add_body_html("<script>" + WT.load_js() + "</script>")        # Ziehen der Reiter mit Alt + Maustaste  # v2.63
-    ui.on("mll_tab_move", on_tab_move)  # v2.63
-
-    rebuild_sheet_tabs()
+    main_page.load_sheet_dict = load_sheet_dict      # gleich hier: die Reiter werden schon beim Aufbau gefuellt  # v6.71
+    main_page.sheet_tabs.build()  # v6.71
 
     shown = {"version": -1, "shapes": -1}
 
@@ -2245,309 +1597,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     btn.tooltip(item["tip"])
         controls_row.set_visibility(len(controls_row.default_slot.children) > 0)
 
-    def on_anchor(e):
-        """Ankerzeile aus dem Browser (beim Klick/Tastendruck in der Tabelle): erste sichtbare Zeile und Versatz"""
-        a = e.args if isinstance(e.args, dict) else {}
-        try:
-            state["anchor"] = {"idx": int(a["idx"]), "off": float(a.get("off", 0) or 0), "sheet": str(a.get("sheet", "")),
-                               "mono": time.monotonic()}
-        except (KeyError, TypeError, ValueError):
-            state["anchor"] = None
-
-    ui.on("mll_anchor", on_anchor)
-
-    def graph_view_for(ws) -> str:  # v2.29
-        """Ansicht des Blatts: die gewaehlte, sonst die Standardansicht aus den Programm Einstellungen; Blaetter ohne Daten: Tabelle"""  # v2.29
-        try:  # v2.29
-            if not M28.Is_Data_Sheet(ws):  # v2.29
-                return "Tabelle"  # v2.29
-        except Exception:                                  # noqa: BLE001  # v2.29
-            return "Tabelle"  # v2.29
-        return graph_state["view"].get(ws.Name) or web_graph.normalize_view(ctrl.getConfigData(web_graph.CONFIG_KEY))  # v2.29
-
-    def selected_row(ws):  # v2.29
-        try:  # v2.29
-            sh = ws.tksheet  # v2.29
-            cur = sh.get_currently_selected()  # v2.29
-            return int(sh.displayed_row_to_data(cur.row)) if cur is not None and cur.row is not None else None  # v2.29
-        except Exception:                                  # noqa: BLE001  # v2.29
-            return None  # v2.29
-
-    def graph_follow(r):  # v2.30
-        """Knoten der Zeile r (0-basiert) in der Grafik markieren, wenn die Grafik sichtbar ist"""  # v2.30
-        try:  # v2.30
-            ws_ = state["ws"]  # v2.30
-            if ws_ is not None and web_graph.show_graph(graph_view_for(ws_)):  # v2.30
-                graph_panel.select(int(r))  # v2.30
-        except Exception:                                  # noqa: BLE001  # v2.30
-            logger.debug("Auswahl in der Grafik nicht gesetzt", exc_info=True)  # v2.30
-
-    def apply_graph_view(ws):  # v2.29
-        """Umschalter und die beiden Flaechen (Grafik oben, Tabelle unten) an die Ansicht des Blatts anpassen"""  # v2.29
-        view = graph_view_for(ws)  # v2.29
-        try:  # v2.29
-            data_sheet = bool(M28.Is_Data_Sheet(ws))  # v2.29
-        except Exception:                                  # noqa: BLE001  # v2.29
-            data_sheet = False  # v2.29
-        view_toggle.set_visibility(data_sheet)  # v2.29
-        find_row.set_visibility(data_sheet)  # v3.28
-        if view_toggle.value != view:  # v2.29
-            graph_state["guard"] = True  # v2.29
-            try:  # v2.29
-                view_toggle.set_value(view)  # v2.29
-            finally:  # v2.29
-                graph_state["guard"] = False  # v2.29
-        grid_wrap.set_visibility(web_graph.show_table(view))  # v2.29
-        graph_panel.set_visible(web_graph.show_graph(view), both=web_graph.show_graph(view) and web_graph.show_table(view))     # Beides: Trennlinie zwischen Grafik und Tabelle  # v2.60
-
-    def graph_layout_of(ws):  # v2.40
-        """Layout der Anlagenansicht des Blatts (Modus, Bild, Positionen); wird mit der Arbeitsmappe gesichert"""  # v2.40
-        from headless import headless_graph_layout as GL  # v2.40
-        return GL.get_layout(ws)  # v2.40
-
-    def graph_all_rows(ws):  # v3.21
-        """Gilt 'Alle Zeilen' fuer dieses Blatt? Nur in der Ansicht Ketten (die Anlage zeigt die Zeilen frei auf dem Bild)"""  # v3.21
-        layout = graph_layout_of(ws)  # v3.21
-        return bool(layout.get("all_rows")) and layout["mode"] == "chains"  # v3.21
-
-    def layout_changed(ws):  # v2.40
-        ws.view_layout_ver = getattr(ws, "view_layout_ver", 0) + 1            # fuer die automatische Sicherung (workbook_signature)  # v2.40
-
-    def plant_data_for(ws, model):  # v2.40
-        """Daten der Anlagenansicht: gespeicherte Positionen an die Zeilen binden, fehlende automatisch setzen, das Layout des Blatts auf dem Stand der Tabelle halten"""  # v2.40
-        from headless import headless_graph_layout as GL  # v2.40
-        layout = GL.get_layout(ws)  # v2.40
-        if layout["mode"] != "plant":  # v2.40
-            return None  # v2.40
-        cache = graph_state.setdefault("pos", {})  # v2.40
-        pos = cache.get(ws.Name)  # v2.40
-        if pos is None:  # v2.40
-            pos = GL.bind_positions(layout, model)  # v2.40
-        full = GL.auto_place(model, pos, layout)  # v2.40
-        cache[ws.Name] = full  # v2.40
-        saved = GL.collect_positions(full, model)  # v2.40
-        if saved != layout["nodes"]:  # v2.40
-            layout["nodes"] = saved  # v2.40
-            layout_changed(ws)  # v2.40
-        return web_graph.plant_data(layout, full, model)  # v2.40
-
-    async def ask_upload(title, accept):  # v2.40
-        """Dialog zum Hochladen einer Datei (Bild, Anlagenansicht); Rueckgabe (Name, Bytes) oder None"""  # v2.40
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[560px] max-w-full"):  # v2.40
-            ui.label(title).classes("text-h6")  # v2.40
-
-            async def on_up(e):  # v2.40
-                name, data = await web_dialogs._read_upload(e)  # v2.40
-                dlg.submit((name, bytes(data) if isinstance(data, (bytes, bytearray)) else str(data).encode("utf-8")))  # v2.40
-            ui.upload(on_upload=on_up, auto_upload=True, max_files=1, label=tr("Datei hierher ziehen oder zum Auswählen klicken")).classes("w-full").props(f'accept="{accept}"')  # v2.40
-            with ui.row().classes("justify-end w-full"):  # v2.40
-                ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(None)).props("flat")  # v2.40
-        dlg.open()  # v2.40
-        answer = await dlg  # v2.40
-        web_dialogs.safe_delete(dlg)  # v2.40
-        return answer  # v2.40
-
-    def plant_controls(ws):  # v2.45
-        """Kopfzeile der Anlagenansicht: Ansicht, Bild, Groesse, Raster und die letzte rueckgaengig zu machende Aenderung"""  # v2.45
-        layout = graph_layout_of(ws)  # v2.45
-        graph_panel.set_plant_controls(layout["mode"], bool(layout["image"]), layout["size"] if layout["mode"] == "plant" else layout["chain_size"], layout["snap"], lundo_label(ws), layout["all_rows"], layout["vt"], layout["vt_side"])  # v3.21  # v3.46
-
-    def lundo_stack(ws):  # v2.45
-        """Journal fuer Rueckgaengig: nur Positionen, Ausrichten und Groesse der Anlagenansicht (je Blatt), keine Aenderungen an der Tabelle"""  # v2.45
-        return graph_state.setdefault("lundo", {}).setdefault(ws.Name, [])  # v2.45
-
-    def lundo_push(ws, label):  # v2.45
-        """Den Stand VOR einer Aenderung merken (alle Positionen und die Groesse; sie sind klein), hoechstens 30 Schritte"""  # v2.45
-        stack = lundo_stack(ws)  # v2.45
-        stack.append({"label": label, "size": graph_layout_of(ws)["size"], "chain_size": graph_layout_of(ws)["chain_size"], "pos": dict(graph_state.setdefault("pos", {}).get(ws.Name) or {})})  # v2.60
-        del stack[:-30]  # v2.45
-
-    def lundo_label(ws):  # v2.45
-        stack = lundo_stack(ws)  # v2.45
-        return stack[-1]["label"] if stack else None  # v2.45
-
-    async def layout_undo(ws_):  # v2.45
-        """Knopf Rueckgaengig oder Strg+Z in der Anlagenansicht: Positionen und Groesse auf den Stand vor der letzten Aenderung"""  # v2.45
-        stack = lundo_stack(ws_)  # v2.45
-        if not stack:  # v2.45
-            ui.notify(tr("Es gibt nichts rückgängig zu machen."), type="info")  # v2.45
-            return  # v2.45
-        entry = stack.pop()  # v2.45
-        layout = graph_layout_of(ws_)  # v2.45
-        layout["size"] = entry["size"]  # v2.45
-        layout["chain_size"] = entry.get("chain_size", layout["chain_size"])  # v2.60
-        graph_state.setdefault("pos", {})[ws_.Name] = dict(entry["pos"])  # v2.45
-        layout_changed(ws_)  # v2.45
-        refresh_graph(ws_, True)  # v2.45
-        ui.notify(tr("Rückgängig: {aktion}", aktion=entry["label"]), type="positive")  # v2.45
-
-    async def on_graph_image(args):  # v2.47
-        """Ein Hintergrundbild wurde im Browser gewaehlt, dort verkleinert und hochgeladen (web_graph.UPLOAD_ROUTE): args {token, name} oder {error, name}.
-        Pillow braucht es dafuer nicht (es gibt es nicht fuer alle Systeme)."""
-        from headless import headless_graph_layout as GL  # v2.47
-        ws_ = state["ws"]  # v2.47
-        if ws_ is None:  # v2.47
-            return  # v2.47
-        err = args.get("error")  # v2.47
-        if err:  # v2.47
-            texts = {"too_big": tr("Das Bild ist zu groß (mehr als 15 MB)."), "empty": tr("Die Datei ist leer."), "network": tr("Das Bild konnte nicht zum Programm übertragen werden.")}  # v2.47
-            ui.notify(texts.get(err) or (err if " " in str(err) else tr("Die Datei ist kein Bild, das das Programm lesen kann (PNG, JPG, GIF oder WebP).")), type="negative")  # v2.47
-            return  # v2.47
-        image = web_graph.take_pending_image(args.get("token"))  # v2.47
-        if image is None:  # v2.47
-            ui.notify(tr("Das Bild konnte nicht zum Programm übertragen werden."), type="negative")  # v2.47
-            return  # v2.47
-        layout = GL.get_layout(ws_)  # v2.47
-        layout["image"], layout["mode"] = image, "plant"  # v2.47
-        pos = graph_state.setdefault("pos", {}).get(ws_.Name) or {}  # v2.47
-        graph_state["pos"][ws_.Name] = {k: GL.clamp(x, y, layout) for k, (x, y) in pos.items()}     # innerhalb der neuen Flaeche halten  # v2.47
-        layout_changed(ws_)  # v2.47
-        refresh_graph(ws_, True)  # v2.47
-        ui.notify(tr("Bild geladen: {name}", name=args.get("name") or ""), type="positive")  # v2.47
-
-    async def on_graph_layout(action, value=None):  # v2.40
-        """Kopfzeile der Grafik: Ansicht Ketten oder Anlage, Bild laden, Bild entfernen"""  # v2.40
-        from headless import headless_graph_layout as GL  # v2.40
-        ws_ = state["ws"]  # v2.40
-        if ws_ is None:  # v2.40
-            return  # v2.40
-        layout = GL.get_layout(ws_)  # v2.40
-        if action == "mode":  # v2.40
-            if value in GL.MODES and value != layout["mode"]:  # v2.40
-                layout["mode"] = value  # v2.40
-                layout_changed(ws_)  # v2.40
-                refresh_graph(ws_, True)  # v2.40
-        elif action == "size":                               # Schieber in der Kopfzeile: Groesse der Kaestchen  # v2.45
-            if isinstance(value, (list, tuple)) and value:  # v2.45
-                value = value[0]  # v2.45
-            if layout["mode"] == "chains":                    # Ansicht Ketten: eigene Groesse der Kaestchen (je Blatt), getrennt von der Anlage  # v2.60
-                chain_size = GL.clamp_chain_size(value)  # v2.60
-                if chain_size != layout["chain_size"]:  # v2.60
-                    lundo_push(ws_, tr("Größe der Kästchen ändern"))  # v2.60
-                    layout["chain_size"] = chain_size  # v2.60
-                    layout_changed(ws_)  # v2.60
-                    refresh_graph(ws_, True)  # v2.60
-                return  # v2.60
-            size = GL.clamp_size(value)  # v2.45
-            if size != layout["size"]:  # v2.45
-                lundo_push(ws_, tr("Größe der Kästchen ändern"))  # v2.45
-                layout["size"] = size  # v2.45
-                cache = graph_state.setdefault("pos", {}).get(ws_.Name)  # v2.45
-                if cache:  # v2.45
-                    graph_state["pos"][ws_.Name] = {k: GL.clamp(x, y, layout) for k, (x, y) in cache.items()}  # v2.45
-                layout_changed(ws_)  # v2.45
-                refresh_graph(ws_, True)  # v2.45
-        elif action == "snap":                               # Raster: Positionen rasten beim Loslassen ein (halbe Kaestchengroesse)  # v2.45
-            layout["snap"] = bool(value)  # v2.45
-            layout_changed(ws_)  # v2.45
-        elif action == "all_rows":                           # Ansicht Ketten: alle aktiven Zeilen zeigen, auch die ohne LEDs (je Blatt, mit der Arbeitsmappe gesichert)  # v3.21
-            if bool(value) != layout["all_rows"]:  # v3.21
-                layout["all_rows"] = bool(value)  # v3.21
-                layout_changed(ws_)  # v3.21
-                refresh_graph(ws_, True)  # v3.21
-        elif action in ("vt", "vt_side"):                    # Verteiler zeigen / Stecker nebeneinander (je Blatt, mit der Arbeitsmappe gesichert)  # v3.46
-            if bool(value) != layout[action]:  # v3.46
-                layout[action] = bool(value)  # v3.46
-                layout_changed(ws_)  # v3.46
-                plant_controls(ws_)  # v3.46: Schalter Stecker nebeneinander nur mit Verteiler
-                refresh_graph(ws_, True)  # v3.46
-        elif action == "undo":  # v2.45
-            await layout_undo(ws_)  # v2.45
-        elif action == "image_remove":  # v2.40
-            layout["image"] = None  # v2.40
-            layout_changed(ws_)  # v2.40
-            refresh_graph(ws_, True)  # v2.40
-        elif action == "image_load":  # v2.40
-            got = await ask_upload(tr("Hintergrundbild laden"), "image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp")  # v2.40
-            if got is None:  # v2.40
-                return  # v2.40
-            try:  # v2.40
-                image = await run.io_bound(GL.process_image, got[1])               # verkleinern kann bei grossen Bildern dauern  # v2.40
-            except ValueError as ex:  # v2.40
-                ui.notify(tr(str(ex)), type="negative")  # v2.40
-                return  # v2.40
-            layout["image"], layout["mode"] = image, "plant"  # v2.40
-            pos = graph_state.setdefault("pos", {}).get(ws_.Name) or {}  # v2.40
-            graph_state["pos"][ws_.Name] = {k: GL.clamp(x, y, layout) for k, (x, y) in pos.items()}     # innerhalb der neuen Flaeche halten  # v2.40
-            layout_changed(ws_)  # v2.40
-            refresh_graph(ws_, True)  # v2.40
-            ui.notify(tr("Bild geladen: {name}", name=got[0]), type="positive")  # v2.40
-
-    async def layout_export():  # v2.40
-        """Menue Datei: die Anlagenansicht (Bild und Positionen) als Datei .MLL_view herunterladen"""  # v2.40
-        from headless import headless_graph_layout as GL  # v2.40
-        ws_ = state["ws"]  # v2.40
-        if ws_ is None or not M28.Is_Data_Sheet(ws_):  # v2.40
-            ui.notify(tr("Bitte zuerst ein Datenblatt wählen."), type="warning")  # v2.40
-            return  # v2.40
-        layout = GL.get_layout(ws_)  # v2.40
-        if not layout["image"] and not layout["nodes"]:  # v2.40
-            ui.notify(tr("Es gibt noch keine Anlagenansicht (Bild oder Positionen) zum Speichern."), type="warning")  # v2.40
-            return  # v2.40
-        name = f"{ws_.Name}.MLL_view"  # v2.40
-        path = os.path.join(tempfile.mkdtemp(prefix="mll_view_"), name)  # v2.40
-        with open(path, "w", encoding="utf-8") as fh:  # v2.40
-            fh.write(GL.export_json(layout))  # v2.40
-        offer_download(path, name)  # v2.40
-
-    async def layout_import():  # v2.40
-        """Menue Datei: eine Anlagenansicht (.MLL_view) laden: ersetzt Bild und Positionen des aktuellen Blatts"""  # v2.40
-        from headless import headless_graph_layout as GL  # v2.40
-        ws_ = state["ws"]  # v2.40
-        if ws_ is None or not M28.Is_Data_Sheet(ws_):  # v2.40
-            ui.notify(tr("Bitte zuerst ein Datenblatt wählen."), type="warning")  # v2.40
-            return  # v2.40
-        got = await ask_upload(tr("Anlagenansicht laden"), ".MLL_view,.json")  # v2.40
-        if got is None:  # v2.40
-            return  # v2.40
-        try:  # v2.40
-            layout = GL.import_json(got[1].decode("utf-8", errors="replace"))  # v2.40
-        except ValueError as ex:  # v2.40
-            ui.notify(tr(str(ex)), type="negative")  # v2.40
-            return  # v2.40
-        ws_.view_layout = layout  # v2.40
-        graph_state.setdefault("pos", {})[ws_.Name] = None                       # die Positionen werden an die Zeilen dieses Blatts gebunden  # v2.40
-        graph_state["view"][ws_.Name] = "Grafik"  # v2.40
-        layout_changed(ws_)  # v2.40
-        apply_graph_view(ws_)  # v2.40
-        refresh_graph(ws_, True)  # v2.40
-        ui.notify(tr("Anlagenansicht geladen: {name}", name=got[0]), type="positive")  # v2.40
-
-    def refresh_graph(ws, force=False):  # v2.29
-        """Ketten neu berechnen und zeichnen (nur wenn die Grafik sichtbar ist und sich das Blatt geaendert hat)"""  # v2.29
-        if not web_graph.show_graph(graph_view_for(ws)):  # v2.29
-            return  # v2.29
-        key = (ws.Name, ws.tksheet.version)  # v2.29
-        if not force and graph_state["key"] == key:  # v2.29
-            return  # v2.29
-        from headless import headless_graph  # v2.29
-        model = headless_graph.build_model(ws, collect_icons(ws), M09.Get_Display_Cells(ws), icon_large=icon_large_url, tests=graph_test_buttons(ws), all_rows=graph_all_rows(ws))  # v3.21
-        graph_state["key"] = key  # v2.29
-        graph_state["model"] = model                       # fuer die Operationen (Makro anhaengen)  # v2.32
-        layout = graph_layout_of(ws)  # v2.40
-        plant_controls(ws)  # v2.45
-        model["vt_on"], model["vt_side"] = bool(layout.get("vt", True)), bool(layout.get("vt_side", True))  # v3.46
-        graph_panel.update(model, selected_row(ws), plant_data_for(ws, model), layout["chain_size"])  # v2.60
-        if tree_state["items"] is None and not tree_state["loading"]:  # v2.32
-            tree_state["loading"] = True  # v2.32
-            try:  # v2.32
-                asyncio.ensure_future(load_tree())  # v2.32
-            except RuntimeError:                           # noqa: BLE001  keine laufende Ereignisschleife: beim naechsten Mal  # v2.32
-                tree_state["loading"] = False  # v2.32
-
-    def set_view(value):  # v2.29
-        if graph_state["guard"]:  # v2.29
-            return  # v2.29
-        ws = state["ws"]  # v2.29
-        try:  # v2.29
-            if ws is None or not M28.Is_Data_Sheet(ws):  # v2.29
-                return  # v2.29
-        except Exception:                                  # noqa: BLE001  # v2.29
-            return  # v2.29
-        graph_state["view"][ws.Name] = web_graph.normalize_view(value)  # v2.29
-        graph_state["key"] = None  # v2.29
-        apply_graph_view(ws)  # v2.29
-        refresh_graph(ws, True)  # v2.29
+    ui.on("mll_anchor", main_page.graphics.on_anchor)  # v6.71
 
     def show(ws):
         t_start = time.perf_counter()  # v1.49
@@ -2727,8 +1777,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             text += f", {meta['shown_rows']} sichtbar"
         info.set_text(text)
         try:  # v2.29
-            apply_graph_view(ws)  # v2.29
-            refresh_graph(ws)  # v2.29
+            main_page.graphics.apply_graph_view(ws)  # v2.29  # v6.71
+            main_page.graphics.refresh_graph(ws)  # v2.29  # v6.71
         except Exception:                                  # noqa: BLE001  die Grafik darf die Tabelle nie stoeren  # v2.29
             logger.exception("Grafische Ansicht nicht aktualisiert")  # v2.29
 
@@ -2739,8 +1789,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if state["ws"] is None or state["ws"].tksheet is not sheet:
             return
         try:  # v2.29
-            if web_graph.show_graph(graph_view_for(state["ws"])):  # v2.29
-                graph_panel.select(r)                        # die Grafik folgt der Auswahl der Tabelle  # v2.29
+            if web_graph.show_graph(main_page.graphics.graph_view_for(state["ws"])):  # v2.29  # v6.71
+                main_page.graphics.graph_panel.select(r)                        # die Grafik folgt der Auswahl der Tabelle  # v2.29  # v6.71
         except Exception:                                  # noqa: BLE001  # v2.29
             logger.debug("Auswahl in der Grafik nicht gesetzt", exc_info=True)  # v2.29
         pinned_ids = [p["_r"] for p in grid.options.get("pinnedTopRowData", [])]
@@ -2826,15 +1876,15 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ws.Activate()           # setzt ActiveSheet wie das Tk-Ereignis NotebookTabChanged
         except Exception:           # noqa: BLE001
             logger.exception("Activate fehlgeschlagen")
-        if sheet_tabs.value != ws.Name:
-            if ws.Name not in tab_names:
-                rebuild_sheet_tabs()
+        if main_page.sheet_tabs.tab_bar.value != ws.Name:  # v6.71
+            if ws.Name not in main_page.sheet_tabs.tab_names:  # v6.71
+                main_page.sheet_tabs.rebuild_sheet_tabs()  # v6.71
             else:
-                tabs_guard["on"] = True
+                main_page.sheet_tabs.tabs_guard["on"] = True  # v6.71
                 try:
-                    sheet_tabs.set_value(ws.Name)
+                    main_page.sheet_tabs.tab_bar.set_value(ws.Name)  # v6.71
                 finally:
-                    tabs_guard["on"] = False
+                    main_page.sheet_tabs.tabs_guard["on"] = False  # v6.71
         show(ws)
         if find_hooks["marks"] is not None:  # v3.28: Treffer der Suche auf dem neuen Blatt markieren
             find_hooks["marks"]()  # v3.28
@@ -2845,7 +1895,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             except RuntimeError:                           # noqa: BLE001  # v4.90: ausserhalb der Ereignisschleife
                 pass  # v4.90
 
-    tabs_guard["page_ready"] = True  # v6.28: ab hier ist activate() definiert (rebuild_sheet_tabs)
+    main_page.activate = activate                    # gleich hier: rebuild_sheet_tabs wechselt ab jetzt mit activate() das Blatt  # v6.71
+    main_page.sheet_tabs.tabs_guard["page_ready"] = True  # v6.28: ab hier ist activate() definiert (rebuild_sheet_tabs)  # v6.71
 
 
     # ------------------------------------------------------------------ Auswahl
@@ -2913,7 +1964,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 ws.tksheet.set_selection(rows=set(new_rows), cells={(new_rows[0], 0)}, current=(new_rows[0], 0), type_="row")  # v4.88
                 for i_, r_ in enumerate(new_rows):  # v4.88
                     grid.run_row_method(str(r_), "setSelected", True, i_ == 0)  # v4.88
-                graph_follow(new_rows[0])  # v4.88
+                main_page.graphics.graph_follow(new_rows[0])  # v4.88  # v6.71
             except Exception:                      # noqa: BLE001  # v4.88
                 logger.debug("Verschobene Zeilen nicht markiert", exc_info=True)  # v4.88
 
@@ -2966,7 +2017,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             # Wie in Excel ist die aktive Zelle einer markierten Zeile ihre erste Zelle; die Makros
             # (ActiveCell, getSelectedCell) lesen die ausgewaehlten ZELLEN, nicht nur die Zeilen.
             state["ws"].tksheet.set_selection(rows={r}, cells={(r, 0)}, current=(r, 0), type_="row")
-            graph_follow(r)  # v2.30
+            main_page.graphics.graph_follow(r)  # v2.30  # v6.71
             await fire_selection_event(state["ws"])
             return
         if not col_id.startswith("c"):
@@ -2975,7 +2026,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         if SCROLL_DEBUG:
             logger.info("SCROLL: Klick auf Zeile %s, Spalte %s (Zeilenindex im Grid: %s)", r, c, a.get("rowIndex"))
         state["ws"].tksheet.set_selection(cells={(r, c)}, current=(r, c))
-        graph_follow(r)                                      # die Grafik folgt der Auswahl in der Tabelle (set_selection loest on_select/focus_cell nicht aus)  # v2.30
+        main_page.graphics.graph_follow(r)                                      # die Grafik folgt der Auswahl in der Tabelle (set_selection loest on_select/focus_cell nicht aus)  # v2.30  # v6.71
         ws0 = state["ws"]
         if is_libraries_sheet(ws0) and c == library_select_column() and r + 1 >= int(M37.First_Dat_Row) and not state["busy"]:
             await toggle_library_select(ws0, r, c)           # wie Is_Libraries_Select_Column im Excel-Original
@@ -3013,7 +2064,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             cells, current = {(first, 0)}, (first, 0)
         sh.set_selection(rows=sel_rows, cells=cells, current=current)
         if sel_rows:  # v2.30
-            graph_follow(min(sel_rows))  # v2.30
+            main_page.graphics.graph_follow(min(sel_rows))  # v2.30  # v6.71
 
     def on_key(e):
         if e.action.keydown and getattr(e.key, "escape", False):
@@ -3063,7 +2114,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             return  # v6.19
         first = rows_[0]  # v6.19: wie in Excel ist die aktive Zelle die erste Zelle der obersten markierten Zeile
         state["ws"].tksheet.set_selection(rows=set(rows_), cells={(first, 0)}, current=(first, 0), type_="row")  # v6.19
-        graph_follow(first)  # v6.19
+        main_page.graphics.graph_follow(first)  # v6.19  # v6.71
         await fire_selection_event(state["ws"])  # v6.19
 
     ui.on("mll_row_drag", on_row_drag)  # v6.19
@@ -3303,7 +2354,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                 show(ws)  # v6.12
                 return  # v6.12
             dst.append(entry)  # v6.12
-            graph_state["key"] = None  # v6.12: Grafik neu aufbauen
+            main_page.graphics.graph_state["key"] = None  # v6.12: Grafik neu aufbauen  # v6.71
             show(ws)  # v6.12
             ui.notify((tr("Wiederholt: {aktion}", aktion=entry["label"]) if redo  # v6.12
                        else tr("Rückgängig: {aktion}", aktion=entry["label"])), type="positive")  # v6.12
@@ -4225,7 +3276,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
                     t_tb2 = time.perf_counter()  # v1.49
                     show(ws_)                       # Umschalter aendern Name, Farbe und Text
                     try:  # v2.61
-                        refresh_graph(ws_, True)    # auch in der Grafik (Kette und Anlage): die Farbe und der Text der Testtaste aendern sich, die Version der Tabelle nicht  # v2.61
+                        main_page.graphics.refresh_graph(ws_, True)    # auch in der Grafik (Kette und Anlage): die Farbe und der Text der Testtaste aendern sich, die Version der Tabelle nicht  # v2.61  # v6.71
                     except Exception:               # noqa: BLE001  die Grafik darf die Testtaste nie stoeren  # v2.61
                         logger.exception("Grafik nach der Testtaste nicht aktualisiert")  # v2.61
                     if TIMING_DEBUG:  # v1.49
@@ -4324,12 +3375,12 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if func is F00_insert or func is F00_delete or func is F00_copy:  # v4.85: Zeile einfuegen: die eingefuegte Zeile soll danach markiert sein  # v4.86: auch Zeilen loeschen (die Zeile an dieser Stelle, damit mehrfaches Loeschen geht)
                 try:  # v4.85
                     sel_rows_ = sorted(sh.get_selected_rows(get_cells_as_rows=True))  # v4.85
-                    insert_at = min(int(sh.displayed_row_to_data(x)) for x in sel_rows_) if sel_rows_ else selected_row(ws)  # v4.85
+                    insert_at = min(int(sh.displayed_row_to_data(x)) for x in sel_rows_) if sel_rows_ else main_page.graphics.selected_row(ws)  # v4.85  # v6.71
                     if func is F00_copy and insert_at is not None:  # v4.87: die Kopie steht unter den markierten Zeilen: die erste kopierte Zeile markieren
                         insert_at += max(len(sel_rows_), 1)  # v4.87
                         copy_count = max(len(sel_rows_), 1)  # v6.13: Anzahl der Kopien (Testtasten anlegen)
                 except Exception:                  # noqa: BLE001  # v4.85
-                    insert_at = selected_row(ws)  # v4.85
+                    insert_at = main_page.graphics.selected_row(ws)  # v4.85  # v6.71
             if func is F00_insert or func is F00_delete or func is F00_copy:  # v5.50 (Issue 77): die Zeilen 1 und 2 der Datenblaetter sind geschuetzt
                 try:  # v5.50
                     sel_all_ = [int(sh.displayed_row_to_data(x)) for x in sh.get_selected_rows(get_cells_as_rows=True)]  # v5.50
@@ -4419,18 +3470,18 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if current not in wb.sheets:
                 current = wb.sheets[0]
             state["ws"] = current
-            rebuild_sheet_tabs()
+            main_page.sheet_tabs.rebuild_sheet_tabs()  # v6.71
             show(current)
             if insert_at is not None and not failed and current is ws:  # v4.85: die eingefuegte Zeile als aktuelle Zeile markieren
                 try:  # v4.85
                     if func is F00_delete:  # v4.86: nach dem Loeschen nicht hinter die letzte Zeile und nicht in den Kopf
                         insert_at = max(min(int(insert_at), len(current.tksheet.data) - 1), first_data_row0())  # v4.86
-                    select_row(current, int(insert_at))  # v4.85
-                    graph_follow(int(insert_at))  # v4.85
+                    main_page.graphics.select_row(current, int(insert_at))  # v4.85  # v6.71
+                    main_page.graphics.graph_follow(int(insert_at))  # v4.85  # v6.71
                     await fire_selection_event(current)  # v4.85
                 except Exception:                  # noqa: BLE001  # v4.85
                     logger.debug("Eingefuegte Zeile nicht markiert", exc_info=True)  # v4.85
-            if await offer_extensions():                   # v3.98: eine Datei (zum Beispiel per Laden) benutzt eine ausgeschaltete Erweiterung
+            if await main_page.graphics.offer_extensions():                   # v3.98: eine Datei (zum Beispiel per Laden) benutzt eine ausgeschaltete Erweiterung  # v6.71
                 show(current)  # v3.98
         return handler
 
@@ -4565,8 +3616,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("ProgrammGenerator: PGF-Datei lesen", run_command(lambda: M18.Load_Data_from_File(), "PGF lesen", live=False)),
             ("ProgrammGenerator: PGF-Datei speichern", run_command(lambda: M18.Save_Data_to_File(), "PGF speichern")),
             ("Importieren v. altem Programm …", run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), "Importieren v. altem Programm", live=False)),  # v4.54 (vorher Reiter Dateien in den Optionen)
-            ("ProgrammGenerator: Anlagenansicht laden ...", layout_import),  # v2.40
-            ("ProgrammGenerator: Anlagenansicht speichern ...", layout_export),  # v2.40
+            ("ProgrammGenerator: Anlagenansicht laden ...", main_page.graphics.layout_import),  # v2.40  # v6.71
+            ("ProgrammGenerator: Anlagenansicht speichern ...", main_page.graphics.layout_export),  # v2.40  # v6.71
             ("Tabelle drucken …", main_page.printing.open_print_dialog),  # v4.62  # v6.69
             None,
             ("Beenden ...", main_page.quit.quit_program),  # v6.68
@@ -4831,7 +3882,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         apply_optional_tabs()                          # DM Servo Einstellungen anzeigen: Reiter ein- oder ausblenden, ohne Neustart  # v1.96
         apply_sim_select()                             # Option Simulator anzeigen: Auswahl ein- oder ausblenden  # v3.56
         apply_beginner_buttons()                       # Anfaenger Modus: Knopf Zeilen Faerben  # v2.96
-        rebuild_sheet_tabs()                           # versteckte Tabellen als Reiter ein-/ausblenden
+        main_page.sheet_tabs.rebuild_sheet_tabs()                           # versteckte Tabellen als Reiter ein-/ausblenden  # v6.71
         scales = font_scales(ctrl)
         ui.run_javascript("let s=document.getElementById('mll-fonts'); if(!s){s=document.createElement('style'); "
                           "s.id='mll-fonts'; document.head.appendChild(s);} s.textContent=%s; window.mllGridScale=%.3f;"
@@ -5138,8 +4189,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     main_page.sync_all_sheets = sync_all_sheets  # v6.68
     main_page.tabs = tabs  # v6.68
     main_page.zugziel_state = zugziel_state  # v6.68
+    main_page.collect_icons = collect_icons  # v6.71
+    main_page.find_row = find_row  # v6.71
+    main_page.fire_selection_event = fire_selection_event  # v6.71
+    main_page.first_data_row0 = first_data_row0  # v6.71
+    main_page.graph_test_buttons = graph_test_buttons  # v6.71
+    main_page.grid_wrap = grid_wrap  # v6.71
+    main_page.icon_column = icon_column  # v6.71
+    main_page.icon_large_url = icon_large_url  # v6.71
+    main_page.mini_color_cells = mini_color_cells  # v6.71
+    main_page.open_macro_dialog = open_macro_dialog  # v6.71
+    main_page.run_in_worker = run_in_worker  # v6.71
+    main_page.sheet_record = sheet_record  # v6.71
+    main_page.sheet_snapshot = sheet_snapshot  # v6.71
+    main_page.show = show  # v6.71
+    main_page.view_toggle = view_toggle  # v6.71
     main_page.generator = page  # v6.70
-    main_page.activate = activate  # v6.69
     main_page.enable_column = enable_column  # v6.69
     main_page.find_all = find_all  # v6.69
     main_page.find_count = find_count  # v6.69
@@ -5187,7 +4252,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             if not _STARTPAGE["open"]:  # v5.23
                 break  # v5.23
             await asyncio.sleep(0.5)  # v5.23
-        if await offer_extensions():  # v3.98
+        if await main_page.graphics.offer_extensions():  # v3.98  # v6.71
             show(state["ws"])  # v3.98
 
     async def start_with_choice(central, machine):  # v5.23: Knopf Anfangen der Startseite
@@ -5214,7 +4279,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ui.notify(tr("Die Tabelle der gewählten Zentrale wurde nicht gefunden."), type="warning")  # v5.23
             return  # v5.23
         activate(target_ws)  # v5.23
-        rebuild_sheet_tabs()  # v5.23
+        main_page.sheet_tabs.rebuild_sheet_tabs()  # v5.23  # v6.71
         program = SP.program_file(here, machine, central)  # v5.23
         logger.info("Startseite: Zentrale %s, LichtMaschine %s, Tabelle %s, Startprogramm %s", central, machine, target, program or "-")  # v5.23  # v5.74
 

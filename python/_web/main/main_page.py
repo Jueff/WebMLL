@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - main_page.py
+# Datei-Version: 1.03 (2026-12-25) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Version 6.71 (Issue 234): Bereiche Blattreiter und Grafik. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70 (Issue 234): Bereiche Verbindung und Hochladen. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69 (Issue 234): Bereiche Update, Drucken und Suche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): gemeinsames Objekt der Hauptseite mit den Bereichen Speichern und Beenden
@@ -17,10 +18,12 @@ build_page() in webmobaledlib.py legt es bei jedem Seitenaufbau neu an, nie einm
 Die Bereiche erreichen Elemente und andere Bereiche erst beim Aufruf ueber dieses Objekt (zum Beispiel self.page.saving.save_now()),
 weil manche Elemente beim Aufbau erst nach ihnen entstehen."""
 from _web.main.connection import Connection  # v1.02
+from _web.main.graphics import Graphics  # v1.03
 from _web.main.printing import Printing  # v1.01
 from _web.main.quit import Quit
 from _web.main.saving import Saving
 from _web.main.search import Search  # v1.01
+from _web.main.sheet_tabs import SheetTabs  # v1.03
 from _web.main.update import Update  # v1.01
 from _web.main.upload import Upload  # v1.02
 
@@ -54,14 +57,32 @@ class MainPage:
         self.connect_arrow = None                  # Kopfzeile: Pfeil neben dem Knopf  # v1.02
         self.status_label = None                   # Meldung des Programms  # v1.02
 
-        # Funktionen, die noch in build_page() stehen: build_page() traegt sie nach dem Aufbau ein
+        self.find_row = None                       # Suche: Rahmen um alle Felder  # v1.03
+        self.grid_wrap = None                      # Traeger der Tabelle  # v1.03
+        self.view_toggle = None                    # Umschalter Tabelle, Grafik, Beides  # v1.03
+
+        # Funktionen, die noch in build_page() (oder webmobaledlib.py) stehen: build_page() traegt sie nach dem Aufbau ein,
+        # activate und load_sheet_dict schon vorher, weil die Blattreiter sie beim Aufbau brauchen  # v1.03
         self.activate = None  # v1.01
+        self.collect_icons = None  # v1.03
         self.enable_column = None  # v1.01
+        self.fire_selection_event = None  # v1.03
+        self.first_data_row0 = None  # v1.03
         self.focus_cell = None  # v1.01
+        self.graph_test_buttons = None  # v1.03
+        self.icon_column = None  # v1.03
+        self.icon_large_url = None  # v1.03
         self.last_column = None  # v1.01
+        self.load_sheet_dict = None  # v1.03
+        self.mini_color_cells = None  # v1.03
         self.offer_download = None  # v1.01
         self.op_undo_redo = None
+        self.open_macro_dialog = None  # v1.03
         self.run_command = None
+        self.run_in_worker = None  # v1.03
+        self.sheet_record = None  # v1.03
+        self.sheet_snapshot = None  # v1.03
+        self.show = None  # v1.03
         self.sync_all_sheets = None
         self.typ_column = None  # v1.01
 
@@ -73,3 +94,5 @@ class MainPage:
         self.search = Search(self)  # v1.01
         self.connection = Connection(self)  # v1.02
         self.upload = Upload(self)  # v1.02
+        self.sheet_tabs = SheetTabs(self)  # v1.03
+        self.graphics = Graphics(self)  # v1.03

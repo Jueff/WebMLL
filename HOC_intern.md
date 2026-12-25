@@ -1,5 +1,5 @@
-Datei-Version: 1.272 (2026-12-25) - HOC_intern.md
-Stand: Version 6.70
+Datei-Version: 1.273 (2026-12-25) - HOC_intern.md
+Stand: Version 6.71
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,28 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.71 (2026-12-25): Blattreiter und Grafik aus build_page() herausgelöst (Issue 234, Paket 4)
+
+**Anlass.** Viertes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 3 (6.70) hat Harold an Hardware getestet. Paket 5 bis 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Zwei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 55 Funktionen sind verschoben.
+- Beide Klassen haben eine Funktion `build()`, die ihre Elemente an der bisherigen Stelle der Seite anlegt (Leiste der Reiter, Fläche der Grafik).
+- `load_sheet_dict` und `activate` werden schon während des Aufbaus in `main_page` eingetragen, weil die Reiter sie dann brauchen.
+- `collect_icons`, `graph_test_buttons` und `icon_large_url` bleiben in `webmobaledlib.py` (auch die Tabelle benutzt die Symbole) und werden in `main_page` eingetragen.
+- `webmobaledlib.py` hat noch 4.623 statt 5.558 Zeilen.
+
+**Prüfung.** Alle 55 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.70. Vergleich mit 6.70 im Browser, Anzeige und Meldungen gleich: Reiter duplizieren, umbenennen, mit Menü und Alt + Maus verschieben, färben, verstecken, einblenden, Spaltenbreiten übertragen; Ansichten umschalten, Klick und Doppelklick in der Grafik, Alle Zeilen, Zeilen verschieben (einzeln und mehrere) und löschen, Makrobaum mit Filter, Makro anhängen und ablegen mit Abbrechen; Anlagenansicht mit Verschieben, Raster, Ausrichten, Größe, Rückgängig, Bild laden und entfernen, speichern und laden (gespeicherte Dateien gleich). Nicht geprüft: Windows, Raspberry Pi, iPad, Rückfrage nach ausgeschalteten Erweiterungen, Mini-Farbtest mit LichtMaschine.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/sheet_tabs.py` | 1.00 | neu: Klasse `SheetTabs` (Reiter der Blätter: umbenennen, duplizieren, Farbe, verschieben, verstecken, einblenden, Spaltenbreiten übertragen) |
+| `_web/main/graphics.py` | 1.00 | neu: Klasse `Graphics` (Umschalter Tabelle, Grafik, Beides; Ketten, Makrobaum, Anlagenansicht, Rückfrage nach ausgeschalteten Erweiterungen) |
+| `_web/main/main_page.py` | 1.03 | zwei neue Bereiche, dazu die Elemente und Funktionen, die sie brauchen |
+| `webmobaledlib.py` | 6.71 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.03 | neue Bereiche, Reihenfolge beim Aufbau; Reiter verstecken und umbenennen, Ansicht umschalten, Rückgängig der Anlagenansicht |
+| `test_symbol_doppelklick.py` | 1.04 | `graph_follow` kommt aus `main_page.graphics` |
 
 ## 6.70 (2026-12-25): Verbindung und Hochladen aus build_page() herausgelöst (Issue 234, Paket 3)
 

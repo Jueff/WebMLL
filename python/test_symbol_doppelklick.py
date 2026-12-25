@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-24) - test_symbol_doppelklick.py
+# Datei-Version: 1.04 (2026-12-25) - test_symbol_doppelklick.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_symbol_doppelklick.py
 # Path:           test_symbol_doppelklick.py
-# Version:        1.03
-# Last Update:    2026-12-24
+# Version:        1.04
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-25  Version 6.71 (Issue 234): graph_follow kommt aus main_page.graphics. Zeilen mit '# v1.04'
 #   1.03  2026-12-24  Version 6.67 (Issue 234): JS_DBLCLICK steht jetzt in _web/mll_js/dblclick.js (web_js)
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.01  2026-12-20  Doppelklick nur noch in der Tabelle des Programm Generators und nur im Reiter pg (webmobaledlib 6.47, Pull Request 247): Ersatz tabs im Namensraum, Ersatzzelle kennt .mll-proggen-grid. Zeilen mit '# v1.01'
@@ -134,7 +135,7 @@ class Env:
                    "logger": mock.MagicMock(), "M25": m25, "M02": types.SimpleNamespace(FirstDat_Row=3),
                    "M28": types.SimpleNamespace(Is_Data_Sheet=lambda ws_: True), "M20": mock.MagicMock(), "X02": mock.MagicMock(),
                    "web_layout": mock.MagicMock(), "ctrl": mock.MagicMock(), "event_col_id": lambda a: a["colId"],
-                   "SCROLL_DEBUG": False, "graph_follow": lambda r: None, "is_libraries_sheet": lambda ws_: False,
+                   "SCROLL_DEBUG": False, "main_page": types.SimpleNamespace(graphics=types.SimpleNamespace(graph_follow=lambda r: None)), "is_libraries_sheet": lambda ws_: False,  # v1.04
                    "library_select_column": lambda: -1, "M37": mock.MagicMock(), "enable_column": lambda ws_: 0,
                    "icon_column": lambda ws_: self.ICON,
                    "tabs": types.SimpleNamespace(value="pg")}  # v1.01: webmobaledlib 6.47
