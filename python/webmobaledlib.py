@@ -1,16 +1,12 @@
-# Datei-Version: 6.68 (2026-12-25) - webmobaledlib.py
+# Datei-Version: 6.69 (2026-12-25) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.68
+# Version:        6.69
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.39  2026-12-17  Fehlende Uebersetzungen: Mouseover-Texte wurden nie uebersetzt (web_i18n 1.12), Menue Werkzeuge mit Wartung und Firmware installieren,
-#                     Fenster Erweiterungen (web_form_options 1.99), Kontextmenue der Goto-Zeile (timeline_editor 1.10), Standardbeschreibung der Blaetter im
-#                     Timeline Editor (web_timeline 1.14, csv/PA_Languages.csv), 39 neue Texte und 255 fehlende Uebersetzungen in csv/Web_Languages.csv.
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.39'
 #   6.40  2026-12-17  Verbinden mit einem Pico, auf dem eine andere Firmware laeuft (PicoServo-Tiny): eigene Meldung „Keine LichtMaschine an diesem Anschluss“ statt des
 #                     allgemeinen Textes, Hinweis auf BOOTSEL (web_serial 1.45, csv/Web_Languages.csv, test_other_device_connect 1.00). VERSION und REQUIRED_FILES. Zeilen mit '# v6.40'
 #   6.41  2026-12-17  Schnelles Update (ESP32/Pico): zweites Setup uebertragen ohne Aenderung: das Fenster Kompilieren und Hochladen bleibt 10 s offen und
@@ -76,6 +72,7 @@
 #   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
 #   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
 #   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
+#   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -101,7 +98,6 @@ import logging
 import os
 import re  # v1.75
 import platform
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -436,7 +432,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/mll_js/edit_cell.js": "1.00", "_web/mll_js/find.js": "1.00", "_web/mll_js/grid.css": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/hotkeys.js": "1.00", "_web/mll_js/incr_save.js": "1.00", "_web/mll_js/menu_fit.js": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/row_drag.js": "1.00", "_web/mll_js/scroll.js": "1.00", "_web/mll_js/space_key.js": "1.00",  # v6.67 (Issue 234)
-    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.00", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.00",  # v6.68 (Issue 234)
+    "_web/main/__init__.py": "1.00", "_web/main/main_page.py": "1.01", "_web/main/quit.py": "1.00", "_web/main/saving.py": "1.01",  # v6.68 (Issue 234)  # v6.69
+    "_web/main/printing.py": "1.00", "_web/main/search.py": "1.00", "_web/main/update.py": "1.00",  # v6.69 (Issue 234)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -559,7 +556,7 @@ def tr(text, **values):  # v2.16
 
 
 from headless.headless_app_controller import HeadlessAppController     # noqa: E402
-from headless.headless_gridmodel import build_grid, col_letter, row_number_width                      # noqa: E402  # v1.96
+from headless.headless_gridmodel import build_grid, row_number_width            # noqa: E402  # v1.96  # v6.69
 from _web import web_dialogs                                    # noqa: E402
 from ExcelAPI.headless_sheet import Selected                    # noqa: E402  (liegt im Ordner ExcelAPI)
 from _web.web_logic import (  # noqa: E402,F401  # v6.67
@@ -573,11 +570,11 @@ from _web.web_js import (  # noqa: E402,F401  # v6.67
     cell_renderer_js, font_scales, font_css, theme_js,  # v6.67
 )  # v6.67
 from _web.main import MainPage                                  # noqa: E402  # v6.68
-from _web.main.quit import safe_shutdown                        # noqa: E402  # v6.68
+from _web.main.printing import PRINT_JOBS                       # noqa: E402  # v6.69
 from _web.main.saving import _DROPPED                           # noqa: E402  # v6.68
 from _web.web_start import (  # noqa: E402,F401  # v6.67
     start_message, parse_arguments, wait_for_old_instance, running_instance_info, port_owner, notify_user, open_browser, browser_host,  # v6.67
-    open_browser_when_ready, spawn_restart, port_in_use, lan_addresses,  # v6.67
+    open_browser_when_ready, port_in_use, lan_addresses,  # v6.67  # v6.69
 )  # v6.67
 
 ctrl = None
@@ -986,7 +983,7 @@ ICON_HEADER_URL = "/mll_icons/Icon_Icon.png"  # v6.16: Symbol fuer die Ueberschr
 # VERSION = "6.58 (2026-12-23)"  # v6.58  # v6.59 (entfallen)
 # VERSION = "6.59 (2026-12-23)"  # v6.59  # v6.60 (entfallen)
 # VERSION = "6.60 (2026-12-23)"  # v6.60  # v6.61 (entfallen)
-VERSION = "6.68 (2026-12-25)"  # v6.68
+VERSION = "6.69 (2026-12-25)"  # v6.69
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1093,7 +1090,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     wb = page.workbook
     state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
-    main_page = MainPage(ctrl, wb, state, VERSION)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68
+    main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
 
     def dismiss_move_note():
         n = state.get("move_note")
@@ -1874,6 +1871,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     grid = ui.aggrid(grid_options).classes("w-full mll-proggen-grid").style(  # v6.47: Klasse mll-proggen-grid fuer Doppelklick und Leertaste (Pull Request 247)
         "position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: 100%")
     grid.move(grid_wrap)
+    main_page.grid = grid                           # gleich hier: show() markiert schon beim Aufbau die Treffer der Suche  # v6.69
     mark("Tabelle angelegt")
 
     # ------------------------------------------------------------------ Blattreiter am unteren Tabellenrand (wie in Excel)
@@ -2834,100 +2832,13 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             logger.debug("focus_cell fehlgeschlagen", exc_info=True)
 
     # ------------------------------------------------------------------ Suche ueber die ganze Tabelle (v3.28)
-    from headless import headless_search as HS  # v3.28
-    find_state = {"matches": [], "idx": None}  # v3.28: Treffer (Blattname, Zeile, Spalte), Nummer des aktuellen Treffers
+    find_hooks["marks"] = main_page.search.find_marks  # v3.28  # v6.69
 
-    def find_marks():  # v3.28
-        """Treffer des gezeigten Blatts gelb, den aktuellen orange hinterlegen (window.mllFind: {"Zeile:Feld": 1 oder 2})"""  # v3.28
-        ws_ = state["ws"]  # v3.28
-        marks = {}  # v3.28
-        if ws_ is not None:  # v3.28
-            for k, (name, r, c) in enumerate(find_state["matches"]):  # v3.28
-                if name == str(ws_.Name):  # v3.28
-                    marks[f"{r}:c{c}"] = 2 if k == find_state["idx"] else 1  # v3.28
-        try:  # v3.28
-            ui.run_javascript("window.mllFind = " + json.dumps(marks) + ";")  # v3.28
-            grid.run_grid_method("refreshCells", {"force": True})  # v3.28
-        except Exception:                                  # noqa: BLE001  # v3.28
-            logger.debug("Treffer der Suche nicht markiert", exc_info=True)  # v3.28
-    find_hooks["marks"] = find_marks  # v3.28
-
-    def find_label():  # v3.28
-        n, k = len(find_state["matches"]), find_state["idx"]  # v3.28
-        if not str(find_input.value or "").strip():  # v3.28
-            find_count.set_text("")  # v3.28
-        elif n == 0:  # v3.28
-            find_count.set_text(tr("Kein Treffer"))  # v3.28
-        else:  # v3.28
-            find_count.set_text(f"{(k or 0) + 1} / {n}{'+' if n >= HS.MAX_MATCHES else ''}")  # v3.28
-
-    def find_goto(idx):  # v3.28
-        """Zum Treffer Nummer idx springen: ggf. das Blatt wechseln, die Zeile in den sichtbaren Bereich bringen und die Zelle markieren"""  # v3.28
-        find_state["idx"] = idx  # v3.28
-        if idx is None:  # v3.28
-            find_marks()  # v3.28
-            find_label()  # v3.28
-            return  # v3.28
-        name, r, c = find_state["matches"][idx]  # v3.28
-        target = state["sheets"].get(name)  # v3.28
-        switched = False  # v3.33
-        if target is not None and (state["ws"] is None or str(state["ws"].Name) != name):  # v3.34: die Wiederherstellung der alten Bildlaufposition des Blatts abbrechen, sie stellte die Tabelle auf die alte Stelle zurueck
-            ui.run_javascript("window.mllSkipRestore = true; setTimeout(function () { window.mllSkipRestore = false; }, 3000);")  # v3.34
-        if target is not None and (state["ws"] is None or str(state["ws"].Name) != name):  # v3.28
-            activate(target)  # v3.28
-            switched = True  # v3.33
-        find_marks()  # v3.28
-        if target is not None:  # v3.28
-            focus_cell(target.tksheet, r, c)  # v3.28
-            if switched:  # v3.33: nach einem Blattwechsel baut der Browser die Zeilen erst spaeter auf und stellt die Bildlaufposition wieder her; das Scrollen zum Treffer deshalb wiederholen
-                for delay in (0.3, 0.8):  # v3.33
-                    loop.call_later(delay, lambda sh=target.tksheet, rr=r, cc=c, nm=name: focus_cell(sh, rr, cc) if find_state["idx"] is not None and find_state["matches"][find_state["idx"]][:1] == (nm,) else None)  # v3.33
-        find_label()  # v3.28
-
-    def find_recompute(jump=True):  # v3.28
-        """Alle Treffer neu suchen (aktuelles Blatt oder alle Datenblaetter) und zum ersten Treffer ab der gewaehlten Zelle springen"""  # v3.28
-        ws_ = state["ws"]  # v3.28
-        query = str(find_input.value or "")  # v3.28
-        if ws_ is None or not query.strip():  # v3.28
-            find_state["matches"], find_state["idx"] = [], None  # v3.28
-        elif find_all.value:  # v3.28
-            find_state["matches"] = HS.find_in_sheets(list(wb.sheets), query, bool(find_word.value), is_data_sheet=M28.Is_Data_Sheet, first_row=M02.FirstDat_Row - 1)  # v3.28 / v3.29: ohne Kopfzeilen
-        else:  # v3.28
-            find_state["matches"] = [(str(ws_.Name), r, c) for r, c in HS.find_in_sheet(ws_.tksheet, query, bool(find_word.value), first_row=M02.FirstDat_Row - 1)]  # v3.28 / v3.29: ohne Kopfzeilen
-        matches = find_state["matches"]  # v3.28
-        idx = None  # v3.28
-        if matches and jump:  # v3.28
-            start = (str(ws_.Name), 0, 0)  # v3.28
-            try:  # v3.28
-                cur = ws_.tksheet.get_currently_selected()  # v3.28
-                if cur is not None and cur.row is not None and cur.column is not None:  # v3.28
-                    start = (str(ws_.Name), ws_.tksheet.displayed_row_to_data(cur.row), ws_.tksheet.displayed_column_to_data(cur.column))  # v3.28
-            except Exception:                              # noqa: BLE001  # v3.28
-                pass  # v3.28
-            idx = HS.first_index_from(matches, start, [str(w.Name) for w in wb.sheets])  # v3.28
-        find_goto(idx)  # v3.28
-        try:  # v3.28: der Cursor bleibt im Suchfeld, damit man weitertippen kann
-            ui.run_javascript("var i = document.querySelector('.mll-find-input input'); if (i) { i.focus(); }")  # v3.28
-        except Exception:                                  # noqa: BLE001  # v3.28
-            pass  # v3.28
-
-    def find_step(step):  # v3.28
-        """step = 1 naechster, -1 voriger Treffer, 0 Suche beenden (Markierung entfernen)"""  # v3.28
-        if step == 0:  # v3.28
-            find_state["matches"], find_state["idx"] = [], None  # v3.28
-            find_marks()  # v3.28
-            find_count.set_text("")  # v3.28
-            return  # v3.28
-        if not find_state["matches"]:  # v3.28
-            find_recompute()  # v3.28
-            return  # v3.28
-        find_goto(HS.next_index(find_state["matches"], find_state["idx"], step))  # v3.28
-
-    find_input.on_value_change(lambda e: find_recompute())  # v3.28
-    find_word.on_value_change(lambda e: find_recompute())  # v3.28
-    find_all.on_value_change(lambda e: find_recompute())  # v3.28
-    find_next.on_click(lambda: find_step(1))  # v3.28
-    find_prev.on_click(lambda: find_step(-1))  # v3.28
+    find_input.on_value_change(lambda e: main_page.search.find_recompute())  # v3.28  # v6.69
+    find_word.on_value_change(lambda e: main_page.search.find_recompute())  # v3.28  # v6.69
+    find_all.on_value_change(lambda e: main_page.search.find_recompute())  # v3.28  # v6.69
+    find_next.on_click(lambda: main_page.search.find_step(1))  # v3.28  # v6.69
+    find_prev.on_click(lambda: main_page.search.find_step(-1))  # v3.28  # v6.69
 
     def on_prog_select(sheet, row, col):         # laeuft im Worker-Thread
         r, c = sheet.displayed_row_to_data(row), sheet.displayed_column_to_data(col)
@@ -4405,13 +4316,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     else:
         tb_bridge.on("mll_tb", on_testbutton)      # aeltere NiceGUI-Versionen
 
-    def on_find_event(e):  # v3.28: Eingabetaste (naechster), Umschalt+Eingabetaste (voriger), Esc (beenden) im Suchfeld
-        try:  # v3.28
-            find_step(int((e.args or {}).get("step", 1)))  # v3.28
-        except Exception:                                  # noqa: BLE001  # v3.28
-            logger.exception("Suche")  # v3.28
     if hasattr(ui, "on"):  # v3.28
-        ui.on("mll_find", on_find_event)  # v3.28
+        ui.on("mll_find", main_page.search.on_find_event)  # v3.28  # v6.69
         async def on_incr_save_event(e):  # v4.15
             await main_page.saving.incremental_save()  # v4.15  # v6.68
         ui.on("mll_incr_save", on_incr_save_event)  # v4.15: Strg+Umschalt+S
@@ -4621,383 +4527,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         import arbeitsbereich  # v6.24
         X02.MsgBox("MobaLedLib Studio by Harold\n\nVersion " + str(ctrl.ProgVersion) + tr('\nWeb-Oberfläche:') + " " + VERSION + tr('\n\nDatenordner (Konfiguration, Sicherungen, Protokolle):\n') + userdata.data_dir()  # v6.24
                    + "\n\n" + tr("Arbeitsbereich: {name}", name=arbeitsbereich.current_name()) + "\n" + ctrl.data_dir, 64, "About")  # v6.24
-
-    async def show_logfile():
-        """Protokoll anzeigen: die letzten Zeilen der aktuellen Datei (reichen sie nicht, auch der Rest der vorigen, gedrehten Datei),
-        mit Pfad und Groesse, zum Ende gescrollt. Aktualisieren liest neu, Herunterladen bietet die ganze Datei an."""
-        max_lines = 1500
-
-        def tail(path, n):
-            try:
-                with open(path, encoding="utf-8", errors="replace") as fh:
-                    return fh.read().splitlines()[-n:]
-            except OSError:
-                return []
-
-        def read_log():
-            if not LOGFILE:
-                return "Es wird keine Protokolldatei geschrieben (Start mit --logfile stdout).", ""
-            lines = tail(LOGFILE, max_lines)
-            if len(lines) < max_lines and os.path.exists(LOGFILE + ".1"):       # Datei gerade gedreht: Rest der vorigen Datei davor
-                lines = tail(LOGFILE + ".1", max_lines - len(lines)) + lines
-            size = os.path.getsize(LOGFILE) / 1024 if os.path.exists(LOGFILE) else 0
-            head = tr('Datei: {LOGFILE}   ({size:.0f} KB, Stufe {stufe}). Angezeigt: die letzten {anzahl} Zeilen.', LOGFILE=LOGFILE, size=size, stufe=LOG_INFO['level'], anzahl=len(lines))  # v2.20
-            return head, "\n".join(lines) if lines else "Die Protokolldatei ist leer oder nicht lesbar."
-
-        with ui.dialog() as dlg, ui.card().classes("w-[1300px] max-w-full"):
-            ui.label("Protokoll (letzte Zeilen)").classes("text-h6")
-            info_label = ui.label("").classes("text-caption text-grey-8").style("word-break: break-all")
-            area = ui.scroll_area().classes("w-full").style("height: 68vh; border: 1px solid #c8c8c8")
-            with area:
-                log_label = ui.label("").style("white-space: pre-wrap; word-break: break-word; font-family: monospace; "
-                                               "font-size: 12px; line-height: 1.35; padding: 6px")
-
-            def to_end():
-                try:
-                    area.scroll_to(percent=1.0)
-                except Exception:                                   # noqa: BLE001  (aeltere NiceGUI-Version ohne scroll_to)
-                    logger.debug("Protokoll nicht ans Ende gescrollt", exc_info=True)
-
-            def refresh():
-                head, body = read_log()
-                info_label.set_text(head)
-                log_label.set_text(body)
-                ui.timer(0.3, to_end, once=True)                          # ans Ende: dort steht das Neueste
-
-            def download():
-                if LOGFILE and os.path.exists(LOGFILE):
-                    offer_download(LOGFILE, os.path.basename(LOGFILE))
-                else:
-                    ui.notify("Es gibt keine Protokolldatei.", type="warning")
-
-            def download_last3():  # v3.88: die letzten 3 Protokolldateien (.log, .log.1, .log.2) in einer ZIP, der Anwender muss sie nicht suchen
-                import tempfile, zipfile  # v3.88
-                files = [f for f in (LOGFILE, LOGFILE + ".1", LOGFILE + ".2") if LOGFILE and os.path.exists(f)]  # v3.88
-                if not files:  # v3.88
-                    ui.notify("Es gibt keine Protokolldatei.", type="warning")  # v3.88
-                    return  # v3.88
-                zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_log_"), "webmobaledlib_logs_%s.zip" % time.strftime("%Y-%m-%d_%H%M%S"))  # v3.88
-                with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:  # v3.88
-                    for f in files:  # v3.88
-                        zf.write(f, os.path.basename(f))  # v3.88
-                offer_download(zip_path, os.path.basename(zip_path))  # v3.88
-
-            with ui.row().classes("justify-between items-center w-full"):
-                with ui.row().classes("gap-2"):
-                    ui.button("Aktualisieren", on_click=refresh).props("outline no-caps")
-                    ui.button("Ganze Datei herunterladen", on_click=download).props("outline no-caps")
-                    ui.button(tr("Die letzten 3 Logdateien herunterladen"), on_click=download_last3).props("outline no-caps")  # v3.88
-                ui.button("Schließen", on_click=dlg.close).classes("mll-default mll-cancel")
-        refresh()
-        dlg.open()
-
-    # ---- Update: neueste Version von GitHub, nur geaenderte Dateien ersetzen (siehe _web/web_update.py)
-    # v5.69: Abfrage mit Zeitlimit (Firefox: haengende Abfrage nach dem Ende des Servers), Hinweisfenster nach 90 s, falls der Neustart nicht klappt
-    RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
-                  "function note(){if(shown){return;}shown=true;var d=document.createElement('div');"
-                  "d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';"
-                  "var b=document.createElement('div');b.style.cssText='background:#fff;color:#000;padding:24px;max-width:520px;border-radius:6px;font-family:sans-serif;font-size:16px';"
-                  "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"
-                  "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"
-                  "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"
-                  "b.appendChild(r);b.appendChild(c);d.appendChild(b);document.body.appendChild(d);}"
-                  "function poll(){var ac=new AbortController();var to=setTimeout(function(){ac.abort();},3000);"
-                  "fetch('/mll-version',{cache:'no-store',signal:ac.signal}).then(function(r){return r.text();})"
-                  ".then(function(x){clearTimeout(to);if(v0===null){v0=x;}if(down||x!==v0){location.reload();}})"
-                  ".catch(function(){clearTimeout(to);down=true;});"
-                  "if(Date.now()-t0>90000){note();}}"
-                  "setInterval(poll,2000);})();")  # v5.69
-
-    async def restart_program():
-        """Sichern, beenden und neu starten. Dienst auf dem Pi: systemd startet das Programm von selbst neu (Restart=always). Sonst startet
-        ein neuer Prozess, der auf das Ende dieses wartet. Der offene Browserreiter laedt sich neu, sobald das Programm wieder antwortet."""
-        logger.info("Neustart: Sitzung wird gesichert (Prozess %s)", os.getpid())  # v5.69
-        if not main_page.quit.close_session(True):  # v6.68
-            logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
-            ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
-            return
-        service = bool(os.environ.get("INVOCATION_ID"))
-        if not service and not spawn_restart():
-            ui.notify("Der Neustart ist fehlgeschlagen. Bitte das Programm von Hand starten.", type="negative", timeout=0, close_button="OK")
-            return
-        logger.info("Programm wird fuer das Update neu gestartet%s", " (Dienst: durch systemd)" if service else "")
-        try:  # v5.69
-            ui.run_javascript(RESTART_JS)
-            logger.info("Neustart: Skript zum Neuladen der Seite gesendet")  # v5.69
-        except Exception:                                  # noqa: BLE001  # v5.69
-            logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69
-        await asyncio.sleep(1.0)
-        logger.info("Neustart: dieses Programm wird jetzt beendet (Prozess %s)", os.getpid())  # v5.69
-        safe_shutdown(ctrl)  # v3.24  # v6.68
-
-    async def run_update(test):  # v2.59
-        """Hilfe -> Update webMobaLedLib: laedt das neueste Release, vergleicht jede Datei und ersetzt nur, was sich geaendert hat.
-        test=True (Hilfe -> Update Testversion): nach Rueckfrage das NEUESTE Release auf GitHub, Pre-Release oder normal (wu.newest_release)."""
-        from _web import web_update as wu
-        shared = {"done": 0, "total": 0, "text": ""}
-        work = {"tmp": None, "release": None, "plan": None, "source": None}  # v2.59
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[860px] max-w-full"):
-            ui.label(tr("Update Testversion MobaLedLib Studio") if test else "Update MobaLedLib Studio").classes("text-h6")  # v2.59  # v5.09
-            ui.label(tr('Installiert: Version {VERSION}', VERSION=VERSION)).classes("text-caption text-grey-8")  # v2.16
-            status = ui.label("").style("white-space: pre-line")
-            bar = ui.linear_progress(value=0, show_value=False).classes("w-full")
-            listing = ui.scroll_area().classes("w-full").style("height: 0")
-            note = ui.label("").classes("text-caption text-grey-8").style("white-space: pre-line; word-break: break-word")
-            buttons = ui.row().classes("justify-end w-full gap-2")
-
-            def tick():                                       # Fortschritt aus dem Hintergrund-Thread
-                if shared["total"]:
-                    bar.set_value(min(1.0, shared["done"] / shared["total"]))
-                if shared["text"]:
-                    note.set_text(shared["text"])
-
-            ui.timer(0.3, tick)
-
-        def set_buttons(*items):
-            buttons.clear()
-            with buttons:
-                for label, handler, props, classes in items:
-                    btn = ui.button(label, on_click=handler).props(props)
-                    if classes:
-                        btn.classes(classes)
-
-        def close_update():
-            if work["tmp"]:
-                shutil.rmtree(work["tmp"], ignore_errors=True)
-            try:
-                dlg.close()
-                web_dialogs.safe_delete(dlg)
-            except Exception:                                  # noqa: BLE001
-                logger.debug("Update-Dialog nicht geschlossen", exc_info=True)
-
-        def finish(message, *, error=False):
-            bar.props(remove="indeterminate")
-            bar.set_value(0)
-            status.set_text(message)
-            status.style("color: #c62828" if error else "")
-            set_buttons(("Schließen", close_update, "color=primary", "mll-default mll-cancel"))
-
-        async def do_apply(allow_downgrade=False, allow_many_delete=False):  # v2.65
-            release, plan = work["release"], work["plan"]
-            set_buttons()
-            status.set_text("Die Tabellen werden gesichert und die Dateien ersetzt ...")
-            shared.update(done=0, total=plan.count, text="")
-
-            def progress(done, total, relpath):
-                shared.update(done=done, total=total, text=relpath)
-
-            try:
-                await run.io_bound(main_page.saving.save_now)                    # Tabellen sichern, bevor etwas veraendert wird  # v6.68
-                result = await run.io_bound(wu.apply, here, release, plan, progress, allow_downgrade, allow_many_delete)  # v2.65
-            except wu.UpdateError as ex:
-                finish(str(ex), error=True)
-                return
-            except Exception as ex:                              # noqa: BLE001
-                logger.exception("Update fehlgeschlagen")
-                finish(tr('Das Update ist fehlgeschlagen: {ex}', ex=ex), error=True)  # v2.20
-                return
-            lines = [tr('Fertig: {geschrieben} Dateien geschrieben, {geloescht} gelöscht.', geschrieben=len(result.written), geloescht=len(result.deleted))]  # v2.20
-            if result.backup:
-                lines.append(tr('Gesichert (zum Zurückholen): {sicherung}', sicherung=result.backup))  # v2.20
-            if plan.requirements_changed:
-                status.set_text("Die Python-Pakete werden aktualisiert (das kann einige Minuten dauern) ...")
-                shared.update(done=0, total=0, text="")
-                bar.props("indeterminate")
-                ok, out = await run.io_bound(wu.pip_install, here)
-                bar.props(remove="indeterminate")
-                lines.append("Python-Pakete aktualisiert." if ok else tr('ACHTUNG: Die Python-Pakete konnten nicht aktualisiert werden:\n') + out)  # v2.20
-            if result.failed:
-                lines.append(tr('Nicht ersetzt (meist von einem anderen Programm gesperrt):\n') + "\n".join(f"  {p}: {m}" for p, m in result.failed[:15]))  # v2.20
-            if plan.pi_changed and os.environ.get("INVOCATION_ID"):
-                lines.append("Dateien im Ordner pi haben sich geändert. Bitte auf dem Raspberry Pi einmal ausführen:\n"
-                             "  sudo bash ~/mobaledlib/python/pi/install_pi.sh --no-check")
-            lines.append("\nDas Programm muss neu gestartet werden, damit die neue Version läuft.")
-            bar.set_value(1.0)
-            status.set_text("\n".join(lines))
-            note.set_text("")
-            set_buttons(("Später", close_update, "flat", "mll-cancel"), ("Neu starten", do_restart, "color=primary", "mll-default"))
-
-        async def do_apply_downgrade():  # v2.07
-            await do_apply(True, work["plan"].many_deletes)     # der Anwender hat die ältere Version ausdrücklich bestätigt (und, wenn der Plan viele Dateien löscht, auch das: die Anzeige nennt es)  # v2.65
-
-        async def do_apply_many_delete():  # v2.65
-            await do_apply(False, True)                        # der Anwender hat ausdrücklich bestätigt, dass so viele Dateien gelöscht werden sollen  # v2.65
-
-        async def do_restart():
-            set_buttons()
-            status.set_text("Das Programm wird neu gestartet. Diese Seite lädt sich selbst neu, sobald es wieder läuft (kann bis zu einer Minute dauern) ...")
-            bar.props("indeterminate")
-            await restart_program()
-
-        async def choose_release(releases, github_error=""):  # v3.04
-            """Hilfe -> Update Testversion: Auswahl der Version aus den Releases auf GitHub, eines eigenen Links zu einer ZIP-Datei oder einer ZIP-Datei auf diesem Rechner (v3.95).
-            Rueckgabe: der gewaehlte Eintrag (bei eigener Quelle mit custom=True) oder None (Abbrechen)."""  # v3.04
-            choices = wu.release_choices(releases, VERSION) if releases else []  # v3.04
-            bar.props(remove="indeterminate")  # v3.04
-            bar.set_value(0)  # v3.04
-            text = tr("Welche Version soll geladen werden?\nDie neueste Version ist vorgewählt. Eine ältere Version ist ein Rücksprung; dazu werden Sie vor dem Ersetzen noch einmal gefragt.")  # v3.95
-            if github_error:  # v3.95
-                text = tr("GitHub ist nicht erreichbar: {fehler}", fehler=github_error) + "\n" + tr("Sie können einen eigenen Link oder eine ZIP-Datei auf diesem Rechner angeben.")  # v3.95
-            status.set_text(text)  # v3.95
-            listing.clear()  # v3.04
-            listing.style("height: 215px")  # v3.95
-            options = {str(i): ch["label"] for i, ch in enumerate(choices)}  # v3.95
-            options["url"] = tr("Eigener Link zu einer ZIP-Datei …")  # v3.95
-            options["file"] = tr("ZIP-Datei auf diesem Rechner auswählen …")  # v3.95
-            decision = asyncio.get_running_loop().create_future()  # v3.04
-            with listing:  # v3.04
-                picker = ui.select(options, value="0" if choices else "url", label=tr("Version")).props("outlined dense").classes("w-full")  # v3.95
-                url_input = ui.input(label=tr("Adresse der ZIP-Datei (https://…)")).props("outlined dense clearable").classes("w-full")  # v3.95
-                url_input.bind_visibility_from(picker, "value", backward=lambda v: v == "url")  # v3.95
-
-                async def on_zip(e):  # v3.95
-                    try:  # v3.95
-                        name, data = await web_dialogs._read_upload(e)  # v3.95
-                        data = bytes(data) if isinstance(data, (bytes, bytearray)) else str(data).encode("utf-8")  # v3.95
-                        await run.io_bound(wu.save_upload, data, zip_path_of_update())  # v3.95
-                    except wu.UpdateError as ex:  # v3.95
-                        ui.notify(str(ex), type="negative")  # v3.95
-                        return  # v3.95
-                    if not decision.done():  # v3.95
-                        decision.set_result({"custom": True, "file": True, "tag": name, "name": name, "prerelease": False, "date": "", "url": ""})  # v3.95
-                upload = ui.upload(on_upload=on_zip, auto_upload=True, max_files=1, label=tr("ZIP-Datei hierher ziehen oder zum Auswählen klicken")).classes("w-full").props('accept=".zip"')  # v3.95
-                upload.bind_visibility_from(picker, "value", backward=lambda v: v == "file")  # v3.95
-                ui.label(tr("Eine eigene Quelle wird wie webmobaledlib.zip behandelt und muss dasselbe Format und denselben Inhalt haben (Ordner python, Prüfliste). Installieren Sie nur ZIP-Dateien aus Quellen, denen Sie vertrauen.")).classes("text-caption text-grey-8")  # v3.95
-
-            def load_selected():  # v3.95
-                if decision.done():  # v3.95
-                    return  # v3.95
-                if picker.value == "file":  # v3.95
-                    ui.notify(tr("Bitte die ZIP-Datei oben auswählen."), type="warning")  # v3.95
-                elif picker.value == "url":  # v3.95
-                    try:  # v3.95
-                        url = wu.check_custom_url(url_input.value)  # v3.95
-                    except wu.UpdateError as ex:  # v3.95
-                        ui.notify(str(ex), type="negative")  # v3.95
-                        return  # v3.95
-                    decision.set_result({"custom": True, "file": False, "tag": url, "name": url, "prerelease": False, "date": "", "url": url})  # v3.95
-                else:  # v3.95
-                    decision.set_result(choices[int(picker.value)]["entry"])  # v3.95
-
-            set_buttons((tr("Abbrechen"), lambda: decision.done() or decision.set_result(None), "flat", "mll-cancel"),  # v3.04
-                        (tr("Version laden"), load_selected, "color=primary", "mll-default"))  # v3.95
-            chosen = await decision  # v3.04
-            listing.clear()  # v3.04
-            listing.style("height: 0")  # v3.04
-            set_buttons()  # v3.04
-            bar.props("indeterminate")  # v3.04
-            return chosen  # v3.04
-
-        def zip_path_of_update():  # v3.95
-            """Ort der ZIP-Datei im Arbeitsordner des Updates (Download oder ausgewaehlte Datei)"""  # v3.95
-            if not work["tmp"]:  # v3.95
-                work["tmp"] = tempfile.mkdtemp(prefix="mll_update_")  # v3.95
-            return os.path.join(work["tmp"], "webmobaledlib.zip")  # v3.95
-
-        async def check():
-            set_buttons()
-            bar.props("indeterminate")
-            status.set_text("Suche nach der neuesten Version ...")
-            try:
-                reason = wu.blocked_reason(here)
-                if reason:
-                    finish(reason, error=True)
-                    return
-                zip_path = zip_path_of_update()  # v3.95: legt den Arbeitsordner an; eine ausgewaehlte ZIP-Datei wird dort abgelegt
-
-                def download_progress(done, total):
-                    shared.update(done=done, total=total, text=f"Geladen: {done // 1024} KB" + (tr(' von {kb} KB', kb=total // 1024) if total else ""))  # v2.20
-
-                if test:  # v2.59
-                    status.set_text(tr("Suche nach den Testversionen ..."))  # v3.04
-                    releases, github_error = [], ""  # v3.95
-                    try:  # v3.95
-                        releases = await run.io_bound(wu.available_releases)                      # die letzten Releases auf GitHub (Pre-Release oder normal)  # v3.04
-                    except wu.UpdateError as ex:  # v3.95: ohne GitHub bleiben eigener Link und ZIP-Datei vom Rechner
-                        github_error = str(ex)  # v3.95
-                    work["source"] = await choose_release(releases, github_error)           # der Tester sucht die Version aus (die neueste ist vorgewaehlt) oder gibt eine eigene Quelle an  # v3.95
-                    if work["source"] is None:                                              # Abbrechen  # v3.04
-                        close_update()  # v3.04
-                        return  # v3.04
-                    url = work["source"]["url"]  # v2.59
-                else:  # v2.59
-                    url = wu.update_url()  # v2.59
-                if not (work["source"] and work["source"].get("file")):  # v3.95: eine ausgewaehlte ZIP-Datei liegt schon im Arbeitsordner
-                    await run.io_bound(wu.download, url, zip_path, download_progress)  # v2.59
-                shared.update(done=0, total=0, text="")
-                status.set_text("Die Dateien werden mit dem installierten Stand verglichen ...")
-                work["release"], work["plan"] = await run.io_bound(wu.prepare, zip_path, here, VERSION)
-            except wu.UpdateError as ex:
-                finish(str(ex), error=True)
-                return
-            except Exception as ex:                              # noqa: BLE001
-                logger.exception("Update: Pruefung fehlgeschlagen")
-                finish(tr('Die Prüfung ist fehlgeschlagen: {ex}', ex=ex), error=True)  # v2.20
-                return
-            plan = work["plan"]
-            bar.props(remove="indeterminate")
-            bar.set_value(0)
-            if plan.empty:
-                finish(tr('Sie haben bereits die aktuelle Version ({neue_version}). Es ist keine Datei zu ersetzen.', neue_version=plan.version_new))  # v2.20
-                return
-            head = (tr('Neue Version: {neue_version}   (installiert: {VERSION})\n{neu} neue und {geaendert} geänderte Dateien werden geschrieben, {anzahl} Dateien werden gelöscht, {same} Dateien sind unverändert und werden nicht angefasst.', neue_version=plan.version_new, VERSION=VERSION, neu=len(plan.new), geaendert=len(plan.changed), anzahl=len(plan.delete), same=plan.same))  # v2.20
-            if plan.downgrade:  # v2.07
-                head = (tr('ACHTUNG: Dieses ZIP hat eine ÄLTERE Version als die installierte!\n') + head +  # v2.20
-                        tr('\nEin Rücksprung auf eine ältere Version ist nur sinnvoll, wenn Sie ihn wollen (zum Beispiel nach einem Fehler in der neuen Version). Wurde versehentlich ein altes ZIP bereitgestellt: Abbrechen.'))  # v2.20
-            if work["source"]:  # v2.59
-                src = work["source"]  # v2.59
-                if src.get("custom"):  # v3.95
-                    head = tr("Eigene Quelle: {quelle}", quelle=src["tag"]) + "\n" + head  # v3.95
-                else:  # v3.95
-                    head = tr('Testversion: {tag} ({art}, veröffentlicht am {datum})', tag=src["tag"] or src["name"], art=tr("Pre-Release") if src["prerelease"] else tr("Release"), datum=src["date"]) + "\n" + head  # v2.59
-            status.set_text(head)
-            status.style("color: #c62828; font-weight: 600" if (plan.downgrade or plan.many_deletes) else "")  # v2.65
-            listing.style("height: 260px; border: 1px solid #c8c8c8")
-            with listing:
-                ui.label("\n".join(wu.describe(plan))).style("white-space: pre; font-family: monospace; font-size: 12px; padding: 6px")
-            notes = []
-            if plan.local_modified:
-                notes.append(tr('Von Ihnen veränderte Dateien werden ersetzt (die alte Fassung wird vorher gesichert): ') + ", ".join(plan.local_modified[:6]))  # v2.20
-            if plan.first_update:
-                notes.append("Erstes Update dieser Installation: Dateien, die im neuen Release fehlen, werden diesmal nicht gelöscht.")
-            if plan.ignored:
-                notes.append(tr('Persönliche Dateien im ZIP werden ignoriert: ') + ", ".join(plan.ignored))  # v2.20
-            notes.append("Vor dem Ersetzen werden die Tabellen gesichert. Konfiguration, Passwort und Protokolle bleiben unverändert.")
-            if work["source"] and work["source"].get("custom"):  # v3.95
-                notes.append(tr("Die ZIP-Datei stammt aus einer Quelle, die Sie angegeben haben. Sie wird wie webmobaledlib.zip behandelt. Die Prüfliste und die Prüfsummen werden geprüft."))  # v3.95
-            elif work["source"]:  # v2.59
-                notes.append(tr('Das ist eine Testversion und kann Fehler enthalten. Das normale Update (Hilfe → Update MobaLedLib Studio …) lädt nur das letzte fertige Release.'))  # v2.59  # v5.09
-            if plan.many_deletes:                              # mehr als 20 Dateien werden gelöscht: nachfragen statt abbrechen (zum Beispiel viele nicht mehr benutzte Symbole)  # v2.65
-                notes.insert(0, tr("Achtung: Das Update löscht {anzahl} Dateien (mehr als {grenze}). Das ist richtig, wenn sie in der neuen Version nicht mehr gebraucht werden (zum Beispiel nicht mehr benutzte Symbole). Sie werden vorher im Datenordner gesichert. Zum Beispiel: ", anzahl=len(plan.delete), grenze=wu.MAX_DELETE) + ", ".join(plan.delete[:6]) + (" ..." if len(plan.delete) > 6 else ""))  # v2.65
-            note.set_text("\n".join(notes))
-            if plan.downgrade:  # v2.07
-                set_buttons(("Abbrechen", close_update, "color=primary", "mll-default mll-cancel"), (tr('Trotzdem auf Version {neue_version} zurückgehen', neue_version=plan.version_new), do_apply_downgrade, "outline color=negative", ""))  # v2.20
-            else:  # v2.07
-                if plan.many_deletes:                          # die Rückfrage: Abbrechen ist die Vorgabe, das Löschen verlangt einen eigenen Knopf  # v2.65
-                    set_buttons(("Abbrechen", close_update, "color=primary", "mll-default mll-cancel"), (tr("Ja, {anzahl} Dateien löschen und aktualisieren", anzahl=len(plan.delete)), do_apply_many_delete, "outline color=negative", ""))  # v2.65
-                else:  # v2.65
-                    set_buttons(("Abbrechen", close_update, "flat", "mll-cancel"), ("Aktualisieren", do_apply, "color=primary", "mll-default"))  # v2.65
-
-        def ask_test():  # v2.59
-            status.set_text(tr("Wollen Sie wirklich eine Testversion installieren?\n\nEine Testversion (eine Version von GitHub, die Sie gleich auswählen, auch ein Pre-Release) ist nicht fertig geprüft und kann Fehler enthalten. Vor dem Ersetzen werden die Tabellen gesichert, und bei einem Abbruch geht das Programm selbst zurück."))  # v2.59
-            set_buttons((tr("Abbrechen"), close_update, "color=primary", "mll-default mll-cancel"), (tr("Testversion suchen"), check, "flat", ""))  # v2.59
-
-        dlg.open()
-        if test:  # v2.59
-            ask_test()                                          # erst fragen, dann suchen  # v2.59
-        else:  # v2.59
-            await check()  # v2.59
-
-    # ---- Zwischenspeichern der Tabellen. Eigene Datei neben der normalen Sicherung (<temp>_<Name>.json), damit
-    # "Beenden ohne Speichern" den alten Stand behaelt. Nach einem Absturz wird beim Start angeboten, diesen Stand
-    # wiederherzustellen. Die Sicherung wird beim normalen Beenden geloescht.
-    async def update_program():  # v2.59
-        """Hilfe -> Update webMobaLedLib (das letzte fertige Release)"""  # v2.59
-        await run_update(False)  # v2.59
-
-    async def update_test_program():  # v2.59
-        """Hilfe -> Update Testversion: das neueste Release, auch ein Pre-Release, nach Rueckfrage"""  # v2.59
-        await run_update(True)  # v2.59
 
     ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
@@ -5734,138 +5263,6 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         """Fenster ARDUINO-IDE Einstellungen (vorher Reiter ARDUINO Einstellungen) mit Speichern und Abbrechen; oeffnet ueber dem Optionenfenster"""  # v4.52
         await open_settings_window("ARDUINOConfigPage", extra=web_params.ArduinoPaths(ctrl))  # v4.56
 
-    def print_grid(ws):  # v4.62
-        """Spalten und Zeilen der Tabelle wie im Raster (ohne Symbole): (Spaltenliste [(Index, Titel)], Kopfzeile, Zeilen)"""  # v4.62
-        type_col_ = typ_column(ws)  # v4.62
-        column_defs, rows, pinned, _ = build_grid(ws.tksheet, {}, max_col=last_column(ws),  # v4.62
-                                                  display_cols=({type_col_: M09.Token_Display} if M09.CANONICAL_TOKENS and type_col_ is not None else None),  # v4.62
-                                                  display_cells=M09.Get_Display_Cells(ws))  # v4.62
-        head = next((p for p in pinned if p.get("_r") == 1), None)  # v4.62: Zeile 2 enthaelt die Ueberschriften
-        cols = []  # v4.62
-        for d in column_defs:  # v4.62
-            if d.get("hide") or not d.get("field"):  # v4.62
-                continue  # v4.62
-            c = int(d["field"][1:])  # v4.62
-            title = str((head or {}).get(d["field"], "") or "").replace("\n", " ").strip() or d.get("headerName", "")  # v4.62
-            cols.append((c, title, bool(head and str(head.get(d["field"], "")).strip())))  # v4.62
-        return cols, rows  # v4.62
-
-    def print_html(ws, wanted, with_color, with_rn, row_numbers=None):  # v4.62  # v4.64: row_numbers: Zeilennummern wie in der Tabelle oder None (alle)
-        import html as _html  # v4.62
-        import datetime  # v4.62
-        cols, rows = print_grid(ws)  # v4.62
-        pick = [(c, t) for c, t, _ in cols if c in set(wanted)]  # v4.62
-        ec_ = enable_column(ws)  # v4.62
-        out = ["<!doctype html><html><head><meta charset='utf-8'><title>%s</title><style>" % _html.escape(str(ws.Name)),  # v4.62
-               "@page{size:A4 landscape;margin:10mm}body{font:9pt Arial,sans-serif;margin:8px}",  # v4.62
-               "table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:2px 4px;vertical-align:top;white-space:pre-wrap;word-break:break-word}",  # v4.62
-               "th{background:#1A75D2;color:#fff;text-align:left}thead{display:table-header-group}tr{page-break-inside:avoid}td.n{text-align:right;background:#e9e9e9;color:#555}",  # v4.62
-               "*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{margin-bottom:8px}@media print{.bar{display:none}}</style></head><body>",  # v4.62
-               "<div class='bar'><button onclick='window.print()'>%s</button> &nbsp; %s</div>" % (_html.escape(tr("Drucken")), _html.escape(tr("Im Druckdialog des Browsers kann auch als PDF gespeichert werden. Tipp: Querformat, Hintergrundgrafiken einschalten."))),  # v4.62
-               "<h3 style='margin:4px 0'>%s &nbsp; <small>%s</small></h3>" % (_html.escape(str(ws.Name)), datetime.date.today().isoformat()),  # v4.62
-               "<table><thead><tr>"]  # v4.62
-        if with_rn:  # v4.62
-            out.append("<th>%s</th>" % _html.escape(tr("Zeile")))  # v4.62
-        out += ["<th>%s</th>" % _html.escape(t) for _, t in pick]  # v4.62
-        out.append("</tr></thead><tbody>")  # v4.62
-        for row in rows:  # v4.62
-            if row_numbers is not None and int(row["_r"]) + 1 not in row_numbers:  # v4.64
-                continue  # v4.64
-            out.append("<tr>")  # v4.62
-            if with_rn:  # v4.62
-                out.append("<td class='n'>%d</td>" % (int(row["_r"]) + 1))  # v4.62
-            for c, _ in pick:  # v4.62
-                v = row.get(f"c{c}", "")  # v4.62
-                v = "" if v is None else str(v)  # v4.62
-                if c == ec_ and v == "*":  # v4.62
-                    v = "\u2713"  # v4.62
-                st = row.get("_st", {}).get(f"c{c}", {}) if with_color else {}  # v4.62
-                css = ";".join(f"{ {'backgroundColor': 'background', 'color': 'color', 'fontWeight': 'font-weight'}[k] }:{x}" for k, x in st.items() if k in ("backgroundColor", "color", "fontWeight"))  # v4.62
-                out.append("<td%s>%s</td>" % ((" style='%s'" % _html.escape(css, quote=True)) if css else "", _html.escape(v)))  # v4.62
-            out.append("</tr>")  # v4.62
-        out.append("</tbody></table></body></html>")  # v4.62
-        return "".join(out)  # v4.62
-
-    async def open_print_dialog():  # v4.62
-        """Menue Datei, Tabelle drucken ...: Spalten waehlen, dann die Druckansicht (alle Zeilen der aktuellen Tabelle) in einem neuen Tab oeffnen"""  # v4.62
-        import uuid  # v4.62
-        ws = state["ws"]  # v4.62
-        try:  # v4.62
-            cols, rows = print_grid(ws)  # v4.62
-        except Exception as exc:                       # noqa: BLE001  # v4.62
-            logger.exception("Tabelle drucken")  # v4.62
-            ui.notify(tr("Die Tabelle kann nicht gedruckt werden: {fehler}", fehler=exc), type="negative")  # v4.62
-            return  # v4.62
-        used = {c for c, _, _ in cols if any(str(r.get(f"c{c}", "") or "").strip() for r in rows)}  # v4.62: Spalten mit Inhalt
-        try:  # v4.64: markierte Zeilen (Zeilennummern wie in der Tabelle)
-            selected = sorted({int(d["_r"]) + 1 for d in await grid.get_selected_rows()} & {int(r["_r"]) + 1 for r in rows})  # v4.64
-        except Exception:                              # noqa: BLE001  # v4.64
-            selected = []  # v4.64
-        all_numbers = [int(r["_r"]) + 1 for r in rows]  # v4.64
-        saved = ctrl.getConfigData("PrintSettings")  # v4.63: zuletzt gewaehlt: {"Blattname": [Spalten], "_rn": 1, "_color": 1}
-        saved = saved if isinstance(saved, dict) else {}  # v4.63
-        saved_cols = saved.get(str(ws.Name))  # v4.63
-        token = uuid.uuid4().hex  # v4.62
-        while len(PRINT_JOBS) > 20:  # v4.62
-            PRINT_JOBS.pop(next(iter(PRINT_JOBS)))  # v4.62
-        PRINT_JOBS[token] = lambda wanted, color, rn, numbers=None: print_html(ws, wanted, color, rn, numbers)  # v4.64
-        checks: dict = {}  # v4.62
-        opts: dict = {}  # v4.62
-        link = {}  # v4.62
-
-        def update_link(_=None):  # v4.62
-            wanted = ",".join(str(c) for c, cb in checks.items() if cb.value)  # v4.62
-            rows_arg = ""  # v4.64
-            if opts["mode"].value == "sel":  # v4.64
-                rows_arg = ",".join(str(n) for n in selected)  # v4.64
-            elif opts["mode"].value == "range":  # v4.64
-                lo, hi = sorted((int(opts["from"].value or 0), int(opts["to"].value or 0)))  # v4.64
-                rows_arg = f"{lo}-{hi}"  # v4.64
-            opts["from"].set_visibility(opts["mode"].value == "range")  # v4.64
-            opts["to"].set_visibility(opts["mode"].value == "range")  # v4.64
-            href = f"/mll-print/{token}?cols={wanted}&color={int(opts['color'].value)}&rn={int(opts['rn'].value)}&rows={rows_arg}"  # v4.64
-            link["btn"].props('href="%s" target=_blank' % href)  # v4.62
-
-        def set_all(value):  # v4.62
-            for cb in checks.values():  # v4.62
-                cb.set_value(value)  # v4.62
-            update_link()  # v4.62
-
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("max-w-full gap-2").style("width: 640px; max-height: 96vh; display: flex; flex-direction: column; flex-wrap: nowrap"):  # v4.62
-            ui.label(tr("Tabelle drucken")).classes("text-h6")  # v4.62
-            ui.label(tr("Gedruckt werden alle Zeilen der aktuellen Tabelle. Spalten wählen:")).classes("text-caption text-grey-8")  # v4.62
-            with ui.row().classes("gap-2"):  # v4.62
-                ui.button(tr("Alle"), on_click=lambda: set_all(True)).props("flat dense no-caps")  # v4.62
-                ui.button(tr("Keine"), on_click=lambda: set_all(False)).props("flat dense no-caps")  # v4.62
-            with ui.column().classes("w-full gap-0").style("overflow-y: auto; flex: 1 1 auto; min-height: 0; flex-wrap: nowrap"):  # v4.62
-                for c, title, has_head in cols:  # v4.62
-                    checks[c] = ui.checkbox(f"{title} ({col_letter(c)})" if has_head else col_letter(c), value=((c in saved_cols) if isinstance(saved_cols, list) else (has_head and c in used)), on_change=update_link).props("dense")  # v4.62  # v4.63
-            ui.separator()  # v4.64
-            modes = {"all": tr("Alle Zeilen")}  # v4.64
-            if selected:  # v4.64: nur wenn Zeilen markiert sind
-                modes["sel"] = tr("Markierte Zeilen ({anzahl})", anzahl=len(selected))  # v4.64
-            modes["range"] = tr("Zeilenbereich")  # v4.64
-            opts["mode"] = ui.radio(modes, value=("sel" if len(selected) > 1 else "all"), on_change=update_link).props("inline dense")  # v4.64
-            with ui.row().classes("items-center gap-2"):  # v4.64: Zeilennummern wie in der Tabelle
-                opts["from"] = ui.number(tr("von Zeile"), value=(all_numbers[0] if all_numbers else 1), min=1, format="%d", on_change=update_link).props("dense outlined").classes("w-32")  # v4.64
-                opts["to"] = ui.number(tr("bis Zeile"), value=(all_numbers[-1] if all_numbers else 1), min=1, format="%d", on_change=update_link).props("dense outlined").classes("w-32")  # v4.64
-            opts["rn"] = ui.checkbox(tr("Zeilennummer"), value=bool(saved.get("_rn", 1)), on_change=update_link).props("dense")  # v4.62
-            opts["color"] = ui.checkbox(tr("Mit Farben"), value=bool(saved.get("_color", 1)), on_change=update_link).props("dense")  # v4.62
-            with ui.row().classes("justify-end w-full").style("flex: 0 0 auto"):  # v4.62
-                ui.button("Abbrechen (A)", on_click=lambda: dlg.submit(False)).props("flat data-key=A").classes("mll-cancel")  # v4.62
-                link["btn"] = ui.button(tr("Druckansicht öffnen"), on_click=lambda: dlg.submit(True)).props("color=primary no-caps")  # v4.62
-        update_link()  # v4.62
-        result = await dlg  # v4.63
-        if result:  # v4.63: Auswahl merken (je Tabelle)
-            try:  # v4.63
-                saved[str(ws.Name)] = [c for c, cb in checks.items() if cb.value]  # v4.63
-                saved["_rn"], saved["_color"] = int(opts["rn"].value), int(opts["color"].value)  # v4.63
-                ctrl.setConfigData("PrintSettings", saved)  # v4.63
-                ctrl.SaveConfigData()  # v4.63
-            except Exception:                          # noqa: BLE001  # v4.63
-                logger.debug("Druckauswahl nicht gesichert", exc_info=True)  # v4.63
-        web_dialogs.safe_delete(dlg)  # v4.62
-
     from _web.forms import options as _wfo  # v4.52
     _wfo.arduino_settings_handler = open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen
     _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)
@@ -5885,7 +5282,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             w.Save(filename=os.path.join(target, userdata.flat(ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24
 
     from _web import web_arbeitsbereich  # v6.24
-    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, area_snapshot, restart_program)  # v6.24  # v6.68
+    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, area_snapshot, main_page.update.restart_program)  # v6.24  # v6.69
 
     def toggle_zugziel():  # v6.47
         from _web import web_tabs  # v6.47
@@ -5911,7 +5308,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
             ("Importieren v. altem Programm …", run_command(lambda: __import__("proggen.F00_mainbuttons", fromlist=["x"]).UserForm_Options._web_import_info(), "Importieren v. altem Programm", live=False)),  # v4.54 (vorher Reiter Dateien in den Optionen)
             ("ProgrammGenerator: Anlagenansicht laden ...", layout_import),  # v2.40
             ("ProgrammGenerator: Anlagenansicht speichern ...", layout_export),  # v2.40
-            ("Tabelle drucken …", open_print_dialog),  # v4.62
+            ("Tabelle drucken …", main_page.printing.open_print_dialog),  # v4.62  # v6.69
             None,
             ("Beenden ...", main_page.quit.quit_program),  # v6.68
         ],
@@ -5943,9 +5340,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         ],
         "Hilfe": [
             ("Hilfe öffnen", run_command(open_help, "Hilfe")),
-            ("Logfile anzeigen", show_logfile),
-            ("Update MobaLedLib Studio ...", update_program),  # v5.09
-            ("Update Testversion ...", update_test_program),  # v2.59
+            ("Logfile anzeigen", main_page.update.show_logfile),  # v6.69
+            ("Update MobaLedLib Studio ...", main_page.update.update_program),  # v5.09  # v6.69
+            ("Update Testversion ...", main_page.update.update_test_program),  # v2.59  # v6.69
             ("Über ...", run_command(about, "Über")),
         ],
     }
@@ -6138,7 +5535,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # ---- Einstellungsseiten (aus MacroDef/MacroParamDef erzeugt): Programm, ProgGenerator, ARDUINO
     from _web import web_params
     from _web import web_access                                  # Passwort fuer den Zugriff aus dem Netz (auf der Seite Programm Einstellungen)
-    web_access.HOOKS["restart"] = restart_program                # der Schalter Zugriff aus dem Netz startet das Programm neu  # v1.77
+    web_access.HOOKS["restart"] = main_page.update.restart_program                # der Schalter Zugriff aus dem Netz startet das Programm neu  # v1.77  # v6.69
     settings_pages = {}                                # Reiter -> (Seite, Titel der Rueckfrage, Text der Rueckfrage)
     settings_containers = {}
 
@@ -6479,12 +5876,22 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     main_page.autosave_label = autosave_label  # v6.68
     main_page.connection_after_restore = connection_after_restore  # v6.68
     main_page.op_undo_redo = op_undo_redo  # v6.68
-    main_page.restart_program = restart_program  # v6.68
     main_page.run_command = run_command  # v6.68
     main_page.sync_all_sheets = sync_all_sheets  # v6.68
     main_page.tabs = tabs  # v6.68
     main_page.transfer_setup = transfer_setup  # v6.68
     main_page.zugziel_state = zugziel_state  # v6.68
+    main_page.activate = activate  # v6.69
+    main_page.enable_column = enable_column  # v6.69
+    main_page.find_all = find_all  # v6.69
+    main_page.find_count = find_count  # v6.69
+    main_page.find_input = find_input  # v6.69
+    main_page.find_word = find_word  # v6.69
+    main_page.focus_cell = focus_cell  # v6.69
+    main_page.last_column = last_column  # v6.69
+    main_page.loop = loop  # v6.69
+    main_page.offer_download = offer_download  # v6.69
+    main_page.typ_column = typ_column  # v6.69
 
     ui.timer(5.0, main_page.saving.autosave_tick)  # v6.68
     if not _RECOVERY["checked"]:
@@ -6645,7 +6052,6 @@ from _web import web_timeline2 as _web_timeline2           # noqa: E402  Seite /
 _web_timeline2.register(ui)  # v6.09
 
 
-PRINT_JOBS: dict = {}  # v4.62: Druckansichten (Kennung -> Funktion(Spaltenliste, mit_farben) -> HTML)
 
 
 @nicegui_app.get("/mll-print/{token}")  # v4.62
