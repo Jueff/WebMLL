@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - test_issue187_space.py
+# Datei-Version: 1.03 (2026-12-25) - test_issue187_space.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_issue187_space.py
 # Path:           test_issue187_space.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Version 6.75 (Issue 234): das Menue steht in _web/main/menu.py. Zeile mit '# v1.03'
 #   1.02  2026-12-25  Version 6.74 (Issue 234): die Knoepfe baut _web/main/toolbar.py. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.67 (Issue 234): plan_active_toggle steht jetzt in _web/web_logic.py
 #   1.00  2026-12-15  Neu (Issue 187): Leertaste schaltet auch Zeilen um, in denen nur der Haken steht (plan_active_toggle);
@@ -142,7 +143,7 @@ class ToolbarTests(unittest.TestCase):
         self.assertIn('window.mllRefocusLater', src)
 
     def test_menu_bar_no_refocus(self):
-        src = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
+        src = open(os.path.join(ROOT, "_web", "main", "menu.py"), encoding="utf-8").read()  # v1.03
         self.assertIn('menu_button.on("mousedown", js_handler=web_toolbar.NO_FOCUS_JS)', src)
         self.assertIn('ui.menu().props("no-refocus").on("hide"', src)
         self.assertIn("auto-close no-refocus", src)

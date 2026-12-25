@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.06 (2026-12-25) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf (Reiterwechsel, Rueckfrage, Sprachwechsel, Startseite). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Spalten, Tabelle, Auswahl, Befehle und Werkzeugleiste, dazu run_in_worker in MainPage. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.73: Bereiche Bearbeiten und Testtasten (Rueckgaengig, Kopieren, Ausfuellen, Leertaste, Mini-Farbtest). Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.71: Bereiche Blattreiter und Grafik, dazu ihre Funktionen vor dem ersten Gebrauch. Zeilen mit '# v1.03'
@@ -20,7 +21,7 @@ Prueft die aus build_page() herausgeloesten Bereiche der Hauptseite:
   * jedes self.page.<Name> in _web/main/ gibt es in MainPage, jedes self.page.<Bereich>.<Funktion> in der Klasse des Bereichs
   * kein Bereich braucht webmobaledlib.py
   * die Tabelle ist eingetragen, bevor build_page() das erste Blatt zeigt (sonst fehlen die Markierungen der Suche)
-  * Suche, Druckseite, Blattreiter, Grafik, Bearbeiten, Testtasten, Spalten, Tabelle, Auswahl und Befehle mit nachgebildeter Hauptseite
+  * Suche, Druckseite, Blattreiter, Grafik, Bearbeiten, Testtasten, Spalten, Tabelle, Auswahl, Befehle, Reiter, Einstellungen, Menue und Startablauf mit nachgebildeter Hauptseite
   * das Programm (eigener Prozess, ohne LichtMaschine) wird zweimal geoeffnet: jedes Browserfenster bekommt eigene Objekte, alle Elemente und Funktionen sind eingetragen
 Nicht geprueft: Bedienung im Browser."""
 import ast
@@ -41,7 +42,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(ROOT, "_web", "main")
 sys.path.insert(0, ROOT)
 AREAS = ("saving", "quit", "update", "printing", "search", "connection", "upload", "sheet_tabs", "graphics", "editing", "dcc_buttons",
-         "columns", "table", "selection", "commands", "toolbar")  # v1.05  # v1.01: Bereiche, je Datei in _web/main/ einer
+         "columns", "table", "selection", "commands", "toolbar", "tab_pages", "settings", "menu", "startup")  # v1.06  # v1.05  # v1.01: Bereiche, je Datei in _web/main/ einer
 MARK = "MAIN_PAGE_RESULT "
 SHARED = ("ctrl", "wb", "version", "here", "log_info", "loop", "generator", "collect_icons", "graph_test_buttons", "icon_large_url",
           "collect_test_buttons", "shapes_debug", "shapes_report", "sync_shapes", "timing_debug", "scroll_debug", "grid_update", "row_height_fixed", "test_button_data")   # v1.04  # v1.05  # v1.01  # v1.03: fuer das ganze Programm gemeinsam, alles andere je Browserfenster
@@ -135,6 +136,17 @@ class SourceTests(unittest.TestCase):
         for early, late in (("main_page.grid_wrap = ", "main_page.editing.build()"), ("main_page.loop = ", "main_page.table.build()"), ("main_page.table.find_hooks[", 'main_page.sheet_tabs.tabs_guard["page_ready"] = '),
                             ("main_page.view_toggle = ", "main_page.toolbar.build("), ("main_page.sv_state = ", "main_page.toolbar.build("), ("main_page.commands.build()", "main_page.toolbar.build("),
                             ("main_page.info = ", "    main_page.table.show(state[\"ws\"])  # v6.74\n    mark("), ("main_page.controls_row = ", "    main_page.table.show(state[\"ws\"])  # v6.74\n    mark(")):  # v1.05
+            self.assertEqual(text.count(early), 1, early)
+            self.assertLess(text.index(early), text.index(late), early)
+
+    def test_menu_and_tabs_have_what_they_need_during_the_build(self):  # v1.06
+        """Reiter mit Option, Menue, Karten und Startablauf laufen schon waehrend des Aufbaus der Seite"""
+        with open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8") as fh:
+            text = fh.read()
+        for early, late in (("main_page.tabs = ", "main_page.tab_pages.apply_optional_tabs()"), ("main_page.tab_pages.optional_tabs = ", "main_page.tab_pages.apply_optional_tabs()"),
+                            ("main_page.lib_version_label = ", "main_page.update.update_lib_version()"), ("main_page.autosave_label = ", "main_page.menu.build("), ("main_page.tab_pages.pg_container = ", "main_page.tab_pages.build("),
+                            ("web_arbeitsbereich.install(", "main_page.menu.build("), ("main_page.menu.build(", "main_page.tab_pages.build("), ("main_page.tab_pages.build(", "main_page.tab_pages.open_start_tab("),
+                            ("main_page.generator = ", "main_page.startup.build()"), ("main_page.dark_mode_el = ", "main_page.tab_pages.build(")):
             self.assertEqual(text.count(early), 1, early)
             self.assertLess(text.index(early), text.index(late), early)
 
@@ -546,6 +558,171 @@ class WorkerTests(unittest.TestCase):  # v1.05
         clear.assert_called_once_with()
         page.offer_download.assert_called_once_with(__file__, "a.txt")
         ui.notify.assert_called_once()
+
+
+class TabPagesTests(unittest.TestCase):  # v1.06
+    """Wechsel der Reiter, Reiter mit Option und Reiter der Adresse mit nachgebildeten Karten"""
+    def setUp(self):
+        from _web.main import menu, settings, tab_pages
+        self.page = mock.MagicMock(zugziel_state={"view": None})
+        self.page.state = {"ws": "DCC", "busy": False, "colorcheck": mock.Mock()}
+        self.page.settings = settings.Settings(self.page)
+        self.page.menu = menu.Menu(self.page)
+        self.page.connection.sync_connection_to_sheet = mock.AsyncMock()
+        self.page.connection._connect_command = mock.AsyncMock()
+        self.page.ctrl.is_connection_open.return_value = True
+        self.area = self.page.tab_pages = tab_pages.TabPages(self.page)
+        for name in vars(self.area):
+            if name.endswith("_container"):
+                setattr(self.area, name, mock.MagicMock())
+        self.ui = mock.MagicMock()
+        for target, name, value in ((tab_pages, "ui", self.ui), (tab_pages.web_dialogs, "safe_delete", mock.Mock()), (tab_pages.web_tabs, "tab_enabled", mock.Mock(return_value=True)),
+                                    (tab_pages.web_tabs, "is_beginner_mode", mock.Mock(return_value=False))):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.web_tabs = tab_pages.web_tabs
+
+    def go(self, tab):
+        asyncio.run(self.area.on_tab(mock.Mock(value=tab)))
+
+    def test_first_visit_builds_the_page_and_leaving_ends_the_direct_mode(self):
+        self.area.build_farb = mock.Mock()
+        self.go("farb")
+        self.go("mon")
+        self.go("farb")
+        self.area.build_farb.assert_called_once_with()
+        self.page.state["colorcheck"].tab_unselected.assert_called_once_with()
+        self.assertEqual(self.page.state["colorcheck"].tab_selected.call_count, 2)
+        self.assertEqual(self.area.tab_state, {"cur": "farb"})
+        self.area.farb_container.set_visibility.assert_called_with(True)
+        self.area.pg_container.set_visibility.assert_called_with(False)
+        self.page.connection._connect_command.assert_not_awaited()
+
+    def test_a_failed_connection_is_tried_once(self):
+        self.area.build_farb = mock.Mock()
+        self.page.ctrl.is_connection_open.return_value = False
+        for tab in ("farb", "pg", "farb"):
+            self.go(tab)
+        self.page.connection._connect_command.assert_awaited_once_with()
+        self.assertTrue(self.page.state["auto_connect_failed"])
+
+    def test_leaving_changed_settings_asks(self):
+        cfg = mock.Mock()
+        self.page.settings.settings_pages["config"] = (cfg, "Titel", "Text")
+        for answer, tab, saved in ((None, "config", 0), (False, "pg", 0), (True, "pg", 1)):
+            async def dialog(answer=answer):
+                return answer
+            self.area.tab_state = {"cur": "config"}
+            cfg.reset_mock()
+            self.ui.dialog.return_value.props.return_value.__enter__.return_value = dialog()
+            self.go("pg")
+            self.assertEqual((self.area.tab_state["cur"], cfg.save.call_count), (tab, saved))
+        self.page.tabs.set_value.assert_called_once_with("config")
+
+    def test_optional_tabs_and_menu_entries(self):
+        self.area.optional_tabs = {"z21": mock.Mock(), "patt": mock.Mock()}
+        self.page.menu.menu_elems.update(progcfg=mock.Mock(), sim=mock.Mock())
+        self.page.tabs.value = "z21"
+        self.web_tabs.tab_enabled.side_effect = lambda tab, ctrl: tab == "patt"
+        self.area.apply_optional_tabs()
+        self.area.optional_tabs["z21"].set_visibility.assert_called_once_with(False)
+        self.area.optional_tabs["patt"].set_visibility.assert_called_once_with(True)
+        self.page.menu.menu_elems["progcfg"].set_visibility.assert_called_once_with(False)
+        self.page.menu.menu_elems["sim"].set_visibility.assert_called_once_with(True)
+        self.page.tabs.set_value.assert_called_once_with("pg")
+
+    def test_tab_of_the_address_and_of_a_macro(self):
+        self.area.open_start_tab("farb", True)
+        self.page.tabs.set_value.assert_called_once_with("farb")
+        self.ui.timer.assert_called_once()
+        self.web_tabs.tab_enabled.return_value = False
+        self.area.open_start_tab("servo2", False)
+        self.page.tabs.set_value.assert_called_once()
+        self.assertEqual(self.ui.notify.call_args[1], {"type": "warning"})
+        self.area.web_show_page("ProgGeneratorPage")
+        self.page.loop.call_soon_threadsafe.call_args[0][0]()
+        self.page.tabs.set_value.assert_called_with("pg")
+
+
+class SettingsTests(unittest.TestCase):  # v1.06
+    def setUp(self):
+        from _web.main import settings
+        from proggen import M09_Language as M09
+        self.page = mock.MagicMock(lang_active={"value": 1})
+        self.page.state = {"ws": "DCC", "all_cols": True}
+        self.page.ctrl.getConfigData.return_value = "0"
+        self.area = settings.Settings(self.page)
+        self.i18n = mock.Mock()
+        for target, name, value in ((settings, "ui", mock.MagicMock()), (settings, "web_i18n", self.i18n), (settings, "web_sim_ui", mock.Mock()), (settings, "web_layout", mock.Mock()),
+                                    (settings, "font_scales", mock.Mock(return_value={"grid": 1.0})), (settings, "font_css", mock.Mock(return_value="")), (settings, "theme_value", mock.Mock(return_value=True)),
+                                    (M09, "Get_ExcelLanguage", mock.Mock(return_value=1)), (M09, "Language_Changed", mock.Mock())):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.M09 = M09
+
+    def test_saved_settings_take_effect(self):
+        self.area.after_settings_save({})
+        self.assertFalse(self.page.state["all_cols"])                              # versteckte Tabellen aus: wieder nur die Spalten bis Q
+        self.page.toolbar.b_cols.set_visibility.assert_called_once_with(False)
+        self.page.tab_pages.apply_optional_tabs.assert_called_once_with()
+        self.page.sheet_tabs.rebuild_sheet_tabs.assert_called_once_with()
+        self.page.table.show.assert_called_once_with("DCC")
+        self.assertIs(self.page.dark_mode_el.value, True)
+        self.i18n.reload_all_clients.assert_not_called()
+
+    def test_new_language_reloads_every_window(self):
+        self.M09.Get_ExcelLanguage.return_value = 0
+        self.area.after_settings_save({})
+        self.i18n.reload_all_clients.assert_called_once_with()
+        self.assertEqual(self.page.lang_active, {"value": 0})
+        self.page.table.show.assert_not_called()
+
+    def test_led_count_and_row_colors(self):
+        self.area.on_settings_save({"maxLEDcount": "300"})
+        self.area.on_settings_save({"maxLEDcount": "viele"})
+        self.page.ctrl.set_maxLEDcnt.assert_called_once_with(300)
+        self.area.color_sheets = mock.Mock()
+        self.area.after_progcfg_save({})
+        self.area.after_progcfg_save_all({})
+        self.assertEqual(self.area.color_sheets.call_args_list, [mock.call(False), mock.call(True)])
+
+
+class StartupTests(unittest.TestCase):  # v1.06
+    def setUp(self):
+        from _web.main import startup
+        self.startup, self.page, self.ui = startup, mock.MagicMock(), mock.MagicMock()
+        for patcher in (mock.patch.object(startup, "ui", self.ui), mock.patch.dict(startup._RECOVERY, checked=False), mock.patch.dict(startup._STARTPAGE, done=False, open=False),
+                        mock.patch.dict(startup._AUTOCONNECT, done=False)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_once_per_program_not_per_window(self):
+        for count in (6, 3):                                                       # zweites Fenster: nur Zwischenspeichern, Meldungen vom Start und Erweiterungen
+            self.ui.timer.reset_mock()
+            self.startup.Startup(self.page).build()
+            self.assertEqual(self.ui.timer.call_count, count)
+
+    def test_choice_of_the_start_page(self):
+        from _web import web_startpage as SP
+        from proggen import M02_Public as M02
+        sheets = []
+        for name in ("DCC", "Selectrix", "CAN"):
+            sheet = mock.Mock(Visible=True, user_hidden=False)
+            sheet.Name = name
+            sheet.Cells.return_value = name
+            sheets.append(sheet)
+        self.page.wb.sheets = sheets
+        self.page.state = {"ws": sheets[0]}
+        done = mock.AsyncMock()
+        self.page.commands.run_command = mock.Mock(return_value=done)
+        with mock.patch.object(SP, "plan_sheets", return_value=(["DCC", "CAN"], ["Selectrix"], "Selectrix")), mock.patch.object(SP, "program_file", return_value=""):
+            asyncio.run(self.startup.Startup(self.page).start_with_choice("Selectrix", "Nano"))
+        self.assertEqual([s.user_hidden for s in sheets], [True, False, True])
+        sheets[0].Cells.assert_called_with(M02.SH_VARS_ROW, M02.PAGE_ID_COL)
+        self.page.table.activate.assert_called_once_with(sheets[1])
+        done.assert_awaited_once_with()
 
 
 class TwoWindowsTest(unittest.TestCase):

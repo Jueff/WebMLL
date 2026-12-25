@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-25) - main_page.py
+# Datei-Version: 1.06 (2026-12-25) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-25
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste; run_in_worker, offer_download und flush_downloads
 #                       stehen jetzt hier. Zeilen mit '# v1.05', Zeilen mit '# v2.16' bis '# v4.90' nennen die Version von webmobaledlib.py, aus der sie stammen
 #   1.04  2026-12-25  Version 6.73 (Issue 234): Bereiche Bearbeiten und Testtasten. Zeilen mit '# v1.04'
@@ -34,12 +35,16 @@ from _web.main.connection import Connection  # v1.02
 from _web.main.dcc_buttons import DccButtons  # v1.04
 from _web.main.editing import Editing  # v1.04
 from _web.main.graphics import Graphics  # v1.03
+from _web.main.menu import Menu  # v1.06
 from _web.main.printing import Printing  # v1.01
 from _web.main.quit import Quit
 from _web.main.saving import Saving
 from _web.main.search import Search  # v1.01
 from _web.main.selection import Selection  # v1.05
+from _web.main.settings import Settings  # v1.06
 from _web.main.sheet_tabs import SheetTabs  # v1.03
+from _web.main.startup import Startup  # v1.06
+from _web.main.tab_pages import TabPages  # v1.06
 from _web.main.table import Table  # v1.05
 from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
@@ -69,7 +74,7 @@ class MainPage:
         self.grid_update = None                    # Tabelle senden: "delta" (nur geaenderte Zeilen) oder "full" (MLL_GRID_UPDATE)  # v1.05
         self.row_height_fixed = None               # feste Zeilenhoehe (MLL_ROWHEIGHT)  # v1.05
 
-        # Elemente: build_page() traegt sie nach dem Aufbau ein, grid, grid_wrap, view_toggle, sv_state, loop, Knopf und Statuszeile schon vorher  # v1.01  # v1.02  # v1.04
+        # Elemente: build_page() traegt sie nach dem Aufbau ein, die meisten gleich nach dem Anlegen, weil die Bereiche sie schon waehrend des Aufbaus brauchen  # v1.01  # v1.02  # v1.04  # v1.06
         self.autosave_label = None                 # Text „Zwischengespeichert“ in der Menuezeile
         self.tabs = None                           # Reiter
         self.zugziel_state = None                  # Reiter Zugzielanzeiger: {"view": Ansicht oder None}
@@ -92,9 +97,12 @@ class MainPage:
         self.view_toggle = None                    # Umschalter Tabelle, Grafik, Beides  # v1.03
         self.info = None                           # Zeile unter der Werkzeugleiste: Zeilen des aktiven Blatts  # v1.05
         self.controls_row = None                   # Schaltflaechen des Blatts (zum Beispiel Libraries)  # v1.05
+        self.lib_version_label = None              # Kopfzeile: Version der MobaLedLib  # v1.06
+        self.lang_active = None                    # Sprache, in der die Seite aufgebaut ist: {"value": Nummer}  # v1.06
+        self.dark_mode_el = None                   # Darstellung Hell, Dunkel, Wie System (ui.dark_mode)  # v1.06
         self.sv_state = None                       # Reiter Sicherungsverteiler PRO: {"view": Ansicht oder None}  # v1.05
 
-        # Funktionen, die noch in build_page() (oder webmobaledlib.py) stehen: build_page() traegt sie nach dem Aufbau ein  # v1.05
+        # Funktionen, die in webmobaledlib.py stehen: build_page() traegt sie nach dem Aufbau ein  # v1.05  # v1.06
         self.collect_icons = None  # v1.03
         self.collect_test_buttons = None  # v1.04
         self.graph_test_buttons = None  # v1.03
@@ -102,7 +110,6 @@ class MainPage:
         self.shapes_report = None  # v1.04
         self.sync_shapes = None  # v1.04
         self.test_button_data = None  # v1.05
-        self.update_lib_version = None  # v1.05
 
         # Bereiche
         self.saving = Saving(self)
@@ -121,6 +128,10 @@ class MainPage:
         self.selection = Selection(self)  # v1.05
         self.commands = Commands(self)  # v1.05
         self.toolbar = Toolbar(self)  # v1.05
+        self.tab_pages = TabPages(self)  # v1.06
+        self.settings = Settings(self)  # v1.06
+        self.menu = Menu(self)  # v1.06
+        self.startup = Startup(self)  # v1.06
 
     def offer_download(self, path, name):
         """Dialog "Datei bereit": Speichern unter ... (Dateiauswahl des Browsers, nur Chromium: Edge, Chrome) oder

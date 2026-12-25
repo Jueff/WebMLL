@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-25) - saving.py
+# Datei-Version: 1.05 (2026-12-25) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.75 (Issue 234): area_snapshot (Stand der Arbeitsmappen fuer einen Arbeitsbereich) aus build_page() uebernommen
 #   1.04  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Version 6.73 (Issue 234): Rueckgaengig und Wiederholen ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70 (Issue 234): Verbindung und Hochladen ueber die Bereiche self.page.connection und self.page.upload. Zeilen mit '# v1.02'
@@ -531,3 +532,9 @@ class Saving:
                 await self.page.commands.run_command(lambda: M18.Read_PGF(path), f"PGF laden: {name}", live=False)()  # v1.04
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+
+    def area_snapshot(self, target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
+        import ExcelAPI.XLA_Application as P01  # v6.24
+        self.page.table.sync_all_sheets()  # v6.24  # v6.74
+        for w in list(P01.Workbooks):  # v6.24
+            w.Save(filename=os.path.join(target, userdata.flat(self.page.ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24

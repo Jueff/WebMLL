@@ -1,9 +1,9 @@
-# Datei-Version: 1.04 (2026-12-15) - M30_Tools.py
+# Datei-Version: 1.05 (2026-12-25) - M30_Tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M30_Tools.py
 # Path:           proggen/M30_Tools.py
-# Version:        1.04
-# Last Update:    2026-12-15
+# Version:        1.05
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -12,6 +12,7 @@
 #   1.02  2026-10-28  enum_disk_drives: Pico im Bootmodus mit headless_pico.find_boot_drives (Linux: /proc/mounts, /media, /run/media, nicht eingehaengte Laufwerke)
 #   1.03  2026-12-15  Kommentar in Test_Get_Platform_String: Pin-Listen brauchen keine Leerzeichen am Anfang und Ende mehr (M06_Write_Header_SW 1.20). Zeile mit '# v1.03'
 #   1.04  2026-12-15  Get_Current_Platform_String/Bool/Int lesen die Spalte nach M02a.Get_PlatformKey (ESP32S3 hat eigene Pins); Plattformen, die im Blatt Platform_Parameters fehlen (ESP32S3), werden aus csv/Platform_Parameters.csv gelesen (Csv_Platform_Value); die Zeile Parent nennt die Eltern-Plattform (ESP32S3: ESP32), deren Wert fuer jede leere Zelle gilt. Pin-Listen (*_Pins) duerfen Bereiche x-y enthalten (Expand_Pin_Ranges). Zeilen mit '# v1.04'
+#   1.05  2026-12-25  Get_Platform_String merkt sich auch fehlende Parameter (Aufrufe mit Silent): vorher wurde das ganze Blatt Platform_Parameters bei jedem Senden an die LichtMaschine elfmal durchsucht, Farb Test und Reiterwechsel waren langsam. Zeilen mit '# v1.05'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1539,6 +1540,9 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     if (PlatformKey + r'|' + ParName in PlatformParams.keys()): #*HL
         fn_return_value = PlatformParams.get(PlatformKey + r'|' + ParName) #*HL
         return fn_return_value
+    MissingKey = r'?' + PlatformKey + r'|' + ParName  # v1.05: Merker fuer einen Parameter, der im Blatt fehlt oder leer ist
+    if Silent and MissingKey in PlatformParams:  # v1.05: ohne Silent weiter suchen, damit die Fehlermeldung kommt
+        return fn_return_value  # v1.05
     Sh = PG.ThisWorkbook.Sheets(M02.PLATFORMS_SH)
     r = Sh.Range(Sh.Cells(PlatformKey_ROW, PlatformKey_COL), Sh.Cells(PlatformKey_ROW, PlatformKey_COL + 99))
     f = r.Find(What= PlatformKey, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
@@ -1562,10 +1566,12 @@ def Get_Platform_String(PlatformKey, ParName, EmptyCheck=False, Silent=False):
     r = Sh.Range(Sh.Cells(PlatformKey_ROW + 1, PlatformParName_COL), Sh.Cells(LastUsedRowIn(Sh), PlatformParName_COL))
     f = r.Find(What= ParName, LookIn= xlFormulas, LookAt= xlWhole, SearchOrder= xlByRows, SearchDirection= xlNext, MatchCase= True, SearchFormat= False)
     if f is None:
+        PlatformParams[MissingKey] = True  # v1.05
         if not Silent:
             Show_Missing_Platform_Parameter_Error(PlatformKey, ParName)
         return fn_return_value
     if EmptyCheck and Sh.Cells(f.Row, Platform_COL) == r'':
+        PlatformParams[MissingKey] = True  # v1.05
         Debug.Print(r'Der Parameter' + ParName + r' für Plattform ' + PlatformKey + r' darf nicht leer sein')
         if not Silent:
             Show_Invalid_Platform_Parameter_Error(PlatformKey, ParName)
