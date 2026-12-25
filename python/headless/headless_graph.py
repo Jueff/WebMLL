@@ -1,9 +1,9 @@
-# Datei-Version: 1.07 (2026-11-18) - headless_graph.py
+# Datei-Version: 1.08 (2026-12-24) - headless_graph.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_graph.py
 # Path:           headless/headless_graph.py
-# Version:        1.07
-# Last Update:    2026-11-18
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -15,6 +15,7 @@
 #   1.05  2026-11-13  Inaktive Zeilen (Spalte Aktiv leer) und mit dem Filter ausgeblendete Zeilen erscheinen in der Grafik nie, auch ohne 'Alle Zeilen' (Rueckmeldung des Excel-Entwicklers)
 #   1.06  2026-11-15  Verteiler und Stecker (Spalten Verteiler-Nr. und Stecker-Nr.): Knoten tragen vt und plug, Luecken ohne Nummer innerhalb eines Verteilers erben den Stecker, model["vtinfo"] (Typ und Sicherung aus den ID-Zeilen darueber)
 #   1.07  2026-11-18  Verteilernummer: eine reine Zahl (z.B. 1) gilt wie V1 (Rueckmeldung eines Anwenders)
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """Grafische Ansicht des Programm Generators, Stufe 1: das Modell der Ketten.
@@ -73,7 +74,6 @@ def parse_led_nr(value) -> tuple:  # v1.01
 
 def is_vt_number(text: str) -> bool:  # v1.06
     """Verteilernummer wie V01 (andere Texte in der Spalte sind Typangaben der ID-Zeilen)"""  # v1.06
-    # return len(text) > 1 and text[0] in "Vv" and text[1:].isdigit()  # v1.06 (entfallen v1.07)
     return text.isdigit() or (len(text) > 1 and text[0] in "Vv" and text[1:].isdigit())  # v1.07: auch eine reine Zahl
 
 
@@ -104,8 +104,6 @@ def macro_name(config: str) -> str:
     return text.split("(", 1)[0].strip() if "(" in text else text
 
 
-# def build_model(ws, icons=None, display=None) -> dict:  # v1.02 (entfallen)
-# def build_model(ws, icons=None, display=None, icon_large=None) -> dict:  # v1.03 (entfallen)
 def _row_active(ws, sh, r, c_enable) -> bool:  # v1.04
     """Aktive Zeile wie beim Erzeugen des Programms (M06_Write_Header): Spalte Aktiv nicht leer und Zeile nicht ausgeblendet (Filter)"""  # v1.04
     if str(sh.get_cell_data(r, c_enable) or "").strip() == "":  # v1.04
@@ -118,7 +116,6 @@ def _row_active(ws, sh, r, c_enable) -> bool:  # v1.04
     return True  # v1.04
 
 
-# def build_model(ws, icons=None, display=None, icon_large=None, tests=None) -> dict:  # v1.03 (entfallen)
 def build_model(ws, icons=None, display=None, icon_large=None, tests=None, all_rows=False) -> dict:  # v1.04
     """Ketten und Knoten eines Datenblatts.
 
@@ -166,12 +163,8 @@ def build_model(ws, icons=None, display=None, icon_large=None, tests=None, all_r
             vtinfo[vt_key(vt_raw)] = id_row  # v1.06 (v1.07: vt_key)
         if config == "":
             continue
-        # if all_rows and not _row_active(ws, sh, r, c_enable):  # v1.04 (entfallen v1.05: gilt in beiden Ansichten)
         if not _row_active(ws, sh, r, c_enable):  # v1.05: inaktive und ausgeblendete Zeilen erscheinen nie in der Grafik
             continue  # v1.05
-        # leds = to_int(sh.get_cell_data(r, c_leds), 0)  # v1.01 (entfallen)
-        # led_from = to_int(sh.get_cell_data(r, c_nr))  # v1.01 (entfallen)
-        # channel = to_int(sh.get_cell_data(r, c_ch), 0)  # v1.01 (entfallen)
         leds, single = parse_leds(sh.get_cell_data(r, c_leds))  # v1.01
         nr_channel, led_from = parse_led_nr(sh.get_cell_data(r, c_nr))  # v1.01
         channel = to_int(sh.get_cell_data(r, c_ch), nr_channel if nr_channel is not None else 0)  # v1.01
@@ -183,10 +176,7 @@ def build_model(ws, icons=None, display=None, icon_large=None, tests=None, all_r
             row_id = None
         label = str(display.get((r, c_name)) or sh.get_cell_data(r, c_name) or "").strip() or makro
         node = {"row": r, "id": row_id, "makro": makro, "label": label, "descrip": str(sh.get_cell_data(r, c_desc) or "").strip(),
-                # "config": config, "icon": icons.get((r, c_icon), ""), "leds": leds,  # v1.01 (entfallen)
-                # "led_from": led_from if leds > 0 else None,  # v1.01 (entfallen)
                 "config": config, "icon": icons.get((r, c_icon), ""), "leds": leds, "single": single,  # v1.01
-                # "icon_large": (icon_large(icons.get((r, c_icon), "")) if icon_large and icons.get((r, c_icon), "") else ""),     # Gegenstueck mit hoher Aufloesung (icons_gross), sonst ""  # v1.03 (entfallen)
                 "icon_large": (icon_large(icons.get((r, c_icon), "")) if icon_large and icons.get((r, c_icon), "") else ""),  # v1.03
                 "tests": [dict(item) for item in ((tests or {}).get(r) or [])],                # Testtasten der Zeile (wie in der Tabelle): [{n: Name, c: Farbe, t: Text}]     # Gegenstueck mit hoher Aufloesung (icons_gross), sonst ""  # v1.03
                 "led_from": led_from if in_chain else None,  # v1.01
@@ -194,7 +184,6 @@ def build_model(ws, icons=None, display=None, icon_large=None, tests=None, all_r
         node["vt"] = vt_key(vt_raw) if is_vt_number(vt_raw) else ""  # v1.06 (v1.07: vt_key)
         node["plug"] = plug_raw if node["vt"] else ""  # v1.06
         node["noled"] = not in_chain  # v1.04: Zeile ohne LEDs (die Grafik zeichnet sie anders)
-        # if leds > 0:  # v1.01 (entfallen)
         if in_chain:  # v1.01
             if pending:  # v1.04: Zeilen ohne LEDs davor gehoeren zu dieser Zeile: in ihre Kette, direkt vor sie
                 for waiting in pending:  # v1.04

@@ -1,12 +1,13 @@
-# Datei-Version: 1.13 (2026-12-02) - M18_Save_Load.py
+# Datei-Version: 1.14 (2026-12-24) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.13
-# Last Update:    2026-12-02
+# Version:        1.14
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.14  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.13  2026-12-02  __Copy_and_Clear_Sheet: die Schleife nach dem Kopieren der Vorlage ist begrenzt (lief endlos, wenn von der Kopie nur ein Teil der Zeilen angezeigt wird); Importieren v. altem Prog. mit neuen Seiten blieb dadurch haengen. Zeilen mit # v1.13
 #   1.12  2026-11-30  PGF speichern, Seiten waehlen: versteckte Tabellen (user_hidden, Reiter Tabelle verstecken) werden nicht mehr angeboten. Zeilen mit '# v1.12'
 #   1.11  2026-11-30  PGF speichern mit mehreren Seiten: Absturz, weil __Create_pgf_File der Parameter AddBoardInfo fehlte (auch im alten Zweig). Zeilen mit '# v1.11'
@@ -175,7 +176,6 @@ def __Save_Sheet_to_pgf(fp, Sh, AddBoardInfo):
             rng = P01.Selection
         else:
             rng = P01.Range(P01.Cells(M02.FirstDat_Row, 1), P01.Cells(M30.LastFilledRowIn_ChkAll(Sh), 1))
-        # Col_from_Sheet = ''  # v1.05 (entfallen: setzte nur eine lokale Variable)
         M25.Col_from_Sheet = ''  # v1.05
         M25.Make_sure_that_Col_Variables_match(Sh)
         for r in rng.Rows:
@@ -236,7 +236,6 @@ def __Save_Selected_Sheets_to_pgf(Name, Names, AddBoardInfo):  # v1.09
         return False  # v1.09
     if len(sheets) == 1:  # v1.09
         return __Save_SingleSheet_to_pgf(Name, sheets[0], AddBoardInfo)  # v1.09
-    # fp = __Create_pgf_File(Name)  # v1.09  # v1.11 (entfallen)
     fp = __Create_pgf_File(Name, AddBoardInfo)  # v1.11: der zweite Parameter fehlte (Absturz bei mehreren Seiten)
     if fp > 0:  # v1.09
         for Sh in sheets:  # v1.09
@@ -261,7 +260,6 @@ def Save_Sheets_to_pgf(Name, FromAllSheets, AddBoardInfo):
         Res = __Save_SingleSheet_to_pgf(Name, P01.ActiveSheet, AddBoardInfo)
     else:
         Res = True
-        # fp = __Create_pgf_File(Name)  # v1.11 (entfallen)
         fp = __Create_pgf_File(Name, AddBoardInfo)  # v1.11: der zweite Parameter fehlte auch hier (Speichern mehrerer Seiten)
         if fp > 0:
             if P01.ActiveWindow.SelectedSheets["Count"] > 1:
@@ -318,14 +316,11 @@ def __Copy_and_Clear_Sheet(SheetName, Page_ID):
             Sh.Copy(SheetName=SheetName, After=DstSh)
         #P01.ActiveSheet.Name = SheetName
         First_Row = M02.FirstDat_Row
-        # while P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.13 (entfallen)
-        #     First_Row = First_Row + 1  # v1.13 (entfallen)
         while First_Row <= M30.LastUsedRowIn(P01.ActiveSheet) and P01.Cells(First_Row, 1).EntireRow.Hidden:  # v1.13: begrenzt. Ohne Grenze lief die Schleife endlos, wenn die Kopie nur einen Teil der Zeilen anzeigt (is_row_hidden meldet dann jede Zeile hinter den Daten als versteckt): Importieren v. altem Prog. und PGF lesen blieben beim Anlegen einer neuen Seite haengen
             First_Row = First_Row + 1  # v1.13
         # Rows(a:b) liefert in diesem Port nur die Spalte A: ClearContents liess die Vorlagenzeile "RGB_Heartbeat(#LED)" in jedem neu angelegten Blatt
         # stehen (jedes eingebundene Blatt zaehlte dadurch eine LED auf Kanal 0 zu viel). EntireRow loescht ganze Zeilen wie in Excel.
         P01.Rows(str(M02.FirstDat_Row) + ':' + str(P01.ActiveSheet.get_LastUsedRow())).EntireRow.ClearContents()  # v1.01
-        # P01.Rows(str(M02.FirstDat_Row) + ':' + str(P01.ActiveSheet.get_LastUsedRow())).ClearContents()  # v1.01 (ersetzt)
         fn_return_value = True
     return fn_return_value
 
@@ -377,11 +372,6 @@ def __Adapt_Adress_and_Typ_from_Selectrix(prLst):
     Addr = Long()
     #----------------------------------------------------------------------
     # Adapt a DCC or CAN Address from Selectrix to DCC or CAN
-    # if IsNumeric(prLst(M25.DCC_or_CAN_Add_Col - 1)):  # v1.07 (entfallen)
-    #     Addr = 1 + int(prLst(M25.DCC_or_CAN_Add_Col - 1)) * 8  # v1.07 (entfallen)
-    #     if IsNumeric(prLst(M25.DCC_or_CAN_Add_Col - 1 + 1)):  # v1.07 (entfallen)
-    #         Addr = Addr + int(prLst(M25.DCC_or_CAN_Add_Col - 1 + 1))  # v1.07 (entfallen)
-    #     prLst[M25.DCC_or_CAN_Add_Col - 1] = Addr  # v1.07 (entfallen)
     from headless import headless_protocol_switch as PS  # v1.07: Adresse = Channel * 8 + Bitposition (wie der Code-Generator und der Wechsel des Protokolls in den Optionen)
     Channel = PS._first_number(prLst(M25.DCC_or_CAN_Add_Col - 1))  # v1.07
     if Channel is not None:  # v1.07
@@ -399,16 +389,6 @@ def __Adapt_Adress_and_Typ_to_Selectrix(prLst):
     Addr = Long()
     #--------------------------------------------------------------------
     # Adapt a DCC or CAN Address to Selectrix
-    # if IsNumeric(prLst(M25.SX_Channel_Col - 1)):  # v1.07 (entfallen)
-    #     Addr = prLst(M25.SX_Channel_Col - 1)  # v1.07 (entfallen)
-    #     if Addr > 0:  # v1.07 (entfallen)
-    #         Addr = Addr - 1  # v1.07 (entfallen)
-    #     prLst[M25.SX_Channel_Col - 1] = Int(Addr / 8)  # v1.07 (entfallen)
-    #     prLst[M25.SX_Bitposi_Col - 1] = Addr % 8  # v1.07 (entfallen)
-    # if prLst(M25.Inp_Typ_Col - 1) != '':  # v1.07 (entfallen)
-    #     M09.Set_Tast_Txt_Var()  # v1.07 (entfallen)
-    #     if prLst(M25.Inp_Typ_Col - 1) != M09.OnOff_T:  # v1.07 (entfallen)
-    #         prLst[M25.Inp_Typ_Col - 1] = M09.Tast_T  # v1.07 (entfallen)
     from headless import headless_protocol_switch as PS  # v1.07: Channel = (Adresse - 1) // 8, Bitposition = (Adresse - 1) % 8 + 1 (vorher Bitposition 0 bis 7, ungueltig)
     Addr = PS._first_number(prLst(M25.SX_Channel_Col - 1))  # v1.07
     Converted = False  # v1.07
@@ -592,7 +572,6 @@ def __Read_PGF_from_String_V1and2(lines, Name, ToActiveSheet):
                         if __ImportFollowingSheets:
                             SkipSheet = False
                         else:
-                            # select_1 = P01.MsgBox(M09.Get_Language_Str('Soll die Seite') + ' \'' + SheetName + '\' ' + M09.Get_Language_Str('importiert werden?'), vbQuestion + vbYesNoCancel, M09.Get_Language_Str('Seite importieren?'))  # v1.06 (entfallen)
                             _Msg = M09.Get_Language_Str('Soll die Seite') + ' \'' + SheetName + '\' ' + M09.Get_Language_Str('importiert werden?')  # v1.06
                             _Title = M09.Get_Language_Str('Seite importieren?')  # v1.06
                             if getattr(P01, "MsgBoxLabelled", None) is not None:  # v1.06: Web: zusaetzlicher Knopf 'Ja, alle'
@@ -727,7 +706,6 @@ def __Save_Data_to_File_CallBack(Do_Import, Import_FromAllSheets):
     Debug.Print('Save_Data_to_File_CallBack(' + str(Do_Import) + ', ' + str(Import_FromAllSheets) + ')')
     if Do_Import:
         if Save_Sheets_to_pgf(__Save_Data_FileName, Import_FromAllSheets, False):
-            # P01.MsgBox(M09.Get_Language_Str('Die Datei wurde erfolgreich geschrieben:') + vbCr + '  \'' + __Save_Data_FileName + '\'', vbInformation, 'Datei wurde geschrieben')  # v1.02 (entfallen)
             # In der Web-Oberflaeche (MLL_HEADLESS=1) entfaellt die Meldung: Sie nannte den internen Pfad und stand vor der Abfrage des Browsers, wohin die Datei gespeichert werden soll.
             if os.environ.get('MLL_HEADLESS') != '1':  # v1.02
                 P01.MsgBox(M09.Get_Language_Str('Die Datei wurde erfolgreich geschrieben:') + vbCr + '  \'' + __Save_Data_FileName + '\'', vbInformation, 'Datei wurde geschrieben')  # v1.02
@@ -750,10 +728,6 @@ def Save_Data_to_File():
     #-----------------------------
     # Is called from the options dialog
     __Achtivate_MyExampleDir_if_called_the_first_time()
-    # datestr = P01.Date_str()  # v1.09 (entfallen)
-    # datestr = datestr.replace(".","_")  # v1.09 (entfallen)
-    # datestr = datestr.replace("/","_")  # v1.09 (entfallen)
-    # ExampleName = 'Prog_Gen_Data_' + datestr  # v1.09 (entfallen)
     import datetime  # v1.09
     datestr = datetime.datetime.now().strftime('%Y-%m-%d')  # v1.09: JJJJ-MM-TT, sortiert richtig
     __Save_Sheet_Names = None  # v1.09
@@ -764,7 +738,6 @@ def Save_Data_to_File():
             import logging  # v1.10
             _log = logging.getLogger('M18_Save_Load')  # v1.10
             all_sheets = [Sh for Sh in P01.ActiveWorkbook.sheets if M28.Is_Data_Sheet(Sh)]  # v1.10
-            # names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1)]  # v1.10: Visible kann auch True/-1 sein  # v1.12 (entfallen)
             names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and Sh.Visible in (xlSheetVisible, True, -1) and not getattr(Sh, 'user_hidden', False)]  # v1.12: versteckte Tabellen (Reiter: Tabelle verstecken) nicht anbieten
             if not names:  # v1.10: Sichtbarkeit nicht erkennbar: alle Datenseiten anbieten
                 names = [Sh.Name for Sh in all_sheets if Sh.Name != 'Examples' and not getattr(Sh, 'user_hidden', False)]  # v1.12

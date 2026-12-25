@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-23) - web_form_other.py
+# Datei-Version: 1.29 (2026-12-24) - web_form_other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_other.py
 # Path:           _web/web_form_other.py
-# Version:        1.28
-# Last Update:    2026-12-23
+# Version:        1.29
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.28  2026-12-23  Version 6.55: Funktionserklaerung war bei kleinem Bildschirm (1366 x 768) und vielen Parametern auf etwa eine angeschnittene Zeile zusammengedrueckt. Sie behaelt jetzt ihre Hoehe (flex: none), der Dialog scrollt als Ganzes. Zeile mit '# v1.28'
 #   1.27  2026-12-03  Fehler in 1.26: die Parameter von Set_CandleTab heissen in csv/Lib_Macros.csv MinHue und MaxHue (nicht Min_Hue/Max_Hue), der Farbbalken erschien deshalb nicht. Zeile mit '# v1.27'
 #   1.26  2026-12-03  Wunsch (Forum): Set_CandleTab: die Parameter Min_Hue und Max_Hue bekommen wie HSVColor (RGB_Heartbeat_Color) den Farbbalken mit Farbfeld; alle Farbbalken haben den Schalter 'An LED zeigen': solange er an ist, zeigt LED 0 die Farbe des Reglers (nur Farbton, ohne Flackern). Zeilen mit '# v1.26'
@@ -260,7 +261,6 @@ def _add_number_row(ui, p, cur, rng):  # v1.08
     return _Holder(lambda: str(clamp(num.value)))  # v1.08
 
 
-# HUE_KEYS = ("HSVColor", "Min_Hue", "Max_Hue")  # v1.26 (entfallen)
 HUE_KEYS = ("HSVColor", "MinHue", "MaxHue")  # v1.27: Namen wie in csv/Lib_Macros.csv: Parameter, die als Farbbalken (Farbton 0 bis 255) eingegeben werden
 HUE_LED_LEVEL = 0.6  # v1.26: Helligkeit der LED bei 'An LED zeigen' (Anteil der vollen Farbe)
 
@@ -278,12 +278,6 @@ def _add_hue_row(ui, p, cur):  # v1.08
     """HSV-Farbwert: Regler im Farbverlauf, Zahlenfeld mit minus/plus und ein Feld mit der eingestellten Farbe."""  # v1.08
     val = min(max(parse_int(cur) or 0, 0), 255)  # v1.08
     try:  # v1.08
-        # ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.25 (entfallen)
-        # " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.25 (entfallen)
-        # " .mll-hue .q-slider__thumb-shape path { stroke: #222 !important; stroke-width: 3px !important; fill: #fff !important; }"  # v1.25 (entfallen)
-        # " .mll-hue .q-slider__thumb { color: #fff !important; }" % hue_gradient_css())  # v1.25 (entfallen)
-        # ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22 (entfallen)
-        #            " .mll-hue .q-slider__track { background: transparent !important; }" % hue_gradient_css())  # v1.22 (entfallen)
         ui.add_css(".mll-hue .q-slider__track-container { background: %s !important; height: 12px !important; opacity: 1 !important; }"  # v1.22
                    " .mll-hue .q-slider__track { background: transparent !important; }"  # v1.22
                    " .mll-hue .q-slider__thumb { color: #ffffff !important; }"  # v1.22: weisser Griff mit dunklem Rand zeigt den eingestellten Farbton (Issue 94)
@@ -561,7 +555,6 @@ def _add_rgb_row(ui, p, cur, count):
         ctrl = _main_ctrl()
         if ctrl is None:
             return
-        # res = await web_colorcheck.open_mini(ctrl, None, title=tr("Mini-Farbtest"), slots=slots, passive=True)  # v1.13 (entfallen)
         res = await web_colorcheck.open_mini(ctrl, None, title=tr("Mini-Farbtest"), slots=slots, led=(0, 1, 0), passive=True)  # LED 0, Kanal 0: nur die Heartbeat-LED; die Nummer kann im Mini-Farbtest von Hand geaendert werden; gesendet wird erst bei einer Farbaenderung  # v1.13
         if res:
             inp.set_value(rgb_text([v for c in res for v in c]))
@@ -612,7 +605,6 @@ async def _other_async(spec: dict, values: dict):
             radio = chan = None
             builder = None  # v1.15
             if spec["led_options"]:
-                # ui.label("LED Kanal Auswahl").classes("text-bold")  # v1.21 (entfallen)
                 try:  # v1.21
                     from _web.web_i18n import tr as _tr_rgb  # v1.21
                 except ImportError:  # v1.21
@@ -622,7 +614,6 @@ async def _other_async(spec: dict, values: dict):
             if spec["channel"]:
                 cval = values.get("channel", spec["channel"]["value"])  # v1.09
                 if parse_int(cval) is not None:  # v1.09: Zahl: Feld wie die anderen Zahlenfelder
-                    # cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-36")  # v1.09 (entfallen)
                     cnum = _stepper(ui, parse_int(cval), 0, 99999, 1, "w-48")  # v1.20: breiter, Beschriftung wurde abgeschnitten
                     cnum.props("label=\"%s\"" % spec["channel"]["label"])  # v1.09
                     if spec["channel"].get("tooltip"):  # v1.20
@@ -648,10 +639,8 @@ async def _other_async(spec: dict, values: dict):
                             opts.append(cur)
                         w = ui.select(opts, value=cur, label=p["title"]).props("outlined dense").classes("w-full")
                     else:
-                        # w = ui.input(label=p["title"], value=str(cur)).props("outlined dense").classes("w-full")  # v1.08 (entfallen)
                         w = None  # v1.08
                         if p.get("plain", True):  # v1.08: Optionen wie Inv oder pf veraendern den Wert: nur das Textfeld
-                            # if p["key"] == "HSVColor" and parse_int(cur) is not None:  # v1.08  # v1.26 (entfallen)
                             if p["key"] in HUE_KEYS and parse_int(cur) is not None:  # v1.26
                                 w = _add_hue_row(ui, p, cur)  # v1.08
                             elif p.get("ptype") == "Time" and parse_time_ms(cur) is not None:  # v1.08
@@ -683,7 +672,6 @@ async def _other_async(spec: dict, values: dict):
                 ui.button("Abbrechen", on_click=lambda: dlg.submit((None, None))).props("flat").classes("mll-cancel")
                 if spec["patch"]:
                     ui.button("Patch", on_click=lambda: dlg.submit(("patch", collect()))).props("outline")
-                # ui.button("Ok", on_click=lambda: dlg.submit(("ok", collect()))).classes("mll-default")  # v1.15 (entfallen)
                 def try_ok():  # v1.15: Eingaben des Baukastens pruefen, bevor das Fenster schliesst
                     errs = builder.errors() if builder else []  # v1.15
                     if errs:  # v1.15
@@ -713,14 +701,12 @@ def _sheet_variables(ns) -> list:  # v1.15
             par_cache[name] = None  # v1.15
             row = M09SM.Find_Macro_in_Lib_Macros_Sheet(name + "(")  # v1.15
             if row and lib is not None:  # v1.15
-                # text = str(lib.Cells(row, M02.SM_Macro_COL))  # v1.15  # v1.18 (entfallen)
                 text = str(lib.Cells(row, M02.SM_Macro_COL)).split("§")[0]  # v1.18: ohne Kommentar der Zelle
                 if "(" in text:  # v1.15
                     inner = text.split("(", 1)[1].rsplit(")", 1)[0]  # v1.15
                     par_cache[name] = [x.strip() for x in LB.split_args(inner)]  # v1.15
         return par_cache[name]  # v1.15
 
-    # def is_var_par(par): ... M10.Get_Par_Data(par)  # v1.16 (entfallen): meldet unbekannte Parameter (On_Min, On_Limit ...) mit Fehlerdialog und beendet das Programm
     def is_var_par(par):  # v1.16: Typ aus der Tabelle Par_Description lesen, ohne Fehlermeldung bei unbekannten Namen
         if not var_cache:  # v1.16
             try:  # v1.16
@@ -780,7 +766,6 @@ def make_class(Base):
 
             channel = None
             if Show_Channel != M10.CHAN_TYPE_NONE:
-                # channel = {"label": "LED Channel", "value": "1"}  # v1.19 (entfallen)
                 try:  # v1.19
                     from _web.web_i18n import tr as _tr_lm  # v1.19
                 except ImportError:  # v1.19
@@ -808,13 +793,10 @@ def make_class(Base):
                     Typ, Min, Max, Def, Opt, InpTxt, Hint = M10.Get_Par_Data(p)
                     if UseOldParams:
                         if Typ == "RGB":
-                            # ParVal = self.Get_RGB_from_OldParams(OldParams, Nr, 3)  # v1.06 (entfallen)
                             if Nr + 2 <= UBound(OldParams):                         # nur wenn die drei Werte in der Zelle stehen (sonst Vorgabe, zum Beispiel bei "Name(" aus der Grafik)  # v1.06
                                 ParVal = self.Get_RGB_from_OldParams(OldParams, Nr, 3)  # v1.06
                             Nr = Nr + 2
                         elif Typ == "RGB2":
-                            # ParVal = (self.Get_RGB_from_OldParams(OldParams, Nr, 3) + "  "  # v1.06 (entfallen)
-                                      # + self.Get_RGB_from_OldParams(OldParams, Nr + 3, 3))  # v1.06 (entfallen)
                             if Nr + 5 <= UBound(OldParams):  # v1.06
                                 ParVal = (self.Get_RGB_from_OldParams(OldParams, Nr, 3) + "  "  # v1.06
                                           + self.Get_RGB_from_OldParams(OldParams, Nr + 3, 3))  # v1.06
@@ -869,7 +851,6 @@ def make_class(Base):
                     if ParVal == "":
                         ParVal = Def
                         validListEntry = True
-                    # if Typ == "List" or Typ == "Mode":  # v1.07 (entfallen)
                     if Typ == "List":  # v1.07: Mode hat keine feste Auswahl (OptCtrPar: Flags und Zahlen)
                         if not validListEntry:
                             P01.MsgBox(Replace(Replace(Replace(M09.Get_Language_Str(
@@ -885,7 +866,6 @@ def make_class(Base):
                                    "value": "" if norm(ParVal) == "" else str(norm(ParVal)),
                                    "ptype": str(norm(Typ)), "mn": str(norm(Min)), "mx": str(norm(Max)), "plain": plain})  # v1.08
                 if p == "Cx" or p == "B_LED_Cx":
-                    # if UseOldParams:  # v1.05 (entfallen)
                     if UseOldParams and Nr <= UBound(OldParams):                  # steht in der Zelle nur der Makroname ("Name(", zum Beispiel aus der Grafik) oder weniger Parameter: Vorgabe nehmen  # v1.05
                         v = option_value_for(Trim(OldParams(Nr)), p == "B_LED_Cx")
                         if v is None:

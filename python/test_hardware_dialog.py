@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-21) - test_hardware_dialog.py
+# Datei-Version: 1.05 (2026-12-24) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.04
-# Last Update:    2026-12-21
+# Version:        1.05
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-21  Regel b der Geräteauswahl (web_form_comport 1.63): ein Anschluss ohne Regel steht nur mit dem Kontrollkästchen in der Gruppe unbekannt. Zeilen mit '# v1.04'
 #   1.03  2026-12-15  Offline-Zeile des gespeicherten Anschlusses nur ohne angeschlossenes waehlbares Geraet (web_form_comport 1.58). Zeilen mit '# v6.32'
 #   1.02  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
@@ -76,7 +77,6 @@ def make_form(board="AM328"):
 
 
 def port(dev, vid, desc="x"):
-    # return NS(device=dev, vid=vid, description=desc, hwid="USB VID:PID=0000")  # v1.01 (entfallen)
     return NS(device=dev, vid=vid, pid=0x0001, serial_number="", description=desc, hwid="USB VID:PID=0000")  # v1.01: _scan liest seit web_form_comport 1.20/1.44 auch pid und serial_number
 
 
@@ -101,11 +101,8 @@ class PortDialogTests(unittest.TestCase):
         form = make_form()
         form._stored_port = "COM7"
         form._compute_new()
-        # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True), ("Pro", "COM9", False), ("Pico", "COM5", False)])  # v1.01 (entfallen)
         # self.assertEqual(self.rows(form), [("Classic", "COM3", False), ("Classic", "COM7", True)])  # v1.01: nur Geraete des Typs des Blattes  # v1.04 (entfallen)
         self.assertEqual(self.rows(form), [("Classic", "COM3", False)])  # v1.04: der gespeicherte, nicht angesteckte Anschluss COM7 steht nicht in der Liste
-        # self.assertEqual(form._sel_dev, "COM7")                             # das Board des Blattes ist vorgewaehlt, auch offline  # v1.01 (entfallen)
-        # self.assertEqual(FakeM07.CheckCOMPort, "999")                       # offline: nichts blinken lassen  # v1.01 (entfallen)
         self.assertEqual(form._sel_dev, "COM3")  # v1.01: seit web_form_comport 1.38 ist ein angeschlossenes Geraet des Typs vorgewaehlt, nicht der gespeicherte Anschluss offline
         FakeM07.ports = [p for p in FakeM07.ports if p.device != "COM3"]  # v1.01: ohne angeschlossenes Geraet des Typs
         form._sel_dev = None  # v1.01
@@ -146,7 +143,6 @@ class PortDialogTests(unittest.TestCase):
     def test_new_device_is_selected(self):
         form = make_form()
         form._compute_new()
-        # FakeM07.ports = FakeM07.ports + [port("COM20", 0x10C4)]  # v1.01 (entfallen: ein ESP32 erscheint bei einem Classic-Blatt nicht mehr)
         FakeM07.ports = FakeM07.ports + [port("COM20", 0x1A86)]  # v1.01
         form._sel_dev = "gone"
         form._compute_new()

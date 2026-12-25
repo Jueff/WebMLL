@@ -1,12 +1,13 @@
-# Datei-Version: 1.21 (2026-12-03) - web_params.py
+# Datei-Version: 1.22 (2026-12-24) - web_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_params.py
 # Path:           _web/web_params.py
-# Version:        1.21
-# Last Update:    2026-11-26
+# Version:        1.22
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.21  2026-12-03  Einstellung AskDiscardedOnStart (nach Beenden ohne Speichern beim Start fragen) in den Allgemeinen Einstellungen. Zeile mit '# v1.21'
 #   1.06  2026-11-05  Einstellungsseite Programm Einstellungen in Gruppen mit Ueberschrift (SETTINGS_GROUPS, Plaetze @layout, @table, @network fuer die Zusatzkarten); Beschreibungstext wird uebersetzt (description_text) (fruehere Versionen ohne Eintrag)
 #   1.07  2026-11-05  Anfaenger Modus: der Haken steht als erste Einstellung in den Allgemeinen Einstellungen
@@ -61,16 +62,7 @@ logger = logging.getLogger(__name__)
 # Gruppen der Seite Programm Einstellungen: (Ueberschrift, Parameter); "@name" ist ein Platz fuer eine Zusatzkarte (WebAccess.slots), None = alle uebrigen Parameter  # v1.06
 SETTINGS_GROUPS = {  # v1.06
     "ConfigurationPage": [  # v1.06
-        # ("Allgemeine Einstellungen", ["Language", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.06 (entfallen)
-        # ("Allgemeine Einstellungen", ["BeginnerMode", "Language", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.07  # v1.11 (entfallen)
-        # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "IncrSaveKey", "Language", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.11  # v1.13 (entfallen)
-        # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.13  # v1.14 (entfallen)
-        # ("Allgemeine Einstellungen", ["BeginnerMode", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.14  # v1.19 (entfallen)
-        # ("Allgemeine Einstellungen", ["BeginnerMode", "ShowStartPage", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.19  # v1.21 (entfallen)
         ("Allgemeine Einstellungen", ["BeginnerMode", "ShowStartPage", "AutoConnect", "LedOffOnDisconnect", "IncrSaveKey", "AskDiscardedOnStart", "Language", "ThemeMode", "@layout", "FontConfig", "FontConfig_PattGen", "PGIconSize"]),  # v1.21
-        # ("Programm Generator", ["GraphDefaultView", "ShowHiddentables", "@table"]),  # v1.06 (entfallen v1.08)
-        # ("Programm Generator", ["GraphDefaultView", "ColoredRowsBold", "ShowHiddentables", "@table"]),  # v1.08  # v1.10 (entfallen)
-        # ("Programm Generator", ["GraphDefaultView", "ColoredRowsBold", "ShowHiddentables", "MinTime_House", "MaxTime_House", "DCC_Offset", "@table"]),  # v1.10  # v1.20 (entfallen)
         ("Programm Generator", ["GraphDefaultView", "ColoredRowsBold", "ShowHiddentables", "LedChannelEditable", "MinTime_House", "MaxTime_House", "DCC_Offset", "@table"]),  # v1.20
         ("Farb Test Einstellungen", ["Farbauswahl", "LEDColourCorrection"]),  # v1.06
         ("Simulatoreinstellungen", ["ShowSimulator", "SimLedsX", "SimLedsY", "SimLedSize", "SimPosX", "SimPosY", "SimOffset"]),  # v1.10
@@ -125,7 +117,6 @@ class ParamPanel:
     # ------------------------------------------------------------------ Aufbau
     def build(self, hidecondition: bool = False, slots: dict | None = None):  # v1.06: slots
         from nicegui import ui
-        # description = self.macrodata.get("Ausführliche Beschreibung") or self.macrodata.get("Kurzbeschreibung") or ""  # v1.06 (entfallen)
         # description = description_text(self.macrodata.get("Ausführliche Beschreibung") or self.macrodata.get("Kurzbeschreibung"))  # v1.06
         description = description_text(DESCRIPTION_OVERRIDES.get(self.macro) or self.macrodata.get("Ausführliche Beschreibung") or self.macrodata.get("Kurzbeschreibung"))  # v1.16
         if description and not self.only_group:  # v1.17: im Fenster einer Gruppe ohne die Beschreibung der ganzen Seite
@@ -150,8 +141,6 @@ class ParamPanel:
             parts = [m for m in wanted if (m in slots if m.startswith("@") else m in keys)]  # v1.06
             if not parts:  # v1.06
                 continue  # v1.06
-            # ui.label(heading).classes("text-h6").style("width: 100%; margin-top: 14px; padding-bottom: 2px; color: #1565c0; border-bottom: 2px solid #1976d2")  # v1.06  # v1.10 (entfallen)
-            # block = ui.column().classes("gap-0 w-full")  # v1.10: Umschlag, damit sich eine ganze Gruppe ausblenden laesst  # v1.15 (entfallen)
             block = ui.column().classes("gap-0 w-full").props('data-group="%s"' % heading.replace('"', ""))  # v1.15: Marke fuer das Menue Einstellungen (springt zur Gruppe)
             if heading in EXPERT_GROUPS:  # v1.10
                 self.expert_blocks.append(block)  # v1.10
@@ -184,7 +173,6 @@ class ParamPanel:
         d = self.pdef(key)
         ptype = d.get("Type", "")
         title = self._title(d, key)
-        # tooltip = d.get("Hint", "")  # v5.11 (entfallen)
         tooltip = tr(d.get("Hint", ""))  # v5.11
         hidden = self._hidden(d, ptype, hidecondition)
         if d.get("ParamDescription") and not hidden:
@@ -254,10 +242,8 @@ class ParamPanel:
             el._mll_values, el._mll_texts = list(values), list(texts)
             return el
         if ptype == "ChooseColor":
-            # return ui.color_input(label=label, value=str(default) or "#FFFFFF").props("dense outlined").classes("w-full")  # v1.04 (entfallen)
             return web_dialogs.color_input(ui, label=label, value=str(default) or "#FFFFFF").props("dense outlined").classes("w-full")        # Farbwahl neben dem Knopf, nicht ueber den Knoepfen des Fensters  # v1.04
         logger.info("Parametertyp %r (%s) wird in der Web-Oberflaeche nicht unterstuetzt", ptype, key)
-        # return ui.label(f"(Typ {ptype!r} wird im Web noch nicht unterstützt)").classes("text-grey-6")  # v1.02 (entfallen)
         return ui.label(tr('(Typ {ptype!r} wird im Web noch nicht unterstützt)', ptype=ptype)).classes("text-grey-6")  # v1.02
 
     @staticmethod
@@ -291,7 +277,6 @@ class ParamPanel:
                             ui.label(self._title(pd, pkey))
                         el = self._make_input(pkey, ptype, pd, self._title(pd, pkey), with_label=False)
                         if pd.get("Hint"):
-                            # el.tooltip(pd["Hint"])  # v5.11 (entfallen)
                             el.tooltip(tr(pd["Hint"]))  # v5.11
                     self.items.append(self._item(pkey, ptype, pd, el, path))
         ui.separator()
@@ -318,7 +303,6 @@ class ParamPanel:
                     if ptype in ("Combo", "ChooseColor", "String", "BigEntry"):
                         el.classes("w-full")
                     if pd.get("Hint"):
-                        # el.tooltip(pd["Hint"])  # v5.11 (entfallen)
                         el.tooltip(tr(pd["Hint"]))  # v5.11
                     self.items.append(self._item(pkey, ptype, pd, el, (key, str(i))))
 
@@ -328,7 +312,6 @@ class ParamPanel:
             f()
         else:
             from nicegui import ui
-            # ui.notify(f"Die Funktion '{func}' gibt es in der Web-Oberfläche noch nicht.", type="info")  # v1.02 (entfallen)
             ui.notify(tr("Die Funktion '{func}' gibt es in der Web-Oberfläche noch nicht.", func=func), type="info")  # v1.02
 
     # ------------------------------------------------------------------ Werte
@@ -406,9 +389,6 @@ class ParamPanel:
 
 
 # --------------------------------------------------------------------------- Seiten
-# def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None, after_save=None):  # v1.09 (entfallen)
-# def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None, after_save=None, save_buttons=None):  # v1.09  # v1.16 (entfallen)
-# def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None, after_save=None, save_buttons=None, embedded=False):  # v1.16  # v1.17 (entfallen)
 def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None, after_save=None, save_buttons=None, embedded=False, group=None):  # v1.16  # v1.17: group: nur diese Gruppe: embedded: Inhalt ohne Karte und Knoepfe (Fenster mit eigenen Knoepfen)  # v1.17 (entfallen)
     """Baut eine komplette Einstellungsseite (Titel, Speichern-Knopf, Parameter) und gibt ein Objekt mit
     panel, save(), changed(), mark_saved() zurueck.
@@ -418,7 +398,6 @@ def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None
     from nicegui import ui
 
     macrodata = ctrl.MacroDef.data.get(macro, {}) if getattr(ctrl, "MacroDef", None) else {}
-    # title = macrodata.get("Title", macro)  # v1.16 (entfallen)
     title = tr(TITLE_OVERRIDES[macro]) if macro in TITLE_OVERRIDES else macrodata.get("Title", macro)  # v1.16
     save_text = macrodata.get("Button_1", "Speichern")
     panel = ParamPanel(ctrl, macro, buttons)
@@ -438,8 +417,6 @@ def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None
         ctrl.setConfigDataDict(values)
         ctrl.SaveConfigData()
         mark_saved()
-        # if after_save:  # v1.09 (entfallen)
-            # after_save(values)  # v1.09 (entfallen)
         follow_up = after or after_save  # v1.09
         if follow_up:  # v1.09
             follow_up(values)  # v1.09
@@ -457,9 +434,7 @@ def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None
         if not group:  # v1.17: eine Gruppe bringt ihre Ueberschrift selbst mit
             ui.label(title.replace("\n", " ")).classes("text-h6")  # v1.16
         grouped = bool(SETTINGS_GROUPS.get(macro)) and extra is not None and hasattr(extra, "slots")  # v1.17
-        # panel.build()  # v1.16  # v1.17 (entfallen)
         panel.build(slots=extra.slots() if grouped else None)  # v1.17
-        # if extra is not None:  # v1.16  # v1.17 (entfallen)
         if extra is not None and not grouped:  # v1.17
             extra.build()  # v1.16
         panel.load_from_config()  # v1.16
@@ -468,16 +443,12 @@ def build_settings_page(ctrl, macro: str, on_save=None, buttons=None, extra=None
     with ui.column().classes("items-center w-full gap-2"):
         ui.label(title.replace("\n", " ")).classes("text-h5 q-pa-sm").style("border: 1px solid #999")
         with ui.card().classes("w-[1000px] max-w-full gap-2"):
-            # ui.button(save_text, on_click=save).props("color=primary no-caps").style("align-self: flex-end")  # v1.09 (entfallen)
             if save_buttons:  # v1.09: mehrere Knoepfe (Text, Nacharbeit), nebeneinander rechts
                 with ui.row().classes("gap-2").style("align-self: flex-end"):  # v1.09
                     for btn_text, btn_after in save_buttons:  # v1.09
                         ui.button(btn_text, on_click=lambda a=btn_after: save(a)).props("color=primary no-caps")  # v1.09
             else:  # v1.09
                 ui.button(save_text, on_click=save).props("color=primary no-caps").style("align-self: flex-end")  # v1.09
-            # panel.build()  # v1.06 (entfallen)
-            # if extra is not None:  # v1.06 (entfallen)
-                # extra.build()  # v1.06 (entfallen)
             grouped = bool(SETTINGS_GROUPS.get(macro)) and extra is not None and hasattr(extra, "slots")  # v1.06: die Zusatzkarten stehen in den Gruppen
             panel.build(slots=extra.slots() if grouped else None)  # v1.06
             if extra is not None and not grouped:  # v1.06
@@ -562,7 +533,6 @@ class ArduinoPaths:
                                 "Die IDE 1.8.19 von arduino.cc laden („Legacy IDE“) und entpacken, am besten nach ~/arduino-1.8.19, oder den Pfad von Hand eintragen.")
                 status.style("color: #ef6c00")
                 return
-            # status.set_text(f"{len(found)} Treffer. Zum Übernehmen anklicken:")  # v1.03 (entfallen)
             status.set_text(tr('{anzahl} Treffer. Zum Übernehmen anklicken:', anzahl=len(found)))  # v1.03
             status.style("color: inherit")
             with results:

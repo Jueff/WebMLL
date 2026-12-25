@@ -1,12 +1,14 @@
-# Datei-Version: 1.22 (2026-12-23) - web_dialogs.py
+# Datei-Version: 1.24 (2026-12-24) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.22
-# Last Update:    2026-12-23
+# Version:        1.24
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
 #   1.22  2026-12-23  Neu dialogs_waiting(): Zahl der Dialoge, auf deren Antwort ein Arbeitsthread gerade wartet (Hinweis 'Bitte warten' im Timeline Editor tritt solange zurueck, web_pattgen 1.29). Zeilen mit # v1.22
 #   1.21  2026-12-21  Download- und Upload-Ordner (mll_dl_, mll_up_) liegen im aufgeräumten Temp-Ordner des Programmlaufs (headless_tempdir) statt je Vorgang unter dem Temp-Ordner des Systems. Zeilen mit # v1.21
 #   1.20  2026-12-17  Neu: notify(text, type, seconds) zeigt aus dem Worker-Thread eine Meldung am Bildschirmrand, die nach einigen Sekunden verschwindet (schnelles Update: 'Schon übertragen'). Zeilen mit # v1.20
@@ -31,9 +33,10 @@
 Prinzip: Die Makros (uebersetzter VBA-Code) laufen in einem Worker-Thread. Ruft dort Code
 MsgBox/InputBox auf, wird der Dialog im Browser angezeigt, und der Worker-Thread wartet
 (blockierend, wie in Excel), bis der Anwender geantwortet hat. Im Hauptthread (Event-Loop)
-darf nie blockiert werden; dort greift das Original (Tk-Fenster) als Rueckfall.
+darf nie blockiert werden; dort (und beim Programmstart, wenn noch kein Browser verbunden ist) gilt das
+Standardergebnis (Abbrechen/Nein), die Meldung steht im Protokoll und erscheint beim ersten Verbinden (headless_startup).
 
-Einbinden:   web_dialogs.install()      (nach dem Start der Excel-Schicht)
+X02.MsgBox, X02.MsgBoxLabelled, X02.MsgBoxScroll, X02.Shell und G00.InputBox sind fest mit den Funktionen dieses Moduls verbunden.
 Pro Befehl:  web_dialogs.set_bridge(loop, client) vor dem Start des Worker-Threads,
              web_dialogs.clear_bridge() danach.
 """
@@ -68,7 +71,6 @@ _bridge: dict = {"loop": None, "client": None}
 # Fenster am unteren Rand (seamless, position=bottom) werden vom Rand abgehoben: Auf manchen Systemen verdeckt die Taskleiste von Windows die untere Kante
 # des Browserfensters (auch im Vollbild), und das Fenster sah aus, als gehe es unten weiter. Etwa 3 rem plus 2 % der Fensterhoehe.
 BOTTOM_LIFT = "margin-bottom: calc(3rem + 2vh)"
-_original: dict = {}
 
 
 def hotkeys(labels: list[str]) -> list[str]:
@@ -186,9 +188,7 @@ def show_busy(text, title=""):  # v1.08
             with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):  # v1.08
                 with ui.row().classes("items-center no-wrap"):  # v1.08
                     ui.spinner(size="lg")  # v1.08
-                    # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v1.08  # v5.09 (entfallen)
                     ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.08  # v5.09
-                # ui.label(clean_text(text)).style("white-space: pre-line")  # v1.08  # v1.18 (entfallen)
                 dlg.busy_label = ui.label(clean_text(text)).style("white-space: pre-line")  # v1.18: Beschriftung merken, update_busy aendert sie
             dlg.open()  # v1.08
         return dlg  # v1.08
@@ -285,7 +285,6 @@ def _call_in_loop(coro_func, *args, default=None):  # v1.22: bisher call_in_loop
 
 
 # --------------------------------------------------------------------------- Dialoge (Event-Loop)
-# async def _msgbox_async(prompt, msg_type, title, labels=None):  # v1.10 (labels)  # v1.13 (entfallen)
 async def _msgbox_async(prompt, msg_type, title, labels=None, extra=None):  # v1.13 (extra)
     from nicegui import ui
     client = _bridge["client"]
@@ -295,7 +294,6 @@ async def _msgbox_async(prompt, msg_type, title, labels=None, extra=None):  # v1
                 icon = icon_for(msg_type)
                 if icon:
                     ui.icon(icon[0], color=icon[1]).classes("text-3xl")
-                # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v5.09 (entfallen)
                 ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v5.09
             ui.label(clean_text(prompt)).style("white-space: pre-line")
             with ui.row().classes("justify-end w-full"):
@@ -327,7 +325,6 @@ async def _inputbox_async(message, title, default):
     client = _bridge["client"]
     with client:
         with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):
-            # ui.label(clean_text(title) or "webMobaLedLib").classes("text-h6")  # v5.09 (entfallen)
             ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v5.09
             ui.label(clean_text(message)).style("white-space: pre-line")
             entry = ui.input(value=str(default if default is not None else "")).props("autofocus").classes("w-full")
@@ -352,23 +349,29 @@ def _log_msgbox(message, title):
         pass
 
 
+def no_browser_msgbox(message, msg_type=vbOKOnly, title="") -> int:  # v1.23
+    """Meldung ohne Browser: ins Protokoll, beim Programmstart zusaetzlich vormerken (headless_startup zeigt sie beim ersten Verbinden)."""
+    from headless import headless_startup
+    kind = "askyesno" if len(buttons_for(msg_type)) > 1 else "showinfo"
+    logger.warning("Meldung ohne Browser (%s): %s - %s", kind, title, message)
+    headless_startup.record_message(kind, title, message)
+    return default_result(msg_type)
+
+
 def web_msgbox(ErrorMessage, msg_type=vbOKOnly, ErrorTitle=""):
     _log_msgbox(ErrorMessage, ErrorTitle)
     if bridge_usable():
         return call_in_loop(_msgbox_async, ErrorMessage, msg_type, ErrorTitle, default=default_result(msg_type))
-    logger.debug("MsgBox ohne Bruecke -> Original (Tk)")
-    return _original["MsgBox"](ErrorMessage, msg_type, ErrorTitle)
+    return no_browser_msgbox(ErrorMessage, msg_type, ErrorTitle)
 
 
-# def web_msgbox_labelled(ErrorMessage, msg_type=vbOKOnly, ErrorTitle="", labels=None):  # v1.10 (entfallen)
 def web_msgbox_labelled(ErrorMessage, msg_type=vbOKOnly, ErrorTitle="", labels=None, extra=None):  # v1.13 (extra)
     """Wie MsgBox, aber mit eigener Beschriftung der Knoepfe: labels = {Rueckgabewert: Text}, z.B. {vbYes: "Suchen", vbNo: "Weiter"}.
     Rueckgabewerte und Reihenfolge bleiben die der VBA-Knopfart (bestaetigen links, Abbrechen rechts)."""
     _log_msgbox(ErrorMessage, ErrorTitle)
     if bridge_usable():
-        # return call_in_loop(_msgbox_async, ErrorMessage, msg_type, ErrorTitle, labels, default=default_result(msg_type))  # v1.13 (entfallen)
         return call_in_loop(_msgbox_async, ErrorMessage, msg_type, ErrorTitle, labels, extra, default=default_result(msg_type))  # v1.13
-    return _original["MsgBox"](ErrorMessage, msg_type, ErrorTitle)
+    return no_browser_msgbox(ErrorMessage, msg_type, ErrorTitle)
 
 
 async def _msgbox_scroll_async(prompt, msg_type, title):  # v1.19
@@ -395,7 +398,7 @@ def web_msgbox_scroll(ErrorMessage, msg_type=vbOKOnly, ErrorTitle=""):  # v1.19
     _log_msgbox(ErrorMessage, ErrorTitle)  # v1.19
     if bridge_usable():  # v1.19
         return call_in_loop(_msgbox_scroll_async, ErrorMessage, msg_type, ErrorTitle, default=vbOK)  # v1.19
-    return _original["MsgBox"](ErrorMessage, msg_type, ErrorTitle)  # v1.19
+    return no_browser_msgbox(ErrorMessage, msg_type, ErrorTitle)  # v1.19
 
 
 def web_inputbox(Message, Title="", Default=""):
@@ -403,8 +406,8 @@ def web_inputbox(Message, Title="", Default=""):
     if bridge_usable():
         res = call_in_loop(_inputbox_async, Message, Title, Default, default=None)
         return "" if res is None else str(res)
-    logger.debug("InputBox ohne Bruecke -> Original (Tk)")
-    return _original["InputBox"](Message, Title, Default)
+    no_browser_msgbox(Message, vbOKCancel, Title)  # v1.23
+    return ""  # v1.23: wie Abbrechen
 
 
 async def _link_async(url):
@@ -428,25 +431,9 @@ def web_shell(*args, **kwargs):
     if bridge_usable() and m:
         call_in_loop(_link_async, m.group(0), default=None)
         return 0
-    return _original["Shell"](*args, **kwargs)
-
-
-def install():
-    """Ersetzt MsgBox (ExcelAPI.XLA_Application) und InputBox (pgcommon.G00_common); URLs aus Shell()
-    werden im Browser des Anwenders angeboten."""
-    import ExcelAPI.XLA_Application as X02
-    import pgcommon.G00_common as G00
-    if "MsgBox" not in _original:
-        _original["MsgBox"] = X02.MsgBox
-        _original["InputBox"] = G00.InputBox
-        _original["Shell"] = X02.Shell
-    X02.Shell = web_shell
-    X02.MsgBox = web_msgbox
-    X02.MsgBoxLabelled = web_msgbox_labelled  # v1.10
-    X02.MsgBoxScroll = web_msgbox_scroll  # v1.19
-    install_filedialogs()
-    G00.InputBox = web_inputbox
-    logger.info("Web-Dialoge installiert (MsgBox, InputBox)")
+    import subprocess  # v1.23
+    subprocess.run(cmd, shell=True)  # v1.23
+    return None  # v1.23
 
 
 # =========================================================================== Formulare
@@ -737,7 +724,7 @@ class WebSelectTypSX(_WebForm):
 
 
 # =========================================================================== Dateidialoge (Download/Upload)
-# Das Programm ruft zum Speichern und Laden tkinter.filedialog auf. Im Web wird daraus:
+# Dateidialoge (X02.Application.GetOpenFilename, GetSaveAsFilename, ...):
 #   Laden:      Upload-Dialog im Browser; die Datei landet in einem temporaeren Ordner auf dem Server, ihr Pfad
 #               wird zurueckgegeben.
 #   Speichern:  ein temporaerer Pfad wird zurueckgegeben; nach dem Befehl wird die Datei per Download an den
@@ -808,7 +795,6 @@ async def _select_sheets_async(title, names, preselected):  # v1.16
             ui.label(clean_text(title) or "MobaLedLib Studio").classes("text-h6")  # v1.16
             ui.label("Bitte die Seiten wählen, deren Daten gespeichert werden sollen.").classes("text-grey-8")  # v1.16
             boxes = {}  # v1.16
-            # state = {"lock": False}  # v1.17 (entfallen)
             # (v1.17 entfallen: Haken 'Daten aus allen Seiten uebernehmen' mit on_all/on_one, ersetzt durch die Knoepfe Alle/Keine auswaehlen)
             def set_all(val):  # v1.17: setzt nur die Haken, der Anwender kann danach einzelne wieder aendern
                 for b in boxes.values():  # v1.17
@@ -844,15 +830,16 @@ def web_select_sheets(title, names, preselected):  # v1.16
 
 def web_askopenfilename(*args, **kwargs):
     if not bridge_usable():
-        return _original["askopenfilename"](*args, **kwargs)
+        logger.warning("Datei auswaehlen: kein Browser verbunden")  # v1.23
+        return ""  # v1.23
     path = call_in_loop(_upload_async, kwargs.get("title"), _accept_from_filetypes(kwargs.get("filetypes")), default=None)
     return path or ""
 
 
 def web_asksaveasfilename(*args, **kwargs):
     if not bridge_usable():
-        return _original["asksaveasfilename"](*args, **kwargs)
-    # name = os.path.basename(str(kwargs.get("initialfile") or "")) or "mobaledlib"  # v1.11 (entfallen)
+        logger.warning("Datei speichern: kein Browser verbunden")  # v1.23
+        return ""  # v1.23
     name = os.path.basename(str(kwargs.get("initialfile") or ""))  # v1.11
     if not name:  # v1.11: .json (Workbook): MobaLedLib_2026.11.20_20.05.03
         name = ("MobaLedLib_" + time.strftime("%Y.%m.%d_%H.%M.%S")) if str(kwargs.get("defaultextension") or "").lower() == ".json" else "mobaledlib"  # v1.11
@@ -863,20 +850,6 @@ def web_asksaveasfilename(*args, **kwargs):
     path = os.path.join(headless_tempdir.new_folder("mll_dl_"), name)  # v1.21
     _downloads.append((path, name))
     return path
-
-
-def install_filedialogs():
-    try:
-        import tkinter.filedialog as fd
-    except Exception:                                   # noqa: BLE001  (z. B. Pi ohne tkinter)
-        logger.info("tkinter.filedialog nicht verfuegbar: keine Ersetzung noetig")
-        return
-    if "askopenfilename" not in _original:
-        _original["askopenfilename"] = fd.askopenfilename
-        _original["asksaveasfilename"] = fd.asksaveasfilename
-    fd.askopenfilename = web_askopenfilename
-    fd.asksaveasfilename = web_asksaveasfilename
-    logger.info("Dateidialoge fuer das Web installiert")
 
 
 def install_forms(F00):
@@ -900,41 +873,3 @@ def install_forms(F00):
     from _web import web_form_comport
     web_form_comport.install_instance(F00)
     logger.info("Web-Formulare installiert (DialogGuide1, Description, Connector, Select_Typ_DCC, Select_Typ_SX, ConfirmLicense, Options, Select_COM_Port)")  # v1.06
-
-
-# tkinter.messagebox.* wird im Betrieb ohne Tk nur ins Protokoll geschrieben (siehe no_tk.py). Der Patterngenerator meldet damit Fehler
-# an den Anwender (zum Beispiel "Cursor outside the table"). Fuer die Dauer einer Aktion im Worker-Thread werden die Funktionen auf MsgBox
-# umgeleitet (Browser-Dialog); danach stellt redirect_messagebox(False) die urspruenglichen Funktionen wieder her.
-_mb_original: dict = {}  # v1.05
-MB_NAMES = ("showinfo", "showwarning", "showerror", "askyesno", "askokcancel", "askretrycancel", "askquestion", "askyesnocancel")  # v1.05
-
-
-def redirect_messagebox(enabled: bool) -> None:  # v1.05
-    import tkinter.messagebox as mb  # v1.05
-    import ExcelAPI.XLA_Application as X02  # v1.05
-    if not _mb_original:  # v1.05
-        for name in MB_NAMES:  # v1.05
-            _mb_original[name] = getattr(mb, name)  # v1.05
-    if not enabled:  # v1.05
-        for name, fn in _mb_original.items():  # v1.05
-            setattr(mb, name, fn)  # v1.05
-        return  # v1.05
-
-    def show(icon):  # v1.05
-        def box(title=None, message=None, **kwargs):  # v1.05
-            X02.MsgBox(str(message), vbOKOnly + icon, str(title or ""))  # v1.05
-            return "ok"  # v1.05
-        return box  # v1.05
-
-    def ask(buttons, convert):  # v1.05
-        def box(title=None, message=None, **kwargs):  # v1.05
-            return convert(X02.MsgBox(str(message), buttons + 32, str(title or "")))  # v1.05
-        return box  # v1.05
-    setattr(mb, "showinfo", show(64))  # v1.05
-    setattr(mb, "showwarning", show(48))  # v1.05
-    setattr(mb, "showerror", show(16))  # v1.05
-    setattr(mb, "askyesno", ask(vbYesNo, lambda r: r == vbYes))  # v1.05
-    setattr(mb, "askokcancel", ask(vbOKCancel, lambda r: r == vbOK))  # v1.05
-    setattr(mb, "askretrycancel", ask(vbRetryCancel, lambda r: r == vbRetry))  # v1.05
-    setattr(mb, "askquestion", ask(vbYesNo, lambda r: "yes" if r == vbYes else "no"))  # v1.05
-    setattr(mb, "askyesnocancel", ask(vbYesNoCancel, lambda r: True if r == vbYes else (False if r == vbNo else None)))  # v1.05

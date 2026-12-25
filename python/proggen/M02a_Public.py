@@ -1,9 +1,9 @@
-# Datei-Version: 1.03 (2026-12-14) - M02a_Public.py
+# Datei-Version: 1.04 (2026-12-24) - M02a_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02a_Public.py
 # Path:           proggen/M02a_Public.py
-# Version:        1.03
-# Last Update:    2026-12-14
+# Version:        1.04
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -11,6 +11,7 @@
 #   1.01  2026-10-21  Neu: Get_FirmwareDir (Ordner der fertigen Firmware-Dateien, Version K des Excel-Programms; die Konstante FirmwareDir steht in M02_Public)
 #   1.02  2026-10-27  PlatformIO ohne ARDUINO IDE: Der Sketchbook-Pfad ist der Python-Ordner (Get_Project_Dir), preferences.txt wird nicht gelesen; Wechsel der Entwicklungsumgebung wird erkannt
 #   1.03  2026-12-14  Neu: Get_PlatformKey (Spalte der Tabelle Platform_Parameters; ESP32S3 fuer die LichtMaschine Pro mit ESP32-S3, sonst Get_BoardTyp). Zeilen mit '# v1.03'
+#   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -117,7 +118,6 @@ def Get_Sketchbook_Path():
     
     #----------------------------------------------
     Debug.Print('Get_Sketchbook_Path called')
-    # if M02.Sketchbook_Path == '':  # v1.02 (entfallen)
     import proggen.M28_Diverse as M28  # v1.02
     pio_dir = Get_Project_Dir()  # v1.02
     # Der Pfad wird zwischengespeichert; beim Wechsel der Entwicklungsumgebung (ARDUINO IDE <-> PlatformIO) muss er neu bestimmt werden

@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-11-27) - web_layout.py
+# Datei-Version: 1.24 (2026-12-24) - web_layout.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_layout.py
 # Path:           _web/web_layout.py
-# Version:        1.23
-# Last Update:    2026-11-27
+# Version:        1.24
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-11-27  Ein vor V5.27 gespeicherter Wert 'aus' fuer den Doppelklick auf Name und Beleuchtung wird einmal auf 'an' gesetzt (get_dblclick, Merker WebDblClickMacro527): bisher blieb das Feature bei Anwendern, die den Schalter frueher gespeichert hatten, aus. Danach gilt die Wahl des Anwenders. Zeilen mit '# v1.23'
 #   1.22  2026-11-25  Doppelklick auf Name und Beleuchtung oeffnet standardmaessig die Makroauswahl (wie in Excel); der Makrotext wird mit Umschalt + Doppelklick, F2, Enter oder dem Kontextmenue bearbeitet. Zeilen mit '# v1.22'
 #   1.21  2026-11-22  Dunkles Farbschema: hellere Grundflaechen, Dialoge und optionale dunkle Tabellen
@@ -209,9 +210,6 @@ def apply_js(mode: str) -> str:
 
 def head_html(mode: str, margin=None) -> str:  # v1.18
     """Stilregeln und Startskript fuer den Kopf der Seite"""
-    # return '<style id="mll-layout-css">' + CSS + "</style><script>" + apply_js(mode) + "</script>"  # v1.18 (entfallen)
-    # spacing = ".nicegui-content {padding-left:var(--mll-outer-margin,16px) !important;padding-right:var(--mll-outer-margin,16px) !important;} .mll-compact .nicegui-content {padding-left:var(--mll-outer-margin,6px) !important;padding-right:var(--mll-outer-margin,6px) !important;}"  # v1.18  # v1.19 (entfallen)
-    # spacing = ".mll-grid-wrap {box-sizing:border-box;padding-left:var(--mll-outer-margin,0px);padding-right:var(--mll-outer-margin,0px);}"  # v1.19  # v1.20 (entfallen)
     spacing = ".mll-grid-wrap .ag-cell:not([col-id='_rn']), .mll-grid-wrap .ag-header-cell {padding-left:var(--mll-outer-margin,16px) !important;padding-right:var(--mll-outer-margin,16px) !important;}"  # v1.20
     return '<style id="mll-layout-css">' + CSS + spacing + "</style><script>" + apply_js(mode) + (margin_js(margin) if margin is not None else "") + "</script>"  # v1.18
 
@@ -230,9 +228,6 @@ class TableSetting:
         from nicegui import ui
         with ui.card().props("flat bordered").classes("w-full gap-2"):
             ui.label("Bedienung der Tabelle").classes("text-subtitle1").style("font-weight: 600")
-            # ui.label("Ein Klick auf das Symbol öffnet die Makroauswahl immer. Wie in Excel kann auch ein Doppelklick auf die Spalten Name und Beleuchtung "  # v1.22 (entfallen)
-            #          "sie öffnen. Dann bearbeitet man diese Zellen von Hand mit F2, Enter oder dem Kontextmenü „Zelle bearbeiten“. Aus (Standard): Ein "  # v1.22 (entfallen)
-            #          "Doppelklick bearbeitet die Zelle.").classes("text-caption text-grey-8")  # v1.22 (entfallen)
             ui.label("Wie in Excel öffnet ein Doppelklick auf die Spalten Name und Beleuchtung die Makroauswahl (Standard), ebenso ein Klick auf das Symbol. "
                      "Den Makrotext bearbeitet man von Hand mit Umschalt + Doppelklick, F2, Enter oder dem Kontextmenü „Zelle bearbeiten“. "
                      "Aus: Ein Doppelklick bearbeitet die Zelle.").classes("text-caption text-grey-8")  # v1.22
@@ -248,7 +243,6 @@ class LayoutSetting:
         self.margin = None  # v1.18
 
     def collect(self) -> dict:
-        # return {LAYOUT_KEY: self.select.value if self.select is not None else get_mode(self.ctrl)}  # v1.18 (entfallen)
         return {LAYOUT_KEY: self.select.value if self.select is not None else get_mode(self.ctrl), MARGIN_KEY: int(self.margin.value or 0) if self.margin is not None else get_margin(self.ctrl)}  # v1.18
 
     def build(self):

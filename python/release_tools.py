@@ -1,9 +1,9 @@
-# Datei-Version: 1.09 (2026-11-18) - release_tools.py
+# Datei-Version: 1.10 (2026-12-24) - release_tools.py
 # ----------------------------------------------------------------------------------------------
 # Name:           release_tools.py
 # Path:           release_tools.py
-# Version:        1.09
-# Last Update:    2026-11-18
+# Version:        1.10
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -17,6 +17,7 @@
 #   1.07  2026-10-26  Neu: Befehl zip (ZIP mit UTF-8-Kennzeichen fuer Umlaute) und Pruefung, dass Dateinamen mit Umlauten das UTF-8-Kennzeichen haben (tar von Windows schreibt es nicht: Pi entpackt falsch)
 #   1.08  2026-11-08  Alte Schreibweisen von Dateinamen (install/legacy_names.txt, Zeilen 'alter Name = neuer Name'): Pruefliste und ZIP enthalten sie als zusaetzliche Eintraege mit dem Inhalt der neuen Datei. Das Update einer aelteren Version (deren Update-Code Dateien in anderer Schreibweise loescht) loescht unter Windows und macOS sonst die neu geschriebenen Symbole und bricht mit 'nach dem Schreiben nicht lesbar' ab
 #   1.09  2026-11-18  START_HIER.txt liegt im ZIP neben dem Ordner python (zip: weitere Dateien als 3. Argument ab, check: ROOT_FILES sind ausserhalb von python erlaubt)
+#   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 """Pruefliste (Manifest) und Pruefungen fuer das Release von webMobaLedLib. Nur Standardbibliothek: laeuft auch, wenn das Programm selbst nicht mehr startet.
 
@@ -49,15 +50,12 @@ MANIFEST_NAME = "release_manifest.json"
 MANIFEST_FORMAT = 1
 PROGRAM = "webMobaLedLib"
 # Persoenliche und erzeugte Dateien: nie im Release, nie in der Pruefliste (wie SKIP_DIRS und SKIP_FILES in zip_erstellen.bat und PROTECTED_* in web_update.py)
-# SKIP_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode"}  # v1.06 (entfallen)
 SKIP_DIRS = {"__pycache__", "venv", "venv_web", ".git", ".idea", ".vscode", ".pio"}                 # .pio: PlatformIO legt es im Ordner python an (mehrere hundert MB)  # v1.06
 BIG_UNPACKED_MB = 100                                                                           # ein Release ist entpackt rund 32 MB gross: viel mehr ist ein Hinweis auf Ueberfluessiges im ZIP  # v1.06
 SKIP_FILES = ("MobaLedTest_param.json", "MobaLedTest_config.json", "web_password.json", "*.log", "*.log.*", "*.autosave.json", "*.tmp", "*.update.tmp", "temp_workbook*", ".update_*")
-# GENERATED_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")  # v1.04 (entfallen)
 # Dateien im Ordner LEDs_AutoProg, die das Programm spaeter selbst aendert (erzeugt: LEDs_AutoProg.h und die .cmd-Dateien). Sie GEHOEREN ins Release und in die Pruefliste,
 # aber eine Abweichung ist kein Fehler: Sie werden beim Pruefen der Installation, im Update (nicht ersetzt, nicht geloescht) und in der Reparatur nicht verglichen.
 # Nur diese Pfade; andere .cmd-Dateien wie Restart_ProgGen.cmd, hex-files/*.cmd oder Configuration/build.cmd werden wie alle Dateien behandelt.
-# VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd")  # v1.05 (entfallen)
 VOLATILE_PATHS = ("LEDs_AutoProg/LEDs_AutoProg.h", "LEDs_AutoProg/*.cmd", "platformio.ini")  # v1.05
 # Beim Pruefen einer Installation (Start, quick, full) zaehlen nur Dateien, die sich zur Laufzeit nicht aendern. Das Programm schreibt erzeugte Dateien
 # (LEDs_AutoProg.h, LEDs_CONFIG.txt, Finished.txt, .MLL_pgf ...) in die Ordner LEDs_AutoProg, LEDs_AutoConfig, Configuration und processed_output; Vorlagen
@@ -69,19 +67,14 @@ LEGACY_UNCOMPILABLE = ("proggen/clsTreeView.py", "vb2py/basesource.py", "pattgen
 MIN_FILES = 200                              # ein vollstaendiges Release hat deutlich mehr Dateien (zurzeit rund 1700)
 
 
-# def is_generated(rel: str) -> bool:  # v1.04 (entfallen)
-    # """Vom Programm erzeugte Datei (LEDs_AutoProg.h und die .cmd-Dateien im Ordner LEDs_AutoProg), Gross- und Kleinschreibung egal"""  # v1.04 (entfallen)
 def is_volatile(rel: str) -> bool:  # v1.04
     """Vom Programm spaeter geaenderte Datei (LEDs_AutoProg.h und die .cmd-Dateien im Ordner LEDs_AutoProg), Gross- und Kleinschreibung egal"""  # v1.04
     low = rel.replace("\\", "/").lower()  # v1.03
-    # return any(fnmatch.fnmatchcase(low, pattern.lower()) for pattern in GENERATED_PATHS)  # v1.04 (entfallen)
     return any(fnmatch.fnmatchcase(low, pattern.lower()) for pattern in VOLATILE_PATHS)  # v1.04
 
 
 def is_skipped(rel: str) -> bool:
     """Datei gehoert nicht zum Release (persoenlich oder erzeugt)"""
-    # if is_generated(rel):  # v1.04 (entfallen)
-        # return True  # v1.04 (entfallen)
     parts = rel.split("/")
     if any(p in SKIP_DIRS for p in parts):
         return True
@@ -396,7 +389,6 @@ def check_installation(root: str, hashes: bool = False, manifest=None, everythin
         return []
     problems = []
     for rel, meta in sorted(manifest["files"].items()):
-        # if is_generated(rel):                                        # aeltere Pruefliste, die erzeugte Dateien noch enthaelt  # v1.04 (entfallen)
         if is_volatile(rel):                                         # vom Programm spaeter geaendert: Abweichung (auch Fehlen) ist kein Fehler  # v1.04
             continue  # v1.03
         path = os.path.join(root, *rel.split("/"))
@@ -478,7 +470,6 @@ def main(argv) -> int:
             stream.reconfigure(errors="replace")                     # Konsolen mit anderer Zeichentabelle (cmd.exe) sollen bei Umlauten und fremden Dateinamen nicht abbrechen
         except (AttributeError, ValueError):
             pass
-    # if len(argv) < 3 or argv[1] not in ("make", "check", "quick", "full"):  # v1.07 (entfallen)
     if len(argv) < 3 or argv[1] not in ("make", "check", "quick", "full", "zip"):  # v1.07
         print(__doc__)
         return 2
@@ -487,7 +478,6 @@ def main(argv) -> int:
         if len(argv) < 4:  # v1.07
             print("Aufruf: release_tools.py zip <Ordner python> <ZIP-Datei>")  # v1.07
             return 2  # v1.07
-        # return build_zip(target, argv[3])  # v1.07 (entfallen v1.09)
         return build_zip(target, argv[3], argv[4:])  # v1.09
     if command == "make":
         path = write_manifest(target)

@@ -1,12 +1,14 @@
-# Datei-Version: 1.04 (2026-12-14) - F00_mainbuttons.py
+# Datei-Version: 1.06 (2026-12-24) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.04
-# Last Update:    2026-12-14
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.05  2026-12-24  notimplemented zeigt die Meldung ueber MsgBox; Rueckruf fuer Klicks auf die Tk-Zeichenflaeche und Import von tkinter entfernt (Issue 241, Schritt B). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-27  PlatformIO: keine Pruefung der ARDUINO IDE und der Bibliotheken beim Start, Sketchbook-Pfad = Python-Ordner, Erweiterungen werden geladen
 #   1.02  2026-11-15  Simulator beim Start ueber M39.Sim_Autostart
@@ -49,7 +51,6 @@
 
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
-import tkinter as tk
 import sys
 import os  # v1.04
 
@@ -277,8 +278,6 @@ def Workbook_Open():
     M28.Clear_COM_Port_Check_and_Set_Cursor_in_all_Sheets(False)
     M01.Set_Config_Default_Values_at_Program_Start()
     
-    # ARDUINO_exe = M08.Find_ArduinoExe()  # v1.01 (entfallen)
-    # if ARDUINO_exe !="":  # v1.01 (entfallen)
     pio_mode = M28.Is_PlatformIO()                                  # PlatformIO: keine Pruefung der ARDUINO IDE und der Bibliotheken; der Sketchbook-Pfad ist der Python-Ordner  # v1.01
     if pio_mode:  # v1.01
         M02a.Read_Sketchbook_Path_from_preferences_txt()  # v1.01
@@ -307,7 +306,6 @@ def Workbook_Open():
     DidCopy = False
     if M12.Copy_Prog_If_in_LibDir_WithResult(DidCopy):
         M17.Import_from_Old_Version_If_exists(( not DidCopy ))
-    # if M28.Get_Num_Config_Var_Range('SimAutostart', 0, 3, 0) == 1:  # v1.02 (entfallen)
     if M39.Sim_Autostart():  # v1.02
         M39.OpenSimulator()
     P01.Application.EnableEvents = True
@@ -336,7 +334,6 @@ def workbook_init(workbook):
     for sheet in workbook.sheets:
         worksheet_init(sheet)
     #Workbook_Open()    
-    P01.Application.set_canvas_leftclickcmd(M32.DCCSend)    
     
 def worksheet_init(act_worksheet):
     return
@@ -386,9 +383,7 @@ def init_UserForms():
 
     
 def notimplemented(command):
-    n = tk.messagebox.showinfo(command,
-                           "Not implemented yet",
-                            parent=PG.dialog_parent)    
+    P01.MsgBox("Not implemented yet", vbInformation, command)  # v1.05    
 
 # VB2PY (UntranslatedCode) Option Explicit
 

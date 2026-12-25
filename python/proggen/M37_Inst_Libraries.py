@@ -1,9 +1,9 @@
-# Datei-Version: 1.06 (2026-10-27) - M37_Inst_Libraries.py
+# Datei-Version: 1.07 (2026-12-24) - M37_Inst_Libraries.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M37_Inst_Libraries.py
 # Path:           proggen/M37_Inst_Libraries.py
-# Version:        1.06
-# Last Update:    2026-10-27
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.04  2026-10-21  Norm_Path: Pfade und Namen aus der Tabelle Libraries mit / lesen (die Excel-Datei 3.5.0K schreibt Backslash: ATTinyCore\\src\\ATTinyCore.h, esp32:tools\\esptool_py); Is_Lib_Installed, Get_Lib_Version, Get_Required_Version vergleichen mit normierten Namen
 #   1.05  2026-10-26  Nach dem Laden der Bibliothek von GitHub wird ein Ordner mit dem Zusatz -longInpAddresses umbenannt (Excel 3.5.0-K-long; Aenderung des Entwicklers, vorher mit der Marke V2.18)
 #   1.06  2026-10-27  PlatformIO: keine Pruefung der ARDUINO Bibliotheken und Boards (Install_Missing_Libraries_and_Board), Version der MobaLedLib aus libraries/MobaLedLib/library.properties (Get_Lib_Version)
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -297,7 +298,6 @@ def Get_State_of_Board_Row(row):
         Sh.CellDict[row, Installed_Col] = "1"
         Sh.CellDict[row, DetectVer_Col] = Get_Std_Arduino_Lib_Ver()
         return
-    # TestFile = Sh.Cells(row, Test_File_Col)  # v1.04 (entfallen)
     TestFile = Norm_Path(Sh.Cells(row, Test_File_Col))  # v1.04
     TestFile = TestFile.replace("\\", "/")
     BoardDir = Environ(M02.Env_USERPROFILE) + M02.AppLoc_Ardu + 'packages/' + Board + '/hardware/'
@@ -343,8 +343,6 @@ def __Get_State_of_BoardExtras_Row(row):
     Sh = PG.ThisWorkbook.Sheets(M02.LIBRARYS__SH)
     Board_and_Proc = Sh.Cells(row, Libr_Name_Col)
     Board = Split(Board_and_Proc, ':')(0)
-    # ExtraType = Split(Board_and_Proc, ':')(1)  # v1.04 (entfallen)
-    # TestFile = Sh.Cells(row, Test_File_Col)  # v1.04 (entfallen)
     ExtraType = Norm_Path(Split(Board_and_Proc, ':')(1))  # v1.04
     TestFile = Norm_Path(Sh.Cells(row, Test_File_Col))  # v1.04
     BoardDir = Environ(M02.Env_USERPROFILE) + M02.AppLoc_Ardu + 'packages/' + Board
@@ -400,7 +398,6 @@ def Get_All_Library_States():
     Sh = PG.ThisWorkbook.Sheets(M02.LIBRARYS__SH)
     row = First_Dat_Row
     while Sh.Cells(row, Libr_Name_Col) != '':
-        # TestFile = Sh.Cells(row, Test_File_Col)  # v1.04 (entfallen)
         TestFile = Norm_Path(Sh.Cells(row, Test_File_Col))  # v1.04
         TestFile = TestFile.replace("\\", "/")
         Sh.CellDict[row, DetectVer_Col] = ''
@@ -933,10 +930,6 @@ def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList
             return Res
     # *** Boards ***
     if BrdList != '':
-        # if URLList != '':  # v1.02 (entfallen: die URLs wurden der Reihe nach auf die Platinen verteilt)
-        #     URLList_split=URLList.split(",")  # v1.02 (entfallen)
-        # else:  # v1.02 (entfallen)
-        #     URLList_split = []  # v1.02 (entfallen)
         BrdList = M30.DelLast(BrdList)
         URLList = M30.DelLast(URLList)
         Debug.Print('ECHO *********************************', '\n')
@@ -955,9 +948,6 @@ def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList
             #    VBFiles.writeText(fp, ' --pref "boardsmanager.additional.urls=' + URLList + '"')
                 
             CommandStr = '"' + M08.Find_ArduinoExe() + '"' + ' --install-boards ' + Brd
-            # if URLList_split != []:  # v1.02 (entfallen)
-            #     CommandStr= CommandStr +' --pref "boardsmanager.additional.urls=' + URLList_split[0] + '"'  # v1.02 (entfallen)
-            #     del URLList_split[0]  # v1.02 (entfallen)
             # Wie im VBA-Code (Create_Do_Update_Script): jede Platine bekommt ALLE URLs. Nur die Zeilen mit einer URL stehen in URLList, die Platinen in BrdList: Die i-te URL gehoert
             # nicht zur i-ten Platine (zum Beispiel arduino:avr hat keine URL). So fand esp32:esp32 seinen Paketindex nicht und rp2040:rp2040 bekam gar keinen.
             if URLList != '':  # v1.02
@@ -1012,7 +1002,6 @@ def Get_Original_Name_from_TestFile(LibDir):
     Row = First_Dat_Row
     while Sh.Cells(Row, Libr_Name_Col) != '':
         if InStr(Sh.Cells(Row, Lib_Board_Col), 'L') > 0:
-            # TestFile = Sh.Cells(Row, Test_File_Col)  # v1.04 (entfallen)
             TestFile = Norm_Path(Sh.Cells(Row, Test_File_Col))  # v1.04
             if Dir(LibDir + TestFile) != '' or Dir(LibDir + 'src/' + TestFile) != '':
                 _fn_return_value = Sh.Cells(Row, Libr_Name_Col)
@@ -1659,7 +1648,6 @@ def Is_Lib_Installed(LibName):
     Row = First_Dat_Row
     with_5 = PG.ThisWorkbook.Sheets(M02.LIBRARYS__SH)
     while Row <= LastRow:                                         # 06.12.2021 Juergen Fix issue with empty lines in sheet
-        # if with_5.Cells(Row, Libr_Name_Col) == LibName:  # v1.04 (entfallen)
         if Norm_Path(with_5.Cells(Row, Libr_Name_Col)) == Norm_Path(LibName):  # v1.04
             _fn_return_value = ( str(with_5.Cells(Row, Installed_Col)) == "1" )
             return _fn_return_value
@@ -1691,7 +1679,6 @@ def Get_Lib_Version(LibName):
     LastRow = M30.LastUsedRowIn(M02.LIBRARYS__SH)
     with_6 = PG.ThisWorkbook.Sheets(M02.LIBRARYS__SH)
     while Row <= LastRow:                                       # 06.12.2021 Juergen Fix issue with empty lines in sheet
-        # if with_6.Cells(Row, Libr_Name_Col) == LibName:  # v1.04 (entfallen)
         if Norm_Path(with_6.Cells(Row, Libr_Name_Col)) == Norm_Path(LibName):  # v1.04
             _fn_return_value = with_6.Cells(Row, DetectVer_Col)
             return _fn_return_value
@@ -1708,7 +1695,6 @@ def Get_Required_Version(LibName):
     with_7 = PG.ThisWorkbook.Sheets(M02.LIBRARYS__SH)
     while Row <= LastRow:
         # 06.12.2021 Juergen Fix issue with empty lines in sheet
-        # if with_7.Cells(Row, Libr_Name_Col) == LibName:  # v1.04 (entfallen)
         if Norm_Path(with_7.Cells(Row, Libr_Name_Col)) == Norm_Path(LibName):  # v1.04
             _fn_return_value = with_7.Cells(Row, Reque_Ver_Col)
             return _fn_return_value

@@ -1,9 +1,9 @@
-# Datei-Version: 1.17 (2026-12-19) - M39_Simulator.py
+# Datei-Version: 1.18 (2026-12-24) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.17
-# Last Update:    2026-12-19
+# Version:        1.18
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -27,6 +27,7 @@
 #   1.14  2026-12-13  Cache-Aufraeumung beim Start (PrepareCacheAtStart) und Loslassen der Testtasten (ReleaseTestButton) aus webmobaledlib.py hierher verlegt
 #   1.16  2026-12-16  Hinweis zu Extensions ohne Simulator (_win_own_dll): Log und Dialog nur bei Setup simulieren (Knopf); die Pruefung beim Start und AnAus melden ihn nicht mehr, ein Hinweisfenster erscheint also nicht mehr einmal je Sitzung beim Start. Zeilen mit '# v1.16'
 #   1.17  2026-12-19  Testtasten ohne Simulator: IsSimulatorActive und SendToSimulator prüfen nur noch, ob das Simulatorfenster offen ist (kein Build-Check und kein Laden der DLL je Taste); loaddll lädt eine schon geladene DLL nicht erneut; die Meldung 'Simulator bauen fehlgeschlagen' erscheint nur noch bei geänderter Ursache. Zeilen mit '# v1.17'
+#   1.18  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -195,14 +196,6 @@ def Set_Sim_Override(value):  # v1.08 Knopf Setup simulieren: fuer einen Lauf Be
     global _sim_override
     _sim_override = value
 
-# def Get_Sim_Mode():  # v1.07 Wert wie SimAutostart: 0 kein Simulator, 1 mit Programmstart, 2 mit Simulator, 3 nur Simulator  # v1.08 (entfallen)
-#     if Sim_Select_Enabled():  # v1.08 (entfallen)
-#         try:  # v1.08 (entfallen)
-#             value = int(str(PG.get_global_controller().getConfigData(SIM_MODE_KEY) or 0))  # v1.08 (entfallen)
-#         except (ValueError, TypeError):  # v1.08 (entfallen)
-#             value = 0  # v1.08 (entfallen)
-#         return value if value in (0, 2, 3) else 0  # v1.08 (entfallen)
-#     return M28.Get_Num_Config_Var_Range("SimAutostart", 0, 3, 0)  # v1.08 (entfallen)
 def Get_Sim_Mode():  # v1.08 Wert wie SimAutostart: 0 kein Simulator, 1 mit Programmstart, 2 mit Simulator, 3 nur Simulator
     if Sim_Select_Enabled():  # Option Simulator anzeigen: die Option SimAutostart der Config-Seite gilt nicht; Simulator nur ueber den Knopf Setup simulieren
         return _sim_override if _sim_override is not None else 0
@@ -241,7 +234,6 @@ _loaded_dll = None  # v1.17 Pfad der geladenen Bibliothek
 _UNSET = object()  # v1.17
 _sim_has_ext = False  # v1.13 True, wenn aktive Extensions in der Konfiguration stehen
 
-# def _so_file():  # v1.06 vorhandene Bibliothek, sonst einmal aus dem Quelltext bauen (g++ noetig)  # v1.10 (entfallen)
 def _sheet_name():  # v1.13: Name des aktiven Tabellenblatts fuer den Cache-Merker (None, wenn nicht ermittelbar)
     try:
         return str(PG.ThisWorkbook.ActiveSheet.Name)
@@ -499,7 +491,6 @@ def IsSimualtorAvailable():
     # major.minor.revision e.g. 10000 = 01.00.00
     # in case the exported function interface changes you need to increase major/and or minor version
     # if interface is compatible only revision changes
-    # fn_return_value = Int(WrapperVersion / 100) == 100  # v1.03 (entfallen)
     fn_return_value = Int(WrapperVersion / 100) == 101  # v1.03
     return fn_return_value
 
@@ -562,7 +553,6 @@ def __LoadFile(FileName):
             length = 1
         return mybytearray,length
     except IOError:
-        # VBFiles.closeFile(fileInt)  # v1.04 (entfallen) Datei war nie geoeffnet -> KeyError
         Debug.Print('Error While Opening the file!')
         return None, 0  # v1.04 (vorher None: Entpacken schlug fehl)
 
@@ -593,7 +583,6 @@ def __LoadConfiguration():
     
     L2VBuffer,l2vlen = __LoadFile(PG.ThisWorkbook.Path + '/' + M02.Cfg_Dir_LED + 'L2VConfig.bin')  # v1.03
     l2vDllBuffer = ctypes.create_string_buffer(L2VBuffer)  # v1.03
-    # res=CreateSimulator(dllBuffer, bufferLen)  # v1.03 (entfallen)
     res=CreateSimulatorEx(dllBuffer, bufferLen, l2vDllBuffer, ctypes.c_int(l2vlen))  # v1.03
     #print(res)
     
@@ -1141,7 +1130,6 @@ def __Create_Compile_Script():
     VBFiles.writeText(fp, 'set packagePath=%USERPROFILE%\\' + M02.AppLoc_Ardu, '\n')
     VBFiles.writeText(fp, 'set toolPath=' + M30.FilePath(M08.Find_ArduinoExe()) + 'hardware\\tools\\avr\\bin', '\n')
     VBFiles.writeText(fp, 'set platformPath=' + M30.FilePath(M08.Find_ArduinoExe()) + 'hardware\\arduino\\avr', '\n')
-    # VBFiles.writeText(fp, 'set libraryPath=' + M08.GetShortPath(M30.DelLast(M02.Get_Ardu_LibDir())), '\n')  # v1.02 (entfallen)
     VBFiles.writeText(fp, 'set libraryPath=' + M08.GetShortPath(M30.DelLast(M02a.Get_Ardu_LibDir())), '\n')  # v1.02
     VBFiles.writeText(fp, '"%toolPath%/avr-g++" -c -g -Os -Wall -std=gnu++11 -fpermissive -fno-exceptions -ffunction-sections -fdata-sections -fno-threadsafe-statics -Wno-error=narrowing -MMD -flto -mmcu=atmega328p -DF_CPU=16000000L -DARDUINO=10813 -DARDUINO_AVR_NANO -DARDUINO_ARCH_AVR "-I%platformPath%\\cores\\\\arduino" "-I%platformPath%\\variants\\\\eightanaloginputs"  "-I%libraryPath%\\MobaLedLib\\src"  "%scriptDir%Configuration.cpp" -o "%scriptDir%Configuration.cpp.o"', '\n')
     VBFiles.writeText(fp, 'if errorlevel 1 goto :error', '\n')

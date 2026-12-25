@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-16) - M06_Write_Header_SW.py
+# Datei-Version: 1.23 (2026-12-24) - M06_Write_Header_SW.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_SW.py
 # Path:           proggen/M06_Write_Header_SW.py
-# Version:        1.22
-# Last Update:    2026-12-16
+# Version:        1.23
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
 #   1.20  2026-12-15  Pin-Listen der Plattformparameter (SPI_Pins, A_Pins, I_Pins, O_Pins, OV_Pins, Pu_Pins) brauchen keine Leerzeichen am Anfang und am Ende mehr: Pin_In_List vergleicht die Einträge der Liste statt nach ' Pin ' zu suchen; SPI_Pins und die Liste der Plattform werden mit einem Leerzeichen verbunden. Zeilen mit '# v1.20'
@@ -470,36 +471,6 @@ def Test():
     Debug.Print(Replace('Aber    Hallo', '  ', ' '))
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Sw_List - ByVal 
-# def Check_one_Switch_Lists_for_SPI_Pins(Sw_List):  # v1.17 (entfallen)
-    # _fn_return_value = False  # v1.17 (entfallen)
-    # Pin = Variant()  # v1.17 (entfallen)
-    # #---------------------------------------------------------------------------------------  # v1.17 (entfallen)
-    # Sw_List = ' ' + Sw_List + ' '  # v1.17 (entfallen)
-    # for Pin in Split('10 11 12', ' '):  # v1.17 (entfallen)
-        # if InStr(Sw_List, ' ' + Pin + ' ') > 0:  # v1.17 (entfallen)
-            # P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Der Arduino Pin \'#1#\' kann nicht als Ein- oder Ausgang werden wenn ' + 'DCC, LNet oder Selectrix Daten per SPI Bus gelesen werden. Es muss ein anderer Anschluss verwendet ' + 'werden oder die SPI Kommunikation in der \'Config\' Seite deaktiviert werden.' + vbLf + 'Achtung: Die beiden Arduinos müssen dann per RS232 verbunden sein.'), "#1#", Pin), vbCritical, 'Fehler: Ungültiger Arduino Pin erkannt')  # v1.17 (entfallen)
-            # return _fn_return_value  # v1.17 (entfallen)
-    # _fn_return_value = True  # v1.17 (entfallen)
-    # return _fn_return_value  # v1.17 (entfallen)
-
-# def Check_Switch_Lists_for_SPI_Pins():  # v1.17 (entfallen)
-    # global SwitchA_InpCnt, SwitchB_InpCnt, SwitchC_InpCnt, SwitchD_InpCnt,SwitchA_InpLst,SwitchB_InpLst,SwitchC_InpLst,SwitchD_InpLst  # v1.17 (entfallen)
-    # _fn_return_value = False  # v1.17 (entfallen)
-    # #-----------------------------------------------------------  # v1.17 (entfallen)
-    # if SwitchA_InpCnt > 0:  # v1.17 (entfallen)
-        # if Check_one_Switch_Lists_for_SPI_Pins(SwitchA_InpLst) == False:  # v1.17 (entfallen)
-            # return _fn_return_value  # v1.17 (entfallen)
-    # if SwitchB_InpCnt > 0:  # v1.17 (entfallen)
-        # if Check_one_Switch_Lists_for_SPI_Pins(SwitchB_InpLst) == False:  # v1.17 (entfallen)
-            # return _fn_return_value  # v1.17 (entfallen)
-    # if SwitchC_InpCnt > 0:  # v1.17 (entfallen)
-        # if Check_one_Switch_Lists_for_SPI_Pins(SwitchC_InpLst) == False:  # v1.17 (entfallen)
-            # return _fn_return_value  # v1.17 (entfallen)
-    # if SwitchD_InpCnt > 0:  # v1.17 (entfallen)
-        # if Check_one_Switch_Lists_for_SPI_Pins(SwitchD_InpLst) == False:  # v1.17 (entfallen)
-            # return _fn_return_value  # v1.17 (entfallen)
-    # _fn_return_value = True  # v1.17 (entfallen)
-    # return _fn_return_value  # v1.17 (entfallen)
 
 def Pin_In_List(PinList, Pin):  # v1.20
     """Steht Pin in der Pin-Liste PinList (Einträge durch Leerzeichen getrennt, zum Beispiel '2 3 A0 A1')? Die Liste braucht keine Leerzeichen am Anfang und am Ende.
@@ -559,7 +530,6 @@ def Set_PinNrLst_if_Matching(line, Name, Dest_InpLst, PinTyp, MaxCnt):
         for OnePin in NrArr:
             # if InStr(ValidPins, ' ' + M30.AliasToPin(OnePin) + ' ') == 0:  # v1.20 (entfallen)
             if not Pin_In_List(ValidPins, M30.AliasToPin(OnePin)):  # v1.20
-                # P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", OnePin), '#2#', Replace(line, '// ', '')), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.05 (entfallen)
                 P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Pin \'#1#\' ist nicht gültig im' + vbCr + '  \'#2#\' Befehl'), "#1#", OnePin), '#2#', Replace(line, '// ', '')) + _Board_Hint(OnePin, PinTyp), vbCritical, M09.Get_Language_Str('Ungültige Arduino Pin Nummer'))  # v1.05: mit Hinweis auf die eingestellte Zentrale
                 return _fn_return_value, Dest_InpLst
             # Check Duplicate Pins , not for virtual PIN 'V' - virtual pin may be used multiple times
@@ -663,9 +633,6 @@ def Get_Matching_Arg(Org_Macro, line, DestVarName):
                                     _fn_return_value = _fn_return_value + Act_Args(j) + ','  # v1.08
                                     j = j + 1  # v1.08
                                 new_i = j  # v1.08
-                                # while i <= UBound(Act_Args):  # v1.08 (entfallen: i wurde nie weitergezaehlt, Endlosschleife)
-                                    # _fn_return_value = _fn_return_value + Act_Args(i) + ','  # v1.08 (entfallen)
-                                    # new_i = i + 1  # v1.08 (entfallen)
                                 _fn_return_value = M30.DelLast(_fn_return_value)
                             else:
                                 _fn_return_value = Act_Args(i)
@@ -694,7 +661,6 @@ def Add_Variable_to_DstVar_List(VarName):
     else:
         first = DstVar_Source.get(VarName)  # v1.03
         if not VarName.startswith("_V") and InStr(MultiSet_DstVar_List, Check) == 0:
-            # MultiSet_DstVar_List = MultiSet_DstVar_List + VarName + ' '  # v1.03 (entfallen)
             if first is not None and first == Current_Source and Current_Source[1] != 0:  # v1.03
                 # dieselbe Zeile desselben Blattes noch einmal gelesen (zum Beispiel Blatt mehrfach eingebunden): keine zweite Definition
                 logging.info("Zielvariable '" + VarName + "': Zeile " + str(Current_Source[1]) + " im Blatt '" + Current_Source[0] + "' wurde noch einmal gelesen (keine doppelte Definition)")  # v1.03
@@ -725,8 +691,6 @@ def Add_Variable_to_KnownVariables(key, VarName):  # v1.01
         else:  # v1.01
             KnownVariables[key] = Items + VarName + ' '  # v1.01
     else:  # v1.01
-        # if InStr(MultiSet_DstVar_List, Check) == 0:  # v1.02 (entfallen)
-            # MultiSet_DstVar_List = MultiSet_DstVar_List + VarName + ' '  # v1.02 (entfallen)
         # Der Name ist schon bekannt (Blatt mehrfach eingebunden oder derselbe Name in mehreren Blaettern): in Excel kommt hier die Warnung "Zielvariablen werden mehrfach gesetzt".
         # Im Port gab das Fehlalarme (zum Beispiel Foto0 Foto1 FotoAkt1 bei eingebundenen Blaettern), deshalb nur ein Eintrag im Protokoll.
         logging.debug("LED-Name '" + str(VarName) + "' ist mehrfach definiert (" + str(key) + ")")  # v1.02
@@ -854,8 +818,6 @@ def Add_VarArgCnt_to_DstVars(Org_Macro, line):
     # Old: "...")
     if Arg != '':
         for _idx0 in Split(Arg, ','):
-            # proggen.clsExtensionParameter.Name = _idx0  # v1.09 (entfallen: 'proggen' ist hier nicht bekannt, NameError)
-            # if not Add_Variable_to_DstVar_List(proggen.clsExtensionParameter.Name):  # v1.09 (entfallen)
             if not Add_Variable_to_DstVar_List(Trim(_idx0)):  # v1.09
                 return _fn_return_value
         _fn_return_value = True
@@ -870,10 +832,8 @@ def Add_Cx_to_DstVars(Org_Macro, line, cnt, r):
     # Example: PushButton_w_LED_0_2(B_LED, B_LED_Cx, InCh, DstVar1, Rotate, Timeout)
     Arg1 = Get_Matching_Arg(Org_Macro, line, 'DstVar1')
     if Arg1 != '':
-        # StartNr, TxtLen = Get_Nr_From_Var(Arg1, TxtLen)  # v1.01 (entfallen)
         StartNr, TxtLen = Check_Nr_From_Var(r, Arg1, TxtLen, Arg1)                                  # 28.12.25: Juergen extract function  # v1.01
         if StartNr < 0:
-            # P01.MsgBox(Replace(Replace(Replace(M09.Get_Language_Str('Fehler: Die Zielvariable \'#1#\' in Zeile #2# muss eine Zahl am Ende haben ' + 'weil sie Teil einer Sequenz ist.' + vbCr + '  Beispiel: #3#'), "#1#", Arg1), '#2#', r), '#3#', Arg1 + '0'), vbCritical, M09.Get_Language_Str('Fehler: Zielvariable ungültig für Sequenz'))  # v1.01 (entfallen)
             return _fn_return_value
         EndNr = StartNr + cnt - 1
         for i in vbForRange(StartNr, EndNr):
@@ -928,7 +888,6 @@ def Add_Inp_and_DstVars(line, r):
     else:
         _with0 = PG.ThisWorkbook.Sheets(M02.LIBMACROS_SH)
         OutCntStr = _with0.Cells(Org_Macro_Row, M02.SM_OutCntCOL)
-        # Org_Macro = _with0.Cells(Org_Macro_Row, M02.SM_Macro_COL)  # v1.15 (entfallen)
         Org_Macro = str(_with0.Cells(Org_Macro_Row, M02.SM_Macro_COL)).split('§')[0]  # v1.15: ohne Kommentar der Zelle (Text nach dem §)
         MacroType = _with0.Cells(Org_Macro_Row, M02.SM_Typ___COL)     # 21.11.25 Juergen support macro only extensions
         
@@ -990,7 +949,6 @@ def Print_DstVar_List(fp, Channel,Min_Channel):
     #varlist = DstVar_List.split(" ")
     #varlist.sort()
     
-    # for Var in Split(Trim(DstVar_List), ' '):  # v1.04 (entfallen)
     for Var in Split_List(DstVar_List):  # v1.04
     #for Var in varlist:
         #if Var.replace(" ", "") != "":
@@ -1020,7 +978,6 @@ def List_Lenght(List):
     # 21.03.23 Juergen
     #-----------------------------------------------------------------
     _fn_return_value = 0
-    # for Var in Split(Trim(List), ' '):  # v1.04 (entfallen)
     for Var in Split_List(List):                                  # VBA: Split("") liefert 0 Eintraege, Python 1 (TOTAL_VARIABLES war 1 statt 0)  # v1.04
         _fn_return_value = _fn_return_value + 1
     return _fn_return_value
@@ -1120,8 +1077,6 @@ def Add_Undefined_Input_Var(Name, Row):  # v1.01
     # 01.02.26: Juergen - eine noch nicht definierte Eingangsvariable merken, sie wird spaeter geprueft (Check_Detected_Variables)
     if InStr(M06.Undefined_Input_Var, ' ' + Name + ' ') == 0:
         M06.Undefined_Input_Var = M06.Undefined_Input_Var + Name + ' '
-        # M06.Undef_Input_Var_Row = M06.Undef_Input_Var_Row + str(row) + ' '  # v1.01 (entfallen)
-    # return _fn_return_value  # v1.01 (entfallen)
         M06.Undef_Input_Var_Row = M06.Undef_Input_Var_Row + str(Row) + ' '  # v1.01
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Arg - ByVal 
@@ -1524,11 +1479,9 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
         if DynLed:  # v1.11: ein Controller je Eintrag der Konfigurationsdatei
             VBFiles.writeText(fp, '  for (uint8_t ch = 0; ch < mllControllerCount; ++ch) {                      \\', '\n')  # v1.11
             VBFiles.writeText(fp, '    CLEDController *Ctrl = MllAddLeds(mllControllerConfig[ch]);              \\', '\n')  # v1.11
-            # VBFiles.writeText(fp, '    if (Ctrl != NULL) Ctrl->clearLeds(256);                                  \\', '\n')  # v1.11  # v1.12 (entfallen)
             VBFiles.writeText(fp, '    /* clearLeds(256) is clamped by FastLED to the configured LED count. LEDs which are physically */ \\', '\n')  # v1.12
             VBFiles.writeText(fp, '    /* connected but no longer configured would keep their last state. showColor() sends        */ \\', '\n')  # v1.12
             VBFiles.writeText(fp, '    /* MLL_CLEAR_LED_CNT black pixels without needing a data array.                              */ \\', '\n')  # v1.12
-            # VBFiles.writeText(fp, '    if (Ctrl != NULL) Ctrl->showColor(CRGB(0, 0, 0), MLL_CLEAR_LED_CNT, 0); \\', '\n')  # v1.12  # v5.15 (entfallen)
             VBFiles.writeText(fp, '    if (Ctrl != NULL) MLL_CLEAR_CONTROLLER(Ctrl);                                    \\', '\n')  # v1.12  # v5.15
             VBFiles.writeText(fp, '    }                                                                        \\', '\n')  # v1.11
         else:  # v1.11
@@ -1544,7 +1497,6 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
         if DMX_Pin_Number != '' and dmxDefines != '':
             if DynLed:  # v1.10: der AVR-Compiler, der die Konfiguration uebersetzt, kennt die DMX-Bibliothek nicht
                 VBFiles.writeText(fp, '#ifndef CONFIG_ONLY', '\n')  # v1.10
-            # VBFiles.writeText(fp, '#include "DmxInterface.h"     // DMX512 Interface', '\n')  # v1.18 (entfallen)
             VBFiles.writeText(fp, '#include "DMXInterface.h"     // DMX512 Interface', '\n')  # v1.18: Schreibweise wie die Datei der Bibliothek (Linux unterscheidet Gross- und Kleinschreibung)
             VBFiles.writeText(fp, '#define USE_DMX_PIN ' + str(DMX_Pin_Number), '\n')
             VBFiles.writeText(fp, dmxDefines, '\n')
@@ -1785,11 +1737,8 @@ def Init_HeaderFile_Generation_SW(firstRun):
     #---------------------------------------------------------
     if ( firstRun ) :
         MaxUsed_Loc_InCh = - 1
-        # Read_LDR = False  # v1.07 (entfallen)
         esp32_options = getattr(P01.ActiveSheet, "esp32_options", None) or {}  # v1.07
-        # Read_LDR = M02a.Get_BoardTyp() == M02.HT_ESP32 and esp32_options.get("ldr") is True  # v1.07  # v1.14 (entfallen)
         Read_LDR = esp32_options.get("ldr") is True  # v1.14: Lichtsensor auf allen Plattformen (Einstellungen des Blattes)
-        # Store_Status_Enabled = False  # v1.14 (entfallen)
         Store_Status_Enabled = esp32_options.get("store_status") is True  # v1.14: Schaltzustaende speichern (Einstellungen des Blattes); sonst wie bisher ueber die Makrozeile
         Use_WS2811 = False
         # The following variables are read from the data lines
@@ -1824,9 +1773,6 @@ def Init_HeaderFile_Generation_SW(firstRun):
     if not First_Scan_of_Data_Rows():
         return _fn_return_value
         # Scan the data rows and fill the variables above if the corrosponding functions are used in the Config__Col
-    # if MultiSet_DstVar_List != ' ':  # v1.03 (entfallen)
-        # MultiSet_Asked = MultiSet_DstVar_List                                                        # Version K: diese Liste hat der Anwender gesehen  # v1.03 (entfallen)
-        # if P01.MsgBox(M09.Get_Language_Str('Achtung: Die folgenden Zielvariablen werden mehrfach gesetzt:') + vbCr + MultiSet_DstVar_List + vbCr + M09.Get_Language_Str('Senden zum Arduino abbrechen?'), vbQuestion + vbYesNo, M09.Get_Language_Str('Warnung: Mehrfach benutzte Zielvariablen')) == vbYes:  # v1.03 (entfallen)
     if MultiSet_DstVar_List != ' ' and MultiSet_DstVar_List != MultiSet_Asked:                        # Version K: nur fragen, wenn die Liste neu ist (nicht fuer jedes eingebundene Blatt wieder)  # v1.03
         MultiSet_Asked = MultiSet_DstVar_List                                                        # diese Liste hat der Anwender gesehen  # v1.03
         if P01.MsgBox(MultiSet_Message_Text(), vbQuestion + vbYesNo, M09.Get_Language_Str('Warnung: Mehrfach benutzte Zielvariablen')) == vbYes:  # v1.03
@@ -1933,9 +1879,7 @@ def Check_Detected_Variables():
                 P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Die Variable \'#1#\' wird als Eingang benutzt, wird aber nirgendwo gesetzt.'), "#1#", UnDefVar), vbCritical, M09.Get_Language_Str('Fehler: Undefinierter Zustand eine Eingangsvariablen'))
                 return _fn_return_value
             UndefNr = UndefNr + 1
-    # if MultiSet_DstVar_List != ' ':                                                                  # Version K  # v1.02 (entfallen)
     if MultiSet_DstVar_List != ' ' and MultiSet_DstVar_List != MultiSet_Asked:                        # Version K (nur fragen, wenn die Liste neu ist)  # v1.02
-        # if P01.MsgBox(M09.Get_Language_Str('Achtung: Die folgenden Zielvariablen werden mehrfach gesetzt:') + vbCr + MultiSet_DstVar_List + vbCr + M09.Get_Language_Str('Senden zum Arduino abbrechen?'), vbQuestion + vbYesNo, M09.Get_Language_Str('Warnung: Mehrfach benutzte Zielvariablen')) == vbYes:  # v1.03 (entfallen)
         if P01.MsgBox(MultiSet_Message_Text(), vbQuestion + vbYesNo, M09.Get_Language_Str('Warnung: Mehrfach benutzte Zielvariablen')) == vbYes:  # v1.03
             return _fn_return_value  # v1.01
     _fn_return_value = True

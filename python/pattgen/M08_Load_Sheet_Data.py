@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-11-14) - M08_Load_Sheet_Data.py
+# Datei-Version: 1.03 (2026-12-24) - M08_Load_Sheet_Data.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_Load_Sheet_Data.py
 # Path:           pattgen/M08_Load_Sheet_Data.py
-# Version:        1.02
-# Last Update:    2026-11-14
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.01  2026-10-19  Load_Picture: .jpg nur dann durch .png ersetzen, wenn die PNG-Datei existiert (ein eingefuegtes JPG-Bild wurde beim erneuten Laden nicht gefunden); davor Original-Port, nicht erfasst
 #   1.02  2026-11-14  Load_Picture: Bilder auch in den Ordnern Bilder und images suchen (Beitrag des Fork-Entwicklers)
 # ----------------------------------------------------------------------------------------------
@@ -482,7 +483,6 @@ def Load_Picture(Line, SourceDir):
             if os.path.isfile(candidate):
                 PicName = candidate
                 break
-    # PicName=PicName.replace(".jpg",".png")  # v1.01 (ersetzt: ein JPG ohne PNG-Datei daneben wurde nie gefunden)
     if LCase(Right(PicName, 4)) == '.jpg' and Dir(Left(PicName, Len(PicName) - 4) + '.png') != '':  # v1.01
         PicName = Left(PicName, Len(PicName) - 4) + '.png'                  # die Beispiele liefern PNG-Dateien zu den JPG-Namen der Dateien mit  # v1.01
     # 25.11.19: First look in the source dir

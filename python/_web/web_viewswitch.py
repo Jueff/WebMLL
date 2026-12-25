@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-05) - web_viewswitch.py
+# Datei-Version: 1.03 (2026-12-24) - web_viewswitch.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_viewswitch.py
 # Path:           _web/web_viewswitch.py
-# Version:        1.02
-# Last Update:    2026-12-05
+# Version:        1.03
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.02  2026-12-05  Tooltip wurde nicht nachgefuehrt (blieb bei 'Tabelle (aktiv)'): web_i18n ersetzt ui.tooltip durch eine abgeleitete Klasse, der Tooltip von
 #                     element.tooltip() ist aber die Originalklasse; _find sucht jetzt nach den Klassen aus nicegui.elements. Zeilen mit '# v1.02'
 #   1.01  2026-12-05  Ein Knopf statt drei (Wunsch Harold): Klick schaltet Tabelle -> Grafik -> Beides -> von vorn; der Knopf zeigt Symbol und Text der Ansicht, die der
@@ -36,7 +37,6 @@ logger = logging.getLogger(__name__)
 
 VIEWS = ("Tabelle", "Grafik", "Beides")                        # gespeichert wird der deutsche Name (wie web_graph.VIEWS); zugleich die Reihenfolge beim Durchschalten  # v1.01
 ICONS = {"Tabelle": "View_table.png", "Grafik": "View_rail.png", "Beides": "View_both.png"}
-# ON_CLASS = "mll-view-on"                                       # gelb hinterlegt (web_layout.CSS)  # v1.01 (entfallen)
 TOOLTIPS = {"Tabelle": "Nur die Tabelle anzeigen",              # seit 1.01 nicht mehr angezeigt (der Tooltip kommt aus tooltip_text), bleibt fuer den Aufruf  # v1.01
             "Grafik": "Nur die Grafik anzeigen (Ketten der Makros)",
             "Beides": "Grafik und Tabelle zusammen anzeigen"}
@@ -80,17 +80,9 @@ class ViewSwitch:
     on_change(Ansicht): wird bei jeder Aenderung aufgerufen; tr: Uebersetzung fuer den Tooltip (tr(text, **werte)). images und labels sammeln Bild und Beschriftung des
     Knopfs (die Groesse des Symbols folgt der Einstellung PGIconSize)."""  # v1.01
 
-    # def __init__(self, ui, labels, tooltips, new_dir, value, on_change, isfile=None):  # v1.01 (entfallen)
     def __init__(self, ui, labels, tooltips, new_dir, value, on_change, isfile=None, tr=None):  # v1.01
         self.value = value if value in VIEWS else VIEWS[0]
         self.on_change = on_change
-        # self.images, self.labels, self.buttons = [], [], {}  # v1.01 (entfallen)
-        # with ui.row().classes("items-start gap-1 mll-viewswitch") as self.row:  # v1.01 (entfallen)
-        #     for view in VIEWS:  # v1.01 (entfallen)
-        #         self.buttons[view] = web_toolbar.build_tool_button(  # v1.01 (entfallen)
-        #             ui, ICONS[view], labels.get(view, view), tooltips.get(view, ""), (lambda v=view: self.set_value(v)),  # v1.01 (entfallen)
-        #             new_dir, None, self.images, self.labels, isfile)  # v1.01 (entfallen)
-        # self._mark()  # v1.01 (entfallen)
         self.tr = tr or _plain  # v1.01
         self.view_labels = {view: labels.get(view, view) for view in VIEWS}  # v1.01
         self.images, self.labels, self.checks = [], [], {}  # v1.01
@@ -99,9 +91,6 @@ class ViewSwitch:
         with ui.row().classes("items-start gap-1 mll-viewswitch") as self.row:  # v1.01
             self.button = web_toolbar.build_tool_button(ui, ICONS[nxt], self.view_labels[nxt], tooltip_text(self.value, self.view_labels, self.tr),  # v1.01
                                                         self.step, new_dir, None, self.images, self.labels, isfile)  # v1.01
-        # self.image = _find(self.button, ui.image)  # v1.01: Bild und Beschriftung zeigen die naechste Ansicht  # v1.02 (entfallen)
-        # self.label = _find(self.button, ui.label)  # v1.01  # v1.02 (entfallen)
-        # self.tip = _find(self.button, ui.tooltip) or _find(self.row, ui.tooltip)  # v1.01: je nach NiceGUI-Version im Knopf oder daneben (NiceGUI 4)  # v1.02 (entfallen)
         from nicegui.elements.image import Image  # v1.02: die Originalklassen (web_i18n ersetzt ui.label und ui.tooltip durch abgeleitete Klassen)
         from nicegui.elements.label import Label  # v1.02
         from nicegui.elements.tooltip import Tooltip  # v1.02
@@ -124,17 +113,6 @@ class ViewSwitch:
         self._mark()  # v1.01
 
     def _mark(self):
-        # """Der Knopf der gewaehlten Ansicht ist gelb hinterlegt"""  # v1.01 (entfallen)
-        # for view, button in self.buttons.items():  # v1.01 (entfallen)
-        #     on = view == self.value  # v1.01 (entfallen)
-        #     if on:  # v1.01 (entfallen)
-        #         button.classes(add=ON_CLASS)  # v1.01 (entfallen)
-        #     else:  # v1.01 (entfallen)
-        #         button.classes(remove=ON_CLASS)  # v1.01 (entfallen)
-        #     try:  # v1.01 (entfallen)
-        #         button.props("aria-pressed=%s" % ("true" if on else "false"))  # v1.01 (entfallen)
-        #     except Exception:                                      # noqa: BLE001  # v1.01 (entfallen)
-        #         logger.debug("aria-pressed nicht gesetzt", exc_info=True)  # v1.01 (entfallen)
         """Knopf auf die naechste Ansicht stellen (Symbol, Text, Tooltip), im Kontextmenue die aktuelle mit Haken"""  # v1.01
         nxt = next_view(self.value)  # v1.01
         try:  # v1.01

@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-30) - Userform_Other.py
+# Datei-Version: 1.06 (2026-12-24) - Userform_Other.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Userform_Other.py
 # Path:           proggen/Userform_Other.py
-# Version:        1.05
-# Last Update:    2026-11-30
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-11-30  Issue 97: leeres Element der Parameterliste (Makro ohne Parameter) wird uebersprungen. Zeilen mit '# v5.75'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Version K des Excel-Programms: Parametertypen LED#OrName und LEDName (Check_Variable_Name), Option pf=<Praefix> (ValToParVal, ParValToVal, Prefix)
@@ -349,7 +350,6 @@ class UserForm_Other():
             if not Err:
                 Err = P01.val(s) < 0 or P01.val(s) > 255 or InStr(Value, '.') > 0
             if Err:
-                # P01.MsgBox(Replace(M09.Get_Language_Str('Fehler der Parameter \'#1#\' ist ungültig.' + vbCr + 'Die Farbwerte müssen im Bereich von 0 bis 255 liegen'), '#1#', Controls('LabelPar' + ParNr)), vbCritical, M09.Get_Language_Str('Ungültiger RGB Parameter'))  # v1.02 (entfallen: Controls gibt es in Python nicht, die Meldung brach mit NameError ab)
                 P01.MsgBox(Replace(M09.Get_Language_Str('Fehler der Parameter \'#1#\' ist ungültig.' + vbCr + 'Die Farbwerte müssen im Bereich von 0 bis 255 liegen'), '#1#', self.ParName[ParNr - 1]), vbCritical, M09.Get_Language_Str('Ungültiger RGB Parameter'))  # v1.02
                 return fn_return_value
         fn_return_value = Value
@@ -357,7 +357,6 @@ class UserForm_Other():
     
     # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: val - ByRef 
     def Check_Par_with_ErrMsg(self, ParNr, value):
-        # fn_return_value = ""  # v1.04 (entfallen)
         fn_return_value = None  # v1.04: bei einem Fehler None (Create_Result prueft auf None; vorher "": ein ungueltiger Wert, zum Beispiel eine leere Zielvariable, wurde trotz Meldung uebernommen)
         VarLabel = String()
     
@@ -372,7 +371,6 @@ class UserForm_Other():
         #with_2.Value = Trim(with_2.Value)
         #Debug.Print "Check_Range " & ParName(ParNr - 1) & ": " & .Value
         value = parVariable.get()
-        # VarLabel = paramName  # v1.04 (entfallen)
         VarLabel = self.Controls.get('LabelPar' + str(ParNr), paramName) if hasattr(self, 'Controls') else paramName  # v1.04
         select_1 = self.TypA(ParNr - 1)
         if (select_1 == ''):
@@ -424,7 +422,6 @@ class UserForm_Other():
             Debug.Print('ToDo: Check parameter typ \'' + self.TypA(ParNr - 1) + '\'')
         elif (select_1 == 'RGB') or (select_1 == 'RGB2'):
             value = self.Check_RGB_List(self.TypA(ParNr - 1), Replace(Trim(M30.Replace_Multi_Space(Replace(value, ',', ' '))), ' ', ', '), ParNr)
-            # fn_return_value = ( value != '' )  # v1.02 (entfallen)
             if value == "":  # v1.02: leere Eingabe ist ein Fehler (None)
                 value = None  # v1.02
             fn_return_value = value  # v1.02: gibt den geprueften Farbwert zurueck (Check_RGB_List liefert bei einem Fehler None)

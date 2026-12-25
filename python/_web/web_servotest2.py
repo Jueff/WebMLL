@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-11-30) - web_servotest2.py
+# Datei-Version: 1.08 (2026-12-24) - web_servotest2.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_servotest2.py
 # Path:           _web/web_servotest2.py
-# Version:        1.07
-# Last Update:    2026-11-30
+# Version:        1.08
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.00  2026-10-20  Neu: Seite Servo Test 2 (ServoTestPage2.py ohne Tk), Teil A: direkte Steuerung von Direct Mode Servos (Betriebsarten 1 bis 10, ENTER, Regler 0 bis 255, Zeitgeber mit CRC4). Ohne Programmieren des ATtiny (Teil B und C)
 #   1.01  2026-10-21  Neu Servo2Page.on_connected: nach dem Verbinden (Taste Mit ARDUINO verbinden in der Kopfzeile oder Menue) den Direktmodus neu starten
@@ -33,7 +34,7 @@ Je nach Betriebsart (servo_update_status des Originals):
 Nach ENTER in den Betriebsarten 4 bis 8 und 10 (und nach dem zweiten Schritt in 2 und 3) wird die Betriebsart beim Loslassen von ENTER auf 0 gesetzt: Dann wird nichts
 mehr gesendet (wie im Original).
 
-Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.91):
+Unterschiede zum Tk-Original (siehe HOC_intern.md, Version 1.91, im Release-Stand 6.61):
   * Der Zeitgeber sendet nur, wenn die Sendewarteschlange leer ist (ein Kommando wird bei der naechsten Runde ohnehin wiederholt), damit sich bei einer langsamen Verbindung
     nichts staut.
   * Die Betriebsart wird nicht gemerkt, die Seite beginnt immer mit 1 (Normal). Adresse, LED Kanal und Fast Refresh werden gemerkt (eigene Werte, nicht die von Servo Test 1).
@@ -81,8 +82,6 @@ MODES = {
 }
 PARAM_DEFAULTS = {                    # (Text, Min, Max, Vorgabe, Hinweis) falls MacroParamDef fehlt; Schluessel wie in MacroParamDef
     "ServoAddress": ("Servo Modul Adresse", 0, 32767, 1, "Moduladresse des Servos (LED-Nummer des Anschlusses)"),
-    # "ServoLEDChannel": ("LED Kanal", 0, 99, 0, "LED Kanal an dem die Servoplatine angeschlossen ist"),  # v5.55 (entfallen)
-    # "ServoLEDChannel": ("LM-Anschluss", 0, 99, 0, "LM-Anschluss an dem die Servoplatine angeschlossen ist"),  # v5.55  # v1.05 (entfallen)
     "ServoLEDChannel": ("LM-Ausgang", 0, 99, 0, "LM-Ausgang an dem die Servoplatine angeschlossen ist"),  # v1.05
     "ServoControl": ("Servo Betriebsart", 0, 10, 1, "Betriebsart des Servos"),
     "ServoCRCold": ("Fast Refresh (40 ms)", 0, 1, 0, "Refresh auf 40ms setzen (nur für Experten)"),
@@ -214,7 +213,6 @@ class Servo2Model:
         return changed  # v1.06
 
     def set_address(self, value):
-        # self.address = self._clamp("ServoAddress", value)  # v1.06 (entfallen)
         self.address = max(0, min(self.address_max(), self._clamp("ServoAddress", value)))  # v1.06: hoechstens die letzte LED des Ausgangs
         self._persist("ServoAddress", self.address)
         return self.address
@@ -421,7 +419,6 @@ def build(ctrl, is_active=None):
     model = Servo2Model(ctrl)
     macro = ctrl.MacroDef.data.get("ServoTestPage2", {}) if getattr(ctrl, "MacroDef", None) else {}
     title = macro.get("Title") or "MobaLedLib LED-Servotester für Direct Mode Servos"
-    # description = macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung") or TEXT_FALLBACK  # v1.02 (entfallen)
     description = description_text(macro.get("Ausführliche Beschreibung") or macro.get("Kurzbeschreibung"), TEXT_FALLBACK)  # v1.02
     ui.add_head_html("<style>" + CSS + "</style>")
     refs: dict = {}
@@ -432,7 +429,6 @@ def build(ctrl, is_active=None):
         refs["description"].set_text(description if opened else description.split("\n")[0])
         shape = "white-space: pre-line; overflow: visible; text-overflow: clip" if opened else "white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
         refs["description"].style(f"background: #f0f0f0; color: #212121; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.03
-        # refs["description"].style(f"background: #f0f0f0; padding: 6px 10px; border: 1px solid #aaa; min-width: 0; {shape}")  # 1.03 (entfallen)
         refs["desc_toggle"].props(f"icon={'expand_less' if opened else 'expand_more'}")
 
     def toggle_description(_=None):
@@ -504,14 +500,10 @@ def build(ctrl, is_active=None):
         with ui.card().props("flat bordered").classes("w-full"):
             with ui.row().classes("w-full items-end gap-2 mll-servo2-fields"):
                 text, lo, hi, _, hint = model.definition("ServoAddress")
-                # refs["address"] = ui.number(label=text, value=model.address, min=lo, max=hi, step=1, precision=0,  # v1.06 (entfallen)
                 refs["address"] = ui.number(label=text, value=model.address, min=lo, max=model.address_max(), step=1, precision=0,  # v1.06
                                             on_change=lambda e: changed("address", e.value, model.set_address)).props("dense outlined").classes("mll-servo2-field")
                 refs["address"].tooltip(hint)
                 text, lo, hi, _, hint = model.definition("ServoLEDChannel")
-                # refs["channel"] = ui.number(label=text, value=model.channel, min=lo, max=hi, step=1, precision=0,  # v1.06 (entfallen)
-                                            # on_change=lambda e: changed("channel", e.value, model.set_channel)).props("dense outlined").classes("mll-servo2-field")  # v1.06 (entfallen)
-                # refs["channel"].tooltip(hint)  # v1.06 (entfallen)
                 refs["channel"] = ui.select(model.channel_options(), label=text, value=model.channel,  # v1.06: Auswahlliste, nur die vorhandenen Ausgaenge
                                             on_change=lambda e: changed("channel", e.value, model.set_channel)).props("dense outlined").classes("mll-servo2-field")  # v1.06
                 refs["channel"].tooltip(tr(hint) + ". " + tr(TEXT_CHANNEL_HINT))  # v1.06

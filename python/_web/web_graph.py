@@ -1,9 +1,9 @@
-# Datei-Version: 1.17 (2026-11-23) - web_graph.py
+# Datei-Version: 1.18 (2026-12-24) - web_graph.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_graph.py
 # Path:           _web/web_graph.py
-# Version:        1.17
-# Last Update:    2026-11-23
+# Version:        1.18
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -25,6 +25,7 @@
 #   1.15  2026-11-15  Verteiler: view_model meldet je Knoten vt und plug (aus dem Modell) und die Texte Verteiler / Stecker (vt_texts, vtinfo)
 #   1.16  2026-11-15  Kopfzeile: Schalter Verteiler und Stecker nebeneinander (je Blatt); view_model meldet vt_on und vt_side
 #   1.17  2026-11-23  Kontextmenue: Eintrag Mini-Farbtest (menu.minicolor), Befehl minicolor zugelassen
+#   1.18  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """Grafische Ansicht des Programm Generators, Stufe 1: Verbindung zwischen Modell, Seite und Browser.
@@ -88,7 +89,6 @@ def install_routes(app) -> None:  # v1.07
     if _ROUTES["installed"]:  # v1.07
         return  # v1.07
     _ROUTES["installed"] = True  # v1.07
-    # from starlette.responses import Response  # v1.11 (entfallen)
     from starlette.requests import Request  # v1.11
     from starlette.responses import JSONResponse, Response  # v1.11
 
@@ -141,18 +141,12 @@ def show_graph(view: str) -> bool:
 
 
 def led_text(node: dict) -> str:
-    # leds, a, b = node.get("leds") or 0, node.get("led_from"), node.get("led_to")  # v1.01 (entfallen)
-    # if leds <= 0:  # v1.01 (entfallen)
     leds, a, b, single = node.get("leds") or 0, node.get("led_from"), node.get("led_to"), node.get("single") or ""  # v1.01
     if leds <= 0 and not single:  # v1.01
         return ""
     if leds <= 0:                                                  # nur Einzel-LEDs (C1-1 ...): LED-Nummer des WS2811 und die benutzten Farben  # v1.01
         return tr("LED {von}, {einzel}", von=a, einzel=single) if a is not None else single  # v1.01
     if a is None:
-        # return tr("{anzahl} LEDs", anzahl=leds)  # v1.01 (entfallen)
-    # if b is None or b == a:  # v1.01 (entfallen)
-        # return tr("LED {von}", von=a)  # v1.01 (entfallen)
-    # return tr("LED {von} bis {bis}", von=a, bis=b)  # v1.01 (entfallen)
         text = tr("{anzahl} LEDs", anzahl=leds)  # v1.01
     elif b is None or b == a:  # v1.01
         text = tr("LED {von}", von=a)  # v1.01
@@ -161,7 +155,6 @@ def led_text(node: dict) -> str:
     return text + (", " + single if single else "")  # v1.01
 
 
-# def view_model(model: dict) -> dict:  # v1.07 (entfallen)
 def plant_data(layout: dict, positions: dict, model: dict):  # v1.07
     """Daten der Anlagenansicht fuer mll_graph.js: Flaeche, Bild, Kaestchengroesse und die Position je Zeile {Zeile: [x, y]}; None, wenn die Ansicht Ketten gilt"""  # v1.07
     from headless import headless_graph_layout  # v1.07
@@ -176,7 +169,6 @@ def plant_data(layout: dict, positions: dict, model: dict):  # v1.07
     return {"w": w, "h": h, "image": register_image(layout), "size": float(layout.get("size") or headless_graph_layout.NODE_SIZE), "positions": rows}  # v1.07
 
 
-# def view_model(model: dict, plant=None) -> dict:  # v1.12 (entfallen)
 def view_model(model: dict, plant=None, chain_size=None) -> dict:  # v1.12
     """Kopie des Modells mit den Texten in der gewaehlten Sprache (Kanal, Anzahl, LED-Nummern, Hinweis zum Knoten) fuer mll_graph.js"""
     out = {"sheet": model.get("sheet", ""), "chains": [], "other": [], "count": model.get("count", 0), "all_rows": bool(model.get("all_rows"))}  # v1.14
@@ -193,8 +185,6 @@ def view_model(model: dict, plant=None, chain_size=None) -> dict:  # v1.12
         d["tooltip"] = "\n".join(p for p in parts if p)
         return d
     for chain in model.get("chains", []):
-        # out["chains"].append({"channel": chain["channel"], "title": tr("Kanal {kanal}", kanal=chain["channel"]),  # v1.01 (entfallen)
-                              # "subtitle": tr("{anzahl} LEDs", anzahl=chain.get("led_count", 0)), "nodes": [node_out(n) for n in chain["nodes"]]})  # v1.01 (entfallen)
         subtitle = tr("{anzahl} Makros", anzahl=len(chain["nodes"])) + (", " + tr("{anzahl} LEDs", anzahl=chain["led_count"]) if chain.get("led_count") else "")  # v1.01
         out["chains"].append({"channel": chain["channel"], "title": tr("Kanal {kanal}", kanal=chain["channel"]), "subtitle": subtitle,  # v1.01
                               "nodes": [node_out(n) for n in chain["nodes"]]})  # v1.01
@@ -209,7 +199,6 @@ def view_model(model: dict, plant=None, chain_size=None) -> dict:  # v1.12
     if plant is not None:  # v1.07
         out["plant"] = plant  # v1.07
     out["trash_text"] = tr("Papierkorb: Kästchen hierher ziehen, um die Zeile zu löschen")  # v1.06
-    # out["menu"] = {"dialog": tr("Dialog öffnen"), "up": tr("Nach oben"), "down": tr("Nach unten"), "delete": tr("Löschen")}  # v1.10 (entfallen)
     out["menu"] = {"dialog": tr("Dialog öffnen"), "up": tr("Nach oben"), "down": tr("Nach unten"), "delete": tr("Löschen"), "delete_n": tr("{n} Kästchen löschen"),  # v1.10
                    "minicolor": tr("Mini-Farbtest: LED testen, bei ConstRGB Farbe ändern …"),  # v1.17
                    "align_left": tr("Links ausrichten"), "align_right": tr("Rechts ausrichten"), "align_top": tr("Oben ausrichten"), "align_bottom": tr("Unten ausrichten"),  # v1.10
@@ -221,21 +210,9 @@ def view_model(model: dict, plant=None, chain_size=None) -> dict:  # v1.12
 class GraphPanel:
     """Der Behaelter der Grafik in der Seite. on_hit(zeile, doppelklick) wird beim Anklicken eines Knotens aufgerufen (Zeile 0-basiert)."""
 
-    # def __init__(self, ui, on_hit):  # v1.02 (entfallen)
-    # def __init__(self, ui, on_hit, on_tree_hit=None, on_filter=None):  # v1.04 (entfallen)
-    # def __init__(self, ui, on_hit, on_tree_hit=None, on_filter=None, on_drop=None):  # v1.06 (entfallen)
-    # def __init__(self, ui, on_hit, on_tree_hit=None, on_filter=None, on_drop=None, on_cmd=None):  # v1.07 (entfallen)
-    # def __init__(self, ui, on_hit, on_tree_hit=None, on_filter=None, on_drop=None, on_cmd=None, on_layout=None):  # v1.11 (entfallen)
     def __init__(self, ui, on_hit, on_tree_hit=None, on_filter=None, on_drop=None, on_cmd=None, on_layout=None, on_image=None):  # v1.11
         self.ui = ui
         ui.add_body_html("<script>" + load_js() + "</script>")
-        # self.element = ui.element("div").props("id=" + CONTAINER_ID).classes("w-full mll-graph-wrap").style(  # v1.02 (entfallen)
-            # "flex: 1 1 0; min-height: 160px; overflow: auto; position: relative; border-bottom: 1px solid #bdbdbd")  # v1.02 (entfallen)
-        # self.on_hit = on_hit  # v1.02 (entfallen)
-        # self.on_hit, self.on_tree_hit, self.on_filter = on_hit, on_tree_hit, on_filter  # v1.04 (entfallen)
-        # self.on_hit, self.on_tree_hit, self.on_filter, self.on_drop = on_hit, on_tree_hit, on_filter, on_drop  # v1.06 (entfallen)
-        # self.on_hit, self.on_tree_hit, self.on_filter, self.on_drop, self.on_cmd = on_hit, on_tree_hit, on_filter, on_drop, on_cmd  # v1.07 (entfallen)
-        # self.on_hit, self.on_tree_hit, self.on_filter, self.on_drop, self.on_cmd, self.on_layout = on_hit, on_tree_hit, on_filter, on_drop, on_cmd, on_layout  # v1.11 (entfallen)
         self.on_hit, self.on_tree_hit, self.on_filter, self.on_drop, self.on_cmd, self.on_layout, self.on_image = on_hit, on_tree_hit, on_filter, on_drop, on_cmd, on_layout, on_image  # v1.11
         self._guard = False  # v1.07
         # links der Makrobaum (immer sichtbar, mit Suche), rechts die Ketten
@@ -245,8 +222,6 @@ class GraphPanel:
             with ui.column().classes("no-wrap").style("width: 280px; min-width: 280px; overflow: hidden; gap: 0; border-right: 1px solid #bdbdbd"):  # v1.02
                 self.filter = ui.input(placeholder=tr("Makro suchen ..."), on_change=lambda e: self._filter_changed(e.value)).props("dense outlined clearable debounce=300").classes("w-full q-pa-xs")  # v1.02
                 self.tree_element = ui.element("div").props("id=" + TREE_ID).classes("w-full").style("flex: 1 1 0; overflow: auto")  # v1.02
-            # self.element = ui.element("div").props("id=" + CONTAINER_ID).style("flex: 1 1 0; min-width: 0; overflow: auto; position: relative")  # v1.06 (entfallen)
-            # self.element = ui.element("div").props("id=" + CONTAINER_ID + " tabindex=0").style("flex: 1 1 0; min-width: 0; overflow: auto; position: relative; outline: none")  # v1.07 (entfallen)
             with ui.column().classes("no-wrap").style("flex: 1 1 0; min-width: 0; height: 100%; gap: 0; overflow: hidden"):  # v1.07
                 # Kopfzeile: Ansicht Ketten oder Anlage (Hintergrundbild), Bild laden und entfernen, Zoom
                 with ui.row().classes("items-center no-wrap q-pa-xs").style("gap: 6px; border-bottom: 1px solid #e0e0e0; min-height: 40px"):  # v1.07
@@ -257,7 +232,6 @@ class GraphPanel:
                     self.vt_box.tooltip(tr("Rechteck je Verteilernummer mit Feldern für die Stecker zeigen (reiner Kommentar, wird nicht geprüft)"))  # v1.16
                     self.vt_side_box = ui.checkbox(tr("Stecker nebeneinander"), on_change=lambda e: self._layout("vt_side", bool(e.value))).props("dense")  # v1.16
                     self.vt_side_box.tooltip(tr("Die Stecker eines Verteilers nebeneinander statt untereinander zeichnen"))  # v1.16
-                    # self.image_button = ui.button(tr("Bild laden ..."), icon="image", on_click=lambda: self._layout("image_load")).props("dense flat no-caps size=sm")  # v1.11 (entfallen)
                     self.image_button = ui.button(tr("Bild laden ..."), icon="image").props("dense flat no-caps size=sm")  # v1.11
                     self.image_button.on("click", js_handler="() => mllGraph.pickImage()")                # im Browser: Dateifenster (nur direkt im Klick erlaubt), Verkleinern, Hochladen  # v1.11
                     self.image_remove = ui.button(icon="hide_image", on_click=lambda: self._layout("image_remove")).props("dense flat round size=sm")  # v1.07
@@ -281,8 +255,6 @@ class GraphPanel:
             "background: repeating-linear-gradient(90deg, #cfd8dc 0 6px, #b0bec5 6px 8px)")                  # Trennlinie, die mll_graph.js (split) zieht und die Stellung merkt  # v1.13
         self.splitter.tooltip(tr("Trennlinie ziehen: mehr Platz für die Grafik oder die Tabelle (Doppelklick: Mitte)"))  # v1.13
         self.filter_text = ""  # v1.02
-        # self.element.on("click", self._handle, js_handler="(e) => { const h = mllGraph.hit(e, false); if (h) emit(h); }")  # v1.01 (entfallen)
-        # self.element.on("dblclick", self._handle, js_handler="(e) => { const h = mllGraph.hit(e, true); if (h) emit(h); }")  # v1.01 (entfallen)
         ui.on(EVENT_NAME, self._handle)                           # Klick und Doppelklick meldet mll_graph.js (install) per emitEvent, wie die Testtasten (mll_tb)  # v1.01
         ui.on(TREE_EVENT_NAME, self._handle_tree)  # v1.02
         ui.on(DROP_EVENT_NAME, self._handle_drop)  # v1.04
@@ -290,16 +262,12 @@ class GraphPanel:
         ui.on(IMAGE_EVENT_NAME, self._handle_image)  # v1.11
 
     async def _handle(self, e):
-        # args = e.args or {}  # v1.01 (entfallen)
-        # if "row" not in args:  # v1.01 (entfallen)
         args = e.args  # v1.01
         if isinstance(args, (list, tuple)) and args:                # je nach NiceGUI-Version: einzelnes Argument oder Liste  # v1.01
             args = args[0]  # v1.01
         if not isinstance(args, dict) or "row" not in args:  # v1.01
             logger.debug("Ereignis der Grafik ohne Zeile: %r", e.args)  # v1.01
             return
-        # logger.info("Grafik: %s auf Zeile %s", "Doppelklick" if args.get("dbl") else "Klick", int(args["row"]) + 1)  # v1.09 (entfallen)
-        # result = self.on_hit(int(args["row"]), bool(args.get("dbl")))  # v1.09 (entfallen)
         logger.info("Grafik: %s%s auf Zeile %s", "Umschalt-" if args.get("shift") else "", "Doppelklick" if args.get("dbl") else "Klick", int(args["row"]) + 1)  # v1.09
         result = self.on_hit(int(args["row"]), bool(args.get("dbl")), bool(args.get("shift")))  # v1.09
         if hasattr(result, "__await__"):
@@ -312,8 +280,6 @@ class GraphPanel:
         if not isinstance(args, dict) or "row" not in args or not self.on_tree_hit:  # v1.02
             logger.debug("Ereignis des Makrobaums unbrauchbar: %r", e.args)  # v1.02
             return  # v1.02
-        # logger.info("Grafik: Makro %s (Lib_Macros Zeile %s) %s", args.get("macro"), args.get("row"), "anhaengen" if args.get("dbl") else "gewaehlt")  # v1.03 (entfallen)
-        # result = self.on_tree_hit(str(args.get("macro", "")), int(args["row"]), bool(args.get("dbl")))  # v1.03 (entfallen)
         mode = "full" if args.get("mode") == "full" else "params"  # v1.03
         logger.info("Grafik: Makro %s (Lib_Macros Zeile %s) %s", args.get("macro"), args.get("row"), (("anhaengen, ganzer Dialog" if mode == "full" else "anhaengen, Parameterdialog") if args.get("dbl") else "gewaehlt"))  # v1.03
         result = self.on_tree_hit(str(args.get("macro", "")), int(args["row"]), bool(args.get("dbl")), mode)  # v1.03
@@ -321,7 +287,6 @@ class GraphPanel:
             await result  # v1.02
 
     async def _handle_drop(self, e):  # v1.04
-        # """Ein Makro wurde aus dem Baum auf die Grafik gezogen und abgelegt (Umschalt-Taste: der ganze Dialog)"""  # v1.05 (entfallen)
         """Ein Makro wurde aus dem Baum auf die Grafik gezogen und abgelegt (on_drop bekommt die Umschalt-Taste: nur die Parameter, sonst der ganze Dialog)"""  # v1.05
         args = e.args  # v1.04
         if isinstance(args, (list, tuple)) and args:  # v1.04
@@ -329,7 +294,6 @@ class GraphPanel:
         if not isinstance(args, dict) or "row" not in args or not isinstance(args.get("target"), dict) or not self.on_drop:  # v1.04
             logger.debug("Ereignis des Ablegens unbrauchbar: %r", e.args)  # v1.04
             return  # v1.04
-        # logger.info("Grafik: Makro %s abgelegt: %s%s", args.get("macro"), args["target"], " (ganzer Dialog)" if args.get("shift") else "")  # v1.05 (entfallen)
         logger.info("Grafik: Makro %s abgelegt: %s%s", args.get("macro"), args["target"], " (Umschalt-Taste: nur die Parameter)" if args.get("shift") else " (ganzer Dialog)")  # v1.05
         result = self.on_drop(str(args.get("macro", "")), int(args["row"]), dict(args["target"]), bool(args.get("shift")))  # v1.04
         if hasattr(result, "__await__"):  # v1.11
@@ -354,14 +318,10 @@ class GraphPanel:
         if isinstance(args, (list, tuple)) and args:  # v1.06
             args = args[0]  # v1.06
         cmd = str(args.get("cmd", "")) if isinstance(args, dict) else ""  # v1.06
-        # if cmd not in ("move", "delete", "dialog", "up", "down") or not isinstance(args.get("row"), int) or not self.on_cmd:  # v1.07 (entfallen)
-        # if cmd not in ("move", "delete", "dialog", "up", "down", "place") or not isinstance(args.get("row"), int) or not self.on_cmd:  # v1.10 (entfallen)
-        # if cmd not in ("move", "delete", "dialog", "up", "down", "place", "place_many", "align", "undo") or not isinstance(args.get("row"), int) or not self.on_cmd:  # v1.10  # v1.17 (entfallen)
         if cmd not in ("move", "delete", "dialog", "up", "down", "place", "place_many", "align", "undo", "minicolor") or not isinstance(args.get("row"), int) or not self.on_cmd:  # v1.17
             logger.debug("Befehl der Grafik unbrauchbar: %r", e.args)  # v1.06
             return  # v1.06
         logger.info("Grafik: Befehl %s fuer Zeile %s %s", cmd, args["row"] + 1, args.get("target") or "")  # v1.06
-        # result = self.on_cmd(cmd, int(args["row"]), dict(args["target"]) if isinstance(args.get("target"), dict) else None)  # v1.07 (entfallen)
         target = dict(args["target"]) if isinstance(args.get("target"), dict) else None  # v1.07
         if cmd == "place":                                                      # Kaestchen in der Anlagenansicht verschoben: neue Position in Bildpixeln  # v1.07
             target = {"x": args.get("x"), "y": args.get("y")}  # v1.07
@@ -375,18 +335,11 @@ class GraphPanel:
     def _layout(self, action, value=None):  # v1.07
         """Bedienelemente der Kopfzeile -> on_layout (Ansicht, Bild); nicht, wenn die Seite selbst den Zustand setzt"""  # v1.07
         if self._guard or not self.on_layout:  # v1.07
-            # return  # v1.08 (entfallen)
-        # result = self.on_layout(action, value)  # v1.08 (entfallen)
-        # if hasattr(result, "__await__"):  # v1.08 (entfallen)
-            # import asyncio  # v1.08 (entfallen)
-            # asyncio.ensure_future(result)  # v1.08 (entfallen)
             return None  # v1.08
         # Das Ergebnis (eine Coroutine) ZURUECKGEBEN: NiceGUI wartet dann im Zusammenhang der Seite darauf. Als eigene Hintergrundaufgabe (ensure_future) fehlt dieser
         # Zusammenhang, und ein Dialog (Bild laden) laesst sich dort nicht oeffnen: es passiert nichts.
         return self.on_layout(action, value)  # v1.08
 
-    # def set_plant_controls(self, mode: str, has_image: bool) -> None:  # v1.10 (entfallen)
-    # def set_plant_controls(self, mode: str, has_image: bool, size=None, snap=False, undo=None) -> None:  # v1.10 (entfallen)
     def set_plant_controls(self, mode: str, has_image: bool, size=None, snap=False, undo=None, all_rows=False, vt=True, vt_side=True) -> None:  # v1.16
         """Kopfzeile an die Ansicht anpassen (ohne Ereignis): der Umschalter zeigt die Ansicht, Bild und Zoom nur in der Anlagenansicht"""  # v1.07
         self._guard = True  # v1.07
@@ -401,8 +354,6 @@ class GraphPanel:
         finally:  # v1.07
             self._guard = False  # v1.07
         plant = mode == "plant"  # v1.07
-        # for control in (self.image_button, self.fit_button, self.zoom_in, self.zoom_out, self.plant_hint):  # v1.10 (entfallen)
-        # for control in (self.image_button, self.fit_button, self.zoom_in, self.zoom_out, self.plant_hint, self.size_label, self.size_slider, self.snap_box, self.undo_button, self.undo_label):  # v1.13 (entfallen)
         for control in (self.image_button, self.fit_button, self.zoom_in, self.zoom_out, self.plant_hint, self.snap_box):  # v1.13
             control.set_visibility(plant)  # v1.07
         for control in (self.size_label, self.size_slider, self.undo_button, self.undo_label):          # Groesse und Rueckgaengig gibt es in beiden Ansichten (Ketten und Anlage)  # v1.13
@@ -422,29 +373,20 @@ class GraphPanel:
 
     def set_tree(self, nodes: list, open_all: bool = False) -> None:  # v1.02
         """Makrobaum zeichnen (nodes: web_macro_tree.graph_tree_nodes); open_all: alle Gruppen offen (bei der Suche)"""  # v1.02
-        # js = (f"mllGraph.updateTree({json.dumps(TREE_ID)}, {json.dumps(nodes)}, {json.dumps(bool(open_all))}, "  # v1.03 (entfallen)
-              # f"{json.dumps(tr('Keine Makros gefunden.'))}, {json.dumps(tr('An die Kette anhängen'))})")  # v1.03 (entfallen)
         labels = {"empty": tr("Keine Makros gefunden."), "add": tr("An die Kette anhängen (nur der Dialog mit den Parametern)"),  # v1.03
                   "dialog": tr("An die Kette anhängen und den ganzen Dialog durchlaufen (Makroauswahl und Parameter)"), "dialogLabel": tr("Dialog")}  # v1.03
         js = f"mllGraph.updateTree({json.dumps(TREE_ID)}, {json.dumps(nodes)}, {json.dumps(bool(open_all))}, {json.dumps(labels)})"  # v1.03
         self.element.client.run_javascript(js)  # v1.02
 
-    # def set_visible(self, visible: bool) -> None:  # v1.13 (entfallen)
     def set_visible(self, visible: bool, both: bool = False) -> None:  # v1.13
-        # self.element.set_visibility(bool(visible))  # v1.02 (entfallen)
         self.wrap.set_visibility(bool(visible))  # v1.02
         try:                                                                         # Trennlinie zwischen Grafik und Tabelle nur, wenn beide sichtbar sind (Ansicht Beides)  # v1.13
             self.element.client.run_javascript(f"mllGraph.split({json.dumps(bool(visible and both))})")  # v1.13
         except Exception:                                                            # noqa: BLE001  # v1.13
             logger.debug("Trennlinie nicht geschaltet", exc_info=True)  # v1.13
 
-    # def update(self, model: dict, selected_row=None) -> None:  # v1.07 (entfallen)
-        # """Modell zeichnen (mit den Texten der Sprache); selected_row: markierte Zeile (0-basiert) oder None"""  # v1.07 (entfallen)
-        # js = f"mllGraph.update({json.dumps(CONTAINER_ID)}, {json.dumps(view_model(model))}, {json.dumps(selected_row)})"  # v1.07 (entfallen)
-    # def update(self, model: dict, selected_row=None, plant=None) -> None:  # v1.12 (entfallen)
     def update(self, model: dict, selected_row=None, plant=None, chain_size=None) -> None:  # v1.12
         """Modell zeichnen (mit den Texten der Sprache); selected_row: markierte Zeile (0-basiert) oder None; plant: Daten der Anlagenansicht (plant_data) oder None (Ketten)"""  # v1.07
-        # js = f"mllGraph.update({json.dumps(CONTAINER_ID)}, {json.dumps(view_model(model, plant))}, {json.dumps(selected_row)})"  # v1.12 (entfallen)
         js = f"mllGraph.update({json.dumps(CONTAINER_ID)}, {json.dumps(view_model(model, plant, chain_size))}, {json.dumps(selected_row)})"  # v1.12
         self.element.client.run_javascript(js)
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-23) - test_pico_device_dialog.py
+# Datei-Version: 1.07 (2026-12-24) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.06
-# Last Update:    2026-12-23
+# Version:        1.07
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-23  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.19; platforms haben das Feld group; Geraet SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.06'
 #   1.05  2026-12-21  Regel b und c der Geräteauswahl (web_form_comport 1.63): Geräte anderer Hardware stehen mit 'Unbekannte Ports anzeigen' gesperrt in ihrer Gruppe, ZZA nur mit dem Kontrollkästchen; ~MLLIDENT nach der Hardware des gewählten Geräts; Lichtmaschinen_prop.json 1.18: Sound/Servo, S88 Gateway und ZZA stehen in devices (type, identity), platforms enthält nur AM328, ESP32 und PICO. Zeilen mit '# v1.05'
 #   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
@@ -180,7 +181,6 @@ class FirmwareDeviceTests(unittest.TestCase):
     def test_devices_and_platforms_are_separate_lists(self):
         from _web import web_startpage as SP
         machines = SP.load_machines(ROOT)
-        # self.assertEqual([m["key"] for m in machines], ["Classic", "Mini", "Pro", "PicoZero", "MoLLi"])   # nur Lichtmaschinen  # v1.01 (entfallen)
         import json  # v1.01
         with open(os.path.join(ROOT, "csv", "Lichtmaschinen_prop.json"), encoding="utf-8") as fh:  # v1.01
             data = json.load(fh)  # v1.01
@@ -190,12 +190,10 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.assertTrue({"Classic", "Mini", "Pro", "PicoZero", "MoLLi"} <= {m["key"] for m in machines})  # v1.01
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}
-        # self.assertEqual(set(platforms), {"MLL512V1", "MLLS88GWV1"})  # v1.01 (entfallen)
         # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1"})  # v1.01: Lichtmaschinen_prop.json 1.06 nennt auch die Plattformen der Lichtmaschinen (Namen der Gruppen in den Hardware Optionen)  # v1.03 (entfallen)
         # self.assertEqual(set(platforms), {"AM328", "ESP32", "PICO", "MLL512V1", "MLLS88GWV1", "ZZA"})  # v1.03  # v1.05 (entfallen)
         self.assertEqual(set(platforms), {"AM328", "Uno", "ESP32", "PICO"})  # v1.03  # v1.06: nur die Hardware; Uno hat eigene Regeln (Gruppe AM328)
         for entry in platforms.values():
-            # self.assertEqual(set(entry), {"platform", "name", "text", "image"})  # v1.01 (entfallen)
             # self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority"})  # v1.01: web_startpage 1.14, 1.15  # v1.05 (entfallen)
             self.assertEqual(set(entry), {"platform", "name", "text", "image", "defaultDevice", "sortPriority", "group"})  # v1.01  # v1.06: group (web_startpage 1.22)
         self.assertIn("Selectrix", SP.supported_protocols("Classic"))                    # Feld protocols (frueher centrals)
@@ -291,8 +289,6 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.form._compute_new()
         devs = [r["dev"] for r in self.form._rows]
         self.assertIn("COM3", devs)
-        # self.assertIn("COM4", devs)  # v1.01 (entfallen: web_form_comport 1.52 zeigt nur Geraete des Typs des Blattes)
-        # self.assertIn("COM5", devs)  # v1.01 (entfallen)
         self.assertNotIn("COM4", devs)  # v1.01: ESP32 und Pico fehlen bei einem Classic-Blatt
         self.assertNotIn("COM5", devs)  # v1.01
 

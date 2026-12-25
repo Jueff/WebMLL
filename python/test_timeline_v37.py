@@ -1,11 +1,12 @@
-# Datei-Version: 1.04 (2026-12-11) - test_timeline_v37.py
+# Datei-Version: 1.05 (2026-12-24) - test_timeline_v37.py
 # Name: test_timeline_v37.py
 # Path: test_timeline_v37.py
-# Version: 1.04
-# Last Update: 2026-12-11
+# Version: 1.05
+# Last Update: 2026-12-24
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04 2026-12-11 moosbewohner: Speicherung und Kopie beider Darstellungs-Ausnahmen prüfen.
 #   1.03 2026-12-10 moosbewohner: Originalberechnung mit kleinem/großem x und n gegen Makrofamilien prüfen. ZIP-Import mit Auswahl, Abbruch, Alle und Namenskollisionen sowie Export-Dateinamen prüfen. 18/45-Kanäle, reservierte Kanäle und echte Dateiexporte prüfen. Mehrzeilige Beschreibung gegen Excel-Line-Input prüfen. RGB-Schalter mit dem Original-VBA-Trennverhalten prüfen. Excel-/UTF-8-Export und nicht darstellbare Zeichen prüfen. Neues Original-Importblatt erhält RGB-Steuerelement vor Anzeige. Explizite Timeline-Auswahl exportieren, übrige Blätter ausschließen. Herkunft, geänderte Beispiele und eigene Kopien gegen Massenlöschen schützen. Gemeinsame Zielschäfte und Reihenfolge innerer/äußerer Sprünge. Rote Sprünge mit Punkten, getrennten Höhen und versetzten Zielanschlüssen. Originale Counter-/Zufallsmakros mit ganzzahliger Startpunktanzahl prüfen. v38-Übernahme mit echten Aktivierungs-/Blattdaten und Minuten prüfen. Goto-Verbindungen für kombinierte, vorwärts/rückwärts und eigene Ziele prüfen. 60 Sek / 0 ms gegen Originalberechnung prüfen. Spezialmodule validieren und Originalblatteinstellungen erhalten. Goto-Kombinationen gegen Original und Aktivierungsparameter-Rundlauf. Schriftfarbe nach erneutem Lesen und Dateiexport/-import erhalten.
 #   1.02 2026-12-04 moosbewohner: Proportionale Bildskalierung auf Spaltenbreite und unveränderte Quelle prüfen.
@@ -691,7 +692,6 @@ class ZLanguageTests(unittest.TestCase):  # v1.00
                         self.assertEqual(tr(key,**values),row[language].format(**values))  # v1.00
 
 class ZPictureLayoutTests(unittest.TestCase):  # v1.01
-#     def test_pictures_are_centered_under_even_columns_without_changing_size(self):  # v1.01  # v1.02 (entfallen)
     def test_pictures_fit_columns_and_preserve_aspect_ratio_and_source(self):  # v1.02
         from _web.web_timeline import picture_layout  # v1.01
         shapes=[{'kind':'pic','url':str(i),'x':477.4+122*i,'y':1398.1+i,'w':52.7,'h':252.65} for i in range(8)]  # v1.01
@@ -702,7 +702,6 @@ class ZPictureLayoutTests(unittest.TestCase):  # v1.01
             self.assertAlmostEqual(pic['x']+pic['w']/2,312+66*(1.5+2*i))  # v1.01
             self.assertEqual(pic['y'],0)  # v1.01
             before=next(p for p in original if p['url']==pic['url'])  # v1.01
-#             self.assertEqual((pic['w'],pic['h']),(before['w'],before['h']))  # v1.01  # v1.02 (entfallen)
             self.assertEqual(pic['w'],66)  # v1.02
             self.assertAlmostEqual(pic['h']/pic['w'],before['h']/before['w'])  # v1.02
         self.assertEqual([p['url'] for p in pictures[-2:]],['small_board','large_board'])  # v1.01

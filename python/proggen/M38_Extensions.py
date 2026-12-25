@@ -1,9 +1,9 @@
-# Datei-Version: 1.09 (2026-12-13) - M38_Extensions.py
+# Datei-Version: 1.10 (2026-12-24) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.09
-# Last Update:    2026-12-13
+# Version:        1.10
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -17,6 +17,7 @@
 #   1.07  2026-11-19  platformio.ini: Pfad der Erweiterung ist der Ordner, nicht die Datei MobaLedLib.properties (unter Windows griff das Entfernen mit '/' nicht; Rueckmeldung Juergen, Issue 6); Einbindung mit symlink:// wie bei MobaLedLib, wo Verknuepfungen erlaubt sind
 #   1.08  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
 #   1.09  2026-12-13  Simulator: Namen aus #ifdef/#if defined der Extension-Header an sim_ext_gen weitergeben (z.B. _PeterDebug)
+#   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -386,19 +387,16 @@ def __CollectExtensions():
             LibName = DirName
             JSONData = {}
             # VB2PY (UntranslatedCode) On Error Resume Next
-            # JSONData = M33.ParseJSONFile(LibName)  # v1.05 (entfallen)
             JSONData = HE.load_properties(LibName)  # v1.05: tolerant (Extensions sind oft kein strenges JSON)
             if JSONData is None:  # v1.05
                 JSONData = M33.ParseJSONFile(LibName)  # v1.05
             # VB2PY (UntranslatedCode) On Error GoTo 0
-            # if JSONData != {} and not HE.is_enabled(JSONData.get('id')):  # v1.04 (entfallen v1.05: die Id in der Datei ist nicht der Name des Ordners, z.B. AddressLearnExtension im Ordner AddressLearnMLX)
             if JSONData != {} and not HE.is_enabled(os.path.basename(os.path.dirname(LibName))):  # v1.05: ausgeschaltete bekannte Extension (Schluessel = Ordnername)
                 continue  # v1.04
             if JSONData != {}:
                 Extension = clsext.clsExtension()
                 Extension.Platforms = JSONData.get('platforms', [])
                 Extension.Name = JSONData.get('id')
-                # Extension.Path = Replace(LibName, '/MobaLedLib.properties', '')  # v1.07 (entfallen: unter Windows mit '\\' im Pfad blieb die Datei im Pfad stehen)
                 Extension.Path = os.path.dirname(LibName) if os.path.basename(LibName) == 'MobaLedLib.properties' else LibName  # v1.07: Ordner der Erweiterung
                 Extension.Includes = JSONData.get('includes')
                 Extension.MacroIncludes = JSONData.get('macroIncludes')
@@ -618,7 +616,6 @@ def Write_Header_File_Extension_Before_Config(fp):
             VBFiles.writeText(fp, '// ----- at least one extion uses Externions API V2 -----', '\n')  # v1.01
             VBFiles.writeText(fp, '#define USE_EXTENSIONS_V2', '\n')  # v1.01
             VBFiles.writeText(fp, '', '\n')  # v1.01
-        # for Extension in Extensions:  # v1.02 (entfallen)
         for Extension in __ExtensionsActive.values():                  # nur die benutzten Extensions (wie im VBA-Original: ExtensionsActive.Items); vorher alle installierten  # v1.02
             if Extension.MacroIncludes != '':
                 if HeaderWritten == False:
@@ -648,7 +645,6 @@ def Write_Header_File_Extension_After_Config(fp):
         VBFiles.writeText(fp, '// ----- dynamic extensions section begin -----', '\n')
         VBFiles.writeText(fp, '#include <MLLExtension.h>', '\n')
         VBFiles.writeText(fp, '', '\n')
-        # for Extension in Extensions:  # v1.02 (entfallen)
         for Extension in __ExtensionsActive.values():                  # nur die benutzten Extensions (wie im VBA-Original: ExtensionsActive.Items); vorher alle installierten  # v1.02
             if Extension.Includes != '':
                 VBFiles.writeText(fp, '// Extension ' + Extension.Name, '\n')
@@ -678,7 +674,6 @@ def Write_PIO_Extension(fp):
 
     #for Index in vbForRange(0, len(__ExtensionsActive) - 1
     for Index in __ExtensionsActive.keys():
-        # VBFiles.writeText(fp, '    ' + __ExtensionsActive[Index].Name + '=file://' + M08.GetShortPath(__ExtensionsActive[Index].Path), '\n')  # v1.07 (entfallen)
         VBFiles.writeText(fp, '    ' + __ExtensionsActive[Index].Name + '=' + M08.Lib_Link_Scheme() + '://' + M08.GetShortPath(__ExtensionsActive[Index].Path), '\n')  # v1.07: symlink:// (eine Quelle, keine Kopie in .pio), sonst file://
     written = set()  # v1.06
     for Index in __ExtensionsActive.keys():  # v1.06: Bibliotheken mit fester Version (lib_deps der Erweiterung in extensions_known.json); sonst holt PlatformIO die neueste, deren Schnittstelle nicht passt

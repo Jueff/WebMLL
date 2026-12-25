@@ -1,13 +1,13 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.03 (2026-12-20), gilt für Version 6.47*
+*Datei-Version: 1.04 (2026-12-24), gilt für Version 6.64*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
 ## Arbeitsweise (feste Regeln von Harold)
 - **Antworten immer auf Deutsch.** In sichtbaren Texten die Schreibweise **„LichtMaschine“**.
 - **Version:** Maßgeblich ist `VERSION = "x.yy (Datum)"` in `python/webmobaledlib.py`. Es darf genau **eine** aktive VERSION-Zeile geben, ältere stehen als Kommentar. Updater und `release_tools.py` lesen diese Zeile.
-- **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren.
-- **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen.
+- **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren. Die History enthält höchstens die **30 neuesten Einträge** (Harold 2026-12-24), ältere beim Aktualisieren löschen.
+- **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen. **Ausnahme Aufräumen (Issue 241, Harold 2026-12-24):** gelöschter Code wird ganz gelöscht, nicht auskommentiert; auskommentierte Zeilen von vor 6.20 sind seit 6.64 entfernt.
 - **Jede Datei, die geliefert wird**, trägt oben eine Versionsnummer. Dokumente (Anleitung, Checkliste, Release-Hinweise, Wiki-Seiten) tragen Datei-Version **und** „gilt für Version X“.
 - **REQUIRED_FILES** in `webmobaledlib.py`: Für jede geänderte Datei die Mindestversion eintragen (Block vor `}  # v1.75`), sonst erkennt der Updater die Änderung nicht.
 - **Neue Texte** (`tr(...)`) kommen als Zeile in `python/csv/Web_Languages.csv` (7 Spalten: Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch; Trennzeichen `;`; Felder mit `;` in Anführungszeichen; Platzhalter wie `{name}` in allen Sprachen gleich). Mindestens Deutsch eintragen, Übersetzungen nachziehen.
@@ -27,6 +27,7 @@ Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei 
 Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib/*.txt`, `HOC_intern.md` und `HOC_Anwender.md` im Hauptordner.
 - **HOC_intern.md:** pro Version ein Abschnitt mit Anlass und Tabelle „Datei, Version, Änderung“.
 - **HOC_Anwender.md:** pro Version „Neue Funktionen:“ und „Korrekturen:“, je Punkt ein kurzer Satz.
+- Beide HOC-Dateien enthalten nur die Versionen **6.xx** (Harold 2026-12-24).
 - Nach der Änderung `python -c "import ast; ast.parse(...)"` für jede geänderte Python-Datei und vorhandene Tests laufen lassen (`python/test_*.py`).
 - **`test_firmware_build.py` läuft nur beim Erzeugen einer Release oder wenn es manuell gestartet wird.** Bei normalen Testläufen wird er ausgelassen, auch nicht bei Änderungen an C++-Code (`.h`, `.ino`, `.cpp`). Grund: Der Test (PlatformIO-Build) ist langsam und scheitert ohne Toolchain.
 - Mehrere zusammengehörige Dateien immer in **einer** ZIP liefern.

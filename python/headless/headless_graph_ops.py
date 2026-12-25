@@ -1,9 +1,9 @@
-# Datei-Version: 1.08 (2026-11-12) - headless_graph_ops.py
+# Datei-Version: 1.09 (2026-12-24) - headless_graph_ops.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_graph_ops.py
 # Path:           headless/headless_graph_ops.py
-# Version:        1.08
-# Last Update:    2026-11-12
+# Version:        1.09
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -16,6 +16,7 @@
 #   1.06  2026-10-28  macro_of_row: Makro einer Zeile (Name, Zeile in Lib_Macros) fuer Umschalt-Doppelklick
 #   1.07  2026-11-01  plan_move_many und move_many: mehrere markierte Knoten einer Kette gemeinsam verschieben
 #   1.08  2026-11-12  Ansicht 'Alle Zeilen' (all_rows): target_channel nimmt auch Knoten ohne LEDs; plan_move und plan_move_many lehnen ein Verschieben ab, bei dem eine Zeile in eine andere Kette wechseln wuerde (chain_assignment, would_change_chains, plan_move_ex)
+#   1.09  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 # ----------------------------------------------------------------------------------------------
 
 """Grafische Ansicht, Stufe 2: Operationen auf der Tabelle (Zeile einfuegen am Ende einer Kette, Zeile entfernen).
@@ -31,7 +32,6 @@ def target_channel(model: dict, selected_row=None) -> int:
     """LED Kanal, an dessen Kette ein neues Makro haengt: der Kanal des markierten Knotens, sonst der erste Kanal der Grafik, sonst 0"""
     from headless import headless_graph
     node = headless_graph.find_node(model, selected_row) if selected_row is not None else None
-    # if node is not None and node.get("leds", 0) + (1 if node.get("single") else 0) > 0:  # v1.08 (entfallen)
     if node is not None and (node.get("leds", 0) + (1 if node.get("single") else 0) > 0 or model.get("all_rows")):  # v1.08: in 'Alle Zeilen' hat auch ein Knoten ohne LEDs seine Kette
         return int(node["channel"])
     chains = model.get("chains") or []
@@ -175,7 +175,6 @@ def plan_move_ex(model: dict, row: int, target: dict):  # v1.08
     return move_to, (why[0] if why else "")  # v1.08
 
 
-# def plan_move(model: dict, row: int, target: dict):  # v1.04 (entfallen)
 def plan_move(model: dict, row: int, target: dict, why=None):  # v1.08
     """Verschieben NUR INNERHALB der eigenen Kette (Entscheidung des Entwicklers: ein Wechsel des LED Kanals zerstoert zu leicht etwas).
     target: {kind: before|after, row} (Knoten derselben Kette) oder {kind: end} (ans Ende der eigenen Kette). Rueckgabe: move_to fuer tksheet.move_rows oder None

@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-11-30) - M32_DCC.py
+# Datei-Version: 1.06 (2026-12-24) - M32_DCC.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M32_DCC.py
 # Path:           proggen/M32_DCC.py
-# Version:        1.05
-# Last Update:    2026-11-15
+# Version:        1.06
+# Last Update:    2026-12-24
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-11-30  send_command_to_ARDUINO: der ganze Befehl in einem Aufruf (vorher Zeichen fuer Zeichen plus extra '\n'; der Sendethread wiederholt jede Nachricht fuer Nano/Uno, dadurch kam jedes Zeichen doppelt an). Zeilen mit '# v1.05'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  SendDCCAccessoryCommand: Adresse 0 ist erlaubt (Addr < 0 statt Addr < 1; Version K des Excel-Programms)
@@ -174,7 +175,6 @@ def SendDCCAccessoryCommand(Addr, Direction, IsSwitch):
     #if M39.IsSimulatorActive and P01.val(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPort_COL)) <= 0:
     controller = PG.global_controller
     wlan_connected = getattr(controller, 'ARDUINO_IP', False) and controller.is_connection_open()
-    # if not wlan_connected and M39.IsSimulatorActive and F00.port_is_busy(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPort_COL)):  # v1.03 (entfallen)
     global _sim_declined_port  # v1.04
     _port_value = str(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPort_COL))  # v1.04
     _sim_active = bool(M39.IsSimulatorActive())  # v1.04
@@ -191,7 +191,6 @@ def SendDCCAccessoryCommand(Addr, Direction, IsSwitch):
             _fn_return_value = True  # v1.04
         return _fn_return_value
         # 04.05.20: Added exit (Prior Check_USB_Port_with_Dialog ends the program in case of an error)
-    # if ( Addr < 1 or Addr > 9999 ) :  # v1.01 (entfallen)
     if ( Addr < 0 or Addr > 9999 ) :  # v1.01
         P01.MsgBox(M09.Get_Language_Str('Die Adresse muss im Bereich 1 bis 9999 liegen'), vbCritical, M09.Get_Language_Str('Fehler: Decoder senden fehlgeschlagen'))
         return _fn_return_value

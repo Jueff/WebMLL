@@ -1,16 +1,17 @@
-# Datei-Version: 1.29 (2026-12-23) - XLA_Application.py
+# Datei-Version: 1.31 (2026-12-24) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.29
-# Last Update:    2026-12-23
+# Version:        1.31
+# Last Update:    2026-12-24
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.30  2026-12-24  Tk-Zeichencode entfernt (Issue 241, Schritt B): Notebook, Reitermenue, Zeichnen von Formen und Rahmenlinien, Tk-Variablen der Formularfelder, Farbauswahl; die Schalter HEADLESS und set_headless entfallen, Tabellen sind immer HeadlessSheet. MsgBox, Shell und Dateidialoge fuehren fest zu _web/web_dialogs.py. Zeilen mit '# v1.30'
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.01  2026-10-17  getSelectedRow/getSelectedColumn liefern Datenindizes (Selection.Row und Selection.Column waren bei ausgeblendeten Zeilen/Spalten verschoben); davor 1.00 (2026-10-12), nicht erfasst
 #   1.02  2026-10-17  setSelectedCells rechnet Datenindizes in angezeigte um (CRange.Select() setzte die Auswahl bei ausgeblendeten Zeilen zu tief)
 #   1.03  2026-10-17  Shapes: Iteration ueber eine Momentaufnahme (Delete() in der Schleife liess jede zweite Form stehen: alte Balken blieben sichtbar)
 #   1.04  2026-10-17  Calculate(): Calc_Worksheet auch bei EnableEvents = False (Excel rechnet immer); davor blieben die berechneten Zellen des Patterngenerators nach Makros mit abgeschalteten Ereignissen veraltet, z. B. beim Import in ein neues Blatt
@@ -86,18 +87,8 @@ import re
 import json
 import copy
 import openpyxl
-try:  # HEADLESS: tkinter/tksheet sind im Headless-Betrieb (Web-GUI) optional
-    # from tksheet import Sheet #, num2alpha  # v1.29 (entfallen)
-    Sheet = None  # v1.29: Paket tksheet entfernt, die Tabellen liegen in HeadlessSheet
-    import tkinter as tk
-    from tkinter import ttk
-except ImportError:
-    Sheet = tk = ttk = None
-try:  # HEADLESS
-    from .headless_sheet import HeadlessSheet
-except ImportError as _import_error:  # v1.17
-    HeadlessSheet = None
-    logger.warning("headless_sheet nicht geladen: %s", _import_error, exc_info=True)  # v1.17: der Fehler wurde bisher verschluckt
+from _web import web_dialogs  # v1.30
+from .headless_sheet import HeadlessSheet  # v1.30
 
 from vb2py.vbconstants import *
 from vb2py.vbfunctions import *
@@ -106,11 +97,6 @@ import time
 import datetime
 import os, csv
 
-try:  # HEADLESS: der Tk-Formulargenerator wird im Headless-Betrieb nicht benoetigt
-    from .XLF_FormGenerator import generate_controls
-except ImportError as _import_error:  # v1.17
-    generate_controls = None
-    logger.warning("XLF_FormGenerator nicht geladen: %s", _import_error, exc_info=True)  # v1.17: der Fehler wurde bisher verschluckt (danach kam der Ringimport mit P01_Worksheetcalc)
 from .XLC_Excel_Consts import *
 from .P01_Worksheetcalc import Calc_Worksheet
 from pathlib import Path
@@ -146,30 +132,11 @@ customTkinter = ""
 
 Now = 0
 
-# HEADLESS ----------------------------------------------------------------
-# Headless-Betrieb (Web-GUI): kein Tk, die Tabellen liegen in HeadlessSheet.
-# Einschalten: Umgebungsvariable MLL_HEADLESS=1 oder set_headless(True) VOR dem Anlegen
-# der Workbooks.
-HEADLESS = os.environ.get("MLL_HEADLESS", "") == "1"
-
-def set_headless(flag=True):
-    global HEADLESS
-    HEADLESS = bool(flag)
-
-class _NullWidget(object):
-    """Ersatz fuer Tk-Widgets (Frame, Notebook, Menu): alle Aufrufe sind No-Ops."""
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-        def _noop(*args, **kwargs):
-            return None
-        return _noop
-
-def _make_sheet(frame, name=None, width=None, height=None, data=None):
-    if HEADLESS:
-        return HeadlessSheet(name=name, data=[])
-    return Sheet(frame, name=name, width=width, height=height, data=data)
-# -------------------------------------------------------------------------
+class CTabEntry(object):  # v1.30
+    """Eintrag eines Blatts in CWorkbook.tabframedict (Reiter): Name und Blatt"""
+    def __init__(self, sheetname):
+        self.sheetname = sheetname
+        self.sheet = None
 
 def SheetEx(Name):
     _fn_return_value = None
@@ -330,7 +297,7 @@ class Worksheet(object):
 # https://learn.microsoft.com/en-us/office/vba/api/excel.workbook
 
 class CWorkbook(object):
-    def __init__(self, frame=None,path=None,pyProgPath=None,workbookName=None, workbookFilename=None, workbookdict=None,init_workbook=None,open_workbook=None,start_sheet=None,controller=None,width=None,height=None, application=None):
+    def __init__(self, path=None,pyProgPath=None,workbookName=None, workbookFilename=None, workbookdict=None,init_workbook=None,open_workbook=None,start_sheet=None,controller=None,width=None,height=None, application=None):
         global Workbooks,pyProgfile_dir,Worksheets, DefaultFont
         # Row and Columns are 0 based and not 1 based as in Excel
         if controller==None:
@@ -342,10 +309,6 @@ class CWorkbook(object):
         else:
             self.Application = application
         self.controller.set_statusmessage("Erstelle Workbook: "+workbookName)
-        #self.controller.bind("<KeyPress-Shift_L>", self.shift_press)
-        #self.controller.bind("<KeyPress-Shift_R>", self.shift_press)
-        #self.controller.bind("<KeyRelease-Shift_L>", self.shift_release)
-        #self.controller.bind("<KeyRelease-Shift_R>", self.shift_release)
         self.Application = application
 
         if workbookName:
@@ -354,131 +317,38 @@ class CWorkbook(object):
             self.Name = "PyProgramWorkbook"
         Workbooks.append(self)
         self.workbookfilename = None
-        if frame != None or HEADLESS:  # HEADLESS
-            self.Path = path
-            self.pyProgPath = pyProgPath
-            self.master = frame
-            self.init_workbook_proc=init_workbook
-            self.open_workbook_proc = open_workbook
-            self.tabframedict = {}
-            self.oldTabName=""
-            self.ActiveSheet = None
-            self.workbook_width  = width
-            self.workbook_height = height
-            self.default_font = self.controller.defaultfontnormal
-            DefaultFont = self.default_font
-            self.FullName = workbookFilename
-            self.ws_filename = None
-            self.wb = None
-            if HEADLESS:  # HEADLESS
-                self.container = _NullWidget()
-            else:
-                style = ttk.Style(frame)
-                style.configure('downtab.TNotebook', tabposition='sw', padding=[5, 5], height=10)
-                self.container = ttk.Notebook(frame, style="downtab.TNotebook", width=self.workbook_width, height=self.workbook_height)
-                self.container.bind("<Alt-B1-Motion>", self.reorder_tabs)
-            self.container.grid_rowconfigure(0,weight=1)
-            self.container.grid_columnconfigure(0,weight=1)                 
-            self.container.grid(row=0,column=0,columnspan=2,sticky="nesw")
-            self.tabdict = dict()
-            self.tabdict_frames = dict()
-            self.sheets = list()
-            self.workbookdict = workbookdict
-            self.sheetdict = workbookdict.get("SheetDict", {})
-            self.jumptable = workbookdict.get("JumpTable", {}) 
-            # self.SheetsDict = CSheetsDict()  # v1.26 (entfallen)
-            self.SheetsDict = CSheetsDict(workbook=self)  # v1.26: eigene Arbeitsmappe statt des ersten aktiven Blatts
-            self.Selection = None
-            self.tabid    = 0
-            self.Events_dict = self.workbookdict.get("Events",None)
-            for sheetname in self.sheetdict.keys():
-                self.add_sheet(sheetname)
-            self.container.bind("<<NotebookTabChanged>>",self.TabChanged)
-        else:
-            self.Path = path
-            self.tksheet= None
-            self.sheets = None
+        self.Path = path
+        self.pyProgPath = pyProgPath
+        self.init_workbook_proc=init_workbook
+        self.open_workbook_proc = open_workbook
+        self.tabframedict = {}
+        self.oldTabName=""
+        self.ActiveSheet = None
+        self.workbook_width  = width
+        self.workbook_height = height
+        self.default_font = self.controller.defaultfontnormal
+        DefaultFont = self.default_font
+        self.FullName = workbookFilename
+        self.ws_filename = None
+        self.wb = None
+        self.tabdict = dict()
+        self.tabdict_frames = dict()
+        self.sheets = list()
+        self.workbookdict = workbookdict
+        self.sheetdict = workbookdict.get("SheetDict", {})
+        self.jumptable = workbookdict.get("JumpTable", {}) 
+        # self.SheetsDict = CSheetsDict()  # v1.26 (entfallen)
+        self.SheetsDict = CSheetsDict(workbook=self)  # v1.26: eigene Arbeitsmappe statt des ersten aktiven Blatts
+        self.Selection = None
+        self.tabid    = 0
+        self.Events_dict = self.workbookdict.get("Events",None)
+        for sheetname in self.sheetdict.keys():
+            self.add_sheet(sheetname)
         self.start_sheet=start_sheet
         set_activeworkbook(self)
         self.InitWorkbookFunction=None
         #Worksheets = self.sheets
 
-        # Right-click menu
-        self.tab_menu = _NullWidget() if HEADLESS else tk.Menu(frame, tearoff=0)  # HEADLESS
-        self.tab_menu.add_command(label="Rename Tab", command=self.rename_tab)
-        self.tab_menu.add_command(label="Copy Tab", command=self.copy_tab)
-        
-        self.container.bind("<Button-3>", self.show_tab_menu)
-        self.container.bind("<Button-2>", self.show_tab_menu)
-        #self.container.bind("<Command-Button-1>", self.show_tab_menu)
-
-    def show_tab_menu(self, event):
-        try:
-            index = self.container.index(f"@{event.x},{event.y}")
-            self.container.select(index)
-            self.tab_menu.tk_popup(event.x_root, event.y_root)
-        except tk.TclError:
-            pass  # Clicked outside of tabs
-    
-    def rename_tab(self):
-        index = self.container.index(self.container.select())
-        current_text = self.container.tab(index, "text")
-        new_name = tk.simpledialog.askstring("Rename Tab", "Enter new tab name:", initialvalue=current_text)
-        if new_name:
-            oldtab_name = self.container.select()
-            if oldtab_name != "":
-                oldtab = self.container.nametowidget(oldtab_name)
-                sheet = oldtab.sheet
-                sheet.rename_sheet(new_name)
-            self.container.tab(index, text=new_name)
-    
-    def copy_tab(self):
-        index = self.container.index(self.container.select())
-        current_text = self.container.tab(index, "text")
-        unique_name = Unic_SheetName(current_text, "_")
-        new_name = tk.simpledialog.askstring("Rename Tab", "Enter new tab name:", initialvalue=unique_name)
-        if new_name:        
-            #original_frame = self.container.nametowidget(self.container.tabs()[index])
-            oldtab_name = self.container.select()
-            if oldtab_name != "":
-                oldtab = self.container.nametowidget(oldtab_name)
-                sheet = oldtab.sheet
-                sheet.Copy(new_name, copydata=True)
-            #self.container.tab(index, text=new_name)        
-        
-        # Create a new frame and copy contents
-        #new_frame = ttk.Frame(self.container)
-        #for child in original_frame.winfo_children():
-            ## Clone only Labels and Text widgets for simplicity
-            #if isinstance(child, tk.Label):
-                #tk.Label(new_frame, text=child.cget("text")).pack()
-            #elif isinstance(child, tk.Text):
-                #new_text = tk.Text(new_frame)
-                #new_text.insert("1.0", child.get("1.0", "end-1c"))
-                #new_text.pack()
-    
-        #self.container.add(new_frame, text=f"{self.container.tab(index, 'text')} (Copy)")
-        #self.container.select(new_frame)
-
-        
-    def reorder_tabs(self,event):
-        try:
-            index = self.container.index(f"@{event.x},{event.y}")
-            self.container.insert(index, child=self.container.select())
-    
-        except tk.TclError:
-            pass    
-        
-    def shift_press(self,event):
-        global shift_key
-        #print("Shift press")
-        shift_key=True
-    
-    def shift_release(sekf,event):
-        global shift_key
-        #print("Shift release") 
-        shift_key=False
-        
     def init_workbook(self):
         self.controller.set_statusmessage("Init Workbook: "+self.Name)
         #add controls to sheet
@@ -489,10 +359,6 @@ class CWorkbook(object):
             if controls_dict:
                  sheet.add_controls(controls_dict)
             sheet.tksheet.redraw()
-            sheet.drawShapes(force=True)
-        #self.controller.bind("<<SheetChange>>",self.Evt_SheetChange)
-        #self.controller.bind("<<SheetSelectionChange>>",self.Evt_SheetSelectionChange)
-        #self.controller.bind("<<SheetReturnKey>>",self.Evt_SheetReturnKey)
         #try:
         #    del self.wb
         #except BaseException as e:
@@ -520,8 +386,6 @@ class CWorkbook(object):
         #remove sheet from all lists:
            
         #self.sheets.append(act_worksheet)
-        #self.container.add(tabframe, text=sheetname)
-        #self.tabframedict[sheetname]=act_worksheet
         logger.debug("Delete sheet:"+sheetname)
         tabframe=self.tabframedict[sheetname]
         curr_tabid = tabframe.sheet.tabid
@@ -531,16 +395,13 @@ class CWorkbook(object):
             if sheet.tabid > curr_tabid:
                 sheet.tabid -= 1
         self.tabid -= 1
-        self.container.forget(tabframe)
         return
     
     def add_sheet(self,sheetname ,from_sheet=None,After=None,nocontrols=False,noredraw=False,copydata=False, copyspan=""):
-        tabframe = _NullWidget() if HEADLESS else ttk.Frame(self.container,relief="ridge", borderwidth=1)  # HEADLESS
-        act_worksheet = self.new_sheet(sheetname,tabframe,from_sheet=from_sheet)
-        tabframe.sheetname = sheetname
+        tabframe = CTabEntry(sheetname)  # v1.30
+        act_worksheet = self.new_sheet(sheetname,from_sheet=from_sheet)  # v1.30
         tabframe.sheet = act_worksheet
         self.sheets.append(act_worksheet)
-        self.container.add(tabframe, text=sheetname)
         self.tabframedict[sheetname]=tabframe
         if from_sheet==None:
             copyfrom_sheet=None
@@ -577,11 +438,10 @@ class CWorkbook(object):
 
         if not self.showws and not self.controller.show_hiddentables:
             act_worksheet.Visible = False
-            #self.container.tab(tabframe,state="hidden")
         self.tabid += 1
         act_worksheet.Redraw_table()
 
-    def new_sheet(self,sheetname,tabframe,from_sheet=None, sheetproperty_name=None) -> Object:
+    def new_sheet(self,sheetname,from_sheet=None, sheetproperty_name=None) -> Object:  # v1.30
         if from_sheet==None:
             sheet_property_dict = self.sheetdict.get(sheetname)
         else:
@@ -601,29 +461,13 @@ class CWorkbook(object):
             filepathname = self.ws_filename # take filename from first worksheet loaded (for excel workbooks)
         else:
             filepathname = Path(self.pyProgPath) / filename
-        act_worksheet = CWorksheet(sheetname,workbook=self, csv_filepathname=filepathname,frame=tabframe,sheet_property_dict=sheet_property_dict, tabid=self.tabid,width=self.workbook_width,height=self.workbook_height)
+        act_worksheet = CWorksheet(sheetname,workbook=self, csv_filepathname=filepathname,sheet_property_dict=sheet_property_dict, tabid=self.tabid,width=self.workbook_width,height=self.workbook_height)
         return act_worksheet
     
     def activate_sheet(self,sheetname):
         sheet=self.Application.Worksheets.getWorksheetbyName(sheetname)
-        if HEADLESS:  # HEADLESS: es gibt kein Tk-Ereignis NotebookTabChanged
-            sheet.Activate()
-            return
-        self.container.select(sheet.Tabframe)
+        sheet.Activate()  # v1.30
             
-    def TabChanged(self,_event=None):
-        newtab_name = self.container.select()
-        if newtab_name != "":
-            newtab = self.container.nametowidget(newtab_name)
-            sheet_name = newtab.sheetname
-            sheet = newtab.sheet
-            if sheet:
-                sheet.Activate()
-                #print("Tabchanged - Sheet activated:",sheet_name)
-            
-            #newtab.tabselected()
-        logger.debug("TabChanged %s - %s",self.oldTabName,newtab_name)        
-        
     def Sheets(self,name=None) -> Object:
         if name==None:
             return self.sheets        
@@ -649,18 +493,9 @@ class CWorkbook(object):
         set_activeworkbook(self)
         return
     
-    def notimplemented(self,command):
-        n = tk.messagebox.showinfo(command,
-                               "Not implemented yet",
-                                parent=self.master)
-    
     def Save(self,filename=None):
         if filename == None:
-            filename = tk.filedialog.asksaveasfilename(parent=self.master,
-                                                        defaultextension='.json',
-                                                        #initialdir=os.getcwd(),
-                                                        filetypes=[("JSON","*.json"),
-                                                          ("All files","*.*")])
+            filename = web_dialogs.web_asksaveasfilename(defaultextension='.json', filetypes=[("JSON","*.json"),("All files","*.*")])  # v1.30
         if filename:
             self.SaveWorkbook(filename)
         return
@@ -668,11 +503,7 @@ class CWorkbook(object):
     def Load(self,filename=None):
         """load from a file"""
         if filename == None:
-            filename = tk.filedialog.askopenfilename(parent=self.master,
-                                                      defaultextension='.json',
-                                                      #initialdir=os.getcwd(),
-                                                      filetypes=[("JSON","*.json"),
-                                                        ("All files","*.*")])
+            filename = web_dialogs.web_askopenfilename(defaultextension='.json', filetypes=[("JSON","*.json"),("All files","*.*")])  # v1.30
         if not os.path.exists(filename):
             #print ('file does not exist')
             return
@@ -705,11 +536,7 @@ class CWorkbook(object):
     def LoadExcelWorkbook(self,filename=None):
         #load Excelworkbook from a file
         if filename == None:
-            filename = tk.filedialog.askopenfilename(parent=self.master,
-                                                      defaultextension='.xlsm',
-                                                      #initialdir=os.getcwd(),
-                                                      filetypes=[(self.Name+"-Excel","*.xlsm"),
-                                                        ("All files","*.*")])
+            filename = web_dialogs.web_askopenfilename(defaultextension='.xlsm', filetypes=[(self.Name+"-Excel","*.xlsm"),("All files","*.*")])  # v1.30
         if not os.path.exists(filename):
             #print ('file does not exist')
             return
@@ -836,7 +663,6 @@ class CWorkbook(object):
                     column_str = colrow_split[1]
                     column = ord(column_str[0])-ord("A")+1
                     row_str    = colrow_split[2]
-                    # row    = int(row_str)  # v1.10 (entfallen)
                     try:  # v1.10
                         row    = int(row_str)  # v1.10
                     except ValueError:                                              # Bereich ($A$1:$B$5) oder anderer Aufbau: Name ueberspringen  # v1.10
@@ -1052,7 +878,6 @@ class CWorkbook(object):
     
     def Evt_Workbook_BeforeClose(self):
         if Application.EnableEvents:
-            # self.Call_EventProc("BeforeClose")  # v1.20 (entfallen: Ereignis wurde nie aufgerufen)
             self.Call_EventProc("BeforeClose")(False)  # v1.20
             return
     
@@ -1196,7 +1021,7 @@ class CWorkbooks(object):
         workbook = self._getWorkbookbyName(workbookName)
         
         if workbook == None:
-            workbook = CWorkbook(frame=ParentFrame, path=path, pyProgPath=pyProgPath, workbookName=workbookName, workbookFilename=None, workbookdict=workbookdict, init_workbook=init_workbook, open_workbook=open_workbook, start_sheet=start_sheet, controller=controller, width=width, height=height)
+            workbook = CWorkbook(path=path, pyProgPath=pyProgPath, workbookName=workbookName, workbookFilename=None, workbookdict=workbookdict, init_workbook=init_workbook, open_workbook=open_workbook, start_sheet=start_sheet, controller=controller, width=width, height=height)
         ThisWorkbook = workbook
         macro_caller.ThisWorkbook = workbook
         workbook.Application = self.Application
@@ -1368,7 +1193,7 @@ class CButtons(object):
        
 class CWorksheet(object):
     
-    def __init__(self,Name,workbook=None,csv_filepathname=None,frame=None,sheet_property_dict=None,tabid=0,width=None, height=None):
+    def __init__(self,Name,workbook=None,csv_filepathname=None,sheet_property_dict=None,tabid=0,width=None, height=None):
         
         sheetdict_popmenu = {"DCC":
                              { "LED blinken Ein/Aus":self.LED_flash,
@@ -1394,7 +1219,6 @@ class CWorksheet(object):
 
         self.controller = workbook.controller
         self.controller.set_statusmessage("Erstelle WorkSheet: "+Name)
-        #print(workbook.controller.winfo_width(),workbook.controller.winfo_height())
         self.rightclickactiondict = sheetdict_popmenu.get(Name,{})
         
         if width == None:
@@ -1416,15 +1240,12 @@ class CWorksheet(object):
         self.csv_filepathname = csv_filepathname
         self.csv_filepathname2 = sheet_property_dict.get("Filename2","") 
         self.Name = Name
-        self.shape_clicked = False
-        self.Tabframe = frame
         self.DataChanged=False
         self.wsRowdict = {}
         self.EnableCalculation=True
         self.tabid = tabid
         self.Buttons = CButtons(ws=self)
         self.shapelist = [] #*HL list of shapes
-        self.imagedict = {}
         self.Flag_move=False
         self.lastselectedRows = []
         self.Gridlist = {}
@@ -1435,49 +1256,27 @@ class CWorksheet(object):
         self.wsselected_callback = None        
         self._visible_val = True
         
-        if False: #tablemodel:
-            #self.tablemodel = tablemodel
-            self.tksheet = _make_sheet(frame, name=self.Name, width=self.width, height=self.height, data=[[f"Row {r}, Column {c}\nnewline 1\nnewline 2" for c in range(20)] for r in range(21)]) #test TableCanvas(frame, tablename=Name, model=tablemodel,width=self.width,height=self.height,default_font=self.default_font,scrollregion=(0,0,self.width,self.height),rightclickactions=self.rightclickactiondict,worksheet=self)
+        if csv_filepathname:
+            self.tksheet = HeadlessSheet(name=self.Name, data=[])  # v1.30
             global_worksheet_dict[self.Name] = self
             self.tksheet.worksheet = self
-            frame.grid_columnconfigure(0, weight=1)
-            frame.grid_rowconfigure(0, weight=1)             
-            self.tksheet.grid(row = 0, column = 0, sticky = "nswe")
-            self.tksheet.enable_bindings()
-            #self.tablemodel = self.tksheet #test
-        else:
-            if csv_filepathname:
-                #self.tablemodel = TableModel()
-                self.tksheet = _make_sheet(frame, name=self.Name, width=self.width, height=self.height, data=[[f"Row {r}, Column {c}\nnewline 1\nnewline 2" for c in range(20)] for r in range(21)]) #TableCanvas(frame, tablename=Name, model=None,width=self.width,height=self.height,default_font=self.default_font,scrollregion=(0,0,self.width,self.height),rightclickactions=self.rightclickactiondict,worksheet=self)
-                global_worksheet_dict[self.Name] = self
-                self.tksheet.worksheet = self
-                self.tksheet.enable_bindings()
-                self.update_table_properties()
-                frame.grid_columnconfigure(0, weight=1)
-                frame.grid_rowconfigure(0, weight=1)                 
-                self.tksheet.grid(row = 0, column = 0, sticky = "nswe")
-                fileextension = os.path.splitext(self.csv_filepathname)[1]
-                fileextension = fileextension.upper()
-                if fileextension == ".CSV":
-                    self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)
-                elif fileextension == ".MLL_PCF":
-                    self.Workbook.load()
-                elif fileextension == ".XLSM":
-                    self.Workbook.LoadSheetfromExcelWorkbook(self,self.csv_filepathname, self.fieldnames, filename2=self.csv_filepathname2, sheetpropertydict_name=self.sheet_property_dict_name)
-                #self.tablemodel = self.tksheet #.getModel()
-                if callback:
-                    self.set_left_click_callback(self.left_click_callback) #test self.table.set_left_click_callback(self.left_click_callback)
-            else: #test
-                self.tksheet = _make_sheet(frame, name=self.Name, width=self.width, height=self.height, data=[[f"Row {r}, Column {c}\nnewline 1\nnewline 2" for c in range(20)] for r in range(21)]) #TableCanvas(frame, tablename=Name, model=None,width=self.width,height=self.height,default_font=self.default_font,scrollregion=(0,0,self.width,self.height),rightclickactions=self.rightclickactiondict,worksheet=self)
-                global_worksheet_dict[self.Name] = self
-                self.tksheet.worksheet = self
-                frame.grid_columnconfigure(0, weight=1)
-                frame.grid_rowconfigure(0, weight=1)                
-                self.tksheet.grid(row = 0, column = 0, sticky = "nswe")
-                self.tksheet.enable_bindings()
-                #self.tablemodel = self.tksheet
-                self.update_table_properties()
-                return
+            self.update_table_properties()
+            fileextension = os.path.splitext(self.csv_filepathname)[1]
+            fileextension = fileextension.upper()
+            if fileextension == ".CSV":
+                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)
+            elif fileextension == ".MLL_PCF":
+                self.Workbook.load()
+            elif fileextension == ".XLSM":
+                self.Workbook.LoadSheetfromExcelWorkbook(self,self.csv_filepathname, self.fieldnames, filename2=self.csv_filepathname2, sheetpropertydict_name=self.sheet_property_dict_name)
+            if callback:
+                self.set_left_click_callback(self.left_click_callback) #test self.table.set_left_click_callback(self.left_click_callback)
+        else: #test
+            self.tksheet = HeadlessSheet(name=self.Name, data=[])  # v1.30
+            global_worksheet_dict[self.Name] = self
+            self.tksheet.worksheet = self
+            self.update_table_properties()
+            return
         if self.formating_dict:
             self.handle_hidden_cells(self.formating_dict.get("HideCells",[]))
             self.handle_hidden_rows(self.formating_dict.get("HideRows",[]))
@@ -1560,109 +1359,10 @@ class CWorksheet(object):
         #self.tksheet.extra_bindings ("edit_cell", func=self.Workbook.Synch_Evt_SheetReturnKey)
         self.tksheet.extra_bindings ("sheetmodified", func=self.Evt_SheetChange)
         #self.tksheet.extra_bindings ("paste", func=self.Evt_Sheet_End_Paste)
-                
-                
-        self.tksheet.bind("<<SheetModified>>", self.sheet_was_modified)
-        self.tksheet.bind("<Double-Button-1>", self.EventWSdoubleclick)
-        #self.tksheet.bind("<<Paste>>", self.EventWSPaste, add="+")
 
-        
-        self.tksheet.popup_menu_add_command(
-                    "Set Color",
-                    self.setCellColor,
-                    index_menu=False,
-                    header_menu=False,
-                    empty_space_menu=False)
-        
-        self.tksheet.popup_menu_add_command(
-                            "Remove Color",
-                            self.removeCellColor,
-                            index_menu=False,
-                            header_menu=False,
-                            empty_space_menu=False)        
-        
-        self.tksheet.popup_menu_add_command(
-                    "Set Color",
-                    self.setCellColor_Row,
-                    index_menu=True,
-                    header_menu=False,
-                    empty_space_menu=False)
-        
-        self.tksheet.popup_menu_add_command(
-                    "Remove Color",
-                    self.removeCellColor_Row,
-                    index_menu=True,
-                    header_menu=False,
-                    empty_space_menu=False)                
-        
-        
-    def setCellColor(self):
-            #current_selection = self.getSelectedCell()
-            selectedcells =  self.getAllSelectedCells()
-            current_selection = selectedcells[0]
-            celloptions = self.tksheet.get_cell_options("highlight")
-            cellhighlight = celloptions.get(current_selection, None)
-            if cellhighlight != None:
-                bgcolor = cellhighlight["highlight"].bg
-            else:
-                bgcolor = "#FFFFFF"
-            if selectedcells:
-                #box = (current_selection[0], current_selection[1])
-                # try:
-                    # bgcolor = self.tksheet[box].bg
-                # except BaseException as e:
-                #bgcolor = "#FFFFFF"
-                clr = self.getaColor(bgcolor)
-                if clr != None:
-                    # set cell data, end user Undo enabled
-                    # more information at:
-                    # https://github.com/ragardner/tksheet/wiki/Version-7#setting-sheet-data
-                    #selectedcells =  self.getAllSelectedCells()
-                    for cell in selectedcells:
-                        self.tksheet[cell].bg = clr
-                        
-    def removeCellColor(self):
-        #current_selection = self.getSelectedCell()
-        selectedcells =  self.getAllSelectedCells()
-        
-        if selectedcells:
-            for cell in selectedcells:
-                self.tksheet.dehighlight(cell)
-                        
-    def setCellColor_Row(self):
-        selectedrows =  self.tksheet.get_selected_rows()
-        if selectedrows:
-            # Get an arbitrary element without removing it
-            try:
-                selectedrow = next(iter(selectedrows))
-            except StopIteration:
-                selectedrow = 0
-            celloptions = self.tksheet.get_row_options("highlight")
-            cellhighlight = celloptions.get(selectedrow, None)
-            if cellhighlight != None:
-                bgcolor = cellhighlight["highlight"].bg
-            else:
-                bgcolor = "#FFFFFF"        
-            
-            clr = self.getaColor(bgcolor)
-            if clr != None:
-                self.tksheet.highlight_rows(selectedrows, clr)
                 #for row in selectedrows:
                     #self.tksheet[row].bg = clr
                     
-    def removeCellColor_Row(self):
-        selectedrows =  self.tksheet.get_selected_rows()
-        if selectedrows:
-            for row in selectedrows:
-                self.tksheet.dehighlight(row)
-                        
-    def getaColor(self, oldcolor):
-        ctuple, newcolor = tk.colorchooser.askcolor(title='pick a color', initialcolor=oldcolor,
-                                                   parent=self.Tabframe)
-        if ctuple == None:
-            return None
-        return str(newcolor)
-    
     def Noneproc(*args):
         pass    
     
@@ -1944,73 +1644,6 @@ class CWorksheet(object):
         self.Controls.append(control)
         self.Controls_Dict[control.Name]=control
 
-    def set_control_val(self, control,value,disable=False):
-        if value != None:
-            control.Init_Value=value
-            if hasattr(control,"TKVar"):
-                variable = control.TKVar
-                if variable:
-                    if disable:
-                        variable.config(state="normal") # we need to set the state to "normal" to be able to set values
-                    try:
-                        var_class = variable.winfo_class()
-                    except: #limit_var has no winfo_class() function
-                        var_class = "Limit_Var"                
-                    if var_class == "TCombobox":
-                        # value of combobox needs to be translated into a generic value
-                        if isinstance(value,int):
-                            current_index = value
-                            value = variable.textvalues[current_index]
-                        variable.set(value)
-                    elif var_class in ["Entry"]:
-                        variable.delete(0,tk.END)
-                        variable.insert(0,value)
-                    elif var_class in ["Text"]:
-                        variable.delete(0.0,tk.END)
-                        variable.insert(0.0,value)                          
-                    else:          
-                        variable.set(value)
-                    if disable:
-                        variable.config(state="disabled")                    
-                else:
-                    pass
-        return    
-            
-    def get_control_val(self, control):
-        value = ""
-        variable = control.TKVar
-        try:
-            var_class = variable.winfo_class()
-            if var_class == "TCombobox":
-                # value of combobox needs to be translated into a generic value
-                current_index = variable.current()
-                if current_index == -1: # entry not in list
-                    value = variable.get()
-                else:
-                    if variable.keyvalues !=[]:
-                        value_list = variable.keyvalues
-                        value = value_list[current_index]
-                    else:
-                        value=variable.get()
-            elif var_class == "Text":
-                value = variable.get("1.0",tk.END)            
-            else:
-                value = variable.get()
-        except:
-            value = variable.get()
-        return value
-        
-    def SavePersistentControls(self):
-        for control in self.Controls:
-            if control.Persistent:
-                self.persistent_controls_dict[control.Name]=self.get_control_val(control)
-    
-    def SetPersistentControls(self):
-        self.tksheet.persistent_controls_dict = self.persistent_controls_dict
-        for control in self.Controls:
-            if control.Persistent:
-                self.set_control_val(control,self.persistent_controls_dict[control.Name])
-        
     def LED_flash(self,row,col):
         #print("LED Flash:",row,col)
         lednum_str = Cells(row+1,13)
@@ -2049,33 +1682,10 @@ class CWorksheet(object):
                 ledcount = 1
             global_controller.blinking_on_off(lednum,ledcount,seq=True)    
         
-    def left_click_callback(self,value1,value2,callertype="cell"):
-        if callertype=="cell":
-            if self.shape_clicked:
-                self.shape_clicked=False
-                return False
-            row=value1
-            col=value2
-            Debug.Print("Left_Click_Call_Back:",row,col)
-            if False: #col == 1:  # aktive column
-                cell = self.Cells(row+1,col+1)
-                if cell.Value == "":
-                    cell.Value = chr(xlhookchar)
-                else:
-                    cell.Value= ""
-                self.Redraw_table()
-                return False
-            else:
-                return True
-        elif callertype=="canvas":
-            Debug.Print("Leftclick-Canvas",value1)
-            #callingshape = self.Shapes.shapelist[int(value1[0])]
-            Application.caller = value1[0]
-            if Application.canvas_leftclickcmd!=None:
-                Application.canvas_leftclickcmd()
-                self.shape_clicked = True # avoid cell maked as clicked
-                return False
-        
+    def left_click_callback(self,value1,value2):  # v1.30
+        Debug.Print("Left_Click_Call_Back:",value1,value2)
+        return True
+
     def EnableMousePosition(self):
         pass
     
@@ -2084,7 +1694,6 @@ class CWorksheet(object):
         if len(currently_selected) == 0:
             return 0
         else:
-            # return currently_selected[0]  # v1.01 (ersetzt: angezeigter Index, bei ausgeblendeten Zeilen falsch)
             return self.displayed_row_to_data(currently_selected[0])  # v1.01
         
     def getSelectedRows(self):  # v1.15
@@ -2119,7 +1728,6 @@ class CWorksheet(object):
             column = currently_selected.column
             type_ = currently_selected.type_               
             if type_ in ["row", "column", "cell"]:
-                # return column  # v1.01 (ersetzt: angezeigter Index, bei ausgeblendeten Spalten falsch)
                 return self.displayed_column_to_data(column)  # v1.01
             else:
                 return None
@@ -2128,8 +1736,6 @@ class CWorksheet(object):
         
     def setSelectedCells(self, r1, r2, c1, c2):
         try:
-            # self.tksheet.set_currently_selected(r1, c1)  # v1.02 (ersetzt: Datenindizes wurden als angezeigte Indizes benutzt)
-            # self.tksheet.create_selection_box(r1, c1, r2, c2)  # v1.02 (ersetzt)
             d1, d2 = self.data_row_to_displayed(r1), self.data_row_to_displayed(r2)  # v1.02
             d1, d2 = (r1 if d1 is None else d1), (r2 if d2 is None else d2)           # nichts ausgeblendet: Index bleibt  # v1.02
             try:  # v1.02
@@ -2354,7 +1960,6 @@ class CWorksheet(object):
                             self.copyShape(shape,newY=shape.Top+deltaY)
                         else:
                             shape.Top += deltaY
-        self.drawShapes()
         
     def moveShapesHorizontal(self,x1=-1,x2=-1,top_left_cell_column=None, deltaX=0,copy=False,cX1=0):
         tmp_Shapelist = self.shapelist.copy()
@@ -2377,7 +1982,6 @@ class CWorksheet(object):
                             self.copyShape(shape,newX=shape.Left+deltaX)
                         else:
                             shape.Left += deltaX
-        self.drawShapes()        
     
     def moveshapes(self,delta_width,asofpos):
         # move all shapes by delta_width after asofpos
@@ -2429,243 +2033,9 @@ class CWorksheet(object):
             shape.set_activeflag(False)
             self.shapelist.remove(shape) 
         else:
-            if shape.rectidx!=0:
-                self.tksheet.MT.delete(shape.rectidx)
-            if shape.formwin!=None:
-                self.tksheet.MT.delete(shape.formwin)
             self.shapelist.remove(shape) 
             shape.set_activeflag(False)
 
-    def drawShapes(self,force=False):
-        for shape in self.shapelist:
-            self.drawShape(shape,force=force)
-            
-    def drawShape(self,shape,force=False):
-        if HEADLESS:  # HEADLESS: Shapes (Symbole, Knoepfe) werden nicht auf einen Tk-Canvas gezeichnet
-            return
-        if shape.get_activeflag() and shape.get_visible():
-            shapeY = shape.Top
-            shaperow = shape.TopLeftCell_Row
-            #determine displayed row index
-            displayed_rows = self.tksheet.displayed_rows
-            if displayed_rows == []:
-                shaperow_displayed = True
-            else:
-                try:
-                    shaperow = displayed_rows.index(shaperow)
-                    shaperow_displayed = True
-                except:
-                    shaperow_displayed = False
-                    #print("shape not in displayed row:", shaperow)
-            if shaperow_displayed:
-                if shape.rectidx==0 or force:
-                    if shape.Shapetype == msoShapeRectangle or shape.Shapetype == "rect":
-                        if shape.rectidx != 0:
-                            self.tksheet.MT.delete(shape.rectidx)
-                            pass # delete shape
-                        #if shape.TextFrame2.TextRange.Text == "":
-                        #    shape.TextFrame2.TextRange.Text = "0"
-                        shape.rectidx = self.tksheet.MT.create_rectangle(shape.Left,shapeY,shape.Left+shape.Width,shapeY+shape.Height,fill=shape.Fillcolor,tags=(shape.Name,"Shape","Shapelist"))
-                        if shape.ZOrder_Val==0:
-                            self.tksheet.MT.tag_raise(shape.rectidx)
-                        else:
-                            self.tksheet.MT.tag_lower(shape.rectidx)
-                        self.tksheet.MT.tag_bind(shape.rectidx,"<Button-1>", shape.shape_button_1)
-                        if shape.Text !="":
-                            if shape.textidx != 0:
-                                self.tksheet.MT.delete(shape.textidx)
-                            shape.textidx = self.tksheet.MT.create_text(int(shape.Left+shape.Width/2),int(shapeY+shape.Height/2),width=shape.Left+shape.Width,text=shape.Text,font=self.thefont,tags=(shape.Name,"Shape","Shapelist"))
-                            if shape.ZOrder_Val==0:
-                                self.tksheet.MT.tag_raise(shape.textidx)
-                            else:
-                                self.tksheet.MT.tag_lower(shape.textidx)                        
-                            self.tksheet.MT.tag_bind(shape.textidx,"<Button-1>", shape.shape_button_1)
-                        else:
-                            shape.textidx = -1
-                    elif shape.Shapetype == msoTextBox or shape.Shapetype == "TextBox":
-                        #if shape.TextFrame2.TextRange.Text == "":
-                        #    shape.TextFrame2.TextRange.Text = "0"
-                        if shape.Text !="":
-                            shape.textidx = self.tksheet.MT.create_text(int(shape.Left),int(shape.Top),anchor="nw",text=shape.Text,tags=(shape.Name,"Shape","Shapelist"),width=shape.Width,font=self.thefont)
-                            if shape.ZOrder_Val==0:
-                                self.tksheet.MT.tag_raise(shape.textidx)
-                            else:
-                                self.tksheet.MT.tag_lower(shape.textidx)                        
-                            #self.tag_bind(shape.textidx,"<Button-1>", shape.shape_button_1)
-                        else:
-                            shape.textidx = -1
-                    elif shape.Shapetype == msoOLEControlObject:
-                        if shape.formwin==None or force:
-                            formFrame = ttk.Frame(self.tksheet,borderwidth=0)
-                            control_dict = shape.control_dict.get("Components",None)
-                            format_dict  = shape.format_dict
-                            shape.AlternativeText = shape.control_dict.get("AlternativeText",None)
-                            generate_controls(control_dict,formFrame,self.worksheet,persistent_controls=self.persistent_controls_dict,format_dict=format_dict,defaultfont=self.thefont, jump_table=self.Workbook.jumptable)
-                            if shape.Top==None:
-                                x1,y1,x2,y2 = self.getCellCoords(shape.Row-1,shape.Col-1)
-                                shape.Top=y1
-                                shape.Left=x1
-                            else:
-                                x1 = shape.Left
-                                y1 = shape.Top
-                            #shape.form.bind('<Return>', callback)
-                            #shape.form.bind('<KeyRelease>', callback)
-                            #shape.form.bind("<Button-3>", self.handle_right_click)
-                            #self.form.focus_set()
-                            shape.formwin=self.tksheet.MT.create_window(x1,y1, width=shape.Width,height=shape.Height,window=formFrame,anchor='nw',tag=('form',"Shapelist"))
-                        else:
-                            self.tksheet.MT.coords(shape.formwin,shape.Left, shape.Top)
-                            if shape.updatecontrol:
-                                control = self.worksheet.Controls_Dict.get(shape.Name,None)
-                                if control:
-                                    control.TKWidget.configure(text=shape.Text,background=shape.Fillcolor)
-                                    #control.TKWidget.update()
-                        self.tksheet.MT.tag_raise(shape.formwin)
-                    elif shape.Shapetype == "picture" or shape.Shapetype==msoPicture:
-                        pass
-                        image_loaded=False
-                        try:
-                            image = tk.PhotoImage(file=shape.Name)
-                            self.imagedict[shape.Name+str(shape.Top)] = image
-                            shape.rectidx = self.tksheet.MT.create_image(shape.Left,shape.Top,image=image,tags=(shape.Name,"Shape","Picture","Shapelist"),anchor='nw')
-                            self.tksheet.MT.tag_raise(shape.rectidx)
-                            image_loaded=True
-                        except BaseException as e:
-                            #logger.debug(e, exc_info=True) 
-                            #logger.debug("Worksheet: Error loading image:" + shape.Name)
-                            image_loaded=False
-                        if not image_loaded:
-                            try:
-                                shape.Name=shape.Name.replace(".jpg",".png")
-                                image = tk.PhotoImage(file=shape.Name)
-                                self.imagedict[shape.Name+str(shape.Top)] = image
-                                shape.rectidx = self.tksheet.MT.create_image(shape.Left,shape.Top,image=image,tags=(shape.Name,"Shape","Picture","Shapelist"),anchor='nw')
-                                self.tksheet.MT.tag_raise(shape.rectidx)
-                                image_loaded=True
-                            except BaseException as e:
-                                #logger.debug(e, exc_info=True) 
-                                #logger.debug("Worksheet: Error: Image not found: "+shape.Name)
-                                image_loaded = False
-                        if not image_loaded:
-                            try:
-                                shape.Name=shape.Name.replace(".bmp",".png")
-                                image = tk.PhotoImage(file=shape.Name)
-                                self.imagedict[shape.Name+str(shape.Top)] = image
-                                shape.rectidx = self.tksheet.MT.create_image(shape.Left,shape.Top,image=image,tags=(shape.Name,"Shape","Picture","Shapelist"),anchor='nw')
-                                self.tksheet.MT.tag_raise(shape.rectidx)
-                                image_loaded=True
-                            except BaseException as e:
-                                #logger.debug(e, exc_info=True) 
-                                #logger.debug("Worksheet: Error: Image not found: "+shape.Name)
-                                image_loaded = False
-                        #self.tag_raise(shape.textidx)
-                        #self.tag_bind(shape.rectidx,"<Button-1>", shape.shape_button_1)
-                        #self.tag_bind(shape.textidx,"<Button-1>", shape.shape_button_1)
-                    elif shape.Shapetype == msoShapeOval or shape.Shapetype == "oval":
-                        if shape.TextFrame2 == "":
-                            shape.TextFrame2 = "0"
-                        shape.rectidx = self.tksheet.MT.create_oval(shape.Left,shapeY,shape.Left+shape.Width,shapeY+shape.Height,fill=shape.Fillcolor,tags=(shape.Name,"Shape","Shapelist"))
-                        self.tksheet.MT.tag_raise(shape.rectidx)
-                        if shape.Text !="":
-                            shape.textidx = self.tksheet.MT.create_text(int(shape.Left+shape.Width/2),int(shapeY+shape.Height/2),width=shape.Left+shape.Width,text=shape.Text,font=self.thefont,tags=(shape.Name,"Shape","Shapelist"))
-                            self.tksheet.MT.tag_raise(shape.textidx)
-                        #self.tag_bind(shape.rectidx,"<Button-1>", shape.shape_button_1)
-                        #self.tag_bind(shape.textidx,"<Button-1>", shape.shape_button_1)
-                    elif shape.Shapetype == msoFreeform:
-                        if shape.SegmentType == msoSegmentCurve:
-                            smooth=True
-                        else:
-                            smooth=False
-                        if shape.EditingType == msoEditingAuto:
-                            shape.rectidx = self.tksheet.MT.create_polygon(shape.nodelist,fill=shape.Fillcolor,outline=shape.LineColor,smooth=smooth,tags=(shape.Name,"Shape","Shapelist"))
-                        else:
-                            arrow=None
-                            if hasattr(shape,"EndArrowheadStyle_val"):
-                                if shape.EndArrowheadStyle_val in (msoArrowheadStealth,msoArrowheadTriangle):
-                                    arrow=tk.LAST
-                            if hasattr(shape,"BeginArrowheadStyle_val"):
-                                if shape.BeginArrowheadStyle_val in (msoArrowheadStealth,msoArrowheadTriangle):
-                                    arrow=tk.FIRST                               
-                            shape.rectidx = self.tksheet.MT.create_line(shape.nodelist,fill=shape.Fillcolor,smooth=smooth,arrow=arrow,tags=(shape.Name,"Shape","Shapelist"))
-                        if True: #shape.ZOrder_Val==0:
-                            self.tksheet.MT.tag_raise(shape.rectidx)
-                        else:
-                            self.tksheet.MT.tag_lower(shape.rectidx)
-                        if shape.Text !="":
-                            shape.textidx = self.tksheet.MT.create_text(int(shape.Left+shape.Width/2),int(shapeY+shape.Height/2),width=shape.Left+shape.Width,text=shape.Text,tags=(shape.Name,"Shape","Shapelist"))
-                            self.tksheet.MT.tag_raise(shape.textidx)                    
-                    elif shape.Shapetype == "Connector":
-                        #if shape.TextFrame2.TextRange.Text == "":
-                        #    shape.TextFrame2.TextRange.Text = "0"
-                        arrow=None
-                        if hasattr(shape,"EndArrowheadStyle_val"):
-                            if shape.EndArrowheadStyle_val == msoArrowheadStealth:
-                                arrow=tk.LAST
-                        if hasattr(shape,"BeginArrowheadStyle_val"):
-                            if shape.BeginArrowheadStyle_val == msoArrowheadStealth:
-                                arrow=tk.FIRST                        
-                        shape.rectidx = self.tksheet.MT.create_line(shape.Left,shape.Top,shape.Left+shape.Width,shape.Top+shape.Height,fill=shape.Fillcolor,arrow=arrow,tags=(shape.Name,"Shape","Shapelist"))
-                        if shape.ZOrder_Val==0:
-                            self.tksheet.MT.tag_raise(shape.rectidx)
-                        else:
-                            self.tksheet.MT.tag_lower(shape.rectidx)
-                    else:
-                        logger.debug("Unknown Shapetype: %s",shape.Shapetype)
-                else:
-                    if shape.ZOrder_Val==0:
-                        self.tksheet.MT.tag_raise(shape.rectidx)
-                    else:
-                        self.tksheet.MT.tag_lower(shape.rectidx)
-                    if shape.Width==None or shape.Height==None:
-                        params = self.tksheet.MT.coords(shape.rectidx)
-                        self.tksheet.MT.coords(shape.rectidx,shape.Left, shape.Top)
-                    else:
-                        params = self.tksheet.MT.coords(shape.rectidx)
-                        if len(params) == 2:
-                            self.tksheet.MT.coords(shape.rectidx,shape.Left, shape.Top)
-                        else:
-                            self.tksheet.MT.coords(shape.rectidx,shape.Left, shape.Top,shape.Left+shape.Width,shape.Top+shape.Height)
-                    if shape.textidx!=0:
-                        if shape.ZOrder_Val==0:
-                            self.tksheet.MT.tag_raise(shape.textidx)
-                        else:
-                            self.tksheet.MT.tag_lower(shape.textidx)
-                        self.tksheet.MT.itemconfigure(shape.textidx, text=shape.Text)
-                        self.tksheet.MT.coords(shape.textidx,int(shape.Left+shape.Width/2),int(shape.Top+shape.Height/2))
-    
-    def drawGrid(self, startrow=None, endrow=None):
-        #Draw the table grid lines
-        self.tksheet.MT.delete('gridline')
-        if self.Gridlist != {}:
-            #print("Grid_ Startrow - Endrow:",startrow,endrow)
-            for grid in self.Gridlist:
-                griditem = self.Gridlist[grid]
-                cell0 = griditem[0]
-                cell1 = griditem[1]
-                row0 = cell0[0] - 1
-                col0 = cell0[1] - 1
-                row1=cell1[0] - 1
-                col1=cell1[1] - 1
-                startrow1=self.data_row_to_displayed(row0)
-                endrow1=self.data_row_to_displayed(row1)
-                if startrow1 != None and endrow1 != None:
-                    y_start = self.calc_y_for_row(startrow1)
-                    y_end = self.calc_y_for_row(endrow1+1)
-                    for col in range(col0,col1+2):
-                        x=self.calc_x_for_column(col)
-                        self.tksheet.MT.create_line(x,y_start,x,y_end, tag='gridline',
-                                             fill=self.grid_color, width=self.linewidth)
-                    
-                    x_start = self.calc_x_for_column(col0)
-                    x_end   = self.calc_x_for_column(col1+1)
-                    y_pos = y_start
-                    for row in range(startrow1, endrow1+2):
-                        #print("Grid Horizontal - y_pos:",row,y_pos)
-                        y_pos =  self.calc_y_for_row(row)
-                        self.tksheet.MT.create_line(x_start,y_pos,x_end,y_pos, tag='gridline',
-                                        fill=self.grid_color, width=self.linewidth)
-                        
-    
     def getShape(self,index):
         if index <= len(self.shapelist):
             shape = self.shapelist[index-1]
@@ -2750,7 +2120,6 @@ class CWorksheet(object):
         self.Workbook.Evt_Redraw_Sheet(self)
         
     def clear_shapelist(self):
-        self.tksheet.MT.delete("Shapelist")
         self.shapelist = []
     
     def recreate_controls(self):
@@ -2880,21 +2249,11 @@ class CWorksheet(object):
         if self.wsselected_callback and Application.EnableEvents:
             self.wsselected_callback(selectedcell)    
             
-    def EventWSdoubleclick(self, event):
-        row,col = self.getSelectedCell()
-        target = self.Cells(row, col)
-        cancel = None
-        self.Evt_SheetBeforeDoubleClick(self,target, cancel)
-        
-    def EventWSLeftClick(self, event):
-        pass
         #print("EventWSLeftClick:", event)
             
     def Redraw_table(self,do_bindings=False):
         #test needs update
         self.tksheet.redraw()
-        self.drawShapes()
-        self.drawGrid()
         if do_bindings:
             #print("Redraw_Table - do bindings")
             self.do_bindings()
@@ -2929,8 +2288,6 @@ class CWorksheet(object):
             res_row = colcache.get(searchtext,None)
             if not res_row:
                 return None # searchtext not found
-            # else:  # v1.11 (entfallen)
-                # return self.getCellRecord(res_row-1, resultcol-1)  # v1.11 (entfallen)
             if len(full_text) > 50:                                                  # nur die ersten 50 Zeichen sind gleich: die Zeile muss den ganzen Text enthalten (wie Range.Find mit xlPart), sonst genau suchen  # v1.11
                 key_text = self.getCellRecord(res_row-1, searchcol-1)  # v1.11
                 if full_text not in str(key_text):  # v1.11
@@ -3063,28 +2420,13 @@ class CWorksheet(object):
         #print("Worksheet.Select",self.Workbook.Name, self.Name)
         self.Workbook.ActiveSheet = self
         Selection=self.Workbook.Selection
-        self.Workbook.container.select(self.tabid)
         return
-    
-    #def Visible(self,value):
-    #    if value==True:
-    #        self.Workbook.container.tab(self.tabid,state="normal")
-    #        #self.Workbook.container.add(self)
-    #    else:
-    #        self.Workbook.container.tab(self.tabid,state="disable")
-    #        self.Workbook.container.hide(self.tabid)
-    #    return
     
     def get_visible(self):
         return self._visible_val
 
     def set_visible(self, value):
         self._visible_val=value
-        if value==True:
-            self.Workbook.container.tab(self.tabid,state="normal")
-        else:
-            self.Workbook.container.tab(self.tabid,state="disable")
-            self.Workbook.container.hide(self.tabid)            
 
     Visible = property(get_visible, set_visible, doc='Visible Status')    
 
@@ -3170,7 +2512,6 @@ class CWorksheet(object):
                 new_shapelist.append(newshape)
             data["shapelist"] = copy.deepcopy(new_shapelist)
             
-        self.SavePersistentControls()
         data["Persistent_Controls"]=copy.deepcopy(self.persistent_controls_dict)
         return data
     
@@ -3261,11 +2602,9 @@ class CWorksheet(object):
             self.tksheet.set_column_widths(column_widths=col_pos, canvas_positions=True)
 
         self.persistent_controls_dict=data.get("Persistent_Controls",{})
-        self.SetPersistentControls()
+        self.tksheet.persistent_controls_dict = self.persistent_controls_dict  # v1.30
         
         self.tksheet.redraw() #Table(force=True)
-        self.drawShapes(force=True)
-        self.drawGrid()
 
     def clearData(self):
         self.tksheet.reset()
@@ -3341,7 +2680,6 @@ class CWorksheet(object):
         return self.tksheet.getColorAt(row, col)
     
     def apply_formatting(self):
-        # ActiveSheet.tksheet.dehighlight("3:"+str(self.get_LastUsedRow()))  # v1.24 (entfallen)
         _snap = ActiveSheet.tksheet.manual_snapshot() if hasattr(ActiveSheet.tksheet, "manual_snapshot") else None  # v1.24: manuelle Farben merken
         ActiveSheet.tksheet.dehighlight("3:"+str(self.get_LastUsedRow()))  # v1.24
         for row in range(3, self.get_LastUsedRow()+1):
@@ -3480,21 +2818,6 @@ class CShapeList(object):
     def __iter__(self):
         # Momentaufnahme der Formen: Delete() innerhalb der Schleife (M03.Del_Analog_Trend_Objects) darf keine Form uebergehen
         return iter(list(self.ws.shapelist))  # v1.03
-    # def __iter__(self):  # v1.03 (ersetzt)
-    # #returning __iter__ object  # v1.03 (ersetzt)
-    #     self.currentidx = 1  # v1.03 (ersetzt)
-    #     self.currentshape = self.getShape(self.currentidx)  # v1.03 (ersetzt)
-    #     self.stopiteration=False  # v1.03 (ersetzt)
-    #     return self  # v1.03 (ersetzt)
-    #
-    # def __next__(self):  # v1.03 (ersetzt)
-    #     self.currentshape = self.getShape(self.currentidx)  # v1.03 (ersetzt)
-    #     if self.stopiteration or self.currentshape==None:  # v1.03 (ersetzt)
-    #         raise StopIteration  # v1.03 (ersetzt)
-    #     self.currentidx += 1  # v1.03 (ersetzt)
-    #     if self.currentidx > len(self.ws.shapelist):  # v1.03 (ersetzt)
-    #         self.stopiteration=True  # v1.03 (ersetzt)
-    #     return self.currentshape  # v1.03 (ersetzt)
 
 class CRangeList(list):
     def __init__(self, *args):
@@ -3844,7 +3167,6 @@ class CRange(str):
             return
         # CRange zaehlt 1-basiert mit eingeschlossenem Ende, tksheet.span 0-basiert mit ausgeschlossenem Ende: Start - 1, Ende unveraendert.
         # Bisher begann das Loeschen eine Zeile und eine Spalte zu spaet (die erste Zeile und die erste Spalte des Bereichs blieben stehen).
-        # self.ws.tksheet.span(self.start[0], self.start[1],self.end[0], self.end[1]).clear()  # v1.05 (ersetzt)
         self.ws.tksheet.span(self.start[0] - 1, self.start[1] - 1, self.end[0], self.end[1]).clear()  # v1.05
         # for cell in self:
         #    cell.Value=""
@@ -4281,7 +3603,6 @@ class CSelection(object):
     Cells = property(get_Cells, set_Cells, doc='Selection-Cells')    
     
     def _selectedRow(self):
-        # return [self.ws.getSelectedRow()]  # v1.15 (entfallen)
         # Excel: Selection.Rows ist der markierte Block von der ersten bis zur letzten Zeile (Zeile kopieren, loeschen und verschieben wirken auf alle markierten Zeilen);
         # eine einzelne Zelle oder Zeile ergibt wie bisher genau eine Zeile
         rows = self.ws.getSelectedRows() if hasattr(self.ws, "getSelectedRows") else []  # v1.15
@@ -4292,7 +3613,6 @@ class CSelection(object):
     def get_entirerow(self):
         selectedrows = self._selectedRow()
         lastcolumn =  self.ws.tksheet.get_total_columns()
-        # entirerow = CRange((selectedrows[0],1),(selectedrows[-1],lastcolumn),parenttype="EntireRow")  # v1.16 (entfallen)
         entirerow = CRange((selectedrows[0] + 1,1),(selectedrows[-1] + 1,lastcolumn),parenttype="EntireRow")      # _selectedRow liefert 0-basierte Zeilen, CRange rechnet 1-basiert: bisher war es die Zeile DARUEBER  # v1.16
         return entirerow
     def set_entirerow(self,param):
@@ -4568,15 +3888,7 @@ class CColor(object):
                 shape=self.shape
             if shape!=None:
                 shape.Fillcolor=valuestr
-                if shape.rectidx!=0:
-                    try:
-                        shape.Tablecanvas.itemconfig(shape.rectidx,fill=valuestr)
-                    except:
-                        pass
-                else:
-                    shape.updatecontrol = True
-                    #shape.Worksheet.drawShape(shape)
-                    shape.updatecontrol = False
+                shape.updatecontrol = False
                 
                 #shape.Tshape.Fillcolor=valuestr
                 #print("set_rgb:"+self.shape.Name+"-"+valuestr)
@@ -4694,19 +4006,15 @@ class CShape(object):
             self.AutoShapeType = shapetype
         else:
             self.Type = shapetype
-        self.Tablecanvas=ws.tksheet.MT
         if ws==None:
             ws=ActiveSheet
         self.Worksheet=ws
         #self.Tshape=tshape
         self.Name_val=name
-        self.rectidx=0
-        self.textidx=0
         self.tablename = name #test ws.table.tablename
         self.Left_val = Left
         self.Active = True
         self.Top_val = Top
-        self.formwin=None
         self.Width = Width
         self.Height = Height
         self.Row=Row
@@ -4760,8 +4068,6 @@ class CShape(object):
             self.Text=Text
         if AltText:
             self.AlternativeText=AltText
-        self.updatecontrol = True
-        self.Worksheet.drawShape(self)
         self.updatecontrol = False
         
     def Delete(self):
@@ -4858,26 +4164,11 @@ class CShape(object):
 
     OnAction = property(get_OnAction, set_OnAction, doc='Shape-OnAction')
     
-    def shape_button_1(self,event=None):
-        #print("Shape Button_1 event")
-        #print(repr(event))
-        worksheet=self.Worksheet
-        tags=worksheet.tksheet.MT.gettags(self.rectidx)
-        #print(tags)
-        if worksheet.left_click_callback:
-            res_continue = worksheet.left_click_callback(tags, "",callertype="canvas")
-        return
-    
     def get_text(self):
         return self.Text_val
     
     def set_text(self, value):
         self.Text_val=value
-        if self.rectidx!=0 or self.formwin!=None:
-            worksheet=self.Worksheet # global_worksheet_dict[self.tablename]
-            self.updatecontrol = True
-            worksheet.drawShape(self, force=True) 
-            self.updatecontrol = False
         
     Text = property(get_text, set_text, doc='Shape-Text')    
 
@@ -4928,16 +4219,11 @@ class CRowDict(object):
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
         value = CRange(k)
         #value = self.ws.tksheet.get_data(k)
         return value # self.ws.Rows(k)
         
     def __setitem__(self,k,value):
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
-        # self.ws.tksheet.span(k).data = value  # v1.26 (entfallen)
         ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: ohne festes Blatt immer das aktuell aktive (vorher beim ersten Zugriff festgehalten)
         ws.tksheet.span(k).data = value  # v1.26
         #self.ws.wsRowdict[k] = value
@@ -4949,7 +4235,6 @@ class CRowDict(object):
 #*******************************************        
         
 class CSheetsDict(object):
-    # def __init__ (self,ws=None):  # v1.26 (entfallen)
     def __init__ (self,ws=None,workbook=None):  # v1.26: workbook = die Arbeitsmappe, zu der das Verzeichnis gehoert
         #data = {}
         self.ws:CWorksheet = ws
@@ -4957,9 +4242,6 @@ class CSheetsDict(object):
         
     def __getitem__(self, k):
         #print("Getitem",k)
-        # if self.ws == None:  # v1.26 (entfallen)
-        #     self.ws= ActiveSheet  # v1.26 (entfallen)
-        # value = self.ws.Workbook.Sheets(k)  # v1.26 (entfallen)
         if self.workbook is not None:  # v1.26: Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
             return self.workbook.Sheets(k)  # v1.26
         ws = self.ws if self.ws is not None else ActiveSheet  # v1.26: sonst Arbeitsmappe des aktuell aktiven Blatts (vorher beim ersten Zugriff festgehalten)
@@ -5054,7 +4336,6 @@ class CApplication(object):
         self.Workbooks = Workbooks = CWorkbooks(application=self)
         self.worksheetslist = []
         self.Worksheets = Worksheets = CWorksheets(application=self)
-        self.canvas_leftclickcmd=None
         self.parentframe = parentframe
         
         #*******************************************
@@ -5062,12 +4343,12 @@ class CApplication(object):
         #*******************************************                
     def GetOpenFilename(self,InitialFileName="", fileFilter="", Title="" ):
         filefilter_list = fileFilter.split(",")
-        filepath = tk.filedialog.askopenfilename(filetypes=[filefilter_list],defaultextension=".MLL_pgf",title=Title,initialfile=InitialFileName)
+        filepath = web_dialogs.web_askopenfilename(filetypes=[filefilter_list],defaultextension=".MLL_pgf",title=Title,initialfile=InitialFileName)
         return filepath
 
     def GetSaveAsFilename(self,InitialFileName="", fileFilter="", Title="" ):
         filefilter_list = fileFilter.split(",")
-        filepath = tk.filedialog.asksaveasfilename(filetypes=[filefilter_list],defaultextension=".MLL_pgf",title=Title,initialfile=InitialFileName)
+        filepath = web_dialogs.web_asksaveasfilename(filetypes=[filefilter_list],defaultextension=".MLL_pgf",title=Title,initialfile=InitialFileName)
         return filepath
     
     # Attention: Due to backwards compatibility: the Global ActiveCell is defined as a function
@@ -5177,9 +4458,6 @@ class CApplication(object):
                 set_activeworkbook(wb)
                 break
             
-    def set_canvas_leftclickcmd(self,cmd):
-        self.canvas_leftclickcmd=cmd
-     
     def set_selection(self, value):
         pass
     def get_selection(self):
@@ -5593,16 +4871,6 @@ def GetAsyncKeyState(key):
             return False
     except:
         return False
-"""
-def InputBox(Message:str, Title:str, Default=None):
-    #res = tk.simpledialog.askstring(Title,Message,initialvalue=Default,parent=PG.dialog_parent)
-    F00.Userform_SimpleInput.Show(Message,Title,Default)
-    res = F00.Userform_SimpleInput.UserForm_res
-    if res == None:
-        res=""
-    return res
-"""
-
 def IsEmpty(obj):
     if len(obj)==0:
         return True
@@ -5612,62 +4880,15 @@ def IsEmpty(obj):
 def IsError(testval):
     return False
 
-def MsgBox(ErrorMessage:str, msg_type:int, ErrorTitle:str):
-    if msg_type == vbQuestion + vbYesNoCancel or msg_type == vbYesNoCancel:
-        res=tk.messagebox.askyesnocancel(title=ErrorTitle, message=ErrorMessage)
-        if res == None:
-            return vbCancel
-        if res:
-            return vbYes
-        else:
-            return vbNo
-    elif msg_type == vbQuestion + vbYesNo or msg_type == vbYesNo:
-        res=tk.messagebox.askyesno(title=ErrorTitle, message=ErrorMessage)
-        if res == None:
-            return vbCancel
-        if res:
-            return vbYes
-        else:
-            return vbNo        
-    elif msg_type == vbOKCancel:
-        res=tk.messagebox.askokcancel(title=ErrorTitle, message=ErrorMessage)
-        if res == None:
-            return vbCancel
-        if res:
-            return vbOK
-        else:
-            return vbCancel
-    elif msg_type == vbOKOnly:
-        res=tk.messagebox.showinfo(title=ErrorTitle, message=ErrorMessage)
-        
-    elif msg_type == vbInformation:
-        res=tk.messagebox.showinfo(title=ErrorTitle, message=ErrorMessage)
-        
-    elif msg_type == vbCritical:
-        res=tk.messagebox.showerror(title=ErrorTitle, message=ErrorMessage)
-        
-    elif msg_type == vbCritical + vbYesNo:
-        res=tk.messagebox.askyesno(title=ErrorTitle, message=ErrorMessage)
-        if res == None:
-            return vbCancel
-        if res:
-            return vbYes
-        else:
-            return vbNo
-    else:
-        logger.debug("P01_MSGBox: Unknown Messagetype:"+str(msg_type))
-        res=tk.messagebox.askyesnocancel(title=ErrorTitle, message=ErrorMessage)
-        if res == None:
-            return vbCancel
-        if res:
-            return vbYes
-    return vbNo
+# Meldungen: Web-Dialoge (warten im Arbeitsthread auf die Antwort; ohne Browser Standardergebnis)  # v1.30
+MsgBox = web_dialogs.web_msgbox  # v1.30
+MsgBoxLabelled = web_dialogs.web_msgbox_labelled  # v1.30
+MsgBoxScroll = web_dialogs.web_msgbox_scroll  # v1.30
 
 def Run(cmd):
     subprocess.run(cmd,shell=True)    
 
-def Shell(cmd):
-    Run(cmd)
+Shell = web_dialogs.web_shell  # v1.30: Adressen (http...) im Browser des Anwenders
     
 def Time():
     return time.time()

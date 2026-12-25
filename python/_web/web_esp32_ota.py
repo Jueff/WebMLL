@@ -1,12 +1,13 @@
-# Datei-Version: 1.10 (2026-11-25) - web_esp32_ota.py
+# Datei-Version: 1.11 (2026-12-24) - web_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_esp32_ota.py
 # Path:           _web/web_esp32_ota.py
-# Version:        1.10
-# Last Update:    2026-11-25
+# Version:        1.11
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler (Beitrag des Fork-Entwicklers, uebernommen in 3.37)
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10  2026-11-25  settings_panel() gibt den Haken 'WLAN am ESP32 aktivieren' zurueck (Optionen: WLAN-Anzeigen auf dem Display nur mit WLAN). Zeilen mit '# v1.10'
 #   1.09  2026-11-24  Hilfe-Adresse im neuen Namensraum des Wikis
 #   1.08  2026-11-23  Adresse fuer WebMLL: die Adresse dieses Rechners wird abgelehnt (Verwechslung mit der IP des ESP32), bei fester IP gilt dann die IP des ESP32; Hinweistext
@@ -29,7 +30,6 @@ from headless import headless_esp32_ota
 from _web import web_dialogs
 
 _upload_running = False
-# HELP_URL = "https://wiki.mobaledlib.de/anleitungen/webmobaledlib/ota"  # v1.04: Wiki-Seite zu OTA  # v5.12 (entfallen)
 HELP_URL = "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/ota"  # v1.04: Wiki-Seite zu OTA  # v5.12
 minimal_firmware_handler = None  # v1.02: Funktion der Hauptseite (webmobaledlib.py), baut und laedt die minimale Firmware
 HINT_FIREWALL = 'Der ESP32 hat sich nicht zurückgemeldet. Meist blockiert eine Firewall die Rückverbindung: Eingehend TCP-Port {port} zulassen (Windows-Firewall: PowerShell als Administrator, New-NetFirewallRule -DisplayName "webMLL OTA 32323" -Direction Inbound -Protocol TCP -LocalPort {port} -Action Allow; andere Firewalls, z. B. ESET: Regel eingehend, TCP, lokaler Port {port}, Zulassen).'  # v1.01
@@ -54,8 +54,6 @@ def own_addresses():  # v1.08
 
 
 def target_address(settings):
-    # return settings["address"] or (settings["hostname"] + ".local" if settings["hostname"] else "")  # v1.07 (entfallen)
-    # if not settings["address"] and settings.get("wifi") and settings.get("ip_mode") == "static" and settings.get("ip"):  # v1.07 (entfallen)
     if (not settings["address"] or settings["address"].strip() in own_addresses()) and settings.get("wifi") and settings.get("ip_mode") == "static" and settings.get("ip"):  # v1.08: feste IP als Ziel (auch wenn die Adresse dieses Rechners eingetragen ist)
         return settings["ip"]  # v1.07
     return settings["address"] or (settings["hostname"] + ".local" if settings["hostname"] else "")  # v1.07
@@ -206,8 +204,6 @@ def settings_panel():
 
     def save():
         nonlocal settings
-        # values = dict(wifi=wifi.value, ota=wifi.value and ota.value, hostname=hostname.value,
-        #               address=address.value, password=password.value or settings["password"])  # v1.07 (entfallen)
         values = dict(wifi=wifi.value, ota=wifi.value and ota.value, hostname=hostname.value,
                       address=address.value, password=password.value or settings["password"],
                       ip_mode=ip_mode.value, ip=net_ip.value or "", gateway=net_gateway.value or "", mask=net_mask.value or "",
@@ -220,7 +216,6 @@ def settings_panel():
         try:
             headless_esp32_ota.save_settings(values)
         except (ValueError, OSError) as error:
-            # ui.notify(str(error), type="negative")  # v1.07 (entfallen)
             ui.notify(tr(str(error)), type="negative")  # v1.07
             return
         address.set_value(values["address"])  # v1.07

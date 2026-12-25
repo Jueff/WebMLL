@@ -1,12 +1,13 @@
-# Datei-Version: 1.101 (2026-12-21) - web_form_options.py
+# Datei-Version: 1.102 (2026-12-24) - web_form_options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_options.py
 # Path:           _web/web_form_options.py
-# Version:        1.101
-# Last Update:    2026-12-21
+# Version:        1.102
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.102 2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.101 2026-12-21  Die Erkennung haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18, devices.detect entfaellt): device_groups gruppiert nach der Gruppe der Plattform (Uno gehoert zur Gruppe AM328, die Menuegruppen bleiben wie vorher), detect_sets_for_main liefert die Plattformen der LichtMaschinen mit dem Haupttyp. Zeilen mit '# v1.101'
 #   1.100 2026-12-20  Knopf Erkennen (Board und USB Port erkennen): ein Uno bleibt immer ein Uno, auch bei 57600 Baud. Knopf Suchen trennt vorher eine bestehende Verbindung (Bootloader wird sonst nicht abgefragt). Gemeinsame Funktion _web_disconnect. Zeilen mit '# v1.100'
 #   1.99  2026-12-17  Version 6.39: Fenster Erweiterungen: die Zusatzhardware (zum Beispiel IR-Empfänger) wird uebersetzt; Namen und Beschreibungen der bekannten Erweiterungen stehen jetzt im Katalog. Zeilen mit '# v1.99'
@@ -50,65 +51,6 @@
 #   1.74  2026-11-26  Wurde der COM Port der Lichtmaschine in der Hardwaresuche (Geraeteauswahl) geaendert, verbindet das Programm nach dem Schliessen der Optionen automatisch (Einstellung AutoConnect); eine Verbindung zum alten Anschluss wird vorher getrennt. Zeilen mit '# v1.74'
 #   1.73  2026-11-26  Displaytyp: Liste nur mit '0,96"' und '1,3"', Standard 2 (0,96") wie in ESP32Extensions.h. Zeilen mit '# v1.73'
 #   1.72  2026-11-26  ESP32: Auswahlfeld 'Displaytyp' (OLED_TYP 1 = 1,3 Zoll Adapterplatine, 2 = 0,96 Zoll Hauptplatine) neben 'Anzeige auf dem Display'; gespeichert in esp32_options['oled_typ']. Zeilen mit '# v1.72'
-#   1.71  2026-11-25  Anzeige 'Lichtmaschine ... an -3 (offline)': eine negative Portnummer im Blatt (Excel-Kennzeichen fuer einen belegten Port) gilt als kein Port (auch bei Board und USB Port erkennen). Zeilen mit '# v1.71'
-#   1.70  2026-11-25  Board-Erkennung ohne serielle Abfrage: Pico wird nur ueber die USB-Kennung erkannt, Servo-Module erkennt der Dialog im Hintergrund (schnelles Oeffnen). Zeilen mit '# v1.70'
-#   1.18  2026-11-12  Excel-Programm 3.5.0L3: Der Knopf Firmware installieren steht fuer ALLE Boards im Reiter LED ARDUINO (vorher nur beim Raspberry Pi Pico und nur mit Firmware-Dateien im Ordner); der Firmware-Ordner wird bei Bedarf angelegt (fruehere Versionen ohne Eintrag)
-#   1.19  2026-11-12  Excel-Programm 3.5.0L3: Firmware installieren oeffnet die Auswahl auch ohne Firmware-Dateien; der Knopf Firmware laden holt Firmware aus dem Internet (web_form_firmware_download, headless_firmware_dl) und waehlt sie danach vor
-#   1.20  2026-11-12  Reiter LED ARDUINO: der Kommentar zum Knopf Firmware installieren steht unter dem Knopf (schmal) statt daneben; die Auswahl des Boards behaelt ihre Breite (keine umbrochenen Beschriftungen) und rutscht auf schmalen Bildschirmen unter die Knoepfe
-#   1.21  2026-11-12  Knopf im Dialog Firmware installieren: 'Firmware herunterladen' (vorher 'Firmware laden')
-#   1.22  2026-11-13  Schreibfehler im Titel: 'Optionen und spezielle Funktionen' (vorher 'Funktionien')
-#   1.23  2026-11-13  Wechsel des Arduino-Typs (Optionen): eine bestehende serielle Verbindung wird getrennt und der gewaehlte COM Port zurueckgesetzt (_web_board_changed), damit beim naechsten Mal die Port-Erkennung startet ohne die Meldung 'Es ist kein ... angeschlossen' (Rueckmeldung des Excel-Entwicklers)
-#   1.24  2026-11-14  Reiter OTA (nur bei Board ESP32): WLAN, OTA, Hostname, Adresse, Passwort (Beitrag des Fork-Entwicklers; web_esp32_ota.settings_panel)
-#   1.28  2026-11-17  Knopf 'Board und USB Port erkennen' steht ueber 'USB Port erkennen'; Reiter 'LED Arduino' heisst 'Lichtmaschine', Reiter 'OTA' heisst 'WLAN (OTA)'
-#   1.29  2026-11-18  Reiter Dateien: Knopf Importieren v. altem Prog. ist aktiv und zeigt eine Anleitung (Daten ueber eine MLL_pgf-Datei uebernehmen); Knopf Kopiere von Seite zu Seite entfaellt (ersetzt durch Seite duplizieren)
-#   1.27  2026-11-17  Knopf 'Board und USB Port erkennen': stellt das erste gefundene Board ein und ruft USB Port erkennen auf (Formular mit gefundenem Board und Anschluss, dazu die anderen Boards); Anwender kann uebernehmen oder anderen Typ waehlen
-#   1.26  2026-11-17  Erkennen ohne voreingestellten COM Port und Board: der Knopf durchsucht selbst alle seriellen Anschluesse (Classify_Port), fragt bei mehreren Geraeten nach und traegt Board und COM Port ein
-#   1.25  2026-11-17  Reiter LED ARDUINO / DCC Arduino: statt des Hakens 'Automatisch erkennen' ein Knopf 'Erkennen' (erkennt das angeschlossene Board einmalig: Nano alt/neu ueber den Bootloader, ESP32, Pico); der Eintrag 'Typ von Arduino IDE benutzen' entfaellt (Vorschlag des Excel-Entwicklers)
-#   1.30  2026-11-18  ESP Einstellungen je Blatt mit OLED-Vorschau, Reiternamen aus NiceGUI-Props (Beitrag von moosbewohner, Pull Request 11)
-#   1.31  2026-11-18  Neuer Reiter Erweiterungen: bekannte MobaLedLib Extensions (MLX) mit Haken aktiv/inaktiv, Laden beim Einschalten (headless_extensions)
-#   1.32  2026-11-18  Reiter Erweiterungen: eigene Erweiterungen (Eingabe Name, Name@=Version, Name=Adresse oder Adresse) mit Haken, Entfernen und Hinweis auf fremden Code
-#   1.33  2026-11-18  Reiter des Optionenfensters: Beschriftung bricht um (zweizeilig) und die Reiter teilen die Breite, damit alle sichtbar sind (vorher Pfeile zum Blaettern, Reiter Erweiterungen verdeckt)
-#   1.34  2026-11-18  Korrektur Issue 13: Board und USB Port erkennen nimmt nicht mehr blind den ersten Anschluss. Der Anschluss der anderen Seite (Lichtmaschine oder LNet/DCC-Arduino) wird ausgelassen, der eigene gespeicherte Anschluss hat Vorrang
-#   1.35  2026-11-18  Korrektur Issue 13 (nach Protokoll): Board und USB Port erkennen setzt auch die Auswahl des Formulars (rb_res), sonst ueberschrieb 'USB Port erkennen' das erkannte Board wieder mit der alten Auswahl; nach dem Erkennen oeffnet das Fenster wieder auf dem Reiter der Seite (nicht auf Lichtmaschine)
-#   1.36  2026-11-18  Board und USB Port erkennen (Lichtmaschine): nach dem Schliessen des Fensters verbindet das Programm automatisch (Hook wd._bridge['auto_connect'] aus webmobaledlib 4.04)
-#   1.37  2026-11-19  Board und USB Port erkennen: Nano neu oder Full mit Firmware-Version und Signatur des Bootloaders (Issue 14)
-#   1.39  2026-11-19  Automatisch verbinden nach Board und USB Port erkennen: der Browserbezug (client) wird mitgegeben, sonst Fehler 'The current slot cannot be determined' (Rueckmeldung Harold, 4.22)
-#   1.38  2026-11-19  Erweiterungen: Name und Beschreibung aus libraries.json der Extension anzeigen, wenn vorhanden (Wunsch Juergen, Issue 6)
-#   1.39  2026-11-19  Reiter Entwicklungsumgebung: Haken 'Schnelles Update: nur geaenderte Konfiguration uebertragen (ESP32/Pico)' (Einstellung serial_cfg, M42_Dyn_Config; Zeilen mit '# v1.32', die Texte mit '# v1.39')
-#   1.40  2026-11-21  Version 4.52: Reiter Entwicklungsumgebung: Knopf ARDUINO-IDE Einstellungen (oeffnet das Fenster der Hauptseite); Reiter WLAN (OTA): Knopf ESP32-Firmware ueber WLAN hochladen
-#   1.41  2026-11-21  Version 4.53: Erweiterungen sind ein eigenes Fenster (open_extensions_window, Schliessen) statt eines Reiters im Optionenfenster; ext_panel auf Modulebene
-#   1.42  2026-11-21  Version 4.54: Reiter Dateien entfaellt (Importieren v. altem Prog. steht im Menue Datei); Fenster Erweiterungen: Hinweis, dass alle Aenderungen sofort wirksam sind
-#   1.43  2026-11-21  Version 4.67: Reiter Bootloader heisst Firmware Installation; der Knopf Firmware installieren (mit Beschreibungstext) ist vom Reiter Lichtmaschine dorthin umgezogen
-#   1.44  2026-11-22  Version 4.68: Titel Hardware Optionen; Reiter Entwicklungsumgebung und Firmware Installation nicht im Anfaenger Modus; Boardnamen Lichtmaschine Classic/Pro/Pico; PlatformIO (Standard) zuerst, ARDUINO-IDE (nur Kompatibilitaet), Knopf ARDUINO-IDE Einstellungen nur mit ARDUINO-IDE; Hinweis WLAN (OTA) zu Schnelles Update
-#   1.45  2026-11-22  Version 4.70: Reiter Entwicklungsumgebung: roter Hinweis unter dem Haken Schnelles Update (nicht kompatibel mit WLAN)
-#   1.46  2026-11-22  Version 4.71: Warnhinweise zu Schnelles Update und WLAN entfernt (Pull Request 54: Schnelles Update geht fuer den ESP32 jetzt auch ueber WLAN); neuer Hinweistext zum Schnellen Update (aus dem Pull Request, dort als 1.44)
-#   1.69  2026-11-25  Board und USB Port erkennen: ein PicoServo-Tiny (Servo-Modul, antwortet auf '~MLLINFO') wird nicht als Board angeboten. Zeilen mit '# v1.69'
-#   1.68  2026-11-25  Protokoll Selectrix wieder in der Liste (soweit SupportsSelectrix der Plattform true ist) und Wechsel zwischen Selectrix und DCC/LNet/CAN mit Umrechnung der Adressen
-#                     (headless_protocol_switch): Rueckfrage, wenn das Blatt Adressen (keine Variablen) enthaelt; Rot/Gruen werden zu Taster. Zeilen mit '# v1.68'
-#   1.67  2026-11-25  Die Auswahl der Protokolle richtet sich nach der Tabelle Platform_Parameters (SupportsDCC, SupportsLNet, SupportsCAN je Plattform AM328, ESP32, PICO;
-#                     vorher fest: Pico nur DCC); ein eingestelltes, nicht unterstuetztes Protokoll bleibt sichtbar mit Hinweis. Zeilen mit '# v1.67'
-#   1.66  2026-11-25  Anzeige auf dem Display: 'WLAN, IP, LDR und Zeit' und 'WLAN, IP und Hostname' nur, wenn WLAN am ESP32 eingeschaltet ist (folgt dem Haken im Reiter WLAN (OTA),
-#                     sonst Aus); 'Hardwarevariante' statt 'Board-Variante'; Bild der Hardware 50 % groesser; Texte 'auf die/der Lichtmaschine' statt Arduino; Protokoll 'LNet' ohne den Begriff LocoNet (wie 5.25). Zeilen mit '# v1.66'
-#   1.65  2026-11-25  Tooltip des Knopfes Erkennen: Protokoll wird nicht mehr im Dialog gewaehlt. Zeilen mit '# v1.65'
-#   1.64  2026-11-25  Reiter DCC/LNet Arduino folgt dem Protokoll im Dialog: Beschriftung wechselt sofort, bei CAN ausgeblendet (der Reiter wird jetzt immer angelegt). Zeilen mit '# v1.64'
-#   1.63  2026-11-25  Reiter links ausgerichtet; Knopf Erkennen unter der Hardware-Zeile; Haken heisst nur 'Schnelles Update' (Erklaerung im Tooltip). Zeilen mit '# v1.63'
-#   1.62  2026-11-25  Reiter nur so breit wie ihre Beschriftung; Hardware-Zeile: 'Hardware:' fett, danach die gewaehlte Hardware; Knopf Suchen heisst Erkennen. Zeilen mit '# v1.62'
-#   1.61  2026-11-25  Board-Variante: 'Nano (alter Bootloader)' und 'Nano (maximaler Speicher)' statt 'Nano Normal (old Bootloader)' und 'Nano (Full memory)'. Zeilen mit '# v1.61'
-#   1.60  2026-11-25  Hardware-Zeile zeigt bei Classic nur 'Lichtmaschine Classic, Mini'; Board-Variante: Nano Normal (old Bootloader), Nano (neue Version), Nano (Full memory), Uno. Zeilen mit '# v1.60'
-#   1.59  2026-11-25  Reiter Lichtmaschine kompakter: weniger Rand und Abstaende, Knopf Suchen dense, Protokoll und Board-Variante nebeneinander, Haken eng (dense), kleinere Display-Vorschau (esp_panel compact) und kleineres Bild. Zeilen mit '# v1.59'
-#   1.58  2026-11-25  Selectrix wieder aus der Protokoll-Liste entfernt (kommt spaeter); Stand wie 1.56. Zeilen mit '# v1.58'
-#   1.57  2026-11-25  (v1.58 entfallen) Protokoll Selectrix fuer Classic und Pro (ESP32) in der Liste; der Wechsel eines bestehenden Blattes zwischen Selectrix und DCC/LNet/CAN wird mit Hinweis abgewiesen (andere Spalten). Zeilen mit '# v1.57'
-#   1.56  2026-11-25  Pico: Protokoll nur DCC (ein anderes eingestelltes Protokoll bleibt sichtbar mit Hinweis, damit es auf DCC umgestellt werden kann). Zeilen mit '# v1.56'
-#   1.55  2026-11-25  Alle Einstellungen der Hauptseite stehen im Blatt: Lichtsensor und Schaltzustaende als Makrozeilen (#define READ_LDR, #define ENABLE_STORE_STATUS(), headless_sheet_settings), Schnelles Update je Blatt (M42 1.08), Display, Protokoll und Variante wie bisher. Zeilen mit '# v1.55'
-#   1.54  2026-11-25  Hauptseite: Lichtsensor und 'Schaltzustaende speichern' (vorher Zustaende werden gespeichert) fuer alle Plattformen, nicht nur ESP32. Zeilen mit '# v1.54'
-#   1.53  2026-11-25  Hauptseite: Display-Einstellung mit Vorschau (vorher Reiter ESP Einstellungen, der dann entfaellt), Namen 'Anzeige auf dem Display' / 'Vorschau des Displays' statt OLED; Schnelles Update ohne '(ESP32/Pico)'; Hinweis 'Kommunikationsmodus des Blattes' entfernt. Zeilen mit '# v1.53'
-#   1.52  2026-11-25  Die ESP32-Haken 'Lichtsensor aktivieren' (vorher Fotowiderstand) und 'Zustaende werden gespeichert' sind vom Reiter ESP Einstellungen auf die Hauptseite (Einstellungen) umgezogen; die OLED-Vorschau liest den Haken Lichtsensor von dort. Zeilen mit '# v1.52'
-#   1.51  2026-11-25  Reiter Lichtmaschine: Abschnitt heisst 'Einstellungen'; der Haken Schnelles Update (ESP32/Pico) ist vom Reiter Entwicklungsumgebung dorthin umgezogen (bleibt dort nur beim WLAN-Geraet). Zeilen mit '# v1.51'
-#   1.49  2026-11-25  Reiter Lichtmaschine: keine Auswahl des Boards mehr, nur Anzeige von Board, Port und Bild; der Knopf Suchen oeffnet den Port-Dialog (web_form_comport), dort werden Board, Variante, Port und Protokoll gewaehlt. Nur das WLAN-Geraet behaelt die Auswahl. Zeilen mit '# v1.49'
-#   1.48  2026-11-24  Pull Request 39 (Juergen, Issue 35), nur der Auswahldialog: Board und USB Port erkennen fragt bei mehreren gefundenen Board-Typen (Nano, ESP32, Pico) vorher nach dem gewuenschten Typ (_choose_detected_board_type). Der Umbau der Boardliste im Optionen-Dialog aus dem PR wurde nicht uebernommen. Zeilen mit '# v1.48'
-#   1.47  2026-11-23  Issue 58: Firmware installieren (Pico): eigener Anschluss, immer erfragt (nicht der Anschluss des Blatts, dort haengt die Lichtmaschine); beim Start ungueltig; bei verbundener Lichtmaschine auf diesem Anschluss wird vorher getrennt
-#   1.49  2026-11-24  Anzeigename MobaLedLib Studio statt webMobaLedLib in Texten der Oberflaeche. Zeilen mit '# v5.09'
-#   1.50  2026-11-25  Tooltip des Knopfes Board und USB Port erkennen nach Pull Request 39 (Juergen): Lichtmaschine nennt Nano, ESP32, Pico und die Auswahl bei mehreren Modellen (linke Seite: light_machine_hint, rechte Seite: detect_hint); der Umbau der Boardliste aus dem PR bleibt aus (Dialog wird von Juergen neu gestaltet)
 # ----------------------------------------------------------------------------------------------
 """Web-Ersatz fuer proggen/UserForm_Options.py (Optionen und spezielle Funktionen).
 
@@ -269,8 +211,6 @@ def device_groups(base_dir=None):  # v1.80
     if not any(main == "Uno" for items in groups.values() for _k, _n, main in items):  # v1.80
         groups.setdefault("AM328", []).append(UNO_DEVICE)  # v1.80
     plat_prio = {p["platform"].upper(): p.get("sortPriority", 0) for p in SP.load_platforms(base)}  # v1.83: sortPriority der Plattformen
-    # out = [(SP.platform_name(plat, base) or plat, sorted(items, key=lambda x: x[1].lower())) for plat, items in groups.items()]  # v1.80  # v1.83 (entfallen)
-    # return sorted(out, key=lambda g: g[0].lower())  # v1.80  # v1.83 (entfallen)
     out = [(plat_prio.get(plat.upper(), 0), SP.platform_name(plat, base) or plat,  # v1.83: hoechste sortPriority zuerst, bei gleicher Zahl nach Namen
             sorted(items, key=lambda x: (-prio.get(x[0], 0), x[1].lower()))) for plat, items in groups.items()]  # v1.83
     return [(name, items) for _p, name, items in sorted(out, key=lambda g: (-g[0], g[1].lower()))]  # v1.83
@@ -302,7 +242,6 @@ def default_devices(base_dir=None):  # v1.81
     return [p["defaultDevice"] for p in SP.load_platforms(base_dir or SP._own_base_dir()) if p.get("defaultDevice")]  # v1.81
 
 
-# def sheet_device(groups, main_type, stored_key):  # v1.80  # v1.81 (entfallen)
 def sheet_device(groups, main_type, stored_key, defaults=()):  # v1.80  # v1.81: defaults
     """Eintrag, den das Auswahlfeld zeigt: der im Blatt gespeicherte key, wenn er zum Haupttyp des Blattes passt; sonst die Vorgabe der Plattform (defaults, platforms.defaultDevice),
     wenn sie zum Haupttyp passt; sonst der erste Eintrag dieses Haupttyps (Reihenfolge der Anzeige)."""  # v1.80  # v1.81
@@ -394,7 +333,6 @@ def ext_panel(vals):  # v1.41 (vorher in _options_async, Reiter Erweiterungen)  
     async def confirm_foreign_code(spec):  # v1.32
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):  # v1.32
             ui.label(tr("Fremden Code einbinden?")).classes("text-h6")  # v1.32
-            # ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf dem Arduino ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.66 (entfallen)
             ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf der LichtMaschine ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.66: Lichtmaschine statt Arduino  # v5.74
             with ui.row().classes("justify-end w-full"):  # v1.32
                 ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(False)).props("flat")  # v1.32
@@ -415,11 +353,9 @@ def ext_panel(vals):  # v1.41 (vorher in _options_async, Reiter Erweiterungen)  
                 for ent in entries:  # v1.31
                     with ui.row().classes("items-start no-wrap w-full"):  # v1.31
                         lib_info = HE.library_info(ent)  # v1.38: Name und Beschreibung aus libraries.json, wenn vorhanden
-                        # box = ui.checkbox(ent["name"], value=HE.is_enabled(ent["id"])).classes("w-72")  # v1.31  # v1.38 (entfallen)
                         box = ui.checkbox(lib_info.get("name") or ent["name"], value=HE.is_enabled(ent["id"])).classes("w-72")  # v1.38
                         with ui.column().classes("gap-0 grow"):  # v1.31
                             info = ui.label(status_text(ent)).classes("text-caption")  # v1.31
-                            # ui.label(ent.get("description", "")).classes("text-caption text-grey-8")  # v1.31  # v1.38 (entfallen)
                             ui.label(lib_info.get("description") or ent.get("description", "")).classes("text-caption text-grey-8")  # v1.38
                             if ent.get("hardware"):  # v1.31
                                 # ui.label(tr("Braucht Zusatzhardware: {hardware}", hardware=ent["hardware"])).classes("text-caption text-orange-9")  # v1.31  # v1.99 (entfallen)
@@ -517,9 +453,6 @@ async def _options_async(spec: dict, st: dict):
     vals = dict(st)
 
     with wd._bridge["client"]:
-        # with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-full"):  # v1.12 (entfallen)
-        # with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-full").style("max-height: 96vh; overflow-y: auto"):    # auf kleinen Bildschirmen (Laptop) scrollen, sonst fehlen die unteren Boards (Pico)  # v1.14 (entfallen)
-        # ui.add_css(".mll-opttabs .q-tab { flex: 1 1 auto; min-width: 0; padding: 0 6px; }"                                     # v1.33  # v1.62 (entfallen)
         ui.add_css(".mll-opttabs .q-tab { flex: 0 1 auto; min-width: 0; padding: 0 10px; min-height: 36px; }"                    # v1.33  # v1.62: Reiter nur so breit wie ihre Beschriftung
                    ".mll-opttabs .q-tab__label { white-space: normal; text-align: center; line-height: 1.15; font-size: 0.78rem; overflow-wrap: anywhere; }"  # v1.33
                    ".mll-opttabs .q-tabs__content { flex-wrap: nowrap; }")  # v1.33: lange Beschriftungen zweizeilig, alle Reiter sichtbar (ESP Einstellungen, Erweiterungen)
@@ -550,7 +483,6 @@ async def _options_async(spec: dict, st: dict):
             def esp_panel(compact=False):  # v1.30  # v1.59: compact (Hauptseite): kleinere Vorschau
                 with ui.row().classes("items-start " + ("gap-3 no-wrap" if compact else "gap-6")):  # v1.30  # v1.59
                     with ui.column():  # v1.30
-                        # mode = ui.select(modes, value=esp_settings.get("oled", 0), label=tr("Anzeige auf dem Display")).props("outlined dense" if compact else "").classes("w-56" if compact else "w-64")  # v1.30  # v1.53: verstaendlicher Name statt OLED-Anzeige  # v1.66 (entfallen)
                         start_mode = esp_settings.get("oled", 0) if esp_settings.get("oled", 0) in shown_modes() else 0  # v1.66: ohne WLAN keine WLAN-Anzeige
                         mode = ui.select(shown_modes(), value=start_mode, label=tr("Anzeige auf dem Display")).props("outlined dense" if compact else "").classes("w-56" if compact else "w-64")  # v1.30  # v1.53  # v1.66: nur die Anzeigen, die zum WLAN passen
                         oled_types = {2: '0,96"', 1: '1,3"'}  # v1.72: OLED_TYP der Firmware (ESP32Extensions.h); v1.73: nur die Groesse, ohne Uebersetzung
@@ -599,7 +531,6 @@ async def _options_async(spec: dict, st: dict):
 
                 def tick():  # v1.30
                     nonlocal frame  # v1.30
-                    # if tabs.value == esp_tab.name:  # v1.30 (entfallen: ui.tab hat kein Attribut name)
                     if tabs.value in (esp_tab.props["name"], tab_objs[0].props["name"]):  # v1.30  # v1.53: auch auf der Hauptseite (Lichtmaschine)
                         frame += 1  # v1.30
                         preview()  # v1.30
@@ -621,104 +552,8 @@ async def _options_async(spec: dict, st: dict):
                 preview()  # v1.30
                 ui.timer(1, tick)  # v1.30
 
-            # def ext_panel():  # v1.31  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # import headless.headless_extensions as HE  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # from nicegui import run  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("MobaLedLib Extensions (MLX) erweitern die Makros um zusätzliche Funktionen. Sie sind optional, manche brauchen Zusatzhardware. Eine eingeschaltete Erweiterung erscheint in der Makroauswahl in der Gruppe „Erweiterungen“.")).classes("text-grey-8").style("white-space: pre-line")  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state = {"busy": False}  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # holder = ui.column().classes("w-full gap-1")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
 
-            # def status_text(ent):  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # st_ = HE.status(ent)  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return {"bundled": tr("im Programmpaket"), "loaded": tr("geladen"), "missing": tr("noch nicht geladen")}[st_]  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
 
-            # async def confirm_foreign_code(spec):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[520px] max-w-full"):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("Fremden Code einbinden?")).classes("text-h6")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("Die Erweiterung {spec} wird aus dem Internet geladen. Ihr Code wird beim Übersetzen in Ihr Programm eingebunden und auf dem Arduino ausgeführt. Fügen Sie nur Erweiterungen aus Quellen hinzu, denen Sie vertrauen.", spec=spec)).style("white-space: pre-line")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with ui.row().classes("justify-end w-full"):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.button(tr("Abbrechen"), on_click=lambda: dlg.submit(False)).props("flat")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.button(tr("Hinzufügen"), on_click=lambda: dlg.submit(True)).props("color=primary")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # dlg.open()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # answer = await dlg  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # dlg.delete()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return bool(answer)  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-
-            # def render():  # v1.32: die Liste neu aufbauen (nach Hinzufügen oder Entfernen)  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # holder.clear()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with holder:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # for group, title in (("standard", tr("Standard (vorab eingeschaltet)")), ("optional", tr("Optional (vorab ausgeschaltet)")), ("custom", tr("Eigene Erweiterungen"))):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # entries = [e_ for e_ in HE.all_entries() if e_.get("group") == group]  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if not entries:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # continue  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(title).classes("text-subtitle2 q-mt-sm")  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # for ent in entries:  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with ui.row().classes("items-start no-wrap w-full"):  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # lib_info = HE.library_info(ent)  # v1.38: Name und Beschreibung aus libraries.json, wenn vorhanden  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # # box = ui.checkbox(ent["name"], value=HE.is_enabled(ent["id"])).classes("w-72")  # v1.31  # v1.38 (entfallen)  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # box = ui.checkbox(lib_info.get("name") or ent["name"], value=HE.is_enabled(ent["id"])).classes("w-72")  # v1.38  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with ui.column().classes("gap-0 grow"):  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # info = ui.label(status_text(ent)).classes("text-caption")  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # # ui.label(ent.get("description", "")).classes("text-caption text-grey-8")  # v1.31  # v1.38 (entfallen)  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(lib_info.get("description") or ent.get("description", "")).classes("text-caption text-grey-8")  # v1.38  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if ent.get("hardware"):  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("Braucht Zusatzhardware: {hardware}", hardware=ent["hardware"])).classes("text-caption text-orange-9")  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if group == "custom":  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # def remove(ent=ent):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # HE.remove_custom(ent["id"])  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # vals["ext_changed"] = True  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # render()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.button(tr("Entfernen"), on_click=remove).props("flat dense no-caps color=negative")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-
-            # async def toggled(event, ent=ent, box=box, info=info):  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if state["busy"]:  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if event.value and HE.status(ent) == "missing":  # v1.31: erst laden, dann einschalten  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = True  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # info.set_text(tr("wird geladen …"))  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # try:  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # await run.io_bound(HE.download, ent)  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # except HE.ExtensionError as ex:  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=ent["id"], fehler=ex), type="negative")  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = False  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # box.set_value(False)  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # info.set_text(status_text(ent))  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = False  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # HE.set_enabled(ent["id"], bool(event.value))  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # info.set_text(status_text(ent))  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # vals["ext_changed"] = True  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # box.on_value_change(toggled)  # v1.31  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("Eigene Erweiterung hinzufügen")).classes("text-subtitle2 q-mt-md")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # with ui.row().classes("items-center no-wrap w-full"):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # spec_input = ui.input(placeholder="MeineNeueExtensionMLX=https://github.com/…").props("outlined dense clearable").classes("grow")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-
-            # async def add():  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if state["busy"]:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # try:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # parsed = HE.parse_spec(spec_input.value)  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # except HE.ExtensionError as ex:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.notify(tr(str(ex)), type="negative")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if parsed["kind"] == "url" and not HE.warned():  # v1.32: beim ersten Hinzufügen einer Adresse  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # if not await confirm_foreign_code(parsed["spec"]):  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # HE.set_warned()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = True  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.notify(tr("wird geladen …"))  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # try:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # await run.io_bound(HE.add_custom, parsed["spec"])  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # except HE.ExtensionError as ex:  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = False  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.notify(tr("Die Erweiterung {name} konnte nicht geladen werden: {fehler}", name=parsed["id"], fehler=ex), type="negative")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # return  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # state["busy"] = False  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # vals["ext_changed"] = True  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # render()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.button(tr("Hinzufügen"), on_click=add).props("outline no-caps")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # ui.label(tr("Eine Zeile: Name (aktuelle Version aus der PlatformIO-Registry), Name@=1.1.0 (genau diese Version), Name=https://github.com/Besitzer/Repo (Code aus dem Repository, nach # ein Tag oder Zweig) oder nur die Adresse.")).classes("text-caption text-grey-8")  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
-            # render()  # v1.32  # v1.41 (entfallen: jetzt ext_panel auf Modulebene)
 
             # (ext_panel steht jetzt auf Modulebene, siehe oben)  # v1.41
 
@@ -727,13 +562,11 @@ async def _options_async(spec: dict, st: dict):
             fw_avail = bool(spec["pages"]["left"].get("firmware_available"))        # nur mit mindestens einer *.uf2 im Ordner MobaLedLib/firmware  # v1.11
 
             def update_pico_buttons():  # v1.09
-                # show = vals.get("L") in pico_values  # v1.11 (entfallen)
                 show = vals.get("L") in pico_values and fw_avail  # v1.11
                 for r_ in pico_rows:  # v1.09
                     r_.set_visibility(show)  # v1.09
 
             def button_row(b, compact=False):  # v1.20: compact (Reiter LED ARDUINO): der Kommentar steht unter dem Knopf, nicht daneben (er nahm der Auswahl des Boards den Platz)
-                # with ui.row().classes("items-center w-full no-wrap"):  # v1.09 (entfallen)
                 if compact:  # v1.20
                     with ui.column().classes("gap-0") as row_el:  # v1.20
                         btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")  # v1.20
@@ -743,7 +576,6 @@ async def _options_async(spec: dict, st: dict):
                             ui.label(b["label"]).classes("text-caption text-grey-7").style("width: 16rem; white-space: pre-line")  # v1.20: so breit wie der Knopf
                 else:  # v1.20
                   with ui.row().classes("items-center w-full no-wrap") as row_el:  # v1.09
-                    # btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64")  # v1.91 (entfallen)
                     btn = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps").classes("w-64 shrink-0")  # v1.91: schrumpft nicht, alle Knoepfe gleich breit
                     if b.get("disabled"):
                         btn.disable()
@@ -751,7 +583,6 @@ async def _options_async(spec: dict, st: dict):
                         ui.label(b["label"]).classes("text-grey-8").style("white-space: pre-line")
                 if b.get("pico_only"):  # v1.09
                     pico_rows.append(row_el)  # v1.09
-                    # row_el.set_visibility(vals.get("L") in pico_values)  # v1.11 (entfallen)
                     row_el.set_visibility(vals.get("L") in pico_values and fw_avail)  # v1.11
 
             ide_tabs = []                                              # Reiter, die es nur mit der ARDUINO IDE gibt (nicht mit PlatformIO)  # v1.07
@@ -776,13 +607,10 @@ async def _options_async(spec: dict, st: dict):
                     return  # v1.06
                 nano_values = spec["pages"]["left"].get("nano_values")  # v1.06
                 if vals.get("auto_L") or vals.get("L") is None or nano_values is None:  # v1.06
-                    # set_tab_visible(tab, dcc["initial"])  # v1.06  # v1.64 (entfallen)
                     nano = dcc["nano"]  # v1.64
                 else:  # v1.06
-                    # set_tab_visible(tab, vals["L"] in nano_values)  # v1.06  # v1.64 (entfallen)
                     nano = vals["L"] in nano_values  # v1.64
                 proto = vals.get("protocol") or dcc["proto"]  # v1.64: Reiter heisst wie das Protokoll (DCC/LNet Arduino), bei CAN gibt es ihn nicht
-                # set_tab_visible(tab, nano and proto != "CAN")  # v1.64  # v1.86 (entfallen)
                 set_tab_visible(tab, nano and proto != "CAN" and dcc.get("proto_ok", True))  # v1.64  # v1.86: Lichtmaschine ohne Protokoll (Mini): kein DCC/Selectrix/LNet Arduino
                 if proto != "CAN" and tab.props.get("label") != proto + " Arduino":  # v1.64
                     tab.props["label"] = proto + " Arduino"  # v1.64
@@ -805,14 +633,8 @@ async def _options_async(spec: dict, st: dict):
             def board_group(side, tab):
                 p = spec["pages"][side]
                 key = "L" if side == "left" else "R"
-                # with ui.column().classes("gap-0"):  # v1.20 (entfallen)
                 with ui.column().classes("gap-0 shrink-0").style("min-width: 20rem"):  # v1.20: behaelt ihre Breite, die Beschriftungen (zum Beispiel Nano Normal (old Bootloader)) brechen nicht um
-                    # ui.checkbox(p["auto_text"], value=bool(vals["auto_" + key]),  # v1.25 (entfallen: Knopf Erkennen statt Haken)
-                                # on_change=lambda e, k=key: vals.__setitem__("auto_" + k, bool(e.value)))  # v1.06 (entfallen)
-                                # on_change=lambda e, k=key: (vals.__setitem__("auto_" + k, bool(e.value)), update_dcc_tab()))  # v1.06  # v1.25 (entfallen)
-                    # ui.button(p["detect_text"], on_click=action("__Detect_Board_" + key)).props("outline no-caps dense").classes("q-mb-xs").tooltip(p["detect_hint"])  # v1.25: erkennt das angeschlossene Board einmalig (statt des Hakens Automatisch erkennen)  # v1.28 (entfallen: der Knopf steht jetzt ueber USB Port erkennen)
                     first = {v: t for v, t in p["radios"] if v <= 3}
-                    # second = {v: t for v, t in p["radios"] if v > 3}  # v1.08 (entfallen)
                     second = board_second(p)  # v1.08
                     g = {}
 
@@ -827,11 +649,9 @@ async def _options_async(spec: dict, st: dict):
                         other = g["b"] if which == "a" else g["a"]
                         if other is not None:
                             other.value = None
-                    # g["a"] = ui.radio(first, value=vals[key] if vals[key] in first else None)  # v1.12 (entfallen)
                     g["a"] = ui.radio(first, value=vals[key] if vals[key] in first else None).props("dense")  # v1.12
                     g["a"].on_value_change(lambda e: pick("a", e))
                     ui.label(p["subtitle"]).classes("text-caption q-ml-md")
-                    # g["b"] = ui.radio(second, value=vals[key] if vals[key] in second else None) if second else None  # v1.12 (entfallen)
                     g["b"] = ui.radio(second, value=vals[key] if vals[key] in second else None).props("dense") if second else None  # v1.12
                     if g["b"] is not None:
                         g["b"].on_value_change(lambda e: pick("b", e))
@@ -842,7 +662,6 @@ async def _options_async(spec: dict, st: dict):
             esp32_value = spec["pages"]["left"].get("esp32_value")
             view_only = bool(spec.get("view"))  # v1.75: Fenster Wartung / Firmware installieren: ohne die Reiter ESP Einstellungen und WLAN (OTA)
             has_summary = bool(spec["pages"]["left"].get("summary"))  # v1.53
-            # with ui.tabs().classes("w-full") as tabs:  # v1.33 (entfallen)
             with ui.tabs().classes("w-full mll-opttabs").props("align=left") as tabs:  # v1.33  # v1.63: Reiter links ausgerichtet
                 tab_objs = [ui.tab(t["name"]) for t in spec["tabs"]]
                 for t, tab_obj in zip(spec["tabs"], tab_objs):  # v1.06
@@ -857,9 +676,7 @@ async def _options_async(spec: dict, st: dict):
                 esp_tab = ui.tab(tr("ESP Einstellungen"))  # v1.30
                 esp_tab.set_visibility(vals.get("L") == esp32_value and esp32_value is not None and not has_summary and not view_only)  # v1.30  # v1.53: mit Hauptseite stehen die Einstellungen dort
                 ota_tab = ui.tab(tr("WLAN (OTA)"))
-                # ext_tab = ui.tab(tr("Erweiterungen"))  # v1.31  # v1.41 (entfallen: eigenes Fenster, Menue Einstellungen)
                 ota_tab.set_visibility(vals.get("L") == esp32_value and esp32_value is not None and not view_only)  # v1.75
-            # with ui.tab_panels(tabs, value=tab_objs[0]).classes("w-full"):  # v1.35 (entfallen)
             start_tab = next((t_ for t_ in tab_objs if _TAB["keep"] and t_.props["name"] == _TAB["name"]), tab_objs[0])  # v1.35
             _TAB["keep"] = False  # v1.35
             tabs.on_value_change(lambda e: _TAB.__setitem__("name", e.value))  # v1.35
@@ -868,25 +685,17 @@ async def _options_async(spec: dict, st: dict):
                     if not has_summary:  # v1.53: sonst auf der Hauptseite (esp_panel nur einmal aufbauen)
                         esp_panel()  # v1.30
                 with ui.tab_panel(ota_tab):
-                    # ui.label(tr('ACHTUNG: Die WLAN-Einstellung ist nicht kompatibel mit der Einstellung "Schnelles Update". "Schnelles Update" wird ignoriert, wenn WLAN eingeschaltet ist.')).classes("text-negative text-weight-medium")  # v1.44  # v1.46 (entfallen)
-                    # settings_panel()  # v1.66 (entfallen)
                     wifi_cb = settings_panel()  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
                     if wifi_cb is not None:  # v1.66
                         wifi_cb.on_value_change(lambda e: wifi_state["apply"] and wifi_state["apply"](bool(e.value)))  # v1.66
                     if ota_upload_handler is not None:  # v1.40
                         ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.40
-                # with ui.tab_panel(ext_tab):  # v1.31  # v1.41 (entfallen)
-                    # ext_panel()  # v1.31  # v1.41 (entfallen)
                 for t, tab in zip(spec["tabs"], tab_objs):
                     with ui.tab_panel(tab).classes("mll-hw-panel" if t["kind"] == "arduino" and t["side"] == "left" and has_summary else ""):  # v1.59
                         if t["kind"] == "arduino" and t["side"] == "left" and spec["pages"]["left"].get("summary"):  # v1.49: nur Anzeige, die Auswahl steht im Dialog des Knopfes Suchen
                             sm = spec["pages"]["left"]["summary"]
                             with ui.row().classes("items-start w-full no-wrap gap-4"):  # v1.59: kompakt
                                 with ui.column().classes("grow gap-1"):  # v1.59
-                                    # with ui.row().classes("items-baseline gap-2 no-wrap"):  # v1.62: fester Text fett, danach die gewaehlte Hardware  # v1.80 (entfallen)
-                                    #     ui.label(sm["hw_label"]).classes("text-body1 text-bold")  # v1.62  # v1.80 (entfallen)
-                                    #     ui.label(sm["line"]).classes("text-body1")  # v1.62  # v1.80 (entfallen)
-                                    # with ui.row().classes("items-center gap-2 no-wrap"):  # v1.80: fester Text fett, Auswahl der Lichtmaschine, danach der Port  # v1.87 (entfallen)
                                     with ui.row().classes("items-center gap-2 no-wrap w-full"):  # v1.80  # v1.87: ganze Breite, der Knopf Suchen steht rechts (buendig mit der Trennlinie)
                                         ui.label(sm["hw_label"]).classes("text-body1 text-bold")  # v1.80
 
@@ -909,19 +718,12 @@ async def _options_async(spec: dict, st: dict):
                                             sb = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps dense").classes("q-px-md")  # v1.59  # v1.87
                                             if b.get("label"):  # v1.87
                                                 sb.tooltip(b["label"])  # v1.87
-                                    # for b in t["buttons"]:  # v1.63: Knopf Erkennen unter der Hardware-Zeile  # v1.87 (entfallen)
-                                    #     sb = ui.button(wd.clean_text(b["text"]), on_click=action(b["handler"])).props("outline no-caps dense").classes("q-px-md")  # v1.59  # v1.87 (entfallen)
-                                    #     if b.get("label"):  # v1.87 (entfallen)
-                                    #         sb.tooltip(b["label"])  # v1.87 (entfallen)
                                     ui.separator().classes("q-my-xs")  # v1.59
                                     ui.label(sm["config_title"]).classes("text-subtitle2")
                                     with ui.row().classes("items-center gap-3 no-wrap"):  # v1.59: Protokoll und Variante nebeneinander
                                         if sm["protocols"]:  # v1.86: unterstuetzt die Lichtmaschine kein Protokoll (Mini), entfaellt die Auswahl
                                             ui.select(sm["protocols"], value=sm["protocol"], label=sm["protocol_label"],
                                                       on_change=lambda e: (vals.__setitem__("protocol", e.value), update_dcc_tab())).props("outlined dense").classes("w-40").set_enabled(len(sm["protocols"]) > 1)  # v1.58 (wie v1.56)  # v1.59  # v1.86: eingerueckt
-                                        # if sm["variants"]:  # v1.80 (entfallen: der Haupttyp steht in der Hardware-Zeile, die Nano-Variante bestimmt die Bootloader-Abfrage)
-                                        #     ui.select(sm["variants"], value=vals["L"] if vals.get("L") in sm["variants"] else 2, label=sm["variant_label"],  # v1.80 (entfallen)
-                                        #               on_change=lambda e: vals.__setitem__("L", e.value) if e.value else None).props("outlined dense").classes("w-80")  # v1.59  # v1.80 (entfallen)
                                     if sm["protocol_hint"]:  # v1.53: nur noch der Hinweis bei Selectrix
                                         ui.label(sm["protocol_hint"]).classes("text-caption text-grey-7")
                                     with ui.column().classes("gap-0"):  # v1.59: Haken eng untereinander
@@ -935,13 +737,10 @@ async def _options_async(spec: dict, st: dict):
                                     if sm["esp_options"]:  # v1.52: nur die Display-Einstellung bleibt beim ESP32
                                         esp_panel(compact=True)  # v1.53  # v1.59
                                 if sm["image"]:
-                                    # ui.image(sm["image"]).classes("w-40")  # v1.59  # v1.66 (entfallen)
-                                    # ui.image(sm["image"]).classes("w-60")  # v1.59  # v1.66: Bild 50 % groesser (15rem statt 10rem)  # v1.84 (entfallen)
                                     ui.image(sm["image"]).props("fit=contain").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84: feste Flaeche, Bild eingepasst
                                 else:  # v1.84: kein passendes Bild: leere Flaeche gleicher Groesse (wie die Kacheln der Startseite)
                                     ui.element("div").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84
                         elif t["kind"] == "arduino":
-                            # with ui.row().classes("items-start no-wrap w-full"):  # v1.20 (entfallen)
                             with ui.row().classes("items-start w-full").style("flex-wrap: wrap; gap: 1rem 2rem"):  # v1.20: auf schmalen Bildschirmen rutscht die Auswahl des Boards unter die Knoepfe
                                 with ui.column().classes("grow"):  # v1.20
                                     _dp = spec["pages"]["left" if t["side"] == "left" else "right"]  # v1.28
@@ -951,20 +750,16 @@ async def _options_async(spec: dict, st: dict):
                                 board_group(t["side"], tab)
                         elif t["kind"] == "ide":  # v1.04
                             ui.label(t["intro"]).classes("text-grey-8").style("white-space: pre-line")  # v1.04
-                            # ui.radio({0: t["arduino_text"], 1: t["pio_text"]}, value=1 if vals.get("use_pio") else 0,  # v1.04  # v1.44 (entfallen: PlatformIO zuerst)
                             ide_btn = {}  # v1.44
                             ui.radio({1: t["pio_text"], 0: t["arduino_text"]}, value=1 if vals.get("use_pio") else 0,  # v1.44
-                                     # on_change=lambda e: vals.__setitem__("use_pio", bool(e.value)))  # v1.07 (entfallen)
                                      on_change=lambda e: (vals.__setitem__("use_pio", bool(e.value)), update_ide_tabs(), ide_btn["b"].set_visibility(not bool(e.value)) if "b" in ide_btn else None))  # v1.07  # v1.44
                             if not spec["pages"]["left"].get("summary"):  # v1.51: sonst steht der Haken auf der Hauptseite (Einstellungen)
                                 ui.checkbox(t["serial_cfg_text"], value=bool(vals.get("serial_cfg")),  # v1.32
                                             on_change=lambda e: vals.__setitem__("serial_cfg", bool(e.value))).tooltip(t["serial_cfg_hint"])  # v1.32
-                            # ui.label(tr('ACHTUNG: Die "Schnelles Update" Einstellung ist nicht kompatibel mit der Einstellung "WLAN". "Schnelles Update" wird ignoriert, wenn WLAN eingeschaltet ist.')).classes("text-negative text-weight-medium")  # v1.45  # v1.46 (entfallen)
                             ui.label(t["status"]).classes("text-grey-8").style("white-space: pre-line")  # v1.04
                             for b in t["buttons"]:  # v1.04
                                 button_row(b)  # v1.04
                             if arduino_settings_handler is not None:  # v1.40
-                                # ui.button(tr("ARDUINO-IDE Einstellungen"), on_click=lambda: arduino_settings_handler()).props("outline no-caps")  # v1.40  # v1.44 (entfallen)
                                 ide_btn["b"] = ui.button(tr("ARDUINO-IDE Einstellungen"), on_click=lambda: arduino_settings_handler()).props("outline no-caps")  # v1.44
                                 ide_btn["b"].set_visibility(not vals.get("use_pio"))  # v1.44: nur mit ARDUINO-IDE
                             for text in t.get("texts", []):  # v1.07
@@ -1089,7 +884,6 @@ def make_class(Base):
             self.control_to_radiobutton()
             import proggen.M28_Diverse as M28  # v1.04
             from headless import headless_sheet_settings as HSS  # v1.55
-            # return {"L": self.rb_res["_L"].get() or None, "R": self.rb_res["_R"].get() or None,  # v1.30 (entfallen)
             from headless.headless_esp32_ota import load_settings  # v1.30
             import proggen.M42_Dyn_Config as M42  # v1.32
             wlan = load_settings(P01.ActiveSheet)  # v1.30
@@ -1097,7 +891,6 @@ def make_class(Base):
                     "esp32_hostname": wlan["hostname"], "esp32_wifi": wlan["wifi"],  # v1.30
                     "L": self.rb_res["_L"].get() or None, "R": self.rb_res["_R"].get() or None,  # v1.30
                     "auto_L": bool(self.Autodetect_Typ_L_CheckBox_var.get()),
-                    # "auto_R": bool(self.Autodetect_Typ_R_CheckBox_var.get())}  # v1.04 (entfallen)
                     "auto_R": bool(self.Autodetect_Typ_R_CheckBox_var.get()),  # v1.04
                     "protocol": str(M25.Page_ID or ""),  # v1.49
                     "device": self._web_device()[0],  # v1.80: key der Lichtmaschine (devices)
@@ -1113,7 +906,6 @@ def make_class(Base):
             groups = groups if groups is not None else device_groups()  # v1.80
             main = self._web_main_type()  # v1.80
             stored = (getattr(P01.ActiveSheet, "esp32_options", None) or {}).get("device")  # v1.80
-            # return sheet_device(groups, main, stored) or ("", main, main)  # v1.80  # v1.81 (entfallen)
             return sheet_device(groups, main, stored, default_devices()) or ("", main, main)  # v1.81: ohne gespeicherte Lichtmaschine die Vorgabe der Plattform
 
         def _web_has_protocol(self):  # v1.86: unterstuetzt die Lichtmaschine des Blattes ein Protokoll? Nein nur, wenn ihr Eintrag in devices eine leere Liste protocols hat
@@ -1177,15 +969,10 @@ def make_class(Base):
                     continue
                 if d.get("value") == 5:                                   # v1.25: 'Typ von Arduino IDE benutzen' entfaellt im Web (Vorschlag des Excel-Entwicklers)
                     continue  # v1.25
-                # if rb.startswith("ESP32") and not M37.ESP32_Lib_Installed():  # v1.07 (entfallen)
-                # if rb.startswith("ESP32") and not M37.ESP32_Lib_Installed() and not M28pio.Is_PlatformIO():  # v1.08 (entfallen)
-                    # continue  # v1.08 (entfallen)
-                # items.append((d["value"], d["text"]))  # v1.08 (entfallen)
                 text_ = d["text"]  # v1.44
                 if side == "_L":  # v1.44: Namen der Lichtmaschinen
                     text_ = {"Nano_New_L": tr("LichtMaschine Classic, Mini (Nano (neue Version))"), "ESP32_L": tr("LichtMaschine Pro (ESP32)"),  # v1.44  # v5.74
                              "PICO_L": tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)")}.get(rb, text_)  # v1.44  # v5.74
-                # items.append((d["value"], d["text"]))  # v1.44 (entfallen)
                 items.append((d["value"], text_))  # v1.44 (Kommentar v1.08: ESP32 immer: ob er angezeigt wird, entscheidet der Dialog live)
             return sorted(items)
 
@@ -1199,9 +986,6 @@ def make_class(Base):
                 board, picture = tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)"), "PICO_Image"  # v5.74
             else:
                 picture = "LED_Image"
-                # names = [(M02.BOARD_NANO_OLD, "Nano Normal (old Bootloader)"), (M02.BOARD_NANO_FULL, "Nano (Full memory)"),  # v1.60 (entfallen)
-                #          (M02.BOARD_NANO_NEW, "Lichtmaschine Classic, Mini (Nano (neue Version))"), (M02.BOARD_UNO_NORM, "Uno")]  # v1.60 (entfallen)
-                # board = next((tr(t_) for b_, t_ in names if b_ in buildopt), tr("Lichtmaschine Classic, Mini (Nano (neue Version))"))  # v1.60 (entfallen)
                 board = tr("LichtMaschine Classic, Mini")  # v1.60: nur der Haupttyp, die Variante steht im Feld Board-Variante  # v5.74
             raw = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL) or "").strip().lstrip("*").strip()
             port = "" if raw.upper() in ("", "999", "COM?", "NO DEVICE") or (raw.startswith("-") and raw[1:].isdigit()) else (("COM" + raw) if raw.isdigit() and os.name == "nt" else raw)  # v1.71: negative Zahl (Excel-Kennzeichen fuer einen belegten Port) ist kein Port
@@ -1213,30 +997,10 @@ def make_class(Base):
                 except Exception:                                  # noqa: BLE001
                     logger.debug("Anschlussliste nicht lesbar", exc_info=True)
             if not port:
-                # line = tr("Hardware: {board} (kein Port gewählt)", board=board)  # v1.62 (entfallen)
-                # line = board + " (" + tr("kein Port gewählt") + ")"  # v1.62: 'Hardware:' steht als fester Text davor  # v1.80 (entfallen)
-                # line = "(" + tr("kein Port gewählt") + ")"  # v1.80: der Haupttyp steht im Auswahlfeld davor  # v1.82 (entfallen)
                 line = "(" + tr("keine Schnittstelle gewählt") + ")"  # v1.82: Schnittstelle statt Port
             else:
-                # line = tr("Hardware: {board} an {port}", board=board, port=port) + (" (" + tr("offline") + ")" if offline else "")  # v1.62 (entfallen)
-                # line = tr("{board} an {port}", board=board, port=port) + (" (" + tr("offline") + ")" if offline else "")  # v1.62  # v1.80 (entfallen)
                 line = tr("an {port}", port=port) + (" (" + tr("offline") + ")" if offline else "")  # v1.80
             cur_pid = str(M25.Page_ID or "")                       # Protokoll: Selectrix hat andere Spalten als DCC/LNet/CAN, dort ist kein Wechsel moeglich
-            # pids = ["Selectrix"] if cur_pid == "Selectrix" else ["DCC", "LNet", "CAN"]  # v1.57 (entfallen)
-            # proto_hint = "" if len(pids) > 1 else tr("Selectrix kann nicht auf ein anderes Protokoll umgestellt werden.")  # v1.56  # v1.57 (entfallen)
-            # pids = ["DCC", "LNet", "CAN", "Selectrix"]  # v1.57: Classic und Pro (ESP32) koennen auch Selectrix  # v1.58 (entfallen: Selectrix kommt spaeter)
-            # proto_hint = ""  # v1.57  # v1.58 (entfallen)
-            # pids = ["Selectrix"] if cur_pid == "Selectrix" else ["DCC", "LNet", "CAN"]  # v1.58 (wie v1.56)  # v1.67 (entfallen)
-            # proto_hint = "" if len(pids) > 1 else tr("Selectrix kann nicht auf ein anderes Protokoll umgestellt werden.")  # v1.58 (wie v1.56)  # v1.67 (entfallen)
-            # if bt == M02.HT_PICO:  # v1.56: der Pico kann nur DCC  # v1.67 (entfallen: die Tabelle Platform_Parameters bestimmt die Protokolle)
-            #     if cur_pid == "Selectrix":  # v1.56  # v1.67 (entfallen)
-            #         pids = ["Selectrix"]  # v1.57: gesperrt  # v1.67 (entfallen)
-            #         proto_hint = tr("Beim Pico ist nur DCC möglich. Ein Selectrix-Blatt kann nicht umgestellt werden.")  # v1.56  # v1.67 (entfallen)
-            #     else:  # v1.56  # v1.67 (entfallen)
-            #         pids = ["DCC"]  # v1.56  # v1.67 (entfallen)
-            #         if cur_pid and cur_pid != "DCC":  # v1.56: das eingestellte Protokoll bleibt sichtbar, damit es auf DCC umgestellt werden kann  # v1.67 (entfallen)
-            #             pids.insert(0, cur_pid)  # v1.56  # v1.67 (entfallen)
-            #             proto_hint = tr("Beim Pico ist nur DCC möglich. Bitte auf DCC umstellen.")  # v1.56  # v1.67 (entfallen)
             import proggen.M30_Tools as M30_  # v1.67
 
             def _supports(pid):  # v1.67: Zeile Supports<Protokoll> der Tabelle Platform_Parameters (Spalte AM328, ESP32 oder PICO); nicht lesbar = unterstuetzt
@@ -1245,16 +1009,6 @@ def make_class(Base):
                 except Exception:                                  # noqa: BLE001  # v1.67
                     logger.debug("Supports%s fuer %s nicht lesbar", pid, bt, exc_info=True)  # v1.67
                     return True  # v1.67
-            # if cur_pid == "Selectrix":  # v1.67: Selectrix hat andere Spalten als DCC/LNet/CAN, kein Wechsel  # v1.68 (entfallen)
-            # pids = ["Selectrix"]  # v1.67  # v1.68 (entfallen)
-            # proto_hint = tr("Selectrix kann nicht auf ein anderes Protokoll umgestellt werden.")  # v1.67  # v1.68 (entfallen)
-            # else:  # v1.67  # v1.68 (entfallen)
-            # pids = [p for p in ("DCC", "LNet", "CAN") if _supports(p)] or ["DCC"]  # v1.67  # v1.68 (entfallen)
-            # proto_hint = ""  # v1.67  # v1.68 (entfallen)
-            # if cur_pid and cur_pid not in pids:  # v1.67: das eingestellte Protokoll bleibt sichtbar, damit es umgestellt werden kann  # v1.68 (entfallen)
-            # proto_hint = tr("Dieses Protokoll wird von der gewählten Hardware nicht unterstützt. Bitte auf {liste} umstellen.", liste=", ".join(pids))  # v1.67  # v1.68 (entfallen)
-            # pids.insert(0, cur_pid)  # v1.67  # v1.68 (entfallen)
-            # pids = [p for p in ("DCC", "LNet", "CAN", "Selectrix") if _supports(p)] or ["DCC"]  # v1.68: Selectrix gehoert dazu, der Wechsel rechnet die Adressen um  # v1.78 (entfallen)
             groups = device_groups()  # v1.80: Auswahl der Lichtmaschine aus devices; ESP32 nur mit PlatformIO oder dem ESP32-Paket der ARDUINO IDE (wie board_second)  # v1.84: vor Bild und Protokollen
             if bt != M02.HT_ESP32 and not (M28pio.Is_PlatformIO() or M37.ESP32_Lib_Installed()):  # v1.80
                 groups = [(g, [d for d in items if d[2] != "Pro"]) for g, items in groups]  # v1.80
@@ -1265,7 +1019,6 @@ def make_class(Base):
             try:  # v1.78
                 from _web import web_startpage as _SP  # v1.78
                 machine = _SP.machine_by_key(device[0]) if device[0] else None  # v1.84
-                # allowed = _SP.protocols_for_platform({M02.HT_AM328: "AM328", M02.HT_ESP32: "ESP32", M02.HT_PICO: "PICO"}.get(bt))  # v1.78  # v1.84 (entfallen)
                 if machine is not None:  # v1.84: Protokolle der gewaehlten Lichtmaschine (zum Beispiel Mini nur DCC)
                     wanted_ = {str(c).strip().lower() for c in machine.get("protocols", [])}  # v1.84
                     allowed = [p for p in ("DCC", "LNet", "CAN", "Selectrix") if p.lower() in wanted_]  # v1.84
@@ -1273,39 +1026,24 @@ def make_class(Base):
                     allowed = _SP.protocols_for_platform({M02.HT_AM328: "AM328", M02.HT_ESP32: "ESP32", M02.HT_PICO: "PICO"}.get(bt))  # v1.78
             except Exception:                                      # noqa: BLE001  # v1.78
                 logger.debug("Protokolle aus Lichtmaschinen_prop.json nicht lesbar", exc_info=True)  # v1.78
-            # image = ""  # v1.84: Bild der gewaehlten Lichtmaschine (devices.image); fehlt es, zeigt der Reiter eine leere Flaeche  # v1.85 (entfallen)
-            # if machine is not None and str(machine.get("image", "")).strip():  # v1.84  # v1.85 (entfallen)
-            #     image = wfc.find_image(os.path.splitext(str(machine["image"]).strip())[0])  # v1.84: Gross-/Kleinschreibung egal  # v1.85 (entfallen)
             image = device_image(device[0])  # v1.84  # v1.85: gemeinsame Funktion (auch fuer die Geraeteauswahl); '' = leere Flaeche
             no_protocol = machine is not None and allowed is not None and len(allowed) == 0  # v1.86: die Lichtmaschine unterstuetzt kein Protokoll (devices.protocols leer, zum Beispiel Mini)
-            # pids = (list(allowed) if allowed is not None else [p for p in ("DCC", "LNet", "CAN", "Selectrix") if _supports(p)]) or ["DCC"]  # v1.68  # v1.78: erst die Einstellung protocols, sonst Platform_Parameters  # v1.86 (entfallen)
             pids = [] if no_protocol else ((list(allowed) if allowed is not None else [p for p in ("DCC", "LNet", "CAN", "Selectrix") if _supports(p)]) or ["DCC"])  # v1.68  # v1.78  # v1.86: ohne Protokoll keine Auswahl
             proto_hint = ""  # v1.68
-            # if cur_pid and cur_pid not in pids:  # v1.68: das eingestellte Protokoll bleibt sichtbar, damit es umgestellt werden kann  # v1.86 (entfallen)
             if cur_pid and cur_pid not in pids and not no_protocol:  # v1.68: das eingestellte Protokoll bleibt sichtbar, damit es umgestellt werden kann  # v1.86
                 proto_hint = tr("Dieses Protokoll wird von der gewählten Hardware nicht unterstützt. Bitte auf {liste} umstellen.", liste=", ".join(pids))  # v1.68
                 pids.insert(0, cur_pid)  # v1.68
-            # if cur_pid and cur_pid not in pids:  # v1.86 (entfallen)
             if cur_pid and cur_pid not in pids and not no_protocol:  # v1.86
                 pids.append(cur_pid)
             variants = None                                        # Board-Variante nur fuer Classic (Wert = Index der Boardliste)
-            # if bt not in (M02.HT_ESP32, M02.HT_PICO):  # v1.80 (entfallen: keine Auswahl der Hardwarevariante mehr)
             # groups, device: siehe oben (v1.84)
-            # variants = {1: tr("Nano Normal (old Bootloader)"), 2: tr("Nano (neue Version)"),  # v1.60: ohne 'Lichtmaschine Classic, Mini'  # v1.61 (entfallen)
-                #             3: tr("Nano (Full memory)"), 4: tr("Uno")}  # v1.61 (entfallen)
-                # variants = {1: tr("Nano (alter Bootloader)"), 2: tr("Nano (neue Version)"),  # v1.61  # v1.80 (entfallen)
-                #             3: tr("Nano (maximaler Speicher)"), 4: tr("Uno")}  # v1.61  # v1.80 (entfallen)
-            # return {"line": line, "hw_label": tr("Hardware") + ":", "image": wfc.find_image(picture),  # v1.62  # v1.82 (entfallen)
-            # return {"line": line, "hw_label": tr("Gerät") + ":", "image": wfc.find_image(picture),  # v1.62  # v1.82: 'Gerät:' statt 'Hardware:'  # v1.84 (entfallen)
             return {"line": line, "hw_label": tr("Gerät") + ":", "image": image,  # v1.62  # v1.82  # v1.84: Bild der Lichtmaschine oder '' (leere Flaeche)
                     "config_title": tr("Einstellungen"),  # v1.51: vorher Weitere Einstellungen des Blattes
                     "serial_cfg_text": tr("Schnelles Update"), "fast_update": bt in (M02.HT_ESP32, M02.HT_PICO),  # v1.51
                     "esp_options": bt == M02.HT_ESP32, "ldr_text": tr("Lichtsensor aktivieren"), "store_text": tr("Schaltzustände speichern"),  # v1.54
                      # v1.52
-                    # "protocols": {o: ("LNet (LocoNet)" if o == "LNet" else o) for o in pids}, "protocol": cur_pid, "protocol_label": tr("Protokoll"),  # v1.66 (entfallen)
                     "protocols": {o: o for o in pids}, "protocol": cur_pid, "protocol_label": tr("Protokoll"),  # v1.66: nur 'LNet', der geschuetzte Begriff LocoNet steht nicht mehr in der Oberflaeche (5.25)
                     "protocol_hint": proto_hint,  # v1.56
-                    # "variants": variants, "variant_label": tr("Board-Variante")}  # v1.66 (entfallen)
                     "variants": variants, "variant_label": tr("Hardwarevariante"),  # v1.66: Hardwarevariante statt Board-Variante
                     "device_groups": groups, "device": device[0], "device_label": device[1], "main_type": device[2]}  # v1.80
 
@@ -1326,42 +1064,30 @@ def make_class(Base):
             summary = None  # v1.49: Reiter Lichtmaschine zeigt nur Board und Port; gewaehlt wird im Dialog des Knopfes Suchen
             if not wlan_device:  # v1.49
                 summary = self._board_summary(M02a)  # v1.49
-                # left = [{"text": tr("Erkennen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87 (entfallen)
                 left = [{"text": tr("Suchen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87: Suchen statt Erkennen
                          "label": tr("Sucht die angeschlossenen Boards an allen USB Anschlüssen und zeigt sie in einer Liste. Dort werden Board und Port gewählt.")}]  # v1.49  # v1.65: Protokoll steht auf der Hauptseite
             if wlan_device and buttons.get("__Detect_LED_IP_Button_Click"):
                 left.append(dict(buttons["__Detect_LED_IP_Button_Click"][0], handler="__Detect_LED_IP_Button_Click"))
-            # left.append({"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.18: nicht mehr nur Pico (pico_only entfallen),       # nur mit dem Pico (wie im Excel-Programm)  # v1.09  # v1.43 (entfallen: Knopf steht jetzt im Reiter Firmware Installation)
-            # "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")})  # v1.09  # v1.43 (entfallen: Knopf steht jetzt im Reiter Firmware Installation)
             subtitle = M09.Get_Language_Str("Für andere Hauptplatine")
             auto_text = M09.Get_Language_Str("Automatisch erkennen")
             detect_text = tr("Board und USB Port erkennen")  # v1.25
-            # detect_hint = tr("Sucht den angeschlossenen Arduino (Nano alt oder neu, ESP32, Pico) an allen USB Anschlüssen, stellt das erste gefundene Board ein und zeigt es mit dem USB Port an. Dort kann es übernommen oder ein anderer Typ gewählt werden.")  # v1.25  # v5.18 (entfallen)
             detect_hint = tr("Sucht an allen USB-Anschlüssen nach Nano, ESP32 und Pico. Werden mehrere Board-Typen gefunden, können Sie den gewünschten Typ auswählen. Anschließend wird der passende USB-Port angezeigt.")
             light_machine_hint = tr("Sucht an allen USB-Anschlüssen nach LichtMaschinen (Nano, ESP32, Pico). Werden unterschiedliche Typen gefunden, können Sie die gewünschte LichtMaschine auswählen. Anschließend wird der passende USB-Port angezeigt.")  # v5.18 (Pull Request 39, Juergen)  # v1.25  # v5.18  # v5.74
             tabs = [{"name": tr("LichtMaschine"), "kind": "arduino", "side": "left", "buttons": left}]  # v5.74
-            # pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text}}  # v1.08 (entfallen)
             esp32_value = next((d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("ESP32") and rb.endswith("_L")), None)  # v1.08
-            # pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": detect_hint,  # v1.08  # v1.25  # v5.18 (entfallen)
             pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": light_machine_hint,  # v1.08  # v1.25  # v5.18
-                              # "esp32_value": esp32_value, "esp32_lib": bool(M37.ESP32_Lib_Installed())}}  # v1.09 (entfallen)
                               "esp32_value": esp32_value, "esp32_lib": bool(M37.ESP32_Lib_Installed()),  # v1.09
-                              # "pico_values": [d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("PICO") and rb.endswith("_L")]}}  # v1.11 (entfallen)
                               "pico_values": [d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("PICO") and rb.endswith("_L")],  # v1.11
                               "firmware_available": self._firmware_available()}}  # v1.11
             pages["left"]["summary"] = summary  # v1.49
             if not first_page_only:
-                # if M25.Page_ID != "CAN":  # v1.64 (entfallen: der Reiter wird immer angelegt und bei CAN ausgeblendet, damit er beim Wechsel des Protokolls im Dialog erscheinen kann)
                 if True:  # v1.64
                     # Wie im Excel-Programm (UpdateDCCSubPage): Der Reiter DCC Arduino gehoert nur zu einem Nano; bei Pico und ESP32 ist er ausgeblendet
                     # (und erscheint wieder, wenn man oben ein Nano-Board waehlt: nano_values, siehe _options_async)
                     tabs.append({"name": M25.Page_ID + " Arduino", "kind": "arduino", "side": "right",
-                                 # "buttons": tab_buttons(buttons, ["__Detect_Right_Port_Button_Click", "__ProInstall_Button_Click"])})  # v1.06 (entfallen)
                                  "buttons": tab_buttons(buttons, ["__Detect_Right_Port_Button_Click", "__ProInstall_Button_Click"]),  # v1.06
-                                 # "nano_only": True, "visible": M02a.Get_BoardTyp() == M02.HT_AM328})  # v1.06  # v1.64 (entfallen)
                                  "nano_only": True, "nano": M02a.Get_BoardTyp() == M02.HT_AM328,  # v1.64: Nano und Protokoll getrennt, der Dialog rechnet die Sichtbarkeit
                                  "protocol_ok": self._web_has_protocol(),  # v1.86: ohne Protokoll (Mini) kein DCC/Selectrix/LNet Arduino
-                                 # "visible": M02a.Get_BoardTyp() == M02.HT_AM328 and M25.Page_ID != "CAN"})  # v1.06  # v1.64  # v1.86 (entfallen)
                                  "visible": M02a.Get_BoardTyp() == M02.HT_AM328 and M25.Page_ID != "CAN" and self._web_has_protocol()})  # v1.06  # v1.64  # v1.86
                     pages["right"] = {"radios": self._radios("_R"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": detect_hint}  # v1.25
                     pages["left"]["nano_values"] = [v for v, _text in pages["left"]["radios"] if self._is_nano_value(v)]  # v1.06
@@ -1372,62 +1098,44 @@ def make_class(Base):
                         b["disabled"] = True
                     if b["handler"] == "__Import_Button_Click":  # v1.29
                         b["disabled"] = False  # v1.29
-                # tabs.append({"name": M09.Get_Language_Str("Dateien"), "kind": "list", "buttons": files,  # v1.42 (entfallen: Importieren v. altem Prog. steht im Menue Datei)
-                # "texts": ["Speichern lädt die Datei über den Browser herunter, Laden öffnet einen Upload-Dialog."]})  # v1.42 (entfallen: Importieren v. altem Prog. steht im Menue Datei)
                 # Der Knopf des Originals "Update pyMobaLedLib" (__Update_pyMobaLedLib_Button_Click) fehlt hier absichtlich: Er laedt master.zip des
                 # Original-Repositorys und ueberschreibt den ganzen Programmordner (Tk-Version), das gibt es im Web nicht. Das Update der Web-Oberflaeche
                 # ist das Menue Hilfe -> Update webMobaLedLib (_web/web_update.py).
                 import proggen.M08_ARDUINO as M08  # v1.04
                 pio = M08.Find_PIO()  # v1.04
                 tabs.append({"name": tr("Entwicklungsumgebung"), "kind": "ide",  # v1.04
-                             # "intro": tr("Womit sollen die Programme übersetzt und auf den Arduino geladen werden?"),  # v1.04  # v1.66 (entfallen)
                              "intro": tr("Womit sollen die Programme übersetzt und auf die LichtMaschine geladen werden?"),  # v1.04  # v1.66: Lichtmaschine statt Arduino  # v5.74
-                             # "texts": [tr("Das Programm webMobaLedLib selbst aktualisieren: Menü Hilfe → Update webMobaLedLib …")],  # v1.07  # v5.09 (entfallen)
                              "texts": [tr("Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …")],  # v1.07  # v5.09
                              "arduino_text": tr("ARDUINO-IDE (nur Kompatibilität - nicht mehr nutzen)"), "pio_text": tr("PlatformIO (Standard)"),  # v1.04  # v1.44
                              "serial_cfg_text": tr("Schnelles Update: nur geänderte Konfiguration übertragen (ESP32/Pico)"),  # v1.39
                              "serial_cfg_hint": tr("Übertragen werden nur Änderungen an der Konfiguration, also Makros, Farben und Startwerte. Das dauert wenige Sekunden. Das Programm selbst wird nur beim ersten Mal oder nach Änderungen an Programm, Erweiterungen, LED-Anzahl oder Pins neu übertragen. Arduino Nano und Uno sind nicht betroffen. Nur mit PlatformIO und USB."),  # v1.39
                              "status": (tr("PlatformIO gefunden: {pfad}", pfad=pio) if pio else  # v1.04
-                                        # tr("PlatformIO wurde nicht gefunden. Installation: https://platformio.org/install/cli (zum Beispiel mit: pip install platformio)")),  # v1.05 (entfallen)
                                         tr("PlatformIO wurde nicht gefunden. Installation: {hinweis}", hinweis=tr(M08.PIO_Install_Hint()))),  # v1.05
                              "buttons": [{"text": tr("PlatformIO prüfen"), "handler": "__Check_PIO_Button_Click", "disabled": False,  # v1.04
-                                          # "label": tr("Zeigt, ob PlatformIO installiert ist, und seine Version")}]})  # v1.05 (entfallen)
                                           "label": tr("Zeigt, ob PlatformIO installiert ist, und seine Version")}] +  # v1.05
                                         [{"text": tr("PlatformIO-Zwischenspeicher löschen"), "handler": "__Pio_Cache_Button_Click", "disabled": False,                     # v1.16  # v1.16
                                           "label": tr("Löscht den Zwischenspeicher von PlatformIO (übersetzte Dateien und Kopien der Bibliotheken im Projekt, Download-Zwischenspeicher) und erzwingt beim nächsten Übersetzen einen vollständigen Neuaufbau. Sinnvoll, wenn PlatformIO nach einer Änderung der Bibliothek MobaLedLib noch die alte Fassung benutzt. Plattformen und Compiler bleiben erhalten.")}] +  # v1.16
                                         ([{"text": tr("USB-Zugriff für den Pico einrichten"), "handler": "__Pico_Udev_Button_Click", "disabled": False,  # v1.05
                                            "label": tr("Linux: richtet einmalig die Regel ein, mit der PlatformIO den Pico im BOOTSEL-Modus ansprechen darf (fragt nach dem Passwort). Ohne sie meldet das Hochladen: picotool was unable to connect.")}]  # v1.05
-                                         # if sys.platform.startswith("linux") else [])})  # v1.13 (entfallen)
                                          if sys.platform.startswith("linux") else []) +  # v1.13
-                                        # ([{"text": tr("Git installieren"), "handler": "__Install_Git_Button_Click", "disabled": False,          # nur Linux und nur, wenn git fehlt  # v1.15 (entfallen)
-                                           # "label": tr("Linux: installiert den Git-Client (git). PlatformIO braucht ihn für das Board Raspberry Pi Pico (fragt nach dem Passwort). Ohne git meldet das Übersetzen: Please install Git client.")}]  # v1.15 (entfallen)
-                                         # if sys.platform.startswith("linux") and not M08.Git_Installed() else [])})  # v1.15 (entfallen)
                                         ([{"text": tr("Git installieren"), "handler": "__Install_Git_Button_Click", "disabled": False,          # unter Linux, Windows und macOS, nur wenn git fehlt  # v1.15
                                            "label": tr(HG.button_label())}]  # v1.15
                                          if not M08.Git_Installed() else [])})  # v1.15
                 tabs.append({"name": M09.Get_Language_Str("Update"), "kind": "list", "buttons": tab_buttons(
                     buttons, ["__Update_to_Arduino_Button_Click", "__Update_Beta_Button_Click",
                               "__Show_Lib_and_Board_Page_Button_Click"]),
-                    # "texts": ["Das Programm webMobaLedLib selbst aktualisieren: Menü Hilfe → Update webMobaLedLib …"]})  # v1.07 (entfallen)
-                    # "texts": ["Das Programm webMobaLedLib selbst aktualisieren: Menü Hilfe → Update webMobaLedLib …"],  # v1.07  # v5.09 (entfallen)
                     "texts": ["Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …"],  # v1.07  # v5.09
                     "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
                 wlan_inst = "WLAN" in buildopt
-                # fw_btn = {"text": tr("Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90 (entfallen)
                 fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                           "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
-                # tabs.append({"name": M09.Get_Language_Str("Bootloader"), "kind": "list", "buttons": tab_buttons(  # v1.43 (entfallen)
                 tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
 
-                    # buttons, ["__WLAN_Pico_Button_Click"] if wlan_inst else ["__FastBootloader_Button_Click"])})  # v1.07 (entfallen)
                     buttons, ["__WLAN_Pico_Button_Click"] if wlan_inst else ["__FastBootloader_Button_Click"]),  # v1.07
-                    # "ide_only": not wlan_inst})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE; der Knopf fuer den WLAN-Pico nur eine Webseite  # v1.17 (entfallen)
                     "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE; der Knopf fuer den WLAN-Pico nur eine Webseite  # v1.17
             lower = [dict(buttons[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in buttons]
-            # return {"title": M09.Get_Language_Str("Optionen und spezielle Funktionien"), "tabs": tabs,  # v1.22 (entfallen: Schreibfehler)
             if beginner:  # v1.44: im Anfaenger Modus fehlen die Reiter Entwicklungsumgebung und Firmware Installation
                 tabs = [t_ for t_ in tabs if t_["name"] not in (tr("Entwicklungsumgebung"), tr("Firmware Installation"))]  # v1.44
-            # return {"title": M09.Get_Language_Str("Optionen und spezielle Funktionen"), "tabs": tabs,  # v1.22  # v1.44 (entfallen)
             view = VIEW["only"]  # v1.75: Menue Werkzeuge (Issue 75)
             names_ide = (tr("Entwicklungsumgebung"), M09.Get_Language_Str("Update"))  # v1.75
             names_fw = (tr("Firmware Installation"),)  # v1.75
@@ -1440,7 +1148,6 @@ def make_class(Base):
             if view and not tabs:  # v1.75: nichts anzuzeigen (zum Beispiel Anfaenger Modus): alle Reiter wie bisher
                 view = None  # v1.75
                 VIEW["only"] = None  # v1.75
-            # return {"title": tr("Hardware Optionen"), "tabs": tabs,  # v1.44  # v1.75 (entfallen)
             return {"title": tr({"wartung": "Wartung", "firmware": "Firmware installieren"}.get(view, "Hardware Optionen")), "tabs": tabs, "view": view,  # v1.75
                     "pages": pages, "lower": lower}
 
@@ -1463,7 +1170,6 @@ def make_class(Base):
                 P01.ActiveSheet.esp32_options = dict(vals["esp32_options"])  # v1.30
             if "serial_cfg" in vals and vals["serial_cfg"] != initial.get("serial_cfg"):  # v1.32
                 import proggen.M42_Dyn_Config as M42  # v1.32
-                # M42.Set_Option(vals["serial_cfg"])  # v1.32  # v1.55 (entfallen: global)
                 M42.Set_Sheet_Option(vals["serial_cfg"])  # v1.55: im Blatt
             from headless import headless_sheet_settings as HSS  # v1.55: Lichtsensor und Schaltzustaende als Makrozeilen des Blattes setzen oder entfernen
             for key_, text_ in (("ldr", "Lichtsensor aktivieren"), ("store_status", "Schaltzustände speichern")):  # v1.55
@@ -1477,9 +1183,6 @@ def make_class(Base):
             except Exception:                                          # noqa: BLE001  # v1.55
                 logger.exception("Optionen: fruehere Einstellungen nicht uebernommen")  # v1.55
             if vals.get("protocol") and vals["protocol"] != initial.get("protocol"):  # v1.49: Protokoll (Page-ID) des Blattes
-                # P01.CellDict[M02.SH_VARS_ROW, M02.PAGE_ID_COL] = vals["protocol"]  # v1.49  # v1.68 (entfallen: steht in _web_set_protocol)
-                # M25.Page_ID = vals["protocol"]  # v1.49  # v1.68 (entfallen)
-                # logger.info("Optionen: Protokoll des Blattes auf %s gestellt", vals["protocol"])  # v1.49  # v1.68 (entfallen)
                 self._web_set_protocol(initial.get("protocol"), vals)  # v1.68
             self.rb_res["_L"].set(vals["L"] or 0)
             self.rb_res["_R"].set(vals["R"] or 0)
@@ -1596,7 +1299,6 @@ def make_class(Base):
             if not cands:  # v1.26
                 P01.MsgBox(tr("Es wurde kein angeschlossener Arduino gefunden. Bitte den Arduino per USB anschließen und noch einmal „Board und USB Port erkennen“ drücken."), vbCritical, tr("Board und USB Port erkennen"))  # v1.26  # v1.27
                 return  # v1.26
-            # dev, typ = cands[0]  # v1.27 (entfallen v1.34: bei zwei Arduinos (Lichtmaschine und LNet/DCC) wurde so der Anschluss der anderen Seite genommen und dessen Board eingestellt)
             def _stored_port(col):  # v1.34: gespeicherter Anschluss einer Seite als Geraetename, "" wenn keiner
                 try:  # v1.34
                     raw = str(P01.Cells(M02.SH_VARS_ROW, col)).strip().lstrip("*").strip()  # v1.34
@@ -1641,7 +1343,6 @@ def make_class(Base):
                 if baud == 57600:  # v1.26
                     new_board = M02.BOARD_NANO_OLD  # v1.26
                 elif baud == 115200:  # v1.26
-                    # new_board = M08.Get_New_Board_Type("", 0)  # v1.26 (entfallen v1.37: ohne Firmware-Version wurde nie Nano Full erkannt, Issue 14)
                     _fw, _sig = M07.Get_Last_Detect_Info()  # v1.37
                     logger.info("Erkennen: Bootloader-Firmware '%s', Signatur 0x%06X", _fw, _sig)  # v1.37
                     new_board = M08.Get_New_Board_Type(_fw, _sig)  # v1.37
@@ -1683,19 +1384,10 @@ def make_class(Base):
             pio = M08.Find_PIO()  # v1.04
             if not pio:  # v1.04
                 P01.MsgBox(tr("PlatformIO wurde nicht gefunden.") + "\n\n" +  # v1.04
-                           # tr("Installation: https://platformio.org/install/cli (zum Beispiel mit: pip install platformio). Danach findet das Programm pio selbst."), ns["vbInformation"], "PlatformIO")  # v1.05 (entfallen)
                            tr("Installation: {hinweis}. Danach findet das Programm pio selbst.", hinweis=tr(M08.PIO_Install_Hint())), ns["vbInformation"], "PlatformIO")  # v1.05
                 return  # v1.04
             version = M08.PIO_Version(pio)  # v1.04
             P01.MsgBox((version or tr("PlatformIO ist vorhanden, antwortet aber nicht.")) + "\n" + pio, ns["vbInformation"] if version else vbCritical, "PlatformIO")  # v1.04
-
-        # def _web_import_info(self):  # v1.29  # v1.93 (entfallen)
-        #     """Knopf Importieren v. altem Prog.: erklaert, wie Daten des Excel-Programms ueber eine MLL_pgf-Datei uebernommen werden"""  # v1.29  # v1.93 (entfallen)
-        #     P01.MsgBox(tr("So übernimmst du die Daten des alten Excel-Programms:") + "\n\n"  # v1.29  # v1.93 (entfallen)
-        #                + tr("1. Öffne im alten Programm Optionen und spezielle Funktionen, Reiter Dateien, und klicke auf Speichern in Datei. Speichere die Daten (alle Seiten oder die Seiten, die du brauchst) als Datei mit der Endung MLL_pgf.") + "\n"  # v1.29  # v1.93 (entfallen)
-        #                + tr("2. Öffne hier das Menü Datei und wähle ProgrammGenerator: PGF-Datei lesen. Du kannst die Datei auch auf die Tabelle ziehen.") + "\n"  # v1.29  # v1.93 (entfallen)
-        #                + tr("3. Prüfe danach die Tabelle, zum Beispiel die Spalten Verteiler-Nr. und Aktiv.") + "\n\n"  # v1.29  # v1.93 (entfallen)
-        #                + tr("Mehr dazu in der Online-Anleitung (Hilfe, Online Wiki), Seite Häufige Fragen."), ns["vbInformation"], tr("Importieren v. altem Prog."))  # v1.29  # v1.93 (entfallen)
 
         def _web_import_info(self):  # v1.29  # v1.93: Importieren v. altem Prog.: wirklich importieren (Issue 107)
             """Knopf und Menue Importieren v. altem Prog.: zeigt Hinweise, laesst die Prog_Generator-Datei des Excel-Programms (.xlsm) auswaehlen und uebernimmt den
@@ -1714,7 +1406,6 @@ def make_class(Base):
                 return  # v1.93
             busy = wd.show_busy(tr("Die Daten werden aus dem alten Programm gelesen. Das kann einige Sekunden dauern ..."), title)  # v1.93
             try:  # v1.93
-                # result = M17.Import_Data_Sheets_from_Excel_File(str(name))  # v1.93  # v1.94 (entfallen)
                 def show_progress(nr, total, sheet_name):  # v1.94
                     wd.update_busy(busy, tr("Die Daten werden aus dem alten Programm gelesen.") + "\n\n" + tr("Seite {nr} von {anzahl}: {name}", nr=nr, anzahl=total, name=sheet_name))  # v1.94
                 result = M17.Import_Data_Sheets_from_Excel_File(str(name), show_progress)  # v1.94
@@ -1783,21 +1474,17 @@ def make_class(Base):
             P01.MsgBox(tr("Nicht alles konnte gelöscht werden:") + "\n\n" + details + "\n\n" + tr("Läuft gerade ein Übersetzen oder ist eine Datei geöffnet? Bitte danach noch einmal versuchen."), vbCritical, title)  # v1.16
 
         def _web_install_git(self):  # v1.13
-            # """Knopf Git installieren (Linux): git mit pkexec installieren (install/install_git.sh); PlatformIO braucht den Git-Client fuer den Pico"""  # v1.15 (entfallen)
             """Knopf Git installieren: Linux pkexec mit install/install_git.sh, Windows winget oder das Installationsprogramm von Git for Windows, macOS Homebrew oder die Entwicklerwerkzeuge
             von Apple (siehe headless/headless_git.py); PlatformIO braucht den Git-Client fuer den Pico"""
             import proggen.M08_ARDUINO as M08  # v1.13
             if M08.Git_Installed():  # v1.13
                 P01.MsgBox(tr("git ist schon installiert."), ns["vbInformation"], "PlatformIO")  # v1.13
                 return  # v1.13
-            # ok, text = M08.Setup_Git()  # v1.14 (entfallen)
-            # busy = wd.show_busy(tr("Git wird installiert. Das Betriebssystem fragt gleich nach dem Passwort. Die Installation kann mehrere Minuten dauern, bitte warten ..."), tr("Git installieren"))  # v1.15 (entfallen)
             busy = wd.show_busy(tr(HG.busy_text()), tr("Git installieren"))  # v1.15
             try:  # v1.14
                 ok, text = M08.Setup_Git()  # v1.14
             finally:  # v1.14
                 wd.hide_busy(busy)  # v1.14
-            # if ok:  # v1.15 (entfallen)
             if ok is None:                                  # macOS: die Installation der Entwicklerwerkzeuge laeuft im Hintergrund weiter (Fenster von macOS)  # v1.15
                 P01.MsgBox(text, ns["vbInformation"], "PlatformIO")  # v1.15
             elif ok:  # v1.15
@@ -1823,7 +1510,6 @@ def make_class(Base):
             from _web import web_form_firmware as WFF  # v1.09
             from _web.web_i18n import current_language  # v1.09
             title = tr("Firmware installieren")  # v1.09
-            # folder = M02a.Get_FirmwareDir()  # v1.11 (entfallen)
             folder = HP.resolve_firmware_dir(M02a.Get_FirmwareDir())                      # auch Firmware statt firmware (Linux)  # v1.11
             try:  # v1.18: wie CreateFolder Get_FirmwareDir() im Excel-Programm 3.5.0L3
                 os.makedirs(folder, exist_ok=True)  # v1.18
@@ -1831,14 +1517,12 @@ def make_class(Base):
                 logger.debug("Firmware-Ordner nicht angelegt", exc_info=True)  # v1.18
             lang_id = HP.language_id(current_language())  # v1.19
             groups = HP.scan_firmware(folder, lang_id)  # v1.09
-            # if not groups:  # v1.09 (entfallen v1.19: die Auswahl oeffnet auch ohne Firmware-Dateien, mit Hinweis und dem Knopf Firmware laden)
             #     P01.MsgBox(tr("Im Ordner {ordner} gibt es keine Firmware-Dateien (*.uf2). Die fertigen Firmware-Dateien gehören in diesen Ordner (Unterordner MobaLedLib/firmware des Sketchbook-Ordners).", ordner=folder),  # v1.09
             #                ns.get("vbInformation", 64), title)  # v1.09
             #     return  # v1.09
             import headless.headless_firmware_dl as HFD  # v1.19
             from _web import web_form_firmware_download as WFD  # v1.19
             download_texts = WFD.translated_texts(M09.Get_Language_Str)                  # im Worker-Thread uebersetzen (Sprachtabelle des Excel-Programms)  # v1.19
-                        # fw_texts = {"download": M09.Get_Language_Str("Firmware laden")}  # v1.19 (entfallen)
             fw_texts = {"download": M09.Get_Language_Str("Firmware herunterladen")}  # v1.21
 
             async def download():  # v1.19: Dialog Firmware Herunterladen (Liste von GitHub, Download, Entpacken)
@@ -1846,7 +1530,6 @@ def make_class(Base):
 
             def rescan():  # v1.19: den Ordner nach dem Herunterladen neu einlesen
                 return HP.scan_firmware(folder, lang_id)  # v1.19
-            # path = wd.call_in_loop(WFF.firmware_async, groups, folder, default=None)  # v1.09 (entfallen)
             path = wd.call_in_loop(WFF.firmware_async, groups, folder, download, rescan, fw_texts, default=None)  # v1.19
             if not path:  # v1.09
                 return  # v1.09
@@ -1873,7 +1556,6 @@ def make_class(Base):
                     except Exception:                              # noqa: BLE001  # v1.47
                         logger.debug("Trennen vor der Firmware nicht moeglich", exc_info=True)  # v1.47
             try:  # v1.09
-                # HP.flash_uf2(path, log=lambda text: logger.info("%s", text))  # v1.09  # v1.47 (entfallen)
                 HP.flash_uf2(path, serial_port=serial_port, log=lambda text: logger.info("%s", text))  # v1.47
             except RuntimeError as ex:  # v1.09
                 P01.MsgBox(tr(str(ex)), vbCritical, title)  # v1.09

@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-12-03) - web_macro_tree.py
+# Datei-Version: 1.17 (2026-12-24) - web_macro_tree.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_macro_tree.py
 # Path:           _web/web_macro_tree.py
-# Version:        1.16
-# Last Update:    2026-12-03
+# Version:        1.17
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.16  2026-12-03  Wunsch (Forum): das Fenster der Makroauswahl laesst sich an der Titelzeile verschieben (Maus und Touch), damit man die Tabelle dahinter sehen kann; beim naechsten Oeffnen sitzt es wieder in der Mitte. Zeilen mit '# v1.16'
 #   1.15  2026-11-30  Neue Funktion macro_result_for_text: das Makro einer Zelle (Spalte Config) mit der Suche der Makroauswahl als 'Name,Zeile' oder '' (Doppelklick auf das Makro-Symbol: Dialog des vorhandenen Makros ohne Makroauswahl). Zeilen mit '# v1.15'
 #   1.14  2026-11-28  Doppelklick auf ein Makro loest Ok aus: der zweite Klick des Doppelklicks waehlte den schon gewaehlten Knoten wieder ab (Quasar sendet dann update:selected mit null), Ok meldete 'Bitte ein Makro auswaehlen.'; Eigenschaft no-selection-unset am Baum. Der Doppelklick meldet selbst den Knoten unter dem Mauszeiger (data-node-id, on_dblclick), er wirkt auch auf noch nicht gewaehlte Knoten; der Doppelklick markiert keinen Text mehr (user-select: none im Baum); feste Hoehe von Beschreibung und Makrotext, damit der Dialog bei der Auswahl nicht waechst und die Zeilen zwischen den beiden Klicks eines Doppelklicks nicht verrutschen (gemessen: 70 Pixel bei 11 Zeilen Beschreibung). Zeile mit '# v1.14'
@@ -188,7 +189,6 @@ def collect_macro_rows():
         return "" if v is None else str(v)
 
     items, info = [], {}
-    # for row in range(M02.SM_DIALOGDATA_ROW1, sh.LastUsedRow):  # v1.11 (entfallen)
     for row in range(M02.SM_DIALOGDATA_ROW1, sh.LastUsedRow + 1):                   # LastUsedRow ist die letzte benutzte Zeile: sie gehoert dazu (vorher fehlte das letzte Makro der Liste)  # v1.11
         name_cell = cell(row, M02.SM_Name__COL)
         if not (name_cell != "" or cell(row, M02.SM_ShrtD_COL) != "" or cell(row, M02.SM_DetailCOL) != ""):
@@ -201,14 +201,10 @@ def collect_macro_rows():
         if detail == "":
             detail = cell(row, M02.SM_ShrtD_COL + lang * delta).replace("|", "\n")
         info[row] = {"name_cell": name_cell, "detail": detail,
-                     # "macro_text": M30.Replace_Multi_Space(cell(row, M02.SM_Macro_COL)),  # v1.13 (entfallen)
                      "macro_text": M30.Replace_Multi_Space(str(cell(row, M02.SM_Macro_COL)).split("§")[0]),  # v1.13: ohne Kommentar der Zelle
                      "group_path": cell(row, M02.SM_Group_COL).replace("|", " > ")}
         items.append({"row": row, "name": str(name), "name_cell": name_cell, "group": str(group),
-                      # "short": str(short), "icon": icon})  # v1.05 (entfallen)
-                      # "short": str(short), "icon": icon, "find_name": cell(row, M02.SM_FindN_COL)})        # find_name: Spalte "Find Name for detection" (zum Beispiel "House("), so findet die Makroauswahl das Makro einer Zeile wieder  # v1.05  # v1.12 (entfallen)
                       "short": str(short), "icon": icon, "find_name": cell(row, M02.SM_FindN_COL), "group_raw": cell(row, M02.SM_Group_COL)})        # find_name: Spalte "Find Name for detection" (zum Beispiel "House("), so findet die Makroauswahl das Makro einer Zeile wieder  # v1.05  # v1.12: group_raw: Gruppe der Tabelle (deutsch) fuer die Liste des Anfaenger Modus
-    # return items, info  # v1.12 (entfallen)
     check = _state.get("is_beginner")  # v1.12
     try:  # v1.12
         beginner = bool(check()) if check else False  # v1.12
@@ -263,9 +259,7 @@ async def _tree_async(items, info, preselect_row):
                 border-left: 4px solid #f9a825; }
         """)
         ui.run_javascript(DRAG_JS)  # v1.16
-        # with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[1100px] max-w-full"):  # v1.16 (entfallen)
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[1100px] max-w-full mll-drag-card"):  # v1.16
-            # with ui.row().classes("items-center w-full"):  # v1.16 (entfallen)
             with ui.row().classes("items-center w-full mll-drag-handle").style("cursor: move; touch-action: none; user-select: none").tooltip("Zum Verschieben hier ziehen"):  # v1.16
                 ui.label("Auswahl des Makros").classes("text-h6")
                 ui.space()
@@ -279,9 +273,7 @@ async def _tree_async(items, info, preselect_row):
                       <span class="text-bold">{{ props.node.label }}</span>
                       <span class="text-grey-8 q-ml-md">{{ props.node.description }}</span>
                     </div>""")
-            # descr = ui.label("").classes("mll-desc").style("white-space: pre-line; min-height: 4em; max-height: 14em; overflow: auto")  # v1.14 (entfallen)
             descr = ui.label("").classes("mll-desc").style("white-space: pre-line; height: 9em; overflow: auto")  # v1.14: feste Hoehe: der Dialog waechst bei der Auswahl nicht mehr, die Zeilen rutschen zwischen den Klicks eines Doppelklicks nicht
-            # detail = ui.label("").classes("text-grey-8").style("font-family: monospace; white-space: pre-wrap")  # v1.14 (entfallen)
             detail = ui.label("").classes("text-grey-8").style("font-family: monospace; white-space: pre-wrap; height: 3em; overflow: auto")  # v1.14: feste Hoehe wie die Beschreibung
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen", on_click=lambda: dlg.submit(None)).props("flat").classes("mll-cancel")
@@ -319,8 +311,6 @@ async def _tree_async(items, info, preselect_row):
                 target = None
                 if select_row:
                     target = next((n for n in by_id.values() if n["leaf"] and n["row"] == select_row), None)
-                # if select_row and target is None and not text:  # v1.10 (entfallen)
-                    # logger.warning("Makroauswahl (Diagnose): Zeile %s steht nicht als Makro im Baum (Blaetter: %d)", select_row, sum(1 for n in by_id.values() if n["leaf"]))  # v1.10 (entfallen)
                 if target is None and nodes and not text:
                     tree.expand([nodes[0]["id"]])
                 if text:
@@ -403,7 +393,6 @@ async def _tree_async(items, info, preselect_row):
                 on_select(nid)  # v1.14
                 do_ok()  # v1.14
 
-            # tree.on("dblclick", lambda: do_ok())  # v1.14 (entfallen)
             tree.on("dblclick", on_dblclick, js_handler="(e) => { let h = e.target.closest('.q-tree__node-header'); if (!h) { let best = null, dist = 7; (e.currentTarget || document).querySelectorAll('.q-tree__node-header').forEach(n => { const r = n.getBoundingClientRect(); if (r.height === 0) return; const d = e.clientY < r.top ? r.top - e.clientY : (e.clientY > r.bottom ? e.clientY - r.bottom : 0); if (d < dist) { dist = d; best = n; } }); h = best; } const d = h && h.querySelector('[data-node-id]'); emit(d ? d.dataset.nodeId : null); }")  # v1.14
             rebuild("", preselect_row)
         res = await dlg
@@ -446,7 +435,6 @@ def graph_tree_nodes(items: list[dict], text: str = "") -> list[dict]:  # v1.04
     return convert(build_macro_dict(filter_items(items, text)))  # v1.04
 
 
-# def find_row_by_name(text: str, items: list) -> int:  # v1.09 (entfallen)
 def leaf_rows_of(items: list) -> set:  # v1.09
     """Zeilen der Eintraege, die im Baum wirklich als Makro stehen. Kommt derselbe Name in derselben Gruppe mehrmals vor (zum Beispiel doppelte Zeilen in der Bibliothek), bleibt im Baum nur
     der LETZTE (build_macro_dict ueberschreibt); die Suche ueber 'Find Name' liefert aber den ERSTEN: dessen Zeile steht dann nicht im Baum."""
@@ -470,8 +458,6 @@ def find_row_by_name(text: str, items: list, leaf_rows=None) -> int:  # v1.09
     best = 0  # v1.09
     for it in items:  # v1.07
         if it["name_cell"] == name and not str(it["group"]).lstrip().startswith("*"):  # v1.07
-            # return int(it["row"])  # v1.09 (entfallen)
-    # return 0  # v1.09 (entfallen)
             if leaf_rows is None:  # v1.09
                 return int(it["row"])  # v1.09
             if int(it["row"]) in leaf_rows:  # v1.09
@@ -506,28 +492,19 @@ def web_select_macro_treeview(SelectName):
         return _state["original"](SelectName)
     import proggen.M09_Select_Macro as M09SM
     import ExcelAPI.XLA_Application as P01
-    # full_text = str(SelectName)                                       # fuer die Meldung (Diagnose)  # v1.10 (entfallen)
     if SelectName != "" and "(" in SelectName:
         SelectName = SelectName.split("(")[0] + "("
     items, info = collect_macro_rows()
     row = M09SM.Find_Macro_in_Lib_Macros_Sheet(SelectName) if SelectName != "" else 0
     if SelectName != "":  # v1.07
-        # shown = {int(it["row"]) for it in items if not str(it["group"]).lstrip().startswith("*")}              # Zeilen, die als Makro im Baum stehen  # v1.09 (entfallen)
         shown = leaf_rows_of(items)                                                                             # Zeilen, die als Makro im Baum stehen  # v1.09
         if not row or row not in shown:                                                                         # nichts gefunden oder nicht im Baum: ueber den Namen des Makros suchen  # v1.07
-            # by_name = find_row_by_name(SelectName, items)  # v1.09 (entfallen)
             by_name = find_row_by_name(SelectName, items, shown)  # v1.09
             logger.warning("Makroauswahl: Suchtext %r ergab ueber 'Find Name' die Zeile %s (%s), ueber den Namen die Zeile %s", SelectName[:60], row,  # v1.07
                            "im Baum" if row in shown else "nicht im Baum", by_name)  # v1.07
             if by_name:  # v1.07
                 row = by_name  # v1.07
     preselect = row if row and row > 0 else _state["last_nr"]
-    # if full_text != "":                                               # Diagnose (vorlaeufig): was kommt an und was wird vorausgewaehlt  # v1.10 (entfallen)
-        # sel_item = next((it for it in items if int(it["row"]) == int(preselect or 0)), None)  # v1.10 (entfallen)
-        # same = [(int(it["row"]), it["group"], it["name"]) for it in items if sel_item and it["name_cell"] == sel_item["name_cell"]]     # gleicher Name mehrmals? (Zeile, Gruppe, angezeigter Name)  # v1.10 (entfallen)
-        # logger.warning("Makroauswahl (Diagnose): Zellinhalt %d Zeichen, erste Zeile %r, Suchtext %r -> Vorauswahl Zeile %s (%s), Eintraege %d, gleicher Name in Zeilen %s",  # v1.10 (entfallen)
-                       # len(full_text), full_text.split("\n")[0][:50], SelectName[:40], preselect,  # v1.10 (entfallen)
-                       # ("Name %r, Gruppe %r" % (sel_item["name_cell"], sel_item["group"])) if sel_item else "keine Zeile in der Liste", len(items), same)  # v1.10 (entfallen)
     res_row = wd.call_in_loop(_tree_async, items, info, preselect, default=None)
     P01.ActiveSheet.Redraw_table()
     if not res_row:

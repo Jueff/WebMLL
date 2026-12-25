@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-11-30) - web_form_servoanim.py
+# Datei-Version: 1.09 (2026-12-24) - web_form_servoanim.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_form_servoanim.py
 # Path:           _web/web_form_servoanim.py
-# Version:        1.08
-# Last Update:    2026-11-30
+# Version:        1.09
+# Last Update:    2026-12-24
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.08  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.02  2026-11-04  Ereignisse der Grafik per globalem Ereignis mll_servo (ui.on + emitEvent) statt $emit am Element ('getElement(...).$emit is not a function')
 #   1.00  2026-11-04  Neu: Dialog "Servo Animation" (Makros ServoAnim und ServoAnim2B) im Browser. Ersetzt proggen/Userform_ServoAnim.py (Tk); Rechnung in headless_servoanim.py,
@@ -50,7 +51,6 @@ except ImportError:                                   # aeltere Installation ohn
 logger = logging.getLogger(__name__)
 
 JS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mll_servocurve.js")
-# HELP_URL = "https://wiki.mobaledlib.de/anleitungen/spezial/pyprogramgenerator/servo_animation"  # v5.12 (entfallen)
 HELP_URL = "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/servo_animation"  # v5.12
 TEST_STEP_MS = 40                                     # Schritt des Tests (wie im Original: 40 ms)
 ASK_TIMEOUT = 5
@@ -77,19 +77,16 @@ def js_text() -> str:
 
 
 # ------------------------------------------------------------------ Texte aus dem Original
-# def harvest(Base) -> dict:  # v1.04 (entfallen)
 def harvest(Base, attr="Main_Menu_Form_RSC_grid") -> dict:  # v1.04
     """Beschriftungen und Listeneintraege aus dem Quelltext des Originals: {'texts': {Name: Caption}, 'lists': {Name: [Eintraege]}, 'title': Caption}"""
     src = textwrap.dedent(inspect.getsource(Base.__init__))
     tree = ast.parse(src)
     node = None
     for st in ast.walk(tree):
-        # if isinstance(st, ast.Assign) and any(getattr(t, "attr", "") == "Main_Menu_Form_RSC_grid" for t in st.targets):  # v1.04 (entfallen)
         if isinstance(st, ast.Assign) and any(getattr(t, "attr", "") == attr for t in st.targets):  # v1.04
             node = st.value
             break
     if node is None:
-        # raise RuntimeError("UserForm_ServoAnim: Beschreibung des Fensters nicht im Quelltext gefunden")  # v1.04 (entfallen)
         raise RuntimeError("%s: Beschreibung des Fensters (%s) nicht im Quelltext gefunden" % (Base.__name__, attr))  # v1.04
 
     class _Self:                                      # self.xyz im Quelltext (Befehle der Knoepfe): nur der Name
@@ -158,14 +155,10 @@ async def _servoanim_async(spec: dict):
 
     with client:
         client.run_javascript(js_text())
-        # with ui.dialog().props("persistent") as dlg, ui.card().style("width: min(1180px, 97vw); max-height: 95vh; overflow: auto"):  # v1.01 (entfallen)
-            # ui.label(_translate(spec["title"])).classes("text-h6")  # v1.01 (entfallen)
         with ui.dialog().props("persistent") as dlg, ui.card().style(CARD_STYLE) as card:  # v1.01
             with ui.row().classes("w-full items-center") as header:                      # am Titel laesst sich das Fenster verschieben (mllWindow)  # v1.01
                 ui.label(_translate(spec["title"])).classes("text-h6")  # v1.01
             ui.label(T("Label")).style("white-space: pre-line").classes("text-caption")
-            # with ui.row().classes("w-full no-wrap items-start").style("gap: 16px"):  # v1.01 (entfallen)
-                # with ui.column().style("min-width: 360px; max-width: 420px; gap: 6px"):  # v1.01 (entfallen)
             with ui.row().classes("w-full items-start").style("gap: 16px; flex-wrap: wrap"):                  # schmales Fenster: die Grafik rutscht unter die Einstellungen  # v1.01
                 with ui.column().style("flex: 1 1 400px; min-width: 300px; max-width: 520px; gap: 6px"):  # v1.01
                     def box(title):
@@ -176,7 +169,6 @@ async def _servoanim_async(spec: dict):
                         return card
 
                     def num(key, label, lo, hi):
-                        # widget = ui.number(label, value=model.p[key], format="%d", min=lo, max=hi, step=1, on_change=lambda e, k=key: changed(k)).props("dense outlined")  # v1.01 (entfallen)
                         widget = ui.number(label, value=model.p[key], format="%d", min=lo, max=hi, step=1, on_change=lambda e, k=key: changed(k)).props("dense outlined").style("flex: 1 1 110px; min-width: 100px")  # v1.01
                         w[key] = widget
                         return widget
@@ -187,30 +179,25 @@ async def _servoanim_async(spec: dict):
                         return widget
 
                     with box(T("FrameM1")):
-                        # with ui.row().classes("w-full no-wrap"):  # v1.01 (entfallen)
                         with ui.row().classes("w-full").style("gap: 6px"):  # v1.01
                             num("Adresse", T("Anim_Address_Label"), 0, 9999)
-                            # num("Kanal", T("Anim_Address_Kanal_Label"), 0, 9)  # v1.07 (entfallen)
                             num("Kanal", _translate("LM-Ausgang"), 0, 9).tooltip(_translate("Nummer des LichtMaschinen Ausgangs"))  # v1.07  # v5.74
                     with box(T("FrameL1")):
                         sel("ServoType", "Anim_Type_ListBox", T("ServoType_Label"))
                     with box(T("FrameL1d")):
                         sel("RunType", "Anim_RunType_ListBox", T("ServoRunType_Label"))
                     with box(T("FrameL1a")):
-                        # with ui.row().classes("w-full no-wrap"):  # v1.01 (entfallen)
                         with ui.row().classes("w-full").style("gap: 6px"):  # v1.01
                             num("PauseS_Ein", T("Anim_PauseS_Ein_Label"), 0, 600000)
                             num("DauerEin", T("Anim_DauerEin_Label"), 0, 600000)
                             num("PauseE_Ein", T("Anim_PauseE_Ein_Label"), 0, 600000)
                     with box(T("FrameL1b")) as aus_box:
-                        # with ui.row().classes("w-full no-wrap"):  # v1.01 (entfallen)
                         with ui.row().classes("w-full").style("gap: 6px"):  # v1.01
                             num("PauseS_Aus", T("Anim_PauseS_Aus_Label"), 0, 600000)
                             num("DauerAus", T("Anim_DauerAus_Label"), 0, 600000)
                             num("PauseE_Aus", T("Anim_PauseE_Aus_Label"), 0, 600000)
                     with box(T("FrameL1c")):
                         sel("CurveType", "Anim_CurveType_ListBox", T("ServoCurveType_Label"))
-                        # with ui.row().classes("w-full no-wrap"):  # v1.01 (entfallen)
                         with ui.row().classes("w-full").style("gap: 6px"):  # v1.01
                             num("Anfangswert", T("Anim_Anfangswert_Label"), 0, 255)
                             num("Endwert", T("Anim_Endwert_Label"), 1, 254)
@@ -218,7 +205,6 @@ async def _servoanim_async(spec: dict):
                     with box(T("FrameL1e")):
                         sel("TimeStepType", "Anim_TimeStepType_ListBox", T("ServoTimeStepType_Label"))
                         num("Abstand", T("Anim_Abstand_Label"), 1, 600000)
-                # with ui.column().style("flex: 1 1 520px; min-width: 320px; gap: 6px"):  # v1.01 (entfallen)
                 with ui.column().style("flex: 2 1 460px; min-width: 300px; gap: 6px"):  # v1.01
                     ui.label(T("Frame2")).classes("text-subtitle2")
                     graph = ui.element("div").style("width: 100%")
@@ -328,7 +314,6 @@ async def _servoanim_async(spec: dict):
                 except Exception:                                                        # noqa: BLE001
                     logger.exception("Servo konnte nicht angesteuert werden")
 
-            # async def _ensure_direct():  # v1.03 (entfallen)
             async def _ensure_direct(explicit=False):  # v1.03
                 """Verbindung zum ARDUINO herstellen. explicit=True nur beim Knopf Starte Test: dort darf wieder gefragt werden. Sonst (Punkt ziehen oder anklicken, Wert aendern) wird nach einer
                 Absage nicht mehr gefragt, und es wird nie gleichzeitig mehrmals gefragt (beim Ziehen kommen alle 80 ms Ereignisse)."""
@@ -401,9 +386,7 @@ async def _servoanim_async(spec: dict):
                     stop_test()
                     return
                 pull()
-                # if not await _ensure_direct():  # v1.03 (entfallen)
                 if not await _ensure_direct(explicit=True):  # v1.03
-                    # ui.notify(tr("Es ist kein Arduino verbunden. Der Test braucht einen verbundenen ARDUINO."), type="warning")  # v1.06 (entfallen)
                     ui.notify(tr("Es ist kein Gerät verbunden. Der Test braucht ein verbundenes Gerät."), type="warning")  # v1.06: Gerät statt Arduino
                     return
                 st["t"] = 0
