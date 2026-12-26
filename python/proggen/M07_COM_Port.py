@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.28  2026-12-26  DetectArduino: die Hauptverbindung wird über release_for_detect geschlossen (Empfang beenden, Senden abwarten), nicht mehr direkt. Zeilen mit '# v1.28'
+#   1.28  2026-12-26  DetectArduino: die Hauptverbindung wird über release_for_detect geschlossen (Empfang beenden, Senden abwarten), nicht mehr direkt. Am Ende schließt _Close_Quiet über close_when_idle (Issue 333). Zeilen mit '# v1.28'
 #   1.27  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
@@ -816,7 +816,12 @@ def _Signals(ser):  # v1.23
 def _Close_Quiet(ser):  # v1.05
     try:  # v1.05
         if ser is not None and ser.is_open:  # v1.05
-            ser.close()  # v1.05
+            # ser.close()  # v1.05 (entfallen v1.28)
+            close_when_idle = getattr(PG.global_controller, "close_when_idle", None)  # v1.28: ser ist hier auch die Verbindung des Programms: der Sendethread kann darauf schreiben
+            if close_when_idle is not None:  # v1.28
+                close_when_idle(ser, ser.close)  # v1.28
+            else:  # v1.28
+                ser.close()  # v1.28
     except BaseException as e:                                         # noqa: BLE001  # v1.05
         logging.debug(e, exc_info=True)  # v1.05
 
