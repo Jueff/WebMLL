@@ -1,4 +1,4 @@
-# Datei-Version: 1.01 (2026-12-21) - test_minimal_header.py
+# Datei-Version: 1.02 (2026-12-25) - test_minimal_header.py
 # Author: Jürgen Winkler
 # Prüft, dass der Header der Erst-Firmware die LED-Kette mit showColor löscht und nie mit clearLeds
 # (FastLED 3.10 überschreibt mit clearLeds(256) Speicher hinter leds[]).
@@ -28,7 +28,8 @@ class MinimalHeaderTest(unittest.TestCase):
         self.assertLess(text.index("#define MLL_IDENTIFY"), text.index("#define NUM_LEDS"))
         self.assertIn('#define MLL_FW_VERSION "unknown"', OTA.minimal_header())
         h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "LEDs_AutoProg", "MLLAdminCommunication.h"), encoding="utf-8").read()
-        self.assertIn('"~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION', h)
+        # self.assertIn('"~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION', h)  # v1.02 (entfallen)
+        self.assertIn('"~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM MLL_HW_INFO " ver=%s", MLL_FW_VERSION', h)  # v1.02
 
 
     def test_status_leds_fuer_mllident(self):  # v1.01: echte LEDs: Pixel 1 auf LED Kanal 7, MLL_STATUS_LED_OFFSET zeigt darauf

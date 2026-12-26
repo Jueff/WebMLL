@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-24) - test_esp32s3.py
+# Datei-Version: 1.07 (2026-12-25) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-25  Firmware meldet platform=PRO und die Hardware in hw= (MLLAdminCommunication.h 1.05). Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.04  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.04)
@@ -180,9 +181,14 @@ class FirmwareSourceTests(unittest.TestCase):
     def test_platform_esp32s3_in_info_reply(self):
         h = self.read("MLLAdminCommunication.h")
         self.assertIn("CONFIG_IDF_TARGET_ESP32S3", h)
-        self.assertIn('#define MLL_PLATFORM "ESP32S3"', h)
-        self.assertIn('#define MLL_PLATFORM "ESP32"', h)
-        self.assertIn('MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION);', h)
+        # self.assertIn('#define MLL_PLATFORM "ESP32S3"', h)  # v1.07 (entfallen)
+        # self.assertIn('#define MLL_PLATFORM "ESP32"', h)  # v1.07 (entfallen)
+        self.assertIn('#define MLL_PLATFORM "PRO"', h)  # v1.07
+        self.assertIn('#define MLL_HW_INFO " hw=ESP32S3"', h)  # v1.07
+        self.assertIn('#define MLL_HW_INFO " hw=ESP32"', h)  # v1.07
+        self.assertIn('#define MLL_HW_INFO " hw=RP2040"', h)  # v1.07
+        # self.assertIn('MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION);', h)  # v1.07 (entfallen)
+        self.assertIn('MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM MLL_HW_INFO " ver=%s", MLL_FW_VERSION);', h)  # v1.07
         self.assertLess(h.index('#include "sdkconfig.h"'), h.index("#if defined(CONFIG_IDF_TARGET_ESP32S3)"))          # erst einbinden, dann abfragen
 
     def test_replies_are_single_write_with_flush(self):

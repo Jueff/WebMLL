@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-24) - test_hardware_type.py
+# Datei-Version: 1.12 (2026-12-25) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.11
-# Last Update:    2026-12-24
+# Version:        1.12
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-25  Die Chip-Prüfung fragt zuerst die Firmware (web_serial 1.50): in den Tests zu esptool ohne Antwort. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
@@ -30,6 +31,7 @@ import sys
 import json
 import tempfile
 import unittest
+import unittest.mock  # v1.12
 from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -161,6 +163,10 @@ class DeviceListTests(Base):
         s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge, s3]  # v1.04
         UD.VERIFIED.clear()  # v1.04
+        import proggen.M07_COM_Port_New as M07New  # v1.12
+        firmware = unittest.mock.patch.object(M07New, "Query_ESP32_Chip", return_value="")  # v1.12: die Firmware antwortet nicht, kein Zugriff auf einen echten Anschluss
+        firmware.start()  # v1.12
+        self.addCleanup(firmware.stop)  # v1.12
         calls = []  # v1.04
         saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
         OTA.detect_chip = lambda dev, report, pio=None, timeout=25: (calls.append(dev), "ESP32")[1]  # v1.04: esptool sagt: klassischer ESP32
@@ -274,6 +280,10 @@ class DeviceListTests(Base):
         bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
         UD.VERIFIED.clear()  # v1.04
+        import proggen.M07_COM_Port_New as M07New  # v1.12
+        firmware = unittest.mock.patch.object(M07New, "Query_ESP32_Chip", return_value="")  # v1.12: die Firmware antwortet nicht, kein Zugriff auf einen echten Anschluss
+        firmware.start()  # v1.12
+        self.addCleanup(firmware.stop)  # v1.12
         saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
         OTA.detect_chip = lambda dev, report, pio=None, timeout=25: ""  # v1.04: esptool findet den Chip nicht
         M28.Is_PlatformIO = lambda *a, **k: False  # v1.04

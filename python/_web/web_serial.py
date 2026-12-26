@@ -1,9 +1,9 @@
-# Datei-Version: 1.49 (2026-12-24) - web_serial.py
+# Datei-Version: 1.50 (2026-12-25) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.49
-# Last Update:    2026-12-24
+# Version:        1.50
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -55,6 +55,7 @@
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
 #   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 #   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.50  2026-12-25  Chip-Prüfung (verify_esp32_chip): zuerst wird die Firmware gefragt (~MLLINFO, M07_COM_Port_New.Query_ESP32_Chip), esptool setzt den Chip nur noch ohne Antwort zurück. Zeilen mit '# v1.50'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -325,10 +326,16 @@ def chip_check_needed(port) -> bool:  # v1.44
 
 
 def verify_esp32_chip(dev) -> bool:  # v1.44
-    """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und für diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Läuft unter PORT_ACCESS_LOCK
+    """Chip des Anschlusses bestimmen und für diesen Programmlauf merken (headless_usb_detect.set_verified_chip): zuerst die Firmware fragen (~MLLINFO, ohne Reset), ohne Antwort mit esptool
+    (headless_esp32_ota.detect_chip, setzt den Chip zurück). esptool läuft unter PORT_ACCESS_LOCK
     (kein gleichzeitiger Zugriff von Ident oder Verbinden: sonst 'Zugriff verweigert'). Der Anschluss darf nicht offen sein, der Aufrufer schließt ihn vorher. True, wenn der Chip bestätigt wurde."""  # v1.44
     _CHIP_CHECKED.add(str(dev or "").strip().upper())  # v1.44
     try:  # v1.44
+        import proggen.M07_COM_Port_New as M07New  # v1.50: lokal wegen des Kreisimports
+        chip = M07New.Query_ESP32_Chip(dev)  # v1.50
+        if chip:  # v1.50
+            logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.50
+            return True  # v1.50
         import serial_transport as _ST  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         from headless import headless_esp32_ota as OTA  # v1.44

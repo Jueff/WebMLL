@@ -1,12 +1,14 @@
-# Datei-Version: 1.64 (2026-12-24) - M08_ARDUINO.py
+# Datei-Version: 1.65 (2026-12-25) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.64
-# Last Update:    2026-12-24
+# Version:        1.65
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.65  2026-12-25  ESP32 oder ESP32-S3 vor dem Hochladen: die Firmware wird nach ihrem Chip gefragt (~MLLINFO, ohne Reset), nicht nur die USB-Kennung ausgewertet
+#                     (Adapt_ESP32_Chip_To_Port mit AskFirmware). Ein ESP32-S3 mit CP210x galt sonst nach dem Programmstart als ESP32. Zeilen mit '# v1.65'
 #   1.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
@@ -2817,10 +2819,12 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     return False  # v1.56
 
 
-def Adapt_ESP32_Chip_To_Port():  # v1.52
+# def Adapt_ESP32_Chip_To_Port():  # v1.52  # v1.65 (entfallen)
+def Adapt_ESP32_Chip_To_Port(AskFirmware=False):  # v1.52  # v1.65
     """Vor dem Erzeugen der Kopfdatei und dem Hochladen: Ist der Anschluss im Blatt ein ESP32-S3 (USB-ID, headless_usb_detect.chip_for_port), stellt es die Build-Optionen auf den S3 ein,
     am nativen USB-Anschluss (303A) mit Serial ueber USB, an einer USB-UART-Bruecke (CH343) mit Serial ueber UART; ein klassischer ESP32 (CP210x) bekommt BOARD_ESP32. Der Anwender waehlt
-    immer nur LichtMaschine Pro. Unbekannter Chip, WLAN oder kein ESP32 im Blatt: nichts aendern. True, wenn die Build-Optionen geaendert wurden."""  # v1.52
+    immer nur LichtMaschine Pro. Unbekannter Chip, WLAN oder kein ESP32 im Blatt: nichts aendern. True, wenn die Build-Optionen geaendert wurden.
+    AskFirmware: den Chip zuerst bei der Firmware erfragen, auch wenn er schon bestätigt ist (am selben Anschluss kann ein anderes Board stecken). Ohne Reset; ohne Antwort gilt der bisherige Stand."""  # v1.52  # v1.65
     try:  # v1.52
         if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.52
             return False  # v1.52
@@ -2833,6 +2837,9 @@ def Adapt_ESP32_Chip_To_Port():  # v1.52
             return False  # v1.52
         import headless.headless_usb_detect as UD  # v1.52
         import proggen.M07_COM_Port as M07  # v1.52
+        if AskFirmware and M02.S3_Enabled() and UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.65
+            import proggen.M07_COM_Port_New as M07New  # v1.65: lokal wegen des Kreisimports
+            M07New.Query_ESP32_Chip(port)  # v1.65
         want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=M07.portlist.comports))  # v1.52
         cur = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.52
         if not want or M02.Same_ESP32_Option(cur, want):  # v1.52

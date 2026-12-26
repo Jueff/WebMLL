@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-12-24) - M06_Write_Header.py
+# Datei-Version: 1.34 (2026-12-25) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.33
-# Last Update:    2026-12-24
+# Version:        1.34
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
 #   1.33  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.32  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.31  2026-12-18  Gerätetyp-Prüfung vor dem Hochladen: M08.Check_Device_Type_For_Sheet vor dem Erzeugen der Kopfdatei (nicht beim Erzeugen nur der Dateien). Zeilen mit '# v1.31'
@@ -1588,7 +1589,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         return False  # v1.28
     if not CreateFilesOnly and not HeaderOnly and not M08.Check_Device_Type_For_Sheet():  # v1.31: Typ des Blattes passt nicht zum Geraet am Anschluss: nichts uebertragen (Meldung kommt von M08)
         return False  # v1.31
-    M08.Adapt_ESP32_Chip_To_Port()  # v1.28: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
+    # M08.Adapt_ESP32_Chip_To_Port()  # v1.28  # v1.34 (entfallen)
+    M08.Adapt_ESP32_Chip_To_Port(AskFirmware=not CreateFilesOnly and not HeaderOnly)  # v1.28  # v1.34: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
     MaxLed = M30.Get_Current_Platform_Int('MaxLed')
     MaxInput = M30.Get_Current_Platform_Int("MaxInput")            #26.11.25: Juergen, max Inputs depends on board type
     for Nr in vbForRange(0, M02.LED_CHANNELS - 1):
