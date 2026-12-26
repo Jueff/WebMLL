@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-24) - test_pico_device_dialog.py
+# Datei-Version: 1.09 (2026-12-26) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-26  Parse_Kv: ein Feld ohne Wert verschluckt das nächste Feld nicht. Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-23  Plattform Uno (Gruppe AM328) in platforms der Lichtmaschinen_prop.json 1.19; platforms haben das Feld group; Geraet SVP (Sicherungsverteiler PRO). Zeilen mit '# v1.06'
@@ -160,6 +161,17 @@ class FirmwareDeviceTests(unittest.TestCase):
         self.assertEqual(kv("~MLLINFO ", "~MLLINFO "), {})
         self.assertEqual(self.M07New.Parse_Kv("a=1 a=2"), {"a": "1"})                  # doppelter Schluessel: der erste gilt
         self.assertEqual(self.M07New.Parse_Kv(None), {})
+
+    def test_empty_value_does_not_swallow_the_next_field(self):  # v1.09
+        kv = self.M07New.Parse_Kv  # v1.09
+        rest = {"platform": "ESP32", "ver": "6.77"}  # v1.09
+        for text in ("type= platform=ESP32 ver=6.77", "type=   platform=ESP32 ver=6.77", "type = platform = ESP32 ver = 6.77", "type=, platform=ESP32 ver=6.77",
+                     'type="" platform=ESP32 ver=6.77', "type=\tplatform=ESP32 ver=6.77\r\n"):  # v1.09
+            self.assertEqual(kv(text), dict(rest, type=""), text)  # v1.09
+        self.assertEqual(kv("type=LICHTMASCHINE platform= ver=6.77"), {"type": "LICHTMASCHINE", "platform": "", "ver": "6.77"})  # v1.09
+        self.assertEqual(kv("platform=ESP32 type="), {"platform": "ESP32", "type": ""})  # v1.09: am Ende der Zeile
+        self.assertEqual(kv("type= platform=PRO hw=ESP32S3")["type"], "")  # v1.09
+        self.assertEqual(kv("a=1=2 b = 3"), {"a": "1=2", "b": "3"})  # v1.09: wie bisher
 
     def test_allowed_protocols_come_from_the_machine_list(self):
         from _web import web_startpage as SP
