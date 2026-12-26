@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V3),
+#   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2),
 #                     Bootmeldung, Startmeldung ('#?') und ~MLLINFO; dazu benannte Störungen (keine oder falsche Antworten).
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug (kein Teil eines PR): was die Firmware der von webMLL unterstützten Geräte meldet.
@@ -17,9 +17,9 @@ Ohne WLAN und OTA."""
 import dataclasses
 import re
 
-# Firmwarestände (--bootmessage) nach der Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 nur type= und ver=, V2 mit platform=, V3 zusätzlich mit der Hardware (hw=, beim Nano
+# Firmwarestände (--bootmessage) nach der Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type=, platform= und ver=, V2 zusätzlich mit der Hardware (hw=, beim Nano
 # AM328(...) in der Startmeldung). Nicht jede Firmware hat jeden Stand.
-STAENDE = ("V0", "V1", "V2", "V3")
+STAENDE = ("V0", "V1", "V2")
 
 NANO = ("nano_old", "nano_new", "nano_full")
 AVR = NANO + ("uno",)
@@ -63,15 +63,15 @@ def _modul(typ, boot, neu, alt=()):
     """Pico-Modul der Plattform MLL512V1. alt: Stände vor der Meldung des Chips. Ohne gedrückten Debug-Taster startet das Modul still, boot gilt nur mit bootmeldung='debug'."""
     debug = boot + " V{ver}\r\ndebug mode: All logs enabled\r\n"
     staende = {name: Stand(ver, info, debug=debug) for name, ver, info in alt}
-    staende["V3"] = Stand(neu, "type=%s platform=MLL512V1 hw=RP2040 ver={ver}" % typ, debug=debug)
-    return Firmware(typ, boot, ("pico",), "modul", staende, "V3")
+    staende["V2"] = Stand(neu, "type=%s platform=MLL512V1 hw=RP2040 ver={ver}" % typ, debug=debug)
+    return Firmware(typ, boot, ("pico",), "modul", staende, "V2")
 
 
 def _sender(typ, name, ver, boot):
-    return Firmware(typ, name, NANO, "sender", {"V2": Stand(ver, boot=boot)}, "V2")
+    return Firmware(typ, name, NANO, "sender", {"V1": Stand(ver, boot=boot)}, "V1")
 
 
-_MODUL_ALT = (("V0", "1.0", ""), ("V1", "1.1", "type=%s ver={ver}"), ("V2", "1.1", "type=%s platform=MLL512V1 ver={ver}"))
+_MODUL_ALT = (("V0", "1.0", ""), ("V1", "1.1", "type=%s platform=MLL512V1 ver={ver}"))
 
 
 def _modul_alt(typ):
@@ -82,20 +82,20 @@ KATALOG = (
     # LichtMaschine auf Nano und Uno (LEDs_AutoProg.ino): kein Studio-Protokoll, nur '#?'
     Firmware(LM, "LichtMaschine Classic", AVR, "lm", {
         "V0": Stand("3.1.0", boot="LEDs_AutoProg Ver 1: Ver_{ver} {datum}\r\n"),          # Sketch ohne LEDS_PER_CHANNEL: '#?' bleibt ohne Antwort
-        "V2": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
-        "V3": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
+        "V1": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
+        "V2": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
     }, "V2"),
     # LichtMaschine Pro (MLLAdminCommunication.h)
     Firmware(LM, "LichtMaschine Pro", ESP, "lm", {
         "V0": Stand("", **_lm("{chip}", "{lib}")),
-        "V2": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-        "V3": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip} ver={ver}", **_lm("{chip}", "{lib}")),
+        "V1": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
+        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip} ver={ver}", **_lm("{chip}", "{lib}")),
     }, "V2"),
     # LichtMaschine Pico Zero und MoLLi
     Firmware(LM, "LichtMaschine Pico", ("pico",), "lm", {
         "V0": Stand("", **_lm("PICO", "{lib}")),
-        "V2": Stand("6.36", "type=LICHTMASCHINE platform=PICO ver={ver}", **_lm("PICO", "{lib}")),
-        "V3": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw=RP2040 ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
+        "V1": Stand("6.36", "type=LICHTMASCHINE platform=PICO ver={ver}", **_lm("PICO", "{lib}")),
+        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw=RP2040 ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
     }, "V2"),
     # Sound- und Servo-Module mit Pico (Plattform MLL512V1)
     _modul("PICOSERVO", "MobaLedLib Pico 6x-Servo ATTiny", "1.3", _modul_alt("PICOSERVO")),
@@ -105,16 +105,15 @@ KATALOG = (
     _modul("PICO2X3PRO", "MobaLedLib Pico 3x-Sound Pro 3x-Servo", "0.5"),
     _modul("PICOCHARLIEPLEXING", "MobaLedLib Pico 48x Charlieplexing", "0.5"),
     Firmware("S88GATEWAY", "S88 Gateway", ("pico",), "s88", {
-        "V2": Stand("0.1", "type=S88GATEWAY ver={ver} platform=MLLS88GWV1"),
-        "V3": Stand("0.6", "type=S88GATEWAY hw=RP2040 ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
-    }, "V3"),
-    Firmware("ZUGZIELANZEIGER", "Zugzielanzeiger", ("esp32",), "zza", {
-        "V2": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA ver={ver}"),
+        "V1": Stand("0.1", "type=S88GATEWAY ver={ver} platform=MLLS88GWV1"),
+        "V2": Stand("0.6", "type=S88GATEWAY hw=RP2040 ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
     }, "V2"),
+    Firmware("ZUGZIELANZEIGER", "Zugzielanzeiger", ("esp32",), "zza", {
+        "V1": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA ver={ver}"),
+    }, "V1"),
     Firmware("SICHERUNGSVERTEILER", "Sicherungsverteiler PRO", NANO, "svp", {
-        "V1": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"),
-        "V2": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
-        "V3": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
+        "V1": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
+        "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
     }, "V2"),
     # Rechter Nano der Hauptplatine: meldet sich nur beim Start und sendet dann Schaltbefehle, liest aber nichts
     _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder Serial Version {ver}\n"),
@@ -174,7 +173,7 @@ def finde(typ, art):
         if art in f.arten:
             return f
     if not passend and art == "pico":
-        return Firmware(typ, typ, ("pico",), "modul", {"V2": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ.replace("{", "{{").replace("}", "}}"))}, "V2")
+        return Firmware(typ, typ, ("pico",), "modul", {"V1": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ.replace("{", "{{").replace("}", "}}"))}, "V1")
     if not passend:
         raise ValueError("Firmwaretyp %s ist nicht bekannt; ein freier Name geht nur beim Pico" % typ)
     raise ValueError("Firmwaretyp %s gibt es nur für: %s" % (typ, ", ".join(a for f in passend for a in f.arten)))
@@ -242,8 +241,8 @@ STOERUNGEN = {
     "mllinfo_truncated": ("die Zeile bricht ab, ohne Zeilenende", dict(mllinfo=_abgeschnitten)),
     "mllinfo_garbage": ("ungültige Zeichen vor der Antwort", dict(mllinfo=_muell)),
     "mllinfo_late": ("die Antwort kommt erst nach 3 s", dict(mllinfo=None)),
-    "boot_id_unknown": ("AM328(DA) ohne O oder N (Stand V3, 2048 Byte)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _ersetze(r"AM328\(DA:[ON]\)", "AM328(DA)"))),
-    "boot_id_wrong": ("meldet den falschen Bootloader (Stand V3)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _kennung_falsch)),
+    "boot_id_unknown": ("AM328(DA) ohne O oder N (Stand V2, 2048 Byte)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _ersetze(r"AM328\(DA:[ON]\)", "AM328(DA)"))),
+    "boot_id_wrong": ("meldet den falschen Bootloader (Stand V2)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _kennung_falsch)),
 }
 VERZOEGERUNG = {"mllinfo_late": ("mllinfo", 3.0)}  # Störung -> (Meldung, Sekunden)
 

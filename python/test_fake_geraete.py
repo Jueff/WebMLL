@@ -64,7 +64,7 @@ class FakeGeraetSelbsttest(unittest.TestCase):
         self.assertEqual(bytes(dev.rx), b"")  # alter Bootloader nur bei 57600
         time.sleep(FG.BOOT_WINDOW + 0.1)
         dev.receive(b"\x30\x20", 57600)
-        self.assertEqual(bytes(dev.rx), b"LEDs_AutoProg Ver 3: AM328 3.6.0 16.12.26 10:00\r\n")  # nach dem Fenster: Bootmeldung der Anwendung, kein Sync mehr
+        self.assertEqual(bytes(dev.rx), b"LEDs_AutoProg Ver 3: AM328(DA:O) 3.6.0 16.12.26 10:00\r\n")  # nach dem Fenster: Bootmeldung der Anwendung, kein Sync mehr
 
     def test_stk_antworten_im_fenster(self):
         dev = FG.FakeDevice("nano_new")
@@ -81,7 +81,7 @@ class FakeGeraetSelbsttest(unittest.TestCase):
         dev = FG.FakeDevice("esp32")
         dev.rx.clear()  # die Boot-ROM-Zeile nach dem Einschalten nicht mitzaehlen
         dev.receive(b"~MLLINFO\n", 115200)
-        self.assertEqual(bytes(dev.rx), b"~MLLINFO type=LICHTMASCHINE platform=ESP32 ver=6.36\r\n")
+        self.assertEqual(bytes(dev.rx), b"~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.78\r\n")
         dev.rx.clear()
         dev.receive(b"~MLLIDENT 1\n", 115200)
         self.assertEqual(bytes(dev.rx), b"")
@@ -121,7 +121,7 @@ class NanoVerbinden(FakeAnschluss):
         self.warte_bis_anwendung()
         info = N.Query_Nano_Info("COM7", Timeout=1.5)
         self.assertIsNotNone(info)
-        self.assertEqual(info["board"], "AM328")
+        self.assertEqual(info["board"], "AM328(DA:N)")
         self.assertEqual(info["ver"], "3.6.0")
 
     def test_startmeldung_bei_altem_bootloader(self):
@@ -140,13 +140,13 @@ class EspUndPico(FakeAnschluss):
         self.assertIsNotNone(cfg)
         self.assertEqual(cfg["proto"], "2")
         self.assertEqual(fw["type"], "LICHTMASCHINE")
-        self.assertEqual(fw["platform"], "ESP32")
-        self.assertEqual(fw["ver"], "6.36")
+        self.assertEqual((fw["platform"], fw["hw"]), ("PRO", "ESP32"))
+        self.assertEqual(fw["ver"], "6.78")
 
     def test_esp32s3_identitaet(self):
         self.bus.add("COM25", "esp32s3")
         cfg, fw = N.Query_Info("COM25", "esp32", 1.5)
-        self.assertEqual(fw["platform"], "ESP32S3")
+        self.assertEqual((fw["platform"], fw["hw"]), ("PRO", "ESP32S3"))
 
     def test_pico_identitaet(self):
         self.bus.add("COM9", "pico")
@@ -158,13 +158,13 @@ class EspUndPico(FakeAnschluss):
         self.bus.add("COM25", "esp32_no_cfg")
         cfg, fw = N.Query_Info("COM25", "esp32", 1.5)
         self.assertIsNone(cfg)  # MLLERR: keine dynamische Konfiguration
-        self.assertEqual(fw["platform"], "ESP32")
+        self.assertEqual(fw["platform"], "PRO")
 
     def test_boot_zeile_stoert_nicht(self):
         dev = self.bus.add("COM25", "esp32")
         dev.reset()  # Boot-ROM-Zeile 'rst:...' liegt schon im Puffer
         cfg, fw = N.Query_Info("COM25", "esp32", 1.5)
-        self.assertEqual(fw["platform"], "ESP32")
+        self.assertEqual(fw["platform"], "PRO")
 
     def test_stummes_geraet_ergibt_nichts(self):
         self.bus.add("COM9", "silent")
