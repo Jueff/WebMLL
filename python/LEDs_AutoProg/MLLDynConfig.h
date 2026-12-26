@@ -1,5 +1,7 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
+//                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
 // Version 1.08 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs (MLLAdminCommunication.h 1.02). ~MLLCFG INFO und ACK werden direkt formatiert,
 //                            ohne eigene Puffer (entfallen: s[120] und Ack[32]). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-14, Jürgen Winkler): Die Antworten ~MLLCFG INFO, READY, ACK und OK senden ueber MllReplyLine (ein write mit flush, MLLAdminCommunication.h 1.01): die USB-Seriell/JTAG-
@@ -486,7 +488,7 @@ static void MllCfgProcessLine(Stream &port, char *Line) // v1.03
         MllCommunicationError(port, F("invalid configuration data"));  // v1.05
         return;
         }
-     LittleFS.remove(MLL_CFG_PATH);
+     // LittleFS ersetzt ein vorhandenes Ziel in einem Schritt: kein remove() davor, sonst fehlen bei einem Stromausfall beide Fassungen  // v1.09
      if (!LittleFS.rename(MLL_CFG_TMP, MLL_CFG_PATH))   { LittleFS.remove(MLL_CFG_TMP); MllCommunicationError(port, F("rename")); return; }  // v1.05
      MllReplyLine(port, "~MLLCFG OK");  // v1.07
      MllRestart(port); // v1.03
