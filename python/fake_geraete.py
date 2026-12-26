@@ -3,6 +3,7 @@
 #       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: V0 bis V2) und Stoerungen (fehlende oder falsche
 #       Bootmeldung, Startmeldung, ~MLLINFO). Neue Art uno. Bootmeldung nach dem Reset (Nano: nach dem Bootloader-Fenster). Startmeldung wie die Firmware:
 #       'AM328' statt 'Nano', Datum TT.MM.JJ hh:mm, LEDs je Kanal mit Komma (,20,1). ~MLLRESET (Pico, Stand V2). Pico-Module: ~MLLIDENT, Zeile hoechstens 29 Zeichen.
+#       Tiny-UniProg (Uno als ISP) mit einem nachgebildeten ATtiny85 (TinyTarget).
 # 1.06: Durchsicht gegen die Firmware (LEDs_AutoProg: MLLAdminCommunication.h 1.04, MLLDynConfig.h 1.08, MLLIdentify.h):
 #       - '~'-Zeilen wie MllAdminReceive: genau ein Vergleich je Befehl (kein Trimmen von Leerzeichen), Zeile hoechstens 259 Zeichen sonst
 #         '~MLLERR line', '~MLLIDENT' nur mit 1 oder 0 sonst '~MLLERR MLLIDENT', ohne Konfiguration beantwortet jede '~MLLCFG <x>'-Zeile
@@ -46,6 +47,8 @@ import serial  # pyserial: nur die Ausnahme SerialException und die Konstanten
 BOOT_WINDOW = 1.0  # Sekunden, in denen der Nano nach einem Reset den Bootloader anbietet (optiboot wartet etwa 1 s), danach startet die Anwendung
 
 SIG_328P = b"\x1e\x95\x0f"  # ATmega328P
+DEVICE_328P = 0x86          # v1.07: devicecode in SET_DEVICE (avrdude.conf: stk500_devcode)
+ISP_WAIT = 0.5              # v1.07: Tiny-UniProg: so lange wartet die Firmware auf ein Zeichen, bevor sie sich meldet (Power_On_Func)
 FLASH_SIZE = 32768  # Bytes Flash des ATmega328P
 ESP_FLASH_SIZE = 4 * 1024 * 1024  # 4 MB Flash (ESP32-Entwicklungsboards)
 ESP_MAGIC = {"esp32": 0x00F01D83, "esp32s3": 0x00000009}  # Wert in 0x40001000 (esptool erkennt den Chip daran)
@@ -120,6 +123,48 @@ def _esp_pruefsumme(payload):
     return summe
 
 
+class TinyTarget:
+    """Der ATtiny85 im Sockel des Tiny-UniProg, ueber SPI-Befehle (Datenblatt, Serial Programming Instruction Set) angesprochen."""  # v1.07
+
+    SIG = b"\x1e\x93\x0b"
+    FUSE_WRITE = {0xA0: "lfuse", 0xA8: "hfuse", 0xA4: "efuse", 0xE0: "lock"}
+    FUSE_READ = {(0x50, 0x00): "lfuse", (0x58, 0x08): "hfuse", (0x50, 0x08): "efuse", (0x58, 0x00): "lock"}
+
+    def __init__(self):
+        self.flash = bytearray(b"\xff" * 8192)
+        self.eeprom = bytearray(b"\xff" * 512)
+        self.fuses = {"lfuse": 0x62, "hfuse": 0xDF, "efuse": 0xFF, "lock": 0xFF}  # Auslieferungszustand
+
+    def spi(self, a, b, c, d):
+        """Ein Befehl aus vier Bytes -> das vierte Antwortbyte."""
+        addr = (b << 8) | c
+        if a == 0xAC:
+            if b in self.FUSE_WRITE:
+                self.fuses[self.FUSE_WRITE[b]] = d
+            elif b & 0xE0 == 0x80:                    # Chip Erase; das EEPROM bleibt, wenn EESAVE (hfuse Bit 3) programmiert ist
+                self.flash[:] = b"\xff" * len(self.flash)
+                self.fuses["lock"] = 0xFF
+                if self.fuses["hfuse"] & 0x08:
+                    self.eeprom[:] = b"\xff" * len(self.eeprom)
+            return c                                  # der Chip gibt das vorige Byte zurueck
+        if a == 0x30:
+            return self.SIG[c] if c < 3 else 0xFF
+        if (a, b) in self.FUSE_READ:
+            return self.fuses[self.FUSE_READ[a, b]]
+        if a in (0x20, 0x28):                         # Flash lesen: Wortadresse, niedriges oder hohes Byte
+            return self.flash[(addr * 2 + (a == 0x28)) % len(self.flash)]
+        if a == 0xA0:
+            return self.eeprom[addr % len(self.eeprom)]
+        if a == 0xC0:
+            self.eeprom[addr % len(self.eeprom)] = d
+        return 0
+
+    def write_flash(self, start, data):
+        """Seite schreiben: ohne vorheriges Loeschen werden nur Bits von 1 auf 0 gesetzt."""
+        for k, wert in enumerate(data):
+            self.flash[(start + k) % len(self.flash)] &= wert
+
+
 class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
@@ -136,6 +181,10 @@ class FakeDevice:
             raise ValueError("%s hat den Stand '%s' nicht (vorhanden: %s)" % (self.firmware.name, self.stand, ", ".join(self.firmware.staende)))
         self.fws = self.firmware.staende[self.stand] if self.firmware else FF.Stand("")
         self.umbau, self.spaet = FF.umbauten(stoerungen, mllinfo, startmeldung, bootmeldung)
+        self.isp = bool(self.firmware) and self.firmware.protokoll == "isp"
+        if self.isp:
+            self.target = TinyTarget()
+            self.spaet["bootmeldung"] = ISP_WAIT
         self.boot_text = self.fws.debug if bootmeldung == "debug" else self.fws.boot
         if bootmeldung == "debug" and not self.fws.debug:
             raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand V2)")
@@ -256,6 +305,12 @@ class FakeDevice:
             if self.speed != baud:
                 self.inbuf.clear()  # falsche Geschwindigkeit: der Bootloader liest nur Muell, keine Antwort
                 return
+            if self.isp and self.inbuf[:1] == b"B" and len(self.inbuf) > 1 and self.inbuf[1] != DEVICE_328P:
+                # avrdude programmiert den ATtiny (19200 Baud): der echte Bootloader hoert das nicht. com0com meldet die Baudrate nicht, der devicecode zeigt es
+                self.boot_until = 0.0
+                self.app_laeuft = True
+                self._isp()
+                return
             self._stk500()
         else:
             self._anwendung()  # v1.07
@@ -370,8 +425,60 @@ class FakeDevice:
             self._modul_zeichen()
         elif protokoll in ("zza", "svp") and self.fws.info:  # V0 kennt das Studio-Protokoll nicht
             self._crlf_zeilen()
+        elif protokoll == "isp":
+            self._isp()
         else:
             self.inbuf.clear()    # stummes Geraet und DCC/Selectrix/LocoNet-Nano: lesen nichts
+
+    def _isp(self):
+        """Tiny-UniProg (avrisp in 02.Tiny_UniProg.ino): STK500-Befehle an den ATtiny. Fremde Bytes beantwortet die Firmware mit NOSYNC oder UNKNOWN."""  # v1.07
+        self.wartend.clear()                                  # nach einem empfangenen Zeichen meldet sich die Firmware nicht mehr
+        buf = self.inbuf
+        while buf:
+            cmd = buf[0]
+            if cmd == 0x20:                                   # Endbyte ohne Befehl
+                self.rx += b"\x15"
+                del buf[:1]
+                continue
+            if cmd == 0x64 and len(buf) >= 4 and buf[3] not in b"FE":
+                self.rx += b"\x11"
+                del buf[:4]
+                continue
+            need = {0x60: 4, 0x61: 3}.get(cmd) or self._stk_laenge(buf) or (3 if cmd == 0x64 else 2)  # unbekannter Befehl: ein Byte und das Endbyte
+            if len(buf) < need or (cmd == 0x64 and len(buf) < 4):
+                break                                         # auf den Rest warten
+            frame = bytes(buf[:need])
+            del buf[:need]
+            self.rx += self._isp_befehl(frame) if frame[-1] == 0x20 else b"\x15"
+
+    def _isp_befehl(self, f):
+        """Ein vollstaendiger Befehl an das Programmiergeraet -> Antwortbytes."""  # v1.07
+        cmd, t = f[0], self.target
+        if cmd == 0x31:                                       # GET_SIGN_ON
+            return b"\x14AVR ISP\x10"
+        if cmd == 0x41:                                       # GET_PARAMETER: HWVER, SWMAJ, SWMIN, Programmierart
+            return bytes([0x14, {0x80: 2, 0x81: 1, 0x82: 18, 0x93: ord("S")}.get(f[1], 0), 0x10])
+        if cmd == 0x56:                                       # UNIVERSAL
+            return bytes([0x14, t.spi(*f[1:5]), 0x10])
+        if cmd == 0x75:                                       # READ_SIGN
+            return b"\x14" + t.SIG + b"\x10"
+        if cmd == 0x55:                                       # LOAD_ADDRESS
+            self.addr = f[1] | (f[2] << 8)
+        elif cmd in (0x64, 0x74):                             # PROG_PAGE, READ_PAGE; die Adresse gilt auch beim EEPROM in Worten
+            size, flash, start = (f[1] << 8) | f[2], f[3] == ord("F"), self.addr * 2
+            speicher = t.flash if flash else t.eeprom
+            if cmd == 0x74:
+                return b"\x14" + bytes(speicher[(start + k) % len(speicher)] for k in range(size)) + (b"\x10" if f[3] in b"FE" else b"\x11")
+            if flash:
+                t.write_flash(start, f[4:4 + size])
+            elif size > len(speicher):
+                return b"\x14\x11"
+            else:
+                for k in range(size):
+                    speicher[(start + k) % len(speicher)] = f[4 + k]
+        elif cmd not in (0x30, 0x42, 0x45, 0x50, 0x51, 0x60, 0x61):
+            return b"\x12"                                    # STK_UNKNOWN
+        return b"\x14\x10"
 
     def _modul_zeichen(self):
         """Pico-Module und S88 Gateway: jedes Zeichen einzeln; '~' beginnt eine Zeile bis zum '\\n' (MllAdminReceive mit 30 Zeichen Puffer)."""  # v1.07

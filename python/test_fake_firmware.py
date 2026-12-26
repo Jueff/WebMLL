@@ -1,13 +1,15 @@
-# Datei-Version: 1.00 (2026-12-26) - test_fake_firmware.py
+# Datei-Version: 1.01 (2026-12-26) - test_fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_firmware.py
 # Path:           test_fake_firmware.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-26  Rechter Arduino (key DCC, Issue 282): die Fakes dcc, selectrix und loconet beantworten keine Abfrage und gelten trotzdem als das gesuchte Gerät. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu: alle Geräte, Firmwarestände und Störungen der Fakes (fake_firmware.py) gegen die echte Abfrage von webMLL (M07_COM_Port_New) und die Regeln der Geräteauswahl
+#   1.01  2026-12-26  Tiny-UniProg (key TinyUniProg): STK500 und ATtiny85. Geräte, die der Stand von webMLL noch nicht kennt, werden übersprungen
 # ----------------------------------------------------------------------------------------------
 """Die Fakes aller unterstützten Geräte: exakte Texte der Firmware und was webMLL daraus liest. Ohne Hardware, unter Windows und Linux."""
 import contextlib
@@ -115,6 +117,9 @@ class TexteDerFirmware(unittest.TestCase):
                 erwartet = self.INFO.get((name, stand))
                 with self.subTest(geraet=name, stand=stand):
                     dev, _ = geraet(name, stand=stand)
+                    if dev.isp:                                      # v1.01: versteht nur STK500 und antwortet auf jedes fremde Byte mit NOSYNC
+                        self.assertNotIn("MLLINFO", frage(dev, "~MLLINFO\n"))
+                        continue
                     self.assertEqual(frage(dev, "~MLLINFO\n"), "~MLLINFO %s\r\n" % erwartet if erwartet else "")
 
     def test_startmeldung_der_lichtmaschinen(self):
@@ -143,7 +148,7 @@ class TexteDerFirmware(unittest.TestCase):
             if typ != FF.LM:
                 for stand in FF.finde(typ, art).staende:
                     with self.subTest(geraet=name, stand=stand):
-                        self.assertEqual(frage(geraet(name, stand=stand)[0], "#?\r\n"), erwartet.get((name, stand), ""))
+                        self.assertEqual(frage(geraet(name, stand=stand)[0], "#?\r\n"), erwartet.get((name, stand), "\x15\x15" if name == "tinyuniprog" else ""))  # v1.01: zweimal NOSYNC
 
     def test_bootmeldungen_der_anderen_geraete(self):
         self.assertEqual(geraet("picosound")[1], "")                 # still, solange der Debug-Taster nicht gedrückt ist
@@ -256,10 +261,14 @@ class AbfrageVonWebmll(FakeAnschluss):
         """Zu jedem Gerät aus csv/Lichtmaschinen_prop.json gibt es ein Fake, das die Geräteauswahl als dieses Gerät einordnet."""
         fakes = {"Classic": ("lm_nano:new",), "Mini": ("lm_nano:new",), "Uno": ("lm_uno",), "Pro": ("lm_esp32:esp32", "lm_esp32:s3"), "PicoZero": ("lm_pico",), "MoLLi": ("lm_pico",),
                  "MLL512V1": ("picoservo", "picosound", "pico2x3", "picosoundpro", "pico2x3pro", "picocharlieplexing"),
-                 "MLLS88GWV1": ("s88gateway",), "ZZA": ("zza",), "SVP": ("svp:old", "svp:new", "svp:full")}
+                 "MLLS88GWV1": ("s88gateway",), "ZZA": ("zza",), "SVP": ("svp:old", "svp:new", "svp:full"),
+                 "DCC": ("dcc", "selectrix", "loconet"), "TinyUniProg": ("tinyuniprog",)}  # v1.01
         geraete = SP.load_devices(BASIS)
-        self.assertEqual({d["key"] for d in geraete}, set(fakes), "neues Gerät in Lichtmaschinen_prop.json: Fake ergänzen")
+        bekannt = {d["key"] for d in geraete}
+        self.assertEqual(bekannt - set(fakes), set(), "neues Gerät in Lichtmaschinen_prop.json: Fake ergänzen")
         for key, namen in fakes.items():
+            if key not in bekannt:                                   # v1.01: ein älterer Stand von webMLL
+                continue
             for name in namen:
                 art, typ = FF.alle().get(name) or FF.GERAETE[name]
                 sets = {str(s).lower() for s in UD.platforms_for_port(usb_port(self.PORT, art))}
@@ -268,8 +277,11 @@ class AbfrageVonWebmll(FakeAnschluss):
                         continue                                     # beantwortet keine Abfrage
                     with self.subTest(key=key, geraet=name, stand=stand):
                         nano, fw = self._info(name, stand=stand)
-                        self.assertTrue(nano or fw)
-                        info = dict(fw) if fw else {"kind": "nano"}
+                        if key in ("DCC", "TinyUniProg"):  # v1.01: beantworten keine Abfrage
+                            self.assertFalse(nano or fw)  # v1.01
+                        else:  # v1.01
+                            self.assertTrue(nano or fw)
+                        info = dict(fw) if fw else ({"kind": "nano"} if nano else None)  # v1.01
                         if fw:
                             info["kind"] = "lm" if fw.get("type") == FF.LM else "other"
                         ev = DR.evaluate_port(DR.build_spec(key, geraete), {"dev": self.PORT, "usb_group": "", "sets": sets, "info": info}, False)
@@ -310,6 +322,68 @@ class AbfrageVonWebmll(FakeAnschluss):
     def test_firmware_ohne_protokoll(self):
         for name in FF.alle():
             self.assertIsNone(self._info(name, stand="V0")[1], name)
+
+
+class TinyUniProg(unittest.TestCase):  # v1.01
+    """Programmiergerät: STK500 mit den Antworten von 02.Tiny_UniProg.ino und ein ATtiny85 dahinter."""
+
+    def setUp(self):
+        self.dev, _ = geraet("tinyuniprog")
+
+    def stk(self, *teile):
+        self.dev.receive(b"".join(t if isinstance(t, bytes) else bytes([t]) for t in teile), 19200)
+        antwort = bytes(self.dev.rx)
+        self.dev.rx.clear()
+        return antwort
+
+    def test_bootmeldung_kommt_nur_ohne_verkehr(self):
+        for stand, kopf in (("V0", "Hardi\t"), ("V1", "Hardi   V.1.3\t"), ("V2", "Hardi   V.1.3 AM328(DE)\t")):
+            dev, start = geraet("tinyuniprog", stand=stand)
+            self.assertEqual(start, "")
+            dev.clock.t += 0.6
+            dev.takt()
+            self.assertIn(("ArduinoISP Tiny_UniProg by " + kopf).encode(), bytes(dev.rx))
+        self.assertEqual(self.stk(b"0 "), b"\x14\x10")
+        self.dev.clock.t += 5
+        self.dev.takt()
+        self.assertEqual(bytes(self.dev.rx), b"")
+
+    def test_abfragen(self):
+        self.assertEqual(self.stk(b"1 "), b"\x14AVR ISP\x10")
+        self.assertEqual([self.stk(b"A", p, b" ")[1] for p in (0x80, 0x81, 0x82, 0x93, 0x98)], [2, 1, 18, ord("S"), 0])
+        self.assertEqual(self.stk(b"u "), b"\x14\x1e\x93\x0b\x10")
+        self.assertEqual(b"".join(self.stk(b"V\x30\x00", k, b"\x00 ")[1:2] for k in range(3)), b"\x1e\x93\x0b")
+        self.assertEqual((self.stk(b" "), self.stk(b"z "), self.stk(b"0x"), self.stk(b"d\x00\x01X")), (b"\x15", b"\x12", b"\x15", b"\x11"))
+        self.assertEqual((self.stk(b"d"), self.stk(b"\x00\x02F"), self.stk(b"ab "), self.stk(b"\x60\x00\x00 "), self.stk(b"a\x00 ")), (b"", b"", b"\x14\x10", b"\x14\x10", b"\x14\x10"))
+
+    def test_schreiben_lesen_loeschen(self):
+        seite = bytes(range(64))
+        self.assertEqual((self.stk(b"U\x20\x00 "), self.stk(b"d\x00\x40F", seite, b" ")), (b"\x14\x10",) * 2)
+        self.assertEqual(self.stk(b"t\x00\x40F "), b"\x14" + seite + b"\x10")
+        self.assertEqual(bytes(self.dev.target.flash[64:128]), seite)
+        self.assertEqual(self.dev.flash.count(0xFF), FG.FLASH_SIZE)       # der Uno selbst bleibt unverändert
+        self.assertEqual((self.stk(b"d\x00\x02E\x01\x02 "), self.stk(b"t\x00\x02E ")), (b"\x14\x10", b"\x14\x01\x02\x10"))
+        self.stk(b"V\xac\xa8\x00\xd7 ")                                  # EESAVE programmiert
+        self.assertEqual(self.stk(b"V\x58\x08\x00\x00 "), b"\x14\xd7\x10")
+        self.stk(b"V\xac\x80\x00\x00 ")
+        self.assertEqual((self.dev.target.flash.count(0xFF), bytes(self.dev.target.eeprom[64:66])), (8192, b"\x01\x02"))
+        self.stk(b"V\xac\xa8\x00\xdf V\xac\x80\x00\x00 ")
+        self.assertEqual(self.dev.target.eeprom.count(0xFF), 512)
+        self.dev.target.flash[:64] = seite
+        self.dev.reset()
+        self.assertEqual(bytes(self.dev.target.flash[:64]), seite)        # ein Reset des Uno ändert den ATtiny nicht
+
+    def test_bootloader_des_uno_bleibt_erreichbar(self):
+        self.dev.reset()
+        self.dev.receive(b"u ", 115200)
+        self.assertEqual(bytes(self.dev.rx), b"\x14" + FG.SIG_328P + b"\x10")
+        self.dev.rx.clear()
+        self.dev.receive(b"B\x86" + bytes(19) + b" ", 115200)
+        self.assertTrue(self.dev.in_bootloader())
+        self.dev.rx.clear()
+        self.dev.receive(b"B\x14" + bytes(19) + b" u ", 115200)          # com0com ohne Baudrate: avrdude für den ATtiny
+        self.assertEqual(bytes(self.dev.rx), b"\x14\x10\x14\x1e\x93\x0b\x10")
+        self.assertFalse(self.dev.in_bootloader())
 
 
 class UsbKennung(unittest.TestCase):
@@ -407,9 +481,13 @@ class Startskript(unittest.TestCase):
         for name, (art, typ) in FF.alle().items():
             for stand in FF.finde(typ, art).staende:
                 dev, boot = geraet(name, stand=stand)
+                if dev.isp:                                          # v1.01: meldet sich erst nach 0,5 s
+                    dev.clock.t += FG.ISP_WAIT + 0.1
+                    dev.takt()
+                    boot = bytes(dev.rx).decode("utf-8")
                 meldung = boot if dev.nano and "hw=" not in dev.fws.info else frage(dev, "~MLLINFO\n")
                 kennung = " " + FG.KINDS[art]["hw"] if dev.nano and "hw=" not in dev.fws.info else "hw=" + FG.KINDS[art]["hw"]
-                self.assertEqual(kennung + " " in meldung.replace("\r", " ").replace("\n", " "), stand == "V2", (name, stand, meldung))
+                self.assertEqual(kennung + " " in meldung.replace("\r", " ").replace("\n", " ").replace("\t", " "), stand == "V2", (name, stand, meldung))
 
     def test_falsche_kombinationen(self):
         port = ["--port", "COM1"]

@@ -48,7 +48,7 @@ class Stand:
 
 @dataclasses.dataclass(frozen=True)
 class Firmware:
-    """Firmware eines Geräts. protokoll: 'lm' (LichtMaschine), 'modul' (Pico-Module), 's88', 'zza', 'svp' oder 'sender' (sendet nur, liest nichts)."""
+    """Firmware eines Geräts. protokoll: 'lm' (LichtMaschine), 'modul' (Pico-Module), 's88', 'zza', 'svp', 'isp' (Programmiergerät, STK500) oder 'sender' (sendet nur, liest nichts)."""
     typ: str
     name: str
     arten: tuple
@@ -81,6 +81,10 @@ def _sender(typ, name, ver, name_boot, version="", danach=""):
         "V0": Stand("", boot=name_boot + "\n" + danach),
         "V1": Stand(ver, boot=name_boot + version + "\n" + danach),
         "V2": Stand(ver, boot=name_boot + version + " {chip_hw}\n" + danach)})
+
+
+_ISP_BOOT = ("ArduinoISP Tiny_UniProg by Hardi%s\tDec 16 2026 10:00:00\r\n!!! Reduced SPI Clock !!!\n\r\n"
+             "Serial feedback 9600 Baud from ATTiny (PIN 13) => Set S.Debug2 jumper =3 on TiniUniProg\r\nSelftest O.K.\r\n")
 
 
 KATALOG = (
@@ -128,6 +132,12 @@ KATALOG = (
     _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
     _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface", " {ver}"),
     _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
+    # Programmiergerät für den ATtiny85 auf dem Uno (02.Tiny_UniProg.ino): spricht nur STK500 mit 19200 Baud, kennt weder '#?' noch ~MLLINFO
+    Firmware("TINYUNIPROG", "Tiny-UniProg", tuple(AVR_BOARDS["uno"].values()), "isp", {
+        "V0": Stand("", boot=_ISP_BOOT % ""),
+        "V1": Stand("1.3", boot=_ISP_BOOT % "   V.{ver}"),
+        "V2": Stand("1.3", boot=_ISP_BOOT % "   V.{ver} {chip_hw}"),                         # angenommen wie beim rechten Nano: die heutige Firmware sendet die Kennung nicht
+    }),
 )
 
 # Kurznamen für fake_start.py --device: (Art, Typ der Firmware)
@@ -137,6 +147,7 @@ GERAETE = {
     "picosoundpro": ("pico", "PICOSOUNDPRO"), "pico2x3pro": ("pico", "PICO2X3PRO"), "picocharlieplexing": ("pico", "PICOCHARLIEPLEXING"),
     "s88gateway": ("pico", "S88GATEWAY"), "zza": ("esp32", "ZUGZIELANZEIGER"), "svp": ("nano_new", "SICHERUNGSVERTEILER"),
     "dcc": ("nano_new", "DCC_INTERFACE"), "selectrix": ("nano_new", "SX_INTERFACE"), "loconet": ("nano_new", "LNET_INTERFACE"),
+    "tinyuniprog": ("uno", "TINYUNIPROG"),
 }
 
 

@@ -2,7 +2,7 @@
 
 Nur für den Testordner. Nicht Teil eines Pull Requests.
 
-Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO und den rechten Nano (DCC, Selectrix, LocoNet), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
+Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO, den Tiny-UniProg und den rechten Nano (DCC, Selectrix, LocoNet), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
 
 | Datei | Zweck |
 |---|---|
@@ -73,7 +73,7 @@ Die USB-Kennung steht dabei im Datenordner in `com0com_test_usb.json`, und webML
 | Gerät | USB-Kennung |
 |---|---|
 | alle mit Nano | `1A86:7523` (CH340) |
-| `lm_uno` | `2341:0043` |
+| `lm_uno`, `tinyuniprog` | `2341:0043` |
 | `lm_esp32`, `zza` | `10C4:EA60` (CP2102) |
 | `lm_esp32 --variant s3` | `1A86:55D3` (CH343, UART-Stecker). Nur mit der Einstellung ESP32-S3 Unterstützung wird er erkannt |
 | alle mit Pico | `2E8A:000A` |
@@ -93,6 +93,7 @@ Die USB-Kennung steht dabei im Datenordner in `com0com_test_usb.json`, und webML
 | `zza` | Zugzielanzeiger | |
 | `svp` | Sicherungsverteiler PRO | `--bootloader` |
 | `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | `--bootloader` |
+| `tinyuniprog` | Tiny-UniProg: Programmiergerät für den ATtiny85 auf dem Uno | `--bootloader` (nur full) |
 
 Was die Stände bedeuten:
 
@@ -107,6 +108,17 @@ Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Nano (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.61 AM328(DA:N)`). `V1` ist dort die echte heutige Meldung. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
+
+### Tiny-UniProg
+
+Das Fake spricht wie `02.Tiny_UniProg.ino` STK500 (`AVR ISP`, 19200 Baud) und hat einen nachgebildeten ATtiny85 im Sockel: Signatur, 8 KB Flash, 512 Byte EEPROM und Fuses. Es beantwortet weder `#?` noch `~MLLINFO`. Die Bootmeldung kommt nur, wenn 0,5 s nach dem Bootloader-Fenster kein Zeichen gekommen ist. `V2` (Kennung hinter der Version) ist angenommen.
+
+```powershell
+python fake_start.py --device tinyuniprog --port COM40
+avrdude -C avrdude.conf -v -pattiny85 -cstk500v1 -PCOM41 -b19200 -U flash:w:programm.hex:i
+```
+
+Nicht nachgebildet: die Taster, die Programmierung mit 12 V und die Meldung der Fuses nach dem Einschalten.
 
 ### Fehlende und falsche Meldungen
 
