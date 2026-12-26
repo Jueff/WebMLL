@@ -1,4 +1,4 @@
-Datei-Version: 1.279 (2026-12-25) - HOC_intern.md
+Datei-Version: 1.280 (2026-12-26) - HOC_intern.md
 Stand: Version 6.77
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -24,6 +24,12 @@ Pfade beziehen sich auf den Ordner `python`.
 | `_web/web_colorcheck.py` | 1.17 | Farbrad über eigene Adresse, Mausbewegungen gedrosselt |
 | `webmobaledlib.py` | 6.77 | VERSION und REQUIRED_FILES |
 | `test_farbrad.py` | 1.00 | neu: Adresse des Farbrads, Drosselung |
+
+**Test-Release V4.1.0 (Stand 6.77, enthält 6.62 bis 6.77)** (2026-12-26): `Release_Stand_6.77.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.61 (V4.0.1). Checkliste 4.98 (Punkte 665 bis 676), Anleitung 6.77, Release-Texte, Wiki seiten_update 1.38. Kein neuer Programmcode. Python 3.10 wird weiter unterstützt (Harold, 2026-12-26), die Mindestversion 3.11 kommt erst nach V4.1.0.
+
+Geprüft für das Test-Release (Cloud-Container, Linux): Von 141 Testdateien schlägt `test_zugziel_toolbar.py` fehl (Fehler beim Aufräumen des Tests, mit 6.61 genauso); `test_firmware_dblclick_page.py` ist eine Seite zum Ansehen, kein Test. Update von 6.61 auf 6.77 mit dem Update-Code von 6.61: 167 Dateien gelöscht, Prüfung der Installation in Ordnung, das Programm startet. Firmware-Quellen (`.h`, `.ino`, `.cpp`) unverändert seit 6.61. Harold hat Windows mit LichtMaschine und den Raspberry Pi (ESP32 über USB und WLAN, Pico Zero) geprüft. Offen: `test_firmware_build.py` (läuft auf Harolds PC), Installationsskripte unter Windows, Linux und Mac.
+
+`release_tools.py check --previous` meldet gegenüber 6.61 den Fehler „167 Dateien des vorherigen Releases fehlen (mehr als 5 Prozent)“. Das ist erwartet und nicht geändert, damit der geprüfte Stand 6.77 bleibt: `webmobaledlib_vorheriges.zip` bei diesem Release nicht neben `zip_erstellen.bat` legen.
 
 ## 6.76 (2026-12-25): Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt
 
