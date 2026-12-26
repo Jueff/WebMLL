@@ -1,3 +1,6 @@
+// Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
+//                beim Übersetzen steigt dadurch um die Größe des Objekts, der Bedarf nicht). Heartbeat-LED und Pin A1 (SEND_DISABLE_PIN) werden direkt geschaltet, Warten beim Start ohne delay(),
+//                LastTime mit 16 Bit, Channel mit inch_t. Zeilen mit '// v6.78'. ESP32 und Pico: Heartbeat, Pin A1 und Objekt unverändert.
 // Datei-Version: Speicher 1.00 (2026-12-23, Jürgen Winkler): Read_Numbers() liest die Zahlen der Befehle '#L', '@' und '$' statt sscanf (Nano: etwa 1,8 kByte weniger Flash). Die Anzahl FFFF
 //                ('alle LEDs aus' im Farbtest) wirkt jetzt auch auf dem Nano (vorher -1). Texte mit F() im Flash statt im RAM. Zeilen mit '// v6.61'. Entfallen: sscanf.
 // Datei-Version: OTAEnde 1.00 (2026-12-21, Jürgen Winkler): MLLMainLoop() schließt die WLAN-Verbindung (Port 2323) und nimmt keine neue an, solange ein OTA-Update läuft oder der Neustart aussteht.
@@ -315,6 +318,13 @@
 
 #ifndef ESP32  // The pin is not used by the ESP                                                              // 30.10.20: Juergen
   #define SEND_DISABLE_PIN    A1 // Pin A1 is used to stop the DCC, Selectrix, ... Arduino from sending RS232 characters
+  #ifdef __AVR__                                                                                              // v6.78
+    #define SEND_DISABLE_SETUP()    FastPin<SEND_DISABLE_PIN>::setOutput()                                    // v6.78
+    #define SEND_DISABLE_WRITE(On)  { if (On) FastPin<SEND_DISABLE_PIN>::hi(); else FastPin<SEND_DISABLE_PIN>::lo(); } // v6.78
+  #else                                                                                                       // v6.78
+    #define SEND_DISABLE_SETUP()    pinMode(SEND_DISABLE_PIN, OUTPUT)                                         // v6.78
+    #define SEND_DISABLE_WRITE(On)  digitalWrite(SEND_DISABLE_PIN, On)                                        // v6.78
+  #endif                                                                                                      // v6.78
 #endif
 
 #ifdef ESP32                                                                                                  // 30.10.20: Juergen
@@ -556,7 +566,28 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
+  #ifdef __AVR__                                                                                              // v6.78
+    // Wie LED_Heartbeat_C aus der MobaLedLib, aber mit festem Pin: braucht digitalWrite() und digitalRead() nicht // v6.78
+    class Fast_Heartbeat_C                                                                                    // v6.78
+    {                                                                                                         // v6.78
+    public:                                                                                                   // v6.78
+      Fast_Heartbeat_C() { FastPin<LED_HEARTBEAT_PIN>::setOutput(); }                                         // v6.78
+      void Update(uint16_t Period = 1000)                                                                     // v6.78
+      {                                                                                                       // v6.78
+        uint8_t t4 = millis()>>2;                                                                             // v6.78
+        if ((uint8_t)(t4 - HB_Time) >= Period/8)                                                              // v6.78
+           {                                                                                                  // v6.78
+           HB_Time = t4;                                                                                      // v6.78
+           FastPin<LED_HEARTBEAT_PIN>::toggle();                                                              // v6.78
+           }                                                                                                  // v6.78
+      }                                                                                                       // v6.78
+    private:                                                                                                  // v6.78
+      uint8_t HB_Time = 0;                                                                                    // v6.78
+    };                                                                                                        // v6.78
+    Fast_Heartbeat_C LED_HeartBeat;        // Heartbeat-LED: blinkt, solange das Programm läuft               // v6.78
+  #else                                                                                                       // v6.78
   LED_Heartbeat_C LED_HeartBeat(LED_HEARTBEAT_PIN); // Initialize the heartbeat LED which is flashing if the program runs.
+  #endif                                                                                                      // v6.78
 #endif
 
 #if defined MLL_OTA_SAVED_WIFI && defined(USE_OTA)
@@ -696,7 +727,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 //--------------------------------
 {
 #ifdef SEND_DISABLE_PIN
-  digitalWrite(SEND_DISABLE_PIN, 1); // Tell the DCC Arduino to be quiet
+  SEND_DISABLE_WRITE(1); // Tell the DCC Arduino to be quiet                                                   // v6.78
 #endif
   char usbBuffer[32] = "";
   bool usbOverflow = false;
@@ -863,7 +894,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
   //#define GEN_BUTTON_RELEASE                                                        // 13.12.22: Juergen - disable GEN_BUTTON_RELEASE by default
   #ifdef GEN_BUTTON_RELEASE
     inch_t   LastChannel;
-    uint32_t LastTime = 0;
+    uint16_t LastTime = 0;                 // Untere 16 Bit von millis(), 0 = keine Taste gedrückt            // v6.78
   #endif
 
 
@@ -876,7 +907,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
      #endif
      //Serial.print(F("Update_InputCh_if_Addr_exists ")); Serial.println(ReceivedAddr); // Debug
 
-     uint16_t Channel = DCC_INPSTRUCT_START;
+     inch_t Channel = DCC_INPSTRUCT_START;                                                                    // v6.78
 #if defined(MLL_EXTENSIONS_COUNT) && defined (USE_EXTENSIONS_V2)
      ReceivedAddr = extensions.onAccessoryCommand(MobaLedLib, ReceivedAddr, Direction, OutputPower, Channel, MLL_EXT_ADDR_TAB, MLL_EXT_ADDR_SIZE); if (ReceivedAddr==0) return;
 #endif
@@ -927,7 +958,8 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
                                if (OutputPower)
                                   {
                                   if (LastTime && LastChannel != Channel) Set_Input(LastChannel, 0); // Send release // 18.04.23: Juergen call helper function
-                                  LastTime = millis();
+                                  LastTime = millis();                                                        // v6.78
+                                  if (LastTime == 0) LastTime--;         // 0 bedeutet: keine Taste gedrückt  // v6.78
                                   LastChannel = Channel;
                                   }
                              #endif
@@ -1343,7 +1375,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    // For tests with the serial monitor use "Neue Zeile" instead of "Zeilenumbruch (CR)"
    {
      #if defined(GEN_BUTTON_RELEASE) && defined(USE_EXT_ADDR)                           // 16.04.23: Juergen - add check for USE_EXT_ADDR
-       if (LastTime && millis()-LastTime > 400) // Use 1100 if no repeat is wanted
+       if (LastTime && (uint16_t)((uint16_t)millis()-LastTime) > 400) // Use 1100 if no repeat is wanted      // v6.78
           {
           Set_Input(LastChannel, 0); // Send release                                    // 18.04.23: Juergen call helper function
           LastTime = 0;
@@ -1594,7 +1626,12 @@ void setup(){
     leds = (CRGB*)calloc(mllNumLeds ? mllNumLeds : 1, sizeof(CRGB));                                            // v1.01: LED Anzahl steht in der Konfigurationsdatei
     pMobaLedLib = new MobaLedLib_C(leds, mllNumLeds, mllDyn.config, mllDyn.ram, mllDyn.ramLen
   #else
+    #ifdef __AVR__                         // Fester Speicher statt Heap: malloc() und free() entfallen       // v6.78
+    static uint8_t MobaLedLib_Mem[sizeof(MobaLedLib_C)] __attribute__((aligned));                             // v6.78
+    pMobaLedLib = new (MobaLedLib_Mem) MobaLedLib_C(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM) // v6.78
+    #else                                                                                                     // v6.78
     MobaLedLibPtr_CreateEx(leds
+    #endif                                                                                                    // v6.78
   #endif
   #if _USE_STORE_STATUS
     #if defined(ENABLE_STORE_STATUS)                                                                             // 19.05.20: Juergen
@@ -1665,8 +1702,8 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    pinMode(SEND_DISABLE_PIN, OUTPUT);
-    digitalWrite(SEND_DISABLE_PIN, 0);
+    SEND_DISABLE_SETUP();                                                                                     // v6.78
+    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -1781,7 +1818,7 @@ void setup(){
   #endif
 
 #ifdef __AVR__                                                                                                // 18.01.24 Juergen speed up ESP boot time
-  if (millis() < 1500) delay(1500 - millis()); // Wait to prevent flickering if the Arduino is detected from the excel program  // 05.05.20:
+  while (millis() < 1500);  // Wait to prevent flickering if the Arduino is detected from the excel program  // 05.05.20: // v6.78
 #endif
 
   #if defined(Mainboard_LED0) || defined(Mainboard_LED_D2)
@@ -2271,7 +2308,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    digitalWrite(SEND_DISABLE_PIN, 1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command
+    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2295,7 +2332,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    digitalWrite(SEND_DISABLE_PIN, 0);  // Allow the sending of the DCC commands again
+    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG
