@@ -581,7 +581,7 @@ SERVO_PORTS = {}  # v1.15: Anschluss -> Version, an denen ein PicoServo-Tiny (Se
 def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32 / "") anhand VID und Beschreibung, wie die Excel-Anzeige "Andere Typen"
     if str(getattr(comport, 'device', '') or '') in SERVO_PORTS:  # v1.15: Servo-Modul erkannt: weder Lichtmaschine noch Pico
         return 'Servo'
-    if str(getattr(comport, 'hwid', '') or '').lower() == 'com0com':  # Testordner: Fake-Anschluss (Name aus com0com_test_namen.json), Typ wie in der Geraeteauswahl
+    if ST.ist_testfake(comport) and getattr(comport, 'vid', None) is None:  # Testordner: Fake-Anschluss ohne USB-Kennung (Name aus com0com_test_namen.json), Typ wie in der Geraeteauswahl; mit Kennung gelten die Regeln wie beim echten Geraet  # v1.29
         typ = ST.testfake_typ(comport.device)  # v1.29: Art aus com0com_test_arten.json: Nano, ESP32 oder Pico
         if typ:  # v1.29
             return typ  # v1.29

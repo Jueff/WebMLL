@@ -2768,7 +2768,7 @@ def Device_Type_Of_Port(port):  # v1.56: Typ des Geraets an einem Anschluss: 'Na
     import proggen.M07_COM_Port as M07  # v1.56
     for cp in ST.list_com_ports():  # v1.56  # Testordner: eine Quelle der Anschlussliste
         if str(cp.device).upper() == str(port).upper():  # v1.56
-            if str(getattr(cp, "hwid", "")).lower() == "com0com":  # Testordner: Fake-Anschluss ohne esptool; Typ wie in der Geraeteauswahl (v1.59)
+            if ST.ist_testfake(cp):  # Testordner: Fake-Anschluss ohne esptool; Typ wie in der Geraeteauswahl (v1.59)
                 return M07.Classify_Port(cp) or ''  # v1.59: ein Nano-Fake ist 'Nano'; eine Stelle fuer den Typ
             chip = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.56: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)
             if chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB'):  # v1.56

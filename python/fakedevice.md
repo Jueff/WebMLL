@@ -68,6 +68,19 @@ python fake_start.py --device lm_nano --port COM42 --bootloader old --bootmessag
 - `--bootloader old|new|full` gibt es bei allen Geräten mit ATmega: alter (57600), neuer (115200, Standard) oder Full-Bootloader (108.1). Beim Uno gibt es nur `full`. Die Kennung in V2 (`AM328(DA:O)`, `AM328(DA:N)`, `AM328(DE)`) folgt immer dem Bootloader.
 - `--variant esp32|s3` gibt es nur bei `lm_esp32`: der Chip (Standard `esp32`).
 
+Die USB-Kennung steht dabei im Datenordner in `com0com_test_usb.json`, und webMLL erkennt das Fake bei der Gerätesuche daran wie ein echtes Gerät (`detectionRules`):
+
+| Gerät | USB-Kennung |
+|---|---|
+| alle mit Nano | `1A86:7523` (CH340) |
+| `lm_uno` | `2341:0043` |
+| `lm_esp32`, `zza` | `10C4:EA60` (CP2102) |
+| `lm_esp32 --variant s3` | `1A86:55D3` (CH343, UART-Stecker). Nur mit der Einstellung ESP32-S3 Unterstützung wird er erkannt |
+| alle mit Pico | `2E8A:000A` |
+
+- `--usbid VID:PID` setzt eine andere Kennung, zum Beispiel `--usbid 0403:6001` (Nano mit FTDI) oder `--usbid 303A:1001` (ESP32-S3 am USB-Stecker). `--usbid none` trägt keine ein.
+- `--linux` trägt die Texte ein, die Linux zu dieser Kennung meldet (Beschreibung, Hersteller, Produkt). VID und PID sind unter Windows und Linux gleich. Der Anschluss heißt weiter `COMn`.
+
 | `--device` | Gerät | dazu |
 |---|---|---|
 | `lm_nano` | LichtMaschine Classic und Mini | `--bootloader` |

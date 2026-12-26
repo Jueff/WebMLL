@@ -1,6 +1,6 @@
 # Datei-Version: 1.09 (2026-12-26) - fake_start.py
 # 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur ATmega), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
-#       --boot-text, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
+#       --boot-text, --usbid, --linux (USB-Daten in com0com_test_usb.json), --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
 #       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
 #   python fake_start.py --list
@@ -122,35 +122,12 @@ def _namen_datei():
     return os.path.join(userdata.data_dir(), "com0com_test_namen.json")
 
 
-def _namen_eintragen(partner, text):
-    """Setzt den Eintrag fuer den Partnerport in com0com_test_namen.json (andere Eintraege bleiben). Gibt True bei Erfolg."""
+def _eintragen(name, partner, wert):
+    """Eintrag des Partnerports in der Datei name (JSON, Anschluss -> Wert) im Datenordner setzen oder (wert None) entfernen. Andere Eintraege bleiben. True bei Erfolg."""
     import json
-    datei = _namen_datei()
-    if not datei or not partner:
+    if not partner:
         return False
-    namen = {}
-    if os.path.isfile(datei):
-        try:
-            with open(datei, encoding="utf-8") as f:
-                namen = json.load(f)
-        except Exception:  # noqa: BLE001
-            namen = {}
-    if text is None:
-        namen.pop(partner, None)
-    else:
-        namen[partner] = text
-    tmp = datei + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
-        json.dump(namen, f, ensure_ascii=False)
-    os.replace(tmp, datei)
-    return True
-
-
-def _art_eintragen(partner, art):
-    """Art des Fake (z. B. nano_old) zum Partnerport in com0com_test_arten.json im Datenordner eintragen oder (art None) entfernen.
-    Andere Eintraege bleiben. Gibt True bei Erfolg."""
-    import json
-    datei = os.path.join(os.path.dirname(_namen_datei()), "com0com_test_arten.json")
+    datei = os.path.join(os.path.dirname(_namen_datei()), name)
     daten = {}
     if os.path.isfile(datei):
         try:
@@ -160,15 +137,22 @@ def _art_eintragen(partner, art):
             daten = {}
     if not isinstance(daten, dict):
         daten = {}
-    if art is None:
-        daten.pop(partner, None)
+    if wert is None:
+        if partner not in daten:
+            return True
+        del daten[partner]
     else:
-        daten[partner] = art
+        daten[partner] = wert
     tmp = datei + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
         json.dump(daten, f, ensure_ascii=False)
     os.replace(tmp, datei)
     return True
+
+
+def _partner_eintragen(partner, name, art, usb):
+    """Das Fake fuer webMLL eintragen: Art, USB-Daten (FF.usb_daten oder None) und Name; mit lauter None wieder entfernen. Der Name zuletzt: er schaltet die Testanschluesse ein."""
+    return _eintragen("com0com_test_arten.json", partner, art) and _eintragen("com0com_test_usb.json", partner, usb) and _eintragen("com0com_test_namen.json", partner, name)
 
 
 def _offen_eintragen(port, an):
@@ -229,13 +213,13 @@ def sig_nach_flash(dev, sig_fest, laden=None):
 
 def liste():
     """Uebersicht fuer --list: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""  # v1.09
-    zeilen = ["Geräte (--device), --bootmessage (* = ohne Angabe, dahinter die Version) und weitere Argumente:"]
+    zeilen = ["Geräte (--device), USB-Kennung (--usbid), --bootmessage (* = ohne Angabe, dahinter die Version) und weitere Argumente:"]
     for name, (art, typ) in FF.GERAETE.items():
         f = FF.finde(typ, art)
         staende = ", ".join("%s%s%s" % (n, "*" if n == FF.STANDARD else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
         argument, arten = ("--bootloader", FF.bootloader(name)) if FF.bootloader(name) else ("--variant", FF.CHIPS.get(name, {}))
         dazu = "%s %s" % (argument, ", ".join(n + ("*" if a == art else "") for n, a in arten.items())) if arten else ""
-        zeilen.append(("  %-19s %-42s %-44s %s" % (name, f.name, staende, dazu)).rstrip())
+        zeilen.append(("  %-19s %-42s %-10s %-44s %s" % (name, f.name, FF.USB_JE_ART[art], staende, dazu)).rstrip())
     zeilen.append("Beispiel: --device lm_nano --bootloader old --bootmessage=V2")
     zeilen.append("Störungen (--fault, mehrfach möglich):")
     zeilen.extend("  %-30s %s" % (name, text) for name, (text, _) in FF.STOERUNGEN.items())
@@ -252,6 +236,8 @@ def main(argv=None):
                         help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2)")  # v1.09
     parser.add_argument("--bootloader", default=None, choices=FF.BOOTLOADER, help="Nur Geraete mit ATmega: alter (57600), neuer (115200) oder Full-Bootloader (Standard new; Uno nur full)")  # v1.09
     parser.add_argument("--variant", default=None, choices=list(FF.CHIPS["lm_esp32"]), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
+    parser.add_argument("--usbid", default=None, metavar="VID:PID", help="USB-Kennung statt der ueblichen des Geraets, z. B. 0403:6001; none = keine")  # v1.09
+    parser.add_argument("--linux", action="store_true", help="USB-Texte (Beschreibung, Hersteller, Produkt) wie unter Linux statt wie unter Windows")  # v1.09
     parser.add_argument("--fault", dest="stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
                         help="Fehlverhalten, mehrfach moeglich (siehe --list)")  # v1.09
     parser.add_argument("--mllinfo", metavar="TEXT", default=None, help="Antwort auf ~MLLINFO: 'none' oder die ganze Zeile")  # v1.09
@@ -286,6 +272,10 @@ def main(argv=None):
     args.art = args.art or art_v or art_g
     args.fw = args.fw or fw_g
 
+    try:  # v1.09
+        usb = FF.usb_daten(args.art, args.usbid, args.linux)
+    except ValueError as e:
+        parser.error("%s" % e)
     if args.boot_window is not None:
         FG.BOOT_WINDOW = args.boot_window
     sig = args.sig or _sig_aus_blob()
@@ -394,13 +384,13 @@ def main(argv=None):
     # Beschreibung des Partnerports eintragen, damit webMLL das Fake als Nano, ESP32 oder Pico erkennt
     partner = None
     eingetragen = False
-    if gruppe:
+    if gruppe or usb:
         partner = _partner_port(args.port)
         if partner:
-            eingetragen = _namen_eintragen(partner, NAMEN_JE_ART[gruppe])
-            print("webMLL-Anschluss %s: Name '%s' eingetragen (%s)" % (partner, NAMEN_JE_ART[gruppe], _namen_datei()), flush=True)
-            if eingetragen:  # v1.08: die Art (alt/neu/Full) fuer webMLL  # v1.09: fuer jedes Geraet
-                _art_eintragen(partner, args.art)
+            name = NAMEN_JE_ART.get(gruppe) or "%s (com0com, nur Test)" % usb["description"]
+            eingetragen = _partner_eintragen(partner, name, args.art, usb)  # v1.08: mit der Art (alt/neu/Full)  # v1.09: fuer jedes Geraet, mit USB-Kennung
+            print("webMLL-Anschluss %s: Name '%s', %s eingetragen (%s)" % (
+                partner, name, "USB %s '%s'" % (usb["usbid"], usb["description"]) if usb else "keine USB-Kennung", os.path.dirname(_namen_datei())), flush=True)
         else:
             print("Kein com0com-Partner zu %s gefunden: kein Name eingetragen" % args.port, flush=True)
     _offen_eintragen(args.port, True)  # v1.07: die eigene Seite ist belegt (webMLL zeigt sie als gesperrt)
@@ -430,8 +420,7 @@ def main(argv=None):
         seite.close()
         _offen_eintragen(args.port, False)  # v1.07: der Anschluss ist wieder frei
         if eingetragen:
-            _namen_eintragen(partner, None)  # eigenen Eintrag wieder entfernen
-            _art_eintragen(partner, None)  # v1.08: und die Art
+            _partner_eintragen(partner, None, None, None)  # eigenen Eintrag wieder entfernen
             print("Name fuer %s entfernt" % partner, flush=True)
     return 1 if fehler else 0
 

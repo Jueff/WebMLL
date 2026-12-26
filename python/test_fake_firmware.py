@@ -14,18 +14,20 @@ import contextlib
 import io
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import serial  # noqa: E402
-from serial.tools.list_ports_common import ListPortInfo  # noqa: E402
 
 import fake_firmware as FF  # noqa: E402
 import fake_geraete as FG  # noqa: E402
 import fake_start as FS  # noqa: E402
 import headless.headless_usb_detect as UD  # noqa: E402
 import proggen.M07_COM_Port as M07  # noqa: E402
+import serial_transport as ST  # noqa: E402
 import proggen.M07_COM_Port_New as N  # noqa: E402
 from _web import web_device_rules as DR  # noqa: E402
 from _web import web_startpage as SP  # noqa: E402
@@ -56,6 +58,14 @@ def geraet(kurzname, **kw):
     start = bytes(dev.rx).decode("utf-8")
     dev.rx.clear()
     return dev, start
+
+
+def usb_port(name, art, **kw):
+    """Der Anschluss des Fake, wie webMLL ihn aus com0com_test_namen.json und com0com_test_usb.json liest (ListPortInfo)."""
+    daten = FF.usb_daten(art, **kw)
+    with mock.patch.object(ST, "com0com_registry", return_value={r"\Device\com0com20": name}), mock.patch.object(ST, "com0com_names", return_value={name: "Fake"}), \
+            mock.patch.object(ST, "com0com_usb", return_value={name: daten} if daten else {}):
+        return ST.com0com_extra([])[0]
 
 
 def frage(dev, text):
@@ -252,9 +262,7 @@ class AbfrageVonWebmll(FakeAnschluss):
         for key, namen in fakes.items():
             for name in namen:
                 art, typ = FF.alle().get(name) or FF.GERAETE[name]
-                port = ListPortInfo(self.PORT, skip_link_detection=True)
-                port.hwid, port.description = "com0com", FS.NAMEN_JE_ART[FS._art_gruppe(art)]
-                sets = {str(s).lower() for s in UD.platforms_for_port(port)}
+                sets = {str(s).lower() for s in UD.platforms_for_port(usb_port(self.PORT, art))}
                 for stand in FF.finde(typ, art).staende:
                     if stand == "V0":
                         continue                                     # beantwortet keine Abfrage
@@ -302,6 +310,62 @@ class AbfrageVonWebmll(FakeAnschluss):
     def test_firmware_ohne_protokoll(self):
         for name in FF.alle():
             self.assertIsNone(self._info(name, stand="V0")[1], name)
+
+
+class UsbKennung(unittest.TestCase):
+    """Erkennung nach VID, PID und Texten mit den echten Regeln (detectionRules)."""
+
+    TYP = {"nano_old": "Nano", "nano_new": "Nano", "nano_full": "Nano", "uno": "Nano", "esp32": "ESP32", "esp32_no_cfg": "ESP32", "esp32s3": "ESP32", "pico": "Pico"}
+
+    def test_jede_art_wird_an_der_kennung_erkannt(self):
+        self.assertEqual(set(self.TYP), set(FG.KINDS) - {"silent"})
+        for art, typ in self.TYP.items():
+            for linux in (False, True):
+                with self.subTest(art=art, linux=linux), mock.patch.object(ST, "testfake_typ", side_effect=AssertionError("Typ kommt aus der Art statt aus der USB-Kennung")):
+                    port = usb_port("COM41", art, linux=linux)
+                    self.assertEqual(M07.Classify_Port(port), typ)
+                    self.assertTrue(ST.ist_testfake(port))
+                    self.assertEqual("%04X:%04X" % (port.vid, port.pid), FF.USB_JE_ART[art])
+
+    def test_chip_der_lichtmaschine_pro(self):
+        for kw, chip in ((dict(art="esp32"), "ESP32"), (dict(art="esp32s3"), "ESP32S3"), (dict(art="esp32s3", usbid="303a:1001"), "ESP32S3_USB")):
+            for linux in (False, True):
+                self.assertEqual(UD.chip_for_port(usb_port("COM41", linux=linux, **kw)), chip)
+
+    def test_andere_kennung_gilt_statt_der_art(self):
+        self.assertEqual(M07.Classify_Port(usb_port("COM41", "nano_new", usbid="2E8A:000A")), "Pico")
+        self.assertEqual(M07.Classify_Port(usb_port("COM41", "nano_new", usbid="0403:6001")), "Nano")
+        self.assertEqual(M07.Classify_Port(usb_port("COM41", "nano_new", usbid="1234:5678")), "")      # fremder Chip: nicht erkannt, wie beim echten Gerät
+
+    def test_ohne_kennung_gilt_die_art(self):
+        port = usb_port("COM41", "esp32", usbid="none")
+        self.assertEqual((port.vid, port.hwid), (None, "com0com"))
+        with mock.patch.object(ST, "testfake_typ", return_value="ESP32"):
+            self.assertEqual(M07.Classify_Port(port), "ESP32")
+        self.assertIsNone(FF.usb_daten("silent"))
+
+    def test_ungueltige_kennung(self):
+        for text in ("1A86", "1A86:75", "XYZW:1234", "1A86-7523"):
+            with self.assertRaises(ValueError):
+                FF.usb_daten("nano_new", text)
+
+    def test_linux_aendert_nur_die_texte(self):
+        for art in self.TYP:
+            windows, linux = FF.usb_daten(art), FF.usb_daten(art, linux=True)
+            self.assertEqual(windows["usbid"], linux["usbid"])
+            self.assertNotEqual(windows["description"], linux["description"])
+
+    def test_dateien_eintragen_und_entfernen(self):
+        with tempfile.TemporaryDirectory() as ordner, mock.patch.dict(os.environ, {"MLL_DATA_DIR": ordner}), \
+                mock.patch.object(ST, "com0com_registry", return_value={r"\Device\com0com20": "COM41", r"\Device\com0com21": "COM43"}):
+            self.assertTrue(FS._partner_eintragen("COM41", "Fake", "pico", FF.usb_daten("pico")))
+            self.assertTrue(FS._partner_eintragen("COM43", "Fake", "nano_old", FF.usb_daten("nano_old")))
+            self.assertEqual([(p.device, p.vid, p.pid) for p in ST.com0com_extra([])], [("COM41", 0x2E8A, 0x000A), ("COM43", 0x1A86, 0x7523)])
+            FS._partner_eintragen("COM41", None, None, None)
+            self.assertEqual([(p.device, p.vid) for p in ST.com0com_extra([])], [("COM41", None), ("COM43", 0x1A86)])
+            with open(os.path.join(ordner, "com0com_test_usb.json"), "w", encoding="utf-8") as f:
+                f.write("[kaputt")
+            self.assertEqual([p.vid for p in ST.com0com_extra([])], [None, None])                      # eine kaputte Datei stört die Liste nicht
 
 
 class Startskript(unittest.TestCase):

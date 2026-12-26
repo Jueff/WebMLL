@@ -182,6 +182,36 @@ def finde(typ, art):
     raise ValueError("Firmwaretyp %s gibt es nur für: %s" % (typ, ", ".join(a for f in passend for a in f.arten)))
 
 
+# ------------------------------------------------------------------------------------------ USB-Kennung
+# Übliche USB-Kennung je Art. Andere Bauformen: --usbid
+USB_JE_ART = {"nano_old": "1A86:7523", "nano_new": "1A86:7523", "nano_full": "1A86:7523", "uno": "2341:0043", "esp32": "10C4:EA60", "esp32_no_cfg": "10C4:EA60",
+              "esp32s3": "1A86:55D3", "pico": "2E8A:000A"}
+# Texte, die pyserial dazu liefert: Kennung -> ((Windows: Beschreibung, Hersteller, Produkt), (Linux: ebenso)). VID und PID stehen im Chip und sind auf beiden Systemen gleich,
+# nur die Texte unterscheiden sich. Am Gerät nachgesehen: Pico unter Windows; die übrigen sind die bekannten Texte der Treiber.
+USB_TEXTE = {
+    "1A86:7523": (("USB-SERIAL CH340", "wch.cn", ""), ("USB Serial", "", "USB Serial")),
+    "1A86:55D3": (("USB-Enhanced-SERIAL CH343", "wch.cn", ""), ("USB Single Serial", "", "USB Single Serial")),
+    "1A86:55D4": (("USB-Enhanced-SERIAL CH9102", "wch.cn", ""), ("USB Single Serial", "", "USB Single Serial")),
+    "0403:6001": (("USB Serial Port", "FTDI", ""), ("FT232R USB UART", "FTDI", "FT232R USB UART")),
+    "2341:0043": (("Arduino Uno", "Arduino LLC (www.arduino.cc)", ""), ("ttyACM0", "Arduino (www.arduino.cc)", "")),
+    "10C4:EA60": (("Silicon Labs CP210x USB to UART Bridge", "Silicon Labs", ""), ("CP2102 USB to UART Bridge Controller", "Silicon Labs", "CP2102 USB to UART Bridge Controller")),
+    "303A:1001": (("Serielles USB-Gerät", "Microsoft", ""), ("USB JTAG/serial debug unit", "Espressif", "USB JTAG/serial debug unit")),
+    "2E8A:000A": (("Serielles USB-Gerät", "Microsoft", ""), ("Pico - Board CDC", "Raspberry Pi", "Pico")),
+}
+USB_UNBEKANNT = (("Serielles USB-Gerät", "Microsoft", ""), ("ttyACM0", "", ""))
+
+
+def usb_daten(art, usbid=None, linux=False):
+    """USB-Daten des Fake für com0com_test_usb.json. usbid: 'VID:PID' statt der üblichen Kennung der Art, 'none' = keine. linux: Texte wie unter Linux. None: das Gerät hat keine Kennung."""
+    kennung = (usbid or USB_JE_ART.get(art, "none")).strip().upper()
+    if kennung == "NONE":
+        return None
+    if not re.fullmatch(r"[0-9A-F]{4}:[0-9A-F]{4}", kennung):
+        raise ValueError("--usbid braucht VID:PID mit je vier Hexziffern, zum Beispiel 1A86:7523, oder none")
+    beschreibung, hersteller, produkt = USB_TEXTE.get(kennung, USB_UNBEKANNT)[1 if linux else 0]
+    return {"usbid": kennung, "description": beschreibung, "manufacturer": hersteller, "product": produkt}
+
+
 # ------------------------------------------------------------------------------------------ Störungen
 def _zeile(text):
     return lambda roh: (text + "\r\n").encode("utf-8")

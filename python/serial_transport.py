@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.06  2026-12-20  Testordner: testfake_art liest die Art eines Fake-Nano (nano_old, nano_new, nano_full) aus com0com_test_arten.json; nur fuer Fake-Anschluesse. Zeilen mit '# v1.06'
+#   1.06  2026-12-20  Testordner: testfake_art liest die Art eines Fake-Nano (nano_old, nano_new, nano_full) aus com0com_test_arten.json; nur fuer Fake-Anschluesse. USB-Kennung der Fakes aus com0com_test_usb.json. Zeilen mit '# v1.06'
 #   1.05  2026-12-20  Testordner: list_com_ports ist die einzige Quelle der Anschlussliste (pyserial plus com0com-Testports aus der Registry, nur mit com0com_test_namen.json); com0com_registry, com0com_names, com0com_extra, testfake_ports. Zeilen mit '# v1.05'
 #   1.04  2026-12-20  signal_text hängt den ESP32-Hinweis nicht mehr an (für Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
@@ -510,6 +510,24 @@ def com0com_names() -> dict:  # v1.05
     return {str(k).upper(): str(v) for k, v in daten.items()}  # v1.05
 
 
+def com0com_usb() -> dict:  # v1.06
+    """USB-Daten der Fakes aus com0com_test_usb.json im Datenordner: {COMn: {"usbid": "VID:PID", "description", "manufacturer", "product"}}. Ungueltige Eintraege fehlen, ohne Datei {}."""  # v1.06
+    import json  # v1.06
+    import re  # v1.06
+    try:  # v1.06
+        import userdata  # v1.06
+        with open(os.path.join(userdata.data_dir(), "com0com_test_usb.json"), encoding="utf-8") as f:  # v1.06
+            daten = json.load(f)  # v1.06
+        return {str(k).upper(): v for k, v in daten.items() if isinstance(v, dict) and re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", str(v.get("usbid", "")))}  # v1.06
+    except Exception:                                          # noqa: BLE001  # v1.06
+        return {}  # v1.06
+
+
+def ist_testfake(port) -> bool:  # v1.06
+    """Ist der Anschluss (ListPortInfo) ein com0com-Testport? Seine Hardware-Kennung ist 'com0com' oder endet nach der USB-Kennung des Fake darauf."""  # v1.06
+    return str(getattr(port, "hwid", "") or "").lower().endswith("com0com")  # v1.06
+
+
 def com0com_extra(known) -> list:  # v1.05
     """com0com-Ports der Registry, die in known (Liste von ListPortInfo) fehlen, als ListPortInfo. Nur mit Eintraegen in com0com_test_namen.json, sonst []."""  # v1.05
     paare = sorted((k, str(v).upper()) for k, v in com0com_registry().items() if "com0com" in k.lower())  # v1.05: zuerst die Registry (billig, ohne Nebenwirkung): ohne com0com bleibt es bei pyserial
@@ -519,6 +537,7 @@ def com0com_extra(known) -> list:  # v1.05
     if not namen:  # v1.05
         return []  # v1.05
     from serial.tools.list_ports_common import ListPortInfo  # v1.05
+    usb = com0com_usb()  # v1.06
     vorhanden = {str(p.device).upper() for p in known}  # v1.05
     res = []  # v1.05
     for key, port in paare:  # v1.05
@@ -527,6 +546,12 @@ def com0com_extra(known) -> list:  # v1.05
         info = ListPortInfo(port, skip_link_detection=True)  # v1.05
         info.description = namen.get(port, "com0com (virtuell)")  # v1.05
         info.hwid = "com0com"  # v1.05: keine USB-Kennung (vid None): nur mit 'Unbekannte Ports anzeigen'
+        daten = usb.get(port) if port in namen else None  # v1.06: Fake mit USB-Kennung: erkannt wird es wie ein echtes Geraet nach detectionRules
+        if daten:  # v1.06
+            info.vid, info.pid = (int(x, 16) for x in daten["usbid"].split(":"))  # v1.06
+            info.hwid = "USB VID:PID=%04X:%04X com0com" % (info.vid, info.pid)  # v1.06
+            info.description = str(daten.get("description") or "") or info.description  # v1.06
+            info.manufacturer, info.product = daten.get("manufacturer") or None, daten.get("product") or None  # v1.06
         res.append(info)  # v1.05
         vorhanden.add(port)  # v1.05
     return res  # v1.05
