@@ -16,7 +16,9 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 
 **Neu seit 6.61 (6.62 bis 6.77), Test-Release V4.1.0:**
 - **Aufgeräumt (6.62 bis 6.71 und 6.73 bis 6.75, Issues 241 und 234):** Die alte Fenstertechnik (Tk) aus der Zeit vor der Weboberfläche ist entfernt, der Programmcode ist auf mehrere Dateien verteilt. Aussehen und Bedienung bleiben gleich.
+- **Umfang:** Gegenüber V4.0.1 sind 167 Dateien gelöscht, 71 neu und 174 geändert, von jetzt insgesamt 2487.
 - **Rückfrage beim Update:** Das Update von V4.0.1 löscht 167 Dateien des alten Programms und fragt vorher nach. Bitte „Ja, 167 Dateien löschen und aktualisieren“ wählen, vorausgewählt ist „Abbrechen“. Die eigene Konfiguration bleibt erhalten.
+- **Virenscanner:** Das Update ändert und löscht in kurzer Zeit über 400 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, kann der Vorgang zugelassen werden.
 - **Farbtest (6.76 und 6.77):** Mit verbundener LichtMaschine reagieren Farbtest, Servo Test und der Wechsel zwischen den Reitern schneller. Der Farbkreis staut sich auf langsamen Rechnern nicht mehr.
 - **Blatt duplizieren (6.72):** Die Tabelle zeigt danach immer die Kopie.
 - **Timeline Editor (6.65):** Beim Export verschwindet das Hinweisband der Zeilenauswahl nach „Abbrechen“.
