@@ -13,6 +13,10 @@
   - Waehlbar (Settings.h): SV_ROTATE_KEYS dreht das Display mit den Tasten hoch/runter um 180 Grad (im EEPROM gemerkt), SV_SCREENSAVER loescht es nach einer Minute;
     Taste, Kurzschluss oder roter Bereich schalten es wieder ein (nach einer Anpassung von Theo).
   - Aufbau mit 2 Pixel Rand ringsum (im Gehaeuse sonst schlecht lesbar): Zeilenabstand 25 statt 27 Pixel.
+  Speicher sparen (Zeilen mit // v6.78, 2026-12-25, Jürgen Winkler):
+  - Zahlen mit formatValue statt dtostrf und Serial.print(float); Ziffern in einem festen Puffer statt GFXcanvas1 (kein malloc), auch die Farbleiste liegt fest im RAM.
+  - LED-Ausgabe über svLedsShow (SV_Boot.h) statt FastLED.show; Meldetexte im Flash.
+  - Entfallen: die Ausgabe der einzelnen Zeichencodes von checkname beim Kalibrieren.
 */
 #include <Arduino.h>
 #include <FastLED.h>
@@ -46,13 +50,9 @@ Adafruit_ST7735_2::Adafruit_ST7735_2(int8_t cs, int8_t dc, int8_t rst)
 #define TASTER_1_PIN 2
 #define TASTER_2_PIN 3
 #define TASTER_3_PIN 4
-#define DATA_PIN 6 // Pin fuer WS2812 LEDs
 const byte NUM_CHANNELS = 8; // Anzahl der Kanaele
 const byte NUM_LEDS = NUM_CHANNELS; // eine WS2812-LED je Kanal
 CRGB leds[NUM_LEDS];
-#if SV_IDLE_ANIMATION
-TftMll* pMllLogo;
-#endif
 
 #if SV_DISPLAY_TYPE==1
   Adafruit_ST7735 display(/*cs=*/ 10, /*cd=*/ 9,  /*reset=*/ 8);
@@ -60,6 +60,10 @@ TftMll* pMllLogo;
   Adafruit_ST7735_2 display(/*cs=*/ 10, /*cd=*/ 9,  /*reset=*/ 8);
 #else
   #error "SV_DISPLAY_TYPE is unsupported"
+#endif
+
+#if SV_IDLE_ANIMATION
+TftMllBar mllLogo(&display, 4, 120, 64, 2, 6);   // Farbleiste, fest statt mit new angelegt  // v6.78
 #endif
 
 const int ACS712_Pin0 = A0;
@@ -88,6 +92,28 @@ float zeroCurrentValue[] =
 
 #include "Name.h"    // In dieser Datei wird der im Display angezeigte Name definiert (erzeugt).
 #include "Colors.h"  // In dieser Datei werden die verwendeten Farben fuer die LEDs und die Schrift definiert (erzeugt).
+
+char* formatValue(char *end, float value, uint8_t minWidth)   // v6.78: wie dtostrf(value, minWidth, 2, ...), aber nur für Werte ab 0
+// Schreibt von hinten nach vorne: end ist die letzte Stelle des Puffers (mindestens 12 Zeichen), das Ergebnis zeigt auf das erste Zeichen.
+{
+  uint32_t hundredths = value*100 + 0.5;
+  char *p = end;
+  *p = 0;
+  do
+  {
+    if (end - p == 2) *--p = '.';
+    *--p = '0' + hundredths % 10;
+    hundredths /= 10;
+  } while (hundredths || end - p < 4);         // mindestens 0.00
+  while (end - p < minWidth) *--p = ' ';
+  return p;
+}
+
+void printValue(float value)                   // v6.78
+{
+  char txt[12];
+  Serial.println(formatValue(&txt[sizeof(txt)-1], value, 0));
+}
 
 char checkname[]="ACS712-Display";
 float lastCurrent[NUM_CHANNELS+1];   // letzte Werte, damit nur Geaenderte neu gezeichnet werden; +1 fuer die Summe
@@ -195,7 +221,6 @@ void set_EEPROM_OK()
   unsigned int i;
   for(i=0; i<sizeof(checkname)-1; i++)
     {
-      Serial.println((int)checkname[i]);
       EEPROM.update(i, checkname[i]);
     }
 }
@@ -225,10 +250,10 @@ void calc_zeroCurrentValue()
         }
       zeroCurrentValue[channel] = (float)rawValue/Oversampling;
       lastCurrent[channel] = -999;    // reset the last value
-      Serial.print("zeroCurrentValue[");
+      Serial.print(F("zeroCurrentValue["));   // v6.78
       Serial.print(channel);
-      Serial.print("]=");
-      Serial.println(zeroCurrentValue[channel]);
+      Serial.print(F("]="));   // v6.78
+      printValue(zeroCurrentValue[channel]);   // v6.78
       }
 }
 
@@ -253,7 +278,7 @@ void read_zeroCurrentValue()
     {
       EEPROM.get(adress, zeroCurrentValue[i]);
       adress=adress+sizeof(zeroCurrentValue[0]);  // Adresse an die naechste Speicherstelle setzen.
-      Serial.println(zeroCurrentValue[i]);
+      printValue(zeroCurrentValue[i]);   // v6.78
     }
 }
 
@@ -263,7 +288,7 @@ void setup() {
   pinMode(TASTER_2_PIN,INPUT_PULLUP);
   pinMode(TASTER_3_PIN,INPUT_PULLUP);
   // FastLED zuerst, dann die Startanimation vollstaendig (rund 1 s, SV_Boot.h), erst danach Display und Messung starten
-  FastLED.addLeds<WS2811, DATA_PIN, GRB>(leds, NUM_LEDS);
+  svLedsBegin(leds, NUM_LEDS);   // v6.78
   svBootWait(leds, NUM_LEDS);
 
 //set_EEPROM_OK();
@@ -271,15 +296,15 @@ void setup() {
 //write_zeroCurrentValue();
   if (is_EEPROM_OK())
     read_zeroCurrentValue();
-  else Serial.println("Nullwerte nicht kalibriert");
+  else Serial.println(F("Nullwerte nicht kalibriert"));   // v6.78
   {
       if (zeroCurrentValue[0]>505)
         {
-        Serial.println("5V Netzteil angeschlossen");
+        Serial.println(F("5V Netzteil angeschlossen"));   // v6.78
         }
        else
         {
-        Serial.println("12V  Netzteil angeschlossen");
+        Serial.println(F("12V  Netzteil angeschlossen"));   // v6.78
         }
    }
 
@@ -291,9 +316,6 @@ void setup() {
   flipped = (stored == 270);
 #endif
   display.setRotation(displayRotation());
-#if SV_IDLE_ANIMATION
-  pMllLogo = new TftMllBar(&display, 4, 120, 64, 2, 6);
-#endif
   drawLayout();
 #if SV_SCREENSAVER
   lastActivity = millis();
@@ -305,13 +327,34 @@ float Sum;
 float Avg;
 
 void drawValue(uint16_t xPos, uint16_t yPos, uint8_t width, uint16_t fontColor, uint16_t backgroundColor, const char* txt)
-{
-  GFXcanvas1 canvas(width, 19);                // genau die Ziffernhoehe, damit die Trennlinien stehen bleiben; yPos ist die Grundlinie
-  canvas.setTextColor(ST77XX_WHITE);
-  canvas.setFont(&Inconsolata_SemiCondensed_Bold16pt7b);
-  canvas.setCursor(0, 18);
-  canvas.print(txt);
-  display.drawBitmap(xPos, yPos-18, canvas.getBuffer(), canvas.width(), canvas.height(), fontColor, backgroundColor);
+{                                              // v6.78: ohne GFXcanvas1; txt darf nur Zeichen der Schrift enthalten (0x20 bis 0x5F), width höchstens VALUE_MAX_WIDTH
+  const uint8_t VALUE_MAX_WIDTH = 72;
+  const uint8_t VALUE_HEIGHT = 19;             // genau die Ziffernhöhe, damit die Trennlinien stehen bleiben; yPos ist die Grundlinie
+  uint8_t bitmap[VALUE_MAX_WIDTH/8*VALUE_HEIGHT];
+  memset(bitmap, 0, sizeof(bitmap));
+  const uint8_t bytesPerRow = (width+7)/8;
+  uint8_t cursorX = 0;
+  for (; *txt; txt++)
+  {
+    const GFXglyph *glyph = &Inconsolata_SemiCondensed_Bold16pt7bGlyphs[*txt - 0x20];
+    const uint8_t *data = &Inconsolata_SemiCondensed_Bold16pt7bBitmaps[pgm_read_word(&glyph->bitmapOffset)];
+    const uint8_t w = pgm_read_byte(&glyph->width);
+    const uint8_t h = pgm_read_byte(&glyph->height);
+    const uint8_t left = cursorX + pgm_read_byte(&glyph->xOffset);                    // die Schrift hat keine negativen xOffset
+    const uint8_t top = VALUE_HEIGHT-1 + (int8_t)pgm_read_byte(&glyph->yOffset);
+    uint8_t bits = 0, count = 0;
+    for (uint8_t y = top; y < top+h; y++)
+    {
+      for (uint8_t x = left; x < left+w; x++)
+      {
+        if ((count++ & 7) == 0) bits = pgm_read_byte(data++);
+        if ((bits & 0x80) && x < width && y < VALUE_HEIGHT) bitmap[y*bytesPerRow + x/8] |= 0x80 >> (x & 7);
+        bits <<= 1;
+      }
+    }
+    cursorX += pgm_read_byte(&glyph->xAdvance);
+  }
+  display.drawBitmap(xPos, yPos-18, bitmap, width, VALUE_HEIGHT, fontColor, backgroundColor);
 }
 
 void loop()
@@ -372,9 +415,8 @@ void loop()
           int zeile  = channel % 4; // 0..3
           int xPos = spalte*81+10;
           int yPos = zeile*25+22;
-          char txt[10];
-          dtostrf(current, 4, 2, txt);
-          if (screenOn) drawValue(xPos, yPos, 56, color, ST77XX_BLACK, fuse ? "FUSE" : txt);
+          char txt[12];   // v6.78
+          if (screenOn) drawValue(xPos, yPos, 56, color, ST77XX_BLACK, fuse ? "FUSE" : formatValue(&txt[sizeof(txt)-1], current, 4));   // v6.78
       }
   }
 
@@ -388,17 +430,16 @@ void loop()
 
   if (screenOn && totalCurrent != lastCurrent[NUM_CHANNELS]) {
     lastCurrent[NUM_CHANNELS] = totalCurrent;
-    char txt[10];
-    dtostrf(totalCurrent, 5, 2, txt);
-    drawValue(78, 122, 70, ST77XX_WHITE, ST77XX_BLACK, txt);
+    char txt[12];   // v6.78
+    drawValue(78, 122, 70, ST77XX_WHITE, ST77XX_BLACK, formatValue(&txt[sizeof(txt)-1], totalCurrent, 5));   // v6.78
   }
 
-  if (!svBootRunning) FastLED.show();           // solange die Startanimation laeuft, gehoeren die LEDs ihr
+  if (!svBootRunning) svLedsShow();             // v6.78: solange die Startanimation laeuft, gehoeren die LEDs ihr
 
 #if SV_IDLE_ANIMATION
   if (screenOn && millis()>=nextLogoUpdate)
   {
-    pMllLogo->draw();
+    mllLogo.draw();   // v6.78
     nextLogoUpdate = millis()+50;
   }
 #endif

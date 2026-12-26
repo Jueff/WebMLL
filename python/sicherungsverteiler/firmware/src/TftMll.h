@@ -2,6 +2,8 @@
 
 #include "Arduino.h"
 
+// v6.78 (2026-12-25, Jürgen Winkler): Speicher sparen: Farben und Abstände liegen im Flash, die Zwischenfarben werden mit 16 statt 32 Bit gerechnet (gleiches Ergebnis)
+
 class Adafruit_ST77xx;
 
 class TftMll
@@ -23,8 +25,8 @@ protected:
   uint8_t targetIndex;
   uint8_t step;
   uint8_t index;
-  const int8_t* pOffsetX;
-  const int8_t* pOffsetY;
+  const int8_t* pOffsetX;   // im Flash  // v6.78
+  const int8_t* pOffsetY;   // im Flash  // v6.78
 
-  static uint32_t rgbColor[12];
+  static const uint32_t rgbColor[12];   // v6.78
 };

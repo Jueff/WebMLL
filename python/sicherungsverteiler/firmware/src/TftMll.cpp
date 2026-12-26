@@ -2,7 +2,7 @@
 
 #include <Adafruit_ST77xx.h>
 
-uint32_t TftMll::rgbColor[12] = 
+const uint32_t TftMll::rgbColor[12] PROGMEM =   // v6.78
   { 
     0x8EFBFC, 
     0x517CF3,
@@ -48,7 +48,7 @@ void TftMll::draw()
     for (int i=0; i<12; i++)
     {
       uint8_t currentTarget = (targetIndex + i)%12;
-      colors[i] = rgbColor[currentTarget%12];
+      colors[i] = pgm_read_dword(&rgbColor[currentTarget]);   // v6.78
     }
     if (targetIndex==0)
     {
@@ -63,27 +63,17 @@ void TftMll::draw()
   for (int i=0; i<12; i++)
   {
     uint8_t currentTarget = (targetIndex + i)%12;
-    int32_t currentR = (colors[i]>>16)&0xff;
-    int32_t currentG = (colors[i]>>8)&0xff;
-    int32_t currentB = colors[i]&0xff;
+    uint32_t target = pgm_read_dword(&rgbColor[currentTarget]);   // v6.78
+    uint32_t color = 0;
+    for (int8_t shift=16; shift>=0; shift-=8)   // v6.78: Rot, Grün und Blau, jeweils 0 bis 255
+    {
+      int16_t current = (uint8_t)(colors[i]>>shift);
+      int16_t diff = (uint8_t)(target>>shift) - current;
+      color = (color<<8) | (uint8_t)(current + diff*step/steps);
+    }
 
-    int32_t targetR = (rgbColor[currentTarget]>>16)&0xff;
-    int32_t targetG = (rgbColor[currentTarget]>>8)&0xff;
-    int32_t targetB = rgbColor[currentTarget]&0xff;
-    
-    int32_t diffR = ((targetR-currentR)*1000*step) / (steps*1000);
-    int32_t diffG = ((targetG-currentG)*1000*step) / (steps*1000);
-    int32_t diffB = ((targetB-currentB)*1000*step) / (steps*1000);
-    
-    currentR += diffR;
-    currentG += diffG;
-    currentB += diffB;
-   
-    uint32_t color = (currentR<<16) + (currentG<<8) + currentB;
-    uint8_t percent = size;
-      
-    int32_t offsetX = ((int32_t)*(pOffsetX+i)*1000*percent) / 100000;
-    int32_t offsetY = ((int32_t)*(pOffsetY+i)*1000*percent) / 100000;
+    int16_t offsetX = (int8_t)pgm_read_byte(pOffsetX+i)*size/100;   // v6.78
+    int16_t offsetY = (int8_t)pgm_read_byte(pOffsetY+i)*size/100;   // v6.78
     
     pDisplay->fillCircle(posX+offsetX,posY+offsetY,circleSize,makeColor565(color));
   }

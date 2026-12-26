@@ -1,5 +1,7 @@
-// SV_Boot.h - Sicherungsverteiler PRO: Startanimation (Version 2.01, 2026-12-21, Juergen Winkler)
+// SV_Boot.h - Sicherungsverteiler PRO: Startanimation (Version 2.02, 2026-12-25, Jürgen Winkler)
 //
+// 2.02 (// v2.02): Speicher sparen: die LEDs werden direkt über den FastLED-Treiber des Pins ausgegeben (svLedsBegin, svLedsShow) statt über FastLED.addLeds und
+// FastLED.show. Entfallen: die Aufrufe von FastLED.show.
 // Regenbogen: beim Einschalten laufen die Farben einmal ueber die acht Kanaele (versetzte Farben, ein Regenbogen), die Helligkeit blendet ein und
 // wieder aus. Die Animation dauert SV_BOOT_MS (1 s). Das Beispiel ACS712-Display V2.0 hat keine Startanimation; sie ist eine Eigenentwicklung fuer webMobaLedLib.
 // Entfallen in 2.01 (// v2.01): die acht festen Farben des Beispiels (svBootColor) und das Nacheinander-Aufleuchten der Kanaele (SV_BOOT_STEP_MS).
@@ -15,6 +17,19 @@
 #define SV_BOOT_FADE_IN_MS  200      // v2.01: Einblenden der Helligkeit
 #define SV_BOOT_FADE_OUT_MS 300      // v2.01: Ausblenden der Helligkeit
 #define SV_BOOT_CH          8        // Anzahl der Kanaele
+
+#define DATA_PIN            6        // Pin für die WS2812 LEDs (bisher in main.cpp)  // v2.02
+
+static WS2811<DATA_PIN, GRB> svLedStrip;                      // v2.02
+
+static void svLedsBegin(CRGB *leds, uint8_t numLeds)          // v2.02
+{
+  static_cast<CLEDController&>(svLedStrip).init();
+  svLedStrip.setLeds(leds, numLeds);
+  svLedStrip.setDither(DISABLE_DITHER);                       // wie FastLED.show bei weniger als 100 Bildern je Sekunde
+}
+
+static void svLedsShow() { svLedStrip.showLeds(255); }        // volle Helligkeit, wie FastLED.show ohne setBrightness  // v2.02
 
 static bool     svBootRunning = false;
 static uint32_t svBootStart = 0, svBootLast = 0;
@@ -41,13 +56,13 @@ static bool svBootStep(CRGB *leds, uint8_t numLeds)           // true, solange d
     {
     svBootRunning = false;
     fill_solid(leds, numLeds, CRGB::Black);                   // der Normalbetrieb setzt die Ampelfarben beim naechsten Durchlauf
-    FastLED.show();
+    svLedsShow();                                             // v2.02
     return false;
     }
   if (millis() - svBootLast < 10) return true;                // hoechstens alle 10 ms ein Bild
   svBootLast = millis();
   svBootFrame(leds, numLeds, t);
-  FastLED.show();
+  svLedsShow();                                               // v2.02
   return true;
 }
 
