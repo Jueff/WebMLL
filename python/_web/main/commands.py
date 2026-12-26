@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - commands.py
+# Datei-Version: 1.02 (2026-12-26) - commands.py
 # ----------------------------------------------------------------------------------------------
 # Name:           commands.py
 # Path:           _web/main/commands.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-26  Issue 333: Diagnose nach 25 s über web_logging.start_hang_dump statt faulthandler.dump_traceback_later (stürzte ab, weil der C-Thread die Aufrufe ohne GIL las). Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.75 (Issue 234): Version der MobaLedLib ueber den Bereich Update. Zeile mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.74, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -26,6 +27,7 @@ from nicegui import ui
 
 import userdata
 from _web import web_log as web_log_titles
+from _web import web_logging  # v1.02
 try:
     from _web.web_i18n import tr
 except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter
@@ -59,25 +61,27 @@ class Commands:
     def hang_watch_start(self, label):  # v4.30
         """Diagnose: steht der Vorgang nach 25 s noch, schreibt faulthandler den Stand aller Threads an hang_dump.txt im Datenordner."""
         try:
-            import faulthandler
+            # import faulthandler  # v1.02 (entfallen)
             path = os.path.join(userdata.data_dir(), "hang_dump.txt")
             if os.path.isfile(path) and os.path.getsize(path) > 1000000:
                 os.remove(path)
-            dump = open(path, "a", encoding="utf-8")
-            dump.write("\n===== %s: Befehl '%s' (nach 25 s noch aktiv) =====\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), label))
-            dump.flush()
-            faulthandler.dump_traceback_later(25, repeat=False, file=dump)
-            return dump
+            # dump = open(path, "a", encoding="utf-8")  # v1.02 (entfallen)
+            header = "\n===== %s: Befehl '%s' (nach 25 s noch aktiv) =====\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), label)  # v1.02
+            # dump.flush()  # v1.02 (entfallen)
+            # faulthandler.dump_traceback_later(25, repeat=False, file=dump)  # v1.02 (entfallen)
+            # return dump  # v1.02 (entfallen)
+            return web_logging.start_hang_dump(path, header, append=True)  # v1.02
         except Exception:  # noqa: BLE001
             logger.debug("hang_dump.txt nicht angelegt", exc_info=True)
             return None
 
     def hang_watch_stop(self, dump):  # v4.30
         try:
-            import faulthandler
-            faulthandler.cancel_dump_traceback_later()
-            if dump is not None:
-                dump.close()
+            # import faulthandler  # v1.02 (entfallen)
+            # faulthandler.cancel_dump_traceback_later()  # v1.02 (entfallen)
+            # if dump is not None:  # v1.02 (entfallen)
+            #     dump.close()  # v1.02 (entfallen)
+            web_logging.stop_hang_dump(dump)  # v1.02
         except Exception:  # noqa: BLE001
             pass
 
