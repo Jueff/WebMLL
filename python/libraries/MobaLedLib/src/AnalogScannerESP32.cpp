@@ -44,6 +44,7 @@
 
 #ifdef ESP32
 #include <Arduino.h>
+#include <string.h>
 #include "AnalogScannerESP32.h"
 #include <soc/sens_reg.h>
 #include <soc/sens_struct.h>
@@ -68,7 +69,7 @@ AnalogScannerESP32::AnalogScannerESP32() {
 		intValues[i] = 0;
     pCallback[i] = NULL;
   }
-	requestedChannel[0] = 0xff;
+	for (uint8_t n = 0; n < sizeof(requestedChannel); n++) requestedChannel[n] = 0xff;
 	
 	// use the full voltage range
 	analogSetAttenuation(ADC_11db);
@@ -88,19 +89,30 @@ AnalogScannerESP32::AnalogScannerESP32() {
 
 // set the list of pins the AnalogScanner should request the values for
 void AnalogScannerESP32::setScanPins(uint8_t count, const int pin[]) {
+  // build the new list in local arrays first, the ISR keeps using the old one
+  uint8_t newChannel[sizeof(pinAssignment)+1];
+  uint8_t newPin[sizeof(pinAssignment)+1];
   uint8_t pins = sizeof(pinAssignment);
-	if (count<pins) pins=count;
-	uint8_t i=0;
-  for (; i < pins; ++i) 
-	{
-		int8_t channel = digitalPinToAnalogChannel(pin[i]);
-    if(channel < 0) break;
-    requestedChannel[i] = channel;
-		requestedPin[i] = pin[i];
-		analogRead(pin[i]);					// make it an analog pin
+  if (count<pins) pins=count;
+  uint8_t i=0;
+  for (; i < pins; ++i)
+  {
+    int8_t channel = digitalPinToAnalogChannel(pin[i]);
+    if (channel < 0) break;
+    newChannel[i] = channel;
+    newPin[i]     = pin[i];
+    analogRead(pin[i]);                   // make it an analog pin
   }
-	requestedChannel[i] = 0xff;
-	requestedPin[i] = 0xff;
+  newChannel[i] = 0xff;
+  newPin[i]     = 0xff;
+
+  // copy the list under the same lock the timer ISR uses, so it never sees a half-written list
+  portENTER_CRITICAL(&timerMux);
+  memcpy(requestedChannel, newChannel, i+1);
+  memcpy(requestedPin,     newPin,     i+1);
+  for (uint8_t n = 0; n < sizeof(pinAssignment); n++) intValues[n] = 0;
+  sampleCount = 0;
+  portEXIT_CRITICAL(&timerMux);
 }
 
 // Gets the most recently read value for an analog pin.
