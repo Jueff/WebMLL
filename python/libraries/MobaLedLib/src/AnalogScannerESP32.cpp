@@ -238,7 +238,7 @@ int AnalogScannerESP32::getScanPinIndex(int pin) {
 // function is called by the main loop as soon
 // as a new analog value is available.
 void AnalogScannerESP32::setCallback(int pin, void (*p)(int index, int pin, int value)) {
-	uint8_t index = getScanPinIndex(pin);
+	int8_t index = getScanPinIndex(pin);
 	if (index>=0) pCallback[index] = p;
 	//Serial.printf("Callback for %d set to %d\n", pin);
 }
