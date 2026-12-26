@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-24) - headless_dyn_config.py
+# Datei-Version: 1.16 (2026-12-26) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.15
-# Last Update:    2026-12-24
+# Version:        1.16
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
 #   1.13  2026-12-19  Issue 239: Meldet das Geraet '~MLLERR MLLCFG not supported' (Firmware ohne schnelle Konfiguration), wird DynConfigNotSupported ausgeloest (Unterklasse von DynConfigError); M42 wiederholt dann nicht. Zeilen mit '# v1.13'
@@ -658,11 +659,13 @@ def _send_blob_once(link, blob, progress=None):  # v1.12
 
 def list_port_names():
     """Liefert Liste von (device, vid, pid, serial_number, location) für alle seriellen Anschlüsse."""
-    try:
-        import serial.tools.list_ports as lp
-        return [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in lp.comports()]  # v1.03
-    except Exception:                                      # noqa: BLE001
-        return []
+    # try:  # v1.16 (entfallen)
+        # import serial.tools.list_ports as lp  # v1.16 (entfallen)
+        # return [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in lp.comports()]  # v1.03  # v1.16 (entfallen)
+    # except Exception:                                      # noqa: BLE001  # v1.16 (entfallen)
+        # return []  # v1.16 (entfallen)
+    from headless import headless_ports as HP  # v1.16
+    return [(p.device, p.vid, p.pid, p.serial_number, p.location) for p in HP.list_ports()]  # v1.16
 
 
 def wait_for_port(port, pico, timeout=5.0, expected_serial=None, expected_location=None):

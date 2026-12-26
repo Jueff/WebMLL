@@ -1,9 +1,9 @@
-# Datei-Version: 1.49 (2026-12-24) - web_serial.py
+# Datei-Version: 1.50 (2026-12-26) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.49
-# Last Update:    2026-12-24
+# Version:        1.50
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -55,6 +55,7 @@
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
 #   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 #   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.50  2026-12-26  Issue 328: Anschlussliste und Typ eines Anschlusses kommen aus headless_ports (list_ports, find_port, classify); leere Linux-Schnittstellen /dev/ttyS… erscheinen nicht mehr in den Listen. Zeilen mit '# v1.50'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -95,6 +96,7 @@ logger = logging.getLogger(__name__)
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+from headless import headless_ports as HP  # v1.50
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -266,8 +268,9 @@ class TcpPort:
 def list_serial_ports() -> list[tuple[str, str]]:
     """[(Port, Beschreibung)] der angeschlossenen seriellen Geraete."""
     try:
-        from serial.tools import list_ports
-        return [(p.device, p.description or "") for p in list_ports.comports()]
+        # from serial.tools import list_ports  # v1.50 (entfallen)
+        # return [(p.device, p.description or "") for p in list_ports.comports()]  # v1.50 (entfallen)
+        return [(p.device, p.description or "") for p in HP.list_ports()]  # v1.50
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -294,12 +297,13 @@ def usb_subtype(vid, pid) -> str:
 def port_type(p) -> str:
     """Bekannter Typ des Anschlusses: 'Nano/Uno', 'ESP32', 'Pico' oder der type eines anderen MobaLedLib Geraets laut ~MLLINFO (PICOSERVO ...); '' wenn unbekannt.
     Gleiche Regeln wie M07_COM_Port.Classify_Port (detectionRules in csv/Lichtmaschinen_prop.json)."""  # v1.32
-    import sys
-    other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}
-    if str(getattr(p, "device", "")) in other:
-        return str(other[str(p.device)])
-    from headless import headless_usb_detect as UD  # v1.32: Regeln detectionRules statt fester Regeln
-    return {"AM328": "Nano/Uno", "ESP32": "ESP32", "PICO": "Pico"}.get(UD.platform_for_port(p), "")  # v1.32
+    # import sys  # v1.50 (entfallen)
+    # other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.50 (entfallen)
+    # if str(getattr(p, "device", "")) in other:  # v1.50 (entfallen)
+        # return str(other[str(p.device)])  # v1.50 (entfallen)
+    # from headless import headless_usb_detect as UD  # v1.32: Regeln detectionRules statt fester Regeln  # v1.50 (entfallen)
+    # return {"AM328": "Nano/Uno", "ESP32": "ESP32", "PICO": "Pico"}.get(UD.platform_for_port(p), "")  # v1.32  # v1.50 (entfallen)
+    return HP.classify(p).label  # v1.50
 
 
 _CHIP_CHECKED = set()  # v1.44: Anschlüsse (groß), an denen esptool in diesem Programmlauf den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je Anschluss
@@ -315,10 +319,12 @@ def chip_check_needed(port) -> bool:  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
             return False  # v1.44
-        from serial.tools import list_ports  # v1.44
-        for p in list_ports.comports(include_links=False):  # v1.44
-            if str(p.device).upper() == key:  # v1.44
-                return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44
+        # from serial.tools import list_ports  # v1.44  # v1.50 (entfallen)
+        # for p in list_ports.comports(include_links=False):  # v1.44  # v1.50 (entfallen)
+            # if str(p.device).upper() == key:  # v1.44  # v1.50 (entfallen)
+                # return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.50 (entfallen)
+        p = HP.find_port(key)  # v1.50
+        return p is not None and port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.50
     except Exception:                                      # noqa: BLE001  # v1.44
         logger.debug("Chip-Prüfung: Anschluss %s nicht beurteilt", port, exc_info=True)  # v1.44
     return False  # v1.44
@@ -363,8 +369,9 @@ def describe_port(p) -> str:
 def list_serial_ports_typed() -> list[tuple[str, str]]:
     """[(Port, Text)] mit bekanntem Typ und Untertyp (describe_port); Reihenfolge wie list_serial_ports"""
     try:
-        from serial.tools import list_ports
-        return [(p.device, describe_port(p)) for p in list_ports.comports()]
+        # from serial.tools import list_ports  # v1.50 (entfallen)
+        # return [(p.device, describe_port(p)) for p in list_ports.comports()]  # v1.50 (entfallen)
+        return [(p.device, describe_port(p)) for p in HP.list_ports()]  # v1.50
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -522,11 +529,12 @@ class SerialMixin:
         self._reconnect_thread.start()
 
     def _port_present(self, port):  # v1.27
-        try:
-            from serial.tools import list_ports
-            return any(str(p.device).upper() == str(port).upper() for p in list_ports.comports())
-        except Exception:                                          # noqa: BLE001
-            return False
+        # try:  # v1.50 (entfallen)
+            # from serial.tools import list_ports  # v1.50 (entfallen)
+            # return any(str(p.device).upper() == str(port).upper() for p in list_ports.comports())  # v1.50 (entfallen)
+        # except Exception:                                          # noqa: BLE001  # v1.50 (entfallen)
+            # return False  # v1.50 (entfallen)
+        return HP.is_present(port)  # v1.50
 
     def _reconnect_watch(self, port, monitor):  # v1.27
         """Wartet, bis der verlorene Anschluss wieder da ist, und verbindet neu. Endet, wenn der Anwender getrennt oder anders verbunden hat (lost_port geloescht oder Verbindung offen)."""
@@ -840,10 +848,13 @@ class SerialMixin:
     def _port_info_text(port) -> str:  # v1.39
         """USB-Daten des Anschlusses für das Protokoll (Typ, Chip, USB-Kennung, Beschreibung des Treibers), zum Beispiel 'COM3 – ESP32 (CP2102, 10C4:EA60); Silicon Labs CP210x USB to UART Bridge (COM3)'."""  # v1.39
         try:  # v1.39
-            from serial.tools import list_ports  # v1.39
-            for p in list_ports.comports():  # v1.39
-                if str(p.device).upper() == str(port).upper():  # v1.39
-                    return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39
+            # from serial.tools import list_ports  # v1.39  # v1.50 (entfallen)
+            # for p in list_ports.comports():  # v1.39  # v1.50 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.39  # v1.50 (entfallen)
+                    # return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39  # v1.50 (entfallen)
+            p = HP.find_port(port)  # v1.50
+            if p is not None:  # v1.50
+                return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.50
         except Exception:                                      # noqa: BLE001  # v1.39
             logger.debug("USB-Daten des Anschlusses nicht gelesen", exc_info=True)  # v1.39
         return "USB-Daten nicht lesbar"  # v1.39
@@ -1059,27 +1070,31 @@ class SerialMixin:
     @staticmethod
     def _other_device_type(port):  # v1.45
         """type laut '~MLLINFO' (M07_COM_Port_New.OTHER_TYPES, zum Beispiel 'PICOSERVO'), wenn die Geräteauswahl am Anschluss ein anderes MobaLedLib-Gerät als eine LichtMaschine erkannt hat; sonst ''."""  # v1.45
-        try:  # v1.45
-            import sys  # v1.45
-            other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.45
-            key = str(port or "").strip().upper()  # v1.45
-            for dev, typ in other.items():  # v1.45: Groß-/Kleinschreibung des Anschlusses egal (COM6/com6)
-                if str(dev).strip().upper() == key and str(typ or "").strip():  # v1.45
-                    return str(typ).strip()  # v1.45
-        except Exception:                                  # noqa: BLE001  # v1.45
-            pass  # v1.45
-        return ""  # v1.45
+        # try:  # v1.45  # v1.50 (entfallen)
+            # import sys  # v1.45  # v1.50 (entfallen)
+            # other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.45  # v1.50 (entfallen)
+            # key = str(port or "").strip().upper()  # v1.45  # v1.50 (entfallen)
+            # for dev, typ in other.items():  # v1.45: Groß-/Kleinschreibung des Anschlusses egal (COM6/com6)  # v1.50 (entfallen)
+                # if str(dev).strip().upper() == key and str(typ or "").strip():  # v1.45  # v1.50 (entfallen)
+                    # return str(typ).strip()  # v1.45  # v1.50 (entfallen)
+        # except Exception:                                  # noqa: BLE001  # v1.45  # v1.50 (entfallen)
+            # pass  # v1.45  # v1.50 (entfallen)
+        # return ""  # v1.45  # v1.50 (entfallen)
+        return HP.other_device(port)  # v1.50
 
     @staticmethod
     def _pico_no_answer_hint(port):  # v1.45
         """Hinweis, wenn ein Pico (USB-Kennung 2E8A) beim Verbinden nicht antwortet: auf ihm läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny); leer bei allen anderen Geräten."""  # v1.45
         try:  # v1.45
-            from serial.tools import list_ports  # v1.45
-            for p in list_ports.comports():  # v1.45
-                if str(p.device).upper() == str(port).upper():  # v1.45
-                    if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45
-                        return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45
-                    return ""  # v1.45
+            # from serial.tools import list_ports  # v1.45  # v1.50 (entfallen)
+            # for p in list_ports.comports():  # v1.45  # v1.50 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.45  # v1.50 (entfallen)
+                    # if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45  # v1.50 (entfallen)
+            p = HP.find_port(port)  # v1.50
+            if p is not None:  # v1.50
+                if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.50
+                    return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45  # v1.50
+                return ""  # v1.45  # v1.50
         except Exception:                                  # noqa: BLE001  # v1.45
             pass  # v1.45
         return ""  # v1.45
@@ -1101,13 +1116,19 @@ class SerialMixin:
         """DTR (und RTS) fuer den Serial Monitor nach dem Geraet am Anschluss: True beim Pico (sein serieller USB-Anschluss sendet nur mit DTR), False bei Nano, Uno und ESP32 (DTR setzt sie
         zurueck), None wenn der Typ nicht erkennbar ist (dann gilt das Board im Blatt wie beim normalen Verbinden)."""
         try:
-            from serial.tools import list_ports
-            for p in list_ports.comports():
-                if str(p.device).upper() == str(port).upper():
-                    typ = port_type(p)
-                    if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:
-                        return True
-                    return False if typ in ("Nano/Uno", "ESP32") else None
+            # from serial.tools import list_ports  # v1.50 (entfallen)
+            # for p in list_ports.comports():  # v1.50 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.50 (entfallen)
+                    # typ = port_type(p)  # v1.50 (entfallen)
+                    # if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:  # v1.50 (entfallen)
+                        # return True  # v1.50 (entfallen)
+                    # return False if typ in ("Nano/Uno", "ESP32") else None  # v1.50 (entfallen)
+            p = HP.find_port(port)  # v1.50
+            if p is not None:  # v1.50
+                typ = port_type(p)  # v1.50
+                if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:  # v1.50
+                    return True  # v1.50
+                return False if typ in ("Nano/Uno", "ESP32") else None  # v1.50
         except Exception:                                  # noqa: BLE001
             logger.debug("Typ des Anschlusses nicht ermittelt", exc_info=True)
         return None
@@ -1434,13 +1455,19 @@ class SerialMixin:
         port = str(getattr(self.arduino, "portstr", "") or getattr(self.arduino, "port", "") or "")  # v1.47
         typ = ""  # v1.47
         try:  # v1.47
-            from serial.tools import list_ports  # v1.47
-            for p in list_ports.comports():  # v1.47
-                if str(p.device).upper() == port.upper():  # v1.47
-                    typ = {"Nano/Uno": BOARD_NANO, "ESP32": BOARD_ESP32, "Pico": "PICO"}.get(port_type(p), "")  # v1.47
-                    if getattr(p, "vid", None) == 0x2E8A:  # v1.47: Raspberry Pi (Pico)
-                        typ = "PICO"  # v1.47
-                    break  # v1.47
+            # from serial.tools import list_ports  # v1.47  # v1.50 (entfallen)
+            # for p in list_ports.comports():  # v1.47  # v1.50 (entfallen)
+                # if str(p.device).upper() == port.upper():  # v1.47  # v1.50 (entfallen)
+                    # typ = {"Nano/Uno": BOARD_NANO, "ESP32": BOARD_ESP32, "Pico": "PICO"}.get(port_type(p), "")  # v1.47  # v1.50 (entfallen)
+                    # if getattr(p, "vid", None) == 0x2E8A:  # v1.47: Raspberry Pi (Pico)  # v1.50 (entfallen)
+                        # typ = "PICO"  # v1.47  # v1.50 (entfallen)
+                    # break  # v1.47  # v1.50 (entfallen)
+            p = HP.find_port(port)  # v1.50
+            if p is not None:  # v1.50
+                found = HP.classify(p)  # v1.50
+                typ = "" if found.identity else found.platform  # v1.50
+                if getattr(p, "vid", None) == 0x2E8A:  # v1.50
+                    typ = "PICO"  # v1.50
         except Exception:                                      # noqa: BLE001  # v1.47
             logger.debug("Typ des Anschlusses nicht ermittelt", exc_info=True)  # v1.47
         if not typ:  # v1.47

@@ -1,7 +1,8 @@
-# Datei-Version: 1.01 (2026-12-22)
-# Name: headless_zugziel.py | Version: 1.01 | Author: moosbewohner
-# Path: headless/headless_zugziel.py | Last Update: 2026-12-22
+# Datei-Version: 1.02 (2026-12-26)
+# Name: headless_zugziel.py | Version: 1.02 | Author: moosbewohner, Jürgen Winkler
+# Path: headless/headless_zugziel.py | Last Update: 2026-12-26
 # Licence: LGPL V2.1
+# History: 1.02 2026-12-26 Issue 328: usb_ports nutzt die gemeinsame Anschlussliste (headless_ports), ohne leere Linux-Schnittstellen /dev/ttyS….
 # History: 1.01 2026-12-22 Spaltenbreiten mit Nachkommastellen aus skalierten Browsern normalisieren.
 # History: 1.00 2026-12-16 JSON-kompatibler Zugzielanzeiger und ESP32-PlatformIO-Projekt.
 #   2026-12-20 Lauftext auf 100 Zeichen begrenzen, Layout lokal halten und Eingaben vor Übernahme prüfen.
@@ -497,9 +498,10 @@ def upload_wlan(project, folder, host, ota_password, report, *, pio=None):  # v1
 
 def usb_ports():  # v1.00
     """Anschlüsse nur auflisten, niemals öffnen oder dabei ein Board zurücksetzen."""  # v1.00
-    from serial.tools import list_ports  # v1.00
+    # from serial.tools import list_ports  # v1.02 (entfallen)
+    from headless import headless_ports as HP  # v1.02
     return {p.device: f'{p.device} · {p.description or "USB"}'  # v1.00
-            for p in sorted(list_ports.comports(), key=lambda p: p.device)}  # v1.00
+            for p in sorted(HP.list_ports(), key=lambda p: p.device)}  # v1.02
 
 
 def upload_usb(project, folder, port, report, *, pio=None):  # v1.00

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-24) - test_hardware_dialog.py
+# Datei-Version: 1.07 (2026-12-26) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-26  Issue 328: Anschlussliste über headless_ports (select_com_port 1.67) ersetzt. Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-21  Regel b der Geräteauswahl (web_form_comport 1.63): ein Anschluss ohne Regel steht nur mit dem Kontrollkästchen in der Gruppe unbekannt. Zeilen mit '# v1.04'
@@ -38,20 +39,14 @@ except ImportError:
     sys.modules["serial"] = mock.MagicMock()
 
 
+from headless import headless_ports  # noqa: E402  # v1.07
+
+
 # ---------------------------------------------------------------- Port-Dialog
 class FakeM07:
     CheckCOMPort = None
     CheckCOMPort_Txt = None
     ports = []
-
-    class portlist:
-        @staticmethod
-        def comports(include_links=False):
-            return FakeM07.ports
-
-    @staticmethod
-    def Classify_Port(cp):
-        return {0x2E8A: "Pico", 0x10C4: "ESP32", 0x1A86: "Nano"}.get(getattr(cp, "vid", None), "")
 
 
 def make_form(board="AM328"):
@@ -59,6 +54,7 @@ def make_form(board="AM328"):
     spec = importlib.util.spec_from_file_location("fake_select_com_port", os.path.join(ROOT, "_web", "forms", "select_com_port.py"))
     W = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(W)
+    W.HP = NS(list_ports=lambda: list(FakeM07.ports), classify=headless_ports.classify)  # v1.07: Ersatz-Anschlüsse, echte Einordnung
     for name, value in dict(M07=FakeM07, M09=NS(Get_Language_Str=lambda s: s), M30=NS(isInitialised=lambda x: bool(x)),
                             M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), InStr=lambda a, b: 0).items():
         setattr(W, name, value)

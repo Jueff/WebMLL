@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-21) - web_usb_list.py
+# Datei-Version: 1.04 (2026-12-26) - web_usb_list.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_usb_list.py
 # Path:           _web/web_usb_list.py
-# Version:        1.03
-# Last Update:    2026-12-21
+# Version:        1.04
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-26  Issue 328: Anschlussliste und Filter für leere Linux-Schnittstellen aus headless_ports. Zeilen mit '# v1.04'
 #   1.03  2026-12-21  Beschreibung: devices verweisen ueber platform auf die Regeln der Plattform (csv/Lichtmaschinen_prop.json 1.18, vorher devices.detect). Nur Texte der Beschreibung. Zeilen mit '# v1.03'
 #   1.02  2026-12-16  Fix: Umlaute in den Namen der USB-Geraete (Windows) waren kaputt ('Standardm„áige', 'Eingabeger„t'). PowerShell schreibt in der
 #                     OEM-Codepage (cp850), text=True las mit cp1252. Jetzt schreibt PowerShell UTF-8-Bytes und die Ausgabe wird als UTF-8 gelesen. Zeilen mit '# v1.02'
@@ -36,6 +37,7 @@ import sys
 from types import SimpleNamespace
 
 from _web import web_dialogs as wd
+from headless import headless_ports as HP  # v1.04
 try:
     from _web.web_i18n import tr
 except ImportError:                                   # aeltere Installation ohne web_i18n.py
@@ -53,12 +55,13 @@ def _hex4(value):
 
 
 def _ports():
-    try:
-        from serial.tools import list_ports
-        return list(list_ports.comports(include_links=False))
-    except Exception:                                  # noqa: BLE001
-        logger.warning("Liste der USB Geraete: Anschluesse nicht lesbar", exc_info=True)
-        return []
+    # try:  # v1.04 (entfallen)
+        # from serial.tools import list_ports  # v1.04 (entfallen)
+        # return list(list_ports.comports(include_links=False))  # v1.04 (entfallen)
+    # except Exception:                                  # noqa: BLE001  # v1.04 (entfallen)
+        # logger.warning("Liste der USB Geraete: Anschluesse nicht lesbar", exc_info=True)  # v1.04 (entfallen)
+        # return []  # v1.04 (entfallen)
+    return HP.list_ports()  # v1.04
 
 
 def _usb(vid, pid, description="", manufacturer="", product="", serial_number="", hwid=""):
@@ -166,9 +169,10 @@ def collect_rows(ports=None, all_devices=False, usb_devices_=None):
     devices: LichtMaschinen, deren platform auf ein passendes Set verweist."""
     rows = []
     for cp in (ports if ports is not None else _ports()):
-        dev = str(getattr(cp, "device", "") or "")
-        hwid = str(getattr(cp, "hwid", "") or "")
-        if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", dev) and hwid.strip().lower() in ("n/a", ""):
+        # dev = str(getattr(cp, "device", "") or "")  # v1.04 (entfallen)
+        # hwid = str(getattr(cp, "hwid", "") or "")  # v1.04 (entfallen)
+        # if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", dev) and hwid.strip().lower() in ("n/a", ""):  # v1.04 (entfallen)
+        if HP.is_empty_tty(cp):  # v1.04
             continue
         if not all_devices and getattr(cp, "vid", None) is None:
             continue                                   # Vorgabe: nur serielle USB-Anschluesse (kein Bluetooth, keine eingebaute Schnittstelle)
