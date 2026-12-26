@@ -1,4 +1,7 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.06 (2026-12-26, Jürgen Winkler): Neu: ~MLLRESET startet den Pico neu (nur Pico; dort gibt es keine Reset-Leitung über den seriellen Anschluss). Zeilen mit '// v1.06'.
+// Version 1.05 (2026-12-25, Jürgen Winkler): ~MLLINFO meldet den Chip getrennt in hw= (Hardware): LichtMaschine Pro platform=PRO hw=ESP32 oder hw=ESP32S3, Pico platform=PICO hw=RP2040.
+//                            webMLL versteht auch die alte Form platform=ESP32, ESP32S3 und PICO ohne hw=. Entfallen: MLL_PLATFORM "ESP32" und "ESP32S3". Zeilen mit '// v1.05'.
 // Version 1.04 (2026-12-18, Harold Linke): MllReplyLine ruft flush() nur noch fuer Serial auf. Beim WLAN-Stream (WiFiClient, Port 2323) leert flush() im ESP32-Kern 2.x
 //                            den EMPFANGSpuffer: die schon angekommenen naechsten Zeilen (~MLLCFG DATA, #?) gingen verloren, die Konfiguration ueber WLAN blieb mit
 //                            'Keine Antwort auf DATA' haengen und die WLAN-Verbindung war instabil (seit 1.01). Zeilen mit '// v1.04'.
@@ -24,7 +27,11 @@
 //   Fehler:                              ~MLLERR <Grund>
 //
 // --- Info (MLLINFO) -------------------------------------------------------------------
-//   ~MLLINFO                          -> ~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>
+//   ~MLLINFO                          -> ~MLLINFO type=LICHTMASCHINE platform=PRO hw=<ESP32|ESP32S3> ver=<webMLL-Version>   (LichtMaschine Pro)  // v1.05
+//                                        ~MLLINFO type=LICHTMASCHINE platform=PICO hw=RP2040 ver=<webMLL-Version>          (Pico)  // v1.05
+//
+// --- Neustart (MLLRESET), nur Pico ------------------------------------------------------  // v1.06
+//   ~MLLRESET                         -> ~MLLRESET OK  (danach Neustart)                    // v1.06
 //
 // --- Identifikation (MLLIDENT) --------------------------------------------------------
 //   ~MLLIDENT 1   Blinken starten bzw. verlaengern (der PC schickt die Zeile jede Sekunde)  (keine Antwort)
@@ -84,25 +91,28 @@ static void MllCommunicationError(Stream &port, const __FlashStringHelper* Reaso
 #endif
 
 #if defined(ESP32)
+  #define MLL_PLATFORM "PRO"  // v1.05
   #include "sdkconfig.h"  // v1.01: CONFIG_IDF_TARGET_ESP32S3
   #if defined(CONFIG_IDF_TARGET_ESP32S3)  // v1.01
-    #define MLL_PLATFORM "ESP32S3"  // v1.01
+    #define MLL_HW_INFO " hw=ESP32S3"  // v1.05
   #else  // v1.01
-    #define MLL_PLATFORM "ESP32"
+    #define MLL_HW_INFO " hw=ESP32"  // v1.05
   #endif  // v1.01
 #elif defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)
   #define MLL_PLATFORM "PICO"
+  #define MLL_HW_INFO " hw=RP2040"  // v1.05
 #else
   #define MLL_PLATFORM "unknown"
+  #define MLL_HW_INFO ""  // v1.05
 #endif
 
 //----------------------------------------
 static void MllInfoReply(Stream &port)
 //----------------------------------------
-// Antwort auf '~MLLINFO' (Lichtmaschine ESP32/Pico): "~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>".
+// Antwort auf '~MLLINFO' (LichtMaschine Pro/Pico): "~MLLINFO type=LICHTMASCHINE platform=<PRO|PICO> hw=<ESP32|ESP32S3|RP2040> ver=<webMLL-Version>".  // v1.05
 // webMLL erkennt damit das Board, die Plattform und die Version, mit der die Firmware gebaut wurde.
 {
-  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM " ver=%s", MLL_FW_VERSION);  // v1.02
+  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM MLL_HW_INFO " ver=%s", MLL_FW_VERSION);  // v1.02  // v1.05
 }
 
 #if !defined(MLL_DYNAMIC_CONFIG)
@@ -142,6 +152,14 @@ bool MllAdminReceive(char c, Stream &port)
   else if (strncmp(Line, "MLLCFG ", 7) == 0)  MllCfgProcessLine(port, Line + 7);
   else if (strncmp(Line, "MLLIDENT ", 9) == 0) MllIdentProcessLine(port, Line + 9);  // MLLIDENT wird in MllIdentProcessLine verarbeitet
   else if (strcmp(Line, "MLLINFO") == 0)      MllInfoReply(port);                   // ~MLLINFO: Typ und Version der Lichtmaschine
+#if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)                 // v1.06
+  else if (strcmp(Line, "MLLRESET") == 0)                                              // v1.06: ~MLLRESET: Neustart
+     {                                                                                 // v1.06
+     MllReplyLine(port, "~MLLRESET OK");                                               // v1.06
+     delay(100);                                                                       // v1.06: die Antwort noch über USB senden
+     rp2040.restart();                                                                 // v1.06
+     }                                                                                 // v1.06
+#endif                                                                                 // v1.06
   else                                        MllCommunicationError(port, F("cmd"));
   return true;
 }

@@ -1,13 +1,12 @@
-# Datei-Version: 1.12 (2026-12-25) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.11 (2026-12-24) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.12
-# Last Update:    2026-12-25
+# Version:        1.11
+# Last Update:    2026-12-24
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.12  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports, der Test ersetzt sie dort.
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
 #   1.09  2026-12-21  Der Text Der Bootloader wird geprüft ... entfällt (kein Fenster, web_form_comport 1.77). Zeilen mit '# v1.09'
@@ -253,8 +252,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         import proggen.M07_COM_Port_New as N
         self.T = T
         self.patches = [mock.patch.object(N, 'Ident_Send_Keepalive', lambda p: None), mock.patch.object(N, '_Ident_Send_Cmd', lambda *a: None),
-                        mock.patch.object(N, '_Ident_Board', lambda: None),
-                        mock.patch('serial_transport.list_com_ports', lambda include_links=False: T.FakeM07.ports)]  # eine Quelle der Anschlussliste
+                        mock.patch.object(N, '_Ident_Board', lambda: None)]
         for p in self.patches:
             p.start()
         T.FakeM07.ports = [T.port('COM3', 0x1A86), T.port('COM5', 0x2E8A), T.port('COM9', 0x10C4), T.port('COM12', 0x9999)]

@@ -1,12 +1,14 @@
-# Datei-Version: 1.09 (2026-12-24) - headless_usb_detect.py
+# Datei-Version: 1.11 (2026-12-26) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.09
-# Last Update:    2026-12-24
+# Version:        1.11
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.11  2026-12-26  Testwerkzeug: Textfilter für com0com-Anschlüsse mit dem Namen Raspberry Pi Pico, wie beim ESP32
+#   1.10  2026-12-26  Issue 328: chip_for_device sucht den Anschluss in der gemeinsamen Anschlussliste (headless_ports), comports bleibt für Tests. Zeilen mit '# v1.10'
 #   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
@@ -72,7 +74,7 @@ def s3_enabled():  # v1.04
 
 DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_Nano_Like_Device, web_serial.port_type, select_com_port._classify_group
     "PICO": {"priority": 1, "filters": [{"vid": "2E8A"}, {"vid": "239A", "pid": "813D"},
-                                        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}, {"text": ["Raspberry Pi Pico"], "hwid": "com0com"}]},  # Testordner: Textfilter wie bei ESP32 (com0com-Namen)
+                                        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}, {"text": ["Raspberry Pi Pico"], "hwid": "com0com"}]},  # v1.11
     # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)
     "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True}]},  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
     # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},  # v1.04 (entfallen)
@@ -300,10 +302,17 @@ def apply_verified(device, rule_chip):  # v1.04
 def chip_for_device(device, base_dir=None, comports=None):  # v1.04
     """chip_for_port zum Namen eines Anschlusses (COM24, /dev/ttyACM0), mit der esptool-Pruefung (apply_verified); '' wenn der Anschluss nicht gefunden wird. comports: Funktion, die die Anschlussliste liefert (Standard: pyserial)"""  # v1.04
     try:  # v1.04
-        if comports is None:  # v1.04
-            from serial_transport import list_com_ports  # v1.04  # Testordner: eine Quelle der Anschlussliste
-            comports = list_com_ports  # v1.04
-        for cp in comports(include_links=False):  # v1.04
+        # if comports is None:  # v1.04  # v1.10 (entfallen)
+            # from serial.tools import list_ports  # v1.04  # v1.10 (entfallen)
+            # comports = list_ports.comports  # v1.04  # v1.10 (entfallen)
+        # for cp in comports(include_links=False):  # v1.04  # v1.10 (entfallen)
+        if comports is None:  # v1.10
+            from headless import headless_ports as HP  # erst hier: headless_ports importiert dieses Modul  # v1.10
+            found = HP.find_port(device)  # v1.10
+            ports = [found] if found is not None else []  # v1.10
+        else:  # v1.10
+            ports = comports(include_links=False)  # v1.10
+        for cp in ports:  # v1.10
             if str(cp.device).upper() == str(device).upper():  # v1.04
                 return apply_verified(cp.device, chip_for_port(cp, base_dir))  # v1.04
     except Exception:                                                  # noqa: BLE001  # v1.04

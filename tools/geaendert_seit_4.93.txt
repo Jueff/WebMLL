@@ -592,3 +592,17 @@ python/_web/main/settings.py
 python/_web/main/startup.py
 python/_web/main/tab_pages.py
 python/test_farbrad.py
+python/headless/headless_pico_reset.py
+python/libraries/MobaLedLib/src/AnalogPattern.cpp
+python/test_dyn_config_stromausfall.py
+python/test_esp32_chip_firmware.py
+python/test_startmeldung_fuse.py
+python/test_xpattern_enable.py
+python/test_zufallsstart.py
+python/headless/headless_shutdown.py
+python/test_blinken_nach_dialogende.py
+python/test_bootloader_abfrage_trennt.py
+python/test_hang_dump.py
+python/test_serial_sperre.py
+python/headless/headless_ports.py
+python/test_headless_ports.py

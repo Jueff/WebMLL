@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-25) - upload.py
+# Datei-Version: 1.03 (2026-12-25) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.01
+# Version:        1.03
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Setup übertragen: ein zweiter Aufruf während eines laufenden Vorgangs (Doppelklick, F5) wird ganz abgewiesen; bisher verband er mitten im Hochladen wieder mit der LichtMaschine. Zeilen mit '# v1.03'
+#   1.02  2026-12-26  Issue 333: Diagnose nach 25 s über web_logging.start_hang_dump statt faulthandler.dump_traceback_later (stürzte ab, weil der C-Thread die Aufrufe ohne GIL las). Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -22,6 +24,7 @@ from nicegui import run, ui
 
 import userdata
 from _web import web_esp32_ota
+from _web import web_logging  # v1.02
 from headless import headless_esp32_ota
 try:
     from _web.web_i18n import tr
@@ -38,6 +41,7 @@ class Upload:
     def __init__(self, page):
         self.page = page
         self.minimal_state = {"running": False}  # v3.40a
+        self.transferring = False  # v1.03
 
     def minimal_done(self):  # v4.27
         """True, wenn der letzte Lauf im Log-Fenster der Upload der Minimalen Firmware war und der beendet ist (das Formular OTA haelt busy weiter)."""
@@ -51,13 +55,20 @@ class Upload:
     async def transfer_setup(self):  # v4.14
         """Setup uebertragen und danach mit der LichtMaschine verbinden, auf die uebertragen wurde (Einstellung AutoConnect)"""  # v4.14  # v5.74
         import proggen.M08_ARDUINO as ota_arduino
-        ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
-        was_open = self.page.connection._open_connection()  # v6.30: Verbindung vor dem Vorgang merken
-        await self._transfer_setup()  # v4.14
-        upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30
-        await self.page.connection.connect_after_upload()  # v4.14
-        if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine laeuft mit der alten Firmware weiter, die Verbindung wieder aufbauen
-            await self.page.connection.restore_connection(was_open)  # v6.30
+        if self.transferring or self.page.state.get("busy"):  # v1.03: nichts anfassen, sonst wird weiter unten während des laufenden Vorgangs verbunden
+            ui.notify(tr("Es läuft noch ein Vorgang - bitte warten."), type="warning")  # v1.03
+            return  # v1.03
+        self.transferring = True  # v1.03: auch während der Dialoge und des Verbindens danach
+        try:  # v1.03
+            ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14  # v1.03
+            was_open = self.page.connection._open_connection()  # v6.30: Verbindung vor dem Vorgang merken  # v1.03
+            await self._transfer_setup()  # v4.14  # v1.03
+            upload_ok = bool(ota_arduino.Last_Upload.get("ok"))  # v6.30  # v1.03
+            await self.page.connection.connect_after_upload()  # v4.14  # v1.03
+            if not upload_ok and was_open:  # v6.30: Kompilieren oder Hochladen ist fehlgeschlagen: die LichtMaschine läuft mit der alten Firmware weiter, die Verbindung wieder aufbauen  # v1.03
+                await self.page.connection.restore_connection(was_open)  # v6.30  # v1.03
+        finally:  # v1.03
+            self.transferring = False  # v1.03
 
     async def _transfer_setup(self):  # v4.14 (vorher transfer_setup)
         import proggen.M02_Public as M02
@@ -188,23 +199,25 @@ class Upload:
         ws = self.page.state["ws"]
 
         def work():
-            import faulthandler  # v4.28
-            dump = None  # v4.28
-            try:  # v4.28: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads in hang_dump.txt geschrieben
-                dump = open(os.path.join(userdata.data_dir(), "hang_dump.txt"), "w", encoding="utf-8")  # v4.28
-                faulthandler.dump_traceback_later(25, repeat=False, file=dump)  # v4.28
-            except Exception:  # noqa: BLE001  # v4.28
-                logger.debug("hang_dump.txt nicht angelegt", exc_info=True)  # v4.28
+            # import faulthandler  # v4.28  # v1.02 (entfallen)
+            # dump = None  # v4.28  # v1.02 (entfallen)
+            # try:  # v4.28: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads in hang_dump.txt geschrieben
+            #     dump = open(os.path.join(userdata.data_dir(), "hang_dump.txt"), "w", encoding="utf-8")  # v4.28  # v1.02 (entfallen)
+            #     faulthandler.dump_traceback_later(25, repeat=False, file=dump)  # v4.28  # v1.02 (entfallen)
+            # except Exception:  # noqa: BLE001  # v4.28  # v1.02 (entfallen)
+            #     logger.debug("hang_dump.txt nicht angelegt", exc_info=True)  # v4.28  # v1.02 (entfallen)
+            hang_dump = web_logging.start_hang_dump(os.path.join(userdata.data_dir(), "hang_dump.txt"))  # v1.02: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads geschrieben
             try:  # v4.28
                 ws.Activate()  # v4.28
                 transfer()  # v4.28
             finally:  # v4.28
-                try:  # v4.28
-                    faulthandler.cancel_dump_traceback_later()  # v4.28
-                    if dump is not None:  # v4.28
-                        dump.close()  # v4.28
-                except Exception:  # noqa: BLE001  # v4.28
-                    pass  # v4.28
+                # try:  # v4.28  # v1.02 (entfallen)
+                #     faulthandler.cancel_dump_traceback_later()  # v4.28  # v1.02 (entfallen)
+                #     if dump is not None:  # v4.28  # v1.02 (entfallen)
+                #         dump.close()  # v4.28  # v1.02 (entfallen)
+                # except Exception:  # noqa: BLE001  # v4.28  # v1.02 (entfallen)
+                #     pass  # v4.28  # v1.02 (entfallen)
+                web_logging.stop_hang_dump(hang_dump)  # v1.02
         try:
             await run.io_bound(work)
         finally:

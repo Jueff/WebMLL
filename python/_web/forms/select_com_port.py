@@ -1,13 +1,16 @@
-# Datei-Version: 1.67 (2026-12-25) - select_com_port.py
+# Datei-Version: 1.70 (2026-12-26) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.67
-# Last Update:    2026-12-25
+# Version:        1.70
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.67  2026-12-25  Testwerkzeug: Anschlussliste aus serial_transport.list_com_ports; Anschluesse laufender Fakes stehen gesperrt in der Liste.
+#   1.70  2026-12-26  Testwerkzeug: Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.70'
+#   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
+#   1.68  2026-12-25  Geräteauswahl: eine LichtMaschine, die geantwortet hat (Classic, ESP32, ESP32-S3, Pico), steht in der Spalte Typ als LichtMaschine statt mit dem Namen der Hardware (beim Classic mit Bootloader-Zusatz alt/neu/Full). Ein ESP32-S3 steht als LichtMaschine (S3), gesperrt als LichtMaschine (S3, gesperrt). Ohne Antwort bleibt die Anzeige wie bisher, der Uno heißt weiter Uno. Zeilen mit '# v1.68'
+#   1.67  2026-12-25  Bootloader-Zusatz (alt/neu/full, einheitlich klein) sofort in der Liste: meldet der Nano seinen Bootloader in der Antwort der Gerätesuche, wird er übernommen (Nano_Board_From_Reply) und bei OK nicht mehr abgefragt. Ein abgestecktes Gerät vergisst seinen Bootloader. Zeilen mit '# v1.67'
 #   1.66  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_comport.py und proggen/Select_COM_Port_Userform.py zu einer Datei zusammengefasst (Klasse CSelect_COM_Port_UserForm, Texte fest im Modul, kein Tk-Formular mehr)
 #   1.65  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.64  2026-12-22  type SICHERUNGSVERTEILER wird als 'Sicherungsverteiler' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.64'
@@ -46,9 +49,6 @@
 #   1.42  2026-11-26  Geraeteauswahl: Pfeil rauf/runter waehlt das vorige/naechste Geraet der Liste (ui.keyboard). Zeilen mit '# v1.42'
 #   1.41  2026-11-26  type PICOSOUND wird als 'Sound', PICO2X3 als '2x3', PICOSERVO als 'Servo' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.41'
 #   1.40  2026-11-26  Ein Geraet mit type in '~MLLINFO' (ausser LICHTMASCHINE) gehoert zu 'Andere MobaLedLib Geraete'; ein unbekannter type-String wird als Typ angezeigt. Zeilen mit '# v1.40'
-#   1.39  2026-11-25  Von einem anderen Programm belegter Anschluss: Typ 'blockiert', bei Auswahl die Meldung 'Das Gerät wird von einem anderen Programm benutzt' (vorhandener Text); blockierte Anschluesse werden weiter geprueft. Zeilen mit '# v1.39'
-#   1.38  2026-11-25  Meldung 'Kein COM Port erkannt' erscheint nicht mehr, wenn angeschlossene Geraete in der Liste stehen; ein offline gespeicherter Anschluss wird nur gewaehlt, wenn kein Geraet angeschlossen ist. Zeilen mit '# v1.38'
-#   1.37  2026-11-25  Kennzeichen Device_Dialog_Open (M07_COM_Port_New) waehrend der Dialog offen ist. Zeilen mit '# v1.37'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -68,10 +68,11 @@ import proggen.M07_COM_Port as M07
 import proggen.M09_Language as M09
 import proggen.M25_Columns as M25
 import proggen.M30_Tools as M30
-import serial_transport as ST  # Testwerkzeug: eine Quelle der Anschlussliste (list_com_ports)
 from vb2py.vbconstants import vbCr, vbCritical
 from vb2py.vbfunctions import InStr
 from _web import web_dialogs as wd
+from headless import headless_ports as HP  # v1.69
+import serial_transport as ST  # v1.70
 try:  # v1.54
     from _web.web_i18n import tr as _wtr  # v1.54: Uebersetzer der Oberflaeche (Katalog csv/Web_Languages.csv) fuer neue Texte
 except ImportError:                                   # aeltere Installation ohne web_i18n.py  # v1.54
@@ -760,23 +761,25 @@ class CSelect_COM_Port_UserForm:
         return self._switch_type(self._GROUP_TYPE[group])  # v1.61
 
     def _classify_group(self, comport):  # v1.11
-        t = M07.Classify_Port(comport)
-        if not t:
-            from headless import headless_usb_detect as UD  # v1.52: schwache Regeln aus detectionRules (USB Serial Port, tty: wie die Nano-Erkennung im Excel-Programm)
-            t = UD.legacy_type(UD.platform_for_port(comport, weak=True))  # v1.52
-        return {"Nano": "Classic", "ESP32": "Pro", "Pico": "Pico", "Servo": "Servo"}.get(t, "unbekannt")  # v1.19
+        # t = M07.Classify_Port(comport)  # v1.69 (entfallen)
+        # if not t:  # v1.69 (entfallen)
+            # from headless import headless_usb_detect as UD  # v1.52: schwache Regeln aus detectionRules (USB Serial Port, tty: wie die Nano-Erkennung im Excel-Programm)  # v1.69 (entfallen)
+            # t = UD.legacy_type(UD.platform_for_port(comport, weak=True))  # v1.52  # v1.69 (entfallen)
+        # return {"Nano": "Classic", "ESP32": "Pro", "Pico": "Pico", "Servo": "Servo"}.get(t, "unbekannt")  # v1.19  # v1.69 (entfallen)
+        return HP.classify(comport, weak=True).group  # schwache Regeln: wie die Nano-Erkennung im Excel-Programm  # v1.69
 
     def _scan(self):  # v1.11: alle Anschluesse [(Gruppe, Anschluss, Beschreibung, USB-ID)]
-        import re
+        # import re  # v1.69 (entfallen)
         from headless import headless_usb_detect as UD  # v1.52
         res = []
         sets_ = {}  # v1.56: Anschluss -> passende Regel-Sets (klein, mit schwachen Regeln)
         chips_ = {}  # v1.59: Anschluss -> Chip der LichtMaschine Pro (ESP32, ESP32S3, ESP32S3_USB; leer = unbekannt)
         types_ = {}  # v1.61: Anschluss -> Typen laut USB-Kennung
         try:
-            for cp in ST.list_com_ports():  # Testwerkzeug: eine Quelle der Anschlussliste
-                if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):
-                    continue                                            # Linux: Platzhalter ohne Geraet
+            # for cp in M07.portlist.comports(include_links=False):  # v1.69 (entfallen)
+                # if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.69 (entfallen)
+                    # continue                                            # Linux: Platzhalter ohne Geraet  # v1.69 (entfallen)
+            for cp in HP.list_ports():  # v1.69
                 usb = ("%04X:%04X" % (cp.vid, cp.pid)) if cp.vid is not None and cp.pid is not None else ""  # v1.20: USB-ID wie VID:PID
                 grp = self._classify_group(cp)
                 pico_usb = "PICO" in UD.platforms_for_port(cp)  # v1.52: Pico-Geraet nach den Regeln detectionRules (vorher fest: USB-Hersteller 2E8A)
@@ -789,7 +792,8 @@ class CSelect_COM_Port_UserForm:
                 res.append((grp, str(cp.device), desc, usb))
                 types_[str(cp.device)] = _possible_devices(cp)  # v1.61
                 sets_[str(cp.device)] = {s.lower() for s in UD.rule_sets_for_port(cp, weak=True)}  # v1.56
-                chips_[str(cp.device)] = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.59: mit der esptool-Pruefung
+                # chips_[str(cp.device)] = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.59: mit der esptool-Pruefung  # v1.69 (entfallen)
+                chips_[str(cp.device)] = HP.classify(cp).chip  # mit der esptool-Pruefung  # v1.69
         except Exception:                                               # noqa: BLE001
             logger.debug("Anschluesse konnten nicht gelesen werden", exc_info=True)
         self._port_sets = sets_  # v1.56
@@ -828,12 +832,12 @@ class CSelect_COM_Port_UserForm:
             _hw_of = _SPh.hardware_platform_of  # v1.63
         except Exception:                                      # noqa: BLE001  # v1.63
             _hw_of = None  # v1.63
-        fake_belegt = ST.com0com_fake_ports()  # Testwerkzeug: Anschluesse, an denen ein Fake laeuft
+        fake_belegt = ST.com0com_fake_ports()  # v1.70: Anschlüsse, an denen ein Fake läuft
         for typ, dev, desc, usb in found:
             ent = self._info.get(dev)
-            if dev in fake_belegt:  # Testwerkzeug: gesperrt und nicht waehlbar, unabhaengig von 'Unbekannte Ports anzeigen'
-                rows.append({"typ": "unbekannt", "shown": "gesperrt (Fake läuft)", "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": "", "sel": False, "confirm": False, "rekey": False, "hw": ""})
-                continue
+            if dev in fake_belegt:  # v1.70: gesperrt und nicht wählbar, unabhängig von 'Unbekannte Ports anzeigen'
+                rows.append({"typ": "unbekannt", "shown": "gesperrt (Fake läuft)", "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": "", "sel": False, "confirm": False, "rekey": False, "hw": ""})  # v1.70
+                continue  # v1.70
                 # continue  # v1.63  # v1.63 (entfallen)
                 # if ent[1].get("kind") == "own" and typ in ("Classic", "unbekannt"):  # v1.63 (entfallen)
                     # typ = str(ent[1].get("platform") or "Classic")  # v1.63: eigenes Geraet: Gruppe = Plattform aus ~MLLINFO (Name aus platforms)  # v1.63 (entfallen)
@@ -859,19 +863,25 @@ class CSelect_COM_Port_UserForm:
                 info_ = ent[1] if ent is not None else None
                 shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
                 if info_ is not None:
-                    if info_.get("kind") == "nano":
-                        shown = "Nano" + self._boot_suffix(dev)  # v1.43: mit Bootloader (alt/neu/Full)
-                    elif info_.get("kind") == "own":  # v1.63: das gesuchte Gerät hat auf ~MLLINFO geantwortet
-                        shown = str(OTHER_TYPE_NAMES.get(info_.get("type"), info_.get("type", ""))) + self._boot_suffix(dev)  # v1.63
-                    else:
-                        # shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59 (entfallen)
-                        shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59: ESP32S3 meldet die Firmware seit MLLAdminCommunication.h 1.01
-                        if shown == "ESP32-S3" and not _UDshow.s3_enabled():  # v1.59: ohne die Einstellung ESP32-S3 Unterstuetzung steht dort ESP32
-                            shown = "ESP32"  # v1.59
-                        if shown == "ESP32" and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: Firmware ohne Chipangabe: der native USB-Anschluss (303A) gehoert zu einem ESP32-S3, den klassischen ESP32 gibt es dort nicht
-                            shown = "ESP32-S3"  # v1.59
+                    # if info_.get("kind") == "nano":  # v1.68 (entfallen)
+                    #     mtyp_ = info_.get("type") or "LICHTMASCHINE"  # v1.68 (entfallen)
+                    #     shown = OTHER_TYPE_NAMES.get(mtyp_, mtyp_) + self._boot_suffix(dev)  # v1.68 (entfallen)
+                    # elif info_.get("kind") == "own":  # v1.68 (entfallen)
+                    #     shown = str(OTHER_TYPE_NAMES.get(info_.get("type"), info_.get("type", ""))) + self._boot_suffix(dev)  # v1.68 (entfallen)
+                    # else:  # v1.68 (entfallen)
+                    #     shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.68 (entfallen)
+                    #     if shown == "ESP32-S3" and not _UDshow.s3_enabled():  # v1.68 (entfallen)
+                    #         shown = "ESP32"  # v1.68 (entfallen)
+                    #     if shown == "ESP32" and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.68 (entfallen)
+                    #         shown = "ESP32-S3"  # v1.68 (entfallen)
+                    mtyp_ = info_.get("type") or "LICHTMASCHINE"  # v1.68: der gemeldete Typ (ohne type: LichtMaschine, gleich welche Hardware)
+                    shown = str(OTHER_TYPE_NAMES.get(mtyp_, mtyp_)) + self._boot_suffix(dev)  # v1.68: beim Nano mit Bootloader (alt/neu/full)
+                    s3_ = (info_.get("platform") == "ESP32S3" and _UDshow.s3_enabled()) or str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB"  # v1.68: gemeldet oder native USB-Kennung 303A
+                    if s3_ and typ == "Pro" and mtyp_ == "LICHTMASCHINE":  # v1.68
+                        shown += " (S3)"  # v1.68
             if typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: gesperrt (nicht waehlbar)
-                shown = "ESP32-S3 (gesperrt)"  # v1.59
+                # shown = "ESP32-S3 (gesperrt)"  # v1.68 (entfallen)
+                shown = "LichtMaschine (S3, gesperrt)" if shown.startswith("LichtMaschine") else "ESP32-S3 (gesperrt)"  # v1.68
             if self._is_own(dev):  # v1.63: eigenes Geraet (~MLLINFO): Typ aus der Antwort
                 shown = str(OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type", ""))) + self._boot_suffix(dev)  # v1.63
             if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano
@@ -965,6 +975,7 @@ class CSelect_COM_Port_UserForm:
         import proggen.M07_COM_Port_New as _M07B  # v1.39
         for dev in [d for d in self._info if d not in all_devs]:  # abgesteckte Geraete vergessen
             self._info.pop(dev, None)
+            self._boot.pop(dev, None)  # v1.67: am selben Anschluss kann danach ein anderer Nano stecken
             _M07B.OTHER_TYPES.pop(dev, None)
             M07.SERVO_PORTS.pop(dev, None)                               # v1.19
         now = time.monotonic()
@@ -1023,6 +1034,7 @@ class CSelect_COM_Port_UserForm:
         cfg = None
         fw = None
         nano = None  # v1.33
+        nano_board = None  # v1.67: Bootloader laut Antwort
         try:
             import proggen.M07_COM_Port_New as M07New
             if board == "nano":                                         # v1.33: klassischer Arduino: '#?' (LEDs_AutoProg)
@@ -1031,6 +1043,7 @@ class CSelect_COM_Port_UserForm:
                 # if not (fw and str(fw.get("type", "")).upper() in self._own_identities()):  # v1.63 (entfallen)
                 #     nano = M07New.Query_Nano_Info(dev)  # v1.63  # v1.63 (entfallen)
                 nano, fw = M07New.Query_Nano_Device(dev)  # v1.63: nur '#?': die klassische Antwort (LichtMaschine) oder eine Zeile ~MLLINFO (Studio-Protokoll)
+                nano_board = M07New.Nano_Board_From_Reply(nano, fw)  # v1.67
             else:
                 cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63: die Geraetesuche braucht ~MLLCFG INFO nicht
         except Exception:                                               # noqa: BLE001
@@ -1061,6 +1074,9 @@ class CSelect_COM_Port_UserForm:
             if info.get("platform"):
                 what += " " + str(info["platform"])
         logger.info("Geraeteabfrage %s (%s): %s, %.0f ms%s", dev, board, what, dt_ms, " (langsam)" if dt_ms > 100 else "")
+        if nano_board:  # v1.67: vor _info, damit die Liste den Zusatz gleich zeigt
+            self._boot[dev] = nano_board
+            logger.info("Geraeteabfrage %s: Bootloader laut Startmeldung: Nano%s (%s)", dev, self._boot_suffix(dev), nano_board)
         prev = self._info.get(dev)
         tries = (prev[2] if prev else 0) + 1                            # v1.25: Anzahl der Versuche
         self._info[dev] = (time.monotonic(), info, tries)
@@ -1083,7 +1099,8 @@ class CSelect_COM_Port_UserForm:
                 logger.debug("Geraeteliste nach der Firmware-Abfrage nicht aktualisiert", exc_info=True)
 
     def _boot_suffix(self, dev):  # v1.43: Zusatz zum Typ 'Nano' nach der Bootloader-Abfrage
-        names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " Full"}
+        # names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " Full"}  # v1.67 (entfallen)
+        names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " full"}  # v1.67: Schreibweise wie alt und neu
         return names.get(self._boot.get(dev), "")
 
     def _boot_one(self, dev):  # v1.43: Bootloader des gewaehlten Nano ermitteln (einmal je Oeffnen des Dialogs)
@@ -1194,7 +1211,8 @@ class CSelect_COM_Port_UserForm:
             return False  # v1.59
         try:  # v1.59
             from headless import headless_usb_detect as UD  # v1.59
-            chip = UD.chip_for_device(dev, comports=ST.list_com_ports)  # v1.59: ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)
+            # chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.59: ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)  # v1.69 (entfallen)
+            chip = UD.chip_for_device(dev)  # ESP32-S3 je nach Weg der seriellen Schnittstelle (USB oder UART)  # v1.69
             if UD.s3_enabled() and self._device_platform(dev) == "ESP32S3" and not str(chip).startswith("ESP32S3"):  # v1.59: nur mit der Einstellung ESP32-S3 Unterstuetzung; die Firmware meldet ESP32S3, die USB-Kennung nicht: S3 am UART-Anschluss (USB-UART-Bruecke)
                 chip = "ESP32S3"  # v1.59
             want = M02.ESP32_Board_for_chip(chip)  # v1.59

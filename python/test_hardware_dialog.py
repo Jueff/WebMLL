@@ -1,13 +1,14 @@
-# Datei-Version: 1.07 (2026-12-25) - test_hardware_dialog.py
+# Datei-Version: 1.08 (2026-12-26) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.07
-# Last Update:    2026-12-25
+# Version:        1.08
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.07  2026-12-25  Testwerkzeug: die Anschlussliste kommt aus serial_transport.list_com_ports; Test fuer den gesperrten Fake-Anschluss.
+#   1.08  2026-12-26  Testwerkzeug: Test für den gesperrten Anschluss eines laufenden Fake. Zeilen mit '# v1.08'
+#   1.07  2026-12-26  Issue 328: Anschlussliste über headless_ports (select_com_port 1.67) ersetzt. Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-21  Regel b der Geräteauswahl (web_form_comport 1.63): ein Anschluss ohne Regel steht nur mit dem Kontrollkästchen in der Gruppe unbekannt. Zeilen mit '# v1.04'
@@ -39,20 +40,14 @@ except ImportError:
     sys.modules["serial"] = mock.MagicMock()
 
 
+from headless import headless_ports  # noqa: E402  # v1.07
+
+
 # ---------------------------------------------------------------- Port-Dialog
 class FakeM07:
     CheckCOMPort = None
     CheckCOMPort_Txt = None
     ports = []
-
-    class portlist:
-        @staticmethod
-        def comports(include_links=False):
-            return FakeM07.ports
-
-    @staticmethod
-    def Classify_Port(cp):
-        return {0x2E8A: "Pico", 0x10C4: "ESP32", 0x1A86: "Nano"}.get(getattr(cp, "vid", None), "")
 
 
 def make_form(board="AM328"):
@@ -60,6 +55,7 @@ def make_form(board="AM328"):
     spec = importlib.util.spec_from_file_location("fake_select_com_port", os.path.join(ROOT, "_web", "forms", "select_com_port.py"))
     W = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(W)
+    W.HP = NS(list_ports=lambda: list(FakeM07.ports), classify=headless_ports.classify)  # v1.07: Ersatz-Anschlüsse, echte Einordnung
     for name, value in dict(M07=FakeM07, M09=NS(Get_Language_Str=lambda s: s), M30=NS(isInitialised=lambda x: bool(x)),
                             M02=NS(HT_ESP32="ESP32", HT_PICO="PICO"), M25=NS(Page_ID="DCC"), P01=NS(), InStr=lambda a, b: 0).items():
         setattr(W, name, value)
@@ -82,8 +78,7 @@ class PortDialogTests(unittest.TestCase):
         import proggen.M07_COM_Port_New as N
         self.patches = [mock.patch.object(N, "Ident_Send_Keepalive", lambda p: None),
                         mock.patch.object(N, "_Ident_Send_Cmd", lambda *a: None),
-                        mock.patch.object(N, "_Ident_Board", lambda: None),
-                        mock.patch("serial_transport.list_com_ports", lambda include_links=False: FakeM07.ports)]  # die Anschlussliste hat eine Quelle: sonst sieht der Dialog die echten Anschluesse
+                        mock.patch.object(N, "_Ident_Board", lambda: None)]
         for p in self.patches:
             p.start()
         FakeM07.ports = [port("COM3", 0x1A86), port("COM5", 0x2E8A), port("COM9", 0x10C4), port("COM12", 0x9999)]
@@ -121,7 +116,7 @@ class PortDialogTests(unittest.TestCase):
             self.assertEqual(self.rows(form), expected, plugged)
             self.assertEqual(form._sel_dev, expected[0][1], plugged)  # das angeschlossene Geraet bzw. der gespeicherte Anschluss ist gewaehlt
 
-    def test_running_fake_is_locked(self):  # Testwerkzeug: ein Anschluss mit laufendem Fake ist gesperrt
+    def test_running_fake_is_locked(self):  # v1.08: ein Anschluss mit laufendem Fake ist gesperrt
         with mock.patch("serial_transport.com0com_fake_ports", lambda: {"COM3"}):
             form = make_form()
             form._compute_new()

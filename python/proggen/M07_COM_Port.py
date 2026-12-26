@@ -1,16 +1,17 @@
-# Datei-Version: 1.29 (2026-12-25) - M07_COM_Port.py
-# 1.29: Testordner: Typ eines Fake-Anschlusses nach seiner Art, auch ESP32 und Uno (Classify_Port, ST.testfake_typ). Zeilen mit '# v1.29'
-# 1.28: Testordner: bei einem Nano-Fake (com0com_test_arten.json) kommt die Baudrate aus seiner Art (nano_old 57600, sonst 115200). Die Bootloader-Abfrage laeuft wie bisher (Firmware und Signatur). Zeilen mit '# v1.28'
-# 1.27: Testordner: com0com-Ports aus der Registry (SERIALCOMM) in der Anschlussliste (EnumComPorts, Other_Type_Port_List), nur wenn
-#       com0com_test_namen.json im Datenordner Eintraege hat. Beschreibung aus der Datei. Zeilen mit '# v1.27'
+# Datei-Version: 1.31 (2026-12-26) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.27
-# Last Update:    2026-12-24
+# Version:        1.31
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-26  Testwerkzeug: bei einem Nano-Fake kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.31'
+#   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
+#                     Bootloaders über den Reset. Ohne oder mit nicht eindeutiger Kennung wie bisher. Zeilen mit '# v1.28'
+#   1.29  2026-12-26  DetectArduino: die Hauptverbindung wird über release_for_detect geschlossen (Empfang beenden, Senden abwarten), nicht mehr direkt. Am Ende schließt _Close_Quiet über close_when_idle (Issue 333). Zeilen mit '# v1.29'
+#   1.30  2026-12-26  Issue 328: Anschlussliste und Einordnung aus headless_ports (list_ports, find_port, classify); Classify_Port setzt nur noch den Namen um. Zeilen mit '# v1.30'
 #   1.27  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
@@ -75,8 +76,7 @@
 # CHANGELOG:
 # 2020-12-23 v4.01 HL: - Inital Version converted by VB2PY based on MLL V3.1.0
 # 2021-01-07 v4.02 HL: - Else: check done, first PoC release
-import serial.tools.list_ports as portlist  # nur noch fuer Tests (sie ersetzen hier die Anschlussliste); die Liste liefert serial_transport.list_com_ports
-import serial_transport as ST  # v1.27: eine Quelle der Anschlussliste (list_com_ports)
+import serial.tools.list_ports as portlist
 import logging
 logger = logging.getLogger(__name__)  # v1.13
 import os  # v1.03
@@ -106,6 +106,8 @@ import proggen.M30_Tools as M30
 
 import ExcelAPI.XLA_Application as P01
 import  proggen.F00_mainbuttons as F00
+from headless import headless_ports as HP  # v1.30
+import serial_transport as ST  # v1.31
 
 import mlpyproggen.Prog_Generator as PG
 
@@ -179,9 +181,10 @@ def Fill_Port_From_Active_Connection(ComPortColumn):  # v1.13 (Issue 50)
             return False  # v1.13
         typ = ""  # v1.13: Typ der aktiven Verbindung und Anzahl der angeschlossenen Boards
         count = 0  # v1.13
-        for cp in ST.list_com_ports():  # v1.13  # v1.27
-            if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(cp.device)) and str(cp.hwid).strip().lower() in ('n/a', ''):  # v1.13
-                continue  # v1.13
+        # for cp in portlist.comports(include_links=False):  # v1.13  # v1.30 (entfallen)
+            # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(cp.device)) and str(cp.hwid).strip().lower() in ('n/a', ''):  # v1.13  # v1.30 (entfallen)
+                # continue  # v1.13  # v1.30 (entfallen)
+        for cp in HP.list_ports():  # v1.30
             t = Classify_Port(cp)  # v1.13
             if not t:  # v1.13
                 continue  # v1.13
@@ -254,14 +257,16 @@ def Resolve_Port_Hint(ComPortColumn):  # v1.20
     else:  # v1.20: rechter Arduino
         wanted = 'Nano'  # v1.20
     try:  # v1.20
-        for cp in ST.list_com_ports():  # v1.20  # v1.27
-            if str(cp.device).upper() == port.upper():  # v1.26
-                if Classify_Port(cp) != wanted:  # v1.20
-                    logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20
-                    return False  # v1.20
-                ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26
-                logger.info("Anschluss-Hinweis %s: das Geraet (%s) wurde dort gefunden, Anschluss in die Tabelle eingetragen", port, wanted)  # v1.20
-                return True  # v1.20
+        # for cp in portlist.comports(include_links=False):  # v1.20  # v1.30 (entfallen)
+            # if str(cp.device).upper() == port.upper():  # v1.26  # v1.30 (entfallen)
+        cp = HP.find_port(port)  # v1.30
+        if cp is not None:  # v1.30
+            if Classify_Port(cp) != wanted:  # v1.20  # v1.30
+                logger.info("Anschluss-Hinweis %s: dort haengt ein anderes Geraet (%s statt %s)", port, Classify_Port(cp) or "unbekannt", wanted)  # v1.20  # v1.30
+                return False  # v1.20  # v1.30
+            ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = str(cp.device)  # v1.26  # v1.30
+            logger.info("Anschluss-Hinweis %s: das Geraet (%s) wurde dort gefunden, Anschluss in die Tabelle eingetragen", port, wanted)  # v1.20  # v1.30
+            return True  # v1.20  # v1.30
     except Exception:                                      # noqa: BLE001  # v1.20
         logger.warning("Anschluss-Hinweis %s nicht pruefbar", port, exc_info=True)  # v1.20
     logger.info("Anschluss-Hinweis %s: am Rechner nicht vorhanden", port)  # v1.20
@@ -329,10 +334,13 @@ def Check_Port_Type_Once(ComPortColumn):  # v1.24
     typ = _PORT_TYPE_CACHE.get(port.upper())  # v1.24: schon ermittelt (anderes Blatt, gleicher Anschluss)
     if typ is None:  # v1.24
         try:  # v1.24
-            for cp in ST.list_com_ports():  # v1.24  # v1.27
-                if str(cp.device).upper() == port.upper():  # v1.24
-                    typ = Classify_Port(cp) or ""  # v1.24
-                    break  # v1.24
+            # for cp in portlist.comports(include_links=False):  # v1.24  # v1.30 (entfallen)
+                # if str(cp.device).upper() == port.upper():  # v1.24  # v1.30 (entfallen)
+                    # typ = Classify_Port(cp) or ""  # v1.24  # v1.30 (entfallen)
+                    # break  # v1.24  # v1.30 (entfallen)
+            cp = HP.find_port(port)  # v1.30
+            if cp is not None:  # v1.30
+                typ = Classify_Port(cp) or ""  # v1.30
         except Exception:                                  # noqa: BLE001  # v1.24
             logger.warning("Geraetetyp am Anschluss %s nicht pruefbar", port, exc_info=True)  # v1.24
             return True  # v1.24
@@ -386,7 +394,8 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
         port = "COM" + port  # v1.14
     if port.upper().startswith("IP:"):  # v1.14
         return port  # v1.14
-    comports = ST.list_com_ports()  # v1.14  # v1.27
+    # comports = list(portlist.comports(include_links=False))  # v1.14  # v1.30 (entfallen)
+    comports = HP.list_ports(skip_empty_ttys=False)  # v1.30
     if port and port.upper() in [str(cp.device).upper() for cp in comports]:  # v1.14
         return port  # v1.14
     cur = M02a.Get_BoardTyp()  # v1.14
@@ -513,7 +522,7 @@ def find_devices():
     return devices
 
 
-# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ResNames - ByRef
+# VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ResNames - ByRef 
 def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1.09: BoardType (Excel 3.5.0L3): der Board-Typ, fuer den die Anschluesse gesucht werden; ohne Angabe der Board-Typ des Blatts
     Ports = vbObjectInitialize((50,), Byte)
     BoardType = BoardType or M02a.Get_BoardTyp()  # v1.09
@@ -536,8 +545,9 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
             Ports = ["Fehler"]
             ResNames = ["Achtung:Module Zeroconf nicht gefunden"]
     else:
-        temp_comports_list = ST.list_com_ports()  # v1.27: eine Quelle der Anschlussliste
-
+        # temp_comports_list = portlist.comports(include_links=False)  # v1.30 (entfallen)
+        temp_comports_list = HP.list_ports()  # ohne die Platzhalter ttyS0 ... ttyS31 (Linux), auch mit "unbekannte Ports anzeigen" nie in der Liste  # v1.30
+        
         Debug.Print("EnumComPorts:"+repr(temp_comports_list))
     
         NumberOfPorts = len(temp_comports_list)
@@ -546,8 +556,8 @@ def EnumComPorts(Show_Unknown, ResNames, PrintDebug=True, BoardType=None):  # v1
         idx=0
         for comport in temp_comports_list:
             Debug.Print("EnumComPorts:"+repr(comport.description)+" "+repr(comport.device))
-            if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.03
-                continue                              # Linux: ttyS0 ... ttyS31 sind Platzhalter ohne Geraet (auch mit "unbekannte Ports anzeigen" nie in der Liste)  # v1.03
+            # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.03  # v1.30 (entfallen)
+                # continue                              # Linux: ttyS0 ... ttyS31 sind Platzhalter ohne Geraet (auch mit "unbekannte Ports anzeigen" nie in der Liste)  # v1.03  # v1.30 (entfallen)
             # if Show_Unknown or ( ESP_Inst == False and PICO_Inst == False and  (InStr(comport.description, 'CH340') > 0 or InStr(comport.description, 'Arduino') > 0 or InStr(comport.description, 'USB Serial Port') > 0 or InStr(comport.description, 'USB2.0-Ser') > 0  or InStr(comport.description, 'tty') > 0 ) ) or ( ESP_Inst == True and InStr(comport.description, 'Silicon Labs CP210x') > 0 )  or  ( PICO_Inst == True and InStr(comport.description, 'USB\\\\VID_2E8A&PID_000A\\') > 0 ):
             if Show_Unknown or _UD().platform_for_port(comport, weak=True) == (BoardType or M02.HT_AM328):  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json); schwache Regeln (USB Serial Port, tty) nur ohne anderen Treffer
                 Ports.append(comport.device)
@@ -579,14 +589,10 @@ def _UD():  # v1.21: Auswerter der USB-Regeln (headless_usb_detect), erst beim A
 SERVO_PORTS = {}  # v1.15: Anschluss -> Version, an denen ein PicoServo-Tiny (Servo-Modul, kein Lichtmaschinen-Board) antwortet (Query_Servo_Info)
 
 def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32 / "") anhand VID und Beschreibung, wie die Excel-Anzeige "Andere Typen"
-    if str(getattr(comport, 'device', '') or '') in SERVO_PORTS:  # v1.15: Servo-Modul erkannt: weder Lichtmaschine noch Pico
-        return 'Servo'
-    if ST.ist_testfake(comport) and getattr(comport, 'vid', None) is None:  # Testordner: Fake-Anschluss ohne USB-Kennung (Name aus com0com_test_namen.json), Typ wie in der Geraeteauswahl; mit Kennung gelten die Regeln wie beim echten Geraet  # v1.29
-        typ = ST.testfake_typ(comport.device)  # v1.29: Art aus com0com_test_arten.json: Nano, ESP32 oder Pico
-        if typ:  # v1.29
-            return typ  # v1.29
-        return 'Pico' if 'PICO' in _UD().platforms_for_port(comport) else ''
-    return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''
+    # if str(getattr(comport, 'device', '') or '') in SERVO_PORTS:  # v1.15: Servo-Modul erkannt: weder Lichtmaschine noch Pico  # v1.30 (entfallen)
+        # return 'Servo'  # v1.30 (entfallen)
+    # return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''  # v1.30 (entfallen)
+    return HP.classify(comport).type_name  # Nano, ESP32, Pico, Servo (jedes andere MobaLedLib-Geraet) oder ''  # v1.30
 
 
 def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v1.10: "COM3(ESP32), COM5(Pico)" - Anschluesse anderer Zentralentypen als BoardType
@@ -594,9 +600,10 @@ def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v
     mine = 'Pico' if BoardType == M02.HT_PICO else ('ESP32' if BoardType == M02.HT_ESP32 else 'Nano')
     res = []
     try:
-        for comport in ST.list_com_ports():  # v1.27
-            if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):
-                continue
+        # for comport in portlist.comports(include_links=False):  # v1.30 (entfallen)
+            # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.30 (entfallen)
+                # continue  # v1.30 (entfallen)
+        for comport in HP.list_ports():  # v1.30
             t = Classify_Port(comport)
             if t and t != mine:
                 res.append((str(comport.device), t))
@@ -619,13 +626,16 @@ def Find_Nano_Like_Device(PortNr):  # v1.04
     Gebraucht, wenn ein Pico oder ESP32 eingestellt ist: Die Liste der Anschluesse enthaelt dann nur dessen Geraete, und die Pruefung meldete
     'kein PICO angeschlossen', obwohl der Anschluss stimmt und ein Nano daran haengt."""
     try:  # v1.04
-        for comport in ST.list_com_ports():  # v1.04  # v1.27
-            if str(comport.device) != str(PortNr):  # v1.04
-                continue  # v1.04
-            vid = getattr(comport, "vid", None)  # v1.04
-            text = (str(comport.description) + " " + str(getattr(comport, "manufacturer", "") or "") + " " + str(getattr(comport, "product", "") or ""))  # v1.04
-            if _UD().platform_for_port(comport) == "AM328":  # v1.21: Regeln detectionRules; ein Pico oder ESP32 hat Vorrang (priority)
-                return str(comport.description).strip() or "Arduino"  # v1.21
+        # for comport in portlist.comports():  # v1.04  # v1.30 (entfallen)
+            # if str(comport.device) != str(PortNr):  # v1.04  # v1.30 (entfallen)
+                # continue  # v1.04  # v1.30 (entfallen)
+            # vid = getattr(comport, "vid", None)  # v1.04  # v1.30 (entfallen)
+            # text = (str(comport.description) + " " + str(getattr(comport, "manufacturer", "") or "") + " " + str(getattr(comport, "product", "") or ""))  # v1.04  # v1.30 (entfallen)
+            # if _UD().platform_for_port(comport) == "AM328":  # v1.21: Regeln detectionRules; ein Pico oder ESP32 hat Vorrang (priority)  # v1.30 (entfallen)
+                # return str(comport.description).strip() or "Arduino"  # v1.21  # v1.30 (entfallen)
+        comport = HP.find_port(PortNr)  # v1.30
+        if comport is not None and HP.classify(comport).platform == "AM328":  # ein Pico oder ESP32 hat Vorrang (priority)  # v1.30
+            return str(comport.description).strip() or "Arduino"  # v1.30
     except Exception:                                                        # noqa: BLE001  # v1.04
         Debug.Print("Find_Nano_Like_Device fehlgeschlagen")  # v1.04
     return ""  # v1.04
@@ -677,12 +687,19 @@ def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, D
 
 def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.17 (vorher Get_Arduino_Baudrate)
     _LAST_INFO["signature"], _LAST_INFO["firmware"] = 0, ""  # v1.12
-    _art = ST.testfake_art(ComPort)  # v1.28 (Testordner): bei einem Nano-Fake kommt die Baudrate aus seiner Art; die Bootloader-Abfrage laeuft trotzdem
+    _art = ST.testfake_art(ComPort)  # v1.31: Fake: com0com gibt die Baudrate der Gegenseite nicht preis, sie kommt aus der Art; die Bootloader-Abfrage läuft trotzdem
     import time as _time  # v1.16
     _cached = BOOTLOADER_CACHE.pop(str(ComPort).upper(), None)  # v1.16: die Geraeteauswahl hat den Bootloader dieses Anschlusses eben ermittelt: nicht noch einmal zuruecksetzen und abfragen
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
         _LAST_INFO["signature"], _LAST_INFO["firmware"] = _cached[3], _cached[2]  # v1.16
         return _cached[1]  # v1.16
+    if Detect_Bootloader_Enabled():  # v1.28: zuerst die Startmeldung fragen (ohne Reset)
+        known = M07New.Bootloader_From_Startmessage(ComPort)  # v1.28
+        if known is not None:  # v1.28
+            _LAST_INFO["firmware"] = known[1]  # v1.28
+            return known[0]  # v1.28
+        if os.name == 'nt':  # v1.28: CH340: nach dem Schließen braucht der Treiber einen Moment, bevor sich der Anschluss wieder öffnen lässt
+            time.sleep(REOPEN_PAUSE_WIN)  # v1.28
     fn_return_value = 0
     SWMajorVersion = Byte()
 
@@ -753,8 +770,8 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             # Check again with the other baud rate
         if i == 4:
             SleepTime = 150
-    if _art and _art.startswith("nano") and fn_return_value > 0:  # v1.28 (Testordner): Baudrate des Nano-Fake aus seiner Art (com0com gibt die Gegenseite nicht preis)
-        fn_return_value = 57600 if _art == "nano_old" else 115200  # v1.28
+    if _art and _art.startswith("nano") and fn_return_value > 0:  # v1.31
+        fn_return_value = 57600 if _art == "nano_old" else 115200  # v1.31
     return fn_return_value
 
 def getdeviceinformation():
@@ -828,7 +845,12 @@ def _Signals(ser):  # v1.23
 def _Close_Quiet(ser):  # v1.05
     try:  # v1.05
         if ser is not None and ser.is_open:  # v1.05
-            ser.close()  # v1.05
+            # ser.close()  # v1.05 (entfallen v1.29)
+            close_when_idle = getattr(PG.global_controller, "close_when_idle", None)  # v1.29: ser ist hier auch die Verbindung des Programms: der Sendethread kann darauf schreiben
+            if close_when_idle is not None:  # v1.29
+                close_when_idle(ser, ser.close)  # v1.29
+            else:  # v1.29
+                ser.close()  # v1.29
     except BaseException as e:                                         # noqa: BLE001  # v1.05
         logging.debug(e, exc_info=True)  # v1.05
 
@@ -864,7 +886,12 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
     try:  # close the port if it is open and reopen it with DTR = False  # v1.05
         old_connection = PG.global_controller.arduino  # v1.05
         if old_connection and old_connection.is_open:  # v1.05
-            old_connection.close()  # v1.05
+            # old_connection.close()  # v1.05 (entfallen v1.29: Lese- und Sendethread griffen noch auf den geschlossenen Anschluss zu)
+            release = getattr(PG.global_controller, "release_for_detect", None)  # v1.29
+            if release is not None:  # v1.29
+                release()  # v1.29: Empfang beenden, Senden abwarten, dann schließen
+            else:  # v1.29
+                old_connection.close()  # v1.29
             if os.name == 'nt':  # v1.05
                 time.sleep(REOPEN_PAUSE_WIN)  # v1.05
         # hack for Mac

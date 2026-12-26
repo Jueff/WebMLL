@@ -1,6 +1,7 @@
-# Datei-Version: 1.01 (2026-12-15) - aenderungs_zips.py
-# gilt für Version 6.32
+# Datei-Version: 1.02 (2026-12-26) - aenderungs_zips.py
+# gilt für Version 6.80
 # History of Change:
+#   1.02  2026-12-26  Kumulatives ZIP setzt auf Stand 6.77 auf (Harold, 2026-12-26). Zeilen mit '# v1.02'
 #   1.01  2026-12-15  Kumulatives ZIP setzt auf Stand 6.31 auf (Harold, 2026-12-15): Option --basis (Vorgabe 6.31), eigene Liste
 #                     tools/geaendert_seit_<basis>.txt; die Liste seit 4.93 wird für tools/release_bauen.py weiter gepflegt. Zeilen mit '# v1.01'
 #   1.00  2026-12-03  Neu
@@ -14,7 +15,7 @@ Beispiel:
 Dateien: Pfade relativ zum Projektordner (python/..., wiki/webmobaledlib/*.txt, HOC_*.md).
 Es entstehen im Ordner ausgabe/ (oder mit --ausgabe <Ordner>):
   Aenderungen_seit_Stand_<vorige>_Stand_<neu>.zip     nur die genannten Dateien
-  Aenderungen_seit_Stand_<basis>_Stand_<neu>.zip      alle Dateien seit Stand <basis> (Vorgabe 6.31, Option --basis)  # v1.01
+  Aenderungen_seit_Stand_<basis>_Stand_<neu>.zip      alle Dateien seit Stand <basis> (Vorgabe 6.77, Option --basis)  # v1.02
 Die Liste "alle Dateien seit <basis>" steht in tools/geaendert_seit_<basis>.txt und wird hier ergänzt.  # v1.01
 Die Liste tools/geaendert_seit_4.93.txt wird weiter ergänzt (tools/release_bauen.py braucht sie).  # v1.01
 Die ZIPs enthalten die aktuellen Dateien aus dem Projektordner.
@@ -34,7 +35,8 @@ def main():
     ap.add_argument("neu")
     ap.add_argument("dateien", nargs="+")
     ap.add_argument("--ausgabe", default=os.path.join(ROOT, "ausgabe"))
-    ap.add_argument("--basis", default="6.31", help="Stand, auf dem das kumulative ZIP aufsetzt")  # v1.01
+    # ap.add_argument("--basis", default="6.31", help="Stand, auf dem das kumulative ZIP aufsetzt")  # v1.01  # v1.02 (entfallen)
+    ap.add_argument("--basis", default="6.77", help="Stand, auf dem das kumulative ZIP aufsetzt")  # v1.02
     a = ap.parse_args()
     dateien = [d.replace("\\", "/") for d in a.dateien]
     fehlt = [d for d in dateien if not os.path.isfile(os.path.join(ROOT, d))]

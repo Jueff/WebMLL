@@ -1,5 +1,5 @@
-Datei-Version: 1.279 (2026-12-25) - HOC_intern.md
-Stand: Version 6.77
+Datei-Version: 1.286 (2026-12-26) - HOC_intern.md
+Stand: Version 6.81
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,143 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.81 (2026-12-26): Uno unter Windows: COM4 blockiert
+
+**Anlass.** Harold, 2026-12-26, Test von 6.80: Uno an COM4 ist verbunden, die Testtasten gehen, beim Hochladen und Suchen kommt „COM4 blockiert“, obwohl kein anderes Programm läuft.
+
+**Ursache.** Das Studio hielt COM4 selbst offen. Im Protokoll steht bei jedem Trennen vom Uno „Schließen: ein Thread hängt noch im Treiber (Lesen), der Anschluss wird erst danach geschlossen“, die Meldung über das spätere Schließen kommt nie. Der Empfangsthread wartet in `read()`, und Windows beendet dieses Lesen beim Uno (Kennung 2341:0043) weder nach dem Zeitlimit von 2 s noch durch `cancel_read`. Bis 6.78 schloss das Studio nach 3 s trotzdem (Absturzgefahr, Issue 333), seit 6.79 (Pull Request 338) wartet es auf das Ende des Lesens. Warum der Treiber das Lesen nicht beendet, ist nicht geklärt.
+
+**Umsetzung.** Unter Windows liest der Empfangsthread nur noch Bytes, die schon im Empfangspuffer liegen (`_read_byte`, Blick alle 10 ms). Er wartet nie im Treiber und endet beim Trennen sofort. Der Schutz aus Issue 333 bleibt. Linux, macOS und WLAN sind unverändert.
+
+**Prüfung.** Alle Testdateien unter Linux; neue Tests mit einem nachgebildeten Anschluss, dessen `read()` nie endet: mit 6.80 bleibt er belegt, mit 6.81 wird er frei. Nicht geprüft: Uno und andere LichtMaschinen unter Windows.
+
+**Neue Punkte für die Checkliste:** Windows mit Uno: verbinden, Setup übertragen, danach wieder verbunden; Geräteauswahl bei offener Verbindung; dasselbe mit Nano, ESP32 und Pico; USB-Kabel abziehen und anstecken; Rückmeldungen im Seriellen Monitor.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.54 | Empfang unter Windows ohne wartendes Lesen |
+| `webmobaledlib.py` | 6.81 | VERSION und REQUIRED_FILES |
+| Tests | – | erweitert: `test_serial_sperre.py` 1.01 |
+
+**Zweites Test-Release V4.1.0 (Stand 6.81, enthält 6.78 bis 6.81)** (2026-12-26): `Release_Stand_6.81.zip` mit `tools/release_bauen.py`, Vorpaket Test-Release 6.77, `--offiziell 6.61`. Checkliste 4.99 (Punkte 677 bis 691), Anleitung 6.81, Release-Texte, Wiki pg_arduino 1.31, wz_monitor 1.11, seiten_update 1.39. Kein neuer Programmcode. Harold hat 6.81 mit dem Uno unter Windows geprüft (Hochladen und Suchen).
+
+Geprüft für das Test-Release (Cloud-Container, Linux): Von 150 Testdateien schlägt nur `test_zugziel_toolbar.py` fehl (wie bei 6.61 und 6.77). `test_log_drag.py` schlug einmal unter Last fehl, einzeln wiederholt besteht er. `test_firmware_build.py`: 17 von 17 Varianten übersetzt. Update mit dem Update-Code der alten Version: von 6.61 167 Dateien gelöscht, 83 neu; von 6.77 keine gelöscht, 12 neu; danach ist die Prüfung der Installation beide Male in Ordnung, das von 6.77 aktualisierte Programm startet im Browser. `release_tools.py check --previous` gegen 6.77 ist in Ordnung. Offen: Nano, ESP32, ESP32-S3, Pico und Sicherungsverteiler PRO mit der neuen Firmware, Installationsskripte unter Windows, Linux und Mac.
+
+## 6.80 (2026-12-26): Pull Request 355 (Jueff): eine gemeinsame Anschlussliste (Issue 328)
+
+**Anlass.** Letzter Teil der von Harold am 2026-12-26 freigegebenen Pull Requests. Die Liste der seriellen Anschlüsse wurde an vielen Stellen einzeln gelesen, der Filter für leere Linux-Schnittstellen stand in mehreren Kopien, der Gerätetyp wurde an vier Stellen umgerechnet.
+
+**Umsetzung.** Neues Modul `headless/headless_ports.py` mit `list_ports`, `find_port`, `is_present`, `other_device` und `classify`. Die bisherigen Funktionen (`Classify_Port`, `port_type`, `_classify_group`, `_port_present`) bleiben als Hüllen. Die Regeln (`detectionRules`) sind unverändert. Nur `pi_check.py` liest die Anschlüsse weiter selbst.
+
+**Geändertes Verhalten.**
+- Leere `/dev/ttyS…` fehlen unter Linux jetzt in jeder Auswahl.
+- Ob vor dem Hochladen auf einen Nano ein ESP32 am Anschluss steckt, entscheiden die Regeln der Geräteerkennung und nicht mehr der Text „Silicon Labs CP210x“.
+- Ist die Anschlussliste nicht lesbar, zeigt der Reiter LichtMaschine den gespeicherten Anschluss als offline an.
+
+**Beim Übernehmen geändert.** Die Abfrage des Chips aus PR 345 (`Query_ESP32_Chip`, `Adapt_ESP32_Chip_To_Port`) benutzt jetzt auch die gemeinsame Liste. Doppelte Dateiversionen neu nummeriert.
+
+**Prüfung.** Alle Testdateien unter Linux, Ergebnis wie bei 6.79. Das Programm startet im Browser ohne Fehler. Nicht geprüft: Hardware, Windows.
+
+**Neue Punkte für die Checkliste:** Nano, ESP32 und Pico erscheinen in Geräteauswahl, Seriellem Monitor und Liste der USB Geräte mit demselben Typ; Verbinden, Trennen und Hochladen mit jeder LichtMaschine; automatisch neu verbinden nach Abziehen des USB-Kabels; unter Linux kein `/dev/ttyS…` ohne Gerät in der Auswahl.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_ports.py` | 1.00 | neu: gemeinsame Anschlussliste und Einordnung |
+| `headless/headless_usb_detect.py` | 1.10 | `chip_for_device` über `headless_ports` |
+| `headless/headless_dyn_config.py` | 1.16 | Anschlussliste über `headless_ports` |
+| `headless/headless_pico.py` | 1.08 | Anschlussliste über `headless_ports` |
+| `headless/headless_zugziel.py` | 1.02 | Anschlussliste über `headless_ports` |
+| `proggen/M07_COM_Port.py` | 1.30 | alle Anschlusslisten, `Classify_Port` als Hülle |
+| `proggen/M07_COM_Port_New.py` | 1.44 | `Query_ESP32_Chip` über `headless_ports` |
+| `proggen/M08_ARDUINO.py` | 1.68 | Anschlusslisten, Typ des Geräts statt Text |
+| `_web/web_serial.py` | 1.53 | Anschlusslisten, `port_type` als Hülle |
+| `_web/web_usb_list.py` | 1.04 | Liste und Filter |
+| `_web/main/connection.py` | 1.03 | `is_present`, `list_ports` |
+| `_web/forms/options.py` | 1.105 | Anzeige „offline“ |
+| `_web/forms/select_com_port.py` | 1.69 | Liste, Gruppe und Chip |
+| `webmobaledlib.py` | 6.80 | VERSION und REQUIRED_FILES |
+| `../tools/aenderungs_zips.py` | 1.02 | kumulatives ZIP setzt auf Stand 6.77 auf (Harold, 2026-12-26) |
+| Tests | – | neu: `test_headless_ports.py`; angepasst: `test_mini_bootloader.py`, `test_hardware_dialog.py`, `test_geraetetyp.py`, `test_build_upload_failure.py` |
+
+## 6.79 (2026-12-26): Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze und Störungen beim Hochladen
+
+**Anlass.** Zweiter Teil der von Harold am 2026-12-26 freigegebenen Pull Requests, nur PC-Programm.
+
+**Inhalt.**
+- **346** (Issue 333, Teil A) Windows: Die Diagnose nach 25 s brachte Python zum Absturz (`faulthandler.dump_traceback_later` liest die Aufrufe ohne GIL). Jetzt `web_logging.start_hang_dump` mit `threading.Timer`.
+- **338** (Issue 333, Teil B) Ein Anschluss wird nie geschlossen, solange ein Thread liest oder schreibt (`close_when_idle`, `release_for_detect`, `close_for_exit`).
+- **351** Bootloader-Abfrage meldete fälschlich „Verbindung verloren“. Dieselbe Stelle ist durch 338 gelöst, deshalb ist nur der Test übernommen.
+- **352** Ein zweiter Aufruf von „Setup übertragen“ wird ganz abgewiesen; kein Verbinden, solange noch ein Vorgang läuft.
+- **353** Das Blinken der Geräteauswahl öffnet nach dem Schließen keinen leeren Anschluss mehr.
+- **340** `Parse_Kv`: ein Feld ohne Wert verschluckt das nächste nicht.
+- **339** Der USB-Treiber des Pico wird nur noch für einen Pico geprüft.
+- **347** Geräteauswahl: Spalte Typ zeigt „LichtMaschine“ statt der Hardware.
+
+**Beim Übernehmen geändert.** `release_for_detect` setzt zusätzlich die Anzeige auf „Nicht Verbunden“ (wie in 351), sonst bliebe nach der Erkennung die alte Anzeige stehen. Doppelte Dateiversionen neu nummeriert.
+
+**Prüfung.** Alle Testdateien unter Linux; `test_esp32s3` und `test_hardware_type` schlagen im Container je in einem Fall fehl, weil dort englische Texte erscheinen (mit 6.77 genauso). Nicht geprüft: Hardware, Windows.
+
+**Neue Punkte für die Checkliste:** Hochladen bei offener Verbindung mit Nano, ESP32 und Pico (keine Meldung „Verbindung verloren“, danach wieder verbunden); Beenden bei offener Verbindung und sofort neu starten; USB-Kabel abziehen und anstecken; Gerät ohne Antwort; Vorgang über 25 Sekunden; Doppelklick auf „Setup übertragen“; Geräteauswahl während des Blinkens schließen; Treiberprüfung nur beim Pico; Spalte Typ in der Geräteauswahl.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_serial.py` | 1.52 | Schließen erst, wenn kein Thread mehr liest oder schreibt |
+| `headless/headless_shutdown.py` | 1.01 | Beenden über `close_for_exit` |
+| `proggen/M07_COM_Port.py` | 1.29 | Erkennung über `release_for_detect` |
+| `proggen/M07_COM_Port_New.py` | 1.43 | 1.42 Blinken, 1.43 `Parse_Kv` |
+| `proggen/M08_ARDUINO.py` | 1.67 | Treiberprüfung nur für den Pico |
+| `_web/web_logging.py` | 1.09 | `start_hang_dump`, `stop_hang_dump` |
+| `_web/main/commands.py` | 1.02 | neue Hänger-Diagnose |
+| `_web/main/upload.py` | 1.03 | 1.02 Hänger-Diagnose, 1.03 zweiter Aufruf abgewiesen |
+| `_web/main/connection.py` | 1.02 | `_wait_until_idle` |
+| `_web/forms/select_com_port.py` | 1.68 | Spalte Typ |
+| `csv/Web_Languages.csv` | – | 1 neuer Text |
+| `webmobaledlib.py` | 6.79 | VERSION und REQUIRED_FILES |
+| Tests | – | neu: `test_serial_sperre.py`, `test_hang_dump.py`, `test_bootloader_abfrage_trennt.py`, `test_blinken_nach_dialogende.py`; angepasst: `test_serial_transport.py`, `test_sheet_connection.py`, `test_pico_driver.py`, `test_pico_device_dialog.py`, `test_hardware_type.py` |
+
+## 6.78 (2026-12-26): Pull Requests 341 bis 345, 348 bis 350, 354 (Jueff): Firmware
+
+**Anlass.** Harold, 2026-12-26: Alle offenen Pull Requests von Jueff (338 bis 355) werden in V4.1.0 übernommen, außer 109 und 125. Diese Version enthält alle mit geänderter Firmware, damit die Anwender nur einmal neu übertragen.
+
+**Inhalt.**
+- **344** Nano und Sicherungsverteiler PRO melden ihren Bootloader selbst (`AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)`), die Abfrage über den Reset entfällt. Ohne eindeutige Kennung und nach einem gescheiterten Hochladen bleibt es beim bisherigen Weg.
+- **343** Nano: rund 1 kByte weniger Flash (MobaLedLib-Objekt in festem Speicher, Heartbeat-LED und Pin A1 direkt geschaltet).
+- **345** ESP32 oder ESP32-S3 aus der Antwort auf `~MLLINFO` statt über `esptool` und Reset. Die Firmware meldet `platform=PRO hw=ESP32|ESP32S3` und `platform=PICO hw=RP2040`. Ältere Studio-Versionen kennen `platform=PRO` nicht.
+- **349** Serieller Monitor: „Reset auslösen“ auch beim Pico (`~MLLRESET`, bei älterer Firmware über den Bootmodus mit einer `reset.uf2` im RAM).
+- **348** (Issue 320) XPattern mit Enable: `rp` wird vor der Auswertung von Enable weitergestellt.
+- **350** (Issue 325) Schnelle Konfiguration: `rename()` ersetzt `/mllcfg.bin` in einem Schritt.
+- **354** (Issue 336) ESP32 und Pico: Startwert des Zufallsgenerators aus dem Hardware-Zufall.
+- **341, 342** Sicherungsverteiler PRO: LEDs nach dem Identifizieren neu setzen; rund 4,5 kByte weniger Flash.
+
+**Beim Übernehmen geändert.** Doppelt vergebene Dateiversionen neu nummeriert (Kopf, History und Zeilenmarken), Kopfzeilen zusammengeführt. Kein geänderter Ablauf gegenüber den Pull Requests.
+
+**Prüfung.** Firmware-Build-Test im Container: 17 von 17 Varianten bestanden (Nano, Pico, ESP32, ESP32-S3). Sicherungsverteiler PRO mit allen Optionen übersetzt: 25930 von 30720 Byte Flash, 724 von 2048 Byte RAM. Nicht geprüft: Hardware, vor allem Nano mit neuem Bootloader (`DA:N`), DCC am Nano (Pin A1), Sicherungsverteiler PRO.
+
+**Neue Punkte für die Checkliste:** Nano mit altem und neuem Bootloader: Zusatz sofort in der Geräteauswahl, auch nach Aus- und Einstecken; Excel mit neuer Nano-Firmware (Farbtest, Servo Test); DCC am Nano; ESP32 und ESP32-S3 erkennen, auch leeres Board; Pico mit neuer und alter Firmware zurücksetzen, zwei Pico; XPattern mit Enable; schnelles Update zweimal nacheinander; Zufallseffekte nach dem Einschalten, auch ohne WLAN; Sicherungsverteiler PRO: Anzeige, Kalibrieren, Identifizieren.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Speicher 1.01, Fuse 1.00 | weniger Flash am Nano; Bootloader in der Startmeldung |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.06 | 1.05 Chip in `hw=`, 1.06 `~MLLRESET` |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.09 | kein Löschen vor dem Umbenennen |
+| `libraries/MobaLedLib/src/AnalogPattern.cpp` | Zeile v6.78 | XPattern mit Enable |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp` | Zeilen v6.78 | Startwert Zufall |
+| `sicherungsverteiler/firmware/src/SV_Boot.h` | 2.02 | LED-Ausgabe direkt über den Treiber |
+| `sicherungsverteiler/firmware/src/SV_Identity.h` | 1.03 | 1.02 Bootloader in `hw=`, 1.03 LED-Ausgabe |
+| `sicherungsverteiler/firmware/src/main.cpp`, `TftMll.*`, `TftMllBar.*` | Zeilen v6.78 | weniger Flash, LEDs nach dem Identifizieren |
+| `proggen/M07_COM_Port_New.py` | 1.41 | 1.40 Kennung des Nano, 1.41 Chip des ESP32 |
+| `proggen/M07_COM_Port.py` | 1.28 | Bootloader zuerst aus der Startmeldung |
+| `proggen/M08_ARDUINO.py` | 1.66 | 1.65 Kennung nach Fehlschlag nicht mehr verwenden, 1.66 Chip vor dem Hochladen erfragen |
+| `proggen/M06_Write_Header.py` | 1.34 | Aufruf mit `AskFirmware` |
+| `_web/web_serial.py` | 1.51 | 1.50 Chip-Prüfung über die Firmware, 1.51 Reset des Pico |
+| `_web/web_serial_page.py` | 1.10 | Knopf auch beim Pico |
+| `headless/headless_pico_reset.py` | 1.00 | neu: `reset.uf2` |
+| `_web/forms/select_com_port.py` | 1.67 | Zusatz alt/neu/full sofort |
+| `_web/web_sicherungsverteiler.py` | 1.02 | „full“ kleingeschrieben |
+| `csv/Web_Languages.csv` | – | 3 neue Texte, 1 entfernt, 1 geändert |
+| `webmobaledlib.py` | 6.78 | VERSION und REQUIRED_FILES |
+| Tests | – | neu: `test_startmeldung_fuse.py`, `test_esp32_chip_firmware.py`, `test_xpattern_enable.py`, `test_zufallsstart.py`, `test_dyn_config_stromausfall.py`; angepasst: `test_chip_lock.py`, `test_esp32s3.py`, `test_hardware_type.py`, `test_minimal_header.py`, `test_monitor_reset.py` |
 
 ## 6.77 (2026-12-25): Farbkreis im Farb Test staut sich nicht mehr
 
@@ -24,6 +161,12 @@ Pfade beziehen sich auf den Ordner `python`.
 | `_web/web_colorcheck.py` | 1.17 | Farbrad über eigene Adresse, Mausbewegungen gedrosselt |
 | `webmobaledlib.py` | 6.77 | VERSION und REQUIRED_FILES |
 | `test_farbrad.py` | 1.00 | neu: Adresse des Farbrads, Drosselung |
+
+**Test-Release V4.1.0 (Stand 6.77, enthält 6.62 bis 6.77)** (2026-12-26): `Release_Stand_6.77.zip` mit `tools/release_bauen.py`, Vorpaket Release 6.61 (V4.0.1). Checkliste 4.98 (Punkte 665 bis 676), Anleitung 6.77, Release-Texte, Wiki seiten_update 1.38. Kein neuer Programmcode. Python 3.10 wird weiter unterstützt (Harold, 2026-12-26), die Mindestversion 3.11 kommt erst nach V4.1.0.
+
+Geprüft für das Test-Release (Cloud-Container, Linux): Von 141 Testdateien schlägt `test_zugziel_toolbar.py` fehl (Fehler beim Aufräumen des Tests, mit 6.61 genauso); `test_firmware_dblclick_page.py` ist eine Seite zum Ansehen, kein Test. Update von 6.61 auf 6.77 mit dem Update-Code von 6.61: 167 Dateien gelöscht, Prüfung der Installation in Ordnung, das Programm startet. Firmware-Quellen (`.h`, `.ino`, `.cpp`) unverändert seit 6.61. Harold hat Windows mit LichtMaschine und den Raspberry Pi (ESP32 über USB und WLAN, Pico Zero) geprüft. Offen: `test_firmware_build.py` (läuft auf Harolds PC), Installationsskripte unter Windows, Linux und Mac.
+
+`release_tools.py check --previous` meldet gegenüber 6.61 den Fehler „167 Dateien des vorherigen Releases fehlen (mehr als 5 Prozent)“. Das ist erwartet und nicht geändert, damit der geprüfte Stand 6.77 bleibt: `webmobaledlib_vorheriges.zip` bei diesem Release nicht neben `zip_erstellen.bat` legen.
 
 ## 6.76 (2026-12-25): Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt
 
