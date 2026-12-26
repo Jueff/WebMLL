@@ -58,12 +58,12 @@ Im Testordner, in einem eigenen PowerShell-Fenster:
 ```powershell
 python fake_start.py --list
 python fake_start.py --device picosound --port COM40
-python fake_start.py --device lm_nano_old --port COM42 --stand full
+python fake_start.py --device lm_nano_old --port COM42 --variant full
 ```
 
 ### Geräte und Firmwarestände
 
-`--device` wählt das Gerät, `--stand` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
+`--device` wählt das Gerät, `--variant` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
 
 | `--device` | Gerät | Stände |
 |---|---|---|
@@ -97,7 +97,7 @@ Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader
 
 ```powershell
 python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
-python fake_start.py --device lm_nano_old --port COM42 --stand full --fault boot_id_wrong
+python fake_start.py --device lm_nano_old --port COM42 --variant full --fault boot_id_wrong
 python fake_start.py --device lm_pico --port COM44 --fault wrong_boot_message --fault mllinfo_unknown_type
 ```
 

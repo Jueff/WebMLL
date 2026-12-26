@@ -308,7 +308,7 @@ class Startskript(unittest.TestCase):
 
     def test_falsche_kombinationen(self):
         for argumente in (["--device", "picosound"], ["--device", "zza", "--type", "nano_new", "--port", "COM1"],
-                          ["--device", "lm_esp32", "--stand", "old", "--port", "COM1"], ["--fw", "FREI", "--type", "esp32", "--port", "COM1"]):
+                          ["--device", "lm_esp32", "--variant", "old", "--port", "COM1"], ["--fw", "FREI", "--type", "esp32", "--port", "COM1"]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ende:
                 FS.main(argumente)
             self.assertEqual(ende.exception.code, 2, argumente)

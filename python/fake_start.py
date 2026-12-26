@@ -1,10 +1,10 @@
 # Datei-Version: 1.09 (2026-12-26) - fake_start.py
-# 1.09: --device (alle von webMLL unterstuetzten Geraete), --stand (Firmwarestand none, old, new, full), --fault (mehrfach), --mllinfo, --start-message,
+# 1.09: --device (alle von webMLL unterstuetzten Geraete), --variant (Firmwarestand none, old, new, full), --fault (mehrfach), --mllinfo, --start-message,
 #       --boot-message, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
 #       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
 #   python fake_start.py --list
-#   python fake_start.py --device picosound --port COM40 --stand old
+#   python fake_start.py --device picosound --port COM40 --variant old
 #   python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
 # 1.08: Die Art des Nano-Fake (nano_old, nano_new, nano_full) steht im Datenordner in com0com_test_arten.json (Anschluss der Gegenseite
 #       -> Art). webMLL liest sie: die Bootloader-Abfrage laeuft wie bisher, die Baudrate meldet es nach der Art (57600 alt, sonst 115200).
@@ -229,7 +229,7 @@ def sig_nach_flash(dev, sig_fest, laden=None):
 
 def liste():
     """Uebersicht fuer --list: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""  # v1.09
-    zeilen = ["Geräte (--device), dahinter --type, Firmwarestände (--stand, * = ohne Angabe) und Version:"]
+    zeilen = ["Geräte (--device), dahinter --type, Firmwarestände (--variant, * = ohne Angabe) und Version:"]
     for name, (art, typ) in FF.GERAETE.items():
         f = FF.finde(typ, art)
         staende = ", ".join("%s%s%s" % (n, "*" if n == f.standard else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
@@ -245,7 +245,7 @@ def main(argv=None):
                         help="Art des Geraets (Standard: nach --device, sonst nano_new)")
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
-    parser.add_argument("--stand", default=None, choices=FF.STAENDE, help="Firmwarestand (Standard: der ausgelieferte, siehe --list)")  # v1.09
+    parser.add_argument("--variant", dest="stand", default=None, choices=FF.STAENDE, help="Firmwarestand (Standard: der ausgelieferte, siehe --list)")  # v1.09
     parser.add_argument("--fault", dest="stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
                         help="Fehlverhalten, mehrfach moeglich (siehe --list)")  # v1.09
     parser.add_argument("--mllinfo", metavar="TEXT", default=None, help="Antwort auf ~MLLINFO: 'none' oder die ganze Zeile")  # v1.09
