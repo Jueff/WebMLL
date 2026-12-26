@@ -1,12 +1,16 @@
-# Datei-Version: 1.39 (2026-12-24) - M07_COM_Port_New.py
+# Datei-Version: 1.40 (2026-12-25) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.39
-# Last Update:    2026-12-24
+# Version:        1.40
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.40  2026-12-25  Startmeldung des Nano mit High-Fuse und Bootloader, 'AM328(DE)', 'AM328(DA:O)' (alt) oder 'AM328(DA:N)' (neu): _Parse_Nano trennt Typ ('board'), Fuse ('hfuse') und
+#                     Bootloader ('boot'), None bei älterer Firmware. Bootloader_From_Startmessage leitet daraus den Bootloader ab, Query_Nano_Bootloader nutzt das auch bei aktiver Verbindung.
+#                     Distrust_Startmessage: nach einem gescheiterten Hochladen wird der Bootloader wieder über den Reset abgefragt.
+#                     Andere Geräte mit einem Nano (Sicherungsverteiler PRO) melden dieselbe Kennung in der Antwort ~MLLINFO als hw=AM328(DA:O). Neu: Nano_Board_From_Reply für die Geräteauswahl. Zeilen mit '# v1.40'
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
@@ -583,8 +587,17 @@ def _Main_Nano_Text(con):  # v1.18
     return t if t.startswith("LEDs_AutoProg") else None
 
 
+def _Split_Hardware(text):  # v1.40
+    """Hardware mit Zusatz, zum Beispiel 'AM328(DE)', 'AM328(DA:O)' oder 'AM328(DA:N)': (Typ, High-Fuse als Zahl, Bootloader 'O', 'N' oder ''). Ohne gültigen Zusatz (text, None, '')."""
+    import re
+    f = re.fullmatch(r"(.+)\(([0-9A-Fa-f]{1,2})(?::([ON]))?\)", text)
+    return (f.group(1), int(f.group(2), 16), f.group(3) or "") if f else (text, None, "")
+
+
 def _Parse_Nano(text):  # v1.18
-    """Startmeldung 'LEDs_AutoProg Ver 3: <Board> <MobaLedLib-Version> <Datum> <Zeit>,<LEDs je Kanal>' auswerten: {'ver','board','date','text'} oder None."""
+    """Startmeldung 'LEDs_AutoProg Ver 3: <Board> <MobaLedLib-Version> <Datum> <Zeit>,<LEDs je Kanal>' auswerten: {'ver','board','date','text','hfuse','boot'} oder None.
+    Ein Nano meldet hinter dem Typ sein High-Fuse als Hex, zum Beispiel AM328(DE): 'hfuse' ist die Zahl (0xDE = 512 Byte, 0xDA = 2048 Byte für den Bootloader), sonst None.
+    Bei 2048 Byte steht dahinter der Bootloader, AM328(DA:O) oder AM328(DA:N): 'boot' ist 'O' (alt) oder 'N' (neu), sonst ''."""  # v1.40
     import re
     if not text:
         return None
@@ -592,7 +605,9 @@ def _Parse_Nano(text):  # v1.18
     rest = (m.group(2) if m else text).split(",")[0]
     v = re.search(r"\b(\d+\.\d+(?:\.\d+)?[A-Za-z0-9]*)\b", rest)
     toks = rest.split()
-    return {"ver": v.group(1) if v else "", "board": toks[0] if toks else "", "date": " ".join(toks[-2:]) if len(toks) >= 3 else "", "text": text}
+    board, hfuse, boot = _Split_Hardware(toks[0] if toks else "")  # v1.40
+    return {"ver": v.group(1) if v else "", "board": board, "date": " ".join(toks[-2:]) if len(toks) >= 3 else "", "text": text,  # v1.40
+            "hfuse": hfuse, "boot": boot}  # v1.40
 
 
 def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None):  # v1.11; v1.16: seen sammelt ueberlesene Zeilen (Bootmeldungen)  # v1.32: Board (Typ des Geraets) bestimmt Wiederholung und Pause je Zeichen
@@ -761,10 +776,78 @@ def Query_Nano_Info(Port, Timeout=None):  # v1.14  # v1.37: None: _Nano_Timeout 
     return _Parse_Nano(_Nano_Ask(Port, Timeout)[0])
 
 
+BOOT_INFO_TIMEOUT = 0.3  # v1.40: Frist (s) für die Antwort mit der Kennung des Bootloaders; ohne Antwort folgt die Abfrage über den Reset, die mehrere Sekunden dauert
+_STARTMESSAGE_TRUSTED = True  # v1.40: False nach einem Hochladen, bei dem der Bootloader nicht geantwortet hat
+
+
+def Distrust_Startmessage():  # v1.40
+    """Der Bootloader hat beim Hochladen nicht geantwortet: seine Angaben in der Startmeldung bis zum Neustart des Programms nicht mehr benutzen, sondern ihn über den Reset abfragen.
+    Sonst bliebe ein Nano mit einem abgewandelten Bootloader, der falsch gemeldet wird, für immer auf der falschen Einstellung."""
+    global _STARTMESSAGE_TRUSTED
+    _STARTMESSAGE_TRUSTED = False
+
+
+def Bootloader_From_Fuse(HFuse, Boot=""):  # v1.40
+    """Bootloader aus High-Fuse und Kennung der Startmeldung: (Baudrate, Firmware) wie bei der Abfrage des Bootloaders, None wenn er daraus nicht eindeutig folgt.
+    Bit 0 = 0: Start im Bootloader. Bits 2 und 1 = 11: 512 Byte (0xDE). So klein ist nur Optiboot (115200 Baud), das Board ist dann Nano Full (Firmware 108.1).
+    Bits 2 und 1 = 01: 2048 Byte (0xDA), alter (Boot 'O', 57600 Baud) oder neuer Bootloader (Boot 'N', 115200 Baud)."""
+    size = None if HFuse is None else HFuse & 0x07
+    if size == 0x06:
+        return 115200, "108.1"
+    if size == 0x02:
+        return {"O": (57600, ""), "N": (115200, "")}.get(Boot)
+    return None
+
+
+def _Reply_Boot_Code(Nano, Fw):  # v1.40
+    """(High-Fuse, Kennung) aus der Antwort auf '#?': Nano aus _Parse_Nano (LichtMaschine) oder Fw aus ~MLLINFO (andere Geräte, hw=AM328(DA:O)); (None, '') ohne Kennung"""
+    if Fw is not None:
+        board, hfuse, boot = _Split_Hardware(Fw.get("hw", ""))
+    else:
+        board, hfuse, boot = (Nano.get("board"), Nano.get("hfuse"), Nano.get("boot", "")) if Nano else ("", None, "")
+    return (hfuse, boot) if board == "AM328" else (None, "")
+
+
+def Nano_Board_From_Reply(Nano, Fw):  # v1.40
+    """Board-Option des Nano (BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) aus dem Ergebnis von Query_Nano_Device, ohne weitere Abfrage. None ohne eindeutige Kennung,
+    nach Distrust_Startmessage und wenn die Bootloader-Abfrage in den Einstellungen ausgeschaltet ist: dann gilt der Weg über Query_Nano_Bootloader."""
+    if not _STARTMESSAGE_TRUSTED or not M07.Detect_Bootloader_Enabled():
+        return None
+    known = Bootloader_From_Fuse(*_Reply_Boot_Code(Nano, Fw))
+    return _Nano_Board(known[0], known[1], 0) if known else None
+
+
+def Bootloader_From_Startmessage(Port):  # v1.40
+    """Bootloader des Nano an Port aus der Antwort auf '#?' (115200 Baud, ohne Reset; bei aktiver Verbindung die schon gelesene Startmeldung): (Baudrate, Firmware).
+    Die LichtMaschine meldet ihn in der Startmeldung (AM328(DA:O)), andere Geräte wie der Sicherungsverteiler PRO in der Zeile ~MLLINFO (hw=AM328(DA:O)).
+    None ohne Antwort, bei einer Startmeldung ohne Kennung (ältere Firmware), bei einer nicht eindeutigen Kennung und nach Distrust_Startmessage: dann den Bootloader abfragen."""
+    log = logging.getLogger(__name__)
+    if not _STARTMESSAGE_TRUSTED:
+        log.info("Bootloader %s: nach einem gescheiterten Hochladen wird er über den Reset abgefragt", Port)
+        return None
+    # Der Sicherungsverteiler PRO misst und zeichnet zwischen zwei Abfragen (rund 50 bis 100 ms), die 100 ms der Gerätesuche sind dafür zu knapp
+    text, fw = _Nano_Ask(Port, max(_Nano_Timeout(), BOOT_INFO_TIMEOUT))
+    hfuse, boot = _Reply_Boot_Code(_Parse_Nano(text), fw)
+    if hfuse is None:
+        log.info("Bootloader aus der Startmeldung %s: keine Kennung, Bootloader wird abgefragt", Port)
+        return None
+    known = Bootloader_From_Fuse(hfuse, boot)
+    log.info("Bootloader aus der Startmeldung %s: High-Fuse %02X, Kennung '%s', %s", Port, hfuse, boot,
+             "%s Baud, keine Abfrage über den Reset" % known[0] if known else "nicht eindeutig, Bootloader wird abgefragt")
+    return known
+
+
+def _Nano_Board(Baud, Firmware, Signature):  # v1.40: Board-Option zu Baudrate, Firmware und Signatur des Bootloaders, None wenn er nicht erkannt ist
+    if Baud == 57600:
+        return M02.BOARD_NANO_OLD
+    return M08.Get_New_Board_Type(Firmware, Signature) if Baud == 115200 else None
+
+
 def Query_Nano_Bootloader(Port):  # v1.23
     """Bootloader eines Nano ermitteln (STK500 wie 'Board und USB Port erkennen': 57600 Baud = alter, 115200 Baud = neuer Bootloader, optiboot 108.1 = Full memory).
     Liefert die Board-Option (M02.BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) oder None (keine Antwort, belegt, Pruefung in den Einstellungen aus, aktive Verbindung).
-    Der Arduino wird dabei per DTR zurueckgesetzt (so spricht man den Bootloader an); eine aktive Verbindung des Hauptprogramms wird deshalb nicht angefasst."""
+    Folgt der Bootloader schon aus der Startmeldung (Bootloader_From_Startmessage), wird der Arduino nicht zurueckgesetzt.
+    Sonst wird er per DTR zurueckgesetzt (so spricht man den Bootloader an); eine aktive Verbindung des Hauptprogramms wird deshalb nicht angefasst."""  # v1.40
     log = logging.getLogger(__name__)
     if not Port or Port in (" ", "999", -1):
         return None
@@ -773,6 +856,9 @@ def Query_Nano_Bootloader(Port):  # v1.23
         return None
     con, _ser = _Main_Connection(Port)
     if con is not None:
+        known = Bootloader_From_Startmessage(Port)  # v1.40
+        if known is not None:  # v1.40
+            return _Nano_Board(known[0], known[1], 0)  # v1.40
         log.info("Bootloader-Abfrage %s: aktive Verbindung des Hauptprogramms, nicht abgefragt", Port)
         return None
     t0 = time.monotonic()
@@ -786,11 +872,7 @@ def Query_Nano_Bootloader(Port):  # v1.23
         fw, sig = M07.Get_Last_Detect_Info()
         if baud and baud > 0:  # v1.24: die Pruefung nach OK (Check_If_Arduino_could_be_programmed...) nutzt dieses Ergebnis, ohne den Nano noch einmal zurueckzusetzen
             M07.BOOTLOADER_CACHE[str(Port).upper()] = (time.monotonic(), baud, fw, sig)
-    board = None
-    if baud == 57600:
-        board = M02.BOARD_NANO_OLD
-    elif baud == 115200:
-        board = M08.Get_New_Board_Type(fw, sig)
+    board = _Nano_Board(baud, fw, sig)  # v1.40
     log.info("Bootloader-Abfrage %s: Baudrate %s, Firmware '%s', Signatur 0x%06X, Board %s, %.0f ms", Port, baud, fw, sig or 0, board, (time.monotonic() - t0) * 1000)
     return board
 

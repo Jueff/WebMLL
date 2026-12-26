@@ -1,12 +1,14 @@
-# Datei-Version: 1.27 (2026-12-24) - M07_COM_Port.py
+# Datei-Version: 1.28 (2026-12-25) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.27
-# Last Update:    2026-12-24
+# Version:        1.28
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
+#                     Bootloaders über den Reset. Ohne oder mit nicht eindeutiger Kennung wie bisher. Zeilen mit '# v1.28'
 #   1.27  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.26  2026-12-14  Hinweis im Anschluss einheitlich *<Anschluss> auf allen Plattformen (Port_Hint statt Port_Hint_Number, Resolve_Port_Hint nicht nur unter Windows); Force_Port_Dialog fuer 'Anwender soll waehlen' (loest den Hinweis einmal nicht still auf). Zeilen mit '# v1.26' Gelöscht: auskommentierte alte Funktionen DetectArduino und Detect_Bootloader_Enabled sowie die auskommentierten Importe
 #   1.25  2026-12-14  DetectArduino: Anlegen, Öffnen und Reset-Puls über serial_transport (make_port, open_prepared, pulse_nano_reset); Ablauf unverändert: DTR aus vor open(), RTS an, DTR-Puls 250 ms. Zeilen mit '# v1.25' Gelöscht (ungenutzt): SendMLLCommand, DetectArduino_old, InitComPort, NativeInitComPort, EnumComPorts_old, die Klassen DCB und COMMTIMEOUTS, Win32-Konstanten, Testfunktionen und weitere Reste ohne Aufrufer
@@ -672,6 +674,13 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
         _LAST_INFO["signature"], _LAST_INFO["firmware"] = _cached[3], _cached[2]  # v1.16
         return _cached[1]  # v1.16
+    if Detect_Bootloader_Enabled():  # v1.28: zuerst die Startmeldung fragen (ohne Reset)
+        known = M07New.Bootloader_From_Startmessage(ComPort)  # v1.28
+        if known is not None:  # v1.28
+            _LAST_INFO["firmware"] = known[1]  # v1.28
+            return known[0]  # v1.28
+        if os.name == 'nt':  # v1.28: CH340: nach dem Schließen braucht der Treiber einen Moment, bevor sich der Anschluss wieder öffnen lässt
+            time.sleep(REOPEN_PAUSE_WIN)  # v1.28
     fn_return_value = 0
     SWMajorVersion = Byte()
 

@@ -3717,7 +3717,7 @@ Bootloader;Bootloader;Bootloader;Bootloader;Bootloader;Bootloader;Bootloader
 Bootloader: {name};Bootloader: {name};Bootloader: {name};Bootloader : {name};Bootloader: {name};Bootloader: {name};Bootloader: {name}
 alt (57600 Baud);old (57600 baud);oud (57600 baud);ancien (57600 bauds);vecchio (57600 baud);antiguo (57600 baudios);gammel (57600 baud)
 neu (115200 Baud);new (115200 baud);nieuw (115200 baud);nouveau (115200 bauds);nuovo (115200 baud);nuevo (115200 baudios);ny (115200 baud)
-Full (115200 Baud);Full (115200 baud);Full (115200 baud);Full (115200 bauds);Full (115200 baud);Full (115200 baudios);Full (115200 baud)
+full (115200 Baud);full (115200 baud);full (115200 baud);full (115200 bauds);full (115200 baud);full (115200 baudios);full (115200 baud)
 nicht erkannt, die neue Version wurde verwendet;not detected, the new version was used;niet herkend, de nieuwe versie is gebruikt;non détecté, la nouvelle version a été utilisée;non rilevato, è stata usata la nuova versione;no detectado, se usó la versión nueva;ikke registreret, den nye version blev brugt
 Standard (ST7735);Standard (ST7735);Standaard (ST7735);Standard (ST7735);Standard (ST7735);Estándar (ST7735);Standard (ST7735)
 mit Pixelversatz (ST7735);with pixel offset (ST7735);met pixelverschuiving (ST7735);avec décalage de pixels (ST7735);con offset di pixel (ST7735);con desplazamiento de píxeles (ST7735);med pixelforskydning (ST7735)

@@ -8,6 +8,7 @@
   - Acht LEDs, eine je Kanal (die Displayplatine mit 16 LEDs aus V1.2 entfaellt).
   - Startanimation (SV_Boot.h) laeuft nicht blockierend neben der Initialisierung.
   - ~MLLINFO und ~MLLIDENT (SV_Identity.h) fuer die Geraeteauswahl; serielle Schnittstelle 115200 Baud.
+  - Die Antwort auf ~MLLINFO nennt den Bootloader des Nano (SV_Identity.h: svLoaderDetect), er muss nicht über einen Reset abgefragt werden.
   - Wirkungslose Zeilen "read_zeroCurrentValue[0];" entfallen.
   - Farbe unter Grenze 1: gruen (5 V) bei Nullwert ueber 505 wie in der seriellen Meldung und V1.2; V2.0 hatte den Vergleich umgekehrt (blau und gruen vertauscht).
   - Waehlbar (Settings.h): SV_ROTATE_KEYS dreht das Display mit den Tasten hoch/runter um 180 Grad (im EEPROM gemerkt), SV_SCREENSAVER loescht es nach einer Minute;
@@ -258,6 +259,7 @@ void read_zeroCurrentValue()
 }
 
 void setup() {
+  svLoaderDetect();             // vor Serial.begin(): Bootloader an den Registern der seriellen Schnittstelle erkennen (SV_Identity.h)
   Serial.begin(115200);
   pinMode(TASTER_1_PIN,INPUT_PULLUP);
   pinMode(TASTER_2_PIN,INPUT_PULLUP);

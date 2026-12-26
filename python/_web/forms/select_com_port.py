@@ -1,12 +1,13 @@
-# Datei-Version: 1.66 (2026-12-24) - select_com_port.py
+# Datei-Version: 1.67 (2026-12-25) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.66
-# Last Update:    2026-12-24
+# Version:        1.67
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.67  2026-12-25  Bootloader-Zusatz (alt/neu/full, einheitlich klein) sofort in der Liste: meldet der Nano seinen Bootloader in der Antwort der Gerätesuche, wird er übernommen (Nano_Board_From_Reply) und bei OK nicht mehr abgefragt. Ein abgestecktes Gerät vergisst seinen Bootloader. Zeilen mit '# v1.67'
 #   1.66  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_comport.py und proggen/Select_COM_Port_Userform.py zu einer Datei zusammengefasst (Klasse CSelect_COM_Port_UserForm, Texte fest im Modul, kein Tk-Formular mehr)
 #   1.65  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.64  2026-12-22  type SICHERUNGSVERTEILER wird als 'Sicherungsverteiler' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.64'
@@ -959,6 +960,7 @@ class CSelect_COM_Port_UserForm:
         import proggen.M07_COM_Port_New as _M07B  # v1.39
         for dev in [d for d in self._info if d not in all_devs]:  # abgesteckte Geraete vergessen
             self._info.pop(dev, None)
+            self._boot.pop(dev, None)  # v1.67: am selben Anschluss kann danach ein anderer Nano stecken
             _M07B.OTHER_TYPES.pop(dev, None)
             M07.SERVO_PORTS.pop(dev, None)                               # v1.19
         now = time.monotonic()
@@ -1017,6 +1019,7 @@ class CSelect_COM_Port_UserForm:
         cfg = None
         fw = None
         nano = None  # v1.33
+        nano_board = None  # v1.67: Bootloader laut Antwort
         try:
             import proggen.M07_COM_Port_New as M07New
             if board == "nano":                                         # v1.33: klassischer Arduino: '#?' (LEDs_AutoProg)
@@ -1025,6 +1028,7 @@ class CSelect_COM_Port_UserForm:
                 # if not (fw and str(fw.get("type", "")).upper() in self._own_identities()):  # v1.63 (entfallen)
                 #     nano = M07New.Query_Nano_Info(dev)  # v1.63  # v1.63 (entfallen)
                 nano, fw = M07New.Query_Nano_Device(dev)  # v1.63: nur '#?': die klassische Antwort (LichtMaschine) oder eine Zeile ~MLLINFO (Studio-Protokoll)
+                nano_board = M07New.Nano_Board_From_Reply(nano, fw)  # v1.67
             else:
                 cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63: die Geraetesuche braucht ~MLLCFG INFO nicht
         except Exception:                                               # noqa: BLE001
@@ -1055,6 +1059,9 @@ class CSelect_COM_Port_UserForm:
             if info.get("platform"):
                 what += " " + str(info["platform"])
         logger.info("Geraeteabfrage %s (%s): %s, %.0f ms%s", dev, board, what, dt_ms, " (langsam)" if dt_ms > 100 else "")
+        if nano_board:  # v1.67: vor _info, damit die Liste den Zusatz gleich zeigt
+            self._boot[dev] = nano_board
+            logger.info("Geraeteabfrage %s: Bootloader laut Startmeldung: Nano%s (%s)", dev, self._boot_suffix(dev), nano_board)
         prev = self._info.get(dev)
         tries = (prev[2] if prev else 0) + 1                            # v1.25: Anzahl der Versuche
         self._info[dev] = (time.monotonic(), info, tries)
@@ -1077,7 +1084,8 @@ class CSelect_COM_Port_UserForm:
                 logger.debug("Geraeteliste nach der Firmware-Abfrage nicht aktualisiert", exc_info=True)
 
     def _boot_suffix(self, dev):  # v1.43: Zusatz zum Typ 'Nano' nach der Bootloader-Abfrage
-        names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " Full"}
+        # names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " Full"}  # v1.67 (entfallen)
+        names = {M02.BOARD_NANO_OLD: " alt", M02.BOARD_NANO_NEW: " neu", M02.BOARD_NANO_FULL: " full"}  # v1.67: Schreibweise wie alt und neu
         return names.get(self._boot.get(dev), "")
 
     def _boot_one(self, dev):  # v1.43: Bootloader des gewaehlten Nano ermitteln (einmal je Oeffnen des Dialogs)

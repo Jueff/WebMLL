@@ -1,3 +1,6 @@
+// Datei-Version: Fuse 1.00 (2026-12-23, Jürgen Winkler): Die Startmeldung des Nano enthält das High-Fuse als Hex hinter dem Typ: 'LEDs_AutoProg Ver 3: AM328(DE) ...' (DE = 512 Byte,
+//                DA = 2048 Byte für den Bootloader reserviert). Bei 2048 Byte steht dahinter der Bootloader: 'AM328(DA:O)' = alt (57600 Baud), 'AM328(DA:N)' = neu (115200 Baud),
+//                erkannt am Register UBRR0 vor Serial.begin(). Print_Start_Msg() gibt die Meldung beim Start und als Antwort auf '#?' aus. Zeilen mit '// v6.78'. Entfallen: Debug_Print_Fuses().
 // Datei-Version: Speicher 1.00 (2026-12-23, Jürgen Winkler): Read_Numbers() liest die Zahlen der Befehle '#L', '@' und '$' statt sscanf (Nano: etwa 1,8 kByte weniger Flash). Die Anzahl FFFF
 //                ('alle LEDs aus' im Farbtest) wirkt jetzt auch auf dem Nano (vorher -1). Texte mit F() im Flash statt im RAM. Zeilen mit '// v6.61'. Entfallen: sscanf.
 // Datei-Version: OTAEnde 1.00 (2026-12-21, Jürgen Winkler): MLLMainLoop() schließt die WLAN-Verbindung (Port 2323) und nimmt keine neue an, solange ein OTA-Update läuft oder der Neustart aussteht.
@@ -598,7 +601,6 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network = false);
 void Update_InputCh_if_Addr_exists(uint16_t ReceivedAddr, uint8_t Direction, uint8_t OutputPower);
 bool Get_Char_from_RS232_or_SPI(char &c, uint8_t &Buff_Nr);
 void Proc_Received_Char();
-void Debug_Print_Fuses();
 void setup();
 void Set_Mainboard_LEDs();
 void loop();
@@ -655,6 +657,51 @@ uint8_t Read_Numbers(const char *p, uint8_t Base, uint16_t *Values, uint8_t Max)
 }
 #endif                                                                                                        // v6.61
 
+#ifdef START_MSG                                                                                              // v6.78
+#ifdef __AVR__                                                                                                // v6.78
+  #include <avr/boot.h>                                                                                       // v6.78
+  #include <avr/eeprom.h>                                                                                     // v6.78
+  #include <util/atomic.h>                                                                                    // v6.78
+  char Boot_Type = 0;                      // Bootloader: 'O' = alt, 'N' = neu, 0 = unbekannt                 // v6.78
+
+//---------------------------------------------------                                                         // v6.78
+static void Print_Hex_Digit(Print &Out, uint8_t Digit)                                                        // v6.78
+//---------------------------------------------------                                                         // v6.78
+// Eine Hex-Ziffer. Print::print(Zahl, HEX) braucht auf dem Nano etwa 110 Byte mehr Flash.                    // v6.78
+{                                                                                                             // v6.78
+  Out.print((char)(Digit + (Digit < 10 ? '0' : 'A' - 10)));                                                   // v6.78
+}                                                                                                             // v6.78
+#endif                                                                                                        // v6.78
+//---------------------------------
+void Print_Start_Msg(Print &Out)                                                                              // v6.78
+//---------------------------------
+// Startmeldung ohne Zeilenende. Nano: das High-Fuse steht als Hex hinter dem Typ: "LEDs_AutoProg Ver 3: AM328(DE) 3.6.0 ..."
+// Bei mehr als 512 Byte für den Bootloader folgt Boot_Type: "AM328(DA:O)". Kein Komma: danach beginnen für das Programm die LED Zahlen.
+{
+  #if defined(boot_lock_fuse_bits_get) && defined(GET_HIGH_FUSE_BITS)                                         // v6.78
+    uint8_t HFuse;                                                                                            // v6.78
+    eeprom_busy_wait();                    // Während die EEPROM schreibt, lassen sich die Fuses nicht lesen     v6.78
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { HFuse = boot_lock_fuse_bits_get(GET_HIGH_FUSE_BITS); }                // v6.78
+    uint8_t Spaces = 0;                                                                                       // v6.78
+    char c;                                                                                                   // v6.78
+    for (const char *p = PSTR(START_MSG); (c = pgm_read_byte(p)) != 0; p++)                                   // v6.78
+        {
+        if (c == ' ' && ++Spaces == 4)     // Der Typ endet am vierten Leerzeichen                               v6.78
+           {
+           Out.print('('); Print_Hex_Digit(Out, HFuse >> 4); Print_Hex_Digit(Out, HFuse & 0x0F);              // v6.78
+           if (Boot_Type && (HFuse & 0x06) != 0x06) { Out.print(':'); Out.print(Boot_Type); }                 // v6.78
+           Out.print(')');                                                                                    // v6.78
+           }
+        Out.print(c);                                                                                         // v6.78
+        }
+  #elif defined(MLL_DYNAMIC_CONFIG)        // START_MSG ist eine Funktion (Text aus der Konfigurationsdatei), F() braucht ein Literal  v6.78
+    Out.print(START_MSG);                                                                                     // v6.78
+  #else                                                                                                       // v6.78
+    Out.print(F(START_MSG));                                                                                  // v6.78
+  #endif                                                                                                      // v6.78
+}
+#endif // START_MSG                                                                                           // v6.78
+
 #ifdef RECEIVE_LED_COLOR_PER_RS232
 //-------------------------------------
 void Proc_Color_Cmd(const char *Buffer)                                                                       // 03.11.19:
@@ -678,7 +725,7 @@ void Proc_Color_Cmd(const char *Buffer)                                         
            leds[i].b = Val[3];                                                                                // v6.61
            }
        }
-  else { Serial.print(F("#Wrong Cnt:'")); Serial.print(Buffer); Serial.print(F("':")); Serial.println(cnt); }
+  else { Serial.print(F("#Wrong Cnt:'")); Serial.print(Buffer); Serial.print(F("':")); Serial.println((char)('0' + cnt)); } // v6.78: cnt ist hier 0 bis 4
 
   //Serial.println(Buffer); //
 }
@@ -785,7 +832,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 
                              // port.print("#?"); // v6.61 (entfallen)
                              port.print(F("#?"));															   // 13.03.21 Juergen inform farbtest about led count per channel // v6.61
-										port.print(START_MSG);
+										Print_Start_Msg(port);                             // v6.78
 #ifdef MLL_DYNAMIC_CONFIG                                                                                     // v6.61: LEDS_PER_CHANNEL ist eine Funktion, F() braucht ein Literal
                              port.println(LEDS_PER_CHANNEL);
 #else                                                                                                         // v6.61
@@ -1519,20 +1566,6 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    }
 #endif // USE_CAN_AS_INPUT
 
-#if !defined(ESP32) && !defined(ARDUINO_RASPBERRY_PI_PICO) && !defined(NO_SERIAL_OPTPUT) 
-  #include <avr/boot.h>
-  //----------------------
-  void Debug_Print_Fuses()                                                                                    // 29.10.20:
-  //----------------------
-  // https://arduino.stackexchange.com/questions/24859/how-do-i-read-the-fuse-bits-from-within-my-sketch
-  {
-    cli();
-    uint8_t highBits = boot_lock_fuse_bits_get(GET_HIGH_FUSE_BITS);
-    sei();
-    Serial.print(F("HFuse:")); Serial.println(highBits, HEX);
-  }
-#endif
-
 #if defined(USE_ESP32_EXTENSIONS) || defined(MLL_OTA_SAVED_WIFI)
 #include "ESP32Extensions.h"
 #endif
@@ -1565,6 +1598,12 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 //-----------
 void setup(){
 //-----------
+  #if defined(START_MSG) && defined(__AVR__)                                                                  // v6.78
+  // Der alte Bootloader (ATmegaBOOT) springt direkt in den Sketch, seine Einstellung der seriellen Schnittstelle (57600 Baud: U2X0 = 0) steht noch in den Registern.
+  // Der neue (Optiboot) startet den Sketch erst nach einem Reset durch den Watchdog, dann ist UBRR0 = 0. Serial.begin() überschreibt die Register.
+    if (UBRR0 == 0)                    Boot_Type = 'N';                                                       // v6.78
+    else if (!(UCSR0A & (1 << U2X0)))  Boot_Type = 'O';                                                       // v6.78
+  #endif                                                                                                      // v6.78
   #if !defined(NO_SERIAL_OPTPUT)                                                                              // 17.03.26:
   Serial.begin(SERIAL_BAUD); // Communication with the DCC-Arduino must be fast
   #if defined(ARDUINO_USB_CDC_ON_BOOT) && (ARDUINO_USB_CDC_ON_BOOT == 1) && defined(ARDUINO_USB_MODE) && (ARDUINO_USB_MODE == 1)  // v6.36: ESP32-S3, Serial = HWCDC (USB-Serial/JTAG)
@@ -1646,13 +1685,8 @@ void setup(){
   #endif
 
   #if defined(START_MSG) && !defined(NO_SERIAL_OPTPUT)
-    #ifdef MLL_DYNAMIC_CONFIG                                                                                 // v1.01: START_MSG ist eine Funktion (Text aus der Konfigurationsdatei), F() braucht ein Literal
-      Serial.println(START_MSG);
-    #else
-      Serial.println(F(START_MSG));
-    #endif
+    Print_Start_Msg(Serial); Serial.println();                                                                // v6.78
   #endif
-  // Debug_Print_Fuses();
 
   #ifdef RECEIVE_LED_COLOR_PER_RS232                                     // Send the number of available LEDs to the Python program
     #if !defined(LEDS_PER_CHANNEL) && !defined(NO_SERIAL_OPTPUT)
