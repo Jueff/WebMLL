@@ -77,10 +77,10 @@ KINDS = {
     "nano_new":   dict(nano=True, speed=115200, boot=(6, 0),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DA:N)"),
     "nano_full":  dict(nano=True, speed=115200, boot=(108, 1), platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),
     "uno":        dict(nano=True, speed=115200, boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),  # v1.07: Optiboot 4.4, 512 Byte
-    "esp32":      dict(nano=False, speed=None, boot=None, platform="ESP32",   cfg=True,  reset_on_open=True),
-    "esp32s3":    dict(nano=False, speed=None, boot=None, platform="ESP32S3", cfg=True,  reset_on_open=True),
-    "esp32_no_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True),
-    "pico":       dict(nano=False, speed=None, boot=None, platform="PICO",    cfg=True,  reset_on_open=False),
+    "esp32":      dict(nano=False, speed=None, boot=None, platform="ESP32",   cfg=True,  reset_on_open=True, hw="ESP32"),
+    "esp32s3":    dict(nano=False, speed=None, boot=None, platform="ESP32S3", cfg=True,  reset_on_open=True, hw="ESP32S3"),
+    "esp32_no_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True, hw="ESP32"),
+    "pico":       dict(nano=False, speed=None, boot=None, platform="PICO",    cfg=True,  reset_on_open=False, hw="RP2040"),
     "silent":      dict(nano=False, speed=None, boot=None, platform=None,      cfg=False, reset_on_open=False),
 }
 
@@ -125,13 +125,13 @@ class FakeDevice:
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw="LICHTMASCHINE", stand=None, stoerungen=(),
                  mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1"):
-        """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2, bei Geraeten ohne V2 V1).
+        """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung."""  # v1.07
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
         self.firmware = FF.finde(fw, kind) if kind != "silent" else None  # v1.07
-        self.stand = stand or (self.firmware.standard if self.firmware else "")
+        self.stand = stand or (FF.STANDARD if self.firmware else "")
         if self.firmware and self.stand not in self.firmware.staende:
             raise ValueError("%s hat den Stand '%s' nicht (vorhanden: %s)" % (self.firmware.name, self.stand, ", ".join(self.firmware.staende)))
         self.fws = self.firmware.staende[self.stand] if self.firmware else FF.Stand("")
@@ -368,7 +368,7 @@ class FakeDevice:
             self._lm_zeilen()
         elif protokoll in ("modul", "s88"):
             self._modul_zeichen()
-        elif protokoll in ("zza", "svp"):
+        elif protokoll in ("zza", "svp") and self.fws.info:  # V0 kennt das Studio-Protokoll nicht
             self._crlf_zeilen()
         else:
             self.inbuf.clear()    # stummes Geraet und DCC/Selectrix/LocoNet-Nano: lesen nichts

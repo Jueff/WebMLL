@@ -1,5 +1,5 @@
 # Datei-Version: 1.09 (2026-12-26) - fake_start.py
-# 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur Nano), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
+# 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur ATmega), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
 #       --boot-text, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
 #       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
@@ -232,8 +232,9 @@ def liste():
     zeilen = ["Geräte (--device), --bootmessage (* = ohne Angabe, dahinter die Version) und weitere Argumente:"]
     for name, (art, typ) in FF.GERAETE.items():
         f = FF.finde(typ, art)
-        staende = ", ".join("%s%s%s" % (n, "*" if n == f.standard else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
-        dazu = "--bootloader old, new*, full" if FF.hat_bootloader(name) else "--variant esp32*, s3" if FF.hat_chip(name) else ""
+        staende = ", ".join("%s%s%s" % (n, "*" if n == FF.STANDARD else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
+        argument, arten = ("--bootloader", FF.bootloader(name)) if FF.bootloader(name) else ("--variant", FF.CHIPS.get(name, {}))
+        dazu = "%s %s" % (argument, ", ".join(n + ("*" if a == art else "") for n, a in arten.items())) if arten else ""
         zeilen.append(("  %-19s %-42s %-44s %s" % (name, f.name, staende, dazu)).rstrip())
     zeilen.append("Beispiel: --device lm_nano --bootloader old --bootmessage=V2")
     zeilen.append("Störungen (--fault, mehrfach möglich):")
@@ -248,9 +249,9 @@ def main(argv=None):
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
     parser.add_argument("--bootmessage", dest="stand", default=None, choices=FF.STAENDE, type=str.upper,
-                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2; Geraete ohne V2: V1)")  # v1.09
-    parser.add_argument("--bootloader", default=None, choices=list(FF.BOOTLOADER), help="Nur Geraete mit Nano: alter (57600), neuer (115200) oder Full-Bootloader (Standard new)")  # v1.09
-    parser.add_argument("--variant", default=None, choices=list(FF.CHIP), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
+                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2)")  # v1.09
+    parser.add_argument("--bootloader", default=None, choices=FF.BOOTLOADER, help="Nur Geraete mit ATmega: alter (57600), neuer (115200) oder Full-Bootloader (Standard new; Uno nur full)")  # v1.09
+    parser.add_argument("--variant", default=None, choices=list(FF.CHIPS["lm_esp32"]), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
     parser.add_argument("--fault", dest="stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
                         help="Fehlverhalten, mehrfach moeglich (siehe --list)")  # v1.09
     parser.add_argument("--mllinfo", metavar="TEXT", default=None, help="Antwort auf ~MLLINFO: 'none' oder die ganze Zeile")  # v1.09

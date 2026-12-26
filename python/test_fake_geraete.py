@@ -494,7 +494,7 @@ class FirmwareTreue(unittest.TestCase):
             self.assertEqual(self._frage(dev, zeile), "~MLLERR cmd\r\n", zeile)
         self.assertEqual(self._frage(dev, "#?"), "")                  # keine LED-Startmeldung
         eigener = self._dev("pico", fw="MEINGERÄT")
-        self.assertEqual(self._frage(eigener, "~MLLINFO"), "~MLLINFO type=MEINGERÄT platform=PICO ver=6.36\r\n")
+        self.assertEqual(self._frage(eigener, "~MLLINFO"), "~MLLINFO type=MEINGERÄT platform=PICO hw=RP2040 ver=6.36\r\n")
 
     def test_firmwaretyp_nur_beim_pico(self):
         with self.assertRaises(ValueError):

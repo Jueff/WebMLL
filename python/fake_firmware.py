@@ -18,11 +18,18 @@ import dataclasses
 import re
 
 # Firmwarestände (--bootmessage) nach der Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type=, platform= und ver=, V2 zusätzlich mit der Hardware (hw=, beim Nano
-# AM328(...) in der Startmeldung). Nicht jede Firmware hat jeden Stand.
+# AM328(...) in der Startmeldung). Jede Firmware hat alle drei.
 STAENDE = ("V0", "V1", "V2")
+STANDARD = "V2"
 
-NANO = ("nano_old", "nano_new", "nano_full")
-AVR = NANO + ("uno",)
+# Bootloader je ATmega-Board: Board -> {Bootloader: Art}. Kennung und Baudrate stehen bei der Art (fake_geraete.KINDS); jede Firmware eines ATmega bekommt daraus --bootloader und hw=
+AVR_BOARDS = {
+    "nano": {"old": "nano_old", "new": "nano_new", "full": "nano_full"},
+    "uno": {"full": "uno"},                                                   # Optiboot mit 512 Byte: AM328(DE)
+}
+BOOTLOADER = ("old", "new", "full")
+NANO = tuple(AVR_BOARDS["nano"].values())
+AVR = NANO + tuple(AVR_BOARDS["uno"].values())
 ESP = ("esp32", "esp32s3", "esp32_no_cfg")
 LIB_VERSION = "3.6.0"             # MobaLedLib-Version in der Startmeldung
 DATUM = "16.12.26 10:00"          # Zeitpunkt der Erzeugung in der Startmeldung (M06_Write_Header: TT.MM.JJ hh:mm)
@@ -47,7 +54,6 @@ class Firmware:
     arten: tuple
     protokoll: str
     staende: dict
-    standard: str                 # Stand ohne Angabe: der heute ausgelieferte
 
 
 LM = "LICHTMASCHINE"
@@ -59,23 +65,22 @@ def _lm(typ, ver):
     return {"boot": _LM_BOOT % (typ, ver), "start": _LM_START % (typ, ver)}
 
 
-def _modul(typ, boot, neu, alt=()):
-    """Pico-Modul der Plattform MLL512V1. alt: Stände vor der Meldung des Chips. Ohne gedrückten Debug-Taster startet das Modul still, boot gilt nur mit bootmeldung='debug'."""
+def _modul(typ, boot, ohne, alt, neu):
+    """Pico-Modul der Plattform MLL512V1. ohne, alt, neu: Version bei V0 (ohne ~MLLINFO), V1 und V2.
+    Ohne gedrückten Debug-Taster startet das Modul still, boot gilt nur mit bootmeldung='debug'."""
     debug = boot + " V{ver}\r\ndebug mode: All logs enabled\r\n"
-    staende = {name: Stand(ver, info, debug=debug) for name, ver, info in alt}
-    staende["V2"] = Stand(neu, "type=%s platform=MLL512V1 hw=RP2040 ver={ver}" % typ, debug=debug)
-    return Firmware(typ, boot, ("pico",), "modul", staende, "V2")
+    staende = {"V0": Stand(ohne, debug=debug)}
+    staende["V1"] = Stand(alt, "type=%s platform=MLL512V1 ver={ver}" % typ, debug=debug)
+    staende["V2"] = Stand(neu, "type=%s platform=MLL512V1 hw={chip_hw} ver={ver}" % typ, debug=debug)
+    return Firmware(typ, boot, ("pico",), "modul", staende)
 
 
-def _sender(typ, name, ver, boot):
-    return Firmware(typ, name, NANO, "sender", {"V1": Stand(ver, boot=boot)}, "V1")
-
-
-_MODUL_ALT = (("V0", "1.0", ""), ("V1", "1.1", "type=%s platform=MLL512V1 ver={ver}"))
-
-
-def _modul_alt(typ):
-    return tuple((stand, ver, info % typ if info else "") for stand, ver, info in _MODUL_ALT)
+def _sender(typ, name, ver, name_boot, version="", danach=""):
+    """Rechter Nano. V0 nennt nur den Namen (wie Selectrix_Interface in SXInterface.cpp), V1 dazu die Version. V2 ist angenommen: Kennung hinter der Version wie bei der LichtMaschine; die heutige Firmware sendet sie nicht."""
+    return Firmware(typ, name, NANO, "sender", {
+        "V0": Stand("", boot=name_boot + "\n" + danach),
+        "V1": Stand(ver, boot=name_boot + version + "\n" + danach),
+        "V2": Stand(ver, boot=name_boot + version + " {chip_hw}\n" + danach)})
 
 
 KATALOG = (
@@ -84,41 +89,45 @@ KATALOG = (
         "V0": Stand("3.1.0", boot="LEDs_AutoProg Ver 1: Ver_{ver} {datum}\r\n"),          # Sketch ohne LEDS_PER_CHANNEL: '#?' bleibt ohne Antwort
         "V1": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
         "V2": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
-    }, "V2"),
+    }),
     # LichtMaschine Pro (MLLAdminCommunication.h)
     Firmware(LM, "LichtMaschine Pro", ESP, "lm", {
         "V0": Stand("", **_lm("{chip}", "{lib}")),
         "V1": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-    }, "V2"),
+        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip_hw} ver={ver}", **_lm("{chip}", "{lib}")),
+    }),
     # LichtMaschine Pico Zero und MoLLi
     Firmware(LM, "LichtMaschine Pico", ("pico",), "lm", {
         "V0": Stand("", **_lm("PICO", "{lib}")),
         "V1": Stand("6.36", "type=LICHTMASCHINE platform=PICO ver={ver}", **_lm("PICO", "{lib}")),
-        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw=RP2040 ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
-    }, "V2"),
+        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw={chip_hw} ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
+    }),
     # Sound- und Servo-Module mit Pico (Plattform MLL512V1)
-    _modul("PICOSERVO", "MobaLedLib Pico 6x-Servo ATTiny", "1.3", _modul_alt("PICOSERVO")),
-    _modul("PICOSOUND", "MobaLedLib Pico 6x Sound ATTiny", "1.2", _modul_alt("PICOSOUND")),
-    _modul("PICO2X3", "MobaLedLib Pico 3x-Sound 3x-Servo ATTiny", "1.3", _modul_alt("PICO2X3")),
-    _modul("PICOSOUNDPRO", "MobaLedLib Pico 6x Sound Pro", "0.5"),
-    _modul("PICO2X3PRO", "MobaLedLib Pico 3x-Sound Pro 3x-Servo", "0.5"),
-    _modul("PICOCHARLIEPLEXING", "MobaLedLib Pico 48x Charlieplexing", "0.5"),
+    _modul("PICOSERVO", "MobaLedLib Pico 6x-Servo ATTiny", "1.0", "1.1", "1.3"),
+    _modul("PICOSOUND", "MobaLedLib Pico 6x Sound ATTiny", "1.0", "1.1", "1.2"),
+    _modul("PICO2X3", "MobaLedLib Pico 3x-Sound 3x-Servo ATTiny", "1.0", "1.1", "1.3"),
+    _modul("PICOSOUNDPRO", "MobaLedLib Pico 6x Sound Pro", "0.5", "0.5", "0.5"),
+    _modul("PICO2X3PRO", "MobaLedLib Pico 3x-Sound Pro 3x-Servo", "0.5", "0.5", "0.5"),
+    _modul("PICOCHARLIEPLEXING", "MobaLedLib Pico 48x Charlieplexing", "0.5", "0.5", "0.5"),
     Firmware("S88GATEWAY", "S88 Gateway", ("pico",), "s88", {
+        "V0": Stand("0.1"),
         "V1": Stand("0.1", "type=S88GATEWAY ver={ver} platform=MLLS88GWV1"),
-        "V2": Stand("0.6", "type=S88GATEWAY hw=RP2040 ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
-    }, "V2"),
+        "V2": Stand("0.6", "type=S88GATEWAY hw={chip_hw} ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
+    }),
     Firmware("ZUGZIELANZEIGER", "Zugzielanzeiger", ("esp32",), "zza", {
+        "V0": Stand("1.03"),
         "V1": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA ver={ver}"),
-    }, "V1"),
+        "V2": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA hw={chip_hw} ver={ver}"),        # angenommen: die heutige Firmware sendet hw= nicht
+    }),
     Firmware("SICHERUNGSVERTEILER", "Sicherungsverteiler PRO", NANO, "svp", {
+        "V0": Stand("1.00", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"),
         "V1": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
         "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
-    }, "V2"),
+    }),
     # Rechter Nano der Hauptplatine: meldet sich nur beim Start und sendet dann Schaltbefehle, liest aber nichts
-    _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder Serial Version {ver}\n"),
-    _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface {ver}\n"),
-    _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder Serial Version {ver}\nInit Done\n"),
+    _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
+    _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface", " {ver}"),
+    _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
 )
 
 # Kurznamen für fake_start.py --device: (Art, Typ der Firmware)
@@ -131,39 +140,32 @@ GERAETE = {
 }
 
 
-# --bootloader: nur Geräte mit einem ATmega, dessen Bootloader webMLL unterscheidet (Nano). Der Uno hat nur einen
-BOOTLOADER = {"old": "nano_old", "new": "nano_new", "full": "nano_full"}
 # --variant: Chip der LichtMaschine Pro
-CHIP = {"esp32": "esp32", "s3": "esp32s3"}
+CHIPS = {"lm_esp32": {"esp32": "esp32", "s3": "esp32s3"}}
 
 
-def hat_bootloader(geraet):
-    return GERAETE[geraet][0] in NANO
-
-
-def hat_chip(geraet):
-    return geraet == "lm_esp32"
+def bootloader(geraet):
+    """Bootloader des Geräts nach seinem Board: {Bootloader: Art}; leer, wenn es keinen ATmega hat."""
+    return next((arten for arten in AVR_BOARDS.values() if GERAETE[geraet][0] in arten.values()), {})
 
 
 def alle():
-    """Alle Geräte, die LichtMaschinen mit jeder Hardware: {'lm_nano:old': (Art, Typ), 'lm_esp32:s3': ..., 'picosound': (Art, Typ)}."""
+    """Alle Geräte mit jeder wählbaren Hardware: {'lm_nano:old': (Art, Typ), 'svp:full': ..., 'lm_esp32:s3': ..., 'picosound': (Art, Typ)}."""
     ergebnis = {}
     for name, (art, typ) in GERAETE.items():
-        arten = BOOTLOADER if name == "lm_nano" else CHIP if hat_chip(name) else None
-        if arten:
-            ergebnis.update({"%s:%s" % (name, hw): (a, typ) for hw, a in arten.items()})
-        else:
-            ergebnis[name] = (art, typ)
+        arten = bootloader(name) or CHIPS.get(name, {})
+        ergebnis.update({"%s:%s" % (name, hw): (a, typ) for hw, a in arten.items()} if len(arten) > 1 else {name: (art, typ)})
     return ergebnis
 
 
-def hardware(geraet, bootloader=None, chip=None):
+def hardware(geraet, boot=None, chip=None):
     """Art des Geräts nach --bootloader oder --variant (Chip); None, wenn nichts davon angegeben ist. ValueError, wenn das Gerät die Angabe nicht kennt."""
-    if bootloader and not hat_bootloader(geraet):
-        raise ValueError("--bootloader gibt es nur bei Geräten mit Nano: %s" % ", ".join(g for g in GERAETE if hat_bootloader(g)))
-    if chip and not hat_chip(geraet):
-        raise ValueError("--variant (Chip) gibt es nur bei lm_esp32")
-    return BOOTLOADER[bootloader] if bootloader else CHIP[chip] if chip else None
+    for argument, wert, arten in (("--bootloader", boot, bootloader(geraet)), ("--variant", chip, CHIPS.get(geraet, {}))):
+        if wert and wert not in arten:
+            raise ValueError("%s %s gibt es bei %s nicht (%s)" % (argument, wert, geraet, "vorhanden: " + ", ".join(arten) if arten else "kein " + argument))
+        if wert:
+            return arten[wert]
+    return None
 
 
 def finde(typ, art):
@@ -173,7 +175,8 @@ def finde(typ, art):
         if art in f.arten:
             return f
     if not passend and art == "pico":
-        return Firmware(typ, typ, ("pico",), "modul", {"V1": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ.replace("{", "{{").replace("}", "}}"))}, "V1")
+        typ_text = typ.replace("{", "{{").replace("}", "}}")
+        return Firmware(typ, typ, ("pico",), "modul", {"V0": Stand("6.36"), "V1": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ_text), "V2": Stand("6.36", "type=%s platform=PICO hw={chip_hw} ver={ver}" % typ_text)})
     if not passend:
         raise ValueError("Firmwaretyp %s ist nicht bekannt; ein freier Name geht nur beim Pico" % typ)
     raise ValueError("Firmwaretyp %s gibt es nur für: %s" % (typ, ", ".join(a for f in passend for a in f.arten)))

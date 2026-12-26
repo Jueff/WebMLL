@@ -64,30 +64,34 @@ python fake_start.py --device lm_nano --port COM42 --bootloader old --bootmessag
 ### Geräte und Firmwarestände
 
 - `--device` wählt das Gerät.
-- `--bootmessage=V0` bis `V2` legt die Form von Bootmeldung und `~MLLINFO` fest. Ab `V2` meldet das Gerät seine Hardware (`hw=`). Der Stand mit * gilt ohne Angabe: `V2`; Geräte, die `V2` nicht haben, starten mit `V1`.
-- `--bootloader old|new|full` gibt es nur bei Geräten mit Nano: alter (57600), neuer (115200, Standard) oder Full-Bootloader (108.1). Der Uno hat nur einen Bootloader.
+- `--bootmessage=V0` bis `V2` legt die Form von Bootmeldung und `~MLLINFO` fest. Ab `V2` meldet das Gerät seine Hardware (`hw=`). Jedes Gerät hat alle drei, ohne Angabe gilt `V2` (*).
+- `--bootloader old|new|full` gibt es bei allen Geräten mit ATmega: alter (57600), neuer (115200, Standard) oder Full-Bootloader (108.1). Beim Uno gibt es nur `full`. Die Kennung in V2 (`AM328(DA:O)`, `AM328(DA:N)`, `AM328(DE)`) folgt immer dem Bootloader.
 - `--variant esp32|s3` gibt es nur bei `lm_esp32`: der Chip (Standard `esp32`).
 
-| `--device` | Gerät | `--bootmessage` | dazu |
-|---|---|---|---|
-| `lm_nano` | LichtMaschine Classic und Mini | V0, V1, V2* | `--bootloader` |
-| `lm_uno` | LichtMaschine auf dem Uno | V0, V1, V2* | |
-| `lm_esp32` | LichtMaschine Pro | V0, V1, V2* | `--variant` |
-| `lm_pico` | LichtMaschine Pico Zero und MoLLi | V0, V1, V2* | |
-| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | V0, V1, V2* | |
-| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | V2* | |
-| `s88gateway` | S88 Gateway | V1, V2* | |
-| `zza` | Zugzielanzeiger | V1* | |
-| `svp` | Sicherungsverteiler PRO | V1, V2* | `--bootloader` |
-| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | V1* | `--bootloader` |
+| `--device` | Gerät | dazu |
+|---|---|---|
+| `lm_nano` | LichtMaschine Classic und Mini | `--bootloader` |
+| `lm_uno` | LichtMaschine auf dem Uno | `--bootloader` (nur full) |
+| `lm_esp32` | LichtMaschine Pro | `--variant` |
+| `lm_pico` | LichtMaschine Pico Zero und MoLLi | |
+| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | |
+| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | |
+| `s88gateway` | S88 Gateway | |
+| `zza` | Zugzielanzeiger | |
+| `svp` | Sicherungsverteiler PRO | `--bootloader` |
+| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | `--bootloader` |
 
 Was die Stände bedeuten:
 
-| | LichtMaschine Nano/Uno | LichtMaschine ESP32/Pico | Pico-Module | Sicherungsverteiler PRO |
-|---|---|---|---|---|
-| V0 | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
-| V1 | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
-| V2 | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
+| | LichtMaschine Nano/Uno | rechter Nano (Bootmeldung) | alle anderen (`~MLLINFO`) |
+|---|---|---|---|
+| V0 | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur der Name | keine Antwort; die LichtMaschinen antworten noch auf `#?` |
+| V1 | `AM328` | Name und Version | `type= platform= ver=` |
+| V2 | Kennung des Bootloaders, zum Beispiel `AM328(DA:O)` | dazu die Kennung des Bootloaders | dazu `hw=`; LichtMaschine Pro mit `platform=PRO`, Pico mit `~MLLRESET` |
+
+Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
+
+Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Nano (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.61 AM328(DA:N)`). `V1` ist dort die echte heutige Meldung. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 
@@ -120,7 +124,7 @@ Weitere Schalter:
 - `--ver 6.36`: gemeldete Version. Ohne Angabe die Version des Firmwarestands.
 - `--leds 20,1`: LEDs je Kanal in der Startmeldung.
 - `--sig <16 Zeichen>`: Signatur der Firmware (ESP32/S3/Pico). Ohne Angabe wird sie beim Start aus `Configuration/dyn/mllcfg.bin` gelesen (Offset 36), sonst `FAKE`. Ohne `--sig` übernimmt das Fake die Signatur aus der Datei erneut, **nachdem ein Upload Flash beschrieben hat** (beim RTS-Reset danach); die gespeicherte Konfiguration ist dann gelöscht. Das blosse Öffnen durch webMLL ändert die Signatur nicht. Die Firmware verlangt dieselbe Signatur im Konfigurationskopf. Stimmt sie nicht, lädt webMLL das ganze Programm hoch oder meldet „Konfiguration nicht übertragen“. Beim Start zeigt das Fake die verwendete Signatur an. **Weg „Firmware weicht ab, Programm wird hochgeladen“ prüfen:** Fake mit `--sig` und einer anderen Signatur starten (zum Beispiel `--sig 0000000000000000`) oder die Datei `mllcfg.bin` nach dem Start des Fake neu erzeugen lassen und das Fake nicht neu starten.
-- `--fw <Typ>`: Typ der Firmware (`type=` in `~MLLINFO`). Bekannte Typen haben den Wortlaut ihrer Firmware. Beim Pico geht auch ein freier Name, der ungeprüft übernommen wird: `--fw MEINGERAET` meldet `~MLLINFO type=MEINGERAET platform=PICO ver=6.36`. Der Name darf kein Leerzeichen enthalten.
+- `--fw <Typ>`: Typ der Firmware (`type=` in `~MLLINFO`). Bekannte Typen haben den Wortlaut ihrer Firmware. Beim Pico geht auch ein freier Name, der ungeprüft übernommen wird: `--fw MEINGERAET` meldet `~MLLINFO type=MEINGERAET platform=PICO hw=RP2040 ver=6.36`. Der Name darf kein Leerzeichen enthalten.
 - `--boot`: Pakete des Bootloaders als Hex ausgeben. Ohne den Schalter erscheint der übrige Verkehr, der Bootloader bleibt still.
 - `--guru`: ESP32 (nur die ESP32-Arten) meldet nach der ersten Antwort auf `~MLLINFO`/`~MLLCFG` eine Absturzmeldung (Guru Meditation) und bleibt danach stumm. Zum Test der Fehlerbehandlung.
 - `--boot-window 600`: Bootloader-Fenster in Sekunden. Nur zum Testen. Standard 1,0 s.
