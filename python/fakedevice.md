@@ -58,7 +58,7 @@ Im Testordner, in einem eigenen PowerShell-Fenster:
 ```powershell
 python fake_start.py --list
 python fake_start.py --device picosound --port COM40
-python fake_start.py --device lm_nano_old --port COM42 --variant full
+python fake_start.py --device lm_nano --port COM42 --variant old:full
 ```
 
 ### Geräte und Firmwarestände
@@ -67,9 +67,9 @@ python fake_start.py --device lm_nano_old --port COM42 --variant full
 
 | `--device` | Gerät | Stände |
 |---|---|---|
-| `lm_nano_old`, `lm_nano_new`, `lm_nano_full` | LichtMaschine Classic/Mini, Nano mit altem Bootloader (57600), neuem (115200) oder Full (108.1) | none, new*, full |
+| `lm_nano` | LichtMaschine Classic/Mini, Hardware `old` (alter Bootloader, 57600), `new`* (115200) oder `full` (108.1) | none, new*, full |
 | `lm_uno` | LichtMaschine auf dem Uno | none, new*, full |
-| `lm_esp32`, `lm_esp32s3` | LichtMaschine Pro | none, new*, full |
+| `lm_esp32` | LichtMaschine Pro, Hardware `esp32`* oder `s3` | none, new*, full |
 | `lm_pico` | LichtMaschine Pico Zero und MoLLi | none, new*, full |
 | `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | none, old, new, full* |
 | `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | full* |
@@ -77,6 +77,8 @@ python fake_start.py --device lm_nano_old --port COM42 --variant full
 | `zza` | Zugzielanzeiger | new* |
 | `svp` | Sicherungsverteiler PRO | old, new*, full |
 | `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | new* |
+
+Bei `lm_nano` und `lm_esp32` steht in `--variant` vor der Firmware die Hardware: `--variant <Hardware>:<Firmware>`, zum Beispiel `old:full` oder `s3:full`. Ein einzelner Wert ist dort zuerst die Hardware: `--device lm_nano --variant full` ist der Nano mit Full-Bootloader und der ausgelieferten Firmware, `:full` dagegen die neueste Firmware auf dem Standard-Nano.
 
 Was die Stände bedeuten:
 
@@ -97,7 +99,7 @@ Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader
 
 ```powershell
 python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
-python fake_start.py --device lm_nano_old --port COM42 --variant full --fault boot_id_wrong
+python fake_start.py --device lm_nano --port COM42 --variant old:full --fault boot_id_wrong
 python fake_start.py --device lm_pico --port COM44 --fault wrong_boot_message --fault mllinfo_unknown_type
 ```
 

@@ -1,5 +1,5 @@
 # Datei-Version: 1.09 (2026-12-26) - fake_start.py
-# 1.09: --device (alle von webMLL unterstuetzten Geraete), --variant (Firmwarestand none, old, new, full), --fault (mehrfach), --mllinfo, --start-message,
+# 1.09: --device (alle von webMLL unterstuetzten Geraete), --variant (Firmwarestand none, old, new, full; bei lm_nano und lm_esp32 davor die Hardware), --fault (mehrfach), --mllinfo, --start-message,
 #       --boot-message, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
 #       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
@@ -229,11 +229,12 @@ def sig_nach_flash(dev, sig_fest, laden=None):
 
 def liste():
     """Uebersicht fuer --list: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""  # v1.09
-    zeilen = ["Geräte (--device), dahinter --type, Firmwarestände (--variant, * = ohne Angabe) und Version:"]
-    for name, (art, typ) in FF.GERAETE.items():
+    zeilen = ["Geräte (--device; hinter ':' die Hardware für --variant), --type, Firmwarestände (--variant, * = ohne Angabe) und Version:"]
+    for name, (art, typ) in FF.alle().items():
         f = FF.finde(typ, art)
         staende = ", ".join("%s%s%s" % (n, "*" if n == f.standard else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
         zeilen.append("  %-20s %-10s %-28s %s" % (name, art, f.name, staende))
+    zeilen.append("Beispiel: --device lm_nano --variant old:full (alter Bootloader, neueste Firmware). Ohne Hardware: lm_nano new, lm_esp32 esp32.")
     zeilen.append("Störungen (--fault, mehrfach möglich):")
     zeilen.extend("  %-30s %s" % (name, text) for name, (text, _) in FF.STOERUNGEN.items())
     return "\n".join(zeilen)
@@ -245,7 +246,9 @@ def main(argv=None):
                         help="Art des Geraets (Standard: nach --device, sonst nano_new)")
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
-    parser.add_argument("--variant", dest="stand", default=None, choices=FF.STAENDE, help="Firmwarestand (Standard: der ausgelieferte, siehe --list)")  # v1.09
+    parser.add_argument("--variant", default=None, metavar="[HARDWARE:]FIRMWARE",
+                        help="Variante: Firmwarestand none, old, new, full; bei lm_nano davor der Bootloader (old, new, full), bei lm_esp32 der Chip (esp32, s3), "
+                             "z. B. old:full. Ein einzelner Wert ist dort zuerst die Hardware. Standard siehe --list")  # v1.09
     parser.add_argument("--fault", dest="stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
                         help="Fehlverhalten, mehrfach moeglich (siehe --list)")  # v1.09
     parser.add_argument("--mllinfo", metavar="TEXT", default=None, help="Antwort auf ~MLLINFO: 'none' oder die ganze Zeile")  # v1.09
@@ -271,7 +274,13 @@ def main(argv=None):
     if not args.port:
         parser.error("--port fehlt")
     art_g, fw_g = FF.GERAETE.get(args.geraet, ("nano_new", FF.LM))  # v1.09: --type und --fw gehen vor
-    args.art = args.art or art_g
+    try:
+        art_v, args.stand = FF.variante(args.geraet, args.variant)
+    except ValueError as e:
+        parser.error("--variant: %s" % e)
+    if art_v and args.art:
+        parser.error("--type und die Hardware in --variant schliessen sich aus")
+    args.art = args.art or art_v or art_g
     args.fw = args.fw or fw_g
 
     if args.boot_window is not None:

@@ -123,13 +123,44 @@ KATALOG = (
 
 # Kurznamen für fake_start.py --device: (Art, Typ der Firmware)
 GERAETE = {
-    "lm_nano_old": ("nano_old", LM), "lm_nano_new": ("nano_new", LM), "lm_nano_full": ("nano_full", LM), "lm_uno": ("uno", LM),
-    "lm_esp32": ("esp32", LM), "lm_esp32s3": ("esp32s3", LM), "lm_pico": ("pico", LM),
+    "lm_nano": ("nano_new", LM), "lm_uno": ("uno", LM), "lm_esp32": ("esp32", LM), "lm_pico": ("pico", LM),
     "picoservo": ("pico", "PICOSERVO"), "picosound": ("pico", "PICOSOUND"), "pico2x3": ("pico", "PICO2X3"),
     "picosoundpro": ("pico", "PICOSOUNDPRO"), "pico2x3pro": ("pico", "PICO2X3PRO"), "picocharlieplexing": ("pico", "PICOCHARLIEPLEXING"),
     "s88gateway": ("pico", "S88GATEWAY"), "zza": ("esp32", "ZUGZIELANZEIGER"), "svp": ("nano_new", "SICHERUNGSVERTEILER"),
     "dcc": ("nano_new", "DCC_INTERFACE"), "selectrix": ("nano_new", "SX_INTERFACE"), "loconet": ("nano_new", "LNET_INTERFACE"),
 }
+
+
+# Geräte mit mehreren Hardwarevarianten: --variant <Hardware>[:<Firmware>]; Hardware -> Art
+HARDWARE = {
+    "lm_nano": {"old": "nano_old", "new": "nano_new", "full": "nano_full"},   # Bootloader
+    "lm_esp32": {"esp32": "esp32", "s3": "esp32s3"},                          # Chip
+}
+
+
+def alle():
+    """Alle Geräte mit jeder Hardwarevariante: {'lm_nano:old': (Art, Typ), ..., 'picosound': (Art, Typ)}."""
+    ergebnis = {}
+    for name, (art, typ) in GERAETE.items():
+        if name in HARDWARE:
+            ergebnis.update({"%s:%s" % (name, hw): (a, typ) for hw, a in HARDWARE[name].items()})
+        else:
+            ergebnis[name] = (art, typ)
+    return ergebnis
+
+
+def variante(geraet, text):
+    """--variant auswerten: (Art oder None, Firmwarestand oder None). '<Hardware>:<Firmware>' oder ein einzelner Wert; er gilt als Hardware, wenn das Gerät sie kennt, sonst als Firmwarestand."""
+    if not text:
+        return None, None
+    hardware = HARDWARE.get(geraet, {})
+    teile = text.split(":")
+    if len(teile) == 1:
+        teile = [text, ""] if text in hardware else ["", text]
+    hw, stand = teile if len(teile) == 2 else ("?", "")
+    if (hw and hw not in hardware) or (stand and stand not in STAENDE):
+        raise ValueError("'%s' passt nicht; möglich: %s%s" % (text, "Hardware %s, danach ':' und " % ", ".join(hardware) if hardware else "", "Firmware " + ", ".join(STAENDE)))
+    return hardware.get(hw), stand or None
 
 
 def finde(typ, art):

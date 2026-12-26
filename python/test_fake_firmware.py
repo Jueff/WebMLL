@@ -48,7 +48,7 @@ class Uhr:
 
 def geraet(kurzname, **kw):
     """Fake zum Kurznamen, die Anwendung läuft schon; (Gerät, Text beim Start)."""
-    art, fw = FF.GERAETE[kurzname]
+    art, fw = FF.alle()[kurzname]
     uhr = Uhr()
     dev = FG.FakeDevice(kw.pop("art", art), fw=fw, clock=uhr, **kw)
     uhr.t += FG.BOOT_WINDOW + 0.1
@@ -69,10 +69,10 @@ class TexteDerFirmware(unittest.TestCase):
     """Wortlaut je Gerät und Stand. Die Texte stehen hier ein zweites Mal, damit eine Änderung am Katalog auffällt."""
 
     INFO = {
-        ("lm_esp32", "new"): LM + "platform=ESP32 ver=6.36",
-        ("lm_esp32", "full"): LM + "platform=PRO hw=ESP32 ver=6.78",
-        ("lm_esp32s3", "new"): LM + "platform=ESP32S3 ver=6.36",
-        ("lm_esp32s3", "full"): LM + "platform=PRO hw=ESP32S3 ver=6.78",
+        ("lm_esp32:esp32", "new"): LM + "platform=ESP32 ver=6.36",
+        ("lm_esp32:esp32", "full"): LM + "platform=PRO hw=ESP32 ver=6.78",
+        ("lm_esp32:s3", "new"): LM + "platform=ESP32S3 ver=6.36",
+        ("lm_esp32:s3", "full"): LM + "platform=PRO hw=ESP32S3 ver=6.78",
         ("lm_pico", "new"): LM + "platform=PICO ver=6.36",
         ("lm_pico", "full"): LM + "platform=PICO hw=RP2040 ver=6.78",
         ("picoservo", "old"): "type=PICOSERVO ver=1.1",
@@ -96,7 +96,7 @@ class TexteDerFirmware(unittest.TestCase):
     }
 
     def test_mllinfo_jedes_geraet_und_jeder_stand(self):
-        for name, (art, typ) in FF.GERAETE.items():
+        for name, (art, typ) in FF.alle().items():
             for stand in FF.finde(typ, art).staende:
                 erwartet = self.INFO.get((name, stand))
                 with self.subTest(geraet=name, stand=stand):
@@ -104,8 +104,8 @@ class TexteDerFirmware(unittest.TestCase):
                     self.assertEqual(frage(dev, "~MLLINFO\n"), "~MLLINFO %s\r\n" % erwartet if erwartet else "")
 
     def test_startmeldung_der_lichtmaschinen(self):
-        for name, token, neu in (("lm_nano_old", "AM328", "AM328(DA:O)"), ("lm_nano_new", "AM328", "AM328(DA:N)"), ("lm_nano_full", "AM328", "AM328(DE)"),
-                                 ("lm_uno", "AM328", "AM328(DE)"), ("lm_esp32", "ESP32", "ESP32"), ("lm_esp32s3", "ESP32S3", "ESP32S3"), ("lm_pico", "PICO", "PICO")):
+        for name, token, neu in (("lm_nano:old", "AM328", "AM328(DA:O)"), ("lm_nano:new", "AM328", "AM328(DA:N)"), ("lm_nano:full", "AM328", "AM328(DE)"),
+                                 ("lm_uno", "AM328", "AM328(DE)"), ("lm_esp32:esp32", "ESP32", "ESP32"), ("lm_esp32:s3", "ESP32S3", "ESP32S3"), ("lm_pico", "PICO", "PICO")):
             for stand, t in (("new", token), ("full", neu)):
                 with self.subTest(geraet=name, stand=stand):
                     dev, boot = geraet(name, stand=stand)
@@ -113,10 +113,10 @@ class TexteDerFirmware(unittest.TestCase):
                     self.assertTrue(boot.endswith("LEDs_AutoProg Ver 3: %s 3.6.0 16.12.26 10:00\r\n" % t), boot)
 
     def test_alte_lichtmaschine_ohne_antworten(self):
-        dev, boot = geraet("lm_nano_new", stand="none")
+        dev, boot = geraet("lm_nano:new", stand="none")
         self.assertEqual(boot, "LEDs_AutoProg Ver 1: Ver_3.1.0 16.12.26 10:00\r\n")
         self.assertEqual(frage(dev, "#?\r\n~MLLINFO\n"), "")
-        dev, _ = geraet("lm_esp32", stand="none")                    # kennt '#?', aber kein '~'
+        dev, _ = geraet("lm_esp32:esp32", stand="none")                    # kennt '#?', aber kein '~'
         self.assertEqual(frage(dev, "~MLLINFO\n~MLLCFG INFO\n#?\n"), START % "ESP32")
 
     def test_andere_geraete_beantworten_die_startabfrage_nicht_als_lichtmaschine(self):
@@ -124,7 +124,7 @@ class TexteDerFirmware(unittest.TestCase):
         erwartet = {("s88gateway", "full"): hilfe}
         for stand in ("new", "full"):
             erwartet["svp", stand] = "~MLLINFO %s\r\n" % self.INFO["svp", stand]
-        for name, (art, typ) in FF.GERAETE.items():
+        for name, (art, typ) in FF.alle().items():
             if typ != FF.LM:
                 for stand in FF.finde(typ, art).staende:
                     with self.subTest(geraet=name, stand=stand):
@@ -138,7 +138,7 @@ class TexteDerFirmware(unittest.TestCase):
         self.assertIn("LNet_Decoder Serial Version 1.2\n", geraet("loconet")[1])
         self.assertIn("5V Netzteil angeschlossen\r\n", geraet("svp")[1])
         with self.assertRaises(ValueError):
-            geraet("lm_esp32", bootmeldung="debug")
+            geraet("lm_esp32:esp32", bootmeldung="debug")
 
     def test_fehlertexte_je_protokoll(self):
         for name, ende, lang, zu_lang, unbekannt in (("picosound", "\n", 29, "line", "cmd"), ("s88gateway", "\n", 29, "line", "cmd"), ("lm_pico", "\n", 259, "line", "cmd"),
@@ -159,11 +159,11 @@ class TexteDerFirmware(unittest.TestCase):
         vorher = dev.resets
         self.assertTrue(frage(dev, "~MLLRESET\n").startswith("~MLLRESET OK\r\nLEDs_AutoProg Ver 3: PICO"))
         self.assertEqual(dev.resets, vorher + 1)
-        for name, stand in (("lm_pico", "new"), ("lm_esp32", "full"), ("picosound", "full")):
+        for name, stand in (("lm_pico", "new"), ("lm_esp32:esp32", "full"), ("picosound", "full")):
             self.assertEqual(frage(geraet(name, stand=stand)[0], "~MLLRESET\n"), "~MLLERR cmd\r\n", name)
 
     def test_zeichenweise_gesendet_wie_beim_nano(self):
-        for name in ("svp", "picosound", "s88gateway", "zza", "lm_esp32"):
+        for name in ("svp", "picosound", "s88gateway", "zza", "lm_esp32:esp32"):
             dev, _ = geraet(name)
             for zeichen in b"~MLLINFO\r\n":
                 dev.receive(bytes([zeichen]), 115200)
@@ -173,13 +173,13 @@ class TexteDerFirmware(unittest.TestCase):
 class Stoerungen(unittest.TestCase):
 
     def test_jede_stoerung_aendert_etwas_und_nur_ihre_meldung(self):
-        richtig, boot = geraet("lm_nano_old", stand="full")
-        esp, esp_boot = geraet("lm_esp32", stand="full")
+        richtig, boot = geraet("lm_nano:old", stand="full")
+        esp, esp_boot = geraet("lm_esp32:esp32", stand="full")
         gut = {"startmeldung": frage(richtig, "#?\n"), "mllinfo": frage(esp, "~MLLINFO\n"), "bootmeldung": boot}
         for name, (_, felder) in FF.STOERUNGEN.items():
             with self.subTest(stoerung=name):
-                nano, boot = geraet("lm_nano_old", stand="full", stoerungen=[name])
-                esp, _ = geraet("lm_esp32", stand="full", stoerungen=[name])
+                nano, boot = geraet("lm_nano:old", stand="full", stoerungen=[name])
+                esp, _ = geraet("lm_esp32:esp32", stand="full", stoerungen=[name])
                 ist = {"startmeldung": frage(nano, "#?\n"), "mllinfo": frage(esp, "~MLLINFO\n"), "bootmeldung": boot}
                 geaendert = {k for k in ist if ist[k] != gut[k]}
                 erwartet = set(felder)
@@ -203,14 +203,14 @@ class Stoerungen(unittest.TestCase):
         self.assertIn(b"type=LICHTMASCHINE", bytes(dev.rx))
 
     def test_eigene_texte(self):
-        dev, boot = geraet("lm_esp32", mllinfo="~MLLINFO type=X", startmeldung="none", bootmeldung="Hallo")
+        dev, boot = geraet("lm_esp32:esp32", mllinfo="~MLLINFO type=X", startmeldung="none", bootmeldung="Hallo")
         self.assertEqual(boot, "rst:0x1 (POWERON),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\nHallo\r\n")
         self.assertEqual(frage(dev, "~MLLINFO\n#?\n"), "~MLLINFO type=X\r\n")
 
     def test_unbekannte_angaben(self):
         for kw in (dict(stand="old"), dict(stoerungen=["gibt_es_nicht"])):
             with self.assertRaises(ValueError):
-                geraet("lm_esp32", **kw)
+                geraet("lm_esp32:esp32", **kw)
 
 
 class AbfrageVonWebmll(FakeAnschluss):
@@ -226,7 +226,7 @@ class AbfrageVonWebmll(FakeAnschluss):
 
     def _info(self, name, **kw):
         """Antwort wie in _info_one der Geräteauswahl; (nano, fw)."""
-        art, fw = FF.GERAETE[name]
+        art, fw = FF.alle()[name]
         dev = self.bus.add(self.PORT, art, fw=fw, **kw)
         dev.boot_until = 0.0                                         # der Bootloader ist vorbei
         if dev.nano:
@@ -235,14 +235,14 @@ class AbfrageVonWebmll(FakeAnschluss):
 
     def test_jedes_unterstuetzte_geraet_wird_erkannt(self):
         """Zu jedem Gerät aus csv/Lichtmaschinen_prop.json gibt es ein Fake, das die Geräteauswahl als dieses Gerät einordnet."""
-        fakes = {"Classic": ("lm_nano_new",), "Mini": ("lm_nano_new",), "Uno": ("lm_uno",), "Pro": ("lm_esp32", "lm_esp32s3"), "PicoZero": ("lm_pico",), "MoLLi": ("lm_pico",),
+        fakes = {"Classic": ("lm_nano:new",), "Mini": ("lm_nano:new",), "Uno": ("lm_uno",), "Pro": ("lm_esp32:esp32", "lm_esp32:s3"), "PicoZero": ("lm_pico",), "MoLLi": ("lm_pico",),
                  "MLL512V1": ("picoservo", "picosound", "pico2x3", "picosoundpro", "pico2x3pro", "picocharlieplexing"),
                  "MLLS88GWV1": ("s88gateway",), "ZZA": ("zza",), "SVP": ("svp",)}
         geraete = SP.load_devices(BASIS)
         self.assertEqual({d["key"] for d in geraete}, set(fakes), "neues Gerät in Lichtmaschinen_prop.json: Fake ergänzen")
         for key, namen in fakes.items():
             for name in namen:
-                art, typ = FF.GERAETE[name]
+                art, typ = FF.alle()[name]
                 port = ListPortInfo(self.PORT, skip_link_detection=True)
                 port.hwid, port.description = "com0com", FS.NAMEN_JE_ART[FS._art_gruppe(art)]
                 sets = {str(s).lower() for s in UD.platforms_for_port(port)}
@@ -259,9 +259,9 @@ class AbfrageVonWebmll(FakeAnschluss):
                         self.assertEqual((ev["reason"], ev["visible"], ev["sel"]), ("own", True, True))
 
     def test_nano_startmeldung(self):
-        nano, fw = self._info("lm_nano_old")
+        nano, fw = self._info("lm_nano:old")
         self.assertEqual((nano["board"], nano["ver"], nano["date"], fw), ("AM328", "3.6.0", "16.12.26 10:00", None))
-        self.assertEqual(self._info("lm_nano_new", stand="none"), (None, None))
+        self.assertEqual(self._info("lm_nano:new", stand="none"), (None, None))
 
     def test_sicherungsverteiler(self):
         self.assertEqual(self._info("svp", stand="old"), (None, None))   # beantwortet '#?' noch nicht
@@ -272,28 +272,28 @@ class AbfrageVonWebmll(FakeAnschluss):
 
     def test_stoerungen_am_nano(self):
         for name in ("silent", "no_start_message", "wrong_start_message", "start_message_truncated"):
-            self.assertEqual(self._info("lm_nano_new", stoerungen=[name]), (None, None), name)
-        self.assertEqual(self._info("lm_nano_new", stoerungen=["start_message_other_board"])[0]["board"], "ESP32")
-        self.assertEqual(self._info("lm_nano_new", stoerungen=["start_message_no_version"])[0]["ver"], "")
-        self.assertEqual(self._info("lm_nano_new", stoerungen=["start_message_no_leds"])[0]["ver"], "3.6.0")
-        self.assertEqual(self._info("lm_nano_new", stoerungen=["wrong_boot_message"])[0]["board"], "AM328")
+            self.assertEqual(self._info("lm_nano:new", stoerungen=[name]), (None, None), name)
+        self.assertEqual(self._info("lm_nano:new", stoerungen=["start_message_other_board"])[0]["board"], "ESP32")
+        self.assertEqual(self._info("lm_nano:new", stoerungen=["start_message_no_version"])[0]["ver"], "")
+        self.assertEqual(self._info("lm_nano:new", stoerungen=["start_message_no_leds"])[0]["ver"], "3.6.0")
+        self.assertEqual(self._info("lm_nano:new", stoerungen=["wrong_boot_message"])[0]["board"], "AM328")
 
     def test_stoerungen_bei_mllinfo(self):
         """Was webMLL heute aus fehlenden und falschen Antworten liest; es darf nie ein Fehler auftreten."""
         for name in ("silent", "no_mllinfo", "mllinfo_late"):
-            self.assertIsNone(self._info("lm_esp32", stoerungen=[name])[1], name)
-        self.assertEqual(self._info("lm_esp32", stoerungen=["mllinfo_error"])[1], {"_err": "1"})
+            self.assertIsNone(self._info("lm_esp32:esp32", stoerungen=[name])[1], name)
+        self.assertEqual(self._info("lm_esp32:esp32", stoerungen=["mllinfo_error"])[1], {"_err": "1"})
         # Heutiger Stand von Parse_Kv: hinter 'type=' ohne Wert wird das nächste Feld als Wert gelesen. Wird das behoben, gehört die Störung in die Schleife darunter.
-        self.assertEqual(self._info("lm_esp32", stoerungen=["mllinfo_empty_type"])[1]["type"], "PLATFORM=ESP32")
+        self.assertEqual(self._info("lm_esp32:esp32", stoerungen=["mllinfo_empty_type"])[1]["type"], "PLATFORM=ESP32")
         for name in ("mllinfo_empty", "mllinfo_no_type"):
-            self.assertFalse((self._info("lm_esp32", stoerungen=[name])[1] or {}).get("type"), name)
+            self.assertFalse((self._info("lm_esp32:esp32", stoerungen=[name])[1] or {}).get("type"), name)
         for name, feld, wert in (("mllinfo_unknown_type", "type", "UNBEKANNT"), ("mllinfo_unknown_platform", "platform", "XYZ"), ("mllinfo_unknown_chip", "hw", "XYZ"),
                                  ("mllinfo_other_chip", "hw", "ESP32S3"), ("mllinfo_no_version", "type", FF.LM), ("mllinfo_no_platform", "type", FF.LM),
                                  ("mllinfo_garbage", "type", FF.LM)):
-            self.assertEqual(self._info("lm_esp32", stand="full", stoerungen=[name])[1][feld], wert, name)
+            self.assertEqual(self._info("lm_esp32:esp32", stand="full", stoerungen=[name])[1][feld], wert, name)
 
     def test_firmware_ohne_protokoll(self):
-        for name in ("lm_esp32", "lm_pico", "picoservo", "picosound", "pico2x3"):
+        for name in ("lm_esp32:esp32", "lm_pico", "picoservo", "picosound", "pico2x3"):
             self.assertIsNone(self._info(name, stand="none")[1], name)
 
 
@@ -303,11 +303,21 @@ class Startskript(unittest.TestCase):
         aus = io.StringIO()
         with contextlib.redirect_stdout(aus):
             self.assertEqual(FS.main(["--list"]), 0)
-        for name in list(FF.GERAETE) + list(FF.STOERUNGEN):
+        for name in list(FF.alle()) + list(FF.STOERUNGEN):
             self.assertIn(" %s " % name, aus.getvalue())
 
+    def test_variante(self):
+        for geraet_, text, erwartet in (("lm_nano", None, (None, None)), ("lm_nano", "old", ("nano_old", None)), ("lm_nano", "full", ("nano_full", None)),
+                                        ("lm_nano", "old:full", ("nano_old", "full")), ("lm_nano", ":full", (None, "full")), ("lm_nano", "none", (None, "none")),
+                                        ("lm_esp32", "s3", ("esp32s3", None)), ("lm_esp32", "s3:full", ("esp32s3", "full")), ("lm_esp32", "full", (None, "full")),
+                                        ("picosound", "old", (None, "old")), (None, "full", (None, "full"))):
+            self.assertEqual(FF.variante(geraet_, text), erwartet, (geraet_, text))
+        for geraet_, text in (("lm_nano", "s3"), ("lm_esp32", "s3:x"), ("picosound", "old:full"), ("lm_nano", "a:b:c")):
+            with self.assertRaises(ValueError):
+                FF.variante(geraet_, text)
+
     def test_falsche_kombinationen(self):
-        for argumente in (["--device", "picosound"], ["--device", "zza", "--type", "nano_new", "--port", "COM1"],
+        for argumente in (["--device", "picosound"], ["--device", "lm_nano", "--type", "nano_new", "--variant", "old", "--port", "COM1"], ["--device", "zza", "--type", "nano_new", "--port", "COM1"],
                           ["--device", "lm_esp32", "--variant", "old", "--port", "COM1"], ["--fw", "FREI", "--type", "esp32", "--port", "COM1"]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ende:
                 FS.main(argumente)
