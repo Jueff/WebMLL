@@ -52,7 +52,7 @@
 int AnalogScannerESP32::values[sizeof(pinAssignment)];
 long AnalogScannerESP32::intValues[sizeof(pinAssignment)];
 uint8_t AnalogScannerESP32::requestedChannel[sizeof(pinAssignment)+1];
-uint8_t AnalogScannerESP32::requestedPin[sizeof(pinAssignment)];
+uint8_t AnalogScannerESP32::requestedPin[sizeof(pinAssignment)+1];
 void (*AnalogScannerESP32::pCallback[sizeof(pinAssignment)])(int index, int pin, int value);
 int16_t AnalogScannerESP32::sampleCount = 0;
 TaskHandle_t AnalogScannerESP32::newValuesHandlerTask;
