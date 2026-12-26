@@ -1,3 +1,5 @@
+// Datei-Version: Extensions 1.00 (2026-12-27, Jürgen Winkler): ESP32/Pico mit Konfigurationsdatei: SETUP_EXTENSIONS() (LEDs_AutoProg.h) legt die Extensions mit den Argumenten aus der Konfigurationsdatei an,
+//                direkt nach MllDynLoad(), vor dem Start von MLLTask (dessen extensions.loop() braucht das gefüllte Feld mllExtensions[]). Zeilen mit '// v6.88'. Entfallen: nichts.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
 //                Eingangskanäle über 255 stehen mit 16 Bit in Store_Values. Ungültige Werte werden je Typ geprüft, RestoreStatus() schreibt nichts. Zeilen mit '// v6.85'. Nano unverändert.
 // Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
@@ -1740,6 +1742,9 @@ void setup(){
 
   #ifdef MLL_DYNAMIC_CONFIG
     MllDynLoad();                                                                                               // Konfiguration aus dem Dateisystem laden
+    #ifdef SETUP_EXTENSIONS                                                                                     // v6.88: das Feld mllExtensions[] füllen, bevor MLLTask startet (extensions.loop() läuft dort)
+      SETUP_EXTENSIONS();                                                                                       // v6.88: Extensions mit den Argumenten aus der Konfigurationsdatei anlegen
+    #endif                                                                                                      // v6.88
     #if defined(MLL_DYN_MAINBOARD)                                                                              // v1.06: Mainboard LEDs (Pins) aus der Konfiguration
       MllMainboardSetup();
     #endif

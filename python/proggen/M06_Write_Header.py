@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.37 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-27  ESP32/Pico mit Konfigurationsdatei: Tabelle Ext_Par_Tab (Konstruktorargumente der Extensions) zwischen den Marken, DynMode an M38 übergeben. Ohne Konfigurationsdatei unverändert. Zeilen mit '# v1.37'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -1925,6 +1926,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
             VBFiles.writeText(fp, 'typedef struct { uint16_t Channel; uint8_t Value; } __attribute__ ((packed)) Start_Value_T;', '\n')  # v1.07
             VBFiles.writeText(fp, 'const Start_Value_T Start_Values_Tab[] __attribute__ ((section (".MLLStartConfig"))) =', '\n')  # v1.07
             VBFiles.writeText(fp, '         {' + ', '.join('{' + c + ', ' + v + '}' for c, v in StartList) + '};', '\n')  # v1.07
+        M38.Write_Extension_Par_Table(fp)  # v1.37: Konstruktorargumente der Extensions
         VBFiles.writeText(fp, '#endif', '\n')  # v1.07
         VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.07
     else:  # v1.07
@@ -1991,7 +1993,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.closeFile(fp)
         return _fn_return_value
     # 31.01.22: Juergen add extension support
-    if M38.Write_Header_File_Extension_After_Config(fp) == False:
+    # if M38.Write_Header_File_Extension_After_Config(fp) == False:  # v1.37 (entfallen)
+    if M38.Write_Header_File_Extension_After_Config(fp, DynMode) == False:  # v1.37
         VBFiles.closeFile(fp)
         return _fn_return_value
     VBFiles.writeText(fp, '#endif // CONFIG_ONLY', '\n')
