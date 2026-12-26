@@ -1,12 +1,15 @@
-# Datei-Version: 1.02 (2026-12-25) - saving.py
+# Datei-Version: 1.05 (2026-12-25) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.02
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.75 (Issue 234): area_snapshot (Stand der Arbeitsmappen fuer einen Arbeitsbereich) aus build_page() uebernommen
+#   1.04  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.04'
+#   1.03  2026-12-25  Version 6.73 (Issue 234): Rueckgaengig und Wiederholen ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.70 (Issue 234): Verbindung und Hochladen ueber die Bereiche self.page.connection und self.page.upload. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.69 (Issue 234): Neustart ueber den Bereich Update (self.page.update.restart_program)
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -76,7 +79,7 @@ class Saving:
             return False  # v6.22
 
     def save_now(self):
-        self.page.sync_all_sheets()
+        self.page.table.sync_all_sheets()  # v1.04
         path = self.autosave_path()
         tmp = path + ".tmp"
         self.page.wb.Save(filename=tmp)                    # erst in eine Hilfsdatei: ein Abbruch beschaedigt die letzte gute Sicherung nicht
@@ -101,7 +104,7 @@ class Saving:
         try:
             changed = self.workbook_signature() != _AUTOSAVE["sig_saved"] and _AUTOSAVE["sig_saved"] is not None
             if changed:
-                self.page.sync_all_sheets()
+                self.page.table.sync_all_sheets()  # v1.04
                 tmp = self.discarded_path() + ".tmp"
                 self.page.wb.Save(filename=tmp)
                 os.replace(tmp, self.discarded_path())
@@ -158,7 +161,7 @@ class Saving:
                     return  # v6.47
                 if not await zza_view.save():return  # v6.47
             def work():
-                self.page.sync_all_sheets()
+                self.page.table.sync_all_sheets()  # v1.04
                 self.page.ctrl.SaveConfigData()
                 self.page.ctrl.SaveParamData()
                 path = self.main_workbook_file()
@@ -183,9 +186,9 @@ class Saving:
     async def on_hotkey(self, e):  # v4.38 (Issue 49)
         op = (getattr(e, "args", None) or {}).get("op")
         if op == "undo":
-            await self.page.op_undo_redo(False)
+            await self.page.editing.op_undo_redo(False)  # v1.03
         elif op == "redo":
-            await self.page.op_undo_redo(True)
+            await self.page.editing.op_undo_redo(True)  # v1.03
         elif op == "save":
             await self.permanent_save()
         elif op == "transfer":  # v5.73: F5 = Knopf Setup uebertragen, nur im Reiter Programm Generator
@@ -237,7 +240,7 @@ class Saving:
         web_dialogs.safe_delete(dlg)
         logger.info("Verworfener Stand vom %s: Auswahl %s", when, choice)
         if choice == "restore":
-            await self.page.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()
+            await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04
             _AUTOSAVE["sig_saved"] = None
             _AUTOSAVE["sig_clean"] = False  # v6.22: der wiederhergestellte Stand weicht von der Datei ab: beim Beenden fragen
         self.remove_discarded()                                         # nur einmal anbieten
@@ -264,7 +267,7 @@ class Saving:
         web_dialogs.safe_delete(dlg)
         logger.info("Zwischengespeicherter Stand vom %s: Auswahl %s", when, choice)  # v3.70
         if choice == "restore":
-            await self.page.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()
+            await self.page.commands.run_command(lambda: self.page.wb.Load(filename=path), "Wiederherstellen", live=False)()  # v1.04
             await self.page.connection.connection_after_restore()  # v1.02  # v5.42: Board oder Anschluss im wiederhergestellten Blatt koennen andere sein
         else:
             self.remove_autosave()
@@ -360,7 +363,7 @@ class Saving:
         while os.path.exists(path):  # v4.50: zweimal in derselben Sekunde: _2, _3 ...
             _k += 1  # v4.50
             path = os.path.join(folder, "%s_%s_%d.json" % (base, time.strftime("%Y.%m.%d_%H.%M.%S"), _k))  # v4.50
-        await self.page.run_command(lambda: (self.page.sync_all_sheets(), self.page.wb.Save(filename=path)), "Inkrementell speichern", live=False)()  # v4.15
+        await self.page.commands.run_command(lambda: (self.page.table.sync_all_sheets(), self.page.wb.Save(filename=path)), "Inkrementell speichern", live=False)()  # v4.15  # v1.04
         if os.path.exists(path):  # v4.15
             ui.notify(tr("Gesichert: {datei}", datei=os.path.basename(path)), type="positive")  # v4.15
             logger.info("Inkrementell gespeichert: %s", path)  # v4.15
@@ -381,7 +384,7 @@ class Saving:
             def make():  # v4.24
                 try:  # v4.24
                     try:  # v4.24
-                        self.page.sync_all_sheets()  # v4.24: Tabellen vor dem Sichern in den Datenordner schreiben
+                        self.page.table.sync_all_sheets()  # v4.24: Tabellen vor dem Sichern in den Datenordner schreiben  # v1.04
                         if self.page.state.get("colorcheck") is not None:  # v4.24
                             self.page.state["colorcheck"].save_config()  # v4.24
                         self.page.ctrl.SaveConfigData()  # v4.24: Konfiguration in den Datenordner schreiben
@@ -485,7 +488,7 @@ class Saving:
         if not choice:  # v4.15
             return  # v4.15
         logger.info("Sicherungsdatei oeffnen: %s", choice)  # v4.15
-        await self.page.run_command(lambda: self.page.wb.Load(filename=choice), "Sicherungsdatei öffnen", live=False)()  # v4.15
+        await self.page.commands.run_command(lambda: self.page.wb.Load(filename=choice), "Sicherungsdatei öffnen", live=False)()  # v4.15  # v1.04
         _AUTOSAVE["sig_saved"] = None  # v4.15
         _AUTOSAVE["sig_clean"] = False  # v6.22: die Sicherungsdatei weicht von der Hauptdatei ab: beim Beenden fragen
         try:  # v4.15: der gewaehlte Ordner wird der Sicherungsordner
@@ -526,6 +529,12 @@ class Saving:
             answer = await dlg
             web_dialogs.safe_delete(dlg)
             if answer:
-                await self.page.run_command(lambda: M18.Read_PGF(path), f"PGF laden: {name}", live=False)()
+                await self.page.commands.run_command(lambda: M18.Read_PGF(path), f"PGF laden: {name}", live=False)()  # v1.04
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+
+    def area_snapshot(self, target: str):  # v6.24: aktueller Stand aller Arbeitsmappen in den Ordner target (Duplizieren, Exportieren eines Arbeitsbereichs)
+        import ExcelAPI.XLA_Application as P01  # v6.24
+        self.page.table.sync_all_sheets()  # v6.24  # v6.74
+        for w in list(P01.Workbooks):  # v6.24
+            w.Save(filename=os.path.join(target, userdata.flat(self.page.ctrl.tempworkbookFilname) + "_" + w.Name + ".json"))  # v6.24

@@ -1,9 +1,65 @@
-Datei-Version: 1.270 (2026-12-25) - HOC_Anwender.md
-Stand: Version 6.70
+Datei-Version: 1.277 (2026-12-25) - HOC_Anwender.md
+Stand: Version 6.77
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.77 (2026-12-25): Farbkreis flüssiger
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Der Farbkreis im Farb Test und im Mini-Farbtest staut sich auf langsamen Rechnern nicht mehr.
+
+## Version 6.76 (2026-12-25): Farb Test schneller
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Mit verbundener LichtMaschine reagieren Farb Test, Servo Test und der Wechsel zwischen den Reitern wieder schnell.
+
+## Version 6.75 (2026-12-25): Aufgeräumt, Teil 13
+
+Neue Funktionen:
+- Keine. Reiter, Einstellungen, Menü und Startablauf stehen im Programm jetzt in eigenen Dateien; Aussehen und Bedienung bleiben gleich.
+
+Korrekturen:
+- Keine.
+
+## Version 6.74 (2026-12-25): Aufgeräumt, Teil 12
+
+Neue Funktionen:
+- Keine. Tabelle und Werkzeugleiste stehen im Programm jetzt in eigenen Dateien; Aussehen und Bedienung bleiben gleich.
+
+Korrekturen:
+- Keine.
+
+## Version 6.73 (2026-12-25): Aufgeräumt, Teil 11
+
+Neue Funktionen:
+- Keine. Bearbeiten der Tabelle und Testtasten stehen im Programm jetzt in eigenen Dateien; Aussehen und Bedienung bleiben gleich.
+
+Korrekturen:
+- Keine.
+
+## Version 6.72 (2026-12-25): Blatt duplizieren
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Nach „Blatt duplizieren“ zeigt die Tabelle jetzt immer die Kopie. Bisher blieb manchmal das vorige Blatt stehen.
+
+## Version 6.71 (2026-12-25): Aufgeräumt, Teil 10
+
+Neue Funktionen:
+- Keine. Blattreiter und Grafik stehen im Programm jetzt in eigenen Dateien; Aussehen und Bedienung bleiben gleich.
+
+Korrekturen:
+- Keine.
 
 ## Version 6.70 (2026-12-25): Aufgeräumt, Teil 9
 

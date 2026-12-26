@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - search.py
+# Datei-Version: 1.01 (2026-12-25) - search.py
 # ----------------------------------------------------------------------------------------------
 # Name:           search.py
 # Path:           _web/main/search.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Suche: Suchfeld ueber der Tabelle (Strg+F), Treffer markieren und anspringen.
@@ -70,14 +71,14 @@ class Search:
         if target is not None and (self.page.state["ws"] is None or str(self.page.state["ws"].Name) != name):  # v3.34: die Wiederherstellung der alten Bildlaufposition des Blatts abbrechen, sie stellte die Tabelle auf die alte Stelle zurueck
             ui.run_javascript("window.mllSkipRestore = true; setTimeout(function () { window.mllSkipRestore = false; }, 3000);")  # v3.34
         if target is not None and (self.page.state["ws"] is None or str(self.page.state["ws"].Name) != name):  # v3.28
-            self.page.activate(target)  # v3.28
+            self.page.table.activate(target)  # v3.28  # v1.01
             switched = True  # v3.33
         self.find_marks()  # v3.28
         if target is not None:  # v3.28
-            self.page.focus_cell(target.tksheet, r, c)  # v3.28
+            self.page.table.focus_cell(target.tksheet, r, c)  # v3.28  # v1.01
             if switched:  # v3.33: nach einem Blattwechsel baut der Browser die Zeilen erst spaeter auf und stellt die Bildlaufposition wieder her; das Scrollen zum Treffer deshalb wiederholen
                 for delay in (0.3, 0.8):  # v3.33
-                    self.page.loop.call_later(delay, lambda sh=target.tksheet, rr=r, cc=c, nm=name: self.page.focus_cell(sh, rr, cc) if self.find_state["idx"] is not None and self.find_state["matches"][self.find_state["idx"]][:1] == (nm,) else None)  # v3.33
+                    self.page.loop.call_later(delay, lambda sh=target.tksheet, rr=r, cc=c, nm=name: self.page.table.focus_cell(sh, rr, cc) if self.find_state["idx"] is not None and self.find_state["matches"][self.find_state["idx"]][:1] == (nm,) else None)  # v3.33  # v1.01
         self.find_label()  # v3.28
 
     def find_recompute(self, jump=True):  # v3.28

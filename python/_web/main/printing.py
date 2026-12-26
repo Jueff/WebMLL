@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - printing.py
+# Datei-Version: 1.01 (2026-12-25) - printing.py
 # ----------------------------------------------------------------------------------------------
 # Name:           printing.py
 # Path:           _web/main/printing.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Drucken: Spalten und Zeilen waehlen, Druckansicht der Tabelle (Seite /mll-print in webmobaledlib.py).
@@ -38,8 +39,8 @@ class Printing:
     def print_grid(self, ws):  # v4.62
         """Spalten und Zeilen der Tabelle wie im Raster (ohne Symbole): (Spaltenliste [(Index, Titel)], Kopfzeile, Zeilen)"""  # v4.62
         import proggen.M09_Language as M09
-        type_col_ = self.page.typ_column(ws)  # v4.62
-        column_defs, rows, pinned, _ = build_grid(ws.tksheet, {}, max_col=self.page.last_column(ws),  # v4.62
+        type_col_ = self.page.columns.typ_column(ws)  # v4.62  # v1.01
+        column_defs, rows, pinned, _ = build_grid(ws.tksheet, {}, max_col=self.page.columns.last_column(ws),  # v4.62  # v1.01
                                                   display_cols=({type_col_: M09.Token_Display} if M09.CANONICAL_TOKENS and type_col_ is not None else None),  # v4.62
                                                   display_cells=M09.Get_Display_Cells(ws))  # v4.62
         head = next((p for p in pinned if p.get("_r") == 1), None)  # v4.62: Zeile 2 enthaelt die Ueberschriften
@@ -57,7 +58,7 @@ class Printing:
         import datetime  # v4.62
         cols, rows = self.print_grid(ws)  # v4.62
         pick = [(c, t) for c, t, _ in cols if c in set(wanted)]  # v4.62
-        ec_ = self.page.enable_column(ws)  # v4.62
+        ec_ = self.page.columns.enable_column(ws)  # v4.62  # v1.01
         out = ["<!doctype html><html><head><meta charset='utf-8'><title>%s</title><style>" % _html.escape(str(ws.Name)),  # v4.62
                "@page{size:A4 landscape;margin:10mm}body{font:9pt Arial,sans-serif;margin:8px}",  # v4.62
                "table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:2px 4px;vertical-align:top;white-space:pre-wrap;word-break:break-word}",  # v4.62

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - quit.py
+# Datei-Version: 1.01 (2026-12-25) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Beenden: Programm beenden, Raspberry Pi herunterfahren oder neu starten.
@@ -86,7 +87,7 @@ class Quit:
             except Exception:                      # noqa: BLE001  # v1.87
                 logger.debug("Servo Test nicht gestoppt", exc_info=True)  # v1.87
             if save:
-                self.page.sync_all_sheets()                  # Top_val/TopLeftCell_Row der Shapes zur Zeile passend speichern
+                self.page.table.sync_all_sheets()                  # Top_val/TopLeftCell_Row der Shapes zur Zeile passend speichern  # v1.01
                 try:
                     if self.page.state.get("colorcheck") is not None:     # nur wenn die Seite Farb Test aufgebaut wurde (sie entsteht beim ersten Oeffnen)
                         self.page.state["colorcheck"].save_config()      # letzte Farbe, LED, Palette der Seite Farb Test

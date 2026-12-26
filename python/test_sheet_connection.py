@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-25) - test_sheet_connection.py
+# Datei-Version: 1.05 (2026-12-25) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-25  Version 6.74 (Issue 234): _start_sheet_conn kommt aus _web/main/table.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.70 (Issue 234): laedt die Klasse Connection aus _web/main/ statt den Quelltext von webmobaledlib.py; dazu Kopfzeile, Hochladen und Start. Zeilen mit '# v1.04'
 #   1.03  2026-12-21  Verbinden nach dem Hochladen (connect_after_upload, webmobaledlib 6.53): wechselt das Blatt, bevor die Verbindung steht, gehoert sie zum neuen Blatt. Zeilen mit '# v1.03'. Die Anpassung nach dem Blattwechsel laeuft im Kontext des Clients (_start_sheet_conn), ui.notify scheiterte in der blossen Aufgabe.
 #   1.02  2026-12-15  _startmessage_type mit auslesen: _connected_type_ok nutzt sie seit webmobaledlib 6.32 (Pull Request 182). Zeilen mit '# v1.02'
@@ -17,15 +18,13 @@
 """Aufruf: python test_sheet_connection.py
 
 Laedt die Klasse Connection aus _web/main/connection.py (sync_connection_to_sheet, _stored_ports, _connected_type ...) und fuehrt sie mit einer nachgebildeten Hauptseite aus
-(nur _start_sheet_conn steht noch in webmobaledlib.py und wird mit ast geholt):
+(_start_sheet_conn steht in _web/main/table.py):
 ein Ersatz-Controller (offen/zu, Geraete mit Startmeldung je Anschluss oder WLAN-Adresse, connect_silent wie in _web/web_serial.py mit verify), ein Ersatz-Blatt (Zellen),
 eine Ersatz-Oberflaeche (Meldungen). Die Texte der Meldungen werden mit dem echten Uebersetzer in allen Sprachen geprueft.
 Nicht geprueft: echte Hardware, Browser, der Ablauf in NiceGUI (activate -> Hook), die Anschlussliste des Rechners (_port_present wird ersetzt)."""
-import ast
 import asyncio
 import os
 import sys
-import textwrap
 import threading
 import types
 import unittest
@@ -34,28 +33,15 @@ from unittest import mock  # v1.04
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 from _web.main import connection as CON  # noqa: E402  # v1.04
+from _web.main import table  # noqa: E402  # v1.05
 from _web.main import upload as UP  # noqa: E402  # v1.04
 import proggen.M07_COM_Port as M07  # noqa: E402  # v1.04
-
-SRC = open(os.path.join(ROOT, "webmobaledlib.py"), encoding="utf-8").read()
 
 T_OTHER_TYPE = "Die Verbindung wurde getrennt, weil das Blatt für eine andere LichtMaschine ({want}) gilt als die verbundene ({have})."  # v5.74
 T_UNREACHABLE = "Die Verbindung zum Gerät des Blatts ({port}) ist nicht möglich. Die bisherige Verbindung wurde getrennt. Bitte „Mit LichtMaschine verbinden“ drücken."  # v5.74
 T_WARN_TYPE = "Achtung: Am Anschluss {port} meldet sich eine andere LichtMaschine ({have}) als im Blatt eingestellt ({want})."  # v5.74
 
 MSG = {"ESP32": "LEDs_AutoProg Ver 3: ESP32 3.6.0 27.11.26 18:34", "Pico": "LEDs_AutoProg Ver 3: PICO 3.6.0 27.11.26 18:13", "Nano": "LEDs_AutoProg Ver 3: NANO 3.6.0 27.11.26 18:13"}
-
-
-def extract(names):
-    """Quelltext der verschachtelten Funktionen aus webmobaledlib.py (jede genau einmal)"""
-    found = {}
-    for node in ast.walk(ast.parse(SRC)):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
-            assert node.name not in found, "Funktion %s mehrfach vorhanden" % node.name
-            found[node.name] = textwrap.dedent(ast.get_source_segment(SRC, node))
-    missing = [n for n in names if n not in found]
-    assert not missing, "fehlt in webmobaledlib.py: %s" % missing
-    return found
 
 
 class Cell(str):
@@ -326,11 +312,14 @@ class SheetConnectionTests(unittest.TestCase):
             await asyncio.sleep(0)
             events.append("notify")
 
-        ns = {"asyncio": asyncio, "ui": types.SimpleNamespace(context=types.SimpleNamespace(client=Client())), "sheet_conn_hook": {"fn": hook}}
-        exec(compile(extract(("_start_sheet_conn",))["_start_sheet_conn"], "_start_sheet_conn", "exec"), ns)
+        area = table.Table(None)  # v1.05
+        area.sheet_conn_hook["fn"] = hook  # v1.05
+        patcher = mock.patch.object(table, "ui", types.SimpleNamespace(context=types.SimpleNamespace(client=Client())))  # v1.05
+        patcher.start()  # v1.05
+        self.addCleanup(patcher.stop)  # v1.05
 
         async def main():
-            ns["_start_sheet_conn"]("DCC")
+            area._start_sheet_conn("DCC")  # v1.05
             await asyncio.sleep(0.05)
         asyncio.run(main())
         self.assertEqual(events, ["enter", "hook DCC", "notify", "exit"])                 # die ganze Anpassung laeuft im Kontext des Clients
@@ -345,11 +334,14 @@ class SheetConnectionTests(unittest.TestCase):
             @property
             def client(self):
                 raise RuntimeError("kein Client")
-        ns = {"asyncio": asyncio, "ui": types.SimpleNamespace(context=Context()), "sheet_conn_hook": {"fn": hook}}
-        exec(compile(extract(("_start_sheet_conn",))["_start_sheet_conn"], "_start_sheet_conn", "exec"), ns)
+        area = table.Table(None)  # v1.05
+        area.sheet_conn_hook["fn"] = hook  # v1.05
+        patcher = mock.patch.object(table, "ui", types.SimpleNamespace(context=Context()))  # v1.05
+        patcher.start()  # v1.05
+        self.addCleanup(patcher.stop)  # v1.05
 
         async def main():
-            ns["_start_sheet_conn"]("DCC")
+            area._start_sheet_conn("DCC")  # v1.05
             await asyncio.sleep(0.05)
         asyncio.run(main())
         self.assertEqual(events, ["DCC"])
@@ -439,7 +431,7 @@ class HeaderAndUploadTests(unittest.TestCase):  # v1.04
                 started.append(label)
                 func()
             return handler
-        self.page.run_command = run_command
+        self.page.commands.run_command = run_command  # v1.05
         asyncio.run(self.con._connect_command())
         self.page.ctrl.connect.assert_called_with()
         asyncio.run(self.con._connect_usb_command())

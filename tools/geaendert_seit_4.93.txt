@@ -578,3 +578,17 @@ python/_web/main/search.py
 python/_web/main/update.py
 python/_web/main/connection.py
 python/_web/main/upload.py
+python/_web/main/sheet_tabs.py
+python/_web/main/graphics.py
+python/_web/main/dcc_buttons.py
+python/_web/main/editing.py
+python/_web/main/columns.py
+python/_web/main/commands.py
+python/_web/main/selection.py
+python/_web/main/table.py
+python/_web/main/toolbar.py
+python/_web/main/menu.py
+python/_web/main/settings.py
+python/_web/main/startup.py
+python/_web/main/tab_pages.py
+python/test_farbrad.py

@@ -1,5 +1,5 @@
-Datei-Version: 1.272 (2026-12-25) - HOC_intern.md
-Stand: Version 6.70
+Datei-Version: 1.279 (2026-12-25) - HOC_intern.md
+Stand: Version 6.77
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,178 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.77 (2026-12-25): Farbkreis im Farb Test staut sich nicht mehr
+
+**Anlass.** Harold, 2026-12-25, erster Test nach 6.76: Der Farb Test wird nach etwa zwei Minuten langsam und reagiert dann nicht mehr. Später mit 6.76 nicht mehr nachstellbar; das Protokoll von 6.76 zeigt keine Blockaden der Ereignisschleife und gleich bleibende Sendezeiten.
+
+**Ursache (im Container nachgestellt).** Das Farbrad war als `data:`-Adresse eingebettet. NiceGUI sendet bei jeder Änderung alle Eigenschaften eines Elements, also rund 60 kB je Mausbewegung, und die Mausbewegungen waren nicht begrenzt. Ein langsamer Browser kommt nicht nach und arbeitet die Meldungen erst später ab. Besteht seit Einführung der Seite.
+
+**Umsetzung.** Das Farbrad kommt über die Adresse `/mll-farbrad/…png` (`wheel_url`) und wird vom Browser zwischengespeichert. Der Browser meldet nur Klicks und Bewegungen mit gedrückter linker Taste, höchstens alle 60 ms, die letzte Position immer (`wheel_image`, auch für den Mini-Farbtest). Das Farbrad wird nicht mehr beim Aufbau der Seite berechnet.
+
+**Prüfung.** Dauertest im Browser mit allen Reitern, 5-fach gebremster Browser, je Runde 4 s Ziehen: Nachlauf 3,5 bis 8,2 s mit 6.76, höchstens 0,17 s mit 6.77; übertragen 38 MB gegen 0,5 MB je Runde (ungebremst). Mini-Farbtest: Klick im Farbrad und OK. Nicht geprüft: Hardware, iPad.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_colorcheck.py` | 1.17 | Farbrad über eigene Adresse, Mausbewegungen gedrosselt |
+| `webmobaledlib.py` | 6.77 | VERSION und REQUIRED_FILES |
+| `test_farbrad.py` | 1.00 | neu: Adresse des Farbrads, Drosselung |
+
+## 6.76 (2026-12-25): Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt
+
+**Anlass.** Harold, 2026-12-25: Der Wechsel zum Farb Test und das Verschieben der Farbe im Farbkreis sind sehr langsam; ohne verbundene LichtMaschine ist es schneller, in 6.74 ist es genauso.
+
+**Ursache.** Kein Fehler der Aufteilung, er besteht seit 6.32 (auch in V4.0.1). Vor jedem Senden liest `serial_transport` die Sendeparameter der Plattform (`TxRepeat`, `TxQueueMax` usw.). Elf davon fehlen im Blatt `Platform_Parameters`. `M30.Get_Platform_String` merkte sich nur gefundene Werte, die fehlenden wurden bei jedem Senden neu im ganzen Blatt gesucht, bei Farben zweimal. In Harolds Protokoll dauerte das 0,65 s je Farbe und blockierte die Ereignisschleife.
+
+**Umsetzung.** `Get_Platform_String` merkt sich auch fehlende und leere Parameter (Schlüssel mit `?` in `PlatformParams`, wird von `Clear_Platform_Parameter_Cache` mit geleert). Es gelten wie bisher die Werte aus `PLATFORM_FALLBACK`. Aufrufe ohne `Silent` suchen weiter und zeigen die Fehlermeldung.
+
+**Prüfung.** Im Container je Farbe 110 ms (6.61 und 6.74) auf unter 1 ms, im Browser mit nachgebildeter Verbindung zweiter Wechsel zum Farb Test 0,3 s auf 0,12 s, zurück 0,34 s auf 0,07 s. Nicht geprüft: Hardware.
+
+**Offen.** Harold meldet 6.69 als schnell. Der Sendeweg ist in 6.69 und 6.74 gleich, im Container sind Ruhelast und Farbtest beider Versionen gleich. In Harolds Protokoll wechselt dieselbe Suche in einem Lauf (6.75) zwischen etwa 0,13 s und 0,65 s je Farbe, Grund unbekannt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M30_Tools.py` | 1.05 | `Get_Platform_String` merkt sich fehlende Parameter |
+| `webmobaledlib.py` | 6.76 | VERSION und REQUIRED_FILES |
+| `test_pinbereiche.py` | 1.01 | fehlender Parameter wird nur einmal gesucht |
+
+## 6.75 (2026-12-25): Reiter, Einstellungen, Menü und Startablauf aus build_page() herausgelöst (Issue 234, Paket 7)
+
+**Anlass.** Letztes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Damit ist die Aufteilung von `build_page()` abgeschlossen.
+
+**Umsetzung.**
+- Vier neue Klassen in `_web/main/`, Aufbau wie in 6.68. 38 Funktionen sind verschoben, `area_snapshot` nach `Saving`, `update_lib_version` nach `Update`.
+- `TabPages.build()` legt die Karten der Reiter an, `Menu.build()` die Menüleiste, `Settings.build()` die Einstellungsseiten, `Startup.build()` die Zeitgeber für den Start.
+- `open_settings` ist gelöscht: Es wurde seit 4.56 (Einstellungen als Fenster) nirgends mehr aufgerufen.
+- In `build_page()` bleiben Kopfzeile, Reiterleiste, Suchfeld, Tabelle und das Verbinden der Bereiche (378 Zeilen, vor Paket 1: 6.179). `webmobaledlib.py` hat noch 1.644 statt 2.407 Zeilen.
+
+**Prüfung.** Alle 38 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.74. Vergleich mit 6.74 im Browser, Anzeige und Meldungen gleich: jeder Reiter (auch die mit Option), alle Menüs und fast alle Einträge (nicht „Workbook von Datei lesen“ und „Beenden“), Adressen wie `/Farbtest?vollbild=1`, Rückfrage beim Verlassen geänderter Einstellungen, Sprachwechsel, Tabelle färben, Arbeitsbereich duplizieren, Startseite, Wiederherstellen nach Absturz. Nicht geprüft: Hardware.
+
+**Aufgefallen, nicht geändert.** Die Prüfung der Übersetzungen (`web_i18n.extract`) liest `_web/forms/` seit 6.65 nicht. Dort fehlt genau ein Text im Katalog: „Unbekante Ports anzeigen“ (`select_com_port.py`, mit Schreibfehler).
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/tab_pages.py` | 1.00 | neu: Klasse `TabPages` (Karten der Reiter, Aufbau beim ersten Öffnen, Wechsel des Reiters, Reiter mit Option, Reiter aus der Adresse) |
+| `_web/main/settings.py` | 1.00 | neu: Klasse `Settings` (Seiten und Fenster der Einstellungen, gespeicherte Einstellungen wirksam machen, Zeilenfarben anwenden) |
+| `_web/main/menu.py` | 1.00 | neu: Klasse `Menu` (Menüleiste, Hilfe, Über, Firmware installieren, Wartung, Zugzielanzeiger ein- und ausblenden) |
+| `_web/main/startup.py` | 1.00 | neu: Klasse `Startup` (Zwischenspeichern im Takt, Wiederherstellen, Meldungen vom Start, automatisch verbinden, Startseite) |
+| `_web/main/main_page.py` | 1.06 | vier neue Bereiche; Einträge für Sprache, Darstellung und Version der MobaLedLib |
+| `_web/main/saving.py` | 1.05 | `area_snapshot` aus `build_page()` |
+| `_web/main/update.py` | 1.01 | `update_lib_version` aus `build_page()` |
+| `_web/main/commands.py` | 1.01 | ruft `update_lib_version` im Bereich Update auf |
+| `_web/web_i18n.py` | 1.14 | Prüfung der Übersetzungen liest auch `_web/main/` |
+| `webmobaledlib.py` | 6.75 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES; nicht mehr benutzte Importe entfernt |
+| `test_main_page.py` | 1.06 | neue Bereiche: Reiterwechsel, Rückfrage beim Verlassen der Einstellungen, Sprachwechsel, Startablauf, Startseite |
+| `test_timeline_standard.py` | 1.04 | `build_patt` aus `TabPages`, nichts mehr aus dem Quelltext herausgeschnitten |
+| `test_issue187_space.py` | 1.03 | Menü in `menu.py` |
+| `test_monitor_connect.py` | 1.12 | Funktionen aus `web_logic.py` |
+| `test_verbindungstyp_s3.py` | 1.02 | Funktionen aus `web_logic.py` |
+
+## 6.74 (2026-12-25): Tabelle und Werkzeugleiste aus build_page() herausgelöst (Issue 234, Paket 6)
+
+**Anlass.** Sechstes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 7 (Reiter, Einstellungen, Startablauf, Rest) ist noch nicht freigegeben.
+
+**Umsetzung.**
+- Fünf neue Klassen in `_web/main/`, Aufbau wie in 6.68. 47 Funktionen sind verschoben, drei davon nach `MainPage`.
+- Die Tabelle ist auf drei Dateien verteilt (Anzeige, Spalten, Auswahl), damit keine zu groß wird.
+- `Toolbar.build()` legt die Knöpfe an, `Commands.build()` merkt sich die Befehle, die `run_command` erkennt.
+- `activate`, `show`, `run_command` und die Spaltenfunktionen werden direkt im Bereich aufgerufen und nicht mehr in `main_page` eingetragen.
+- `webmobaledlib.py` hat noch 2.407 statt 3.517 Zeilen.
+
+**Prüfung.** Alle 47 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.73. Vergleich mit 6.73 im Browser, Anzeige und Meldungen gleich: Zeile einfügen, löschen, duplizieren und verschieben (auch mit Escape), je mit Rückgängig, aus- und einblenden, Dialog Wizard öffnen, Hardware Optionen, neue Tabelle und Tabelle löschen bis zur Rückfrage, geschützte Kopfzeilen, Klick und Doppelklick auf Symbol, Name und Aktiv, Zeilen mit der Maus markieren, Spaltenbreite ziehen, Blattwechsel, Tabelle neu berechnen und reparieren, Haken in Libraries, PGF speichern bis „Datei bereit“, Alle Spalten, Einfügen nach dem Scrollen, Suche, Programm Einstellungen übernehmen, dazu die Vergleiche aus Paket 4 und 5. Nicht geprüft: Windows, Raspberry Pi, iPad, Setup übertragen und simulieren.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/table.py` | 1.00 | neu: Klasse `Table` (Blatt anzeigen und wechseln, Schaltflächen des Blatts, Zelle markieren, Tabelle neu berechnen und reparieren, Anzeige nachziehen) |
+| `_web/main/columns.py` | 1.00 | neu: Klasse `Columns` (Bedeutung der Spalten, letzte Spalte und Zeile, Start LedNr neu berechnen) |
+| `_web/main/selection.py` | 1.00 | neu: Klasse `Selection` (Klicks, markierte Zeilen, Verschieben, Escape, Spaltenbreite, Haken in Libraries) |
+| `_web/main/commands.py` | 1.00 | neu: Klasse `Commands` (`run_command` mit Rückgängig für Zeilenbefehle, Diagnose bei Hängern) |
+| `_web/main/toolbar.py` | 1.00 | neu: Klasse `Toolbar` (Knöpfe anlegen, Größe der Symbole, Anfänger Modus, Knopf Alle Spalten) |
+| `_web/main/main_page.py` | 1.05 | fünf neue Bereiche; `run_in_worker`, `offer_download` und `flush_downloads` stehen jetzt hier; 17 Einträge für Funktionen aus `build_page()` entfallen |
+| `_web/main/connection.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/dcc_buttons.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/editing.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/graphics.py` | 1.02 | ruft die neuen Bereiche direkt auf |
+| `_web/main/printing.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/quit.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/saving.py` | 1.04 | ruft die neuen Bereiche direkt auf |
+| `_web/main/search.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/sheet_tabs.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `_web/main/upload.py` | 1.01 | ruft die neuen Bereiche direkt auf |
+| `webmobaledlib.py` | 6.74 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.05 | neue Bereiche; Blattwechsel, Zeilenklick, Escape, Zeilenbefehle, geschützte Zeilen, Fehlermeldung, `run_in_worker` |
+| `test_symbol_doppelklick.py` | 1.06 | `on_cell_clicked` aus `Selection`, nichts mehr aus dem Quelltext herausgeschnitten |
+| `test_sheet_connection.py` | 1.05 | `_start_sheet_conn` aus `Table` |
+| `test_macro_edit.py` | 1.06 | Ersatz für die Hauptseite angepasst |
+| `test_issue187_space.py` | 1.02 | Werkzeugleiste in `toolbar.py` |
+| `test_timeline_standard.py` | 1.03 | `offer_download` aus `MainPage` |
+
+## 6.73 (2026-12-25): Bearbeiten und Testtasten aus build_page() herausgelöst (Issue 234, Paket 5)
+
+**Anlass.** Fünftes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 6 und 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Zwei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 62 Funktionen sind verschoben.
+- `Editing.build()` legt das Kontextmenü an und meldet die Ereignisse der Tabelle an. `grid_wrap` wird deshalb schon vorher in `main_page` eingetragen.
+- `validate_macro_text` ist damit einzeln testbar (Schritt 4 aus Issue 234).
+- Die Datei der Testtasten heißt `dcc_buttons.py`, weil `test_…` im Projekt für Testdateien steht.
+- Grafik und Speichern rufen den Bereich Bearbeiten direkt auf (`self.page.editing.…`).
+- `webmobaledlib.py` hat noch 3.517 statt 4.624 Zeilen.
+
+**Prüfung.** Alle 62 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.72. Vergleich mit 6.72 im Browser, Anzeige und Meldungen gleich: Zelle bearbeiten, Rückgängig und Wiederholen, Kopieren, Ausschneiden, Einfügen (auch nur Text), Löschen, nach unten ausfüllen, Reihe fortsetzen, ganze Zeilen kopieren, einfügen, ersetzen und leeren, Aktiv über Menü und Leertaste, Farbe setzen, mitkopieren und entfernen, falschen Makrotext berichtigen oder verwerfen, Doppelklick auf Typ, Symbol und Name, Adresse mit Typauswahl, Testtaste ohne LichtMaschine, Mini-Farbtest öffnen. Nicht geprüft: Windows, Raspberry Pi, iPad, Testtasten und Mini-Farbtest mit LichtMaschine.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/editing.py` | 1.00 | neu: Klasse `Editing` (Eingabe in Zellen, Prüfung des Makrotexts, Rückgängig und Wiederholen, Kontextmenü, Kopieren, Einfügen, Ausfüllen, Löschen, Feldfarben, Mini-Farbtest, Aktiv, Doppelklick auf Typ, Name und Makro) |
+| `_web/main/dcc_buttons.py` | 1.00 | neu: Klasse `DccButtons` (Testtasten drücken und loslassen) |
+| `_web/main/main_page.py` | 1.04 | zwei neue Bereiche, dazu die Funktionen, die sie brauchen; fünf Einträge entfallen |
+| `_web/main/graphics.py` | 1.01 | ruft den Bereich Bearbeiten direkt auf |
+| `_web/main/saving.py` | 1.03 | Rückgängig und Wiederholen über den Bereich Bearbeiten |
+| `webmobaledlib.py` | 6.73 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.04 | neue Bereiche; Reihe fortsetzen, Rückgängig und Wiederholen, Einfügen, Ausschneiden, ConstRGB, Testtasten |
+| `test_macro_edit.py` | 1.05 | lädt `Editing` statt Funktionen aus dem Quelltext herauszuschneiden |
+| `test_symbol_doppelklick.py` | 1.05 | `on_dblmacro` und `quick_edit_macro` aus `Editing` |
+| `test_zugziel.py` | 1.01 | `on_dblmacro` aus `Editing` |
+
+## 6.72 (2026-12-25): Tabelle nach „Blatt duplizieren“ nicht aktualisiert
+
+**Anlass.** Harold beim Test von 6.71: „Blatt duplizieren“ endet mit `RuntimeError: The parent element this slot belongs to has been deleted`.
+
+**Ursache.** „Duplizieren“ wartet auf das Fenster mit dem Namen, baut dann die Reiter neu auf und zeigt danach die Kopie an. Beim Neuaufbau wird das Kontextmenü gelöscht, in dem der Befehl läuft. Der nächste Aufruf von `ui.run_javascript` scheitert, die Anzeige bricht ab: Der Reiter der Kopie ist gewählt, die Tabelle zeigt noch das vorige Blatt. Sichtbar wird es, wenn das vorige Blatt andere Spalten hat (zum Beispiel Selectrix aktiv, DCC duplizieren), sonst fällt der Aufruf weg. Der Fehler steckt auch in 6.70 und in V4.0.1-6.61 und hängt nicht am Aufräumen und nicht an der NiceGUI-Version (nachgestellt mit 4.1.0).
+
+**Umsetzung.** `web_sheet_tabs.beside_tabs`: Befehle des Kontextmenüs, die auf ein Fenster warten, laufen an der Stelle der Reiterleiste statt im Menü. Das gilt auch für die Reiter der Timeline.
+
+**Hänger.** Das Protokoll endet mit „Die Ereignisschleife haengt seit 5 s“. Ursache war laut Harold ein Stopp im Wing-Debugger, kein Fehler im Programm.
+
+**Prüfung.** Im Browser mit wechselnden Spalten: vorher in V4.0.1-6.61, 6.70 und 6.71 falsch, jetzt richtig. Der neue Test schlägt ohne die Korrektur fehl.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_sheet_tabs.py` | 1.09 | `beside_tabs` für die Befehle des Kontextmenüs |
+| `webmobaledlib.py` | 6.72 | nur VERSION und REQUIRED_FILES |
+| `test_sheet_tabs_hide.py` | 1.01 | Befehl läuft nach dem Neuaufbau der Reiter weiter |
+
+## 6.71 (2026-12-25): Blattreiter und Grafik aus build_page() herausgelöst (Issue 234, Paket 4)
+
+**Anlass.** Viertes der sieben Pakete, von Harold am 2026-12-25 freigegeben. Paket 3 (6.70) hat Harold an Hardware getestet. Paket 5 bis 7 sind noch nicht freigegeben.
+
+**Umsetzung.**
+- Zwei neue Klassen in `_web/main/`, Aufbau wie in 6.68. 55 Funktionen sind verschoben.
+- Beide Klassen haben eine Funktion `build()`, die ihre Elemente an der bisherigen Stelle der Seite anlegt (Leiste der Reiter, Fläche der Grafik).
+- `load_sheet_dict` und `activate` werden schon während des Aufbaus in `main_page` eingetragen, weil die Reiter sie dann brauchen.
+- `collect_icons`, `graph_test_buttons` und `icon_large_url` bleiben in `webmobaledlib.py` (auch die Tabelle benutzt die Symbole) und werden in `main_page` eingetragen.
+- `webmobaledlib.py` hat noch 4.623 statt 5.558 Zeilen.
+
+**Prüfung.** Alle 55 Funktionen haben bis auf `self` und `self.page` denselben Syntaxbaum wie in 6.70. Vergleich mit 6.70 im Browser, Anzeige und Meldungen gleich: Reiter duplizieren, umbenennen, mit Menü und Alt + Maus verschieben, färben, verstecken, einblenden, Spaltenbreiten übertragen; Ansichten umschalten, Klick und Doppelklick in der Grafik, Alle Zeilen, Zeilen verschieben (einzeln und mehrere) und löschen, Makrobaum mit Filter, Makro anhängen und ablegen mit Abbrechen; Anlagenansicht mit Verschieben, Raster, Ausrichten, Größe, Rückgängig, Bild laden und entfernen, speichern und laden (gespeicherte Dateien gleich). Nicht geprüft: Windows, Raspberry Pi, iPad, Rückfrage nach ausgeschalteten Erweiterungen, Mini-Farbtest mit LichtMaschine.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/sheet_tabs.py` | 1.00 | neu: Klasse `SheetTabs` (Reiter der Blätter: umbenennen, duplizieren, Farbe, verschieben, verstecken, einblenden, Spaltenbreiten übertragen) |
+| `_web/main/graphics.py` | 1.00 | neu: Klasse `Graphics` (Umschalter Tabelle, Grafik, Beides; Ketten, Makrobaum, Anlagenansicht, Rückfrage nach ausgeschalteten Erweiterungen) |
+| `_web/main/main_page.py` | 1.03 | zwei neue Bereiche, dazu die Elemente und Funktionen, die sie brauchen |
+| `webmobaledlib.py` | 6.71 | benutzt die neuen Bereiche; VERSION und REQUIRED_FILES |
+| `test_main_page.py` | 1.03 | neue Bereiche, Reihenfolge beim Aufbau; Reiter verstecken und umbenennen, Ansicht umschalten, Rückgängig der Anlagenansicht |
+| `test_symbol_doppelklick.py` | 1.04 | `graph_follow` kommt aus `main_page.graphics` |
 
 ## 6.70 (2026-12-25): Verbindung und Hochladen aus build_page() herausgelöst (Issue 234, Paket 3)
 
