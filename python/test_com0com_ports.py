@@ -143,7 +143,7 @@ class NanoFakeArt(DatenordnerTest):
         info.hwid = "com0com"
         with mock.patch.object(ST, "testfake_art", return_value="nano_old"):
             self.assertEqual(M07.Classify_Port(info), "Nano")
-        for art, typ in (("uno", "Nano"), ("esp32", "ESP32"), ("esp32s3", "ESP32"), ("esp32_ohne_cfg", "ESP32"), ("pico", "Pico"), ("stumm", "")):
+        for art, typ in (("uno", "Nano"), ("esp32", "ESP32"), ("esp32s3", "ESP32"), ("esp32_no_cfg", "ESP32"), ("pico", "Pico"), ("silent", "")):
             with mock.patch.object(ST, "testfake_art", return_value=art):
                 self.assertEqual(M07.Classify_Port(info), typ, art)
         with mock.patch.object(ST, "testfake_art", return_value=None):

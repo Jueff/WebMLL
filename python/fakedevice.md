@@ -56,65 +56,65 @@ Der Name enthält `com0com`. In den Logs von webMLL erscheinen die Ports als `co
 Im Testordner, in einem eigenen PowerShell-Fenster:
 
 ```powershell
-python fake_start.py --liste
-python fake_start.py --geraet picosound --port COM40
-python fake_start.py --geraet lm_nano_alt --port COM42 --stand neu
+python fake_start.py --list
+python fake_start.py --device picosound --port COM40
+python fake_start.py --device lm_nano_old --port COM42 --stand full
 ```
 
 ### Geräte und Firmwarestände
 
-`--geraet` wählt das Gerät, `--stand` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
+`--device` wählt das Gerät, `--stand` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
 
-| `--geraet` | Gerät | Stände |
+| `--device` | Gerät | Stände |
 |---|---|---|
-| `lm_nano_alt`, `lm_nano_neu`, `lm_nano_full` | LichtMaschine Classic/Mini, Nano mit altem Bootloader (57600), neuem (115200) oder Full (108.1) | ohne, bisher*, neu |
-| `lm_uno` | LichtMaschine auf dem Uno | ohne, bisher*, neu |
-| `lm_esp32`, `lm_esp32s3` | LichtMaschine Pro | ohne, bisher*, neu |
-| `lm_pico` | LichtMaschine Pico Zero und MoLLi | ohne, bisher*, neu |
-| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | ohne, alt, bisher, neu* |
-| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | neu* |
-| `s88gateway` | S88 Gateway | bisher, neu* |
-| `zugzielanzeiger` | Zugzielanzeiger | bisher* |
-| `sicherungsverteiler` | Sicherungsverteiler PRO | alt, bisher*, neu |
-| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | bisher* |
+| `lm_nano_old`, `lm_nano_new`, `lm_nano_full` | LichtMaschine Classic/Mini, Nano mit altem Bootloader (57600), neuem (115200) oder Full (108.1) | none, new*, full |
+| `lm_uno` | LichtMaschine auf dem Uno | none, new*, full |
+| `lm_esp32`, `lm_esp32s3` | LichtMaschine Pro | none, new*, full |
+| `lm_pico` | LichtMaschine Pico Zero und MoLLi | none, new*, full |
+| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | none, old, new, full* |
+| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | full* |
+| `s88gateway` | S88 Gateway | new, full* |
+| `zza` | Zugzielanzeiger | new* |
+| `svp` | Sicherungsverteiler PRO | old, new*, full |
+| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | new* |
 
 Was die Stände bedeuten:
 
 | Stand | LichtMaschine Nano/Uno | LichtMaschine ESP32/Pico | Pico-Module | Sicherungsverteiler PRO |
 |---|---|---|---|---|
-| ohne | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
-| alt | – | – | `type= ver=` | `#?` bleibt ohne Antwort |
-| bisher | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
-| neu | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
+| none | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
+| old | – | – | `type= ver=` | `#?` bleibt ohne Antwort |
+| new | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
+| full | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
 
-Der Stand „neu“ von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
+Der Stand „full“ von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 
-Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader: `--geraet sicherungsverteiler --type nano_old`.
+Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader: `--device svp --type nano_old`.
 
 ### Fehlende und falsche Meldungen
 
-`--stoerung <Name>` (mehrfach möglich) verändert die richtige Meldung des Geräts; `--liste` zeigt alle Namen. Beispiele:
+`--fault <Name>` (mehrfach möglich) verändert die richtige Meldung des Geräts; `--list` zeigt alle Namen. Beispiele:
 
 ```powershell
-python fake_start.py --geraet lm_esp32 --port COM40 --stoerung keine_mllinfo
-python fake_start.py --geraet lm_nano_alt --port COM42 --stand neu --stoerung bootkennung_falsch
-python fake_start.py --geraet lm_pico --port COM44 --stoerung falsche_bootmeldung --stoerung mllinfo_unbekannter_typ
+python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
+python fake_start.py --device lm_nano_old --port COM42 --stand full --fault boot_id_wrong
+python fake_start.py --device lm_pico --port COM44 --fault wrong_boot_message --fault mllinfo_unknown_type
 ```
 
-Eigene Texte gehen mit `--mllinfo`, `--startmeldung` (Antwort auf `#?`) und `--bootmeldung`: `keine` oder die ganze Zeile, zum Beispiel `--mllinfo "~MLLINFO type=X"`. `--bootmeldung debug` zeigt den Starttext der Pico-Module bei gedrücktem Debug-Taster (ohne ihn starten sie still).
+Eigene Texte gehen mit `--mllinfo`, `--start-message` (Antwort auf `#?`) und `--boot-message`: `none` oder die ganze Zeile, zum Beispiel `--mllinfo "~MLLINFO type=X"`. `--boot-message debug` zeigt den Starttext der Pico-Module bei gedrücktem Debug-Taster (ohne ihn starten sie still).
 
 ### Arten (`--type`)
 
-Statt `--geraet` geht weiter `--type` (Hardware) mit `--fw` (Firmware):
+Statt `--device` geht weiter `--type` (Hardware) mit `--fw` (Firmware):
 
 | `--type` | Hardware |
 |---|---|
 | `nano_old`, `nano_new`, `nano_full` | Nano mit altem Bootloader (57600 Baud), neuem (115200) oder Full (108.1) |
 | `uno` | Uno (115200) |
 | `esp32`, `esp32s3` | ESP32, ESP32-S3 |
-| `esp32_ohne_cfg` | ESP32 ohne dynamische Konfiguration |
+| `esp32_no_cfg` | ESP32 ohne dynamische Konfiguration |
 | `pico` | Pico |
-| `stumm` | Gerät antwortet nie |
+| `silent` | Gerät antwortet nie |
 
 Weitere Schalter:
 - `--ver 6.36`: gemeldete Version. Ohne Angabe die Version des Firmwarestands.

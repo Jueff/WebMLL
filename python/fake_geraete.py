@@ -1,8 +1,8 @@
 # Datei-Version: 1.07 (2026-12-26) - fake_geraete.py
 # 1.07: Alle von webMLL unterstuetzten Geraete: Katalog der Firmware in fake_firmware.py (LichtMaschine, Pico-Module, S88 Gateway, Zugzielanzeiger,
-#       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: ohne, alt, bisher, neu) und Stoerungen (fehlende oder falsche
+#       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: none, old, new, full) und Stoerungen (fehlende oder falsche
 #       Bootmeldung, Startmeldung, ~MLLINFO). Neue Art uno. Bootmeldung nach dem Reset (Nano: nach dem Bootloader-Fenster). Startmeldung wie die Firmware:
-#       'AM328' statt 'Nano', Datum TT.MM.JJ hh:mm, LEDs je Kanal mit Komma (,20,1). ~MLLRESET (Pico, Stand neu). Pico-Module: ~MLLIDENT, Zeile hoechstens 29 Zeichen.
+#       'AM328' statt 'Nano', Datum TT.MM.JJ hh:mm, LEDs je Kanal mit Komma (,20,1). ~MLLRESET (Pico, Stand full). Pico-Module: ~MLLIDENT, Zeile hoechstens 29 Zeichen.
 # 1.06: Durchsicht gegen die Firmware (LEDs_AutoProg: MLLAdminCommunication.h 1.04, MLLDynConfig.h 1.08, MLLIdentify.h):
 #       - '~'-Zeilen wie MllAdminReceive: genau ein Vergleich je Befehl (kein Trimmen von Leerzeichen), Zeile hoechstens 259 Zeichen sonst
 #         '~MLLERR line', '~MLLIDENT' nur mit 1 oder 0 sonst '~MLLERR MLLIDENT', ohne Konfiguration beantwortet jede '~MLLCFG <x>'-Zeile
@@ -79,9 +79,9 @@ KINDS = {
     "uno":        dict(nano=True, speed=115200, boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),  # v1.07: Optiboot 4.4, 512 Byte
     "esp32":      dict(nano=False, speed=None, boot=None, platform="ESP32",   cfg=True,  reset_on_open=True),
     "esp32s3":    dict(nano=False, speed=None, boot=None, platform="ESP32S3", cfg=True,  reset_on_open=True),
-    "esp32_ohne_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True),
+    "esp32_no_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True),
     "pico":       dict(nano=False, speed=None, boot=None, platform="PICO",    cfg=True,  reset_on_open=False),
-    "stumm":      dict(nano=False, speed=None, boot=None, platform=None,      cfg=False, reset_on_open=False),
+    "silent":      dict(nano=False, speed=None, boot=None, platform=None,      cfg=False, reset_on_open=False),
 }
 
 
@@ -125,12 +125,12 @@ class FakeDevice:
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw="LICHTMASCHINE", stand=None, stoerungen=(),
                  mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1"):
-        """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: ohne, alt, bisher, neu (ohne Angabe: der ausgelieferte).
-        ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'keine' oder
+        """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: none, old, new, full (ohne Angabe: der ausgelieferte).
+        ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung."""  # v1.07
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
-        self.firmware = FF.finde(fw, kind) if kind != "stumm" else None  # v1.07
+        self.firmware = FF.finde(fw, kind) if kind != "silent" else None  # v1.07
         self.stand = stand or (self.firmware.standard if self.firmware else "")
         if self.firmware and self.stand not in self.firmware.staende:
             raise ValueError("%s hat den Stand '%s' nicht (vorhanden: %s)" % (self.firmware.name, self.stand, ", ".join(self.firmware.staende)))
@@ -138,7 +138,7 @@ class FakeDevice:
         self.umbau, self.spaet = FF.umbauten(stoerungen, mllinfo, startmeldung, bootmeldung)
         self.boot_text = self.fws.debug if bootmeldung == "debug" else self.fws.boot
         if bootmeldung == "debug" and not self.fws.debug:
-            raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand neu)")
+            raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand full)")
         self.leds = leds
         self.kind = kind
         self.ver = ver or self.fws.ver
@@ -149,7 +149,7 @@ class FakeDevice:
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
         self.hw = ""
         self.__dict__.update(KINDS[kind])
-        if self.fw != "LICHTMASCHINE" or self.stand == "ohne":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
+        if self.fw != "LICHTMASCHINE" or self.stand == "none":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
             self.cfg = False
         self.wartend = []         # v1.07: verzoegerte Antworten [(Zeitpunkt, Bytes)]
         self.app_laeuft = False   # v1.07: Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)

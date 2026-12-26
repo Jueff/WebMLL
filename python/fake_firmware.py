@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (ohne, alt, bisher, neu),
+#   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (none, old, new, full),
 #                     Bootmeldung, Startmeldung ('#?') und ~MLLINFO; dazu benannte Störungen (keine oder falsche Antworten).
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug (kein Teil eines PR): was die Firmware der von webMLL unterstützten Geräte meldet.
@@ -18,11 +18,11 @@ import dataclasses
 import re
 
 # Firmwarestände, von der ältesten zur neuesten Form. Nicht jede Firmware hat jeden Stand.
-STAENDE = ("ohne", "alt", "bisher", "neu")
+STAENDE = ("none", "old", "new", "full")
 
 NANO = ("nano_old", "nano_new", "nano_full")
 AVR = NANO + ("uno",)
-ESP = ("esp32", "esp32s3", "esp32_ohne_cfg")
+ESP = ("esp32", "esp32s3", "esp32_no_cfg")
 LIB_VERSION = "3.6.0"             # MobaLedLib-Version in der Startmeldung
 DATUM = "16.12.26 10:00"          # Zeitpunkt der Erzeugung in der Startmeldung (M06_Write_Header: TT.MM.JJ hh:mm)
 
@@ -62,15 +62,15 @@ def _modul(typ, boot, neu, alt=()):
     """Pico-Modul der Plattform MLL512V1. alt: Stände vor der Meldung des Chips. Ohne gedrückten Debug-Taster startet das Modul still, boot gilt nur mit bootmeldung='debug'."""
     debug = boot + " V{ver}\r\ndebug mode: All logs enabled\r\n"
     staende = {name: Stand(ver, info, debug=debug) for name, ver, info in alt}
-    staende["neu"] = Stand(neu, "type=%s platform=MLL512V1 hw=RP2040 ver={ver}" % typ, debug=debug)
-    return Firmware(typ, boot, ("pico",), "modul", staende, "neu")
+    staende["full"] = Stand(neu, "type=%s platform=MLL512V1 hw=RP2040 ver={ver}" % typ, debug=debug)
+    return Firmware(typ, boot, ("pico",), "modul", staende, "full")
 
 
 def _sender(typ, name, ver, boot):
-    return Firmware(typ, name, NANO, "sender", {"bisher": Stand(ver, boot=boot)}, "bisher")
+    return Firmware(typ, name, NANO, "sender", {"new": Stand(ver, boot=boot)}, "new")
 
 
-_MODUL_ALT = (("ohne", "1.0", ""), ("alt", "1.1", "type=%s ver={ver}"), ("bisher", "1.1", "type=%s platform=MLL512V1 ver={ver}"))
+_MODUL_ALT = (("none", "1.0", ""), ("old", "1.1", "type=%s ver={ver}"), ("new", "1.1", "type=%s platform=MLL512V1 ver={ver}"))
 
 
 def _modul_alt(typ):
@@ -80,22 +80,22 @@ def _modul_alt(typ):
 KATALOG = (
     # LichtMaschine auf Nano und Uno (LEDs_AutoProg.ino): kein Studio-Protokoll, nur '#?'
     Firmware(LM, "LichtMaschine Classic", AVR, "lm", {
-        "ohne": Stand("3.1.0", boot="LEDs_AutoProg Ver 1: Ver_{ver} {datum}\r\n"),          # Sketch ohne LEDS_PER_CHANNEL: '#?' bleibt ohne Antwort
-        "bisher": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
-        "neu": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
-    }, "bisher"),
+        "none": Stand("3.1.0", boot="LEDs_AutoProg Ver 1: Ver_{ver} {datum}\r\n"),          # Sketch ohne LEDS_PER_CHANNEL: '#?' bleibt ohne Antwort
+        "new": Stand(LIB_VERSION, **_lm("AM328", "{ver}")),
+        "full": Stand(LIB_VERSION, **_lm("{chip_hw}", "{ver}")),                              # mit High-Fuse und Bootloader: AM328(DE), AM328(DA:O), AM328(DA:N)
+    }, "new"),
     # LichtMaschine Pro (MLLAdminCommunication.h)
     Firmware(LM, "LichtMaschine Pro", ESP, "lm", {
-        "ohne": Stand("", **_lm("{chip}", "{lib}")),
-        "bisher": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-        "neu": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-    }, "bisher"),
+        "none": Stand("", **_lm("{chip}", "{lib}")),
+        "new": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
+        "full": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip} ver={ver}", **_lm("{chip}", "{lib}")),
+    }, "new"),
     # LichtMaschine Pico Zero und MoLLi
     Firmware(LM, "LichtMaschine Pico", ("pico",), "lm", {
-        "ohne": Stand("", **_lm("PICO", "{lib}")),
-        "bisher": Stand("6.36", "type=LICHTMASCHINE platform=PICO ver={ver}", **_lm("PICO", "{lib}")),
-        "neu": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw=RP2040 ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
-    }, "bisher"),
+        "none": Stand("", **_lm("PICO", "{lib}")),
+        "new": Stand("6.36", "type=LICHTMASCHINE platform=PICO ver={ver}", **_lm("PICO", "{lib}")),
+        "full": Stand("6.78", "type=LICHTMASCHINE platform=PICO hw=RP2040 ver={ver}", befehle=("MLLRESET",), **_lm("PICO", "{lib}")),
+    }, "new"),
     # Sound- und Servo-Module mit Pico (Plattform MLL512V1)
     _modul("PICOSERVO", "MobaLedLib Pico 6x-Servo ATTiny", "1.3", _modul_alt("PICOSERVO")),
     _modul("PICOSOUND", "MobaLedLib Pico 6x Sound ATTiny", "1.2", _modul_alt("PICOSOUND")),
@@ -104,30 +104,30 @@ KATALOG = (
     _modul("PICO2X3PRO", "MobaLedLib Pico 3x-Sound Pro 3x-Servo", "0.5"),
     _modul("PICOCHARLIEPLEXING", "MobaLedLib Pico 48x Charlieplexing", "0.5"),
     Firmware("S88GATEWAY", "S88 Gateway", ("pico",), "s88", {
-        "bisher": Stand("0.1", "type=S88GATEWAY ver={ver} platform=MLLS88GWV1"),
-        "neu": Stand("0.6", "type=S88GATEWAY hw=RP2040 ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
-    }, "neu"),
+        "new": Stand("0.1", "type=S88GATEWAY ver={ver} platform=MLLS88GWV1"),
+        "full": Stand("0.6", "type=S88GATEWAY hw=RP2040 ver={ver} platform=MLLS88GWV1", debug="\r\n=== S88Gateway V{ver} (type S88GATEWAY) ===\r\n", befehle=("S88",)),
+    }, "full"),
     Firmware("ZUGZIELANZEIGER", "Zugzielanzeiger", ("esp32",), "zza", {
-        "bisher": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA ver={ver}"),
-    }, "bisher"),
+        "new": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA ver={ver}"),
+    }, "new"),
     Firmware("SICHERUNGSVERTEILER", "Sicherungsverteiler PRO", NANO, "svp", {
-        "alt": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"),
-        "bisher": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
-        "neu": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
-    }, "bisher"),
+        "old": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"),
+        "new": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
+        "full": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
+    }, "new"),
     # Rechter Nano der Hauptplatine: meldet sich nur beim Start und sendet dann Schaltbefehle, liest aber nichts
     _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder Serial Version {ver}\n"),
     _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface {ver}\n"),
     _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder Serial Version {ver}\nInit Done\n"),
 )
 
-# Kurznamen für fake_start.py --geraet: (Art, Typ der Firmware)
+# Kurznamen für fake_start.py --device: (Art, Typ der Firmware)
 GERAETE = {
-    "lm_nano_alt": ("nano_old", LM), "lm_nano_neu": ("nano_new", LM), "lm_nano_full": ("nano_full", LM), "lm_uno": ("uno", LM),
+    "lm_nano_old": ("nano_old", LM), "lm_nano_new": ("nano_new", LM), "lm_nano_full": ("nano_full", LM), "lm_uno": ("uno", LM),
     "lm_esp32": ("esp32", LM), "lm_esp32s3": ("esp32s3", LM), "lm_pico": ("pico", LM),
     "picoservo": ("pico", "PICOSERVO"), "picosound": ("pico", "PICOSOUND"), "pico2x3": ("pico", "PICO2X3"),
     "picosoundpro": ("pico", "PICOSOUNDPRO"), "pico2x3pro": ("pico", "PICO2X3PRO"), "picocharlieplexing": ("pico", "PICOCHARLIEPLEXING"),
-    "s88gateway": ("pico", "S88GATEWAY"), "zugzielanzeiger": ("esp32", "ZUGZIELANZEIGER"), "sicherungsverteiler": ("nano_new", "SICHERUNGSVERTEILER"),
+    "s88gateway": ("pico", "S88GATEWAY"), "zza": ("esp32", "ZUGZIELANZEIGER"), "svp": ("nano_new", "SICHERUNGSVERTEILER"),
     "dcc": ("nano_new", "DCC_INTERFACE"), "selectrix": ("nano_new", "SX_INTERFACE"), "loconet": ("nano_new", "LNET_INTERFACE"),
 }
 
@@ -139,7 +139,7 @@ def finde(typ, art):
         if art in f.arten:
             return f
     if not passend and art == "pico":
-        return Firmware(typ, typ, ("pico",), "modul", {"bisher": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ.replace("{", "{{").replace("}", "}}"))}, "bisher")
+        return Firmware(typ, typ, ("pico",), "modul", {"new": Stand("6.36", "type=%s platform=PICO ver={ver}" % typ.replace("{", "{{").replace("}", "}}"))}, "new")
     if not passend:
         raise ValueError("Firmwaretyp %s ist nicht bekannt; ein freier Name geht nur beim Pico" % typ)
     raise ValueError("Firmwaretyp %s gibt es nur für: %s" % (typ, ", ".join(a for f in passend for a in f.arten)))
@@ -184,37 +184,37 @@ def _kennung_falsch(roh):
 
 # Name -> (Beschreibung, {Meldung: Umbau der richtigen Antwort}); Meldung: 'mllinfo', 'startmeldung' (Antwort auf '#?') oder 'bootmeldung'
 STOERUNGEN = {
-    "stumm": ("gar keine Meldung und keine Antwort", dict(mllinfo=_nichts, startmeldung=_nichts, bootmeldung=_nichts)),
-    "keine_bootmeldung": ("startet still", dict(bootmeldung=_nichts)),
-    "falsche_bootmeldung": ("meldet sich beim Start als fremdes Programm", dict(bootmeldung=_zeile("Testprogramm 1.0 bereit"))),
-    "keine_startmeldung": ("'#?' bleibt ohne Antwort", dict(startmeldung=_nichts)),
-    "falsche_startmeldung": ("fremder Text auf '#?'", dict(startmeldung=_zeile("#?Testprogramm Ver 1: 1.0"))),
-    "startmeldung_ohne_leds": ("die LEDs je Kanal fehlen", dict(startmeldung=_ersetze(r",[\d,]+", ""))),
-    "startmeldung_ohne_version": ("nur 'LEDs_AutoProg Ver 3:'", dict(startmeldung=_ersetze(r"(Ver \d+:)[^\r\n]*", r"\1"))),
-    "startmeldung_abgeschnitten": ("die Zeile bricht ab, ohne Zeilenende", dict(startmeldung=_abgeschnitten)),
-    "startmeldung_andere_platine": ("Nano und Pico melden ESP32, der ESP32 meldet AM328", dict(startmeldung=_andere_platine)),
-    "keine_mllinfo": ("~MLLINFO bleibt ohne Antwort", dict(mllinfo=_nichts)),
-    "mllinfo_fehler": ("~MLLINFO ergibt '~MLLERR cmd'", dict(mllinfo=_zeile("~MLLERR cmd"))),
-    "mllinfo_leer": ("nur '~MLLINFO ' ohne Angaben", dict(mllinfo=_ersetze(r"^(~\w+ )[^\r\n]*", r"\1"))),
-    "mllinfo_ohne_typ": ("type= fehlt", dict(mllinfo=_ersetze(r" type=\S*", ""))),
-    "mllinfo_typ_leer": ("type= ohne Wert", dict(mllinfo=_ersetze(r"\btype=\S*", "type="))),
-    "mllinfo_unbekannter_typ": ("type=UNBEKANNT", dict(mllinfo=_ersetze(r"\btype=\S*", "type=UNBEKANNT"))),
-    "mllinfo_ohne_plattform": ("platform= fehlt", dict(mllinfo=_ersetze(r" platform=\S*", ""))),
-    "mllinfo_unbekannte_plattform": ("platform=XYZ", dict(mllinfo=_ersetze(r"\bplatform=\S*", "platform=XYZ"))),
-    "mllinfo_unbekannter_chip": ("hw=XYZ", dict(mllinfo=_ersetze(r"\bhw=\S*", "hw=XYZ"))),
-    "mllinfo_anderer_chip": ("meldet einen anderen Chip (hw=, sonst platform=)", dict(mllinfo=_anderer_chip)),
-    "mllinfo_ohne_version": ("ver= fehlt", dict(mllinfo=_ersetze(r" ver=\S*", ""))),
-    "mllinfo_abgeschnitten": ("die Zeile bricht ab, ohne Zeilenende", dict(mllinfo=_abgeschnitten)),
-    "mllinfo_muell": ("ungültige Zeichen vor der Antwort", dict(mllinfo=_muell)),
-    "mllinfo_spaet": ("die Antwort kommt erst nach 3 s", dict(mllinfo=None)),
-    "bootkennung_unbekannt": ("AM328(DA) ohne O oder N (Stand neu, 2048 Byte)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _ersetze(r"AM328\(DA:[ON]\)", "AM328(DA)"))),
-    "bootkennung_falsch": ("meldet den falschen Bootloader (Stand neu)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _kennung_falsch)),
+    "silent": ("gar keine Meldung und keine Antwort", dict(mllinfo=_nichts, startmeldung=_nichts, bootmeldung=_nichts)),
+    "no_boot_message": ("startet still", dict(bootmeldung=_nichts)),
+    "wrong_boot_message": ("meldet sich beim Start als fremdes Programm", dict(bootmeldung=_zeile("Testprogramm 1.0 bereit"))),
+    "no_start_message": ("'#?' bleibt ohne Antwort", dict(startmeldung=_nichts)),
+    "wrong_start_message": ("fremder Text auf '#?'", dict(startmeldung=_zeile("#?Testprogramm Ver 1: 1.0"))),
+    "start_message_no_leds": ("die LEDs je Kanal fehlen", dict(startmeldung=_ersetze(r",[\d,]+", ""))),
+    "start_message_no_version": ("nur 'LEDs_AutoProg Ver 3:'", dict(startmeldung=_ersetze(r"(Ver \d+:)[^\r\n]*", r"\1"))),
+    "start_message_truncated": ("die Zeile bricht ab, ohne Zeilenende", dict(startmeldung=_abgeschnitten)),
+    "start_message_other_board": ("Nano und Pico melden ESP32, der ESP32 meldet AM328", dict(startmeldung=_andere_platine)),
+    "no_mllinfo": ("~MLLINFO bleibt ohne Antwort", dict(mllinfo=_nichts)),
+    "mllinfo_error": ("~MLLINFO ergibt '~MLLERR cmd'", dict(mllinfo=_zeile("~MLLERR cmd"))),
+    "mllinfo_empty": ("nur '~MLLINFO ' ohne Angaben", dict(mllinfo=_ersetze(r"^(~\w+ )[^\r\n]*", r"\1"))),
+    "mllinfo_no_type": ("type= fehlt", dict(mllinfo=_ersetze(r" type=\S*", ""))),
+    "mllinfo_empty_type": ("type= ohne Wert", dict(mllinfo=_ersetze(r"\btype=\S*", "type="))),
+    "mllinfo_unknown_type": ("type=UNBEKANNT", dict(mllinfo=_ersetze(r"\btype=\S*", "type=UNBEKANNT"))),
+    "mllinfo_no_platform": ("platform= fehlt", dict(mllinfo=_ersetze(r" platform=\S*", ""))),
+    "mllinfo_unknown_platform": ("platform=XYZ", dict(mllinfo=_ersetze(r"\bplatform=\S*", "platform=XYZ"))),
+    "mllinfo_unknown_chip": ("hw=XYZ", dict(mllinfo=_ersetze(r"\bhw=\S*", "hw=XYZ"))),
+    "mllinfo_other_chip": ("meldet einen anderen Chip (hw=, sonst platform=)", dict(mllinfo=_anderer_chip)),
+    "mllinfo_no_version": ("ver= fehlt", dict(mllinfo=_ersetze(r" ver=\S*", ""))),
+    "mllinfo_truncated": ("die Zeile bricht ab, ohne Zeilenende", dict(mllinfo=_abgeschnitten)),
+    "mllinfo_garbage": ("ungültige Zeichen vor der Antwort", dict(mllinfo=_muell)),
+    "mllinfo_late": ("die Antwort kommt erst nach 3 s", dict(mllinfo=None)),
+    "boot_id_unknown": ("AM328(DA) ohne O oder N (Stand full, 2048 Byte)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _ersetze(r"AM328\(DA:[ON]\)", "AM328(DA)"))),
+    "boot_id_wrong": ("meldet den falschen Bootloader (Stand full)", dict.fromkeys(("mllinfo", "startmeldung", "bootmeldung"), _kennung_falsch)),
 }
-VERZOEGERUNG = {"mllinfo_spaet": ("mllinfo", 3.0)}  # Störung -> (Meldung, Sekunden)
+VERZOEGERUNG = {"mllinfo_late": ("mllinfo", 3.0)}  # Störung -> (Meldung, Sekunden)
 
 
 def umbauten(stoerungen=(), mllinfo=None, startmeldung=None, bootmeldung=None):
-    """({Meldung: [Funktionen]}, {Meldung: Sekunden}) aus den Störungen und den eigenen Texten. Eigener Text: 'keine' = nichts senden, 'debug' (nur bootmeldung) = keine Änderung, das Gerät nimmt den Text des Debug-Modus, sonst wird er als ganze Zeile gesendet."""
+    """({Meldung: [Funktionen]}, {Meldung: Sekunden}) aus den Störungen und den eigenen Texten. Eigener Text: 'none' = nichts senden, 'debug' (nur bootmeldung) = keine Änderung, das Gerät nimmt den Text des Debug-Modus, sonst wird er als ganze Zeile gesendet."""
     umbau, spaet = {"mllinfo": [], "startmeldung": [], "bootmeldung": []}, {}
     for name in stoerungen:
         if name not in STOERUNGEN:
@@ -227,5 +227,5 @@ def umbauten(stoerungen=(), mllinfo=None, startmeldung=None, bootmeldung=None):
             spaet[meldung] = sekunden
     for meldung, text in (("mllinfo", mllinfo), ("startmeldung", startmeldung), ("bootmeldung", None if bootmeldung == "debug" else bootmeldung)):
         if text is not None:
-            umbau[meldung].append(_nichts if text == "keine" else _zeile(text))
+            umbau[meldung].append(_nichts if text == "none" else _zeile(text))
     return umbau, spaet

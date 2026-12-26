@@ -87,7 +87,7 @@ class FakeGeraetSelbsttest(unittest.TestCase):
         self.assertEqual(bytes(dev.rx), b"")
 
     def test_stumm_antwortet_nie(self):
-        dev = FG.FakeDevice("stumm")
+        dev = FG.FakeDevice("silent")
         dev.receive(b"~MLLINFO\n~MLLCFG INFO\n", 115200)
         self.assertEqual(bytes(dev.rx), b"")
 
@@ -155,7 +155,7 @@ class EspUndPico(FakeAnschluss):
         self.assertIsNotNone(cfg)
 
     def test_esp32_ohne_konfiguration_bleibt_erkannt(self):
-        self.bus.add("COM25", "esp32_ohne_cfg")
+        self.bus.add("COM25", "esp32_no_cfg")
         cfg, fw = N.Query_Info("COM25", "esp32", 1.5)
         self.assertIsNone(cfg)  # MLLERR: keine dynamische Konfiguration
         self.assertEqual(fw["platform"], "ESP32")
@@ -167,7 +167,7 @@ class EspUndPico(FakeAnschluss):
         self.assertEqual(fw["platform"], "ESP32")
 
     def test_stummes_geraet_ergibt_nichts(self):
-        self.bus.add("COM9", "stumm")
+        self.bus.add("COM9", "silent")
         self.assertEqual(N.Query_Info("COM9", "pico", 0.6), (None, None))
 
 
@@ -429,7 +429,7 @@ class FirmwareTreue(unittest.TestCase):
         self.assertEqual(self._frage(dev, "~MLLIDENT"), "~MLLERR cmd\r\n")
 
     def test_ohne_konfiguration_antwortet_jede_mllcfg_zeile_mit_dem_stub(self):
-        dev = self._dev("esp32_ohne_cfg")
+        dev = self._dev("esp32_no_cfg")
         for zeile in ("~MLLCFG INFO", "~MLLCFG BEGIN 100 0", "~MLLCFG DATA 0 00", "~MLLCFG END"):
             self.assertEqual(self._frage(dev, zeile), "~MLLERR MLLCFG not supported\r\n", zeile)
 
@@ -564,7 +564,7 @@ class EspRomGrenzen(unittest.TestCase):
         self.assertEqual(bytes(dev.esp_flash[0x1000:0x1004]), b"abcd")
 
     def test_pico_und_nano_kennen_kein_rom_protokoll(self):
-        for kind in ("pico", "nano_new", "stumm"):
+        for kind in ("pico", "nano_new", "silent"):
             dev = FG.FakeDevice(kind)
             dev.rx.clear()
             dev.receive(_esp_rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32), 115200)
@@ -614,7 +614,7 @@ class FakeAnschlussWieSerial(unittest.TestCase):
 
     def test_1200_baud_beruehrt_nur_den_pico(self):
         bus = FG.FakeBus()
-        for name, kind in (("COM1", "nano_new"), ("COM2", "esp32"), ("COM3", "stumm")):
+        for name, kind in (("COM1", "nano_new"), ("COM2", "esp32"), ("COM3", "silent")):
             bus.add(name, kind)
             bus.make_port(name, 1200).close()
             self.assertFalse(bus.devices[name].bootsel, kind)
@@ -666,9 +666,9 @@ class StartSkript(unittest.TestCase):
             gruppe = FS._art_gruppe(kind)
             self.assertTrue(gruppe is None or gruppe in FS.NAMEN_JE_ART, kind)
         self.assertEqual({FS._art_gruppe(k) for k in ("nano_old", "nano_new", "nano_full")}, {"nano"})
-        self.assertEqual({FS._art_gruppe(k) for k in ("esp32", "esp32s3", "esp32_ohne_cfg")}, {"esp32"})
+        self.assertEqual({FS._art_gruppe(k) for k in ("esp32", "esp32s3", "esp32_no_cfg")}, {"esp32"})
         self.assertEqual(FS._art_gruppe("pico"), "pico")
-        self.assertIsNone(FS._art_gruppe("stumm"))
+        self.assertIsNone(FS._art_gruppe("silent"))
 
     def _main_fehler(self, *argumente):
         fehler = io.StringIO()
@@ -689,7 +689,7 @@ class StartSkript(unittest.TestCase):
     def test_anschluss_der_sich_nicht_oeffnen_laesst_ergibt_klartext_und_rueckgabewert_1(self):
         fehler = io.StringIO()
         with contextlib.redirect_stderr(fehler):
-            ergebnis = FS.main(["--type", "stumm", "--port", "COM_GIBT_ES_NICHT_99"])
+            ergebnis = FS.main(["--type", "silent", "--port", "COM_GIBT_ES_NICHT_99"])
         self.assertEqual(ergebnis, 1)
         self.assertIn("COM_GIBT_ES_NICHT_99", fehler.getvalue())
 
