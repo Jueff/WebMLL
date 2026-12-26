@@ -1,12 +1,13 @@
-# Datei-Version: 1.39 (2026-12-24) - M07_COM_Port_New.py
+# Datei-Version: 1.40 (2026-12-26) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.39
-# Last Update:    2026-12-24
+# Version:        1.40
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.40  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.40'
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
@@ -496,7 +497,8 @@ def Parse_Kv(text):  # v1.27
     global _KV_RE
     if _KV_RE is None:
         import re
-        _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s,;]*)""")
+        # _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s,;]*)""")  # v1.40 (entfallen)
+        _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(?:\s+(?![A-Za-z_][A-Za-z0-9_.\-]*\s*=)|)("[^"]*"|'[^']*'|[^\s,;]*)""")  # v1.40: ein leerer Wert bleibt leer (type= platform=ESP32), das nächste Feld gehört nicht dazu
     info = {}
     clean = "".join(ch if ch >= " " else " " for ch in str(text or ""))
     for m in _KV_RE.finditer(clean):

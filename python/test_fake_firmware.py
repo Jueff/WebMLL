@@ -283,10 +283,9 @@ class AbfrageVonWebmll(FakeAnschluss):
         for name in ("silent", "no_mllinfo", "mllinfo_late"):
             self.assertIsNone(self._info("lm_esp32:esp32", stoerungen=[name])[1], name)
         self.assertEqual(self._info("lm_esp32:esp32", stoerungen=["mllinfo_error"])[1], {"_err": "1"})
-        # Heutiger Stand von Parse_Kv: hinter 'type=' ohne Wert wird das nächste Feld als Wert gelesen. Wird das behoben, gehört die Störung in die Schleife darunter.
-        self.assertEqual(self._info("lm_esp32:esp32", stoerungen=["mllinfo_empty_type"])[1]["type"], "PLATFORM=ESP32")
-        for name in ("mllinfo_empty", "mllinfo_no_type"):
+        for name in ("mllinfo_empty", "mllinfo_no_type", "mllinfo_empty_type"):
             self.assertFalse((self._info("lm_esp32:esp32", stoerungen=[name])[1] or {}).get("type"), name)
+        self.assertEqual(self._info("lm_esp32:esp32", stoerungen=["mllinfo_empty_type"])[1]["platform"], "ESP32")   # das Feld hinter dem leeren type= bleibt erhalten
         for name, feld, wert in (("mllinfo_unknown_type", "type", "UNBEKANNT"), ("mllinfo_unknown_platform", "platform", "XYZ"), ("mllinfo_unknown_chip", "hw", "XYZ"),
                                  ("mllinfo_other_chip", "hw", "ESP32S3"), ("mllinfo_no_version", "type", FF.LM), ("mllinfo_no_platform", "type", FF.LM),
                                  ("mllinfo_garbage", "type", FF.LM)):
