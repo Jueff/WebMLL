@@ -58,40 +58,39 @@ Im Testordner, in einem eigenen PowerShell-Fenster:
 ```powershell
 python fake_start.py --list
 python fake_start.py --device picosound --port COM40
-python fake_start.py --device lm_nano --port COM42 --variant old:full
+python fake_start.py --device lm_nano --port COM42 --bootloader old --bootmessage=V3
 ```
 
 ### Geräte und Firmwarestände
 
-`--device` wählt das Gerät, `--variant` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
+- `--device` wählt das Gerät.
+- `--bootmessage=V0` bis `V3` legt die Form von Bootmeldung und `~MLLINFO` fest. Ab `V3` meldet das Gerät seine Hardware (`hw=`). Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
+- `--bootloader old|new|full` gibt es nur bei Geräten mit Nano: alter (57600), neuer (115200, Standard) oder Full-Bootloader (108.1). Der Uno hat nur einen Bootloader.
+- `--variant esp32|s3` gibt es nur bei `lm_esp32`: der Chip (Standard `esp32`).
 
-| `--device` | Gerät | Stände |
-|---|---|---|
-| `lm_nano` | LichtMaschine Classic/Mini, Hardware `old` (alter Bootloader, 57600), `new`* (115200) oder `full` (108.1) | none, new*, full |
-| `lm_uno` | LichtMaschine auf dem Uno | none, new*, full |
-| `lm_esp32` | LichtMaschine Pro, Hardware `esp32`* oder `s3` | none, new*, full |
-| `lm_pico` | LichtMaschine Pico Zero und MoLLi | none, new*, full |
-| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | none, old, new, full* |
-| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | full* |
-| `s88gateway` | S88 Gateway | new, full* |
-| `zza` | Zugzielanzeiger | new* |
-| `svp` | Sicherungsverteiler PRO | old, new*, full |
-| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | new* |
-
-Bei `lm_nano` und `lm_esp32` steht in `--variant` vor der Firmware die Hardware: `--variant <Hardware>:<Firmware>`, zum Beispiel `old:full` oder `s3:full`. Ein einzelner Wert ist dort zuerst die Hardware: `--device lm_nano --variant full` ist der Nano mit Full-Bootloader und der ausgelieferten Firmware, `:full` dagegen die neueste Firmware auf dem Standard-Nano.
+| `--device` | Gerät | `--bootmessage` | dazu |
+|---|---|---|---|
+| `lm_nano` | LichtMaschine Classic und Mini | V0, V2*, V3 | `--bootloader` |
+| `lm_uno` | LichtMaschine auf dem Uno | V0, V2*, V3 | |
+| `lm_esp32` | LichtMaschine Pro | V0, V2*, V3 | `--variant` |
+| `lm_pico` | LichtMaschine Pico Zero und MoLLi | V0, V2*, V3 | |
+| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | V0, V1, V2, V3* | |
+| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | V3* | |
+| `s88gateway` | S88 Gateway | V2, V3* | |
+| `zza` | Zugzielanzeiger | V2* | |
+| `svp` | Sicherungsverteiler PRO | V1, V2*, V3 | `--bootloader` |
+| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | V2* | `--bootloader` |
 
 Was die Stände bedeuten:
 
-| Stand | LichtMaschine Nano/Uno | LichtMaschine ESP32/Pico | Pico-Module | Sicherungsverteiler PRO |
+| | LichtMaschine Nano/Uno | LichtMaschine ESP32/Pico | Pico-Module | Sicherungsverteiler PRO |
 |---|---|---|---|---|
-| none | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
-| old | – | – | `type= ver=` | `#?` bleibt ohne Antwort |
-| new | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
-| full | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
+| V0 | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
+| V1 | – | – | `type= ver=` | wie V2, aber `#?` bleibt ohne Antwort |
+| V2 | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
+| V3 | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
 
-Der Stand „full“ von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
-
-Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader: `--device svp --type nano_old`.
+Der Stand V3 von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 
 ### Fehlende und falsche Meldungen
 
@@ -99,11 +98,11 @@ Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader
 
 ```powershell
 python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
-python fake_start.py --device lm_nano --port COM42 --variant old:full --fault boot_id_wrong
+python fake_start.py --device lm_nano --port COM42 --bootloader old --bootmessage=V3 --fault boot_id_wrong
 python fake_start.py --device lm_pico --port COM44 --fault wrong_boot_message --fault mllinfo_unknown_type
 ```
 
-Eigene Texte gehen mit `--mllinfo`, `--start-message` (Antwort auf `#?`) und `--boot-message`: `none` oder die ganze Zeile, zum Beispiel `--mllinfo "~MLLINFO type=X"`. `--boot-message debug` zeigt den Starttext der Pico-Module bei gedrücktem Debug-Taster (ohne ihn starten sie still).
+Eigene Texte gehen mit `--mllinfo`, `--start-text` (Antwort auf `#?`) und `--boot-text`: `none` oder die ganze Zeile, zum Beispiel `--mllinfo "~MLLINFO type=X"`. `--boot-text debug` zeigt den Starttext der Pico-Module bei gedrücktem Debug-Taster (ohne ihn starten sie still).
 
 ### Arten (`--type`)
 

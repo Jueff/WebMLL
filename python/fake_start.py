@@ -1,10 +1,10 @@
 # Datei-Version: 1.09 (2026-12-26) - fake_start.py
-# 1.09: --device (alle von webMLL unterstuetzten Geraete), --variant (Firmwarestand none, old, new, full; bei lm_nano und lm_esp32 davor die Hardware), --fault (mehrfach), --mllinfo, --start-message,
-#       --boot-message, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
+# 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V3), --bootloader (nur Nano), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
+#       --boot-text, --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
 #       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
 #   python fake_start.py --list
-#   python fake_start.py --device picosound --port COM40 --variant old
+#   python fake_start.py --device picosound --port COM40 --bootmessage=V1
 #   python fake_start.py --device lm_esp32 --port COM40 --fault no_mllinfo
 # 1.08: Die Art des Nano-Fake (nano_old, nano_new, nano_full) steht im Datenordner in com0com_test_arten.json (Anschluss der Gegenseite
 #       -> Art). webMLL liest sie: die Bootloader-Abfrage laeuft wie bisher, die Baudrate meldet es nach der Art (57600 alt, sonst 115200).
@@ -229,12 +229,13 @@ def sig_nach_flash(dev, sig_fest, laden=None):
 
 def liste():
     """Uebersicht fuer --list: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""  # v1.09
-    zeilen = ["Geräte (--device; hinter ':' die Hardware für --variant), --type, Firmwarestände (--variant, * = ohne Angabe) und Version:"]
-    for name, (art, typ) in FF.alle().items():
+    zeilen = ["Geräte (--device), --bootmessage (* = ohne Angabe, dahinter die Version) und weitere Argumente:"]
+    for name, (art, typ) in FF.GERAETE.items():
         f = FF.finde(typ, art)
         staende = ", ".join("%s%s%s" % (n, "*" if n == f.standard else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
-        zeilen.append("  %-20s %-10s %-28s %s" % (name, art, f.name, staende))
-    zeilen.append("Beispiel: --device lm_nano --variant old:full (alter Bootloader, neueste Firmware). Ohne Hardware: lm_nano new, lm_esp32 esp32.")
+        dazu = "--bootloader old, new*, full" if FF.hat_bootloader(name) else "--variant esp32*, s3" if FF.hat_chip(name) else ""
+        zeilen.append(("  %-19s %-42s %-44s %s" % (name, f.name, staende, dazu)).rstrip())
+    zeilen.append("Beispiel: --device lm_nano --bootloader old --bootmessage=V3")
     zeilen.append("Störungen (--fault, mehrfach möglich):")
     zeilen.extend("  %-30s %s" % (name, text) for name, (text, _) in FF.STOERUNGEN.items())
     return "\n".join(zeilen)
@@ -246,14 +247,15 @@ def main(argv=None):
                         help="Art des Geraets (Standard: nach --device, sonst nano_new)")
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
-    parser.add_argument("--variant", default=None, metavar="[HARDWARE:]FIRMWARE",
-                        help="Variante: Firmwarestand none, old, new, full; bei lm_nano davor der Bootloader (old, new, full), bei lm_esp32 der Chip (esp32, s3), "
-                             "z. B. old:full. Ein einzelner Wert ist dort zuerst die Hardware. Standard siehe --list")  # v1.09
+    parser.add_argument("--bootmessage", dest="stand", default=None, choices=FF.STAENDE, type=str.upper,
+                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 nur type und ver, V2 mit platform, V3 auch mit hw= (Standard siehe --list)")  # v1.09
+    parser.add_argument("--bootloader", default=None, choices=list(FF.BOOTLOADER), help="Nur Geraete mit Nano: alter (57600), neuer (115200) oder Full-Bootloader (Standard new)")  # v1.09
+    parser.add_argument("--variant", default=None, choices=list(FF.CHIP), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
     parser.add_argument("--fault", dest="stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
                         help="Fehlverhalten, mehrfach moeglich (siehe --list)")  # v1.09
     parser.add_argument("--mllinfo", metavar="TEXT", default=None, help="Antwort auf ~MLLINFO: 'none' oder die ganze Zeile")  # v1.09
-    parser.add_argument("--start-message", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
-    parser.add_argument("--boot-message", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
+    parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
+    parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
@@ -275,11 +277,11 @@ def main(argv=None):
         parser.error("--port fehlt")
     art_g, fw_g = FF.GERAETE.get(args.geraet, ("nano_new", FF.LM))  # v1.09: --type und --fw gehen vor
     try:
-        art_v, args.stand = FF.variante(args.geraet, args.variant)
+        art_v = FF.hardware(args.geraet or "lm_nano", args.bootloader, args.variant)
     except ValueError as e:
-        parser.error("--variant: %s" % e)
+        parser.error("%s" % e)
     if art_v and args.art:
-        parser.error("--type und die Hardware in --variant schliessen sich aus")
+        parser.error("--type schliesst --bootloader und --variant aus")
     args.art = args.art or art_v or art_g
     args.fw = args.fw or fw_g
 
