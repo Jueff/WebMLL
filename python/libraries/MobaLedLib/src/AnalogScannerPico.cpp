@@ -56,7 +56,9 @@ AnalogScannerPico::AnalogScannerPico() {
 		intValues[i] = 0;
     pCallback[i] = NULL;
   }
-  requestedPin[0] = 0xff;
+  // All entries are end markers. At most sizeof(pinAssignment) pins are stored, so the last entry
+  // stays 0xff and the timer can't run past the list while setScanPins() is writing it.
+  for (uint8_t n = 0; n < sizeof(requestedPin); n++) requestedPin[n] = 0xff;
   pTimer = NULL;
 	
 }
