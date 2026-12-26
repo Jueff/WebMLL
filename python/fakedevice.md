@@ -2,13 +2,14 @@
 
 Nur für den Testordner. Nicht Teil eines Pull Requests.
 
-Das Fake-Gerät spielt einen Nano, einen ESP32, einen ESP32-S3 oder einen Pico am seriellen Anschluss vor. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. Es gibt drei Dateien:
+Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO und den rechten Nano (DCC, Selectrix, LocoNet), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
 
 | Datei | Zweck |
 |---|---|
 | `fake_geraete.py` | Das Gerät selbst: STK500 (Nano, avrdude), ROM-Bootloader (ESP32, esptool), `~MLLINFO`/`~MLLCFG` (Anwendung, einschließlich Konfigurationsübertragung) |
+| `fake_firmware.py` | Katalog: Geräte, Firmwarestände, Wortlaut der Meldungen, Störungen |
 | `fake_start.py` | Startet ein Fake an einem COM-Port, für webMLL und avrdude von Hand |
-| `test_fake_geraete.py` | Automatische Tests (`python -m unittest test_fake_geraete`) |
+| `test_fake_geraete.py`, `test_fake_firmware.py` | Automatische Tests (Protokolle; Geräte, Stände und Störungen) |
 
 ## 1. Einmalige Einrichtung: com0com
 
@@ -46,7 +47,8 @@ Der Name enthält `com0com`. In den Logs von webMLL erscheinen die Ports als `co
 
 **Hinweise zu com0com:**
 - Im Gerätemanager erscheinen die Ports nicht immer unter „Anschlüsse (COM & LPT)“. Dann „Ausgeblendete Geräte anzeigen“ einschalten oder die PowerShell-Abfrage oben nehmen.
-- pyserial (`serial.tools.list_ports`) zählt die Ports nicht auf. Die Ergänzung über die Registry (Schlüssel SERIALCOMM) ist in dieser Kopie **nicht** in `proggen/M07_COM_Port.py` enthalten: `test_com0com_ports` schlägt deshalb fehl (siehe Abschnitt 4). Woher webMLL die com0com-Ports im Log bezieht, ist nicht geklärt. Die Ports werden nach dem Kontrollkästchen „Unbekannte Ports zeigen“ angeboten (Quelle: `pattgen/Select_COM_Port_UserForm*.py`).
+- pyserial (`serial.tools.list_ports`) zählt die Ports nicht auf. webMLL ergänzt sie aus der Registry (`serial_transport.list_com_ports`), aber nur, wenn `com0com_test_namen.json` im Datenordner Einträge hat. `fake_start.py` trägt den Anschluss der Gegenseite dort ein.
+- Hat am anderen Ende niemand den Anschluss offen, blockiert com0com das Schreiben (gemessen mit COM58/COM59). Das Fake verwirft die Meldung nach 0,5 s und schreibt das in die Ausgabe.
 - Entfernen: `setupc.exe list` zeigt die Nummern der Paare. Dann `setupc.exe remove <Nummer>` als Administrator. Die Nummer vorher prüfen.
 
 ## 2. Ein Gerät starten
@@ -54,29 +56,73 @@ Der Name enthält `com0com`. In den Logs von webMLL erscheinen die Ports als `co
 Im Testordner, in einem eigenen PowerShell-Fenster:
 
 ```powershell
-python fake_start.py --type nano_new --port COM40
+python fake_start.py --liste
+python fake_start.py --geraet picosound --port COM40
+python fake_start.py --geraet lm_nano_alt --port COM42 --stand neu
 ```
 
-Die Arten:
+### Geräte und Firmwarestände
 
-| `--type` | Gerät |
+`--geraet` wählt das Gerät, `--stand` die Firmware. Der Stand mit * gilt ohne Angabe; es ist der heute ausgelieferte.
+
+| `--geraet` | Gerät | Stände |
+|---|---|---|
+| `lm_nano_alt`, `lm_nano_neu`, `lm_nano_full` | LichtMaschine Classic/Mini, Nano mit altem Bootloader (57600), neuem (115200) oder Full (108.1) | ohne, bisher*, neu |
+| `lm_uno` | LichtMaschine auf dem Uno | ohne, bisher*, neu |
+| `lm_esp32`, `lm_esp32s3` | LichtMaschine Pro | ohne, bisher*, neu |
+| `lm_pico` | LichtMaschine Pico Zero und MoLLi | ohne, bisher*, neu |
+| `picoservo`, `picosound`, `pico2x3` | Sound- und Servo-Module | ohne, alt, bisher, neu* |
+| `picosoundpro`, `pico2x3pro`, `picocharlieplexing` | neue Module | neu* |
+| `s88gateway` | S88 Gateway | bisher, neu* |
+| `zugzielanzeiger` | Zugzielanzeiger | bisher* |
+| `sicherungsverteiler` | Sicherungsverteiler PRO | alt, bisher*, neu |
+| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | bisher* |
+
+Was die Stände bedeuten:
+
+| Stand | LichtMaschine Nano/Uno | LichtMaschine ESP32/Pico | Pico-Module | Sicherungsverteiler PRO |
+|---|---|---|---|---|
+| ohne | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur `#?`, kein `~MLLINFO` | keine Antwort | – |
+| alt | – | – | `type= ver=` | `#?` bleibt ohne Antwort |
+| bisher | `AM328` | `platform=ESP32`, `ESP32S3` oder `PICO` | `type= platform= ver=` | `#?` antwortet wie `~MLLINFO` |
+| neu | `AM328(DE)`, `AM328(DA:O)`, `AM328(DA:N)` | `platform=PRO hw=ESP32`, `platform=PICO hw=RP2040`; Pico mit `~MLLRESET` | dazu `hw=RP2040` | dazu `hw=AM328(...)` |
+
+Der Stand „neu“ von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
+
+Den Sicherungsverteiler und den rechten Nano gibt es auch mit anderem Bootloader: `--geraet sicherungsverteiler --type nano_old`.
+
+### Fehlende und falsche Meldungen
+
+`--stoerung <Name>` (mehrfach möglich) verändert die richtige Meldung des Geräts; `--liste` zeigt alle Namen. Beispiele:
+
+```powershell
+python fake_start.py --geraet lm_esp32 --port COM40 --stoerung keine_mllinfo
+python fake_start.py --geraet lm_nano_alt --port COM42 --stand neu --stoerung bootkennung_falsch
+python fake_start.py --geraet lm_pico --port COM44 --stoerung falsche_bootmeldung --stoerung mllinfo_unbekannter_typ
+```
+
+Eigene Texte gehen mit `--mllinfo`, `--startmeldung` (Antwort auf `#?`) und `--bootmeldung`: `keine` oder die ganze Zeile, zum Beispiel `--mllinfo "~MLLINFO type=X"`. `--bootmeldung debug` zeigt den Starttext der Pico-Module bei gedrücktem Debug-Taster (ohne ihn starten sie still).
+
+### Arten (`--type`)
+
+Statt `--geraet` geht weiter `--type` (Hardware) mit `--fw` (Firmware):
+
+| `--type` | Hardware |
 |---|---|
-| `nano_old` | Nano mit altem Bootloader (57600 Baud) |
-| `nano_new` | Nano mit neuem Bootloader (115200) |
-| `nano_full` | Nano, Full (Bootloader 108.1) |
-| `esp32` | ESP32 |
-| `esp32s3` | ESP32-S3 |
+| `nano_old`, `nano_new`, `nano_full` | Nano mit altem Bootloader (57600 Baud), neuem (115200) oder Full (108.1) |
+| `uno` | Uno (115200) |
+| `esp32`, `esp32s3` | ESP32, ESP32-S3 |
 | `esp32_ohne_cfg` | ESP32 ohne dynamische Konfiguration |
-| `pico` | Pico mit LichtMaschine-Firmware (Identifikation und Konfiguration); mit `--fw` eine andere Firmware, kein Upload |
+| `pico` | Pico |
 | `stumm` | Gerät antwortet nie |
 
 Weitere Schalter:
-- `--ver 6.36`: Firmware-Version, die das Fake meldet.
+- `--ver 6.36`: gemeldete Version. Ohne Angabe die Version des Firmwarestands.
+- `--leds 20,1`: LEDs je Kanal in der Startmeldung.
 - `--sig <16 Zeichen>`: Signatur der Firmware (ESP32/S3/Pico). Ohne Angabe wird sie beim Start aus `Configuration/dyn/mllcfg.bin` gelesen (Offset 36), sonst `FAKE`. Ohne `--sig` übernimmt das Fake die Signatur aus der Datei erneut, **nachdem ein Upload Flash beschrieben hat** (beim RTS-Reset danach); die gespeicherte Konfiguration ist dann gelöscht. Das blosse Öffnen durch webMLL ändert die Signatur nicht. Die Firmware verlangt dieselbe Signatur im Konfigurationskopf. Stimmt sie nicht, lädt webMLL das ganze Programm hoch oder meldet „Konfiguration nicht übertragen“. Beim Start zeigt das Fake die verwendete Signatur an. **Weg „Firmware weicht ab, Programm wird hochgeladen“ prüfen:** Fake mit `--sig` und einer anderen Signatur starten (zum Beispiel `--sig 0000000000000000`) oder die Datei `mllcfg.bin` nach dem Start des Fake neu erzeugen lassen und das Fake nicht neu starten.
-- `--fw <Typ>` (nur `--type pico`): der Typ, den das Fake auf `~MLLINFO` meldet; der Wert wird ungeprüft übernommen. Standard `LICHTMASCHINE`. Beispiele: `--fw PICOSERVO` (Servo-Software: `~MLLINFO type=PICOSERVO ver=...`), `--fw MEINGERAET` (`~MLLINFO type=MEINGERAET platform=PICO ver=...`). Jede andere Firmware als `LICHTMASCHINE` hat keine Konfiguration (`~MLLCFG` und die anderen `~`-Befehle antworten `~MLLERR cmd`) und keine Startmeldung auf `#?`. Der Wert darf kein Leerzeichen enthalten (das trennt die Felder der Antwort).
+- `--fw <Typ>`: Typ der Firmware (`type=` in `~MLLINFO`). Bekannte Typen haben den Wortlaut ihrer Firmware. Beim Pico geht auch ein freier Name, der ungeprüft übernommen wird: `--fw MEINGERAET` meldet `~MLLINFO type=MEINGERAET platform=PICO ver=6.36`. Der Name darf kein Leerzeichen enthalten.
 - `--boot`: Pakete des Bootloaders als Hex ausgeben. Ohne den Schalter erscheint der übrige Verkehr, der Bootloader bleibt still.
 - `--guru`: ESP32 (nur die ESP32-Arten) meldet nach der ersten Antwort auf `~MLLINFO`/`~MLLCFG` eine Absturzmeldung (Guru Meditation) und bleibt danach stumm. Zum Test der Fehlerbehandlung.
-- Startmeldung (Nano und ESP32/S3): `,20 1` (LEDs je Kanal, vom Nutzer genannt). webMLL liest daraus „Summe 20 (höchste LED-Nummer 19)“, nicht 21. Ob das so gewollt ist, ist offen. Die Zahlen stehen fest im Fake (`fake_geraete.py`), nicht als Schalter.
 - `--boot-window 600`: Bootloader-Fenster in Sekunden. Nur zum Testen. Standard 1,0 s.
 
 **Ausgabe:** Der Verkehr erscheint als Hexdump, 16 Bytes je Zeile, dahinter die ASCII-Zeichen:
@@ -89,7 +135,7 @@ Weitere Schalter:
 
 **Verhalten nach dem Start:**
 - Nano: Ein DTR-Reset (webMLL macht das beim Verbinden und Hochladen) öffnet das Bootloader-Fenster. Die Meldung „DTR-Reset erkannt“ erscheint dann. DTR kommt über com0com am anderen Ende als DSR an (so im Code umgesetzt; ein eigener Test dafür fehlt). Auch der ESP32 setzt sich bei DTR zurück (Auto-Reset-Schaltung), der Pico und das stumme Gerät nicht.
-- Baudrate: com0com meldet die Baudrate der Gegenseite nicht (gemessen: das Fake sieht immer 115200, auch bei Datenaustausch mit 57600; `EmuBR` wirkt nicht). Das Fake prüft sie deshalb nicht, und der Bootloader antwortet auf jede Baudrate. Die Baudrate in webMLL kommt stattdessen aus der Art: Das Fake schreibt die Art (`nano_old`, `nano_new`, `nano_full`) in `com0com_test_arten.json` im Datenordner, webMLL liest sie. Die Bootloader-Abfrage läuft wie bei einem echten Nano und liefert Firmware und Signatur; die Baudrate meldet webMLL nach der Art (`nano_old` 57600, sonst 115200). Die Prüfung der Baudrate gilt nur in den Prozess-Tests (`FakeBus`/`FakePort`).
+- Baudrate: com0com meldet die Baudrate der Gegenseite nicht (gemessen: das Fake sieht immer 115200, auch bei Datenaustausch mit 57600; `EmuBR` wirkt nicht). Das Fake prüft sie deshalb nicht, und der Bootloader antwortet auf jede Baudrate. Die Baudrate in webMLL kommt stattdessen aus der Art: Das Fake schreibt die Art (`nano_old`, `uno`, `esp32` usw.) in `com0com_test_arten.json` im Datenordner, webMLL liest sie. Die Bootloader-Abfrage läuft wie bei einem echten Nano und liefert Firmware und Signatur; die Baudrate meldet webMLL nach der Art (`nano_old` 57600, sonst 115200). Die Prüfung der Baudrate gilt nur in den Prozess-Tests (`FakeBus`/`FakePort`).
 - Das Bootloader-Fenster verlängert sich bei jedem Paket. Ist der Nano im Bootloader, wartet das Fake 5 ms je Paket (simuliert das Schreiben ins Flash).
 - ESP32: Der ROM-Bootloader läuft bei esptool-Verkehr (SLIP-Rahmen). Auch dort wartet das Fake 5 ms je Paket.
 - ESP32 nach dem Hochladen: esptool setzt den Chip über RTS zurück (com0com: RTS kommt am Fake als CTS an). Das Fake verlässt dann den ROM-Modus und meldet `rst:...`, sonst antwortet es nicht auf `~MLLCFG INFO`. Meldung: „RTS-Reset erkannt“. Das gilt nur, wenn esptool-Verkehr vorausging (ROM-Modus aktiv oder Flash beschrieben); ein RTS-Wechsel beim blossen Öffnen durch webMLL setzt das Fake nicht zurück. Diese Stelle ist nur per Code gelesen und im Test auf Funktionsebene geprüft, nicht mit einem echten Upload über COM40/COM41.
@@ -128,10 +174,11 @@ Die Tests patchen dann `serial.Serial`, so dass jeder Anschlussname das passende
 ```powershell
 cd 'C:\Users\Jürgen\Documents\Arduino\MobaLedLib\webMLL'
 python -m unittest test_fake_geraete
+python -m unittest test_fake_firmware
 python -m unittest test_com0com_ports
 ```
 
-Der Stand (Windows, 19.12.2026): `test_fake_geraete` 62 Tests, OK. Dieselben Fakes nutzen `test_serial_transport` (69 Tests), `test_dyn_config_wlan` (23) und `test_schon_uebertragen` (7): alle OK. `test_com0com_ports` 6 Tests: 5 Fehler (`M07` hat `_read_serialcomm` und `_com0com_zusatz` nicht), 1 übersprungen (Stand der früheren Prüfung, nicht erneut ausgeführt). Der Test ist also rot, bis die Registry-Ergänzung in `M07_COM_Port.py` steht oder der Test angepasst wird.
+Der Stand (Windows, 26.12.2026): `test_fake_geraete` 62 Tests (1 übersprungen), `test_fake_firmware` 22, `test_com0com_ports` 25 (1 übersprungen), alle OK. Über echte com0com-Paare (COM56 bis COM59) abgefragt: Nano alt, Uno, DCC, Sicherungsverteiler, ESP32, ESP32-S3, Pico, Zugzielanzeiger, Sound-Modul und S88 Gateway. Nicht geprüft ist die Oberfläche von webMLL mit den neuen Fakes.
 
 Die Tests prüfen:
 - Nano: Identifikation (alter, neuer und Full-Bootloader), Verbinden, STK500-Programmierbefehle, Signatur, LEAVE.
@@ -142,9 +189,13 @@ Die Tests prüfen:
 - ROM-Protokoll: Grenzen des Flash, Fehlercodes (0x05, 0x06, 0x08, 0x0B), komprimiertes Schreiben (`FLASH_DEFL_*`) mit MD5.
 - Pico: Firmwaretyp (`fw`), 1200-Baud-Berührung in `FakePort`; TCP-Brücke mit mehreren Verbindungen; Hilfen in `fake_start.py` (Signatur nur nach beschriebenem Flash, Prüfung der Argumente, nicht zu öffnender Anschluss).
 - Das Bootloader-Fenster verlängert sich bei jedem Paket.
+- Geräte (`test_fake_firmware`): Wortlaut je Gerät und Stand, jede Störung, und zu jedem Gerät aus `csv/Lichtmaschinen_prop.json` ein Fake, das die Regel der Geräteauswahl als dieses Gerät einordnet. Kommt dort ein Gerät dazu, schlägt der Test fehl, bis es ein Fake gibt.
 
 ## 5. Was das Fake nicht kann
 
+- Die Texte stammen aus den Quellen der Firmware (Firmware in `python/`, Projekte `Pico/*`, die Interface-Sketche der MobaLedLib), nicht aus Mitschnitten echter Geräte. Zahlenwerte wie Datum und Kalibrierung sind Beispiele.
+- Die Module und das S88 Gateway antworten nur auf `~`-Befehle (S88 dazu `0` bis `3`, `i`, `?`). Einstellungen und Statuszeilen fehlen, ebenso die weiteren Befehle des Zugzielanzeigers und die Schaltbefehle des rechten Nano.
+- `~MLLRESET`: Beim echten Pico verschwindet der USB-Anschluss kurz, im Fake bleibt er bestehen.
 - Keine echte Hardware. Zeitverhalten, Stromversorgung und Fehler auf der Leitung fehlen.
 - Der Nano-Upload mit dem echten avrdude über COM-Paare ist nicht durchgehend getestet. Der avrdude-Test über TCP (`net:`) scheitert unter Windows.
 - Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen.

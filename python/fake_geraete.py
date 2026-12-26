@@ -1,4 +1,8 @@
-# Datei-Version: 1.06 (2026-12-19) - fake_geraete.py
+# Datei-Version: 1.07 (2026-12-26) - fake_geraete.py
+# 1.07: Alle von webMLL unterstuetzten Geraete: Katalog der Firmware in fake_firmware.py (LichtMaschine, Pico-Module, S88 Gateway, Zugzielanzeiger,
+#       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: ohne, alt, bisher, neu) und Stoerungen (fehlende oder falsche
+#       Bootmeldung, Startmeldung, ~MLLINFO). Neue Art uno. Bootmeldung nach dem Reset (Nano: nach dem Bootloader-Fenster). Startmeldung wie die Firmware:
+#       'AM328' statt 'Nano', Datum TT.MM.JJ hh:mm, LEDs je Kanal mit Komma (,20,1). ~MLLRESET (Pico, Stand neu). Pico-Module: ~MLLIDENT, Zeile hoechstens 29 Zeichen.
 # 1.06: Durchsicht gegen die Firmware (LEDs_AutoProg: MLLAdminCommunication.h 1.04, MLLDynConfig.h 1.08, MLLIdentify.h):
 #       - '~'-Zeilen wie MllAdminReceive: genau ein Vergleich je Befehl (kein Trimmen von Leerzeichen), Zeile hoechstens 259 Zeichen sonst
 #         '~MLLERR line', '~MLLIDENT' nur mit 1 oder 0 sonst '~MLLERR MLLIDENT', ohne Konfiguration beantwortet jede '~MLLCFG <x>'-Zeile
@@ -29,13 +33,14 @@
 #   Nano/Uno:      STK500 (GET_SYNC, GET_PARAMETER, READ_SIGN) mit Baudrate 57600 (alter Bootloader) oder 115200
 #                  (neuer Bootloader, optiboot 108.1 = Full), danach LEDs_AutoProg ('#?' -> Startmeldung).
 #   ESP32/S3/Pico: '~MLLCFG INFO' und '~MLLINFO' (MLLAdminCommunication.h); ESP32 meldet beim Reset 'rst:...'.
-# Kein Upload, kein esptool, keine LEDs. Der Anschluss ist ein Objekt FakePort, das die Schnittstelle von pyserial nachbildet
+# Keine LEDs, kein WLAN, kein OTA. Der Anschluss ist ein Objekt FakePort, das die Schnittstelle von pyserial nachbildet
 # und mit mock.patch("serial.Serial") in die echten Funktionen von M07 eingesetzt wird.
 import hashlib
 import struct
 import time
 import zlib
 
+import fake_firmware as FF
 import serial  # pyserial: nur die Ausnahme SerialException und die Konstanten
 
 BOOT_WINDOW = 1.0  # Sekunden, in denen der Nano nach einem Reset den Bootloader anbietet (optiboot wartet etwa 1 s), danach startet die Anwendung
@@ -52,6 +57,9 @@ CFG_SIG_LEN = 16
 CFG_FREE = 1310720  # Bytes frei im Dateisystem (Annahme, nicht gemessen)
 # Zeilenpuffer der Firmware: MLL_CFG_LINE_MAX 260 (inklusive Endezeichen), davon 1 Zeichen '~' schon gelesen -> hoechstens 259 Zeichen dahinter
 MLL_ZEILE_MAX = 259
+MODUL_ZEILE_MAX = 29   # v1.07: Pico-Module und S88 Gateway: MLL_CFG_LINE_MAX 30 inklusive Endezeichen
+SVP_ZEILE_MAX = 23     # v1.07: SV_Identity.h: svLine[24]
+ZZA_ZEILE_MAX = 255    # v1.07: ZZA_Identity.h: line[256]
 MLL_DATA_MAX = 130  # Bytes je ~MLLCFG DATA (uint8_t Buf[MLL_CFG_LINE_MAX / 2])
 MAX_ZEILE = 4096    # Zeile ohne Zeilenende, die so lang wird, verwirft das Fake (der Puffer waechst sonst ohne Grenze)
 HEXZIFFERN = "0123456789abcdefABCDEF"
@@ -64,9 +72,11 @@ ESP_FEHLER_DEFLATE = 0x0B
 
 KINDS = {
     # Bootloader-Baudrate, Firmware-Version des Bootloaders (major, minor), Plattform fuer ~MLLINFO, ~MLLCFG INFO vorhanden, Reset beim Oeffnen mit DTR/RTS
-    "nano_old":   dict(nano=True, speed=57600,  boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False),
-    "nano_new":   dict(nano=True, speed=115200, boot=(6, 0),   platform=None,     cfg=False, reset_on_open=False),
-    "nano_full":  dict(nano=True, speed=115200, boot=(108, 1), platform=None,     cfg=False, reset_on_open=False),
+    # hw: Hardware, wie die Firmware sie meldet; beim Nano mit High-Fuse (DE = 512 Byte, DA = 2048 Byte) und Bootloader (O = alt, N = neu)
+    "nano_old":   dict(nano=True, speed=57600,  boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DA:O)"),
+    "nano_new":   dict(nano=True, speed=115200, boot=(6, 0),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DA:N)"),
+    "nano_full":  dict(nano=True, speed=115200, boot=(108, 1), platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),
+    "uno":        dict(nano=True, speed=115200, boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),  # v1.07: Optiboot 4.4, 512 Byte
     "esp32":      dict(nano=False, speed=None, boot=None, platform="ESP32",   cfg=True,  reset_on_open=True),
     "esp32s3":    dict(nano=False, speed=None, boot=None, platform="ESP32S3", cfg=True,  reset_on_open=True),
     "esp32_ohne_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True),
@@ -113,21 +123,36 @@ def _esp_pruefsumme(payload):
 class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
-    def __init__(self, kind, ver="6.36", clock=time.monotonic, sig=None, fw="LICHTMASCHINE"):
+    def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw="LICHTMASCHINE", stand=None, stoerungen=(),
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1"):
+        """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: ohne, alt, bisher, neu (ohne Angabe: der ausgelieferte).
+        ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'keine' oder
+        die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung."""  # v1.07
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
-        if fw != "LICHTMASCHINE" and kind != "pico":
-            raise ValueError("Firmwaretyp %s gibt es nur fuer den Pico" % fw)
+        self.firmware = FF.finde(fw, kind) if kind != "stumm" else None  # v1.07
+        self.stand = stand or (self.firmware.standard if self.firmware else "")
+        if self.firmware and self.stand not in self.firmware.staende:
+            raise ValueError("%s hat den Stand '%s' nicht (vorhanden: %s)" % (self.firmware.name, self.stand, ", ".join(self.firmware.staende)))
+        self.fws = self.firmware.staende[self.stand] if self.firmware else FF.Stand("")
+        self.umbau, self.spaet = FF.umbauten(stoerungen, mllinfo, startmeldung, bootmeldung)
+        self.boot_text = self.fws.debug if bootmeldung == "debug" else self.fws.boot
+        if bootmeldung == "debug" and not self.fws.debug:
+            raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand neu)")
+        self.leds = leds
         self.kind = kind
-        self.ver = ver
+        self.ver = ver or self.fws.ver
         self.clock = clock
-        self.fw = fw              # v1.04: Firmwaretyp des Picos (LICHTMASCHINE oder PICOSERVO)
+        self.fw = fw              # v1.04: Firmwaretyp (type in ~MLLINFO)
         self.sig = sig or "FAKE"  # Signatur der Firmware (MLL_FIRMWARE_SIG); muss zur Signatur im Konfigurationskopf passen
         self.cfg_store = None     # gespeicherte Konfiguration (Bytes), bleibt beim Reset erhalten
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
+        self.hw = ""
         self.__dict__.update(KINDS[kind])
-        if self.fw != "LICHTMASCHINE":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration und keine Startmeldung
+        if self.fw != "LICHTMASCHINE" or self.stand == "ohne":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
             self.cfg = False
+        self.wartend = []         # v1.07: verzoegerte Antworten [(Zeitpunkt, Bytes)]
+        self.app_laeuft = False   # v1.07: Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
         self.inbuf = bytearray()  # Bytes, die der PC geschickt hat und die noch nicht ausgewertet sind
         self.boot_until = 0.0
@@ -161,6 +186,8 @@ class FakeDevice:
         self.esp_rom = False
         self.esp_rx_buf.clear()
         self.esp_defl = None
+        self.wartend.clear()      # v1.07
+        self.app_laeuft = False
         if self.nano:
             self.boot_until = self.clock() + BOOT_WINDOW
         elif self.is_esp:
@@ -168,6 +195,32 @@ class FakeDevice:
                 self.rx += b"rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\n"
             else:
                 self.rx += b"rst:0x1 (POWERON),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\n"
+        self.takt()
+
+    def takt(self):
+        """Was ohne Eingabe geschieht: die Anwendung startet (Bootmeldung; beim Nano erst nach dem Bootloader-Fenster), verzoegerte Antworten werden faellig. Vor jedem Lesen aufrufen."""  # v1.07
+        if self.bootsel or self.esp_rom:
+            return
+        if not self.app_laeuft and not self.in_bootloader():
+            self.app_laeuft = True
+            if self.firmware:
+                self._sende("bootmeldung", self._text(self.boot_text))
+        while self.wartend and self.wartend[0][0] <= self.clock():
+            self.rx += self.wartend.pop(0)[1]
+
+    def _text(self, vorlage):
+        """Vorlage aus fake_firmware mit den Angaben dieses Geraets."""  # v1.07
+        return vorlage.format(ver=self.ver, chip=self.platform, chip_hw=self.hw, leds=self.leds, lib=FF.LIB_VERSION, datum=FF.DATUM)
+
+    def _sende(self, meldung, text):
+        """Meldung ('mllinfo', 'startmeldung', 'bootmeldung') senden: der richtige Text (samt Zeilenende), veraendert durch die eingestellten Stoerungen."""  # v1.07
+        roh = text.encode("utf-8")
+        for func in self.umbau[meldung]:
+            roh = func(roh)
+        if meldung in self.spaet:
+            self.wartend.append((self.clock() + self.spaet[meldung], roh))
+        else:
+            self.rx += roh
 
     def in_bootloader(self):
         return self.nano and (self.prog_active or self.clock() < self.boot_until)
@@ -190,6 +243,7 @@ class FakeDevice:
         """Bytes vom PC auswerten. Antworten landen in self.rx."""
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
+        self.takt()  # v1.07
         if self.is_esp and (self.esp_rom or b"\xc0" in data):
             self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader
             self.esp_rx_buf += data
@@ -203,10 +257,8 @@ class FakeDevice:
                 self.inbuf.clear()  # falsche Geschwindigkeit: der Bootloader liest nur Muell, keine Antwort
                 return
             self._stk500()
-        elif self.nano:
-            self._nano_app()
         else:
-            self._mll_lines()
+            self._anwendung()  # v1.07
 
     @staticmethod
     def _stk_laenge(buf):
@@ -309,11 +361,74 @@ class FakeDevice:
         if len(self.inbuf) > MAX_ZEILE:
             self.inbuf.clear()
 
-    def _nano_app(self):
-        for zeile in self._zeilen():
-            if zeile.strip() == "#?":
-                self.rx += ("#?LEDs_AutoProg Ver 3: Nano %s Dec 16 2026 10:00:00,20 1\r\n" % self.ver).encode("ascii")
-            # '#X' und andere Zeilen: keine Antwort (der Nano verlaesst nur den Farbmodus)
+    def _anwendung(self):
+        """Eingabe fuer die laufende Firmware auswerten, je nach Protokoll."""  # v1.07
+        protokoll = self.firmware.protokoll if self.firmware else "sender"
+        if protokoll == "lm":
+            self._lm_zeilen()
+        elif protokoll in ("modul", "s88"):
+            self._modul_zeichen()
+        elif protokoll in ("zza", "svp"):
+            self._crlf_zeilen()
+        else:
+            self.inbuf.clear()    # stummes Geraet und DCC/Selectrix/LocoNet-Nano: lesen nichts
+
+    def _modul_zeichen(self):
+        """Pico-Module und S88 Gateway: jedes Zeichen einzeln; '~' beginnt eine Zeile bis zum '\\n' (MllAdminReceive mit 30 Zeichen Puffer)."""  # v1.07
+        while self.inbuf:
+            if self.inbuf[:1] == b"~":
+                if not self.fws.info:
+                    del self.inbuf[:1]        # Firmware ohne Studio-Protokoll
+                    continue
+                ende = self.inbuf.find(b"\n")
+                if ende < 0:
+                    if len(self.inbuf) > MAX_ZEILE:
+                        self.inbuf.clear()
+                    return                    # auf den Rest der Zeile warten
+                text = bytes(self.inbuf[1:ende]).replace(b"\r", b"").decode("ascii", errors="replace")
+                del self.inbuf[:ende + 1]
+                self._admin_zeile(text)
+            else:
+                zeichen = chr(self.inbuf[0])
+                del self.inbuf[:1]
+                if "S88" in self.fws.befehle:
+                    self._s88_zeichen(zeichen)
+
+    def _s88_zeichen(self, zeichen):
+        """Befehle des S88 Gateway ohne '~' (handleSerialCommands): deshalb ergibt '#?' den Hilfetext."""  # v1.07
+        if zeichen in "0123":
+            self.rx += ("> Debug level %s\r\n" % zeichen).encode("ascii")
+        elif zeichen == "i":                  # printInfo, hier nur Kopf und letzte Zeile
+            self.rx += ("\r\n=== S88Gateway V%s (type S88GATEWAY) ===\r\nCommands: 0..3 = debug level, i = info, ? = help\r\n" % self.ver).encode("utf-8")
+        elif zeichen == "?":
+            self.rx += (b"Debug level: 0 = off, 1 = status every 5 s, 2 = + S88 frames on change, 3 = + every S88 frame / KEY reset\r\n"
+                        b"Commands: 0..3 = set level, i = info, ? = help\r\n")
+
+    def _crlf_zeilen(self):
+        """Zugzielanzeiger (ZZA_Identity.h) und Sicherungsverteiler PRO (SV_Identity.h): '~' (beim Sicherungsverteiler auch '#') beginnt eine Zeile, '\\r' oder '\\n' beendet sie."""  # v1.07
+        svp = self.firmware.protokoll == "svp"
+        anfang = b"~#" if svp and "#?" in self.fws.befehle else b"~"
+        while self.inbuf:
+            if self.inbuf[0] not in anfang:
+                del self.inbuf[:1]
+                continue
+            enden = [e for e in (self.inbuf.find(b"\r"), self.inbuf.find(b"\n")) if e >= 0]
+            if not enden:
+                if len(self.inbuf) > MAX_ZEILE:
+                    self.inbuf.clear()
+                return
+            kopf, text = chr(self.inbuf[0]), bytes(self.inbuf[1:min(enden)]).decode("ascii", errors="replace")
+            del self.inbuf[:min(enden) + 1]
+            zu_lang = len(text) > (SVP_ZEILE_MAX if svp else ZZA_ZEILE_MAX)
+            if kopf == "#":
+                if text == "?" and not zu_lang:
+                    self._info_antwort()
+            elif zu_lang:
+                self._fehler("line" if svp else "COMMAND")
+            elif text in ("MLLINFO", "MLLIDENTITY"):
+                self._info_antwort(text)
+            elif text not in ("MLLIDENT 1", "MLLIDENT 0", "MLLIDENTITY 1", "MLLIDENTITY 0"):
+                self._fehler("COMMAND")
 
     def _esp_rom(self):
         """Rahmen aus dem Puffer holen: zwischen zwei 0xC0 steht ein SLIP-Rahmen."""
@@ -510,24 +625,23 @@ class FakeDevice:
         else:
             self._fehler("MLLCFG")
 
-    def _mll_lines(self):
+    def _lm_zeilen(self):
+        """Zeilen an die LichtMaschine: '#?' und, wenn die Firmware es kennt, das Studio-Protokoll ('~')."""  # v1.07
         for zeile in self._zeilen():
-            if self.kind == "stumm":
-                continue
             if zeile.startswith("~"):
-                self._admin_zeile(zeile[1:])
+                if self.fws.info:
+                    self._admin_zeile(zeile[1:])
             elif zeile.strip() == "#?":
-                self._startmeldung()
+                if self.fws.start:
+                    self._sende("startmeldung", self._text(self.fws.start) + "\r\n")
             # alle anderen Zeilen gehoeren der LED-Steuerung der Firmware: keine Antwort
 
     def _admin_zeile(self, text):
         """Eine Zeile hinter dem '~' wie MllAdminReceive (MLLAdminCommunication.h): ein exakter Vergleich je Befehl."""
-        if len(text) > MLL_ZEILE_MAX:
+        lm = self.fw == "LICHTMASCHINE"
+        if len(text) > (MLL_ZEILE_MAX if lm else MODUL_ZEILE_MAX):  # v1.07
             return self._fehler("line")
-        if self.fw != "LICHTMASCHINE":
-            # andere Firmware auf dem Pico (zum Beispiel die Servo-Software): hier ist nur ~MLLINFO nachgebildet
-            return self._info_antwort() if text == "MLLINFO" else self._fehler("cmd")
-        if text.startswith("MLLCFG "):
+        if text.startswith("MLLCFG ") and lm:         # die Pico-Module kennen ~MLLCFG nicht
             if self.cfg:
                 self._cfg_befehl(text[7:])
             else:
@@ -537,25 +651,15 @@ class FakeDevice:
                 self._fehler("MLLIDENT")
         elif text == "MLLINFO":
             self._info_antwort()
+        elif text == "MLLRESET" and "MLLRESET" in self.fws.befehle:  # v1.07: nur Pico ab MLLAdminCommunication.h 1.05
+            self.rx += b"~MLLRESET OK\r\n"
+            self.reset("SW")
         else:
             self._fehler("cmd")
 
-    def _info_antwort(self):
-        """Antwort auf ~MLLINFO (MllInfoReply): type, bei der LichtMaschine platform und ver."""
-        if self.fw == "LICHTMASCHINE":
-            self.rx += ("~MLLINFO type=LICHTMASCHINE platform=%s ver=%s\r\n" % (self.platform, self.ver)).encode("ascii")
-        elif self.fw == "PICOSERVO":                      # Servo-Software: so beschreibt webMLL (web_form_comport) die Antwort
-            self.rx += ("~MLLINFO type=PICOSERVO ver=%s\r\n" % self.ver).encode("ascii")
-        else:                                             # beliebiger Typ (--fw), ungeprueft uebernommen
-            self.rx += ("~MLLINFO type=%s platform=PICO ver=%s\r\n" % (self.fw, self.ver)).encode("utf-8")  # Umlaute bleiben
-
-    def _startmeldung(self):
-        """Antwort auf '#?': die Startmeldung der LichtMaschine (LEDs_AutoProg, RECEIVE_LED_COLOR_PER_RS232); webMLL liest daraus die LED-Anzahl."""
-        if self.fw != "LICHTMASCHINE":
-            return                                        # andere Firmware meldet keine LED-Startmeldung
-        # Typ-Token wie in der Firmware (START_MSG): ESP32 'ESP32', S3 'ESP32S3', Pico 'PICO'
-        token = {"PICO": "PICO", "ESP32S3": "ESP32S3"}.get(self.platform, "ESP32")
-        self.rx += ("#?LEDs_AutoProg Ver 3: %s %s Dec 16 2026 10:00:00,20 1\r\n" % (token, self.ver)).encode("ascii")
+    def _info_antwort(self, kennung="MLLINFO"):
+        """Antwort auf ~MLLINFO nach dem Firmwarestand."""
+        self._sende("mllinfo", "~%s %s\r\n" % (kennung, self._text(self.fws.info)))  # v1.07
 
 
 class FakePort:
@@ -622,6 +726,8 @@ class FakePort:
             raise serial.SerialException("could not open port %s: der Pico ist im Bootmodus (RPI-RP2), kein serieller Anschluss (Fake)" % self.port)
         self._dev = dev
         self.is_open = True
+        dev.takt()
+        dev.rx.clear()  # v1.07: was das Geraet bei geschlossenem Anschluss gesendet hat, ist verloren
         if dev.reset_on_open and (self._dtr or self._rts):
             dev.reset()  # ESP32: DTR oder RTS an beim Oeffnen startet das Geraet neu
         elif dev.nano and self._dtr:
@@ -644,12 +750,15 @@ class FakePort:
             raise serial.SerialException("Anschluss nicht offen (Fake)")
         if self._dev is None:
             return b""
+        self._dev.takt()  # v1.07
         n = min(size, len(self._dev.rx))
         data = bytes(self._dev.rx[:n])
         del self._dev.rx[:n]
         return data
 
     def readline(self):
+        if self._dev is not None:
+            self._dev.takt()  # v1.07
         if self._dev is None or b"\n" not in self._dev.rx:
             return b""  # kein Zeilenende da: wie ein abgelaufener Zeitgrenze (der Aufrufer wiederholt)
         end = self._dev.rx.index(b"\n") + 1
@@ -659,7 +768,10 @@ class FakePort:
 
     @property
     def in_waiting(self):
-        return len(self._dev.rx) if self._dev is not None else 0
+        if self._dev is None:
+            return 0
+        self._dev.takt()  # v1.07
+        return len(self._dev.rx)
 
     def reset_input_buffer(self):
         if self._dev is not None:
@@ -729,8 +841,8 @@ class FakeBus:
     def __init__(self):
         self.devices = {}
 
-    def add(self, port, kind, ver="6.36", sig=None, fw="LICHTMASCHINE"):
-        dev = FakeDevice(kind, ver=ver, sig=sig, fw=fw)
+    def add(self, port, kind, ver=None, sig=None, fw="LICHTMASCHINE", **kwargs):
+        dev = FakeDevice(kind, ver=ver, sig=sig, fw=fw, **kwargs)  # v1.07: stand, stoerungen, mllinfo, startmeldung, bootmeldung, leds
         self.devices[str(port).upper()] = dev
         return dev
 

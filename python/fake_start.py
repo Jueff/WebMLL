@@ -1,4 +1,11 @@
-# Datei-Version: 1.08 (2026-12-20) - fake_start.py
+# Datei-Version: 1.09 (2026-12-26) - fake_start.py
+# 1.09: --geraet (alle von webMLL unterstuetzten Geraete), --stand (Firmwarestand ohne, alt, bisher, neu), --stoerung (mehrfach), --mllinfo, --startmeldung,
+#       --bootmeldung, --leds und --liste. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
+#       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
+#       (gemessen mit COM58/COM59): die Meldung wird nach 0,5 s verworfen.
+#   python fake_start.py --liste
+#   python fake_start.py --geraet picosound --port COM40 --stand alt
+#   python fake_start.py --geraet lm_esp32 --port COM40 --stoerung keine_mllinfo
 # 1.08: Die Art des Nano-Fake (nano_old, nano_new, nano_full) steht im Datenordner in com0com_test_arten.json (Anschluss der Gegenseite
 #       -> Art). webMLL liest sie: die Bootloader-Abfrage laeuft wie bisher, die Baudrate meldet es nach der Art (57600 alt, sonst 115200).
 # 1.06: Durchsicht von Design und Umsetzung:
@@ -40,6 +47,7 @@ import traceback
 
 import serial
 
+import fake_firmware as FF
 import fake_geraete as FG
 
 
@@ -63,19 +71,20 @@ ABSTURZ_TEXT = (b"\r\nGuru Meditation Error: Core 1 panic'ed (LoadProhibited). E
 
 NAMEN_JE_ART = {  # v1.01: Beschreibung des Partnerports fuer webMLL (Erkennung wie bei einem echten Geraet)
     "nano": "USB-SERIAL CH340 (com0com, nur Test)",
+    "uno": "Arduino Uno (com0com, nur Test)",  # v1.09
     "esp32": "CP2102 USB to UART (com0com, nur Test)",
     "pico": "Raspberry Pi Pico (com0com, nur Test)",  # v1.04
 }
 
 
 def _art_gruppe(art):
-    """nano_old, nano_new, nano_full -> 'nano'; esp32, esp32s3, esp32_ohne_cfg -> 'esp32'; pico -> 'pico'; sonst None (kein Eintrag)."""
+    """nano_old, nano_new, nano_full -> 'nano'; esp32, esp32s3, esp32_ohne_cfg -> 'esp32'; pico -> 'pico'; uno -> 'uno'; sonst None (kein Eintrag)."""
     if art.startswith("nano"):
         return "nano"
     if art.startswith("esp32"):
         return "esp32"
-    if art == "pico":  # v1.04
-        return "pico"
+    if art in ("pico", "uno"):  # v1.04  # v1.09
+        return art
     return None
 
 
@@ -218,48 +227,88 @@ def sig_nach_flash(dev, sig_fest, laden=None):
     return None
 
 
+def liste():
+    """Uebersicht fuer --liste: Geraete mit ihren Firmwarestaenden (* = ohne Angabe) und die Stoerungen."""  # v1.09
+    zeilen = ["Geräte (--geraet), dahinter --type, Firmwarestände (--stand, * = ohne Angabe) und Version:"]
+    for name, (art, typ) in FF.GERAETE.items():
+        f = FF.finde(typ, art)
+        staende = ", ".join("%s%s%s" % (n, "*" if n == f.standard else "", " (%s)" % s.ver if s.ver else "") for n, s in f.staende.items())
+        zeilen.append("  %-20s %-10s %-28s %s" % (name, art, f.name, staende))
+    zeilen.append("Störungen (--stoerung, mehrfach möglich):")
+    zeilen.extend("  %-30s %s" % (name, text) for name, (text, _) in FF.STOERUNGEN.items())
+    return "\n".join(zeilen)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fake-Geraet an einem COM-Port starten")
-    parser.add_argument("--type", dest="art", default="nano_new", choices=sorted(FG.KINDS), help="Art des Geraets")
-    parser.add_argument("--port", required=True, help="COM-Port des Fake, z. B. COM40")
-    parser.add_argument("--ver", default="6.36", help="Firmware-Version, die das Fake meldet")
+    parser.add_argument("--type", dest="art", default=None, choices=sorted(FG.KINDS),
+                        help="Art des Geraets (Standard: nach --geraet, sonst nano_new)")
+    parser.add_argument("--geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --liste)")  # v1.09
+    parser.add_argument("--liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
+    parser.add_argument("--stand", default=None, choices=FF.STAENDE, help="Firmwarestand (Standard: der ausgelieferte, siehe --liste)")  # v1.09
+    parser.add_argument("--stoerung", action="append", default=[], choices=sorted(FF.STOERUNGEN), metavar="NAME",
+                        help="Fehlverhalten, mehrfach moeglich (siehe --liste)")  # v1.09
+    parser.add_argument("--mllinfo", default=None, help="Antwort auf ~MLLINFO: 'keine' oder die ganze Zeile")  # v1.09
+    parser.add_argument("--startmeldung", default=None, help="Antwort auf '#?': 'keine' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
+    parser.add_argument("--bootmeldung", default=None, help="Meldung nach dem Reset: 'keine', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
+    parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
+    parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
+    parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
     parser.add_argument("--boot-window", type=float, default=None,
                         help="Sekunden des Bootloader-Fensters nach dem Start (Standard %s)" % FG.BOOT_WINDOW)
     parser.add_argument("--boot", action="store_true",
                         help="Bootloader-Pakete als Hex protokollieren (ohne diesen Schalter keine Hex-Ausgabe)")
-    parser.add_argument("--fw", default="LICHTMASCHINE",
-                        help="Nur Pico: Typ in ~MLLINFO, ungeprueft uebernommen. Standard LICHTMASCHINE; Servo-Software: PICOSERVO")  # v1.04/v1.05
+    parser.add_argument("--fw", default=None,
+                        help="Typ der Firmware (type in ~MLLINFO), beim Pico auch ein freier Name. Standard LICHTMASCHINE; Servo-Software: PICOSERVO")  # v1.04/v1.05
     parser.add_argument("--sig", default=None,
                         help="Signatur der Firmware (16 Zeichen). Standard: aus Configuration/dyn/mllcfg.bin, sonst FAKE")
     parser.add_argument("--guru", dest="absturz", action="store_true",
                         help="ESP32: nach der ersten Antwort auf ~MLLINFO/~MLLCFG eine Absturzmeldung (Guru Meditation) senden und danach stumm bleiben")
     args = parser.parse_args(argv)
+    if args.liste:  # v1.09
+        print(liste(), flush=True)
+        return 0
+    if not args.port:
+        parser.error("--port fehlt")
+    art_g, fw_g = FF.GERAETE.get(args.geraet, ("nano_new", FF.LM))  # v1.09: --type und --fw gehen vor
+    args.art = args.art or art_g
+    args.fw = args.fw or fw_g
 
     if args.boot_window is not None:
         FG.BOOT_WINDOW = args.boot_window
     sig = args.sig or _sig_aus_blob()
     if sig and len(sig) != FG.CFG_SIG_LEN:
         parser.error("--sig braucht genau %d Zeichen" % FG.CFG_SIG_LEN)
-    if args.fw != "LICHTMASCHINE" and args.art != "pico":  # v1.04
-        parser.error("--fw gilt nur fuer --type pico")
     if args.absturz and not args.art.startswith("esp32"):  # v1.06
         parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_ohne_cfg)")
-    dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw)  # v1.04/v1.05: --fw ungeprueft
+    try:
+        dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
+                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds)  # v1.09
+    except ValueError as e:
+        parser.error("--fw/--stand/--bootmeldung: %s" % e)
     gruppe = _art_gruppe(args.art)  # v1.06: vor der Schleife, die ihn braucht
-    if args.art.startswith("esp32") or (args.art == "pico" and dev.fw == "LICHTMASCHINE"):
+    if dev.cfg:  # v1.09
         print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard FAKE"), flush=True)
     try:
-        seite = serial.Serial(args.port, 115200, timeout=0.05)
+        seite = serial.Serial(args.port, 115200, timeout=0.05, write_timeout=0.5)  # v1.09: write_timeout, siehe senden()
     except serial.SerialException as e:  # v1.06: Klartext statt Traceback (Port belegt, nicht vorhanden)
         print("Anschluss %s laesst sich nicht oeffnen: %s" % (args.port, e), file=sys.stderr, flush=True)
         return 1
-    print("Fake '%s' (%s) auf %s, Version %s (Strg+C beendet)" % (args.art, dev.fw, args.port, args.ver), flush=True)  # v1.04: Firmwaretyp
+    print("Fake '%s' (%s%s) auf %s, Version %s%s (Strg+C beendet)" % (args.art, dev.fw, ", Stand %s" % dev.stand if dev.stand else "", args.port, dev.ver or "-",
+                                                                  ", Stoerung: %s" % ", ".join(args.stoerung) if args.stoerung else ""), flush=True)  # v1.04: Firmwaretyp
     if dev.nano:
         print("Hinweis: com0com meldet die Baudrate der Gegenseite nicht, das Fake prueft sie nicht (Bootloader %d Baud)." % dev.speed, flush=True)
 
     abgestuerzt = [False]  # v1.02: --absturz: nach der Absturzmeldung antwortet das Fake nicht mehr
     letzte = bytearray()  # v1.03: die letzten Bytes des Empfangs (webMLL sendet den Befehl Zeichen fuer Zeichen)
     beenden = threading.Event()  # v1.06: die Schleife ist zu Ende (Fehler); das Hauptprogramm beendet sich dann
+
+    def senden(daten):
+        """Zur Gegenseite schreiben. Ist ihr Anschluss zu, wartet com0com: nach der Zeitgrenze sind die Daten verloren, wie bei einem Geraet, dem niemand zuhoert."""  # v1.09
+        try:
+            seite.write(daten)
+        except serial.SerialTimeoutException:
+            print("   (niemand hat den Anschluss der Gegenseite offen: %d Bytes verworfen)" % len(daten), flush=True)
 
     def schleife():
         letzter_dsr = False
@@ -302,16 +351,20 @@ def main(argv=None):
                 dev.receive(data, dev.speed or seite.baudrate)
                 letzte.extend(data); del letzte[:-64]  # v1.03
                 boot_antwort = boot
+            if not dev.rx:  # v1.09: Bootmeldung der Anwendung nach dem Bootloader, verzoegerte Antworten
+                dev.takt()
+                if dev.rx:
+                    boot_antwort = False
             if dev.rx:
                 if args.boot or not boot_antwort:
                     print(hexdump("->", bytes(dev.rx)), flush=True)
-                seite.write(bytes(dev.rx))
+                senden(bytes(dev.rx))
                 dev.rx.clear()
                 # v1.02: --absturz: die Verbindung ist mit der Antwort auf ~MLLINFO/~MLLCFG hergestellt, danach der Absturz
                 if args.absturz and gruppe == "esp32" and not abgestuerzt[0] and (b"~MLLINFO" in letzte or b"~MLLCFG" in letzte):  # v1.03
                     abgestuerzt[0] = True
                     time.sleep(0.2)
-                    seite.write(ABSTURZ_TEXT)
+                    senden(ABSTURZ_TEXT)
                     print("Guru-Meldung gesendet (--guru): das Geraet antwortet nicht mehr", flush=True)
 
     fehler = []  # v1.06: gefuellt, wenn die Schleife mit einem Fehler endet (Rueckgabewert 1)
@@ -334,7 +387,7 @@ def main(argv=None):
         if partner:
             eingetragen = _namen_eintragen(partner, NAMEN_JE_ART[gruppe])
             print("webMLL-Anschluss %s: Name '%s' eingetragen (%s)" % (partner, NAMEN_JE_ART[gruppe], _namen_datei()), flush=True)
-            if eingetragen and gruppe == "nano":  # v1.08: die Art (alt/neu/Full) fuer webMLL
+            if eingetragen:  # v1.08: die Art (alt/neu/Full) fuer webMLL  # v1.09: fuer jedes Geraet
                 _art_eintragen(partner, args.art)
         else:
             print("Kein com0com-Partner zu %s gefunden: kein Name eingetragen" % args.port, flush=True)
@@ -350,8 +403,10 @@ def main(argv=None):
             except ValueError:  # nicht im Hauptthread
                 pass
 
-    threading.Thread(target=pumpe, daemon=True).start()
+    dev.rx.clear()  # v1.09: sonst kaeme die Bootmeldung zweimal (Einschalten in FakeDevice und dieser Reset)
     dev.reset()  # Bootloader-Fenster frisch oeffnen, wie nach einem Reset
+    faden = threading.Thread(target=pumpe, daemon=True)
+    faden.start()
     try:
         while not beenden.wait(0.5):
             pass
@@ -359,6 +414,7 @@ def main(argv=None):
         print("beendet", flush=True)
     finally:
         beenden.set()
+        faden.join(2)  # v1.09: erst schliessen, wenn die Schleife zu Ende ist (sonst meldete sie beim Beenden manchmal faelschlich einen Fehler)
         seite.close()
         _offen_eintragen(args.port, False)  # v1.07: der Anschluss ist wieder frei
         if eingetragen:

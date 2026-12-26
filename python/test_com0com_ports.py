@@ -1,4 +1,5 @@
-# Datei-Version: 1.07 (2026-12-20) - test_com0com_ports.py
+# Datei-Version: 1.08 (2026-12-26) - test_com0com_ports.py
+# 1.08: Typ eines Fake-Anschlusses nach seiner Art, auch ESP32 und Uno.
 # 1.07: Art eines Nano-Fake (com0com_test_arten.json): die Baudrate kommt aus der Art (57600 alt, 115200 neu), die Bootloader-Abfrage laeuft.
 # 1.06: Gesperrte Fake-Anschluesse (com0com_fake_offen.json): nur Ports, die in der Registry zu com0com gehoeren.
 # 1.05: Ein Fehler in den com0com-Zusaetzen stoert weder die Anschlussliste noch den Upload.
@@ -142,6 +143,9 @@ class NanoFakeArt(DatenordnerTest):
         info.hwid = "com0com"
         with mock.patch.object(ST, "testfake_art", return_value="nano_old"):
             self.assertEqual(M07.Classify_Port(info), "Nano")
+        for art, typ in (("uno", "Nano"), ("esp32", "ESP32"), ("esp32s3", "ESP32"), ("esp32_ohne_cfg", "ESP32"), ("pico", "Pico"), ("stumm", "")):
+            with mock.patch.object(ST, "testfake_art", return_value=art):
+                self.assertEqual(M07.Classify_Port(info), typ, art)
         with mock.patch.object(ST, "testfake_art", return_value=None):
             self.assertEqual(M07.Classify_Port(info), "")
 

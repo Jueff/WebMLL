@@ -561,6 +561,12 @@ def testfake_art(port):  # v1.06
         return None  # v1.06
 
 
+def testfake_typ(port) -> str:  # v1.06
+    """Geraetetyp des Fake am Anschluss wie bei Classify_Port: 'Nano' (auch Uno), 'ESP32', 'Pico' oder '' (kein Fake, stummes Geraet oder Art nicht eingetragen)."""  # v1.06
+    art = str(testfake_art(port) or "")  # v1.06
+    return "Nano" if art.startswith("nano") or art == "uno" else "ESP32" if art.startswith("esp32") else "Pico" if art == "pico" else ""  # v1.06
+
+
 def com0com_fake_ports() -> set:  # v1.05
     """Fake-Anschluesse, an denen ein Fake laeuft (com0com_fake_offen.json im Datenordner), nur wenn sie in der Registry zu com0com gehoeren. Sie sind in der Geraeteauswahl gesperrt. Fehler: leere Menge."""
     try:  # v1.05

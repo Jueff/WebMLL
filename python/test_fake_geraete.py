@@ -1,4 +1,6 @@
-# Datei-Version: 1.03 (2026-12-19) - test_fake_geraete.py
+# Datei-Version: 1.04 (2026-12-26) - test_fake_geraete.py
+# 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
+#       aktuellen Firmware (platform, hw, ~MLLIDENT). Die Geraete, Firmwarestaende und Stoerungen prueft test_fake_firmware.py.
 # 1.03: Tests zur Durchsicht des Fake (fake_geraete 1.06, fake_start 1.06): Treue zur Firmware (exakte Befehle, Zeilenpuffer 259, ~MLLCFG wie
 #       strtoul, Stub ohne Konfiguration, SW-Neustart), ROM-Grenzen und Deflate, FakePort wie pyserial, Pico mit 1200 Baud, TCP-Bruecke, fake_start.
 # 1.02: ESP32-Download: ROM-Protokoll (SLIP) und echter esptool ueber socket://127.0.0.1 (Fake-Geraet).
@@ -62,7 +64,7 @@ class FakeGeraetSelbsttest(unittest.TestCase):
         self.assertEqual(bytes(dev.rx), b"")  # alter Bootloader nur bei 57600
         time.sleep(FG.BOOT_WINDOW + 0.1)
         dev.receive(b"\x30\x20", 57600)
-        self.assertEqual(bytes(dev.rx), b"")  # nach dem Fenster: Anwendung, kein Sync mehr
+        self.assertEqual(bytes(dev.rx), b"LEDs_AutoProg Ver 3: AM328 3.6.0 16.12.26 10:00\r\n")  # nach dem Fenster: Bootmeldung der Anwendung, kein Sync mehr
 
     def test_stk_antworten_im_fenster(self):
         dev = FG.FakeDevice("nano_new")
@@ -119,15 +121,15 @@ class NanoVerbinden(FakeAnschluss):
         self.warte_bis_anwendung()
         info = N.Query_Nano_Info("COM7", Timeout=1.5)
         self.assertIsNotNone(info)
-        self.assertEqual(info["board"], "Nano")
-        self.assertEqual(info["ver"], "6.36")
+        self.assertEqual(info["board"], "AM328")
+        self.assertEqual(info["ver"], "3.6.0")
 
     def test_startmeldung_bei_altem_bootloader(self):
         self.bus.add("COM7", "nano_old")
         N.Query_Nano_Bootloader("COM7")
         self.warte_bis_anwendung()
         info = N.Query_Nano_Info("COM7", Timeout=1.5)
-        self.assertEqual(info["ver"], "6.36")
+        self.assertEqual(info["ver"], "3.6.0")
 
 
 class EspUndPico(FakeAnschluss):
@@ -486,8 +488,9 @@ class FirmwareTreue(unittest.TestCase):
 
     def test_andere_firmware_kennt_nur_mllinfo(self):
         dev = self._dev("pico", fw="PICOSERVO")
-        self.assertEqual(self._frage(dev, "~MLLINFO"), "~MLLINFO type=PICOSERVO ver=6.36\r\n")
-        for zeile in ("~MLLCFG INFO", "~MLLIDENT 1", "~GIBTESNICHT"):
+        self.assertEqual(self._frage(dev, "~MLLINFO"), "~MLLINFO type=PICOSERVO platform=MLL512V1 hw=RP2040 ver=1.3\r\n")
+        self.assertEqual(self._frage(dev, "~MLLIDENT 1"), "")
+        for zeile in ("~MLLCFG INFO", "~GIBTESNICHT"):
             self.assertEqual(self._frage(dev, zeile), "~MLLERR cmd\r\n", zeile)
         self.assertEqual(self._frage(dev, "#?"), "")                  # keine LED-Startmeldung
         eigener = self._dev("pico", fw="MEINGERÄT")
