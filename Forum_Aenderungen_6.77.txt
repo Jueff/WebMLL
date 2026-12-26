@@ -1,0 +1,41 @@
+[b][size=150]Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das erste Test-Release für V4.1.0 (Programmversion 6.77) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+[b]Worum es geht[/b]
+Diese Version ist vor allem innen aufgeräumt: Die alte Fenstertechnik (Tk) aus der Zeit vor der Weboberfläche ist entfernt, der Programmcode ist neu geordnet. Aussehen und Bedienung sollen genau so sein wie in V4.0.1. Wenn sich etwas anders verhält, ist das ein Fehler, den ich gerne wissen möchte.
+
+[b]Behoben seit V4.0.1[/b]
+[list][*]Mit verbundener LichtMaschine reagieren Farbtest, Servo Test und der Wechsel zwischen den Reitern schneller.
+[*]Der Farbkreis im Farbtest staut sich auf langsamen Rechnern nicht mehr.
+[*]Nach "Blatt duplizieren" zeigt die Tabelle immer die Kopie.
+[*]Export aus dem Timeline Editor: Nach "Abbrechen" verschwindet das Hinweisband der Zeilenauswahl.[/list]
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-6.77 auswählen.
+[*][b]Wichtig:[/b] Das Programm fragt, ob es viele Dateien löschen darf (von V4.0.1 aus sind es 167). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.[/list]
+
+Die Firmware ist gegenüber V4.0.1 unverändert. Wer von V4.0.1 kommt, muss sie nicht neu hochladen.
+
+[b]Bitte vor allem testen[/b]
+[list][*]Fenster öffnen, etwas ändern, einmal abbrechen und einmal mit OK bestätigen: Makroauswahl, Parametereingabe, Haus, Servo Animation, Hardware Optionen, Geräteauswahl.
+[*]Setup übertragen auf Nano, ESP32 (USB und WLAN) und Pico.
+[*]Konfiguration speichern und laden, Tabellen anlegen, duplizieren und löschen.
+[*]Timeline Editor: Beispiel laden und zum Programm Generator übertragen.
+[*]Neuinstallation unter Windows, Linux und auf dem Mac, denn die Installationsskripte sind geändert.[/list]
+
+Unter Windows und auf dem Raspberry Pi läuft diese Version bei mir schon mit LichtMaschine.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert.
+
+Gut zu wissen: Python 3.10 wird in V4.1.0 noch unterstützt. Eine spätere Version wird Python 3.11 oder neuer brauchen.
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-6.77]Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an alle, die mittesten!
+
+Harold

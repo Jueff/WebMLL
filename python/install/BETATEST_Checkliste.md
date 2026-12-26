@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 4.97 (2026-12-23), gilt für Version 6.61*
+*Datei-Version: 4.98 (2026-12-26), gilt für Version 6.77*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -771,3 +771,15 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 662. **Servo Test am Nano (6.61, Pull Request 297, zu prüfen, mit Hardware):** Den Servo Test öffnen und einen Servo bewegen. Erwartung: Der Servo folgt wie bisher.
 663. **DCC am Nano (6.61, Pull Request 297, mit Hardware, von Harold am 2026-12-23 geprüft):** Mit angeschlossenem DCC-Arduino eine Weiche oder einen Taster schalten. Erwartung: Die LichtMaschine reagiert wie bisher.
 664. **ESP32 und Pico (6.61, Pull Request 297, mit Hardware, von Harold am 2026-12-23 geprüft):** Das Programm übertragen, Farbtest und DCC-Testtasten benutzen. Erwartung: Beides reagiert wie bisher.
+665. **Update mit vielen gelöschten Dateien (6.62 bis 6.66, Issue 241, zu prüfen):** Von V4.0.1 aus Hilfe → „Update Testversion ...“ ausführen. Erwartung: Das Programm fragt, ob es 167 Dateien löschen darf („Abbrechen“ ist vorgewählt). Nach „Ja, 167 Dateien löschen und aktualisieren“ und dem Neustart läuft das Programm normal, die eigene Konfiguration ist unverändert.
+666. **Fenster des Programm Generators (6.65, Issue 241, zu prüfen):** Nacheinander öffnen, etwas ändern, einmal abbrechen und einmal mit OK bestätigen: Assistent, Makroauswahl, Parametereingabe, Haus, Straßenlaternen, Servo Animation, LED Farb-Animation, Hardware Optionen, Geräteauswahl. Erwartung: Aussehen und Ergebnis wie in V4.0.1, Abbrechen ändert nichts.
+667. **Wartung und Firmware installieren (6.66, Issue 241, zu prüfen):** Werkzeuge → „Wartung …“ und „Firmware installieren …“ öffnen und schließen. Erwartung: Beide Fenster zeigen ihre Reiter wie bisher.
+668. **Timeline Editor (6.63 und 6.65, Issue 241, zu prüfen):** Ein Beispiel laden, zum Programm Generator übertragen, Muster exportieren und importieren. Beim Export die Zeilenauswahl einmal ohne gültige Auswahl bestätigen und nach der Fehlermeldung abbrechen. Erwartung: Übertragen und Import wie bisher, nach „Abbrechen“ verschwindet das Hinweisband.
+669. **Setup übertragen (6.63 und 6.70, Issues 241 und 234, zu prüfen, mit Hardware):** Setup auf Nano, ESP32 (USB und WLAN) und Pico übertragen, dazu einmal ohne angeschlossenes Gerät. Erwartung: Meldungen und das Fenster „Kompilieren und Hochladen“ wie bisher.
+670. **Vorgang abbrechen (6.63, Issue 241, zu prüfen, mit Hardware):** Während des Kompilierens „Vorgang abbrechen“ drücken. Erwartung: Der Vorgang endet, der Anschluss ist wieder frei.
+671. **Speichern und Tabellen (6.63 und 6.68, Issues 241 und 234, zu prüfen):** Konfiguration speichern und laden, eine neue Tabelle anlegen, eine Tabelle löschen, das Programm beenden und neu starten. Erwartung: Rückfragen und Ergebnis wie bisher.
+672. **Tabelle bedienen (6.69 bis 6.75, Issue 234, zu prüfen):** Zellen bearbeiten, Zeilen kopieren, einfügen, verschieben und löschen, Rückgängig und Wiederholen, Suche, Drucken, grafische Ansicht, Einstellungen ändern. Erwartung: Alles wie in V4.0.1.
+673. **Blatt duplizieren (6.72, zu prüfen):** Ein Blatt mit anderen Spalten anzeigen (zum Beispiel Selectrix), dann mit der rechten Maustaste auf den Reiter DCC das Blatt duplizieren. Erwartung: Die Tabelle zeigt die Kopie, nicht das vorige Blatt.
+674. **Farbtest mit verbundener LichtMaschine (6.76 und 6.77, mit Hardware, von Harold am 2026-12-25 geprüft):** LichtMaschine verbinden, zum Farbtest wechseln und die Farbe zwei Minuten lang im Farbkreis verschieben, auch im Mini-Farbtest. Bitte auch auf langsamen Rechnern prüfen. Erwartung: Der Wechsel ist schnell, die LED folgt ohne Stau.
+675. **Neuinstallation (6.66, Issue 241, zu prüfen):** Das Programm mit `install_windows.bat`, `install_linux.sh` oder `install_mac.command` neu installieren, unter Linux ohne `python3-tk`. Erwartung: Die Installation läuft durch, das Programm startet.
+676. **Raspberry Pi (6.77, mit Hardware, von Harold am 2026-12-26 geprüft):** Eine vorhandene Installation mit `install_pi.sh` aktualisieren, dann ESP32 (USB und WLAN) und Pico Zero verbinden und übertragen. Erwartung: Der Dienst startet, alles arbeitet wie bisher.
