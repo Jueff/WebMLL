@@ -1,12 +1,13 @@
-# Datei-Version: 1.66 (2026-12-24) - select_com_port.py
+# Datei-Version: 1.67 (2026-12-25) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.66
-# Last Update:    2026-12-24
+# Version:        1.67
+# Last Update:    2026-12-25
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.67  2026-12-25  Geräteauswahl: eine LichtMaschine, die geantwortet hat (Classic, ESP32, ESP32-S3, Pico), steht in der Spalte Typ als LichtMaschine statt mit dem Namen der Hardware (beim Classic mit Bootloader-Zusatz alt/neu/Full). Ein ESP32-S3 steht als LichtMaschine (S3), gesperrt als LichtMaschine (S3, gesperrt). Ohne Antwort bleibt die Anzeige wie bisher, der Uno heißt weiter Uno. Zeilen mit '# v1.67'
 #   1.66  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_comport.py und proggen/Select_COM_Port_Userform.py zu einer Datei zusammengefasst (Klasse CSelect_COM_Port_UserForm, Texte fest im Modul, kein Tk-Formular mehr)
 #   1.65  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.64  2026-12-22  type SICHERUNGSVERTEILER wird als 'Sicherungsverteiler' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.64'
@@ -47,7 +48,6 @@
 #   1.40  2026-11-26  Ein Geraet mit type in '~MLLINFO' (ausser LICHTMASCHINE) gehoert zu 'Andere MobaLedLib Geraete'; ein unbekannter type-String wird als Typ angezeigt. Zeilen mit '# v1.40'
 #   1.39  2026-11-25  Von einem anderen Programm belegter Anschluss: Typ 'blockiert', bei Auswahl die Meldung 'Das Gerät wird von einem anderen Programm benutzt' (vorhandener Text); blockierte Anschluesse werden weiter geprueft. Zeilen mit '# v1.39'
 #   1.38  2026-11-25  Meldung 'Kein COM Port erkannt' erscheint nicht mehr, wenn angeschlossene Geraete in der Liste stehen; ein offline gespeicherter Anschluss wird nur gewaehlt, wenn kein Geraet angeschlossen ist. Zeilen mit '# v1.38'
-#   1.37  2026-11-25  Kennzeichen Device_Dialog_Open (M07_COM_Port_New) waehrend der Dialog offen ist. Zeilen mit '# v1.37'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -853,19 +853,25 @@ class CSelect_COM_Port_UserForm:
                 info_ = ent[1] if ent is not None else None
                 shown = "blockiert" if dev in _M07B.BLOCKED_PORTS else "unbekannt"  # v1.39: ein anderes Programm belegt den Anschluss
                 if info_ is not None:
-                    if info_.get("kind") == "nano":
-                        shown = "Nano" + self._boot_suffix(dev)  # v1.43: mit Bootloader (alt/neu/Full)
-                    elif info_.get("kind") == "own":  # v1.63: das gesuchte Gerät hat auf ~MLLINFO geantwortet
-                        shown = str(OTHER_TYPE_NAMES.get(info_.get("type"), info_.get("type", ""))) + self._boot_suffix(dev)  # v1.63
-                    else:
-                        # shown = {"ESP32": "ESP32", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59 (entfallen)
-                        shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.59: ESP32S3 meldet die Firmware seit MLLAdminCommunication.h 1.01
-                        if shown == "ESP32-S3" and not _UDshow.s3_enabled():  # v1.59: ohne die Einstellung ESP32-S3 Unterstuetzung steht dort ESP32
-                            shown = "ESP32"  # v1.59
-                        if shown == "ESP32" and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: Firmware ohne Chipangabe: der native USB-Anschluss (303A) gehoert zu einem ESP32-S3, den klassischen ESP32 gibt es dort nicht
-                            shown = "ESP32-S3"  # v1.59
+                    # if info_.get("kind") == "nano":  # v1.67 (entfallen)
+                    #     mtyp_ = info_.get("type") or "LICHTMASCHINE"  # v1.67 (entfallen)
+                    #     shown = OTHER_TYPE_NAMES.get(mtyp_, mtyp_) + self._boot_suffix(dev)  # v1.67 (entfallen)
+                    # elif info_.get("kind") == "own":  # v1.67 (entfallen)
+                    #     shown = str(OTHER_TYPE_NAMES.get(info_.get("type"), info_.get("type", ""))) + self._boot_suffix(dev)  # v1.67 (entfallen)
+                    # else:  # v1.67 (entfallen)
+                    #     shown = {"ESP32": "ESP32", "ESP32S3": "ESP32-S3", "PICO": "Pico"}.get(info_.get("platform"), "ESP32" if typ == "Pro" else "Pico")  # v1.67 (entfallen)
+                    #     if shown == "ESP32-S3" and not _UDshow.s3_enabled():  # v1.67 (entfallen)
+                    #         shown = "ESP32"  # v1.67 (entfallen)
+                    #     if shown == "ESP32" and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.67 (entfallen)
+                    #         shown = "ESP32-S3"  # v1.67 (entfallen)
+                    mtyp_ = info_.get("type") or "LICHTMASCHINE"  # v1.67: der gemeldete Typ (ohne type: LichtMaschine, gleich welche Hardware)
+                    shown = str(OTHER_TYPE_NAMES.get(mtyp_, mtyp_)) + self._boot_suffix(dev)  # v1.67: beim Nano mit Bootloader (alt/neu/Full)
+                    s3_ = (info_.get("platform") == "ESP32S3" and _UDshow.s3_enabled()) or str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB"  # v1.67: gemeldet oder native USB-Kennung 303A
+                    if s3_ and typ == "Pro" and mtyp_ == "LICHTMASCHINE":  # v1.67
+                        shown += " (S3)"  # v1.67
             if typ == "Pro" and not self._fw_mode and str(getattr(self, "_port_chips", {}).get(dev, "")) == "ESP32S3_USB":  # v1.59: gesperrt (nicht waehlbar)
-                shown = "ESP32-S3 (gesperrt)"  # v1.59
+                # shown = "ESP32-S3 (gesperrt)"  # v1.67 (entfallen)
+                shown = "LichtMaschine (S3, gesperrt)" if shown.startswith("LichtMaschine") else "ESP32-S3 (gesperrt)"  # v1.67
             if self._is_own(dev):  # v1.63: eigenes Geraet (~MLLINFO): Typ aus der Antwort
                 shown = str(OTHER_TYPE_NAMES.get(ent[1].get("type"), ent[1].get("type", ""))) + self._boot_suffix(dev)  # v1.63
             if typ == "Classic" and self._boot.get(dev) and (ent is None or ent[1] is None):  # v1.43: der Bootloader hat geantwortet: es ist ein Nano
