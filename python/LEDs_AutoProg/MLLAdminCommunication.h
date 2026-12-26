@@ -1,4 +1,5 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.05 (2026-12-26, Jürgen Winkler): Neu: ~MLLRESET startet den Pico neu (nur Pico; dort gibt es keine Reset-Leitung über den seriellen Anschluss). Zeilen mit '// v1.05'.
 // Version 1.04 (2026-12-18, Harold Linke): MllReplyLine ruft flush() nur noch fuer Serial auf. Beim WLAN-Stream (WiFiClient, Port 2323) leert flush() im ESP32-Kern 2.x
 //                            den EMPFANGSpuffer: die schon angekommenen naechsten Zeilen (~MLLCFG DATA, #?) gingen verloren, die Konfiguration ueber WLAN blieb mit
 //                            'Keine Antwort auf DATA' haengen und die WLAN-Verbindung war instabil (seit 1.01). Zeilen mit '// v1.04'.
@@ -25,6 +26,9 @@
 //
 // --- Info (MLLINFO) -------------------------------------------------------------------
 //   ~MLLINFO                          -> ~MLLINFO type=LICHTMASCHINE platform=<ESP32|PICO> ver=<webMLL-Version>
+//
+// --- Neustart (MLLRESET), nur Pico ------------------------------------------------------  // v1.05
+//   ~MLLRESET                         -> ~MLLRESET OK  (danach Neustart)                    // v1.05
 //
 // --- Identifikation (MLLIDENT) --------------------------------------------------------
 //   ~MLLIDENT 1   Blinken starten bzw. verlaengern (der PC schickt die Zeile jede Sekunde)  (keine Antwort)
@@ -142,6 +146,14 @@ bool MllAdminReceive(char c, Stream &port)
   else if (strncmp(Line, "MLLCFG ", 7) == 0)  MllCfgProcessLine(port, Line + 7);
   else if (strncmp(Line, "MLLIDENT ", 9) == 0) MllIdentProcessLine(port, Line + 9);  // MLLIDENT wird in MllIdentProcessLine verarbeitet
   else if (strcmp(Line, "MLLINFO") == 0)      MllInfoReply(port);                   // ~MLLINFO: Typ und Version der Lichtmaschine
+#if defined(ARDUINO_RASPBERRY_PI_PICO) || defined(ARDUINO_ARCH_RP2040)                 // v1.05
+  else if (strcmp(Line, "MLLRESET") == 0)                                              // v1.05: ~MLLRESET: Neustart
+     {                                                                                 // v1.05
+     MllReplyLine(port, "~MLLRESET OK");                                               // v1.05
+     delay(100);                                                                       // v1.05: die Antwort noch über USB senden
+     rp2040.restart();                                                                 // v1.05
+     }                                                                                 // v1.05
+#endif                                                                                 // v1.05
   else                                        MllCommunicationError(port, F("cmd"));
   return true;
 }

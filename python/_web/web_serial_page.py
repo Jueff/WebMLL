@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-23) - web_serial_page.py
+# Datei-Version: 1.10 (2026-12-26) - web_serial_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial_page.py
 # Path:           _web/web_serial_page.py
-# Version:        1.09
-# Last Update:    2026-12-23
+# Version:        1.10
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-26  Knopf Reset auslösen auch beim Pico (web_serial 1.50); während des Resets ist der Knopf gesperrt. Zeilen mit '# v1.10'
 #   1.09  2026-12-23  Issue 258: Haken 'Automatisch scrollen' (Vorgabe an): die neueste Meldung bleibt sichtbar, ohne Haken bleibt die Anzeige stehen. Dafuer eigene Anzeige MonitorLog statt ui.log (ui.log folgt nur, wenn die Anzeige genau am Ende steht, und laesst sich nicht abschalten). Zeilen mit '# v1.09'
 #   1.08  2026-12-21  Knopf Reset auslösen (nur bei Nano/Uno und ESP32 mit USB-Verbindung): setzt das Gerät über DTR/RTS zurück, der Anschluss bleibt offen (web_serial 1.47). Zeilen mit '# v1.08'
 #   1.07  2026-11-26  Waehrend des Verbindungsaufbaus ist der Knopf grau, gesperrt und heisst Verbinden...
@@ -168,7 +169,12 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
 
     # ---- Eingabe
     async def do_reset(_=None):  # v1.08
-        ok = await asyncio.to_thread(ctrl.reset_device)  # v1.08: Puls im Hintergrund, der Anschluss bleibt offen und der Empfang laeuft weiter
+        # ok = await asyncio.to_thread(ctrl.reset_device)  # v1.08: Puls im Hintergrund, der Anschluss bleibt offen und der Empfang laeuft weiter  # v1.10 (entfallen)
+        reset_btn.disable()  # v1.10: beim Pico dauert der Weg über den Bootmodus einige Sekunden
+        try:  # v1.10
+            ok = await asyncio.to_thread(ctrl.reset_device)  # v1.10: im Hintergrund; Nano/Uno und ESP32: der Anschluss bleibt offen, Pico: wird neu verbunden
+        finally:  # v1.10
+            reset_btn.enable()  # v1.10
         if ok:  # v1.08
             log.push(time.strftime("%H:%M:%S") + "  " + tr("Reset ausgelöst"), classes="text-orange-8")  # v1.08
         else:  # v1.08
@@ -190,8 +196,9 @@ def build(ctrl, run_command, connect_ui=None):  # v1.03: connect_ui = {toggle, s
         ui.checkbox(tr("Automatisch scrollen"), value=True, on_change=lambda e: log.set_autoscroll(bool(e.value))).props("dense").tooltip(  # v1.09
             tr("Mit Haken zeigt der Serielle Monitor immer die neueste Meldung. Ohne Haken bleibt die Anzeige stehen."))  # v1.09
         reset_btn = ui.button(tr("Reset auslösen"), on_click=do_reset).props("outline dense no-caps color=negative")  # v1.08
-        reset_btn.tooltip(tr("Setzt das Gerät zurück (Nano/Uno über DTR, ESP32 über RTS). Der Anschluss bleibt geöffnet."))  # v1.08
-        reset_btn.set_visibility(False)  # v1.08: erst sichtbar, wenn eine Verbindung zu einem Nano/Uno oder ESP32 besteht
+        # reset_btn.tooltip(tr("Setzt das Gerät zurück (Nano/Uno über DTR, ESP32 über RTS). Der Anschluss bleibt geöffnet."))  # v1.08  # v1.10 (entfallen)
+        reset_btn.tooltip(tr("Setzt das Gerät zurück. Beim Pico wird die Verbindung danach neu aufgebaut."))  # v1.10
+        reset_btn.set_visibility(False)  # v1.10: erst sichtbar, wenn eine Verbindung zu einem Nano/Uno, ESP32 oder Pico besteht
 
     # ---- Anzeige
     # log = ui.log(max_lines=2000).classes("w-full").style(  # v1.09 (entfallen)

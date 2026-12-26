@@ -1,9 +1,9 @@
-# Datei-Version: 1.49 (2026-12-24) - web_serial.py
+# Datei-Version: 1.50 (2026-12-26) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.49
-# Last Update:    2026-12-24
+# Version:        1.50
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -55,6 +55,7 @@
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
 #   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 #   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.50  2026-12-26  Reset des Pico im Seriellen Monitor: Befehl ~MLLRESET an die Firmware, ohne Antwort (ältere Firmware) Neustart über den Bootmodus mit einer reset.uf2 im RAM (headless_pico_reset). Danach wird neu verbunden. Zeilen mit '# v1.50'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -1427,7 +1428,7 @@ class SerialMixin:
             self._set_connect_status("Nicht Verbunden", "black")
 
     def reset_kind(self) -> str:  # v1.47
-        """Wie lässt sich das verbundene Gerät zurücksetzen? 'nano' (Nano/Uno: DTR-Puls), 'esp32' (ESP32, LM Pro: RTS-Puls) oder '' (nicht möglich: nicht verbunden, WLAN, Pico, unbekannt).
+        """Wie lässt sich das verbundene Gerät zurücksetzen? 'nano' (Nano/Uno: DTR-Puls), 'esp32' (ESP32, LM Pro: RTS-Puls), 'pico' (Befehl oder Bootmodus) oder '' (nicht möglich: nicht verbunden, WLAN, unbekannt).
         Reihenfolge: Typ des Anschlusses laut USB-Kennung (wie _monitor_dtr), Startmeldung der LichtMaschine, Board im Blatt."""  # v1.47
         if not self.is_connection_open() or getattr(self, "ARDUINO_IP", False) or not hasattr(type(self.arduino), "dtr"):  # v1.47
             return ""  # v1.47
@@ -1451,15 +1452,18 @@ class SerialMixin:
                 typ = board_key(M02a.Get_BoardTyp())  # v1.47
             except Exception:                                  # noqa: BLE001  # v1.47
                 typ = ""  # v1.47
-        return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32"}.get(typ, "")  # v1.47
+        # return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32"}.get(typ, "")  # v1.47  # v1.50 (entfallen)
+        return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32", "PICO": "pico"}.get(typ, "")  # v1.50
 
     def reset_device(self) -> bool:  # v1.47
         """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
-        wieder aus wie nach dem Öffnen. Rückgabe True, wenn der Puls gesendet wurde; False bei Pico, WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
+        wieder aus wie nach dem Öffnen. Pico: siehe _reset_pico. Rückgabe True, wenn der Reset ausgelöst wurde; False bei WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
         with self._conn_lock:  # v1.47
             kind = self.reset_kind()  # v1.47
             if not kind:  # v1.47
                 return False  # v1.47
+            if kind == "pico":  # v1.50
+                return self._reset_pico()  # v1.50
             ser = self.arduino  # v1.47
             try:  # v1.47
                 self.clear_tx_queue()  # v1.47: Nachrichten vor dem Reset gehören nicht mehr an das neu gestartete Gerät
@@ -1472,6 +1476,50 @@ class SerialMixin:
             except Exception:                                  # noqa: BLE001  # v1.47
                 logger.warning("Reset über DTR/RTS fehlgeschlagen", exc_info=True)  # v1.47
                 return False  # v1.47
+
+    pico_reset_wait = 1.5  # v1.50: so lange (Sekunden) wird auf die Antwort auf ~MLLRESET gewartet
+
+    def _reset_pico(self) -> bool:  # v1.50
+        """Neustart des Pico, Aufruf unter _conn_lock. Zuerst der Befehl ~MLLRESET. Kennt ihn die Firmware nicht, startet der Pico über den Bootmodus neu (headless_pico_reset, der Flash
+        bleibt unverändert). Der USB-Anschluss verschwindet dabei: die Verbindung wird geschlossen und danach selbsttätig neu aufgebaut."""
+        if self.cfg_lines is not None:                         # die Konfiguration wird gerade übertragen
+            return False
+        ser = self.arduino
+        port = str(getattr(self, "ARDUINO_current_portname", "") or getattr(ser, "portstr", "") or getattr(ser, "port", "") or "")
+        monitor = bool(getattr(self, "monitor_connected", False))
+        self.clear_tx_queue()
+        by_command = self._pico_reset_command()
+        logger.info("Reset %s (Pico): %s", port, "~MLLRESET bestätigt" if by_command else "~MLLRESET nicht bestätigt, Neustart über den Bootmodus")
+        self.close_arduino_connection_after_write_error(expected_port=ser)
+        self.lost_port = port
+        self._set_connect_status(tr("Pico startet neu"), "black")
+        try:
+            if not by_command:
+                from headless.headless_pico_reset import reset_over_drive
+                with PORT_ACCESS_LOCK:
+                    reset_over_drive(port)
+            return True
+        except Exception as ex:                                # noqa: BLE001
+            logger.warning("Reset des Pico fehlgeschlagen", exc_info=True)
+            self.queue.put("*** " + tr(str(ex)) + "\r\n")
+            self._set_connect_status("Verbindung verloren", "red")
+            return False
+        finally:
+            self._start_reconnect_watch(port, monitor)
+
+    def _pico_reset_command(self) -> bool:  # v1.50
+        """Sendet ~MLLRESET und wartet auf '~MLLRESET OK'. False bei einer Fehlermeldung oder ohne Antwort."""
+        seq = self.queue.lines_since(0)[0]
+        self.send_to_ARDUINO("~MLLRESET\n", repeat=1)
+        deadline = time.monotonic() + self.pico_reset_wait
+        while time.monotonic() < deadline:
+            for _t, text in self.queue.lines_since(seq)[1]:
+                if "~MLLRESET OK" in text:
+                    return True
+                if "~MLLERR" in text:
+                    return False
+            time.sleep(0.02)
+        return False
 
     def close_arduino_connection_after_write_error(self, expected_port=None, lock_timeout=1.0):
         """Schliesst die Verbindung nach einem Schreibfehler (Sendethread) oder fuer eine Abfrage (expected_port). Unter _conn_lock, damit nicht zugleich verbunden oder getrennt wird;
