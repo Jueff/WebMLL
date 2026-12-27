@@ -24,7 +24,7 @@ Pfade beziehen sich auf den Ordner `python`.
   - 377: ein doppelt stehendes `self.Show()` in `options.py` entfernt.
   - Dateiversionen und Markierungen neu nummeriert (`M07_COM_Port_New.py`: 376 = 1.47, 377 = 1.48, 378 = 1.49; `select_com_port.py`: 1.72, 1.73, 1.74).
 
-**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Nicht geprüft: Übersetzen der Firmware (379), Oberfläche im Browser, alles an Hardware.
+**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Firmware-Build-Test unter Linux: 17 von 17 Varianten übersetzt, darunter ESP32 und ESP32-S3 mit OTA (dort ist die Änderung aus 379 enthalten). Nicht geprüft: Oberfläche im Browser, alles an Hardware.
 
 **Neue Punkte für die Checkliste:**
 - Geräteauswahl mit Nano, ESP32 und Pico öffnen: Die Typen erscheinen nach höchstens etwa 2 s.
