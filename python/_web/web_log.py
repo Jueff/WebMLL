@@ -1,12 +1,15 @@
-# Datei-Version: 1.24 (2026-12-24) - web_log.py
+# Datei-Version: 1.28 (2026-12-27) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.24
-# Last Update:    2026-12-24
+# Version:        1.26
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-27  Zwei Browserfenster: startet ein Lauf in einem anderen Fenster, wird das alte Log-Fenster geschlossen (sonst blieb es mit veralteten Knoepfen offen, Vorgang abbrechen und Schliessen wirkten nicht mehr). Zeilen mit '# v1.28'
+#   1.26  2026-12-27  Fenster Kompilieren und Hochladen ist in der Groesse veraenderbar (Ecke rechts unten, CSS resize); das Log fuellt die Hoehe der Karte. Die Groesse wird im Browser gemerkt (wie die Position, window.__mllLogSize), bis die Seite neu geladen wird. Zeilen mit '# v1.26'
+#   1.25  2026-12-27  Fenster Kompilieren und Hochladen ist ein modaler Dialog (Setup uebertragen): abgedunkelte Seite, zentriert, persistent (Klick daneben oder Esc schliesst nicht; Schliessen-Knopf wie bisher). Vorher schwebend am unteren Rand (seamless). Zeilen mit '# v1.25'
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-23  Neu set_progress(value, text): Fortschrittsleiste unter der Titelzeile, erst sichtbar, wenn der Upload beginnt (sonst ausgeblendet). Der Fortschritt wird aus der Ausgabe gelesen (esptool 'Writing at ... (NN %)' mit Bereichen wie in headless_zugziel, avrdude '|####| NN%', espota 'Uploading ... NN%'), bei ProgGen und Zugzielanzeiger (jeder Upload im Fenster Kompilieren und Hochladen). Die Leiste hat das Format des Update-Dialogs der webMLL (ui.linear_progress ohne Prozentzahl in der Leiste, darunter der Text 'Upload-Fortschritt: NN %' in klein und grau); kein Rueckwaertsgleiten, 100 % sobald esptool fertig ist ('Hard resetting via'), am Ende gruen oder rot (finish_progress, von close_later_if_ok und beim Ende des Vorgangs in set_running). Zeilen mit '# v1.23'
 #   1.22  2026-12-22  Nach einem Neuladen der Seite erschien das Fenster nicht mehr (Aufbau und Upload liefen unsichtbar): das Fenster wird fuer die neue Seite neu angelegt. Zeilen mit '# v1.22'
@@ -92,6 +95,11 @@ _DRAG_JS = """
   const st = window.__mllLogPos || (window.__mllLogPos = {x: 0, y: 0});
   const place = () => { card.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px)'; };
   place();
+  if (st.w) { card.style.width = st.w + 'px'; card.style.height = st.h + 'px'; }  // v1.26: Groesse aus dem letzten Lauf
+  if (!card.__mllSize) {  // v1.26: Groesse merken, wenn der Anwender das Fenster an der Ecke zieht
+    card.__mllSize = true;
+    new ResizeObserver(() => { if (card.offsetWidth) { st.w = card.offsetWidth; st.h = card.offsetHeight; } }).observe(card);
+  }
   if (head.__mllDrag) return;
   head.__mllDrag = true;
   head.style.cursor = 'move';
@@ -234,15 +242,31 @@ class WebLog:
         self._last_activity = time.monotonic()  # v1.13
         wd.call_in_loop(self._show_async, default=None)
 
+    def _close_other_window(self, client):  # v1.28
+        """Ein anderes Browserfenster zeigt jetzt das Log-Fenster: das alte wird geschlossen. Sonst bliebe es offen, und seine Knoepfe
+        (Vorgang abbrechen, Schliessen) wuerden nicht mehr aktualisiert. Der Inhalt bleibt im Protokoll."""  # v1.28
+        old, old_client = self._dialog, self._client
+        if old is None or old_client is None or old_client is client:
+            return
+        try:
+            with old_client:
+                old.close()
+        except Exception:                              # noqa: BLE001  # v1.28: Browserseite schon weg
+            logger.debug("Altes Log-Fenster nicht geschlossen", exc_info=True)
+
     async def _show_async(self):
         from nicegui import ui
         client = wd._bridge["client"]
         # if self._dialog is None or self._log is None:  # v1.22 (entfallen)
-        if self._dialog is None or self._log is None or self._client is not client:  # v1.22: das Fenster gehoert zu einer frueheren Seite (neu geladen)
+        if self._dialog is None or self._log is None or self._client is not client:  # v1.22  # v1.28: vorher das alte Fenster schliessen
+            self._close_other_window(client)  # v1.28: das Fenster gehoert zu einer frueheren Seite (neu geladen)
             with client:
-                self._dialog = ui.dialog().props("seamless position=bottom")
+                # v1.25: modaler Dialog (Abdunkeln, zentriert, nicht mit Klick daneben oder Esc schliessbar; Schliessen-Knopf bleibt)
+                self._dialog = ui.dialog().props("persistent")  # v1.25
                 ui.on("mll_log_drag", self._on_drag)  # v1.15
-                with self._dialog, ui.card().classes("w-[1100px] max-w-[96vw] mll-bottom-card").style(wd.BOTTOM_LIFT) as self._card:  # v1.14
+                with self._dialog, ui.card().classes("w-[1100px] max-w-[96vw] mll-bottom-card").style(  # v1.14, v1.25: ohne BOTTOM_LIFT (zentriert)
+                        "resize: both; overflow: hidden; display: flex; flex-direction: column; height: min(62vh, calc(100vh - 6rem)); "
+                        "min-width: 520px; min-height: 260px; max-width: 98vw; max-height: 98vh") as self._card:  # v1.26: an der Ecke rechts unten veraenderbar
                     with ui.row().classes("items-center w-full") as self._head:  # v1.14: Titelzeile = Griff zum Verschieben
                         self._title_label = ui.label(self.title).classes("text-h6")
                         ui.space()
@@ -254,8 +278,8 @@ class WebLog:
                         self._prog_label = ui.label("").classes("text-caption text-grey-8")  # v1.23
                     self._prog_box.set_visibility(False)  # v1.23
                     # v1.16: statt ui.log eine Spalte mit HTML-Zeilen (Farben innerhalb einer Zeile); Rollen ueber _scroll_down
-                    self._log = ui.column().classes("w-full mll-log").style(
-                        "height: 36vh; min-height: 8rem; max-height: calc(100vh - 16rem); overflow-y: auto; gap: 0; font-family: monospace; font-size: 12px; white-space: pre")
+                    self._log = ui.column().classes("w-full mll-log").style(  # v1.26: fuellt die restliche Hoehe der Karte
+                        "flex: 1 1 auto; min-height: 6rem; overflow-y: auto; gap: 0; font-family: monospace; font-size: 12px; white-space: pre")
                 self._view = []  # v1.16: das Fenster ist neu (oder wieder geoeffnet): alle Zeilen werden gezeigt
                 self._elems = []  # v1.16
                 self._client = client  # v1.16
