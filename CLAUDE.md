@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.18 (2026-12-25), gilt für Version 6.77*
+*Datei-Version: 1.21 (2026-12-26), gilt für Version 6.81*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -17,11 +17,11 @@ Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programm
 
 ## Lieferung nach jeder Änderung
 Skripte im Ordner `tools/` (Projektordner, neben `python/`):
-- `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_6.31.txt` (Basis des kumulativen ZIPs, Option `--basis`) sowie `tools/geaendert_seit_4.93.txt` (für `release_bauen.py`).
+- `python tools/aenderungs_zips.py <vorige> <neu> <Dateien…>` baut beide Änderungs-ZIPs nach `ausgabe/` und pflegt `tools/geaendert_seit_6.77.txt` (Basis des kumulativen ZIPs, Option `--basis`) sowie `tools/geaendert_seit_4.93.txt` (für `release_bauen.py`).
 - `python tools/release_bauen.py --neu X --vorige Y --vorpaket Release_Stand_Y.zip --notizen neu.md --forum forum.txt` baut `Release_Stand_X.zip` (braucht pandoc und wkhtmltopdf für die PDF). War das vorige Paket ein Test-Release: `--offiziell <Version des letzten offiziellen Releases>` angeben. Die Release-Hinweise enthalten nur die Änderungen seit dem letzten offiziellen Release (Harold, 2026-12-25). Kopfzeile der Skripte lesen.
 
 Nur die geänderten Dateien, mit kurzer Liste (Datei, Version, Änderung). Zwei ZIPs, in der Struktur der `webmobaledlib.zip`:
-1. `Aenderungen_seit_Stand_6.31_Stand_<neu>.zip` (kumulativ, alle Änderungen seit 6.31; bis 6.31 hieß es `…seit_Stand_4.93…`, Harold 2026-12-15)
+1. `Aenderungen_seit_Stand_6.77_Stand_<neu>.zip` (kumulativ, alle Änderungen seit 6.77, Harold 2026-12-26; vorher seit 6.31, davor seit 4.93)
 2. `Aenderungen_seit_Stand_<vorige>_Stand_<neu>.zip` (nur seit der letzten Version)
 
 Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib/*.txt`, `HOC_intern.md` und `HOC_Anwender.md` im Hauptordner.
@@ -45,6 +45,7 @@ Inhalt: Python-Dateien unter `python/…`, Wiki-Seiten unter `wiki/webmobaledlib
 - Fenster: je Fenster eine Datei in `python/_web/forms/` (seit 6.65), angelegt in `F00_mainbuttons.init_UserForms` und `pattgen/D00_Forms.init_UserForms`. Der Dialog läuft über `web_dialogs.call_in_loop`, ohne Browser gilt Abbrechen.
 - Hauptdatei (seit 6.67): Logik ohne Oberfläche in `_web/web_logic.py`, Startfunktionen in `_web/web_start.py`, JavaScript und CSS in `_web/mll_js/` (je Datei ein Kopf bis zur ersten Leerzeile, geladen von `_web/web_js.py`). Seitenaufbau `build_page()` und `main()` bleiben in `webmobaledlib.py`.
 - Bereiche der Hauptseite (seit 6.68): `build_page()` ist in sieben Paketen nach `_web/main/` aufgeteilt (Issue 234, fertig mit 6.75), je Bereich eine Klasse (`saving.py`, `quit.py`, seit 6.69 `update.py`, `printing.py`, `search.py`, seit 6.70 `connection.py`, `upload.py`, seit 6.71 `sheet_tabs.py`, `graphics.py`, seit 6.73 `editing.py`, `dcc_buttons.py`, seit 6.74 `table.py`, `columns.py`, `selection.py`, `commands.py`, `toolbar.py`, seit 6.75 `tab_pages.py`, `settings.py`, `menu.py`, `startup.py`), gemeinsames Objekt `MainPage` (`main_page.py`), je Browserfenster neu. Zugriff nur über `self.page`. In `build_page()` bleiben Kopfzeile, Reiterleiste, Suchfeld, Tabelle und das Verbinden der Bereiche; Elemente, die ein Bereich schon beim Aufbau braucht, dort gleich nach dem Anlegen in `main_page` eintragen. Neue Funktionen der Hauptseite kommen in den passenden Bereich, nicht in `build_page()`.
+- Serielle Anschlüsse (seit 6.80, Issue 328): Liste und Einordnung nur über `headless/headless_ports.py` (`list_ports`, `find_port`, `is_present`, `classify`), nie `comports()` direkt; `test_headless_ports.py` prüft das. Einen Anschluss der Programmverbindung nie direkt mit `close()` schließen, sondern über `close_when_idle` in `_web/web_serial.py` (seit 6.79, Issue 333). Unter Windows nie mit `read()` auf Daten warten, solange ein anderer Thread schließen könnte: der Treiber des Uno bricht das Lesen nicht ab, der Anschluss bleibt belegt (6.81, `_read_byte`).
 - Tk: Seit 6.66 importiert keine Datei mehr `tkinter`; `python/test_ohne_tk_grundlage.py` prüft das. Meldungen über `P01.MsgBox`, Dateien über `web_dialogs`. Einzige Ausnahme: Auswahl von `g++` in `simulator_linux/compiler_install.py` (eigener Prozess).
 - Farbbalken im Parameterdialog: `_web/forms/macro_params.py` (`HUE_KEYS`, `_add_hue_row`, „An LED zeigen“).
 - PlatformIO unter Linux: die Platine liegt in `python/Boards/`, die `platformio.ini` nennt `boards_dir = Boards` (Issue 112).

@@ -1,10 +1,11 @@
-# Datei-Version: 1.04 (2026-12-24) - test_geraetetyp.py
+# Datei-Version: 1.05 (2026-12-26) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.04
-# Last Update:    2026-12-24
+# Version:        1.05
+# Last Update:    2026-12-26
 # History of Change:
+#   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): die Attrappe ersetzt die Plattform (headless_usb_detect.platform_for_port) statt M07.Classify_Port. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.03  2026-12-23  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.03'
 #   1.02  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.02)
@@ -73,8 +74,8 @@ class CheckDeviceType(unittest.TestCase):
         def chip_for_port(cp, base_dir=None):
             return by_name[cp.device].chip
 
-        def classify(cp):
-            return by_name[cp.device].classify
+        def platform_for_port(cp, weak=False, rules=None, base_dir=None):  # v1.05
+            return {"Nano": "AM328", "ESP32": "ESP32", "Pico": "PICO"}.get(by_name[cp.device].classify, "")  # v1.05
 
         with mock.patch.object(M08.M25, "COMPort_COL", 1), \
              mock.patch.object(M08.M25, "BUILDOP_COL", 2), \
@@ -84,7 +85,8 @@ class CheckDeviceType(unittest.TestCase):
              mock.patch.object(M08.M07.portlist, "comports", return_value=list_), \
              mock.patch("headless.headless_usb_detect.chip_for_port", side_effect=chip_for_port), \
              mock.patch("headless.headless_usb_detect.apply_verified", side_effect=lambda d, c: c), \
-             mock.patch.object(M08.M07, "Classify_Port", side_effect=classify), \
+             mock.patch("headless.headless_usb_detect.platform_for_port", side_effect=platform_for_port), \
+             mock.patch("headless.headless_ports.other_device", side_effect=lambda d: "PICOSERVO" if by_name[d].classify == "Servo" else ""), \
              mock.patch.object(M08.F00, "port_check_format", side_effect=lambda p: p), \
              mock.patch.object(M08.M09, "Get_Language_Str", side_effect=lambda s, *a, **k: s), \
              mock.patch.object(M08.P01, "MsgBoxLabelled", side_effect=fake.MsgBoxLabelled, create=True), \

@@ -1,12 +1,13 @@
-# Datei-Version: 1.104 (2026-12-24) - options.py
+# Datei-Version: 1.105 (2026-12-26) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.104
-# Last Update:    2026-12-24
+# Version:        1.105
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.105  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.105'
 #   1.104 2026-12-24  Version 6.66 (Issue 241, Schritt D): die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster)
 #   1.103  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr)
 #   1.102 2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
@@ -83,6 +84,7 @@ import proggen.M37_Inst_Libraries as M37
 from vb2py.vbconstants import vbCr, vbCritical, vbInformation, vbOK, vbOKCancel, vbQuestion, vbYes, vbYesNo
 from vb2py.vbfunctions import InStr, Replace, Trim
 from _web import web_dialogs as wd
+from headless import headless_ports as HP  # v1.105
 try:  # v1.04
     from _web.web_i18n import tr  # v1.04
 except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.04
@@ -1169,11 +1171,12 @@ class CUserForm_Options:
         port = "" if raw.upper() in ("", "999", "COM?", "NO DEVICE") or (raw.startswith("-") and raw[1:].isdigit()) else (("COM" + raw) if raw.isdigit() and os.name == "nt" else raw)  # v1.71: negative Zahl (Excel-Kennzeichen fuer einen belegten Port) ist kein Port
         offline = False
         if port:
-            try:  # ist der gespeicherte Anschluss gerade am USB zu finden?
-                from serial.tools import list_ports as _lp
-                offline = port.upper() not in {str(c.device).upper() for c in _lp.comports(include_links=False)}
-            except Exception:                                  # noqa: BLE001
-                logger.debug("Anschlussliste nicht lesbar", exc_info=True)
+            # try:  # ist der gespeicherte Anschluss gerade am USB zu finden?  # v1.105 (entfallen)
+                # from serial.tools import list_ports as _lp  # v1.105 (entfallen)
+                # offline = port.upper() not in {str(c.device).upper() for c in _lp.comports(include_links=False)}  # v1.105 (entfallen)
+            # except Exception:                                  # noqa: BLE001  # v1.105 (entfallen)
+                # logger.debug("Anschlussliste nicht lesbar", exc_info=True)  # v1.105 (entfallen)
+            offline = not HP.is_present(port)  # ist der gespeicherte Anschluss gerade am USB zu finden?  # v1.105
         if not port:
             line = "(" + tr("keine Schnittstelle gewählt") + ")"  # v1.82: Schnittstelle statt Port
         else:
@@ -1453,10 +1456,11 @@ class CUserForm_Options:
         self._web_disconnect()  # v1.25 (eine bestehende Verbindung belegt den Anschluss)  # v1.100: gemeinsame Funktion
         cands = []  # v1.26: [(Anschluss, Typ)]
         try:  # v1.26
-            from serial.tools import list_ports as portlist  # v1.26
-            for cp in portlist.comports(include_links=False):  # v1.26
-                if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.26
-                    continue  # v1.26
+            # from serial.tools import list_ports as portlist  # v1.26  # v1.105 (entfallen)
+            # for cp in portlist.comports(include_links=False):  # v1.26  # v1.105 (entfallen)
+                # if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.26  # v1.105 (entfallen)
+                    # continue  # v1.26  # v1.105 (entfallen)
+            for cp in HP.list_ports():  # v1.105
                 t = M07.Classify_Port(cp)  # v1.26
                 # v1.70: keine serielle Abfrage beim Erkennen (nur USB-Kennung); Servo-Module erkennt der Dialog im Hintergrund
                 if t and t != "Servo":  # v1.26  # v1.69: Servo-Module werden nicht als Board angeboten
@@ -1497,7 +1501,8 @@ class CUserForm_Options:
         if typ == "ESP32":  # v1.26
             # new_board = M02.BOARD_ESP32  # v1.26  # v1.97 (entfallen)
             from headless import headless_usb_detect as UD  # v1.97
-            chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung
+            # chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung  # v1.105 (entfallen)
+            chip = UD.chip_for_device(dev)  # der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung  # v1.105
             if chip == "ESP32S3_USB":  # v1.97: ESP32-S3 am nativen USB-Anschluss
                 new_board = M02.BOARD_ESP32S3_USB  # v1.97
             elif chip == "ESP32S3":  # v1.97: ESP32-S3 am UART-Anschluss

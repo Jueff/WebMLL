@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Einführung ======
-//Seitenstand 1.15 (2026-12-18), gilt für Version 6.42//
+//Seitenstand 1.16 (2026-12-26), gilt für Version 6.82//
 
 ===== Was ist MobaLedLib Studio? =====
 
@@ -49,6 +49,7 @@ Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt ei
   - [[anleitungen:mobaledlibstudio:timeline_multiplexer|Multiplexer im Timeline-Editor]]: Mehrere Muster zu wechselnden LED-Abläufen zusammenstellen (seit 6.42).
   - [[anleitungen:mobaledlibstudio:simulator|LED Simulator]]: Die LEDs ansehen, ohne LichtMaschine.
   - [[anleitungen:mobaledlibstudio:aktualisieren|Das Programm aktualisieren]]: Neue Version einspielen.
+  - [[anleitungen:mobaledlibstudio:aenderungen|Was ist neu?]]: Die Änderungen der freigegebenen Versionen ab V4.0.0.
   - [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]: Wenn etwas nicht klappt.
   - [[anleitungen:mobaledlibstudio:faq|Häufige Fragen]]: Zellen nach unten kopieren, Spalte Verteiler, Daten aus dem alten Excel-Programm übernehmen.
   - [[anleitungen:mobaledlibstudio:fehler_melden|Fehler melden und Wünsche eintragen]]: So schreibst du einen Fehler oder eine Idee in den Issue Tracker auf GitHub.
@@ -57,4 +58,4 @@ Vorkenntnisse brauchst du keine. Auf den folgenden Seiten steht jeder Schritt ei
 
 ===== Was gibt es noch nicht? =====
 
-MobaLedLib Studio wird weiterentwickelt. Einige Funktionen der Excel-Version fehlen noch, zum Beispiel der Multiplexer im Timeline Editor und das Senden eines Musters an ein ATtiny-Modul. Fehler und Wünsche trägst du bitte in den [[https://github.com/haroldlinke/WebMLL/issues|Issue Tracker auf GitHub]] ein (so geht es: [[anleitungen:mobaledlibstudio:fehler_melden|Fehler melden]]) oder schreibst sie ins [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum der MobaLedLib]]. Wenn du selbst mitentwickeln möchtest, hilft dir die Seite [[anleitungen:mobaledlibstudio:mitentwickeln|Mitentwickeln]]. Hilfreich ist dabei die Protokolldatei **webmobaledlib.log** (siehe [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]).
+MobaLedLib Studio wird weiterentwickelt. Einige Funktionen der Excel-Version fehlen noch, zum Beispiel das Senden eines Musters an ein ATtiny-Modul. Fehler und Wünsche trägst du bitte in den [[https://github.com/haroldlinke/WebMLL/issues|Issue Tracker auf GitHub]] ein (so geht es: [[anleitungen:mobaledlibstudio:fehler_melden|Fehler melden]]) oder schreibst sie ins [[https://forum.mobaledlib.de/viewforum.php?f=14|Forum der MobaLedLib]]. Wenn du selbst mitentwickeln möchtest, hilft dir die Seite [[anleitungen:mobaledlibstudio:mitentwickeln|Mitentwickeln]]. Hilfreich ist dabei die Protokolldatei **webmobaledlib.log** (siehe [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]).

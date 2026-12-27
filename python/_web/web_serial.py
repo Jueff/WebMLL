@@ -1,9 +1,9 @@
-# Datei-Version: 1.49 (2026-12-24) - web_serial.py
+# Datei-Version: 1.54 (2026-12-26) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.49
-# Last Update:    2026-12-24
+# Version:        1.54
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -19,11 +19,6 @@
 #   1.27  2026-11-27  Automatisch neu verbinden: nach einem Verbindungsverlust wartet ein Hintergrundthread, bis der Anschluss wieder in der Portliste steht, und verbindet dann ohne Dialoge wieder (Serial Monitor: mitlesen, sonst wie beim Autoconnect). Trennen durch den Anwender beendet das Warten. Zeilen mit '# v1.27'
 #   1.26  2026-11-27  lost_port: der verlorene Anschluss, damit die Statusanzeige Typ und Anschluss nennt (Verbindung verloren - Pro/COM3). Zeilen mit '# v1.26'
 #   1.25  2026-11-27  Verbindungsverlust (USB abgezogen): ein Lesefehler des Empfangsthreads schliesst die Verbindung auch bei einem seriellen Anschluss (vorher nur bei WLAN); Status 'Verbindung verloren' (rot) und eine Zeile im Serial Monitor. Zeilen mit '# v1.25'
-#   1.24  2026-11-26  connecting: Kennzeichen, solange ein Verbindungsaufbau laeuft (Knoepfe in Kopfzeile und Serial Monitor zeigen dann Verbinden... grau und gesperrt). Zeilen mit '# v1.24'
-#   1.23  2026-11-26  connect_monitor: DTR und RTS richten sich nach dem Typ des gewaehlten Anschlusses (USB-Kennung: Pico = an, Nano und ESP32 = aus) und nicht nach dem Board im Blatt; sonst schwieg ein Pico im Serial Monitor, wenn im Blatt ein anderes Board stand. Zeilen mit '# v1.23'
-#   1.22  2026-11-26  connect_monitor: Verbinden nur zum Mitlesen (Serial Monitor): der Anschluss wird geoeffnet und gelesen, es gibt keine Abfrage am Geraet (kein '#?', kein '#X'); der Fehlerdialog 'Falsche oder keine Antwort vom Geraet' entfaellt. Zeilen mit '# v1.22'
-#   1.21  2026-11-26  Auswahl des Anschlusses im Serial Monitor zeigt bekannte Typen (Nano/Uno, ESP32, Pico, andere MobaLedLib Geraete laut ~MLLINFO) und den Untertyp nach der USB-Kennung (CH340, CP2102, FT232, Pico ...): list_serial_ports_typed, describe_port, usb_subtype. Zeilen mit '# v1.21'
-#   1.20  2026-11-26  Eine Verbindung pro Geraet: PORT_ACCESS_LOCK (Oeffnen und Handshake eines Anschlusses sind exklusiv, auch gegenueber den Abfragen der Geraeteauswahl), Reihenfolge der Sperren _conn_lock vor PORT_ACCESS_LOCK; eine offene Verbindung zum selben Anschluss oder ESP32 wird wiederverwendet (USB, WLAN, connect, connect_esp32, connectIP); connect_if_not_connected wartet auf einen laufenden Verbindungsaufbau; connect_silent (quiet und dtr_override nur unter der Sperre, eine offene Verbindung bleibt); close_arduino_connection_after_write_error unter _conn_lock. Zeilen mit '# v1.20'
 #   1.37  2026-11-30  Version 5.85: Sendeablauf wie Excel 3.6.0: send_to_ARDUINO beim Nano (ohne Hardware-Handshake) zweimal mit 5 ms je Zeichen, beim ESP32 und Pico (UseHardwareHandshake) einmal ohne Pause, WLAN (TcpPort) ganze Zeile; send_to_ARDUINO_servo schreibt beim Nano Byte fuer Byte mit flush (wie Excel WriteFile je Byte) und hat extra_pause (200 ms nach einer Nachricht); neu _trim_tx_queue (hoechstens TX_QUEUE_MAX wartende Nachrichten, die aeltesten Werte '#L' werden verworfen) und _excel_platform. Zeilen mit '# v1.37'
 #   1.38  2026-12-11  Version 6.21, Issue 129 (LM Pro haengt nach Trennen/Neu verbinden im Reset): vor dem Schliessen des Anschlusses werden DTR und RTS ausgeschaltet
 #                     (ausser beim Pico), damit kein Reset-Pegel am Geraet stehen bleibt (_close_serial)
@@ -55,6 +50,12 @@
 #   1.47  2026-12-21  reset_device und reset_kind: Reset des Geräts über die Steuerleitungen bei offenem Anschluss (Nano/Uno: DTR-Puls, ESP32: RTS-Puls); der Anschluss bleibt offen (Serieller Monitor, Knopf Reset auslösen). Zeilen mit '# v1.47'
 #   1.48  2026-12-23  Issue 245: Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 s erkannt (TCP-Keep-Alive und Frist fuer unbestaetigte Daten, watch_socket); vorher blieb der Verbindungsknopf gruen. Der Empfang ueber telnetlib meldet den Verlust ebenfalls. Zeilen mit '# v1.48'
 #   1.49  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
+#   1.50  2026-12-25  Chip-Prüfung (verify_esp32_chip): zuerst wird die Firmware gefragt (~MLLINFO, M07_COM_Port_New.Query_ESP32_Chip), esptool setzt den Chip nur noch ohne Antwort zurück. Zeilen mit '# v1.50'
+#   1.51  2026-12-26  Reset des Pico im Seriellen Monitor: Befehl ~MLLRESET an die Firmware, ohne Antwort (ältere Firmware) Neustart über den Bootmodus mit einer reset.uf2 im RAM (headless_pico_reset). Danach wird neu verbunden. Zeilen mit '# v1.51'
+#   1.52  2026-12-26  Erkennung eines Anschlusses: Empfang beenden und Senden abwarten, dann schließen (release_for_detect). Vorher schloss die Erkennung den Port direkt, während Lese- und Sendethread darauf zugriffen. Issue 333: jedes Schließen (_close_serial, close_when_idle) wartet, bis kein Thread mehr liest oder schreibt; Beenden schließt über close_for_exit. Windows schrieb sonst in schon freigegebenen Speicher, Python stürzte ab. Zeilen mit '# v1.52'
+#   1.53  2026-12-26  Issue 328: Anschlussliste und Typ eines Anschlusses kommen aus headless_ports (list_ports, find_port, classify); leere Linux-Schnittstellen /dev/ttyS… erscheinen nicht mehr in den Listen. Zeilen mit '# v1.53'
+#   1.54  2026-12-26  Uno am USB (Treiber usbser): Windows brach das wartende read() des Empfangsthreads nicht ab, der Anschluss blieb seit 1.52 belegt („COM4 blockiert“ beim Hochladen und in der
+#                     Geräteauswahl). Unter Windows liest der Empfangsthread nur noch Bytes, die schon da sind (_read_byte, poll_read), und wartet nie im Treiber. Zeilen mit '# v1.54'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -95,6 +96,7 @@ logger = logging.getLogger(__name__)
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
+from headless import headless_ports as HP  # v1.53
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -266,8 +268,9 @@ class TcpPort:
 def list_serial_ports() -> list[tuple[str, str]]:
     """[(Port, Beschreibung)] der angeschlossenen seriellen Geraete."""
     try:
-        from serial.tools import list_ports
-        return [(p.device, p.description or "") for p in list_ports.comports()]
+        # from serial.tools import list_ports  # v1.53 (entfallen)
+        # return [(p.device, p.description or "") for p in list_ports.comports()]  # v1.53 (entfallen)
+        return [(p.device, p.description or "") for p in HP.list_ports()]  # v1.53
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -294,12 +297,13 @@ def usb_subtype(vid, pid) -> str:
 def port_type(p) -> str:
     """Bekannter Typ des Anschlusses: 'Nano/Uno', 'ESP32', 'Pico' oder der type eines anderen MobaLedLib Geraets laut ~MLLINFO (PICOSERVO ...); '' wenn unbekannt.
     Gleiche Regeln wie M07_COM_Port.Classify_Port (detectionRules in csv/Lichtmaschinen_prop.json)."""  # v1.32
-    import sys
-    other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}
-    if str(getattr(p, "device", "")) in other:
-        return str(other[str(p.device)])
-    from headless import headless_usb_detect as UD  # v1.32: Regeln detectionRules statt fester Regeln
-    return {"AM328": "Nano/Uno", "ESP32": "ESP32", "PICO": "Pico"}.get(UD.platform_for_port(p), "")  # v1.32
+    # import sys  # v1.53 (entfallen)
+    # other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.53 (entfallen)
+    # if str(getattr(p, "device", "")) in other:  # v1.53 (entfallen)
+        # return str(other[str(p.device)])  # v1.53 (entfallen)
+    # from headless import headless_usb_detect as UD  # v1.32: Regeln detectionRules statt fester Regeln  # v1.53 (entfallen)
+    # return {"AM328": "Nano/Uno", "ESP32": "ESP32", "PICO": "Pico"}.get(UD.platform_for_port(p), "")  # v1.32  # v1.53 (entfallen)
+    return HP.classify(p).label  # v1.53
 
 
 _CHIP_CHECKED = set()  # v1.44: Anschlüsse (groß), an denen esptool in diesem Programmlauf den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je Anschluss
@@ -315,20 +319,28 @@ def chip_check_needed(port) -> bool:  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         if not UD.s3_enabled() or key in UD.VERIFIED:  # v1.44
             return False  # v1.44
-        from serial.tools import list_ports  # v1.44
-        for p in list_ports.comports(include_links=False):  # v1.44
-            if str(p.device).upper() == key:  # v1.44
-                return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44
+        # from serial.tools import list_ports  # v1.44  # v1.53 (entfallen)
+        # for p in list_ports.comports(include_links=False):  # v1.44  # v1.53 (entfallen)
+            # if str(p.device).upper() == key:  # v1.44  # v1.53 (entfallen)
+                # return port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.44  # v1.53 (entfallen)
+        p = HP.find_port(key)  # v1.53
+        return p is not None and port_type(p) == "ESP32" and UD.chip_for_device(p.device) != "ESP32S3_USB"  # v1.53
     except Exception:                                      # noqa: BLE001  # v1.44
         logger.debug("Chip-Prüfung: Anschluss %s nicht beurteilt", port, exc_info=True)  # v1.44
     return False  # v1.44
 
 
 def verify_esp32_chip(dev) -> bool:  # v1.44
-    """Chip des Anschlusses mit esptool bestimmen (headless_esp32_ota.detect_chip) und für diesen Programmlauf merken (headless_usb_detect.set_verified_chip). Läuft unter PORT_ACCESS_LOCK
+    """Chip des Anschlusses bestimmen und für diesen Programmlauf merken (headless_usb_detect.set_verified_chip): zuerst die Firmware fragen (~MLLINFO, ohne Reset), ohne Antwort mit esptool
+    (headless_esp32_ota.detect_chip, setzt den Chip zurück). esptool läuft unter PORT_ACCESS_LOCK
     (kein gleichzeitiger Zugriff von Ident oder Verbinden: sonst 'Zugriff verweigert'). Der Anschluss darf nicht offen sein, der Aufrufer schließt ihn vorher. True, wenn der Chip bestätigt wurde."""  # v1.44
     _CHIP_CHECKED.add(str(dev or "").strip().upper())  # v1.44
     try:  # v1.44
+        import proggen.M07_COM_Port_New as M07New  # v1.50: lokal wegen des Kreisimports
+        chip = M07New.Query_ESP32_Chip(dev)  # v1.50
+        if chip:  # v1.50
+            logger.info("Chip-Prüfung an %s: %s laut ~MLLINFO, esptool nicht nötig", dev, chip)  # v1.50
+            return True  # v1.50
         import serial_transport as _ST  # v1.44
         from headless import headless_usb_detect as UD  # v1.44
         from headless import headless_esp32_ota as OTA  # v1.44
@@ -363,8 +375,9 @@ def describe_port(p) -> str:
 def list_serial_ports_typed() -> list[tuple[str, str]]:
     """[(Port, Text)] mit bekanntem Typ und Untertyp (describe_port); Reihenfolge wie list_serial_ports"""
     try:
-        from serial.tools import list_ports
-        return [(p.device, describe_port(p)) for p in list_ports.comports()]
+        # from serial.tools import list_ports  # v1.53 (entfallen)
+        # return [(p.device, describe_port(p)) for p in list_ports.comports()]  # v1.53 (entfallen)
+        return [(p.device, describe_port(p)) for p in HP.list_ports()]  # v1.53
     except Exception:                                     # noqa: BLE001
         logger.debug("Portliste nicht verfuegbar", exc_info=True)
         return []
@@ -402,6 +415,7 @@ class SerialMixin:
         self._rx_stop = threading.Event()
         self._rx_thread = None
         self._conn_lock = threading.RLock()
+        self._write_lock = threading.RLock()  # v1.52: hält der Sendethread, solange er auf einen Anschluss schreibt
 
     # ------------------------------------------------------------------ Empfang
     def _on_rx_line(self, text: str):
@@ -445,6 +459,21 @@ class SerialMixin:
                 self.queue.put(text)
         logger.info("Empfangsthread (Telnet) beendet")
 
+    poll_read = sys.platform == "win32"  # v1.54: nur lesen, was schon im Empfangspuffer liegt; ein wartendes read() lässt sich nicht bei jedem Treiber abbrechen
+    poll_interval = 0.01  # v1.54: Sekunden zwischen zwei Blicken in den leeren Empfangspuffer
+
+    def _read_byte(self, port, stop):  # v1.54
+        """Ein Byte lesen, b"" nach 2 s ohne Daten oder beim Trennen. Mit poll_read wartet der Thread hier und nicht in read(): der Treiber des Uno (usbser) beendete ein
+        wartendes read() weder nach dem Zeitlimit noch durch cancel_read, der Anschluss ließ sich dann nicht mehr schließen."""  # v1.54
+        if not (self.poll_read and hasattr(type(port), "in_waiting")):  # v1.54
+            return port.read(1)  # v1.54
+        end = time.monotonic() + 2  # v1.54: wie das Zeitlimit von read()
+        while not stop.is_set() and time.monotonic() < end:  # v1.54
+            if port.in_waiting > 0:  # v1.54
+                return port.read(1)  # v1.54
+            stop.wait(self.poll_interval)  # v1.54
+        return b""  # v1.54
+
     def _reader_loop(self, port, stop: threading.Event):
         """Wie SerialThread/ReadLine: liest Zeilen; Binaernachrichten (Byte >= 0xD0) werden zu JSON:{"RMBUS": ...}."""
         if hasattr(port, "read_until") and not hasattr(port, "in_waiting"):
@@ -453,7 +482,8 @@ class SerialMixin:
         logger.info("Empfangsthread gestartet (%s)", getattr(port, "portstr", ""))
         while not stop.is_set() and port is not None and getattr(port, "is_open", False):
             try:
-                data = port.read(1)
+                # data = port.read(1)  # v1.54 (entfallen)
+                data = self._read_byte(port, stop)  # v1.54
             except Exception as ex:                       # noqa: BLE001
                 logger.info("Empfangsthread beendet: %s", ex)
                 if not stop.is_set() and self.arduino is port:  # v1.25: nicht selbst getrennt: die Verbindung ist weg (USB abgezogen, WLAN weg)
@@ -464,11 +494,13 @@ class SerialMixin:
             if data >= b"\xD0":
                 try:
                     chk = int.from_bytes(data, "big")
-                    length = int.from_bytes(port.read(1), "big")
+                    # length = int.from_bytes(port.read(1), "big")  # v1.54 (entfallen)
+                    length = int.from_bytes(self._read_byte(port, stop), "big")  # v1.54
                     chk ^= length
                     result = '{"RMBUS": "'
                     for i in range(length):
-                        b = port.read(1)
+                        # b = port.read(1)  # v1.54 (entfallen)
+                        b = self._read_byte(port, stop)  # v1.54
                         chk ^= int.from_bytes(b, "big")
                         if i < length - 1:
                             result += b.hex()
@@ -522,11 +554,12 @@ class SerialMixin:
         self._reconnect_thread.start()
 
     def _port_present(self, port):  # v1.27
-        try:
-            from serial.tools import list_ports
-            return any(str(p.device).upper() == str(port).upper() for p in list_ports.comports())
-        except Exception:                                          # noqa: BLE001
-            return False
+        # try:  # v1.53 (entfallen)
+            # from serial.tools import list_ports  # v1.53 (entfallen)
+            # return any(str(p.device).upper() == str(port).upper() for p in list_ports.comports())  # v1.53 (entfallen)
+        # except Exception:                                          # noqa: BLE001  # v1.53 (entfallen)
+            # return False  # v1.53 (entfallen)
+        return HP.is_present(port)  # v1.53
 
     def _reconnect_watch(self, port, monitor):  # v1.27
         """Wartet, bis der verlorene Anschluss wieder da ist, und verbindet neu. Endet, wenn der Anwender getrennt oder anders verbunden hat (lost_port geloescht oder Verbindung offen)."""
@@ -581,7 +614,23 @@ class SerialMixin:
                 t.join(timeout=0.1)  # v1.40
                 if not t.is_alive():  # v1.40
                     break  # v1.40
-        self._rx_thread = None
+        # self._rx_thread = None  # v1.52 (entfallen: ein nicht beendeter Empfangsthread bleibt bekannt, close_when_idle schließt dann nicht unter ihm)
+        if t is None or not t.is_alive() or t is threading.current_thread():  # v1.52
+            self._rx_thread = None  # v1.52
+
+    def release_for_detect(self):  # v1.52
+        """Anschluss für die Erkennung freigeben: Empfang beenden, Senden abwarten, dann schließen. Läuft unter PORT_ACCESS_LOCK, aber nicht unter _conn_lock (die Reihenfolge der Sperren verlangt das)."""  # v1.52
+        self._stop_reader()  # v1.52
+        self._wait_sent(3.0)  # v1.52: wartende Nachrichten noch senden (auf das laufende Schreiben wartet close_when_idle)
+        if self.arduino is not None:  # v1.52
+            try:  # v1.52
+                self._close_serial(self.arduino, "Erkennung eines Anschlusses")  # v1.52
+            except Exception:                             # noqa: BLE001  # v1.52
+                logger.debug("Erkennung: Schließen fehlgeschlagen", exc_info=True)  # v1.52
+        self.arduino = None  # v1.52
+        self.ARDUINO_current_portname = ""  # v1.52
+        self.ARDUINO_status = ""  # v1.52
+        self._set_connect_status("Nicht Verbunden", "black")  # v1.52: wie beim Trennen, sonst bliebe die alte Anzeige stehen
 
     # ------------------------------------------------------------------ Senden
     def _ensure_tx_thread(self):
@@ -599,10 +648,14 @@ class SerialMixin:
                 return  # v1.40
             self.send_active = True  # v1.40
             try:  # v1.40
-                write_item(item)  # v1.40
+                # write_item(item)  # v1.40  # v1.52 (entfallen)
+                with self._write_lock:  # v1.52: solange geschrieben wird, schließt niemand den Anschluss
+                    if item.port is not self._closing_port:  # v1.52: wird gerade geschlossen: wartende Nachrichten verfallen
+                        write_item(item)  # v1.40, v1.52
             except Exception as ex:                       # noqa: BLE001  # v1.40
                 logger.info("Schreibfehler zum Arduino: %s", ex)  # v1.40
                 self.send_error = True  # v1.40
+                self._write_failed_port = item.port  # v1.52: ein laufender Verbindungsaufbau bricht damit selbst ab
                 self.close_arduino_connection_after_write_error(expected_port=item.port)  # v1.40
             finally:  # v1.40
                 if self._tx_queue.empty():  # v1.40
@@ -840,10 +893,13 @@ class SerialMixin:
     def _port_info_text(port) -> str:  # v1.39
         """USB-Daten des Anschlusses für das Protokoll (Typ, Chip, USB-Kennung, Beschreibung des Treibers), zum Beispiel 'COM3 – ESP32 (CP2102, 10C4:EA60); Silicon Labs CP210x USB to UART Bridge (COM3)'."""  # v1.39
         try:  # v1.39
-            from serial.tools import list_ports  # v1.39
-            for p in list_ports.comports():  # v1.39
-                if str(p.device).upper() == str(port).upper():  # v1.39
-                    return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39
+            # from serial.tools import list_ports  # v1.39  # v1.53 (entfallen)
+            # for p in list_ports.comports():  # v1.39  # v1.53 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.39  # v1.53 (entfallen)
+                    # return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.39  # v1.53 (entfallen)
+            p = HP.find_port(port)  # v1.53
+            if p is not None:  # v1.53
+                return "%s; %s; %s" % (describe_port(p), getattr(p, "description", ""), getattr(p, "hwid", ""))  # v1.53
         except Exception:                                      # noqa: BLE001  # v1.39
             logger.debug("USB-Daten des Anschlusses nicht gelesen", exc_info=True)  # v1.39
         return "USB-Daten nicht lesbar"  # v1.39
@@ -865,12 +921,91 @@ class SerialMixin:
 
         return open_port(serial_module, port, needs_dtr, before_open=before_open, after_open=after_open)  # v1.40: Eigenschaften, DTR und RTS vor open() setzen, dann open()
 
+    _write_lock = threading.RLock()  # v1.52: Vorgabe, je Verbindung in _serial_init neu angelegt
+    _rx_thread = None  # v1.52
+    _closing_port = None  # v1.52: Anschluss, der gerade geschlossen wird: der Sendethread schreibt nicht mehr darauf
+    _write_failed_port = None  # v1.52: Anschluss, auf dem der Sendethread einen Schreibfehler hatte
+    close_grace = 1.0  # v1.52: Sekunden, die ein laufendes Schreiben vor dem Schließen Zeit hat; danach wird es abgebrochen
+    close_abort = 2.0  # v1.52: Sekunden, die danach auf das Ende des abgebrochenen Schreibens gewartet wird
+
+    def _acquire_write_lock(self, ser):  # v1.52
+        """Auf das laufende Schreiben warten und den Sendethread sperren. Dauert es länger als close_grace, wird es abgebrochen. Rückgabe: ob die Sperre gehalten wird."""  # v1.52
+        if self._write_lock.acquire(timeout=self.close_grace):  # v1.52
+            return True  # v1.52
+        end = time.monotonic() + self.close_abort  # v1.52
+        while time.monotonic() < end:  # v1.52
+            for name in ("cancel_write", "reset_output_buffer"):  # v1.52: wartendes write() abbrechen, Ausgang leeren (sonst wartet flush() weiter)
+                try:  # v1.52
+                    getattr(ser, name)()  # v1.52
+                except Exception:                         # noqa: BLE001  # v1.52: Anschluss ohne diese Funktion (WLAN) oder schon weg
+                    pass  # v1.52
+            if self._write_lock.acquire(timeout=0.1):  # v1.52
+                return True  # v1.52
+        return False  # v1.52
+
+    def close_when_idle(self, ser, close) -> bool:  # v1.52
+        """close() erst aufrufen, wenn kein anderer Thread mehr auf ser liest oder schreibt (Issue 333: Windows schreibt sonst in schon freigegebenen Speicher, Python stürzt
+        später an beliebiger Stelle ab). Der Empfang ist vorher mit _stop_reader zu beenden. Hängt ein Thread trotz Abbruch im Treiber, wartet ein eigener Thread auf
+        sein Ende und schließt dann. Rückgabe: ob der Anschluss jetzt geschlossen ist."""  # v1.52
+        self._closing_port = ser  # v1.52
+        reader = self._rx_thread if ser is getattr(self, "arduino", None) else None  # v1.52
+        if reader is threading.current_thread() or (reader is not None and not reader.is_alive()):  # v1.52
+            reader = None  # v1.52
+        lock = self._write_lock  # v1.52
+        if reader is None and self._acquire_write_lock(ser):  # v1.52
+            try:  # v1.52
+                close()  # v1.52
+            finally:  # v1.52
+                self._closing_port = None  # v1.52
+                lock.release()  # v1.52
+            return True  # v1.52
+
+        def close_later():  # v1.52
+            if reader is not None:  # v1.52
+                reader.join()  # v1.52
+            with lock:  # v1.52
+                try:  # v1.52
+                    ser.close()  # v1.52
+                except Exception:                         # noqa: BLE001  # v1.52
+                    logger.debug("Verspätetes Schließen fehlgeschlagen", exc_info=True)  # v1.52
+                if self._closing_port is ser:  # v1.52
+                    self._closing_port = None  # v1.52
+            logger.info("Schließen: Anschluss verspätet geschlossen")  # v1.52
+
+        logger.warning("Schließen: ein Thread hängt noch im Treiber (%s), der Anschluss wird erst danach geschlossen", "Lesen" if reader is not None else "Schreiben")  # v1.52
+        threading.Thread(target=close_later, name="serial-late-close", daemon=True).start()  # v1.52
+        return False  # v1.52
+
+    def close_for_exit(self, timeout=2.0) -> bool:  # v1.52
+        """Beenden des Programms (headless_shutdown): Empfang beenden, dann schließen. Läuft gerade ein Verbindungsaufbau oder eine Erkennung, gehört der Anschluss diesem Thread:
+        dann nicht schließen, das Ende des Prozesses gibt ihn frei. Rückgabe: ob der Anschluss geschlossen ist."""  # v1.52
+        if not self._conn_lock.acquire(timeout=timeout):  # v1.52
+            return False  # v1.52
+        try:  # v1.52
+            if not PORT_ACCESS_LOCK.acquire(timeout=timeout):  # v1.52
+                return False  # v1.52
+            try:  # v1.52
+                ser = self.arduino  # v1.52
+                if ser is None:  # v1.52
+                    return True  # v1.52
+                self._stop_reader()  # v1.52
+                self._close_serial(ser, "Beenden")  # v1.52
+                self.arduino = None  # v1.52
+                return not getattr(ser, "is_open", False)  # v1.52
+            finally:  # v1.52
+                PORT_ACCESS_LOCK.release()  # v1.52
+        finally:  # v1.52
+            self._conn_lock.release()  # v1.52
+
     # def _close_serial(self, ser):  # v1.38  # v1.39 (entfallen)
     def _close_serial(self, ser, grund=""):  # v1.39: grund = Anlass für das Protokoll (Trennen, Fehler ...)
         """Anschluss schliessen. Vorher DTR und RTS ausschalten (ausser beim Pico): Beim ESP32 (LM Pro) haelt RTS an mit DTR aus den Chip im Reset; der Treiber
         behaelt den letzten Pegel nach dem Schliessen eventuell bei (Issue 129: nach Trennen blieb die LM Pro im Reset haengen)."""  # v1.38
         if ser is None:  # v1.38
             return  # v1.38
+        self.close_when_idle(ser, lambda: self._close_serial_now(ser, grund))  # v1.52: nie schließen, solange ein anderer Thread liest oder schreibt
+
+    def _close_serial_now(self, ser, grund=""):  # v1.52: aus _close_serial verschoben, Aufruf nur über close_when_idle
         logger.info("Schließen %s (%s): Steuerleitungen vorher: %s", getattr(ser, "portstr", "") or getattr(ser, "port", "") or "", grund or "ohne Angabe", signal_text(ser))  # v1.39
         # if not self._board_needs_dtr():  # v1.38  # v1.39 (entfallen)
         needs_dtr = self._dtr_on_open if self._dtr_on_open is not None else self._board_needs_dtr()  # v1.39: wie beim Öffnen entschieden, nicht neu nach dem Blatt
@@ -1059,27 +1194,31 @@ class SerialMixin:
     @staticmethod
     def _other_device_type(port):  # v1.45
         """type laut '~MLLINFO' (M07_COM_Port_New.OTHER_TYPES, zum Beispiel 'PICOSERVO'), wenn die Geräteauswahl am Anschluss ein anderes MobaLedLib-Gerät als eine LichtMaschine erkannt hat; sonst ''."""  # v1.45
-        try:  # v1.45
-            import sys  # v1.45
-            other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.45
-            key = str(port or "").strip().upper()  # v1.45
-            for dev, typ in other.items():  # v1.45: Groß-/Kleinschreibung des Anschlusses egal (COM6/com6)
-                if str(dev).strip().upper() == key and str(typ or "").strip():  # v1.45
-                    return str(typ).strip()  # v1.45
-        except Exception:                                  # noqa: BLE001  # v1.45
-            pass  # v1.45
-        return ""  # v1.45
+        # try:  # v1.45  # v1.53 (entfallen)
+            # import sys  # v1.45  # v1.53 (entfallen)
+            # other = getattr(sys.modules.get("proggen.M07_COM_Port_New"), "OTHER_TYPES", {}) or {}  # v1.45  # v1.53 (entfallen)
+            # key = str(port or "").strip().upper()  # v1.45  # v1.53 (entfallen)
+            # for dev, typ in other.items():  # v1.45: Groß-/Kleinschreibung des Anschlusses egal (COM6/com6)  # v1.53 (entfallen)
+                # if str(dev).strip().upper() == key and str(typ or "").strip():  # v1.45  # v1.53 (entfallen)
+                    # return str(typ).strip()  # v1.45  # v1.53 (entfallen)
+        # except Exception:                                  # noqa: BLE001  # v1.45  # v1.53 (entfallen)
+            # pass  # v1.45  # v1.53 (entfallen)
+        # return ""  # v1.45  # v1.53 (entfallen)
+        return HP.other_device(port)  # v1.53
 
     @staticmethod
     def _pico_no_answer_hint(port):  # v1.45
         """Hinweis, wenn ein Pico (USB-Kennung 2E8A) beim Verbinden nicht antwortet: auf ihm läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny); leer bei allen anderen Geräten."""  # v1.45
         try:  # v1.45
-            from serial.tools import list_ports  # v1.45
-            for p in list_ports.comports():  # v1.45
-                if str(p.device).upper() == str(port).upper():  # v1.45
-                    if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45
-                        return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45
-                    return ""  # v1.45
+            # from serial.tools import list_ports  # v1.45  # v1.53 (entfallen)
+            # for p in list_ports.comports():  # v1.45  # v1.53 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.45  # v1.53 (entfallen)
+                    # if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.45  # v1.53 (entfallen)
+            p = HP.find_port(port)  # v1.53
+            if p is not None:  # v1.53
+                if getattr(p, "vid", None) == 0x2E8A or port_type(p) == "Pico":  # v1.53
+                    return tr("Auf dem Pico läuft vielleicht eine andere Firmware (zum Beispiel PicoServo-Tiny für Servos). Die Geräteauswahl zeigt, was am Anschluss steckt. Soll er als LichtMaschine arbeiten, das Programm mit 'Zum Arduino schicken' neu aufspielen; findet das Hochladen den Pico nicht, ihn mit gedrückter BOOTSEL-Taste anstecken.")  # v1.45  # v1.53
+                return ""  # v1.45  # v1.53
         except Exception:                                  # noqa: BLE001  # v1.45
             pass  # v1.45
         return ""  # v1.45
@@ -1101,13 +1240,19 @@ class SerialMixin:
         """DTR (und RTS) fuer den Serial Monitor nach dem Geraet am Anschluss: True beim Pico (sein serieller USB-Anschluss sendet nur mit DTR), False bei Nano, Uno und ESP32 (DTR setzt sie
         zurueck), None wenn der Typ nicht erkennbar ist (dann gilt das Board im Blatt wie beim normalen Verbinden)."""
         try:
-            from serial.tools import list_ports
-            for p in list_ports.comports():
-                if str(p.device).upper() == str(port).upper():
-                    typ = port_type(p)
-                    if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:
-                        return True
-                    return False if typ in ("Nano/Uno", "ESP32") else None
+            # from serial.tools import list_ports  # v1.53 (entfallen)
+            # for p in list_ports.comports():  # v1.53 (entfallen)
+                # if str(p.device).upper() == str(port).upper():  # v1.53 (entfallen)
+                    # typ = port_type(p)  # v1.53 (entfallen)
+                    # if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:  # v1.53 (entfallen)
+                        # return True  # v1.53 (entfallen)
+                    # return False if typ in ("Nano/Uno", "ESP32") else None  # v1.53 (entfallen)
+            p = HP.find_port(port)  # v1.53
+            if p is not None:  # v1.53
+                typ = port_type(p)  # v1.53
+                if typ == "Pico" or getattr(p, "vid", None) == 0x2E8A:  # v1.53
+                    return True  # v1.53
+                return False if typ in ("Nano/Uno", "ESP32") else None  # v1.53
         except Exception:                                  # noqa: BLE001
             logger.debug("Typ des Anschlusses nicht ermittelt", exc_info=True)
         return None
@@ -1274,6 +1419,8 @@ class SerialMixin:
             try:  # v1.17: wird die Verbindung waehrend des Verbindens von aussen getrennt (self.arduino ist dann None), kein Traceback
                 # while True:                                   # wie im Original: bis zu 3 neue Anfragen im Sekundentakt  # v1.40 (entfallen)
                 while True:                                   # v1.40, v1.42: Anfrage im Abstand retry_interval, höchstens max_tries Versuche (Plattform-Parameter)
+                    if self._write_failed_port is ser:  # v1.52: der Sendethread schließt hier nicht selbst (dieser Thread liest gerade)
+                        raise OSError("Schreibfehler im Sendethread")  # v1.52
                     if self.arduino.in_waiting > 0:
                         while "\n" in txt:
                             txt = txt.split("\n")[-1]
@@ -1314,6 +1461,7 @@ class SerialMixin:
             logger.info("Verbinden %s: %s nach %.2f s (%d Wiederholung(en) der Anfrage), Steuerleitungen: %s", port, "keine Startmeldung" if read_error else "Startmeldung erhalten", time.time() - t_query, trials, signal_text(self.arduino))  # v1.39
             self.send_to_ARDUINO("#X\r\n")
             if read_error:
+                self._wait_sent(1.0)  # v1.52: '#X' noch senden, vorher schloss der Anschluss, während der Sendethread schrieb
                 try:
                     # self.arduino.close()  # v1.38 (entfallen)
                     # self._close_serial(self.arduino)  # v1.38  # v1.39 (entfallen)
@@ -1427,20 +1575,26 @@ class SerialMixin:
             self._set_connect_status("Nicht Verbunden", "black")
 
     def reset_kind(self) -> str:  # v1.47
-        """Wie lässt sich das verbundene Gerät zurücksetzen? 'nano' (Nano/Uno: DTR-Puls), 'esp32' (ESP32, LM Pro: RTS-Puls) oder '' (nicht möglich: nicht verbunden, WLAN, Pico, unbekannt).
+        """Wie lässt sich das verbundene Gerät zurücksetzen? 'nano' (Nano/Uno: DTR-Puls), 'esp32' (ESP32, LM Pro: RTS-Puls), 'pico' (Befehl oder Bootmodus) oder '' (nicht möglich: nicht verbunden, WLAN, unbekannt).
         Reihenfolge: Typ des Anschlusses laut USB-Kennung (wie _monitor_dtr), Startmeldung der LichtMaschine, Board im Blatt."""  # v1.47
         if not self.is_connection_open() or getattr(self, "ARDUINO_IP", False) or not hasattr(type(self.arduino), "dtr"):  # v1.47
             return ""  # v1.47
         port = str(getattr(self.arduino, "portstr", "") or getattr(self.arduino, "port", "") or "")  # v1.47
         typ = ""  # v1.47
         try:  # v1.47
-            from serial.tools import list_ports  # v1.47
-            for p in list_ports.comports():  # v1.47
-                if str(p.device).upper() == port.upper():  # v1.47
-                    typ = {"Nano/Uno": BOARD_NANO, "ESP32": BOARD_ESP32, "Pico": "PICO"}.get(port_type(p), "")  # v1.47
-                    if getattr(p, "vid", None) == 0x2E8A:  # v1.47: Raspberry Pi (Pico)
-                        typ = "PICO"  # v1.47
-                    break  # v1.47
+            # from serial.tools import list_ports  # v1.47  # v1.53 (entfallen)
+            # for p in list_ports.comports():  # v1.47  # v1.53 (entfallen)
+                # if str(p.device).upper() == port.upper():  # v1.47  # v1.53 (entfallen)
+                    # typ = {"Nano/Uno": BOARD_NANO, "ESP32": BOARD_ESP32, "Pico": "PICO"}.get(port_type(p), "")  # v1.47  # v1.53 (entfallen)
+                    # if getattr(p, "vid", None) == 0x2E8A:  # v1.47: Raspberry Pi (Pico)  # v1.53 (entfallen)
+                        # typ = "PICO"  # v1.47  # v1.53 (entfallen)
+                    # break  # v1.47  # v1.53 (entfallen)
+            p = HP.find_port(port)  # v1.53
+            if p is not None:  # v1.53
+                found = HP.classify(p)  # v1.53
+                typ = "" if found.identity else found.platform  # v1.53
+                if getattr(p, "vid", None) == 0x2E8A:  # v1.53
+                    typ = "PICO"  # v1.53
         except Exception:                                      # noqa: BLE001  # v1.47
             logger.debug("Typ des Anschlusses nicht ermittelt", exc_info=True)  # v1.47
         if not typ:  # v1.47
@@ -1451,15 +1605,18 @@ class SerialMixin:
                 typ = board_key(M02a.Get_BoardTyp())  # v1.47
             except Exception:                                  # noqa: BLE001  # v1.47
                 typ = ""  # v1.47
-        return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32"}.get(typ, "")  # v1.47
+        # return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32"}.get(typ, "")  # v1.47  # v1.51 (entfallen)
+        return {BOARD_NANO: "nano", BOARD_ESP32: "esp32", "ESP32S3": "esp32", "PICO": "pico"}.get(typ, "")  # v1.51
 
     def reset_device(self) -> bool:  # v1.47
         """Gerät über die Steuerleitungen zurücksetzen (Nano/Uno: DTR-Puls wie Excel, ESP32: RTS-Puls). Der Anschluss bleibt offen, der Empfang läuft weiter; danach stehen DTR und RTS
-        wieder aus wie nach dem Öffnen. Rückgabe True, wenn der Puls gesendet wurde; False bei Pico, WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
+        wieder aus wie nach dem Öffnen. Pico: siehe _reset_pico. Rückgabe True, wenn der Reset ausgelöst wurde; False bei WLAN, ohne Verbindung oder bei einem Fehler."""  # v1.47
         with self._conn_lock:  # v1.47
             kind = self.reset_kind()  # v1.47
             if not kind:  # v1.47
                 return False  # v1.47
+            if kind == "pico":  # v1.51
+                return self._reset_pico()  # v1.51
             ser = self.arduino  # v1.47
             try:  # v1.47
                 self.clear_tx_queue()  # v1.47: Nachrichten vor dem Reset gehören nicht mehr an das neu gestartete Gerät
@@ -1473,6 +1630,50 @@ class SerialMixin:
                 logger.warning("Reset über DTR/RTS fehlgeschlagen", exc_info=True)  # v1.47
                 return False  # v1.47
 
+    pico_reset_wait = 1.5  # v1.51: so lange (Sekunden) wird auf die Antwort auf ~MLLRESET gewartet
+
+    def _reset_pico(self) -> bool:  # v1.51
+        """Neustart des Pico, Aufruf unter _conn_lock. Zuerst der Befehl ~MLLRESET. Kennt ihn die Firmware nicht, startet der Pico über den Bootmodus neu (headless_pico_reset, der Flash
+        bleibt unverändert). Der USB-Anschluss verschwindet dabei: die Verbindung wird geschlossen und danach selbsttätig neu aufgebaut."""
+        if self.cfg_lines is not None:                         # die Konfiguration wird gerade übertragen
+            return False
+        ser = self.arduino
+        port = str(getattr(self, "ARDUINO_current_portname", "") or getattr(ser, "portstr", "") or getattr(ser, "port", "") or "")
+        monitor = bool(getattr(self, "monitor_connected", False))
+        self.clear_tx_queue()
+        by_command = self._pico_reset_command()
+        logger.info("Reset %s (Pico): %s", port, "~MLLRESET bestätigt" if by_command else "~MLLRESET nicht bestätigt, Neustart über den Bootmodus")
+        self.close_arduino_connection_after_write_error(expected_port=ser)
+        self.lost_port = port
+        self._set_connect_status(tr("Pico startet neu"), "black")
+        try:
+            if not by_command:
+                from headless.headless_pico_reset import reset_over_drive
+                with PORT_ACCESS_LOCK:
+                    reset_over_drive(port)
+            return True
+        except Exception as ex:                                # noqa: BLE001
+            logger.warning("Reset des Pico fehlgeschlagen", exc_info=True)
+            self.queue.put("*** " + tr(str(ex)) + "\r\n")
+            self._set_connect_status("Verbindung verloren", "red")
+            return False
+        finally:
+            self._start_reconnect_watch(port, monitor)
+
+    def _pico_reset_command(self) -> bool:  # v1.51
+        """Sendet ~MLLRESET und wartet auf '~MLLRESET OK'. False bei einer Fehlermeldung oder ohne Antwort."""
+        seq = self.queue.lines_since(0)[0]
+        self.send_to_ARDUINO("~MLLRESET\n", repeat=1)
+        deadline = time.monotonic() + self.pico_reset_wait
+        while time.monotonic() < deadline:
+            for _t, text in self.queue.lines_since(seq)[1]:
+                if "~MLLRESET OK" in text:
+                    return True
+                if "~MLLERR" in text:
+                    return False
+            time.sleep(0.02)
+        return False
+
     def close_arduino_connection_after_write_error(self, expected_port=None, lock_timeout=1.0):
         """Schliesst die Verbindung nach einem Schreibfehler (Sendethread) oder fuer eine Abfrage (expected_port). Unter _conn_lock, damit nicht zugleich verbunden oder getrennt wird;
         kommt die Sperre nicht binnen lock_timeout (0 = nicht warten), wird wie bisher ohne sie geschlossen (kein Stillstand: der Sendethread wird von disconnect abgewartet)."""  # v1.20
@@ -1480,6 +1681,8 @@ class SerialMixin:
         try:  # v1.20
             if expected_port is not None and self.arduino is not expected_port:
                 return
+            if not got and lock_timeout and self.connecting:  # v1.52: der Verbindungsaufbau liest gerade in seinem Thread: er bricht selbst ab und schließt (_write_failed_port)
+                return  # v1.52
             self._stop_reader()
             try:
                 if self.arduino:

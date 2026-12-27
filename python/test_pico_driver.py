@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-15) - test_pico_driver.py
+# Datei-Version: 1.03 (2026-12-25) - test_pico_driver.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_driver.py
 # Path:           test_pico_driver.py
-# Version:        1.02
-# Last Update:    2026-12-15
+# Version:        1.03
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-25  Treiberprüfung beim Schreiben der platformio.ini nur für einen Pico (M08_ARDUINO 1.65). Zeilen mit '# v1.03'
 #   1.02  2026-12-15  Test: fehlendes Modul (ImportError) wird als Programmteil-Fehler gemeldet (headless_pico 1.06). Zeile mit '# v1.02'
 #   1.00  2026-11-30  Neu: Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung des Treibers (headless_pico 1.04), Entscheidung picotool oder mbed, platformio.ini mit
 #                     upload_protocol = mbed, Befehl mit Bootmodus vor dem Hochladen, Protokollzeile (M08_ARDUINO 1.44)
@@ -257,7 +258,8 @@ class CommandTests(unittest.TestCase):
         end = src.index("[env:nano_new]", start)
         section = src[start:end]
         self.assertIn("upload_protocol = mbed", section)
-        self.assertIn("if Pico_Use_Mbed():", section)
+        # self.assertIn("if Pico_Use_Mbed():", section)  # v1.03 (entfallen)
+        self.assertIn("if Environment == 'pico' and Pico_Use_Mbed():", section)  # v1.03
         self.assertLess(section.index("board_build.core = earlephilhower"), section.index("upload_protocol = mbed"))
 
 
