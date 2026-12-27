@@ -1,13 +1,13 @@
-# Datei-Version: 1.105 (2026-12-26) - options.py
+# Datei-Version: 1.107 (2026-12-27) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.105
-# Last Update:    2026-12-26
+# Version:        1.107
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.105 2026-12-26  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.105'
+#   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.104 2026-12-24  Version 6.66 (Issue 241, Schritt D): die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster)
 #   1.103  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr)
 #   1.102 2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
@@ -272,7 +272,7 @@ def device_image(key):  # v1.85
     return wfc_.find_image(os.path.splitext(name)[0]) if name else ""  # v1.85
 
 
-def install_text(protocol):  # v1.105: Beschriftung des Knopfs im Reiter des rechten Arduino
+def install_text(protocol):  # v1.107: Beschriftung des Knopfs im Reiter des rechten Arduino
     return tr(BUTTONS["__ProInstall_Button_Click"][0]["text"], protokoll=protocol)
 
 
@@ -580,7 +580,7 @@ async def _options_async(spec: dict, st: dict):
                 if b.get("pico_only"):  # v1.09
                     pico_rows.append(row_el)  # v1.09
                     row_el.set_visibility(vals.get("L") in pico_values and fw_avail)  # v1.11
-                return btn  # v1.105
+                return btn  # v1.107
 
             ide_tabs = []                                              # Reiter, die es nur mit der ARDUINO IDE gibt (nicht mit PlatformIO)  # v1.07
 
@@ -612,8 +612,8 @@ async def _options_async(spec: dict, st: dict):
                 if proto != "CAN" and tab.props.get("label") != proto + " Arduino":  # v1.64
                     tab.props["label"] = proto + " Arduino"  # v1.64
                     tab.update()  # v1.64
-                    dcc["hint"].set_text(M08.Right_Arduino_Cable_Text(proto))  # v1.105
-                    dcc["button"].set_text(install_text(proto))  # v1.105: der Knopf heisst wie der Reiter
+                    dcc["hint"].set_text(M08.Right_Arduino_Cable_Text(proto))  # v1.107
+                    dcc["button"].set_text(install_text(proto))  # v1.107: der Knopf heisst wie der Reiter
 
             boards = []                                                # (Seite der Spezifikation, Radiogruppen) fuer refresh_boards  # v1.08
 
@@ -629,8 +629,8 @@ async def _options_async(spec: dict, st: dict):
                     if g.get("b") is not None:  # v1.08
                         g["b"].set_options(board_second(p))  # v1.08
 
-            def board_group():  # v1.105: nur LichtMaschine
-                p = spec["pages"]["left"]  # v1.105
+            def board_group():  # v1.107: nur LichtMaschine
+                p = spec["pages"]["left"]  # v1.107
                 with ui.column().classes("gap-0 shrink-0").style("min-width: 20rem"):  # v1.20: behaelt ihre Breite, die Beschriftungen (zum Beispiel Nano Normal (old Bootloader)) brechen nicht um
                     first = {v: t for v, t in p["radios"] if v <= 3}
                     second = board_second(p)  # v1.08
@@ -738,15 +738,15 @@ async def _options_async(spec: dict, st: dict):
                                     ui.image(sm["image"]).props("fit=contain").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84: feste Flaeche, Bild eingepasst
                                 else:  # v1.84: kein passendes Bild: leere Flaeche gleicher Groesse (wie die Kacheln der Startseite)
                                     ui.element("div").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84
-                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.105 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
+                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.107 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
                             dcc["hint"] = ui.label(t["hint"])  # vor der Geräteerkennung: das USB-Kabel muss am rechten Arduino stecken
-                            ui.image("/mll_images/DCC_Image.png").props("fit=contain").classes("w-64").style("height: 11.25rem")  # v1.105: wo das Kabel hingehört
+                            ui.image("/mll_images/DCC_Image.png").props("fit=contain").classes("w-64").style("height: 11.25rem")  # v1.107: wo das Kabel hingehört
                             for b in t["buttons"]:
                                 dcc["button"] = button_row(b, compact=True)
                         elif t["kind"] == "arduino":
                             with ui.row().classes("items-start w-full").style("flex-wrap: wrap; gap: 1rem 2rem"):  # v1.20: auf schmalen Bildschirmen rutscht die Auswahl des Boards unter die Knoepfe
                                 with ui.column().classes("grow"):  # v1.20
-                                    _dp = spec["pages"]["left"]  # v1.28  # v1.105
+                                    _dp = spec["pages"]["left"]  # v1.28  # v1.107
                                     ui.button(_dp["detect_text"], on_click=action("__Detect_Board_L")).props("outline no-caps").classes("w-64").tooltip(_dp["detect_hint"])  # v1.28: Board und USB Port erkennen steht ueber USB Port erkennen
                                     for b in t["buttons"]:
                                         button_row(b, compact=True)  # v1.20
@@ -845,7 +845,7 @@ class CUserForm_Options:
         if P01.MsgBox(M09.Get_Language_Str("Öffnet das MobaLedLib Forum 'https://forum.MobaLedLib.de'." + vbCr + "Dort findet man Hilfe. Man kann Fragen stellen, wenn man im Forum angemeldet ist."), vbOKCancel, M09.Get_Language_Str("Hilfe im Forum")) == vbOK:
             P01.Shell("Explorer ""https://forum.MobaLedLib.de""")
 
-    def __ProInstall_Button_Click(self):  # v1.105 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
+    def __ProInstall_Button_Click(self):  # v1.107 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
         if M08.Compile_and_Upload_Prog_to_Right_Arduino():
             M08.Display_Connect_to_Left_Arduino()  # das USB-Kabel wieder an den linken Arduino stecken
 
@@ -874,7 +874,7 @@ class CUserForm_Options:
         else:
             with_0.Value = M30.Replace_Multi_Space(Trim(Replace(with_0.Value, M02.AUTODETECT_STR, '')))
 
-    def __Get_Arduino_Typ(self):  # v1.105: nur LichtMaschine
+    def __Get_Arduino_Typ(self):  # v1.107: nur LichtMaschine
         Col = M25.BUILDOP_COL
         BuildOpt = P01.Cells(M02.SH_VARS_ROW, Col)
         self.Autodetect_Typ_L_CheckBox_var.set(InStr(str(BuildOpt), M02.AUTODETECT_STR) > 0)
@@ -955,7 +955,7 @@ class CUserForm_Options:
                 rb_var=self.rb_res.get(rb[-2:])
                 rb_var.set(self.radiobuttons[rb]["value"])
 
-    def radiobutton_to_board(self):  # v1.105: nur LichtMaschine
+    def radiobutton_to_board(self):  # v1.107: nur LichtMaschine
         return self.boardlist[self.rb_res["_L"].get()]
 
     # -------------------------------------------------------------- Dialog
@@ -1035,7 +1035,7 @@ class CUserForm_Options:
         except Exception:                                  # noqa: BLE001
             logger.debug("Aenderung des COM Ports nicht geprueft", exc_info=True)
 
-    def _web_prepare(self):  # v1.105: ohne first_page_only (betraf nur den rechten Arduino)
+    def _web_prepare(self):  # v1.107: ohne first_page_only (betraf nur den rechten Arduino)
         """Zustand wie UserForm_Initialize/Activate, aber ohne Tk."""
         M25.Make_sure_that_Col_Variables_match()
         self.rb_res = {"_L": Var(0)}
@@ -1124,7 +1124,7 @@ class CUserForm_Options:
             return True  # v1.06
         return "esp32" not in board and "rp2040" not in board  # v1.06
 
-    def _radios(self):  # v1.105: nur LichtMaschine
+    def _radios(self):  # v1.107: nur LichtMaschine
         items = []
         for rb, d in self.radiobuttons.items():
             if d.get("value") == 5:                                   # v1.25: 'Typ von Arduino IDE benutzen' entfaellt im Web (Vorschlag des Excel-Entwicklers)
@@ -1234,8 +1234,8 @@ class CUserForm_Options:
                 # Wie im Excel-Programm (UpdateDCCSubPage): Der Reiter DCC Arduino gehoert nur zu einem Nano; bei Pico und ESP32 ist er ausgeblendet
                 # (und erscheint wieder, wenn man oben ein Nano-Board waehlt: nano_values, siehe _options_async)
                 tabs.append({"name": M25.Page_ID + " Arduino", "kind": "arduino", "side": "right",
-                             "hint": M08.Right_Arduino_Cable_Text(M25.Page_ID),  # v1.105
-                             "buttons": [dict(b, text=install_text(M25.Page_ID)) for b in tab_buttons(["__ProInstall_Button_Click"])],  # v1.06  # v1.105: nur der Knopf DCC Programm installieren
+                             "hint": M08.Right_Arduino_Cable_Text(M25.Page_ID),  # v1.107
+                             "buttons": [dict(b, text=install_text(M25.Page_ID)) for b in tab_buttons(["__ProInstall_Button_Click"])],  # v1.06  # v1.107: nur der Knopf DCC Programm installieren
                              "nano_only": True, "nano": M02a.Get_BoardTyp() == M02.HT_AM328,  # v1.64: Nano und Protokoll getrennt, der Dialog rechnet die Sichtbarkeit
                              "protocol_ok": self._web_has_protocol(),  # v1.86: ohne Protokoll (Mini) kein DCC/Selectrix/LNet Arduino
                              "visible": M02a.Get_BoardTyp() == M02.HT_AM328 and M25.Page_ID != "CAN" and self._web_has_protocol()})  # v1.06  # v1.64  # v1.86

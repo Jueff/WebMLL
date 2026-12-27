@@ -1,13 +1,13 @@
-# Datei-Version: 1.40 (2026-12-26) - M07_COM_Port_New.py
+# Datei-Version: 1.46 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.40
-# Last Update:    2026-12-26
+# Version:        1.46
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.40  2026-12-26  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.40'
+#   1.46  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.46'
 #                     Der rechte Arduino liest nichts, meldet sich aber beim Start mit seinem Namen (DCC_Rail_Decoder, LNet_Decoder, Selectrix_Interface). Neu: _Parse_Right_Arduino, Query_Start_Message (Reset per DTR, dann Startmeldung lesen).
 #                     Das Board (Bootloader) des gewählten Nano kommt in die Build Optionen des rechten Arduino. _Port_Session: gemeinsames Öffnen, Schließen und Protokollieren für Query_Info, _Nano_Ask und Query_Start_Message.
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
@@ -81,7 +81,7 @@
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
-import contextlib  # v1.40
+import contextlib  # v1.46
 import logging  # v1.05
 import threading  # v1.11
 import time  # v1.11
@@ -381,7 +381,7 @@ def _Limited(func, seconds=2.0):  # v1.33
 
 
 @contextlib.contextmanager
-def _Port_Session(Port, What):  # v1.40
+def _Port_Session(Port, What):  # v1.46
     """Rahmen einer Abfrage am Anschluss Port (der Aufrufer hält _SERIAL_LOCK): with _Port_Session(Port, "Query_Info COM3") as Open: ser = Open(Board, Timeout).
     Ein Fehler beim Öffnen oder Abfragen beendet den Block, wird mit What protokolliert und nicht weitergegeben; ein belegter Anschluss kommt in BLOCKED_PORTS. Geschlossen wird immer (mit Frist)."""
     ser = None
@@ -670,9 +670,9 @@ def Query_Info(Port, Board, Timeout=1.2, with_cfg=True):  # v1.11  # v1.36: with
             t1 = time.monotonic()
             _Release_Main_Connection(Port)
             marks.append(("Hauptverbindung", time.monotonic() - t1))
-            with _Port_Session(Port, "Query_Info %s (%s)" % (Port, Board)) as Open:  # v1.40
+            with _Port_Session(Port, "Query_Info %s (%s)" % (Port, Board)) as Open:  # v1.46
                 t1 = time.monotonic()
-                ser = Open(Board, 0.1)  # v1.13  # v1.40
+                ser = Open(Board, 0.1)  # v1.13  # v1.46
                 marks.append(("open", time.monotonic() - t1))
                 t1 = time.monotonic()
                 if with_cfg:  # v1.36
@@ -700,11 +700,11 @@ def _Nano_Timeout():  # v1.37
     return 0.1 if P01.checkplatform("Windows") is True else 1.5
 
 
-RIGHT_ARDUINO_MESSAGES = (("DCC_Rail_Decoder", "DCC_INTERFACE"), ("LNet_Decoder", "LNET_INTERFACE"), ("LNet_Interface", "LNET_INTERFACE"), ("Selectrix_Interface", "SX_INTERFACE"))  # v1.40: Name in der Startmeldung -> type
-START_MESSAGE_TIMEOUT = 3.0  # v1.40: Frist (s) nach dem Reset: der alte Bootloader wartet bis zu 2 s, bevor er das Programm startet
+RIGHT_ARDUINO_MESSAGES = (("DCC_Rail_Decoder", "DCC_INTERFACE"), ("LNet_Decoder", "LNET_INTERFACE"), ("LNet_Interface", "LNET_INTERFACE"), ("Selectrix_Interface", "SX_INTERFACE"))  # v1.46: Name in der Startmeldung -> type
+START_MESSAGE_TIMEOUT = 3.0  # v1.46: Frist (s) nach dem Reset: der alte Bootloader wartet bis zu 2 s, bevor er das Programm startet
 
 
-def _Parse_Right_Arduino(text):  # v1.40
+def _Parse_Right_Arduino(text):  # v1.46
     """Startmeldung des rechten Arduino, zum Beispiel 'DCC_Rail_Decoder Serial Version 1.61', 'LNet_Decoder Serial Version 1.2' oder 'Selectrix_Interface 1.5'. Ergebnis wie bei einer Antwort auf
     ~MLLINFO: {'type','platform','ver','start'} oder None. platform ist die identity des rechten Arduino in csv/Lichtmaschinen_prop.json, start: aus der Startmeldung (das Gerät versteht keine Befehle)."""
     import re
@@ -716,7 +716,7 @@ def _Parse_Right_Arduino(text):  # v1.40
     return None
 
 
-def Query_Start_Message(Port, Timeout=START_MESSAGE_TIMEOUT):  # v1.40
+def Query_Start_Message(Port, Timeout=START_MESSAGE_TIMEOUT):  # v1.46
     """Setzt den Nano an Port per DTR zurück und liest seine Startmeldung, für ein Gerät, das auf '#?' nicht antwortet. Gesendet wird nichts. Nur für den vom Anwender gewählten Anschluss aufrufen.
     Ergebnis (nano, fw) wie bei Query_Nano_Device; beide None ohne bekannte Startmeldung (leerer Nano, fremdes Programm), bei belegtem Anschluss. Eine aktive Verbindung des Hauptprogramms wird nicht angefasst."""
     import serial_transport as T
@@ -759,8 +759,8 @@ def _Nano_Ask(Port, Timeout):  # v1.36
         con, _ser = _Main_Connection(Port)  # v1.25: das Hauptprogramm kann waehrend des Wartens auf die Sperre verbunden haben
         if con is None:  # v1.25
             _Release_Main_Connection(Port)
-            with _Port_Session(Port, "Query_Nano_Info %s" % Port) as Open:  # v1.40
-                ser = Open("nano", 0.02)  # v1.40  # v1.36: Lesefrist 20 ms statt 100 ms, sonst blockiert ein Lesen ohne Daten so lange wie die ganze Frist
+            with _Port_Session(Port, "Query_Nano_Info %s" % Port) as Open:  # v1.46
+                ser = Open("nano", 0.02)  # v1.46  # v1.36: Lesefrist 20 ms statt 100 ms, sonst blockiert ein Lesen ohne Daten so lange wie die ganze Frist
                 ser.reset_input_buffer()
                 deadline = None  # v1.36: die Frist beginnt, wenn '#?' gesendet ist (das Senden mit 5 ms je Zeichen dauert selbst 20 ms)
                 next_send = 0.0
@@ -783,8 +783,8 @@ def _Nano_Ask(Port, Timeout):  # v1.36
                         if info and info.get("type"):
                             fw = info
                             break
-                    if fw is None:  # v1.40: Linux und macOS setzen den Nano beim Öffnen zurück: die Startmeldung des rechten Arduino kommt dann ohne weiteren Reset
-                        fw = _Parse_Right_Arduino(buf)  # v1.40
+                    if fw is None:  # v1.46: Linux und macOS setzen den Nano beim Öffnen zurück: die Startmeldung des rechten Arduino kommt dann ohne weiteren Reset
+                        fw = _Parse_Right_Arduino(buf)  # v1.46
                 if text is None and fw is None and buf:  # v1.21: keine gueltige Antwort: Empfangenes protokollieren
                     bad = any(ord(c) > 126 or (ord(c) < 32 and c not in "\t\r\n") for c in buf)
                     logging.getLogger(__name__).info("Query_Nano_Info %s: keine gueltige Antwort, empfangen: %s%r", Port, "UNGUELTIGE ZEICHEN " if bad else "", buf[:120])
@@ -997,10 +997,10 @@ def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
     Debug.Print('Res=' + Select_Arduino_w_Blinking_LEDs_Dialog('LED_Image"Auswahl des Com Ports', 'New Title', 'Mit diesem Dialog wird der COM Port gewählt an den der Arduino angeschlossen ist.', 'LED_Image', 'H Hallo;T Test;O O', ComPort))
     Debug.Print('ComPort=' + ComPort)
 
-RIGHT_ARDUINO_KEY = "DCC"  # v1.40: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
+RIGHT_ARDUINO_KEY = "DCC"  # v1.46: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
 
 
-def _Show_Right_Arduino_Dialog():  # v1.40
+def _Show_Right_Arduino_Dialog():  # v1.46
     """Geräteauswahl für den rechten Arduino (DCC, Selectrix, LNet): SelectDevice mit dem key DCC (csv/Lichtmaschinen_prop.json). Vorgewählt ist der Anschluss des Blatts, auch wenn er als
     Hinweis markiert ist (*COM3, siehe M07.Force_Port_Dialog). Bei OK kommt das Board (Bootloader) des gewählten Nano in die Build Optionen des rechten Arduino; ohne erkannten Bootloader bleibt
     die eingetragene Nano-Variante, sonst gilt der neue Bootloader (ihn benutzt auch ein Uno). Den Anschluss trägt der Aufrufer ein. Rückgabe: (True, Anschluss) oder (False, '')."""
@@ -1024,8 +1024,8 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
     import serial_transport as T  # v1.34
     # M08.AskBootPico = True                         # wie im Excel-Programm: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen  # v1.01  # v1.34 (entfallen)
     M08.AskBootPico = T.ask_boot_pico()            # v1.34: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen (Parameter AskBootPico, Platform_Parameters.csv)
-    if ComPortColumn == M25.COMPrtR_COL:           # v1.40: rechter Arduino: generische Geräteauswahl
-        return _Show_Right_Arduino_Dialog()        # v1.40
+    if ComPortColumn == M25.COMPrtR_COL:           # v1.46: rechter Arduino: generische Geräteauswahl
+        return _Show_Right_Arduino_Dialog()        # v1.46
     fn_return_value = False
     Res = Long()
 
@@ -1058,9 +1058,9 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
         else:
             Picture = 'LED_Image'
             M08.SetArduName('LED')  # v1.04
-    # elif (ComPortColumn == M25.COMPrtR_COL):  # v1.40 (entfallen)
-    #     Picture = 'DCC_image'  # v1.40 (entfallen)
-    #     M08.SetArduName(M25.Page_ID)  # v1.40 (entfallen)
+    # elif (ComPortColumn == M25.COMPrtR_COL):  # v1.46 (entfallen)
+    #     Picture = 'DCC_image'  # v1.46 (entfallen)
+    #     M08.SetArduName(M25.Page_ID)  # v1.46 (entfallen)
     elif (ComPortColumn == M25.COMPrtT_COL):
         Picture = 'Tiny_image'
         M08.SetArduName('ISP')
