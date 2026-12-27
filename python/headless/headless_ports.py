@@ -97,7 +97,7 @@ def _fake_platform(port) -> str:  # v1.01
     if getattr(port, "vid", None) is not None or not ST.ist_testfake(port):
         return ""
     typ = ST.testfake_typ(port.device)
-    return next((p for p, name in UD.LEGACY_TYPES.items() if typ and name == typ), "") or ("PICO" if "PICO" in UD.platforms_for_port(port) else "")
+    return next((p for p, name in UD.LEGACY_TYPES.items() if typ and name == typ), "")
 
 
 class PortClass:

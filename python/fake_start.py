@@ -1,4 +1,6 @@
-# Datei-Version: 1.09 (2026-12-26) - fake_start.py
+# Datei-Version: 1.10 (2026-12-27) - fake_start.py
+# 1.10: Die Dateien fuer webMLL (com0com_test_*.json, com0com_fake_offen.json) schreibt nur noch _eintragen, gelesen werden sie mit serial_transport.lies_testdatei.
+#       Der Name des Partnerports ist die USB-Beschreibung der Art aus fake_firmware.py.
 # 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur ATmega), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
 #       --boot-text, --usbid, --linux (USB-Daten in com0com_test_usb.json), --leds und --list. --ver ohne Vorgabe: die Version des Standes. Art uno. Die Art steht jetzt fuer jedes Geraet in com0com_test_arten.json
 #       (webMLL erkennt daran auch ESP32 und Uno). Bootmeldungen erscheinen in der Ausgabe. Hoert am anderen Ende niemand zu, blockiert com0com das Schreiben
@@ -38,8 +40,11 @@
 #   python fake_start.py --type nano_new --port COM40
 #   python fake_start.py --type esp32 --port COM40 --ver 6.36
 import argparse
+import json
 import os
+import re
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -49,6 +54,8 @@ import serial
 
 import fake_firmware as FF
 import fake_geraete as FG
+import serial_transport as ST
+import userdata
 
 
 def hexdump(richtung, data):
@@ -69,30 +76,9 @@ ABSTURZ_TEXT = (b"\r\nGuru Meditation Error: Core 1 panic'ed (LoadProhibited). E
                 b"Backtrace: 0x400d1234:0x3ffb1f50 0x400d5678:0x3ffb1f70\r\n"
                 b"\r\nrst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\n")
 
-NAMEN_JE_ART = {  # v1.01: Beschreibung des Partnerports fuer webMLL (Erkennung wie bei einem echten Geraet)
-    "nano": "USB-SERIAL CH340 (com0com, nur Test)",
-    "uno": "Arduino Uno (com0com, nur Test)",  # v1.09
-    "esp32": "CP2102 USB to UART (com0com, nur Test)",
-    "pico": "Raspberry Pi Pico (com0com, nur Test)",  # v1.04
-}
-
-
-def _art_gruppe(art):
-    """nano_old, nano_new, nano_full -> 'nano'; esp32, esp32s3, esp32_no_cfg -> 'esp32'; pico -> 'pico'; uno -> 'uno'; sonst None (kein Eintrag)."""
-    if art.startswith("nano"):
-        return "nano"
-    if art.startswith("esp32"):
-        return "esp32"
-    if art in ("pico", "uno"):  # v1.04  # v1.09
-        return art
-    return None
-
 
 def _partner_port(port):
     """Der Partner im com0com-Paar: CNCA<n> (COM40) gehoert zu CNCB<n> (COM41). Liefert None, wenn kein Paar gefunden wird."""
-    import json
-    import re
-    import subprocess
     befehl = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
               "Get-CimInstance Win32_SerialPort | Select-Object DeviceID, Name | ConvertTo-Json -Compress")
     try:
@@ -105,78 +91,32 @@ def _partner_port(port):
         return None
     if isinstance(eintraege, dict):
         eintraege = [eintraege]
-    for e in eintraege:
-        m = re.search(r"CNC([AB])(\d+)\s*\((COM\d+)\)", str(e.get("Name", "")))
-        if m and m.group(3).upper() == port.upper():
-            seite = "B" if m.group(1) == "A" else "A"
-            for f in eintraege:
-                m2 = re.search(r"CNC%s%s\s*\((COM\d+)\)" % (seite, m.group(2)), str(f.get("Name", "")))
-                if m2:
-                    return m2.group(1).upper()
-    return None
+    treffer = [re.search(r"CNC([AB])(\d+)\s*\((COM\d+)\)", str(e.get("Name", ""))) for e in eintraege]
+    ports = {(m.group(1), m.group(2)): m.group(3).upper() for m in treffer if m}  # (Seite, Nummer des Paars) -> Anschluss
+    return next((ports.get(("B" if seite == "A" else "A", nummer)) for (seite, nummer), p in ports.items() if p == port.upper()), None)
 
 
-def _namen_datei():
-    """Datei com0com_test_namen.json im Datenordner von webMLL (userdata.data_dir: MLL_DATA_DIR, sonst der Standardordner)."""
-    import userdata
-    return os.path.join(userdata.data_dir(), "com0com_test_namen.json")
-
-
-def _eintragen(name, partner, wert):
-    """Eintrag des Partnerports in der Datei name (JSON, Anschluss -> Wert) im Datenordner setzen oder (wert None) entfernen. Andere Eintraege bleiben. True bei Erfolg."""
-    import json
-    if not partner:
-        return False
-    datei = os.path.join(os.path.dirname(_namen_datei()), name)
-    daten = {}
-    if os.path.isfile(datei):
-        try:
-            with open(datei, encoding="utf-8") as f:
-                daten = json.load(f)
-        except Exception:  # noqa: BLE001
-            daten = {}
-    if not isinstance(daten, dict):
-        daten = {}
-    if wert is None:
-        if partner not in daten:
-            return True
-        del daten[partner]
-    else:
-        daten[partner] = wert
-    tmp = datei + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
-        json.dump(daten, f, ensure_ascii=False)
-    os.replace(tmp, datei)
-    return True
+def _eintragen(name, port, wert):
+    """Den Eintrag des Anschlusses port in der Datei name (serial_transport.TEST_...) im Datenordner von webMLL setzen oder (wert None) entfernen. Andere Eintraege bleiben.
+    TEST_OFFEN ist eine Liste: dort zaehlt nur, ob der Anschluss vorkommt."""  # v1.10
+    port, typ = str(port).upper(), list if name == ST.TEST_OFFEN else dict
+    alt = ST.lies_testdatei(name, typ)
+    neu = {k: alt[k] if typ is dict else True for k in alt if k != port}
+    if wert is not None:
+        neu[port] = wert
+    neu = sorted(neu) if typ is list else neu
+    if neu == alt:
+        return
+    datei = os.path.join(userdata.data_dir(), name)
+    with open(datei + ".tmp", "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
+        json.dump(neu, f, ensure_ascii=False)
+    os.replace(datei + ".tmp", datei)
 
 
 def _partner_eintragen(partner, name, art, usb):
     """Das Fake fuer webMLL eintragen: Art, USB-Daten (FF.usb_daten oder None) und Name; mit lauter None wieder entfernen. Der Name zuletzt: er schaltet die Testanschluesse ein."""
-    return _eintragen("com0com_test_arten.json", partner, art) and _eintragen("com0com_test_usb.json", partner, usb) and _eintragen("com0com_test_namen.json", partner, name)
-
-
-def _offen_eintragen(port, an):
-    """Fake-Anschluss (die Seite, an der das Fake laeuft) in com0com_fake_offen.json im Datenordner merken oder wieder entfernen.
-    webMLL zeigt diese Anschluesse in der Geraeteauswahl als gesperrt. Andere Eintraege bleiben. Gibt True bei Erfolg."""
-    import json
-    datei = os.path.join(os.path.dirname(_namen_datei()), "com0com_fake_offen.json")
-    liste = []
-    if os.path.isfile(datei):
-        try:
-            with open(datei, encoding="utf-8") as f:
-                liste = [str(x).upper() for x in json.load(f)]
-        except Exception:  # noqa: BLE001
-            liste = []
-    port = str(port).upper()
-    if an and port not in liste:
-        liste.append(port)
-    if not an:
-        liste = [x for x in liste if x != port]
-    tmp = datei + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:  # ohne BOM
-        json.dump(sorted(set(liste)), f)
-    os.replace(tmp, datei)
-    return True
+    for datei, wert in ((ST.TEST_ARTEN, art), (ST.TEST_USB, usb), (ST.TEST_NAMEN, name)):
+        _eintragen(datei, partner, wert)
 
 
 CFG_BLOB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration", "dyn", "mllcfg.bin")
@@ -244,7 +184,6 @@ def main(argv=None):
     parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
     parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
-    parser.add_argument("--erste-abfrage", action=argparse.BooleanOptionalAction, default=True, help="die erste Abfrage nach dem Oeffnen ist stumm (Nano) bzw. beschaedigt (ESP32/S3), wie im echten Geraet")  # v1.10
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
     parser.add_argument("--boot-window", type=float, default=None,
@@ -282,14 +221,13 @@ def main(argv=None):
     sig = args.sig or _sig_aus_blob()
     if sig and len(sig) != FG.CFG_SIG_LEN:
         parser.error("--sig braucht genau %d Zeichen" % FG.CFG_SIG_LEN)
-    if args.absturz and not args.art.startswith("esp32"):  # v1.06
+    if args.absturz and args.art not in FF.ESP:  # v1.06
         parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_no_cfg)")
     try:
         dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
-                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, erste_abfrage=args.erste_abfrage)  # v1.09  # v1.10
+                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds)  # v1.09
     except ValueError as e:
         parser.error("%s" % e)
-    gruppe = _art_gruppe(args.art)  # v1.06: vor der Schleife, die ihn braucht
     if dev.cfg:  # v1.09
         print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard FAKE"), flush=True)
     try:
@@ -359,12 +297,12 @@ def main(argv=None):
                 if dev.rx:
                     boot_antwort = False
             if dev.rx:
+                antwort = dev.nimm()  # v1.10
                 if args.boot or not boot_antwort:
-                    print(hexdump("->", bytes(dev.rx)), flush=True)
-                senden(bytes(dev.rx))
-                dev.rx.clear()
+                    print(hexdump("->", antwort), flush=True)
+                senden(antwort)
                 # v1.02: --absturz: die Verbindung ist mit der Antwort auf ~MLLINFO/~MLLCFG hergestellt, danach der Absturz
-                if args.absturz and gruppe == "esp32" and not abgestuerzt[0] and (b"~MLLINFO" in letzte or b"~MLLCFG" in letzte):  # v1.03
+                if args.absturz and not abgestuerzt[0] and (b"~MLLINFO" in letzte or b"~MLLCFG" in letzte):  # v1.03
                     abgestuerzt[0] = True
                     time.sleep(0.2)
                     senden(ABSTURZ_TEXT)
@@ -384,17 +322,16 @@ def main(argv=None):
 
     # Beschreibung des Partnerports eintragen, damit webMLL das Fake als Nano, ESP32 oder Pico erkennt
     partner = None
-    eingetragen = False
-    if gruppe or usb:
+    if usb or FF.usb_daten(args.art):  # v1.10: alle ausser dem stummen Geraet ohne --usbid
         partner = _partner_port(args.port)
         if partner:
-            name = NAMEN_JE_ART.get(gruppe) or "%s (com0com, nur Test)" % usb["description"]
-            eingetragen = _partner_eintragen(partner, name, args.art, usb)  # v1.08: mit der Art (alt/neu/Full)  # v1.09: fuer jedes Geraet, mit USB-Kennung
+            name = "%s (com0com, nur Test)" % (usb or FF.usb_daten(args.art))["description"]  # v1.10
+            _partner_eintragen(partner, name, args.art, usb)  # v1.08: mit der Art (alt/neu/Full)  # v1.09: fuer jedes Geraet, mit USB-Kennung
             print("webMLL-Anschluss %s: Name '%s', %s eingetragen (%s)" % (
-                partner, name, "USB %s '%s'" % (usb["usbid"], usb["description"]) if usb else "keine USB-Kennung", os.path.dirname(_namen_datei())), flush=True)
+                partner, name, "USB %s '%s'" % (usb["usbid"], usb["description"]) if usb else "keine USB-Kennung", userdata.data_dir()), flush=True)
         else:
             print("Kein com0com-Partner zu %s gefunden: kein Name eingetragen" % args.port, flush=True)
-    _offen_eintragen(args.port, True)  # v1.07: die eigene Seite ist belegt (webMLL zeigt sie als gesperrt)
+    _eintragen(ST.TEST_OFFEN, args.port, True)  # v1.07: die eigene Seite ist belegt (webMLL zeigt sie als gesperrt)
 
     def _beenden_signal(signum, frame):
         raise KeyboardInterrupt  # v1.06: wie Strg+C, damit der Name wieder entfernt wird
@@ -419,8 +356,8 @@ def main(argv=None):
         beenden.set()
         faden.join(2)  # v1.09: erst schliessen, wenn die Schleife zu Ende ist (sonst meldete sie beim Beenden manchmal faelschlich einen Fehler)
         seite.close()
-        _offen_eintragen(args.port, False)  # v1.07: der Anschluss ist wieder frei
-        if eingetragen:
+        _eintragen(ST.TEST_OFFEN, args.port, None)  # v1.07: der Anschluss ist wieder frei
+        if partner:
             _partner_eintragen(partner, None, None, None)  # eigenen Eintrag wieder entfernen
             print("Name fuer %s entfernt" % partner, flush=True)
     return 1 if fehler else 0

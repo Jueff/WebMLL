@@ -44,8 +44,7 @@
     {"platform": "PICO", "name": "Raspberry Pico", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "PicoZero", "sortPriority": 40, "detectionRules": {"priority": 1, "filters": [
         {"vid": "2E8A"},
         {"vid": "239A", "pid": "813D"},
-        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]},
-        {"text": ["Raspberry Pi Pico"], "hwid": "com0com"}
+        {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}
       ]}}
   ]
 }

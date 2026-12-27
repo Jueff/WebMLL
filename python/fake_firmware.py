@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-26) - fake_firmware.py
+# Datei-Version: 1.01 (2026-12-27) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Rechter Arduino: V1 und V2 beantworten '#?' und '~MLLINFO' (Right_Arduino_Serial.h) mit den Versionen der antwortenden Firmware (DCC 1.62, Selectrix 1.60, LNet 1.30).
+#                     Eigene Texte und Störungen behalten das Zeilenende der Firmware.
 #   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2),
 #                     Bootmeldung, Startmeldung ('#?') und ~MLLINFO; dazu benannte Störungen (keine oder falsche Antworten).
 # ----------------------------------------------------------------------------------------------
@@ -43,7 +45,7 @@ class Stand:
     start: str = ""               # Antwort auf '#?'; leer: keine
     boot: str = ""                # Bootmeldung samt Zeilenenden; leer: das Gerät startet still
     debug: str = ""               # Bootmeldung nur im Debug-Modus (Pico-Module: Taster beim Einschalten gedrückt, S88 Gateway: Debug-Level ab 1)
-    befehle: tuple = ()           # Zusätze: 'MLLRESET' (Pico), 'S88' (Befehle 0..3, i, ?), '#?' (Sicherungsverteiler: '#?' antwortet wie ~MLLINFO)
+    befehle: tuple = ()           # Zusätze: 'MLLRESET' (Pico), 'S88' (Befehle 0..3, i, ?)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -80,13 +82,14 @@ _RECHTS = "type=%s platform=Classic ver={ver}"  # Right_Arduino_Serial.h (ab 1.6
 
 def _sender(typ, name, ver, name_boot, version="", danach=""):
     """Rechter Nano. V0 nennt nur den Namen (alte Firmware, keine Antwort). V1: Startmeldung mit Version und die Antwort auf '#?' und '~MLLINFO' (Right_Arduino_Serial.h).
-    V2 ist angenommen: die Kennung des Bootloaders hinter der Version und hw= in der Antwort; die heutige Firmware sendet sie nicht."""  # v1.08
+    V2 ist angenommen: die Kennung des Bootloaders hinter der Version und hw= in der Antwort; die heutige Firmware sendet sie nicht."""  # v1.01
     return Firmware(typ, name, NANO, "sender", {
         "V0": Stand("", boot=name_boot + "\n" + danach),
         "V1": Stand(ver, info=_RECHTS % typ, boot=name_boot + version + "\n" + danach),
         "V2": Stand(ver, info=_RECHTS % typ + " hw={chip_hw}", boot=name_boot + version + " {chip_hw}\n" + danach)})
 
 
+_SVP_BOOT = "Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"
 _ISP_BOOT = ("ArduinoISP Tiny_UniProg by Hardi%s\tDec 16 2026 10:00:00\r\n!!! Reduced SPI Clock !!!\n\r\n"
              "Serial feedback 9600 Baud from ATTiny (PIN 13) => Set S.Debug2 jumper =3 on TiniUniProg\r\nSelftest O.K.\r\n")
 
@@ -128,14 +131,14 @@ KATALOG = (
         "V2": Stand("1.03", "type=ZUGZIELANZEIGER platform=ZZA hw={chip_hw} ver={ver}"),        # angenommen: die heutige Firmware sendet hw= nicht
     }),
     Firmware("SICHERUNGSVERTEILER", "Sicherungsverteiler PRO", NANO, "svp", {
-        "V0": Stand("1.00", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n"),
-        "V1": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
-        "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
+        "V0": Stand("1.00", boot=_SVP_BOOT),
+        "V1": Stand("1.00", "type=SICHERUNGSVERTEILER platform=SVP ver={ver}", boot=_SVP_BOOT),
+        "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot=_SVP_BOOT),
     }),
-    # Rechter Nano der Hauptplatine: meldet sich nur beim Start und sendet dann Schaltbefehle, liest aber nichts
+    # Rechter Nano der Hauptplatine: meldet sich beim Start und sendet dann Schaltbefehle (nicht nachgebildet); ab V1 antwortet er auf '#?' und '~MLLINFO'
     _sender("DCC_INTERFACE", "DCC Interface", "1.62", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
-    _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface", " {ver}"),
-    _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
+    _sender("SX_INTERFACE", "Selectrix Interface", "1.60", "\nSelectrix_Interface", " {ver}"),
+    _sender("LNET_INTERFACE", "LocoNet Interface", "1.30", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
     # Programmiergerät für den ATtiny85 auf dem Uno (02.Tiny_UniProg.ino): spricht nur STK500 mit 19200 Baud, kennt weder '#?' noch ~MLLINFO
     Firmware("TINYUNIPROG", "Tiny-UniProg", tuple(AVR_BOARDS["uno"].values()), "isp", {
         "V0": Stand("", boot=_ISP_BOOT % ""),
@@ -229,7 +232,8 @@ def usb_daten(art, usbid=None, linux=False):
 
 # ------------------------------------------------------------------------------------------ Störungen
 def _zeile(text):
-    return lambda roh: (text + "\r\n").encode("utf-8")
+    """Eigener Text statt der richtigen Meldung, mit deren Zeilenende (der rechte Arduino sendet nur '\\n')."""
+    return lambda roh: text.encode("utf-8") + (roh[len(roh.rstrip(b"\r\n")):] or b"\r\n")
 
 
 def _ersetze(muster, neu):

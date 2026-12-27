@@ -1,13 +1,13 @@
-# Datei-Version: 1.01 (2026-12-26) - test_fake_firmware.py
+# Datei-Version: 1.02 (2026-12-27) - test_fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_firmware.py
 # Path:           test_fake_firmware.py
-# Version:        1.01
-# Last Update:    2026-12-26
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-26  Rechter Arduino (key DCC, Issue 282): die Fakes dcc, selectrix und loconet beantworten keine Abfrage und gelten trotzdem als das gesuchte Gerät. Zeilen mit '# v1.01'
+#   1.02  2026-12-27  Rechter Arduino (key DCC, im Testordner COMM): Antwort auf '#?' und '~MLLINFO', auch mit Störungen, eigenen Texten und nach fremdem Text. Zeilen mit '# v1.02'
 #   1.00  2026-12-26  Neu: alle Geräte, Firmwarestände und Störungen der Fakes (fake_firmware.py) gegen die echte Abfrage von webMLL (M07_COM_Port_New) und die Regeln der Geräteauswahl
 #   1.01  2026-12-26  Tiny-UniProg (key TinyUniProg): STK500 und ATtiny85. Geräte, die der Stand von webMLL noch nicht kennt, werden übersprungen
 # ----------------------------------------------------------------------------------------------
@@ -113,7 +113,7 @@ class TexteDerFirmware(unittest.TestCase):
 
     # v1.02: rechter Arduino (DCC, Selectrix, LNet): je Bootloader eine Kennung in V2 (hw=); Versionen wie in FakeDevice/fake_firmware
     INFO.update({("%s:%s" % (name, boot), stand): text
-                 for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.62"), ("selectrix", "SX_INTERFACE", "1.5"), ("loconet", "LNET_INTERFACE", "1.2"))
+                 for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.62"), ("selectrix", "SX_INTERFACE", "1.60"), ("loconet", "LNET_INTERFACE", "1.30"))
                  for boot, hw in (("old", "AM328(DA:O)"), ("new", "AM328(DA:N)"), ("full", "AM328(DE)"))
                  for stand, text in (("V1", "type=%s platform=Classic ver=%s" % (typ, ver)),
                                      ("V2", "type=%s platform=Classic ver=%s hw=%s" % (typ, ver, hw)))})
@@ -169,8 +169,8 @@ class TexteDerFirmware(unittest.TestCase):
         for stand, kennung in (("V1", {"old": "", "new": "", "full": ""}), ("V2", {"old": " AM328(DA:O)", "new": " AM328(DA:N)", "full": " AM328(DE)"})):
             for boot, hw in kennung.items():
                 self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.62%s\n" % hw)
-                self.assertEqual(geraet("selectrix:" + boot, stand=stand)[1], "\nSelectrix_Interface 1.5%s\n" % hw)
-                self.assertEqual(geraet("loconet:" + boot, stand=stand)[1], "\nLNet_Decoder Serial Version 1.2%s\nInit Done\n" % hw)
+                self.assertEqual(geraet("selectrix:" + boot, stand=stand)[1], "\nSelectrix_Interface 1.60%s\n" % hw)
+                self.assertEqual(geraet("loconet:" + boot, stand=stand)[1], "\nLNet_Decoder Serial Version 1.30%s\nInit Done\n" % hw)
         self.assertIn("5V Netzteil angeschlossen\r\n", geraet("svp")[1])
         with self.assertRaises(ValueError):
             geraet("lm_esp32:esp32", bootmeldung="debug")
@@ -202,7 +202,7 @@ class TexteDerFirmware(unittest.TestCase):
             self.assertEqual(frage(geraet(name, stand=stand)[0], "~MLLRESET\n"), "~MLLERR cmd\r\n", name)
 
     def test_zeichenweise_gesendet_wie_beim_nano(self):
-        for name in ("svp", "picosound", "s88gateway", "zza", "lm_esp32:esp32"):
+        for name in ("svp", "picosound", "s88gateway", "zza", "lm_esp32:esp32", "dcc"):
             dev, _ = geraet(name)
             for zeichen in b"~MLLINFO\r\n":
                 dev.receive(bytes([zeichen]), 115200)
@@ -241,6 +241,17 @@ class Stoerungen(unittest.TestCase):
         dev.takt()
         self.assertIn(b"type=LICHTMASCHINE", bytes(dev.rx))
 
+    def test_rechter_arduino(self):  # v1.02
+        """Störungen und eigene Texte wirken auch hier; die Antwort endet immer mit '\\n' allein."""
+        gut = "~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+        for befehl in ("#?\r\n", "~MLLINFO\n", "Muell #?\n", "~MLLI#?\n", "#?~MLLINFO\r"):
+            self.assertEqual(frage(geraet("dcc", stand="V1")[0], befehl), gut, befehl)
+        for befehl in ("#? \n", "#?x\n", "~MLLINFO", "~mllinfo\n", "~MLLIDENT 1\n", "?\n"):
+            self.assertEqual(frage(geraet("dcc", stand="V1")[0], befehl), "", befehl)
+        for kw, text in ((dict(stoerungen=["no_mllinfo"]), ""), (dict(stoerungen=["mllinfo_error"]), "~MLLERR cmd\n"), (dict(mllinfo="~MLLINFO type=X"), "~MLLINFO type=X\n"),
+                         (dict(stoerungen=["mllinfo_no_version"]), gut.replace(" ver=1.62", "")), (dict(stoerungen=["mllinfo_late"]), "")):
+            self.assertEqual(frage(geraet("dcc", stand="V1", **kw)[0], "#?\n"), text, kw)
+
     def test_eigene_texte(self):
         dev, boot = geraet("lm_esp32:esp32", mllinfo="~MLLINFO type=X", startmeldung="none", bootmeldung="Hallo")
         self.assertEqual(boot, "rst:0x1 (POWERON),boot:0x13 (SPI_FAST_FLASH_BOOT)\r\nHallo\r\n")
@@ -278,7 +289,7 @@ class AbfrageVonWebmll(FakeAnschluss):
         fakes = {"Classic": ("lm_nano:new",), "Mini": ("lm_nano:new",), "Uno": ("lm_uno",), "Pro": ("lm_esp32:esp32", "lm_esp32:s3"), "PicoZero": ("lm_pico",), "MoLLi": ("lm_pico",),
                  "MLL512V1": ("picoservo", "picosound", "pico2x3", "picosoundpro", "pico2x3pro", "picocharlieplexing"),
                  "MLLS88GWV1": ("s88gateway",), "ZZA": ("zza",), "SVP": ("svp:old", "svp:new", "svp:full"),
-                 "DCC": ("dcc", "selectrix", "loconet"), "COMM": ("dcc", "selectrix", "loconet"), "TinyUniProg": ("tinyuniprog",)}  # v1.01  # v1.03: der rechte Arduino heisst in main DCC, im Testordner COMM (Kommunikations-Arduino); identity enthaelt DCC_INTERFACE usw.
+                 "DCC": ("dcc", "selectrix", "loconet"), "COMM": ("dcc", "selectrix", "loconet"), "TinyUniProg": ("tinyuniprog",)}  # v1.01  # v1.02: der rechte Arduino heisst in main DCC, im Testordner COMM (Kommunikations-Arduino); identity enthaelt DCC_INTERFACE usw.
         geraete = SP.load_devices(BASIS)
         bekannt = {d["key"] for d in geraete}
         self.assertEqual(bekannt - set(fakes), set(), "neues Gerät in Lichtmaschinen_prop.json: Fake ergänzen")
@@ -301,7 +312,7 @@ class AbfrageVonWebmll(FakeAnschluss):
                         if fw:
                             info["kind"] = "lm" if fw.get("type") == FF.LM else "other"
                         ev = DR.evaluate_port(DR.build_spec(key, geraete), {"dev": self.PORT, "usb_group": "", "sets": sets, "info": info}, False)
-                        self.assertIn(ev["reason"], ("own", "identity"))  # v1.04: der rechte Arduino (kein LichtMaschinen-Typ) wird in main ueber die Kennung zugeordnet
+                        self.assertEqual(ev["reason"], "identity" if key == "DCC" and stand != "V0" else "own")  # v1.02: key DCC (main) kennt die Typen der drei Sketche nicht als eigene Kennung, sie sind über allow_identity_change wählbar
                         self.assertEqual((ev["visible"], ev["sel"]), (True, True))
 
     def test_nano_startmeldung(self):
@@ -449,14 +460,17 @@ class UsbKennung(unittest.TestCase):
     def test_dateien_eintragen_und_entfernen(self):
         with tempfile.TemporaryDirectory() as ordner, mock.patch.dict(os.environ, {"MLL_DATA_DIR": ordner}), \
                 mock.patch.object(ST, "com0com_registry", return_value={r"\Device\com0com20": "COM41", r"\Device\com0com21": "COM43"}):
-            self.assertTrue(FS._partner_eintragen("COM41", "Fake", "pico", FF.usb_daten("pico")))
-            self.assertTrue(FS._partner_eintragen("COM43", "Fake", "nano_old", FF.usb_daten("nano_old")))
+            FS._partner_eintragen("COM41", "Fake", "pico", FF.usb_daten("pico"))
+            FS._partner_eintragen("COM43", "Fake", "nano_old", FF.usb_daten("nano_old"))
             self.assertEqual([(p.device, p.vid, p.pid) for p in ST.com0com_extra([])], [("COM41", 0x2E8A, 0x000A), ("COM43", 0x1A86, 0x7523)])
             FS._partner_eintragen("COM41", None, None, None)
             self.assertEqual([(p.device, p.vid) for p in ST.com0com_extra([])], [("COM41", None), ("COM43", 0x1A86)])
             with open(os.path.join(ordner, "com0com_test_usb.json"), "w", encoding="utf-8") as f:
                 f.write("[kaputt")
             self.assertEqual([p.vid for p in ST.com0com_extra([])], [None, None])                      # eine kaputte Datei stört die Liste nicht
+            for port, wert, offen in (("com41", True, {"COM41"}), ("COM43", True, {"COM41", "COM43"}), ("COM41", None, {"COM43"})):  # v1.02
+                FS._eintragen(ST.TEST_OFFEN, port, wert)
+                self.assertEqual(ST.com0com_fake_ports(), offen)
 
 
 class Startskript(unittest.TestCase):

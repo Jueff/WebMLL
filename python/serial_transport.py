@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-20) - serial_transport.py (Testordner)
+# Datei-Version: 1.07 (2026-12-27) - serial_transport.py (Testordner)
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.06
-# Last Update:    2026-12-20
+# Version:        1.07
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-27  Testanschluesse: ein Leser fuer alle Dateien der Fakes (lies_testdatei), eine Stelle fuer die com0com-Anschluesse der Registry (com0com_ports, _nur_com0com). Zeilen mit '# v1.07'
 #   1.06  2026-12-20  Testordner: testfake_art liest die Art eines Fake-Nano (nano_old, nano_new, nano_full) aus com0com_test_arten.json; nur fuer Fake-Anschluesse. USB-Kennung der Fakes aus com0com_test_usb.json. Zeilen mit '# v1.06'
 #   1.05  2026-12-20  Testordner: list_com_ports ist die einzige Quelle der Anschlussliste (pyserial plus com0com-Testports aus der Registry, nur mit com0com_test_namen.json); com0com_registry, com0com_names, com0com_extra, testfake_ports. Zeilen mit '# v1.05'
 #   1.04  2026-12-20  signal_text hängt den ESP32-Hinweis nicht mehr an (für Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
@@ -475,136 +476,117 @@ def close_port(ser, dtr_on: bool) -> None:
 
 
 # ------------------------------------------------------------------------------------------ Anschlussliste (eine Quelle)  # v1.05
+# Dateien der Testgeraete (fake_start.py) im Datenordner. Anschluss -> Wert; TEST_OFFEN ist eine Liste von Anschluessen  # v1.07
+TEST_NAMEN = "com0com_test_namen.json"
+TEST_ARTEN = "com0com_test_arten.json"
+TEST_USB = "com0com_test_usb.json"
+TEST_OFFEN = "com0com_fake_offen.json"
+
+
 def com0com_registry() -> dict:  # v1.05
-    """Anschluesse aus HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM, {Name: 'COMn'}. pyserial zaehlt die com0com-Ports nicht auf, die Registry schon. Nur Windows, sonst {}."""  # v1.05
-    if os.name != "nt":  # v1.05
-        return {}  # v1.05
-    try:  # v1.05
-        import winreg  # v1.05
-        werte = {}  # v1.05
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:  # v1.05
-            i = 0  # v1.05
-            while True:  # v1.05
-                try:  # v1.05
-                    name, value, _typ = winreg.EnumValue(key, i)  # v1.05
-                except OSError:  # v1.05
-                    break  # v1.05
-                werte[str(name)] = str(value)  # v1.05
-                i += 1  # v1.05
-        return werte  # v1.05
-    except OSError:  # v1.05
-        return {}  # v1.05
+    """Anschluesse aus HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM, {Name: 'COMn'}. pyserial zaehlt die com0com-Ports nicht auf, die Registry schon. Nur Windows, sonst {}."""
+    if os.name != "nt":
+        return {}
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:
+            eintraege = [winreg.EnumValue(key, i) for i in range(winreg.QueryInfoKey(key)[1])]
+        return {str(name): str(value) for name, value, _typ in eintraege}
+    except OSError:
+        return {}
+
+
+def com0com_ports() -> list:  # v1.07
+    """Die com0com-Anschluesse der Registry, sortiert nach ihrem Namen dort; bei einem Fehler []."""
+    try:
+        return [port for _name, port in sorted((k, str(v).upper()) for k, v in com0com_registry().items() if "com0com" in k.lower())]
+    except Exception:                                          # noqa: BLE001
+        return []
+
+
+def lies_testdatei(name, typ=dict):  # v1.07
+    """Inhalt einer Datei der Testgeraete (TEST_...), die Anschluesse in Grossbuchstaben. Fehlt sie, ist sie kaputt oder kein typ (dict oder list): leer."""
+    try:
+        import json
+        import userdata
+        with open(os.path.join(userdata.data_dir(), name), encoding="utf-8") as f:
+            daten = json.load(f)
+        if isinstance(daten, typ):
+            return {str(k).upper(): v for k, v in daten.items()} if typ is dict else [str(x).upper() for x in daten]
+    except Exception:                                          # noqa: BLE001
+        pass
+    return typ()
+
+
+def _nur_com0com(lesen) -> set:  # v1.07
+    """Die Anschluesse aus lesen(), die in der Registry wirklich zu com0com gehoeren: ein veralteter Eintrag trifft nie ein echtes Geraet.
+    Zuerst die Registry (billig, ohne Nebenwirkung): ohne com0com kein Zugriff auf den Datenordner (userdata.data_dir legt ihn an)."""
+    com0com = set(com0com_ports())
+    return com0com & set(lesen()) if com0com else set()
 
 
 def com0com_names() -> dict:  # v1.05
-    """Beschreibungen der Testanschluesse aus com0com_test_namen.json im Datenordner {COMn: Text}; fehlt die Datei oder ist sie leer, {} (dann ist die Testfunktion aus)."""  # v1.05
-    import json  # v1.05
-    try:  # v1.05
-        import userdata  # v1.05
-        with open(os.path.join(userdata.data_dir(), "com0com_test_namen.json"), encoding="utf-8") as f:  # v1.05
-            daten = json.load(f)  # v1.05
-    except Exception:                                          # noqa: BLE001  # v1.05
-        return {}  # v1.05
-    if not isinstance(daten, dict):  # v1.05
-        return {}  # v1.05
-    return {str(k).upper(): str(v) for k, v in daten.items()}  # v1.05
+    """Beschreibungen der Testanschluesse {COMn: Text}; ohne Eintraege ist die Testfunktion aus."""
+    return {k: str(v) for k, v in lies_testdatei(TEST_NAMEN).items()}
 
 
 def com0com_usb() -> dict:  # v1.06
-    """USB-Daten der Fakes aus com0com_test_usb.json im Datenordner: {COMn: {"usbid": "VID:PID", "description", "manufacturer", "product"}}. Ungueltige Eintraege fehlen, ohne Datei {}."""  # v1.06
-    import json  # v1.06
-    import re  # v1.06
-    try:  # v1.06
-        import userdata  # v1.06
-        with open(os.path.join(userdata.data_dir(), "com0com_test_usb.json"), encoding="utf-8") as f:  # v1.06
-            daten = json.load(f)  # v1.06
-        return {str(k).upper(): v for k, v in daten.items() if isinstance(v, dict) and re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", str(v.get("usbid", "")))}  # v1.06
-    except Exception:                                          # noqa: BLE001  # v1.06
-        return {}  # v1.06
+    """USB-Daten der Fakes: {COMn: {"usbid": "VID:PID", "description", "manufacturer", "product"}}, ohne ungueltige Eintraege."""
+    return {k: v for k, v in lies_testdatei(TEST_USB).items() if isinstance(v, dict) and re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", str(v.get("usbid", "")))}
 
 
 def ist_testfake(port) -> bool:  # v1.06
-    """Ist der Anschluss (ListPortInfo) ein com0com-Testport? Seine Hardware-Kennung ist 'com0com' oder endet nach der USB-Kennung des Fake darauf."""  # v1.06
-    return str(getattr(port, "hwid", "") or "").lower().endswith("com0com")  # v1.06
+    """Ist der Anschluss (ListPortInfo) ein com0com-Testport? Seine Hardware-Kennung ist 'com0com' oder endet nach der USB-Kennung des Fake darauf."""
+    return str(getattr(port, "hwid", "") or "").lower().endswith("com0com")
 
 
 def com0com_extra(known) -> list:  # v1.05
-    """com0com-Ports der Registry, die in known (Liste von ListPortInfo) fehlen, als ListPortInfo. Nur mit Eintraegen in com0com_test_namen.json, sonst []."""  # v1.05
-    paare = sorted((k, str(v).upper()) for k, v in com0com_registry().items() if "com0com" in k.lower())  # v1.05: zuerst die Registry (billig, ohne Nebenwirkung): ohne com0com bleibt es bei pyserial
-    if not paare:  # v1.05
-        return []  # v1.05
-    namen = com0com_names()  # v1.05: erst jetzt der Datenordner (userdata.data_dir legt ihn an)
-    if not namen:  # v1.05
-        return []  # v1.05
-    from serial.tools.list_ports_common import ListPortInfo  # v1.05
-    usb = com0com_usb()  # v1.06
-    vorhanden = {str(p.device).upper() for p in known}  # v1.05
-    res = []  # v1.05
-    for key, port in paare:  # v1.05
-        if port in vorhanden:  # v1.05
-            continue  # v1.05
-        info = ListPortInfo(port, skip_link_detection=True)  # v1.05
-        info.description = namen.get(port, "com0com (virtuell)")  # v1.05
-        info.hwid = "com0com"  # v1.05: keine USB-Kennung (vid None): nur mit 'Unbekannte Ports anzeigen'
+    """com0com-Ports der Registry, die in known (Liste von ListPortInfo) fehlen, als ListPortInfo. Nur mit Eintraegen in com0com_test_namen.json, sonst []."""
+    ports = com0com_ports()
+    namen = com0com_names() if ports else {}
+    if not namen:
+        return []
+    from serial.tools.list_ports_common import ListPortInfo
+    usb = com0com_usb()
+    vorhanden = {str(p.device).upper() for p in known}
+    res = []
+    for port in dict.fromkeys(ports):
+        if port in vorhanden:
+            continue
+        info = ListPortInfo(port, skip_link_detection=True)
+        info.description = namen.get(port, "com0com (virtuell)")
+        info.hwid = "com0com"  # keine USB-Kennung (vid None): nur mit 'Unbekannte Ports anzeigen'
         daten = usb.get(port) if port in namen else None  # v1.06: Fake mit USB-Kennung: erkannt wird es wie ein echtes Geraet nach detectionRules
-        if daten:  # v1.06
-            info.vid, info.pid = (int(x, 16) for x in daten["usbid"].split(":"))  # v1.06
-            info.hwid = "USB VID:PID=%04X:%04X com0com" % (info.vid, info.pid)  # v1.06
-            info.description = str(daten.get("description") or "") or info.description  # v1.06
-            info.manufacturer, info.product = daten.get("manufacturer") or None, daten.get("product") or None  # v1.06
-        res.append(info)  # v1.05
-        vorhanden.add(port)  # v1.05
-    return res  # v1.05
+        if daten:
+            info.vid, info.pid = (int(x, 16) for x in daten["usbid"].split(":"))
+            info.hwid = "USB VID:PID=%04X:%04X com0com" % (info.vid, info.pid)
+            info.description = str(daten.get("description") or "") or info.description
+            info.manufacturer, info.product = daten.get("manufacturer") or None, daten.get("product") or None
+        res.append(info)
+    return res
 
 
 def testfake_ports() -> set:  # v1.05
-    """Ports aus com0com_test_namen.json, die in der Registry wirklich zu com0com gehoeren (webMLL-Seite der Fake-Paare). Ein veralteter Eintrag trifft nie ein echtes Geraet."""  # v1.05
-    try:  # v1.05: im Upload-Ablauf darf die Testfunktion nie einen Fehler ausloesen
-        com0com = {str(v).upper() for k, v in com0com_registry().items() if "com0com" in k.lower()}  # v1.05: zuerst die Registry (ohne com0com: sofort leer, kein Zugriff auf den Datenordner)
-        if not com0com:  # v1.05
-            return set()  # v1.05
-        return set(com0com_names()) & com0com  # v1.05
-    except Exception:                                          # noqa: BLE001  # v1.05
-        return set()  # v1.05
-
-
-def testfake_art(port):  # v1.06
-    """Art des Fake am Anschluss (nano_old, nano_new, nano_full, ...) aus com0com_test_arten.json im Datenordner; nur fuer Fake-Anschluesse (testfake_ports). Sonst None."""  # v1.06
-    try:  # v1.06
-        key = str(port).upper()  # v1.06
-        if key not in testfake_ports():  # v1.06: ohne com0com in der Registry kein Zugriff auf den Datenordner
-            return None  # v1.06
-        import json  # v1.06
-        import userdata  # v1.06
-        with open(os.path.join(userdata.data_dir(), "com0com_test_arten.json"), encoding="utf-8") as f:  # v1.06
-            daten = json.load(f)  # v1.06
-        if not isinstance(daten, dict):  # v1.06
-            return None  # v1.06
-        art = daten.get(key)  # v1.06
-        return str(art) if art else None  # v1.06
-    except Exception:                                          # noqa: BLE001  # v1.06
-        return None  # v1.06
-
-
-def testfake_typ(port) -> str:  # v1.06
-    """Geraetetyp des Fake am Anschluss wie bei Classify_Port: 'Nano' (auch Uno), 'ESP32', 'Pico' oder '' (kein Fake, stummes Geraet oder Art nicht eingetragen)."""  # v1.06
-    art = str(testfake_art(port) or "")  # v1.06
-    return "Nano" if art.startswith("nano") or art == "uno" else "ESP32" if art.startswith("esp32") else "Pico" if art == "pico" else ""  # v1.06
+    """Anschluesse der Fakes auf der Seite von webMLL."""
+    return _nur_com0com(com0com_names)
 
 
 def com0com_fake_ports() -> set:  # v1.05
-    """Fake-Anschluesse, an denen ein Fake laeuft (com0com_fake_offen.json im Datenordner), nur wenn sie in der Registry zu com0com gehoeren. Sie sind in der Geraeteauswahl gesperrt. Fehler: leere Menge."""
-    try:  # v1.05
-        import json  # v1.05
-        import userdata  # v1.05
-        com0com = {str(v).upper() for k, v in com0com_registry().items() if "com0com" in k.lower()}  # v1.05
-        if not com0com:  # v1.05
-            return set()  # v1.05
-        with open(os.path.join(userdata.data_dir(), "com0com_fake_offen.json"), encoding="utf-8") as f:  # v1.05
-            liste = json.load(f)  # v1.05
-        return {str(x).upper() for x in liste} & com0com  # v1.05
-    except Exception:                                          # noqa: BLE001  # v1.05
-        return set()  # v1.05
+    """Anschluesse, an denen ein Fake laeuft (die andere Seite des Paars). Sie sind in der Geraeteauswahl gesperrt."""
+    return _nur_com0com(lambda: lies_testdatei(TEST_OFFEN, list))
+
+
+def testfake_art(port):  # v1.06
+    """Art des Fake am Anschluss (nano_old, uno, esp32, ...); None bei echten Anschluessen und ohne Eintrag."""
+    key = str(port).upper()
+    art = lies_testdatei(TEST_ARTEN).get(key) if key in testfake_ports() else None
+    return str(art) if art else None
+
+
+def testfake_typ(port) -> str:  # v1.06
+    """Geraetetyp des Fake am Anschluss wie bei Classify_Port: 'Nano' (auch Uno), 'ESP32', 'Pico' oder '' (kein Fake, stummes Geraet oder Art nicht eingetragen)."""
+    art = str(testfake_art(port) or "")
+    return next((typ for anfang, typ in (("nano", "Nano"), ("uno", "Nano"), ("esp32", "ESP32"), ("pico", "Pico")) if art.startswith(anfang)), "")
 
 
 def list_com_ports(include_links=False) -> list:  # v1.05

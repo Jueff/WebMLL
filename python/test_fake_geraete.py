@@ -1,4 +1,5 @@
-# Datei-Version: 1.04 (2026-12-26) - test_fake_geraete.py
+# Datei-Version: 1.05 (2026-12-27) - test_fake_geraete.py
+# 1.05: Anlauf nach einem Reset; der ROM-Bootloader des ESP32 antwortet auch in dieser Zeit. Partner im com0com-Paar.
 # 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
 #       aktuellen Firmware (platform, hw, ~MLLIDENT). Die Geraete, Firmwarestaende und Stoerungen prueft test_fake_firmware.py.
 # 1.03: Tests zur Durchsicht des Fake (fake_geraete 1.06, fake_start 1.06): Treue zur Firmware (exakte Befehle, Zeilenpuffer 259, ~MLLCFG wie
@@ -11,6 +12,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import os
 import socket
 import struct
@@ -663,14 +665,11 @@ class StartSkript(unittest.TestCase):
         self.assertIsNone(FS.sig_nach_flash(dev, None, lambda: "GLEICHGLEICHGLEI"))
         self.assertEqual(dev.cfg_store, b"x")
 
-    def test_jede_art_hat_einen_namen_oder_keinen_eintrag(self):
-        for kind in FG.KINDS:
-            gruppe = FS._art_gruppe(kind)
-            self.assertTrue(gruppe is None or gruppe in FS.NAMEN_JE_ART, kind)
-        self.assertEqual({FS._art_gruppe(k) for k in ("nano_old", "nano_new", "nano_full")}, {"nano"})
-        self.assertEqual({FS._art_gruppe(k) for k in ("esp32", "esp32s3", "esp32_no_cfg")}, {"esp32"})
-        self.assertEqual(FS._art_gruppe("pico"), "pico")
-        self.assertIsNone(FS._art_gruppe("silent"))
+    def test_partner_im_paar(self):
+        eintraege = [{"DeviceID": "COM40", "Name": "com0com - serial port emulator CNCA2 (COM40)"}, {"DeviceID": "COM41", "Name": "com0com - serial port emulator CNCB2 (COM41)"},
+                     {"DeviceID": "COM42", "Name": "com0com - serial port emulator CNCA3 (COM42)"}, {"DeviceID": "COM3", "Name": "Silicon Labs CP210x (COM3)"}]
+        with mock.patch.object(FS.subprocess, "run", return_value=types.SimpleNamespace(stdout=json.dumps(eintraege).encode("utf-8"))):
+            self.assertEqual([FS._partner_port(p) for p in ("COM40", "com41", "COM42", "COM3")], ["COM41", "COM40", None, None])
 
     def _main_fehler(self, *argumente):
         fehler = io.StringIO()
@@ -696,10 +695,6 @@ class StartSkript(unittest.TestCase):
         self.assertIn("COM_GIBT_ES_NICHT_99", fehler.getvalue())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AnlaufNachReset(unittest.TestCase):
     """v1.08: ESP32/S3 und Pico starten nach einem Reset erst nach ANLAUF Sekunden. Die Eingabe davor geht verloren, es gibt keine Antwort."""
 
@@ -723,36 +718,14 @@ class AnlaufNachReset(unittest.TestCase):
         dev = FG.FakeDevice("nano_new", clock=lambda: t[0])
         self.assertEqual(dev.anlauf_bis, 0.0)
 
-
-class ErsteAbfrage(unittest.TestCase):
-    """v1.09: die erste Abfrage nach dem Oeffnen des Anschlusses (nur mit erste_abfrage=True): Nano stumm, ESP32/S3 beschaedigt, danach richtig."""
-
-    def test_nano_stumm_esp_beschaedigt_danach_richtig(self):
-        for kind, erste_stumm in (("nano_new", True), ("esp32", False)):
-            with self.subTest(kind=kind):
-                t = [1000.0]
-                dev = FG.FakeDevice(kind, clock=lambda: t[0], erste_abfrage=True)
-                dev.anlauf_bis = 0.0
-                dev.rx.clear()
-                dev.erste_frage = True                     # wie FakePort.open()
-                dev.receive(b"#?\r\n", 115200)
-                erste = bytes(dev.rx)
-                dev.rx.clear()
-                if erste_stumm:
-                    self.assertEqual(erste, b"")
-                else:
-                    self.assertTrue(erste, "ESP32: auch die beschaedigte Antwort ist eine Antwort")
-                    self.assertEqual(erste[:3], b"\xff\xfe\xfd")
-                t[0] += 0.3
-                dev.receive(b"#?\r\n", 115200)
-                zweite = bytes(dev.rx)
-                self.assertTrue(zweite, "die Wiederholung bekommt eine Antwort")
-                self.assertNotEqual(zweite[:3], b"\xff\xfe\xfd")
-
-    def test_ohne_option_keine_beschaedigung(self):
-        dev = FG.FakeDevice("nano_new", clock=lambda: 1000.0)
-        dev.anlauf_bis = 0.0
-        dev.erste_frage = dev.erste_abfrage
+    def test_esptool_erreicht_den_rom_bootloader_sofort(self):
+        """v1.05: esptool synchronisiert direkt nach dem Reset, lange bevor die Anwendung startet."""
+        dev = FG.FakeDevice("esp32", clock=lambda: 1000.0)
+        dev.reset()
         dev.rx.clear()
-        dev.receive(b"#?\r\n", 115200)
-        self.assertTrue(bytes(dev.rx))
+        dev.receive(_esp_rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32, 0), 115200)
+        self.assertEqual(len(_esp_antworten(dev)), 8)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,19 +1,19 @@
-# Datei-Version: 1.74 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.75 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.74
+# Version:        1.75
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.75  2026-12-27  Testwerkzeug: Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Die erste Abfrage eines Anschlusses (Nano, ESP32, Pico) wiederholt die Frage (fünf Versuche zu 300 ms, M07_COM_Port_New 1.47), damit die Typen ohne die Wiederholung nach 3 s erscheinen. Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Issue 332: Auswahl des WLAN-Picos (mDNS) entfernt
 #   1.70  2026-12-27  Issue 331: Schreibfehler 'Unbekante Ports anzeigen', der Text wird jetzt übersetzt. Zeilen mit '# v1.70'
-#   1.70  2026-12-26  Testwerkzeug: Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.70'
 #   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
 #   1.68  2026-12-25  Geräteauswahl: eine LichtMaschine, die geantwortet hat (Classic, ESP32, ESP32-S3, Pico), steht in der Spalte Typ als LichtMaschine statt mit dem Namen der Hardware (beim Classic mit Bootloader-Zusatz alt/neu/Full). Ein ESP32-S3 steht als LichtMaschine (S3), gesperrt als LichtMaschine (S3, gesperrt). Ohne Antwort bleibt die Anzeige wie bisher, der Uno heißt weiter Uno. Zeilen mit '# v1.68'
 #   1.67  2026-12-25  Bootloader-Zusatz (alt/neu/full, einheitlich klein) sofort in der Liste: meldet der Nano seinen Bootloader in der Antwort der Gerätesuche, wird er übernommen (Nano_Board_From_Reply) und bei OK nicht mehr abgefragt. Ein abgestecktes Gerät vergisst seinen Bootloader. Zeilen mit '# v1.67'
@@ -72,7 +72,7 @@ import proggen.M30_Tools as M30
 from vb2py.vbconstants import vbCr, vbCritical
 from _web import web_dialogs as wd
 from headless import headless_ports as HP  # v1.69
-import serial_transport as ST  # v1.70
+import serial_transport as ST  # v1.75
 try:  # v1.54
     from _web.web_i18n import tr as _wtr  # v1.54: Uebersetzer der Oberflaeche (Katalog csv/Web_Languages.csv) fuer neue Texte
 except ImportError:                                   # aeltere Installation ohne web_i18n.py  # v1.54
@@ -835,12 +835,12 @@ class CSelect_COM_Port_UserForm:
             _hw_of = _SPh.hardware_platform_of  # v1.63
         except Exception:                                      # noqa: BLE001  # v1.63
             _hw_of = None  # v1.63
-        fake_belegt = ST.com0com_fake_ports()  # v1.70: Anschlüsse, an denen ein Fake läuft
+        fake_belegt = ST.com0com_fake_ports()  # v1.75: Anschlüsse, an denen ein Fake läuft
         for typ, dev, desc, usb in found:
+            if dev in fake_belegt:  # v1.75: gesperrt und nicht wählbar, unabhängig von 'Unbekannte Ports anzeigen'
+                rows.append({"typ": "unbekannt", "shown": "gesperrt (Fake läuft)", "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": "", "sel": False, "confirm": False, "rekey": False, "hw": ""})  # v1.75
+                continue  # v1.75
             ent = self._info.get(dev)
-            if dev in fake_belegt:  # v1.70: gesperrt und nicht wählbar, unabhängig von 'Unbekannte Ports anzeigen'
-                rows.append({"typ": "unbekannt", "shown": "gesperrt (Fake läuft)", "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": "", "sel": False, "confirm": False, "rekey": False, "hw": ""})  # v1.70
-                continue  # v1.70
                 # continue  # v1.63  # v1.63 (entfallen)
                 # if ent[1].get("kind") == "own" and typ in ("Classic", "unbekannt"):  # v1.63 (entfallen)
                     # typ = str(ent[1].get("platform") or "Classic")  # v1.63: eigenes Geraet: Gruppe = Plattform aus ~MLLINFO (Name aus platforms)  # v1.63 (entfallen)

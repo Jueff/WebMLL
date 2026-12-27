@@ -1,19 +1,19 @@
-# Datei-Version: 1.73 (2026-12-27) - M08_ARDUINO.py
+# Datei-Version: 1.74 (2026-12-27) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.73
+# Version:        1.74
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.74  2026-12-27  Testwerkzeug: am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
 #                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Pico: Bricht picotool erst nach dem Pruefen und dem Neustart mit picoboot::connection_error ab, gilt das Hochladen als gelungen und die Konfiguration wird uebertragen (Pico_Upload_Completed). Zeilen mit '# v1.71'
 #   1.70  2026-12-27  Issue 332: Hochladen der Konfiguration zum WLAN-Pico entfernt
 #   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
-#   1.69  2026-12-26  Testwerkzeug: am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.69'
 #   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
 #   1.67  2026-12-25  Pico: der USB-Treiber (WinUSB) wird nur noch beim Hochladen für einen Pico geprüft, nicht mehr beim Schreiben der platformio.ini für Nano oder ESP32. Zeilen mit '# v1.67'
 #   1.66  2026-12-25  ESP32 oder ESP32-S3 vor dem Hochladen: die Firmware wird nach ihrem Chip gefragt (~MLLINFO, ohne Reset), nicht nur die USB-Kennung ausgewertet
@@ -171,7 +171,7 @@ import os
 import platform
 import shutil  # v1.02
 import tempfile  # v1.16
-import serial_transport as ST  # v1.69
+import serial_transport as ST  # v1.74
 import subprocess  # v1.02
 import sys  # v1.03
 from pathlib import Path
@@ -3069,10 +3069,10 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
             PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
             return False  # v1.51: Last_Upload.ok ist schon False
-        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and str(ComPort).strip().upper() in ST.testfake_ports():  # v1.69: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
-            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.69
-            Stop_Compile_Time_Display()  # v1.69
-            return False  # v1.69
+        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and str(ComPort).strip().upper() in ST.testfake_ports():  # v1.74: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
+            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.74
+            Stop_Compile_Time_Display()  # v1.74
+            return False  # v1.74
     Failed = not M39.UpdateSimulatorIfNeeded(False, (M39.Get_Sim_Mode() in (2,3)))  # v1.20
 
     if not Failed and not DynDone:  # v1.25
