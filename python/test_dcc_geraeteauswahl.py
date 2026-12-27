@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-26) - test_dcc_geraeteauswahl.py
+# Datei-Version: 1.01 (2026-12-27) - test_dcc_geraeteauswahl.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dcc_geraeteauswahl.py
 # Path:           test_dcc_geraeteauswahl.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Die Meldung zum Umstecken an den linken Arduino wird mit dem echten Dialog geöffnet
 #   1.00  2026-12-26  Neu: Geräteauswahl für den rechten Arduino (DCC, Selectrix, LNet; Issue 282) mit SelectDevice statt des alten COM-Port-Dialogs;
 #                     Erkennung des rechten Arduino an seiner Startmeldung (Query_Start_Message); Knopf 'DCC Programm installieren' in den Hardware Optionen
 # ----------------------------------------------------------------------------------------------
@@ -396,6 +397,17 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         await self.click(self.button(3))
         self.assertEqual(await self.result(task), "COM3")
         self.assertEqual(self.cell(self.right), "COM?")
+
+    async def test_message_to_connect_the_left_arduino_opens(self):                  # v1.01: echter Dialog, nicht ersetzt
+        import proggen.M08_ARDUINO as M08
+        from _web.forms import select_com_port as W
+        ok = dict(W.split_buttons(self.M07New.M09.Get_Language_Str('; A Abbrechen; O OK')))[3]
+        task = asyncio.create_task(asyncio.to_thread(M08.Display_Connect_to_Left_Arduino))
+        self.addAsyncCleanup(self.close, task)
+        await self.until(lambda: task.done() or any(b.text == ok for b in self.elements("Button")), "Meldung offen")
+        self.assertFalse(task.done(), task.done() and repr(task.exception()))
+        await self.click(ok)
+        self.assertTrue(await self.result(task))
 
     # ---------------------------------------------------------------- Knopf 'DCC Programm installieren'
     def set_right_board(self, value):
