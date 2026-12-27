@@ -1,9 +1,9 @@
-# Datei-Version: 1.05 (2026-12-24) - M08_Install_FastBootLoader.py
+# Datei-Version: 1.06 (2026-12-26) - M08_Install_FastBootLoader.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_Install_FastBootLoader.py
 # Path:           proggen/M08_Install_FastBootLoader.py
-# Version:        1.05
-# Last Update:    2026-12-24
+# Version:        1.06
+# Last Update:    2026-12-26
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -13,6 +13,7 @@
 #   1.03  2026-11-03  Jeder Schritt hat im Fenster des Arduino-Monitors eine eigene Ueberschrift (Schritt 1 bis 3)
 #   1.04  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.04'
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.06  2026-12-26  Issue 282: ArduinoISP: die Geräteauswahl erscheint immer, auch bei einem Hinweis (*COM3) im Blatt. Zeilen mit '# v1.06'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -317,8 +318,8 @@ def __Install_ArduinoISP_hex_to_Right_Arduino():  # v1.02
     if HexFile == '':  # v1.02
         M08.Show_Hex_Missing(HI.ISP_INO)  # v1.02
         return fn_return_value  # v1.02
-    if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.02
-        M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.04
+    # if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.02  # v1.06 (entfallen)
+    M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.04  # v1.06: immer
     if M08.Compile_and_Upload_Prog_to_Arduino(HI.ISP_INO, M25.COMPrtR_COL, M25.BUILDOpRCOL, os.path.dirname(HexFile) + '/', HexFile=HexFile, StepTitle=M09.Get_Language_Str('Schritt 1 von 3: ArduinoISP auf den rechten Arduino laden')):  # v1.03
         P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R ISP'  # v1.02
         fn_return_value = True  # v1.02
