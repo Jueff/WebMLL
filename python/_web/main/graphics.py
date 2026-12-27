@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - graphics.py
+# Datei-Version: 1.03 (2026-12-27) - graphics.py
 # ----------------------------------------------------------------------------------------------
 # Name:           graphics.py
 # Path:           _web/main/graphics.py
-# Version:        1.02
-# Last Update:    2026-12-25
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Issue 356: Temp-Ordner beim Speichern der Anlagenansicht ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.03'
 #   1.02  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.73 (Issue 234): Zeilenbefehle und Mini-Farbtest ueber den Bereich Bearbeiten (editing.py). Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.71, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -18,7 +19,6 @@ Zeilen mit '# vX.YY' nennen die Version von webmobaledlib.py, aus der sie stamme
 import asyncio
 import logging
 import os
-import tempfile
 import time
 
 from nicegui import run, ui
@@ -668,7 +668,7 @@ class Graphics:
     async def layout_export(self):  # v2.40
         """Menue Datei: die Anlagenansicht (Bild und Positionen) als Datei .MLL_view herunterladen"""  # v2.40
         import proggen.M28_Diverse as M28
-        from headless import headless_graph_layout as GL  # v2.40
+        from headless import headless_graph_layout as GL, headless_tempdir  # v1.03
         ws_ = self.page.state["ws"]  # v2.40
         if ws_ is None or not M28.Is_Data_Sheet(ws_):  # v2.40
             ui.notify(tr("Bitte zuerst ein Datenblatt wählen."), type="warning")  # v2.40
@@ -678,7 +678,7 @@ class Graphics:
             ui.notify(tr("Es gibt noch keine Anlagenansicht (Bild oder Positionen) zum Speichern."), type="warning")  # v2.40
             return  # v2.40
         name = f"{ws_.Name}.MLL_view"  # v2.40
-        path = os.path.join(tempfile.mkdtemp(prefix="mll_view_"), name)  # v2.40
+        path = os.path.join(headless_tempdir.new_folder("mll_view_"), name)  # v1.03
         with open(path, "w", encoding="utf-8") as fh:  # v2.40
             fh.write(GL.export_json(layout))  # v2.40
         self.page.offer_download(path, name)  # v2.40

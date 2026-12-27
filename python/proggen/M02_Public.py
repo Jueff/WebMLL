@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-24) - M02_Public.py
+# Datei-Version: 1.10 (2026-12-27) - M02_Public.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M02_Public.py
 # Path:           proggen/M02_Public.py
-# Version:        1.09
-# Last Update:    2026-12-24
+# Version:        1.10
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-27  Issue 332: BOARD_PICO_WL (WLAN-Pico) entfernt
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-21  Version K des Excel-Programms: Test_Suffix K; neue Konstanten (DEFAULT_TX_PAUSE, FirmwareDir, MLLFORUM_*, MLLSHOP_LINK, SF_PRO_SOUND_LED, SF_NAME_LED_NUMBER, SF_NAME_LED_OFFSET, SCT_*, SMT_*, PAT_ExtensionName, PAT_LEDVariableName, VT_LEDOrName, VT_LEDName)
 #   1.02  2026-10-26  Excel-Programm 3.5.0-K-long (bis zu 2048 Eingaenge): Test_Suffix K-long (Aenderung des Entwicklers)
@@ -270,7 +271,6 @@ BOARD_NANO_NEW = '--board arduino:avr:nano:cpu=atmega328'
 BOARD_UNO_NORM = '--board arduino:avr:uno'
 BOARD_ESP32 = '--board esp32:esp32:esp32:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=921600,DebugLevel=none'
 BOARD_PICO = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None'
-BOARD_PICO_WL = '--board rp2040:rp2040:rpipico:flash=2097152_0,freq=125,dbgport=Disabled,dbglvl=None,WLAN=Yes'
 BOARD_ESP32S3 = '--board esp32:esp32:esp32s3:PSRAM=disabled,PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashSize=8M,UploadSpeed=921600,DebugLevel=none'  # v1.07: nur ueber PlatformIO (Umgebung esp32s3); die Platine esp32:esp32 1.0.4 der ARDUINO IDE kennt den S3 nicht
 PLATFORM_KEY_ESP32S3 = 'ESP32S3'  # v1.07: Spalte der Tabelle Platform_Parameters (Get_BoardTyp liefert fuer den S3 weiter HT_ESP32)
 # FASTLED_VERSION_ESP32S3 = '3.10.10'  # v1.07 (entfallen)  # v1.08 (entfallen)

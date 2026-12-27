@@ -1,22 +1,12 @@
-# Datei-Version: 6.82 (2026-12-26) - webmobaledlib.py
+# Datei-Version: 6.87 (2026-12-27) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.82
-# Last Update:    2026-12-26
+# Version:        6.87
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.53  2026-12-21  Pull Request 273 (Jueff): ESP32-Firmware beantwortet zwischen OTA-Ende und Neustart keine Anfragen ueber WLAN (Port 2323) mehr
-#                     (LEDs_AutoProg.ino OTAEnde 1.00, ESP32Extensions.h 1.03). Nur VERSION. Zeilen mit '# v6.53'
-#   6.54  2026-12-22  Meldung 'Hochladen fehlgeschlagen' beim ESP32: nennt weitere ESP32-Anschluesse und die Taste BOOT, wenn am Anschluss kein ESP32 antwortet
-#                     (M08_ARDUINO 1.60, Web_Languages.csv; Meldung aus dem Forum). VERSION und REQUIRED_FILES. Zeilen mit '# v6.54'
-#   6.55  2026-12-23  Parametereingabe: Funktionserklaerung auch bei kleinem Bildschirm lesbar (web_form_other 1.28), Tippfehler 'Letzte Zielvariable' (Par_Description.csv).
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.55'
-#   6.56  2026-12-23  Pull Requests 275, 276, 277, 278, 281, 284, 287 (Jueff): Verbindung beim Blattwechsel nach dem Hochladen (connect_after_upload, _connect_for_sheet, _start_sheet_conn),
-#                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
-#   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
-#                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
 #   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
 #                     Nur VERSION und REQUIRED_FILES.
 #   6.59  2026-12-23  PR 292: Geraeteauswahl mit einer generischen Regel (web_device_rules 1.00, web_form_comport 1.63, web_startpage 1.21, M07_COM_Port_New 1.37, M08_ARDUINO 1.61).
@@ -47,6 +37,11 @@
 #   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 #   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
 #   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
+#   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
+#   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
+#   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
+#   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
+#   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -69,7 +64,6 @@ import re  # v1.75
 import platform
 import subprocess
 import sys
-import tempfile
 import uuid
 
 
@@ -176,7 +170,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M20_PageEvents_a_Functions.py": "1.15", "_web/web_esp32_ota.py": "1.09", "_web/web_pattgen.py": "1.25",  # v5.12
     "headless/headless_sheet_settings.py": "1.00", "proggen/M42_Dyn_Config.py": "1.12",  # v5.26
     "_web/web_esp32_ota.py": "1.10", "_web/web_z21.py": "1.06",  # v5.26
-    "proggen/M06_Write_MLLConfig.py": "1.01", "pattgen/M55_PWM_Data_Send.py": "1.01",  # v5.26
+    "pattgen/M55_PWM_Data_Send.py": "1.01",  # v5.26
     "proggen/M06_Write_Header.py": "1.20", "proggen/M06_Write_Header_SW.py": "1.14", "proggen/M07_COM_Port_New.py": "1.24", "proggen/M07_COM_Port.py": "1.16", "_web/web_serial.py": "1.18",  # v5.26
     "_web/web_dialogs.py": "1.13", "proggen/M18_Save_Load.py": "1.06",  # v4.96
     "_web/web_log.py": "1.12",  # v4.90
@@ -334,7 +328,7 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_page.py": "1.00", "headless/headless_upload.py": "1.00", "headless/headless_proggen.py": "1.12",  # v6.63 (Issue 241, Schritt B)
     "headless/headless_pattgen.py": "1.25", "mlpyproggen/Prog_Generator.py": "1.15", "mlpyproggen/Pattern_Generator.py": "1.02",  # v6.63 (Issue 241, Schritt B)
     "pattgen/M65_Special_Modules.py": "1.01", "pgcommon/G00_common.py": "1.01", "proggen/F00_mainbuttons.py": "1.05",  # v6.63 (Issue 241, Schritt B)
-    "proggen/M06_Write_Header.py": "1.32", "proggen/M06_Write_MLLConfig.py": "1.02", "proggen/M06b_Read_MLLConfig.py": "1.01",  # v6.63 (Issue 241, Schritt B)
+    "proggen/M06_Write_Header.py": "1.32",  # v6.63 (Issue 241, Schritt B)
     "proggen/M08_ARDUINO.py": "1.63",  # v6.63 (Issue 241, Schritt B)
     "ExcelAPI/XLA_Application.py": "1.31", "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.01", "_web/timeline_editor.py": "1.12",  # v6.64 (Issue 241)
     "_web/web_access.py": "1.15", "_web/web_auth.py": "1.06", "_web/web_colorcheck.py": "1.15",  # v6.64 (Issue 241)
@@ -358,7 +352,7 @@ REQUIRED_FILES = {  # v1.75
     "pattgen/M55_PWM_Data_Send.py": "1.02", "proggen/DieseArbeitsmappe.py": "1.05",  # v6.64 (Issue 241)
     "proggen/F00_mainbuttons.py": "1.06", "proggen/M01_Gen_Release_Version.py": "1.00", "proggen/M02_Public.py": "1.09",  # v6.64 (Issue 241)
     "proggen/M02a_Public.py": "1.04", "proggen/M03_Dialog.py": "1.04", "proggen/M06_Write_Header.py": "1.33",  # v6.64 (Issue 241)
-    "proggen/M06_Write_Header_LED2Var.py": "1.03", "proggen/M06_Write_Header_SW.py": "1.23", "proggen/M06_Write_MLLConfig.py": "1.03",  # v6.64 (Issue 241)
+    "proggen/M06_Write_Header_LED2Var.py": "1.03", "proggen/M06_Write_Header_SW.py": "1.23",  # v6.64 (Issue 241)
     "proggen/M07_COM_Port.py": "1.27", "proggen/M07_COM_Port_New.py": "1.38", "proggen/M08_ARDUINO.py": "1.64",  # v6.64 (Issue 241)
     "proggen/M08_Fast_ARDUINO.py": "1.02", "proggen/M08_Install_FastBootLoader.py": "1.05", "proggen/M09_Language.py": "1.11",  # v6.64 (Issue 241)
     "proggen/M09_Select_Macro.py": "1.04", "proggen/M10_Par_Description.py": "1.03", "proggen/M12_Copy_Prog.py": "1.02",  # v6.64 (Issue 241)
@@ -391,7 +385,6 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_app_controller.py": "1.13", "headless/headless_ledcoloranim.py": "1.01", "headless/headless_startup.py": "1.02",  # v6.66 (Issue 241)
     "install/install_linux.sh": "1.14", "install/install_mac.command": "1.18", "install/install_windows.bat": "1.18",  # v6.66 (Issue 241)
     "mlpyproggen/__init__.py": "1.00", "pi/install_pi.sh": "1.16", "pi_check.py": "1.06",  # v6.66 (Issue 241)
-    "proggen/M06_Write_MLLConfig.py": "1.04", "proggen/M06b_Read_MLLConfig.py": "1.02",  # v6.66 (Issue 241)
     "headless/headless_controller.py": "1.02", "headless/headless_start.py": "1.04",  # v6.66 (Issue 241)
     "_web/web_js.py": "1.00", "_web/web_logic.py": "1.00", "_web/web_start.py": "1.00",  # v6.67 (Issue 234)
     "_web/mll_js/cell_context.js": "1.00", "_web/mll_js/cell_keydown.js": "1.00", "_web/mll_js/cell_renderer.js": "1.00",  # v6.67 (Issue 234)
@@ -414,6 +407,21 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_serial.py": "1.52", "headless/headless_shutdown.py": "1.01", "proggen/M07_COM_Port.py": "1.29", "proggen/M07_COM_Port_New.py": "1.43", "proggen/M08_ARDUINO.py": "1.67", "_web/web_logging.py": "1.09", "_web/main/commands.py": "1.02", "_web/main/upload.py": "1.03", "_web/main/connection.py": "1.02", "_web/forms/select_com_port.py": "1.68",  # v6.79 (Pull Requests 338 bis 340, 346, 347, 351 bis 353)
     "headless/headless_ports.py": "1.00", "headless/headless_usb_detect.py": "1.10", "headless/headless_dyn_config.py": "1.16", "headless/headless_pico.py": "1.08", "headless/headless_zugziel.py": "1.02", "proggen/M07_COM_Port.py": "1.30", "proggen/M07_COM_Port_New.py": "1.44", "proggen/M08_ARDUINO.py": "1.68", "_web/web_serial.py": "1.53", "_web/web_usb_list.py": "1.04", "_web/main/connection.py": "1.03", "_web/forms/options.py": "1.105", "_web/forms/select_com_port.py": "1.69",  # v6.80 (Pull Request 355, Issue 328)
     "_web/web_serial.py": "1.54",  # v6.81 (Uno: Anschluss blieb belegt)
+    "_web/main/graphics.py": "1.03", "_web/main/update.py": "1.02", "_web/forms/select_com_port.py": "1.70", "headless/headless_tempdir.py": "1.01", "headless/headless_upload.py": "1.02", "proggen/M08_ARDUINO.py": "1.69",  # v6.83 (Pull Request 363, Issues 331, 356)
+    "ExcelAPI/XLA_Application.py": "1.32", "_web/forms/house.py": "1.15", "_web/forms/macro_params.py": "1.31",
+    "_web/forms/options.py": "1.106", "_web/forms/select_com_port.py": "1.71", "_web/web_tabs.py": "1.53",
+    "headless/headless_app_controller.py": "1.14", "headless/headless_controller.py": "1.03", "headless/headless_proggen.py": "1.15",
+    "mlpyproggen/DefaultConstants.py": "1.02", "mlpyproggen/Prog_Generator.py": "1.16", "proggen/F00_mainbuttons.py": "1.08",
+    "proggen/M02_Public.py": "1.10", "proggen/M06_Write_Header.py": "1.35", "proggen/M07_COM_Port.py": "1.31",
+    "proggen/M07_COM_Port_New.py": "1.45", "proggen/M08_ARDUINO.py": "1.70", "proggen/M09_Select_Macro.py": "1.06",
+    "proggen/M18_Save_Load.py": "1.16", "proggen/M28_Diverse.py": "1.06", "proggen/M42_Dyn_Config.py": "1.23",  # v6.84 (Issue 332)
+    "_web/main/connection.py": "1.04", "_web/main/main_page.py": "1.07", "_web/main/startup.py": "1.01", "_web/main/upload.py": "1.04",
+    "_web/web_log.py": "1.29", "_web/web_shared_jobs.py": "1.00", "headless/headless_dyn_config.py": "1.17",
+    "proggen/M06_Write_Header.py": "1.36", "proggen/M08_ARDUINO.py": "1.71", "proggen/M42_Dyn_Config.py": "1.24",  # v6.85 (Pull Requests 366 bis 370, Issue 335)
+    "headless/headless_sicherungsverteiler.py": "1.05",  # v6.86 (Pull Request 371)
+    "_web/forms/options.py": "1.107", "_web/forms/select_com_port.py": "1.74",
+    "headless/headless_esp32_ota.py": "1.26", "headless/headless_firmware_identity.py": "1.01", "proggen/M07_COM_Port.py": "1.32", "proggen/M07_COM_Port_New.py": "1.49",
+    "proggen/M08_ARDUINO.py": "1.73", "proggen/M08_Install_FastBootLoader.py": "1.06",  # v6.87 (Pull Requests 376 bis 379, Issue 282)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -628,11 +636,12 @@ from fastapi import Request                                    # noqa: E402
 async def mll_drop(request: Request):
     from urllib.parse import unquote
     from fastapi.responses import JSONResponse
+    from headless import headless_tempdir  # v6.83
     name = os.path.basename(unquote(request.headers.get("x-file-name", "datei"))) or "datei"
     data = await request.body()
     if len(data) > MAX_DROP_BYTES:
         return JSONResponse({"error": "Datei zu gross"}, status_code=413)
-    folder = tempfile.mkdtemp(prefix="mll_drop_")
+    folder = headless_tempdir.new_folder("mll_drop_")  # v6.83
     path = os.path.join(folder, name)
     with open(path, "wb") as fh:
         fh.write(data)
@@ -958,7 +967,11 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.79 (2026-12-26)"  # v6.79 (entfallen)
 # VERSION = "6.80 (2026-12-26)"  # v6.80 (entfallen)
 # VERSION = "6.81 (2026-12-26)"  # v6.81 (entfallen)
-VERSION = "6.82 (2026-12-26)"  # v6.82
+# VERSION = "6.82 (2026-12-26)"  # v6.82 (entfallen)
+# VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
+# VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
+# VERSION = "6.86 (2026-12-27)"  # v6.86 (entfallen)
+VERSION = "6.87 (2026-12-27)"  # v6.87
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1048,7 +1061,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     import proggen.M28_Diverse as M28
 
     wb = page.workbook
-    state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
+    from _web.web_shared_jobs import SharedState  # v6.85: busy gilt fuer alle Browserfenster
+    # state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}  # v1.56  # v6.85 (entfallen)
+    state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v6.85
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75

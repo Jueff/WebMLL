@@ -1,18 +1,18 @@
-# Datei-Version: 1.31 (2026-12-24) - XLA_Application.py
+# Datei-Version: 1.32 (2026-12-27) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.31
-# Last Update:    2026-12-24
+# Version:        1.32
+# Last Update:    2026-12-27
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-27  Issue 332: LoadWorkbook stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.30  2026-12-24  Tk-Zeichencode entfernt (Issue 241, Schritt B): Notebook, Reitermenue, Zeichnen von Formen und Rahmenlinien, Tk-Variablen der Formularfelder, Farbauswahl; die Schalter HEADLESS und set_headless entfallen, Tabellen sind immer HeadlessSheet. MsgBox, Shell und Dateidialoge fuehren fest zu _web/web_dialogs.py. Zeilen mit '# v1.30'
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.02  2026-10-17  setSelectedCells rechnet Datenindizes in angezeigte um (CRange.Select() setzte die Auswahl bei ausgeblendeten Zeilen zu tief)
 #   1.03  2026-10-17  Shapes: Iteration ueber eine Momentaufnahme (Delete() in der Schleife liess jede zweite Form stehen: alte Balken blieben sichtbar)
 #   1.04  2026-10-17  Calculate(): Calc_Worksheet auch bei EnableEvents = False (Excel rechnet immer); davor blieben die berechneten Zellen des Patterngenerators nach Makros mit abgeschalteten Ereignissen veraltet, z. B. beim Import in ein neues Blatt
 #   1.05  2026-10-17  CRange.ClearContents: Bereich 1-basiert nach tksheet.span (0-basiert) umgerechnet, die erste Zeile und Spalte des Bereichs blieben stehen (Vorlagenzeile RGB_Heartbeat in geladenen Blaettern)
@@ -826,6 +826,9 @@ class CWorkbook(object):
                     else:
                         pass #sheet.EventWSchanged(Cells(5,5))  # testHL
             self.apply_sheet_layout(savedData)                                     # Reihenfolge und Farben der Reiter  # v1.14
+            if workbookname == "ProgGenerator":  # v1.32: alte Dateien mit dem WLAN-Pico
+                import proggen.M28_Diverse as M28_  # v1.32
+                M28_.Replace_WLAN_Pico(self.sheets)  # v1.32
         except BaseException as e:
             logger.debug(e, exc_info=True)            
             logger.debug("Workbook: Load Workbook Error"+filename)

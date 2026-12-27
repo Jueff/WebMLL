@@ -459,7 +459,7 @@ class MainTypeTests(Base):
         self.WO = WO
         WO._LAST_NANO.clear()
         self.opt = self.F00.UserForm_Options
-        self.opt._web_prepare(True)
+        self.opt._web_prepare()
         self.questions = []
         self.detects = []
         self.saved_msgbox = self.P01.MsgBox

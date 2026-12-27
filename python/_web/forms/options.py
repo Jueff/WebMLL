@@ -1,12 +1,14 @@
-# Datei-Version: 1.105 (2026-12-26) - options.py
+# Datei-Version: 1.107 (2026-12-27) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.105
-# Last Update:    2026-12-26
+# Version:        1.107
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
+#   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
 #   1.105  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.105'
 #   1.104 2026-12-24  Version 6.66 (Issue 241, Schritt D): die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster)
 #   1.103  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr)
@@ -49,9 +51,6 @@
 #   1.79  2026-11-26  Wechsel des Protokolls auf LNet: der Dialog LNet Lizenzbestimmungen (private, nicht-kommerzielle Nutzung, LocoNet Personal Edition) muss bestaetigt werden; bei Abbrechen bleibt das bisherige Protokoll. Die Bestaetigung gilt je Blatt (esp32_options['lnet_license'], wird mit dem Blatt gesichert). Zeilen mit '# v1.79'
 #   1.78  2026-11-26  Reiter Lichtmaschine, Einstellungen: die erlaubten Protokolle kommen aus der Einstellung protocols in csv/Lichtmaschinen_prop.json (web_startpage.protocols_for_platform: Vereinigung der Lichtmaschinen der Plattform); ist die Plattform dort nicht eingetragen, gilt wie bisher Platform_Parameters. Zeilen mit '# v1.78'
 #   1.77  2026-11-26  Firmware installieren: die Plattform der gewaehlten Firmware geht an die Geraeteauswahl (ein Geraet derselben Plattform wird bevorzugt vorgewaehlt). Zeilen mit '# v1.77'
-#   1.76  2026-11-26  Firmware installieren (Pico): der Anschluss wird mit der Geraeteauswahl der Lichtmaschine gewaehlt (web_form_comport 1.45, SelectPicoDevice) statt mit dem eigenen kleinen Dialog; nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete sind waehlbar. Zeilen mit '# v1.76'
-#   1.75  2026-11-26  Version 5.49 (Issue 75, Juergen): Menue Werkzeuge: die Reiter Entwicklungsumgebung und Update (Wartung) und Firmware Installation stehen nicht mehr in den Hardware Optionen, sondern oeffnen als eigene Fenster ueber Werkzeuge -> Wartung und Werkzeuge -> Firmware installieren (VIEW, Show(view=...))
-#   1.74  2026-11-26  Wurde der COM Port der Lichtmaschine in der Hardwaresuche (Geraeteauswahl) geaendert, verbindet das Programm nach dem Schliessen der Optionen automatisch (Einstellung AutoConnect); eine Verbindung zum alten Anschluss wird vorher getrennt. Zeilen mit '# v1.74'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -70,7 +69,6 @@ from headless import headless_git as HG                          # Git finden un
 
 import ExcelAPI.XLA_Application as P01
 import mlpyproggen.Prog_Generator as PG
-import pgcommon.G00_common as G00
 import proggen.M02_Public as M02
 import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
@@ -106,13 +104,9 @@ BUTTONS = {
     "__Update_to_Arduino_Button_Click": [{"text": "Aktualisiere Bibliotheke", "label": "Aktualisiert die MobaLedLib auf den offiziellen freigegebenen Stand welcher in der Arduino IDE verfügbar ist.", "disabled": False}],
     "__Update_Beta_Button_Click": [{"text": "Installiere Korrekturversion", "label": "Installiert die Korrekturversion der MobaLedLib Bibliothek. Bitte vorher prüfen, ob es eine neue Korrektur gibt!", "disabled": False}],
     "__Show_Lib_and_Board_Page_Button_Click": [{"text": "Status der Bibliotheken", "label": "Zeigt den Status aller installierten Bibliotheken und Boards an.", "disabled": False}],
-    "__WLAN_Pico_Button_Click": [{"text": "WLAN-Pico Konfig", "label": "Öffnet die Konfigurationswebseite des WLAN-Picos", "disabled": False}],
     "__FastBootloader_Button_Click": [{"text": "Schnellen Bootloader", "label": "Installiert den schnellen Bootloader auf dem linken Arduino.", "disabled": False}],
-    "__Detect_Right_Port_Button_Click": [{"text": "USB Port erkennen", "label": "", "disabled": False}],
-    "__ProInstall_Button_Click": [{"text": "Prog. Installieren", "label": "", "disabled": False}],
-    "__Detect_LED_Port_Button_Click": [{"text": "IP Adresse suchen", "label": "", "disabled": False},
-        {"text": "USB Port erkennen", "label": "", "disabled": False}],
-    "__Detect_LED_IP_Button_Click": [{"text": "IP Adresse eingeben", "label": "", "disabled": False}],
+    "__ProInstall_Button_Click": [{"text": "{protokoll} Programm installieren", "label": "", "disabled": False}],
+    "__Detect_LED_Port_Button_Click": [{"text": "USB Port erkennen", "label": "", "disabled": False}],
 }
 
 
@@ -127,7 +121,7 @@ class Var:
         self._v = v
 
 
-def _choose_detected_board_type(cands, *, light_machine):  # v1.48 (Pull Request 39, Juergen)
+def _choose_detected_board_type(cands):  # v1.48 (Pull Request 39, Juergen)
     """Bei mehreren gefundenen Board-Typen (Nano, ESP32, Pico) den gewuenschten Typ waehlen lassen. cands: [(Anschluss, Typ)]. Rueckgabe: Typ oder None (Abbrechen)"""  # v1.48
     types = [typ for typ in ("Nano", "ESP32", "Pico") if any(candidate_type == typ for _, candidate_type in cands)]  # v1.48
     if len(types) <= 1:  # v1.48
@@ -147,8 +141,8 @@ def _choose_detected_board_type(cands, *, light_machine):  # v1.48 (Pull Request
         from nicegui import ui  # v1.48
         with wd._bridge["client"]:  # v1.48
             with ui.dialog().props("persistent") as dlg, ui.card().classes("min-w-[380px] max-w-[640px]"):  # v1.48
-                title = tr("Unterschiedliche LichtMaschinen-Modelle gefunden") if light_machine else tr("Mehrere Board-Typen gefunden")  # v1.48  # v5.74
-                prompt = tr("Bitte wählen Sie das gewünschte Modell aus:") if light_machine else tr("Bitte wählen Sie den gewünschten Board-Typ aus:")  # v1.48
+                title = tr("Unterschiedliche LichtMaschinen-Modelle gefunden")  # v1.48  # v5.74
+                prompt = tr("Bitte wählen Sie das gewünschte Modell aus:")  # v1.48
                 ui.label(title).classes("text-h6")  # v1.48
                 ui.label(prompt)  # v1.48
                 choice = ui.radio(options, value=None).props("dense")  # v1.48
@@ -272,6 +266,10 @@ def device_image(key):  # v1.85
     m = SP.machine_by_key(key) if key else None  # v1.85
     name = str((m or {}).get("image", "") or "").strip()  # v1.85
     return wfc_.find_image(os.path.splitext(name)[0]) if name else ""  # v1.85
+
+
+def install_text(protocol):  # v1.107: Beschriftung des Knopfs im Reiter des rechten Arduino
+    return tr(BUTTONS["__ProInstall_Button_Click"][0]["text"], protokoll=protocol)
 
 
 def tab_buttons(handlers: list[str]) -> list[dict]:
@@ -578,6 +576,7 @@ async def _options_async(spec: dict, st: dict):
                 if b.get("pico_only"):  # v1.09
                     pico_rows.append(row_el)  # v1.09
                     row_el.set_visibility(vals.get("L") in pico_values and fw_avail)  # v1.11
+                return btn  # v1.107
 
             ide_tabs = []                                              # Reiter, die es nur mit der ARDUINO IDE gibt (nicht mit PlatformIO)  # v1.07
 
@@ -609,6 +608,8 @@ async def _options_async(spec: dict, st: dict):
                 if proto != "CAN" and tab.props.get("label") != proto + " Arduino":  # v1.64
                     tab.props["label"] = proto + " Arduino"  # v1.64
                     tab.update()  # v1.64
+                    dcc["hint"].set_text(M08.Right_Arduino_Cable_Text(proto))  # v1.107
+                    dcc["button"].set_text(install_text(proto))  # v1.107: der Knopf heisst wie der Reiter
 
             boards = []                                                # (Seite der Spezifikation, Radiogruppen) fuer refresh_boards  # v1.08
 
@@ -624,18 +625,17 @@ async def _options_async(spec: dict, st: dict):
                     if g.get("b") is not None:  # v1.08
                         g["b"].set_options(board_second(p))  # v1.08
 
-            def board_group(side, tab):
-                p = spec["pages"][side]
-                key = "L" if side == "left" else "R"
+            def board_group():  # v1.107: nur LichtMaschine
+                p = spec["pages"]["left"]  # v1.107
                 with ui.column().classes("gap-0 shrink-0").style("min-width: 20rem"):  # v1.20: behaelt ihre Breite, die Beschriftungen (zum Beispiel Nano Normal (old Bootloader)) brechen nicht um
                     first = {v: t for v, t in p["radios"] if v <= 3}
                     second = board_second(p)  # v1.08
                     g = {}
 
-                    def pick(which, e, k=key):
+                    def pick(which, e):
                         if e.value is None:
                             return
-                        vals[k] = e.value
+                        vals["L"] = e.value
                         update_pico_buttons()
                         ota_tab.set_visibility(vals.get("L") == esp32_value and esp32_value is not None and not view_only)  # v1.09  # v1.75
                         esp_tab.set_visibility(vals.get("L") == esp32_value and esp32_value is not None and not has_summary and not view_only)  # v1.30  # v1.53  # v1.75
@@ -643,10 +643,10 @@ async def _options_async(spec: dict, st: dict):
                         other = g["b"] if which == "a" else g["a"]
                         if other is not None:
                             other.value = None
-                    g["a"] = ui.radio(first, value=vals[key] if vals[key] in first else None).props("dense")  # v1.12
+                    g["a"] = ui.radio(first, value=vals["L"] if vals["L"] in first else None).props("dense")  # v1.12
                     g["a"].on_value_change(lambda e: pick("a", e))
                     ui.label(p["subtitle"]).classes("text-caption q-ml-md")
-                    g["b"] = ui.radio(second, value=vals[key] if vals[key] in second else None).props("dense") if second else None  # v1.12
+                    g["b"] = ui.radio(second, value=vals["L"] if vals["L"] in second else None).props("dense") if second else None  # v1.12
                     if g["b"] is not None:
                         g["b"].on_value_change(lambda e: pick("b", e))
                     if not second:
@@ -734,14 +734,19 @@ async def _options_async(spec: dict, st: dict):
                                     ui.image(sm["image"]).props("fit=contain").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84: feste Flaeche, Bild eingepasst
                                 else:  # v1.84: kein passendes Bild: leere Flaeche gleicher Groesse (wie die Kacheln der Startseite)
                                     ui.element("div").classes("w-60 shrink-0").style("height: 11.25rem")  # v1.84
+                        elif t["kind"] == "arduino" and t["side"] == "right":  # v1.107 (Issue 282): rechter Arduino (DCC, Selectrix, LNet): nur der Knopf 'DCC Programm installieren', Geraeteauswahl und Upload folgen
+                            dcc["hint"] = ui.label(t["hint"])  # vor der Geräteerkennung: das USB-Kabel muss am rechten Arduino stecken
+                            ui.image("/mll_images/DCC_Image.png").props("fit=contain").classes("w-64").style("height: 11.25rem")  # v1.107: wo das Kabel hingehört
+                            for b in t["buttons"]:
+                                dcc["button"] = button_row(b, compact=True)
                         elif t["kind"] == "arduino":
                             with ui.row().classes("items-start w-full").style("flex-wrap: wrap; gap: 1rem 2rem"):  # v1.20: auf schmalen Bildschirmen rutscht die Auswahl des Boards unter die Knoepfe
                                 with ui.column().classes("grow"):  # v1.20
-                                    _dp = spec["pages"]["left" if t["side"] == "left" else "right"]  # v1.28
-                                    ui.button(_dp["detect_text"], on_click=action("__Detect_Board_" + ("L" if t["side"] == "left" else "R"))).props("outline no-caps").classes("w-64").tooltip(_dp["detect_hint"])  # v1.28: Board und USB Port erkennen steht ueber USB Port erkennen
+                                    _dp = spec["pages"]["left"]  # v1.28  # v1.107
+                                    ui.button(_dp["detect_text"], on_click=action("__Detect_Board_L")).props("outline no-caps").classes("w-64").tooltip(_dp["detect_hint"])  # v1.28: Board und USB Port erkennen steht ueber USB Port erkennen
                                     for b in t["buttons"]:
                                         button_row(b, compact=True)  # v1.20
-                                board_group(t["side"], tab)
+                                board_group()
                         elif t["kind"] == "ide":  # v1.04
                             ui.label(t["intro"]).classes("text-grey-8").style("white-space: pre-line")  # v1.04
                             ide_btn = {}  # v1.44
@@ -780,80 +785,48 @@ class CUserForm_Options:
         self.controller = PG.get_global_controller()
         self.IsActive = False
         self.Controls = {}
-        self.rb_res = {"_R": Var(0), "_L": Var(0)}
+        self.rb_res = {"_L": Var(0)}
         self.__Disable_Set_Arduino_Typ = True
         T = M09.Get_Language_Str
         nano = (("Nano_Normal", T("Nano Normal (old Bootloader)"), 1, M02.BOARD_NANO_OLD), ("Nano_New", T("Nano (neue Version)"), 2, M02.BOARD_NANO_NEW),
                 ("Nano_Full", T("Nano (Full memory)"), 3, M02.BOARD_NANO_FULL), ("Uno", T("Uno"), 4, M02.BOARD_UNO_NORM), ("Board_IDE", T("Typ von Arduino IDE benutzen"), 5, ""))
         left = [("ESP32_L", T("ESP32 Wroom"), 6, M02.BOARD_ESP32), ("PICO_L", T("Raspberry Pico"), 7, M02.BOARD_PICO),
                 ("ESP32S3_L", "ESP32-S3", 9, M02.BOARD_ESP32S3), ("ESP32S3_USB_L", "ESP32-S3 (USB)", 10, M02.BOARD_ESP32S3_USB)]
-        if self.controller.UseConfig:
-            left.append(("PICO_WLAN_L", T("Raspberry Pico-WLAN-mDNS (Experimental)"), 8, M02.BOARD_PICO_WL))
-        entries = [(name + "_L", text, value, board) for name, text, value, board in nano] + left + [(name + "_R", text, value, board) for name, text, value, board in nano]
+        entries = [(name + "_L", text, value, board) for name, text, value, board in nano] + left
         self.radiobuttons = {name: {"text": text, "value": value, "board": board} for name, text, value, board in entries}
         # Build-Option zum Wert (value) eines Eintrags
-        self.boardlist = ("dummy", M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM, "", M02.BOARD_ESP32, M02.BOARD_PICO, M02.BOARD_PICO_WL,
+        self.boardlist = ("dummy", M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM, "", M02.BOARD_ESP32, M02.BOARD_PICO, "",  # v1.106: Wert 8 (WLAN-Pico) ist frei
                           M02.BOARD_ESP32S3, M02.BOARD_ESP32S3_USB)
 
     # -------------------------------------------------------------- Aktionen der Knoepfe (BUTTONS) und Board des Blattes
     def __Close_Button_Click(self):
         self.Hide()
-        board=self.radiobutton_to_board(True)
+        board=self.radiobutton_to_board()
         self.Change_Board(True, board)
 
     def __Detect_LED_Port_Button_Click(self):
         self.Hide()
-        board=self.radiobutton_to_board(True)
+        board=self.radiobutton_to_board()
         self.Change_Board(True, board)
         M07.Detect_Com_Port_and_Save_Result(False)
-        self.Show()
-
-    def __Detect_LED_IP_Button_Click(self):
-        self.Hide()
-        board=self.radiobutton_to_board(True)
-        self.Change_Board(True, board)
-        if "WLAN=Yes" in board:
-            ipadress = G00.InputBox("Enter IP-Adresse", "WLAN-PICO")
-            ComPortColumn = M25.COMPort_COL
-            P01.CellDict[M02.SH_VARS_ROW, ComPortColumn] = "IP:" + ipadress
-            self.controller.setConfigData("serportname", "IP:" + ipadress)
-        self.Show()
-
-    def __Detect_Right_Port_Button_Click(self):
-        if not M30.Get_Current_Platform_Bool("NeedLedArduino"): #                                 ' 21.11.25 Juergen - only Nano platofrm needs DCC Arduino
-            return
-        self.Hide()
-        board=self.radiobutton_to_board(False)
-        self.Change_Board(False, board)
-        M07.Detect_Com_Port_and_Save_Result(True)
         self.Show()
 
     def __FastBootloader_Button_Click(self):
         self.Hide()
         M08IN.Install_FastBootloader()
 
-    def __WLAN_Pico_Button_Click(self):
-        self.Hide()
-        ComPortColumn = M25.COMPort_COL
-        ipadress_str = P01.CellDict[M02.SH_VARS_ROW, ComPortColumn]
-        if ipadress_str.startswith("IP:"):
-            ipadress = ipadress_str[3:]
-            P01.Shell('Explorer "http://'+ipadress+'"')
-
     def __HardiForum_Button_Click(self):
         self.Hide()
         if P01.MsgBox(M09.Get_Language_Str("Öffnet das MobaLedLib Forum 'https://forum.MobaLedLib.de'." + vbCr + "Dort findet man Hilfe. Man kann Fragen stellen, wenn man im Forum angemeldet ist."), vbOKCancel, M09.Get_Language_Str("Hilfe im Forum")) == vbOK:
             P01.Shell("Explorer ""https://forum.MobaLedLib.de""")
 
-    def __ProInstall_Button_Click(self):
-        M08.Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino()
+    def __ProInstall_Button_Click(self):  # v1.107 (Issue 282): ohne die Frage 'Ist das Programm installiert?': Geraeteauswahl, dann sofort der Upload
+        if M08.Compile_and_Upload_Prog_to_Right_Arduino():
+            M08.Display_Connect_to_Left_Arduino()  # das USB-Kabel wieder an den linken Arduino stecken
 
     def __Autodetect_Typ_L_CheckBox_Click(self):
-        self.__Change_Autodetect(True)
+        self.__Set_Autodetect_Value(M25.BUILDOP_COL, self.Autodetect_Typ_L_CheckBox_var.get())
         self.Check_Board (self.Autodetect_Typ_L_CheckBox_var.get())
-
-    def __Autodetect_Typ_R_CheckBox_Click(self):
-        self.__Change_Autodetect(False)
 
     def Change_Board(self, LeftArduino, NewBrd):
         if self.__Disable_Set_Arduino_Typ:
@@ -868,14 +841,6 @@ class CUserForm_Options:
                 # zurueck auf den Nano
                 self.rb_res["_L"].set(2)
 
-    def __Change_Autodetect(self, LeftArduino):
-        if LeftArduino:
-            Col = M25.BUILDOP_COL
-            self.__Set_Autodetect_Value(Col, self.Autodetect_Typ_L_CheckBox_var.get())
-        else:
-            Col = M25.BUILDOpRCOL
-            self.__Set_Autodetect_Value(Col, self.Autodetect_Typ_R_CheckBox_var.get())
-
     def __Set_Autodetect_Value(self, BuildOpt_Col, Value):
         with_0 = P01.Cells(M02.SH_VARS_ROW, BuildOpt_Col)
         if Value:
@@ -884,67 +849,55 @@ class CUserForm_Options:
         else:
             with_0.Value = M30.Replace_Multi_Space(Trim(Replace(with_0.Value, M02.AUTODETECT_STR, '')))
 
-    def __Get_Arduino_Typ(self, LeftArduino):
-        if LeftArduino:
-            Col = M25.BUILDOP_COL
-            Side = 'L'
-            BuildOpt = P01.Cells(M02.SH_VARS_ROW, Col)
-            self.Autodetect_Typ_L_CheckBox_var.set(InStr(str(BuildOpt), M02.AUTODETECT_STR) > 0)
-        else:
-            Col = M25.BUILDOpRCOL
-            Side = 'R'
-            BuildOpt = P01.Cells(M02.SH_VARS_ROW, Col)
-            self.Autodetect_Typ_R_CheckBox_var.set(InStr(str(BuildOpt), M02.AUTODETECT_STR) > 0)
+    def __Get_Arduino_Typ(self):  # v1.107: nur LichtMaschine
+        Col = M25.BUILDOP_COL
+        BuildOpt = P01.Cells(M02.SH_VARS_ROW, Col)
+        self.Autodetect_Typ_L_CheckBox_var.set(InStr(str(BuildOpt), M02.AUTODETECT_STR) > 0)
         if InStr(str(BuildOpt), M02.BOARD_NANO_OLD) > 0:
-            self.Controls['Nano_Normal_' + Side].Value = True
+            self.Controls['Nano_Normal_L'].Value = True
             return
         if InStr(str(BuildOpt), M02.BOARD_NANO_FULL) > 0:
-            self.Controls['Nano_Full_' + Side].Value = True
+            self.Controls['Nano_Full_L'].Value = True
             return
             # 28.10.20:
         if InStr(str(BuildOpt), M02.BOARD_NANO_NEW) > 0:
-            self.Controls['Nano_New_' + Side].Value = True
+            self.Controls['Nano_New_L'].Value = True
             return
         if InStr(str(BuildOpt), M02.BOARD_UNO_NORM) > 0:
-            self.Controls['Uno_' + Side].Value = True
+            self.Controls['Uno_L'].Value = True
             return
-        if Side == 'L' and 'esp32s3' in str(BuildOpt).lower() and not M02.S3_Enabled():  # v1.07: Einstellung ESP32-S3 Unterstuetzung aus: das Blatt geht zurueck auf den klassischen ESP32
+        if 'esp32s3' in str(BuildOpt).lower() and not M02.S3_Enabled():  # v1.07: Einstellung ESP32-S3 Unterstuetzung aus: das Blatt geht zurueck auf den klassischen ESP32
             P01.CellDict[M02.SH_VARS_ROW, Col] = M02.BOARD_ESP32  # v1.07
             BuildOpt = M02.BOARD_ESP32  # v1.07
-        if InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0 and Side == 'L' and M28.Is_PlatformIO():  # v1.07: ESP32-S3 (LichtMaschine Pro S3), nur mit PlatformIO
+        if InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0 and M28.Is_PlatformIO():  # v1.07: ESP32-S3 (LichtMaschine Pro S3), nur mit PlatformIO
             self.Controls['ESP32S3_USB_L' if M02.Is_ESP32S3_USB(BuildOpt) else 'ESP32S3_L'].Value = True  # v1.07
             return  # v1.07
-        if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and Side == 'L' and ( M37.ESP32_Lib_Installed() or M28.Is_PlatformIO() ):             # PlatformIO braucht das ESP32-Paket der IDE nicht  # v1.02
+        if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0 and ( M37.ESP32_Lib_Installed() or M28.Is_PlatformIO() ):             # PlatformIO braucht das ESP32-Paket der IDE nicht  # v1.02
             self.Controls['ESP32_L'].Value = True
             return
             # 11.11.20:
-        if InStr(str(BuildOpt), M02.BOARD_PICO) > 0 and Side == 'L': # and M37.PICO_Lib_Installed():
-            if InStr(str(BuildOpt), "WLAN") > 0:
-                self.Controls['PICO_WLAN_L'].Value = True
-            else:
-                if  M37.PICO_Lib_Installed():
-                    self.Controls['PICO_L'].Value = True
+        if InStr(str(BuildOpt), M02.BOARD_PICO) > 0: # and M37.PICO_Lib_Installed():
+            if M37.PICO_Lib_Installed():  # v1.106
+                self.Controls['PICO_L'].Value = True  # v1.106
             return
             # 18.04.21: Juergen
         if InStr(str(BuildOpt), '--board ') > 0:
-            self.Controls['Nano_Normal_' + Side].Value = False
-            self.Controls['Nano_New_' + Side].Value = False
-            self.Controls['Uno_' + Side].Value = False
-            self.Controls['Board_IDE_' + Side].Value = False
-            if Side == 'L':
-                self.Controls['ESP32_L'].Value = False
-            if Side == 'L':
-                self.Controls['PICO_L'].Value = False
-            if Side == 'L' and 'ESP32S3_L' in self.Controls:  # v1.07
+            self.Controls['Nano_Normal_L'].Value = False
+            self.Controls['Nano_New_L'].Value = False
+            self.Controls['Uno_L'].Value = False
+            self.Controls['Board_IDE_L'].Value = False
+            self.Controls['ESP32_L'].Value = False
+            self.Controls['PICO_L'].Value = False
+            if 'ESP32S3_L' in self.Controls:  # v1.07
                 self.Controls['ESP32S3_L'].Value = False  # v1.07
                 self.Controls['ESP32S3_USB_L'].Value = False  # v1.07
-            if Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32) > 0:  # v1.05: ESP32 ist eingetragen, aber das Paket der ARDUINO IDE fehlt (und PlatformIO ist nicht eingestellt)
+            if InStr(str(BuildOpt), M02.BOARD_ESP32) > 0:  # v1.05: ESP32 ist eingetragen, aber das Paket der ARDUINO IDE fehlt (und PlatformIO ist nicht eingestellt)
                 P01.MsgBox(M09.Get_Language_Str('Als Zentrale ist ESP32 eingetragen, aber das ESP32-Paket der ARDUINO IDE ist nicht installiert.') + vbCr + vbCr + M09.Get_Language_Str('Bitte in den Optionen unter Entwicklungsumgebung PlatformIO wählen oder in der ARDUINO IDE im Boardverwalter das Paket "esp32" von Espressif Systems installieren. Solange das fehlt, wird die Zentrale wie ein Nano behandelt und die ESP32-Pins werden abgelehnt.'), vbInformation, M09.Get_Language_Str('ESP32-Paket fehlt'))  # v1.05
-            elif Side == 'L' and InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0:  # v1.07: ESP32-S3, aber nicht PlatformIO
+            elif InStr(str(BuildOpt), M02.BOARD_ESP32S3) > 0:  # v1.07: ESP32-S3, aber nicht PlatformIO
                 P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine Pro S3 (ESP32-S3) braucht PlatformIO.') + vbCr + vbCr + M09.Get_Language_Str('Bitte in den Optionen unter Entwicklungsumgebung PlatformIO wählen.'), vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.07
             else:  # v1.05
                 P01.MsgBox(M09.Get_Language_Str('Unbekannte Board Option: ') + vbCr + BuildOpt, vbInformation, M09.Get_Language_Str('Unbekanntes Board'))  # v1.05
-        self.Controls['Board_IDE_' + Side].Value = True
+        self.Controls['Board_IDE_L'].Value = True
 
     def __Save_Button_Click(self):
         self.Hide()
@@ -974,12 +927,8 @@ class CUserForm_Options:
                 rb_var=self.rb_res.get(rb[-2:])
                 rb_var.set(self.radiobuttons[rb]["value"])
 
-    def radiobutton_to_board(self, leftarduino):
-        if leftarduino:
-            buttonvalue = self.rb_res["_L"].get()
-        else:
-            buttonvalue = self.rb_res["_R"].get()
-        return self.boardlist[buttonvalue]
+    def radiobutton_to_board(self):  # v1.107: nur LichtMaschine
+        return self.boardlist[self.rb_res["_L"].get()]
 
     # -------------------------------------------------------------- Dialog
     def Hide(self):
@@ -1058,17 +1007,14 @@ class CUserForm_Options:
         except Exception:                                  # noqa: BLE001
             logger.debug("Aenderung des COM Ports nicht geprueft", exc_info=True)
 
-    def _web_prepare(self, first_page_only):
+    def _web_prepare(self):  # v1.107: ohne first_page_only (betraf nur den rechten Arduino)
         """Zustand wie UserForm_Initialize/Activate, aber ohne Tk."""
         M25.Make_sure_that_Col_Variables_match()
-        self.rb_res = {"_R": Var(0), "_L": Var(0)}
+        self.rb_res = {"_L": Var(0)}
         self.Autodetect_Typ_L_CheckBox_var = Var(0)
-        self.Autodetect_Typ_R_CheckBox_var = Var(0)
         self.Controls = {rb: P01.CControl(False) for rb in self.radiobuttons}
         self.__Disable_Set_Arduino_Typ = True
-        self.__Get_Arduino_Typ(True)
-        if not first_page_only:
-            self.__Get_Arduino_Typ(False)
+        self.__Get_Arduino_Typ()
         self.__Disable_Set_Arduino_Typ = False
         self.control_to_radiobutton()
         import proggen.M28_Diverse as M28  # v1.04
@@ -1078,9 +1024,8 @@ class CUserForm_Options:
         wlan = load_settings(P01.ActiveSheet)  # v1.30
         return {"esp32_options": dict(getattr(P01.ActiveSheet, "esp32_options", None) or {}),  # v1.30
                 "esp32_hostname": wlan["hostname"], "esp32_wifi": wlan["wifi"],  # v1.30
-                "L": self.rb_res["_L"].get() or None, "R": self.rb_res["_R"].get() or None,  # v1.30
+                "L": self.rb_res["_L"].get() or None,  # v1.30
                 "auto_L": bool(self.Autodetect_Typ_L_CheckBox_var.get()),
-                "auto_R": bool(self.Autodetect_Typ_R_CheckBox_var.get()),  # v1.04
                 "protocol": str(M25.Page_ID or ""),  # v1.49
                 "device": self._web_device()[0],  # v1.80: key der Lichtmaschine (devices)
                 "use_pio": bool(M28.Get_Bool_Config_Var("Use_PlatformIO")),  # v1.04
@@ -1135,7 +1080,7 @@ class CUserForm_Options:
             self.rb_res["_L"].set(list(self.boardlist).index(board))  # v1.80
         except (ValueError, KeyError, AttributeError):  # v1.80
             logger.warning("Haupttyp: Board %s steht nicht in der Boardliste", board)  # v1.80
-        self._web_board_changed(True)  # v1.80: Verbindung trennen, COM Port im Blatt zuruecksetzen
+        self._web_board_changed()  # v1.80: Verbindung trennen, COM Port im Blatt zuruecksetzen
         logger.info("Optionen: Haupttyp %s -> %s (Build Optionen %r)", old_main, new_main, P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value)  # v1.80
         # if P01.MsgBox(tr("Die LichtMaschine wurde auf {typ} umgestellt. Der COM Port wurde zurückgesetzt.", typ=name) + "\n\n" +  # v1.80  # v5.74  # v1.96 (entfallen)
         #               tr("Soll jetzt nach der angeschlossenen LichtMaschine gesucht werden?"), vbQuestion + vbYesNo, tr("Hardware Optionen")) == vbYes:  # v1.80  # v5.74  # v1.96 (entfallen)
@@ -1151,17 +1096,14 @@ class CUserForm_Options:
             return True  # v1.06
         return "esp32" not in board and "rp2040" not in board  # v1.06
 
-    def _radios(self, side):
+    def _radios(self):  # v1.107: nur LichtMaschine
         items = []
         for rb, d in self.radiobuttons.items():
-            if not rb.endswith(side):
-                continue
             if d.get("value") == 5:                                   # v1.25: 'Typ von Arduino IDE benutzen' entfaellt im Web (Vorschlag des Excel-Entwicklers)
                 continue  # v1.25
             text_ = d["text"]  # v1.44
-            if side == "_L":  # v1.44: Namen der Lichtmaschinen
-                text_ = {"Nano_New_L": tr("LichtMaschine Classic, Mini (Nano (neue Version))"), "ESP32_L": tr("LichtMaschine Pro (ESP32)"),  # v1.44  # v5.74
-                         "PICO_L": tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)")}.get(rb, text_)  # v1.44  # v5.74
+            text_ = {"Nano_New_L": tr("LichtMaschine Classic, Mini (Nano (neue Version))"), "ESP32_L": tr("LichtMaschine Pro (ESP32)"),  # v1.44  # v5.74
+                     "PICO_L": tr("LichtMaschine Pico Zero, MoLLi (Raspberry Pico)")}.get(rb, text_)  # v1.44  # v5.74
             items.append((d["value"], text_))  # v1.44 (Kommentar v1.08: ESP32 immer: ob er angezeigt wird, entscheidet der Dialog live)
         return sorted(items)
 
@@ -1236,27 +1178,16 @@ class CUserForm_Options:
             beginner = WT_.is_beginner_mode(PG_.global_controller)  # v1.44
         except Exception:                                      # noqa: BLE001  # v1.44
             beginner = False  # v1.44
-        buildopt = str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL))
-        wlan_device = "WLAN" in buildopt
-        cands = BUTTONS.get("__Detect_LED_Port_Button_Click", [])
-        # Quelltext: erst der WLAN-Zweig ("IP Adresse suchen"), dann der USB-Zweig ("USB Port erkennen")
-        port_btn = (cands[0] if wlan_device else cands[-1]) if cands else {"text": "USB Port", "label": "", "disabled": False}
-        left = [dict(port_btn, handler="__Detect_LED_Port_Button_Click")]
-        summary = None  # v1.49: Reiter Lichtmaschine zeigt nur Board und Port; gewaehlt wird im Dialog des Knopfes Suchen
-        if not wlan_device:  # v1.49
-            summary = self._board_summary(M02a)  # v1.49
-            left = [{"text": tr("Suchen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87: Suchen statt Erkennen
-                     "label": tr("Sucht die angeschlossenen Boards an allen USB Anschlüssen und zeigt sie in einer Liste. Dort werden Board und Port gewählt.")}]  # v1.49  # v1.65: Protokoll steht auf der Hauptseite
-        if wlan_device and BUTTONS.get("__Detect_LED_IP_Button_Click"):
-            left.append(dict(BUTTONS["__Detect_LED_IP_Button_Click"][0], handler="__Detect_LED_IP_Button_Click"))
+        summary = self._board_summary(M02a)  # v1.49: Reiter Lichtmaschine zeigt nur Board und Port; gewaehlt wird im Dialog des Knopfes Suchen
+        left = [{"text": tr("Suchen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87: Suchen statt Erkennen
+                 "label": tr("Sucht die angeschlossenen Boards an allen USB Anschlüssen und zeigt sie in einer Liste. Dort werden Board und Port gewählt.")}]  # v1.49  # v1.65: Protokoll steht auf der Hauptseite
         subtitle = M09.Get_Language_Str("Für andere Hauptplatine")
         auto_text = M09.Get_Language_Str("Automatisch erkennen")
         detect_text = tr("Board und USB Port erkennen")  # v1.25
-        detect_hint = tr("Sucht an allen USB-Anschlüssen nach Nano, ESP32 und Pico. Werden mehrere Board-Typen gefunden, können Sie den gewünschten Typ auswählen. Anschließend wird der passende USB-Port angezeigt.")
         light_machine_hint = tr("Sucht an allen USB-Anschlüssen nach LichtMaschinen (Nano, ESP32, Pico). Werden unterschiedliche Typen gefunden, können Sie die gewünschte LichtMaschine auswählen. Anschließend wird der passende USB-Port angezeigt.")  # v5.18 (Pull Request 39, Juergen)  # v1.25  # v5.18  # v5.74
         tabs = [{"name": tr("LichtMaschine"), "kind": "arduino", "side": "left", "buttons": left}]  # v5.74
         esp32_value = next((d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("ESP32") and rb.endswith("_L")), None)  # v1.08
-        pages = {"left": {"radios": self._radios("_L"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": light_machine_hint,  # v1.08  # v1.25  # v5.18
+        pages = {"left": {"radios": self._radios(), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": light_machine_hint,  # v1.08  # v1.25  # v5.18
                           "esp32_value": esp32_value, "esp32_lib": bool(M37.ESP32_Lib_Installed()),  # v1.09
                           "pico_values": [d["value"] for rb, d in self.radiobuttons.items() if rb.startswith("PICO") and rb.endswith("_L")],  # v1.11
                           "firmware_available": self._firmware_available()}}  # v1.11
@@ -1266,11 +1197,11 @@ class CUserForm_Options:
                 # Wie im Excel-Programm (UpdateDCCSubPage): Der Reiter DCC Arduino gehoert nur zu einem Nano; bei Pico und ESP32 ist er ausgeblendet
                 # (und erscheint wieder, wenn man oben ein Nano-Board waehlt: nano_values, siehe _options_async)
                 tabs.append({"name": M25.Page_ID + " Arduino", "kind": "arduino", "side": "right",
-                             "buttons": tab_buttons(["__Detect_Right_Port_Button_Click", "__ProInstall_Button_Click"]),  # v1.06
+                             "hint": M08.Right_Arduino_Cable_Text(M25.Page_ID),  # v1.107
+                             "buttons": [dict(b, text=install_text(M25.Page_ID)) for b in tab_buttons(["__ProInstall_Button_Click"])],  # v1.06  # v1.107: nur der Knopf DCC Programm installieren
                              "nano_only": True, "nano": M02a.Get_BoardTyp() == M02.HT_AM328,  # v1.64: Nano und Protokoll getrennt, der Dialog rechnet die Sichtbarkeit
                              "protocol_ok": self._web_has_protocol(),  # v1.86: ohne Protokoll (Mini) kein DCC/Selectrix/LNet Arduino
                              "visible": M02a.Get_BoardTyp() == M02.HT_AM328 and M25.Page_ID != "CAN" and self._web_has_protocol()})  # v1.06  # v1.64  # v1.86
-                pages["right"] = {"radios": self._radios("_R"), "subtitle": subtitle, "auto_text": auto_text, "detect_text": detect_text, "detect_hint": detect_hint}  # v1.25
                 pages["left"]["nano_values"] = [v for v, _text in pages["left"]["radios"] if self._is_nano_value(v)]  # v1.06
             files = tab_buttons(["__Import_Button_Click", "__Save_Button_Click", "__Load_Button_Click", "__Copy_Page_Button_Click"])
             files = [b for b in files if b["handler"] != "__Copy_Page_Button_Click"]  # v1.29: ersetzt durch Seite duplizieren
@@ -1302,12 +1233,11 @@ class CUserForm_Options:
                           "__Show_Lib_and_Board_Page_Button_Click"]),
                 "texts": ["Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …"],  # v1.07  # v5.09
                 "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
-            wlan_inst = "WLAN" in buildopt
             fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                       "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
             tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
-                ["__WLAN_Pico_Button_Click"] if wlan_inst else ["__FastBootloader_Button_Click"]),  # v1.07
-                "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE; der Knopf fuer den WLAN-Pico nur eine Webseite  # v1.17
+                ["__FastBootloader_Button_Click"]),  # v1.07
+                "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
         if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren
             tabs = [t_ for t_ in tabs if t_["name"] not in (tr("Entwicklungsumgebung"), tr("Firmware Installation"))]  # v1.44
@@ -1326,9 +1256,9 @@ class CUserForm_Options:
         return {"title": tr({"wartung": "Wartung", "firmware": "Firmware installieren"}.get(view, "Hardware Optionen")), "tabs": tabs, "view": view,  # v1.75
                 "pages": pages, "lower": lower}
 
-    def _web_ensure_text(self, left):
+    def _web_ensure_text(self):
         """InStr(Zelle.Value, ...) bricht bei einer leeren Zelle ab (Value ist None): leere Zelle -> ''"""
-        cell = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL if left else M25.BUILDOpRCOL)
+        cell = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL)
         if cell.Value is None:
             cell.Value = ""
 
@@ -1359,9 +1289,7 @@ class CUserForm_Options:
         if vals.get("protocol") and vals["protocol"] != initial.get("protocol"):  # v1.49: Protokoll (Page-ID) des Blattes
             self._web_set_protocol(initial.get("protocol"), vals)  # v1.68
         self.rb_res["_L"].set(vals["L"] or 0)
-        self.rb_res["_R"].set(vals["R"] or 0)
         self.Autodetect_Typ_L_CheckBox_var.set(1 if vals["auto_L"] else 0)
-        self.Autodetect_Typ_R_CheckBox_var.set(1 if vals["auto_R"] else 0)
         logger.info("Optionen: Zustand vorher %s, nachher %s", initial, vals)
         if "use_pio" in vals and vals["use_pio"] != initial.get("use_pio"):  # v1.04
             import proggen.M28_Diverse as M28  # v1.04
@@ -1369,17 +1297,11 @@ class CUserForm_Options:
             M02.Sketchbook_Path = ""                                  # der Sketchbook-Pfad der neuen Entwicklungsumgebung wird neu bestimmt (Python-Ordner oder preferences.txt der IDE)  # v1.07
             self._web_switched_to_ide = not vals["use_pio"]  # v1.07
         if vals["auto_L"] != initial["auto_L"]:
-            self._web_ensure_text(True)
+            self._web_ensure_text()
             self.__Autodetect_Typ_L_CheckBox_Click()     # inkl. Check_Board
-        if vals["auto_R"] != initial["auto_R"]:
-            self._web_ensure_text(False)
-            self.__Autodetect_Typ_R_CheckBox_Click()
         if vals["L"] != initial["L"] and self.rb_res["_L"].get():
             self.Change_Board(True, self.boardlist[self.rb_res["_L"].get()])
-            self._web_board_changed(True, keep_port=initial["L"] is not None and self._is_nano_value(initial["L"]) and self._is_nano_value(vals["L"]))  # v1.23  # v1.49: Variante eines Nano: der Anschluss bleibt
-        if vals["R"] != initial["R"] and self.rb_res["_R"].get():
-            self.Change_Board(False, self.boardlist[self.rb_res["_R"].get()])
-            self._web_board_changed(False)  # v1.23
+            self._web_board_changed(keep_port=initial["L"] is not None and self._is_nano_value(initial["L"]) and self._is_nano_value(vals["L"]))  # v1.23  # v1.49: Variante eines Nano: der Anschluss bleibt
 
     def _web_lnet_license(self):  # v1.79
         """Dialog LNet Lizenzbestimmungen (UserForm_ConfirmLicense), wenn das aktive Blatt sie noch nicht bestaetigt hat. True: bestaetigt (jetzt oder frueher)."""
@@ -1434,19 +1356,19 @@ class CUserForm_Options:
         except Exception:                                  # noqa: BLE001  # v1.100
             logger.debug("Verbindung nicht getrennt", exc_info=True)  # v1.100
 
-    def _web_board_changed(self, left, keep_port=False):  # v1.23  # v1.49: keep_port
+    def _web_board_changed(self, keep_port=False):  # v1.23  # v1.49: keep_port
         """Der Arduino-Typ wurde gewechselt: eine bestehende serielle Verbindung trennen und den gewaehlten COM Port zuruecksetzen. Beim naechsten Setup uebertragen startet dann
         die Port-Erkennung (port_is_available(' ') ist falsch) und es kommt nicht die Meldung 'Es ist kein ... an COM ... angeschlossen'."""  # v1.23
         self._web_disconnect()  # v1.23  # v1.100: gemeinsame Funktion
         try:  # v1.23
             if keep_port:  # v1.49
                 return  # v1.49
-            P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL if left else M25.COMPrtR_COL).Value = " "  # v1.23
+            P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value = " "  # v1.23
         except Exception:                                  # noqa: BLE001  # v1.23
             logger.debug("COM Port nicht zurueckgesetzt", exc_info=True)  # v1.23
-        logger.info("Optionen: Arduino-Typ links/rechts gewechselt (%s): Verbindung getrennt, COM Port zurueckgesetzt", "links" if left else "rechts")  # v1.23
+        logger.info("Optionen: Arduino-Typ gewechselt: Verbindung getrennt, COM Port zurueckgesetzt")  # v1.23
 
-    def _web_detect_board(self, left):  # v1.25  # v1.26  # v1.27 (Board und USB Port erkennen)
+    def _web_detect_board(self):  # v1.25  # v1.26  # v1.27 (Board und USB Port erkennen)
         """Knopf 'Board und USB Port erkennen': sucht unter allen seriellen Anschluessen nach einem Arduino. Beim ersten gefundenen Board wird dieses
         eingestellt und 'USB Port erkennen' aufgerufen; das Formular zeigt das gefundene Board mit Anschluss und wie bisher die anderen gefundenen Boards.
         ESP32 (CP210x) und Pico nach der Beschreibung des Anschlusses, bei einem Nano ueber den Bootloader: 57600 Baud alt, 115200 Baud neu."""
@@ -1484,14 +1406,14 @@ class CUserForm_Options:
             if raw.isdigit():  # v1.34: Nummer: unter Windows COM<n>
                 return ("COM" + raw) if os.name == "nt" else ""  # v1.34
             return raw if raw.upper() not in ("COM?", "NO DEVICE") and not raw.upper().startswith("IP:") else ""  # v1.34
-        own_port = _stored_port(M25.COMPort_COL if left else M25.COMPrtR_COL)  # v1.34
-        other_port = _stored_port(M25.COMPrtR_COL if left else M25.COMPort_COL)  # v1.34
-        logger.info("Erkennen: Seite %s, eigener Anschluss '%s', Anschluss der anderen Seite '%s', gefunden %s", "LichtMaschine" if left else "LNet/DCC", own_port, other_port, cands)  # v1.34  # v5.74
+        own_port = _stored_port(M25.COMPort_COL)  # v1.34
+        other_port = _stored_port(M25.COMPrtR_COL)  # v1.34
+        logger.info("Erkennen: eigener Anschluss '%s', Anschluss des rechten Arduino '%s', gefunden %s", own_port, other_port, cands)  # v1.34  # v5.74
         rest = [c for c in cands if not (other_port and c[0].upper() == other_port.upper())]  # v1.34: den Anschluss der anderen Seite auslassen
         if rest:  # v1.34
             cands = rest  # v1.34
         if len(set(t for _, t in cands)) > 1:  # v1.48: mehrere Board-Typen gefunden: den gewuenschten Typ waehlen lassen (Pull Request 39, Issue 35)
-            selected_type = _choose_detected_board_type(cands, light_machine=left)  # v1.48
+            selected_type = _choose_detected_board_type(cands)  # v1.48
             if selected_type is None:  # v1.48
                 logger.info("Erkennen: Auswahl des Board-Typs abgebrochen")  # v1.48
                 return  # v1.48
@@ -1507,7 +1429,7 @@ class CUserForm_Options:
                 new_board = M02.BOARD_ESP32S3_USB  # v1.97
             elif chip == "ESP32S3":  # v1.97: ESP32-S3 am UART-Anschluss
                 new_board = M02.BOARD_ESP32S3  # v1.97
-            elif not chip and left and M02.Is_ESP32S3(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value):  # v1.97: unbekannter Chip: der eingestellte S3 bleibt
+            elif not chip and M02.Is_ESP32S3(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value):  # v1.97: unbekannter Chip: der eingestellte S3 bleibt
                 new_board = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.97
             else:  # v1.97
                 new_board = M02.BOARD_ESP32  # v1.97
@@ -1524,25 +1446,25 @@ class CUserForm_Options:
                 new_board = M08.Get_New_Board_Type(_fw, _sig)  # v1.37
             else:  # v1.27: Bootloader antwortet nicht: das Formular zeigt trotzdem den Anschluss; das Board bleibt unveraendert
                 new_board = None  # v1.27
-            if new_board and M02.BOARD_UNO_NORM in str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL if left else M25.BUILDOpRCOL).Value):  # v1.100: ein Uno bleibt immer ein Uno (nie ein Nano)
+            if new_board and M02.BOARD_UNO_NORM in str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value):  # v1.100: ein Uno bleibt immer ein Uno (nie ein Nano)
                 new_board = M02.BOARD_UNO_NORM  # v1.100
         if new_board:  # v1.27
-            M28.Change_Board_Typ(left, new_board)  # v1.25
+            M28.Change_Board_Typ(True, new_board)  # v1.25
             try:  # v1.35: auch die Auswahl des Formulars setzen. Sonst liest USB Port erkennen die alte Auswahl und ueberschreibt das erkannte Board (Issue 13)
                 idx = list(self.boardlist).index(new_board)  # v1.35
-                self.rb_res["_L" if left else "_R"].set(idx)  # v1.35
+                self.rb_res["_L"].set(idx)  # v1.35
             except (ValueError, KeyError, AttributeError):  # v1.35
                 logger.warning("Erkennen: Board %s steht nicht in der Boardliste", new_board)  # v1.35
             logger.info("Erkennen: Board %s eingestellt (COM Port %s)", new_board, dev)  # v1.26
         # USB Port erkennen aufrufen: zeigt das Formular mit dem gefundenen Board und Anschluss und die anderen gefundenen Boards  # v1.27
-        (self.__Detect_LED_Port_Button_Click if left else self.__Detect_Right_Port_Button_Click)()  # v1.27
-        if left:  # v1.36: wurde ein Anschluss eingetragen, nach dem Schliessen des Fensters verbinden
-            try:  # v1.36
-                import mlpyproggen.Prog_Generator as PG  # v1.36
-                port = str(PG.global_controller.getConfigData("serportname") or "").strip()  # v1.36
-                self._web_auto_connect = port != "" and port.upper() not in ("NO DEVICE", "COM?")  # v1.36
-            except Exception:                              # noqa: BLE001  # v1.36
-                logger.debug("Anschluss nach dem Erkennen nicht gelesen", exc_info=True)  # v1.36
+        self.__Detect_LED_Port_Button_Click()  # v1.27
+        # v1.36: wurde ein Anschluss eingetragen, nach dem Schliessen des Fensters verbinden
+        try:  # v1.36
+            import mlpyproggen.Prog_Generator as PG  # v1.36
+            port = str(PG.global_controller.getConfigData("serportname") or "").strip()  # v1.36
+            self._web_auto_connect = port != "" and port.upper() not in ("NO DEVICE", "COM?")  # v1.36
+        except Exception:                              # noqa: BLE001  # v1.36
+            logger.debug("Anschluss nach dem Erkennen nicht gelesen", exc_info=True)  # v1.36
 
     def _web_ide_libs_question(self):  # v1.07
         """Zurueck auf die ARDUINO IDE: Gibt es sie, und sollen die Bibliotheken und Boards jetzt geprueft werden (beim Start war das wegen PlatformIO entfallen)?"""  # v1.07
@@ -1740,7 +1662,7 @@ class CUserForm_Options:
 
     def _web_loop(self, first_page_only):
         while True:
-            initial = self._web_prepare(first_page_only)
+            initial = self._web_prepare()
             spec = self._web_spec(first_page_only)
             res = wd.call_in_loop(_options_async, spec, initial, default=None)
             if res is None:
@@ -1753,10 +1675,10 @@ class CUserForm_Options:
                 self._web_ide_libs_question()  # v1.07
             self._web_hidden = False
             self._web_reshow = False
-            if handler in ("__Detect_Board_L", "__Detect_Board_R"):    # Knopf Erkennen (gibt es nur im Web)  # v1.25
+            if handler == "__Detect_Board_L":    # Knopf Erkennen (gibt es nur im Web)  # v1.25
                 _TAB["keep"] = True  # v1.35: danach auf dem Reiter dieser Seite weitermachen
                 try:  # v1.25
-                    self._web_detect_board(handler.endswith("L"))  # v1.25
+                    self._web_detect_board()  # v1.25
                 except Exception as ex:                                # noqa: BLE001  # v1.25
                     logger.exception("Optionen: Board erkennen fehlgeschlagen")  # v1.25
                     P01.MsgBox("Aktion fehlgeschlagen: " + str(ex), vbCritical, "Optionen")  # v1.25
