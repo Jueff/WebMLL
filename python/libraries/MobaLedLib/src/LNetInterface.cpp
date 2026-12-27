@@ -51,6 +51,7 @@ void LNetInterface::setup(int LNetRxPin, int LNetTxPin, int statusLedPin, InMemo
 //-----------
 {
   lastHighTime = millis();
+  rxPin = LNetRxPin;                                                    // v6.83
   setSignalLossTimeout(60000);
   
   // start assuming to be connected    
@@ -79,7 +80,7 @@ void LNetInterface::setup(int LNetRxPin, int LNetTxPin, int statusLedPin, InMemo
 //-----------
 void LNetInterface::process(){
   CommInterface::process();
-  if (digitalRead(4) == LOW)
+  if (digitalRead(rxPin) == LOW)                                        // v6.83
   {
     if (cablePlugged && millis() - lastHighTime > 1000)
     {

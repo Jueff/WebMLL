@@ -19,6 +19,8 @@
   - Zahlen mit formatValue statt dtostrf und Serial.print(float); Ziffern in einem festen Puffer statt GFXcanvas1 (kein malloc), auch die Farbleiste liegt fest im RAM.
   - LED-Ausgabe über svLedsShow (SV_Boot.h) statt FastLED.show; Meldetexte im Flash.
   - Entfallen: die Ausgabe der einzelnen Zeichencodes von checkname beim Kalibrieren.
+  Textschrift (v6.86, 2026-12-27, Jürgen Winkler): wieder die schmalere helvB08 des Beispiels V1.2 (Helvetica_Bold8px.h), damit die Namen des Netzteils nicht vom
+  Gesamtstrom überschrieben werden; Helvetica_Bold6pt7b.h ist entfallen.
 */
 #include <Arduino.h>
 #include <FastLED.h>
@@ -34,7 +36,7 @@
 
 // more fonts in libraries\Adafruit_GFX_Library\Fonts
 // or convert your own font here: https://rop.nl/truetype2gfx/
-#include "Helvetica_Bold6pt7b.h"
+#include "Helvetica_Bold8px.h"   // v6.86
 #include "Inconsolata_SemiCondensed_Bold16pt7b_trimmed.h"   // nur die Zeichen 0x20 bis 0x5F (Ziffern, Punkt, Minus, FUSE); kleiner als die volle Schrift
 
 /// Subclass of ST7735 for TFT Drivers having a two pixel offset
@@ -153,7 +155,7 @@ void drawLayout()   // alle festen Teile des Displays; die Messwerte werden dana
   }
   display.drawFastVLine(80, 2, 99, ST77XX_WHITE);
 
-  display.setFont(&Helvetica_Bold6pt7b);
+  display.setFont(&Helvetica_Bold8px);   // v6.86
   display.setTextColor(ST77XX_WHITE);
 #if SV_IDLE_ANIMATION
   display.setCursor(4, 110);

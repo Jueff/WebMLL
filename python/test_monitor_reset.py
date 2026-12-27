@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-26) - test_monitor_reset.py
+# Datei-Version: 1.03 (2026-12-27) - test_monitor_reset.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_reset.py
 # Path:           test_monitor_reset.py
-# Version:        1.02
-# Last Update:    2026-12-26
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.02  2026-12-26  Pico: ~MLLRESET, ohne Bestätigung Neustart über den Bootmodus (web_serial 1.50, headless_pico_reset). Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-21  Neu: Reset auslösen im Serial Monitor (web_serial 1.47, reset_kind, reset_device)
@@ -25,8 +26,9 @@ from unittest import mock  # v1.02
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
-os.environ["MLL_DATA_DIR"] = tempfile.mkdtemp(prefix="mll_test_")
 sys.path.insert(0, ROOT)
+from headless import headless_tempdir  # noqa: E402
+os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")
 os.chdir(ROOT)
 
 

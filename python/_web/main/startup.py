@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-25) - startup.py
+# Datei-Version: 1.01 (2026-12-27) - startup.py
 # ----------------------------------------------------------------------------------------------
 # Name:           startup.py
 # Path:           _web/main/startup.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Solange die Frage „Wiederherstellen“ offen ist, warten Verbinden, Prüfungen, Startseite und Erweiterungen: sie liefen bisher mit dem
+#                     alten Stand, bevor der Anwender gewählt hatte; das Zwischenspeichern überschrieb dabei die angebotene Sicherung. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Startablauf: Zwischenspeichern im Takt, Wiederherstellen, Meldungen vom Start, automatisch verbinden, fehlende
@@ -18,7 +20,7 @@ import logging
 
 from nicegui import run, ui
 
-from _web import web_tabs
+from _web import web_dialogs, web_tabs
 try:
     from _web.web_i18n import tr
 except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter
@@ -27,7 +29,7 @@ except Exception:                                      # noqa: BLE001  ohne die 
 
 logger = logging.getLogger("webmobaledlib")
 
-_RECOVERY = {"checked": False}
+_RECOVERY = {"checked": False, "open": False, "owner": None}  # v1.01: open: der Anwender hat noch nicht gewählt, ob er den gesicherten Stand laden will; owner: Fenster mit der Frage
 _STARTPAGE = {"done": False, "open": False}  # v5.23: die Startseite wird einmal je Programmlauf gezeigt
 _AUTOCONNECT = {"done": False}  # v4.14: Verbinden beim Start nur einmal je Programmlauf (nicht bei jedem neuen Browserfenster)
 
@@ -37,26 +39,74 @@ class Startup:
 
     def __init__(self, page):
         self.page = page
+        self.client = None  # v1.01
 
     def build(self):
         """Zeitgeber fuer den Start anmelden"""
-        ui.timer(5.0, self.page.saving.autosave_tick)  # v6.68
+        self.client = ui.context.client  # v1.01
+        ui.timer(5.0, self.autosave_tick)  # v6.68  # v1.01
         if not _RECOVERY["checked"]:
             _RECOVERY["checked"] = True
-            ui.timer(0.8, self.page.saving.offer_recovery, once=True)  # v6.68
+            _RECOVERY.update(open=True, owner=self.client)  # v1.01: schon jetzt, die folgenden Zeitgeber warten darauf
+            ui.timer(0.8, self.offer_recovery, once=True)  # v6.68  # v1.01
+        elif _RECOVERY["open"]:  # v1.01: die Frage steht noch in einem anderen Fenster
+            ui.timer(0.5, self.take_over_recovery, once=True)  # v1.01
 
         ui.timer(1.5, self.run_startup_tasks, once=True)  # v1.79
 
         if not _AUTOCONNECT["done"]:  # v4.14: einmal je Programmlauf, parallel zum Laden der Tabellen
             _AUTOCONNECT["done"] = True  # v4.14
-            ui.timer(2.0, self.page.connection.startup_autoconnect, once=True)  # v4.14  # v6.70
+            ui.timer(2.0, self.startup_autoconnect, once=True)  # v4.14  # v6.70  # v1.01
         ui.timer(3.0, self.startup_extensions, once=True)  # v3.98: die geöffnete Datei benutzt eine ausgeschaltete Erweiterung?
         if not _STARTPAGE["done"]:  # v5.23: Startseite fuer Einsteiger, einmal je Programmlauf
             _STARTPAGE["done"] = True  # v5.23
             ui.timer(1.0, self.startup_startpage, once=True)  # v5.23
 
+    async def autosave_tick(self):  # v1.01
+        if not _RECOVERY["open"]:  # sonst überschriebe der ungewählte Stand die Sicherung, nach der gefragt wird
+            await self.page.saving.autosave_tick()
+
+    async def offer_recovery(self):  # v1.01
+        """Frage nach dem gesicherten Stand stellen. Bis zur Antwort (und dem Laden) bleibt _RECOVERY["open"] gesetzt."""
+        client = ui.context.client
+
+        def closed():  # Fenster ohne Wahl geschlossen: das nächste Fenster fragt wieder, die Abläufe vom Start laufen dann dort
+            if _RECOVERY["open"] and _RECOVERY["owner"] is client:
+                _RECOVERY.update(checked=False, open=False)
+                _AUTOCONNECT["done"] = _STARTPAGE["done"] = False
+        client.on_delete(closed)
+        try:
+            await self.page.saving.offer_recovery()
+        finally:
+            if not web_dialogs.page_gone(client):
+                _RECOVERY["open"] = False
+
+    async def take_over_recovery(self):  # v1.01
+        """Wird das Fenster mit der Frage neu geladen oder geschlossen, stellt dieses Fenster sie noch einmal. Beim Neuladen baut sich die neue Seite auf,
+        bevor die alte getrennt ist: deshalb wird gewartet, statt nur beim Aufbau zu prüfen."""
+        while _RECOVERY["open"] and not web_dialogs.page_gone(self.client):
+            if not _RECOVERY["owner"].has_socket_connection:
+                _RECOVERY["owner"] = self.client
+                ui.timer(0, self.startup_autoconnect, once=True)  # die Abläufe des alten Fensters enden mit ihm (recovery_decided)
+                ui.timer(0, self.startup_startpage, once=True)
+                await self.offer_recovery()
+                return
+            await asyncio.sleep(0.5)
+
+    async def recovery_decided(self) -> bool:  # v1.01
+        """Wartet, bis der Anwender über den gesicherten Stand entschieden hat. False: dieses Fenster gibt es nicht mehr, nichts weiter tun."""
+        while _RECOVERY["open"] and not web_dialogs.page_gone(self.client):
+            await asyncio.sleep(0.2)
+        return not web_dialogs.page_gone(self.client) and self.client.has_socket_connection  # ein getrenntes Fenster führt nichts mehr aus
+
+    async def startup_autoconnect(self):  # v1.01
+        if await self.recovery_decided():
+            await self.page.connection.startup_autoconnect()
+
     async def run_startup_tasks(self):  # v1.79
         """Fragen und Meldungen vom Start des Programms (es war noch kein Browser da) jetzt zeigen und die zurueckgestellte Pruefung der ARDUINO Bibliotheken ausfuehren"""  # v1.79
+        if not await self.recovery_decided():  # v1.01
+            return  # v1.01
         from headless import headless_startup as startup  # v1.79
         pending, messages = startup.take_pending(), startup.take_messages()  # v1.79
         if not pending and not messages:  # v1.79
@@ -81,6 +131,11 @@ class Startup:
         self.page.table.show(self.page.state["ws"])  # v1.79  # v6.74
 
     async def startup_extensions(self):  # v3.98
+        waited = _RECOVERY["open"]  # v1.01
+        if not await self.recovery_decided():  # v1.01
+            return  # v1.01
+        if waited:  # v1.01: wie beim normalen Start: die Startseite geht zuerst auf
+            await asyncio.sleep(2)  # v1.01
         for _ in range(7200):  # v5.23: solange die Startseite offen ist, kommt die Frage nach den Erweiterungen nicht dazwischen
             if not _STARTPAGE["open"]:  # v5.23
                 break  # v5.23
@@ -139,6 +194,8 @@ class Startup:
         from _web import web_startpage as SP  # v5.23
         if not SP.is_enabled(self.page.ctrl):  # v5.23
             return  # v5.23
+        if not await self.recovery_decided():  # v1.01
+            return  # v1.01
         for _ in range(50):  # v5.23
             if not self.page.state["busy"]:  # v5.23
                 break  # v5.23

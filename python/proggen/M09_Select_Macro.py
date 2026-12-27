@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# Datei-Version: 1.05 (2026-12-24) - M09_Select_Macro.py
+# Datei-Version: 1.06 (2026-12-27) - M09_Select_Macro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M09_Select_Macro.py
 # Path:           proggen/M09_Select_Macro.py
-# Version:        1.05
-# Last Update:    2026-12-24
+# Version:        1.06
+# Last Update:    2026-12-27
 # Author:         Harold Linke, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-27  Issue 332: Parameter CV_Adress und CV_used (Patch zum WLAN-Pico) entfernt
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/ (macro_tree, macro_params, house, servo_anim, led_color_anim); Zweige LEDAnim und MultiLEDColorAnim entfernt (diese Makros gibt es nicht)
 #   1.04  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.03 2026-12-17 Multiplexer-Parameterdialog anbinden, Adresse und lokale Eingänge übernehmen.
@@ -178,7 +179,7 @@ def __Test_Special_ConstrWarnLight():
     Debug.Print(Res + 'LEDs:' + LEDs)
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Macro - ByVal 
-def __Proc_General_With_Other_Par(Macro, Description, LedChannels, Show_Channel, LED_Channel, Def_Channel, CV_Adress=None, CV_used=None):
+def __Proc_General_With_Other_Par(Macro, Description, LedChannels, Show_Channel, LED_Channel, Def_Channel):
     _ret = ""
     Parts = Variant()
 
@@ -198,7 +199,7 @@ def __Proc_General_With_Other_Par(Macro, Description, LedChannels, Show_Channel,
         return result  # v1.03
     else:
         UserForm_Other = macro_params.UserForm_Other()
-        UserForm_Other.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels, Show_Channel, LED_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
+        UserForm_Other.Show_UserForm_Other(Parts(1), Parts(0), Description, LedChannels, Show_Channel, LED_Channel, Def_Channel)
     # End IF statement added by Misha 18-4-2020
     _ret = UserForm_Other.UserForm_Res
     return _ret
@@ -238,7 +239,7 @@ def __Cx_to_LED_Channel(Cx, LedChannels):
     return _ret
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: Macro - ByVal 
-def __Proc_General(LEDs, Macro, Description, LedChannels, LED_Channel, Def_Channel, CV_Adress=None, CV_used=None):
+def __Proc_General(LEDs, Macro, Description, LedChannels, LED_Channel, Def_Channel):
     _ret = ""
     Parts = Variant()
 
@@ -282,7 +283,7 @@ def __Proc_General(LEDs, Macro, Description, LedChannels, LED_Channel, Def_Chann
                 Show_Channel = M10.CHAN_TYPE_LED
         Res = Res + ')'
         if Other > 0 or Show_Channel != M10.CHAN_TYPE_NONE:
-            Res = __Proc_General_With_Other_Par(Res, Description, LedChannels, Show_Channel, LED_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
+            Res = __Proc_General_With_Other_Par(Res, Description, LedChannels, Show_Channel, LED_Channel, Def_Channel)
             if Res == '' or Res =="<Abort>":
                 return _ret
             if Parts(0) == 'ConstrWarnLight':
@@ -536,8 +537,6 @@ def __SelectMacros_Sub():
             except Exception:
                 pass
         Act_Channel = P01.val(P01.Cells(P01.ActiveCell().Row, M25.LED_Cha_Col))
-        CV_Adress = P01.val(P01.Cells(P01.ActiveCell().Row, M25.Config__Col+6))
-        CV_used = P01.val(P01.Cells(P01.ActiveCell().Row, M25.Config__Col+7))
         Description = Replace(Get_Language_Text(SelRow, M02.SM_DetailCOL, ActLanguage), '|', vbLf)
         if Description == '':
             Description = Get_Language_Text(SelRow, M02.SM_ShrtD_COL, ActLanguage)
@@ -545,7 +544,7 @@ def __SelectMacros_Sub():
         _select4 = DlgTyp
         if (_select4 == 'House'):
             UserForm_House = house.UserForm_House(MacroName=MacroName)
-            UserForm_House.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
+            UserForm_House.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
             Res = UserForm_House.Userform_Res
         elif (_select4 == 'ColTab'):
             #Calculate
@@ -569,7 +568,7 @@ def __SelectMacros_Sub():
                 UserForm_LEDColorAnim.Show_With_Existing_Data(MacroName, P01.Cells(P01.ActiveCell().Row, M25.Config__Col), Act_Channel, Def_Channel)
                 Res = UserForm_LEDColorAnim.Userform_Res
         elif (_select4 == ''):
-            Res = __Proc_General(LEDs, Macro, Description, LedChannels, Act_Channel, Def_Channel, CV_Adress=CV_Adress, CV_used=CV_used)
+            Res = __Proc_General(LEDs, Macro, Description, LedChannels, Act_Channel, Def_Channel)
         else:
             #P01.MsgBox('Unknown Dialog Typ \'' + DlgTyp + '\'', vbCritical, 'Program Error: SelectMacros_Sub')
             if Left(DlgTyp, 9) == "EX.Macro.": #                                      ' 21.11.25: Juergen support of Macro only extensions

@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-24) - headless_controller.py
+# Datei-Version: 1.03 (2026-12-27) - headless_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_controller.py
 # Path:           headless/headless_controller.py
-# Version:        1.02
-# Last Update:    2026-12-24
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): Kommentar angepasst
 # ----------------------------------------------------------------------------------------------
 """HeadlessController: Tk-freier Ersatz für den Hauptcontroller (nur die Teilmenge, die
@@ -42,7 +43,6 @@ class HeadlessController:
         self.defaultfontnormal = ("Arial", 9)
         self.defaultfontsmall = ("Arial", 8)
         self.smallscreen = False
-        self.IPUploadTimeout = 30           # Platzhalter, bitte an den Originalwert anpassen
         self.tempworkbookFilname = "tempworkbook"   # Platzhalter
         self.bindings: dict = {}
         self.ExcelApplication = None        # nach CApplication(...) setzen

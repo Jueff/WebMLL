@@ -1,12 +1,13 @@
-# Datei-Version: 1.16 (2026-12-26) - headless_dyn_config.py
+# Datei-Version: 1.17 (2026-12-27) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.16
-# Last Update:    2026-12-26
+# Version:        1.17
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
 #   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
 #   1.15  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.14  2026-12-21  Neu stable_blob_crc: Pruefsumme der Konfigurationsdatei ohne Datum und Uhrzeit der Startmeldung (ohne die davon abhaengige Pruefsumme im Kopf). Die Startmeldung steht in der Datei und aendert sich jede Minute; ohne diese Funktion galt eine unveraenderte Konfiguration als geaendert (M42_Dyn_Config 1.21). Zeilen mit '# v1.14'
@@ -64,7 +65,7 @@ MARK_BEGIN = "//MLLDYN_BEGIN"
 MARK_END = "//MLLDYN_END"
 SIG_SALT = "mlldyn-5"                       # bei Aenderungen am Format der Konfigurationsdatei oder am Protokoll erhoehen  # v1.01
 BLOB_MAGIC = b"MLLC"
-BLOB_VERSION = 8  # v1.03: entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.09 (8: Mainboard LEDs im Abschnitt Parameter)
+BLOB_VERSION = 9  # entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.17 (9: Store_Values mit 16 Bit Kanal)
 MAX_MAINBOARD_LEDS = 8  # v1.09: entspricht MLL_MAX_MB in MLLDynConfig.h
 MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)
 SIG_LEN = 16

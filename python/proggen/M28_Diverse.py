@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-24) - M28_Diverse.py
+# Datei-Version: 1.06 (2026-12-27) - M28_Diverse.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M28_Diverse.py
 # Path:           proggen/M28_Diverse.py
-# Version:        1.05
-# Last Update:    2026-12-24
+# Version:        1.06
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-27  Issue 332: Replace_WLAN_Pico stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-11  __Clear_COM_Port_Check: der Start macht die Anschluesse der Blaetter nicht mehr zu negativen Zahlen (Erbe des Excel-Programms: Anschluss je Sitzung neu abfragen). Der Geraetetyp wird stattdessen einmal je Blatt geprueft (M07_COM_Port 1.24). Zeilen mit '# v1.04'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -58,6 +59,8 @@
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
+import logging  # v1.06
+import re  # v1.06
 
 import ExcelAPI.XLA_Application as P01
 import proggen.M25_Columns as M25
@@ -435,6 +438,34 @@ def Change_Board_Typ(LeftArduino, NewBrd):
     else:
         BuildOpt = Replace(BuildOpt, Old_Board, NewBrd)
     P01.CellDict[M02.SH_VARS_ROW, Col] = Trim(BuildOpt)
+
+def Replace_WLAN_Pico(Sheets):  # v1.06
+    """Blaetter, die fuer den frueheren WLAN-Pico eingestellt sind (Build Optionen mit WLAN=..., Anschluss 'IP:...'), auf den normalen Pico am USB umstellen und einmal darauf hinweisen.
+    Aufruf nach dem Laden einer Datei. Gibt die Namen der umgestellten Blaetter zurueck."""
+    Names = []
+    for Sh in Sheets:
+        if not Is_Data_Sheet(Sh):
+            continue
+        M25.Make_sure_that_Col_Variables_match(Sh)
+        Port = Sh.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
+        BuildOpt = Sh.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL)
+        OldOpt = str(BuildOpt.Value or '')
+        IsWlan = 'WLAN=' in OldOpt
+        IsIP = str(Port.Value or '').strip().lstrip('*').upper().startswith('IP:')
+        if not IsWlan and not IsIP:
+            continue
+        if IsWlan:
+            BuildOpt.Value = re.sub(r'[,: ]?WLAN=\w*', '', OldOpt)
+        if IsIP:
+            Port.Value = 'COM?'
+        Names.append(Sh.Name)
+    if P01.ActiveSheet is not None:
+        M25.Make_sure_that_Col_Variables_match(P01.ActiveSheet)
+    if Names:
+        from _web.web_i18n import tr
+        logging.getLogger(__name__).info('WLAN-Pico entfallen, umgestellt: %s', Names)
+        P01.MsgBox(tr('Der Pico über WLAN wird nicht mehr unterstützt. Diese Blätter wurden auf den Raspberry Pico am USB-Anschluss umgestellt: {names}. Bitte wählen Sie den Anschluss in den Hardware Optionen neu.', names=', '.join(Names)), vbInformation, tr('Pico über WLAN'))
+    return Names
 
 def Is_Named_Range(rng):
     _ret = False

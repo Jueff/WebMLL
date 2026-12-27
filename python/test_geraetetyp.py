@@ -1,10 +1,11 @@
-# Datei-Version: 1.05 (2026-12-26) - test_geraetetyp.py
+# Datei-Version: 1.06 (2026-12-27) - test_geraetetyp.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetetyp.py
 # Path:           test_geraetetyp.py
-# Version:        1.05
-# Last Update:    2026-12-26
+# Version:        1.06
+# Last Update:    2026-12-27
 # History of Change:
+#   1.06  2026-12-27  Issue 332: Test mit WLAN=Yes entfernt
 #   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): die Attrappe ersetzt die Plattform (headless_usb_detect.platform_for_port) statt M07.Classify_Port. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.03  2026-12-23  Ein in der Geräteauswahl bestätigter Identitätswechsel sperrt die Typprüfung nicht noch einmal (M08 1.60, M07_COM_Port_New 1.36). Zeilen mit '# v1.03'
@@ -148,10 +149,6 @@ class CheckDeviceType(unittest.TestCase):
         ok, msgs = self.run_check("ESP32", "COM25", [dev("COM4", "ESP32", "ESP32")], answer=self.M08.vbYes)
         self.assertFalse(ok)
         self.force_dialog.assert_called_once()
-
-    def test_wlan_is_not_checked(self):
-        ok, msgs = self.run_check("ESP32", "COM25", [], buildopt="--board esp32:esp32:esp32 WLAN=Yes")
-        self.assertTrue(ok)
 
     def test_empty_port_is_not_checked(self):
         ok, msgs = self.run_check("ESP32", "", [])

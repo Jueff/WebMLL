@@ -1,13 +1,13 @@
-# Datei-Version: 1.26 (2026-12-25) - headless_esp32_ota.py
-# 1.26: Testwerkzeug: Fake-Geraete (com0com_test_namen.json) ohne Loeschen des Dateisystems; Zeilen mit '# v1.24'
+# Datei-Version: 1.26 (2026-12-27) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.25
-# Last Update:    2026-12-24
+# Version:        1.26
+# Last Update:    2026-12-27
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-27  flash_usb: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.24  2026-12-23  upload: Bricht die Uebertragung mittendrin ab ('Error Uploading'), wird sie bis zu zweimal wiederholt (OTA_ATTEMPTS); andere Fehler (Passwort, keine Antwort) nicht. Ist der Rueckkanal-Port 32323 noch belegt, wird der naechste freie genommen (back_port). Zeilen mit '# v1.24'
 #   1.23  2026-12-21  Erst-Firmware antwortet auf ~MLLINFO (type=LICHTMASCHINE): _MINIMAL_HEADER enthaelt MLL_FW_VERSION und MLL_IDENTIFY, minimal_header(version) setzt die webMLL-Version ein. Zeilen mit '# v1.23'
@@ -550,6 +550,8 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
         returncode = run_streaming([*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10
         if returncode:  # v1.10
             raise ValueError("ESP32-Upload über USB fehlgeschlagen.")
+        from proggen import M07_COM_Port_New  # v1.26
+        M07_COM_Port_New.Foreign_Upload_Done(port)  # v1.26: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
 
 # v1.08: Die Einstellungen gehoeren zum Blatt (jedes Blatt kann einen anderen ESP32 meinen): wifi, ota, hostname, address stehen im Blatt (Attribut esp32_wlan,
 # wird mit der Arbeitsmappe gesichert). Das Passwort steht nie in der Arbeitsmappe, sondern lokal in esp32-ota.json je Geraet (Hostname).

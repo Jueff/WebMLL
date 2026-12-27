@@ -1,12 +1,18 @@
-# Datei-Version: 1.69 (2026-12-26) - M08_ARDUINO.py
+# Datei-Version: 1.73 (2026-12-27) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.69
-# Last Update:    2026-12-26
+# Version:        1.73
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
+#   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
+#                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
+#   1.71  2026-12-27  Pico: Bricht picotool erst nach dem Pruefen und dem Neustart mit picoboot::connection_error ab, gilt das Hochladen als gelungen und die Konfiguration wird uebertragen (Pico_Upload_Completed). Zeilen mit '# v1.71'
+#   1.70  2026-12-27  Issue 332: Hochladen der Konfiguration zum WLAN-Pico entfernt
+#   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
 #   1.69  2026-12-26  Testwerkzeug: am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.69'
 #   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
 #   1.67  2026-12-25  Pico: der USB-Treiber (WinUSB) wird nur noch beim Hochladen für einen Pico geprüft, nicht mehr beim Schreiben der platformio.ini für Nano oder ESP32. Zeilen mit '# v1.67'
@@ -37,12 +43,6 @@
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
 #   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
 #   1.44  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.43  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: das Fenster wird dabei nicht mehr geleert und neu beschrieben (es war kurz leer), der Grund bleibt stehen; geleert wird nur, wenn der schnelle Weg nicht versucht wurde (M42.Fallback_Text leer). Zeilen mit '# v1.43'
-#   1.42  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: der Grund (M42.Fallback_Text) wird an start_ARDUINO_program_cmd (preface) uebergeben und bleibt im Fenster sichtbar, auch wenn es geleert wird. Zeilen mit '# v1.42'
-#   1.41  2026-11-27  Die Datei fuer den DCC Arduino enthaelt immer #define USE_SPI_SLAVE 0 (SPI wird nicht mehr unterstuetzt, Blatteinstellung USE_SPI_Communication entfaellt). Zeilen mit '# v1.41'
-#   1.40  2026-11-27  Setup uebertragen mit schnellem Upload (M42): ist schon im EFFECT Mode mit demselben Anschluss verbunden, bleibt die Verbindung bestehen (Shared, M42.Reuse_Connection) statt sie zu schliessen und neu zu oeffnen. Zeilen mit '# v1.40'
-#   1.39  2026-11-26  Kompilieren und Hochladen: Abbrechen in der Geraeteauswahl schliesst auch das Fenster Kompilieren und Hochladen sofort. Zeilen mit '# v1.39'
-#   1.38  2026-11-26  Setup uebertragen per USB: Abbrechen in der Geraeteauswahl schliesst auch das Fenster der Uebertragung sofort (kein Fehlertext 'kein USB-Anschluss gewaehlt'). Zeilen mit '# v1.38'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -136,7 +136,6 @@ import headless.headless_dyn_config as DC  # für Pico serial/location Ermittlun
 #import proggen.M70_Exp_Libraries as M70
 #import proggen.M80_Create_Multiplexer as M80
 import proggen.M98_Onedrive as M98
-import proggen.M06_Write_MLLConfig as M06cfg
 
 #import proggen.D08_Select_COM_Port_Userform as D08
 
@@ -1898,7 +1897,7 @@ def Create_Cmd_file(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDir, CP
         elif (M25.Page_ID == 'LNet'):
             RightName = 'LNET'
         else:
-            P01.MsgBox('Interner Fehler: Unbekante M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')
+            P01.MsgBox('Interner Fehler: Unbekannte M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')  # v1.69
             M30.EndProg()
         VBFiles.writeText(fp, 'ECHO    " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "', '\n')
         VBFiles.writeText(fp, 'ECHO    "            Zum                                                          "', '\n')
@@ -2379,7 +2378,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                 BaudRate = 921600
             else:
                 BaudRate = M07.Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignature, FirmwareVer)
-        if BaudRate <= 0 and not ComPort.startswith("IP:") and PG.global_controller.execute_upload and M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.04
+        if BaudRate <= 0 and PG.global_controller.execute_upload and M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.04
             # Pico eingestellt (nicht ESP32: viele ESP32-Platinen haben ebenfalls einen CH340), am Anschluss haengt aber ein Arduino Nano (zum Beispiel, weil das Board von einer frueheren Sitzung stehen blieb): Umstellen anbieten
             NanoText = M07.Find_Nano_Like_Device(ComPort)  # v1.04
             if NanoText != '':  # v1.04
@@ -2388,7 +2387,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                     M28.Change_Board_Typ(ComPortColumn == M25.COMPort_COL, M02.BOARD_NANO_NEW)  # v1.04
                     Retry = True  # v1.04
                     continue  # v1.04
-        if BaudRate <= 0 and not ComPort.startswith("IP:"):
+        if BaudRate <= 0:  # v1.70
             if M07.Check_If_Port_is_Available(ComPort, M02a.Get_BoardTyp()) == False:  # v1.15
                 Msg = M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.')
             elif BaudRate == 0:
@@ -2510,6 +2509,13 @@ def Upload_Failed_Not_In_Sync(Lines):  # v1.14
 # Ausgabe von avrdude beim Hochladen: Fehler beim ZURUECKLESEN des Speichers (Pruefung nach dem Schreiben) und Fehler, die VOR oder BEIM Schreiben auftreten  # v1.13
 UPLOAD_READ_MARKERS = ('stk500_paged_load', 'failed to read all of flash memory', 'read operation not supported for memory "flash"')  # v1.13
 UPLOAD_EARLY_MARKERS = ('stk500_getsync', 'stk500_paged_write', "can't open device", 'programmer is not responding', 'ser_open()')  # v1.13
+
+
+def Pico_Upload_Completed(Lines):  # v1.71
+    """True, wenn picotool das Programm geschrieben, geprueft und den Pico neu gestartet hat und erst dann mit picoboot::connection_error abgebrochen ist."""  # v1.71
+    text = '\n'.join(str(l[0] if isinstance(l, (tuple, list)) else l) for l in (Lines or []))  # v1.71
+    return ('picoboot::connection_error' in text and 'The device was rebooted to start the application' in text  # v1.71
+            and re.search(r'Verifying Flash:[^\n]*100%', text) is not None)  # v1.71
 
 
 def Upload_Failed_Only_in_Verify(Lines):  # v1.13
@@ -2801,7 +2807,7 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     else:  # v1.56
         sheet_type = 'Nano'  # v1.56
     port = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value or '').strip().lstrip('*').strip()  # v1.56
-    if port == '' or InStr(port, 'IP:') > 0 or InStr(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or ''), 'WLAN') > 0:  # v1.56: WLAN und IP sind nicht pruefbar
+    if port == '' or InStr(port, 'IP:') > 0:  # v1.56: IP ist nicht pruefbar
         return True  # v1.56
     port = str(F00.port_check_format(port) or '').strip()  # v1.56
     found = Device_Type_Of_Port(port)  # v1.56
@@ -3013,20 +3019,6 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     if PG.get_global_controller().useARDUINO_IDE==True or (M02a.Get_BoardTyp() == M02.HT_ESP32 and PG.get_global_controller().useESP32WinBat==False) or M02a.Get_BoardTyp() == M02.HT_PICO:
         useARDUINO_IDE = True
         
-    if type(ComPort) == str and InStr(ComPort, 'IP:') > 0 and M02a.Get_BoardTyp() == M02.HT_PICO:
-        Start = P01.Time()
-        res = M06cfg.create_MLLconfig_and_upload_to_PICO(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL), "", LEDsInUse)
-        #P01.Unload(F00.StatusMsg_UserForm)
-        Stop_Compile_Time_Display()
-        Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
-        if res:
-            M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Konfig erstellen und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')
-            PG.global_controller.showFramebyName("ProgGeneratorPage")
-        else:
-            arduinoMonitorPage=PG.global_controller.getFramebyName ("ARDUINOMonitorPage")
-            arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
-            Failed = True
-        return
     if M28.Get_Bool_Config_Var("Use_PlatformIO") == False:
         if not useARDUINO_IDE: 
             CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
@@ -3132,6 +3124,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         #Bring_to_front(hwnd)
         if (Res == M40.Success) or (Res == M40.Timeout) or (Res == M40.UserBreak):
             pass
+        elif M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Upload_Completed(Output_Lines(_Last_Output())):  # v1.71: picotool ist erst nach Pruefung und Neustart abgebrochen
+            upload_logger.warning('Hochladen: picotool hat nach dem Neustart des Pico mit picoboot::connection_error abgebrochen. Das Programm ist geschrieben und geprueft, das Hochladen gilt als gelungen.')  # v1.71
         else:
             Failed = True
         #    P01.Unload(F00.StatusMsg_UserForm)
@@ -3177,6 +3171,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         else:  # v1.25
             if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
                 __Erase_ESP32_Filesystem(ComPort)  # v1.32
+            import proggen.M07_COM_Port_New as M07New_  # v1.73
+            M07New_.Foreign_Upload_Done(ComPort)  # v1.73: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
             M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
             if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34
                 P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie LichtMaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.25  # v5.74
@@ -3467,10 +3463,9 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
         pass
         # 09.12.23: Juergen
     #*HL if M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value > 0:
-    if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):
-        #M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value = - P01.val(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value)
-        M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49
-        # Force to show the new COM Port dialog
+    # if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.72 (entfallen)
+    M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72: immer, auch bei einem Hinweis (*COM3) nach einem Abbruch
+    # Force to show the new COM Port dialog
     if M28.Is_PlatformIO():                                                                # PlatformIO: die fertige .hex-Datei hochladen, die Quelldateien werden nicht uebersetzt  # v1.09
         HexFile = Right_Arduino_Hex(InoName)  # v1.09
         if HexFile == '':  # v1.09
@@ -3488,6 +3483,11 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
         fn_return_value = True
     return fn_return_value
 
+def Right_Arduino_Cable_Text(Protocol):  # v1.72
+    """Hinweis vor der Geräteerkennung: das USB-Kabel muss am rechten Arduino stecken"""
+    from _web.web_i18n import tr
+    return tr("Bitte zuerst das USB-Kabel an den rechten Arduino ({protokoll}) anschließen.", protokoll=Protocol)
+
 def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
     Other_Prog = String()
 
@@ -3501,7 +3501,7 @@ def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
         fn_return_value = False
         return fn_return_value
     Other_Prog = Replace(Trim(Replace(M02.Prog_for_Right_Ardu, M25.Page_ID + ' ', '')), ' ', ', ')
-    select_variable_ = F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog), 'DCC_Image', 'I Installieren; A Abbrechen; J Ja', Focus_Button, False, Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID), ComPortUnused)
+    select_variable_ = F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog) + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID), 'DCC_Image', 'I Installieren; A Abbrechen; J Ja', Focus_Button, False, Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID), ComPortUnused)
     if (select_variable_[0] == 1):
         fn_return_value = True
     elif (select_variable_[0] == 2):
@@ -3514,7 +3514,7 @@ def Display_Connect_to_Left_Arduino():
     #------------------------------------------------------------
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
-    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0):
+    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.72: ShowDialog liefert (Knopf, Anschluss)
         fn_return_value = True
     return fn_return_value
 
@@ -3528,10 +3528,7 @@ def Upload_the_Right_Arduino_Prog_if_needed():
     fn_return_value=False
     if M25.Page_ID != 'CAN' and P01.Cells(M02.SH_VARS_ROW, M25.R_UPLOD_COL) != 'R OK' and M06.Ext_AddrTxt_Used():
         if Ask_To_Upload_the_Right_Arduino_Prog('Default_Button'):
-            if F00.port_is_available(P01.Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value): # > 0:
-                M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49
-                #*HL P01.Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value = - P01.val(P01.Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value)
-                # Force to show the COM port dialog for the right Arduino
+            # M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72 (entfallen: macht Compile_and_Upload_Prog_to_Right_Arduino)
             if Compile_and_Upload_Prog_to_Right_Arduino() == False:
                 return fn_return_value
             if Display_Connect_to_Left_Arduino() == False:
@@ -3546,12 +3543,6 @@ def Upload_the_Right_Arduino_Prog_if_needed():
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'
     fn_return_value = True
     return fn_return_value
-
-def Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino():
-    #----------------------------------------------------------------------
-    M25.Make_sure_that_Col_Variables_match()
-    if Ask_To_Upload_the_Right_Arduino_Prog('Check_Button'):
-        Compile_and_Upload_Prog_to_Right_Arduino()
 
 def Create_InstalLib_Cmd_file(LibNames=""):
     ResultName = String()
