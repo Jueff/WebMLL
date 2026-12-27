@@ -1,0 +1,50 @@
+[b][size=150]Zweites Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das zweite Test-Release für V4.1.0 (Programmversion 6.81) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+[b]Wichtig: Firmware einmal neu übertragen[/b]
+Diesmal ist auch die Firmware geändert. Bitte nach dem Update einmal "Setup übertragen" drücken, das ganze Programm wird dabei neu auf die LichtMaschine geladen. Wer später zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr bitte ebenfalls noch einmal, denn ältere Versionen kennen die neue Kennung des ESP32 nicht.
+
+[b]Neu seit dem ersten Test-Release (6.77)[/b]
+[list][*]Geräteauswahl: Beim Nano steht der Bootloader (alt, neu oder full) sofort in der Liste. ESP32 und ESP32-S3 erkennt das Programm ohne Neustart der LichtMaschine. Beides gilt, sobald die neue Firmware übertragen ist.
+[*]Serieller Monitor: "Reset auslösen" startet jetzt auch den Pico neu.
+[*]Nano: Rund 1 kByte mehr Platz für die eigene Konfiguration.
+[*]Sicherungsverteiler PRO: Das Programm braucht deutlich weniger Speicher.[/list]
+
+[b]Behoben seit dem ersten Test-Release[/b]
+[list][*]Windows: Das Programm beendet sich bei langen Vorgängen, zum Beispiel beim Hochladen, nicht mehr ohne Meldung. Eine mögliche Ursache für Abstürze beim Verbinden, Trennen und Beenden ist auch behoben.
+[*]Beim Hochladen erscheint nicht mehr fälschlich "Verbindung verloren", und ein Doppelklick auf "Setup übertragen" stört nicht mehr.
+[*]XPattern mit Enable: Ist der Enable-Eingang aus, stört das XPattern die folgenden Funktionen nicht mehr.
+[*]ESP32 und Pico: Ein Stromausfall beim schnellen Update löscht die Konfiguration nicht mehr. Zufällige Effekte laufen nicht mehr nach jedem Einschalten gleich ab.
+[*]Sicherungsverteiler PRO: Nach dem Identifizieren zeigen die LEDs sofort wieder den richtigen Zustand.
+[*]Linux: Leere Schnittstellen (/dev/ttyS...) erscheinen nicht mehr in der Auswahl der Anschlüsse.[/list]
+
+[b]Umfang[/b]
+Gegenüber dem ersten Test-Release sind 12 Dateien neu und 46 geändert, gelöscht ist keine. Gegenüber V4.0.1 sind 167 Dateien gelöscht, 83 neu und 195 geändert, von jetzt insgesamt 2499.
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-6.81 auswählen.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es 167 Dateien löschen darf. Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, 167 Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit über 400 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
+[*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
+
+[b]Bitte vor allem testen[/b]
+[list][*]Verbinden, "Suchen" in der Geräteauswahl und "Setup übertragen" mit Nano, ESP32, ESP32-S3 und Pico, besonders unter Windows.
+[*]Nano: Stimmt die Anzeige des Bootloaders, und arbeiten DCC, Farbtest und Servo Test wie bisher?
+[*]Das USB-Kabel bei offener Verbindung abziehen und wieder anstecken.
+[*]Sicherungsverteiler PRO: Anzeige, Kalibrieren und Identifizieren.
+[*]Neuinstallation unter Windows, Linux und auf dem Mac.[/list]
+
+Selbst geprüft habe ich diese Version bisher mit einem Uno unter Windows. Für die anderen LichtMaschinen bin ich auf eure Rückmeldungen angewiesen.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 6.78 bis 6.81).
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-6.81]Zweites Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an Jürgen (Jueff), von dem die meisten Änderungen stammen, und an alle, die mittesten!
+
+Harold

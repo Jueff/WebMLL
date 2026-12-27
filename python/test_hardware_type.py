@@ -1,13 +1,15 @@
-# Datei-Version: 1.12 (2026-12-26) - test_hardware_type.py
+# Datei-Version: 1.14 (2026-12-28) - test_hardware_type.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_type.py
 # Path:           test_hardware_type.py
-# Version:        1.12
-# Last Update:    2026-12-26
+# Version:        1.14
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.12  2026-12-26  Issue 290: im Blatt ESP32 steht auch der CH340 als möglicher ESP32 in der Liste. Zeilen mit '# v1.12'
+#   1.14  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32 (Zusammenführung mit main). Zeilen mit '# v1.14'
+#   1.13  2026-12-25  eine antwortende LichtMaschine steht als LichtMaschine in der Liste, gleich welche Hardware (select_com_port 1.67). Zeilen mit '# v1.13'
+#   1.12  2026-12-25  Die Chip-Prüfung fragt zuerst die Firmware (web_serial 1.50): in den Tests zu esptool ohne Antwort. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.09  2026-12-23  test_device_groups_from_json: die Gruppe einer LichtMaschine ist die Gruppe ihrer Plattform (platforms.group, Uno gehoert zu AM328; web_form_options 1.101). Zeilen mit '# v1.09'
@@ -31,6 +33,7 @@ import sys
 import json
 import tempfile
 import unittest
+import unittest.mock  # v1.12
 from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -115,14 +118,14 @@ class DeviceListTests(Base):
         s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04: ESP32-S3 am nativen USB
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [s3]  # v1.04
         self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
-        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4"), ("Pro", "COM24")])  # v1.12: COM3 (CH340) möglich  # v1.04: beides ist eine LichtMaschine Pro
+        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4"), ("Pro", "COM24")])  # v1.14: COM3 (CH340) möglich  # v1.04: beides ist eine LichtMaschine Pro
         self.form._sel_dev = "COM4"  # v1.04
         self.assertFalse(self.form._apply_esp32_chip())  # v1.04: klassischer ESP32 auf klassischem ESP32: nichts zu tun
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04
         self.form._sel_dev = "COM24"  # v1.04
         self.assertTrue(self.form._apply_esp32_chip())  # v1.04
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3_USB)  # v1.04: nativer USB-Anschluss: Serial ueber USB
-        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4"), ("Pro", "COM24")])  # v1.12  # v1.04: auch mit den Build Optionen des S3 bleibt es eine LichtMaschine Pro
+        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4"), ("Pro", "COM24")])  # v1.14  # v1.04: auch mit den Build Optionen des S3 bleibt es eine LichtMaschine Pro
         self.form._sel_dev = "COM24"  # v1.04: devs() waehlt wegen der Sperre einen anderen Anschluss vor
         self.assertFalse(self.form._apply_esp32_chip())  # v1.04: schon richtig
         self.form._sel_dev = "COM4"  # v1.04
@@ -134,12 +137,13 @@ class DeviceListTests(Base):
         bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [s3, bridge]  # v1.04
         self.set_buildopt(self.M02.BOARD_ESP32)  # v1.04
-        self.form._info["COM3"] = (0, {"kind": "nano", "ver": "3.6.0"}, 1)  # v1.12: am CH340 antwortet ein Nano: nicht in der Liste
+        self.form._info["COM3"] = (0, {"kind": "nano", "ver": "3.6.0"}, 1)  # v1.14: am CH340 antwortet ein Nano: nicht in der Liste
         for dev in ("COM4", "COM24", "COM25"):  # v1.04: die Firmware hat geantwortet (Plattform ESP32)
             self.form._info[dev] = (0, {"platform": "ESP32", "ver": "6.30"}, 1)  # v1.04
         self.devs()  # v1.04
         shown = {r["dev"]: r["shown"] for r in self.form._rows}  # v1.04
-        self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32"})  # v1.04: COM24: nativer USB (303A) = S3, gesperrt; COM25 (CH343): Firmware ohne Chipangabe, bleibt ESP32
+        # self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32"})  # v1.13 (entfallen)
+        self.assertEqual(shown, {"COM4": "LichtMaschine", "COM24": "LichtMaschine (S3, gesperrt)", "COM25": "LichtMaschine"})  # v1.13: COM24: nativer USB (303A) = S3, gesperrt
         sel = {r["dev"]: self.form._is_selectable(r) for r in self.form._rows}  # v1.04
         self.assertEqual(sel, {"COM4": True, "COM24": False, "COM25": True})  # v1.04: der USB-Stecker des ESP32-S3 ist nicht waehlbar
         hints = {r["dev"]: r.get("block_hint", "") for r in self.form._rows}  # v1.04
@@ -150,7 +154,8 @@ class DeviceListTests(Base):
         self.form._info["COM4"] = (0, {"platform": "ESP32", "ver": "6.32"}, 1)  # v1.04
         self.devs()  # v1.04
         shown = {r["dev"]: r["shown"] for r in self.form._rows}  # v1.04
-        self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32-S3"})  # v1.04: die Firmware entscheidet, auch an einer USB-UART-Bruecke; COM24 bleibt gesperrt
+        # self.assertEqual(shown, {"COM4": "ESP32", "COM24": "ESP32-S3 (gesperrt)", "COM25": "ESP32-S3"})  # v1.13 (entfallen)
+        self.assertEqual(shown, {"COM4": "LichtMaschine", "COM24": "LichtMaschine (S3, gesperrt)", "COM25": "LichtMaschine (S3)"})  # v1.13: COM24 bleibt gesperrt
         self.form._sel_dev = "COM25"  # v1.04
         self.assertTrue(self.form._apply_esp32_chip())  # v1.04: platform=ESP32S3 ueber die Bruecke: S3 am UART-Anschluss
         self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32S3)  # v1.04
@@ -163,6 +168,10 @@ class DeviceListTests(Base):
         s3 = port("COM24", 0x303A, "Serielles USB-Gerät (COM24)", 0x1001)  # v1.04
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge, s3]  # v1.04
         UD.VERIFIED.clear()  # v1.04
+        import proggen.M07_COM_Port_New as M07New  # v1.12
+        firmware = unittest.mock.patch.object(M07New, "Query_ESP32_Chip", return_value="")  # v1.12: die Firmware antwortet nicht, kein Zugriff auf einen echten Anschluss
+        firmware.start()  # v1.12
+        self.addCleanup(firmware.stop)  # v1.12
         calls = []  # v1.04
         saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
         OTA.detect_chip = lambda dev, report, pio=None, timeout=25: (calls.append(dev), "ESP32")[1]  # v1.04: esptool sagt: klassischer ESP32
@@ -193,7 +202,7 @@ class DeviceListTests(Base):
             self.assertFalse(self.form._needs_chip_check(row))  # v1.04: Firmware-Auswahl
             self.form._fw_mode = False  # v1.04
             self.form._sel_dev = "COM3"  # v1.04
-            self.assertTrue(self.form._needs_chip_check(self.form._row("COM3")))  # v1.12: der Anwender wählt den CH340 im Blatt ESP32: esptool prüft den Chip
+            self.assertTrue(self.form._needs_chip_check(self.form._row("COM3")))  # v1.14: der Anwender wählt den CH340 im Blatt ESP32: esptool prüft den Chip
         finally:  # v1.04
             OTA.detect_chip, M28.Is_PlatformIO = saved  # v1.04
             UD.VERIFIED.clear()  # v1.04
@@ -259,13 +268,15 @@ class DeviceListTests(Base):
             self.form._info["COM4"] = (0, {"platform": "ESP32S3", "ver": "6.32"}, 1)  # v1.04: eine Firmware, die platform=ESP32S3 meldet (am CP210x)
             UD.S3_PROVIDER = lambda: False  # v1.04: Einstellung aus
             self.devs()  # v1.04
-            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32")  # v1.04: ohne die Einstellung steht dort ESP32
+            # self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32")  # v1.13 (entfallen)
+            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "LichtMaschine")  # v1.13
             self.form._sel_dev = "COM4"  # v1.04
             self.form._apply_esp32_chip()  # v1.04
             self.assertEqual(self.buildopt(), self.M02.BOARD_ESP32)  # v1.04: keine S3-Build-Option
             UD.S3_PROVIDER = lambda: True  # v1.04: Einstellung an
             self.devs()  # v1.04
-            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32-S3")  # v1.04
+            # self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "ESP32-S3")  # v1.13 (entfallen)
+            self.assertEqual({r["dev"]: r["shown"] for r in self.form._rows}["COM4"], "LichtMaschine (S3)")  # v1.13
         finally:  # v1.04
             UD.S3_PROVIDER = saved  # v1.04
 
@@ -276,6 +287,10 @@ class DeviceListTests(Base):
         bridge = port("COM25", 0x1A86, "USB-Enhanced-SERIAL CH343 (COM25)", 0x55D3)  # v1.04
         self.M07.portlist.comports = lambda include_links=False: list(PORTS) + [bridge]  # v1.04
         UD.VERIFIED.clear()  # v1.04
+        import proggen.M07_COM_Port_New as M07New  # v1.12
+        firmware = unittest.mock.patch.object(M07New, "Query_ESP32_Chip", return_value="")  # v1.12: die Firmware antwortet nicht, kein Zugriff auf einen echten Anschluss
+        firmware.start()  # v1.12
+        self.addCleanup(firmware.stop)  # v1.12
         saved = OTA.detect_chip, M28.Is_PlatformIO  # v1.04
         OTA.detect_chip = lambda dev, report, pio=None, timeout=25: ""  # v1.04: esptool findet den Chip nicht
         M28.Is_PlatformIO = lambda *a, **k: False  # v1.04
@@ -308,7 +323,7 @@ class DeviceListTests(Base):
 
     def test_pro_shows_only_esp32(self):
         self.set_buildopt(self.M02.BOARD_ESP32)
-        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4")])  # v1.12: der CH340 (COM3) ist ein möglicher ESP32
+        self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4")])  # v1.14: der CH340 (COM3) ist ein möglicher ESP32
 
     def test_pico_shows_other_mobaledlib_devices_in_own_group(self):
         self.set_buildopt(self.M02.BOARD_PICO)
@@ -337,6 +352,15 @@ class DeviceListTests(Base):
         for board in (self.M02.BOARD_NANO_NEW, self.M02.BOARD_ESP32):
             self.set_buildopt(board)
             self.assertNotIn("Servo", [t for t, _d in self.devs()])
+
+    def test_answering_nano_is_shown_as_lichtmaschine(self):  # v1.13
+        self.set_buildopt(self.M02.BOARD_NANO_NEW)  # v1.13
+        self.form._info["COM3"] = (0, {"kind": "nano"}, 1)  # v1.13: LEDs_AutoProg hat geantwortet
+        self.devs()  # v1.13
+        self.assertEqual(self.form._row("COM3")["shown"], "LichtMaschine")  # v1.13
+        self.form._boot["COM3"] = self.M02.BOARD_NANO_OLD  # v1.13
+        self.devs()  # v1.13
+        self.assertEqual(self.form._row("COM3")["shown"], "LichtMaschine alt")  # v1.13
 
     def test_uno_lists_classic_ports_shown_as_uno(self):
         self.set_buildopt(self.M02.BOARD_UNO_NORM)
@@ -408,7 +432,7 @@ class DeviceListTests(Base):
         # self.assertEqual(self.devs(), [("Pro", "COM4")])  # v1.08  # v1.08 (entfallen)
         self.assertEqual(self.devs(), [("Pro", "COM3"), ("Pro", "COM4"), ("Classic", "COM7"), ("Pico", "COM5"), ("Pico", "COM6"), ("unbekannt", "COM8")])  # v1.08: Regel b: Geraete anderer Hardware in ihrer Gruppe, die Gruppe des Blatts zuerst, Anschluesse ohne Regel in 'unbekannt'
         rows = {r["dev"]: r for r in self.form._rows}
-        self.assertTrue(all(rows[d]["rekey"] and self.form._is_selectable(rows[d]) for d in ("COM7", "COM5", "COM6")))  # v1.12: COM3 (CH340) ist ein möglicher ESP32  # v1.08: allowDeviceKeyChange (LichtMaschine): OK fragt nach dem Geraet
+        self.assertTrue(all(rows[d]["rekey"] and self.form._is_selectable(rows[d]) for d in ("COM7", "COM5", "COM6")))  # v1.14: COM3 (CH340) ist ein möglicher ESP32  # v1.08: allowDeviceKeyChange (LichtMaschine): OK fragt nach dem Geraet
         self.assertTrue(self.form._is_selectable(rows["COM8"]) and not rows["COM8"]["rekey"])  # v1.08
 
     def test_stored_unknown_port_counts_as_sheet_type(self):
@@ -437,7 +461,7 @@ class MainTypeTests(Base):
         self.WO = WO
         WO._LAST_NANO.clear()
         self.opt = self.F00.UserForm_Options
-        self.opt._web_prepare(True)
+        self.opt._web_prepare()
         self.questions = []
         self.detects = []
         self.saved_msgbox = self.P01.MsgBox

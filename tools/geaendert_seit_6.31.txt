@@ -273,8 +273,6 @@ python/mlpyproggen/Prog_Generator.py
 python/pattgen/M65_Special_Modules.py
 python/pgcommon/G00_common.py
 python/proggen/F00_mainbuttons.py
-python/proggen/M06_Write_MLLConfig.py
-python/proggen/M06b_Read_MLLConfig.py
 python/test_ohne_tk_grundlage.py
 python/_web/mll_graph.js
 python/_web/timeline2/pattern_timeline_editor_gui_v37.py
@@ -435,3 +433,17 @@ python/_web/main/settings.py
 python/_web/main/startup.py
 python/_web/main/tab_pages.py
 python/test_farbrad.py
+python/headless/headless_pico_reset.py
+python/libraries/MobaLedLib/src/AnalogPattern.cpp
+python/test_dyn_config_stromausfall.py
+python/test_esp32_chip_firmware.py
+python/test_startmeldung_fuse.py
+python/test_xpattern_enable.py
+python/test_zufallsstart.py
+python/headless/headless_shutdown.py
+python/test_blinken_nach_dialogende.py
+python/test_bootloader_abfrage_trennt.py
+python/test_hang_dump.py
+python/test_serial_sperre.py
+python/headless/headless_ports.py
+python/test_headless_ports.py

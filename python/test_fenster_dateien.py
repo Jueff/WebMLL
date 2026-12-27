@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - test_fenster_dateien.py
+# Datei-Version: 1.02 (2026-12-27) - test_fenster_dateien.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fenster_dateien.py
 # Path:           test_fenster_dateien.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Issue 332: Test zum WLAN-Pico entfernt
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): Hardware Optionen, Wartung und Firmware installieren im Anfänger Modus; Meldefenster des WLAN-Pico
 #   1.00  2026-12-24  Neu: je Fenster eine Datei in _web/forms/ (Version 6.65, Issue 241, Schritt C)
 # ----------------------------------------------------------------------------------------------
@@ -123,13 +124,6 @@ class FormTests(unittest.TestCase):
                     tabs[beginner, view] = [t["name"] for t in spec["tabs"]]
         self.assertTrue(all(tabs.values()), tabs)
         self.assertEqual({k: v for (b, k), v in tabs.items() if b}, {k: v for (b, k), v in tabs.items() if not b})
-
-    def test_wlan_pico_messages_go_to_upload_window(self):
-        """Die Meldungen der Uebertragung an den Pico ueber WLAN stehen im Fenster Kompilieren und Hochladen"""
-        import proggen.M06_Write_MLLConfig as M06cfg
-        window = object()
-        with mock.patch.object(self.ctrl, "weblog", window):
-            self.assertIs(M06cfg._upload_log(), window)
 
     def house_result(self, name, rooms):
         from _web.forms import house

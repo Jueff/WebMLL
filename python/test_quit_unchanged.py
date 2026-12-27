@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-25) - test_quit_unchanged.py
+# Datei-Version: 1.03 (2026-12-27) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.02
-# Last Update:    2026-12-25
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.02  2026-12-25  Version 6.68 (Issue 234): laedt die Klassen Quit und Saving aus _web/main/ statt den Quelltext von webmobaledlib.py. Zeilen mit '# v1.02'
 #   1.01  2026-12-20  finish_quit fragt den Zugzielanzeiger (webmobaledlib 6.47, Pull Request 247): Ersatz zugziel_state im Namensraum. Zeile mit '# v1.01'
 #   1.00  2026-12-11  Neu: Beenden ohne Rückfrage, wenn seit dem Laden bzw. dem letzten dauerhaften Speichern nichts geändert wurde (webmobaledlib: nothing_to_save, finish_quit, sig_clean); Raspberry Pi neu starten / herunterfahren: ohne Frage nach dem Speichern
@@ -20,13 +21,13 @@ Nicht geprueft: Browser, echtes NiceGUI, Verbinden mit einer LichtMaschine."""
 import asyncio
 import os
 import sys
-import tempfile  # v1.02
 import types
 import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)  # v1.02
-os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_quit_"))  # v1.02
+from headless import headless_tempdir  # noqa: E402
+os.environ.setdefault("MLL_DATA_DIR", headless_tempdir.new_folder("mll_quit_"))  # v1.02
 from _web.main import quit as quit_module, saving as saving_module  # noqa: E402  # v1.02
 
 with open(saving_module.__file__, encoding="utf-8") as _fh:  # v1.02

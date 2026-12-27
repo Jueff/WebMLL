@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-15) - test_serial_transport.py
+# Datei-Version: 1.03 (2026-12-27) - test_serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_serial_transport.py
 # Path:           test_serial_transport.py
-# Version:        1.01
-# Last Update:    2026-12-15
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  _Ask liest mit read/in_waiting (M07_COM_Port_New 1.47): Ersatz-Anschluss angepasst
+#   1.02  2026-12-26  DetectArduinoSequenceTests: Ersatz-Verbindung ohne close_when_idle (M07 1.28 schließt darüber, ein offener Mock verschluckte das Schließen). Zeile mit '# v1.02'
 #   1.01  2026-12-15  Plattformwerte aus Platform_Parameters.csv (serial_transport 1.01): die Konstanten DEFAULT_TX_PAUSE_US entfallen, die Tabelle PLATFORM_FALLBACK wird mit der Datei verglichen; Wiederholung und Pause folgen der Plattform, nicht UseHardwareHandshake. Zeilen mit '# v1.01'
 #   1.00  2026-12-13  Neu: Regeln und Werkzeuge der seriellen Verbindung (serial_transport 1.00, web_serial 1.40, M07_COM_Port_New 1.32, headless_dyn_config 1.11)
 # ----------------------------------------------------------------------------------------------
@@ -409,7 +411,8 @@ class IdentSendTests(unittest.TestCase):
         for board, handshake, expected in (("nano", False, [bytes([c]) for c in b"~MLLINFO\n~MLLINFO\n"]), ("esp32", True, [b"~MLLINFO\n"])):
             port = FakePort()
             port.reset_input_buffer = lambda: None
-            port.readline = lambda: b"~MLLINFO type=LICHTMASCHINE ver=1\n"
+            port.in_waiting = 0
+            port.read = lambda n=1: b"~MLLINFO type=LICHTMASCHINE ver=1\n"
             with mock.patch.object(M30, "Get_Platform_Bool", lambda key, name, silent=False: handshake):
                 result = M07New._Ask(port, "~MLLINFO", "~MLLINFO ", 1.0, None, board)
             self.assertEqual(port.writes(), expected, board)
@@ -483,7 +486,7 @@ class DetectArduinoSequenceTests(unittest.TestCase):
                 return cls.last
         sleeps = []
         old = PG.global_controller
-        PG.global_controller = mock.Mock(arduino=None)
+        PG.global_controller = mock.Mock(spec=["arduino"], arduino=None)  # v1.02
         try:
             with mock.patch.object(M07, "serial", Module), mock.patch.object(M07, "Detect_Bootloader_Enabled", lambda: False), mock.patch.object(M07.time, "sleep", sleeps.append):
                 result = M07._DetectArduino_once("COM7", 115200)

@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Die Werkzeugleiste ======
-//Seitenstand 1.18 (2026-12-07), gilt für Version 6.20//
+//Seitenstand 1.19 (2026-12-27), gilt für Version 6.84//
 
 Über der Tabelle des [[anleitungen:mobaledlibstudio:programmgenerator|Programmgenerators]] liegt die **Werkzeugleiste**. Jeder Knopf hat ein Symbol und einen Titel in zwei Zeilen. Wenn du mit der Maus auf einem Knopf stehen bleibst, erscheint ein kurzer Hilfetext. Solange ein Befehl läuft, bleibt der Knopf **eingedrückt**.
 
@@ -77,5 +77,3 @@ Der Knopf **Schnellen Bootloader** installiert ihn auf dem **linken** ARDUINO. D
   - Über ihn wird der **linke** ARDUINO beschrieben: Zuerst liest das Programm den Mikrocontroller (ATmega328P oder ATmega328PB), dann schreibt es den Bootloader. Jeder Schritt hat im Fenster seine **eigene Überschrift** (Schritt 1 bis 3 von 3). Bei einem **ATmega328PB** fragt das Programm einmal, ob der Bootloader für den ATmega328P geschrieben werden soll.
   - Die Frage **Noch einen ARDUINO aktualisieren?** (Vorgabe **Nein**): Bei **Ja** steckst du den nächsten ARDUINO in den **linken** Steckplatz (der rechte darf nicht entfernt werden).
   - Am Ende lädt das Programm wieder das **DCC-, LNet- oder Selectrix-Programm** auf den rechten ARDUINO. Eine Meldung erinnert dich, die **Jumper wieder zu entfernen** (sonst geht nichts mehr) und das USB-Kabel wieder auf den **linken** ARDUINO zu stecken.
-
-Beim **WLAN-Pico** (nur wenn das Programm dafür gebaut ist) heißt der Knopf stattdessen **WLAN-Pico Konfig**: Er öffnet die **Konfigurationsseite** des WLAN-Picos im Browser (mit der IP-Adresse aus der Tabelle).

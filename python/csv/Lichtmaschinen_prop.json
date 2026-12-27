@@ -12,7 +12,8 @@
     {"key": "MLL512V1", "name": "Sound/Servo", "type": "soundservo", "identity": "MLL512V1", "platform": "PICO", "text": "Sound- und Servomodul", "image": "SoundServo_image.jpg"},
     {"key": "MLLS88GWV1", "name": "S88 Gateway", "type": "s88gateway", "identity": "MLLS88GWV1", "platform": "PICO", "text": "S88-Melder Gateway", "image": ""},
     {"key": "ZZA", "name": "Zugzielanzeiger", "type": "zugzielanzeiger", "identity": "ZZA", "platform": "ESP32", "text": "ESP32-Displaysteuerung", "image": "ZZA_image.png"},
-    {"key": "SVP", "name": "Sicherungsverteiler PRO", "type": "sicherungsverteiler", "identity": "SVP", "platform": "AM328", "text": "ACS712-Strommessung mit Display (ATMEGA)", "image": "SVP_image.jpg"}
+    {"key": "SVP", "name": "Sicherungsverteiler PRO", "type": "sicherungsverteiler", "identity": "SVP", "platform": "AM328", "text": "ACS712-Strommessung mit Display (ATMEGA)", "image": "SVP_image.jpg"},
+    {"key": "DCC", "name": "DCC/Selectrix/LNet Arduino", "type": "zentralenarduino", "identity": "DCC", "platform": "AM328", "text": "Rechter Arduino der Hauptplatine (DCC, Selectrix, LNet)", "image": "DCC_Image.png"}
   ],
   "chips": {
     "_Hinweis": "Chip einer LichtMaschine Pro aus den USB-Daten (headless/headless_usb_detect.py chip_for_port, Filter wie bei detectionRules). Der Anwender waehlt immer LichtMaschine Pro; webMLL stellt die Build Optionen nach dem Chip des gewaehlten Anschlusses ein (ESP32S3_USB = ESP32-S3 am nativen USB-Anschluss, Serial ueber USB: PlatformIO-Umgebung esp32s3usb; ESP32S3 = ESP32-S3 am UART-Anschluss ueber eine USB-UART-Bruecke: Umgebung esp32s3; beide: Spalte ESP32S3 der Platform_Parameters). 1A86:55D3 (USB-UART-Bruecke CH343 am UART-Anschluss des ESP32-S3-DevKits) gilt als ESP32-S3 am UART-Anschluss, aus dem Regel-Set ESP32 ist er dann kein Nano. Ein Anschluss ohne Treffer (zum Beispiel ein CH340) laesst die Einstellung unveraendert.",

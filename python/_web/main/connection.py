@@ -1,14 +1,16 @@
-# Datei-Version: 1.03 (2026-12-27) - connection.py
+# Datei-Version: 1.05 (2026-12-28) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.03
-# Last Update:    2026-12-27
+# Version:        1.05
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.03  2026-12-27  Issue 290: Automatisch verbinden nach der Geräteauswahl setzt die Brücke für das Wartefenster der Chip-Prüfung
-#   1.02  2026-12-26  Issue 290: Der im Blatt eingetragene Anschluss wird auch mit CH340, CH341 oder FTDI als ESP32 gefunden, wenn das Blatt einen ESP32 erwartet. Andere solche Anschlüsse werden nicht von selbst verbunden. Zeilen mit '# v1.02'
+#   1.05  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32 (Zusammenführung mit main). Zeilen mit '# v1.05'
+#   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
+#   1.03  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.03'
+#   1.02  2026-12-25  connect_after_upload und restore_connection verbinden nicht mehr, wenn nach 10 s noch ein Vorgang läuft (der Anschluss gehört ihm); gemeinsames Warten in _wait_until_idle. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -31,6 +33,7 @@ from _web.web_logic import (
     INCR_SAVE_DEFAULT, INCR_SAVE_PARAM, autoconnect_wait_idle, connect_device_label, parse_shortcut, translate_connect_status,
 )
 from headless import headless_esp32_ota
+from headless import headless_ports as HP  # v1.03
 try:
     from _web.web_i18n import tr
 except Exception:                                      # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter
@@ -168,8 +171,8 @@ class Connection:
         if client is None:  # v4.26
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
-        from _web import web_dialogs as WD  # v1.03
-        WD.set_bridge(asyncio.get_running_loop(), client)  # v1.03: das Wartefenster der Chip-Prüfung braucht den Browserbezug
+        from _web import web_dialogs as WD  # v1.05
+        WD.set_bridge(asyncio.get_running_loop(), client)  # v1.05: das Wartefenster der Chip-Prüfung braucht den Browserbezug
         with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
             await run.io_bound(lambda: self._silent_connect(None, False, chip_check=True))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
             self.after_connect()  # v4.26
@@ -231,11 +234,12 @@ class Connection:
             port = "COM" + port  # v4.14
         if not port or port.upper() in ("NO DEVICE", "COM?") or port.upper().startswith("IP:"):  # v4.14
             return False  # v4.14
-        try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            return any(str(cp.device).upper() == port.upper() for cp in _lp.comports(include_links=False))  # v4.14
-        except Exception:                                  # noqa: BLE001  # v4.14
-            return False  # v4.14
+        # try:  # v4.14  # v1.03 (entfallen)
+            # from serial.tools import list_ports as _lp  # v4.14  # v1.03 (entfallen)
+            # return any(str(cp.device).upper() == port.upper() for cp in _lp.comports(include_links=False))  # v4.14  # v1.03 (entfallen)
+        # except Exception:                                  # noqa: BLE001  # v4.14  # v1.03 (entfallen)
+            # return False  # v4.14  # v1.03 (entfallen)
+        return HP.is_present(port)  # v1.03
 
     def _silent_connect(self, port=None, wlan=None, dtr=None, esp32=None, verify=None, chip_check=False):  # v4.14, v5.42  # v6.38: chip_check
         """Im Hintergrund-Thread: ohne Dialoge verbinden (ctrl.connect_silent: unter der Verbindungs-Sperre; eine schon offene Verbindung bleibt, es entsteht nie eine zweite).
@@ -258,23 +262,26 @@ class Connection:
             return ""  # v4.90
         return "ESP32" if "esp32" in opts else ("Pico" if "rp2040" in opts else "Nano")  # v4.90
 
-    def _search_lichtmaschine(self, own_port, other_port, want_type="", found_list=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen
+    def _search_lichtmaschine(self, own_port, other_port, want_type="", found_list=None, errors=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen  # v1.04: errors = Liste, in die ein Lesefehler der Anschlussliste kommt
 
         """Genau eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14  # v5.74
         import proggen.M07_COM_Port as _M07  # v4.14
         cands = []  # v4.14
         try:  # v4.14
-            from serial.tools import list_ports as _lp  # v4.14
-            for cp in _lp.comports(include_links=False):  # v4.14
-                if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v4.14
-                    continue  # v4.14
+            # from serial.tools import list_ports as _lp  # v4.14  # v1.03 (entfallen)
+            # for cp in _lp.comports(include_links=False):  # v4.14  # v1.03 (entfallen)
+                # if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v4.14  # v1.03 (entfallen)
+                    # continue  # v4.14  # v1.03 (entfallen)
+            for cp in HP.list_ports():  # v1.03
                 t = _M07.Classify_Port(cp)  # v4.14
-                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.02: nur der eigene Anschluss, sonst nicht raten
-                    t = _M07.Port_Type_For(cp, want_type)  # v1.02
+                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.05: nur der eigene Anschluss, sonst nicht raten
+                    t = _M07.Port_Type_For(cp, want_type)  # v1.05
                 if t:  # v4.14
                     cands.append((str(cp.device), t))  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14
             logger.debug("Anschlussliste nicht lesbar", exc_info=True)  # v4.14
+            if errors is not None:  # v1.04
+                errors.append("Anschlussliste nicht lesbar")  # v1.04
             return None  # v4.14
         if other_port:  # v4.14
             cands = [c for c in cands if c[0].upper() != other_port.upper()]  # v4.14
@@ -371,11 +378,20 @@ class Connection:
         if self.page.state["busy"]:  # v6.32: der Anwender hat inzwischen einen Vorgang gestartet (zum Beispiel Hochladen): nicht verbinden
             logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
             return  # v6.32
-        if (last or hint) and (target or self._port_present(own_port)):  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
+        present = bool(target) or self._port_present(own_port)  # v1.04: ist der gespeicherte Anschluss da?
+        tried = False  # v1.04: wurde ueber den gespeicherten Anschluss verbunden versucht?
+        searched = False  # v1.04: wurde nach einer Lichtmaschine gesucht?
+        found = None  # v1.04: Ergebnis der Suche (Anschluss, Typ)
+        found_list = []  # v1.04: alle Geraete, die nach dem Filter uebrig bleiben
+        search_errors = []  # v1.04: Lesefehler der Anschlussliste
+        # if (last or hint) and (target or self._port_present(own_port)):  # v4.14, v5.42  # v1.04 (entfallen)
+        if (last or hint) and present:  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
+            tried = True  # v1.04
             what = target[0] if target else own_port  # v4.14
             ok = await run.io_bound(self._silent_connect, None if target else own_port, True if target else False, None, None, self._connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
         if not ok and not self.page.ctrl.is_connection_open() and not hint and not self.page.state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
-            found = await run.io_bound(self._search_lichtmaschine, own_port, other_port, self._sheet_board_type())  # v4.90: Typ des Blatts beachten
+            searched = True  # v1.04
+            found = await run.io_bound(self._search_lichtmaschine, own_port, other_port, self._sheet_board_type(), found_list, search_errors)  # v4.90: Typ des Blatts beachten; v5.93: found_list fuers Protokoll
             if found:  # v4.14
                 dev, typ = found  # v4.14
                 logger.info("Automatisch verbinden: gefunden %s (%s)", dev, typ)  # v4.14
@@ -392,7 +408,24 @@ class Connection:
             ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.14  # v5.74
             self.after_connect()  # v4.14
         else:  # v4.14
-            logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14
+            why = []  # v1.04: Grund, warum nicht verbunden wurde
+            if (last or hint) and not present:  # v1.04
+                why.append("gespeicherter Anschluss '%s' ist nicht im Rechner vorhanden" % own_port)  # v1.04
+            if hint:  # v1.04
+                why.append("Anschluss-Hinweis im Blatt, keine Suche")  # v1.04
+            if tried and not ok:  # v1.04
+                why.append("Verbindung zu '%s' fehlgeschlagen" % what)  # v1.04
+            if searched:  # v1.04
+                if found and not ok:  # v1.04
+                    why.append("gefundenes Geraet %s (%s): Verbindung fehlgeschlagen" % (found[0], found[1]))  # v1.04
+                elif not found and search_errors:  # v1.04
+                    why.append("Suche nicht moeglich: Anschlussliste nicht lesbar (Details im Log bei DEBUG)")  # v1.04
+                elif not found and not found_list:  # v1.04
+                    why.append("keine Lichtmaschine (Nano, ESP32, Pico) gefunden")  # v1.04
+                elif not found and len(found_list) > 1:  # v1.04
+                    why.append("%d Geraete gefunden (%s), nur ein einzelnes Geraet wird automatisch verbunden" % (len(found_list), ", ".join("%s %s" % (d, t) for d, t in found_list)))  # v1.04
+            # logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14  # v1.04 (entfallen)
+            logger.info("Automatisch verbinden: keine Verbindung hergestellt (%s)", "; ".join(why) if why else "Grund unbekannt")  # v4.14, v1.04: Grund
 
     async def connection_after_restore(self):  # v5.42
         """Nach 'Zwischengespeicherter Stand' wiederherstellen: Typ (Nano, ESP32, Pico) oder Anschluss im Blatt koennen andere sein als die offene Verbindung.
@@ -547,6 +580,15 @@ class Connection:
             return self._silent_connect(port, False, True if self._sheet_board_type() == "Pico" else None)  # v6.56
         return False  # v6.56
 
+    async def _wait_until_idle(self):  # v1.02
+        """Bis zu 10 s warten, bis der Befehl beendet ist. False: es läuft noch einer, dann darf nicht verbunden werden."""  # v1.02
+        for _ in range(100):  # v1.02
+            if not self.page.state["busy"]:  # v1.02
+                return True  # v1.02
+            await asyncio.sleep(0.1)  # v1.02
+        logger.info("Nicht verbunden: es läuft noch ein Vorgang")  # v1.02
+        return False  # v1.02
+
     async def connect_after_upload(self):  # v4.14
         """Nach dem Hochladen zur LichtMaschine: mit dieser LichtMaschine verbinden (nach einer WLAN-Uebertragung ueber WLAN)."""  # v4.14  # v5.74
         import proggen.M08_ARDUINO as ota_arduino
@@ -554,10 +596,9 @@ class Connection:
         ota_arduino.Last_Upload.update(ok=False, host="")  # v4.14
         if not info.get("ok") or not _web_tabs.is_auto_connect(self.page.ctrl):  # v4.14
             return  # v4.14
-        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v4.14
-            if not self.page.state["busy"]:  # v4.14
-                break  # v4.14
-            await asyncio.sleep(0.1)  # v4.14
+        # for _ in range(100): ... await asyncio.sleep(0.1)  # v4.14  # v1.02 (entfallen: jetzt _wait_until_idle)
+        if not await self._wait_until_idle():  # v1.02
+            return  # v1.02
         host = info.get("host") or ""  # v4.14
         ok = False  # v4.14
         ws_up = self.page.state["ws"]  # v6.56: das Blatt, von dem aus hochgeladen wurde
@@ -611,10 +652,9 @@ class Connection:
     async def restore_connection(self, before):  # v6.30
         """Nach einem fehlgeschlagenen Kompilieren oder Hochladen: wieder mit derselben LichtMaschine verbinden (USB-Anschluss oder WLAN-Adresse wie vorher). Vor dem Vorgang
         wird die Verbindung getrennt, damit der Anschluss frei ist; die LichtMaschine selbst wurde nicht veraendert."""  # v6.30
-        for _ in range(100):                               # bis zu 10 s warten, bis der Befehl beendet ist  # v6.30
-            if not self.page.state["busy"]:  # v6.30
-                break  # v6.30
-            await asyncio.sleep(0.1)  # v6.30
+        # for _ in range(100): ... await asyncio.sleep(0.1)  # v6.30  # v1.02 (entfallen: jetzt _wait_until_idle)
+        if not await self._wait_until_idle():  # v1.02
+            return  # v1.02
         target = before.get("target") or ""  # v6.30
         if before.get("wlan") and target:  # v6.30
             password = headless_esp32_ota.load_settings().get("password", "")  # v6.30

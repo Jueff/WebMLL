@@ -1,7 +1,7 @@
 ====== MobaLedLib Studio – Das Programm aktualisieren ======
-//Seitenstand 1.06 (2026-11-30), gilt für Version 5.71//
+//Seitenstand 1.07 (2026-12-26), gilt für Version 6.82//
 
-Neue Versionen bringen neue Funktionen und beheben Fehler. Das Programm **aktualisiert sich selbst**: Du musst nichts von Hand kopieren. **Deine Tabellen und Einstellungen bleiben erhalten**, weil sie nicht im Programmordner liegen, sondern im **Datenordner** (siehe unten).
+Neue Versionen bringen neue Funktionen und beheben Fehler. Was sich geändert hat, steht unter [[anleitungen:mobaledlibstudio:aenderungen|Was ist neu?]]. Das Programm **aktualisiert sich selbst**: Du musst nichts von Hand kopieren. **Deine Tabellen und Einstellungen bleiben erhalten**, weil sie nicht im Programmordner liegen, sondern im **Datenordner** (siehe unten).
 
 ===== Das Wichtigste in drei Schritten =====
 

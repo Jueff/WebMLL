@@ -1,4 +1,6 @@
 // ESP32WifiUsb.h - WLAN-Einrichtung ueber die USB-Schnittstelle (Zeilen mit '!' Praefix, nur ESP32 mit MLL_OTA_SAVED_WIFI)
+// Version 1.04 (2026-12-27, Jürgen Winkler): Hat der Scan die Verbindung getrennt (v1.03), verbindet sich der ESP32 danach mit WiFi.reconnect() wieder mit den gespeicherten Zugangsdaten.
+//                            Vorher blieb er nach dem Scan getrennt, in der minimalen Firmware bis zum Neustart. Zeilen mit '// v1.04'.
 // Version 1.03 (2026-12-21, Jürgen Winkler): Der WLAN-Scan scheiterte ('!MLLWIFI ERROR Scan'), solange der ESP32 mit den gespeicherten Zugangsdaten verbunden war oder sich verband.
 //                            Jetzt wird vor dem Scan der STA-Modus gesetzt und bei einem Fehler die Verbindung beendet (WiFi.disconnect(), die Zugangsdaten bleiben gespeichert) und noch einmal gescannt. Zeilen mit '// v1.03'.
 // Version 1.02 (2026-12-18, Harold Linke): #include "MLLAdminCommunication.h" (MllReplyLine): die minimale ESP32-Firmware (Reiter OTA) hat weder MLL_DYNAMIC_CONFIG noch MLL_IDENTIFY,
@@ -56,9 +58,11 @@ static bool WifiUsbReceive(char ch)
     {
         if (!(WiFi.getMode() & WIFI_MODE_STA)) WiFi.mode(WIFI_STA);  // v1.03
         int count = WiFi.scanNetworks(false, false);
+        bool disconnected = false;  // v1.04
         if (count < 0)  // v1.03: bestehende Verbindung bzw. Verbindungsaufbau beenden (blockiert den Scan), dann zweiter Versuch
         {
             WiFi.disconnect();  // v1.03: loescht die gespeicherten Zugangsdaten nicht
+            disconnected = true;  // v1.04
             delay(300);  // v1.03
             count = WiFi.scanNetworks(false, false);  // v1.03
         }
@@ -74,6 +78,7 @@ static bool WifiUsbReceive(char ch)
             MllReplyLine(Serial, "!MLLWIFI NET %d %s", WiFi.RSSI(i), Hex);  // v1.01
         }
         WiFi.scanDelete();
+        if (disconnected) WiFi.reconnect();  // v1.04: wieder mit den gespeicherten Zugangsdaten verbinden (auch in der minimalen Firmware ohne Wiederverbindung in der Schleife)
         MllReplyLine(Serial, "%s", count < 0 ? "!MLLWIFI ERROR Scan" : "!MLLWIFI DONE");  // v1.01
     }
     else if (!wifiUsbOverflow && !strncmp(wifiUsbLine, "MLLWIFI JOIN ", 13) && !wifiUsbDeadline)

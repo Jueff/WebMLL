@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - web_sicherungsverteiler.py
+# Datei-Version: 1.02 (2026-12-25) - web_sicherungsverteiler.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_sicherungsverteiler.py
 # Path:           _web/web_sicherungsverteiler.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-25  Bootloader-Angabe einheitlich klein: alt, neu, full. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.00  2026-12-21  Neu: Reiter Sicherungsverteiler PRO (ACS712 mit Display, ATMEGA): Werkzeugleiste wie im Programm Generator (web_toolbar.Toolbar), Eingabe von Namen, Grenzwerten und Farben, Übertragen mit der Geräteauswahl und dem Build des Programm Generators.
 # ----------------------------------------------------------------------------------------------
@@ -34,7 +35,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIKI_URL = 'https://wiki.mobaledlib.de/anleitungen/bauanleitungen/sicherungsverteiler_pro_221de'
 TITLE = 'Sicherungsverteiler PRO'
 # Knöpfe: (Schlüssel, Symbol, Text, Tooltip) wie in toolbar_buttons() des Programm Generators (gleiche Texte, soweit es sie dort gibt; eigene Symbole für Setup übertragen und Werte zurücksetzen)
-BOOTLOADER_NAMES = {'old': 'alt (57600 Baud)', 'new': 'neu (115200 Baud)', 'full': 'Full (115200 Baud)'}
+# BOOTLOADER_NAMES = {'old': 'alt (57600 Baud)', 'new': 'neu (115200 Baud)', 'full': 'Full (115200 Baud)'}  # v1.02 (entfallen)
+BOOTLOADER_NAMES = {'old': 'alt (57600 Baud)', 'new': 'neu (115200 Baud)', 'full': 'full (115200 Baud)'}  # v1.02: Schreibweise wie alt und neu
 TOOLS = (
     ('send', 'Btn_SV_Setup.png', 'Setup\nübertragen', 'Einstellungen und Programm zum Sicherungsverteiler PRO (Arduino Nano) übertragen'),
     ('defaults', 'Btn_SV_Reset.png', 'Werte\nzurücksetzen', 'Namen, Grenzen und Farben auf die Vorgaben zurücksetzen'),

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-20) - test_mini_bootloader.py
+# Datei-Version: 1.01 (2026-12-26) - test_mini_bootloader.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_mini_bootloader.py
 # Path:           test_mini_bootloader.py
-# Version:        1.00
-# Last Update:    2026-12-20
+# Version:        1.01
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-26  Issue 328 (M08_ARDUINO 1.65): die Funktion bekommt den Typ des Geräts am Anschluss statt der Beschreibung. Zeilen mit '# v1.01'
 #   1.00  2026-12-20  Neu: Bootloader beim Hochladen (M08_ARDUINO 1.58): Nano (Classic, Mini) und Uno werden auf den erkannten Bootloader gestellt. Zeilen mit '# v1.00'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_mini_bootloader.py
@@ -56,8 +57,9 @@ class NanoBootloaderCheckTest(unittest.TestCase):
     def setUpClass(cls):
         cls.ns = load_functions()
 
-    def check(self, board_typ, build_opt, port_text="USB-SERIAL CH340 (COM3)"):
-        return self.ns["Nano_Bootloader_Check_Needed"](board_typ, build_opt, port_text)
+    # def check(self, board_typ, build_opt, port_text="USB-SERIAL CH340 (COM3)"):  # v1.01 (entfallen)
+    def check(self, board_typ, build_opt, port_typ="Nano"):  # v1.01
+        return self.ns["Nano_Bootloader_Check_Needed"](board_typ, build_opt, port_typ)  # v1.01
 
     def test_mini_with_old_variant_is_checked(self):
         # Der Fehlerfall: Mini, Build-Option aus einer frueheren Classic-Einstellung (alt)
@@ -75,8 +77,8 @@ class NanoBootloaderCheckTest(unittest.TestCase):
         self.assertFalse(self.check("ESP32", NANO_OLD))
         self.assertFalse(self.check("PICO", NANO_NEW))
 
-    def test_cp210x_port_is_not_checked(self):
-        self.assertFalse(self.check("AM328", NANO_OLD, "Silicon Labs CP210x (COM5)"))
+    def test_esp32_at_port_is_not_checked(self):  # v1.01
+        self.assertFalse(self.check("AM328", NANO_OLD, "ESP32"))  # v1.01
 
     def test_no_board_option_is_not_checked(self):
         self.assertFalse(self.check("AM328", ""))

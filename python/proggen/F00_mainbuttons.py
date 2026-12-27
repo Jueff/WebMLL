@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-24) - F00_mainbuttons.py
+# Datei-Version: 1.08 (2026-12-27) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.07
-# Last Update:    2026-12-24
+# Version:        1.08
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-27  Issue 332: Knopf Z. Arduino schicken: Sonderweg zum WLAN-Pico (Konfigurationsseite) entfernt
 #   1.07  2026-12-24  Version 6.65 (Issue 241, Schritt C): init_UserForms legt die Fenster aus _web/forms/ direkt an; unbenutzte Formulare entfallen
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.05  2026-12-24  notimplemented zeigt die Meldung ueber MsgBox; Rueckruf fuer Klicks auf die Tk-Zeichenflaeche und Import von tkinter entfernt (Issue 241, Schritt B). Zeilen mit '# v1.05'
@@ -56,7 +57,6 @@ import sys
 import os  # v1.04
 
 import proggen.M06_Write_Header as M06
-import proggen.M06_Write_MLLConfig as M06cfg
 import proggen.M03_Dialog as M03
 import proggen.M01_Gen_Release_Version as M01
 import proggen.M02_Public as M02
@@ -86,15 +86,8 @@ import pgcommon.G00_common as G00
 def Arduino_Button_Click(event=None):
     #---------------------------------
     __Button_Pressed_Proc()
-    ComPort = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
-    ComPort = port_check_format(ComPort)    
-    if type(ComPort) == str and InStr(ComPort, 'IP:') > 0 and M02a.Get_BoardTyp() == M02.HT_PICO:
-        # handle Pico 2WH
-        M06cfg.create_MLL_PGF_and_call_WEBapp(ComPort)
-    else:
+    M06.Create_HeaderFile()
 
-        M06.Create_HeaderFile()
-    
 def Arduino_Button_Shift_Click(event=None):
     #---------------------------------
     __Button_Pressed_Proc()
@@ -406,9 +399,6 @@ def port_is_available(port):
         except ValueError:  # v1.03
             pass  # v1.03
         port_available = not (strport.startswith("*") or strport=="COM?" or strport==" " or strport=="NO DEVICE" or strport=="")
-        if port_available:
-            if strport.startswith("IP:"):
-                pass
         return port_available
     return False
     

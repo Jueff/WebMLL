@@ -242,10 +242,10 @@ class DeviceList(Base):
     def test_firmware_answer_decides(self):
         rows = self.rows(self.M02.BOARD_ESP32, {"COM3": NANO_ANSWER, "COM6": ESP_ANSWER})
         self.assertEqual(set(rows), {"COM4", "COM6"})                                   # der Nano am CH340 ist weg
-        self.assertEqual((rows["COM6"]["shown"], rows["COM6"]["unsure"]), ("ESP32", False))
+        self.assertEqual((rows["COM6"]["shown"], rows["COM6"]["unsure"]), ("LichtMaschine", False))
         rows = self.rows(self.M02.BOARD_NANO_NEW, {"COM3": NANO_ANSWER, "COM6": ESP_ANSWER})
         self.assertEqual(set(rows), {"COM3", "COM7"})                                   # der ESP32 am FTDI ist weg
-        self.assertTrue(rows["COM3"]["shown"].startswith("Nano"))
+        self.assertEqual((rows["COM3"]["shown"], rows["COM3"]["typ"]), ("LichtMaschine", "Classic"))
 
     def test_nano_sheet_still_selects_the_ch340(self):
         self.ports = [CH340]
@@ -277,8 +277,8 @@ class DeviceList(Base):
     def test_silent_port_is_asked_both_ways(self):
         self.rows(self.M02.BOARD_ESP32)
         calls = []
-        with mock.patch.object(self.M07New, "Query_Info", lambda dev, board, with_cfg=True: calls.append((dev, board)) or (None, None)), \
-             mock.patch.object(self.M07New, "Query_Nano_Device", lambda dev: calls.append((dev, "nano")) or ({"ver": "3.6.0"} if dev == "COM3" else None, None)):
+        with mock.patch.object(self.M07New, "Query_Info", lambda dev, board, with_cfg=True, first=False: calls.append((dev, board)) or (None, None)), \
+             mock.patch.object(self.M07New, "Query_Nano_Device", lambda dev, first=False: calls.append((dev, "nano")) or ({"ver": "3.6.0"} if dev == "COM3" else None, None)):
             for dev, board in (("COM3", "esp32"), ("COM4", "esp32"), ("COM6", "nano")):
                 self.form._info_one(dev, board)
         self.assertEqual(calls, [("COM3", "esp32"), ("COM3", "nano"), ("COM4", "esp32"), ("COM6", "nano"), ("COM6", "esp32")])

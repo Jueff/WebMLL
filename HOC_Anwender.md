@@ -1,9 +1,131 @@
-Datei-Version: 1.277 (2026-12-25) - HOC_Anwender.md
-Stand: Version 6.77
+Datei-Version: 1.287 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.87
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.87 (2026-12-27): Geräteauswahl und rechter Arduino
+
+Neue Funktionen:
+- Rechter Arduino (DCC, Selectrix, LNet): Ein Knopf „DCC Programm installieren“ öffnet die Geräteauswahl und lädt das Programm danach sofort hoch. Vorher das USB-Kabel an den rechten Arduino stecken.
+- Die Geräteauswahl erkennt, wenn der rechte Arduino angeschlossen ist, und fragt nach, bevor er als LichtMaschine benutzt wird.
+- Die Geräteauswahl zeigt die Typen der Geräte schneller an.
+
+Korrekturen:
+- Nach dem Hochladen zum rechten Arduino und dem Umstecken wird die LichtMaschine wieder automatisch übertragen.
+- Ein anderes MobaLedLib-Gerät, das in der Geräteauswahl bestätigt wurde, wird beim Hochladen nicht mehr abgewiesen. Die Bestätigung gilt nur für dieses Hochladen.
+- ESP32: Nach der Suche nach WLAN-Netzwerken über USB verbindet sich die LichtMaschine wieder mit ihrem Netzwerk. Dafür muss die Firmware einmal neu übertragen werden.
+
+## Version 6.86 (2026-12-27): Sicherungsverteiler PRO
+
+Hinweis: Damit die neue Schrift erscheint, im Reiter „Sicherungsverteiler PRO“ das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Der Name des Netzteils wird im Display nicht mehr vom Gesamtstrom überschrieben. Nur Namen mit vielen breiten Buchstaben (M, W) können noch zu lang sein.
+- Die Vorgabe beim Displaytyp ist jetzt „Standard (ST7735)“. Gespeicherte Einstellungen bleiben, wie sie sind.
+
+## Version 6.85 (2026-12-27): Übertragen, gespeicherte Zustände, mehrere Browserfenster
+
+Hinweis: ESP32 und Pico nach dem Update einmal vollständig übertragen. Gespeicherte Schalterzustände können danach einmal falsch sein, bitte einmal neu schalten.
+
+Neue Funktionen:
+- Das Fenster „Kompilieren und Hochladen“ steht in der Mitte vor der Seite und lässt sich an der Ecke rechts unten in der Größe ändern.
+- Das Protokoll nennt den Grund, wenn beim Start nicht automatisch verbunden wird.
+
+Korrekturen:
+- ESP32 und Pico: Nach dem Übertragen der Firmware wird die Konfiguration zuverlässiger übertragen.
+- ESP32 und Pico: Bei Schaltern mit mehr als 8 Stellungen bleiben nach dem Neustart alle Zustände erhalten.
+- ESP32 und Pico: Zustände von Eingangskanälen über 255 werden richtig gespeichert.
+- Während eines Vorgangs kann ein zweites Browserfenster nicht mehr gleichzeitig übertragen oder Einstellungen ändern.
+- Bei „Gesicherter Stand gefunden“ wartet das Programm mit dem Verbinden, bis du gewählt hast.
+
+## Version 6.84 (2026-12-27): WLAN-Pico entfernt
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Unterstützung für den Pico über WLAN ist entfernt, weil sie nicht mehr benutzt wird. Der Pico am USB-Anschluss und der ESP32 über WLAN bleiben unverändert.
+- Alte Dateien mit einem Pico über WLAN lassen sich weiter laden. Das Programm stellt sie auf den Raspberry Pico am USB-Anschluss um und zeigt einen Hinweis.
+- Die Einstellung „IP Upload Timeout“ gibt es nicht mehr.
+
+## Version 6.83 (2026-12-27): Korrekturen an der Firmware
+
+Hinweis: Damit die Korrekturen an RandMux, Feuer, Helligkeitssensor und LNet wirken, das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- RandMux mit RF_NOT_SAME hält die LichtMaschine nicht mehr an und wählt nicht zweimal nacheinander denselben Ausgang.
+- Pico: Der Helligkeitssensor (LDR) funktioniert auch zusammen mit Analogtastern.
+- Feuer: Bei mehr als 8 LEDs bleiben die letzten beiden nicht mehr dunkel. Bestehende Feuer sehen dadurch etwas anders aus.
+- LNet am ESP32: Die Kabelerkennung stimmt auch, wenn der Empfang nicht an Pin 4 liegt.
+- Umlaute in Pfaden werden beim Kompilieren und Hochladen richtig angezeigt.
+- Fehlende Übersetzungen ergänzt, „Unbekannte Ports anzeigen“ erscheint in der gewählten Sprache.
+- Das Programm räumt weitere temporäre Ordner beim Beenden auf.
+
+## Version 6.82 (2026-12-26): Wiki-Seite „Was ist neu?“
+
+Neue Funktionen:
+- Wiki: Die neue Seite „Was ist neu?“ zeigt die Änderungen der freigegebenen Versionen ab V4.0.0.
+
+Korrekturen:
+- Wiki: Die Seite „Der Timeline Editor“ beschreibt jetzt den heutigen Timeline Editor, mit neuen Bildern.
+
+## Version 6.81 (2026-12-26): Uno wieder hochladen
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Windows: Der Anschluss eines Uno wird beim Hochladen und Suchen nicht mehr als „blockiert“ gemeldet (Fehler aus 6.79).
+
+## Version 6.80 (2026-12-26): Geräte überall gleich erkannt
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Erkennung der angeschlossenen Geräte arbeitet jetzt an allen Stellen des Programms gleich.
+- Linux: Leere Schnittstellen (/dev/ttyS…) erscheinen in keiner Auswahl der Anschlüsse mehr.
+
+## Version 6.79 (2026-12-26): Stabiler beim Verbinden und Hochladen
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Windows: Das Programm beendet sich bei Vorgängen über 25 Sekunden, zum Beispiel beim Hochladen, nicht mehr ohne Meldung.
+- Windows: Eine mögliche Ursache für Abstürze beim Hochladen, Verbinden, Trennen und Beenden ist behoben.
+- Beim Hochladen erscheint nicht mehr fälschlich „Verbindung verloren“.
+- Ein Doppelklick auf „Setup übertragen“ stört das laufende Hochladen nicht mehr.
+- Beim Schließen der Geräteauswahl versucht das Blinken nicht mehr, einen leeren Anschluss zu öffnen.
+- In der Geräteauswahl steht eine erkannte LichtMaschine jetzt als „LichtMaschine“ in der Liste.
+- Unvollständige Antworten eines Geräts führen nicht mehr zu einem falschen Gerätetyp.
+- Beim Hochladen für Nano oder ESP32 wird der USB-Treiber des Pico nicht mehr geprüft.
+
+## Version 6.78 (2026-12-26): Verbesserungen in der Firmware
+
+Nach dem Update das Programm einmal neu zur LichtMaschine übertragen.
+
+Neue Funktionen:
+- Geräteauswahl: Beim Nano und beim Sicherungsverteiler PRO steht der Bootloader (alt, neu oder full) sofort in der Liste, ohne Neustart des Geräts.
+- LichtMaschine Pro: Das Programm erkennt ESP32 und ESP32-S3 ohne Neustart der LichtMaschine.
+- Serieller Monitor: „Reset auslösen“ startet jetzt auch den Pico neu.
+- Arduino Nano: Rund 1 kByte mehr Platz für die eigene Konfiguration.
+- Sicherungsverteiler PRO: Das Programm braucht deutlich weniger Speicher.
+
+Korrekturen:
+- XPattern mit Enable: Ist der Enable-Eingang aus, stört das XPattern die folgenden Funktionen nicht mehr.
+- Schnelles Update (ESP32 und Pico): Ein Stromausfall beim Speichern löscht die Konfiguration nicht mehr.
+- ESP32 und Pico: Zufällige Effekte laufen nicht mehr nach jedem Einschalten gleich ab.
+- Ein ESP32-S3 mit CP210x wird auch direkt nach dem Programmstart richtig erkannt.
+- Sicherungsverteiler PRO: Nach dem Identifizieren zeigen die LEDs sofort wieder den richtigen Zustand.
 
 ## Version 6.77 (2026-12-25): Farbkreis flüssiger
 

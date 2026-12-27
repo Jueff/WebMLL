@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-21) - headless_tempdir.py
+# Datei-Version: 1.01 (2026-12-27) - headless_tempdir.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_tempdir.py
 # Path:           headless/headless_tempdir.py
-# Version:        1.00
-# Last Update:    2026-12-21
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Issue 356: räumt auch alte Ordner mll_view_, mll_log_ und mll_drop_ auf. Zeile mit '# v1.01'
 #   1.00  2026-12-21  Neu: gemeinsamer, aufgeräumter Temp-Ordner (Download, Upload, Timeline-Export legten je Vorgang einen Ordner mll_dl_, mll_up_, mll_pcf_ an, der nie gelöscht wurde)
 # ----------------------------------------------------------------------------------------------
 """Temporäre Ordner des Programms an einer Stelle, die beim Beenden und beim nächsten Start aufgeräumt wird.
@@ -31,7 +32,7 @@ import time
 logger = logging.getLogger(__name__)
 
 RUN_PREFIX = "mll_run_"
-OLD_PREFIXES = ("mll_dl_", "mll_up_", "mll_pcf_")      # frühere Einzelordner (mll_pcf_ deckt mll_pcf_zip_ mit ab)
+OLD_PREFIXES = ("mll_dl_", "mll_up_", "mll_pcf_", "mll_view_", "mll_log_", "mll_drop_")  # v1.01  frühere Einzelordner (mll_pcf_ deckt mll_pcf_zip_ mit ab)
 MAX_AGE_HOURS = 24.0
 
 _run_dir: str | None = None

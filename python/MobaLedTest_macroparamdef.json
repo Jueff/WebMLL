@@ -530,17 +530,6 @@
         "Hint": "",
         "Implementation comment": ""
     },
-    "IPUploadTimeout": {
-        "ParName": "IPUploadTimeout",
-        "Cnt": "1",
-        "Type": "",
-        "ConfigName": "IPUploadTimeout",
-        "Min": "10",
-        "Max": "255",
-        "Default": "10",
-        "Input Text": "IP Upload Timeout",
-        "Hint": "Timeout for IP Upload in Sec"
-    },
     "UseHostAdapter": {
         "ParName": "UseHostAdapter",
         "Cnt": "1",
