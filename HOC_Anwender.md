@@ -1,9 +1,24 @@
-Datei-Version: 1.284 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.84
+Datei-Version: 1.285 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.85
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.85 (2026-12-27): Übertragen, gespeicherte Zustände, mehrere Browserfenster
+
+Hinweis: ESP32 und Pico nach dem Update einmal vollständig übertragen. Gespeicherte Schalterzustände können danach einmal falsch sein, bitte einmal neu schalten.
+
+Neue Funktionen:
+- Das Fenster „Kompilieren und Hochladen“ steht in der Mitte vor der Seite und lässt sich an der Ecke rechts unten in der Größe ändern.
+- Das Protokoll nennt den Grund, wenn beim Start nicht automatisch verbunden wird.
+
+Korrekturen:
+- ESP32 und Pico: Nach dem Übertragen der Firmware wird die Konfiguration zuverlässiger übertragen.
+- ESP32 und Pico: Bei Schaltern mit mehr als 8 Stellungen bleiben nach dem Neustart alle Zustände erhalten.
+- ESP32 und Pico: Zustände von Eingangskanälen über 255 werden richtig gespeichert.
+- Während eines Vorgangs kann ein zweites Browserfenster nicht mehr gleichzeitig übertragen oder Einstellungen ändern.
+- Bei „Gesicherter Stand gefunden“ wartet das Programm mit dem Verbinden, bis du gewählt hast.
 
 ## Version 6.84 (2026-12-27): WLAN-Pico entfernt
 

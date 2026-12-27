@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-26) - connection.py
+# Datei-Version: 1.04 (2026-12-27) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.03
-# Last Update:    2026-12-26
+# Version:        1.04
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
 #   1.03  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  connect_after_upload und restore_connection verbinden nicht mehr, wenn nach 10 s noch ein Vorgang läuft (der Anschluss gehört ihm); gemeinsames Warten in _wait_until_idle. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
@@ -258,7 +259,7 @@ class Connection:
             return ""  # v4.90
         return "ESP32" if "esp32" in opts else ("Pico" if "rp2040" in opts else "Nano")  # v4.90
 
-    def _search_lichtmaschine(self, own_port, other_port, want_type="", found_list=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen
+    def _search_lichtmaschine(self, own_port, other_port, want_type="", found_list=None, errors=None):  # v4.14  # v4.90: want_type = Typ laut Blatt  # v5.93: found_list = Liste, in die alle gefundenen Geraete (Anschluss, Typ) kommen  # v1.04: errors = Liste, in die ein Lesefehler der Anschlussliste kommt
 
         """Genau eine angeschlossene LichtMaschine (Nano, ESP32 oder Pico) suchen: (Anschluss, Typ) oder None. Der Anschluss der anderen Seite (LNet/DCC) wird ausgelassen."""  # v4.14  # v5.74
         import proggen.M07_COM_Port as _M07  # v4.14
@@ -274,6 +275,8 @@ class Connection:
                     cands.append((str(cp.device), t))  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14
             logger.debug("Anschlussliste nicht lesbar", exc_info=True)  # v4.14
+            if errors is not None:  # v1.04
+                errors.append("Anschlussliste nicht lesbar")  # v1.04
             return None  # v4.14
         if other_port:  # v4.14
             cands = [c for c in cands if c[0].upper() != other_port.upper()]  # v4.14
@@ -370,11 +373,20 @@ class Connection:
         if self.page.state["busy"]:  # v6.32: der Anwender hat inzwischen einen Vorgang gestartet (zum Beispiel Hochladen): nicht verbinden
             logger.info("Automatisch verbinden: uebersprungen, es laeuft ein Vorgang (zum Beispiel Kompilieren oder Hochladen)")  # v6.32
             return  # v6.32
-        if (last or hint) and (target or self._port_present(own_port)):  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
+        present = bool(target) or self._port_present(own_port)  # v1.04: ist der gespeicherte Anschluss da?
+        tried = False  # v1.04: wurde ueber den gespeicherten Anschluss verbunden versucht?
+        searched = False  # v1.04: wurde nach einer Lichtmaschine gesucht?
+        found = None  # v1.04: Ergebnis der Suche (Anschluss, Typ)
+        found_list = []  # v1.04: alle Geraete, die nach dem Filter uebrig bleiben
+        search_errors = []  # v1.04: Lesefehler der Anschlussliste
+        # if (last or hint) and (target or self._port_present(own_port)):  # v4.14, v5.42  # v1.04 (entfallen)
+        if (last or hint) and present:  # v4.14, v5.42: der Hinweis zaehlt wie die letzte Verbindung
+            tried = True  # v1.04
             what = target[0] if target else own_port  # v4.14
             ok = await run.io_bound(self._silent_connect, None if target else own_port, True if target else False, None, None, self._connected_type_ok if hint else None)  # v4.14: mit WLAN-Ziel zuerst WLAN (dann USB), sonst USB am eingestellten Anschluss; v5.42: am Hinweis-Anschluss ein anderes Geraet = wieder trennen (unter der Sperre)
         if not ok and not self.page.ctrl.is_connection_open() and not hint and not self.page.state["busy"]:  # v4.14, v5.42: mit Hinweis keine Suche (der Anwender sucht wie bisher); v6.32: nicht waehrend eines Vorgangs
-            found = await run.io_bound(self._search_lichtmaschine, own_port, other_port, self._sheet_board_type())  # v4.90: Typ des Blatts beachten
+            searched = True  # v1.04
+            found = await run.io_bound(self._search_lichtmaschine, own_port, other_port, self._sheet_board_type(), found_list, search_errors)  # v4.90: Typ des Blatts beachten; v5.93: found_list fuers Protokoll
             if found:  # v4.14
                 dev, typ = found  # v4.14
                 logger.info("Automatisch verbinden: gefunden %s (%s)", dev, typ)  # v4.14
@@ -391,7 +403,24 @@ class Connection:
             ui.notify(tr("Mit der LichtMaschine verbunden ({port}).", port=what), type="positive")  # v4.14  # v5.74
             self.after_connect()  # v4.14
         else:  # v4.14
-            logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14
+            why = []  # v1.04: Grund, warum nicht verbunden wurde
+            if (last or hint) and not present:  # v1.04
+                why.append("gespeicherter Anschluss '%s' ist nicht im Rechner vorhanden" % own_port)  # v1.04
+            if hint:  # v1.04
+                why.append("Anschluss-Hinweis im Blatt, keine Suche")  # v1.04
+            if tried and not ok:  # v1.04
+                why.append("Verbindung zu '%s' fehlgeschlagen" % what)  # v1.04
+            if searched:  # v1.04
+                if found and not ok:  # v1.04
+                    why.append("gefundenes Geraet %s (%s): Verbindung fehlgeschlagen" % (found[0], found[1]))  # v1.04
+                elif not found and search_errors:  # v1.04
+                    why.append("Suche nicht moeglich: Anschlussliste nicht lesbar (Details im Log bei DEBUG)")  # v1.04
+                elif not found and not found_list:  # v1.04
+                    why.append("keine Lichtmaschine (Nano, ESP32, Pico) gefunden")  # v1.04
+                elif not found and len(found_list) > 1:  # v1.04
+                    why.append("%d Geraete gefunden (%s), nur ein einzelnes Geraet wird automatisch verbunden" % (len(found_list), ", ".join("%s %s" % (d, t) for d, t in found_list)))  # v1.04
+            # logger.info("Automatisch verbinden: keine Verbindung hergestellt")  # v4.14  # v1.04 (entfallen)
+            logger.info("Automatisch verbinden: keine Verbindung hergestellt (%s)", "; ".join(why) if why else "Grund unbekannt")  # v4.14, v1.04: Grund
 
     async def connection_after_restore(self):  # v5.42
         """Nach 'Zwischengespeicherter Stand' wiederherstellen: Typ (Nano, ESP32, Pico) oder Anschluss im Blatt koennen andere sein als die offene Verbindung.
