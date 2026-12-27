@@ -1,9 +1,13 @@
-# Datei-Version: 1.01 (2026-12-26) - web_zugziel_tools.py
-# Name: web_zugziel_tools.py | Version: 1.01 | Author: moosbewohner
-# Path: _web/web_zugziel_tools.py | Last Update: 2026-12-26
+# Datei-Version: 1.01 (2026-12-28) - web_zugziel_tools.py
+# Name: web_zugziel_tools.py
+# Path: _web/web_zugziel_tools.py
+# Version: 1.01
+# Last Update: 2026-12-28
+# Author: moosbewohner
 # Licence: LGPL V2.1
+# History of Change:
 #   1.01 2026-12-26 moosbewohner: Ladeanzeige während Geräteabfragen; Ergebnisdialoge bleiben frei bedienbar.
-# History: 1.00 2026-12-18 Kleine Kontextvorschau, Hardwarediagnose und Gerätekonfiguration.
+#   1.00 2026-12-18 Kleine Kontextvorschau, Hardwarediagnose und Gerätekonfiguration.
 #   2026-12-20 Gemeinsames Plattformbild für Gerätesuche und Kanalauswahl verwenden.
 from __future__ import annotations  # v1.00
 

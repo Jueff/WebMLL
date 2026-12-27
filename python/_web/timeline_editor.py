@@ -1,14 +1,12 @@
-# Datei-Version: 1.13 (2026-12-27) - timeline_editor.py
+# Datei-Version: 1.13 (2026-12-28) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
 # Version: 1.13
-# Last Update: 2026-12-27
+# Last Update: 2026-12-28
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
-#   1.13 2026-12-27 moosbewohner: Beschreibung und Pattern-Kopf gleich hoch; Einstellungsumschalter unter Goto im gleichen Spaltenraster und Kartenabstand ausrichten.
-#   1.13 2026-12-27 moosbewohner: Vertikale Abstände zwischen Einstellungen, Beschreibung/Pattern und Timeline-Tabelle verkleinern.
-#   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten links neben Pattern-Ausgabe einbetten.
+#   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten neben Pattern-Ausgabe einbetten; Kopfzeilen gleich hoch, Umschalter unter Goto und Abstände bündig im Kartenraster.
 #   1.13 2026-12-26 moosbewohner: Checkbox Startpunkt 0 ignorieren als Startzustand überspringen beschriften.
 #   1.13 2026-12-26 moosbewohner: Keine Startpunkte mit Erklärung auch als erste Menüoption anzeigen; interne Aktivierungsschlüssel erhalten.
 #   1.13 2026-12-26 moosbewohner: Goto-Namen direkt im Options-Template fett markieren; Erklärungen normal und Schreibweise unverändert.

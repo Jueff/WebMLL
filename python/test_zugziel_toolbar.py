@@ -1,9 +1,13 @@
-# Datei-Version: 1.01 (2026-12-26) - test_zugziel_toolbar.py
-# Name: test_zugziel_toolbar.py | Version: 1.01 | Author: moosbewohner
-# Path: test_zugziel_toolbar.py | Last Update: 2026-12-26
+# Datei-Version: 1.01 (2026-12-28) - test_zugziel_toolbar.py
+# Name: test_zugziel_toolbar.py
+# Path: test_zugziel_toolbar.py
+# Version: 1.01
+# Last Update: 2026-12-28
+# Author: moosbewohner
 # Licence: LGPL V2.1
+# History of Change:
 #   1.01 2026-12-26 moosbewohner: Client-Kontext nur beim UI-Aufbau öffnen, nicht über getrennte Test-Tasks halten.
-# History: 1.00 2026-12-22 Gemeinsame Bahnhofsknöpfe, Größen und Rückmeldung ohne Gerät prüfen.
+#   1.00 2026-12-22 Gemeinsame Bahnhofsknöpfe, Größen und Rückmeldung ohne Gerät prüfen.
 import asyncio  # v1.00
 import inspect  # v1.00
 from pathlib import Path  # v1.00

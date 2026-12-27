@@ -1,10 +1,14 @@
-# Datei-Version: 1.02 (2026-12-26) - web_zugziel.py
-# Name: web_zugziel.py | Version: 1.02 | Author: moosbewohner
-# Path: _web/web_zugziel.py | Last Update: 2026-12-26
+# Datei-Version: 1.02 (2026-12-28) - web_zugziel.py
+# Name: web_zugziel.py
+# Path: _web/web_zugziel.py
+# Version: 1.02
+# Last Update: 2026-12-28
+# Author: moosbewohner
 # Licence: LGPL V2.1
+# History of Change:
 #   1.02 2026-12-26 moosbewohner: Im Studio zusätzliche Kartenpolsterung entfernen; Symbolleiste wie im Programm Generator oben und links ausrichten. Eigenständiger Dialog behält seinen Rand.
 #   1.02 2026-12-26 moosbewohner: Gemeinsame Ladeanzeige beim Bahnhofswechsel, Laden, Speichern und Exportieren.
-# History: 1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
+#   1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
 #   2026-12-20 Spaltenbreiten je Bahnhof und Tabelle speichern, Eingabefelder begrenzen und DCC-Adressübersicht benennen.
 #   Bahnhof-Export ohne WLAN-/OTA-Daten; DCC-Adressübersicht in der Bereichsleiste.
 #   Mehrfachauswahl mit Mausrahmen; Kopien auf freie DCC-Plätze einfügen, vorhandene Zuordnungen erhalten.
