@@ -1,12 +1,13 @@
-# Datei-Version: 1.35 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.36 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.35
+# Version:        1.36
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
 #   1.33  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
@@ -41,7 +42,6 @@
 #   1.12  2026-11-19  Konfiguration getrennt von der Firmware: NUM_LEDS, LEDS_PER_CHANNEL, START_MSG, LEDs je Kanal und die Controller-Tabelle (MLL_P_CONTROLLER_COUNT, MLL_P_CONTROLLER_CONFIG: Pin, erste LED, LED-Anzahl)
 #                     kommen aus der Konfigurationsdatei (Abschnitt Parameter), die Kopfdatei enthaelt sie nur noch zwischen den Marken; ohne die Funktion (ATmega, klassisch) bleibt alles wie bisher (Zeilen mit '# v1.12')
 #   1.19  2026-11-25  MLL_FW_VERSION: die Kopfdatei enthaelt die webMLL-Version (aus webmobaledlib.py), mit der sie erzeugt wird. Zeilen mit '# v1.19'
-#   1.13  2026-11-20  Issue 48: Fehler aus ProcessSheet (zum Beispiel 'Die Adresse ... wird bereits mit einem anderen Typ benutzt') gingen verloren, weil Write_Header_File_and_Upload_to_Arduino ErrorText vor der Pruefung leerte; Kompilieren startete trotz Fehler
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -1955,7 +1955,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.writeText(fp, '    {', '\n')
         VBFiles.writeText(fp, '    uint8_t TypAndInCnt; // Type bits 7 & 6, InCnt 0..5', '\n')
         # 05.01.23: Hardi: Changed commemt
-        VBFiles.writeText(fp, '    uint8_t Channel;', '\n')
+        VBFiles.writeText(fp, '    inch_t  Channel;     // Nano 8 Bit, ESP32 und Pico 16 Bit', '\n')  # v1.36
         VBFiles.writeText(fp, '    } __attribute__ ((packed)) Store_Channel_T;', '\n')
         # 05.11.20: Added: __attribute__ ((packed)) to be able to use it on oa 32 Bit platform
         VBFiles.writeText(fp, '', '\n')
