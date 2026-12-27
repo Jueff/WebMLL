@@ -1,12 +1,13 @@
-# Datei-Version: 1.45 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.46 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.45
+# Version:        1.46
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.46  2026-12-27  Set_Foreign_Confirmed mit any_board: eine Bestaetigung in einem Dialog ohne Blatt (Zugzielanzeiger) gilt fuer jedes Board. Is_Foreign_Confirmed akzeptiert sie. Zeilen mit '# v1.46'
 #   1.45  2026-12-27  Issue 332: WLAN-Pico entfernt (Meldung, Bild, Verbinden über die IP-Adresse im Zeitgeber)
 #   1.44  2026-12-26  Issue 328: Query_ESP32_Chip sucht den Anschluss über headless_ports. Zeilen mit '# v1.44'
 #   1.43  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.43'
@@ -234,14 +235,14 @@ def _Probe_Port_by_Opening():  # v1.03
 _FOREIGN_CONFIRMED = {}  # v1.37: Anschluss -> Board des Blatts bei der Bestaetigung  # v1.36: Anschluesse (gross), an denen der Anwender in der Geraeteauswahl ein anderes MobaLedLib Geraet als das gesuchte bestaetigt hat
 
 
-def Set_Foreign_Confirmed(Port, Confirmed=True):  # v1.36
+def Set_Foreign_Confirmed(Port, Confirmed=True, any_board=False):  # v1.36  # v1.46
     """Merkt sich (Confirmed=True) oder vergisst (False), dass der Anwender den Identitaetswechsel am Anschluss bestaetigt hat; die Typpruefung vor dem Hochladen fragt nicht noch einmal."""
     key = str(Port or "").strip().upper()
     if not key:
         return
     if Confirmed:
         # _FOREIGN_CONFIRMED.add(key)  # v1.36  # v1.37 (entfallen)
-        _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37
+        _FOREIGN_CONFIRMED[key] = '*' if any_board else str(M02a.Get_BoardTyp())  # v1.37  # v1.46
     else:
         # _FOREIGN_CONFIRMED.discard(key)  # v1.36  # v1.37 (entfallen)
         _FOREIGN_CONFIRMED.pop(key, None)  # v1.37
@@ -250,7 +251,7 @@ def Set_Foreign_Confirmed(Port, Confirmed=True):  # v1.36
 def Is_Foreign_Confirmed(Port):  # v1.36
     # return str(Port or "").strip().upper() in _FOREIGN_CONFIRMED  # v1.36  # v1.37 (entfallen)
     board = _FOREIGN_CONFIRMED.get(str(Port or "").strip().upper())  # v1.37
-    return board is not None and board == str(M02a.Get_BoardTyp())  # v1.37: nur, solange das Blatt dasselbe Board hat
+    return board is not None and board in ('*', str(M02a.Get_BoardTyp()))  # v1.37: nur, solange das Blatt dasselbe Board hat  # v1.46: '*' = ohne Blatt bestaetigt
 
 
 _IDENT_DEVICE = {"port": None, "board": None}  # v1.36: das ausgewaehlte Geraet, das ~MLLIDENT kennt, obwohl es kein ESP32/Pico der LED-Zentrale ist (zum Beispiel ein Nano-Geraet mit Studio-Protokoll)

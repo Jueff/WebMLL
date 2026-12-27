@@ -1,12 +1,13 @@
-# Datei-Version: 1.71 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.72 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.71
+# Version:        1.72
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.72  2026-12-27  Eine bestaetigte Abweichung wird auch in Dialogen ohne Blatt (Zugzielanzeiger) gemerkt, damit die Geraetepruefung vor dem Upload sie nicht sperrt. Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Issue 332: Auswahl des WLAN-Picos (mDNS) entfernt
 #   1.70  2026-12-27  Issue 331: Schreibfehler 'Unbekante Ports anzeigen', der Text wird jetzt übersetzt. Zeilen mit '# v1.70'
 #   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
@@ -344,9 +345,8 @@ async def _comport_async_new(form, spec):  # v1.11
                     if not await confirm_other(row):  # v1.54
                         return  # v1.54
                     confirmed_ = True  # v1.63
-                if not form._sheetless():  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat
-                    import proggen.M07_COM_Port_New as _M07C  # v1.63
-                    _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_)  # v1.63
+                import proggen.M07_COM_Port_New as _M07C  # v1.63
+                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, any_board=form._sheetless())  # v1.63  # v1.72: die Typpruefung vor dem Hochladen fragt nicht noch einmal, auch ohne Blatt
                 if form._is_other_type(row):  # v1.61: Geraet eines anderen Typs: als welcher Typ soll es verwendet werden? Abbrechen: zurueck zur Geraeteauswahl, nichts wird geaendert
                     opts_ = form._type_options(row["dev"])  # v1.61
                     key_ = await ask_type(row["dev"], row["typ"], opts_)  # v1.61

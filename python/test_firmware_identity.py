@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-20)
+# Datei-Version: 1.01 (2026-12-27)
 # Name: test_firmware_identity.py
 # Path: test_firmware_identity.py
-# Version: 1.00
-# Last Update: 2026-12-20
+# Version: 1.01
+# Last Update: 2026-12-27
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-27 Bestaetigter anderer Typ wird nicht gesperrt, unbestaetigter weiterhin.
 #   1.00 2026-12-17 Identifikation, Rückwärtskompatibilität und Upload-Sperren prüfen.
 #   2026-12-20 Gerätekanal mit Plattform ZZA und ältere ESP32-Kennung prüfen.
 import unittest  # v1.00
@@ -34,6 +35,16 @@ class IdentityTests(unittest.TestCase):  # v1.00
             for wlan in (False, True):  # v1.00
                 with self.subTest(expected=expected, actual=actual, wlan=wlan), patch.object(identity, 'query_usb', return_value=actual), patch.object(identity, 'query_wlan', return_value=actual):  # v1.00
                     with self.assertRaises(ValueError):identity.ensure_target('target', expected, wlan=wlan)  # v1.00
+
+    def test_confirmed_other_device_is_allowed_and_reported(self):  # v1.01
+        report = Mock()  # v1.01
+        with patch.object(identity, 'query_usb', return_value='ZUGZIELANZEIGER'), patch('proggen.M07_COM_Port_New.Is_Foreign_Confirmed', return_value=True):  # v1.01
+            self.assertEqual(identity.ensure_target('COM7', 'LICHTMASCHINE', report=report), 'ZUGZIELANZEIGER')  # v1.01
+        self.assertIn('ZUGZIELANZEIGER', report.call_args.args[0])  # v1.01
+
+    def test_unconfirmed_other_device_is_still_rejected(self):  # v1.01
+        with patch.object(identity, 'query_usb', return_value='ZUGZIELANZEIGER'), patch('proggen.M07_COM_Port_New.Is_Foreign_Confirmed', return_value=False):  # v1.01
+            with self.assertRaises(ValueError):identity.ensure_target('COM7', 'LICHTMASCHINE')  # v1.01
 
     def test_matching_type_is_allowed(self):  # v1.00
         with patch.object(identity, 'query_usb', return_value='ZUGZIELANZEIGER'):  # v1.00
