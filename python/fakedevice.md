@@ -11,6 +11,25 @@ Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschl
 | `fake_start.py` | Startet ein Fake an einem COM-Port, für webMLL und avrdude von Hand |
 | `test_fake_geraete.py`, `test_fake_firmware.py` | Automatische Tests (Protokolle; Geräte, Stände und Störungen) |
 
+## 0. Wozu die Fakes gut sind
+
+**Für Entwickler:**
+- **Ohne Hardware testen.** Verbinden, Gerätesuche, Hochladen und Konfiguration lassen sich ohne Platine und USB-Kabel prüfen. Die automatischen Tests laufen in Sekunden und brauchen keine COM-Paare.
+- **Fehler nachstellen.** Ein Bericht wie „der Pro wird nicht erkannt“ wird zum Fake mit der gleichen Firmware, dem gleichen Stand und der gleichen Störung (`--device`, `--bootmessage`, `--bootloader`, `--fault`). So muss man nicht auf das Gerät des Anwenders warten.
+- **Verschiedene Firmwarestände in einem Lauf.** Mit V0 bis V2 prüft man, ob webMLL ältere Geräte richtig einordnet, ohne alte Platinen zu besitzen.
+- **Mehrere Geräte gleichzeitig.** Mit `FakeBus` stehen in einem Testlauf eine LichtMaschine, ein Sound-Modul und ein ESP32 nebeneinander. Man sieht, wie die Gerätesuche mit mehreren Anschlüssen zurechtkommt.
+- **Echte Werkzeuge testen.** avrdude (STK500) und esptool (ROM-Bootloader) sprechen mit dem Fake wie mit dem Gerät. Fehler im Hochladen fallen so vor dem Test an der Platine auf.
+- **Regeln absichern.** Kommt ein neues Gerät in `csv/Lichtmaschinen_prop.json`, schlägt `test_fake_firmware` fehl, bis es ein Fake gibt. So bleibt die Geräteauswahl vollständig.
+- **Ohne Risiko für Geräte.** Ein Fake läuft nur auf seinem COM-Paar. Eine echte Lichtmaschine am USB-Anschluss wird dabei nicht angesprochen.
+
+**So setzt man sie ein:**
+1. **Automatisch prüfen:** `python -m unittest test_fake_geraete`, `test_fake_firmware`, `test_com0com_ports`. Vor jeder Änderung an der Geräteerkennung laufen lassen.
+2. **Einen Fehler nachstellen:** Gerät und Stand des Berichts mit `fake_start.py` starten (Abschnitt 2), dann webMLL mit dem anderen Ende des COM-Paares verbinden und den Ablauf wiederholen.
+3. **Ein neues Gerät ergänzen:** Eintrag im Katalog `fake_firmware.py` (Wortlaut der Meldungen aus der Firmware), dann die Tests laufen lassen. Die Tests zeigen, was noch fehlt.
+4. **Mehrere Geräte prüfen:** Ein COM-Paar pro Gerät anlegen (Abschnitt 3) oder im Test `FakeBus` nutzen.
+
+**Grenzen:** Das Fake ersetzt keinen Test an der echten Hardware. Zeitverhalten, Stromversorgung und Fehler auf der Leitung fehlen (Abschnitt 5).
+
 ## 1. Einmalige Einrichtung: com0com
 
 Ein COM-Paar verbindet zwei virtuelle Ports. Das Fake hängt an einem Ende, webMLL oder avrdude am anderen Ende.
