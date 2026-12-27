@@ -21,6 +21,7 @@
   - Entfallen: die Ausgabe der einzelnen Zeichencodes von checkname beim Kalibrieren.
   Textschrift (v6.86, 2026-12-27, Jürgen Winkler): wieder die schmalere helvB08 des Beispiels V1.2 (Helvetica_Bold8px.h), damit die Namen des Netzteils nicht vom
   Gesamtstrom überschrieben werden; Helvetica_Bold6pt7b.h ist entfallen.
+  Überlauf (v6.87, 2026-12-27, Jürgen Winkler): die Farbleiste läuft auch nach 49,7 Tagen weiter (Issue 373); entfallen: nextLogoUpdate.
 */
 #include <Arduino.h>
 #include <FastLED.h>
@@ -121,7 +122,7 @@ void printValue(float value)                   // v6.78
 
 char checkname[]="ACS712-Display";
 float lastCurrent[NUM_CHANNELS+1];   // letzte Werte, damit nur Geaenderte neu gezeichnet werden; +1 fuer die Summe
-unsigned long nextLogoUpdate = 0;
+unsigned long lastLogoUpdate = 0;   // v6.87
 
 #if SV_SCREENSAVER
 const unsigned long SCREEN_TIMEOUT = 60000;   // Display nach einer Minute ohne Taste und ohne Fehler dunkel
@@ -447,10 +448,10 @@ void loop()
   if (!svBootRunning) svLedsShow();             // v6.78: solange die Startanimation laeuft, gehoeren die LEDs ihr
 
 #if SV_IDLE_ANIMATION
-  if (screenOn && millis()>=nextLogoUpdate)
+  if (screenOn && millis() - lastLogoUpdate >= 50)   // v6.87
   {
     mllLogo.draw();   // v6.78
-    nextLogoUpdate = millis()+50;
+    lastLogoUpdate = millis();   // v6.87
   }
 #endif
 }

@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-22) - sim_ext_gen.py
+# Datei-Version: 1.03 (2026-12-27) - sim_ext_gen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           sim_ext_gen.py
 # Path:           simulator_linux/sim_ext_gen.py
-# Version:        1.02
-# Last Update:    2026-12-22
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Tag/Nacht-Zeitgeber rechnet wie LEDs_AutoProg.ino mit ganzen ms und ist überlaufsicher (Issue 373)
 #   1.02  2026-12-22  Tag/Nacht-Zeitgeber zählt ab Simulatorstart (vorher ab PC-Start: ein Tag dauerte nur Sekunden); erneutes Öffnen setzt Uhrzeit und Extensions zurück
 #   1.01  2026-12-13  #ifdef-Schalter der Extension-Header (z.B. _PeterDebug) werden uebernommen; #define ohne Wert und /* */-Kommentare werden erkannt
 #   1.00  2026-12-13  Simulator: Extensions, Cache, Compiler-Anbindung (Pull Request, siehe Beschreibung)
@@ -71,7 +72,7 @@ void SimDayAndNightUpdate(MobaLedLib_C& m)
 """
 
 # Kopie von Update_DayAndNightTimer() aus LEDs_AutoProg.ino (ohne die Debug-Ausgabe auf Serial).
-DAYNIGHT_ON = """static uint32_t simNextTimeUpdate = 0;
+DAYNIGHT_ON = """static uint32_t simLastTimeUpdate = 0;  // v1.03
 static bool simTimerStarted = false;
 static uint8_t simOldDayInp = INP_OFF;
 
@@ -110,11 +111,12 @@ void SimDayAndNightUpdate(MobaLedLib_C& m)
   if (!simTimerStarted)
      {
      simTimerStarted = true;
-     simNextTimeUpdate = (uint32_t)millis() + (uint32_t)DayAndNightTimer_Period;
+     simLastTimeUpdate = (uint32_t)millis();  // v1.03
      }
-  if ((int32_t)((uint32_t)millis() - simNextTimeUpdate) > 0)
+  const uint32_t Period = (uint32_t)DayAndNightTimer_Period;  // v1.03
+  if ((uint32_t)millis() - simLastTimeUpdate >= Period)  // v1.03
      {
-     simNextTimeUpdate += DayAndNightTimer_Period;
+     simLastTimeUpdate += Period;  // v1.03
      if (DayState == SunSet)
           {
           if (Darkness < 255)

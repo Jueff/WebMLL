@@ -1,9 +1,11 @@
 #pragma once
 
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Pause nach einem Paket überlaufsicher (Issue 373). Zeilen mit '// v6.87'. Entfallen: waitUntil.
 class SoundPlayer 
 {
   protected:
-  unsigned long waitUntil = 0;
+  uint32_t waitStart = 0;   // millis() beim letzten Paket                                            // v6.87
+  uint16_t waitTime  = 0;   // Pause danach in ms                                                    // v6.87
   uint8_t type = 0;
 
 public:
@@ -12,10 +14,10 @@ virtual void loop() {};
   bool available() 
   {
 #if (DEBUG_SOUND_CHANNEL&0x01)==0x01
-        { char s[80]; sprintf(s, "available wait %dms %d", waitUntil==0 ? 0 : waitUntil-millis(),millis()>=waitUntil); Serial.println(s); Serial.flush();} // Debug
+        { char s[80]; sprintf(s, "available wait %ums, %lums since packet", waitTime, (unsigned long)(millis()-waitStart)); Serial.println(s); Serial.flush();} // Debug
 #endif        
     
-    return waitUntil==0 || millis()>=waitUntil; 
+    return (uint32_t)(millis() - waitStart) >= waitTime;   // Differenz: gilt auch über den Überlauf    // v6.87
   }
   SOFTWARE_SERIAL_TYPE* serialLine;
 
@@ -25,6 +27,11 @@ virtual void loop() {};
   }
     
   protected:
+  void setWait(uint16_t Time)   // nach dem Senden eines Pakets                                       // v6.87
+  {                                                                                                  // v6.87
+    waitStart = millis();                                                                            // v6.87
+    waitTime  = Time;                                                                                // v6.87
+  }                                                                                                  // v6.87
   
 #if (DEBUG_SOUND_CHANNEL&0x08)==0x08
   void dump(const uint8_t *buffer, size_t size)

@@ -1,3 +1,4 @@
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Status LED blinkt auch nach dem Überlauf von millis() (49,7 Tage, Issue 373). Zeilen mit '// v6.87'.
 /*
 MobaLedLib: LED library for model railways
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -38,7 +39,8 @@ Revision History :
 #include "CommInterface.h"
 
 static uint8_t       Error               = 0;             
-static unsigned long NextStatusFlash     = 0;
+static uint32_t      StatusFlashStart    = 0;                                  // v6.87
+static uint16_t      StatusFlashWait     = 0;                                  // v6.87
 static unsigned long LastSignalTime      = 0;
 static unsigned long SignalLossTimeout   = 1000;
 static bool          PluggedIn           = true;
@@ -92,12 +94,12 @@ void CommInterface::processErrorLed()
   
   static uint16_t *Flash_Table_p     = OK_Flash_Table;
   static uint16_t *Old_Flash_Table_p = OK_Flash_Table;
-  static unsigned long NextCheck = 0;
+  static uint32_t LastCheck = 0;                                               // v6.87
 
-  auto t = millis();
-  if (t >= NextCheck) // Check the Status and the error every 100 ms
+  uint32_t t = millis();                                                       // v6.87
+  if (t - LastCheck >= 100)                                                    // v6.87 // Check the Status and the error every 100 ms
   {
-    NextCheck = t + 100;
+    LastCheck = t;                                                             // v6.87
     if ((millis()-LastSignalTime) > SignalLossTimeout)
     {
       LastSignalTime = 0;
@@ -128,14 +130,15 @@ void CommInterface::processErrorLed()
     if (Old_Flash_Table_p != Flash_Table_p) // If the state has changed show it immediately
     {
       Old_Flash_Table_p = Flash_Table_p;
-      NextStatusFlash = 0;
+      StatusFlashWait = 0;                                                     // v6.87
       FlashState = 1;
     }
   }
-  if (t >= NextStatusFlash) // Flash the status LED
+  if (t - StatusFlashStart >= StatusFlashWait) // Flash the status LED         // v6.87
   {
     if (FlashState > Flash_Table_p[0]) FlashState = 1;
-    NextStatusFlash = t + Flash_Table_p[FlashState];
+    StatusFlashStart = t;                                                      // v6.87
+    StatusFlashWait  = Flash_Table_p[FlashState];                              // v6.87
     digitalWrite(StatusLedPin, FlashState%2);
     FlashState++;
   }
