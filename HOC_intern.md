@@ -1,4 +1,4 @@
-Datei-Version: 1.288 (2026-12-27) - HOC_intern.md
+Datei-Version: 1.289 (2026-12-27) - HOC_intern.md
 Stand: Version 6.83
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -23,7 +23,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - **Temp-Ordner (Issue 356):** Anlagenansicht, Logdateien und Drag and Drop benutzen `headless_tempdir`, alte Ordner `mll_view_`, `mll_log_`, `mll_drop_` werden aufgeräumt. Sechs Tests umgestellt; `test_nano_speicher` und `test_erkennung_plattform` löschen ihren Ordner schon selbst.
 - **Bootloader-Dateien (Issue 360):** Die vier Dateien `*.with_bootloader.hex` sind gelöscht. Der Updater entfernt sie beim nächsten Release auch aus vorhandenen Installationen.
 
-**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build` und ohne die Testseite `test_firmware_dblclick_page`: nur `test_esp32s3` und `test_hardware_type` schlagen in je einem Fall fehl, mit 6.82 genauso. Der neue Fire-Test schlägt mit dem alten Code fehl. Nicht geprüft: Firmware-Build mit PlatformIO, Hardware, Windows.
+**Prüfung.** Alle Testdateien unter Linux ohne die Testseite `test_firmware_dblclick_page`: nur `test_esp32s3` und `test_hardware_type` schlagen in je einem Fall fehl, mit 6.82 genauso. Der neue Fire-Test schlägt mit dem alten Code fehl. Firmware-Build-Test (Harold, 2026-12-27): 17 von 17 Varianten bestanden (Nano, Pico, ESP32, ESP32-S3, 10 min, nur Übersetzen). Nicht geprüft: Hardware, Windows.
 
 **Neue Punkte für die Checkliste:**
 - Setup einmal vollständig neu übertragen (Nano, ESP32, Pico), sonst wirken die Korrekturen der Firmware nicht.
