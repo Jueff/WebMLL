@@ -1,4 +1,4 @@
-// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): setWait() statt waitUntil (Issue 373). Zeilen mit '// v6.87'. Entfallen: waitUntil.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): setWait() statt waitUntil (Issue 373). Zeilen mit '// v6.88'. Entfallen: waitUntil.
 #ifndef JQ6500SoundPlayer_H
 #define JQ6500SoundPlayer_H
 
@@ -120,7 +120,7 @@ class JQ6500SoundPlayer : public SoundPlayer
     Serial.println();
 #endif    
     serialLine->write(&(JQ6500SoundPlayer::buffer[0]),JQ6500SoundPlayer::buffer[1]+2);
-    setWait(DELAY_AFTER_JQ6500_PACKET);                                                   // v6.87
+    setWait(DELAY_AFTER_JQ6500_PACKET);                                                   // v6.88
   }
 };
 

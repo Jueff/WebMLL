@@ -1,4 +1,4 @@
-// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): setWait() statt waitUntil (Issue 373). Zeilen mit '// v6.87'. Entfallen: waitUntil.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): setWait() statt waitUntil (Issue 373). Zeilen mit '// v6.88'. Entfallen: waitUntil.
 #ifndef MP3TF16PSoundPlayer_H
 #define MP3TF16PSoundPlayer_H
 
@@ -202,7 +202,7 @@ class MP3TF16PSoundPlayer : public SoundPlayer
     Serial.println();
 #endif    
     serialLine->write(&(MP3TF16PSoundPlayer::buffer[0]),sendLen);
-    setWait(DELAY_AFTER_MP3TF16P_PACKET);                                                   // v6.87
+    setWait(DELAY_AFTER_MP3TF16P_PACKET);                                                   // v6.88
     return; 
   }
   

@@ -1,6 +1,6 @@
 #ifndef _CHECK_UPDATETIME_H_
 #define _CHECK_UPDATETIME_H_
-// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Messintervall überlaufsicher (Issue 373). Zeilen mit '// v6.87'.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Messintervall überlaufsicher (Issue 373). Zeilen mit '// v6.88'.
 /*
  MobaLedLib: LED library for model railways
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -40,15 +40,15 @@ void Check_UpdateTime()
 //---------------------
 {
   static unsigned   Upd_Cnt = 0;
-  static uint32_t   Last_Upd_Check = 0;                                          // v6.87
+  static uint32_t   Last_Upd_Check = 0;                                          // v6.88
     Upd_Cnt++;
-    if (millis() - Last_Upd_Check >= 5000)                                        // v6.87
+    if (millis() - Last_Upd_Check >= 5000)                                        // v6.88
        {
        Serial.print(F("Upd Time "));
        Serial.print(5000/Upd_Cnt);
        Serial.println(F(" ms"));
        Upd_Cnt = 0;
-       Last_Upd_Check = millis();                                                 // v6.87
+       Last_Upd_Check = millis();                                                 // v6.88
        }
 }
 

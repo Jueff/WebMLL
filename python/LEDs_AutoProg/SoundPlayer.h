@@ -1,11 +1,11 @@
 #pragma once
 
-// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Pause nach einem Paket überlaufsicher (Issue 373). Zeilen mit '// v6.87'. Entfallen: waitUntil.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Pause nach einem Paket überlaufsicher (Issue 373). Zeilen mit '// v6.88'. Entfallen: waitUntil.
 class SoundPlayer 
 {
   protected:
-  uint32_t waitStart = 0;   // millis() beim letzten Paket                                            // v6.87
-  uint16_t waitTime  = 0;   // Pause danach in ms                                                    // v6.87
+  uint32_t waitStart = 0;   // millis() beim letzten Paket                                            // v6.88
+  uint16_t waitTime  = 0;   // Pause danach in ms                                                    // v6.88
   uint8_t type = 0;
 
 public:
@@ -17,7 +17,7 @@ virtual void loop() {};
         { char s[80]; sprintf(s, "available wait %ums, %lums since packet", waitTime, (unsigned long)(millis()-waitStart)); Serial.println(s); Serial.flush();} // Debug
 #endif        
     
-    return (uint32_t)(millis() - waitStart) >= waitTime;   // Differenz: gilt auch über den Überlauf    // v6.87
+    return (uint32_t)(millis() - waitStart) >= waitTime;   // Differenz: gilt auch über den Überlauf    // v6.88
   }
   SOFTWARE_SERIAL_TYPE* serialLine;
 
@@ -27,11 +27,11 @@ virtual void loop() {};
   }
     
   protected:
-  void setWait(uint16_t Time)   // nach dem Senden eines Pakets                                       // v6.87
-  {                                                                                                  // v6.87
-    waitStart = millis();                                                                            // v6.87
-    waitTime  = Time;                                                                                // v6.87
-  }                                                                                                  // v6.87
+  void setWait(uint16_t Time)   // nach dem Senden eines Pakets                                       // v6.88
+  {                                                                                                  // v6.88
+    waitStart = millis();                                                                            // v6.88
+    waitTime  = Time;                                                                                // v6.88
+  }                                                                                                  // v6.88
   
 #if (DEBUG_SOUND_CHANNEL&0x08)==0x08
   void dump(const uint8_t *buffer, size_t size)

@@ -1,4 +1,4 @@
-// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Status LED und Abschalten der seriellen Schnittstelle überlaufsicher (Issue 373). Zeilen mit '// v6.87'.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Status LED und Abschalten der seriellen Schnittstelle überlaufsicher (Issue 373). Zeilen mit '// v6.88'.
 // Disable the warning:                                                                                       // 26.12.19:
 //   ... warning: 'EEPROM' defined but not used [-Wunused-variable]
 //   static EEPROMClass EEPROM;
@@ -233,8 +233,8 @@ volatile char    *rp = SendBuffer;        // Queue Read Pointer
 volatile char    *wp = SendBuffer;        // Queue Write Pointer
 volatile char    *EndSendBuffer   = SendBuffer+sizeof(SendBuffer);
 uint8_t           Error           = 0;
-uint32_t          StatusFlashStart = 0;                                                                       // v6.87
-uint16_t          StatusFlashWait  = 0;                                                                       // v6.87
+uint32_t          StatusFlashStart = 0;                                                                       // v6.88
+uint16_t          StatusFlashWait  = 0;                                                                       // v6.88
 uint8_t           SPI_is_Active   = 1;
 static uint32_t   LastSyncTime  = 0;
 static bool       DCCMsgTimeout;
@@ -611,12 +611,12 @@ void Process_Status_and_Error_LED()                                             
 {
   static uint16_t *Flash_Table_p     = RS232_Flash_Table;
   static uint16_t *Old_Flash_Table_p = RS232_Flash_Table;
-  static uint32_t LastCheck = 0;                                                                              // v6.87
+  static uint32_t LastCheck = 0;                                                                              // v6.88
 
   uint32_t t = millis();
-  if (t - LastCheck >= 100) // Check the Status and the error every 100 ms                                    // v6.87
+  if (t - LastCheck >= 100) // Check the Status and the error every 100 ms                                    // v6.88
      {
-     LastCheck = t;                                                                                           // v6.87
+     LastCheck = t;                                                                                           // v6.88
      if (Error) // Fast flash frequency if an buffer overflow was detected
           {
           if (Error > 1)
@@ -660,16 +660,16 @@ void Process_Status_and_Error_LED()                                             
      if (Old_Flash_Table_p != Flash_Table_p) // If the state has changed show it immediately
         {
         Old_Flash_Table_p = Flash_Table_p;
-        StatusFlashWait = 0;                                                                                  // v6.87
+        StatusFlashWait = 0;                                                                                  // v6.88
         FlashState = 1;
         }
      LED_Arduino_signal_detected = 0;
      }
-  if (t - StatusFlashStart >= StatusFlashWait) // Flash the status LED                                        // v6.87
+  if (t - StatusFlashStart >= StatusFlashWait) // Flash the status LED                                        // v6.88
      {
      if (FlashState > Flash_Table_p[0]) FlashState = 1;
-     StatusFlashStart = t;                                                                                    // v6.87
-     StatusFlashWait  = Flash_Table_p[FlashState];                                                            // v6.87
+     StatusFlashStart = t;                                                                                    // v6.88
+     StatusFlashWait  = Flash_Table_p[FlashState];                                                            // v6.88
     if (Flash_Table_p[FlashState]>0)
       {
      digitalWrite(STATUSLED_PIN, STATUSLED_MOD (FlashState%2));
@@ -804,7 +804,7 @@ void loop(){
   Process_Status_and_Error_LED();                                                                             // 13.05.20:
 
   // Disable the serial port if it's not used for a while
-  if (DisableSerial != SERIAL_DISABLED && (int32_t)(millis() - DisableSerial) > 0)                            // 13.05.20: // v6.87
+  if (DisableSerial != SERIAL_DISABLED && (int32_t)(millis() - DisableSerial) > 0)                            // 13.05.20: // v6.88
      {
      digitalWrite(BUF_GATE_PIN, 1); // disable the external buffer gate for the TX pin                        // 18.10.20:
      Serial.end(); // disable the serial port to be able to flash the LED-Arduino.
