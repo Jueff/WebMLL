@@ -259,6 +259,7 @@ int main()
   for (uint64_t start : starts)
     {
     now = start; DisableSerial = millis() + 1000;
+    now = start + 1;    CHECK(!due());
     now = start + 999;  CHECK(!due());
     now = start + 1001; CHECK(due());
     }
