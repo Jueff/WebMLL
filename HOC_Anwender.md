@@ -1,9 +1,20 @@
-Datei-Version: 1.285 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.85
+Datei-Version: 1.286 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.86
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.86 (2026-12-27): Sicherungsverteiler PRO
+
+Hinweis: Damit die neue Schrift erscheint, im Reiter „Sicherungsverteiler PRO“ das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Der Name des Netzteils wird im Display nicht mehr vom Gesamtstrom überschrieben. Nur Namen mit vielen breiten Buchstaben (M, W) können noch zu lang sein.
+- Die Vorgabe beim Displaytyp ist jetzt „Standard (ST7735)“. Gespeicherte Einstellungen bleiben, wie sie sind.
 
 ## Version 6.85 (2026-12-27): Übertragen, gespeicherte Zustände, mehrere Browserfenster
 
