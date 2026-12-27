@@ -1,14 +1,12 @@
-# Datei-Version: 6.84 (2026-12-27) - webmobaledlib.py
+# Datei-Version: 6.85 (2026-12-27) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.84
+# Version:        6.85
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.55  2026-12-23  Parametereingabe: Funktionserklaerung auch bei kleinem Bildschirm lesbar (web_form_other 1.28), Tippfehler 'Letzte Zielvariable' (Par_Description.csv).
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.55'
 #   6.56  2026-12-23  Pull Requests 275, 276, 277, 278, 281, 284, 287 (Jueff): Verbindung beim Blattwechsel nach dem Hochladen (connect_after_upload, _connect_for_sheet, _start_sheet_conn),
 #                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
 #   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
@@ -45,6 +43,7 @@
 #   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
 #   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
 #   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
+#   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -418,6 +417,9 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M02_Public.py": "1.10", "proggen/M06_Write_Header.py": "1.35", "proggen/M07_COM_Port.py": "1.31",
     "proggen/M07_COM_Port_New.py": "1.45", "proggen/M08_ARDUINO.py": "1.70", "proggen/M09_Select_Macro.py": "1.06",
     "proggen/M18_Save_Load.py": "1.16", "proggen/M28_Diverse.py": "1.06", "proggen/M42_Dyn_Config.py": "1.23",  # v6.84 (Issue 332)
+    "_web/main/connection.py": "1.04", "_web/main/main_page.py": "1.07", "_web/main/startup.py": "1.01", "_web/main/upload.py": "1.04",
+    "_web/web_log.py": "1.29", "_web/web_shared_jobs.py": "1.00", "headless/headless_dyn_config.py": "1.17",
+    "proggen/M06_Write_Header.py": "1.36", "proggen/M08_ARDUINO.py": "1.71", "proggen/M42_Dyn_Config.py": "1.24",  # v6.85 (Pull Requests 366 bis 370, Issue 335)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -965,7 +967,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.81 (2026-12-26)"  # v6.81 (entfallen)
 # VERSION = "6.82 (2026-12-26)"  # v6.82 (entfallen)
 # VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
-VERSION = "6.84 (2026-12-27)"  # v6.84
+# VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
+VERSION = "6.85 (2026-12-27)"  # v6.85
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1055,8 +1058,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     import proggen.M28_Diverse as M28
 
     wb = page.workbook
-    from _web.web_shared_jobs import SharedState  # v1.07: busy gilt fuer alle Browserfenster
-    state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v1.07
+    from _web.web_shared_jobs import SharedState  # v6.85: busy gilt fuer alle Browserfenster
+    # state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}  # v1.56  # v6.85 (entfallen)
+    state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v6.85
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75

@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-27  Neu: Nach dem Flashen: ~MLLERR beim ESP32 im Anlauf (M42_Dyn_Config 1.23), picotool-Abbruch nach dem Neustart des Pico (M08_ARDUINO 1.74)
+#   1.00  2026-12-27  Neu: Nach dem Flashen: ~MLLERR beim ESP32 im Anlauf (M42_Dyn_Config 1.24), picotool-Abbruch nach dem Neustart des Pico (M08_ARDUINO 1.71)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_dyn_config_neustart.py
 

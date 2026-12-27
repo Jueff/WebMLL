@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-25) - main_page.py
+# Datei-Version: 1.07 (2026-12-27) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.06
-# Last Update:    2026-12-25
+# Version:        1.07
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-27  PR 369 (Jueff): Vorgaenge zaehlen fuer alle Browserfenster gemeinsam (SHARED_JOBS). Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste; run_in_worker, offer_download und flush_downloads
 #                       stehen jetzt hier. Zeilen mit '# v1.05', Zeilen mit '# v2.16' bis '# v4.90' nennen die Version von webmobaledlib.py, aus der sie stammen
@@ -60,7 +61,6 @@ logger = logging.getLogger("webmobaledlib")  # v1.05
 
 # v1.07: SHARED_JOBS (in web_shared_jobs.py): Vorgaenge aller Browserfenster zusammen. Ein Upload laeuft am Programm (Anschluss, Arbeitsmappe, Verbindung),
 # nicht am Fenster: ein zweites Fenster darf nicht gleichzeitig hochladen oder die Einstellungen aendern.
-
 
 
 class MainPage:

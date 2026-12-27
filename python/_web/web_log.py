@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-27) - web_log.py
+# Datei-Version: 1.29 (2026-12-27) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
-# Version:        1.26
+# Version:        1.29
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29  2026-12-27  Fenster Kompilieren und Hochladen auf schmalen Bildschirmen (Handy) nicht breiter als die Seite, sonst liegt der Knopf Schliessen ausserhalb. Zeile mit '# v1.29'
 #   1.28  2026-12-27  Zwei Browserfenster: startet ein Lauf in einem anderen Fenster, wird das alte Log-Fenster geschlossen (sonst blieb es mit veralteten Knoepfen offen, Vorgang abbrechen und Schliessen wirkten nicht mehr). Zeilen mit '# v1.28'
 #   1.26  2026-12-27  Fenster Kompilieren und Hochladen ist in der Groesse veraenderbar (Ecke rechts unten, CSS resize); das Log fuellt die Hoehe der Karte. Die Groesse wird im Browser gemerkt (wie die Position, window.__mllLogSize), bis die Seite neu geladen wird. Zeilen mit '# v1.26'
 #   1.25  2026-12-27  Fenster Kompilieren und Hochladen ist ein modaler Dialog (Setup uebertragen): abgedunkelte Seite, zentriert, persistent (Klick daneben oder Esc schliesst nicht; Schliessen-Knopf wie bisher). Vorher schwebend am unteren Rand (seamless). Zeilen mit '# v1.25'
@@ -266,7 +267,7 @@ class WebLog:
                 ui.on("mll_log_drag", self._on_drag)  # v1.15
                 with self._dialog, ui.card().classes("w-[1100px] max-w-[96vw] mll-bottom-card").style(  # v1.14, v1.25: ohne BOTTOM_LIFT (zentriert)
                         "resize: both; overflow: hidden; display: flex; flex-direction: column; height: min(62vh, calc(100vh - 6rem)); "
-                        "min-width: 520px; min-height: 260px; max-width: 98vw; max-height: 98vh") as self._card:  # v1.26: an der Ecke rechts unten veraenderbar
+                        "min-width: min(520px, 96vw); min-height: 260px; max-width: 98vw; max-height: 98vh") as self._card:  # v1.29: auf schmalen Bildschirmen nicht breiter als die Seite  # v1.26: an der Ecke rechts unten veraenderbar
                     with ui.row().classes("items-center w-full") as self._head:  # v1.14: Titelzeile = Griff zum Verschieben
                         self._title_label = ui.label(self.title).classes("text-h6")
                         ui.space()
