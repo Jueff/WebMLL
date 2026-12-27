@@ -1,12 +1,13 @@
-# Datei-Version: 1.25 (2026-12-24) - web_dialogs.py
+# Datei-Version: 1.26 (2026-12-27) - web_dialogs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_dialogs.py
 # Path:           _web/web_dialogs.py
-# Version:        1.25
-# Last Update:    2026-12-24
+# Version:        1.26
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.26  2026-12-27  busy_window: Wartefenster als with-Block, ohne Seite oder bei einem Fehler läuft die Aktion ohne Anzeige weiter (Zeilen mit '# v1.26')
 #   1.25  2026-12-24  Version 6.65 (Issue 241, Schritt C): die Fenster des geführten Dialogs stehen je in einer Datei in _web/forms/ (install_forms entfällt). Neu: pre_line; call_in_loop liefert ohne Browser das Standardergebnis
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.23  2026-12-24  Meldungen, Eingaben und Dateidialoge sind fest verbunden (Issue 241, Schritt B): install(), install_filedialogs() und redirect_messagebox() entfallen, kein Rueckfall mehr auf Tk. Ohne Browser: Standardergebnis, Protokoll, beim Start vormerken (no_browser_msgbox). Zeilen mit '# v1.23'
@@ -44,6 +45,7 @@ Pro Befehl:  web_dialogs.set_bridge(loop, client) vor dem Start des Worker-Threa
 from __future__ import annotations
 
 import asyncio
+import contextlib  # v1.26
 import logging
 import threading
 
@@ -196,6 +198,24 @@ def show_busy(text, title=""):  # v1.08
     if not _bridge.get("loop") or not _bridge.get("client"):  # v1.08
         return None  # v1.08
     return call_in_loop(_go, default=None)  # v1.08
+
+
+@contextlib.contextmanager  # v1.26
+def busy_window(text, title=""):  # v1.26
+    """show_busy als with-Block: aus jedem Thread aufrufbar, ohne Seite ohne Anzeige; eine fehlende Anzeige bricht die Aktion nie ab"""
+    handle = None  # v1.26
+    try:  # v1.26
+        if bridge_usable():  # v1.26
+            handle = show_busy(text, title)  # v1.26
+    except Exception:  # noqa: BLE001  # v1.26
+        logger.debug("Wartefenster nicht gezeigt", exc_info=True)  # v1.26
+    try:  # v1.26
+        yield handle  # v1.26
+    finally:  # v1.26
+        try:  # v1.26
+            hide_busy(handle)  # v1.26
+        except Exception:  # noqa: BLE001  # v1.26
+            logger.debug("Wartefenster nicht geschlossen", exc_info=True)  # v1.26
 
 
 def update_busy(handle, text) -> None:  # v1.18

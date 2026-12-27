@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-24) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.12 (2026-12-26) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.11
-# Last Update:    2026-12-24
+# Version:        1.12
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-26  Issue 290: ohne Antwort steht am CH340 'Nano oder ESP32 (nicht bestätigt)'. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
 #   1.09  2026-12-21  Der Text Der Bootloader wird geprüft ... entfällt (kein Fenster, web_form_comport 1.77). Zeilen mit '# v1.09'
@@ -279,7 +280,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         form = self.form()
         rows = self.rows_of(form)
         self.assertEqual(sorted(rows), ['COM3'])                                        # nur CPU-Typ ATMEGA (detectionRules), Identitaet nicht ermittelt
-        self.assertEqual((rows['COM3']['typ'], rows['COM3']['shown']), ('SVP', 'unbekannt'))  # Gruppe des key, Typ erst nach der Antwort
+        self.assertEqual((rows['COM3']['typ'], rows['COM3']['shown']), ('SVP', 'Nano oder ESP32 (nicht bestätigt)'))  # Gruppe des key, Typ erst nach der Antwort  # v1.12
         self.assertTrue(form._is_selectable(rows['COM3']))
         self.assertFalse(form._needs_confirm(rows['COM3']))
         self.assertEqual(form._sel_dev, 'COM3')

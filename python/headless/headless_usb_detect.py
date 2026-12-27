@@ -1,12 +1,16 @@
-# Datei-Version: 1.09 (2026-12-24) - headless_usb_detect.py
+# Datei-Version: 1.13 (2026-12-27) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.09
-# Last Update:    2026-12-24
+# Version:        1.13
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-27  Doppelten Code zusammengeführt: forget_absent (Zeilen mit '# v1.13')
+#   1.12  2026-12-27  Auch ein sicher erkannter ESP32 bestimmt für diesen Programmlauf die Plattform des Anschlusses (Zeilen mit '# v1.12')
+#   1.11  2026-12-27  Ein am Bootloader erkannter Nano bleibt für diesen Programmlauf als Nano gespeichert: der Anschluss gilt nicht mehr als möglicher ESP32 (Zeilen mit '# v1.11')
+#   1.10  2026-12-26  Issue 290: Neues Feld possible (Filter) in detectionRules: Plattformen, die an einem USB-Chip hängen können, ohne dass er sie beweist (CH340, CH341, FTDI: Nano oder ESP32). Neu: possible_platforms. Der CH9102 (1A86:55D4) gilt als ESP32, ein Nano bleibt möglich. Zeilen mit '# v1.10'
 #   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
@@ -38,6 +42,8 @@ group der Plattform = Plattform, zu der sie gehoert, zum Beispiel Uno -> AM328):
             not       Ausschluss (v1.04): ein Filter (mit denselben Feldern) oder eine Liste von Filtern; der Filter passt NICHT, wenn einer davon zu den USB-Daten passt.
                       Beispiel: {"vid": "1A86", "not": {"pid": "55D3"}} = jeder Chip von WCH ausser dem CH343.
             weak      true: schwacher Filter. Er zaehlt nur, wenn schwache Treffer erlaubt sind (weak=True) und keine Plattform mit einem normalen Filter passt.
+  possible  Liste von Filtern (v1.10): die Plattform ist an diesem Anschluss möglich, aber nicht sicher (CH340 und FTDI sitzen auf Nano- und auf ESP32-Platinen). Sie ändern den Vorschlag
+            (platform_for_port) nicht, nur possible_platforms.
 Ein Filter ohne bekanntes Feld oder mit einem unbekannten Feld passt nie.
 
 Aufbau:
@@ -45,6 +51,7 @@ Aufbau:
   devices_for_port(port, weak=False)     LichtMaschinen (devices.key), deren platform auf ein passendes Set verweist (v1.02, v1.07)
   platforms_for_port(port, weak=False)   passende Plattformen, nach priority sortiert ([] wenn keine)
   platform_for_port(port, weak=False)    erste passende Plattform oder ''
+  possible_platforms(port)               alle Plattformen, die an diesem USB-Chip hängen können, die wahrscheinlichste zuerst (v1.10)
   legacy_type(platform)                  bisheriger Typname: 'Nano' (AM328), 'ESP32', 'Pico'
   load_rules()                           Regeln (gelesen bei Aenderung der Datei)
 """
@@ -74,14 +81,17 @@ DEFAULT_RULES = {  # Stand 5.60: M07_COM_Port.Classify_Port, EnumComPorts, Find_
     "PICO": {"priority": 1, "filters": [{"vid": "2E8A"}, {"vid": "239A", "pid": "813D"},
                                         {"hwid": ["VID:PID=2E8A:", "VID:PID=239A:813D", "VID_2E8A&PID_", "VID_239A&PID_813D"]}]},
     # "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}]},  # v1.04 (entfallen)
-    "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True}]},  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
+    "ESP32": {"priority": 2, "filters": [{"vid": "10C4"}, {"text": ["CP210x", "CP2102 USB to UART"]}, {"vid": "303A", "s3": True}, {"vid": "1A86", "pid": "55D3", "s3": True},
+                                         {"vid": "1A86", "pid": "55D4"}],  # v1.10: CH9102
+              "possible": [{"vid": ["1A86", "0403"], "not": {"vid": "1A86", "pid": "55D3"}}, {"text": ["CH340", "CH341", "FT232", "USB2.0-Ser"]}, {"hwid": "VID:PID=0403:"}]},  # v1.10  # v1.04: 303A = ESP32-S3 am nativen USB, 1A86:55D3 = CH343 am UART-Anschluss des ESP32-S3-DevKits (auch eine LichtMaschine Pro)
     # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"]},  # v1.04 (entfallen)
     # "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3", "s3": True}},  # v1.04 (entfallen v1.06)
-    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": "55D3"}},  # v1.06: der CH343 ist kein Nano, auch ohne Einstellung ESP32-S3
+    "AM328": {"priority": 3, "filters": [{"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": ["55D3", "55D4"]}},  # v1.10: auch der CH9102  # v1.06: der CH343 ist kein Nano, auch ohne Einstellung ESP32-S3
                                          {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
                                          {"hwid": "VID:PID=0403:"},
                                          # {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True}]},  # v1.01:  # v1.04 (entfallen)
-                                         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True, "not": {"vid": "303A", "s3": True}}]},  # v1.01:  # v1.04: Espressif (ESP32-S3) ist kein Nano
+                                         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": True, "not": {"vid": "303A", "s3": True}}],  # v1.01:  # v1.04: Espressif (ESP32-S3) ist kein Nano
+              "possible": [{"vid": "1A86", "pid": "55D4"}]},  # v1.10
                                          # (v1.01 weiter: Windows-Name eines USB-Seriell-Geraets ohne eigenen Treiber (deutsch, englisch)
 }
 
@@ -128,7 +138,8 @@ def normalize_rules(raw):
             prio = int(ent.get("priority", 99))
         except (TypeError, ValueError):
             prio = 99
-        out[str(plat).strip()] = {"priority": prio, "filters": filters}
+        # out[str(plat).strip()] = {"priority": prio, "filters": filters}  # v1.10 (entfallen)
+        out[str(plat).strip()] = {"priority": prio, "filters": filters, "possible": [f for f in _as_list(ent.get("possible")) if isinstance(f, dict)]}  # v1.10
     return out
 
 
@@ -251,6 +262,21 @@ def platform_for_port(port, weak=False, rules=None, base_dir=None):
     return plats[0] if plats else ""
 
 
+def possible_platforms(port, rules=None, base_dir=None):  # v1.10
+    """Alle Plattformen, die an diesem USB-Chip hängen können, die wahrscheinlichste zuerst: CH340, CH341, FTDI -> ['AM328', 'ESP32'], CP210x -> ['ESP32'], Pico -> ['PICO'].
+    Nur die USB-Daten zählen; was wirklich angeschlossen ist, sagt die Antwort der Firmware. Schwache Filter zählen nicht."""
+    rules = rules if rules is not None else load_rules(base_dir)
+    out = platforms_for_port(port, rules=rules, base_dir=base_dir)
+    data = port_data(port)
+    for plat in sorted(rules, key=lambda p: (rules[p]["priority"], p)):
+        if plat.upper() in LEGACY_TYPES and plat.upper() not in out and any(match_filter(f, data) for f in rules[plat].get("possible", ())):
+            out.append(plat.upper())
+    known = detected_platform(data.get("device") or getattr(port, "device", ""))  # v1.12: erkannt ist erkannt
+    if known and known in out:  # v1.12
+        return [known]  # v1.12
+    return out
+
+
 def load_chips(base_dir=None):  # v1.04
     """Chips aus csv/Lichtmaschinen_prop.json (Liste chips: {Name: {"filters": [...]}}, Eintraege mit _ am Anfang sind Hinweise); fehlt die Liste: DEFAULT_CHIPS"""  # v1.04
     path = os.path.join(base_dir or _base_dir(), RULES_FILE)  # v1.04
@@ -277,22 +303,46 @@ def chip_for_port(port, base_dir=None):  # v1.04
 
 
 VERIFIED = {}  # v1.04: Anschluss (gross) -> mit esptool bestaetigter Chip (ESP32 oder ESP32S3) fuer diesen Programmlauf
+ASSUMED = set()  # v1.12: Anschlüsse aus VERIFIED, die nur der Anwender bestätigt hat
 
 
-def set_verified_chip(device, chip):  # v1.04
-    """Chip eines Anschlusses, den esptool bestaetigt hat ('ESP32' oder 'ESP32S3'); leer oder None loescht den Eintrag"""  # v1.04
-    key = str(device or "").upper()  # v1.04
-    if chip in ("ESP32", "ESP32S3"):  # v1.04
+def set_verified_chip(device, chip, assumed=False):  # v1.04  # v1.12: assumed
+    """Chip eines Anschlusses für diesen Programmlauf merken: 'ESP32', 'ESP32S3' (esptool, ~MLLINFO) oder 'AM328' (Bootloader eines Nano); leer oder None löscht den Eintrag.
+    assumed=True: nicht erkannt, sondern vom Anwender so bestätigt; der Chip gilt, die Plattform des Anschlusses bleibt offen (detected_platform)"""  # v1.12
+    key = str(device or "").strip().upper()  # v1.04
+    ASSUMED.discard(key)  # v1.12
+    if chip in ("ESP32", "ESP32S3", "AM328"):  # v1.04
         VERIFIED[key] = chip  # v1.04
+        if assumed:  # v1.12
+            ASSUMED.add(key)  # v1.12
     else:  # v1.04
         VERIFIED.pop(key, None)  # v1.04
+
+
+def forget_absent(present):  # v1.13
+    """Die gemerkten Chips der Anschlüsse vergessen, die nicht mehr da sind (present: die vorhandenen Anschlüsse): dort kann danach ein anderes Gerät stecken"""
+    here = {str(d).strip().upper() for d in present}  # v1.13
+    for key in [k for k in VERIFIED if k not in here]:  # v1.13
+        set_verified_chip(key, "")  # v1.13
+
+
+def detected_platform(device) -> str:  # v1.12
+    """Am Gerät selbst erkannte Plattform des Anschlusses: 'AM328', 'ESP32' oder '' (nicht erkannt oder nur vom Anwender bestätigt)"""
+    key = str(device or "").strip().upper()  # v1.12
+    chip = "" if key in ASSUMED else VERIFIED.get(key, "")  # v1.12
+    return {"ESP32S3": "ESP32"}.get(chip, chip)  # v1.12
+
+
+def is_nano(device) -> bool:  # v1.12
+    """Hat an diesem Anschluss in diesem Programmlauf der Bootloader eines Nano geantwortet?"""
+    return detected_platform(device) == "AM328"  # v1.12
 
 
 def apply_verified(device, rule_chip):  # v1.04
     """Chip eines Anschlusses unter Beruecksichtigung der esptool-Pruefung: der bestaetigte Chip gilt statt des Ergebnisses der USB-Kennung. Ausnahme: ESP32S3_USB (nativer USB-Stecker, 303A)
     bleibt, denn dort entscheidet der Stecker (gesperrt), nicht der Chip."""  # v1.04
     verified = VERIFIED.get(str(device or "").upper(), "")  # v1.04
-    if verified and rule_chip != "ESP32S3_USB" and s3_enabled():  # v1.04
+    if verified not in ("", "AM328") and rule_chip != "ESP32S3_USB" and s3_enabled():  # v1.04  # v1.11
         return verified  # v1.04
     return rule_chip  # v1.04
 

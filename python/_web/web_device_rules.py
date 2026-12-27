@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-24) - web_device_rules.py
+# Datei-Version: 1.03 (2026-12-27) - web_device_rules.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_device_rules.py
 # Path:           _web/web_device_rules.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Auch ein sicher erkannter ESP32 bestimmt für diesen Programmlauf die Plattform des Anschlusses (port['detected']) (Zeilen mit '# v1.03')
+#   1.02  2026-12-26  Issue 290: Ein USB-Chip, den es auf Nano- und auf ESP32-Platinen gibt (port['possible']), ist ohne Antwort der Firmware bei beiden wählbar (unsure). Die Antwort der Firmware entscheidet. Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.00  2026-12-21  Neu: die eine generische Regel der Geräteauswahl (SelectSpec, evaluate_port). Sie entscheidet je Anschluss, in welche Gruppe er gehört, ob er sichtbar und wählbar ist
 #                     und ob eine Sicherheitsabfrage oder die Abfrage des Gerätetyps folgt. Gesteuert wird sie nur über die Argumente (key, allowIdentityChange, allowDeviceKeyChange, storedPort).
@@ -20,6 +22,8 @@ Gesucht wird ein Gerät mit dem Schlüssel key (csv/Lichtmaschinen_prop.json, de
   andere Hardware nur mit 'Unbekannte Ports anzeigen', in der Gruppe ihrer Hardware (Classic, Pro, Pico, Servo): wählbar nur mit allowDeviceKeyChange (nur LichtMaschinen),
                   dann wird gefragt, welches Gerät dieser Hardware es sein soll
   unbekannt       keine Regel erkennt den Anschluss: nur mit 'Unbekannte Ports anzeigen', es wird keine Verbindung zur Abfrage aufgebaut
+  unsicher        (v1.02) der USB-Chip passt zu mehreren Plattformen (CH340, FTDI: Nano oder ESP32) und die Firmware hat nicht geantwortet: wählbar in der eigenen Gruppe, aber unsure:
+                  die Auswahl wählt ihn nie von selbst
   gespeichert     der gespeicherte Anschluss (storedPort) ist von der Regelprüfung ausgenommen; ein unbekannter gespeicherter Anschluss gilt als gültiges Board
 """
 from __future__ import annotations
@@ -98,14 +102,22 @@ def port_hardware(port, hardware_of=None):
 
 
 def evaluate_port(spec, port, show_unknown, hardware_of=None):
-    """Entscheidung für einen Anschluss. port: {"dev", "usb_group", "sets" (Regel-Sets, klein), "info" (Antwort auf ~MLLINFO oder None)}.
-    Ergebnis: {"visible", "typ" (Gruppe), "sel" (wählbar), "confirm" (Sicherheitsabfrage bei OK), "rekey" (OK fragt nach dem Gerät), "hardware", "reason"}"""
+    """Entscheidung für einen Anschluss. port: {"dev", "usb_group", "sets" (Regel-Sets, klein), "info" (Antwort auf ~MLLINFO oder None),
+    "possible" (v1.02: mögliche Plattformen laut USB-Chip, headless_usb_detect.possible_platforms)}.
+    Ergebnis: {"visible", "typ" (Gruppe), "sel" (wählbar), "confirm" (Sicherheitsabfrage bei OK), "rekey" (OK fragt nach dem Gerät), "hardware", "reason",
+    "unsure" (v1.02: nur möglich, nicht bestätigt)}"""
     dev = str(port.get("dev", ""))
     stored = bool(spec.stored_port) and dev == spec.stored_port
     hw = port_hardware(port, hardware_of)
+    possible = {str(p).upper() for p in port.get("possible", ())}  # v1.02
+    if port.get("info") is None and port.get("detected"):  # v1.03: am Gerät erkannt (Bootloader, Chip-Abfrage), geht vor den USB-Regeln
+        hw = str(port["detected"]).upper()  # v1.03
+    maybe = port.get("info") is None and hw != spec.hardware and spec.hardware in possible  # v1.02: ohne Antwort der Firmware gilt die gesuchte Hardware, wenn der USB-Chip sie zulässt
+    if maybe:  # v1.02
+        hw = spec.hardware  # v1.02
     names = port_identity(port.get("info"), port.get("usb_group", ""))
     ident_ok = (not spec.identities) or bool(names & spec.identities) or not names  # stimmt oder ist nicht ermittelbar
-    res = {"visible": True, "typ": spec.group, "sel": True, "confirm": False, "rekey": False, "hardware": hw, "reason": "own"}
+    res = {"visible": True, "typ": spec.group, "sel": True, "confirm": False, "rekey": False, "hardware": hw, "reason": "own", "unsure": maybe and len(possible) > 1}  # v1.02
     if stored and not hw:
         hw = spec.hardware  # c.): ein unbekannter gespeicherter Anschluss gilt als gültiges Board
         res["hardware"] = hw
@@ -122,6 +134,8 @@ def evaluate_port(spec, port, show_unknown, hardware_of=None):
         res.update(typ=OTHER_GROUP, reason="identity", sel=bool(spec.allow_identity_change))
         res["confirm"] = bool(spec.allow_identity_change and spec.confirm_identity_change)
         return res
-    if not stored and not (set(port.get("sets", ())) & spec.rule_sets()):  # dieselbe Hardware, aber nicht der CPU-Typ des Geräts (zum Beispiel Nano beim Uno)
+    sets = {str(s).lower() for s in port.get("sets", ())}  # v1.02
+    own_sets = not sets or bool(sets & HW_SETS.get(hw, frozenset()))  # v1.02: sonst steht die Hardware aus der Antwort der Firmware oder aus possible fest, nicht aus den Regel-Sets
+    if not stored and own_sets and not (sets & spec.rule_sets()):  # dieselbe Hardware, aber nicht der CPU-Typ des Geräts (zum Beispiel Nano beim Uno)  # v1.02
         res.update(typ=UNKNOWN_GROUP, reason="cpu", visible=bool(show_unknown))
     return res

@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-24) - test_build_upload_failure.py
+# Datei-Version: 1.05 (2026-12-26) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.04
-# Last Update:    2026-12-24
+# Version:        1.05
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-26  Issue 290: mögliche ESP32-Anschlüsse (CH340, FTDI) in der Meldung. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
 #   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
@@ -46,7 +47,7 @@ NEW_NAMES = ("Output_Lines", "_As_Lines", "Failure_Stage", "Short_Error_Line", "
              "Upload_Failed_Only_in_Verify", "Upload_Failed_Not_In_Sync",  # v1.02
              # "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint")  # v1.03 (entfallen)
              "Broken_ESP32_Framework", "Broken_ESP32_Framework_Dir", "Broken_ESP32_Framework_Hint",  # v1.03
-             "ESP32_Connect_Failed", "Upload_Port_From_Output", "Other_ESP32_Ports", "ESP32_Connect_Hints")  # v1.03
+             "ESP32_Connect_Failed", "Upload_Port_From_Output", "Other_ESP32_Ports", "ESP32_Connect_Hints", "Possible_ESP32_Ports")  # v1.03  # v1.05
 NEW_CONSTANTS = ("UPLOAD_NOSYNC_MARKERS", "UPLOAD_READ_MARKERS", "UPLOAD_EARLY_MARKERS", "_ANSI_RE", "BUILD_DONE_RE", "UPLOAD_STAGE_RE", "BUILD_ERROR_RE", "UPLOAD_ERROR_RE",
                  # "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX")  # v1.03 (entfallen)
                  "_ERROR_PATH_RE", "ERROR_LIST_MAX", "ERROR_LINE_MAX", "ESP32_NO_CONNECT_RE", "UPLOAD_PORT_RE")  # v1.03
@@ -369,9 +370,10 @@ class DialogTests(unittest.TestCase):
         self.assertNotIn("rechte", text.lower())
         self.assertNotIn("Fehler gefunden", text)
 
-    def run_esp32(self, output, devices):  # v1.03: devices = {Anschluss: Typ}
+    def run_esp32(self, output, devices, possible=()):  # v1.03: devices = {Anschluss: Typ}  # v1.05: possible = Anschlüsse, an denen nach dem USB-Chip ein ESP32 hängen kann
         dialogs = Dialogs()  # v1.03
         m07 = mock.MagicMock()  # v1.03
+        m07.Port_Could_Be = lambda cp, typ: typ == "ESP32" and cp.device in possible  # v1.05
         if isinstance(devices, Exception):  # v1.03
             m07.portlist.comports.side_effect = devices  # v1.03
         else:  # v1.03
@@ -389,6 +391,12 @@ class DialogTests(unittest.TestCase):
         self.assertIn("Taste BOOT", text)  # v1.03
         self.assertNotIn("COM6", text)  # v1.03
         self.assertNotIn("#", text)  # v1.03
+
+    def test_possible_esp32_is_named_as_not_confirmed(self):  # v1.05
+        text = self.run_esp32(ESP32_ERROR, {"COM5": "ESP32", "COM4": "ESP32", "COM6": "Nano", "COM7": "Nano"}, possible=("COM4", "COM5", "COM6"))
+        self.assertIn("Weiterer ESP32 gefunden an: COM4.", text)
+        self.assertIn("Auch möglich ist ein ESP32 an: COM6 (", text)
+        self.assertNotIn("COM7", text)
 
     def test_esp32_without_other_ports_names_only_the_button(self):  # v1.03
         for devices in ({"COM5": "ESP32", "COM6": "Nano"}, {}, OSError("Anschluesse nicht lesbar")):  # v1.03

@@ -1,12 +1,14 @@
-# Datei-Version: 1.01 (2026-12-25) - connection.py
+# Datei-Version: 1.03 (2026-12-27) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.03
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-27  Issue 290: Automatisch verbinden nach der Geräteauswahl setzt die Brücke für das Wartefenster der Chip-Prüfung
+#   1.02  2026-12-26  Issue 290: Der im Blatt eingetragene Anschluss wird auch mit CH340, CH341 oder FTDI als ESP32 gefunden, wenn das Blatt einen ESP32 erwartet. Andere solche Anschlüsse werden nicht von selbst verbunden. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.70, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -166,6 +168,8 @@ class Connection:
         if client is None:  # v4.26
             logger.warning("Automatisch verbinden: kein Browserbezug")  # v4.26
             return  # v4.26
+        from _web import web_dialogs as WD  # v1.03
+        WD.set_bridge(asyncio.get_running_loop(), client)  # v1.03: das Wartefenster der Chip-Prüfung braucht den Browserbezug
         with client:  # v4.26: im Bezug der Seite (context.client, ui.notify)
             await run.io_bound(lambda: self._silent_connect(None, False, chip_check=True))  # v6.38: ohne Dialoge, nur USB (wie _connect_usb_command); bleibt die Info aus, prüft esptool einmalig den Chip (nur in diesem Ablauf nach der Geräteauswahl)
             self.after_connect()  # v4.26
@@ -265,6 +269,8 @@ class Connection:
                 if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v4.14
                     continue  # v4.14
                 t = _M07.Classify_Port(cp)  # v4.14
+                if want_type and own_port and str(cp.device).upper() == own_port.upper():  # v1.02: nur der eigene Anschluss, sonst nicht raten
+                    t = _M07.Port_Type_For(cp, want_type)  # v1.02
                 if t:  # v4.14
                     cands.append((str(cp.device), t))  # v4.14
         except Exception:                                  # noqa: BLE001  # v4.14
