@@ -1,4 +1,5 @@
-# Datei-Version: 1.06 (2026-12-27) - test_fake_geraete.py
+# Datei-Version: 1.07 (2026-12-28) - test_fake_geraete.py
+# 1.07: learn beim ESP32 (Programm und Konfiguration) und beim Pico (Konfiguration); Download mit dem Stub von esptool.
 # 1.06: Nano und Uno mit learn melden sich nach einem Upload mit den Texten des hochgeladenen Programms.
 # 1.05: Anlauf nach einem Reset; der ROM-Bootloader des ESP32 antwortet auch in dieser Zeit. Partner im com0com-Paar.
 # 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
@@ -337,10 +338,10 @@ class MeldungAusDemUpload(unittest.TestCase):
             self.assertEqual((self.nach_reset(dev), self.frage(dev, b"#?")), vorher)
         self.assertEqual(self.hinweise, [])
 
-    def test_learn_nur_beim_nano_und_uno(self):
-        for art, fw in (("esp32", FF.LM), ("pico", FF.LM), ("silent", FF.LM), ("uno", "TINYUNIPROG")):
+    def test_learn_nur_wo_es_etwas_zu_lernen_gibt(self):
+        for art, fw, stand in (("silent", FF.LM, None), ("uno", "TINYUNIPROG", None), ("pico", FF.LM, "V0"), ("pico", "PICOSERVO", None)):
             with self.assertRaises(ValueError):
-                FG.FakeDevice(art, fw=fw, learn=True)
+                FG.FakeDevice(art, fw=fw, stand=stand, learn=True)
 
     def test_stoerung_wirkt_auch_nach_dem_upload(self):
         dev = self.geraet(stoerungen=["no_start_message"])
@@ -478,6 +479,134 @@ class EsptoolDownload(unittest.TestCase):
         self.assertEqual(bytes(dev.esp_flash[0x1000:0x1000 + len(daten)]), daten)
         self.assertTrue(dev.esp_rom)  # --after no_reset: esptool laesst den Chip im Bootloader (FLASH_END ohne Neustart)
 
+
+    def test_download_mit_stub(self):
+        """Wie PlatformIO und die Chip-Pruefung von webMLL: esptool laedt den Stub und wartet auf dessen 'OHAI'."""
+        import subprocess
+        dev = FG.FakeDevice("esp32")
+        dev.rx.clear()
+        bruecke = FG.TcpBruecke(dev)
+        self.addCleanup(bruecke.schliessen)
+        daten = bytes(range(256)) * 64
+        ein = os.path.join(self.ordner, "app.bin")
+        with open(ein, "wb") as f:
+            f.write(daten)
+        befehl = [sys.executable, self.esptool, "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port,
+                  "--baud", "460800", "--before", "no_reset", "--after", "no_reset", "write_flash", "0x1000", ein]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=60)
+        text = (ergebnis.stdout + ergebnis.stderr).decode("utf-8", errors="replace")
+        self.assertEqual(ergebnis.returncode, 0, text)
+        self.assertIn("Stub running", text)
+        self.assertEqual(bytes(dev.esp_flash[0x1000:0x1000 + len(daten)]), daten)
+
+
+class LernenMitSchnellemUpdate(unittest.TestCase):
+    """v1.07: ESP32 lernt Programm und Konfiguration, der Pico nur die Konfiguration."""
+
+    SIG = "29a3ad0465bc492a"
+    MELDUNG = "LEDs_AutoProg Ver 3: ESP32 3.6.1 28.12.26 10:00"
+    INFO = b"\0MLLINFO\x006.95\0~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=%s\0"
+    SCHNELL = (b"\xe9\0\0" + SIG.encode() + b"\0~MLLCFG INFO proto=2 sig=%s cfg=%08lx valid=%d free=%lu\0" + INFO
+               + b"0123456789abcdef\0,0\0LEDs_AutoProg: no configuration\0")
+    KLASSISCH = b"\xe9\0" + INFO + b"#?\0" + MELDUNG.encode() + b"\0,30,5\0" + b"\x01\x02" * 4000 + b"\0,7\0"   # ',7' weit weg: passt nur zufaellig
+
+    def setUp(self):
+        self.zeit = 1000.0
+        self.hinweise = []
+
+    def geraet(self, art="esp32", **kwargs):
+        dev = FG.FakeDevice(art, clock=lambda: self.zeit, learn=True, **kwargs)
+        dev.melden = self.hinweise.append
+        dev.nimm()                                                     # die Meldungen beim Einschalten
+        return dev
+
+    def neustart(self, dev):
+        self.zeit += FG.ANLAUF + 0.1
+        dev.takt()
+        return dev.nimm()
+
+    def frage(self, dev, befehl):
+        dev.receive(befehl + b"\n", 115200)
+        return dev.nimm().decode("ascii")
+
+    def hochladen(self, dev, programm):
+        """Wie esptool ohne Stub: SYNC, FLASH_BEGIN, FLASH_DATA; danach der Reset ueber RTS."""
+        groesse = 0x400
+        dev.receive(_esp_rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32), 115200)
+        teile = [programm[i:i + groesse].ljust(groesse, b"\xff") for i in range(0, len(programm), groesse)]
+        dev.receive(_esp_rahmen(0x02, struct.pack("<IIII", len(teile) * groesse, len(teile), groesse, 0x10000)), 115200)
+        for nr, teil in enumerate(teile):
+            dev.receive(_esp_rahmen(0x03, struct.pack("<IIII", len(teil), nr, 0, 0) + teil, _esp_pruefsumme(teil)), 115200)
+        self.assertTrue(all(inhalt[:2] == b"\0\0" for _, _, inhalt in _esp_antworten(dev)))
+        dev.reset()
+        return self.neustart(dev)
+
+    def konfiguration(self, dev, sig=SIG, leds=",20,7"):
+        import headless.headless_dyn_config as DC
+        params = DC.pack_params(dict(num_leds=27, channels=[20, 0x107], controllers=[[27, 0, 0, 20]], mainboard=[(2, 1, 0x105)], leds_per_channel=leds, start_msg=self.MELDUNG))
+        datei = DC.pack_blob(b"\1\2\0", b"", b"", b"", b"", 10, sig, params)
+        self.frage(dev, b"~MLLCFG BEGIN %d %08x" % (len(datei), zlib.crc32(datei)))
+        for pos in range(0, len(datei), 100):
+            self.frage(dev, b"~MLLCFG DATA %d %s" % (pos, datei[pos:pos + 100].hex().encode()))
+        return self.frage(dev, b"~MLLCFG END"), self.neustart(dev).decode("ascii")
+
+    def test_esp32_mit_schnellem_update(self):
+        for stand in FF.STAENDE:
+            dev = self.geraet(stand=stand, sig="ALTALTALTALTALT1")
+            self.assertIn(b"LEDs_AutoProg: no configuration\r\n", self.hochladen(dev, self.SCHNELL))
+            self.assertEqual(self.frage(dev, b"~MLLINFO"), "~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.95\r\n")
+            self.assertIn("sig=%s cfg=00000000 valid=0" % self.SIG, self.frage(dev, b"~MLLCFG INFO"))
+            self.assertEqual(self.frage(dev, b"#?"), "#?LEDs_AutoProg: no configuration,0\r\n")
+            antwort, start = self.konfiguration(dev)
+            self.assertIn("~MLLCFG OK", antwort)
+            self.assertIn(self.MELDUNG, start)
+            self.assertEqual(self.frage(dev, b"#?"), "#?%s,20,7\r\n" % self.MELDUNG)
+
+    def test_neues_programm_mit_anderer_signatur_verwirft_die_konfiguration(self):
+        dev = self.geraet()
+        self.hochladen(dev, self.SCHNELL)
+        self.konfiguration(dev)
+        self.hochladen(dev, self.SCHNELL)                              # gleiche Signatur: die Konfiguration bleibt
+        self.assertIn(self.MELDUNG, self.frage(dev, b"#?"))
+        self.hochladen(dev, self.SCHNELL.replace(self.SIG.encode(), b"00000000000000ff"))
+        self.assertIn("no configuration", self.frage(dev, b"#?"))
+        self.assertIn("MLLERR invalid", self.konfiguration(dev)[0])
+
+    def test_esp32_ohne_schnelles_update(self):
+        dev = self.geraet()
+        self.assertIn(self.MELDUNG.encode(), self.hochladen(dev, self.KLASSISCH))
+        self.assertEqual(self.frage(dev, b"#?"), "#?%s,30,5\r\n" % self.MELDUNG)
+        self.assertEqual(self.frage(dev, b"~MLLCFG INFO"), "~MLLERR MLLCFG not supported\r\n")
+        self.assertIn("ver=6.95", self.frage(dev, b"~MLLINFO"))
+
+    def test_esp32_ohne_upload_bleibt_beim_stand(self):
+        dev = self.geraet()
+        dev.reset()
+        self.assertIn(b"LEDs_AutoProg Ver 3: ESP32 3.6.0", self.neustart(dev))
+        self.assertEqual(self.hinweise, [])
+
+    def test_pico_lernt_die_konfiguration(self):
+        dev = self.geraet("pico", sig=self.SIG)
+        vorher = self.frage(dev, b"~MLLINFO")
+        self.assertIn(self.MELDUNG, self.konfiguration(dev)[1])
+        self.assertEqual(self.frage(dev, b"#?"), "#?%s,20,7\r\n" % self.MELDUNG)
+        self.assertEqual(self.frage(dev, b"~MLLINFO"), vorher)         # das Programm selbst sieht das Fake nicht
+        self.konfiguration(dev, leds=",1")
+        self.assertIn(",1\r\n", self.frage(dev, b"#?"))
+
+    def test_ohne_learn_aendert_die_konfiguration_nichts(self):
+        dev = FG.FakeDevice("pico", clock=lambda: self.zeit, sig=self.SIG)
+        dev.nimm()
+        vorher = self.frage(dev, b"#?")
+        self.assertIn("~MLLCFG OK", self.konfiguration(dev)[0])
+        self.assertEqual(self.frage(dev, b"#?"), vorher)
+
+    def test_unlesbare_konfiguration(self):
+        import headless.headless_dyn_config as DC
+        datei = DC.pack_blob(b"\1", b"", b"", b"", b"", 10, self.SIG, DC.pack_params(dict(leds_per_channel=",1", start_msg="LEDs_AutoProg {x}")))
+        self.assertEqual(FF.aus_konfiguration(datei)["start"], "#?LEDs_AutoProg {{x}},1")
+        for kaputt in (b"", b"MLLC", datei[:-1], b"XXXX" + datei[4:], datei + b"\1", DC.pack_blob(b"\1", b"", b"", b"", b"", 10, self.SIG, b"\0" * 7)):
+            self.assertIsNone(FF.aus_konfiguration(kaputt))
 
 
 class KonfigurationUebertragung(unittest.TestCase):

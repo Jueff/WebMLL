@@ -7,7 +7,8 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.02  2026-12-27  aus_programm(): Meldungen eines hochgeladenen Programms (LichtMaschine, rechter Arduino) aus dem Inhalt des Flash.
+#   1.02  2026-12-27  aus_programm(): Meldungen eines hochgeladenen Programms (LichtMaschine auf Nano, Uno und ESP32, rechter Arduino) aus dem Inhalt des Flash;
+#                     aus_konfiguration(): Meldungen aus der Konfiguration des schnellen Updates (ESP32, Pico).
 #   1.01  2026-12-27  Rechter Arduino: V1 und V2 beantworten '#?' und '~MLLINFO' (Right_Arduino_Serial.h) mit den Versionen der antwortenden Firmware (DCC 1.62, Selectrix 1.60, LNet 1.30).
 #                     Eigene Texte und Störungen behalten das Zeilenende der Firmware.
 #   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2),
@@ -151,25 +152,56 @@ KATALOG = (
 
 # Befehlsfolge von boot_lock_fuse_bits_get() (avr/boot.h): sts SPMCSR, rN; lpm rM, Z. Nur eine LichtMaschine, die ihr High-Fuse liest, setzt AM328(...) in die Startmeldung (Print_Start_Msg)
 _LIEST_FUSE = re.compile(rb"[\x00-\xf0][\x92\x93]\x57\x00.[\x90\x91]", re.DOTALL)
-_LM_MELDUNG = re.compile(rb"LEDs_AutoProg Ver \d+: [\x20-\x7e]+(?=\0)")
+_LM_MELDUNG = re.compile(rb"LEDs_AutoProg(?: Ver \d+: |: no configuration)[\x20-\x7e]*(?=\0)")   # ': no configuration': Programm mit schnellem Update (MLLDynConfig.h), der Text gilt ohne Konfiguration
 _LM_LEDS = re.compile(rb"(?<![\x20-\x7e]),\d[\d,]*(?=\0)")
 _INFO = re.compile(rb"~MLLINFO (type=[\x20-\x7e]+)")
+_VERSION = re.compile(rb"(?<![\x20-\x7e])\d+\.\d+[\w.]*(?=\0)")
+_SIGNATUR = re.compile(rb"(?<![\x20-\x7e])(?!0123456789abcdef)[0-9a-f]{16}(?=\0)")               # MLL_FIRMWARE_SIG; ausgenommen ist die Zifferntabelle der C-Bibliothek
+_SCHNELL = b"~MLLCFG INFO proto="
+_CFG_TEXTE = re.compile(rb"(,[\d,]+)\0([^\0-\x1f]+)\0\Z")
+
+
+@dataclasses.dataclass(frozen=True)
+class Programm:
+    """Was ein hochgeladenes Programm meldet. sig: Signatur für ~MLLCFG INFO, leer ohne schnelles Update."""
+    firmware: Firmware
+    stand: Stand
+    sig: str = ""
 
 
 def _vorlage(roh):
     """Text aus dem Flash als Vorlage: Klammern gelten nicht als Platzhalter."""  # v1.02
-    return roh.decode("ascii", errors="replace").replace("{", "{{").replace("}", "}}")
+    return roh.decode("utf-8", errors="replace").replace("{", "{{").replace("}", "}}")
 
 
-def aus_programm(programm, art):
-    """(Firmware, Stand) eines hochgeladenen Programms: die Meldungen stehen als Texte im Flash. None, wenn keine LichtMaschine und kein rechter Arduino zu erkennen ist."""  # v1.02
-    programm = bytes(programm)
-    meldung = _LM_MELDUNG.search(programm)
-    if meldung:
-        text, leds = _vorlage(meldung[0]), _LM_LEDS.search(programm)
-        if _LIEST_FUSE.search(programm):
-            text = re.sub(r"^((?:\S+ ){3})AM328(?= )", r"\1{chip_hw}", text)
-        return finde(LM, art), Stand("", boot=text + "\r\n", start="#?" + text + _vorlage(leds[0]) if leds else "")   # ohne LEDS_PER_CHANNEL bleibt '#?' ohne Antwort
+def _naechster(muster, programm, stellen):
+    """Der Treffer, der einer der Stellen am nächsten liegt: in einem Programm von 1 MB passen kurze Muster auch zufällig, zusammengehörige Texte liegen aber beieinander. b"" ohne Treffer."""
+    treffer = min(muster.finditer(programm), key=lambda t: min(abs(t.start() - s) for s in stellen), default=None)
+    return treffer[0] if treffer else b""
+
+
+def _lm_stand(text, leds):
+    """Boot- und Startmeldung der LichtMaschine. Ohne leds (LEDS_PER_CHANNEL) bleibt '#?' ohne Antwort."""
+    return {"boot": text + "\r\n", "start": "#?" + text + leds if leds else ""}
+
+
+def _lm_programm(programm, art):
+    """Programm einer LichtMaschine oder None."""
+    stellen = [t.start() for t in _LM_MELDUNG.finditer(programm)]
+    if not stellen:
+        return None
+    text = _vorlage(_LM_MELDUNG.search(programm)[0])
+    if art in AVR and _LIEST_FUSE.search(programm):
+        text = re.sub(r"^((?:\S+ ){3})AM328(?= )", r"\1{chip_hw}", text)
+    info, sig = _INFO.search(programm), _SIGNATUR.search(programm)
+    schnell = _SCHNELL in programm and sig
+    leds = b",0" if schnell else _naechster(_LM_LEDS, programm, stellen)                            # mllLedsPerChannelTxt ohne Konfiguration
+    info_text = _vorlage(info[1].replace(b"%s", _naechster(_VERSION, programm, [info.start()]) or b"unknown")) if info else ""
+    return Programm(finde(LM, art), Stand("", info=info_text, **_lm_stand(text, _vorlage(leds))), sig[0].decode("ascii") if schnell else "")
+
+
+def _rechtes_programm(programm, art):
+    """Programm des rechten Arduino oder None."""
     for firmware in KATALOG:
         if firmware.protokoll != "sender" or art not in firmware.arten:
             continue
@@ -177,8 +209,21 @@ def aus_programm(programm, art):
         teile = [re.search(rb"[\x20-\x7e\n]*" + re.escape(zeile.encode("ascii")) + rb"[\x20-\x7e\n]*(?=\0)", programm) for zeile in firmware.staende["V0"].boot.split("\n") if zeile]
         if teile[0]:
             info = _INFO.search(programm)
-            return firmware, Stand("", info=_vorlage(info[1]) if info else "", boot="".join(_vorlage(t[0]) for t in teile if t))
+            return Programm(firmware, Stand("", info=_vorlage(info[1]) if info else "", boot="".join(_vorlage(t[0]) for t in teile if t)))
     return None
+
+
+def aus_programm(programm, art):
+    """Programm (Firmware, Stand, Signatur) aus dem hochgeladenen Flash-Inhalt: die Meldungen stehen dort als Texte. None, wenn keine LichtMaschine und kein rechter Arduino zu erkennen ist."""  # v1.02
+    programm = bytes(programm).rstrip(b"\xff")
+    return _lm_programm(programm, art) or _rechtes_programm(programm, art)
+
+
+def aus_konfiguration(datei):
+    """Boot- und Startmeldung aus der Konfigurationsdatei des schnellen Updates (mllcfg.bin): {'boot', 'start'}. In jedem Format von MLLDynConfig.h stehen LEDS_PER_CHANNEL und START_MSG
+    am Ende. None, wenn die Texte fehlen."""  # v1.02
+    texte = _CFG_TEXTE.search(datei) if datei.startswith(b"MLLC") else None
+    return _lm_stand(_vorlage(texte[2]), _vorlage(texte[1])) if texte else None
 
 
 # Kurznamen für fake_start.py --device: (Art, Typ der Firmware)

@@ -1,4 +1,5 @@
-# Datei-Version: 1.11 (2026-12-27) - fake_start.py
+# Datei-Version: 1.12 (2026-12-28) - fake_start.py
+# 1.12: --learn auch fuer ESP32/S3 und Pico; die Signatur kommt dann aus dem hochgeladenen Programm statt aus mllcfg.bin.
 # 1.11: --learn: ein Nano oder Uno meldet sich nach dem ersten Upload mit den Texten des hochgeladenen Programms; die Ausgabe nennt sie.
 # 1.10: Die Dateien fuer webMLL (com0com_test_*.json, com0com_fake_offen.json) schreibt nur noch _eintragen, gelesen werden sie mit serial_transport.lies_testdatei.
 #       Der Name des Partnerports ist die USB-Beschreibung der Art aus fake_firmware.py.
@@ -185,7 +186,7 @@ def main(argv=None):
     parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
     parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
-    parser.add_argument("--learn", action="store_true", help="Nur Nano und Uno: sich nach einem Upload wie das hochgeladene Programm melden")  # v1.11
+    parser.add_argument("--learn", action="store_true", help="Sich nach einem Upload wie das hochgeladene Programm und die uebertragene Konfiguration melden (Pico: nur Konfiguration)")  # v1.11
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
     parser.add_argument("--boot-window", type=float, default=None,
@@ -271,7 +272,7 @@ def main(argv=None):
             # Nur nach esptool-Verkehr (ROM-Bootloader aktiv oder Flash beschrieben); das blosse Oeffnen durch webMLL setzt nichts zurueck.
             cts = bool(seite.cts)
             if cts != letzter_cts and not dev.nano and (dev.esp_rom or dev.esp_geschrieben):
-                sig_neu = sig_nach_flash(dev, args.sig)  # v1.06: nur nach beschriebenem Flash
+                sig_neu = sig_nach_flash(dev, args.sig or args.learn)  # v1.06: nur nach beschriebenem Flash  # v1.12: mit --learn steht sie im Programm (FakeDevice)
                 if sig_neu:
                     print("Signatur der Firmware jetzt %s (aus mllcfg.bin), gespeicherte Konfiguration geloescht" % sig_neu, flush=True)
                 print("RTS-Reset erkannt: ROM-Bootloader verlassen, Anwendung startet", flush=True)

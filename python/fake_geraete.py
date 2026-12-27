@@ -1,5 +1,8 @@
-# Datei-Version: 1.11 (2026-12-27) - fake_geraete.py
-# 1.11: learn=True (nur Nano und Uno): nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
+# Datei-Version: 1.12 (2026-12-28) - fake_geraete.py
+# 1.12: learn auch beim ESP32/S3 (Programm samt Signatur und Konfiguration des schnellen Updates) und beim Pico (nur Konfiguration, sein Programm kommt nicht ueber den seriellen Anschluss).
+# 1.11: learn=True (Nano und Uno): nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
+# 1.10: esptool mit Stub (chip_id, write_flash): nach MEM_END mit Start meldet sich der Stub mit 'OHAI', CHANGE_BAUDRATE wird angenommen,
+#       der Status des Stub hat 2 Bytes statt 4 (bis zum naechsten SYNC oder Reset).
 # 1.09: Rechter Arduino (DCC, Selectrix, LNet) antwortet auf '#?' und '~MLLINFO' wie Right_Arduino_Serial.h, auch mit Stoerungen und eigenen Texten. Ein Leser
 #       fuer Zugzielanzeiger, Sicherungsverteiler und rechten Arduino (KENNUNG_REGELN), eine Stelle fuer das Holen einer Zeile (_zeile) und der Ausgabe (nimm).
 #       Der ROM-Bootloader des ESP32 antwortet esptool auch waehrend des Anlaufs.
@@ -42,6 +45,7 @@
 #   ESP32/S3/Pico: '~MLLCFG INFO' und '~MLLINFO' (MLLAdminCommunication.h); ESP32 meldet beim Reset 'rst:...'.
 # Keine LEDs, kein WLAN, kein OTA. Der Anschluss ist ein Objekt FakePort, das die Schnittstelle von pyserial nachbildet
 # und mit mock.patch("serial.Serial") in die echten Funktionen von M07 eingesetzt wird.
+import dataclasses
 import hashlib
 import struct
 import time
@@ -190,7 +194,7 @@ class FakeDevice:
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
-        learn: Nano und Uno melden sich nach einem Upload wie das hochgeladene Programm (v1.11)."""  # v1.07
+        learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration (v1.11, v1.12)."""  # v1.07
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
         self.firmware = FF.finde(fw, kind) if kind != "silent" else None  # v1.07
@@ -217,10 +221,11 @@ class FakeDevice:
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
         self.hw = ""
         self.__dict__.update(KINDS[kind])
-        if learn and (not self.nano or self.isp):  # v1.11
-            raise ValueError("--learn gibt es nur beim Nano und Uno, nicht beim Tiny-UniProg")
         if self.fw != FF.LM or self.stand == "V0":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
             self.cfg = False
+        if learn and (self.isp or not (self.nano or self.is_esp or self.cfg)):  # v1.12
+            raise ValueError("--learn gibt es nicht bei: %s%s" % (self.firmware.name if self.firmware else kind, " mit Stand V0" if kind == "pico" and fw == FF.LM else ""))
+        self.basis = self.fws     # v1.12: Stand ohne Konfiguration (gewaehlt oder aus dem Programm gelernt)
         self.wartend = []         # v1.07: verzoegerte Antworten [(Zeitpunkt, Bytes)]
         self.app_laeuft = False   # v1.07: Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
@@ -236,6 +241,7 @@ class FakeDevice:
         self.prog_active = False  # nach dem ersten GET_SYNC im Bootloader: bleibt bis LEAVE_PROGMODE
         self.esp_flash = bytearray(b"\xff" * ESP_FLASH_SIZE) if self.is_esp else bytearray()
         self.esp_rom = False      # ROM-Bootloader (esptool) aktiv: SLIP-Rahmen statt Textzeilen
+        self.esp_stub = False     # der von esptool geladene Stub laeuft
         self.esp_rx_buf = bytearray()
         self.esp_offset = 0       # Startadresse aus FLASH_BEGIN
         self.esp_blocksize = 0
@@ -280,23 +286,46 @@ class FakeDevice:
             return  # v1.08: die Anwendung startet noch
         if not self.app_laeuft and not self.in_bootloader():
             self.app_laeuft = True
-            self._programm_uebernehmen()  # v1.11
+            if self.learn:  # v1.11
+                self._programm_lernen()
+                self._konfiguration_lernen()  # v1.12
             if self.firmware:
                 self._sende("bootmeldung", self._text(self.boot_text))
         while self.wartend and self.wartend[0][0] <= self.clock():
             self.rx += self.wartend.pop(0)[1]
 
-    def _programm_uebernehmen(self):
-        """Mit learn: nach einem Upload meldet sich das Geraet ab jetzt wie das hochgeladene Programm, unabhaengig vom gewaehlten Stand."""  # v1.11
-        if not (self.learn and self.programm_neu):
+    def _schreiben(self, flash, start, daten):
+        """Bytes des Uploads ins Flash schreiben und fuer --learn als neues Programm merken."""  # v1.12
+        if self.programm is None:
+            self.programm = bytearray(b"\xff" * len(flash))
+        flash[start:start + len(daten)] = self.programm[start:start + len(daten)] = daten
+        self.programm_neu = True
+
+    def _programm_lernen(self):
+        """Nach einem Upload meldet sich das Geraet ab jetzt wie das hochgeladene Programm, unabhaengig vom gewaehlten Stand."""  # v1.11
+        if not self.programm_neu:
             return
         self.programm_neu = False
-        gefunden = FF.aus_programm(self.programm, self.kind)
-        if not gefunden:
+        gelernt = FF.aus_programm(self.programm, self.kind)
+        if not gelernt:
             return self.melden("Upload: keine bekannte Startmeldung im Programm gefunden, das Fake meldet sich wie bisher")
-        self.firmware, self.fws = gefunden
+        self.firmware, self.fws, self.basis = gelernt.firmware, gelernt.stand, gelernt.stand
         self.fw, self.boot_text = self.firmware.typ, self.fws.boot
-        self.melden("Upload: das Fake meldet sich jetzt mit '%s'" % self._text(self.boot_text).strip())
+        self.cfg = bool(gelernt.sig)
+        if gelernt.sig != self.sig:
+            self.sig, self.cfg_store = gelernt.sig, None  # eine Konfiguration mit anderer Signatur laedt die Firmware nicht (MllCfgParseHeader)
+        self.melden("Upload: das Fake meldet sich jetzt mit '%s'%s%s" % (self._text(self.boot_text).strip(), ", %s" % self._text(self.fws.info) if self.fws.info else "",
+                                                                         ", Signatur %s" % self.sig if self.sig else ""))
+
+    def _konfiguration_lernen(self):
+        """Mit schnellem Update stehen Startmeldung und LEDs je Kanal in der uebertragenen Konfiguration; ohne sie gilt der Text des Programms."""  # v1.12
+        if not self.cfg:
+            return
+        texte = FF.aus_konfiguration(self.cfg_store) if self.cfg_store else None
+        stand = dataclasses.replace(self.basis, **texte) if texte else self.basis
+        if stand != self.fws:
+            self.fws, self.boot_text = stand, stand.boot
+            self.melden("Konfiguration: das Fake meldet sich jetzt mit '%s'" % self._text(self.boot_text).strip())
 
     def _text(self, vorlage):
         """Vorlage aus fake_firmware mit den Angaben dieses Geraets."""  # v1.07
@@ -445,10 +474,7 @@ class FakeDevice:
             start = self.addr * 2                         # Wortadresse -> Byteadresse
             if start + size > FLASH_SIZE:
                 return b"\x11"
-            if self.programm is None:                     # v1.11
-                self.programm = bytearray(b"\xff" * FLASH_SIZE)
-            self.flash[start:start + size] = self.programm[start:start + size] = f[4:4 + size]
-            self.programm_neu = True                      # v1.11
+            self._schreiben(self.flash, start, f[4:4 + size])  # v1.12
             return ok
         if cmd == 0x74:                                   # READ_PAGE
             size = (f[1] << 8) | f[2]
@@ -617,7 +643,7 @@ class FakeDevice:
         """Antwortrahmen des ROM: Richtung 1, Befehl, Groesse, Wert, dann Zusatzbytes und Statusteil."""
         # Statusteil des ROM: 4 Bytes (Status, Fehler, 2 Fuellbytes), auch beim S3 (esptool: ESP32S3ROM erbt STATUS_BYTES_LENGTH = 4 vom ESP32ROM;
         # nur der S3-Stub hat 2)
-        body = extra + bytes(status) + b"\x00\x00"
+        body = extra + bytes(status) + (b"" if self.esp_stub else b"\x00\x00")
         antwort = bytes([0x01, op]) + struct.pack("<H", len(body)) + struct.pack("<I", value) + body
         # Der ROM-Bootloader antwortet auf SYNC acht Mal (esptool liest alle acht, sonst 'Serial data stream stopped')
         anzahl = 8 if op == 0x08 else 1
@@ -627,7 +653,7 @@ class FakeDevice:
         """Entpackte Daten an die laufende Flash-Position schreiben. False, wenn sie ueber das Flash-Ende hinausgehen."""
         if self.esp_defl_pos + len(text) > ESP_FLASH_SIZE:
             return False
-        self.esp_flash[self.esp_defl_pos:self.esp_defl_pos + len(text)] = text
+        self._schreiben(self.esp_flash, self.esp_defl_pos, text)  # v1.12
         self.esp_defl_pos += len(text)
         return True
 
@@ -648,13 +674,16 @@ class FakeDevice:
         value = 0
         status = (0, 0)  # Erfolg
         extra = b""      # zusaetzliche Antwortbytes vor dem Statusteil (MD5)
+        if op == 0x08:
+            self.esp_stub = False                         # SYNC: wieder das ROM
+            self.programm = None                          # v1.12: das erste Schreiben beginnt ein neues Programm
         if op == 0x08:                                    # SYNC: das ROM sendet einen Wert ungleich 0 (esptool erkennt einen laufenden Stub an 0)
             value = 1
         elif op == 0x0A:                                  # READ_REG: Chip-Erkennung ueber 0x40001000
             addr = struct.unpack("<I", data[:4])[0]
             if addr == ESP_MAGIC_REG:
                 value = ESP_MAGIC["esp32s3" if self.kind == "esp32s3" else "esp32"]
-        elif op in (0x0D, 0x0B, 0x09, 0x05, 0x06, 0x07):  # SPI_ATTACH, SPI_SET_PARAMS (Flash-Groesse), WRITE_REG, MEM_BEGIN/END/DATA (Speichertest von esptool)
+        elif op in (0x0D, 0x0B, 0x09, 0x05, 0x06, 0x07, 0x0F):  # CHANGE_BAUDRATE, SPI_ATTACH, SPI_SET_PARAMS (Flash-Groesse), WRITE_REG, MEM_BEGIN/END/DATA (Speichertest von esptool)
             pass
         elif op in (0x02, 0x10):                          # FLASH_BEGIN / FLASH_DEFL_BEGIN (komprimiert, esptool -z): Groesse, Blockzahl, Blockgroesse, Startadresse
             total, _blocks, blocksize, offset = struct.unpack("<IIII", data[:16])
@@ -678,7 +707,7 @@ class FakeDevice:
                 if start + len(payload) > ESP_FLASH_SIZE:
                     status = (1, ESP_FEHLER_SCHREIBEN)
                 else:
-                    self.esp_flash[start:start + len(payload)] = payload
+                    self._schreiben(self.esp_flash, start, payload)  # v1.12
         elif op == 0x11:                                  # FLASH_DEFL_DATA: Groesse, Folgenummer, 0, 0, komprimierte Daten
             size_d, _seq = struct.unpack("<II", data[:8])
             payload = data[16:16 + size_d]
@@ -711,6 +740,9 @@ class FakeDevice:
         else:
             status = (1, ESP_FEHLER_BEFEHL)               # unbekannter Befehl
         self._esp_senden(op, value, status, extra)
+        if op == 0x06 and len(data) >= 4 and struct.unpack("<I", data[:4])[0] == 0:  # MEM_END mit Start: der geladene Stub meldet sich (esptool wartet darauf)
+            self.rx += b"\xc0OHAI\xc0"
+            self.esp_stub = True
 
     def _fehler(self, grund):
         """'~MLLERR <Grund>' (MllCommunicationError)."""
