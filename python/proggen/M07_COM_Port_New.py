@@ -1,12 +1,14 @@
-# Datei-Version: 1.45 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.47 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.45
+# Version:        1.47
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.47  2026-12-27  Die erste Abfrage eines Anschlusses in der Geräteauswahl wiederholt die Frage: bis zu fünfmal im Abstand von 300 ms, höchstens 1,5 s (Query_Info und Query_Nano_Device mit first=True).
+#                     Doppelten Code zusammengefasst: _Exchange (eine Sende- und Leseschleife für '#?' und '~MLL...'), _Port_Or_Main und _Port_Session, _Match_Reply. Zeilen mit '# v1.47'
 #   1.45  2026-12-27  Issue 332: WLAN-Pico entfernt (Meldung, Bild, Verbinden über die IP-Adresse im Zeitgeber)
 #   1.44  2026-12-26  Issue 328: Query_ESP32_Chip sucht den Anschluss über headless_ports. Zeilen mit '# v1.44'
 #   1.43  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.43'
@@ -81,6 +83,7 @@
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
+import contextlib  # v1.47
 import logging  # v1.05
 import threading  # v1.11
 import time  # v1.11
@@ -375,6 +378,54 @@ def _Limited(func, seconds=2.0):  # v1.33
         raise err  # v1.33
 
 
+@contextlib.contextmanager
+def _Port_Session(Port, What):  # v1.47
+    """Rahmen einer Abfrage am Anschluss Port (der Aufrufer hält _SERIAL_LOCK): with _Port_Session(Port, What) as Open: ser = Open(Board, Timeout).
+    Ein Fehler beim Öffnen oder Abfragen beendet den Block, wird mit What protokolliert und nicht weitergegeben; ein belegter Anschluss kommt in BLOCKED_PORTS. Geschlossen wird immer (mit Frist)."""
+    ser = None
+
+    def Open(Board, Timeout):
+        nonlocal ser
+        ser = _Open_Serial(Port, Board, Timeout)
+        BLOCKED_PORTS.discard(str(Port))
+        return ser
+
+    try:
+        yield Open
+    except Exception as e:  # noqa: BLE001
+        if _Is_Blocked(e):
+            BLOCKED_PORTS.add(str(Port))
+        logging.getLogger(__name__).info("%s: Fehler beim Öffnen oder Abfragen: %r", What, e)
+    finally:
+        if ser is not None:
+            try:
+                _Limited(ser.close)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+@contextlib.contextmanager
+def _Port_Or_Main(Port, What, marks=None):  # v1.47 (vorher je in Query_Info und _Nano_Ask)
+    """Der gemeinsame Rahmen der Abfragen: with _Port_Or_Main(Port, What) as (con, Open). Ist der Anschluss mit dem Hauptprogramm verbunden, ist con die Verbindung und Open None
+    (die Sperre ist dann schon frei). Sonst ist con None, der Block läuft unter _SERIAL_LOCK, und Open(Board, Timeout) öffnet wie bei _Port_Session.
+    marks: Liste für die Zeiten (Name, Sekunden) im Protokoll."""
+    con, _ser = _Main_Connection(Port)
+    if con is None:
+        t0 = time.monotonic()
+        with _SERIAL_LOCK:
+            waited = time.monotonic() - t0
+            con, _ser = _Main_Connection(Port)  # v1.25: das Hauptprogramm kann waehrend des Wartens auf die Sperre verbunden haben
+            if con is None:  # v1.25
+                t1 = time.monotonic()
+                _Release_Main_Connection(Port)
+                if marks is not None:
+                    marks += [("Sperre", waited), ("Hauptverbindung", time.monotonic() - t1)]
+                with _Port_Session(Port, What) as Open:  # v1.45
+                    yield None, Open
+                return
+    yield con, None
+
+
 def _Send(ser, text, Board, repeat=None):  # v1.32
     """Schreibt text wie die DCC-Befehle (Excel TransactMLLCommand): Wiederholung und Pause je Zeichen nach dem Typ des Geraets ('nano', 'esp32', 'pico'): Nano zweimal mit 5 ms
     je Zeichen, ESP32 und Pico einmal die ganze Zeile. repeat=1: nur einmal (wenn der Aufrufer auf eine Antwort wartet und bei Bedarf selbst wiederholt). Danach flush."""
@@ -522,6 +573,12 @@ def _Kv(line, Prefix):  # v1.18
     return Parse_Kv(line[p + len(Prefix):])  # v1.27
 
 
+def _Match_Reply(line, Prefix):  # v1.47
+    """Antwortzeile auswerten: ({'k': 'v'},), bei '~MLLERR' ({'_err': '1'},), sonst None. Als Tupel, denn auch eine Antwort ohne Werte ({}) zählt."""
+    info = {"_err": "1"} if "~MLLERR" in line else _Kv(line, Prefix)
+    return None if info is None else (info,)
+
+
 def _Main_Ask(con, lines, Cmd, Prefix, Timeout):  # v1.18
     """Schickt Cmd ueber die Hauptverbindung und wartet auf die Zeile mit Prefix (die Empfangszeilen sammelt ein rx_listener in lines). None bei '~MLLERR' oder ohne Antwort."""
     mark = len(lines)
@@ -529,11 +586,9 @@ def _Main_Ask(con, lines, Cmd, Prefix, Timeout):  # v1.18
     deadline = time.monotonic() + Timeout
     while time.monotonic() < deadline:
         for line in list(lines[mark:]):
-            if "~MLLERR" in line:
-                return {"_err": "1"}
-            info = _Kv(line, Prefix)
-            if info is not None:
-                return info
+            answer = _Match_Reply(line, Prefix)  # v1.47
+            if answer:
+                return answer[0]
         time.sleep(0.01)
     return None
 
@@ -640,78 +695,90 @@ def _Parse_Nano(text):  # v1.18
             "hfuse": hfuse, "boot": boot}  # v1.40
 
 
-def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None):  # v1.11; v1.16: seen sammelt ueberlesene Zeilen (Bootmeldungen)  # v1.32: Board (Typ des Geraets) bestimmt Wiederholung und Pause je Zeichen
-    """Schickt Cmd und liest bis zur Antwortzeile mit Prefix. Ergebnis: 'k=v'-Paare hinter Prefix als Dict; None bei '~MLLERR' oder ohne Antwort innerhalb Timeout Sekunden."""
-    ser.reset_input_buffer()
-    _Send(ser, Cmd + "\n", Board)  # v1.32
-    deadline = time.monotonic() + Timeout
+FIRST_ASK_INTERVAL = 0.3  # v1.47: erste Abfrage eines Anschlusses: Wartezeit auf die Antwort je Versuch
+FIRST_ASK_TIMEOUT = 5 * FIRST_ASK_INTERVAL  # v1.47: ein Versuch und vier Wiederholungen
+
+
+def _Exchange(ser, Request, Board, Parse, Timeout, Interval=None, Repeat=None):  # v1.47
+    """Die eine Sende- und Leseschleife aller Abfragen: sendet Request und liest, bis Parse(Zeile als bytes) etwas anderes als None liefert oder Timeout Sekunden (ab dem Ende des ersten
+    Sendens) um sind. Interval: nach so vielen Sekunden ohne Antwort erneut senden (None: nur einmal). Ergebnis (Antwort oder None, alles Empfangene als bytes)."""
+    received = bytearray()
+    done = 0  # bis hierher sind die vollständigen Zeilen ausgewertet
+    _Send(ser, Request, Board, Repeat)
+    now = time.monotonic()
+    deadline = now + Timeout
+    next_send = None if Interval is None else now + Interval
     while time.monotonic() < deadline:
-        raw = ser.readline()
-        line = raw.decode("ascii", errors="replace")
-        if seen is not None and raw.strip() and len(seen) < 10:  # v1.21: alles Empfangene merken (auch ungueltige Zeichen), Query_Info protokolliert es ohne Antwort
-            bad = any(b > 126 or (b < 32 and b not in (9, 10, 13)) for b in raw)
-            seen.append(("UNGUELTIGE ZEICHEN " if bad else "") + repr(bytes(raw[:80])))
-        if "~MLLERR" in line:  # Firmware kennt den Befehl nicht (antwortet aber)
-            return {"_err": "1"}
-        p = line.find(Prefix)
-        if p < 0:  # andere Zeilen (MLLIDENT-Echo, Meldungen) ueberlesen
-            continue
-        return Parse_Kv(line[p + len(Prefix):])  # v1.27: tolerant (unbekannte Schluessel stoeren nicht)
-    return None
+        if next_send is not None and time.monotonic() >= next_send:
+            _Send(ser, Request, Board, Repeat)
+            next_send = time.monotonic() + Interval
+        received += ser.read(ser.in_waiting or 1)
+        end = received.find(b"\n", done)
+        while end >= 0:
+            result = Parse(bytes(received[done:end + 1]))
+            done = end + 1
+            if result is not None:
+                return result, bytes(received)
+            end = received.find(b"\n", done)
+    return None, bytes(received)
 
 
-def Query_Info(Port, Board, Timeout=1.2, with_cfg=True):  # v1.11  # v1.36: with_cfg
+def _Printable(raw):  # v1.47 (vorher in _Ask und _Nano_Ask)
+    """Empfangenes für das Protokoll: die ersten Bytes, mit Hinweis auf ungültige Zeichen"""
+    bad = any(b > 126 or (b < 32 and b not in (9, 10, 13)) for b in raw)
+    return ("UNGUELTIGE ZEICHEN " if bad else "") + repr(bytes(raw[:80]))
+
+
+def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None, first=False):  # v1.11; v1.16: seen sammelt ueberlesene Zeilen (Bootmeldungen)  # v1.32: Board (Typ des Geraets) bestimmt Wiederholung und Pause je Zeichen  # v1.47: first
+    """Schickt Cmd und liest bis zur Antwortzeile mit Prefix. Ergebnis: 'k=v'-Paare hinter Prefix als Dict; None bei '~MLLERR' oder ohne Antwort innerhalb Timeout Sekunden.
+    first (v1.47, erste Abfrage des Anschlusses): alle 300 ms neu fragen, höchstens FIRST_ASK_TIMEOUT."""
+    def parse(raw):
+        answer = _Match_Reply(raw.decode("ascii", errors="replace"), Prefix)
+        if answer and any("\ufffd" in str(v) for v in answer[0].values()):  # gestörte Zeichen in den Werten: verwerfen
+            return None
+        return answer
+
+    ser.reset_input_buffer()
+    if first:
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, FIRST_ASK_TIMEOUT, FIRST_ASK_INTERVAL, Repeat=1)
+    else:
+        answer, received = _Exchange(ser, Cmd + "\n", Board, parse, Timeout)
+    if seen is not None:  # v1.21: alles Empfangene merken (auch ungueltige Zeichen), Query_Info protokolliert es ohne Antwort
+        seen.extend([_Printable(line) for line in received.splitlines(keepends=True) if line.strip()][:max(0, 10 - len(seen))])
+    return answer[0] if answer else None  # '~MLLERR' ({'_err': '1'}): die Firmware kennt den Befehl nicht (antwortet aber)
+
+
+def Query_Info(Port, Board, Timeout=1.2, with_cfg=True, first=False):  # v1.11  # v1.36: with_cfg  # v1.47: first
     """Fragt ESP32/Pico/Servo-Modul in EINER Sitzung ab (ein Oeffnen des Anschlusses): '~MLLCFG INFO' und '~MLLINFO'. with_cfg=False (Geraetesuche): nur '~MLLINFO', cfg ist dann None (v1.36).
     Ein Nano wartet hoechstens 0,6 s auf die Antwort (er antwortet sofort oder gar nicht).
     Liefert (cfg, fw): cfg = {'proto','sig','valid','free'} (LichtMaschine mit MLLDynConfig) oder None;
     fw = {'type','platform','ver'} (type=LICHTMASCHINE oder PICOSERVO) oder None.
     Ein Servo-Modul wird in M07.SERVO_PORTS eingetragen: es ist dann nicht als LichtMaschine waehlbar.
     v1.16: Die Zeiten der einzelnen Schritte (Sperre, Hauptverbindung trennen, Oeffnen, Antworten) stehen im Protokoll; Bootmeldungen, die nach dem Oeffnen kommen
-    (ESP32: 'rst:', 'ets ', 'ESP-ROM'), zeigen einen Reset durch das Oeffnen."""
+    (ESP32: 'rst:', 'ets ', 'ESP-ROM'), zeigen einen Reset durch das Oeffnen.
+    first (v1.47, erste Abfrage des Anschlusses): '~MLLINFO' alle 300 ms neu fragen, höchstens FIRST_ASK_TIMEOUT."""
     cfg_raw = None
     fw = None
     if not Port or Port in (" ", "999", -1):
         return None, None
-    con, _ser = _Main_Connection(Port)
-    if con is not None:  # v1.18: aktive Verbindung des Hauptprogramms benutzen
-        return _Query_Info_Main(con, Port, Timeout, with_cfg)  # v1.36
     seen = []
     marks = []
-    t0 = time.monotonic()
-    with _SERIAL_LOCK:
-        marks.append(("Sperre", time.monotonic() - t0))
-        con, _ser = _Main_Connection(Port)  # v1.25: das Hauptprogramm kann waehrend des Wartens auf die Sperre verbunden haben
-        if con is None:  # v1.25
+    with _Port_Or_Main(Port, "Query_Info %s (%s)" % (Port, Board), marks) as (con, Open):  # v1.47
+        if Open is not None:
             t1 = time.monotonic()
-            _Release_Main_Connection(Port)
-            marks.append(("Hauptverbindung", time.monotonic() - t1))
-            ser = None
-            try:
+            ser = Open(Board, 0.1)  # v1.13  # v1.45
+            marks.append(("open", time.monotonic() - t1))
+            t1 = time.monotonic()
+            if with_cfg:  # v1.36
+                cfg_raw = _Ask(ser, "~MLLCFG INFO", "~MLLCFG INFO ", Timeout, seen, Board)  # v1.32
+                marks.append(("CFG", time.monotonic() - t1))
                 t1 = time.monotonic()
-                ser = _Open_Serial(Port, Board, 0.1)  # v1.13
-                BLOCKED_PORTS.discard(str(Port))  # v1.20
-                marks.append(("open", time.monotonic() - t1))
-                t1 = time.monotonic()
-                if with_cfg:  # v1.36
-                    cfg_raw = _Ask(ser, "~MLLCFG INFO", "~MLLCFG INFO ", Timeout, seen, Board)  # v1.32
-                    marks.append(("CFG", time.monotonic() - t1))
-                    t1 = time.monotonic()
-                info_timeout = Timeout if (cfg_raw is not None or not with_cfg) else 0.4  # v1.36: ohne ~MLLCFG INFO gilt die volle Frist
-                if not with_cfg and str(Board or "").strip().lower() == "nano":  # v1.36: ein Nano antwortet sofort oder gar nicht (kein Reset beim Oeffnen)
-                    info_timeout = min(info_timeout, 0.6)  # v1.36
-                fw = _Ask(ser, "~MLLINFO", "~MLLINFO ", info_timeout, seen, Board)  # v1.32   # blieb die erste Frage ganz ohne Zeile, ist das Geraet vermutlich still
-                marks.append(("INFO", time.monotonic() - t1))
-            except Exception as e:  # noqa: BLE001
-                if _Is_Blocked(e):  # v1.20
-                    BLOCKED_PORTS.add(str(Port))
-                logging.getLogger(__name__).info("Query_Info %s (%s): Fehler beim Oeffnen oder Abfragen: %r", Port, Board, e)  # v1.19: sichtbar (vorher nur DEBUG)
-            finally:
-                if ser is not None:
-                    try:
-                        _Limited(ser.close)  # v1.33
-                    except Exception:  # noqa: BLE001
-                        pass
-    if con is not None:  # v1.25: aktive Verbindung benutzen (ausserhalb der Sperre: die Antwort dauert)
+            info_timeout = Timeout if (cfg_raw is not None or not with_cfg) else 0.4  # v1.36: ohne ~MLLCFG INFO gilt die volle Frist
+            if not with_cfg and str(Board or "").strip().lower() == "nano":  # v1.36: ein Nano antwortet sofort oder gar nicht (kein Reset beim Oeffnen)
+                info_timeout = min(info_timeout, 0.6)  # v1.36
+            fw = _Ask(ser, "~MLLINFO", "~MLLINFO ", info_timeout, seen, Board, first)  # v1.32  # v1.47: first
+            marks.append(("INFO", time.monotonic() - t1))
+    if con is not None:  # v1.18: aktive Verbindung des Hauptprogramms benutzen (ausserhalb der Sperre: die Antwort dauert)
         return _Query_Info_Main(con, Port, Timeout, with_cfg)  # v1.25  # v1.36
     boot = next((l for l in seen if "rst:" in l or "ets " in l or "ESP-ROM" in l or "boot:" in l), None)  # v1.16
     positive = bool(fw and fw.get("type")) or bool(cfg_raw and "sig" in cfg_raw)  # v1.21
@@ -727,72 +794,51 @@ def _Nano_Timeout():  # v1.37
     return 0.1 if P01.checkplatform("Windows") is True else 1.5
 
 
-def _Nano_Ask(Port, Timeout):  # v1.36
+def _Parse_Hash_Line(raw):  # v1.47
+    """Eine Zeile der Antwort auf '#?' auswerten: (text, fw) wie bei _Nano_Ask, None für alle anderen Zeilen"""
+    line = raw.decode("ascii", errors="replace")
+    p = line.find("#?LEDs_AutoProg")
+    if p >= 0:
+        return line[p + 2:].strip(), None
+    info = _Kv(line, "~MLLINFO ")  # v1.36: ~MLLINFO-Zeile
+    if info and info.get("type") and "\ufffd" not in line:  # gestörte Zeichen: verwerfen, die Schleife fragt erneut
+        return None, info
+    return None
+
+
+def _Nano_Ask(Port, Timeout, first=False):  # v1.36  # v1.47: first
     """Sendet '#?' (nur diese eine Abfrage) an einen Nano und liest die Antwort: entweder die klassische Startmeldung '#?LEDs_AutoProg Ver 3: ...' (LichtMaschine) oder eine Zeile
     '~MLLINFO type=... platform=... ver=...' (Studio-Protokoll). Ergebnis (text, fw): text = Startmeldung ohne '#?' oder None,
-    fw = {'type','platform','ver'} oder None; beide None bei keiner Antwort oder belegtem Anschluss. Die Frist Timeout (Vorgabe 100 ms) beginnt nach dem Senden."""
+    fw = {'type','platform','ver'} oder None; beide None bei keiner Antwort oder belegtem Anschluss. Die Frist Timeout (Vorgabe 100 ms) beginnt nach dem Senden.
+    first (v1.47, erste Abfrage des Anschlusses): alle 300 ms neu fragen, höchstens FIRST_ASK_TIMEOUT."""
     if Timeout is None:  # v1.37
         Timeout = _Nano_Timeout()  # v1.37
-    con, _ser = _Main_Connection(Port)
-    if con is not None:  # v1.18: aktive Verbindung: die beim Verbinden gelesene Startmeldung auswerten, nichts senden
-        return (_Main_Nano_Text(con) or None), None
+    interval = 0.7  # v1.47
+    if first:  # v1.47
+        interval, Timeout = FIRST_ASK_INTERVAL, max(Timeout, FIRST_ASK_TIMEOUT)
     text = None
     fw = None
-    with _SERIAL_LOCK:
-        con, _ser = _Main_Connection(Port)  # v1.25: das Hauptprogramm kann waehrend des Wartens auf die Sperre verbunden haben
-        if con is None:  # v1.25
-            _Release_Main_Connection(Port)
-            ser = None
-            try:
-                ser = _Open_Serial(Port, "nano", 0.02)  # v1.36: Lesefrist 20 ms statt 100 ms, sonst blockiert ein Lesen ohne Daten so lange wie die ganze Frist
-                BLOCKED_PORTS.discard(str(Port))  # v1.20
-                ser.reset_input_buffer()
-                deadline = None  # v1.36: die Frist beginnt, wenn '#?' gesendet ist (das Senden mit 5 ms je Zeichen dauert selbst 20 ms)
-                next_send = 0.0
-                buf = ""
-                while (deadline is None or time.monotonic() < deadline) and text is None and fw is None:  # v1.36
-                    now = time.monotonic()
-                    if now >= next_send:
-                        _Send(ser, "#?\r\n", "nano", repeat=1)  # v1.32: 5 ms je Zeichen wie die DCC-Befehle, nur einmal: die Schleife wartet auf die Antwort und fragt alle 0,7 s neu
-                        next_send = time.monotonic() + 0.7  # v1.36
-                        if deadline is None:  # v1.36
-                            deadline = time.monotonic() + Timeout  # v1.36
-                    buf += ser.read(ser.in_waiting or 1).decode("ascii", errors="replace")
-                    p = buf.find("#?LEDs_AutoProg")
-                    if p >= 0:
-                        e = buf.find("\n", p)
-                        if e >= 0:
-                            text = buf[p + 2:e].strip()
-                    for line in buf.split("\n")[:-1]:  # v1.36: ~MLLINFO-Zeile (vollstaendige Zeilen)
-                        info = _Kv(line, "~MLLINFO ")
-                        if info and info.get("type"):
-                            fw = info
-                            break
-                if text is None and fw is None and buf:  # v1.21: keine gueltige Antwort: Empfangenes protokollieren
-                    bad = any(ord(c) > 126 or (ord(c) < 32 and c not in "\t\r\n") for c in buf)
-                    logging.getLogger(__name__).info("Query_Nano_Info %s: keine gueltige Antwort, empfangen: %s%r", Port, "UNGUELTIGE ZEICHEN " if bad else "", buf[:120])
-                if fw is None:  # v1.36: bei einer Antwort im Studio-Protokoll ist der Farbmodus der LichtMaschine kein Thema
-                    _Send(ser, "#X\r\n", "nano")                      # Farbmodus beenden (auch ohne Antwort: harmlos)  # v1.32
-            except Exception as e:  # noqa: BLE001
-                if _Is_Blocked(e):  # v1.20
-                    BLOCKED_PORTS.add(str(Port))
-                logging.getLogger(__name__).info("Query_Nano_Info %s: Fehler beim Oeffnen oder Abfragen: %r", Port, e)  # v1.19: sichtbar (vorher nur DEBUG)
-            finally:
-                if ser is not None:
-                    try:
-                        _Limited(ser.close)  # v1.33
-                    except Exception:  # noqa: BLE001
-                        pass
-    if con is not None:  # v1.25
-        return (_Main_Nano_Text(con) or None), None  # v1.25
+    with _Port_Or_Main(Port, "Query_Nano_Info %s" % Port) as (con, Open):  # v1.47
+        if Open is not None:
+            ser = Open("nano", 0.02)  # v1.45  # v1.36: Lesefrist 20 ms statt 100 ms, sonst blockiert ein Lesen ohne Daten so lange wie die ganze Frist
+            ser.reset_input_buffer()
+            answer, received = _Exchange(ser, "#?\r\n", "nano", _Parse_Hash_Line, Timeout, interval, Repeat=1)  # v1.32: 5 ms je Zeichen wie die DCC-Befehle  # v1.47
+            if answer is not None:
+                text, fw = answer
+            elif received:  # v1.21: keine gueltige Antwort: Empfangenes protokollieren
+                logging.getLogger(__name__).info("Query_Nano_Info %s: keine gueltige Antwort, empfangen: %s", Port, _Printable(received))
+            if fw is None:  # v1.36: bei einer Antwort im Studio-Protokoll ist der Farbmodus der LichtMaschine kein Thema
+                _Send(ser, "#X\r\n", "nano")                      # Farbmodus beenden (auch ohne Antwort: harmlos)  # v1.32
+    if con is not None:  # v1.18: aktive Verbindung: die beim Verbinden gelesene Startmeldung auswerten, nichts senden
+        return (_Main_Nano_Text(con) or None), None
     return text, fw
 
 
 # def Query_Nano_Device(Port, Timeout=0.1):  # v1.36  # v1.37 (entfallen)
-def Query_Nano_Device(Port, Timeout=None):  # v1.36  # v1.37: None: _Nano_Timeout
+def Query_Nano_Device(Port, Timeout=None, first=False):  # v1.36  # v1.37: None: _Nano_Timeout  # v1.47: first, siehe _Nano_Ask
     """Geraetesuche fuer einen Nano: nur '#?' (siehe _Nano_Ask). Liefert (nano, fw): nano = {'ver','board','date','text'} bei der klassischen Antwort der LichtMaschine, fw = {'type','platform','ver'}
     bei einer Antwort im Studio-Protokoll (~MLLINFO); ein anderes Geraet als die LichtMaschine wird wie bei Query_Info in M07.SERVO_PORTS eingetragen."""
-    text, fw = _Nano_Ask(Port, Timeout)
+    text, fw = _Nano_Ask(Port, Timeout, first)  # v1.47
     if fw is not None:
         _Finish_Info(Port, None, fw)
     return _Parse_Nano(text), fw
