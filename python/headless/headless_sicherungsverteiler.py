@@ -1,8 +1,9 @@
-# Datei-Version: 1.04 (2026-12-21)
-# Name: headless_sicherungsverteiler.py | Version: 1.04 | Author: Jürgen Winkler
-# Path: headless/headless_sicherungsverteiler.py | Last Update: 2026-12-21
+# Datei-Version: 1.05 (2026-12-27)
+# Name: headless_sicherungsverteiler.py | Version: 1.05 | Author: Jürgen Winkler
+# Path: headless/headless_sicherungsverteiler.py | Last Update: 2026-12-27
 # Licence: LGPL V2.1
-# History: 1.04 2026-12-21 Bootloader-Auswahl entfaellt: der Bootloader des Nano wird immer automatisch erkannt (Geraeteauswahl, Vorgabe neu).
+# History: 1.05 2026-12-27 Vorgabe beim Displaytyp ist Standard statt Pixelversatz.
+#   1.04 2026-12-21 Bootloader-Auswahl entfaellt: der Bootloader des Nano wird immer automatisch erkannt (Geraeteauswahl, Vorgabe neu).
 #   1.03 2026-12-21 Idle-Animation (IDLE_ANIMATION des Beispiels): ohne Namen des Netzteils (supply1) zeigt das Display unten links MobaLedLib und darunter die Farbleiste (Settings.h SV_IDLE_ANIMATION).
 #   1.02 2026-12-21 Anzahl der LEDs entfaellt (V2.0 des Beispiels hat acht LEDs; die Displayplatine mit 16 LEDs gibt es dort nicht mehr).
 #   1.01 2026-12-21 Firmware V2.0 des Beispiels: Adafruit-Bibliotheken statt Ucglib, Displaytyp (Standard oder mit Pixelversatz), Name Vorgabe 'MobaLedLib' bei leerem Namen, Farben als RGB565.
@@ -37,7 +38,7 @@ COLOR_LABELS = ('Bis Grenze 1 bei 12 V', 'Bis Grenze 1 bei 5 V', 'Zwischen den G
 COLOR_COMMENTS = ('bis Grenze 1 bei 12 V', 'bis Grenze 1 bei 5 V', 'zwischen den Grenzen', 'ueber Grenze 2', 'Kurzschluss')   # ASCII für die Kommentare der erzeugten Dateien
 DEFAULTS = {
     'supply1': '', 'supply2': '',   # Zeile 1 und 2 ohne Vorgabe (leer)
-    'display_type': 2,
+    'display_type': 1,   # v6.85: Vorgabe Standard
     'rotate_keys': False,   # Display mit den Tasten hoch/runter um 180 Grad drehen
     'screensaver': False,   # Display nach einer Minute dunkel
     'current_a': 0.8, 'current_b': 1.2, 'currentfuse': -0.5,
