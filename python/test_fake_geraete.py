@@ -482,6 +482,7 @@ class FirmwareTreue(unittest.TestCase):
         self.assertTrue(antwort.startswith("~MLLCFG OK\r\n"), antwort)
         self.assertIn("SW_CPU_RESET", antwort)                      # der Neustart nach END ist ein Software-Neustart, kein Einschalten
         self.assertEqual(dev.cfg_store, blob)
+        time.sleep(FG.ANLAUF + 0.1)                                 # v1.08: nach dem Neustart startet die Anwendung erst nach dem Anlauf (echte Uhr)
         info = self._frage(dev, "~MLLCFG INFO")
         self.assertIn("valid=1", info)
         self.assertIn("free=%d" % (FG.CFG_FREE - len(blob)), info)  # die Datei belegt Platz im Dateisystem
@@ -509,6 +510,7 @@ class EspRomGrenzen(unittest.TestCase):
 
     def _dev(self):
         dev = FG.FakeDevice("esp32")
+        dev.anlauf_bis = 0.0      # v1.08: der Anlauf nach dem Reset ist hier nicht das Thema
         dev.rx.clear()
         return dev
 
@@ -696,3 +698,27 @@ class StartSkript(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnlaufNachReset(unittest.TestCase):
+    """v1.08: ESP32/S3 und Pico starten nach einem Reset erst nach ANLAUF Sekunden. Die Eingabe davor geht verloren, es gibt keine Antwort."""
+
+    def test_antwortet_erst_nach_dem_anlauf(self):
+        for kind in ("esp32", "esp32s3", "pico"):
+            with self.subTest(kind=kind):
+                t = [1000.0]
+                dev = FG.FakeDevice(kind, clock=lambda: t[0])
+                dev.rx.clear()
+                dev.reset("SW")
+                dev.rx.clear()                    # die Boot-ROM-Zeile des ESP32 ist nicht Thema
+                t[0] += FG.ANLAUF / 2
+                dev.receive(b"~MLLINFO\r\n", 115200)
+                self.assertEqual(bytes(dev.rx), b"", "im Anlauf keine Antwort")
+                t[0] += FG.ANLAUF
+                dev.receive(b"~MLLINFO\r\n", 115200)
+                self.assertIn(b"MLLINFO", bytes(dev.rx), "nach dem Anlauf antwortet das Gerät")
+
+    def test_nano_unveraendert(self):
+        t = [1000.0]
+        dev = FG.FakeDevice("nano_new", clock=lambda: t[0])
+        self.assertEqual(dev.anlauf_bis, 0.0)

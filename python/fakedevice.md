@@ -237,3 +237,7 @@ Die Tests prüfen:
 - Die Stub-Variante von esptool ist nicht getestet, nur `--no-stub`.
 - Die Angaben zur Quelle und zur Signatur von com0com (Abschnitt 1) habe ich nicht nachgeprüft.
 - Linux und macOS sind nicht geprüft.
+
+## Anlauf nach einem Reset
+
+ESP32/S3 und Pico starten ihre Anwendung nach einem Reset erst nach `ANLAUF` (1,5 s, geschätzt, nicht gemessen): Vorher gibt es keine Startmeldung und keine Antwort, die Eingabe geht verloren. Der Nano wartet wie bisher das Bootloader-Fenster (`BOOT_WINDOW`, 1 s). Beim Einschalten (Konstruktor) gibt es keinen Anlauf, nur bei einem Reset danach. Tests, die nach einem Reset lesen, müssen die Uhr vorstellen (`dev.clock.t`) oder warten.

@@ -55,7 +55,7 @@ def geraet(kurzname, **kw):
     art, fw = FF.alle().get(kurzname) or FF.GERAETE[kurzname]
     uhr = Uhr()
     dev = FG.FakeDevice(kw.pop("art", art), fw=fw, clock=uhr, **kw)
-    uhr.t += FG.BOOT_WINDOW + 0.1
+    uhr.t += max(FG.BOOT_WINDOW, FG.ANLAUF) + 0.1  # v1.02: nach dem Anlauf (ESP32, Pico) und dem Bootloader-Fenster (Nano)
     dev.takt()
     start = bytes(dev.rx).decode("utf-8")
     dev.rx.clear()
@@ -192,7 +192,11 @@ class TexteDerFirmware(unittest.TestCase):
     def test_reset_nur_beim_neuen_pico(self):
         dev, _ = geraet("lm_pico", stand="V2")
         vorher = dev.resets
-        self.assertTrue(frage(dev, "~MLLRESET\n").startswith("~MLLRESET OK\r\nLEDs_AutoProg Ver 3: PICO"))
+        self.assertTrue(frage(dev, "~MLLRESET\n").startswith("~MLLRESET OK\r\n"))
+        dev.clock.t += FG.ANLAUF + 0.1                              # v1.08: der Pico startet nach dem Reset erst nach dem Anlauf
+        dev.takt()
+        self.assertTrue(bytes(dev.rx).decode().startswith("LEDs_AutoProg Ver 3: PICO"))
+        dev.rx.clear()
         self.assertEqual(dev.resets, vorher + 1)
         for name, stand in (("lm_pico", "V1"), ("lm_esp32:esp32", "V2"), ("picosound", "V2")):
             self.assertEqual(frage(geraet(name, stand=stand)[0], "~MLLRESET\n"), "~MLLERR cmd\r\n", name)
@@ -264,6 +268,7 @@ class AbfrageVonWebmll(FakeAnschluss):
         art, fw = FF.alle().get(name) or FF.GERAETE[name]
         dev = self.bus.add(self.PORT, art, fw=fw, **kw)
         dev.boot_until = 0.0                                         # der Bootloader ist vorbei
+        dev.anlauf_bis = 0.0                                         # v1.02: der Anlauf nach dem Reset ist vorbei
         if dev.nano:
             return N.Query_Nano_Device(self.PORT, 0.15)
         return None, N.Query_Info(self.PORT, "esp32" if dev.is_esp else "pico", 0.3, with_cfg=False)[1]

@@ -1,4 +1,6 @@
-# Datei-Version: 1.07 (2026-12-26) - fake_geraete.py
+# Datei-Version: 1.08 (2026-12-27) - fake_geraete.py
+# 1.08: Nach einem Reset antworten ESP32/S3 und Pico erst nach ANLAUF Sekunden (die Anwendung startet langsamer als der Boot-ROM);
+#       in dieser Zeit wird die Eingabe verworfen, keine Antwort und keine Startmeldung (wie bei der echten Hardware).
 # 1.07: Alle von webMLL unterstuetzten Geraete: Katalog der Firmware in fake_firmware.py (LichtMaschine, Pico-Module, S88 Gateway, Zugzielanzeiger,
 #       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: V0 bis V2) und Stoerungen (fehlende oder falsche
 #       Bootmeldung, Startmeldung, ~MLLINFO). Neue Art uno. Bootmeldung nach dem Reset (Nano: nach dem Bootloader-Fenster). Startmeldung wie die Firmware:
@@ -44,6 +46,7 @@ import zlib
 import fake_firmware as FF
 import serial  # pyserial: nur die Ausnahme SerialException und die Konstanten
 
+ANLAUF = 1.5  # v1.08: Sekunden nach einem Reset, bis ESP32/S3 und Pico ihre Anwendung starten (Startmeldung, Antworten); Schaetzwert, nicht gemessen
 BOOT_WINDOW = 1.0  # Sekunden, in denen der Nano nach einem Reset den Bootloader anbietet (optiboot wartet etwa 1 s), danach startet die Anwendung
 
 SIG_328P = b"\x1e\x95\x0f"  # ATmega328P
@@ -205,6 +208,7 @@ class FakeDevice:
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
         self.inbuf = bytearray()  # Bytes, die der PC geschickt hat und die noch nicht ausgewertet sind
         self.boot_until = 0.0
+        self.anlauf_bis = 0.0    # v1.08: vor diesem Zeitpunkt startet die Anwendung nicht (ESP32/S3, Pico)
         self.resets = 0
         self.flash = bytearray(b"\xff" * FLASH_SIZE)  # Flash bleibt beim Reset erhalten
         self.addr = 0          # Wortadresse aus LOAD_ADDRESS
@@ -237,6 +241,7 @@ class FakeDevice:
         self.esp_defl = None
         self.wartend.clear()      # v1.07
         self.app_laeuft = False
+        self.anlauf_bis = self.clock() + ANLAUF if (self.resets > 1 and (self.is_esp or self.platform == "PICO")) else 0.0  # v1.08: nicht beim Einschalten (Konstruktor)
         if self.nano:
             self.boot_until = self.clock() + BOOT_WINDOW
         elif self.is_esp:
@@ -250,6 +255,8 @@ class FakeDevice:
         """Was ohne Eingabe geschieht: die Anwendung startet (Bootmeldung; beim Nano erst nach dem Bootloader-Fenster), verzoegerte Antworten werden faellig. Vor jedem Lesen aufrufen."""  # v1.07
         if self.bootsel or self.esp_rom:
             return
+        if self.clock() < self.anlauf_bis:
+            return  # v1.08: die Anwendung startet noch
         if not self.app_laeuft and not self.in_bootloader():
             self.app_laeuft = True
             if self.firmware:
@@ -293,6 +300,8 @@ class FakeDevice:
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
         self.takt()  # v1.07
+        if self.clock() < self.anlauf_bis and not self.esp_rom:
+            return  # v1.08: noch im Anlauf nach dem Reset: die Eingabe geht verloren, keine Antwort
         if self.is_esp and (self.esp_rom or b"\xc0" in data):
             self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader
             self.esp_rx_buf += data
