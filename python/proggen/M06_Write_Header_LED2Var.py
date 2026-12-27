@@ -1,10 +1,10 @@
-# Datei-Version: 1.04 (2026-12-24) - M06_Write_Header_LED2Var.py
+# Datei-Version: 1.05 (2026-12-27) - M06_Write_Header_LED2Var.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header_LED2Var.py
 # Path:           proggen/M06_Write_Header_LED2Var.py
-# Version:        1.04
-# Last Update:    2026-12-24
-# Author:         Harold Linke
+# Version:        1.05
+# Last Update:    2026-12-27
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -12,6 +12,7 @@
 #   1.02  2026-11-19  Konfiguration getrennt von der Firmware (M42_Dyn_Config): LED2Var_Tab zwischen //MLLDYN_BEGIN und //MLLDYN_END nur fuer CONFIG_ONLY
 #   1.03  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.04  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
+#   1.05  2026-12-27  LED2Var_Tab_T: Var_Nr mit inch_t, auf ESP32 und Pico 16 Bit für Variablen über 255. Nano unverändert. Zeilen mit '# v1.05'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -188,7 +189,8 @@ def Write_Header_File_LED2Var(fp):
         VBFiles.writeText(fp, '', '\n')
         VBFiles.writeText(fp, '  typedef struct', '\n')
         VBFiles.writeText(fp, '      {', '\n')
-        VBFiles.writeText(fp, '      uint8_t  Var_Nr;', '\n')
+        # VBFiles.writeText(fp, '      uint8_t  Var_Nr;', '\n')  # v1.05 (entfallen)
+        VBFiles.writeText(fp, '      inch_t   Var_Nr;     // Nano 8 Bit, ESP32 und Pico 16 Bit', '\n')  # v1.05
         VBFiles.writeText(fp, '#ifdef LONG_LED_ADDR', '\n')
         VBFiles.writeText(fp, '      uint16_t  LED_Nr;', '\n')
         VBFiles.writeText(fp, '#else', '\n')

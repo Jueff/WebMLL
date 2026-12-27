@@ -1,3 +1,5 @@
+// Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.88'.
+//                Entfallen: pgm_read_byte_near für Var_Nr. Nano unverändert.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
 //                Eingangskanäle über 255 stehen mit 16 Bit in Store_Values. Ungültige Werte werden je Typ geprüft, RestoreStatus() schreibt nichts. Zeilen mit '// v6.85'. Nano unverändert.
 // Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
@@ -2284,7 +2286,7 @@ void Set_Mainboard_LEDs()
        for (uint8_t i = 0; i < MLL_L2V_COUNT; i++)
            {
            const LED2Var_Tab_T *p = &MLL_L2V_TAB[i];
-           uint8_t Var_Nr         = pgm_read_byte_near(&p->Var_Nr);
+           inch_t Var_Nr          = pgm_read_inch(&p->Var_Nr);                                                // v6.88
 #ifdef LONG_LED_ADDR
            uint16_t LED_Nr        = pgm_read_word_near(&p->LED_Nr);
 #else

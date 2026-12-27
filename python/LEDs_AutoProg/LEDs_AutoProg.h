@@ -430,7 +430,7 @@ void Additional_Setup_Proc()
 
   typedef struct
       {
-      uint8_t  Var_Nr;
+      inch_t   Var_Nr;     // Nano 8 Bit, ESP32 und Pico 16 Bit
 #ifdef LONG_LED_ADDR
       uint16_t  LED_Nr;
 #else
