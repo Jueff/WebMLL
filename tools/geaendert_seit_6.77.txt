@@ -126,3 +126,14 @@ python/test_start_wiederherstellen.py
 python/test_status_speichern.py
 python/headless/headless_sicherungsverteiler.py
 python/sicherungsverteiler/firmware/src/Helvetica_Bold8px.h
+python/LEDs_AutoProg/ESP32WifiUsb.h
+python/csv/Lichtmaschinen_prop.json
+python/headless/headless_esp32_ota.py
+python/headless/headless_firmware_identity.py
+python/images/LED_USB_Image.png
+python/proggen/M08_Install_FastBootLoader.py
+python/test_dcc_geraeteauswahl.py
+python/test_firmware_identity.py
+python/test_geraetesuche_info.py
+python/test_sicherungsverteiler_pro.py
+python/test_wlan_scan_mode.py

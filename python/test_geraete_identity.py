@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-27) - test_geraete_identity.py
+# Datei-Version: 1.05 (2026-12-27) - test_geraete_identity.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_identity.py
 # Path:           test_geraete_identity.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-27  devices enthält den rechten Arduino (DCC, Issue 282). Zeilen mit '# v1.05'
 #   1.04  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.03  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.02  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
@@ -29,7 +30,7 @@ from headless import headless_tempdir  # noqa: E402
 os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")
 os.chdir(ROOT)
 
-OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328")}  # v1.01
+OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328"), "DCC": ("zentralenarduino", "AM328")}  # v1.01  # v1.05
 
 
 def _data():

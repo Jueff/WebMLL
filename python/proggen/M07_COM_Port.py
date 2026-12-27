@@ -1,12 +1,13 @@
-# Datei-Version: 1.31 (2026-12-27) - M07_COM_Port.py
+# Datei-Version: 1.32 (2026-12-27) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.31
+# Version:        1.32
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Suche nach dem WLAN-Pico (mDNS, zeroconf) und der Zweig in EnumComPorts entfernt; ein Anschluss 'IP:...' gilt nicht mehr als vorhanden
 #   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
 #                     Bootloaders über den Reset. Ohne oder mit nicht eindeutiger Kennung wie bisher. Zeilen mit '# v1.28'
@@ -227,9 +228,10 @@ def Port_Hint_From_Value(value):  # v1.26
 
 def Force_Port_Dialog(ComPortColumn):  # v1.26
     """Der Anwender soll das Geraet beim naechsten Pruefen im Dialog waehlen (Hochladen zum rechten Arduino, Wiederholung nach einem Fehler): der Anschluss wird als Hinweis
-    markiert (*COM3, nicht mehr verfuegbar) und der Hinweis dabei einmal nicht still aufgeloest."""  # v1.26
-    value = str(ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn).Value)  # v1.26
-    ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = F00.port_set_busy(value)  # v1.26
+    markiert (*COM3, nicht mehr verfuegbar) und der Hinweis dabei einmal nicht still aufgeloest. Ohne gueltigen Anschluss (schon ein Hinweis, COM?, leer) bleibt die Zelle, wie sie ist."""  # v1.26  # v1.32
+    value = ComPortPage().Cells(M02.SH_VARS_ROW, ComPortColumn).Value  # v1.26  # v1.32
+    if F00.port_is_available(value):  # v1.32
+        ComPortPage().CellDict[M02.SH_VARS_ROW, ComPortColumn] = F00.port_set_busy(value)  # v1.26
     _FORCE_DIALOG.add(ComPortColumn)  # v1.26
 
 

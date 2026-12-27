@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-20)
+# Datei-Version: 1.01 (2026-12-27)
 # Name: test_firmware_identity.py
 # Path: test_firmware_identity.py
-# Version: 1.00
-# Last Update: 2026-12-20
+# Version: 1.01
+# Last Update: 2026-12-27
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-27 Bestaetigter anderer Typ wird nicht gesperrt, unbestaetigter weiterhin.
 #   1.00 2026-12-17 Identifikation, Rückwärtskompatibilität und Upload-Sperren prüfen.
 #   2026-12-20 Gerätekanal mit Plattform ZZA und ältere ESP32-Kennung prüfen.
 import unittest  # v1.00
@@ -34,6 +35,50 @@ class IdentityTests(unittest.TestCase):  # v1.00
             for wlan in (False, True):  # v1.00
                 with self.subTest(expected=expected, actual=actual, wlan=wlan), patch.object(identity, 'query_usb', return_value=actual), patch.object(identity, 'query_wlan', return_value=actual):  # v1.00
                     with self.assertRaises(ValueError):identity.ensure_target('target', expected, wlan=wlan)  # v1.00
+
+    def check(self, port, expected, actual, board='ESP32'):  # v1.01: True, wenn ensure_target das Hochladen zulaesst
+        from proggen import M07_COM_Port_New as M07New  # v1.01
+        with patch.object(identity, 'query_usb', return_value=actual), patch.object(M07New.M02a, 'Get_BoardTyp', return_value=board):  # v1.01
+            try:  # v1.01
+                identity.ensure_target(port, expected)  # v1.01
+            except ValueError:  # v1.01
+                return False  # v1.01
+            return True  # v1.01
+
+    def confirm(self, port, targets=None, board='ESP32'):  # v1.01
+        from proggen import M07_COM_Port_New as M07New  # v1.01
+        self.addCleanup(M07New.Set_Foreign_Confirmed, port, False)  # v1.01
+        with patch.object(M07New.M02a, 'Get_BoardTyp', return_value=board):  # v1.01
+            M07New.Set_Foreign_Confirmed(port, True, targets=targets)  # v1.01
+        return M07New  # v1.01
+
+    def test_confirmed_other_device_is_allowed_and_reported(self):  # v1.01
+        report = Mock()  # v1.01
+        M07New = self.confirm('COM7')  # v1.01
+        with patch.object(identity, 'query_usb', return_value='ZUGZIELANZEIGER'), patch.object(M07New.M02a, 'Get_BoardTyp', return_value='ESP32'):  # v1.01
+            self.assertEqual(identity.ensure_target('COM7', 'LICHTMASCHINE', report=report), 'ZUGZIELANZEIGER')  # v1.01
+        self.assertIn('ZUGZIELANZEIGER', report.call_args.args[0])  # v1.01
+
+    def test_unconfirmed_other_device_is_still_rejected(self):  # v1.01
+        self.assertFalse(self.check('COM7', 'LICHTMASCHINE', 'ZUGZIELANZEIGER'))  # v1.01
+
+    def test_confirmation_counts_only_for_its_target(self):  # v1.01: sonst ueberschreibt der Zugzielanzeiger die LichtMaschine ohne Rueckfrage (und umgekehrt)
+        self.confirm('COM7')  # v1.01: der Zugzielanzeiger soll LichtMaschine werden
+        self.assertFalse(self.check('COM7', 'ZUGZIELANZEIGER', 'LICHTMASCHINE'))  # v1.01
+        self.assertTrue(self.check('COM7', 'LICHTMASCHINE', 'ZUGZIELANZEIGER'))  # v1.01
+        self.confirm('COM8', targets={'ZZA', 'ZUGZIELANZEIGER'})  # v1.01: Dialog ohne Blatt
+        self.assertTrue(self.check('COM8', 'ZUGZIELANZEIGER', 'LICHTMASCHINE', board='AM328'))  # v1.01: unabhaengig vom Board des Blatts
+        self.assertFalse(self.check('COM8', 'LICHTMASCHINE', 'ZUGZIELANZEIGER'))  # v1.01
+
+    def test_confirmation_ends_with_the_upload(self):  # v1.01
+        M07New = self.confirm('COM7')  # v1.01
+        M07New.Foreign_Upload_Done('com7')  # v1.01
+        self.assertFalse(self.check('COM7', 'LICHTMASCHINE', 'ZUGZIELANZEIGER'))  # v1.01: ein anderes Geraet am selben Anschluss
+        with patch.object(M07New.M02a, 'Get_BoardTyp', return_value='ESP32'):  # v1.01
+            self.assertTrue(M07New.Is_Foreign_Confirmed('COM7'))  # v1.01: die Pruefung der USB-Kennung fragt nicht noch einmal
+        self.confirm('COM7')  # v1.01
+        self.assertTrue(self.check('COM7', 'LICHTMASCHINE', 'LICHTMASCHINE'))  # v1.01: das gesuchte Geraet hat sich gemeldet
+        self.assertFalse(self.check('COM7', 'LICHTMASCHINE', 'ZUGZIELANZEIGER'))  # v1.01
 
     def test_matching_type_is_allowed(self):  # v1.00
         with patch.object(identity, 'query_usb', return_value='ZUGZIELANZEIGER'):  # v1.00

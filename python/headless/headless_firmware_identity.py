@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17)
+# Datei-Version: 1.01 (2026-12-27)
 # Name: headless_firmware_identity.py
 # Path: headless/headless_firmware_identity.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-27
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-27 Ein in der Geraeteauswahl bestaetigter anderer Typ wird nicht mehr gesperrt (Is_Foreign_Confirmed), aber nur fuer das Geraet, fuer das bestaetigt wurde, und nur bis zum Hochladen. Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Gerätetyp vor Firmware-Übertragung über bestehende Studio-Protokolle prüfen.
 """Typprüfung ohne eigene serielle Transportlogik; alte Firmware bleibt aktualisierbar."""  # v1.00
 
@@ -41,8 +42,21 @@ def query_wlan(host, password):  # v1.00
             link.close()  # v1.00
 
 
+def _confirmed(target, expected):  # v1.01
+    from proggen import M07_COM_Port_New as protocol  # v1.01
+    return protocol.Is_Foreign_Confirmed(str(target), expected, before_upload=True)  # v1.01
+
+
 def ensure_target(target, expected, *, wlan=False, password='', report=None):  # v1.00
     actual = query_wlan(target, password) if wlan else query_usb(target)  # v1.00
+    if actual and actual != expected and _confirmed(target, expected):  # v1.01: der Anwender hat dieses Geraet in der Geraeteauswahl als Ziel bestaetigt
+        if report is not None:  # v1.01
+            from _web.web_i18n import tr  # v1.01
+            report(tr('Gerätekennung bestätigt: {type}', type=actual))  # v1.01
+        return actual  # v1.01
+    if actual and actual == expected:  # v1.01: das Geraet ist schon das gesuchte: eine alte Bestaetigung gilt nicht mehr
+        from proggen import M07_COM_Port_New as protocol  # v1.01
+        protocol.Foreign_Upload_Done(str(target))  # v1.01
     if actual and actual != expected:  # v1.00
         if expected == 'ZUGZIELANZEIGER':  # v1.00
             raise ValueError('Übertragung gesperrt: Das Zielgerät ist kein Zugzielanzeiger. Bitte das richtige Gerät auswählen.')  # v1.00
