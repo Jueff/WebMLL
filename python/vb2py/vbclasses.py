@@ -1,10 +1,10 @@
-# Datei-Version: 1.06 (2026-12-24) - vbclasses.py
+# Datei-Version: 1.07 (2026-12-27) - vbclasses.py
 # -*- coding: utf -*-
 # ----------------------------------------------------------------------------------------------
 # Name:           vbclasses.py
 # Path:           vb2py/vbclasses.py
-# Version:        1.06
-# Last Update:    2026-12-24
+# Version:        1.07
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -15,6 +15,7 @@
 #   1.04  2026-11-15  VBFiles.openFile: Binaermodus (rb/wb) ohne newline/encoding (Fehler beim Oeffnen von LEDConfig.bin im Simulator)
 #   1.05  2026-12-11  VBFiles.openFile/getInput: Textdateien nur mit LF als Zeilenende (z. B. per git unter Linux/Mac ausgecheckte .MLL_pcf) werden zeilenweise gelesen statt als eine Zeile
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
+#   1.07  2026-12-27  VBFiles.openMemory/saveMemory: Text im Speicher sammeln und die Datei in einem Schritt ersetzen (Issue 382)
 # ----------------------------------------------------------------------------------------------
 
 """
@@ -24,6 +25,7 @@ Classes which mimic the behaviour of VB classes
 """
 
 from . import vbfunctions
+import io  # v1.07
 import threading
 import time
 import os
@@ -491,6 +493,27 @@ class _VBFiles:
             
         finally:
             self._lock.release()
+
+    def openMemory(self, channelid):  # v1.07
+        """Textkanal im Speicher, Zeilenende wie openFile(..., 'w'); die Datei legt erst saveMemory an"""  # v1.07
+        with self._lock:  # v1.07
+            self._channels[channelid] = io.StringIO(newline="\r\n")  # v1.07
+
+    def saveMemory(self, channelid, filename):  # v1.07
+        """Inhalt eines Speicherkanals als UTF-8 schreiben: erst eine Hilfsdatei, dann umbenennen. Bei einem OSError bleibt die bisherige Datei erhalten."""  # v1.07
+        data = self._channels[channelid].getvalue().encode("utf-8")  # v1.07
+        filename = filename.replace('\\', os.path.sep)  # v1.07
+        tmp = filename + ".tmp"  # v1.07
+        try:  # v1.07
+            with open(tmp, "wb") as fh:  # v1.07
+                fh.write(data)  # v1.07
+            os.replace(tmp, filename)  # v1.07
+        except OSError:  # v1.07
+            try:  # v1.07
+                os.remove(tmp)  # v1.07
+            except OSError:  # v1.07
+                pass  # v1.07
+            raise  # v1.07
 
     def closeFile(self, channelid=None):
         """Close a file
