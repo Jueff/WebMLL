@@ -111,6 +111,13 @@ class TexteDerFirmware(unittest.TestCase):
         ("svp:full", "V2"): "type=SICHERUNGSVERTEILER platform=SVP ver=1.01 hw=AM328(DE)",
     }
 
+    # v1.02: rechter Arduino (DCC, Selectrix, LNet): je Bootloader eine Kennung in V2 (hw=); Versionen wie in FakeDevice/fake_firmware
+    INFO.update({("%s:%s" % (name, boot), stand): text
+                 for name, typ, ver in (("dcc", "DCC_INTERFACE", "1.62"), ("selectrix", "SX_INTERFACE", "1.5"), ("loconet", "LNET_INTERFACE", "1.2"))
+                 for boot, hw in (("old", "AM328(DA:O)"), ("new", "AM328(DA:N)"), ("full", "AM328(DE)"))
+                 for stand, text in (("V1", "type=%s platform=Classic ver=%s" % (typ, ver)),
+                                     ("V2", "type=%s platform=Classic ver=%s hw=%s" % (typ, ver, hw)))})
+
     def test_mllinfo_jedes_geraet_und_jeder_stand(self):
         for name, (art, typ) in FF.alle().items():
             for stand in FF.finde(typ, art).staende:
@@ -120,7 +127,8 @@ class TexteDerFirmware(unittest.TestCase):
                     if dev.isp:                                      # v1.01: versteht nur STK500 und antwortet auf jedes fremde Byte mit NOSYNC
                         self.assertNotIn("MLLINFO", frage(dev, "~MLLINFO\n"))
                         continue
-                    self.assertEqual(frage(dev, "~MLLINFO\n"), "~MLLINFO %s\r\n" % erwartet if erwartet else "")
+                    ende = "\n" if dev.firmware.protokoll == "sender" else "\r\n"  # v1.02: der rechte Arduino sendet nur \\n (Right_Arduino_Serial.h)
+                    self.assertEqual(frage(dev, "~MLLINFO\n"), "~MLLINFO %s%s" % (erwartet, ende) if erwartet else "")
 
     def test_startmeldung_der_lichtmaschinen(self):
         for name, token, neu in (("lm_nano:old", "AM328", "AM328(DA:O)"), ("lm_nano:new", "AM328", "AM328(DA:N)"), ("lm_nano:full", "AM328", "AM328(DE)"),
@@ -144,6 +152,9 @@ class TexteDerFirmware(unittest.TestCase):
         for stand in ("V1", "V2"):
             for name in ("svp:old", "svp:new", "svp:full"):
                 erwartet[name, stand] = "~MLLINFO %s\r\n" % self.INFO[name, stand]
+        for name in ("dcc:old", "dcc:new", "dcc:full", "selectrix:old", "selectrix:new", "selectrix:full", "loconet:old", "loconet:new", "loconet:full"):
+            for stand in ("V1", "V2"):
+                erwartet[name, stand] = "~MLLINFO %s\n" % self.INFO[name, stand]  # v1.02: rechter Arduino antwortet mit Zeilenende \n
         for name, (art, typ) in FF.alle().items():
             if typ != FF.LM:
                 for stand in FF.finde(typ, art).staende:
@@ -157,7 +168,7 @@ class TexteDerFirmware(unittest.TestCase):
             self.assertEqual(geraet(name, stand="V0")[1], text)
         for stand, kennung in (("V1", {"old": "", "new": "", "full": ""}), ("V2", {"old": " AM328(DA:O)", "new": " AM328(DA:N)", "full": " AM328(DE)"})):
             for boot, hw in kennung.items():
-                self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.61%s\n" % hw)
+                self.assertEqual(geraet("dcc:" + boot, stand=stand)[1], "\nDCC_Rail_Decoder Serial Version 1.62%s\n" % hw)
                 self.assertEqual(geraet("selectrix:" + boot, stand=stand)[1], "\nSelectrix_Interface 1.5%s\n" % hw)
                 self.assertEqual(geraet("loconet:" + boot, stand=stand)[1], "\nLNet_Decoder Serial Version 1.2%s\nInit Done\n" % hw)
         self.assertIn("5V Netzteil angeschlossen\r\n", geraet("svp")[1])
@@ -277,9 +288,9 @@ class AbfrageVonWebmll(FakeAnschluss):
                         continue                                     # beantwortet keine Abfrage
                     with self.subTest(key=key, geraet=name, stand=stand):
                         nano, fw = self._info(name, stand=stand)
-                        if key in ("DCC", "TinyUniProg"):  # v1.01: beantworten keine Abfrage
+                        if key == "TinyUniProg":  # v1.01: beantwortet keine Abfrage
                             self.assertFalse(nano or fw)  # v1.01
-                        else:  # v1.01
+                        else:  # v1.02: der rechte Arduino antwortet ab V1 mit seiner Kennung (type=DCC_INTERFACE platform=Classic)
                             self.assertTrue(nano or fw)
                         info = dict(fw) if fw else ({"kind": "nano"} if nano else None)  # v1.01
                         if fw:

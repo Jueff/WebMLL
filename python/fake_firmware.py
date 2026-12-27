@@ -48,7 +48,7 @@ class Stand:
 
 @dataclasses.dataclass(frozen=True)
 class Firmware:
-    """Firmware eines Geräts. protokoll: 'lm' (LichtMaschine), 'modul' (Pico-Module), 's88', 'zza', 'svp', 'isp' (Programmiergerät, STK500) oder 'sender' (sendet nur, liest nichts)."""
+    """Firmware eines Geräts. protokoll: 'lm' (LichtMaschine), 'modul' (Pico-Module), 's88', 'zza', 'svp', 'isp' (Programmiergerät, STK500) oder 'sender' (rechter Arduino: sendet die Startmeldung, antwortet ab V1 auf '#?' und '~MLLINFO')."""
     typ: str
     name: str
     arten: tuple
@@ -75,12 +75,16 @@ def _modul(typ, boot, ohne, alt, neu):
     return Firmware(typ, boot, ("pico",), "modul", staende)
 
 
+_RECHTS = "type=%s platform=Classic ver={ver}"  # Right_Arduino_Serial.h (ab 1.62 gemeinsame Datei aller drei Sketche): Antwort auf '#?' und '~MLLINFO'
+
+
 def _sender(typ, name, ver, name_boot, version="", danach=""):
-    """Rechter Nano. V0 nennt nur den Namen (wie Selectrix_Interface in SXInterface.cpp), V1 dazu die Version. V2 ist angenommen: Kennung hinter der Version wie bei der LichtMaschine; die heutige Firmware sendet sie nicht."""
+    """Rechter Nano. V0 nennt nur den Namen (alte Firmware, keine Antwort). V1: Startmeldung mit Version und die Antwort auf '#?' und '~MLLINFO' (Right_Arduino_Serial.h).
+    V2 ist angenommen: die Kennung des Bootloaders hinter der Version und hw= in der Antwort; die heutige Firmware sendet sie nicht."""  # v1.08
     return Firmware(typ, name, NANO, "sender", {
         "V0": Stand("", boot=name_boot + "\n" + danach),
-        "V1": Stand(ver, boot=name_boot + version + "\n" + danach),
-        "V2": Stand(ver, boot=name_boot + version + " {chip_hw}\n" + danach)})
+        "V1": Stand(ver, info=_RECHTS % typ, boot=name_boot + version + "\n" + danach),
+        "V2": Stand(ver, info=_RECHTS % typ + " hw={chip_hw}", boot=name_boot + version + " {chip_hw}\n" + danach)})
 
 
 _ISP_BOOT = ("ArduinoISP Tiny_UniProg by Hardi%s\tDec 16 2026 10:00:00\r\n!!! Reduced SPI Clock !!!\n\r\n"
@@ -129,7 +133,7 @@ KATALOG = (
         "V2": Stand("1.01", "type=SICHERUNGSVERTEILER platform=SVP ver={ver} hw={chip_hw}", boot="Nullwerte nicht kalibriert\r\n5V Netzteil angeschlossen\r\n", befehle=("#?",)),
     }),
     # Rechter Nano der Hauptplatine: meldet sich nur beim Start und sendet dann Schaltbefehle, liest aber nichts
-    _sender("DCC_INTERFACE", "DCC Interface", "1.61", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
+    _sender("DCC_INTERFACE", "DCC Interface", "1.62", "\nDCC_Rail_Decoder", " Serial Version {ver}"),
     _sender("SX_INTERFACE", "Selectrix Interface", "1.5", "\nSelectrix_Interface", " {ver}"),
     _sender("LNET_INTERFACE", "LocoNet Interface", "1.2", "\nLNet_Decoder", " Serial Version {ver}", "Init Done\n"),
     # Programmiergerät für den ATtiny85 auf dem Uno (02.Tiny_UniProg.ino): spricht nur STK500 mit 19200 Baud, kennt weder '#?' noch ~MLLINFO

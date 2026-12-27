@@ -92,7 +92,7 @@ Die USB-Kennung steht dabei im Datenordner in `com0com_test_usb.json`, und webML
 | `s88gateway` | S88 Gateway | |
 | `zza` | Zugzielanzeiger | |
 | `svp` | Sicherungsverteiler PRO | `--bootloader` |
-| `dcc`, `selectrix`, `loconet` | rechter Nano: meldet sich nur beim Start, beantwortet nichts | `--bootloader` |
+| `dcc`, `selectrix`, `loconet` | rechter Nano (DCC, Selectrix, LNet): Startmeldung, ab V1 Antwort auf `#?` und `~MLLINFO` (Right_Arduino_Serial.h) | `--bootloader` |
 | `tinyuniprog` | Tiny-UniProg: Programmiergerät für den ATtiny85 auf dem Uno | `--bootloader` (nur full) |
 
 Was die Stände bedeuten:
@@ -105,7 +105,7 @@ Was die Stände bedeuten:
 
 Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 
-Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Nano (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.61 AM328(DA:N)`). `V1` ist dort die echte heutige Meldung. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
+Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Nano (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.62 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Nano die Firmware aus Right_Arduino_Serial.h (ab 1.62): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62` auf `#?` und `~MLLINFO`. Die Versionen von Selectrix (1.5) und LNet (1.2) sind die alten, weil die Sketche dafür hier nicht vorliegen. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
 

@@ -425,6 +425,8 @@ class FakeDevice:
             self._modul_zeichen()
         elif protokoll in ("zza", "svp") and self.fws.info:  # V0 kennt das Studio-Protokoll nicht
             self._crlf_zeilen()
+        elif protokoll == "sender" and self.fws.info:  # v1.08: rechter Arduino (Right_Arduino_Serial.h)
+            self._rechts_zeilen()
         elif protokoll == "isp":
             self._isp()
         else:
@@ -510,6 +512,19 @@ class FakeDevice:
         elif zeichen == "?":
             self.rx += (b"Debug level: 0 = off, 1 = status every 5 s, 2 = + S88 frames on change, 3 = + every S88 frame / KEY reset\r\n"
                         b"Commands: 0..3 = set level, i = info, ? = help\r\n")
+
+    def _rechts_zeilen(self):
+        """Rechter Arduino (Right_Arduino_Serial.h, Poll_Identity): genau die Zeilen '#?' und '~MLLINFO' werden mit der Kennung beantwortet, Zeilenende nur '\\n'; andere Zeilen werden verworfen."""  # v1.08
+        while True:
+            enden = [e for e in (self.inbuf.find(b"\r"), self.inbuf.find(b"\n")) if e >= 0]
+            if not enden:
+                if len(self.inbuf) > MAX_ZEILE:
+                    self.inbuf.clear()
+                return
+            zeile = bytes(self.inbuf[:min(enden)]).decode("ascii", errors="replace")
+            del self.inbuf[:min(enden) + 1]
+            if zeile in ("#?", "~MLLINFO"):
+                self.rx += ("~MLLINFO %s\n" % self._text(self.fws.info)).encode("utf-8")
 
     def _crlf_zeilen(self):
         """Zugzielanzeiger (ZZA_Identity.h) und Sicherungsverteiler PRO (SV_Identity.h): '~' (beim Sicherungsverteiler auch '#') beginnt eine Zeile, '\\r' oder '\\n' beendet sie."""  # v1.07
