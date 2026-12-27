@@ -103,19 +103,4 @@ bool InMemoryStream::write(const char *s)
 		return true;
 }
 
-//---------------------------------
-bool InMemoryStream::write(char c)
-//---------------------------------
-// Attention this is called in the interrupt
-{
-		STREAM_MUTEX_ENTER;
-    if (wp == rp) {		// buffer overflow
-			return false;
-		}
-    *wp++ = c;
-		if (wp >= pEndSendBuffer) wp = pSendBuffer;
-   	STREAM_MUTEX_EXIT;
-		return true;
-}
-
 #endif

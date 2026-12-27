@@ -1,19 +1,19 @@
-# Datei-Version: 1.00 (2026-12-22) - test_simulator_zeit.py
+# Datei-Version: 1.01 (2026-12-27) - test_simulator_zeit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_simulator_zeit.py
 # Path:           test_simulator_zeit.py
-# Version:        1.00
-# Last Update:    2026-12-22
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-22  Tag/Nacht-Zeit im Simulator, Zurücksetzen beim erneuten Öffnen, Phasenwechsel in P_Schedule
 # ----------------------------------------------------------------------------------------------
 """Baut den Simulator mit den echten Quellen (Bibliothek, Wrapper, P_Schedule, P_ScheduleDuo) und lässt ihn laufen.
 Ohne C++-Übersetzer werden die Tests übersprungen."""
 import ctypes
 import os
-import tempfile
 import time
 import unittest
 
@@ -44,7 +44,8 @@ ENABLE, LED = 220, 210
 
 
 def build(period):
-    tmp = tempfile.mkdtemp(prefix="test_sim_zeit_")
+    from headless import headless_tempdir
+    tmp = headless_tempdir.new_folder("test_sim_zeit_")
     with open(os.path.join(tmp, "TimeProbe.h"), "w", encoding="utf-8") as fh:
         fh.write(PROBE)
     ctors = ["TimeProbe()",

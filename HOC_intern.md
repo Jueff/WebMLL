@@ -1,5 +1,5 @@
-Datei-Version: 1.287 (2026-12-26) - HOC_intern.md
-Stand: Version 6.82
+Datei-Version: 1.289 (2026-12-27) - HOC_intern.md
+Stand: Version 6.83
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,50 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.83 (2026-12-27): Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360
+
+**Anlass.** Durchsicht aller offenen Issues. Harold, 2026-12-27: die drei Pull Requests von Jueff und die fünf einfachen Issues umsetzen.
+
+**Umsetzung.**
+- **AnalogScanner (PR 361, Issues 322, 323):** Am Pico bekam der LDR hinter den Analogtastern keine Werte, weil nur der Callback mit Index 0 aufgerufen wurde. Ein unbekannter Pin schrieb außerhalb von `pCallback`. Am ESP32 wird die Pinliste unter der Sperre des Timers übernommen.
+- **RandMux (PR 362, Issue 319):** `RF_NOT_SAME` prüfte die Kanäle 1..n statt `DstVar1 + Act` und konnte endlos laufen. Der aktive Ausgang wird jetzt vorher gesucht und beim Würfeln ausgelassen. `_CHECK_MODE_RF_NOT_SAME` ist außen geklammert. Bei nur zwei Kanälen gibt es nur einen wählbaren Ausgang, er bleibt an. Marken von `v6.82` auf `v6.83` geändert.
+- **Ausgabe von PlatformIO (PR 363):** `PYTHONIOENCODING=utf-8`, Umlaute in Pfaden werden richtig angezeigt.
+- **Fire (Issue 321):** Die Schleife begann bei `LED_cnt - 3`, ab 9 LEDs blieben die letzten beiden dunkel. Sie läuft jetzt von der letzten LED bis LED 2, liest nicht mehr vor dem Feld und schreibt bei weniger als 3 LEDs nicht mehr in fremden Speicher. Bestehende Feuer sehen dadurch etwas anders aus.
+- **Schnittstellen (Issue 327):** Die Kabelerkennung von LNet benutzt den eingestellten Empfangspin statt fest Pin 4. Die Startmeldung von Selectrix zeigt beide Pins. `InMemoryStream::write(char)` ist gelöscht: Sie wurde nirgends benutzt und gab die Sperre nicht frei.
+- **Übersetzungen (Issue 331):** 13 Texte in allen Sprachen ergänzt, „LED Kanal Auswahl“ gelöscht (nicht mehr benutzt), „Unbekannte Ports anzeigen“ ohne Schreibfehler und übersetzt. „LichtMaschine Classic“ usw. heißen in allen Sprachen gleich. Vorschläge von Jueff, von Muttersprachlern prüfen lassen. Ältere Einträge mit „Light machine“ sind nicht angeglichen.
+- **Temp-Ordner (Issue 356):** Anlagenansicht, Logdateien und Drag and Drop benutzen `headless_tempdir`, alte Ordner `mll_view_`, `mll_log_`, `mll_drop_` werden aufgeräumt. Sechs Tests umgestellt; `test_nano_speicher` und `test_erkennung_plattform` löschen ihren Ordner schon selbst.
+- **Bootloader-Dateien (Issue 360):** Die vier Dateien `*.with_bootloader.hex` sind gelöscht. Der Updater entfernt sie beim nächsten Release auch aus vorhandenen Installationen.
+
+**Prüfung.** Alle Testdateien unter Linux ohne die Testseite `test_firmware_dblclick_page`: nur `test_esp32s3` und `test_hardware_type` schlagen in je einem Fall fehl, mit 6.82 genauso. Der neue Fire-Test schlägt mit dem alten Code fehl. Firmware-Build-Test (Harold, 2026-12-27): 17 von 17 Varianten bestanden (Nano, Pico, ESP32, ESP32-S3, 10 min, nur Übersetzen). Nicht geprüft: Hardware, Windows.
+
+**Neue Punkte für die Checkliste:**
+- Setup einmal vollständig neu übertragen (Nano, ESP32, Pico), sonst wirken die Korrekturen der Firmware nicht.
+- RandMux mit `RF_NOT_SAME`, mindestens 3 Zielkanäle, zusätzlich Kanäle 1 bis 4 einschalten: Die LichtMaschine läuft weiter, der Ausgang wechselt bei jedem Schritt.
+- Pico mit Analogtastern und LDR: Tag/Nacht-Erkennung und Taster reagieren. Pico nur mit LDR. ESP32 mit Analogtastern und LDR, mehrmals neu starten.
+- Fire mit 3, 8, 9 und 30 LEDs: Alle LEDs leuchten zeitweise, das Bild gefällt noch.
+- ESP32 mit LNet an einem anderen Empfangspin als 4: Kabel abziehen und anstecken, die Meldung stimmt. ESP32 mit Selectrix: Die Startmeldung nennt beide Pins.
+- Windows mit Umlaut im Benutzernamen: Im Fenster „Kompilieren und Hochladen“ steht der Pfad richtig.
+- Sprache umstellen: Die Geräteauswahl zeigt „Unbekannte Ports anzeigen“ übersetzt.
+- Anlagenansicht speichern, die letzten 3 Logdateien herunterladen, eine Datei auf die Tabelle ziehen: funktioniert wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `libraries/MobaLedLib/src/AnalogScannerESP32.cpp`, `.h`, `AnalogScannerPico.cpp` | – | PR 361 |
+| `libraries/MobaLedLib/src/RandFunc.cpp`, `MobaLedLib.h`, `LEDs_AutoConfig/include_dir/MobaLedLib.h` | Zeilen v6.83 | PR 362 |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp` | Zeilen v6.83 | Fire |
+| `libraries/MobaLedLib/src/LNetInterface.cpp`, `.h`, `SXInterface.cpp` | Zeilen v6.83 | Empfangspin, Startmeldung |
+| `libraries/MobaLedLib/src/InMemoryStream.cpp`, `.h` | – | `write(char)` gelöscht |
+| `libraries/MobaLedLib/firmware/*.with_bootloader.hex` | – | gelöscht (4 Dateien) |
+| `headless/headless_upload.py` | 1.02 | 1.01 UTF-8 (PR 363), 1.02 Schreibfehler |
+| `headless/headless_tempdir.py` | 1.01 | räumt weitere alte Ordner auf |
+| `_web/main/graphics.py` | 1.03 | Temp-Ordner |
+| `_web/main/update.py` | 1.02 | Temp-Ordner |
+| `_web/forms/select_com_port.py` | 1.70 | „Unbekannte Ports anzeigen“ |
+| `proggen/M08_ARDUINO.py` | 1.69 | Schreibfehler |
+| `csv/Web_Languages.csv` | – | Übersetzungen |
+| `webmobaledlib.py` | 6.83 | VERSION, REQUIRED_FILES, Temp-Ordner bei Drag and Drop |
+| Tests | – | neu: `test_randmux_not_same.py`, `test_pio_ausgabe.py`, `test_fire_leds.py`, `test_web_languages.py`; sechs angepasst |
 
 ## 6.82 (2026-12-26): Wiki-Seite mit Änderungen für Anwender
 

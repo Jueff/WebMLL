@@ -1,23 +1,24 @@
-# Datei-Version: 1.01 (2026-12-25)
+# Datei-Version: 1.02 (2026-12-27)
 # Name: test_zugziel_studio_save.py
 # Path: test_zugziel_studio_save.py
-# Version: 1.01
-# Last Update: 2026-12-25
+# Version: 1.02
+# Last Update: 2026-12-27
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-27 Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.01 2026-12-25 Version 6.68 (Issue 234): permanent_save steht in der Klasse Saving (_web/main/saving.py). Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Studio-Speichern sichert aktive ZZA-Eingaben und bricht bei Fehlern ab.
 import os  # v1.01
 import sys  # v1.01
-import tempfile  # v1.01
 from pathlib import Path  # v1.00
 from types import SimpleNamespace  # v1.00
 import unittest  # v1.00
 from unittest.mock import AsyncMock, Mock, patch  # v1.00  # v1.01
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # v1.01
-os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_zugziel_"))  # v1.01
+from headless import headless_tempdir  # noqa: E402
+os.environ.setdefault("MLL_DATA_DIR", headless_tempdir.new_folder("mll_zugziel_"))  # v1.01
 from _web.main import saving  # noqa: E402  # v1.01
 
 

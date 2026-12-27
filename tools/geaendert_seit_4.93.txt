@@ -607,3 +607,15 @@ python/test_serial_sperre.py
 python/headless/headless_ports.py
 python/test_headless_ports.py
 wiki/webmobaledlib/aenderungen.txt
+python/libraries/MobaLedLib/src/AnalogScannerESP32.h
+python/libraries/MobaLedLib/src/AnalogScannerPico.cpp
+python/libraries/MobaLedLib/src/InMemoryStream.cpp
+python/libraries/MobaLedLib/src/InMemoryStream.h
+python/libraries/MobaLedLib/src/LNetInterface.cpp
+python/libraries/MobaLedLib/src/LNetInterface.h
+python/libraries/MobaLedLib/src/RandFunc.cpp
+python/libraries/MobaLedLib/src/SXInterface.cpp
+python/test_fire_leds.py
+python/test_pio_ausgabe.py
+python/test_randmux_not_same.py
+python/test_web_languages.py

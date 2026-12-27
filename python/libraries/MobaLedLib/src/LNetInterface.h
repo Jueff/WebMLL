@@ -17,5 +17,6 @@ private:
   LocoNetDispatcher* pParser; 
   bool               cablePlugged = true;     // start with cable plugged
   uint32_t           lastHighTime;
+  int                rxPin = -1;              // LocoNet Rx pin, used for the cable detection  // v6.83
 };
 #endif
