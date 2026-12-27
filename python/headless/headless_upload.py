@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - headless_upload.py
+# Datei-Version: 1.01 (2026-12-27) - headless_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_upload.py
 # Path:           headless/headless_upload.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  PlatformIO schreibt seine Ausgabe in UTF-8: Umlaute in Pfaden (C:/Users/Jürgen) erschienen als Ersatzzeichen (_pio_env). Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Issue 241, Schritt B): Methoden zum Kompilieren und Hochladen, unverändert aus mlpyproggen/Prog_Generator.py 1.14 (Klasse Prog_GeneratorPage) übernommen. Markierungen '# v1.xx' in den Zeilen meinen die Versionen von Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 """Kompilieren und Hochladen: Befehle ausfuehren und ihre Ausgabe im Log-Fenster zeigen.
@@ -38,6 +39,7 @@ def _pio_env():  # v1.11
     # Das Log-Fenster wertet sie aus (_web/web_ansi.py). Eine eigene Einstellung des Anwenders (PLATFORMIO_NO_ANSI usw.) bleibt erhalten.
     env = dict(os.environ)
     env.setdefault("PLATFORMIO_FORCE_ANSI", "true")
+    env["PYTHONIOENCODING"] = "utf-8"  # v1.01: die Ausgabe wird als UTF-8 gelesen; ohne diese Vorgabe schreibt PlatformIO unter Windows cp1252 (Umlaute in Pfaden)
     return env
 
 
