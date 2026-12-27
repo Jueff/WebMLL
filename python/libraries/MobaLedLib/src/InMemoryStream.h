@@ -15,7 +15,6 @@ public:
 	char	read();
 	int 	available();
 	bool  write(const char *s);
-	bool  write(char s);
 };
 #endif //defined(ESP32) || defined(ARDUINO_RASPBERRY_PI_PICO)
 #endif //INMEMORYSTREAM

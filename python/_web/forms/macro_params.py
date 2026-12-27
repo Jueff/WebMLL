@@ -1,12 +1,13 @@
-# Datei-Version: 1.30 (2026-12-24) - macro_params.py
+# Datei-Version: 1.31 (2026-12-27) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.30
-# Last Update:    2026-12-24
+# Version:        1.31
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.30  2026-12-24  Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.29  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.28  2026-12-23  Version 6.55: Funktionserklaerung war bei kleinem Bildschirm (1366 x 768) und vielen Parametern auf etwa eine angeschnittene Zeile zusammengedrueckt. Sie behaelt jetzt ihre Hoehe (flex: none), der Dialog scrollt als Ganzes. Zeile mit '# v1.28'
@@ -47,7 +48,6 @@ import time  # v1.26
 import ExcelAPI.XLA_Application as P01
 import mlpyproggen.Prog_Generator as PG
 import proggen.M02_Public as M02
-import proggen.M06_Write_MLLConfig as M06WC
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
 import proggen.M10_Par_Description as M10
@@ -678,8 +678,6 @@ async def _other_async(spec: dict, values: dict):
 
             with ui.row().classes("justify-end w-full"):
                 ui.button("Abbrechen", on_click=lambda: dlg.submit((None, None))).props("flat").classes("mll-cancel")
-                if spec["patch"]:
-                    ui.button("Patch", on_click=lambda: dlg.submit(("patch", collect()))).props("outline")
                 def try_ok():  # v1.15: Eingaben des Baukastens pruefen, bevor das Fenster schliesst
                     errs = builder.errors() if builder else []  # v1.15
                     if errs:  # v1.15
@@ -765,7 +763,7 @@ class UserForm_Other:
         self.Controls = {}
 
     def Show_UserForm_Other(self, Par, Name, Description, LedChannels, Show_Channel, LED_Channel,
-                            Def_Channel, CV_Adress=None, CV_used=None):
+                            Def_Channel):  # v1.31
         self.UserForm_Res = ""
         self.title = M09.Get_Language_Str("Parametereingabe der '") + Name + M09.Get_Language_Str("' Funktion")
         self.FuncName = Name
@@ -901,8 +899,6 @@ class UserForm_Other:
         for q_nr, q in enumerate(params, 1):  # v1.12
             if "LabelPar" + str(q_nr) in self.Controls:  # v1.12
                 self.Controls["LabelPar" + str(q_nr)] = q["title"]  # v1.12
-        self.CV_Adress = CV_Adress
-        self.CV_Used = CV_used
         variables = []  # v1.15
         if LB.is_builder_func(Name):  # v1.15: Bezeichnungen, Beschreibung und Variablen der aktuellen Tabelle fuer den Baukasten
             for q_nr, q in enumerate(params, 1):  # v1.15
@@ -915,8 +911,7 @@ class UserForm_Other:
             Description = tr("Das Ergebnis ist 1, wenn mindestens eine Bedingung zutrifft. Eine Bedingung trifft zu, wenn alle Eingänge in ihr zutreffen. „nicht“ kehrt einen Eingang um.\nBeispiel: Das Signal zeigt Halt, wenn (Schalter A und Schalter B) oder (A und nicht C) oder D gesetzt ist.\nDas Ergebnis wird in der Ergebnisvariable gespeichert und kann in anderen Zeilen als Eingang benutzt werden.")  # v1.15
             variables = _sheet_variables()  # v1.15
         spec = {"title": self.title, "description": str(Description), "led_options": led_options, "func": Name, "variables": variables,  # v1.15
-                "led_initial": led_initial, "channel": channel, "params": params,
-                "patch": CV_Adress is not None and CV_Adress != 0}
+                "led_initial": led_initial, "channel": channel, "params": params}  # v1.31
         values: dict = {}
         while True:
             action, vals = wd.call_in_loop(_other_async, spec, values, default=(None, None))
@@ -925,13 +920,6 @@ class UserForm_Other:
                 break
             values = vals
             self._apply_values(vals)
-            if action == "patch":
-                try:
-                    self.patch_cmd()
-                except Exception as ex:                       # noqa: BLE001
-                    logger.exception("Patch fehlgeschlagen")
-                    P01.MsgBox("Patch fehlgeschlagen: " + str(ex), vbCritical, "Patch")
-                continue
             res = self.Create_Result()                         # Pruefungen des Originals
             if res:
                 self.UserForm_Res = res
@@ -1156,20 +1144,6 @@ class UserForm_Other:
             Res = Res + Trim(OldParams(Nr)) + ' '
         fn_return_value = Res
         return fn_return_value
-
-    def patch_cmd(self, event=None):
-        import requests
-        pico_ip = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)[3:]
-        self.url = f'http://{pico_ip}/'  # Replace with your Pico's IP
-        self.UserForm_Res = self.Create_Result()
-        patchfile = M06WC.generate_patch_file(self.UserForm_Res, CV_adress=self.CV_Adress, CV_used=self.CV_Used)
-        files = {'file': open(patchfile, 'rb')}
-        uploadurl = self.url + "extensionbackup"
-        response = requests.post(uploadurl, files=files, timeout=PG.IPUploadTimeout)
-        if response.status_code == 200:
-            time.sleep(1)
-            activate_url = self.url + "extensionuse"
-            response = requests.get(activate_url, timeout=5)
 
     def Get_OptionButton_Res(self):
         fn_return_value = None

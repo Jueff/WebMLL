@@ -1,15 +1,16 @@
-# Datei-Version: 1.08 (2026-12-24) - web_logging.py
+# Datei-Version: 1.09 (2026-12-26) - web_logging.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_logging.py
 # Path:           _web/web_logging.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.06  2026-11-26  Die Meldung 'Prozess beendet' kommt nicht mehr vom Logger webmobaledlib.crash (sah nach einem Absturz aus), sondern von webmobaledlib.exit
 #   1.07  2026-12-15  (PR 198, Jueff) Haenger-Waechter: steht die Ereignisschleife ueber 5 s still, schreibt er einmal je Haenger die Aufrufe aller Threads in webmobaledlib-crash.log (faulthandler schreibt nur bei einem Absturz); eigener Faden. Kopf nach den Regeln ergaenzt (2026-12-16). Zeilen mit '# v1.07'
 #   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): Zeilen zu tkinter und MLL_TK_ROOT entfallen
+#   1.09  2026-12-26  Issue 333: start_hang_dump und stop_hang_dump: Aufrufe aller Threads nach 25 s in hang_dump.txt schreiben, mit gehaltener GIL (threading.Timer). Vorher faulthandler.dump_traceback_later in commands.py und upload.py: der Prozess stürzte dabei ab. Zeilen mit '# v1.09'
 # ----------------------------------------------------------------------------------------------
 """Protokoll (Logging) der Web-Oberflaeche, im gleichen Stil wie im Original pyMobaLedLib.py.
 
@@ -239,6 +240,47 @@ def pruefe_haenger(now: float, limit: float = HAENGER_LIMIT) -> bool:  # v1.07
     except (OSError, ValueError) as ex:
         log.error("Aufrufe der Threads nicht geschrieben: %s", ex)
     return True
+
+
+HANG_DUMP_SECONDS = 25.0  # v1.09: Sekunden, nach denen ein laufender Befehl in hang_dump.txt festgehalten wird
+
+
+def start_hang_dump(path: str, header: str = "", append: bool = False, seconds: float = HANG_DUMP_SECONDS):  # v1.09
+    """Diagnose: Läuft der Vorgang nach seconds Sekunden noch, stehen danach die Aufrufe aller Threads in der Datei path. Rückgabe für stop_hang_dump, None bei einem Fehler.
+    Nicht faulthandler.dump_traceback_later verwenden: Dessen C-Thread liest die Aufrufe ohne GIL, während die anderen Threads weiterlaufen, und bringt den Prozess zum Absturz
+    (Issue 333). dump_traceback aus einem Python-Thread hält die GIL. Hält ein Thread die GIL dauerhaft fest, entsteht dafür keine Ausgabe."""
+    dump = None
+    try:
+        dump = open(path, "a" if append else "w", encoding="utf-8")
+        dump.write(header)
+        dump.flush()                                                        # faulthandler schreibt am Puffer vorbei direkt in die Datei
+
+        def write():
+            try:
+                faulthandler.dump_traceback(file=dump, all_threads=True)
+            except (OSError, ValueError) as ex:
+                logging.getLogger("webmobaledlib").debug("hang_dump.txt nicht geschrieben: %s", ex)
+        timer = threading.Timer(seconds, write)
+        timer.name = "hang-dump"
+        timer.daemon = True
+        timer.start()
+        return timer, dump
+    except Exception:                                                       # noqa: BLE001
+        logging.getLogger("webmobaledlib").debug("hang_dump.txt nicht angelegt", exc_info=True)
+        if dump is not None:
+            dump.close()
+        return None
+
+
+def stop_hang_dump(watch) -> None:  # v1.09
+    """Diagnose von start_hang_dump beenden. Wird gerade geschrieben, erst das Ende abwarten, dann die Datei schließen."""
+    if watch is None:
+        return
+    timer, dump = watch
+    timer.cancel()
+    timer.join(2.0)
+    if not timer.is_alive():
+        dump.close()
 
 
 def start_haenger_waechter(interval: float = 1.0) -> threading.Thread:  # v1.07

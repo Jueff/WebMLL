@@ -1,3 +1,9 @@
+// Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
+//                beim Übersetzen steigt dadurch um die Größe des Objekts, der Bedarf nicht). Heartbeat-LED und Pin A1 (SEND_DISABLE_PIN) werden direkt geschaltet, Warten beim Start ohne delay(),
+//                LastTime mit 16 Bit, Channel mit inch_t. Zeilen mit '// v6.78'. ESP32 und Pico: Heartbeat, Pin A1 und Objekt unverändert.
+// Datei-Version: Fuse 1.00 (2026-12-23, Jürgen Winkler): Die Startmeldung des Nano enthält das High-Fuse als Hex hinter dem Typ: 'LEDs_AutoProg Ver 3: AM328(DE) ...' (DE = 512 Byte,
+//                DA = 2048 Byte für den Bootloader reserviert). Bei 2048 Byte steht dahinter der Bootloader: 'AM328(DA:O)' = alt (57600 Baud), 'AM328(DA:N)' = neu (115200 Baud),
+//                erkannt am Register UBRR0 vor Serial.begin(). Print_Start_Msg() gibt die Meldung beim Start und als Antwort auf '#?' aus. Zeilen mit '// v6.78'. Entfallen: Debug_Print_Fuses().
 // Datei-Version: Speicher 1.00 (2026-12-23, Jürgen Winkler): Read_Numbers() liest die Zahlen der Befehle '#L', '@' und '$' statt sscanf (Nano: etwa 1,8 kByte weniger Flash). Die Anzahl FFFF
 //                ('alle LEDs aus' im Farbtest) wirkt jetzt auch auf dem Nano (vorher -1). Texte mit F() im Flash statt im RAM. Zeilen mit '// v6.61'. Entfallen: sscanf.
 // Datei-Version: OTAEnde 1.00 (2026-12-21, Jürgen Winkler): MLLMainLoop() schließt die WLAN-Verbindung (Port 2323) und nimmt keine neue an, solange ein OTA-Update läuft oder der Neustart aussteht.
@@ -315,6 +321,13 @@
 
 #ifndef ESP32  // The pin is not used by the ESP                                                              // 30.10.20: Juergen
   #define SEND_DISABLE_PIN    A1 // Pin A1 is used to stop the DCC, Selectrix, ... Arduino from sending RS232 characters
+  #ifdef __AVR__                                                                                              // v6.78
+    #define SEND_DISABLE_SETUP()    FastPin<SEND_DISABLE_PIN>::setOutput()                                    // v6.78
+    #define SEND_DISABLE_WRITE(On)  { if (On) FastPin<SEND_DISABLE_PIN>::hi(); else FastPin<SEND_DISABLE_PIN>::lo(); } // v6.78
+  #else                                                                                                       // v6.78
+    #define SEND_DISABLE_SETUP()    pinMode(SEND_DISABLE_PIN, OUTPUT)                                         // v6.78
+    #define SEND_DISABLE_WRITE(On)  digitalWrite(SEND_DISABLE_PIN, On)                                        // v6.78
+  #endif                                                                                                      // v6.78
 #endif
 
 #ifdef ESP32                                                                                                  // 30.10.20: Juergen
@@ -556,7 +569,28 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
+  #ifdef __AVR__                                                                                              // v6.78
+    // Wie LED_Heartbeat_C aus der MobaLedLib, aber mit festem Pin: braucht digitalWrite() und digitalRead() nicht // v6.78
+    class Fast_Heartbeat_C                                                                                    // v6.78
+    {                                                                                                         // v6.78
+    public:                                                                                                   // v6.78
+      Fast_Heartbeat_C() { FastPin<LED_HEARTBEAT_PIN>::setOutput(); }                                         // v6.78
+      void Update(uint16_t Period = 1000)                                                                     // v6.78
+      {                                                                                                       // v6.78
+        uint8_t t4 = millis()>>2;                                                                             // v6.78
+        if ((uint8_t)(t4 - HB_Time) >= Period/8)                                                              // v6.78
+           {                                                                                                  // v6.78
+           HB_Time = t4;                                                                                      // v6.78
+           FastPin<LED_HEARTBEAT_PIN>::toggle();                                                              // v6.78
+           }                                                                                                  // v6.78
+      }                                                                                                       // v6.78
+    private:                                                                                                  // v6.78
+      uint8_t HB_Time = 0;                                                                                    // v6.78
+    };                                                                                                        // v6.78
+    Fast_Heartbeat_C LED_HeartBeat;        // Heartbeat-LED: blinkt, solange das Programm läuft               // v6.78
+  #else                                                                                                       // v6.78
   LED_Heartbeat_C LED_HeartBeat(LED_HEARTBEAT_PIN); // Initialize the heartbeat LED which is flashing if the program runs.
+  #endif                                                                                                      // v6.78
 #endif
 
 #if defined MLL_OTA_SAVED_WIFI && defined(USE_OTA)
@@ -598,7 +632,6 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network = false);
 void Update_InputCh_if_Addr_exists(uint16_t ReceivedAddr, uint8_t Direction, uint8_t OutputPower);
 bool Get_Char_from_RS232_or_SPI(char &c, uint8_t &Buff_Nr);
 void Proc_Received_Char();
-void Debug_Print_Fuses();
 void setup();
 void Set_Mainboard_LEDs();
 void loop();
@@ -655,6 +688,51 @@ uint8_t Read_Numbers(const char *p, uint8_t Base, uint16_t *Values, uint8_t Max)
 }
 #endif                                                                                                        // v6.61
 
+#ifdef START_MSG                                                                                              // v6.78
+#ifdef __AVR__                                                                                                // v6.78
+  #include <avr/boot.h>                                                                                       // v6.78
+  #include <avr/eeprom.h>                                                                                     // v6.78
+  #include <util/atomic.h>                                                                                    // v6.78
+  char Boot_Type = 0;                      // Bootloader: 'O' = alt, 'N' = neu, 0 = unbekannt                 // v6.78
+
+//---------------------------------------------------                                                         // v6.78
+static void Print_Hex_Digit(Print &Out, uint8_t Digit)                                                        // v6.78
+//---------------------------------------------------                                                         // v6.78
+// Eine Hex-Ziffer. Print::print(Zahl, HEX) braucht auf dem Nano etwa 110 Byte mehr Flash.                    // v6.78
+{                                                                                                             // v6.78
+  Out.print((char)(Digit + (Digit < 10 ? '0' : 'A' - 10)));                                                   // v6.78
+}                                                                                                             // v6.78
+#endif                                                                                                        // v6.78
+//---------------------------------
+void Print_Start_Msg(Print &Out)                                                                              // v6.78
+//---------------------------------
+// Startmeldung ohne Zeilenende. Nano: das High-Fuse steht als Hex hinter dem Typ: "LEDs_AutoProg Ver 3: AM328(DE) 3.6.0 ..."
+// Bei mehr als 512 Byte für den Bootloader folgt Boot_Type: "AM328(DA:O)". Kein Komma: danach beginnen für das Programm die LED Zahlen.
+{
+  #if defined(boot_lock_fuse_bits_get) && defined(GET_HIGH_FUSE_BITS)                                         // v6.78
+    uint8_t HFuse;                                                                                            // v6.78
+    eeprom_busy_wait();                    // Während die EEPROM schreibt, lassen sich die Fuses nicht lesen     v6.78
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { HFuse = boot_lock_fuse_bits_get(GET_HIGH_FUSE_BITS); }                // v6.78
+    uint8_t Spaces = 0;                                                                                       // v6.78
+    char c;                                                                                                   // v6.78
+    for (const char *p = PSTR(START_MSG); (c = pgm_read_byte(p)) != 0; p++)                                   // v6.78
+        {
+        if (c == ' ' && ++Spaces == 4)     // Der Typ endet am vierten Leerzeichen                               v6.78
+           {
+           Out.print('('); Print_Hex_Digit(Out, HFuse >> 4); Print_Hex_Digit(Out, HFuse & 0x0F);              // v6.78
+           if (Boot_Type && (HFuse & 0x06) != 0x06) { Out.print(':'); Out.print(Boot_Type); }                 // v6.78
+           Out.print(')');                                                                                    // v6.78
+           }
+        Out.print(c);                                                                                         // v6.78
+        }
+  #elif defined(MLL_DYNAMIC_CONFIG)        // START_MSG ist eine Funktion (Text aus der Konfigurationsdatei), F() braucht ein Literal  v6.78
+    Out.print(START_MSG);                                                                                     // v6.78
+  #else                                                                                                       // v6.78
+    Out.print(F(START_MSG));                                                                                  // v6.78
+  #endif                                                                                                      // v6.78
+}
+#endif // START_MSG                                                                                           // v6.78
+
 #ifdef RECEIVE_LED_COLOR_PER_RS232
 //-------------------------------------
 void Proc_Color_Cmd(const char *Buffer)                                                                       // 03.11.19:
@@ -678,7 +756,7 @@ void Proc_Color_Cmd(const char *Buffer)                                         
            leds[i].b = Val[3];                                                                                // v6.61
            }
        }
-  else { Serial.print(F("#Wrong Cnt:'")); Serial.print(Buffer); Serial.print(F("':")); Serial.println(cnt); }
+  else { Serial.print(F("#Wrong Cnt:'")); Serial.print(Buffer); Serial.print(F("':")); Serial.println((char)('0' + cnt)); } // v6.78: cnt ist hier 0 bis 4
 
   //Serial.println(Buffer); //
 }
@@ -696,7 +774,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 //--------------------------------
 {
 #ifdef SEND_DISABLE_PIN
-  digitalWrite(SEND_DISABLE_PIN, 1); // Tell the DCC Arduino to be quiet
+  SEND_DISABLE_WRITE(1); // Tell the DCC Arduino to be quiet                                                   // v6.78
 #endif
   char usbBuffer[32] = "";
   bool usbOverflow = false;
@@ -785,7 +863,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 
                              // port.print("#?"); // v6.61 (entfallen)
                              port.print(F("#?"));															   // 13.03.21 Juergen inform farbtest about led count per channel // v6.61
-										port.print(START_MSG);
+										Print_Start_Msg(port);                             // v6.78
 #ifdef MLL_DYNAMIC_CONFIG                                                                                     // v6.61: LEDS_PER_CHANNEL ist eine Funktion, F() braucht ein Literal
                              port.println(LEDS_PER_CHANNEL);
 #else                                                                                                         // v6.61
@@ -863,7 +941,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
   //#define GEN_BUTTON_RELEASE                                                        // 13.12.22: Juergen - disable GEN_BUTTON_RELEASE by default
   #ifdef GEN_BUTTON_RELEASE
     inch_t   LastChannel;
-    uint32_t LastTime = 0;
+    uint16_t LastTime = 0;                 // Untere 16 Bit von millis(), 0 = keine Taste gedrückt            // v6.78
   #endif
 
 
@@ -876,7 +954,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
      #endif
      //Serial.print(F("Update_InputCh_if_Addr_exists ")); Serial.println(ReceivedAddr); // Debug
 
-     uint16_t Channel = DCC_INPSTRUCT_START;
+     inch_t Channel = DCC_INPSTRUCT_START;                                                                    // v6.78
 #if defined(MLL_EXTENSIONS_COUNT) && defined (USE_EXTENSIONS_V2)
      ReceivedAddr = extensions.onAccessoryCommand(MobaLedLib, ReceivedAddr, Direction, OutputPower, Channel, MLL_EXT_ADDR_TAB, MLL_EXT_ADDR_SIZE); if (ReceivedAddr==0) return;
 #endif
@@ -927,7 +1005,8 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
                                if (OutputPower)
                                   {
                                   if (LastTime && LastChannel != Channel) Set_Input(LastChannel, 0); // Send release // 18.04.23: Juergen call helper function
-                                  LastTime = millis();
+                                  LastTime = millis();                                                        // v6.78
+                                  if (LastTime == 0) LastTime--;         // 0 bedeutet: keine Taste gedrückt  // v6.78
                                   LastChannel = Channel;
                                   }
                              #endif
@@ -1343,7 +1422,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    // For tests with the serial monitor use "Neue Zeile" instead of "Zeilenumbruch (CR)"
    {
      #if defined(GEN_BUTTON_RELEASE) && defined(USE_EXT_ADDR)                           // 16.04.23: Juergen - add check for USE_EXT_ADDR
-       if (LastTime && millis()-LastTime > 400) // Use 1100 if no repeat is wanted
+       if (LastTime && (uint16_t)((uint16_t)millis()-LastTime) > 400) // Use 1100 if no repeat is wanted      // v6.78
           {
           Set_Input(LastChannel, 0); // Send release                                    // 18.04.23: Juergen call helper function
           LastTime = 0;
@@ -1519,20 +1598,6 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    }
 #endif // USE_CAN_AS_INPUT
 
-#if !defined(ESP32) && !defined(ARDUINO_RASPBERRY_PI_PICO) && !defined(NO_SERIAL_OPTPUT) 
-  #include <avr/boot.h>
-  //----------------------
-  void Debug_Print_Fuses()                                                                                    // 29.10.20:
-  //----------------------
-  // https://arduino.stackexchange.com/questions/24859/how-do-i-read-the-fuse-bits-from-within-my-sketch
-  {
-    cli();
-    uint8_t highBits = boot_lock_fuse_bits_get(GET_HIGH_FUSE_BITS);
-    sei();
-    Serial.print(F("HFuse:")); Serial.println(highBits, HEX);
-  }
-#endif
-
 #if defined(USE_ESP32_EXTENSIONS) || defined(MLL_OTA_SAVED_WIFI)
 #include "ESP32Extensions.h"
 #endif
@@ -1565,6 +1630,12 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 //-----------
 void setup(){
 //-----------
+  #if defined(START_MSG) && defined(__AVR__)                                                                  // v6.78
+  // Der alte Bootloader (ATmegaBOOT) springt direkt in den Sketch, seine Einstellung der seriellen Schnittstelle (57600 Baud: U2X0 = 0) steht noch in den Registern.
+  // Der neue (Optiboot) startet den Sketch erst nach einem Reset durch den Watchdog, dann ist UBRR0 = 0. Serial.begin() überschreibt die Register.
+    if (UBRR0 == 0)                    Boot_Type = 'N';                                                       // v6.78
+    else if (!(UCSR0A & (1 << U2X0)))  Boot_Type = 'O';                                                       // v6.78
+  #endif                                                                                                      // v6.78
   #if !defined(NO_SERIAL_OPTPUT)                                                                              // 17.03.26:
   Serial.begin(SERIAL_BAUD); // Communication with the DCC-Arduino must be fast
   #if defined(ARDUINO_USB_CDC_ON_BOOT) && (ARDUINO_USB_CDC_ON_BOOT == 1) && defined(ARDUINO_USB_MODE) && (ARDUINO_USB_MODE == 1)  // v6.36: ESP32-S3, Serial = HWCDC (USB-Serial/JTAG)
@@ -1594,7 +1665,12 @@ void setup(){
     leds = (CRGB*)calloc(mllNumLeds ? mllNumLeds : 1, sizeof(CRGB));                                            // v1.01: LED Anzahl steht in der Konfigurationsdatei
     pMobaLedLib = new MobaLedLib_C(leds, mllNumLeds, mllDyn.config, mllDyn.ram, mllDyn.ramLen
   #else
+    #ifdef __AVR__                         // Fester Speicher statt Heap: malloc() und free() entfallen       // v6.78
+    static uint8_t MobaLedLib_Mem[sizeof(MobaLedLib_C)] __attribute__((aligned));                             // v6.78
+    pMobaLedLib = new (MobaLedLib_Mem) MobaLedLib_C(leds, sizeof(leds)/sizeof(CRGB), Config, Config_RAM, sizeof(Config_RAM) // v6.78
+    #else                                                                                                     // v6.78
     MobaLedLibPtr_CreateEx(leds
+    #endif                                                                                                    // v6.78
   #endif
   #if _USE_STORE_STATUS
     #if defined(ENABLE_STORE_STATUS)                                                                             // 19.05.20: Juergen
@@ -1646,13 +1722,8 @@ void setup(){
   #endif
 
   #if defined(START_MSG) && !defined(NO_SERIAL_OPTPUT)
-    #ifdef MLL_DYNAMIC_CONFIG                                                                                 // v1.01: START_MSG ist eine Funktion (Text aus der Konfigurationsdatei), F() braucht ein Literal
-      Serial.println(START_MSG);
-    #else
-      Serial.println(F(START_MSG));
-    #endif
+    Print_Start_Msg(Serial); Serial.println();                                                                // v6.78
   #endif
-  // Debug_Print_Fuses();
 
   #ifdef RECEIVE_LED_COLOR_PER_RS232                                     // Send the number of available LEDs to the Python program
     #if !defined(LEDS_PER_CHANNEL) && !defined(NO_SERIAL_OPTPUT)
@@ -1665,8 +1736,8 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    pinMode(SEND_DISABLE_PIN, OUTPUT);
-    digitalWrite(SEND_DISABLE_PIN, 0);
+    SEND_DISABLE_SETUP();                                                                                     // v6.78
+    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -1781,7 +1852,7 @@ void setup(){
   #endif
 
 #ifdef __AVR__                                                                                                // 18.01.24 Juergen speed up ESP boot time
-  if (millis() < 1500) delay(1500 - millis()); // Wait to prevent flickering if the Arduino is detected from the excel program  // 05.05.20:
+  while (millis() < 1500);  // Wait to prevent flickering if the Arduino is detected from the excel program  // 05.05.20: // v6.78
 #endif
 
   #if defined(Mainboard_LED0) || defined(Mainboard_LED_D2)
@@ -2271,7 +2342,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    digitalWrite(SEND_DISABLE_PIN, 1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command
+    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2295,7 +2366,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    digitalWrite(SEND_DISABLE_PIN, 0);  // Allow the sending of the DCC commands again
+    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG

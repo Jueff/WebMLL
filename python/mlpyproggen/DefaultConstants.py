@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-10-26) - DefaultConstants.py
+# Datei-Version: 1.02 (2026-12-27) - DefaultConstants.py
 # ----------------------------------------------------------------------------------------------
 # Name:           DefaultConstants.py
 # Path:           mlpyproggen/DefaultConstants.py
-# Version:        1.01
-# Last Update:    2026-10-26
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-26  Neue Einstellung SaveExcelCharset (Standard 1): Dateien fuer das Excel-Programm im Windows-Zeichensatz speichern
 # ----------------------------------------------------------------------------------------------
@@ -658,7 +659,6 @@ DEFAULT_CONFIG = {
                     "UseCOM_Port_UserForm":0,
                     "languagename": "Auto",
                     "language": 0,
-                    "IPUploadTimeout": 10,
                     "UseHostAdapter": True,
                     "CheckVersion": False,
                 }

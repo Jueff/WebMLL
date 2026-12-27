@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-24) - M18_Save_Load.py
+# Datei-Version: 1.16 (2026-12-27) - M18_Save_Load.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M18_Save_Load.py
 # Path:           proggen/M18_Save_Load.py
-# Version:        1.15
-# Last Update:    2026-12-24
+# Version:        1.16
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-27  Issue 332: Read_PGF stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.15  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.14  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.13  2026-12-02  __Copy_and_Clear_Sheet: die Schleife nach dem Kopieren der Vorlage ist begrenzt (lief endlos, wenn von der Kopie nur ein Teil der Zeilen angezeigt wird); Importieren v. altem Prog. mit neuen Seiten blieb dadurch haengen. Zeilen mit # v1.13
@@ -617,7 +618,7 @@ def __Read_PGF_from_String_V1and2(lines, Name, ToActiveSheet):
                 if not SkipSheet:
                     P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value = parts[1]
             else:
-                P01.MsgBox(M09.Get_Language_Str('Fehler: Unbekannter Zeilentyp in Zeile:') + ' ' + LNr + vbCr + M09.Get_Language_Str('in der PGF Datei:') + vbCr + '  \'' + Name + '\'', vbCritical, M09.Get_Language_Str('Fehler in PGF Datei'))
+                P01.MsgBox(M09.Get_Language_Str('Fehler: Unbekannter Zeilentyp in Zeile:') + ' ' + str(LNr) + vbCr + M09.Get_Language_Str('in der PGF Datei:') + vbCr + '  \'' + Name + '\'', vbCritical, M09.Get_Language_Str('Fehler in PGF Datei'))
                 M20.Update_All_Start_LedNr() # 17.04.23 do it after import of all sheets is done (include feature)
                 return fn_return_value
     __Check_Hidden_Lines()
@@ -664,6 +665,7 @@ def Read_PGF(Name, ToActiveSheet=False):
         VerStr = parts(2)
         if (VerStr == PGF_Version_String_1 or VerStr == PGF_Version_String_2):
             fn_return_value = __Read_PGF_from_String_V1and2(Lines, Name, ToActiveSheet)
+            M28.Replace_WLAN_Pico(PG.ThisWorkbook.sheets)  # v1.16: alte Dateien mit dem WLAN-Pico
             #*HL StatusMsg_UserForm.Hide()
         else:
             Err = True

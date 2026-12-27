@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-24) - house.py
+# Datei-Version: 1.15 (2026-12-27) - house.py
 # ----------------------------------------------------------------------------------------------
 # Name:           house.py
 # Path:           _web/forms/house.py
-# Version:        1.14
-# Last Update:    2026-12-24
+# Version:        1.15
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.14  2026-12-24  Umzug von _web/web_form_house.py: Texte und Kanaltabelle stehen hier, das Tk-Formular Userform_House.py entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-11-30  Version 5.86: Hilfetext Ersetzen: 'nur beim gleichen RGB-Farbkanal' statt LM-Ausgang (Web_Languages.csv)
@@ -30,11 +31,8 @@ import logging
 import re
 
 import ExcelAPI.XLA_Application as P01
-import mlpyproggen.Prog_Generator as PG
 import proggen.M02_Public as M02
-import proggen.M06_Write_MLLConfig as M06WC
 import proggen.M09_Language as M09
-import proggen.M25_Columns as M25
 from _web import web_dialogs as wd
 from _web import web_house_tips
 from _web.web_i18n import tr, tr_ctx
@@ -65,7 +63,6 @@ TEXTS = {
     "InpInversBox_txt": "Eingang invertieren",
     "button1_txt": "Abbrechen",
     "button2_txt": "Ok",
-    "button_patch_txt": "Patch",
 }
 GASLIGHTS_TITLE = "Gaslights: Die Gaslaternen werden zufällig, nacheinander aktiviert. Sie erreichen erst nach einiger Zeit die volle Helligkeit und flackern manchmal."
 GASLIGHTS_DESCRIPTION = ("Straßenlaternen sind ein wichtiger Bestandteil einer virtuellen Stadt. Sie beleuchten die nächtlichen Straßen und erzeugen eine warme Atmosphäre "
@@ -389,8 +386,6 @@ async def _house_async(spec: dict, st: dict):
 
             with ui.row().classes("justify-end w-full"):
                 ui.button(T.get("button1_txt", "Abbrechen"), on_click=lambda: dlg.submit((None, None))).props("flat").classes("mll-cancel")
-                if spec["patch"]:
-                    ui.button(T.get("button_patch_txt", "Patch"), on_click=lambda: dlg.submit(("patch", collect()))).props("outline")
                 ui.button(T.get("button2_txt", "Ok"), on_click=lambda: dlg.submit(("ok", collect()))).classes("mll-default")
 
             def channels():
@@ -465,8 +460,7 @@ class UserForm_House:
         self.res = False
         self.IsActive = False
 
-    def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel,
-                                CV_Adress=None, CV_used=None):
+    def Show_With_Existing_Data(self, MacroName, ConfigLine, LED_Channel, Def_Channel):  # v1.15
         mode = MacroName
         texts = {k: M09.Get_Language_Str(v) for k, v in TEXTS.items()}
         title, descr = texts["title"], texts["Description_Label_txt"]
@@ -489,9 +483,7 @@ class UserForm_House:
                 "tips": {"buttons": {k: M09.Get_Language_Str(v) for k, v in web_house_tips.BUTTON_TIPS.items()},
                          "fields": {k: M09.Get_Language_Str(v) for k, v in web_house_tips.FIELD_TIPS.items()}},
                 "button_rows": HOUSE_BUTTONS if mode == "House" else GASLIGHTS_BUTTONS,
-                "led_channels": M02.LED_CHANNELS,  # v1.08
-                "patch": CV_Adress is not None and CV_Adress != 0}
-        self.CV_Adress, self.CV_Used = CV_Adress, CV_used
+                "led_channels": M02.LED_CHANNELS}  # v1.08  # v1.15
         self.IsActive = True
         self.Userform_Res = ""
         while True:
@@ -511,29 +503,8 @@ class UserForm_House:
                 continue
             rgb = count_used_rgb_channels([ROOM_CHANNELS.get(r, "RGB") for r in st["rooms"]])
             result = build_result(mode, st, rgb)
-            if action == "patch":
-                self._patch(result)
-                continue
             self.Userform_Res = result
             break
         self.IsActive = False
         self.res = bool(self.Userform_Res)
         P01.ActiveSheet.Redraw_table()
-
-    def _patch(self, res):
-        """Wie patch_cmd des Originals (Patch-Datei auf den Pico laden)."""
-        import time
-        try:
-            import requests
-            pico_ip = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)[3:]
-            url = f"http://{pico_ip}/"
-            patchfile = M06WC.generate_patch_file(res, CV_adress=self.CV_Adress, CV_used=self.CV_Used)
-            with open(patchfile, "rb") as fh:
-                response = requests.post(url + "extensionbackup", files={"file": fh},
-                                         timeout=PG.IPUploadTimeout)
-            if response.status_code == 200:
-                time.sleep(1)
-                requests.get(url + "extensionuse", timeout=5)
-        except Exception as ex:                            # noqa: BLE001
-            logger.exception("Patch fehlgeschlagen")
-            P01.MsgBox("Patch fehlgeschlagen: " + str(ex), wd.vbCritical, "Patch")

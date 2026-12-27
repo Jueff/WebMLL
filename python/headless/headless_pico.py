@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-24) - headless_pico.py
+# Datei-Version: 1.08 (2026-12-26) - headless_pico.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_pico.py
 # Path:           headless/headless_pico.py
-# Version:        1.07
-# Last Update:    2026-12-24
+# Version:        1.08
+# Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-26  Issue 328: find_pico_serial_ports nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.08'
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-15  Aufruf als Datei (python headless_pico.py boot): der Ordner python wird in sys.path aufgenommen, damit serial_transport gefunden wird (vorher schlug der Bootmodus-Schritt fehl). Fehlt ein Programmteil (ImportError), kommt eine allgemeine Meldung mit dem Namen des Moduls statt 'Pico meldet sich nicht im Bootmodus'; flash_uf2 und enter_boot_mode. Zeilen mit '# v1.06'
 #   1.05  2026-12-14  _touch_1200 öffnet und schließt über serial_transport (open_port, close_port) wie die übrigen seriellen Zugriffe. Zeilen mit '# v1.05'
@@ -339,7 +340,9 @@ def find_boot_drives(print_debug: bool = False, automount: bool = True) -> list:
 def find_pico_serial_ports() -> list:
     """Serielle Anschluesse von Geraeten mit der Hersteller-Kennung des Raspberry Pi (0x2E8A), zum Beispiel /dev/ttyACM0"""
     try:
-        ports = HOOKS["list_ports"]() if HOOKS["list_ports"] else __import__("serial.tools.list_ports", fromlist=["comports"]).comports()
+        # ports = HOOKS["list_ports"]() if HOOKS["list_ports"] else __import__("serial.tools.list_ports", fromlist=["comports"]).comports()  # v1.08 (entfallen)
+        from headless import headless_ports as HP  # v1.08
+        ports = (HOOKS["list_ports"] or HP.list_ports)()  # v1.08
     except Exception:                                                  # noqa: BLE001
         return []
     return [p.device for p in ports if getattr(p, "vid", None) == 0x2E8A]

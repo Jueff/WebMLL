@@ -8,6 +8,8 @@
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
+#   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
+#   1.105  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.105'
 #   1.104 2026-12-24  Version 6.66 (Issue 241, Schritt D): die Fenster Wartung und Firmware installieren haben auch im Anfänger Modus ihre Reiter (vorher IndexError, kein Fenster)
 #   1.103  2026-12-24  Version 6.65 (Issue 241, Schritt C): aus web_form_options.py und proggen/UserForm_Options.py zu einer Datei zusammengefasst (Klasse CUserForm_Options, Knoepfe und Texte fest im Modul, kein Tk-Formular mehr)
 #   1.102 2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
@@ -50,8 +52,6 @@
 #   1.78  2026-11-26  Reiter Lichtmaschine, Einstellungen: die erlaubten Protokolle kommen aus der Einstellung protocols in csv/Lichtmaschinen_prop.json (web_startpage.protocols_for_platform: Vereinigung der Lichtmaschinen der Plattform); ist die Plattform dort nicht eingetragen, gilt wie bisher Platform_Parameters. Zeilen mit '# v1.78'
 #   1.77  2026-11-26  Firmware installieren: die Plattform der gewaehlten Firmware geht an die Geraeteauswahl (ein Geraet derselben Plattform wird bevorzugt vorgewaehlt). Zeilen mit '# v1.77'
 #   1.76  2026-11-26  Firmware installieren (Pico): der Anschluss wird mit der Geraeteauswahl der Lichtmaschine gewaehlt (web_form_comport 1.45, SelectPicoDevice) statt mit dem eigenen kleinen Dialog; nur Pico-Geraete, auch unbekannte und andere MobaLedLib Geraete sind waehlbar. Zeilen mit '# v1.76'
-#   1.75  2026-11-26  Version 5.49 (Issue 75, Juergen): Menue Werkzeuge: die Reiter Entwicklungsumgebung und Update (Wartung) und Firmware Installation stehen nicht mehr in den Hardware Optionen, sondern oeffnen als eigene Fenster ueber Werkzeuge -> Wartung und Werkzeuge -> Firmware installieren (VIEW, Show(view=...))
-#   1.74  2026-11-26  Wurde der COM Port der Lichtmaschine in der Hardwaresuche (Geraeteauswahl) geaendert, verbindet das Programm nach dem Schliessen der Optionen automatisch (Einstellung AutoConnect); eine Verbindung zum alten Anschluss wird vorher getrennt. Zeilen mit '# v1.74'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -70,7 +70,6 @@ from headless import headless_git as HG                          # Git finden un
 
 import ExcelAPI.XLA_Application as P01
 import mlpyproggen.Prog_Generator as PG
-import pgcommon.G00_common as G00
 import proggen.M02_Public as M02
 import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
@@ -84,6 +83,7 @@ import proggen.M37_Inst_Libraries as M37
 from vb2py.vbconstants import vbCr, vbCritical, vbInformation, vbOK, vbOKCancel, vbQuestion, vbYes, vbYesNo
 from vb2py.vbfunctions import InStr, Replace, Trim
 from _web import web_dialogs as wd
+from headless import headless_ports as HP  # v1.105
 try:  # v1.04
     from _web.web_i18n import tr  # v1.04
 except ImportError:                                   # aeltere Installation ohne web_i18n.py: Texte bleiben deutsch  # v1.04
@@ -105,12 +105,9 @@ BUTTONS = {
     "__Update_to_Arduino_Button_Click": [{"text": "Aktualisiere Bibliotheke", "label": "Aktualisiert die MobaLedLib auf den offiziellen freigegebenen Stand welcher in der Arduino IDE verfügbar ist.", "disabled": False}],
     "__Update_Beta_Button_Click": [{"text": "Installiere Korrekturversion", "label": "Installiert die Korrekturversion der MobaLedLib Bibliothek. Bitte vorher prüfen, ob es eine neue Korrektur gibt!", "disabled": False}],
     "__Show_Lib_and_Board_Page_Button_Click": [{"text": "Status der Bibliotheken", "label": "Zeigt den Status aller installierten Bibliotheken und Boards an.", "disabled": False}],
-    "__WLAN_Pico_Button_Click": [{"text": "WLAN-Pico Konfig", "label": "Öffnet die Konfigurationswebseite des WLAN-Picos", "disabled": False}],
     "__FastBootloader_Button_Click": [{"text": "Schnellen Bootloader", "label": "Installiert den schnellen Bootloader auf dem linken Arduino.", "disabled": False}],
     "__ProInstall_Button_Click": [{"text": "{protokoll} Programm installieren", "label": "", "disabled": False}],
-    "__Detect_LED_Port_Button_Click": [{"text": "IP Adresse suchen", "label": "", "disabled": False},
-        {"text": "USB Port erkennen", "label": "", "disabled": False}],
-    "__Detect_LED_IP_Button_Click": [{"text": "IP Adresse eingeben", "label": "", "disabled": False}],
+    "__Detect_LED_Port_Button_Click": [{"text": "USB Port erkennen", "label": "", "disabled": False}],
 }
 
 
@@ -796,12 +793,10 @@ class CUserForm_Options:
                 ("Nano_Full", T("Nano (Full memory)"), 3, M02.BOARD_NANO_FULL), ("Uno", T("Uno"), 4, M02.BOARD_UNO_NORM), ("Board_IDE", T("Typ von Arduino IDE benutzen"), 5, ""))
         left = [("ESP32_L", T("ESP32 Wroom"), 6, M02.BOARD_ESP32), ("PICO_L", T("Raspberry Pico"), 7, M02.BOARD_PICO),
                 ("ESP32S3_L", "ESP32-S3", 9, M02.BOARD_ESP32S3), ("ESP32S3_USB_L", "ESP32-S3 (USB)", 10, M02.BOARD_ESP32S3_USB)]
-        if self.controller.UseConfig:
-            left.append(("PICO_WLAN_L", T("Raspberry Pico-WLAN-mDNS (Experimental)"), 8, M02.BOARD_PICO_WL))
         entries = [(name + "_L", text, value, board) for name, text, value, board in nano] + left
         self.radiobuttons = {name: {"text": text, "value": value, "board": board} for name, text, value, board in entries}
         # Build-Option zum Wert (value) eines Eintrags
-        self.boardlist = ("dummy", M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM, "", M02.BOARD_ESP32, M02.BOARD_PICO, M02.BOARD_PICO_WL,
+        self.boardlist = ("dummy", M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL, M02.BOARD_UNO_NORM, "", M02.BOARD_ESP32, M02.BOARD_PICO, "",  # v1.106: Wert 8 (WLAN-Pico) ist frei
                           M02.BOARD_ESP32S3, M02.BOARD_ESP32S3_USB)
 
     # -------------------------------------------------------------- Aktionen der Knoepfe (BUTTONS) und Board des Blattes
@@ -817,28 +812,11 @@ class CUserForm_Options:
         M07.Detect_Com_Port_and_Save_Result(False)
         self.Show()
 
-    def __Detect_LED_IP_Button_Click(self):
-        self.Hide()
-        board=self.radiobutton_to_board()
-        self.Change_Board(True, board)
-        if "WLAN=Yes" in board:
-            ipadress = G00.InputBox("Enter IP-Adresse", "WLAN-PICO")
-            ComPortColumn = M25.COMPort_COL
-            P01.CellDict[M02.SH_VARS_ROW, ComPortColumn] = "IP:" + ipadress
-            self.controller.setConfigData("serportname", "IP:" + ipadress)
         self.Show()
 
     def __FastBootloader_Button_Click(self):
         self.Hide()
         M08IN.Install_FastBootloader()
-
-    def __WLAN_Pico_Button_Click(self):
-        self.Hide()
-        ComPortColumn = M25.COMPort_COL
-        ipadress_str = P01.CellDict[M02.SH_VARS_ROW, ComPortColumn]
-        if ipadress_str.startswith("IP:"):
-            ipadress = ipadress_str[3:]
-            P01.Shell('Explorer "http://'+ipadress+'"')
 
     def __HardiForum_Button_Click(self):
         self.Hide()
@@ -902,11 +880,8 @@ class CUserForm_Options:
             return
             # 11.11.20:
         if InStr(str(BuildOpt), M02.BOARD_PICO) > 0: # and M37.PICO_Lib_Installed():
-            if InStr(str(BuildOpt), "WLAN") > 0:
-                self.Controls['PICO_WLAN_L'].Value = True
-            else:
-                if  M37.PICO_Lib_Installed():
-                    self.Controls['PICO_L'].Value = True
+            if M37.PICO_Lib_Installed():  # v1.106
+                self.Controls['PICO_L'].Value = True  # v1.106
             return
             # 18.04.21: Juergen
         if InStr(str(BuildOpt), '--board ') > 0:
@@ -1141,11 +1116,12 @@ class CUserForm_Options:
         port = "" if raw.upper() in ("", "999", "COM?", "NO DEVICE") or (raw.startswith("-") and raw[1:].isdigit()) else (("COM" + raw) if raw.isdigit() and os.name == "nt" else raw)  # v1.71: negative Zahl (Excel-Kennzeichen fuer einen belegten Port) ist kein Port
         offline = False
         if port:
-            try:  # ist der gespeicherte Anschluss gerade am USB zu finden?
-                from serial.tools import list_ports as _lp
-                offline = port.upper() not in {str(c.device).upper() for c in _lp.comports(include_links=False)}
-            except Exception:                                  # noqa: BLE001
-                logger.debug("Anschlussliste nicht lesbar", exc_info=True)
+            # try:  # ist der gespeicherte Anschluss gerade am USB zu finden?  # v1.105 (entfallen)
+                # from serial.tools import list_ports as _lp  # v1.105 (entfallen)
+                # offline = port.upper() not in {str(c.device).upper() for c in _lp.comports(include_links=False)}  # v1.105 (entfallen)
+            # except Exception:                                  # noqa: BLE001  # v1.105 (entfallen)
+                # logger.debug("Anschlussliste nicht lesbar", exc_info=True)  # v1.105 (entfallen)
+            offline = not HP.is_present(port)  # ist der gespeicherte Anschluss gerade am USB zu finden?  # v1.105
         if not port:
             line = "(" + tr("keine Schnittstelle gewählt") + ")"  # v1.82: Schnittstelle statt Port
         else:
@@ -1205,19 +1181,9 @@ class CUserForm_Options:
             beginner = WT_.is_beginner_mode(PG_.global_controller)  # v1.44
         except Exception:                                      # noqa: BLE001  # v1.44
             beginner = False  # v1.44
-        buildopt = str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL))
-        wlan_device = "WLAN" in buildopt
-        cands = BUTTONS.get("__Detect_LED_Port_Button_Click", [])
-        # Quelltext: erst der WLAN-Zweig ("IP Adresse suchen"), dann der USB-Zweig ("USB Port erkennen")
-        port_btn = (cands[0] if wlan_device else cands[-1]) if cands else {"text": "USB Port", "label": "", "disabled": False}
-        left = [dict(port_btn, handler="__Detect_LED_Port_Button_Click")]
-        summary = None  # v1.49: Reiter Lichtmaschine zeigt nur Board und Port; gewaehlt wird im Dialog des Knopfes Suchen
-        if not wlan_device:  # v1.49
-            summary = self._board_summary(M02a)  # v1.49
-            left = [{"text": tr("Suchen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87: Suchen statt Erkennen
-                     "label": tr("Sucht die angeschlossenen Boards an allen USB Anschlüssen und zeigt sie in einer Liste. Dort werden Board und Port gewählt.")}]  # v1.49  # v1.65: Protokoll steht auf der Hauptseite
-        if wlan_device and BUTTONS.get("__Detect_LED_IP_Button_Click"):
-            left.append(dict(BUTTONS["__Detect_LED_IP_Button_Click"][0], handler="__Detect_LED_IP_Button_Click"))
+        summary = self._board_summary(M02a)  # v1.49: Reiter Lichtmaschine zeigt nur Board und Port; gewaehlt wird im Dialog des Knopfes Suchen
+        left = [{"text": tr("Suchen"), "handler": "__Detect_LED_Port_Button_Click", "disabled": False,  # v1.49  # v1.87: Suchen statt Erkennen
+                 "label": tr("Sucht die angeschlossenen Boards an allen USB Anschlüssen und zeigt sie in einer Liste. Dort werden Board und Port gewählt.")}]  # v1.49  # v1.65: Protokoll steht auf der Hauptseite
         subtitle = M09.Get_Language_Str("Für andere Hauptplatine")
         auto_text = M09.Get_Language_Str("Automatisch erkennen")
         detect_text = tr("Board und USB Port erkennen")  # v1.25
@@ -1270,12 +1236,11 @@ class CUserForm_Options:
                           "__Show_Lib_and_Board_Page_Button_Click"]),
                 "texts": ["Das Programm MobaLedLib Studio selbst aktualisieren: Menü Hilfe → Update MobaLedLib Studio …"],  # v1.07  # v5.09
                 "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
-            wlan_inst = "WLAN" in buildopt
             fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                       "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
             tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
-                ["__WLAN_Pico_Button_Click"] if wlan_inst else ["__FastBootloader_Button_Click"]),  # v1.07
-                "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE; der Knopf fuer den WLAN-Pico nur eine Webseite  # v1.17
+                ["__FastBootloader_Button_Click"]),  # v1.07
+                "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
         if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren
             tabs = [t_ for t_ in tabs if t_["name"] not in (tr("Entwicklungsumgebung"), tr("Firmware Installation"))]  # v1.44
@@ -1416,10 +1381,11 @@ class CUserForm_Options:
         self._web_disconnect()  # v1.25 (eine bestehende Verbindung belegt den Anschluss)  # v1.100: gemeinsame Funktion
         cands = []  # v1.26: [(Anschluss, Typ)]
         try:  # v1.26
-            from serial.tools import list_ports as portlist  # v1.26
-            for cp in portlist.comports(include_links=False):  # v1.26
-                if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.26
-                    continue  # v1.26
+            # from serial.tools import list_ports as portlist  # v1.26  # v1.105 (entfallen)
+            # for cp in portlist.comports(include_links=False):  # v1.26  # v1.105 (entfallen)
+                # if os.name != "nt" and re.match(r"^/dev/ttyS\d+$", str(cp.device)) and str(cp.hwid).strip().lower() in ("n/a", ""):  # v1.26  # v1.105 (entfallen)
+                    # continue  # v1.26  # v1.105 (entfallen)
+            for cp in HP.list_ports():  # v1.105
                 t = M07.Classify_Port(cp)  # v1.26
                 # v1.70: keine serielle Abfrage beim Erkennen (nur USB-Kennung); Servo-Module erkennt der Dialog im Hintergrund
                 if t and t != "Servo":  # v1.26  # v1.69: Servo-Module werden nicht als Board angeboten
@@ -1460,7 +1426,8 @@ class CUserForm_Options:
         if typ == "ESP32":  # v1.26
             # new_board = M02.BOARD_ESP32  # v1.26  # v1.97 (entfallen)
             from headless import headless_usb_detect as UD  # v1.97
-            chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung
+            # chip = UD.chip_for_device(dev, comports=M07.portlist.comports)  # v1.97: der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung  # v1.105 (entfallen)
+            chip = UD.chip_for_device(dev)  # der Anwender waehlt nur LichtMaschine Pro, der Chip kommt aus der USB-Kennung  # v1.105
             if chip == "ESP32S3_USB":  # v1.97: ESP32-S3 am nativen USB-Anschluss
                 new_board = M02.BOARD_ESP32S3_USB  # v1.97
             elif chip == "ESP32S3":  # v1.97: ESP32-S3 am UART-Anschluss

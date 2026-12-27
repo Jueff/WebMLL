@@ -1,15 +1,16 @@
-# Datei-Version: 1.02 (2026-12-24) - test_chip_lock.py
+# Datei-Version: 1.03 (2026-12-25) - test_chip_lock.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_chip_lock.py
 # Path:           test_chip_lock.py
-# Version:        1.02
-# Last Update:    2026-12-24
+# Version:        1.03
+# Last Update:    2026-12-25
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-16  Neu: Chip-Prüfung mit esptool nur wenn nötig (Verbinden ohne Info, web_serial.chip_check_needed/verify_esp32_chip) und unter PORT_ACCESS_LOCK (serial_transport.locked_call), dieselbe Sperre wie Ident und Verbinden
 #   1.01  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.01)
 #   1.02  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
+#   1.03  2026-12-25  verify_esp32_chip fragt zuerst die Firmware (web_serial 1.50): hier ohne Antwort, damit esptool geprüft wird. Zeilen mit '# v1.03'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_chip_lock.py
 
@@ -20,6 +21,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock  # v1.03
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.environ["MLL_HEADLESS"] = "1"
@@ -106,6 +108,10 @@ class ChipCheck(unittest.TestCase):
         UD.chip_for_device = lambda d, *a, **k: ""
         UD.S3_PROVIDER = None
         M28.Is_PlatformIO = lambda: False
+        import proggen.M07_COM_Port_New as M07New  # v1.03
+        firmware = unittest.mock.patch.object(M07New, "Query_ESP32_Chip", return_value="")  # v1.03: kein Zugriff auf einen echten Anschluss
+        firmware.start()  # v1.03
+        self.addCleanup(firmware.stop)  # v1.03
         WS._CHIP_CHECKED.clear()
         UD.VERIFIED.clear()
 

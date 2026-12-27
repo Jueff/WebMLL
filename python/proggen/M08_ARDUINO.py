@@ -9,6 +9,13 @@
 # History of Change:
 #   1.71  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
 #                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.71'
+#   1.70  2026-12-27  Issue 332: Hochladen der Konfiguration zum WLAN-Pico entfernt
+#   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
+#   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
+#   1.67  2026-12-25  Pico: der USB-Treiber (WinUSB) wird nur noch beim Hochladen für einen Pico geprüft, nicht mehr beim Schreiben der platformio.ini für Nano oder ESP32. Zeilen mit '# v1.67'
+#   1.66  2026-12-25  ESP32 oder ESP32-S3 vor dem Hochladen: die Firmware wird nach ihrem Chip gefragt (~MLLINFO, ohne Reset), nicht nur die USB-Kennung ausgewertet
+#                     (Adapt_ESP32_Chip_To_Port mit AskFirmware). Ein ESP32-S3 mit CP210x galt sonst nach dem Programmstart als ESP32. Zeilen mit '# v1.66'
+#   1.65  2026-12-25  Antwortet der Bootloader beim Hochladen nicht, wird er danach wieder über den Reset abgefragt statt aus der Startmeldung abgeleitet (Distrust_Startmessage), auch beim Sicherungsverteiler PRO. Zeilen mit '# v1.65'
 #   1.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.63  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.62  2026-12-22  Eigene Programme für einen Nano ohne Blatt (Reiter Sicherungsverteiler PRO): Compile_and_Upload_Source_Project (Fenster Kompilieren und Hochladen, Fehlermeldungen wie beim Programm Generator), Create_PIO_Source_cmd; der gemeinsame Anfang von Create_PIO_Hex_cmd steht jetzt in PIO_Nano_Setup; Show_Build_Failed und Show_Upload_Failed nennen mit Device das Gerät. Zeilen mit '# v1.62'
@@ -36,12 +43,6 @@
 #   1.43  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: das Fenster wird dabei nicht mehr geleert und neu beschrieben (es war kurz leer), der Grund bleibt stehen; geleert wird nur, wenn der schnelle Weg nicht versucht wurde (M42.Fallback_Text leer). Zeilen mit '# v1.43'
 #   1.42  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: der Grund (M42.Fallback_Text) wird an start_ARDUINO_program_cmd (preface) uebergeben und bleibt im Fenster sichtbar, auch wenn es geleert wird. Zeilen mit '# v1.42'
 #   1.41  2026-11-27  Die Datei fuer den DCC Arduino enthaelt immer #define USE_SPI_SLAVE 0 (SPI wird nicht mehr unterstuetzt, Blatteinstellung USE_SPI_Communication entfaellt). Zeilen mit '# v1.41'
-#   1.40  2026-11-27  Setup uebertragen mit schnellem Upload (M42): ist schon im EFFECT Mode mit demselben Anschluss verbunden, bleibt die Verbindung bestehen (Shared, M42.Reuse_Connection) statt sie zu schliessen und neu zu oeffnen. Zeilen mit '# v1.40'
-#   1.39  2026-11-26  Kompilieren und Hochladen: Abbrechen in der Geraeteauswahl schliesst auch das Fenster Kompilieren und Hochladen sofort. Zeilen mit '# v1.39'
-#   1.38  2026-11-26  Setup uebertragen per USB: Abbrechen in der Geraeteauswahl schliesst auch das Fenster der Uebertragung sofort (kein Fehlertext 'kein USB-Anschluss gewaehlt'). Zeilen mit '# v1.38'
-#   1.37  2026-11-26  Release MobaLedLib 3.6.0: platformio.ini nennt die Bibliothek mit M02.Lib_Version_Nr (3.6.0) statt fest 3.5.0, passend zur library.properties
-#   1.36  2026-11-25  Pull Request 71 (Juergen, Issue 70): Pico: Hat sich der COM Port nach dem Hochladen geaendert (Neustart), wird der neue Port ins Blatt eingetragen (__Write_Back_New_ComPort; Markierung '*' bleibt). Zeilen mit '# v1.36'
-#   1.35  2026-11-25  Bibliothek MobaLedLib bei file://: veraltete Kopie in .pio/libdeps (PlatformIO nimmt sie bei gleicher Version 3.5.0 weiter) wird geloescht, wenn die src-Dateien von libraries/MobaLedLib abweichen (Refresh_Lib_Copy; Pico: showColor fehlte, Log von Harold)
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -135,7 +136,6 @@ import headless.headless_dyn_config as DC  # für Pico serial/location Ermittlun
 #import proggen.M70_Exp_Libraries as M70
 #import proggen.M80_Create_Multiplexer as M80
 import proggen.M98_Onedrive as M98
-import proggen.M06_Write_MLLConfig as M06cfg
 
 #import proggen.D08_Select_COM_Port_Userform as D08
 
@@ -1048,7 +1048,8 @@ def __Create_PIO_Build(fp, Environment, ResultName, ComPort, SrcDir, track_proje
     VBFiles.writeText(fp2, "Board = pico", '\n')
     VBFiles.writeText(fp2, "framework = arduino", '\n')
     VBFiles.writeText(fp2, "board_build.core = earlephilhower", '\n')
-    if Pico_Use_Mbed():                                                                      # Windows ohne Treiber WinUSB: PlatformIO kopiert die Datei auf das Laufwerk RPI-RP2  # v1.44
+    # if Pico_Use_Mbed():                                                                      # Windows ohne Treiber WinUSB: PlatformIO kopiert die Datei auf das Laufwerk RPI-RP2  # v1.44  # v1.67 (entfallen)
+    if Environment == 'pico' and Pico_Use_Mbed():  # v1.67: Treiber nur beim Hochladen für einen Pico prüfen
         VBFiles.writeText(fp2, "upload_protocol = mbed", '\n')  # v1.44
     if M42.Active():  # v1.25: Platz im Flash fuer die Konfigurationsdatei (LittleFS)
         VBFiles.writeText(fp2, "board_build.filesystem = littlefs", '\n')  # v1.25
@@ -1895,7 +1896,7 @@ def Create_Cmd_file(ResultName, ComPort, BuildOptions, InoName, Mode, SrcDir, CP
         elif (M25.Page_ID == 'LNet'):
             RightName = 'LNET'
         else:
-            P01.MsgBox('Interner Fehler: Unbekante M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')
+            P01.MsgBox('Interner Fehler: Unbekannte M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')  # v1.69
             M30.EndProg()
         VBFiles.writeText(fp, 'ECHO    " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "', '\n')
         VBFiles.writeText(fp, 'ECHO    "            Zum                                                          "', '\n')
@@ -2376,7 +2377,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                 BaudRate = 921600
             else:
                 BaudRate = M07.Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignature, FirmwareVer)
-        if BaudRate <= 0 and not ComPort.startswith("IP:") and PG.global_controller.execute_upload and M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.04
+        if BaudRate <= 0 and PG.global_controller.execute_upload and M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.04
             # Pico eingestellt (nicht ESP32: viele ESP32-Platinen haben ebenfalls einen CH340), am Anschluss haengt aber ein Arduino Nano (zum Beispiel, weil das Board von einer frueheren Sitzung stehen blieb): Umstellen anbieten
             NanoText = M07.Find_Nano_Like_Device(ComPort)  # v1.04
             if NanoText != '':  # v1.04
@@ -2385,7 +2386,7 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                     M28.Change_Board_Typ(ComPortColumn == M25.COMPort_COL, M02.BOARD_NANO_NEW)  # v1.04
                     Retry = True  # v1.04
                     continue  # v1.04
-        if BaudRate <= 0 and not ComPort.startswith("IP:"):
+        if BaudRate <= 0:  # v1.70
             if M07.Check_If_Port_is_Available(ComPort, M02a.Get_BoardTyp()) == False:  # v1.15
                 Msg = M09.Get_Language_Str('Fehler: Es ist kein #2# an COM Port #1# angeschlossen.')
             elif BaudRate == 0:
@@ -2412,9 +2413,12 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
             elif (select_variable_ == vbNo):
                 BaudRate = Start_Baudrate
         else:
-            if AutoDetect or Nano_Bootloader_Check_Needed(M02a.Get_BoardTyp(), BuildOptions, CheckCOMPort_Txt):  # v1.59: auch ohne Automatisch erkennen den Bootloader eines Nano pruefen
+            # if AutoDetect or Nano_Bootloader_Check_Needed(M02a.Get_BoardTyp(), BuildOptions, CheckCOMPort_Txt):  # v1.59: auch ohne Automatisch erkennen den Bootloader eines Nano pruefen  # v1.68 (entfallen)
+            Port_Typ = Device_Type_Of_Port(ComPort)  # v1.68
+            if AutoDetect or Nano_Bootloader_Check_Needed(M02a.Get_BoardTyp(), BuildOptions, Port_Typ):  # auch ohne Automatisch erkennen den Bootloader eines Nano pruefen  # v1.68
                 LeftArduino = ( ComPortColumn == M25.COMPort_COL )
-                if InStr(CheckCOMPort_Txt, 'Silicon Labs CP210x') > 0:
+                # if InStr(CheckCOMPort_Txt, 'Silicon Labs CP210x') > 0:  # v1.68 (entfallen)
+                if Port_Typ == 'ESP32':  # v1.68
                     NewBrd = M02.BOARD_ESP32
                 else:
                     #If 1 Or BaudRate <> Start_Baudrate Or DeviceSignature = 2004561 Then ' Change the board type to speed up the check the next time ' 28.10.20: Jürgen: Added "Or DeviceSignature..."
@@ -2479,10 +2483,12 @@ def _Board_Text(Board):  # v1.14
     return M09.Get_Language_Str(name) if Board in names else name  # v1.14
 
 
-def Nano_Bootloader_Check_Needed(BoardTyp, BuildOptions, PortText):  # v1.59
+# def Nano_Bootloader_Check_Needed(BoardTyp, BuildOptions, PortText):  # v1.59  # v1.68 (entfallen)
+def Nano_Bootloader_Check_Needed(BoardTyp, BuildOptions, PortTyp):  # PortTyp: Ergebnis von Device_Type_Of_Port  # v1.68
     """Soll der Bootloader des angeschlossenen Nano geprueft und die Board-Option (alt, neu, Full) passend gestellt werden?
-    Ja bei einem Nano (Classic, Mini) mit einer Nano-Board-Option. Nein bei Uno, ESP32, Pico und bei einem CP210x (ESP32). Ein Uno bleibt immer ein Uno."""  # v1.59
-    if BoardTyp != M02.HT_AM328 or 'Silicon Labs CP210x' in str(PortText):  # v1.59
+    Ja bei einem Nano (Classic, Mini) mit einer Nano-Board-Option. Nein bei Uno, ESP32, Pico und wenn am Anschluss ein ESP32 steckt. Ein Uno bleibt immer ein Uno."""  # v1.59  # v1.68
+    # if BoardTyp != M02.HT_AM328 or 'Silicon Labs CP210x' in str(PortText):  # v1.59  # v1.68 (entfallen)
+    if BoardTyp != M02.HT_AM328 or PortTyp == 'ESP32':  # v1.68
         return False  # v1.59
     return _Board_Option_of(BuildOptions) in (M02.BOARD_NANO_OLD, M02.BOARD_NANO_NEW, M02.BOARD_NANO_FULL)  # v1.59
 
@@ -2692,8 +2698,10 @@ def Upload_Port_From_Output(Output):  # v1.60
 def Other_ESP32_Ports(Port):  # v1.60
     # Weitere Anschluesse am PC, die nach dem USB-Chip ein ESP32 sind (ohne Port). Oeffnet keinen Anschluss. Bei einem Fehler: leere Liste (die Meldung kommt trotzdem)  # v1.60
     try:  # v1.60
-        import proggen.M07_COM_Port as M07  # v1.60: lokal wegen des Kreisimports
-        Devices = [str(cp.device) for cp in M07.portlist.comports(include_links=False)]  # v1.60
+        # import proggen.M07_COM_Port as M07  # v1.60: lokal wegen des Kreisimports  # v1.68 (entfallen)
+        # Devices = [str(cp.device) for cp in M07.portlist.comports(include_links=False)]  # v1.60  # v1.68 (entfallen)
+        from headless import headless_ports as HP  # v1.68
+        Devices = [str(cp.device) for cp in HP.list_ports()]  # v1.68
         return [d for d in Devices if d.upper() != str(Port).upper() and Device_Type_Of_Port(d) == 'ESP32']  # v1.60
     except Exception:                                      # noqa: BLE001  # v1.60
         upload_logger.debug('Weitere ESP32-Anschluesse nicht ermittelt', exc_info=True)  # v1.60
@@ -2753,8 +2761,9 @@ def Block_ESP32S3_USB():  # v1.52
         if port == '' or InStr(port, 'IP:') > 0:  # v1.52
             return False  # v1.52
         import headless.headless_usb_detect as UD  # v1.52
-        import proggen.M07_COM_Port as M07  # v1.52
-        if UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.52
+        # import proggen.M07_COM_Port as M07  # v1.52  # v1.68 (entfallen)
+        # if UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.52  # v1.68 (entfallen)
+        if UD.chip_for_device(port) != 'ESP32S3_USB':  # v1.68
             return False  # v1.52
     except Exception:                                      # noqa: BLE001  # v1.52
         logging.getLogger(__name__).debug('Chip des ESP32 nicht ermittelt', exc_info=True)  # v1.52
@@ -2765,15 +2774,21 @@ def Block_ESP32S3_USB():  # v1.52
 
 
 def Device_Type_Of_Port(port):  # v1.56: Typ des Geraets an einem Anschluss: 'Nano', 'ESP32' (ESP32 und ESP32-S3), 'Pico', 'Servo' oder '' (kein Geraet)
-    import headless.headless_usb_detect as UD  # v1.56
-    import proggen.M07_COM_Port as M07  # v1.56
-    for cp in M07.portlist.comports(include_links=False):  # v1.56
-        if str(cp.device).upper() == str(port).upper():  # v1.56
-            chip = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.56: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)
-            if chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB'):  # v1.56
-                return 'ESP32'  # v1.56
-            return M07.Classify_Port(cp) or ''  # v1.56
-    return ''  # v1.56
+    # import headless.headless_usb_detect as UD  # v1.56  # v1.68 (entfallen)
+    # import proggen.M07_COM_Port as M07  # v1.56  # v1.68 (entfallen)
+    # for cp in M07.portlist.comports(include_links=False):  # v1.56  # v1.68 (entfallen)
+        # if str(cp.device).upper() == str(port).upper():  # v1.56  # v1.68 (entfallen)
+            # chip = UD.apply_verified(cp.device, UD.chip_for_port(cp))  # v1.56: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)  # v1.68 (entfallen)
+            # if chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB'):  # v1.56  # v1.68 (entfallen)
+                # return 'ESP32'  # v1.56  # v1.68 (entfallen)
+            # return M07.Classify_Port(cp) or ''  # v1.56  # v1.68 (entfallen)
+    # return ''  # v1.56  # v1.68 (entfallen)
+    from headless import headless_ports as HP  # v1.68
+    cp = HP.find_port(port)  # v1.68
+    if cp is None:  # v1.68
+        return ''  # v1.68
+    found = HP.classify(cp)  # v1.68
+    return 'ESP32' if found.chip in ('ESP32', 'ESP32S3', 'ESP32S3_USB') else found.type_name  # Chip: ESP32 oder ESP32-S3 (esptool-Pruefung eingeschlossen)  # v1.68
 
 
 def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet am eingetragenen Anschluss passen (ESP32 und ESP32-S3 sind beide ESP32). Falsch: Meldung, False
@@ -2784,7 +2799,7 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     else:  # v1.56
         sheet_type = 'Nano'  # v1.56
     port = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value or '').strip().lstrip('*').strip()  # v1.56
-    if port == '' or InStr(port, 'IP:') > 0 or InStr(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or ''), 'WLAN') > 0:  # v1.56: WLAN und IP sind nicht pruefbar
+    if port == '' or InStr(port, 'IP:') > 0:  # v1.56: IP ist nicht pruefbar
         return True  # v1.56
     port = str(F00.port_check_format(port) or '').strip()  # v1.56
     found = Device_Type_Of_Port(port)  # v1.56
@@ -2819,10 +2834,12 @@ def Check_Device_Type_For_Sheet():  # v1.56: Der Typ des Blattes muss zum Geraet
     return False  # v1.56
 
 
-def Adapt_ESP32_Chip_To_Port():  # v1.52
+# def Adapt_ESP32_Chip_To_Port():  # v1.52  # v1.66 (entfallen)
+def Adapt_ESP32_Chip_To_Port(AskFirmware=False):  # v1.52  # v1.66
     """Vor dem Erzeugen der Kopfdatei und dem Hochladen: Ist der Anschluss im Blatt ein ESP32-S3 (USB-ID, headless_usb_detect.chip_for_port), stellt es die Build-Optionen auf den S3 ein,
     am nativen USB-Anschluss (303A) mit Serial ueber USB, an einer USB-UART-Bruecke (CH343) mit Serial ueber UART; ein klassischer ESP32 (CP210x) bekommt BOARD_ESP32. Der Anwender waehlt
-    immer nur LichtMaschine Pro. Unbekannter Chip, WLAN oder kein ESP32 im Blatt: nichts aendern. True, wenn die Build-Optionen geaendert wurden."""  # v1.52
+    immer nur LichtMaschine Pro. Unbekannter Chip, WLAN oder kein ESP32 im Blatt: nichts aendern. True, wenn die Build-Optionen geaendert wurden.
+    AskFirmware: den Chip zuerst bei der Firmware erfragen, auch wenn er schon bestätigt ist (am selben Anschluss kann ein anderes Board stecken). Ohne Reset; ohne Antwort gilt der bisherige Stand."""  # v1.52  # v1.66
     try:  # v1.52
         if M02a.Get_BoardTyp() != M02.HT_ESP32:  # v1.52
             return False  # v1.52
@@ -2834,8 +2851,13 @@ def Adapt_ESP32_Chip_To_Port():  # v1.52
         if port == '' or InStr(port, 'IP:') > 0:  # v1.52
             return False  # v1.52
         import headless.headless_usb_detect as UD  # v1.52
-        import proggen.M07_COM_Port as M07  # v1.52
-        want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=M07.portlist.comports))  # v1.52
+        # import proggen.M07_COM_Port as M07  # v1.52  # v1.68 (entfallen)
+        # if AskFirmware and M02.S3_Enabled() and UD.chip_for_device(port, comports=M07.portlist.comports) != 'ESP32S3_USB':  # v1.66  # v1.68 (entfallen)
+        if AskFirmware and M02.S3_Enabled() and UD.chip_for_device(port) != 'ESP32S3_USB':  # v1.66  # v1.68
+            import proggen.M07_COM_Port_New as M07New  # v1.66: lokal wegen des Kreisimports
+            M07New.Query_ESP32_Chip(port)  # v1.66
+        # want = M02.ESP32_Board_for_chip(UD.chip_for_device(port, comports=M07.portlist.comports))  # v1.52  # v1.68 (entfallen)
+        want = M02.ESP32_Board_for_chip(UD.chip_for_device(port))  # v1.68
         cur = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value  # v1.52
         if not want or M02.Same_ESP32_Option(cur, want):  # v1.52
             return False  # v1.52
@@ -2989,20 +3011,6 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     if PG.get_global_controller().useARDUINO_IDE==True or (M02a.Get_BoardTyp() == M02.HT_ESP32 and PG.get_global_controller().useESP32WinBat==False) or M02a.Get_BoardTyp() == M02.HT_PICO:
         useARDUINO_IDE = True
         
-    if type(ComPort) == str and InStr(ComPort, 'IP:') > 0 and M02a.Get_BoardTyp() == M02.HT_PICO:
-        Start = P01.Time()
-        res = M06cfg.create_MLLconfig_and_upload_to_PICO(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL), "", LEDsInUse)
-        #P01.Unload(F00.StatusMsg_UserForm)
-        Stop_Compile_Time_Display()
-        Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
-        if res:
-            M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Konfig erstellen und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')
-            PG.global_controller.showFramebyName("ProgGeneratorPage")
-        else:
-            arduinoMonitorPage=PG.global_controller.getFramebyName ("ARDUINOMonitorPage")
-            arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
-            Failed = True
-        return
     if M28.Get_Bool_Config_Var("Use_PlatformIO") == False:
         if not useARDUINO_IDE: 
             CommandStr = '"' + Create_Cmd_file(ResFile, ComPort, BuildOptions, InoName, Mode, SrcDir, CPUType) + '"'
@@ -3124,6 +3132,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
             P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
         elif Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
+            import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
+            M07New_Boot.Distrust_Startmessage()  # v1.65
             upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falscher Bootloader am Gerät, USB-Kabel oder Anschluss.')  # v1.14
             P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
         else:  # v1.13
@@ -3177,6 +3187,9 @@ def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPo
         if _stage == 'build':  # v1.62
             Show_Build_Failed(_lines, Device)  # v1.62
         elif _stage == 'upload':  # v1.62
+            if Upload_Failed_Not_In_Sync(_lines):  # v1.65
+                import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
+                M07New_Boot.Distrust_Startmessage()  # v1.65
             Show_Upload_Failed(_lines, False, False, Device)  # v1.62
         else:  # v1.62
             Show_Failed_Generic()  # v1.62

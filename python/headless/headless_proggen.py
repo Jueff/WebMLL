@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-24) - headless_proggen.py
+# Datei-Version: 1.15 (2026-12-27) - headless_proggen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_proggen.py
 # Path:           headless/headless_proggen.py
-# Version:        1.14
-# Last Update:    2026-12-24
+# Version:        1.15
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.14  2026-12-24  Version 6.65 (Issue 241, Schritt C): HeadlessStatusForm nach _web/forms/status_msg.py, F00.init_UserForms wird nicht mehr ersetzt
 #   1.13  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.12  2026-12-24  Die 21 Methoden der Tk-Seite werden nicht mehr zur Laufzeit uebernommen (_BORROWED): Die Seite erbt sie aus headless_upload.UploadMethods und headless_page.GeneratorPageBase (Issue 241, Schritt B). Zeilen mit '# v1.12'
@@ -72,7 +73,6 @@ class HeadlessProgGeneratorPage(UploadMethods, GeneratorPageBase):  # v1.12
         userdata.copy_if_missing(os.path.normpath(os.path.join(controller.data_dir, rel_name)), temp_workbook_filename)
 
         workbook_dict = PG.build_workbook_dict(self.default_font, self.default_smallfont, self.default_boldfont)
-        PG.IPUploadTimeout = controller.IPUploadTimeout
 
         new_install = not os.path.exists(temp_workbook_filename)  # v1.09: noch keine gespeicherte Tabelle: erster Start einer Neuinstallation
         import ExcelAPI.XLA_Application as _X02_first  # v1.11

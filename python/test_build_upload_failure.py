@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-24) - test_build_upload_failure.py
+# Datei-Version: 1.05 (2026-12-26) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.04
-# Last Update:    2026-12-24
+# Version:        1.05
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): Other_ESP32_Ports liest die Anschlüsse über headless_ports, ersetzt wird serial.tools.list_ports.comports. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
 #   1.02  2026-12-18  Show_Build_Failed braucht Broken_ESP32_Framework, Broken_ESP32_Framework_Dir und Broken_ESP32_Framework_Hint (M08_ARDUINO 1.54): in NEW_NAMES, Hinweistext in der Uebersetzungspruefung. Zeilen mit '# v1.02'
@@ -371,13 +372,11 @@ class DialogTests(unittest.TestCase):
 
     def run_esp32(self, output, devices):  # v1.03: devices = {Anschluss: Typ}
         dialogs = Dialogs()  # v1.03
-        m07 = mock.MagicMock()  # v1.03
         if isinstance(devices, Exception):  # v1.03
-            m07.portlist.comports.side_effect = devices  # v1.03
+            comports = mock.Mock(side_effect=devices)  # v1.05
         else:  # v1.03
-            m07.portlist.comports.return_value = [mock.MagicMock(device=d) for d in devices]  # v1.03
-        proggen = mock.MagicMock(M07_COM_Port=m07)  # v1.03
-        with mock.patch.dict(sys.modules, {"proggen": proggen, "proggen.M07_COM_Port": m07}):  # v1.03
+            comports = mock.Mock(return_value=[mock.MagicMock(device=d) for d in devices])  # v1.05
+        with mock.patch("serial.tools.list_ports.comports", comports):  # v1.05
             ns = m08_namespace(P01=dialogs.P01, Device_Type_Of_Port=lambda d: devices[d])  # v1.03
             ns["Show_Upload_Failed"](output)  # v1.03
         self.assertEqual(len(dialogs.calls), 1)  # v1.03

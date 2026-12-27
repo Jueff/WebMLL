@@ -10,6 +10,16 @@
 #   1.46  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.46'
 #                     Der rechte Arduino liest nichts, meldet sich aber beim Start mit seinem Namen (DCC_Rail_Decoder, LNet_Decoder, Selectrix_Interface). Neu: _Parse_Right_Arduino, Query_Start_Message (Reset per DTR, dann Startmeldung lesen).
 #                     Das Board (Bootloader) des gewählten Nano kommt in die Build Optionen des rechten Arduino. _Port_Session: gemeinsames Öffnen, Schließen und Protokollieren für Query_Info, _Nano_Ask und Query_Start_Message.
+#   1.45  2026-12-27  Issue 332: WLAN-Pico entfernt (Meldung, Bild, Verbinden über die IP-Adresse im Zeitgeber)
+#   1.44  2026-12-26  Issue 328: Query_ESP32_Chip sucht den Anschluss über headless_ports. Zeilen mit '# v1.44'
+#   1.43  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.43'
+#   1.42  2026-12-25  Blinken der Geräteauswahl: ist der Dialog während eines Takts geschlossen worden (Update_SpinButton setzt den Anschluss auf ' '), endet der Takt; bisher wurde ' ' als Anschluss geöffnet. Zeilen mit '# v1.42'
+#   1.41  2026-12-25  ESP32 oder ESP32-S3 aus der Antwort ~MLLINFO: die Angabe gilt als bestätigter Chip des Anschlusses (_Finish_Info). Neu: Query_ESP32_Chip fragt die Firmware danach, ohne
+#                     Reset. Neue Form der Firmware (platform=PRO hw=ESP32S3) und alte Form (platform=ESP32S3) werden gleich ausgewertet (Parse_Kv). Zeilen mit '# v1.41'
+#   1.40  2026-12-25  Startmeldung des Nano mit High-Fuse und Bootloader, 'AM328(DE)', 'AM328(DA:O)' (alt) oder 'AM328(DA:N)' (neu): _Parse_Nano trennt Typ ('board'), Fuse ('hfuse') und
+#                     Bootloader ('boot'), None bei älterer Firmware. Bootloader_From_Startmessage leitet daraus den Bootloader ab, Query_Nano_Bootloader nutzt das auch bei aktiver Verbindung.
+#                     Distrust_Startmessage: nach einem gescheiterten Hochladen wird der Bootloader wieder über den Reset abgefragt.
+#                     Andere Geräte mit einem Nano (Sicherungsverteiler PRO) melden dieselbe Kennung in der Antwort ~MLLINFO als hw=AM328(DA:O). Neu: Nano_Board_From_Reply für die Geräteauswahl. Zeilen mit '# v1.40'
 #   1.39  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf _web/forms/select_com_port.py
 #   1.38  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.37  2026-12-23  Query_Nano_Device und Query_Nano_Info: die Frist von 100 ms gilt nur unter Windows. Unter Linux und macOS setzt der Treiber DTR beim Oeffnen kurz selbst, der Nano startet
@@ -36,13 +46,6 @@
 #   1.18  2026-11-25  Ist ein Anschluss mit dem Hauptprogramm verbunden (Autoconnect der Lichtmaschine), wird er nicht getrennt: Typ/Version (~MLLCFG INFO, ~MLLINFO, Startmeldung des Nano) und MLLIDENT laufen ueber die aktive Verbindung (_Main_Connection). Zeilen mit '# v1.18'
 #   1.17  2026-11-25  serial wird beim Laden des Moduls importiert (nicht erst in der ersten Abfrage). Zeilen mit '# v1.17'
 #   1.16  2026-11-25  Query_Info protokolliert die Zeiten der Schritte (Sperre, Hauptverbindung, open, CFG, INFO) und erkennt Bootmeldungen nach dem Oeffnen (Reset). Zeilen mit '# v1.16'
-#   1.15  2026-11-25  Device_Dialog_Open: Kennzeichen, dass der Dialog Geraeteauswahl offen ist (fuer web_serial). Zeilen mit '# v1.15'
-#   1.14  2026-11-25  Query_Nano_Info(): Versionsabfrage fuer klassische Arduinos mit '#?' (LEDs_AutoProg), danach '#X'; das Blinken per DetectArduino setzt waehrend einer Abfrage aus (_SERIAL_LOCK). Zeilen mit '# v1.14'
-#   1.13  2026-11-25  _Open_Serial(): DTR/RTS vor open() setzen wie web_serial._open_serial (ESP32/Nano aus: kein Reset; Pico DTR an, RTS unveraendert). Zeilen mit '# v1.13'
-#   1.12  2026-11-25  Query_Info: Timeout 1.2 s (0.8 s war fuer einen Pico nach dem Oeffnen zu kurz), zweite Frage kurz, wenn die erste ganz ohne Zeile blieb. Zeilen mit '# v1.12'
-#   1.11  2026-11-25  MLLIDENT wird im Hintergrund gesendet (Anschluss exklusiv ueber _SERIAL_LOCK, der Zeitgeber blockiert nicht); Typ und Version in einer Sitzung (Query_Info). Zeilen mit '# v1.11'
-#   1.10  2026-11-25  Verbindung des Hauptprogramms wird ueber close_arduino_connection_after_write_error getrennt (Empfangsthread endet sauber; vorher 'Handle ist ungueltig'). Zeilen mit '# v1.10'
-#   1.09  2026-11-25  Query_Reply() (gemeinsame Abfrage) und Query_Servo_Info(): PicoServo-Tiny antwortet auf '~MLLINFO' mit 'type=PICOSERVO ver=...'; wird in M07.SERVO_PORTS eingetragen. Zeilen mit '# v1.09'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -218,8 +221,6 @@ __PRINT_DEBUG = False
 #CheckCOMPort = Long()
 #CheckCOMPort_Txt = String()
 __CheckCOMPort_Res = Long()
-on_ledon = False
-PicoWL = False
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
@@ -303,12 +304,10 @@ def Ident_Board_For(Port):  # v1.36
 
 
 def _Ident_Board():  # v1.05
-    """'esp32' oder 'pico', wenn der Dialog der LED-Zentrale gehoert und sie ein ESP32 oder Pico (ohne WLAN) ist, sonst None. Der Typ kann im Dialog umgestellt werden."""
+    """'esp32' oder 'pico', wenn der Dialog der LED-Zentrale gehoert und sie ein ESP32 oder Pico ist, sonst None. Der Typ kann im Dialog umgestellt werden."""
     if not _Ident_Active:  # v1.05
         return None  # v1.05
     try:  # v1.05
-        if InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), 'WLAN') > 0:  # v1.05
-            return None  # v1.05
         Board = M02a.Get_BoardTyp()  # v1.05
     except Exception:                                                  # noqa: BLE001  # v1.05
         return None  # v1.05
@@ -519,6 +518,9 @@ def _Main_Connection(Port):  # v1.18
 _KV_RE = None  # v1.27
 
 
+ESP32_CHIPS = ("ESP32", "ESP32S3")  # v1.41: Chips, die die Firmware der LichtMaschine Pro meldet
+
+
 def Parse_Kv(text):  # v1.27
     """'k=v'-Paare eines Textes (hinter der Kennung einer Antwort) als Dict. Tolerant: Schluessel werden klein geschrieben, unbekannte Schluessel bleiben im Dict und stoeren
     nicht (die Auswertung fragt nur nach den Schluesseln, die sie kennt); Werte duerfen in Anfuehrungszeichen stehen; getrennt wird mit Leerzeichen, Komma oder Semikolon;
@@ -526,7 +528,8 @@ def Parse_Kv(text):  # v1.27
     global _KV_RE
     if _KV_RE is None:
         import re
-        _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s,;]*)""")
+        # _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s,;]*)""")  # v1.43 (entfallen)
+        _KV_RE = re.compile(r"""([A-Za-z_][A-Za-z0-9_.\-]*)\s*=(?:\s+(?![A-Za-z_][A-Za-z0-9_.\-]*\s*=)|)("[^"]*"|'[^']*'|[^\s,;]*)""")  # v1.43: ein leerer Wert bleibt leer (type= platform=ESP32), das nächste Feld gehört nicht dazu
     info = {}
     clean = "".join(ch if ch >= " " else " " for ch in str(text or ""))
     for m in _KV_RE.finditer(clean):
@@ -536,6 +539,8 @@ def Parse_Kv(text):  # v1.27
         if k == "type":
             v = v.upper()
         info.setdefault(k, v)
+    if info.get("platform", "").upper() == "PRO" and info.get("hw", "").upper() in ESP32_CHIPS:  # v1.41: neue Form (platform=PRO hw=ESP32S3) wie die alte (platform=ESP32S3)
+        info["platform"] = info["hw"].upper()  # v1.41: im Programm steht in platform die Hardware; ein unbekannter Chip bleibt PRO und gilt nicht als bestätigt
     return info
 
 
@@ -575,7 +580,36 @@ def _Finish_Info(Port, cfg_raw, fw):  # v1.18
     elif cfg is not None or t == "LICHTMASCHINE":
         M07.SERVO_PORTS.pop(Port, None)
         OTHER_TYPES.pop(Port, None)
+    _Remember_ESP32_Chip(Port, fw)  # v1.41
     return cfg, fw
+
+
+def _Remember_ESP32_Chip(Port, fw):  # v1.41
+    """Chip aus hw= oder (alte Form) platform= (ESP32 oder ESP32S3) für den Anschluss merken, wie nach der Prüfung mit esptool. Die Firmware läuft nur auf dem Chip, für den sie übersetzt ist, die Angabe ist deshalb sicher
+    und ersetzt auch einen früheren Wert (anderes Gerät am selben Anschluss). Andere Angaben (PICO, ZZA) sagen nichts über den Chip. Liefert den Chip oder ''."""
+    chip = str((fw or {}).get("hw") or (fw or {}).get("platform") or "").upper()
+    if chip not in ESP32_CHIPS:
+        return ""
+    from headless import headless_usb_detect as UD
+    if UD.VERIFIED.get(str(Port).upper()) != chip:
+        logging.getLogger(__name__).info("Chip am %s laut ~MLLINFO: %s", Port, chip)
+    UD.set_verified_chip(Port, chip)
+    return chip
+
+
+def Query_ESP32_Chip(Port):  # v1.41
+    """Die Firmware am Anschluss nach ihrem Chip fragen (~MLLINFO, ohne Reset): 'ESP32', 'ESP32S3' oder '' (keine Antwort, andere Firmware, Anschluss nicht vorhanden oder WLAN).
+    Eine aktive Verbindung des Hauptprogramms wird dafür benutzt und bleibt bestehen."""
+    try:
+        port = str(Port or "").strip()
+        # if not any(str(cp.device).upper() == port.upper() for cp in M07.portlist.comports(include_links=False)):  # v1.44 (entfallen)
+        from headless import headless_ports as HP  # v1.44
+        if not HP.is_present(port):  # v1.44: gemeinsame Anschlussliste (Issue 328)
+            return ""
+        return _Remember_ESP32_Chip(port, Query_Info(port, "esp32", with_cfg=False)[1])
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).debug("Chip am %s nicht über ~MLLINFO ermittelt", Port, exc_info=True)
+        return ""
 
 
 def _Query_Info_Main(con, Port, Timeout, with_cfg=True):  # v1.18  # v1.36: with_cfg
@@ -613,8 +647,17 @@ def _Main_Nano_Text(con):  # v1.18
     return t if t.startswith("LEDs_AutoProg") else None
 
 
+def _Split_Hardware(text):  # v1.40
+    """Hardware mit Zusatz, zum Beispiel 'AM328(DE)', 'AM328(DA:O)' oder 'AM328(DA:N)': (Typ, High-Fuse als Zahl, Bootloader 'O', 'N' oder ''). Ohne gültigen Zusatz (text, None, '')."""
+    import re
+    f = re.fullmatch(r"(.+)\(([0-9A-Fa-f]{1,2})(?::([ON]))?\)", text)
+    return (f.group(1), int(f.group(2), 16), f.group(3) or "") if f else (text, None, "")
+
+
 def _Parse_Nano(text):  # v1.18
-    """Startmeldung 'LEDs_AutoProg Ver 3: <Board> <MobaLedLib-Version> <Datum> <Zeit>,<LEDs je Kanal>' auswerten: {'ver','board','date','text'} oder None."""
+    """Startmeldung 'LEDs_AutoProg Ver 3: <Board> <MobaLedLib-Version> <Datum> <Zeit>,<LEDs je Kanal>' auswerten: {'ver','board','date','text','hfuse','boot'} oder None.
+    Ein Nano meldet hinter dem Typ sein High-Fuse als Hex, zum Beispiel AM328(DE): 'hfuse' ist die Zahl (0xDE = 512 Byte, 0xDA = 2048 Byte für den Bootloader), sonst None.
+    Bei 2048 Byte steht dahinter der Bootloader, AM328(DA:O) oder AM328(DA:N): 'boot' ist 'O' (alt) oder 'N' (neu), sonst ''."""  # v1.40
     import re
     if not text:
         return None
@@ -622,7 +665,9 @@ def _Parse_Nano(text):  # v1.18
     rest = (m.group(2) if m else text).split(",")[0]
     v = re.search(r"\b(\d+\.\d+(?:\.\d+)?[A-Za-z0-9]*)\b", rest)
     toks = rest.split()
-    return {"ver": v.group(1) if v else "", "board": toks[0] if toks else "", "date": " ".join(toks[-2:]) if len(toks) >= 3 else "", "text": text}
+    board, hfuse, boot = _Split_Hardware(toks[0] if toks else "")  # v1.40
+    return {"ver": v.group(1) if v else "", "board": board, "date": " ".join(toks[-2:]) if len(toks) >= 3 else "", "text": text,  # v1.40
+            "hfuse": hfuse, "boot": boot}  # v1.40
 
 
 def _Ask(ser, Cmd, Prefix, Timeout, seen=None, Board=None):  # v1.11; v1.16: seen sammelt ueberlesene Zeilen (Bootmeldungen)  # v1.32: Board (Typ des Geraets) bestimmt Wiederholung und Pause je Zeichen
@@ -813,10 +858,78 @@ def Query_Nano_Info(Port, Timeout=None):  # v1.14  # v1.37: None: _Nano_Timeout 
     return _Parse_Nano(_Nano_Ask(Port, Timeout)[0])
 
 
+BOOT_INFO_TIMEOUT = 0.3  # v1.40: Frist (s) für die Antwort mit der Kennung des Bootloaders; ohne Antwort folgt die Abfrage über den Reset, die mehrere Sekunden dauert
+_STARTMESSAGE_TRUSTED = True  # v1.40: False nach einem Hochladen, bei dem der Bootloader nicht geantwortet hat
+
+
+def Distrust_Startmessage():  # v1.40
+    """Der Bootloader hat beim Hochladen nicht geantwortet: seine Angaben in der Startmeldung bis zum Neustart des Programms nicht mehr benutzen, sondern ihn über den Reset abfragen.
+    Sonst bliebe ein Nano mit einem abgewandelten Bootloader, der falsch gemeldet wird, für immer auf der falschen Einstellung."""
+    global _STARTMESSAGE_TRUSTED
+    _STARTMESSAGE_TRUSTED = False
+
+
+def Bootloader_From_Fuse(HFuse, Boot=""):  # v1.40
+    """Bootloader aus High-Fuse und Kennung der Startmeldung: (Baudrate, Firmware) wie bei der Abfrage des Bootloaders, None wenn er daraus nicht eindeutig folgt.
+    Bit 0 = 0: Start im Bootloader. Bits 2 und 1 = 11: 512 Byte (0xDE). So klein ist nur Optiboot (115200 Baud), das Board ist dann Nano Full (Firmware 108.1).
+    Bits 2 und 1 = 01: 2048 Byte (0xDA), alter (Boot 'O', 57600 Baud) oder neuer Bootloader (Boot 'N', 115200 Baud)."""
+    size = None if HFuse is None else HFuse & 0x07
+    if size == 0x06:
+        return 115200, "108.1"
+    if size == 0x02:
+        return {"O": (57600, ""), "N": (115200, "")}.get(Boot)
+    return None
+
+
+def _Reply_Boot_Code(Nano, Fw):  # v1.40
+    """(High-Fuse, Kennung) aus der Antwort auf '#?': Nano aus _Parse_Nano (LichtMaschine) oder Fw aus ~MLLINFO (andere Geräte, hw=AM328(DA:O)); (None, '') ohne Kennung"""
+    if Fw is not None:
+        board, hfuse, boot = _Split_Hardware(Fw.get("hw", ""))
+    else:
+        board, hfuse, boot = (Nano.get("board"), Nano.get("hfuse"), Nano.get("boot", "")) if Nano else ("", None, "")
+    return (hfuse, boot) if board == "AM328" else (None, "")
+
+
+def Nano_Board_From_Reply(Nano, Fw):  # v1.40
+    """Board-Option des Nano (BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) aus dem Ergebnis von Query_Nano_Device, ohne weitere Abfrage. None ohne eindeutige Kennung,
+    nach Distrust_Startmessage und wenn die Bootloader-Abfrage in den Einstellungen ausgeschaltet ist: dann gilt der Weg über Query_Nano_Bootloader."""
+    if not _STARTMESSAGE_TRUSTED or not M07.Detect_Bootloader_Enabled():
+        return None
+    known = Bootloader_From_Fuse(*_Reply_Boot_Code(Nano, Fw))
+    return _Nano_Board(known[0], known[1], 0) if known else None
+
+
+def Bootloader_From_Startmessage(Port):  # v1.40
+    """Bootloader des Nano an Port aus der Antwort auf '#?' (115200 Baud, ohne Reset; bei aktiver Verbindung die schon gelesene Startmeldung): (Baudrate, Firmware).
+    Die LichtMaschine meldet ihn in der Startmeldung (AM328(DA:O)), andere Geräte wie der Sicherungsverteiler PRO in der Zeile ~MLLINFO (hw=AM328(DA:O)).
+    None ohne Antwort, bei einer Startmeldung ohne Kennung (ältere Firmware), bei einer nicht eindeutigen Kennung und nach Distrust_Startmessage: dann den Bootloader abfragen."""
+    log = logging.getLogger(__name__)
+    if not _STARTMESSAGE_TRUSTED:
+        log.info("Bootloader %s: nach einem gescheiterten Hochladen wird er über den Reset abgefragt", Port)
+        return None
+    # Der Sicherungsverteiler PRO misst und zeichnet zwischen zwei Abfragen (rund 50 bis 100 ms), die 100 ms der Gerätesuche sind dafür zu knapp
+    text, fw = _Nano_Ask(Port, max(_Nano_Timeout(), BOOT_INFO_TIMEOUT))
+    hfuse, boot = _Reply_Boot_Code(_Parse_Nano(text), fw)
+    if hfuse is None:
+        log.info("Bootloader aus der Startmeldung %s: keine Kennung, Bootloader wird abgefragt", Port)
+        return None
+    known = Bootloader_From_Fuse(hfuse, boot)
+    log.info("Bootloader aus der Startmeldung %s: High-Fuse %02X, Kennung '%s', %s", Port, hfuse, boot,
+             "%s Baud, keine Abfrage über den Reset" % known[0] if known else "nicht eindeutig, Bootloader wird abgefragt")
+    return known
+
+
+def _Nano_Board(Baud, Firmware, Signature):  # v1.40: Board-Option zu Baudrate, Firmware und Signatur des Bootloaders, None wenn er nicht erkannt ist
+    if Baud == 57600:
+        return M02.BOARD_NANO_OLD
+    return M08.Get_New_Board_Type(Firmware, Signature) if Baud == 115200 else None
+
+
 def Query_Nano_Bootloader(Port):  # v1.23
     """Bootloader eines Nano ermitteln (STK500 wie 'Board und USB Port erkennen': 57600 Baud = alter, 115200 Baud = neuer Bootloader, optiboot 108.1 = Full memory).
     Liefert die Board-Option (M02.BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) oder None (keine Antwort, belegt, Pruefung in den Einstellungen aus, aktive Verbindung).
-    Der Arduino wird dabei per DTR zurueckgesetzt (so spricht man den Bootloader an); eine aktive Verbindung des Hauptprogramms wird deshalb nicht angefasst."""
+    Folgt der Bootloader schon aus der Startmeldung (Bootloader_From_Startmessage), wird der Arduino nicht zurueckgesetzt.
+    Sonst wird er per DTR zurueckgesetzt (so spricht man den Bootloader an); eine aktive Verbindung des Hauptprogramms wird deshalb nicht angefasst."""  # v1.40
     log = logging.getLogger(__name__)
     if not Port or Port in (" ", "999", -1):
         return None
@@ -825,6 +938,9 @@ def Query_Nano_Bootloader(Port):  # v1.23
         return None
     con, _ser = _Main_Connection(Port)
     if con is not None:
+        known = Bootloader_From_Startmessage(Port)  # v1.40
+        if known is not None:  # v1.40
+            return _Nano_Board(known[0], known[1], 0)  # v1.40
         log.info("Bootloader-Abfrage %s: aktive Verbindung des Hauptprogramms, nicht abgefragt", Port)
         return None
     t0 = time.monotonic()
@@ -838,17 +954,13 @@ def Query_Nano_Bootloader(Port):  # v1.23
         fw, sig = M07.Get_Last_Detect_Info()
         if baud and baud > 0:  # v1.24: die Pruefung nach OK (Check_If_Arduino_could_be_programmed...) nutzt dieses Ergebnis, ohne den Nano noch einmal zurueckzusetzen
             M07.BOOTLOADER_CACHE[str(Port).upper()] = (time.monotonic(), baud, fw, sig)
-    board = None
-    if baud == 57600:
-        board = M02.BOARD_NANO_OLD
-    elif baud == 115200:
-        board = M08.Get_New_Board_Type(fw, sig)
+    board = _Nano_Board(baud, fw, sig)  # v1.40
     log.info("Bootloader-Abfrage %s: Baudrate %s, Firmware '%s', Signatur 0x%06X, Board %s, %.0f ms", Port, baud, fw, sig or 0, board, (time.monotonic() - t0) * 1000)
     return board
 
 
 def __Blink_Arduino_LED():
-    global __CheckCOMPort_Res, on_ledon
+    global __CheckCOMPort_Res
     
     SWMajorVersion = Byte()
 
@@ -873,48 +985,42 @@ def __Blink_Arduino_LED():
     if F00.port_is_available(M07.CheckCOMPort):    
         Debug.Print("Blink_LED start")
         F00.Select_COM_Port_UserForm.Update_SpinButton(0)
+        if not F00.port_is_available(M07.CheckCOMPort):  # v1.42: Dialog inzwischen zu (CheckCOMPort = ' '): nichts öffnen, Zeitgeber endet
+            return  # v1.42
         # Rescan COM Ports
-        if not M07.CheckCOMPort.startswith("IP:"):
-            if M07.CheckCOMPort != "999":
-                # v1.05: ESP32/Pico (LED-Zentrale): MLLIDENT statt DetectArduino.
-                # Fuer Pico/ESP (Zentrale): MLLIDENT KeepAlive ueber Polling senden (Ident_Send_Keepalive),  # v1.05
-                # KEIN DetectArduino (Port-Konflikt vermeiden).  # v1.05
-                # Fuer Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken.  # v1.05
-                Ident_Send_Keepalive(M07.CheckCOMPort)  # v1.05: MLLIDENT 1 senden falls aktiv
-                IdentBoard = Ident_Board_For(M07.CheckCOMPort)  # v1.05  # v1.36: ein Geraet mit ~MLLIDENT wird nicht per DTR zurueckgesetzt
-                if IdentBoard is None:  # Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken  # v1.05
-                    if _Probe_Port_by_Opening():  # v1.03  # v1.05
-                        # if _SERIAL_LOCK.acquire(timeout=0.2):  # v1.14  # v1.36 (entfallen: Blink_Port_No_Reset nimmt die Sperre selbst)
-                        #     try:  # v1.36 (entfallen)
-                        #         __CheckCOMPort_Res, DeviceSignatur = M07.DetectArduino(M07.CheckCOMPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur, 1, PrintDebug= __PRINT_DEBUG)  # v1.03  # v1.05  # v1.36 (entfallen)
-                        #     finally:  # v1.36 (entfallen)
-                        #         _SERIAL_LOCK.release()  # v1.36 (entfallen)
-                        # else:  # v1.36 (entfallen)
-                        #     __CheckCOMPort_Res = 1  # v1.14: Abfrage laeuft: diesmal nicht blinken  # v1.36 (entfallen)
-                        __CheckCOMPort_Res = Blink_Port_No_Reset(M07.CheckCOMPort, BaudRate)  # v1.36: 50 Baud ohne Reset (kein DTR-Puls)
-                    else:  # v1.03  # v1.05
-                        __CheckCOMPort_Res = 1                                   # Pico, ESP32 (Linux, macOS): der Anschluss steht in der Liste, mehr wird nicht geprueft  # v1.03  # v1.05
-                else:  # v1.03
-                    __CheckCOMPort_Res = 1  # Pico/ESP: MLLIDENT laeuft, Erkennung ok  # v1.05
-            else:
-                Ident_Send_Keepalive(None)  # v1.05: 999 = kein Port gewaehlt
-                __CheckCOMPort_Res = - 9
-            #*HLApplication.Cursor = xlNorthwestArrow
-            #Debug.Print "CheckCOMPort_Res=" & CheckCOMPort_Res & "  CheckCOMPort=" & CheckCOMPort
-            if __CheckCOMPort_Res < 0:
-                if M07.CheckCOMPort == "999": #999:
-                    if PicoWL:
-                        F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str('Kein PICO WL (mDNS Gerät) erkannt.' + vbCr + 'Bitte PICO WL einschalten'))
-
-                    else:
-                        F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Kein COM Port erkannt.", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Bitte Gerät an einen USB Anschluss des Computers anschließen", False, M09.xlWhole))  # v1.06: Gerät statt 'LED Arduino'
-                else:
-                    F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Achtung: Das Gerät wird von einem anderen Programm benutzt.", False, M09.xlWhole) + vbCr  # v1.07: Gerät statt 'LED Arduino'
-                                                             + M09.Get_Language_Str("(Serieller Monitor?)", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Das Programm muss geschlossen werden!", False, M09.xlWhole))  # v1.07
-            else:
-                F00.Select_COM_Port_UserForm.Show_Status(False, M07.CheckCOMPort_Txt)
+        if M07.CheckCOMPort != "999":
+            # v1.05: ESP32/Pico (LED-Zentrale): MLLIDENT statt DetectArduino.
+            # Fuer Pico/ESP (Zentrale): MLLIDENT KeepAlive ueber Polling senden (Ident_Send_Keepalive),  # v1.05
+            # KEIN DetectArduino (Port-Konflikt vermeiden).  # v1.05
+            # Fuer Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken.  # v1.05
+            Ident_Send_Keepalive(M07.CheckCOMPort)  # v1.05: MLLIDENT 1 senden falls aktiv
+            IdentBoard = Ident_Board_For(M07.CheckCOMPort)  # v1.05  # v1.36: ein Geraet mit ~MLLIDENT wird nicht per DTR zurueckgesetzt
+            if IdentBoard is None:  # Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken  # v1.05
+                if _Probe_Port_by_Opening():  # v1.03  # v1.05
+                    # if _SERIAL_LOCK.acquire(timeout=0.2):  # v1.14  # v1.36 (entfallen: Blink_Port_No_Reset nimmt die Sperre selbst)
+                    #     try:  # v1.36 (entfallen)
+                    #         __CheckCOMPort_Res, DeviceSignatur = M07.DetectArduino(M07.CheckCOMPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur, 1, PrintDebug= __PRINT_DEBUG)  # v1.03  # v1.05  # v1.36 (entfallen)
+                    #     finally:  # v1.36 (entfallen)
+                    #         _SERIAL_LOCK.release()  # v1.36 (entfallen)
+                    # else:  # v1.36 (entfallen)
+                    #     __CheckCOMPort_Res = 1  # v1.14: Abfrage laeuft: diesmal nicht blinken  # v1.36 (entfallen)
+                    __CheckCOMPort_Res = Blink_Port_No_Reset(M07.CheckCOMPort, BaudRate)  # v1.36: 50 Baud ohne Reset (kein DTR-Puls)
+                else:  # v1.03  # v1.05
+                    __CheckCOMPort_Res = 1                                   # Pico, ESP32 (Linux, macOS): der Anschluss steht in der Liste, mehr wird nicht geprueft  # v1.03  # v1.05
+            else:  # v1.03
+                __CheckCOMPort_Res = 1  # Pico/ESP: MLLIDENT laeuft, Erkennung ok  # v1.05
         else:
-            Ident_Send_Keepalive(None)  # v1.05
+            Ident_Send_Keepalive(None)  # v1.05: 999 = kein Port gewaehlt
+            __CheckCOMPort_Res = - 9
+        #*HLApplication.Cursor = xlNorthwestArrow
+        #Debug.Print "CheckCOMPort_Res=" & CheckCOMPort_Res & "  CheckCOMPort=" & CheckCOMPort
+        if __CheckCOMPort_Res < 0:
+            if M07.CheckCOMPort == "999": #999:
+                F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Kein COM Port erkannt.", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Bitte Gerät an einen USB Anschluss des Computers anschließen", False, M09.xlWhole))  # v1.06: Gerät statt 'LED Arduino'
+            else:
+                F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Achtung: Das Gerät wird von einem anderen Programm benutzt.", False, M09.xlWhole) + vbCr  # v1.07: Gerät statt 'LED Arduino'
+                                                         + M09.Get_Language_Str("(Serieller Monitor?)", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Das Programm muss geschlossen werden!", False, M09.xlWhole))  # v1.07
+        else:
             F00.Select_COM_Port_UserForm.Show_Status(False, M07.CheckCOMPort_Txt)
         try:                                                               # eine Ausnahme darf den Zeitgeber nicht beenden: er aktualisiert auch die Liste der Anschluesse  # v1.03
             Test_IsPicoInBootMode()  # v1.03
@@ -922,28 +1028,13 @@ def __Blink_Arduino_LED():
             logging.getLogger(__name__).exception("Pruefung auf einen Pico im Bootmodus fehlgeschlagen")  # v1.03
         #*HL Sleep(10)
         P01.DoEvents()
-        if M07.CheckCOMPort.startswith("IP:"):
-            # try to connet to device
-            #try to switch on LED
-            try:
-                PG.global_controller.connectIP(IPAdresse=M07.CheckCOMPort[3:])
-
-                if on_ledon:
-                    PG.global_controller.send_ledcolor_to_ARDUINO(1, 1, "#FFFFFF")
-                    on_ledon = False
-                else:
-                    PG.global_controller.send_ledcolor_to_ARDUINO(1, 1, "#000000")
-                    on_ledon = True
-            except BaseException as e:
-                print (e)
-                
         if M07.CheckCOMPort != -1:  
             P01.Application.OnTime(1000, __Blink_Arduino_LED)
         Debug.Print("Blink_LED end")
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort_IO - ByRef 
 def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArduino, Buttons, ComPort_IO, MainBoard=False):  # v1.05: MainBoard: der Dialog gehoert zur LED-Zentrale (ESP32/Pico: Erkennen per MLLIdentify)
-    global __CheckCOMPort_Res, PicoWL, _Dialog_for_Arduino  # v1.03
+    global __CheckCOMPort_Res, _Dialog_for_Arduino  # v1.03
     fn_return_value = None
     Res = Long()
     hint = String()
@@ -973,10 +1064,8 @@ def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArdui
     # The variable "CheckCOMPort_Res" is >= 0 if the Port is available
     if IsArduino:
         hint = ''  # v1.06
-        PicoWL = False
     else:
         hint = ''
-        PicoWL = False # True
     fn_return_value, ComPort_IO = F00.Select_COM_Port_UserForm.ShowDialog(Caption, Title, Text, Picture, Buttons, '', True, hint, ComPort_IO, __PRINT_DEBUG)
     Ident_Stop()  # v1.05: Blinken beenden und den Anschluss freigeben (z.B. fuer das Hochladen)
     if __CheckCOMPort_Res < 0:
@@ -1051,10 +1140,6 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
             Picture = "PICO_Image"
             M08.SetArduName()
             IsArduino = False            
-        elif  InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), 'WLAN') > 0:
-            Picture = "PICOWL_Image"
-            M08.SetArduName("PICOWL")
-            IsArduino = False
         else:
             Picture = 'LED_Image'
             M08.SetArduName('LED')  # v1.04

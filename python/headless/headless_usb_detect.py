@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-24) - headless_usb_detect.py
+# Datei-Version: 1.10 (2026-12-26) - headless_usb_detect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_usb_detect.py
 # Path:           headless/headless_usb_detect.py
-# Version:        1.09
-# Last Update:    2026-12-24
+# Version:        1.10
+# Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-26  Issue 328: chip_for_device sucht den Anschluss in der gemeinsamen Anschlussliste (headless_ports), comports bleibt für Tests. Zeilen mit '# v1.10'
 #   1.09  2026-12-24  Version 6.65 (Issue 241, Schritt C): Verweis auf forms/select_com_port.py
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-21  Die Regeln detectionRules haengen an der Plattform (csv/Lichtmaschinen_prop.json 1.18, platforms[].detectionRules) statt an einer eigenen Liste; devices.detect entfaellt, eine LichtMaschine wird ueber devices.platform erkannt. Neues Feld group der Plattform (Uno gehoert zur Gruppe AM328): der erkannte Typ (Nano, ESP32, Pico) bleibt AM328. Die Geraeteauswahl ist wie vorher. Zeilen mit '# v1.07'
@@ -300,10 +301,17 @@ def apply_verified(device, rule_chip):  # v1.04
 def chip_for_device(device, base_dir=None, comports=None):  # v1.04
     """chip_for_port zum Namen eines Anschlusses (COM24, /dev/ttyACM0), mit der esptool-Pruefung (apply_verified); '' wenn der Anschluss nicht gefunden wird. comports: Funktion, die die Anschlussliste liefert (Standard: pyserial)"""  # v1.04
     try:  # v1.04
-        if comports is None:  # v1.04
-            from serial.tools import list_ports  # v1.04
-            comports = list_ports.comports  # v1.04
-        for cp in comports(include_links=False):  # v1.04
+        # if comports is None:  # v1.04  # v1.10 (entfallen)
+            # from serial.tools import list_ports  # v1.04  # v1.10 (entfallen)
+            # comports = list_ports.comports  # v1.04  # v1.10 (entfallen)
+        # for cp in comports(include_links=False):  # v1.04  # v1.10 (entfallen)
+        if comports is None:  # v1.10
+            from headless import headless_ports as HP  # erst hier: headless_ports importiert dieses Modul  # v1.10
+            found = HP.find_port(device)  # v1.10
+            ports = [found] if found is not None else []  # v1.10
+        else:  # v1.10
+            ports = comports(include_links=False)  # v1.10
+        for cp in ports:  # v1.10
             if str(cp.device).upper() == str(device).upper():  # v1.04
                 return apply_verified(cp.device, chip_for_port(cp, base_dir))  # v1.04
     except Exception:                                                  # noqa: BLE001  # v1.04

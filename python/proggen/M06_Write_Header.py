@@ -1,12 +1,14 @@
-# Datei-Version: 1.33 (2026-12-24) - M06_Write_Header.py
+# Datei-Version: 1.35 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.33
-# Last Update:    2026-12-24
+# Version:        1.35
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
+#   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
 #   1.33  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.32  2026-12-24  nicht benutzter Import von tkinter entfernt (Issue 241, Schritt B)
 #   1.31  2026-12-18  Gerätetyp-Prüfung vor dem Hochladen: M08.Check_Device_Type_For_Sheet vor dem Erzeugen der Kopfdatei (nicht beim Erzeugen nur der Dateien). Zeilen mit '# v1.31'
@@ -30,8 +32,6 @@
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 #   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.04  2026-10-21  Meldung 'Anzahl der verwendeten Eingangskanaele ist zu gross': MaxInput und Channel als Zeichenkette (Replace mit einer Zahl stuerzte ab) und die Klammern richtig gesetzt (MsgBox bekam nur den ersten Teil als Text, Titel und Symbol fehlten)
-#   1.05  2026-11-12  Einstellung 'Test ARDUINO Programm Creation' (ARDUINOTest): Die Fragen nach jedem Schritt kommen jetzt als Web-Dialog (P01.MsgBox) statt tk.messagebox (ohne Tk lieferte askyesno immer Nein: 'Headerfileerstellung abgebrochen - Die Headerdatei wurde nicht geschrieben', Windows 11, Log des Testers)
 #   1.06  2026-11-14  Create_HeaderFile(HeaderOnly): nur die Header-Datei erzeugen (ESP32-OTA); Display-Block des ESP32 (UI_MLLTime) nach Bearbeitung im Browser wieder auf mehrere Zeilen (Beitrag von moosbewohner, Pull Request 11)
 #   1.07  2026-11-15  Umschalttaste: Simulator-Option 3 war umgekehrt (VBA: nur ohne Umschalttaste), Wert als bool
 #   1.08  2026-11-15  Simulator-Betriebsart ueber M39.Get_Sim_Mode (Auswahl Kein/Nur/Mit Simulator)
@@ -106,7 +106,6 @@ import proggen.M02a_Public as M02a
 import proggen.M06_Write_Header_LED2Var as M06LED
 import proggen.M06_Write_Header_Sound as M06Sound
 import proggen.M06_Write_Header_SW as M06SW
-import proggen.M06_Write_MLLConfig as M06cfg
 #import proggen.M07_COM_Port as M07
 import proggen.M08_ARDUINO as M08
 import proggen.M09_Language as M09
@@ -1023,7 +1022,6 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         if LEDNr > MaxLEDNrInSheet(LEDs_Channel):
             LEDsInUse[LEDs_Channel] = LEDsInUse(LEDs_Channel) +  ( LEDNr - Start_LED_Channel(LEDs_Channel) - MaxLEDNrInSheet(LEDs_Channel) )  + LEDCnt - 1
             MaxLEDNrInSheet[LEDs_Channel] = LEDNr - Start_LED_Channel(LEDs_Channel) + LEDCnt - 1
-        M06cfg.set_config_structure_orig(LEDNr, Res , Excel_row)
     return _fn_return_value
 
 #--------------------------------------------------------------------------------------------
@@ -1401,7 +1399,6 @@ def ProcessSheet(SheetName, firstSheet, addressOffset, LEDsOffset, LEDsInUse):
     if firstSheet:                                                                                    # v1.17: ESP32: Status LEDs (WS2811) = erste Bytes auf LED Kanal 7
         Add_Status_LED_Macro()  # v1.17
     sx = M25.Page_ID == 'Selectrix'
-    M06cfg.init_config_structure_orig()
     for r in vbForRange(M02.FirstDat_Row, M30.LastUsedRow()): #*HL
         if not ProcessLine(r, sx, addressOffset, LEDsOffset, LEDsInUse, MaxLEDNrInSheet):
             return _fn_return_value
@@ -1588,7 +1585,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         return False  # v1.28
     if not CreateFilesOnly and not HeaderOnly and not M08.Check_Device_Type_For_Sheet():  # v1.31: Typ des Blattes passt nicht zum Geraet am Anschluss: nichts uebertragen (Meldung kommt von M08)
         return False  # v1.31
-    M08.Adapt_ESP32_Chip_To_Port()  # v1.28: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
+    # M08.Adapt_ESP32_Chip_To_Port()  # v1.28  # v1.34 (entfallen)
+    M08.Adapt_ESP32_Chip_To_Port(AskFirmware=not CreateFilesOnly and not HeaderOnly)  # v1.28  # v1.34: ESP32 oder ESP32-S3 (beides LichtMaschine Pro) nach der USB-ID des Anschlusses; davon haengen Pins, Build und Schnittstelle ab
     MaxLed = M30.Get_Current_Platform_Int('MaxLed')
     MaxInput = M30.Get_Current_Platform_Int("MaxInput")            #26.11.25: Juergen, max Inputs depends on board type
     for Nr in vbForRange(0, M02.LED_CHANNELS - 1):
@@ -2033,10 +2031,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     if HeaderOnly:  # v1.14
         return True  # v1.14
 
-    if False: #type(comport) == str and InStr(comport, 'IP:') > 0:
-        M06cfg.create_MLLconfig_and_upload_to_PICO(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL), ConfigTxt, LEDsInUse)
-    else:    
-        M08.Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly, LEDsInUse=LEDsInUse)
+    M08.Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly, LEDsInUse=LEDsInUse)
     M20.ResetTestButtons(M06SW.Store_Status_Enabled)
     _fn_return_value = True
     return _fn_return_value

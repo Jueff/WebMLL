@@ -1,12 +1,13 @@
-# Datei-Version: 1.52 (2026-12-24) - web_tabs.py
+# Datei-Version: 1.53 (2026-12-27) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.52
-# Last Update:    2026-12-24
+# Version:        1.53
+# Last Update:    2026-12-27
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.53  2026-12-27  Issue 332: Einstellung IP Upload Timeout (WLAN-Pico) entfernt
 #   1.52  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.51  2026-12-21  Optionaler Reiter Sicherungsverteiler PRO (ShowSicherungsverteilerPro, Vorgabe aus; Adresse /Sicherungsverteiler). Zeilen mit '# v1.51'
 #   1.50  2026-12-20  Hinweis Bootloader des Nano (Einstellung NanoBootloaderDetection): nennt Suchen, Nano oder Uno und die Baudraten 57600 und 115200 (statt der alten Variantennamen und des Knopfes Board und USB Port erkennen). Zeilen mit '# v1.50'
@@ -18,7 +19,6 @@
 #   1.44  2026-12-05  Reiter Timeline Editor2 (patt2, webmobaledlib 6.09): Adresse /TimelineEditor2, Titel, im Anfaenger Modus ausgeblendet. Zeilen mit '# v1.44'
 #   1.43  2026-12-03  Neue Einstellung AskDiscardedOnStart (Allgemeine Einstellungen): nach Beenden ohne Speichern beim Start nach der Sicherungskopie fragen, Vorgabe an (die Meldung nach einem Absturz laesst sich nicht abschalten). Zeilen mit '# v1.43'
 #   1.42  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.23  2026-11-18  Reiter ProgGenerator Einstellungen heisst Tabelle Faerben; neue Optionen AutoColorRows und HideColorButton (Seite Tabelle Faerben, vor den Bedingungen)
 #   1.24  2026-11-19  Neue Einstellung AutoConnect (Allgemeine Einstellungen): beim Start mit der Lichtmaschine verbinden und nach dem Hochladen verbinden; is_auto_connect (Issue 20)
 #   1.25  2026-11-19  Neue Einstellung IncrSaveKey: Tastenkombination fuers inkrementelle Speichern (Allgemeine Einstellungen, Issue 21)
 #   1.26  2026-11-20  Neue Einstellungen SetupCloseOnSuccess und SetupCloseOnError (Allgemeine Einstellungen): Uebertragungsfenster nach Erfolg/Fehler automatisch schliessen (Issue 41, Pull Request 44)
@@ -108,7 +108,7 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "NanoBootloaderDetection": ({"ParName": "NanoBootloaderDetection", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "NanoBootloaderDetection", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.14: Vorgabe an
                                        "Input Text": "Bootloader des Nano beim Prüfen erkennen",  # v1.13
                                        "Hint": "Mit Haken (Vorgabe) prüft das Programm den Bootloader des angeschlossenen Nano, wenn Sie nach der LichtMaschine suchen oder hochladen (57600 Baud: alter Bootloader, 115200 Baud: neue Version), und stellt die passende Variante ein. Ein Uno bleibt immer ein Uno. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert."},  # v1.14  # v4.67  # v1.50
-                                      "IPUploadTimeout"),  # v1.13
+                                      "ShowZ21Simulator"),  # v1.13  # v1.53
                  "AutoColorRows": ({"ParName": "AutoColorRows", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AutoColorRows", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.23
                          "Input Text": "Automatisch einfärben",  # v1.23
                          "Hint": "Mit Haken werden die Zeilen nach jeder Änderung einer Zelle automatisch nach den Bedingungen unten eingefärbt. Ohne Haken färben Sie mit Speichern und aktuelle Seite färben oder Speichern und ALLE Seiten färben (Menü Tabelle, Tabelle färben …)."},  # v1.33

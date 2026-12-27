@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - test_web_aufteilung.py
+# Datei-Version: 1.01 (2026-12-27) - test_web_aufteilung.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_web_aufteilung.py
 # Path:           test_web_aufteilung.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.00  2026-12-24  Neu (Version 6.67, Issue 234): Aufteilung von webmobaledlib.py (web_logic, web_js mit mll_js/, web_start)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_web_aufteilung.py
@@ -23,13 +24,13 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-os.environ.setdefault("MLL_DATA_DIR", tempfile.mkdtemp(prefix="mll_aufteilung_"))
+from headless import headless_tempdir  # noqa: E402
+os.environ.setdefault("MLL_DATA_DIR", headless_tempdir.new_folder("mll_aufteilung_"))
 from _web import web_js, web_logic, web_start  # noqa: E402
 
 NODE = shutil.which("node")
