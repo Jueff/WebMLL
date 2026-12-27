@@ -722,3 +722,37 @@ class AnlaufNachReset(unittest.TestCase):
         t = [1000.0]
         dev = FG.FakeDevice("nano_new", clock=lambda: t[0])
         self.assertEqual(dev.anlauf_bis, 0.0)
+
+
+class ErsteAbfrage(unittest.TestCase):
+    """v1.09: die erste Abfrage nach dem Oeffnen des Anschlusses (nur mit erste_abfrage=True): Nano stumm, ESP32/S3 beschaedigt, danach richtig."""
+
+    def test_nano_stumm_esp_beschaedigt_danach_richtig(self):
+        for kind, erste_stumm in (("nano_new", True), ("esp32", False)):
+            with self.subTest(kind=kind):
+                t = [1000.0]
+                dev = FG.FakeDevice(kind, clock=lambda: t[0], erste_abfrage=True)
+                dev.anlauf_bis = 0.0
+                dev.rx.clear()
+                dev.erste_frage = True                     # wie FakePort.open()
+                dev.receive(b"#?\r\n", 115200)
+                erste = bytes(dev.rx)
+                dev.rx.clear()
+                if erste_stumm:
+                    self.assertEqual(erste, b"")
+                else:
+                    self.assertTrue(erste, "ESP32: auch die beschaedigte Antwort ist eine Antwort")
+                    self.assertEqual(erste[:3], b"\xff\xfe\xfd")
+                t[0] += 0.3
+                dev.receive(b"#?\r\n", 115200)
+                zweite = bytes(dev.rx)
+                self.assertTrue(zweite, "die Wiederholung bekommt eine Antwort")
+                self.assertNotEqual(zweite[:3], b"\xff\xfe\xfd")
+
+    def test_ohne_option_keine_beschaedigung(self):
+        dev = FG.FakeDevice("nano_new", clock=lambda: 1000.0)
+        dev.anlauf_bis = 0.0
+        dev.erste_frage = dev.erste_abfrage
+        dev.rx.clear()
+        dev.receive(b"#?\r\n", 115200)
+        self.assertTrue(bytes(dev.rx))

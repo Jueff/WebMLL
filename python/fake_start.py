@@ -244,6 +244,7 @@ def main(argv=None):
     parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
     parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
+    parser.add_argument("--erste-abfrage", action=argparse.BooleanOptionalAction, default=True, help="die erste Abfrage nach dem Oeffnen ist stumm (Nano) bzw. beschaedigt (ESP32/S3), wie im echten Geraet")  # v1.10
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
     parser.add_argument("--boot-window", type=float, default=None,
@@ -285,7 +286,7 @@ def main(argv=None):
         parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_no_cfg)")
     try:
         dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
-                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds)  # v1.09
+                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, erste_abfrage=args.erste_abfrage)  # v1.09  # v1.10
     except ValueError as e:
         parser.error("%s" % e)
     gruppe = _art_gruppe(args.art)  # v1.06: vor der Schleife, die ihn braucht

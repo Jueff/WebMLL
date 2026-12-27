@@ -241,3 +241,7 @@ Die Tests prüfen:
 ## Anlauf nach einem Reset
 
 ESP32/S3 und Pico starten ihre Anwendung nach einem Reset erst nach `ANLAUF` (1,5 s, geschätzt, nicht gemessen): Vorher gibt es keine Startmeldung und keine Antwort, die Eingabe geht verloren. Der Nano wartet wie bisher das Bootloader-Fenster (`BOOT_WINDOW`, 1 s). Beim Einschalten (Konstruktor) gibt es keinen Anlauf, nur bei einem Reset danach. Tests, die nach einem Reset lesen, müssen die Uhr vorstellen (`dev.clock.t`) oder warten.
+
+## Erste Abfrage nach dem Öffnen
+
+Die erste Abfrage (`#?` oder `~MLLINFO`) nach dem Öffnen des Anschlusses wird wie beim echten Gerät behandelt: der Nano antwortet nicht, ESP32/S3 antwortet beschädigt (die ersten drei Bytes sind Müll). Die Wiederholung bekommt die richtige Antwort. `fake_start` schaltet das standardmäßig an (`--no-erste-abfrage` schaltet es ab). Die Tests ohne Wiederholung laufen ohne diese Option. Die Wiederholung selbst (300 ms, höchstens 1,5 s) steht in `M07_COM_Port_New` (Änderung 1.48/1.50 im Testordner, noch nicht im Branch).

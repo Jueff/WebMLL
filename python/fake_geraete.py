@@ -1,4 +1,7 @@
 # Datei-Version: 1.08 (2026-12-27) - fake_geraete.py
+# 1.09: Erste Abfrage eines geoeffneten Anschlusses (wie im echten Geraet, siehe M07_COM_Port_New 1.48): Nano antwortet nicht, ESP32/S3 antwortet
+#       beschaedigt (die ersten drei Bytes sind Muell). Die Wiederholung (300 ms) bekommt dann die richtige Antwort. Nur mit erste_abfrage=True
+#       (fake_start: Vorgabe an); die Tests der Geraeteabfrage ohne Wiederholung laufen ohne.
 # 1.08: Nach einem Reset antworten ESP32/S3 und Pico erst nach ANLAUF Sekunden (die Anwendung startet langsamer als der Boot-ROM);
 #       in dieser Zeit wird die Eingabe verworfen, keine Antwort und keine Startmeldung (wie bei der echten Hardware).
 # 1.07: Alle von webMLL unterstuetzten Geraete: Katalog der Firmware in fake_firmware.py (LichtMaschine, Pico-Module, S88 Gateway, Zugzielanzeiger,
@@ -172,7 +175,7 @@ class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw="LICHTMASCHINE", stand=None, stoerungen=(),
-                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1"):
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", erste_abfrage=False):
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung."""  # v1.07
@@ -208,6 +211,8 @@ class FakeDevice:
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
         self.inbuf = bytearray()  # Bytes, die der PC geschickt hat und die noch nicht ausgewertet sind
         self.boot_until = 0.0
+        self.erste_abfrage = erste_abfrage  # v1.09: die erste Abfrage nach dem Oeffnen des Anschlusses ist beschaedigt bzw. stumm
+        self.erste_frage = False
         self.anlauf_bis = 0.0    # v1.08: vor diesem Zeitpunkt startet die Anwendung nicht (ESP32/S3, Pico)
         self.resets = 0
         self.flash = bytearray(b"\xff" * FLASH_SIZE)  # Flash bleibt beim Reset erhalten
@@ -296,7 +301,21 @@ class FakeDevice:
         self.reset()
 
     def receive(self, data, baud):
-        """Bytes vom PC auswerten. Antworten landen in self.rx."""
+        """Bytes vom PC auswerten. Antworten landen in self.rx. v1.09: die erste Abfrage nach dem Oeffnen (siehe Kopf)."""
+        if self.erste_frage:
+            self.erste_frage = False
+            if b"#?" in data or b"~MLLINFO" in data:
+                if self.nano:
+                    return                                   # Nano: beim ersten Mal stumm
+                start = len(self.rx)
+                self._empfang(data, baud)
+                if self.is_esp and len(self.rx) >= start + 3:
+                    self.rx[start:start + 3] = b"\xff\xfe\xfd"  # ESP32/S3: die erste Antwort kommt beschaedigt
+                return
+        self._empfang(data, baud)
+
+    def _empfang(self, data, baud):
+        """Die Auswertung der Eingabe (ohne v1.09-Sonderfall der ersten Abfrage)."""
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
         self.takt()  # v1.07
@@ -857,6 +876,7 @@ class FakePort:
             raise serial.SerialException("could not open port %s: der Pico ist im Bootmodus (RPI-RP2), kein serieller Anschluss (Fake)" % self.port)
         self._dev = dev
         self.is_open = True
+        dev.erste_frage = dev.erste_abfrage  # v1.09: die naechste Abfrage ist die erste nach dem Oeffnen
         dev.takt()
         dev.rx.clear()  # v1.07: was das Geraet bei geschlossenem Anschluss gesendet hat, ist verloren
         if dev.reset_on_open and (self._dtr or self._rts):
