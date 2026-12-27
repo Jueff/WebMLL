@@ -98,7 +98,7 @@ class FormTests(unittest.TestCase):
         self.assertEqual(F00.UserForm_Select_Typ_DCC.Userform_res, "")
         F00.UserForm_Options.Show()
         self.assertFalse(F00.UserForm_Options.IsActive)
-        self.assertEqual(F00.Select_COM_Port_UserForm.ShowDialog("", "", "", "LED_Image", "H Hallo; A Abbruch; O Ok", "", True, "", "COM3"), (2, "COM3"))
+        self.assertEqual(F00.Select_COM_Port_UserForm.show_selection("", "H Hallo; A Abbruch; O Ok", "COM3"), (2, "COM3"))
         cell = SimpleNamespace(Value="")
         for cls, name in ((servo_anim.UserForm_ServoAnim, "ServoAnim"), (led_color_anim.UserForm_LEDColorAnim, "LEDColorAnim")):
             form = cls(self.ctrl)

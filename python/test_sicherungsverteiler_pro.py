@@ -501,7 +501,7 @@ class AtmegaSelectionTests(unittest.TestCase):
         self.assertEqual(result, ('COM3', ''))                                           # chosen_board wird bei jedem Aufruf neu bestimmt
         self.assertIsNone(form._spec)
         self.assertFalse(form._sheetless())
-        self.assertEqual(dialog.call_args.args[6], 'COM7')                               # gespeicherter Anschluss ist die Vorauswahl
+        self.assertEqual(dialog.call_args.args[3], 'COM7')                               # gespeicherter Anschluss ist die Vorauswahl
         with mock.patch.object(N, 'Select_Arduino_w_Blinking_LEDs_Dialog', return_value=(2, 'COM3')):
             self.assertEqual(form.SelectDevice('t', H.PLATFORM, ''), ('', ''))           # Abbrechen
 

@@ -1,14 +1,16 @@
-# Datei-Version: 1.51 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.52 (2026-12-28) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.51
-# Last Update:    2026-12-27
+# Version:        1.52
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.52  2026-12-28  Alter Dialog der Geräteauswahl entfernt: Select_Arduino_w_Blinking_LEDs_Dialog ruft show_selection auf; USB_Port_Dialog nimmt Titel, Meldung und Bild des Aufrufers. Zeilen mit '# v1.52'
+#                     Zweig für den Tiny-UniProg (COMPrtT_COL) entfernt (toter Code, Vorschlag aus Pull Request 374, Issue 283)
 #   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
-#   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
+#   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.52'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
 #                     Hochladen (Foreign_Upload_Done). Zeilen mit '# v1.49'
 #   1.48  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.48'
@@ -250,23 +252,23 @@ def Set_Foreign_Confirmed(Port, Confirmed=True, targets=None):  # v1.36  # v1.49
     if Confirmed:
         # _FOREIGN_CONFIRMED.add(key)  # v1.36  # v1.37 (entfallen)
         # _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37  # v1.49 (entfallen)
-        from headless import headless_ports as HP  # v1.50
-        from headless import headless_usb_detect as UD  # v1.50
-        found = HP.find_port(key)  # v1.50: vor dem Eintragen: das Lesen der Liste vergisst Veraltetes
+        from headless import headless_ports as HP  # v1.52
+        from headless import headless_usb_detect as UD  # v1.52
+        found = HP.find_port(key)  # v1.52: vor dem Eintragen: das Lesen der Liste vergisst Veraltetes
         _FOREIGN_CONFIRMED[key] = {"targets": {"LICHTMASCHINE"} if targets is None else {str(t).upper() for t in targets},  # v1.49
                                    "board": str(M02a.Get_BoardTyp()) if targets is None else None, "done": False}  # v1.49: board None: ohne Blatt bestaetigt
-        _FOREIGN_CONFIRMED[key]["usb"] = UD.usb_signature(found) if found is not None else None  # v1.50
+        _FOREIGN_CONFIRMED[key]["usb"] = UD.usb_signature(found) if found is not None else None  # v1.52
     else:
         # _FOREIGN_CONFIRMED.discard(key)  # v1.36  # v1.37 (entfallen)
         _FOREIGN_CONFIRMED.pop(key, None)  # v1.37
 
 
-def Forget_Stale_Confirmed(present):  # v1.50
-    """Bestaetigungen zu Anschluessen vergessen, die es nicht mehr gibt oder an denen ein anderes Geraet steckt (headless_usb_detect.is_stale)."""  # v1.50
-    from headless import headless_usb_detect as UD  # v1.50
-    for key, entry in list(_FOREIGN_CONFIRMED.items()):  # v1.50
-        if UD.is_stale(key, entry.get("usb"), present):  # v1.50
-            _FOREIGN_CONFIRMED.pop(key, None)  # v1.50
+def Forget_Stale_Confirmed(present):  # v1.52
+    """Bestaetigungen zu Anschluessen vergessen, die es nicht mehr gibt oder an denen ein anderes Geraet steckt (headless_usb_detect.is_stale)."""  # v1.52
+    from headless import headless_usb_detect as UD  # v1.52
+    for key, entry in list(_FOREIGN_CONFIRMED.items()):  # v1.52
+        if UD.is_stale(key, entry.get("usb"), present):  # v1.52
+            _FOREIGN_CONFIRMED.pop(key, None)  # v1.52
 
 
 def Foreign_Upload_Done(Port):  # v1.49
@@ -1102,22 +1104,18 @@ def __Blink_Arduino_LED():
         Debug.Print("Blink_LED end")
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort_IO - ByRef 
-def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArduino, Buttons, ComPort_IO, MainBoard=False):  # v1.05: MainBoard: der Dialog gehoert zur LED-Zentrale (ESP32/Pico: Erkennen per MLLIdentify)
+def Select_Arduino_w_Blinking_LEDs_Dialog(Title, IsArduino, Buttons, ComPort_IO, MainBoard=False, Note="", NoteImage=""):  # v1.05: MainBoard: der Dialog gehoert zur LED-Zentrale (ESP32/Pico: Erkennen per MLLIdentify)  # v1.52
     global __CheckCOMPort_Res, _Dialog_for_Arduino  # v1.03
     fn_return_value = None
-    Res = Long()
-    hint = String()
     _Dialog_for_Arduino = bool(IsArduino)  # v1.03
     #--------------------------------------------------------------------------------------
     # This function is called if several Arduinos have been detected
     # or if the COM port of the actual Arduino is buzy
     # Variables:
-    #  Caption     Dialog Caption
     #  Title       Dialog Title
-    #  Text        Message in the text box on the top left side
-    #  Picture     Name of the picture to be shown. Available pictures: "LED_Image", "CAN_Image", "Tiny_Image", "DCC_Image"
     #  Buttons     List of 3 buttons with Accelerator. Example "H Hallo; A Abort; O Ok"  Two Buttons: " ; A Abort; "O Ok"
     #  ComPort_IO  is used as input and output. Negativ numbe if it's buzy (Used by an other program)
+    #  Note        Message of the caller, NoteImage its picture  # v1.52
     # Return:
     #  1: If the left   Button is pressed  (Install, ...)
     #  2: If the middle Button is pressed  (Abort)
@@ -1126,16 +1124,7 @@ def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArdui
     Ident_Enable(MainBoard)  # v1.05
     P01.Application.OnTime(1000, __Blink_Arduino_LED)
     #__Blink_Arduino_LED()
-    # Return values of Select_COM_Port_UserForm.ShowDialog:
-    #  -1: If Abort is pressed
-    #   0: If No COM Port is available
-    #  >0: Selected COM Port
-    # The variable "CheckCOMPort_Res" is >= 0 if the Port is available
-    if IsArduino:
-        hint = ''  # v1.06
-    else:
-        hint = ''
-    fn_return_value, ComPort_IO = F00.Select_COM_Port_UserForm.ShowDialog(Caption, Title, Text, Picture, Buttons, '', True, hint, ComPort_IO, __PRINT_DEBUG)
+    fn_return_value, ComPort_IO = F00.Select_COM_Port_UserForm.show_selection(Title, Buttons, ComPort_IO, Note, NoteImage)  # v1.52
     Ident_Stop()  # v1.05: Blinken beenden und den Anschluss freigeben (z.B. fuer das Hochladen)
     if __CheckCOMPort_Res < 0:
         ComPort_IO = F00.port_set_busy(ComPort_IO)
@@ -1147,13 +1136,6 @@ def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArdui
     except:
         pass
     return fn_return_value, ComPort_IO
-
-def __Test_Select_Arduino_w_Blinking_LEDs_Dialog():
-    ComPort = Long()
-    #UT-----------------------------------------------------
-    ComPort = 3
-    Debug.Print('Res=' + Select_Arduino_w_Blinking_LEDs_Dialog('LED_Image"Auswahl des Com Ports', 'New Title', 'Mit diesem Dialog wird der COM Port gewählt an den der Arduino angeschlossen ist.', 'LED_Image', 'H Hallo;T Test;O O', ComPort))
-    Debug.Print('ComPort=' + ComPort)
 
 RIGHT_ARDUINO_KEY = "DCC"  # v1.48: key des rechten Arduino in csv/Lichtmaschinen_prop.json (devices)
 
@@ -1178,7 +1160,7 @@ def _Show_Right_Arduino_Dialog():  # v1.48
 
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort - ByRef 
-def Show_USB_Port_Dialog(ComPortColumn, ComPort):
+def Show_USB_Port_Dialog(ComPortColumn, ComPort, Title="", Note="", NoteImage=""):  # v1.52: Title, Note, NoteImage: Meldung des Aufrufers in der Geräteauswahl
     import serial_transport as T  # v1.34
     # M08.AskBootPico = True                         # wie im Excel-Programm: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen  # v1.01  # v1.34 (entfallen)
     M08.AskBootPico = T.ask_boot_pico()            # v1.34: solange der Dialog offen ist, nach einem Pico im Bootmodus fragen (Parameter AskBootPico, Platform_Parameters.csv)
@@ -1186,10 +1168,6 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
         return _Show_Right_Arduino_Dialog()        # v1.48
     fn_return_value = False
     Res = Long()
-
-    Picture = String()
-
-    ArduName = String()
     #---------------------------------------------------------------------------------------------
     #ComPort = P01.val(P01.Cells(M02.SH_VARS_ROW, ComPortColumn))
     ComPort = P01.Cells(M02.SH_VARS_ROW, ComPortColumn)
@@ -1201,43 +1179,24 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
     #if ComPort > 255:                       # 03.03.22: Juergen avoid overrun error
     #    ComPort = 0
     if (ComPortColumn == M25.COMPort_COL):
-        if M02a.Get_BoardTyp() == M02.HT_ESP32:
-            Picture = 'ESP32_Image'
+        if M02a.Get_BoardTyp() in (M02.HT_ESP32, M02.HT_PICO):
             M08.SetArduName()
             IsArduino = False
-        elif M02a.Get_BoardTyp() == M02.HT_PICO:
-            Picture = "PICO_Image"
-            M08.SetArduName()
-            IsArduino = False            
         else:
-            Picture = 'LED_Image'
             M08.SetArduName('LED')  # v1.04
-    # elif (ComPortColumn == M25.COMPrtR_COL):  # v1.48 (entfallen)
-    #     Picture = 'DCC_image'  # v1.48 (entfallen)
-    #     M08.SetArduName(M25.Page_ID)  # v1.48 (entfallen)
-    elif (ComPortColumn == M25.COMPrtT_COL):
-        Picture = 'Tiny_image'
-        M08.SetArduName('ISP')
     else:
         P01.MsgBox('Internal Error: Unsupported  ComPortColumn=' + str(ComPortColumn) + ' in \'USB_Port_Dialog()\'', vbCritical, 'Internal Error')
         M30.EndProg()
         
-    Text = Replace(M09.Get_Language_Str("Es wird der COM Port überprüft " + "bzw. ausgewählt, an den der #1# angeschlossen ist."), "#1#", M08.GetArduName())
-               
-    if IsArduino:
-        Text = Text + vbCr + vbCr + M09.Get_Language_Str("OK, wenn die LEDs am richtigen Gerät schnell blinken.", False, M09.xlWhole)  # v1.07: Gerät statt Arduino
-    elif Picture in ('ESP32_Image', 'PICO_Image'):  # v1.05
-        Text = Text + vbCr + vbCr + Replace(M09.Get_Language_Str("OK, wenn die LEDs auf der Hauptplatine des richtigen #1# schnell blinken."), "#1#", M08.GetArduName())  # v1.05
-      
-    Res, ComPort = Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), M09.Get_Language_Str("Geräteauswahl", False, M09.xlWhole), Text, Picture, IsArduino, M09.Get_Language_Str(' ; A Abbruch; O Ok'), ComPort, MainBoard=(ComPortColumn == M25.COMPort_COL))  # v1.05  # v1.06: Titel Geräteauswahl
+    Res, ComPort = Select_Arduino_w_Blinking_LEDs_Dialog(Title or M09.Get_Language_Str("Geräteauswahl", False, M09.xlWhole), IsArduino, M09.Get_Language_Str(' ; A Abbruch; O Ok'), ComPort, MainBoard=(ComPortColumn == M25.COMPort_COL), Note=Note, NoteImage=NoteImage)  # v1.05  # v1.06: Titel Geräteauswahl  # v1.52
     fn_return_value = ( Res == 3 )
     return fn_return_value, ComPort
 
-def USB_Port_Dialog(ComPortColumn):
+def USB_Port_Dialog(ComPortColumn, Title="", Note="", NoteImage=""):  # v1.52
     fn_return_value = False
     ComPort = Long()
     #----------------------------------------------------------------
-    res, ComPort= Show_USB_Port_Dialog(ComPortColumn, ComPort)
+    res, ComPort= Show_USB_Port_Dialog(ComPortColumn, ComPort, Title, Note, NoteImage)  # v1.52
     if res:
         #if IsNumeric(ComPort):
         if F00.port_is_available(ComPort):
@@ -1253,7 +1212,6 @@ def __Test_USB_Port_Dialog():
     M25.Make_sure_that_Col_Variables_match()
     USB_Port_Dialog(M25.COMPort_COL)
     #USB_Port_Dialog COMPrtR_COL
-    #USB_Port_Dialog COMPrtT_COL  ' Could only be used im the Pattern_COnfigurator
 
 def Detect_Com_Port(RightSide=False, Pic_ID='DCC'):
     fn_return_value = " "#None
@@ -1274,18 +1232,6 @@ def Detect_Com_Port(RightSide=False, Pic_ID='DCC'):
         fn_return_value = ComPort
     return fn_return_value
 
-def __Test_Check_If_Arduino_could_be_programmed_and_set_Board_type():
-    BuildOptions = String()
-
-    DeviceSignature = Long()
-    #-------------------------------------------------------------------------
-    ## VB2PY (CheckDirective) VB directive took path 1 on PATTERN_CONFIG_PROG
-    # TinyUniProg
-    with_0 = P01.Cells(M02.SH_VARS_ROW, M25.BuildOT_COL)
-    if with_0.Value == '':
-        with_0.Value = 115200
-    Debug.Print(M08.Check_If_Arduino_could_be_programmed_and_set_Board_type(M25.COMPrtT_COL, M08.BuildOT_COL, BuildOptions, DeviceSignature) + ' BuildOptions: ' + BuildOptions)
-    
 def Test_IsPicoInBootMode():                                                          # 28.11.2025 Juergen
     """Ist ein Pico im Bootmodus (Laufwerk RPI-RP2) angeschlossen? Dann fragen, ob er mit der Start-Firmware (Boards/Heartbeat.uf2) initialisiert werden soll."""  # v1.01
     import time  # v1.01

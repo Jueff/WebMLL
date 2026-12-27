@@ -1,12 +1,14 @@
-# Datei-Version: 1.75 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.76 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.75
+# Version:        1.76
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.76  2026-12-28  Alter Dialog der Geräteauswahl entfernt: Die Frage 'Ist das Programm für den rechten Arduino installiert?' ist eine Meldung mit den Knöpfen Ja, Installieren, Abbrechen.
+#                     Display_Connect_to_Left_Arduino öffnet die Geräteauswahl der LichtMaschine mit dem Hinweis zum Umstecken und trägt den gewählten Anschluss ein; danach fragt das Hochladen nicht noch einmal. Zeilen mit '# v1.76'
 #   1.75  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
@@ -3379,8 +3381,11 @@ def Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly=False, LEDsInUse=None
     Doit = Boolean()
     #------------------------------------------------------------------
     Doit = CreateFilesOnly
+    BoardBefore = M02a.Get_BoardTyp()  # v1.76
     if CreateFilesOnly == False:
         Doit = Upload_the_Right_Arduino_Prog_if_needed()
+    if Doit and Board_Changed_Restart(BoardBefore, M25.COMPort_COL, CreateFilesOnly):  # v1.76: Typ in der Geräteauswahl zum Umstecken umgestellt: Kopfdatei neu erzeugen
+        return Restart_With_New_Board(BoardBefore)  # v1.76
     if Doit:
         fn_return_value = Compile_and_Upload_Prog_to_Arduino(M02.InoName_LED, M25.COMPort_COL, M25.BUILDOP_COL, GetWorkbookPath() + '/' + M02.Ino_Dir_LED, CreateFilesOnly=CreateFilesOnly, LEDsInUse=LEDsInUse)
     return fn_return_value
@@ -3485,10 +3490,8 @@ def Right_Arduino_Cable_Text(Protocol):  # v1.72
     from _web.web_i18n import tr
     return tr("Bitte zuerst das USB-Kabel an den rechten Arduino ({protokoll}) anschließen.", protokoll=Protocol)
 
-def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
+def Ask_To_Upload_the_Right_Arduino_Prog():  # v1.76
     Other_Prog = String()
-
-    ComPortUnused = int()
     
     #--------------------------------------------------------------------------------------
     # If the cell COMPrtR_COL is "COM?" the user is asked if the program for the
@@ -3498,22 +3501,25 @@ def Ask_To_Upload_the_Right_Arduino_Prog(Focus_Button):
         fn_return_value = False
         return fn_return_value
     Other_Prog = Replace(Trim(Replace(M02.Prog_for_Right_Ardu, M25.Page_ID + ' ', '')), ' ', ', ')
-    select_variable_ = F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Ist das Programm für den rechten Arduino installiert?'), M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog) + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID), 'DCC_Image', 'I Installieren; A Abbrechen; J Ja', Focus_Button, False, Replace(M09.Get_Language_Str('#DCC# Programm für aktuelle MobaLedLib Version installiert?'), '#DCC#', M25.Page_ID), ComPortUnused)
-    if (select_variable_[0] == 1):
+    Text = Replace(Replace(M09.Get_Language_Str('Wurde das Programm des rechten #DCC# Arduinos bereits ' + 'installiert?' + vbCr + vbCr + 'Das Programm muss nur beim ersten mal auf den Arduino hochgeladen werden. ' + 'Danach muss es nicht mehr verändert werden solange es keine neue Version der ' + 'MobaLedLib gibt (oder auf #SELECTRIX# umgestellt wird).' + vbCr + vbCr + 'Ja: Diese Frage wird nicht mehr gestellt.' + vbCr + 'Installieren: Das Programm wird installiert.'), '#DCC#', M25.Page_ID), '#SELECTRIX#', Other_Prog) + vbCr + vbCr + Right_Arduino_Cable_Text(M25.Page_ID)
+    # 'Ja' steht links und ist die Vorgabe (Enter)
+    select_variable_ = P01.MsgBoxLabelled(Text, vbYesNoCancel + vbQuestion, M09.Get_Language_Str('Programm für ') + M25.Page_ID + ' Arduino', {vbYes: M09.Get_Language_Str('Ja'), vbNo: M09.Get_Language_Str('Installieren'), vbCancel: M09.Get_Language_Str('Abbrechen')})  # v1.76
+    if select_variable_ == vbNo:  # v1.76
         fn_return_value = True
-    elif (select_variable_[0] == 2):
+    elif select_variable_ != vbYes:  # v1.76: Abbrechen
         M30.EndProg()
-    elif (select_variable_[0] == 3):
-        fn_return_value = False
     return fn_return_value
 
 def Display_Connect_to_Left_Arduino():
+    """Meldung nach dem Upload auf den rechten Arduino: Geräteauswahl der LichtMaschine mit dem Hinweis zum Umstecken. OK trägt den gewählten Anschluss ins Blatt ein."""  # v1.76
     #------------------------------------------------------------
+    import proggen.M07_COM_Port_New as M07New  # v1.76: lokal wegen des Kreisimports
     M25.Make_sure_that_Col_Variables_match()
-    fn_return_value=False
-    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.72: ShowDialog liefert (Knopf, Anschluss)
-        fn_return_value = True
-    return fn_return_value
+    Text = M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen')
+    if not M07New.USB_Port_Dialog(M25.COMPort_COL, M09.Get_Language_Str('Linken (LED) Arduino anstecken'), Text, 'LED_USB_Image'):  # v1.76
+        return False
+    M07.Mark_Port_Type_Checked(M25.COMPort_COL)  # v1.76: im Dialog gewaehlt, das Hochladen fragt nicht noch einmal
+    return True
 
 def Upload_the_Right_Arduino_Prog_if_needed():
     #--------------------------------------------------------------------
@@ -3524,18 +3530,12 @@ def Upload_the_Right_Arduino_Prog_if_needed():
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
     if M25.Page_ID != 'CAN' and P01.Cells(M02.SH_VARS_ROW, M25.R_UPLOD_COL) != 'R OK' and M06.Ext_AddrTxt_Used():
-        if Ask_To_Upload_the_Right_Arduino_Prog('Default_Button'):
+        if Ask_To_Upload_the_Right_Arduino_Prog():
             # M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72 (entfallen: macht Compile_and_Upload_Prog_to_Right_Arduino)
             if Compile_and_Upload_Prog_to_Right_Arduino() == False:
                 return fn_return_value
             if Display_Connect_to_Left_Arduino() == False:
                 return fn_return_value
-            #if P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value > 0:
-            #    P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value = - P01.val(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
-            #    # Force to show the COM port dialog for the left Arduino
-            if F00.port_is_available(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value):
-                M07.Force_Port_Dialog(M25.COMPort_COL)  # v1.49
-                # Force to show the COM port dialog for the left Arduino            
         else:
             P01.CellDict[M02.SH_VARS_ROW, M25.R_UPLOD_COL] = 'R OK'
     fn_return_value = True

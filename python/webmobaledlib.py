@@ -322,7 +322,7 @@ REQUIRED_FILES = {  # v1.75
     "ExcelAPI/XLA_Application.py": "1.30", "_web/web_dialogs.py": "1.23", "_web/web_pattgen.py": "1.30",  # v6.63 (Issue 241, Schritt B)
     "headless/headless_page.py": "1.00", "headless/headless_upload.py": "1.00", "headless/headless_proggen.py": "1.12",  # v6.63 (Issue 241, Schritt B)
     "headless/headless_pattgen.py": "1.25", "mlpyproggen/Prog_Generator.py": "1.15", "mlpyproggen/Pattern_Generator.py": "1.02",  # v6.63 (Issue 241, Schritt B)
-    "pattgen/M65_Special_Modules.py": "1.01", "pgcommon/G00_common.py": "1.01", "proggen/F00_mainbuttons.py": "1.05",  # v6.63 (Issue 241, Schritt B)
+    "pgcommon/G00_common.py": "1.01", "proggen/F00_mainbuttons.py": "1.05",  # v6.63 (Issue 241, Schritt B)
     "proggen/M06_Write_Header.py": "1.32",  # v6.63 (Issue 241, Schritt B)
     "proggen/M08_ARDUINO.py": "1.63",  # v6.63 (Issue 241, Schritt B)
     "ExcelAPI/XLA_Application.py": "1.31", "_web/timeline2/pattern_timeline_editor_gui_v37.py": "1.01", "_web/timeline_editor.py": "1.12",  # v6.64 (Issue 241)

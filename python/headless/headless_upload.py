@@ -13,7 +13,7 @@
 # ----------------------------------------------------------------------------------------------
 """Kompilieren und Hochladen: Befehle ausfuehren und ihre Ausgabe im Log-Fenster zeigen.
 
-M08_ARDUINO, M37_Inst_Libraries, M08_Install_FastBootLoader und pattgen/M65_Special_Modules rufen die Methoden ueber PG.dialog_parent auf
+M08_ARDUINO, M37_Inst_Libraries und M08_Install_FastBootLoader rufen die Methoden ueber PG.dialog_parent auf
 (start_ARDUINO_program_cmd, execute_shell_cmd). Das Log-Fenster liefert controller.getFramebyName("ARDUINOMonitorPage")."""
 from __future__ import annotations
 

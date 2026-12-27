@@ -1,15 +1,17 @@
-# Datei-Version: 1.78 (2026-12-28) - select_com_port.py
+# Datei-Version: 1.79 (2026-12-28) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.78
+# Version:        1.79
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.79  2026-12-28  Alter Dialog der Geräteauswahl (ShowDialog, Anschlussliste als Auswahlfeld) entfernt. Die Geräteauswahl öffnet show_selection; ein Aufrufer kann eine Meldung und ein Bild
+#                     mitgeben (zum Beispiel Umstecken an den linken Arduino). Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.78'
 #   1.77  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
-#   1.76  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.76'
+#   1.76  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.79'
 #   1.75  2026-12-27  Absturz des alten Dialogs behoben (UnboundLocalError 'tr' seit 1.70), zum Beispiel bei der Meldung, das USB-Kabel an den linken Arduino zu stecken. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
@@ -68,7 +70,7 @@ import proggen.M07_COM_Port as M07
 import proggen.M09_Language as M09
 import proggen.M25_Columns as M25
 import proggen.M30_Tools as M30
-from vb2py.vbconstants import vbCr, vbCritical
+from vb2py.vbconstants import vbCr
 from _web import web_dialogs as wd
 from headless import headless_ports as HP  # v1.69
 import serial_transport as ST  # v1.78
@@ -111,91 +113,6 @@ def find_image(picture: str) -> str:  # v1.12: Web-Pfad der Bilddatei (ohne Beac
     except OSError:
         found = None
     return "/mll_images/" + found if found else ""
-
-
-# ------------------------------------------------------------------ Dialog (Event-Loop)
-async def _comport_async(form, spec):
-    from nicegui import ui
-    with wd._bridge["client"]:
-        with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[900px] max-w-full"):
-            with ui.row().classes("no-wrap w-full items-start"):
-                with ui.column().classes("grow gap-2"):
-                    ui.label(spec["title"]).classes("text-h6")
-                    text_lbl = ui.label(spec["text"]).style("white-space: pre-line")  # v1.09: Referenz fuer den Boardwechsel
-                    status = ui.label("").classes("text-grey-8").style("white-space: pre-line")
-                    error = ui.label("").classes("text-red-8 text-bold").style("white-space: pre-line")
-                    error.set_visibility(False)
-                    sel = chk = avail = other_box = None  # v1.07
-                    if spec["show_port"]:
-                        sel = ui.select(spec["ports"], value=spec["port"], label="COM Port").props("outlined dense").classes("w-80")
-                        chk = ui.checkbox(spec["unknown_text"], value=spec["show_unknown"])
-                        avail = ui.label(spec["avail"]).classes("text-caption").style("white-space: pre-line")
-                        other_box = ui.row().classes("items-center gap-1 text-caption")  # v1.07: Andere Typen, anklickbar
-                        ui.label(spec["hint"]).style("white-space: pre-line")
-                with ui.column().classes("items-end gap-2").style("min-width: 200px"):
-                    red_lbl = ui.label(spec["red_hint"] or "").classes("text-red-8").style("white-space: pre-line")  # v1.09: immer anlegen, damit der Boardwechsel sie aendern kann
-                    red_lbl.set_visibility(bool(spec["red_hint"]))  # v1.09
-                    img = ui.image(spec["image"] or "").classes("w-48")  # v1.09
-                    img.set_visibility(bool(spec["image"]))  # v1.09
-            with ui.row().classes("justify-end w-full"):
-                for n, text in spec["buttons"]:
-                    ui.button(text, on_click=lambda n=n: dlg.submit(n)).props("" if n == 3 else "outline").classes(
-                        "mll-default" if n == 3 else ("mll-cancel" if n == 2 else ""))
-
-            if sel is not None:
-                def on_sel(e):
-                    form._sel_index = spec_ports()[0].index(e.value) if e.value in spec_ports()[0] else form._sel_index
-                sel.on_value_change(on_sel)
-                chk.on_value_change(lambda e: setattr(form, "_show_unknown", bool(e.value)))
-
-            def spec_ports():
-                return (list(sel.options) if sel is not None else [],)
-
-            async def on_pick(dev, typ):  # v1.07: Klick auf einen Anschluss anderen Typs: nachfragen, Typ wechseln, Anschluss waehlen
-                with wd._bridge["client"]:
-                    with ui.dialog().props("persistent") as d, ui.card():
-                        ui.label(spec["switch_text"].replace("%1", typ).replace("%2", dev)).style("white-space: pre-line")
-                        with ui.row().classes("justify-end w-full"):
-                            ui.button(spec["no_text"], on_click=lambda: d.submit(False)).props("outline")
-                            ui.button(spec["yes_text"], on_click=lambda: d.submit(True))
-                    yes = await d
-                    wd.safe_delete(d)
-                if yes and form._switch_type(typ):
-                    ports_, port_, avail_ = form._compute(dev)
-                    sel.set_options(ports_, value=dev if dev in ports_ else (port_ if port_ in ports_ else None))
-                    avail.set_text(avail_)
-                    render_other()
-                    if spec.get("main_col"):  # v1.09: Issue 37: Bild, Text und roter Hinweis zum neuen Board
-                        try:  # v1.09
-                            view = form._board_view()  # v1.09
-                            text_lbl.set_text(view["text"])  # v1.09
-                            red_lbl.set_text(view["red_hint"])  # v1.09
-                            red_lbl.set_visibility(bool(view["red_hint"]))  # v1.09
-                            img.set_source(view["image"])  # v1.09
-                            img.set_visibility(bool(view["image"]))  # v1.09
-                        except Exception:                                   # noqa: BLE001  # v1.09
-                            logger.exception("Port-Auswahl: Anzeige nach dem Boardwechsel nicht aktualisiert")  # v1.09
-
-            def render_other():  # v1.07
-                if other_box is None:
-                    return
-                other_box.clear()
-                items = getattr(form, "_other", [])
-                if not items:
-                    return
-                with other_box:
-                    ui.label(spec["other_text"])
-                    for dev, typ in items:
-                        ui.button("%s(%s)" % (dev, typ), on_click=lambda dev=dev, typ=typ: on_pick(dev, typ)).props("flat dense no-caps size=sm color=primary")
-
-            render_other()
-            form._ui = {"loop": wd._bridge["loop"], "status": status, "error": error, "select": sel, "avail": avail, "render_other": render_other}
-            form.isInitialised = True
-        res = await dlg
-        form.isInitialised = False
-        form._ui = None
-        wd.safe_delete(dlg)
-    return res
 
 
 # ------------------------------------------------------------------ neuer Dialog der Lichtmaschine (v1.11)
@@ -367,7 +284,7 @@ async def _comport_async_new(form, spec):  # v1.11
                         return  # v1.61: Umstellung fehlgeschlagen: Dialog bleibt offen
                     row["typ"] = form._MAIN_GROUP[main_]  # v1.61: Uno gehoert zur Gruppe Classic
                 import proggen.M07_COM_Port_New as _M07C  # v1.63
-                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet  # v1.76: erst nach der Typfrage: ein Abbruch dort hinterlässt keine Bestätigung
+                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet  # v1.79: erst nach der Typfrage: ein Abbruch dort hinterlässt keine Bestätigung
                 # if not form._fw_mode:  # v1.45  # v1.63 (entfallen)
                 if form._needs_bootloader(row):  # v1.63: erst jetzt, nachdem der Anwender das Geraet gewaehlt und bestaetigt hat (die Abfrage setzt den Nano zurueck)
                     # ui.notify(_wtr("Der Bootloader wird geprüft ..."), type="info", timeout=8000)  # v1.63  # v1.63 (entfallen: kein Fenster, das Ergebnis steht im Protokoll)
@@ -429,12 +346,6 @@ async def _comport_async_new(form, spec):  # v1.11
 # gemeinsamer Zustand der Anschlussliste: Anschluesse, ihre Beschreibungen und die Anschluesse der vorigen Abfrage
 _ports = {"devs": [], "names": [], "old": []}
 
-HINTS = {  # Hinweis unter der Anschlussauswahl (Schluessel des Blattes Languages)
-    "linux": "ACHTUNG: Beim LINUX/MAC funktioniert die automatische ARDUINO Erkennung nicht. Bitte unbedingt den richtigen ARDUINO Typ in den Optionen einstellen!\nEin anderer COM Port kann über die Pfeiltasten ausgewählt werden.\nDer Arduino kann auch nachträglich angesteckt werden.",
-    "windows": "Zur Identifikation des Arduinos blinken die LEDs des ausgewählten Arduinos schnell.\nEin anderer COM Port kann über die Pfeiltasten ausgewählt werden.\nDer Arduino kann auch nachträglich angesteckt werden.",
-}
-
-
 class CSelect_COM_Port_UserForm:
     """Geräteauswahl. F00.Select_COM_Port_UserForm ist die einzige Instanz; der Zeitgeber der blinkenden LEDs (M07_COM_Port_New) ruft Update_SpinButton und Show_Status auf."""
 
@@ -447,18 +358,6 @@ class CSelect_COM_Port_UserForm:
     _old_spin = -1
     _show_unknown = False
     _old_comport = None  # Vorherig gewaehlter COM Port fuer Ident_Stop/Ident_Start beim Wechsel  # v1.10
-
-    def _initial_show_unknown(self, windows):  # v1.04
-        """Vorgabe fuer "Unbekannte Ports anzeigen": Windows aus; Linux und macOS nur dann an, wenn kein bekannter Anschluss gefunden wird (sonst standen unter Linux
-        immer alle Anschluesse in der Liste und der letzte wurde vorgeschlagen, zum Beispiel ttyS31 statt ttyUSB0)"""
-        if windows:  # v1.04
-            return False  # v1.04
-        try:  # v1.04
-            known, _names = M07.EnumComPorts(False, [], PrintDebug=False)  # v1.04
-            return len(known) == 0  # v1.04
-        except Exception:                                              # noqa: BLE001  # v1.04
-            logger.debug("Anschluesse konnten nicht gelesen werden", exc_info=True)  # v1.04
-            return True  # v1.04
 
     # ------------------------------------------------------------ Typwechsel (v1.07)
     _VARIANTS = {}                                                      # Typ -> zuletzt benutzte Build-Optionen, gilt bis zum Neustart
@@ -483,7 +382,7 @@ class CSelect_COM_Port_UserForm:
             return
         CSelect_COM_Port_UserForm._VARIANTS[typ] = buildopt.replace(M02.AUTODETECT_STR, "").strip()
 
-    def _find_image(self, picture):  # v1.09: Bilddatei ohne Beachtung der Gross-/Kleinschreibung suchen (wie in ShowDialog)
+    def _find_image(self, picture):  # v1.09: Bilddatei ohne Beachtung der Gross-/Kleinschreibung suchen 
         try:  # v1.09
             wanted = (picture + ".png").lower()  # v1.09
             found = next((f for f in os.listdir(IMAGES_DIR) if f.lower() == wanted), None)  # v1.09
@@ -492,6 +391,8 @@ class CSelect_COM_Port_UserForm:
         return "/mll_images/" + found if found else ""  # v1.09
 
     def _board_view(self):  # v1.09: Bild, Beschreibungstext und roter Hinweis fuer das aktuell eingestellte Board (wie M07_COM_Port_New.Show_USB_Port_Dialog)
+        if self._note:  # v1.79: Meldung des Aufrufers mit seinem Bild
+            return {"text": self._note, "red_hint": "", "image": self._find_image(self._note_image) if self._note_image else self._row_image(self._row(self._sel_dev) if self._sel_dev else None)}  # v1.79
         if self._spec is not None and not self._fw_mode:  # v1.63: Text der Aufrufers, kein Bild der LichtMaschine  # v1.63: aus der SelectSpec (SelectDevice)
             return {"text": self._spec.text, "red_hint": "", "image": self._row_image(self._row(self._sel_dev) if self._sel_dev else None)}  # v1.63  # v1.63  # v1.63: das Bild folgt dem gewaehlten Geraet
         if self._fw_mode:  # v1.45: Firmware-Auswahl: immer das Bild des Pico, kein Einfluss des Blatts
@@ -589,7 +490,7 @@ class CSelect_COM_Port_UserForm:
     _GROUPS = ("Classic", "Pro", "Pico", "Servo")                       # Reihenfolge der Gruppen; danach 'unbekannt'  # v1.19: Servo-Module (nicht waehlbar)
     _MAIN_GROUP = {"Classic": "Classic", "Uno": "Classic", "Pro": "Pro", "Pico": "Pico"}  # v1.61: Haupttyp (options.main_type_of) -> Gruppe der Liste
     _GROUP_TYPE = {"Classic": "Nano", "Pro": "ESP32", "Pico": "Pico"}   # v1.61: Gruppe -> Typ fuer _switch_type (Haupttypen der LichtMaschine, ohne Servo-Module)
-    _new_layout = False
+    _note, _note_image = "", ""  # v1.79: Meldung und Bild des Aufrufers (show_selection)
     _fw_mode = False  # v1.45: Geraeteauswahl fuer die Firmware-Installation des Pico (siehe SelectPicoDevice)
     chosen_kind = ""  # v1.63: Art des gewählten Geräts laut Abfrage: own (das gesuchte Gerät), nano (Nano mit LichtMaschinen-Firmware), leer (nicht erkannt)
     _spec = None  # v1.63: Argumente der Geraeteauswahl (web_device_rules.SelectSpec); None: das Blatt bestimmt sie (LichtMaschine)
@@ -944,7 +845,6 @@ class CSelect_COM_Port_UserForm:
         cur = rows[idx]
         M07.CheckCOMPort_Txt = _ports["names"][idx]
         M07.CheckCOMPort = "999" if cur["offline"] else cur["dev"]       # offline: nichts blinken lassen
-        self.Com_Port_No = idx
         self._sel_index = idx
         new_comport = None if cur["offline"] else cur["dev"]
         old_comport = self._old_comport
@@ -1277,97 +1177,18 @@ class CSelect_COM_Port_UserForm:
         return tr("webMLL-Version unbekannt")
 
     # ------------------------------------------------------------ Aktualisierung (auch aus dem Zeitgeber-Thread)
-    def _compute(self, DefaultPort):
-        LocalComPorts, PortNames = M07.EnumComPorts(self._show_unknown, _ports["names"], PrintDebug=False)
-        _ports["devs"], _ports["names"] = LocalComPorts, PortNames
-        if not M30.isInitialised(LocalComPorts):
-            M07.CheckCOMPort = "999"
-            # Kein Port verfuegbar: _old_comport zuruecksetzen und Ident_Stop senden  # v1.10
-            if self._old_comport is not None:  # v1.10
-                import proggen.M07_COM_Port_New as M07New  # v1.10
-                M07New._Ident_Send_Cmd(self._old_comport, M07New._Ident_Board(), "~MLLIDENT 0")  # v1.10
-                self._old_comport = None  # v1.10
-            return [], "", ""
-        spin = self._sel_index
-        spin_max = len(LocalComPorts) - 1
-        if DefaultPort not in (" ", 0, "", None):                       # 0 heisst 'keine Vorgabe' (so ruft der Zeitgeber der blinkenden LEDs auf): sonst wurde ein neu angeschlossenes Geraet nie gewaehlt  # v1.05
-            for i in range(len(LocalComPorts)):
-                if DefaultPort == LocalComPorts[i]:
-                    spin = i
-        else:
-            old = _ports["old"]
-            if M30.isInitialised(old) and len(LocalComPorts) > len(old):
-                spin = len(LocalComPorts) - 1                           # ein Anschluss ist dazugekommen und steht am Ende: der neue wird gewaehlt  # v1.05
-                for ix in range(len(old)):
-                    if LocalComPorts[ix] != old[ix]:
-                        spin = ix
-                        break
-        spin = max(0, min(spin, spin_max))
-        if PortNames == []:
-            PortNames.append(" ")
-            LocalComPorts.append(" ")
-        M07.CheckCOMPort_Txt = PortNames[spin]
-        port = LocalComPorts[spin]
-        M07.CheckCOMPort = "999" if port == " " else port
-        self.Com_Port_No = spin
-        self._sel_index = spin
-
-        # Pruefen ob sich der COM Port geaendert hat  # v1.10
-        new_comport = port if port not in (" ", "999") else None  # v1.10
-        old_comport = self._old_comport  # v1.10
-
-        if new_comport != old_comport and (new_comport is not None or old_comport is not None):  # v1.10
-            # COM Port hat sich geaendert: Ident_Stop an alten, Ident_Send_Keepalive an neuen  # v1.10
-            logger.debug("COM Port gewechselt: %s -> %s", old_comport, new_comport)  # v1.10
-            if old_comport is not None:  # v1.10
-                import proggen.M07_COM_Port_New as M07New  # v1.10
-                M07New._Ident_Send_Cmd(old_comport, M07New._Ident_Board(), "~MLLIDENT 0")  # v1.10
-            if new_comport is not None:  # v1.10
-                import proggen.M07_COM_Port_New as M07New  # v1.10
-                M07New.Ident_Send_Keepalive(new_comport)  # v1.10
-            self._old_comport = new_comport  # v1.10
-
-        old_ = _ports["old"]  # v1.05
-        if not M30.isInitialised(old_) or list(old_) != list(LocalComPorts):  # v1.05
-            try:                                                        # nur wenn sich die Liste aendert: die Zeile im Protokoll zeigt, was das Programm sieht (Anschluesse, Board, unbekannte Ports)  # v1.05
-                import proggen.M02a_Public as _M02a  # v1.05
-                logger.info("Anschluesse: %s (Board %s, unbekannte Ports anzeigen: %s, gewaehlt: %s)", list(LocalComPorts), _M02a.Get_BoardTyp(), self._show_unknown, port)  # v1.05
-            except Exception:                                           # noqa: BLE001  # v1.05
-                logger.debug("Anschlussliste nicht protokolliert", exc_info=True)  # v1.05
-        _ports["old"] = LocalComPorts
-        avail_txt = M30.DelLast("".join(p + " " for p in LocalComPorts)) if LocalComPorts else ""
-        try:                                                            # v1.06/v1.07: "Andere Typen" als anklickbare Liste (Anschluss, Typ)
-            self._other = M07.Other_Type_Port_List()
-        except Exception:                                               # noqa: BLE001
-            self._other = []
-        return LocalComPorts, port, avail_txt
-
     def Update_SpinButton(self, DefaultPort):
         if not getattr(self, "IsActive", False):  # v1.03
-            # Kein Dialog offen (geschlossen oder nie geoeffnet): den Zeitgeber der blinkenden LEDs beenden (CheckCOMPort = " "). Ohne das setzte das Tk-Original unten
-            # CheckCOMPort immer wieder auf den ersten Port, der Zeitgeber lief endlos und oeffnete den Port jede Sekunde (esptool: Zugriff verweigert).
+            # Kein Dialog offen (geschlossen oder nie geoeffnet): den Zeitgeber der blinkenden LEDs beenden (CheckCOMPort = " "), sonst lief er endlos und oeffnete den
+            # Port jede Sekunde (esptool: Zugriff verweigert).
             M07.CheckCOMPort = " "  # v1.03
             return  # v1.03
         if not self.isInitialised:
             return
-        if self._new_layout:  # v1.11
-            self._compute_new()
-            ui_ = self._ui
-            if ui_ and ui_.get("render_list"):
-                ui_["loop"].call_soon_threadsafe(ui_["render_list"])
-            if self._sel_index != self._old_spin:
-                self._old_spin = self._sel_index
-                self.Show_Status(False, M09.Get_Language_Str("Aktualisiere Status ..."))
-            return
-        ports, port, avail = self._compute(DefaultPort)
+        self._compute_new()
         ui_ = self._ui
-        if ui_ and ui_["select"] is not None:
-            def apply():
-                sel = ui_["select"]
-                sel.set_options(ports, value=port if port in ports else None)
-                ui_["avail"].set_text(avail)
-                ui_["render_other"]()  # v1.07
-            ui_["loop"].call_soon_threadsafe(apply)
+        if ui_ and ui_.get("render_list"):
+            ui_["loop"].call_soon_threadsafe(ui_["render_list"])
         if self._sel_index != self._old_spin:
             self._old_spin = self._sel_index
             self.Show_Status(False, M09.Get_Language_Str("Aktualisiere Status ..."))
@@ -1388,12 +1209,12 @@ class CSelect_COM_Port_UserForm:
         if not self.isInitialised or self._ui is None:
             return
         blocked_sel = False  # v1.39
-        if getattr(self, "_new_layout", False) and self._sel_dev is not None:  # v1.39: der gewaehlte Anschluss wird von einem anderen Programm benutzt
+        if self._sel_dev is not None:  # v1.39: der gewaehlte Anschluss wird von einem anderen Programm benutzt
             import proggen.M07_COM_Port_New as _M07B
             if self._sel_dev in _M07B.BLOCKED_PORTS:
                 blocked_sel = True
                 ErrBox, Msg = True, self._blocked_text()
-        if ErrBox and not blocked_sel and getattr(self, "_new_layout", False) and any(not r["offline"] and r["typ"] != "Servo" for r in self._rows):  # v1.38: 'Kein COM Port erkannt' nicht, solange Geraete in der Liste stehen (der gewaehlte war nur offline)
+        if ErrBox and not blocked_sel and any(not r["offline"] and r["typ"] != "Servo" for r in self._rows):  # v1.38: 'Kein COM Port erkannt' nicht, solange Geraete in der Liste stehen (der gewaehlte war nur offline)
             ErrBox, Msg = False, ""
         ui_ = self._ui
 
@@ -1404,7 +1225,7 @@ class CSelect_COM_Port_UserForm:
                 ui_["status"].set_visibility(False)
             else:
                 ui_["status"].set_text(str(Msg))
-                ui_["status"].set_visibility(not getattr(self, "_new_layout", False))  # v1.17: Geraeteauswahl: Name des Anschlusses steht schon in der Liste, keine Statuszeile darueber
+                ui_["status"].set_visibility(False)  # v1.17: Name des Anschlusses steht schon in der Liste, keine Statuszeile darueber
                 ui_["error"].set_visibility(False)
         ui_["loop"].call_soon_threadsafe(apply)
 
@@ -1427,10 +1248,10 @@ class CSelect_COM_Port_UserForm:
         self.chosen_board, self.chosen_kind = "", ""
         try:
             if mode == "fw":
-                pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), Title, "", "PICO_Image", False,
+                pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(Title, False,
                                                                             M09.Get_Language_Str(' ; A Abbruch; O Ok'), storedPort, MainBoard=True)
             else:
-                pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(M09.Get_Language_Str("Überprüfung des USB Ports"), Title, "", "LED_Image", True,
+                pressed, port = M07New.Select_Arduino_w_Blinking_LEDs_Dialog(Title, True,
                                                                             M09.Get_Language_Str(' ; A Abbruch; O Ok'), storedPort)
         finally:
             self._spec = None
@@ -1446,122 +1267,72 @@ class CSelect_COM_Port_UserForm:
         Rueckgabe: der gewaehlte Anschluss oder '' (Abbruch oder kein Geraet)."""  # v1.45
         return self.SelectDevice(Title, "Pico", stored, allowIdentityChange=True, allowDeviceKeyChange=False, confirmIdentityChange=False, mode="fw", fw_platform=platform)[0]  # v1.63
 
-    def ShowDialog(self, Caption, Title, Text, Picture, Buttons, FocusButton, Show_ComPort, Red_Hint,
-                   ComPort_IO, PrintDebug=False):
+    def show_selection(self, Title, Buttons, ComPort_IO, Note="", NoteImage=""):  # v1.79
+        """Öffnet die Geräteauswahl (Liste der gefundenen Geräte) und wartet auf OK oder Abbrechen. Aufruf über M07_COM_Port_New.Select_Arduino_w_Blinking_LEDs_Dialog.
+        Buttons: ' ; A Abbruch; O Ok'; Note und NoteImage: Meldung und Bild des Aufrufers. Rückgabe: (Knopf, Anschluss), Knopf 3 = OK, 2 = Abbrechen."""
         if not wd.bridge_usable():
             logger.info("Geräteauswahl ohne Browser: wie Abbrechen")
             return 2, ComPort_IO
         buttons = split_buttons(Buttons)
-        if len(Buttons.split(";")) != 3:
-            P01.MsgBox("Internal Error in Select_COM_Port_UserForm: 'Buttons' must be a string with 3 buttons "
-                       "separated by ';'" + vbCr + "Wrong: '" + Buttons + "'", vbCritical, "Internal Error")
-            M30.EndProg()
-        windows = P01.checkplatform("Windows") is True
-        self._show_unknown = self._initial_show_unknown(windows)  # v1.04
-        hint = ""
-        if Show_ComPort:
-            hint = HINTS["windows" if windows else "linux"]  # v1.71
-            hint = M09.Get_Language_Str(hint)
-        image = ""
-        try:  # v1.08: Dateiname ohne Beachtung der Gross-/Kleinschreibung (LED_Image -> LED_image.png), sonst fehlt das Bild unter Linux
-            wanted = (Picture + ".png").lower()  # v1.08
-            found = next((f for f in os.listdir(IMAGES_DIR) if f.lower() == wanted), None)  # v1.08
-        except OSError:  # v1.08
-            found = None  # v1.08
-        if found:  # v1.08
-            image = "/mll_images/" + found  # v1.08
-        self.title = M09.Get_Language_Str(Caption)
         self._old_spin = -1
         self._sel_index = -1
         self._old_comport = None  # Zuruecksetzen beim Oeffnen des Dialogs  # v1.10
-        ports, port, avail = [], "", ""
         self.isInitialised = False
-        self._other = []  # v1.07
         self._orig_buildopt = None  # v1.07: Build-Optionen beim Oeffnen, fuer 'Abbrechen' nach einem Typwechsel
-        if Show_ComPort and not self._sheetless():  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63
+        if not self._sheetless():  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63
             self._orig_buildopt = self._read_buildopt()
             self._remember_variant(self._orig_buildopt)
-        self._new_layout = bool(Show_ComPort and Picture in ("LED_Image", "ESP32_Image", "PICO_Image"))  # v1.11
-        if self._new_layout:  # v1.11: neuer Dialog der Lichtmaschine
-            self._show_unknown = False  # v1.48
-            self._rows, self._sel_dev, self._prev_devs = [], None, None
-            import proggen.M07_COM_Port_New as _M07B  # v1.39
-            _M07B.OTHER_TYPES.clear()
-            _M07B.BLOCKED_PORTS.clear()  # v1.39: blockierte Anschluesse werden bei jedem Oeffnen neu ermittelt
-            M07.SERVO_PORTS.clear()  # v1.34: auch die Servo-Erkennung gilt nur fuer einen Dialog; Typ und Version werden bei jedem Oeffnen neu ermittelt
-            self._boot, self._boot_busy = {}, set()  # v1.43: Bootloader-Abfrage je Nano (Anschluss -> Board-Option oder '')
-            self._info, self._info_busy, self._info_queue, self._info_thread = {}, set(), [], None                     # v1.18: Firmware-Info je Anschluss (dev -> (Zeit, Info oder None))
-            self._stored_port = self._norm_port(ComPort_IO)
-            self._compute_new()
-            view = self._board_view()
-            tr = M09.Get_Language_Str
-            hint = tr("Zur Identifikation blinken die LEDs des ausgewählten Geräts schnell.\nEin anderes Gerät kann in der obigen Liste gewählt werden.\n"  # v1.14: Hinweis zur Liste (statt Pfeiltasten)
-                      "Das Gerät kann auch nachträglich angesteckt werden.")  # v1.14
-            # v1.55: kein Rueckfall auf das Bild des Aufrufers (Picture, bei Uno das Bild der Classic): ohne Bild der Lichtmaschine bleibt die Flaeche leer
-            spec = {"title": Title, "text": view["text"], "red_hint": view["red_hint"], "image": view["image"], "hint": hint, "buttons": buttons,
-                    "list_title": tr("Gefundene Geräte"), "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70  # v1.14: Geräte statt Boards
-                    "none_text": tr("Kein Gerät gefunden. Bitte das Gerät per USB anschließen."),  # v1.15: Gerät statt Board
-                    "col_type": tr("Typ"), "col_port": tr("Port"), "col_usb": tr("USB-ID"), "col_version": tr("Version"), "col_name": tr("USB Kennung"), "offline_text": tr("offline"),
-                    "groups": {**self._key_groups(), "Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
-                    "confirm_title": _wtr("Anderes MobaLedLib Gerät verwenden?"),  # v1.54
-                    # "confirm_text": ...  # v1.54  # v1.63  # v1.63 (entfallen: ein Text fuer jedes gesuchte Geraet)
-                    "confirm_text": _wtr("An %1 ist nicht {name} angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für {name} möglicherweise ungeeignet. Das Programm für {name} kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als {name} verwendet werden?", name=self._select_spec().name),  # v1.63: Name des gesuchten Geraets (devices.name)
-                    "yes_text": _wtr("Ja, verwenden"), "no_text_confirm": _wtr("Nein"),  # v1.54
-                    "fw_mode": self._fw_mode,  # v1.45
-                    "types": {"unbekannt": tr("unbekannt"), "Servo": tr("Servo")},
-                    "ask_text": tr("Um welchen Typ handelt es sich bei %1?"), "no_text": tr("Abbrechen"),
-                    "ask_options": {"Classic": "Classic (Nano / Uno)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)"}}
-            import proggen.M07_COM_Port_New as _M07Dlg  # v1.37
-            _M07Dlg.Device_Dialog_Open = True  # v1.37: stilles Verbinden (web_serial) ruht, solange der Dialog die Anschluesse belegt
-            self.IsActive = True
-            try:
-                pressed = wd.call_in_loop(_comport_async_new, self, spec, default=2)
-            finally:
-                _M07Dlg.Device_Dialog_Open = False
-            self.IsActive = False
-            with self._info_lock:  # v1.30: keine weiteren Abfragen mehr; eine laufende abwarten, bevor der Anschluss frei gegeben wird
-                self._info_queue.clear()
-            th = self._info_thread
-            if th is not None and th is not threading.current_thread():
-                th.join(timeout=3)
-            if self._old_comport is not None:
-                import proggen.M07_COM_Port_New as M07New
-                M07New._Ident_Send_Cmd(self._old_comport, M07New.Ident_Board_For(self._old_comport), "~MLLIDENT 0")  # v1.63
-                self._old_comport = None
-            M07.CheckCOMPort = " "
-            if pressed != 3:                                            # Abbrechen: Typwechsel rueckgaengig machen
-                if self._orig_buildopt is not None and self._read_buildopt() != self._orig_buildopt:
-                    self._write_buildopt(self._orig_buildopt)
-                    logger.info("Typwechsel in der Port-Auswahl durch Abbrechen rueckgaengig gemacht")
-            if self._sel_dev:
-                ComPort_IO = self._sel_dev
-            self._new_layout = False
-            return pressed, ComPort_IO
-        if Show_ComPort:
-            ports, port, avail = self._compute(ComPort_IO)
-            # _old_comport initialisieren nach dem ersten _compute  # v1.10
-            self._old_comport = port if port not in (" ", "999") else None  # v1.10
-        spec = {"title": Title, "text": Text, "red_hint": Red_Hint, "image": image, "show_port": Show_ComPort,
-                "ports": ports, "port": port if port in ports else None, "avail": avail,
-                # "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70 (entfallen)
-                "unknown_text": M09.Get_Language_Str("Unbekannte Ports anzeigen"),  # v1.75: tr gibt es nur im neuen Dialog
-                "show_unknown": self._show_unknown, "hint": hint, "buttons": buttons,
-                "other_text": M09.Get_Language_Str("Andere Typen:"),
-                "switch_text": M09.Get_Language_Str("Zentrale auf %1 umstellen und %2 verwenden?"),
-                "yes_text": M09.Get_Language_Str("Ja"), "no_text": M09.Get_Language_Str("Nein"),  # v1.07
-                "main_col": Picture in ("LED_Image", "ESP32_Image", "PICO_Image")}  # v1.09: nur der Dialog der Lichtmaschine wechselt Bild und Text
+        self._note, self._note_image = str(Note or ""), str(NoteImage or "")  # v1.79: gilt fuer diesen Aufruf
+        self._show_unknown = False  # v1.48
+        self._rows, self._sel_dev, self._prev_devs = [], None, None
+        import proggen.M07_COM_Port_New as _M07B  # v1.39
+        _M07B.OTHER_TYPES.clear()
+        _M07B.BLOCKED_PORTS.clear()  # v1.39: blockierte Anschluesse werden bei jedem Oeffnen neu ermittelt
+        M07.SERVO_PORTS.clear()  # v1.34: auch die Servo-Erkennung gilt nur fuer einen Dialog; Typ und Version werden bei jedem Oeffnen neu ermittelt
+        self._boot, self._boot_busy = {}, set()  # v1.43: Bootloader-Abfrage je Nano (Anschluss -> Board-Option oder '')
+        self._info, self._info_busy, self._info_queue, self._info_thread = {}, set(), [], None                     # v1.18: Firmware-Info je Anschluss (dev -> (Zeit, Info oder None))
+        self._stored_port = self._norm_port(ComPort_IO)
+        self._compute_new()
+        view = self._board_view()
+        tr = M09.Get_Language_Str
+        hint = tr("Zur Identifikation blinken die LEDs des ausgewählten Geräts schnell.\nEin anderes Gerät kann in der obigen Liste gewählt werden.\n"  # v1.14: Hinweis zur Liste (statt Pfeiltasten)
+                  "Das Gerät kann auch nachträglich angesteckt werden.")  # v1.14
+        # v1.55: kein Rueckfall auf das Bild des Aufrufers (Picture, bei Uno das Bild der Classic): ohne Bild der Lichtmaschine bleibt die Flaeche leer
+        spec = {"title": Title, "text": view["text"], "red_hint": view["red_hint"], "image": view["image"], "hint": hint, "buttons": buttons,
+                "list_title": tr("Gefundene Geräte"), "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70  # v1.14: Geräte statt Boards
+                "none_text": tr("Kein Gerät gefunden. Bitte das Gerät per USB anschließen."),  # v1.15: Gerät statt Board
+                "col_type": tr("Typ"), "col_port": tr("Port"), "col_usb": tr("USB-ID"), "col_version": tr("Version"), "col_name": tr("USB Kennung"), "offline_text": tr("offline"),
+                "groups": {**self._key_groups(), "Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
+                "confirm_title": _wtr("Anderes MobaLedLib Gerät verwenden?"),  # v1.54
+                # "confirm_text": ...  # v1.54  # v1.63  # v1.63 (entfallen: ein Text fuer jedes gesuchte Geraet)
+                "confirm_text": _wtr("An %1 ist nicht {name} angeschlossen, sondern ein anderes MobaLedLib Gerät (%2).\nDiese Hardware ist für {name} möglicherweise ungeeignet. Das Programm für {name} kann die Firmware des Geräts überschreiben.\n\nSoll dieses Gerät wirklich als {name} verwendet werden?", name=self._select_spec().name),  # v1.63: Name des gesuchten Geraets (devices.name)
+                "yes_text": _wtr("Ja, verwenden"), "no_text_confirm": _wtr("Nein"),  # v1.54
+                "fw_mode": self._fw_mode,  # v1.45
+                "types": {"unbekannt": tr("unbekannt"), "Servo": tr("Servo")},
+                "ask_text": tr("Um welchen Typ handelt es sich bei %1?"), "no_text": tr("Abbrechen"),
+                "ask_options": {"Classic": "Classic (Nano / Uno)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)"}}
+        import proggen.M07_COM_Port_New as _M07Dlg  # v1.37
+        _M07Dlg.Device_Dialog_Open = True  # v1.37: stilles Verbinden (web_serial) ruht, solange der Dialog die Anschluesse belegt
         self.IsActive = True
-        pressed = wd.call_in_loop(_comport_async, self, spec, default=2)
+        try:
+            pressed = wd.call_in_loop(_comport_async_new, self, spec, default=2)
+        finally:
+            _M07Dlg.Device_Dialog_Open = False
         self.IsActive = False
-        # Ident_Stop an den aktiven COM Port senden beim Schliessen des Dialogs  # v1.10
-        if self._old_comport is not None:  # v1.10
-            import proggen.M07_COM_Port_New as M07New  # v1.10
-            M07New._Ident_Send_Cmd(self._old_comport, M07New._Ident_Board(), "~MLLIDENT 0")  # v1.10
-            self._old_comport = None  # v1.10
+        with self._info_lock:  # v1.30: keine weiteren Abfragen mehr; eine laufende abwarten, bevor der Anschluss frei gegeben wird
+            self._info_queue.clear()
+        th = self._info_thread
+        if th is not None and th is not threading.current_thread():
+            th.join(timeout=3)
+        if self._old_comport is not None:
+            import proggen.M07_COM_Port_New as M07New
+            M07New._Ident_Send_Cmd(self._old_comport, M07New.Ident_Board_For(self._old_comport), "~MLLIDENT 0")  # v1.63
+            self._old_comport = None
         M07.CheckCOMPort = " "
-        if pressed == 2 and self._orig_buildopt is not None and self._read_buildopt() != self._orig_buildopt:  # v1.07: Abbrechen macht den Typwechsel rueckgaengig
-            self._write_buildopt(self._orig_buildopt)
-            logger.info("Typwechsel in der Port-Auswahl durch Abbrechen rueckgaengig gemacht")
-        if Show_ComPort and M30.isInitialised(_ports["devs"]):
-            ComPort_IO = _ports["devs"][max(0, min(self.Com_Port_No, len(_ports["devs"]) - 1))]
+        if pressed != 3:                                            # Abbrechen: Typwechsel rueckgaengig machen
+            if self._orig_buildopt is not None and self._read_buildopt() != self._orig_buildopt:
+                self._write_buildopt(self._orig_buildopt)
+                logger.info("Typwechsel in der Port-Auswahl durch Abbrechen rueckgaengig gemacht")
+        if self._sel_dev:
+            ComPort_IO = self._sel_dev
         return pressed, ComPort_IO

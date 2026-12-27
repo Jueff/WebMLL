@@ -1,15 +1,16 @@
-# Datei-Version: 1.35 (2026-12-28) - M07_COM_Port.py
+# Datei-Version: 1.36 (2026-12-28) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.35
+# Version:        1.36
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.36  2026-12-28  Other_Type_Port_List und Other_Type_Ports entfernt (nur der alte Dialog der Geräteauswahl benutzte sie)
 #   1.35  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): bei einem Fake (Nano, Uno) kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.35'
 #   1.34  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
-#   1.33  2026-12-27  Issue 329: macOS: die feste Baudrate 19200 in der Erkennung entfernt, die angefragte Baudrate gilt wie unter Windows und Linux (vorher wurde der Bootloader nie angesprochen und jeder Anschluss als 115200 erkannt). Zeilen mit '# v1.33'
+#   1.33  2026-12-27  Issue 329: macOS: die feste Baudrate 19200 in der Erkennung entfernt, die angefragte Baudrate gilt wie unter Windows und Linux (vorher wurde der Bootloader nie angesprochen und jeder Anschluss als 115200 erkannt). Zeilen mit '# v1.36'
 #   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Suche nach dem WLAN-Pico (mDNS, zeroconf) und der Zweig in EnumComPorts entfernt; ein Anschluss 'IP:...' gilt nicht mehr als vorhanden
 #   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
@@ -402,8 +403,6 @@ def Ensure_Existing_USB_Port(ComPortColumn):  # v1.14
     # Left Arduino
     #Debug.Print Check_USB_Port_with_Dialog(COMPrtR_COL)   ' Right Arduino
     # Right Arduino
-    #Debug.Print Check_USB_Port_with_Dialog(COMPrtT_COL)   ' Tiny_Uniprog
-    # Tiny_Uniprog
 
 def Get_USB_Port_with_Dialog(right=VBMissingArgument):
     _fn_return_value = False
@@ -478,32 +477,6 @@ def Classify_Port(comport):  # v1.10: Typ eines Anschlusses (Nano / Pico / ESP32
         # return 'Servo'  # v1.30 (entfallen)
     # return _UD().legacy_type(_UD().platform_for_port(comport))  # v1.21: Regeln detectionRules (csv/Lichtmaschinen_prop.json): Nano (AM328), ESP32, Pico oder ''  # v1.30 (entfallen)
     return HP.classify(comport).type_name  # Nano, ESP32, Pico, Servo (jedes andere MobaLedLib-Geraet) oder ''  # v1.30
-
-
-def Other_Type_Port_List(BoardType=None):  # v1.11: Liste [(Anschluss, Typ)];  v1.10: "COM3(ESP32), COM5(Pico)" - Anschluesse anderer Zentralentypen als BoardType
-    BoardType = BoardType or M02a.Get_BoardTyp()
-    mine = 'Pico' if BoardType == M02.HT_PICO else ('ESP32' if BoardType == M02.HT_ESP32 else 'Nano')
-    res = []
-    try:
-        # for comport in portlist.comports(include_links=False):  # v1.30 (entfallen)
-            # if os.name != 'nt' and re.match(r'^/dev/ttyS\d+$', str(comport.device)) and str(comport.hwid).strip().lower() in ('n/a', ''):  # v1.30 (entfallen)
-                # continue  # v1.30 (entfallen)
-        for comport in HP.list_ports():  # v1.30
-            t = Classify_Port(comport)
-            if t and t != mine:
-                res.append((str(comport.device), t))
-    except Exception as e:
-        Debug.Print("Other_Type_Ports: " + repr(e))
-    def key(x):
-        m = re.search(r'(\d+)$', x[0])
-        return (int(m.group(1)) if m else 0, x[0])
-    res.sort(key=key)
-    return res
-
-
-def Other_Type_Ports(BoardType=None):  # v1.10: "COM3(ESP32), COM5(Pico)"
-    return ", ".join("%s(%s)" % (d, t) for d, t in Other_Type_Port_List(BoardType))
-
 
 
 def Find_Nano_Like_Device(PortNr):  # v1.04

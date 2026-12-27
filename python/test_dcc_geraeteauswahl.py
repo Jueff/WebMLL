@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - test_dcc_geraeteauswahl.py
+# Datei-Version: 1.02 (2026-12-27) - test_dcc_geraeteauswahl.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dcc_geraeteauswahl.py
 # Path:           test_dcc_geraeteauswahl.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Alter Dialog entfernt: Frage als Meldung mit drei Knöpfen, Umstecken mit der Geräteauswahl der LichtMaschine; automatischer Ablauf mit den echten Fenstern
 #   1.01  2026-12-27  Die Meldung zum Umstecken an den linken Arduino wird mit dem echten Dialog geöffnet
 #   1.00  2026-12-26  Neu: Geräteauswahl für den rechten Arduino (DCC, Selectrix, LNet; Issue 282) mit SelectDevice statt des alten COM-Port-Dialogs;
 #                     Erkennung des rechten Arduino an seiner Startmeldung (Query_Start_Message); Knopf 'DCC Programm installieren' in den Hardware Optionen
@@ -390,16 +391,128 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.result(task), "COM3")
         self.assertEqual(self.cell(self.right), "COM?")
 
-    async def test_message_to_connect_the_left_arduino_opens(self):                  # v1.01: echter Dialog, nicht ersetzt
+    # ---------------------------------------------------------------- Meldung zum Umstecken an den linken Arduino (v1.02)
+    async def replug(self, stored, call=None):
+        """Öffnet die Meldung zum Umstecken; am Rechner hängt der linke Arduino (COM7), im Blatt steht stored"""
         import proggen.M08_ARDUINO as M08
-        from _web.forms import select_com_port as W
-        ok = dict(W.split_buttons(self.M07New.M09.Get_Language_Str('; A Abbrechen; O OK')))[3]
-        task = asyncio.create_task(asyncio.to_thread(M08.Display_Connect_to_Left_Arduino))
+        self.attach(port("COM7", NANO))
+        self.answers["COM7"] = LED_NANO
+        self.ws.CellDict[self.M02.SH_VARS_ROW, self.build] = self.M02.BOARD_NANO_NEW
+        self.ws.CellDict[self.M02.SH_VARS_ROW, self.left] = stored
+        task = asyncio.create_task(asyncio.to_thread(call or M08.Display_Connect_to_Left_Arduino))
         self.addAsyncCleanup(self.close, task)
-        await self.until(lambda: task.done() or any(b.text == ok for b in self.elements("Button")), "Meldung offen")
+        await self.until(lambda: task.done() or (self.form._ui and self.form._ui.get("render_list")), "Geräteauswahl offen")
         self.assertFalse(task.done(), task.done() and repr(task.exception()))
-        await self.click(ok)
-        self.assertTrue(await self.result(task))
+        await self.until(lambda: self.form._info_thread is None, "Abfragen beendet")
+        self.form._compute_new()
+        self.form._ui["render_list"]()
+        return task
+
+    async def test_replug_message_is_the_device_selection(self):
+        task = await self.replug("COM3")
+        self.assertIn("Linken (LED) Arduino anstecken", self.texts())
+        self.assertTrue(any("an den linken Arduino angeschlossen" in t for t in self.texts()), self.texts())
+        self.assertIn("/mll_images/led_usb_image.png", [str(i.source).lower() for i in self.elements("Image")])
+        self.assertEqual(self.form._sel_dev, "COM7")
+        await self.click(self.button(3))
+        self.assertIs(await self.result(task), True)
+        self.assertEqual(self.cell(self.left), "COM7")                                # der gewählte Anschluss steht im Blatt
+        self.assertTrue(self.M07.Check_USB_Port_with_Dialog(self.left))               # das Hochladen fragt nicht noch einmal
+        self.assertEqual(self.elements("Dialog"), [])
+
+    async def test_cancel_in_the_replug_message_keeps_the_port(self):
+        task = await self.replug("COM3")
+        await self.click(self.button(2))
+        self.assertIs(await self.result(task), False)
+        self.assertEqual(self.cell(self.left), "COM3")
+
+    # ---------------------------------------------------------------- Frage vor der Installation (v1.02)
+    async def question(self, call):
+        task = asyncio.create_task(asyncio.to_thread(call))
+        self.addAsyncCleanup(self.close, task)
+        await self.until(lambda: task.done() or self.elements("Button"), "Frage offen")
+        self.assertFalse(task.done(), task.done() and repr(task.exception()))
+        return task
+
+    async def answer(self, start):
+        """Klickt den Knopf der Frage, dessen Beschriftung mit start beginnt (dahinter steht der Kürzel-Buchstabe)"""
+        await self.click(next(b.text for b in self.elements("Button") if b.text.startswith(start)))
+
+    async def test_question_of_the_automatic_flow_names_the_cable(self):
+        import proggen.M08_ARDUINO as M08
+        for label, expected in (("Ja", False), ("Installieren", True)):
+            with self.subTest(label=label):
+                task = await self.question(M08.Ask_To_Upload_the_Right_Arduino_Prog)
+                self.assertEqual([b.text.split(" (")[0] for b in self.elements("Button")], ["Ja", "Installieren", "Abbrechen"])
+                self.assertEqual([b.text.split(" (")[0] for b in self.elements("Button") if "mll-default" in b.classes], ["Ja"])
+                self.assertTrue(any(CABLE % "DCC" in t for t in self.texts()), self.texts())
+                await self.answer(label)
+                self.assertIs(await self.result(task), expected)
+
+    async def test_cancel_in_the_question_ends_the_program(self):
+        import proggen.M08_ARDUINO as M08
+        with mock.patch.object(M08.M30, "EndProg") as end:
+            task = await self.question(M08.Ask_To_Upload_the_Right_Arduino_Prog)
+            await self.answer("Abbrechen")
+            await self.result(task)
+        end.assert_called_once_with()
+
+    # ---------------------------------------------------------------- automatischer Ablauf mit LichtMaschine (v1.02)
+    async def automatic(self, uploads):
+        """Upload_the_Right_Arduino_Prog_if_needed mit den echten Fenstern; ersetzt wird nur das Übersetzen und Hochladen des rechten Arduino"""
+        import proggen.M06_Write_Header as M06
+        import proggen.M08_ARDUINO as M08
+        for target, name, stub in ((M06, "Ext_AddrTxt_Used", lambda: True), (M08, "Compile_and_Upload_Prog_to_Right_Arduino", lambda: uploads.append("rechts") or True),
+                                   (M08.M30, "Get_Current_Platform_Bool", lambda _n: True)):
+            p = mock.patch.object(target, name, stub)
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.ws.CellDict.__setitem__, (self.M02.SH_VARS_ROW, self.M25.R_UPLOD_COL), self.cell(self.M25.R_UPLOD_COL))
+        self.ws.CellDict[self.M02.SH_VARS_ROW, self.M25.R_UPLOD_COL] = ""
+        task = await self.question(M08.Upload_the_Right_Arduino_Prog_if_needed)
+        return task
+
+    async def test_automatic_flow_installs_and_asks_for_the_left_arduino_once(self):
+        uploads = []
+        self.attach(port("COM7", NANO))
+        self.answers["COM7"] = LED_NANO
+        self.ws.CellDict[self.M02.SH_VARS_ROW, self.build] = self.M02.BOARD_NANO_NEW
+        self.ws.CellDict[self.M02.SH_VARS_ROW, self.left] = "COM3"
+        task = await self.automatic(uploads)
+        await self.answer("Installieren")
+        await self.until(lambda: task.done() or (self.form._ui and self.form._ui.get("render_list")), "Geräteauswahl offen")
+        await self.until(lambda: self.form._info_thread is None, "Abfragen beendet")
+        self.form._compute_new()
+        self.form._ui["render_list"]()
+        self.assertEqual(uploads, ["rechts"])
+        await self.click(self.button(3))
+        self.assertIs(await self.result(task), True)                                  # weiter mit der LichtMaschine
+        self.assertEqual(self.cell(self.left), "COM7")
+        self.assertTrue(self.M07.Check_USB_Port_with_Dialog(self.left))
+        self.assertEqual(self.elements("Dialog"), [])
+
+    async def test_automatic_flow_already_installed(self):
+        uploads = []
+        task = await self.automatic(uploads)
+        await self.answer("Ja")
+        self.assertIs(await self.result(task), True)
+        self.assertEqual((uploads, self.cell(self.M25.R_UPLOD_COL)), ([], "R OK"))
+
+    async def test_type_changed_while_replugging_creates_the_header_again(self):
+        """Wird beim Umstecken der Typ der LichtMaschine umgestellt, gehört die schon erzeugte Kopfdatei zum alten Typ"""
+        import proggen.M08_ARDUINO as M08
+        self.addCleanup(self.ws.CellDict.__setitem__, (self.M02.SH_VARS_ROW, self.build), self.cell(self.build))
+        for new_board, restarted in ((self.M02.BOARD_ESP32, 1), (self.M02.BOARD_NANO_NEW, 0)):
+            with self.subTest(board=new_board):
+                self.ws.CellDict[self.M02.SH_VARS_ROW, self.build] = self.M02.BOARD_NANO_NEW
+
+                def replug(board=new_board):
+                    self.ws.CellDict[self.M02.SH_VARS_ROW, self.build] = board
+                    return True
+                with mock.patch.object(M08, "Upload_the_Right_Arduino_Prog_if_needed", replug), mock.patch.object(M08, "Restart_With_New_Board") as restart, \
+                        mock.patch.object(M08, "Compile_and_Upload_Prog_to_Arduino") as upload:
+                    M08.Compile_and_Upload_LED_Prog_to_Arduino()
+                self.assertEqual((restart.call_count, upload.call_count), (restarted, 1 - restarted))
 
     # ---------------------------------------------------------------- Knopf 'DCC Programm installieren'
     def set_right_board(self, value):
@@ -438,23 +551,6 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
             protocol.set_value(name)
             self.assertEqual([e.text for e in self.panel("DCC Arduino")], [CABLE % name, name + " Programm installieren"])
         await self.close(task)
-
-    async def test_question_of_the_automatic_flow_names_the_cable(self):
-        import proggen.M08_ARDUINO as M08
-        for number in (3, 1):
-            with mock.patch.object(self.F00.Select_COM_Port_UserForm, "ShowDialog", mock.Mock(return_value=(number, 0))) as dialog:
-                self.assertEqual(M08.Ask_To_Upload_the_Right_Arduino_Prog("Default_Button"), number == 1)
-            self.assertIn(CABLE % "DCC", dialog.call_args.args[2])
-
-    async def test_ok_after_replugging_continues(self):
-        """ShowDialog liefert (Knopf, Anschluss): nur OK (3) führt weiter zum Hochladen der LichtMaschine"""
-        import proggen.M08_ARDUINO as M08
-        for number, expected in ((3, True), (2, False)):
-            with mock.patch.object(self.F00.Select_COM_Port_UserForm, "ShowDialog", mock.Mock(return_value=(number, 0))) as dialog:
-                self.assertIs(M08.Display_Connect_to_Left_Arduino(), expected)
-            self.assertIn("linken Arduino angeschlossen", dialog.call_args.args[2])
-            self.assertTrue(os.path.isfile(os.path.join(ROOT, "images", dialog.call_args.args[3] + ".png")))
-            self.assertEqual(dialog.call_args.args[3], "LED_USB_Image")
 
     async def test_button_tells_to_replug_only_after_success(self):
         import proggen.M08_ARDUINO as M08
