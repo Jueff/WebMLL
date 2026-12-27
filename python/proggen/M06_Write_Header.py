@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.37 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-27  ATTiny CAN GBM mit bis zu 4 Modulen: #define ATTINY_GBM_FILTERn bricht nicht mehr mit TypeError ab. Zeilen mit '# v1.37'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -33,7 +34,6 @@
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 #   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.06  2026-11-14  Create_HeaderFile(HeaderOnly): nur die Header-Datei erzeugen (ESP32-OTA); Display-Block des ESP32 (UI_MLLTime) nach Bearbeitung im Browser wieder auf mehrere Zeilen (Beitrag von moosbewohner, Pull Request 11)
 #   1.07  2026-11-15  Umschalttaste: Simulator-Option 3 war umgekehrt (VBA: nur ohne Umschalttaste), Wert als bool
 #   1.08  2026-11-15  Simulator-Betriebsart ueber M39.Get_Sim_Mode (Auswahl Kein/Nur/Mit Simulator)
 #   1.09  2026-11-17  Fehlermeldung der House-Zeiten verweist auf die Programm Einstellungen statt auf die Seite Config (die Werte stehen dort)
@@ -1228,7 +1228,7 @@ def Write_ATTINY_GBM_H_if_used(fp):
             for ByteStr in Split(M06SW.ATTINY_GBM_SW_Filter, ','):
                 ByteStr = Trim(ByteStr)
                 if ByteStr != '':
-                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + Nr + Replace(ByteStr, '0x', ' 0x3'), '\n')
+                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + str(Nr) + Replace(ByteStr, '0x', ' 0x3'), '\n')  # v1.37
                 Nr = Nr + 1
         else:
             # Wenn mehr als 4 GBM Module verwendet werden, dann kann man den Filter nicht mehr exakt
