@@ -1,11 +1,12 @@
-# Datei-Version: 1.19 (2026-12-26) - web_timeline.py
+# Datei-Version: 1.19 (2026-12-27) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
 # Version: 1.19
-# Last Update: 2026-12-26
+# Last Update: 2026-12-27
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.19 2026-12-27 moosbewohner: Beschreibung im Editor unter den Einstellungen anordnen; Bearbeitung und aufgeklappten Zustand erhalten.
 #   1.19 2026-12-26 moosbewohner: Versehentlichen zweiten Editor-Aufbau beim Einbau der Sicherungsfunktion entfernen.
 #   1.19 2026-12-26 moosbewohner: Vollständige Sicherungskopie vor Kanalreduktion erstellen; aktive Timeline beibehalten.
 #   1.19 2026-12-26 moosbewohner: Standardhilfe an Einheitenpflicht und 17-Minuten-Grenze der manuellen Dauereingabe anpassen.
@@ -177,13 +178,6 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                             with button:  # v1.02
                                 self.placeholder_icons.append(ui.icon(icon,color=color).style('order:-1'))  # v1.02
                     self.apply_toolbar_size()  # v1.02
-                self.desc_expansion=ui.expansion('Beschreibung',icon='info').props('dense').classes('w-full')  # v1.00
-                with self.desc_expansion:  # v1.00
-#                     self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09  # v1.14 (entfallen)
-#                     self.desc_input=ui.textarea(value=shown_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.14  # v1.19 (entfallen)
-                    self.desc_help=ui.markdown('').classes('w-full text-sm timeline-description-help')  # v1.19
-                    self.desc_input=ui.textarea(value=timeline_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.19
-                    self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.09
                 self.editor_area=ui.column().classes('w-full no-wrap')  # v1.00
             self.sheet_tabs=ui.tabs(on_change=self.on_sheet_tab).props('dense align=left no-caps active-color=primary indicator-color=transparent').classes('w-full sheet-tabs mll-timeline-sheet-tabs').style('flex-shrink:0')  # v1.09
             self.rebuild_tabs()  # v1.08
@@ -204,7 +198,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             self.rebuild_tabs()  # v1.08
             self.editor_area.clear()  # v1.00
             with self.editor_area:  # v1.00
-                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,duplicate_callback=self.backup_before_channel_reduction)  # v1.19
+                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,duplicate_callback=self.backup_before_channel_reduction,description_renderer=self.render_timeline_description)  # v1.19
+            self.update_description()  # v1.19
             self._shown_version=self.ws.tksheet.version  # v1.11
         finally:  # v1.00
             self._applying=False  # v1.00
@@ -264,7 +259,15 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         await super().goto_sheet(ws)  # v1.06
 
 
+    def render_timeline_description(self):  # v1.19
+        self.desc_expansion=ui.expansion(tr('Beschreibung'),icon='info',value=getattr(self,'_timeline_description_open',False),on_value_change=lambda e:setattr(self,'_timeline_description_open',bool(e.value))).classes('w-full timeline-description-panel')  # v1.19
+        with self.desc_expansion:  # v1.19
+            self.desc_help=ui.markdown('').classes('w-full text-sm timeline-description-help')  # v1.19
+            self.desc_input=ui.textarea(value=timeline_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.19
+            self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.19
+
     def update_description(self, ws=None):  # v1.09
+        if not hasattr(self,'desc_input') or self.desc_input.is_deleted:return  # v1.19
         super().update_description(ws)  # v1.09
         self.desc_input.props('readonly')  # v1.09
         # shown=shown_description(self.desc_input.value)  # v1.14  # v1.19 (entfallen)

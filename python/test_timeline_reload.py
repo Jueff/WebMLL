@@ -24,7 +24,7 @@ class TimelineReloadTests(unittest.IsolatedAsyncioTestCase):  # v1.00
             view.ws=SimpleNamespace(Name='Main',RGB_LED_CheckBox=True,tksheet=SimpleNamespace(version=1),Cells=Mock(return_value=SimpleNamespace(Value='PatternT1(...)')))  # v1.00
             view.page=SimpleNamespace(attach_controls=Mock())  # v1.00
             view.timeline_names=lambda:['Main']  # v1.00
-            view.apply_toolbar_size=Mock();view.update_description=Mock();view.rebuild_tabs=Mock();view.show_pictures=Mock()  # v1.00
+            view.apply_toolbar_size=Mock();view.update_description=Mock();view.rebuild_tabs=Mock();view.show_pictures=Mock();view.render_timeline_description=Mock()  # v1.00
             with client:view.editor_area=ui.column()  # v1.00
             pattern=Pattern(channels=3,steps=[Step(duration='100 ms',values=['x','',''])])  # v1.00
             with patch('_web.web_timeline.read_pattern',return_value=pattern),client:  # v1.00

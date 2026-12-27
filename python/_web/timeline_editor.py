@@ -1,11 +1,14 @@
-# Datei-Version: 1.13 (2026-12-26) - timeline_editor.py
+# Datei-Version: 1.13 (2026-12-27) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
 # Version: 1.13
-# Last Update: 2026-12-26
+# Last Update: 2026-12-27
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.13 2026-12-27 moosbewohner: Beschreibung und Pattern-Kopf gleich hoch; Einstellungsumschalter unter Goto im gleichen Spaltenraster und Kartenabstand ausrichten.
+#   1.13 2026-12-27 moosbewohner: Vertikale Abstände zwischen Einstellungen, Beschreibung/Pattern und Timeline-Tabelle verkleinern.
+#   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten links neben Pattern-Ausgabe einbetten.
 #   1.13 2026-12-26 moosbewohner: Checkbox Startpunkt 0 ignorieren als Startzustand überspringen beschriften.
 #   1.13 2026-12-26 moosbewohner: Keine Startpunkte mit Erklärung auch als erste Menüoption anzeigen; interne Aktivierungsschlüssel erhalten.
 #   1.13 2026-12-26 moosbewohner: Goto-Namen direkt im Options-Template fett markieren; Erklärungen normal und Schreibweise unverändert.
@@ -217,6 +220,19 @@ html.mll-grid-dark body.body--dark .mll-timeline-v37 .pattern-data-cell .q-field
 
 # Gleiche Schriftgrößen wie Tabellenüberschriften (14 px) und Zellwerte (12 px).  # v1.13
 EDITOR_CSS += """
+.mll-timeline-v37{--tl-settings-gap:10px;row-gap:0}
+.mll-timeline-v37 .top{gap:var(--tl-settings-gap)}
+.mll-timeline-v37 .timelinebox{margin-top:8px}
+.mll-timeline-v37 .timeline-summary-row{display:grid;grid-template-columns:minmax(0,360px) minmax(0,250px) minmax(0,310px) minmax(0,320px);gap:var(--tl-settings-gap);width:100%;margin-top:var(--tl-settings-gap);align-items:start;justify-content:start}
+.mll-timeline-v37 .timeline-result-slot{grid-column:2 / span 2}
+.mll-timeline-v37 .timeline-settings-slot{grid-column:4;min-height:48px;justify-content:center}
+.mll-timeline-v37 .timeline-settings-slot .controlbar{justify-content:flex-start}
+.mll-timeline-v37 .timeline-summary-row .result{margin:0;width:100%;min-width:0}
+.mll-timeline-v37 .timeline-description-panel{border:0!important;background:transparent!important;margin:0!important;width:100%}
+.mll-timeline-v37 .timeline-description-panel>.q-expansion-item__container>.q-item,.mll-timeline-v37 .timeline-result-slot .pattern-heading>.q-expansion-item__container>.q-item{height:48px;min-height:48px;box-sizing:border-box;border:1px solid var(--line);background:var(--q-page-background,#fff);width:100%}
+.mll-timeline-v37 .timeline-description-panel>.q-expansion-item__container>.q-expansion-item__content{margin-top:8px;padding:12px;border:1px solid var(--line)}
+@media(max-width:1150px){.mll-timeline-v37 .timeline-summary-row{grid-template-columns:minmax(0,360px) minmax(0,320px)}.mll-timeline-v37 .timeline-result-slot,.mll-timeline-v37 .timeline-settings-slot{grid-column:2}}
+@media(max-width:650px){.mll-timeline-v37 .timeline-summary-row{grid-template-columns:minmax(0,360px)}.mll-timeline-v37 .timeline-result-slot,.mll-timeline-v37 .timeline-settings-slot{grid-column:1}}
 .mll-timeline-v37 .top{font-size:12px}
 .mll-timeline-v37 .cardx{height:auto;min-height:0;max-height:none;overflow:visible}
 .mll-timeline-v37 .cardx .heading,.mll-timeline-v37 .cardx .subhead{font-size:14px;line-height:1.2}
@@ -247,7 +263,8 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 
 #     def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None):  # v1.08  # v1.08 (entfallen)
 #     def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None, settings_actions=None):  # v1.08 # v1.13 (entfallen)
-    def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None, settings_actions=None, duplicate_callback=None):  # v1.13
+    def __init__(self, pattern=None, on_change=None, result_provider=None, picture_renderer=None, settings_actions=None, duplicate_callback=None, description_renderer=None):  # v1.13
+        self.description_renderer=description_renderer  # v1.13
         self.duplicate_callback=duplicate_callback  # v1.13
         self.settings_actions=settings_actions or {}  # v1.08
         self.picture_renderer=picture_renderer  # v1.01
@@ -344,7 +361,15 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
             with ui.element('section').classes('cardx'):  # v1.00
                 ui.label('Startpunkte im Ablauf (Goto)').classes('heading')  # v1.00
                 self.goto_panel()  # v1.00
-        self.result()  # v1.00
+        if self.description_renderer is not None:  # v1.13
+            with ui.element('div').classes('timeline-summary-row'):  # v1.13
+                with ui.column().classes('timeline-description-slot w-full min-w-0 gap-0'):  # v1.13
+                    self.description_renderer()  # v1.13
+                with ui.column().classes('timeline-result-slot w-full min-w-0 gap-0'):  # v1.13
+                    self.result()  # v1.13
+                with ui.column().classes('timeline-settings-slot w-full min-w-0 gap-0'):  # v1.13
+                    self.control_bar()  # v1.13
+        else:self.result()  # v1.13
         self.timeline()  # v1.00
 
     def integer(self, value, lo, hi, old):  # v1.00
@@ -1301,7 +1326,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                 self.control_bar()  # v1.08  # v1.08 (entfallen)
             with ui.element('div').classes('pattern-heading-layout'):  # v1.08
                 expansion = ui.expansion('Erzeugtes MobaLedLib Pattern', icon='code', value=self.pattern_expanded['value'], on_value_change=lambda e: self.pattern_expanded.__setitem__('value', bool(e.value))).classes('pattern-heading')  # v1.08
-                self.control_bar()  # v1.08
+                if self.description_renderer is None:self.control_bar()  # v1.13
             goto_errors=self.goto_errors()+self.activation_issues()  # v1.08
             for message in goto_errors:ui.label(message).classes('text-red-8 text-sm px-2')  # v1.08
             issues = self.duration_issues()  # v1.00
