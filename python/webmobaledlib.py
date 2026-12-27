@@ -1,14 +1,12 @@
-# Datei-Version: 6.86 (2026-12-27) - webmobaledlib.py
+# Datei-Version: 6.87 (2026-12-27) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.86
+# Version:        6.87
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
-#                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
 #   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
 #                     Nur VERSION und REQUIRED_FILES.
 #   6.59  2026-12-23  PR 292: Geraeteauswahl mit einer generischen Regel (web_device_rules 1.00, web_form_comport 1.63, web_startpage 1.21, M07_COM_Port_New 1.37, M08_ARDUINO 1.61).
@@ -43,6 +41,7 @@
 #   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 #   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
+#   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -420,6 +419,9 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_log.py": "1.29", "_web/web_shared_jobs.py": "1.00", "headless/headless_dyn_config.py": "1.17",
     "proggen/M06_Write_Header.py": "1.36", "proggen/M08_ARDUINO.py": "1.71", "proggen/M42_Dyn_Config.py": "1.24",  # v6.85 (Pull Requests 366 bis 370, Issue 335)
     "headless/headless_sicherungsverteiler.py": "1.05",  # v6.86 (Pull Request 371)
+    "_web/forms/options.py": "1.107", "_web/forms/select_com_port.py": "1.74",
+    "headless/headless_esp32_ota.py": "1.26", "headless/headless_firmware_identity.py": "1.01", "proggen/M07_COM_Port.py": "1.32", "proggen/M07_COM_Port_New.py": "1.49",
+    "proggen/M08_ARDUINO.py": "1.73", "proggen/M08_Install_FastBootLoader.py": "1.06",  # v6.87 (Pull Requests 376 bis 379, Issue 282)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -968,7 +970,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.82 (2026-12-26)"  # v6.82 (entfallen)
 # VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
 # VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
-VERSION = "6.86 (2026-12-27)"  # v6.86
+# VERSION = "6.86 (2026-12-27)"  # v6.86 (entfallen)
+VERSION = "6.87 (2026-12-27)"  # v6.87
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

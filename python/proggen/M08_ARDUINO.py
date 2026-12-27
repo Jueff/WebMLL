@@ -1,12 +1,13 @@
-# Datei-Version: 1.72 (2026-12-27) - M08_ARDUINO.py
+# Datei-Version: 1.73 (2026-12-27) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.72
+# Version:        1.73
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
 #                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Pico: Bricht picotool erst nach dem Pruefen und dem Neustart mit picoboot::connection_error ab, gilt das Hochladen als gelungen und die Konfiguration wird uebertragen (Pico_Upload_Completed). Zeilen mit '# v1.71'
@@ -41,8 +42,6 @@
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
 #   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
 #   1.44  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
-#   1.43  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: das Fenster wird dabei nicht mehr geleert und neu beschrieben (es war kurz leer), der Grund bleibt stehen; geleert wird nur, wenn der schnelle Weg nicht versucht wurde (M42.Fallback_Text leer). Zeilen mit '# v1.43'
-#   1.42  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: der Grund (M42.Fallback_Text) wird an start_ARDUINO_program_cmd (preface) uebergeben und bleibt im Fenster sichtbar, auch wenn es geleert wird. Zeilen mit '# v1.42'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -3166,6 +3165,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         else:  # v1.25
             if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
                 __Erase_ESP32_Filesystem(ComPort)  # v1.32
+            import proggen.M07_COM_Port_New as M07New_  # v1.73
+            M07New_.Foreign_Upload_Done(ComPort)  # v1.73: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
             M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
             if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34
                 P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie LichtMaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.25  # v5.74

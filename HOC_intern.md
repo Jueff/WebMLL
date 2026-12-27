@@ -1,5 +1,5 @@
-Datei-Version: 1.292 (2026-12-27) - HOC_intern.md
-Stand: Version 6.86
+Datei-Version: 1.293 (2026-12-27) - HOC_intern.md
+Stand: Version 6.87
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,52 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.87 (2026-12-27): Pull Requests 376 bis 379 (Jueff), Issue 282
+
+**Anlass.** Harold, 2026-12-27: die Pull Requests 379, 376, 377 und 378 übernehmen, 378 mit Korrektur. 374 (Tiny-UniProg) ist nicht übernommen: Der Weg ist nicht erreichbar, `pattgen/M65_Special_Modules.py` wird nirgends importiert.
+
+**Umsetzung.**
+- **376:** Die erste Abfrage eines Anschlusses in der Geräteauswahl wird bis zu fünfmal im Abstand von 300 ms wiederholt (höchstens 1,5 s). Gemeinsamer Code: `_Exchange`, `_Port_Or_Main`, `_Port_Session`, `_Match_Reply`. Antworten mit gestörten Zeichen werden verworfen.
+- **377, Issue 282:** Der rechte Arduino (DCC, Selectrix, LNet) benutzt die generische Geräteauswahl (Schlüssel `DCC`). Der Reiter hat nur noch den Knopf „<Protokoll> Programm installieren“. Erkannt wird der rechte Arduino an seiner Startmeldung (`Query_Start_Message`, Reset per DTR). `Display_Connect_to_Left_Arduino` wertet OK richtig aus, vorher wurde die LichtMaschine im automatischen Ablauf nicht hochgeladen.
+- **378:** `ensure_target` sperrt ein Gerät nicht mehr, das in der Geräteauswahl bestätigt wurde.
+- **379:** Hat die WLAN-Suche über USB die Verbindung getrennt, verbindet sich der ESP32 danach wieder (`WiFi.reconnect()`).
+- **Beim Übernehmen geändert:**
+  - 378: Die Bestätigung merkt sich das Gerät, für das sie gegeben wurde (`targets`), und ist nach dem gelungenen Hochladen verbraucht (`Foreign_Upload_Done`). Im Original galt sie für jedes Ziel: Ein Zugzielanzeiger wird als LichtMaschine bestätigt und hochgeladen, danach hätte der Zugzielanzeiger-Upload am selben Anschluss die LichtMaschine ohne Meldung überschrieben.
+  - 376 und 377 bauen beide `Query_Info` und `_Nano_Ask` um. Es gilt die Fassung aus 376, die Startmeldung des rechten Arduino wird in `_Parse_Hash_Line` ausgewertet.
+  - 377: ein doppelt stehendes `self.Show()` in `options.py` entfernt.
+  - Dateiversionen und Markierungen neu nummeriert (`M07_COM_Port_New.py`: 376 = 1.47, 377 = 1.48, 378 = 1.49; `select_com_port.py`: 1.72, 1.73, 1.74).
+
+**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Nicht geprüft: Übersetzen der Firmware (379), Oberfläche im Browser, alles an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Geräteauswahl mit Nano, ESP32 und Pico öffnen: Die Typen erscheinen nach höchstens etwa 2 s.
+- Nano als LichtMaschine, Reiter DCC Arduino: USB-Kabel an den rechten Arduino, „DCC Programm installieren“, Anschluss wählen, OK. Das Programm wird sofort hochgeladen, danach kommt der Hinweis zum Umstecken. Ebenso mit Selectrix und LNet.
+- Rechter Arduino mit altem und mit neuem Bootloader: Das Hochladen gelingt.
+- Geräteauswahl der LichtMaschine, während das Kabel am rechten Arduino steckt: Nach OK kommt die Sicherheitsabfrage.
+- Automatischer Ablauf (Programm des rechten Arduino noch nicht installiert): Nach dem Umstecken und OK wird die LichtMaschine hochgeladen.
+- ESP32 mit Zugzielanzeiger-Firmware in der Geräteauswahl der LichtMaschine wählen und bestätigen, hochladen: keine Meldung „Übertragung gesperrt“.
+- Danach am selben Anschluss (LichtMaschine getrennt) im Reiter Zugzielanzeiger übertragen: Die Meldung „Übertragung gesperrt“ kommt.
+- ESP32 mit WLAN verbunden, per USB nach WLAN-Netzen suchen: Die Liste erscheint, danach ist die LichtMaschine wieder im WLAN erreichbar.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/ESP32WifiUsb.h` | 1.04 | nach der WLAN-Suche wieder verbinden (379) |
+| `proggen/M07_COM_Port_New.py` | 1.49 | erste Abfrage wiederholen (376), rechter Arduino (377), Bestätigung je Zielgerät (378) |
+| `_web/forms/select_com_port.py` | 1.74 | ebenso (376, 377, 378) |
+| `_web/forms/options.py` | 1.107 | Reiter des rechten Arduino mit einem Knopf (377) |
+| `proggen/M07_COM_Port.py` | 1.32 | `Force_Port_Dialog` auch bei einem Hinweis im Blatt (377) |
+| `proggen/M08_ARDUINO.py` | 1.73 | Ablauf rechter Arduino (377), Bestätigung nach dem Hochladen verbraucht |
+| `proggen/M08_Install_FastBootLoader.py` | 1.06 | Geräteauswahl erscheint immer (377) |
+| `headless/headless_firmware_identity.py` | 1.01 | bestätigtes Gerät nicht sperren (378) |
+| `headless/headless_esp32_ota.py` | 1.26 | Bestätigung nach dem Hochladen verbraucht |
+| `csv/Lichtmaschinen_prop.json` | 1.20 | Gerät `DCC` (377) |
+| `csv/Web_Languages.csv` | – | 2 neue Texte (377) |
+| `images/LED_USB_Image.png` | – | neu (377) |
+| `install/ANLEITUNG_Installation.md` | 6.87 | Abschnitt 2.9d (377) |
+| `webmobaledlib.py` | 6.87 | `VERSION`, `REQUIRED_FILES` |
+| `test_dcc_geraeteauswahl.py` | 1.00 | neu (377) |
+| weitere Tests | – | `test_firmware_identity`, `test_geraetesuche_info`, `test_serial_transport`, `test_sicherungsverteiler_pro`, `test_geraete_identity`, `test_hardware_type`, `test_pico_device_dialog`, `test_wlan_scan_mode` |
 
 ## 6.86 (2026-12-27): Pull Request 371 (Jueff), Sicherungsverteiler PRO
 

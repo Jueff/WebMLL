@@ -1,12 +1,14 @@
-# Datei-Version: 1.48 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.49 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.48
+# Version:        1.49
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
+#                     Hochladen (Foreign_Upload_Done). Zeilen mit '# v1.49'
 #   1.48  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.48'
 #                     Der rechte Arduino liest nichts, meldet sich aber beim Start mit seinem Namen (DCC_Rail_Decoder, LNet_Decoder, Selectrix_Interface). Neu: _Parse_Right_Arduino, Query_Start_Message (Reset per DTR, dann Startmeldung lesen).
 #                     Das Board (Bootloader) des gewählten Nano kommt in die Build Optionen des rechten Arduino. _Port_Session: gemeinsames Öffnen, Schließen und Protokollieren für Query_Info, _Nano_Ask und Query_Start_Message.
@@ -46,8 +48,6 @@
 #   1.20  2026-11-25  BLOCKED_PORTS: Anschluesse, die ein anderes Programm belegt (Query_Info/Query_Nano_Info: Oeffnen mit 'Zugriff verweigert' fehlgeschlagen). Zeilen mit '# v1.20'
 #   1.19  2026-11-25  Fehler beim Oeffnen oder Abfragen in Query_Info/Query_Nano_Info stehen im Protokoll (INFO). Zeilen mit '# v1.19'
 #   1.18  2026-11-25  Ist ein Anschluss mit dem Hauptprogramm verbunden (Autoconnect der Lichtmaschine), wird er nicht getrennt: Typ/Version (~MLLCFG INFO, ~MLLINFO, Startmeldung des Nano) und MLLIDENT laufen ueber die aktive Verbindung (_Main_Connection). Zeilen mit '# v1.18'
-#   1.17  2026-11-25  serial wird beim Laden des Moduls importiert (nicht erst in der ersten Abfrage). Zeilen mit '# v1.17'
-#   1.16  2026-11-25  Query_Info protokolliert die Zeiten der Schritte (Sperre, Hauptverbindung, open, CFG, INFO) und erkennt Bootmeldungen nach dem Oeffnen (Reset). Zeilen mit '# v1.16'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -237,26 +237,44 @@ def _Probe_Port_by_Opening():  # v1.03
 
 
 # _FOREIGN_CONFIRMED = set()  # v1.36  # v1.37 (entfallen)
-_FOREIGN_CONFIRMED = {}  # v1.37: Anschluss -> Board des Blatts bei der Bestaetigung  # v1.36: Anschluesse (gross), an denen der Anwender in der Geraeteauswahl ein anderes MobaLedLib Geraet als das gesuchte bestaetigt hat
+_FOREIGN_CONFIRMED = {}  # v1.49: Anschluss -> {targets, board, done}  # v1.37: Board des Blatts bei der Bestaetigung  # v1.36: Anschluesse (gross), an denen der Anwender in der Geraeteauswahl ein anderes MobaLedLib Geraet als das gesuchte bestaetigt hat
 
 
-def Set_Foreign_Confirmed(Port, Confirmed=True):  # v1.36
-    """Merkt sich (Confirmed=True) oder vergisst (False), dass der Anwender den Identitaetswechsel am Anschluss bestaetigt hat; die Typpruefung vor dem Hochladen fragt nicht noch einmal."""
+# def Set_Foreign_Confirmed(Port, Confirmed=True):  # v1.36  # v1.49 (entfallen)
+def Set_Foreign_Confirmed(Port, Confirmed=True, targets=None):  # v1.36  # v1.49: targets
+    """Merkt sich (Confirmed=True) oder vergisst (False), dass der Anwender den Identitaetswechsel am Anschluss bestaetigt hat; die Typpruefung vor dem Hochladen fragt nicht noch einmal.
+    targets (v1.49): Kennungen des Geraets, zu dem der Anschluss werden soll (SelectSpec.identities, zum Beispiel SVP), bei einem Dialog ohne Blatt; None: LichtMaschine des Blatts, solange es dasselbe Board hat."""
     key = str(Port or "").strip().upper()
     if not key:
         return
     if Confirmed:
         # _FOREIGN_CONFIRMED.add(key)  # v1.36  # v1.37 (entfallen)
-        _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37
+        # _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37  # v1.49 (entfallen)
+        _FOREIGN_CONFIRMED[key] = {"targets": {"LICHTMASCHINE"} if targets is None else {str(t).upper() for t in targets},  # v1.49
+                                   "board": str(M02a.Get_BoardTyp()) if targets is None else None, "done": False}  # v1.49: board None: ohne Blatt bestaetigt
     else:
         # _FOREIGN_CONFIRMED.discard(key)  # v1.36  # v1.37 (entfallen)
         _FOREIGN_CONFIRMED.pop(key, None)  # v1.37
 
 
-def Is_Foreign_Confirmed(Port):  # v1.36
+def Foreign_Upload_Done(Port):  # v1.49
+    """Das Hochladen am Anschluss ist gelungen (oder das gesuchte Geraet hat sich gemeldet): die Bestaetigung ist verbraucht. Meldet sich dort spaeter wieder ein anderes Geraet, sperrt ensure_target.
+    Die Typpruefung ueber die USB-Kennung (M08.Check_Device_Type_For_Sheet) fragt weiterhin nicht noch einmal: die USB-Kennung aendert sich durch das Hochladen nicht."""
+    entry = _FOREIGN_CONFIRMED.get(str(Port or "").strip().upper())
+    if entry is not None:
+        entry["done"] = True
+
+
+# def Is_Foreign_Confirmed(Port):  # v1.36  # v1.49 (entfallen)
+def Is_Foreign_Confirmed(Port, target="LICHTMASCHINE", before_upload=False):  # v1.36  # v1.49
+    """Hat der Anwender bestaetigt, dass das andere Geraet am Anschluss zum Geraet target werden soll? before_upload (v1.49, ensure_target): nur, solange noch nicht hochgeladen wurde."""
     # return str(Port or "").strip().upper() in _FOREIGN_CONFIRMED  # v1.36  # v1.37 (entfallen)
-    board = _FOREIGN_CONFIRMED.get(str(Port or "").strip().upper())  # v1.37
-    return board is not None and board == str(M02a.Get_BoardTyp())  # v1.37: nur, solange das Blatt dasselbe Board hat
+    # board = _FOREIGN_CONFIRMED.get(str(Port or "").strip().upper())  # v1.37  # v1.49 (entfallen)
+    # return board is not None and board == str(M02a.Get_BoardTyp())  # v1.37: nur, solange das Blatt dasselbe Board hat  # v1.49 (entfallen)
+    entry = _FOREIGN_CONFIRMED.get(str(Port or "").strip().upper())  # v1.49
+    if entry is None or str(target).upper() not in entry["targets"] or (before_upload and entry["done"]):  # v1.49
+        return False  # v1.49
+    return entry["board"] is None or entry["board"] == str(M02a.Get_BoardTyp())  # v1.37: nur, solange das Blatt dasselbe Board hat  # v1.49
 
 
 _IDENT_DEVICE = {"port": None, "board": None}  # v1.36: das ausgewaehlte Geraet, das ~MLLIDENT kennt, obwohl es kein ESP32/Pico der LED-Zentrale ist (zum Beispiel ein Nano-Geraet mit Studio-Protokoll)
