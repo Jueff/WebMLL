@@ -111,7 +111,7 @@ struct CRGB;  // v6.36
   #define Set_Def_Neon( InCh, Rand_On, RandOff, Min_Def)                    SET_DEF_NEON_T, _ChkIn(InCh), Rand_On, RandOff, Min_Def,
 #endif
 
-#define _CHECK_MODE_RF_NOT_SAME(Mode, DstVar1, DstVarN) (((Mode)&RF_NOT_SAME) && (DstVarN) - (DstVar1) == 0) ? ((Mode) & ~RF_NOT_SAME) : (Mode) // Prevent endless loop if DstVar1 == DstVarN     // 13.01.20:
+#define _CHECK_MODE_RF_NOT_SAME(Mode, DstVar1, DstVarN) ((((Mode)&RF_NOT_SAME) && (DstVarN) - (DstVar1) == 0) ? ((Mode) & ~RF_NOT_SAME) : (Mode)) // Prevent endless loop if DstVar1 == DstVarN     // 13.01.20:  // v6.82
 
 #ifdef LONG_INP_ADDR
   #define  Logic(         DstVar, ...)                                        LOGIC_T,     _ChkIn(DstVar), _ChkByte(COUNT_VARARGS(__VA_ARGS__)), _W2Bx(__VA_ARGS__),
