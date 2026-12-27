@@ -173,15 +173,15 @@ void MobaLedLib_C::Set_Dest_RandMux(uint8_t Act, uint8_t Mode)
           if (Act > DstVarN - DstVar1) Act = 1;
           }
      else {
-          uint8_t Cnt = DstVarN - DstVar1;                   // Selectable outputs 1..Cnt (DstVar1 is used if the input is disabled)  // v6.82
-          uint8_t Old = 0;                                   // Active output which must not be selected again, 0 = none             // v6.82
-          if ((Mode & RF_NOT_SAME) && Cnt > 1)                                                                                         // v6.82
-             {                                                                                                                         // v6.82
-             for (uint8_t i = 1; i <= Cnt; i++)                                                                                        // v6.82
-                 if (Inp_Is_On(Get_Input(DstVar1 + i))) { Old = i; break; }                                                            // v6.82
-             }                                                                                                                         // v6.82
-          Act = 1 + random8(Old ? Cnt - 1 : Cnt);            // One output less to choose from if one has to be skipped                // v6.82
-          if (Old && Act >= Old) Act++;                      // Skip the active output, no retry loop needed                           // v6.82
+          uint8_t Cnt = DstVarN - DstVar1;                   // Selectable outputs 1..Cnt (DstVar1 is used if the input is disabled)  // v6.83
+          uint8_t Old = 0;                                   // Active output which must not be selected again, 0 = none             // v6.83
+          if ((Mode & RF_NOT_SAME) && Cnt > 1)                                                                                         // v6.83
+             {                                                                                                                         // v6.83
+             for (uint8_t i = 1; i <= Cnt; i++)                                                                                        // v6.83
+                 if (Inp_Is_On(Get_Input(DstVar1 + i))) { Old = i; break; }                                                            // v6.83
+             }                                                                                                                         // v6.83
+          Act = 1 + random8(Old ? Cnt - 1 : Cnt);            // One output less to choose from if one has to be skipped                // v6.83
+          if (Old && Act >= Old) Act++;                      // Skip the active output, no retry loop needed                           // v6.83
           }
      }
 

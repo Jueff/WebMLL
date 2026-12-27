@@ -1,12 +1,13 @@
-# Datei-Version: 1.69 (2026-12-26) - select_com_port.py
+# Datei-Version: 1.70 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.69
-# Last Update:    2026-12-26
+# Version:        1.70
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.70  2026-12-27  Issue 331: Schreibfehler 'Unbekante Ports anzeigen', der Text wird jetzt übersetzt. Zeilen mit '# v1.70'
 #   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
 #   1.68  2026-12-25  Geräteauswahl: eine LichtMaschine, die geantwortet hat (Classic, ESP32, ESP32-S3, Pico), steht in der Spalte Typ als LichtMaschine statt mit dem Namen der Hardware (beim Classic mit Bootloader-Zusatz alt/neu/Full). Ein ESP32-S3 steht als LichtMaschine (S3), gesperrt als LichtMaschine (S3, gesperrt). Ohne Antwort bleibt die Anzeige wie bisher, der Uno heißt weiter Uno. Zeilen mit '# v1.68'
 #   1.67  2026-12-25  Bootloader-Zusatz (alt/neu/full, einheitlich klein) sofort in der Liste: meldet der Nano seinen Bootloader in der Antwort der Gerätesuche, wird er übernommen (Nano_Board_From_Reply) und bei OK nicht mehr abgefragt. Ein abgestecktes Gerät vergisst seinen Bootloader. Zeilen mit '# v1.67'
@@ -47,7 +48,6 @@
 #   1.43  2026-11-26  Nano: der Bootloader (alt/neu/Full) des gewaehlten Geraets wird im Hintergrund ermittelt (Query_Nano_Bootloader), steht im Typ ('Nano neu') und wird bei OK in die Geraeteoptionen eingetragen. Zeilen mit '# v1.43'
 #   1.42  2026-11-26  Geraeteauswahl: Pfeil rauf/runter waehlt das vorige/naechste Geraet der Liste (ui.keyboard). Zeilen mit '# v1.42'
 #   1.41  2026-11-26  type PICOSOUND wird als 'Sound', PICO2X3 als '2x3', PICOSERVO als 'Servo' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.41'
-#   1.40  2026-11-26  Ein Geraet mit type in '~MLLINFO' (ausser LICHTMASCHINE) gehoert zu 'Andere MobaLedLib Geraete'; ein unbekannter type-String wird als Typ angezeigt. Zeilen mit '# v1.40'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -1481,7 +1481,7 @@ class CSelect_COM_Port_UserForm:
                       "Das Gerät kann auch nachträglich angesteckt werden.")  # v1.14
             # v1.55: kein Rueckfall auf das Bild des Aufrufers (Picture, bei Uno das Bild der Classic): ohne Bild der Lichtmaschine bleibt die Flaeche leer
             spec = {"title": Title, "text": view["text"], "red_hint": view["red_hint"], "image": view["image"], "hint": hint, "buttons": buttons,
-                    "list_title": tr("Gefundene Geräte"), "unknown_text": tr("Unbekante Ports anzeigen"),  # v1.14: Geräte statt Boards
+                    "list_title": tr("Gefundene Geräte"), "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70  # v1.14: Geräte statt Boards
                     "none_text": tr("Kein Gerät gefunden. Bitte das Gerät per USB anschließen."),  # v1.15: Gerät statt Board
                     "col_type": tr("Typ"), "col_port": tr("Port"), "col_usb": tr("USB-ID"), "col_version": tr("Version"), "col_name": tr("USB Kennung"), "offline_text": tr("offline"),
                     "groups": {**self._key_groups(), "Classic": "Uno" if self._sheet_is_uno() else "Classic (Nano)", "Pro": "Pro (ESP32)", "Pico": "Pico (Raspberry Pico)", "Servo": tr("Andere MobaLedLib Geräte"), "unbekannt": tr("Unbekannt")},  # v1.45  # v1.52  # v1.54: beim Pico waehlbar (mit Sicherheitsabfrage)
@@ -1525,7 +1525,7 @@ class CSelect_COM_Port_UserForm:
             self._old_comport = port if port not in (" ", "999") else None  # v1.10
         spec = {"title": Title, "text": Text, "red_hint": Red_Hint, "image": image, "show_port": Show_ComPort,
                 "ports": ports, "port": port if port in ports else None, "avail": avail,
-                "unknown_text": M09.Get_Language_Str("Unbekante Ports anzeigen"),
+                "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70
                 "show_unknown": self._show_unknown, "hint": hint, "buttons": buttons,
                 "other_text": M09.Get_Language_Str("Andere Typen:"),
                 "switch_text": M09.Get_Language_Str("Zentrale auf %1 umstellen und %2 verwenden?"),

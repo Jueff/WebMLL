@@ -1,9 +1,25 @@
-Datei-Version: 1.282 (2026-12-26) - HOC_Anwender.md
-Stand: Version 6.82
+Datei-Version: 1.283 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.83
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.83 (2026-12-27): Korrekturen an der Firmware
+
+Hinweis: Damit die Korrekturen an RandMux, Feuer, Helligkeitssensor und LNet wirken, das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- RandMux mit RF_NOT_SAME hält die LichtMaschine nicht mehr an und wählt nicht zweimal nacheinander denselben Ausgang.
+- Pico: Der Helligkeitssensor (LDR) funktioniert auch zusammen mit Analogtastern.
+- Feuer: Bei mehr als 8 LEDs bleiben die letzten beiden nicht mehr dunkel. Bestehende Feuer sehen dadurch etwas anders aus.
+- LNet am ESP32: Die Kabelerkennung stimmt auch, wenn der Empfang nicht an Pin 4 liegt.
+- Umlaute in Pfaden werden beim Kompilieren und Hochladen richtig angezeigt.
+- Fehlende Übersetzungen ergänzt, „Unbekannte Ports anzeigen“ erscheint in der gewählten Sprache.
+- Das Programm räumt weitere temporäre Ordner beim Beenden auf.
 
 ## Version 6.82 (2026-12-26): Wiki-Seite „Was ist neu?“
 

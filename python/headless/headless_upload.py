@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - headless_upload.py
+# Datei-Version: 1.02 (2026-12-27) - headless_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_upload.py
 # Path:           headless/headless_upload.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.02'
 #   1.01  2026-12-27  PlatformIO schreibt seine Ausgabe in UTF-8: Umlaute in Pfaden (C:/Users/Jürgen) erschienen als Ersatzzeichen (_pio_env). Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Issue 241, Schritt B): Methoden zum Kompilieren und Hochladen, unverändert aus mlpyproggen/Prog_Generator.py 1.14 (Klasse Prog_GeneratorPage) übernommen. Markierungen '# v1.xx' in den Zeilen meinen die Versionen von Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
@@ -168,7 +169,7 @@ class UploadMethods:
                 elif (M25.Page_ID == 'LNet'):
                     RightName = 'LNET'
                 else:
-                    P01.MsgBox('Interner Fehler: Unbekante M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')
+                    P01.MsgBox('Interner Fehler: Unbekannte M25.Page_ID: \'' + M25.Page_ID + '\'', vbCritical, 'Interner Fehler')  # v1.02
                     M30.EndProg()
                 self.arduinoMonitorPage.add_text_to_textwindow('ECHO    " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "', '\n')
                 self.arduinoMonitorPage.add_text_to_textwindow('ECHO    "            Zum                                                          "', '\n')

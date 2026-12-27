@@ -865,7 +865,8 @@ void MobaLedLib_C::Proc_Fire()
             heat[i] = qsub8( heat[i],  random8(0, ((COOLING * 10) / LED_cnt) + 2));
 
           // Step 2.  Heat from each cell drifts 'up' and diffuses a little
-          for(uint8_t k= LED_cnt - 3; k > 0; k--)
+          // Runs from the last LED down to LED 2, never reads in front of heat[] and does nothing with less than 3 LEDs (Issue 321)  // v6.83
+          for(uint8_t k = LED_cnt; k-- > 2; )                                                                                       // v6.83
             //heat[k] = (heat[k + 1] + heat[k + 2] + heat[k + 2] ) / 3;   // 15.04.18:  Old - 1, -2  Video P1120336.MP4
             heat[k] = (heat[k - 1] + heat[k - 2] + heat[k - 2] ) / 3; // Original Code               Video P1120335.MP4   13.01.19:  Enabled again because the modified line doesn't work with more than 7 LEDs
 

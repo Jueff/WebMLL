@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - update.py
+# Datei-Version: 1.02 (2026-12-27) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Issue 356: Temp-Ordner der drei Logdateien ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.75 (Issue 234): update_lib_version (Version der MobaLedLib in der Kopfzeile) aus build_page() uebernommen
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -107,12 +108,13 @@ class Update:
                     ui.notify("Es gibt keine Protokolldatei.", type="warning")
 
             def download_last3():  # v3.88: die letzten 3 Protokolldateien (.log, .log.1, .log.2) in einer ZIP, der Anwender muss sie nicht suchen
-                import tempfile, zipfile  # v3.88
+                import zipfile  # v1.02
+                from headless import headless_tempdir  # v1.02
                 files = [f for f in (LOGFILE, LOGFILE + ".1", LOGFILE + ".2") if LOGFILE and os.path.exists(f)]  # v3.88
                 if not files:  # v3.88
                     ui.notify("Es gibt keine Protokolldatei.", type="warning")  # v3.88
                     return  # v3.88
-                zip_path = os.path.join(tempfile.mkdtemp(prefix="mll_log_"), "webmobaledlib_logs_%s.zip" % time.strftime("%Y-%m-%d_%H%M%S"))  # v3.88
+                zip_path = os.path.join(headless_tempdir.new_folder("mll_log_"), "webmobaledlib_logs_%s.zip" % time.strftime("%Y-%m-%d_%H%M%S"))  # v1.02
                 with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:  # v3.88
                     for f in files:  # v3.88
                         zf.write(f, os.path.basename(f))  # v3.88
