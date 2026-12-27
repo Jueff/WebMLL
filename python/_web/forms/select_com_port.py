@@ -1,12 +1,13 @@
-# Datei-Version: 1.72 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.73 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.72
+# Version:        1.73
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.73  2026-12-27  Issue 282: Absturz des alten Dialogs behoben (UnboundLocalError 'tr' seit 1.70), zum Beispiel bei der Meldung, das USB-Kabel an den linken Arduino zu stecken. Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Issue 332: Auswahl des WLAN-Picos (mDNS) entfernt
@@ -1538,7 +1539,8 @@ class CSelect_COM_Port_UserForm:
             self._old_comport = port if port not in (" ", "999") else None  # v1.10
         spec = {"title": Title, "text": Text, "red_hint": Red_Hint, "image": image, "show_port": Show_ComPort,
                 "ports": ports, "port": port if port in ports else None, "avail": avail,
-                "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70
+                # "unknown_text": tr("Unbekannte Ports anzeigen"),  # v1.70 (entfallen)
+                "unknown_text": M09.Get_Language_Str("Unbekannte Ports anzeigen"),  # v1.73: tr gibt es nur im neuen Dialog
                 "show_unknown": self._show_unknown, "hint": hint, "buttons": buttons,
                 "other_text": M09.Get_Language_Str("Andere Typen:"),
                 "switch_text": M09.Get_Language_Str("Zentrale auf %1 umstellen und %2 verwenden?"),
