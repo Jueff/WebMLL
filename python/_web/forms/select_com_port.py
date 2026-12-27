@@ -1,12 +1,13 @@
-# Datei-Version: 1.74 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.75 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.74
+# Version:        1.75
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.75  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.73'
@@ -356,8 +357,6 @@ async def _comport_async_new(form, spec):  # v1.11
                         return  # v1.54
                     confirmed_ = True  # v1.63
                 # if not form._sheetless():  # v1.63  # v1.74 (entfallen)
-                import proggen.M07_COM_Port_New as _M07C  # v1.63
-                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet
                 if form._is_other_type(row):  # v1.61: Geraet eines anderen Typs: als welcher Typ soll es verwendet werden? Abbrechen: zurueck zur Geraeteauswahl, nichts wird geaendert
                     opts_ = form._type_options(row["dev"])  # v1.61
                     key_ = await ask_type(row["dev"], row["typ"], opts_)  # v1.61
@@ -367,6 +366,8 @@ async def _comport_async_new(form, spec):  # v1.11
                     if not form._apply_device(key_, main_):  # v1.61: Produkt im Blatt speichern, Haupttyp umstellen (erst nach der Bestaetigung)
                         return  # v1.61: Umstellung fehlgeschlagen: Dialog bleibt offen
                     row["typ"] = form._MAIN_GROUP[main_]  # v1.61: Uno gehoert zur Gruppe Classic
+                import proggen.M07_COM_Port_New as _M07C  # v1.63
+                _M07C.Set_Foreign_Confirmed(row["dev"], confirmed_, targets=form._select_spec().identities if form._sheetless() else None)  # v1.63: die Typpruefung vor dem Hochladen fragt nicht noch einmal, wenn der Anwender das Geraet bestaetigt hat  # v1.74: auch ohne Blatt, nur fuer das gesuchte Geraet  # v1.75: erst nach der Typfrage: ein Abbruch dort hinterlässt keine Bestätigung
                 # if not form._fw_mode:  # v1.45  # v1.63 (entfallen)
                 if form._needs_bootloader(row):  # v1.63: erst jetzt, nachdem der Anwender das Geraet gewaehlt und bestaetigt hat (die Abfrage setzt den Nano zurueck)
                     # ui.notify(_wtr("Der Bootloader wird geprüft ..."), type="info", timeout=8000)  # v1.63  # v1.63 (entfallen: kein Fenster, das Ergebnis steht im Protokoll)

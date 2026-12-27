@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-27) - main_page.py
+# Datei-Version: 1.08 (2026-12-27) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-12-27
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-27  Issue 334: Nach einem Befehl werden währenddessen abgezogene Geräte vergessen. Zeilen mit '# v1.08'
 #   1.07  2026-12-27  PR 369 (Jueff): Vorgaenge zaehlen fuer alle Browserfenster gemeinsam (SHARED_JOBS). Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste; run_in_worker, offer_download und flush_downloads
@@ -26,6 +27,7 @@ import asyncio  # v1.05
 import json  # v1.05
 import logging  # v1.05
 import os  # v1.05
+import threading  # v1.08
 
 from nicegui import app as nicegui_app, context, run, ui  # v1.05
 
@@ -50,6 +52,7 @@ from _web.main.table import Table  # v1.05
 from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
 from _web.web_shared_jobs import SHARED_JOBS  # v1.07
+from headless import headless_ports as HP  # v1.08
 from _web.main.upload import Upload  # v1.02
 try:  # v1.05
     from _web.web_i18n import tr  # v1.05
@@ -195,6 +198,7 @@ class MainPage:
             return await run.io_bound(fn)
         finally:
             SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07
+            threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.08: während des Vorgangs abgezogene Geräte jetzt vergessen
             self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90
             if self.state["busy_n"] == 0:  # v4.90
                 web_dialogs.clear_bridge()

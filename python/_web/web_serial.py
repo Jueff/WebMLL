@@ -1,12 +1,13 @@
-# Datei-Version: 1.54 (2026-12-26) - web_serial.py
+# Datei-Version: 1.55 (2026-12-27) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.54
-# Last Update:    2026-12-26
+# Version:        1.55
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.55  2026-12-27  Issue 334: Die Liste der schon mit esptool geprüften Anschlüsse liegt in headless_usb_detect und wird beim Abziehen geleert. Zeilen mit '# v1.55'
 #   1.36  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.33  2026-11-28  Version 5.61: Fehlermeldung beim Verbinden unterscheidet: keine Antwort / unlesbare Zeichen (anderes Programm oder falsche Baudrate); Knopfname Zum Arduino schicken; Hinweis Uno wie Nano (neu). Zeilen mit # v1.32
 #   1.34  2026-11-28  Version 5.67: Verbinden scheitert beim Oeffnen: ist der Anschluss am Rechner nicht vorhanden (Geraet nicht angesteckt), oeffnet sich ohne Rueckfrage die Geraeteauswahl (wie bei den Testtasten); ist er vorhanden, aber nicht zu oeffnen, fragt das Programm mit Ja/Nein (statt Ja/Nein/Abbrechen, Nein und Abbrechen wirkten gleich) und nennt als wahrscheinlichen Grund ein anderes Programm. Zeilen mit '# v1.34'
@@ -97,6 +98,7 @@ logger = logging.getLogger(__name__)
 from serial_transport import (BOARD_ESP32, BOARD_NANO, PORT_ACCESS_LOCK, TX_QUEUE_MAX, TxItem, board_key, board_needs_dtr, clear_queue, connected_type_from_startmessage, current_policy, connect_values, ensure_fine_timer, esp32_reset_hint,  # noqa: E402,F401  # v1.40
                                        is_value_text, lines_off, open_port, pulse_esp32_reset, pulse_nano_reset, signal_text, trim_value_messages, write_item)  # noqa: E402,F401  # v1.40, v1.47 (BOARD_ESP32, BOARD_NANO, board_key, pulse_esp32_reset, pulse_nano_reset): Regeln und Werkzeuge der seriellen Verbindung (Namen bleiben hier importierbar)
 from headless import headless_ports as HP  # v1.53
+from headless import headless_usb_detect as _UD  # v1.55
 
 
 def _call_limited(func, seconds):  # v1.41
@@ -306,7 +308,8 @@ def port_type(p) -> str:
     return HP.classify(p).label  # v1.53
 
 
-_CHIP_CHECKED = set()  # v1.44: Anschlüsse (groß), an denen esptool in diesem Programmlauf den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je Anschluss
+# _CHIP_CHECKED = set()  # v1.44  # v1.55 (entfallen)
+_CHIP_CHECKED = _UD.CHIP_CHECKED  # v1.55: Anschlüsse (groß), an denen esptool den Chip schon geprüft hat (mit oder ohne Ergebnis): höchstens einmal je eingestecktem Gerät
 
 
 def chip_check_needed(port) -> bool:  # v1.44
