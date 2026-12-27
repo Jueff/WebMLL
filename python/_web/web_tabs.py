@@ -1,12 +1,13 @@
-# Datei-Version: 1.53 (2026-12-27) - web_tabs.py
+# Datei-Version: 1.54 (2026-12-27) - web_tabs.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_tabs.py
 # Path:           _web/web_tabs.py
-# Version:        1.53
+# Version:        1.54
 # Last Update:    2026-12-27
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.54  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.53  2026-12-27  Issue 332: Einstellung IP Upload Timeout (WLAN-Pico) entfernt
 #   1.52  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.51  2026-12-21  Optionaler Reiter Sicherungsverteiler PRO (ShowSicherungsverteilerPro, Vorgabe aus; Adresse /Sicherungsverteiler). Zeilen mit '# v1.51'
@@ -105,10 +106,6 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                                        "Input Text": "Standardansicht des Programm Generators",  # v1.08
                                        "Hint": "Ansicht, mit der ein Blatt des Programm Generators geöffnet wird: Tabelle, Grafik (Ketten der Makros) oder Beides (Grafik oben, Tabelle unten). Mit den Knöpfen über der Tabelle kann man jederzeit umschalten."},  # v1.08
                                       "SaveExcelCharset"),  # v1.08
-                 "NanoBootloaderDetection": ({"ParName": "NanoBootloaderDetection", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "NanoBootloaderDetection", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "1",  # v1.14: Vorgabe an
-                                       "Input Text": "Bootloader des Nano beim Prüfen erkennen",  # v1.13
-                                       "Hint": "Mit Haken (Vorgabe) prüft das Programm den Bootloader des angeschlossenen Nano, wenn Sie nach der LichtMaschine suchen oder hochladen (57600 Baud: alter Bootloader, 115200 Baud: neue Version), und stellt die passende Variante ein. Ein Uno bleibt immer ein Uno. Ohne Haken prüft das Programm nur, ob sich der Anschluss öffnen lässt, und lässt Ihre Einstellung unverändert."},  # v1.14  # v4.67  # v1.50
-                                      "ShowZ21Simulator"),  # v1.13  # v1.53
                  "AutoColorRows": ({"ParName": "AutoColorRows", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "AutoColorRows", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.23
                          "Input Text": "Automatisch einfärben",  # v1.23
                          "Hint": "Mit Haken werden die Zeilen nach jeder Änderung einer Zelle automatisch nach den Bedingungen unten eingefärbt. Ohne Haken färben Sie mit Speichern und aktuelle Seite färben oder Speichern und ALLE Seiten färben (Menü Tabelle, Tabelle färben …)."},  # v1.33
@@ -152,11 +149,11 @@ PARAM_ADDITIONS = {"ColoredRowsBold": ({"ParName": "ColoredRowsBold", "Cnt": "1"
                  "ShowSimulator": ({"ParName": "ShowSimulator", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ShowSimulator", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.18
                                     "Input Text": "Simulator anzeigen",  # v1.18
                                     "Hint": "Mit Haken erscheint neben Setup übertragen der Knopf Setup simulieren (nur Simulator, ohne LichtMaschine). Die Option Simulator der Konfigurationsseite wird dann nicht mehr beachtet."},  # v1.19  # v5.74
-                                   "NanoBootloaderDetection"),  # v1.18
+                                   "ShowZ21Simulator"),  # v1.54
                  "ESP32S3Support": ({"ParName": "ESP32S3Support", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "ESP32S3Support", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.48: Vorgabe aus
                                      "Input Text": "ESP32-S3 Unterstützung (experimentell)",  # v1.48
                                      "Hint": "Mit Haken unterstützt das Programm die LichtMaschine Pro mit ESP32-S3 (experimentell): Erkennung des Boards, Prüfung des CPU Typs beim Wechsel des Anschlusses, Bauen und Hochladen mit PlatformIO. Der USB-Stecker des Boards ist gesperrt, es gilt der andere USB-Stecker. Ohne Haken (Vorgabe) verhält sich das Programm wie bisher und zeigt nichts vom ESP32-S3."},  # v1.48
-                                    "NanoBootloaderDetection"),  # v1.48
+                                    "ShowZ21Simulator"),  # v1.54
                  "BeginnerMode": ({"ParName": "BeginnerMode", "Cnt": "1", "Type": "Checkbutton", "ConfigName": "BeginnerMode", "ParamLabelWidth": "25", "Min": "0", "Max": "255", "Default": "",  # v1.12
                                    "Input Text": "Anfänger Modus",  # v1.12
                                    "Hint": "Mit Haken (Anfänger Modus) werden Funktionen ausgeblendet, die für den Einstieg nicht nötig sind: die Reiter Timeline Editor, Z21 Simulator, ProgGenerator Einstellungen, Servo Einstellungen, Sound Test, DCC Keyboard, Serieller Monitor und ARDUINO Einstellungen, der Doppelklick auf Name und Beleuchtung öffnet die Makroauswahl, der Knopf Zeilen Färben und einige Makros in der Makroauswahl. Ohne Haken (Experten Modus) ist alles sichtbar. Eine neue Installation startet im Anfänger Modus."},  # v1.12

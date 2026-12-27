@@ -1,12 +1,13 @@
-# Datei-Version: 1.73 (2026-12-27) - M08_ARDUINO.py
+# Datei-Version: 1.74 (2026-12-27) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.73
+# Version:        1.74
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.74  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
 #                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
@@ -2431,8 +2432,6 @@ def Check_If_Arduino_could_be_programmed_and_set_Board_type(ComPortColumn, Build
                             DeviceSignature = _Sig  # v1.23
                         NewBrd = Get_New_Board_Type(FirmwareVer, DeviceSignature)  # v1.23
                         # 09.12.23: Juergen 328PB support
-                if NewBrd != M02.BOARD_ESP32 and not M07.Detect_Bootloader_Enabled():  # v1.14: ohne die Einstellung DetectBootloader bleibt die Wahl des Benutzers (alt oder neu) unverändert
-                    NewBrd = ''  # v1.14
                 if NewBrd != '':  # v1.14
                     _Old_Board = _Board_Option_of(P01.Cells(M02.SH_VARS_ROW, BuildOptColumn))  # v1.14
                     M28.Change_Board_Typ(LeftArduino, NewBrd)  # v1.14

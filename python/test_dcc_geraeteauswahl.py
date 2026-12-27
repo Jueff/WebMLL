@@ -356,14 +356,6 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.1)
         self.assertEqual((self.start_queries, self.boot, self.cell(self.right)), (["COM3"], [], "COM?"))
 
-    async def test_no_reset_when_bootloader_detection_is_off(self):
-        self.attach(port("COM3", NANO))
-        with mock.patch.object(self.M07, "Detect_Bootloader_Enabled", lambda: False):
-            task = await self.open("COM?")
-            await self.click(self.button(3))
-            self.assertTrue(await self.result(task))
-        self.assertEqual((self.start_queries, self.boot), ([], []))
-
     async def test_wrong_device_at_the_stored_port_is_locked(self):
         self.attach(port("COM9", ESP32), port("COM3", NANO))
         self.ws._port_type_checked = set()

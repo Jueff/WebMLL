@@ -1,12 +1,13 @@
-# Datei-Version: 1.74 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.75 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.74
+# Version:        1.75
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.75  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.73'
@@ -1129,14 +1130,14 @@ class CSelect_COM_Port_UserForm:
             except Exception:                                           # noqa: BLE001
                 logger.debug("Geraeteliste nach der Bootloader-Abfrage nicht aktualisiert", exc_info=True)
 
-    def _needs_bootloader(self, row):  # v1.63: Bootloader abfragen? Bei OK fuer jedes ATMEGA-Geraet (Hardware AM328), nicht beim Uno, nicht ohne Geraet und nicht, wenn die Einstellung die Abfrage ausschaltet
+    def _needs_bootloader(self, row):  # v1.63: Bootloader abfragen? Bei OK fuer jedes ATMEGA-Geraet (Hardware AM328), nicht beim Uno, nicht ohne Geraet
         if row is None or row["offline"] or str(row["dev"]).upper().startswith("IP:") or row["dev"] in self._boot:
             return False
         if (row.get("hw") or self._select_spec().hardware) != "AM328":
             return False
         if not self._sheetless() and self._sheet_is_uno():
             return False
-        return bool(M07.Detect_Bootloader_Enabled())
+        return True  # v1.75
 
     _start_busy = False  # v1.73: die Startmeldung des gewählten Geräts wird gerade gelesen
 

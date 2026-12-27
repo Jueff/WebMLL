@@ -39,7 +39,7 @@ class StartmeldungFuse(unittest.TestCase):
 class BootloaderOhneReset(unittest.TestCase):
     """Die echten Funktionen; ersetzt sind nur die Antwort des Geräts auf '#?' und das Ansprechen des Bootloaders (DetectArduino)."""
 
-    def abfrage(self, startmeldung, func, bootloader=(0, ""), an=True, info=None):
+    def abfrage(self, startmeldung, func, bootloader=(0, ""), info=None):
         """func aufrufen; bootloader = (Baudrate, Firmware), mit der der Bootloader nach einem Reset antwortet; info = Antwortzeile ~MLLINFO statt der Startmeldung. Ergebnis (Rückgabe, Anzahl der Resets)"""
         resets = []
 
@@ -52,7 +52,7 @@ class BootloaderOhneReset(unittest.TestCase):
 
         M07.BOOTLOADER_CACHE.clear()
         with mock.patch.object(M07New, "_Nano_Ask", return_value=(startmeldung, M07New._Kv(info, "~MLLINFO ") if info else None)), mock.patch.object(M07, "DetectArduino", detect), \
-                mock.patch.object(M07, "Detect_Bootloader_Enabled", return_value=an), mock.patch.object(M07, "REOPEN_PAUSE_WIN", 0):
+                mock.patch.object(M07, "REOPEN_PAUSE_WIN", 0):
             return func(), len(resets)
 
     @staticmethod
@@ -118,12 +118,6 @@ class BootloaderOhneReset(unittest.TestCase):
                 self.assertFalse(M08.Compile_and_Upload_Source_Project("Test", "", {}, (), "COM77", M02.BOARD_NANO_NEW))
             self.assertEqual((distrust.call_count, meldung.call_count), (erwartet, 1), zeile)
 
-    def test_einstellung_aus(self):
-        with mock.patch.object(M07New, "Bootloader_From_Startmessage") as frage:
-            _baud, resets = self.abfrage(self.meldung("AM328(DE)"), lambda: M07.Get_Arduino_Baudrate("COM77", 115200, 0, ""), (115200, ""), an=False)
-        self.assertFalse(frage.called)
-        self.assertEqual(resets, 1)
-
     def test_aktive_verbindung(self):
         with mock.patch.object(M07New, "_Main_Connection", return_value=(object(), object())):
             for typ, _baud, _firmware, board in self.FAELLE:
@@ -136,14 +130,13 @@ class ZusatzInDerGeraeteauswahl(unittest.TestCase):
 
     INFO = BootloaderOhneReset.INFO
 
-    def dialog(self, startmeldung, info=None, an=True, key=None):
+    def dialog(self, startmeldung, info=None, key=None):
         import threading
         import test_hardware_dialog as T
         from headless import headless_sicherungsverteiler as H
         from _web import web_device_rules as DS, web_startpage as SP
         for patch in (mock.patch.object(M07New, "Ident_Send_Keepalive", lambda _p: None), mock.patch.object(M07New, "_Ident_Send_Cmd", lambda *_a: None),
                       mock.patch.object(M07New, "_Ident_Board", lambda: None), mock.patch.object(T.FakeM07, "SERVO_PORTS", {}, create=True),
-                      mock.patch.object(T.FakeM07, "Detect_Bootloader_Enabled", staticmethod(lambda: an), create=True), mock.patch.object(M07, "Detect_Bootloader_Enabled", return_value=an),
                       mock.patch.object(M07New, "_Nano_Ask", return_value=(startmeldung, M07New._Kv(info, "~MLLINFO ") if info else None))):
             patch.start()
             self.addCleanup(patch.stop)
@@ -175,8 +168,6 @@ class ZusatzInDerGeraeteauswahl(unittest.TestCase):
             form, zeile = self.dialog(BootloaderOhneReset.meldung(typ))
             self.assertFalse(zeile["shown"].endswith((" alt", " neu", " full")), zeile["shown"])
             self.assertTrue(form._needs_bootloader(zeile))  # wie bisher: Abfrage bei OK
-        form, _zeile = self.dialog(BootloaderOhneReset.meldung("AM328(DE)"), an=False)  # in den Einstellungen ausgeschaltet
-        self.assertEqual(form._boot, {})
 
     def test_nach_gescheitertem_hochladen(self):
         with mock.patch.object(M07New, "_STARTMESSAGE_TRUSTED", False):
