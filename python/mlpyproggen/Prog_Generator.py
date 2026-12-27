@@ -1,12 +1,13 @@
-# Datei-Version: 1.15 (2026-12-24) - Prog_Generator.py
+# Datei-Version: 1.16 (2026-12-27) - Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Prog_Generator.py
 # Path:           mlpyproggen/Prog_Generator.py
-# Version:        1.15
-# Last Update:    2026-12-24
+# Version:        1.16
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.16  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.15  2026-12-24  Tk-Seite Prog_GeneratorPage entfernt (Issue 241, Schritt B). Kompilieren und Hochladen stehen in headless/headless_upload.py, der Zugriff auf die Einstellungen in headless/headless_page.py; hier bleiben die gemeinsamen Variablen (ThisWorkbook, global_controller, dialog_parent), die Beschreibung der Arbeitsmappe und die Rueckrufe. Alte Fassung: Git, Stand 6.62
 #   1.14  2026-12-14  execute_shell_cmd merkt die Ausgabe des letzten Befehls in last_output (Klartext). M08 wertet sie aus, um Fehler beim Kompilieren und beim Hochladen zu unterscheiden (das Log-Fenster hat seit web_log 1.16 keine Zeilenliste mehr). Zeilen mit '# v1.14'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -92,7 +93,6 @@ def get_dialog_parent():
 
 start_sheet  = "DCC"
 ThisWorkbook = None
-IPUploadTimeout = 10
 
 def button_check_actual_versions_cmd():
     M37.Check_Actual_Versions()

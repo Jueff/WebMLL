@@ -1,12 +1,13 @@
-# Datei-Version: 1.22 (2026-12-24) - M42_Dyn_Config.py
+# Datei-Version: 1.23 (2026-12-27) - M42_Dyn_Config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M42_Dyn_Config.py
 # Path:           proggen/M42_Dyn_Config.py
-# Version:        1.22
-# Last Update:    2026-12-24
+# Version:        1.23
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.23  2026-12-27  Issue 332: Pruefung auf den WLAN-Pico entfernt
 #   1.22  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.21  2026-12-21  Schnelles Update: Die Startmeldung in der Konfigurationsdatei enthaelt Datum und Uhrzeit des Erzeugens; deshalb war die Konfiguration im Geraet nach jeder Minute 'anders', obwohl sich nichts geaendert hatte (zum Beispiel nach zweimal Blattwechsel). Try_Config_Only merkt sich je Anschluss bzw. WLAN-Adresse, was zuletzt uebertragen wurde (_LAST_SENT, Pruefsumme im Geraet und stable_blob_crc); stimmt die Pruefsumme im Geraet mit der zuletzt uebertragenen ueberein und unterscheidet sich die neue Datei nur im Zeitstempel, gilt die Konfiguration als schon aktuell. Zeilen mit '# v1.21'
 #   1.20  2026-12-19  Issue 239: Meldet die Firmware 'MLLCFG not supported' (DynConfigNotSupported), wird ueber WLAN nicht mehr dreimal versucht: sofort Rueckfall auf das ganze Programm mit verstaendlicher Meldung (USB und WLAN gleich). Nach dem Flashen nur eine Fehlermeldung. Zeilen mit '# v1.20'
@@ -107,10 +108,6 @@ def Disable_Once(reason):
     _state["active"] = False
 
 
-def _is_ip(text):
-    return isinstance(text, str) and "IP:" in text
-
-
 def _tools():
     if not _state["tools_checked"]:
         _state["tools_checked"] = True
@@ -167,11 +164,8 @@ def Decide(CreateFilesOnly, HeaderOnly, firmware_key=""):  # v1.02
     if board not in (M02.HT_ESP32, M02.HT_PICO):
         return False
     why = ""
-    port = P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)
     if not M28.Is_PlatformIO():
         why = "nur mit PlatformIO moeglich"
-    elif board == M02.HT_PICO and _is_ip(port):  # v1.02: Pico-WLAN bleibt beim bisherigen Weg
-        why = "Pico-Konfiguration nur ueber USB"  # v1.02
     elif _tools() is None:
         why = "die AVR-Werkzeuge (avr-g++ und Arduino-Kern) fehlen"
     if why:
@@ -227,7 +221,7 @@ def Finalize(header_path):
 
 def Upload_Possible(Mode, ComPort):
     """Gilt fuer den Upload, der gerade ansteht (M08)? """
-    return (_state["active"] and _state["blob"] is not None and Mode in (M02.HT_ESP32, M02.HT_PICO) and not _is_ip(ComPort)
+    return (_state["active"] and _state["blob"] is not None and Mode in (M02.HT_ESP32, M02.HT_PICO)
             and M28.Is_PlatformIO() and getattr(PG.global_controller, "execute_upload", True))
 
 

@@ -1,11 +1,11 @@
 ====== Seiten Update ======
-//Seitenstand 1.40 (2026-12-26), gilt für Version 6.82//
+//Seitenstand 1.41 (2026-12-27), gilt für Version 6.84//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
-**Stand des Pakets:** MobaLedLib Studio 6.82. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
+**Stand des Pakets:** MobaLedLib Studio 6.84. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
 
-===== Seiten (43, davon 16 geändert oder neu seit Paket 6.35) =====
+===== Seiten (43, davon 17 geändert oder neu seit Paket 6.35) =====
 
 ^ Seite ^ Titel ^ Seitenstand ^ Seit Paket 6.35 ^ Bearbeiten ^
 | [[anleitungen:mobaledlibstudio:aenderungen|aenderungen]] | MobaLedLib Studio – Was ist neu? | 1.00 | **neu** (Änderungen für Anwender ab V4.0.0; bei jedem freigegebenen Release oben ergänzen; auch in die Seitenleiste aufnehmen) | [[anleitungen:mobaledlibstudio:aenderungen?do=edit|bearbeiten]] |
@@ -29,7 +29,7 @@
 | [[anleitungen:mobaledlibstudio:pg_grafisch|pg_grafisch]] | MobaLedLib Studio – Die grafische Ansicht | 1.09 | – | [[anleitungen:mobaledlibstudio:pg_grafisch?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_speichern|pg_speichern]] | MobaLedLib Studio – Speichern und Laden | 1.14 | **geändert** (Arbeitsbereiche: WLAN/OTA gilt je Arbeitsbereich, Passwörter für alle) | [[anleitungen:mobaledlibstudio:pg_speichern?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_tabelle|pg_tabelle]] | MobaLedLib Studio – Die Tabelle bedienen | 1.27 | – | [[anleitungen:mobaledlibstudio:pg_tabelle?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | MobaLedLib Studio – Die Werkzeugleiste | 1.18 | – | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:pg_werkzeugleiste|pg_werkzeugleiste]] | MobaLedLib Studio – Die Werkzeugleiste | 1.19 | **geändert** (Hinweis zum WLAN-Pico entfällt) | [[anleitungen:mobaledlibstudio:pg_werkzeugleiste?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:programmgenerator|programmgenerator]] | MobaLedLib Studio – Der Programmgenerator | 1.15 | **geändert** (Reiter Timeline Editor2 entfällt) | [[anleitungen:mobaledlibstudio:programmgenerator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:raspberrypi|raspberrypi]] | MobaLedLib Studio – Installation auf dem Raspberry Pi | 1.08 | – | [[anleitungen:mobaledlibstudio:raspberrypi?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:seiten_update|seiten_update]] | Seiten Update | 1.40 | **geändert** (Spalte seit Paket 6.35) | [[anleitungen:mobaledlibstudio:seiten_update?do=edit|bearbeiten]] |
@@ -46,7 +46,7 @@
 | [[anleitungen:mobaledlibstudio:wz_farbtest|wz_farbtest]] | MobaLedLib Studio – Farb Test | 1.10 | – | [[anleitungen:mobaledlibstudio:wz_farbtest?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_monitor|wz_monitor]] | MobaLedLib Studio – Serial Monitor | 1.11 | **geändert** (Automatisch scrollen, Reset auslösen, auch beim Pico) | [[anleitungen:mobaledlibstudio:wz_monitor?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_netzwerk|wz_netzwerk]] | MobaLedLib Studio – Zugriff aus dem Netz | 1.08 | – | [[anleitungen:mobaledlibstudio:wz_netzwerk?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|wz_programm_einstellungen]] | MobaLedLib Studio – Programm Einstellungen | 1.31 | **geändert** (Spezialeinstellungen: neu Plattform Parameter anzeigen, ESP32-S3 Unterstützung, Konsolenfenster anzeigen; Timeline Editor2 entfällt; Zugzielanzeiger anzeigen; Bootloader des Nano auch beim Suchen und Hochladen; Sicherungsverteiler PRO anzeigen) | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|wz_programm_einstellungen]] | MobaLedLib Studio – Programm Einstellungen | 1.32 | **geändert** (IP Upload Timeout entfällt; Spezialeinstellungen: neu Plattform Parameter anzeigen, ESP32-S3 Unterstützung, Konsolenfenster anzeigen; Timeline Editor2 entfällt; Zugzielanzeiger anzeigen; Bootloader des Nano auch beim Suchen und Hochladen; Sicherungsverteiler PRO anzeigen) | [[anleitungen:mobaledlibstudio:wz_programm_einstellungen?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_servo|wz_servo]] | MobaLedLib Studio – Servo Einstellungen | 1.15 | – | [[anleitungen:mobaledlibstudio:wz_servo?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_sound|wz_sound]] | MobaLedLib Studio – Sound Test | 1.11 | – | [[anleitungen:mobaledlibstudio:wz_sound?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:wz_z21|wz_z21]] | MobaLedLib Studio – Z21 Simulator | 1.09 | – | [[anleitungen:mobaledlibstudio:wz_z21?do=edit|bearbeiten]] |

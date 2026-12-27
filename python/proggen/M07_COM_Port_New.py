@@ -1,12 +1,13 @@
-# Datei-Version: 1.44 (2026-12-26) - M07_COM_Port_New.py
+# Datei-Version: 1.45 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.44
-# Last Update:    2026-12-26
+# Version:        1.45
+# Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.45  2026-12-27  Issue 332: WLAN-Pico entfernt (Meldung, Bild, Verbinden über die IP-Adresse im Zeitgeber)
 #   1.44  2026-12-26  Issue 328: Query_ESP32_Chip sucht den Anschluss über headless_ports. Zeilen mit '# v1.44'
 #   1.43  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.43'
 #   1.42  2026-12-25  Blinken der Geräteauswahl: ist der Dialog während eines Takts geschlossen worden (Update_SpinButton setzt den Anschluss auf ' '), endet der Takt; bisher wurde ' ' als Anschluss geöffnet. Zeilen mit '# v1.42'
@@ -42,8 +43,6 @@
 #   1.18  2026-11-25  Ist ein Anschluss mit dem Hauptprogramm verbunden (Autoconnect der Lichtmaschine), wird er nicht getrennt: Typ/Version (~MLLCFG INFO, ~MLLINFO, Startmeldung des Nano) und MLLIDENT laufen ueber die aktive Verbindung (_Main_Connection). Zeilen mit '# v1.18'
 #   1.17  2026-11-25  serial wird beim Laden des Moduls importiert (nicht erst in der ersten Abfrage). Zeilen mit '# v1.17'
 #   1.16  2026-11-25  Query_Info protokolliert die Zeiten der Schritte (Sperre, Hauptverbindung, open, CFG, INFO) und erkennt Bootmeldungen nach dem Oeffnen (Reset). Zeilen mit '# v1.16'
-#   1.15  2026-11-25  Device_Dialog_Open: Kennzeichen, dass der Dialog Geraeteauswahl offen ist (fuer web_serial). Zeilen mit '# v1.15'
-#   1.14  2026-11-25  Query_Nano_Info(): Versionsabfrage fuer klassische Arduinos mit '#?' (LEDs_AutoProg), danach '#X'; das Blinken per DetectArduino setzt waehrend einer Abfrage aus (_SERIAL_LOCK). Zeilen mit '# v1.14'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -218,8 +217,6 @@ __PRINT_DEBUG = False
 #CheckCOMPort = Long()
 #CheckCOMPort_Txt = String()
 __CheckCOMPort_Res = Long()
-on_ledon = False
-PicoWL = False
 OTHER_TYPES = {}                                               # v1.22: Anschluss -> type aus '~MLLINFO' fuer Geraete der Kategorie 'Andere MobaLedLib Geraete' (alles ausser LICHTMASCHINE)
 BLOCKED_PORTS = set()                                          # v1.20: Anschluesse, die ein anderes Programm belegt (Oeffnen schlug mit 'Zugriff verweigert' fehl); gilt fuer den Dialog Geraeteauswahl
 Device_Dialog_Open = False                                    # v1.15: der Dialog Geraeteauswahl ist offen (setzt _web/forms/select_com_port.py): stilles Verbinden ruht
@@ -303,12 +300,10 @@ def Ident_Board_For(Port):  # v1.36
 
 
 def _Ident_Board():  # v1.05
-    """'esp32' oder 'pico', wenn der Dialog der LED-Zentrale gehoert und sie ein ESP32 oder Pico (ohne WLAN) ist, sonst None. Der Typ kann im Dialog umgestellt werden."""
+    """'esp32' oder 'pico', wenn der Dialog der LED-Zentrale gehoert und sie ein ESP32 oder Pico ist, sonst None. Der Typ kann im Dialog umgestellt werden."""
     if not _Ident_Active:  # v1.05
         return None  # v1.05
     try:  # v1.05
-        if InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), 'WLAN') > 0:  # v1.05
-            return None  # v1.05
         Board = M02a.Get_BoardTyp()  # v1.05
     except Exception:                                                  # noqa: BLE001  # v1.05
         return None  # v1.05
@@ -913,7 +908,7 @@ def Query_Nano_Bootloader(Port):  # v1.23
 
 
 def __Blink_Arduino_LED():
-    global __CheckCOMPort_Res, on_ledon
+    global __CheckCOMPort_Res
     
     SWMajorVersion = Byte()
 
@@ -941,47 +936,39 @@ def __Blink_Arduino_LED():
         if not F00.port_is_available(M07.CheckCOMPort):  # v1.42: Dialog inzwischen zu (CheckCOMPort = ' '): nichts öffnen, Zeitgeber endet
             return  # v1.42
         # Rescan COM Ports
-        if not M07.CheckCOMPort.startswith("IP:"):
-            if M07.CheckCOMPort != "999":
-                # v1.05: ESP32/Pico (LED-Zentrale): MLLIDENT statt DetectArduino.
-                # Fuer Pico/ESP (Zentrale): MLLIDENT KeepAlive ueber Polling senden (Ident_Send_Keepalive),  # v1.05
-                # KEIN DetectArduino (Port-Konflikt vermeiden).  # v1.05
-                # Fuer Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken.  # v1.05
-                Ident_Send_Keepalive(M07.CheckCOMPort)  # v1.05: MLLIDENT 1 senden falls aktiv
-                IdentBoard = Ident_Board_For(M07.CheckCOMPort)  # v1.05  # v1.36: ein Geraet mit ~MLLIDENT wird nicht per DTR zurueckgesetzt
-                if IdentBoard is None:  # Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken  # v1.05
-                    if _Probe_Port_by_Opening():  # v1.03  # v1.05
-                        # if _SERIAL_LOCK.acquire(timeout=0.2):  # v1.14  # v1.36 (entfallen: Blink_Port_No_Reset nimmt die Sperre selbst)
-                        #     try:  # v1.36 (entfallen)
-                        #         __CheckCOMPort_Res, DeviceSignatur = M07.DetectArduino(M07.CheckCOMPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur, 1, PrintDebug= __PRINT_DEBUG)  # v1.03  # v1.05  # v1.36 (entfallen)
-                        #     finally:  # v1.36 (entfallen)
-                        #         _SERIAL_LOCK.release()  # v1.36 (entfallen)
-                        # else:  # v1.36 (entfallen)
-                        #     __CheckCOMPort_Res = 1  # v1.14: Abfrage laeuft: diesmal nicht blinken  # v1.36 (entfallen)
-                        __CheckCOMPort_Res = Blink_Port_No_Reset(M07.CheckCOMPort, BaudRate)  # v1.36: 50 Baud ohne Reset (kein DTR-Puls)
-                    else:  # v1.03  # v1.05
-                        __CheckCOMPort_Res = 1                                   # Pico, ESP32 (Linux, macOS): der Anschluss steht in der Liste, mehr wird nicht geprueft  # v1.03  # v1.05
-                else:  # v1.03
-                    __CheckCOMPort_Res = 1  # Pico/ESP: MLLIDENT laeuft, Erkennung ok  # v1.05
-            else:
-                Ident_Send_Keepalive(None)  # v1.05: 999 = kein Port gewaehlt
-                __CheckCOMPort_Res = - 9
-            #*HLApplication.Cursor = xlNorthwestArrow
-            #Debug.Print "CheckCOMPort_Res=" & CheckCOMPort_Res & "  CheckCOMPort=" & CheckCOMPort
-            if __CheckCOMPort_Res < 0:
-                if M07.CheckCOMPort == "999": #999:
-                    if PicoWL:
-                        F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str('Kein PICO WL (mDNS Gerät) erkannt.' + vbCr + 'Bitte PICO WL einschalten'))
-
-                    else:
-                        F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Kein COM Port erkannt.", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Bitte Gerät an einen USB Anschluss des Computers anschließen", False, M09.xlWhole))  # v1.06: Gerät statt 'LED Arduino'
-                else:
-                    F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Achtung: Das Gerät wird von einem anderen Programm benutzt.", False, M09.xlWhole) + vbCr  # v1.07: Gerät statt 'LED Arduino'
-                                                             + M09.Get_Language_Str("(Serieller Monitor?)", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Das Programm muss geschlossen werden!", False, M09.xlWhole))  # v1.07
-            else:
-                F00.Select_COM_Port_UserForm.Show_Status(False, M07.CheckCOMPort_Txt)
+        if M07.CheckCOMPort != "999":
+            # v1.05: ESP32/Pico (LED-Zentrale): MLLIDENT statt DetectArduino.
+            # Fuer Pico/ESP (Zentrale): MLLIDENT KeepAlive ueber Polling senden (Ident_Send_Keepalive),  # v1.05
+            # KEIN DetectArduino (Port-Konflikt vermeiden).  # v1.05
+            # Fuer Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken.  # v1.05
+            Ident_Send_Keepalive(M07.CheckCOMPort)  # v1.05: MLLIDENT 1 senden falls aktiv
+            IdentBoard = Ident_Board_For(M07.CheckCOMPort)  # v1.05  # v1.36: ein Geraet mit ~MLLIDENT wird nicht per DTR zurueckgesetzt
+            if IdentBoard is None:  # Arduino (klassisch): DetectArduino mit 50 Baud fuer Blinken  # v1.05
+                if _Probe_Port_by_Opening():  # v1.03  # v1.05
+                    # if _SERIAL_LOCK.acquire(timeout=0.2):  # v1.14  # v1.36 (entfallen: Blink_Port_No_Reset nimmt die Sperre selbst)
+                    #     try:  # v1.36 (entfallen)
+                    #         __CheckCOMPort_Res, DeviceSignatur = M07.DetectArduino(M07.CheckCOMPort, BaudRate, HWVersion, SWMajorVersion, SWMinorVersion, DeviceSignatur, 1, PrintDebug= __PRINT_DEBUG)  # v1.03  # v1.05  # v1.36 (entfallen)
+                    #     finally:  # v1.36 (entfallen)
+                    #         _SERIAL_LOCK.release()  # v1.36 (entfallen)
+                    # else:  # v1.36 (entfallen)
+                    #     __CheckCOMPort_Res = 1  # v1.14: Abfrage laeuft: diesmal nicht blinken  # v1.36 (entfallen)
+                    __CheckCOMPort_Res = Blink_Port_No_Reset(M07.CheckCOMPort, BaudRate)  # v1.36: 50 Baud ohne Reset (kein DTR-Puls)
+                else:  # v1.03  # v1.05
+                    __CheckCOMPort_Res = 1                                   # Pico, ESP32 (Linux, macOS): der Anschluss steht in der Liste, mehr wird nicht geprueft  # v1.03  # v1.05
+            else:  # v1.03
+                __CheckCOMPort_Res = 1  # Pico/ESP: MLLIDENT laeuft, Erkennung ok  # v1.05
         else:
-            Ident_Send_Keepalive(None)  # v1.05
+            Ident_Send_Keepalive(None)  # v1.05: 999 = kein Port gewaehlt
+            __CheckCOMPort_Res = - 9
+        #*HLApplication.Cursor = xlNorthwestArrow
+        #Debug.Print "CheckCOMPort_Res=" & CheckCOMPort_Res & "  CheckCOMPort=" & CheckCOMPort
+        if __CheckCOMPort_Res < 0:
+            if M07.CheckCOMPort == "999": #999:
+                F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Kein COM Port erkannt.", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Bitte Gerät an einen USB Anschluss des Computers anschließen", False, M09.xlWhole))  # v1.06: Gerät statt 'LED Arduino'
+            else:
+                F00.Select_COM_Port_UserForm.Show_Status(True, M09.Get_Language_Str("Achtung: Das Gerät wird von einem anderen Programm benutzt.", False, M09.xlWhole) + vbCr  # v1.07: Gerät statt 'LED Arduino'
+                                                         + M09.Get_Language_Str("(Serieller Monitor?)", False, M09.xlWhole) + vbCr + M09.Get_Language_Str("Das Programm muss geschlossen werden!", False, M09.xlWhole))  # v1.07
+        else:
             F00.Select_COM_Port_UserForm.Show_Status(False, M07.CheckCOMPort_Txt)
         try:                                                               # eine Ausnahme darf den Zeitgeber nicht beenden: er aktualisiert auch die Liste der Anschluesse  # v1.03
             Test_IsPicoInBootMode()  # v1.03
@@ -989,28 +976,13 @@ def __Blink_Arduino_LED():
             logging.getLogger(__name__).exception("Pruefung auf einen Pico im Bootmodus fehlgeschlagen")  # v1.03
         #*HL Sleep(10)
         P01.DoEvents()
-        if M07.CheckCOMPort.startswith("IP:"):
-            # try to connet to device
-            #try to switch on LED
-            try:
-                PG.global_controller.connectIP(IPAdresse=M07.CheckCOMPort[3:])
-
-                if on_ledon:
-                    PG.global_controller.send_ledcolor_to_ARDUINO(1, 1, "#FFFFFF")
-                    on_ledon = False
-                else:
-                    PG.global_controller.send_ledcolor_to_ARDUINO(1, 1, "#000000")
-                    on_ledon = True
-            except BaseException as e:
-                print (e)
-                
         if M07.CheckCOMPort != -1:  
             P01.Application.OnTime(1000, __Blink_Arduino_LED)
         Debug.Print("Blink_LED end")
 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ComPort_IO - ByRef 
 def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArduino, Buttons, ComPort_IO, MainBoard=False):  # v1.05: MainBoard: der Dialog gehoert zur LED-Zentrale (ESP32/Pico: Erkennen per MLLIdentify)
-    global __CheckCOMPort_Res, PicoWL, _Dialog_for_Arduino  # v1.03
+    global __CheckCOMPort_Res, _Dialog_for_Arduino  # v1.03
     fn_return_value = None
     Res = Long()
     hint = String()
@@ -1040,10 +1012,8 @@ def Select_Arduino_w_Blinking_LEDs_Dialog(Caption, Title, Text, Picture, IsArdui
     # The variable "CheckCOMPort_Res" is >= 0 if the Port is available
     if IsArduino:
         hint = ''  # v1.06
-        PicoWL = False
     else:
         hint = ''
-        PicoWL = False # True
     fn_return_value, ComPort_IO = F00.Select_COM_Port_UserForm.ShowDialog(Caption, Title, Text, Picture, Buttons, '', True, hint, ComPort_IO, __PRINT_DEBUG)
     Ident_Stop()  # v1.05: Blinken beenden und den Anschluss freigeben (z.B. fuer das Hochladen)
     if __CheckCOMPort_Res < 0:
@@ -1094,10 +1064,6 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
             Picture = "PICO_Image"
             M08.SetArduName()
             IsArduino = False            
-        elif  InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), 'WLAN') > 0:
-            Picture = "PICOWL_Image"
-            M08.SetArduName("PICOWL")
-            IsArduino = False
         else:
             Picture = 'LED_Image'
             M08.SetArduName('LED')  # v1.04

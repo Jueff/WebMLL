@@ -1,12 +1,13 @@
-# Datei-Version: 1.70 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.71 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.70
+# Version:        1.71
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.71  2026-12-27  Issue 332: Auswahl des WLAN-Picos (mDNS) entfernt
 #   1.70  2026-12-27  Issue 331: Schreibfehler 'Unbekante Ports anzeigen', der Text wird jetzt übersetzt. Zeilen mit '# v1.70'
 #   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
 #   1.68  2026-12-25  Geräteauswahl: eine LichtMaschine, die geantwortet hat (Classic, ESP32, ESP32-S3, Pico), steht in der Spalte Typ als LichtMaschine statt mit dem Namen der Hardware (beim Classic mit Bootloader-Zusatz alt/neu/Full). Ein ESP32-S3 steht als LichtMaschine (S3), gesperrt als LichtMaschine (S3, gesperrt). Ohne Antwort bleibt die Anzeige wie bisher, der Uno heißt weiter Uno. Zeilen mit '# v1.68'
@@ -47,7 +48,6 @@
 #   1.44  2026-11-26  Pico: hinter der USB Kennung steht die Seriennummer ('Serielles USB-Geraet (COM5) E6616...'). Zeilen mit '# v1.44'
 #   1.43  2026-11-26  Nano: der Bootloader (alt/neu/Full) des gewaehlten Geraets wird im Hintergrund ermittelt (Query_Nano_Bootloader), steht im Typ ('Nano neu') und wird bei OK in die Geraeteoptionen eingetragen. Zeilen mit '# v1.43'
 #   1.42  2026-11-26  Geraeteauswahl: Pfeil rauf/runter waehlt das vorige/naechste Geraet der Liste (ui.keyboard). Zeilen mit '# v1.42'
-#   1.41  2026-11-26  type PICOSOUND wird als 'Sound', PICO2X3 als '2x3', PICOSERVO als 'Servo' angezeigt (OTHER_TYPE_NAMES). Zeilen mit '# v1.41'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -68,7 +68,6 @@ import proggen.M09_Language as M09
 import proggen.M25_Columns as M25
 import proggen.M30_Tools as M30
 from vb2py.vbconstants import vbCr, vbCritical
-from vb2py.vbfunctions import InStr
 from _web import web_dialogs as wd
 from headless import headless_ports as HP  # v1.69
 try:  # v1.54
@@ -421,7 +420,6 @@ _ports = {"devs": [], "names": [], "old": []}
 HINTS = {  # Hinweis unter der Anschlussauswahl (Schluessel des Blattes Languages)
     "linux": "ACHTUNG: Beim LINUX/MAC funktioniert die automatische ARDUINO Erkennung nicht. Bitte unbedingt den richtigen ARDUINO Typ in den Optionen einstellen!\nEin anderer COM Port kann über die Pfeiltasten ausgewählt werden.\nDer Arduino kann auch nachträglich angesteckt werden.",
     "windows": "Zur Identifikation des Arduinos blinken die LEDs des ausgewählten Arduinos schnell.\nEin anderer COM Port kann über die Pfeiltasten ausgewählt werden.\nDer Arduino kann auch nachträglich angesteckt werden.",
-    "wlan": "Der gewünschte WLAN-Pico kann ausgewählt werden. Der Pico kann auch nachträglich angesteckt werden.",
 }
 
 
@@ -451,7 +449,7 @@ class CSelect_COM_Port_UserForm:
             return True  # v1.04
 
     # ------------------------------------------------------------ Typwechsel (v1.07)
-    _VARIANTS = {}                                                      # Typ -> zuletzt benutzte Build-Optionen (ohne WLAN-Varianten), gilt bis zum Neustart
+    _VARIANTS = {}                                                      # Typ -> zuletzt benutzte Build-Optionen, gilt bis zum Neustart
 
     def _read_buildopt(self):  # v1.07
         v = P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value
@@ -461,8 +459,6 @@ class CSelect_COM_Port_UserForm:
         P01.CellDict[M02.SH_VARS_ROW, M25.BUILDOP_COL] = text
 
     def _remember_variant(self, buildopt):  # v1.07
-        if "WLAN" in buildopt:
-            return
         if "rp2040" in buildopt:
             typ = "Pico"
         elif "esp32" in buildopt:
@@ -500,9 +496,6 @@ class CSelect_COM_Port_UserForm:
         elif M02a.Get_BoardTyp() == M02.HT_PICO:  # v1.09
             picture, is_arduino = "PICO_Image", False  # v1.09
             M08.SetArduName()  # v1.09
-        elif InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0:  # v1.09
-            picture, is_arduino = "PICOWL_Image", False  # v1.09
-            M08.SetArduName("PICOWL")  # v1.09
         else:  # v1.09
             picture = "LED_Image"  # v1.09
             M08.SetArduName("LED")  # v1.09
@@ -510,8 +503,6 @@ class CSelect_COM_Port_UserForm:
         red_hint = ""  # v1.09
         if is_arduino:  # v1.09
             text = ""  # v1.35: kein Hinweistext mehr ueber der Geraeteliste
-        if picture == "PICOWL_Image":  # v1.55: Pico mit WLAN (alter Dialog): wie bisher
-            return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev) or self._find_image(picture)}  # v1.09  # v1.51
         row_ = self._row(self._sel_dev) if self._sel_dev else None  # v1.55
         # if row_ is not None and row_["typ"] == "Servo":  # v1.55  # v1.63 (entfallen)
         #     return {"text": text, "red_hint": red_hint, "image": self._platform_image(self._sel_dev)}  # v1.55  # v1.63 (entfallen)
@@ -1424,14 +1415,6 @@ class CSelect_COM_Port_UserForm:
         if not wd.bridge_usable():
             logger.info("Geräteauswahl ohne Browser: wie Abbrechen")
             return 2, ComPort_IO
-        # wlan_device = InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0 and not self._fw_mode  # v1.45  # v1.63 (entfallen)
-        wlan_device = InStr(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL), "WLAN") > 0 and not self._sheetless()  # v1.45  # v1.63
-        if wlan_device:
-            Caption = M09.Get_Language_Str("Überprüfung des mDNS-Gerät")
-            Title = M09.Get_Language_Str("Auswahl der mDNS-IP Adresse")
-            Text = M09.Get_Language_Str("Es werden alle mDNS-IP Adressen gesucht mit denen sich ein MLL-Gerät meldet.")
-            Red_Hint = ""
-            Picture = "PICOWL_Image"
         buttons = split_buttons(Buttons)
         if len(Buttons.split(";")) != 3:
             P01.MsgBox("Internal Error in Select_COM_Port_UserForm: 'Buttons' must be a string with 3 buttons "
@@ -1441,7 +1424,7 @@ class CSelect_COM_Port_UserForm:
         self._show_unknown = self._initial_show_unknown(windows)  # v1.04
         hint = ""
         if Show_ComPort:
-            hint = HINTS["wlan" if wlan_device else ("windows" if windows else "linux")]
+            hint = HINTS["windows" if windows else "linux"]  # v1.71
             hint = M09.Get_Language_Str(hint)
         image = ""
         try:  # v1.08: Dateiname ohne Beachtung der Gross-/Kleinschreibung (LED_Image -> LED_image.png), sonst fehlt das Bild unter Linux
@@ -1459,11 +1442,10 @@ class CSelect_COM_Port_UserForm:
         self.isInitialised = False
         self._other = []  # v1.07
         self._orig_buildopt = None  # v1.07: Build-Optionen beim Oeffnen, fuer 'Abbrechen' nach einem Typwechsel
-        # if Show_ComPort and not wlan_device and not self._fw_mode:  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63 (entfallen)
-        if Show_ComPort and not wlan_device and not self._sheetless():  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63
+        if Show_ComPort and not self._sheetless():  # v1.07  # v1.45: die Firmware-Auswahl liest und aendert die Build Optionen des Blatts nicht  # v1.63
             self._orig_buildopt = self._read_buildopt()
             self._remember_variant(self._orig_buildopt)
-        self._new_layout = bool(Show_ComPort and not wlan_device and Picture in ("LED_Image", "ESP32_Image", "PICO_Image"))  # v1.11
+        self._new_layout = bool(Show_ComPort and Picture in ("LED_Image", "ESP32_Image", "PICO_Image"))  # v1.11
         if self._new_layout:  # v1.11: neuer Dialog der Lichtmaschine
             self._show_unknown = False  # v1.48
             self._rows, self._sel_dev, self._prev_devs = [], None, None
@@ -1530,7 +1512,7 @@ class CSelect_COM_Port_UserForm:
                 "other_text": M09.Get_Language_Str("Andere Typen:"),
                 "switch_text": M09.Get_Language_Str("Zentrale auf %1 umstellen und %2 verwenden?"),
                 "yes_text": M09.Get_Language_Str("Ja"), "no_text": M09.Get_Language_Str("Nein"),  # v1.07
-                "main_col": Picture in ("LED_Image", "ESP32_Image", "PICO_Image", "PICOWL_Image")}  # v1.09: nur der Dialog der Lichtmaschine wechselt Bild und Text
+                "main_col": Picture in ("LED_Image", "ESP32_Image", "PICO_Image")}  # v1.09: nur der Dialog der Lichtmaschine wechselt Bild und Text
         self.IsActive = True
         pressed = wd.call_in_loop(_comport_async, self, spec, default=2)
         self.IsActive = False

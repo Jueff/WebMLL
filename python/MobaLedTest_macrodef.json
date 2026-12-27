@@ -99,7 +99,6 @@
             "PGIconSize",
             "ShowPatternGenerator",
             "ShowZ21Simulator",
-            "IPUploadTimeout",
             "!UseHostAdapter",
             "CheckVersion",
             "!AutoLoadWorkbooks",

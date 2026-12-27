@@ -1,5 +1,5 @@
-Datei-Version: 1.289 (2026-12-27) - HOC_intern.md
-Stand: Version 6.83
+Datei-Version: 1.290 (2026-12-27) - HOC_intern.md
+Stand: Version 6.84
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,55 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.84 (2026-12-27): WLAN-Pico entfernt (Issue 332)
+
+**Anlass.** Ohne das Paket `zeroconf` bot die Anschlussliste einen Anschluss „Fehler“ an. Harold, 2026-12-27: Der Weg wird nicht mehr benutzt, er gehörte zum Projekt WLAN-Pico mit Eckhart. Das Projekt ist beendet, der Code kann entfernt werden.
+
+**Umsetzung.**
+- **Gelöscht:** Suche über mDNS, Auswahl „Raspberry Pico-WLAN-mDNS“ in den Hardware Optionen, IP-Adresse suchen und eingeben, WLAN-Pico Konfig, Erzeugen und Hochladen der Konfiguration (`M06_Write_MLLConfig.py`, `M06b_Read_MLLConfig.py`, zusammen rund 3100 Zeilen), Knopf Patch im Haus- und im Parameterdialog, Einstellung IP Upload Timeout, 12 Texte.
+- **Alte Dateien:** `M28.Replace_WLAN_Pico` läuft nach dem Laden eines Workbooks (auch beim Programmstart) und einer PGF-Datei. Blätter mit `WLAN=…` in den Build Optionen stehen danach auf dem normalen Pico, ein Anschluss `IP:…` wird zu `COM?`. Ein Hinweis nennt die Blätter. Er kommt beim nächsten Start noch einmal, wenn das Blatt nicht gespeichert wurde.
+- **Bleibt:** ESP32 über WLAN (OTA, Port 2323) und `TcpPort`. In `web_serial.connectIP` steht noch der Zweig ohne ESP32-Passwort (Port 23). Er stammt vom WLAN-Pico, liegt aber in der zentralen Verbindung und wird von keinem Fenster mehr aufgerufen. Die Prüfungen auf `IP:` in der Verbindung schützen vor alten Einträgen. `M18a_Load_PicoConfig.py` bleibt, weil `test_firmware_build.py` es benutzt.
+- In der Liste der Build Optionen bleibt Platz 8 leer, sonst verschieben sich die Werte der ESP32-S3.
+
+**Prüfung.** Neuer Test `test_wlan_pico_entfernt.py` (Workbook und PGF mit `WLAN=Yes`, Anschlussliste ohne `zeroconf`, andere Boards unverändert). Alle Testdateien unter Linux ohne die Testseite `test_firmware_dblclick_page` und ohne Firmware-Build: nur `test_esp32s3` und `test_hardware_type` schlagen in je einem Fall fehl, wie vorher. `test_log_drag` (Zeitmessung) schlug im Lauf mit vier Tests gleichzeitig einmal fehl, einzeln nicht. Programmstart mit einer alten Datei: Der Hinweis erscheint im Browser. Nicht geprüft: Hardware, Windows.
+
+**Neue Punkte für die Checkliste:**
+- Pico am USB: Suchen, Verbinden, Setup übertragen wie bisher.
+- ESP32 über WLAN: Verbinden und Übertragen (OTA) wie bisher.
+- Hardware Optionen öffnen, alle Boards der Reihe nach wählen (auch ESP32-S3): Auswahl und Anzeige stimmen.
+- Makros Haus und Straßenlaternen und ein Makro mit Parametern bearbeiten: Die Fenster haben keinen Knopf Patch, OK übernimmt die Werte.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M07_COM_Port.py` | 1.31 | mDNS-Suche und WLAN-Zweig in `EnumComPorts` gelöscht |
+| `proggen/M07_COM_Port_New.py` | 1.45 | Meldung, Bild und Verbinden über IP gelöscht |
+| `proggen/M08_ARDUINO.py` | 1.70 | Hochladen der Konfiguration zum WLAN-Pico gelöscht |
+| `proggen/F00_mainbuttons.py` | 1.08 | Sonderweg des Knopfs Setup übertragen gelöscht |
+| `proggen/M06_Write_Header.py` | 1.35 | Aufrufe von `M06_Write_MLLConfig` gelöscht |
+| `proggen/M42_Dyn_Config.py` | 1.23 | `_is_ip` gelöscht |
+| `proggen/M09_Select_Macro.py` | 1.06 | Parameter `CV_Adress`, `CV_used` gelöscht |
+| `proggen/M02_Public.py` | 1.10 | `BOARD_PICO_WL` gelöscht |
+| `proggen/M28_Diverse.py` | 1.06 | neu `Replace_WLAN_Pico` |
+| `proggen/M18_Save_Load.py` | 1.16 | `Read_PGF` stellt alte Dateien um; Meldung „Unbekannter Zeilentyp“ brach mit einem Fehler ab |
+| `ExcelAPI/XLA_Application.py` | 1.32 | `LoadWorkbook` stellt alte Dateien um |
+| `_web/forms/options.py` | 1.106 | Auswahl und Knöpfe des WLAN-Picos gelöscht |
+| `_web/forms/select_com_port.py` | 1.71 | WLAN-Fall gelöscht |
+| `_web/forms/house.py` | 1.15 | Knopf Patch gelöscht |
+| `_web/forms/macro_params.py` | 1.31 | Knopf Patch gelöscht |
+| `_web/web_tabs.py` | 1.53 | Einstellung IP Upload Timeout |
+| `headless/headless_app_controller.py` | 1.14 | `IPUploadTimeout`, `UseConfig` |
+| `headless/headless_controller.py` | 1.03 | `IPUploadTimeout` |
+| `headless/headless_proggen.py` | 1.15 | `IPUploadTimeout` |
+| `mlpyproggen/Prog_Generator.py` | 1.16 | `IPUploadTimeout` |
+| `mlpyproggen/DefaultConstants.py` | 1.02 | `IPUploadTimeout` |
+| `test_wlan_pico_entfernt.py` | 1.00 | neu |
+| `test_fenster_dateien.py` | 1.02 | Test zum WLAN-Pico gelöscht |
+| `test_geraetetyp.py` | 1.06 | Test zum WLAN-Pico gelöscht |
+| `webmobaledlib.py` | 6.84 | `VERSION`, `REQUIRED_FILES` |
+| `proggen/M06_Write_MLLConfig.py`, `proggen/M06b_Read_MLLConfig.py`, `images/PICOWL_image.png` | – | gelöscht |
+| `csv/Web_Languages.csv`, `MobaLedTest_macrodef.json`, `MobaLedTest_macroparamdef.json` | – | Texte und Einstellung |
+| `wiki/webmobaledlib/pg_werkzeugleiste.txt`, `wz_programm_einstellungen.txt`, `seiten_update.txt` | 1.19, 1.32, 1.41 | WLAN-Pico und IP Upload Timeout entfallen |
 
 ## 6.83 (2026-12-27): Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360
 
