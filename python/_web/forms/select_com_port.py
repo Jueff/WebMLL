@@ -1,12 +1,13 @@
-# Datei-Version: 1.71 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.72 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.71
+# Version:        1.72
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.72  2026-12-27  Die erste Abfrage eines Anschlusses (Nano, ESP32, Pico) wiederholt die Frage (fünf Versuche zu 300 ms, M07_COM_Port_New 1.47), damit die Typen ohne die Wiederholung nach 3 s erscheinen. Zeilen mit '# v1.72'
 #   1.71  2026-12-27  Issue 332: Auswahl des WLAN-Picos (mDNS) entfernt
 #   1.70  2026-12-27  Issue 331: Schreibfehler 'Unbekante Ports anzeigen', der Text wird jetzt übersetzt. Zeilen mit '# v1.70'
 #   1.69  2026-12-26  Issue 328: Anschlussliste, Gruppe und Chip eines Anschlusses kommen aus headless_ports (list_ports, classify). Zeilen mit '# v1.69'
@@ -1020,6 +1021,7 @@ class CSelect_COM_Port_UserForm:
         fw = None
         nano = None  # v1.33
         nano_board = None  # v1.67: Bootloader laut Antwort
+        first = self._info.get(dev) is None  # v1.72: erste Abfrage des Anschlusses: bis zu fünf Versuche
         try:
             import proggen.M07_COM_Port_New as M07New
             if board == "nano":                                         # v1.33: klassischer Arduino: '#?' (LEDs_AutoProg)
@@ -1027,10 +1029,10 @@ class CSelect_COM_Port_UserForm:
                 #     cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63  # v1.63 (entfallen)
                 # if not (fw and str(fw.get("type", "")).upper() in self._own_identities()):  # v1.63 (entfallen)
                 #     nano = M07New.Query_Nano_Info(dev)  # v1.63  # v1.63 (entfallen)
-                nano, fw = M07New.Query_Nano_Device(dev)  # v1.63: nur '#?': die klassische Antwort (LichtMaschine) oder eine Zeile ~MLLINFO (Studio-Protokoll)
+                nano, fw = M07New.Query_Nano_Device(dev, first=first)  # v1.72  # v1.63: nur '#?': die klassische Antwort (LichtMaschine) oder eine Zeile ~MLLINFO (Studio-Protokoll)
                 nano_board = M07New.Nano_Board_From_Reply(nano, fw)  # v1.67
             else:
-                cfg, fw = M07New.Query_Info(dev, board, with_cfg=False)  # v1.63: die Geraetesuche braucht ~MLLCFG INFO nicht
+                cfg, fw = M07New.Query_Info(dev, board, with_cfg=False, first=first)  # v1.63: die Geraetesuche braucht ~MLLCFG INFO nicht
         except Exception:                                               # noqa: BLE001
             logger.debug("Firmware-Abfrage an %s fehlgeschlagen", dev, exc_info=True)
         info = None

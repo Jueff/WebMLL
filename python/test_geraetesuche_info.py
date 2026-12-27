@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-23) - test_geraetesuche_info.py
+# Datei-Version: 1.02 (2026-12-27) - test_geraetesuche_info.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraetesuche_info.py
 # Path:           test_geraetesuche_info.py
-# Version:        1.01
-# Last Update:    2026-12-23
+# Version:        1.02
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  Erste Abfrage eines Anschlusses: fünf Versuche zu 300 ms, auch nach beschädigter Antwort (M07_COM_Port_New 1.47). Zeilen mit '# v1.02'
 #   1.01  2026-12-23  Frist fuer '#?': 100 ms nur unter Windows, sonst 1,5 s (M07_COM_Port_New 1.37). Zeilen mit '# v1.01'
 #   1.00  2026-12-21  Neu: Geräteabfrage ohne ~MLLCFG INFO (Query_Info with_cfg=False), Nano nur mit '#?' (Query_Nano_Device), Blinken mit 50 Baud ohne Reset und ~MLLIDENT (M07_COM_Port_New 1.36)
 # ----------------------------------------------------------------------------------------------
@@ -151,6 +152,57 @@ class QueryInfoTests(unittest.TestCase):
         t0 = time.monotonic()
         self.assertEqual(N.Query_Nano_Device("COM9", Timeout=0.1), (None, None))  # v1.01
         self.assertLess(time.monotonic() - t0, 0.5)
+
+    def test_first_question_is_sent_five_times_within_1500_ms(self):  # v1.02
+        dev = self.device("~MLLINFO type=X platform=AM328 ver=1")                                # antwortet nicht auf '#?'
+        with mock.patch.object(N.P01, "checkplatform", lambda name: name == "Windows"):
+            t0 = time.monotonic()
+            self.assertEqual(N.Query_Nano_Device("COM9", first=True), (None, None))
+            dt = time.monotonic() - t0
+        self.assertEqual(dev.asked.count("#?"), 5)
+        self.assertGreaterEqual(dt, 1.5)
+        self.assertLess(dt, 2.0)
+
+    def test_first_question_ends_with_the_answer(self):  # v1.02: Antwort erst auf den dritten Versuch
+        dev = self.device(None, hash_info="~MLLINFO type=TESTGERAET platform=AM328 ver=1.00")
+        answer, dev.hash_info = dev.hash_info, None
+        write = dev.write
+
+        def late(data):
+            if dev.asked.count("#?") >= 2:
+                dev.hash_info = answer
+            return write(data)
+        dev.write = late
+        t0 = time.monotonic()
+        nano, fw = N.Query_Nano_Device("COM9", first=True)
+        self.assertEqual(fw["type"], "TESTGERAET")
+        self.assertEqual(dev.asked.count("#?"), 3)
+        self.assertLess(time.monotonic() - t0, 1.0)
+        N.OTHER_TYPES.pop("COM9", None)
+
+    def test_first_mllinfo_is_repeated_for_esp32_and_pico(self):  # v1.02: wie beim Nano
+        for board in ("esp32", "pico"):
+            self.device(None)                                                                    # antwortet nicht
+            dev = self.device(None)
+            t0 = time.monotonic()
+            self.assertEqual(N.Query_Info("COM9", board, with_cfg=False, first=True), (None, None))
+            self.assertEqual(dev.asked.count("~MLLINFO"), 5, board)
+            self.assertLess(time.monotonic() - t0, 2.0)
+
+    def test_garbled_first_reply_is_asked_again(self):  # v1.02: Protokoll vom ESP32: Anfang der ersten Antwort zerstoert
+        dev = self.device(None)
+        replies = [b"\xff" * 64 + b"form=PRO hw=ESP32 ver=6.81\r\n", b"~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.81\r\n"]
+        write = dev.write
+
+        def answer(data):
+            if b"\n" in data and replies:
+                dev.rx += replies.pop(0)
+            return write(data)
+        dev.write = answer
+        t0 = time.monotonic()
+        _cfg, fw = N.Query_Info("COM9", "esp32", with_cfg=False, first=True)
+        self.assertEqual((fw["type"], fw["ver"]), ("LICHTMASCHINE", "6.81"))
+        self.assertLess(time.monotonic() - t0, 1.0)
 
     def test_nano_device_registers_other_devices(self):  # v1.00: wie Query_Info
         self.device(None, hash_info="~MLLINFO type=S88GATEWAY platform=MLLS88GWV1 ver=0.5")
