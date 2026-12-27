@@ -624,3 +624,5 @@ python/test_dyn_config_neustart.py
 python/test_start_wiederherstellen.py
 python/test_status_speichern.py
 python/sicherungsverteiler/firmware/src/Helvetica_Bold8px.h
+python/images/LED_USB_Image.png
+python/test_dcc_geraeteauswahl.py

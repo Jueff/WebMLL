@@ -1,9 +1,21 @@
-Datei-Version: 1.286 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.86
+Datei-Version: 1.287 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.87
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.87 (2026-12-27): Geräteauswahl und rechter Arduino
+
+Neue Funktionen:
+- Rechter Arduino (DCC, Selectrix, LNet): Ein Knopf „DCC Programm installieren“ öffnet die Geräteauswahl und lädt das Programm danach sofort hoch. Vorher das USB-Kabel an den rechten Arduino stecken.
+- Die Geräteauswahl erkennt, wenn der rechte Arduino angeschlossen ist, und fragt nach, bevor er als LichtMaschine benutzt wird.
+- Die Geräteauswahl zeigt die Typen der Geräte schneller an.
+
+Korrekturen:
+- Nach dem Hochladen zum rechten Arduino und dem Umstecken wird die LichtMaschine wieder automatisch übertragen.
+- Ein anderes MobaLedLib-Gerät, das in der Geräteauswahl bestätigt wurde, wird beim Hochladen nicht mehr abgewiesen. Die Bestätigung gilt nur für dieses Hochladen.
+- ESP32: Nach der Suche nach WLAN-Netzwerken über USB verbindet sich die LichtMaschine wieder mit ihrem Netzwerk. Dafür muss die Firmware einmal neu übertragen werden.
 
 ## Version 6.86 (2026-12-27): Sicherungsverteiler PRO
 
