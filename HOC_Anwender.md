@@ -1,9 +1,19 @@
-Datei-Version: 1.283 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.83
+Datei-Version: 1.284 (2026-12-27) - HOC_Anwender.md
+Stand: Version 6.84
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.84 (2026-12-27): WLAN-Pico entfernt
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Die Unterstützung für den Pico über WLAN ist entfernt, weil sie nicht mehr benutzt wird. Der Pico am USB-Anschluss und der ESP32 über WLAN bleiben unverändert.
+- Alte Dateien mit einem Pico über WLAN lassen sich weiter laden. Das Programm stellt sie auf den Raspberry Pico am USB-Anschluss um und zeigt einen Hinweis.
+- Die Einstellung „IP Upload Timeout“ gibt es nicht mehr.
 
 ## Version 6.83 (2026-12-27): Korrekturen an der Firmware
 

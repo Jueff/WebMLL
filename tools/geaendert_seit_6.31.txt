@@ -273,8 +273,6 @@ python/mlpyproggen/Prog_Generator.py
 python/pattgen/M65_Special_Modules.py
 python/pgcommon/G00_common.py
 python/proggen/F00_mainbuttons.py
-python/proggen/M06_Write_MLLConfig.py
-python/proggen/M06b_Read_MLLConfig.py
 python/test_ohne_tk_grundlage.py
 python/_web/mll_graph.js
 python/_web/timeline2/pattern_timeline_editor_gui_v37.py
