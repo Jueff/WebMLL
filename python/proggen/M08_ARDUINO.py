@@ -1,14 +1,14 @@
-# Datei-Version: 1.71 (2026-12-27) - M08_ARDUINO.py
+# Datei-Version: 1.72 (2026-12-27) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.71
+# Version:        1.72
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.71  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
-#                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.71'
+#   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
+#                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
 #   1.70  2026-12-27  Issue 332: Hochladen der Konfiguration zum WLAN-Pico entfernt
 #   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
 #   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
@@ -3447,8 +3447,8 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
         pass
         # 09.12.23: Juergen
     #*HL if M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value > 0:
-    # if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.71 (entfallen)
-    M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.71: immer, auch bei einem Hinweis (*COM3) nach einem Abbruch
+    # if F00.port_is_available(M07.ComPortPage().Cells(M02.SH_VARS_ROW, M25.COMPrtR_COL).Value):  # v1.72 (entfallen)
+    M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72: immer, auch bei einem Hinweis (*COM3) nach einem Abbruch
     # Force to show the new COM Port dialog
     if M28.Is_PlatformIO():                                                                # PlatformIO: die fertige .hex-Datei hochladen, die Quelldateien werden nicht uebersetzt  # v1.09
         HexFile = Right_Arduino_Hex(InoName)  # v1.09
@@ -3467,7 +3467,7 @@ def Compile_and_Upload_Prog_to_Right_Arduino(SkipPortSelection=False):
         fn_return_value = True
     return fn_return_value
 
-def Right_Arduino_Cable_Text(Protocol):  # v1.71
+def Right_Arduino_Cable_Text(Protocol):  # v1.72
     """Hinweis vor der Geräteerkennung: das USB-Kabel muss am rechten Arduino stecken"""
     from _web.web_i18n import tr
     return tr("Bitte zuerst das USB-Kabel an den rechten Arduino ({protokoll}) anschließen.", protokoll=Protocol)
@@ -3498,7 +3498,7 @@ def Display_Connect_to_Left_Arduino():
     #------------------------------------------------------------
     M25.Make_sure_that_Col_Variables_match()
     fn_return_value=False
-    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.71: ShowDialog liefert (Knopf, Anschluss)
+    if 3 == F00.Select_COM_Port_UserForm.ShowDialog(M09.Get_Language_Str('Linken Arduino anschließen'), M09.Get_Language_Str('Linken (LED) Arduino anstecken'), M09.Get_Language_Str('Das Programm wurde erfolgreich auf den rechten Arduino geladen.' + vbCr + vbCr + 'Dieser Vorgang muss nur ein mal durchgeführt werden. In Zukunft ' + 'wird nur noch das Programm des linken (LED) Arduinos verändert.' + vbCr + vbCr + 'Das USB Kabel muss jetzt an den linken Arduino angeschlossen werden.' + vbCr + vbCr + 'Wenn das geschehen ist die "OK" Taste betätigen'), 'LED_USB_Image', M09.Get_Language_Str('; A Abbrechen; O OK'), 'Default_Button', False, M09.Get_Language_Str('Umstecken zum Linken Arduino'), 0)[0]:  # v1.72: ShowDialog liefert (Knopf, Anschluss)
         fn_return_value = True
     return fn_return_value
 
@@ -3512,7 +3512,7 @@ def Upload_the_Right_Arduino_Prog_if_needed():
     fn_return_value=False
     if M25.Page_ID != 'CAN' and P01.Cells(M02.SH_VARS_ROW, M25.R_UPLOD_COL) != 'R OK' and M06.Ext_AddrTxt_Used():
         if Ask_To_Upload_the_Right_Arduino_Prog('Default_Button'):
-            # M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.71 (entfallen: macht Compile_and_Upload_Prog_to_Right_Arduino)
+            # M07.Force_Port_Dialog(M25.COMPrtR_COL)  # v1.49  # v1.72 (entfallen: macht Compile_and_Upload_Prog_to_Right_Arduino)
             if Compile_and_Upload_Prog_to_Right_Arduino() == False:
                 return fn_return_value
             if Display_Connect_to_Left_Arduino() == False:
