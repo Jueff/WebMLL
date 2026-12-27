@@ -1,5 +1,5 @@
-Datei-Version: 1.291 (2026-12-27) - HOC_intern.md
-Stand: Version 6.85
+Datei-Version: 1.292 (2026-12-27) - HOC_intern.md
+Stand: Version 6.86
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,31 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.86 (2026-12-27): Pull Request 371 (Jueff), Sicherungsverteiler PRO
+
+**Anlass.** Rückmeldung von Theo (6.81, Raspberry Pi 400): Der Gesamtstrom überschreibt im Display das Ende von Zeile 1 des Netzteil-Namens.
+
+**Ursache.** `Helvetica_Bold6pt7b` ist breiter als die Schrift des Beispiels V1.2. „KNIEL CP 5.32“ reicht bis Pixel 87, ab Pixel 78 wird der Gesamtstrom gezeichnet.
+
+**Umsetzung.**
+- Die Texte benutzen wieder `helvB08` aus Ucglib, umgewandelt in das Format von Adafruit GFX (`Helvetica_Bold8px.h`). `Helvetica_Bold6pt7b.h` entfällt und steht in `tools/entfernt_seit_4.93.txt`. Koordinaten und große Ziffern sind unverändert.
+- Vorgabe beim Displaytyp ist „Standard (ST7735)“ statt „mit Pixelversatz (ST7735)“. Gespeicherte Einstellungen behalten ihren Wert. „Werte zurücksetzen“ stellt jetzt auf Standard.
+- **Beim Übernehmen geändert:** Markierungen von `v6.85` auf `v6.86`, weil 6.85 vergeben war.
+
+**Prüfung.** Display nachgezeichnet (alte und neue Schrift, Pixel gezählt): „KNIEL CP 5.32“ endet jetzt bei Pixel 72 statt 87, „12V Netzteil“ bei 65 statt 71. 13 mal „M“ passt weiterhin nicht. Nano-Build unter Linux: 24184 Byte (mit beiden Namen) und 25260 Byte (mit Farbleiste) von 30720. `test_sicherungsverteiler_pro.py`: 41 Tests grün. Übrige Testdateien ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: `test_esp32s3`, `test_hardware_type` und `test_log_drag` schlagen in je einem Fall fehl, wie schon bei 6.85. Nicht geprüft: Anzeige am Gerät.
+
+**Neue Punkte für die Checkliste:**
+- Sicherungsverteiler PRO: als Namen „KNIEL CP 5.32“ und „12V Netzteil“ eintragen und übertragen. Beide Zeilen sind ganz lesbar, der Gesamtstrom steht rechts daneben.
+- Sicherungsverteiler PRO ohne gespeicherte Einstellungen öffnen: Displaytyp ist „Standard (ST7735)“. Ist das Bild am Rand versetzt, hilft „mit Pixelversatz (ST7735)“.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `sicherungsverteiler/firmware/src/Helvetica_Bold8px.h` | v6.86 | neu, schmalere Textschrift |
+| `sicherungsverteiler/firmware/src/Helvetica_Bold6pt7b.h` | – | entfernt |
+| `sicherungsverteiler/firmware/src/main.cpp` | v6.86 | benutzt die neue Schrift |
+| `headless/headless_sicherungsverteiler.py` | 1.05 | Vorgabe Displaytyp Standard |
+| `webmobaledlib.py` | 6.86 | `VERSION`, `REQUIRED_FILES` |
 
 ## 6.85 (2026-12-27): Pull Requests 366 bis 370 (Jueff), Issue 335
 
