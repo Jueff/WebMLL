@@ -278,7 +278,7 @@ class AbfrageVonWebmll(FakeAnschluss):
         fakes = {"Classic": ("lm_nano:new",), "Mini": ("lm_nano:new",), "Uno": ("lm_uno",), "Pro": ("lm_esp32:esp32", "lm_esp32:s3"), "PicoZero": ("lm_pico",), "MoLLi": ("lm_pico",),
                  "MLL512V1": ("picoservo", "picosound", "pico2x3", "picosoundpro", "pico2x3pro", "picocharlieplexing"),
                  "MLLS88GWV1": ("s88gateway",), "ZZA": ("zza",), "SVP": ("svp:old", "svp:new", "svp:full"),
-                 "DCC": ("dcc", "selectrix", "loconet"), "TinyUniProg": ("tinyuniprog",)}  # v1.01
+                 "COMM": ("dcc", "selectrix", "loconet"), "TinyUniProg": ("tinyuniprog",)}  # v1.01  # v1.03: der rechte Arduino heisst COMM (Kommunikations-Arduino), identity enthaelt DCC_INTERFACE usw.
         geraete = SP.load_devices(BASIS)
         bekannt = {d["key"] for d in geraete}
         self.assertEqual(bekannt - set(fakes), set(), "neues Gerät in Lichtmaschinen_prop.json: Fake ergänzen")
