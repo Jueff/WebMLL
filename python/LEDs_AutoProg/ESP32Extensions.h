@@ -28,6 +28,7 @@
                      Prozent ohne Division durch null (kleine Dateien). Ohne Display laeuft das Update unveraendert. Zeilen mit 'v1.02'
  v1.03 (2026-12-21): otaRestartPending ist std::atomic<bool> (wird von MLLMainLoop() auf dem anderen Kern gelesen); die WLAN-Verbindung (Port 2323) antwortet zwischen OTA-Ende und Neustart nicht mehr.
                      Zeilen mit 'v1.03'. Entfallen: static bool
+ v1.05 (2026-12-27): Issue 324: vor dem Neustart nach dem OTA-Update werden vorgemerkte Zustände geschrieben (persistence.h). Zeile mit 'v1.05'
  v1.04 (2026-12-23): ArduinoOTA.setTimeout(3000): bei schwachem WLAN brach der Upload mittendrin ab (Vorgabe 1 s je Block). Zeile mit 'v1.04'
 
 */
@@ -288,6 +289,7 @@ void loopESP32Extensions() {
        {
          // Let ArduinoOTA finish sending the successful upload response.
          delay(250);
+         persistence_flush();                                                      // v1.05
          ESP.restart();
        }   
        if (isInOTA) 
