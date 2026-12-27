@@ -240,7 +240,7 @@ def main(argv=None):
     if dev.nano:
         print("Hinweis: com0com meldet die Baudrate der Gegenseite nicht, das Fake prueft sie nicht (Bootloader %d Baud)." % dev.speed, flush=True)
 
-    abgestuerzt = [False]  # v1.02: --absturz: nach der Absturzmeldung antwortet das Fake nicht mehr
+    abgestuerzt = [False]  # v1.02: --guru: nach der Absturzmeldung antwortet das Fake nicht mehr
     letzte = bytearray()  # v1.03: die letzten Bytes des Empfangs (webMLL sendet den Befehl Zeichen fuer Zeichen)
     beenden = threading.Event()  # v1.06: die Schleife ist zu Ende (Fehler); das Hauptprogramm beendet sich dann
 
@@ -301,7 +301,7 @@ def main(argv=None):
                 if args.boot or not boot_antwort:
                     print(hexdump("->", antwort), flush=True)
                 senden(antwort)
-                # v1.02: --absturz: die Verbindung ist mit der Antwort auf ~MLLINFO/~MLLCFG hergestellt, danach der Absturz
+                # v1.02: --guru: die Verbindung ist mit der Antwort auf ~MLLINFO/~MLLCFG hergestellt, danach der Absturz
                 if args.absturz and not abgestuerzt[0] and (b"~MLLINFO" in letzte or b"~MLLCFG" in letzte):  # v1.03
                     abgestuerzt[0] = True
                     time.sleep(0.2)
