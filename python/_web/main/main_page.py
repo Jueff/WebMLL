@@ -48,6 +48,7 @@ from _web.main.tab_pages import TabPages  # v1.06
 from _web.main.table import Table  # v1.05
 from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
+from _web.web_shared_jobs import SHARED_JOBS  # v1.07
 from _web.main.upload import Upload  # v1.02
 try:  # v1.05
     from _web.web_i18n import tr  # v1.05
@@ -56,6 +57,10 @@ except Exception:                                      # noqa: BLE001  ohne die 
         return text.format(**values) if values else text  # v1.05
 
 logger = logging.getLogger("webmobaledlib")  # v1.05
+
+# v1.07: SHARED_JOBS (in web_shared_jobs.py): Vorgaenge aller Browserfenster zusammen. Ein Upload laeuft am Programm (Anschluss, Arbeitsmappe, Verbindung),
+# nicht am Fenster: ein zweites Fenster darf nicht gleichzeitig hochladen oder die Einstellungen aendern.
+
 
 
 class MainPage:
@@ -184,10 +189,12 @@ class MainPage:
         Browser, der Worker wartet auf die Antwort. Waehrenddessen sind weitere Befehle gesperrt."""
         self.state["busy_n"] = self.state.get("busy_n", 0) + 1  # v4.90: Zaehler, damit ein zweiter, kurzer Befehl (zum Beispiel Verbinden) busy nicht abschaltet, solange der erste (Kompilieren) noch laeuft (Issue 60)
         self.state["busy"] = True
+        SHARED_JOBS["n"] += 1  # v1.07: auch die anderen Browserfenster sehen den Vorgang
         try:  # v4.35: set_bridge innerhalb try, sonst blieb busy bei einem Fehler (kein Browserbezug) dauerhaft gesetzt: "Es laeuft noch ein Vorgang"
             web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)
             return await run.io_bound(fn)
         finally:
+            SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07
             self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90
             if self.state["busy_n"] == 0:  # v4.90
                 web_dialogs.clear_bridge()

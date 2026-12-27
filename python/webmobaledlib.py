@@ -1055,7 +1055,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     import proggen.M28_Diverse as M28
 
     wb = page.workbook
-    state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56
+    from _web.web_shared_jobs import SharedState  # v1.07: busy gilt fuer alle Browserfenster
+    state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v1.07
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75
