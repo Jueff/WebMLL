@@ -1,9 +1,17 @@
-Datei-Version: 1.281 (2026-12-26) - HOC_Anwender.md
-Stand: Version 6.81
+Datei-Version: 1.282 (2026-12-26) - HOC_Anwender.md
+Stand: Version 6.82
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.82 (2026-12-26): Wiki-Seite „Was ist neu?“
+
+Neue Funktionen:
+- Wiki: Die neue Seite „Was ist neu?“ zeigt die Änderungen der freigegebenen Versionen ab V4.0.0.
+
+Korrekturen:
+- Wiki: Die Seite „Der Timeline Editor“ beschreibt jetzt den heutigen Timeline Editor, mit neuen Bildern.
 
 ## Version 6.81 (2026-12-26): Uno wieder hochladen
 

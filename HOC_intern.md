@@ -1,5 +1,5 @@
-Datei-Version: 1.286 (2026-12-26) - HOC_intern.md
-Stand: Version 6.81
+Datei-Version: 1.287 (2026-12-26) - HOC_intern.md
+Stand: Version 6.82
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,22 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.82 (2026-12-26): Wiki-Seite mit Änderungen für Anwender
+
+**Anlass.** Harold, 2026-12-26: Das Wiki soll eine Seite mit Änderungshinweisen für Endanwender bekommen, beginnend mit V4.0.0 und den Änderungen in V4.0.1.
+
+**Umsetzung.** Neue Seite `aenderungen` („Was ist neu?“), neueste Version oben, nur freigegebene Versionen (keine Test-Releases). Grundlage sind die Forumsbeiträge zur Freigabe von V4.0.0 und V4.0.1 und `HOC_Anwender.md`. Bei jedem freigegebenen Release oben einen Abschnitt und eine Tabellenzeile ergänzen. Kein geänderter Programmcode.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `webmobaledlib.py` | 6.82 | VERSION |
+| `../wiki/webmobaledlib/aenderungen.txt` | 1.00 | neu |
+| `../wiki/webmobaledlib/einfuehrung.txt` | 1.16 | Verweis auf die neue Seite; der Multiplexer steht nicht mehr unter „Was gibt es noch nicht?“ |
+| `../wiki/webmobaledlib/aktualisieren.txt` | 1.07 | Verweis auf die neue Seite |
+| `../wiki/webmobaledlib/patterngenerator.txt` | 1.09 | neu geschrieben: beschrieb noch den alten Editor (bis 6.27) und den Reiter Timeline Editor2 |
+| `../wiki/webmobaledlib/programmgenerator.txt` | 1.15 | Reiter Timeline Editor2 entfällt |
+| `../wiki/webmobaledlib/seiten_update.txt` | 1.40 | neue Seite und geänderte Seitenstände |
 
 ## 6.81 (2026-12-26): Uno unter Windows: COM4 blockiert
 

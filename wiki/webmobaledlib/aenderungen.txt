@@ -1,0 +1,90 @@
+====== MobaLedLib Studio – Was ist neu? ======
+//Seitenstand 1.00 (2026-12-26), gilt für Version 6.82//
+
+Hier steht, was sich in den **freigegebenen Versionen** von MobaLedLib Studio geändert hat. Die **neueste Version steht oben**. Die Seite beginnt mit **V4.0.0**.
+
+^ Version ^ Programmversion ^ Freigegeben am ^ Das Wichtigste ^
+| [[#v401_programmversion_661|V4.0.1]] | 6.61 | 25.12.2026 | Neue Geräteauswahl, mehr Platz auf dem Arduino Nano, Sicherungsverteiler PRO |
+| [[#v400_programmversion_654|V4.0.0]] | 6.54 | 23.12.2026 | Arbeitsbereiche, neuer Timeline Editor, Multiplexer, Simulator im Browser, Zugzielanzeiger |
+
+**Welche Version habe ich?** Die **Programmversion** steht unter dem Titel der Oberfläche. Im Programm steht außerdem die Version **3.6.0**: Das ist die Version der MobaLedLib-Bibliothek, sie bleibt unverändert.
+
+===== So aktualisierst du =====
+
+  - **Speichere** deine Konfiguration.
+  - Wähle **Hilfe → Update MobaLedLib Studio …** und klicke auf **Aktualisieren**.
+  - Klicke auf **Neu starten** und lade die Seite im Browser mit **Strg + F5** neu.
+  - Drücke einmal **Setup übertragen**, damit auch die **LichtMaschine** die neue Firmware bekommt. Sonst wirken einige Korrekturen nicht.
+
+Du kannst Versionen überspringen: Das Update bringt dich immer direkt auf die neueste Version. Alles Weitere steht unter [[anleitungen:mobaledlibstudio:aktualisieren|Das Programm aktualisieren]].
+
+===== V4.0.1 (Programmversion 6.61) =====
+
+Änderungen seit V4.0.0. [[https://github.com/haroldlinke/WebMLL/releases/tag/V4.0.1-6.61|Download auf GitHub]]
+
+==== Neu in V4.0.1 ====
+
+  * **Geräteauswahl:** Sie zeigt zuerst die Geräte, die zum Blatt passen. Andere Geräte erscheinen mit dem Haken **Unbekannte Ports anzeigen** und lassen sich nach einer Rückfrage verwenden. Unter Windows startet der Nano bei der Suche nicht mehr neu. Mehr dazu: [[anleitungen:mobaledlibstudio:pg_arduino|Verbinden und Übertragen]].
+  * **Mehr Platz auf dem Arduino Nano:** Das Programm der LichtMaschine braucht rund 1,9 kByte weniger Speicher. Es passen größere Konfigurationen auf den Nano.
+  * **Sicherungsverteiler PRO:** Neuer Reiter für einen eigenen Arduino Nano mit Display. Du stellst Namen, Grenzen und Farben ein und überträgst sie. Einschalten unter **Einstellungen → Spezial**. Mehr dazu: [[anleitungen:mobaledlibstudio:werkzeuge#sicherungsverteiler_pro_seit_660|Sicherungsverteiler PRO]].
+  * **Hochladen:** Eine Fortschrittsleiste zeigt, wie weit die Übertragung ist. Bricht das Hochladen über WLAN ab, startet das Programm bis zu zwei neue Versuche. Mehr dazu: [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
+  * **Serieller Monitor:** Neuer Knopf **Reset auslösen** und neuer Haken **Automatisch scrollen**. Mehr dazu: [[anleitungen:mobaledlibstudio:wz_monitor|Serial Monitor]].
+  * **Timeline Editor:** Von der Seite Main aus lassen sich andere Timelines löschen.
+  * **Zugzielanzeiger:** Die Werkzeugleiste sieht aus wie im Programm Generator und hat eine Suche.
+
+==== Behoben in V4.0.1 ====
+
+  * Eine ausgeschaltete LichtMaschine im WLAN wird nach etwa 15 Sekunden erkannt.
+  * Das Fenster **Kompilieren und Hochladen** erscheint auch nach dem Neuladen der Seite.
+  * Nach einem Blattwechsel verbindet sich das Programm mit dem richtigen Gerät.
+  * Schnelles Update: Eine unveränderte Konfiguration wird nicht noch einmal übertragen.
+  * Farb Test: **Alle LEDs aus** schaltet auch beim Arduino Nano alle LEDs aus.
+  * Timeline Editor und Simulator zeigen die richtigen Zeiten.
+  * Timeline Editor und Zugzielanzeiger sind in beiden Dunkelmodi lesbar.
+  * P_Schedule schaltet jede Phase, auch wenn gerade keine LED zu schalten ist.
+  * Die Suche nach WLAN-Netzen geht auch, wenn der ESP32 schon verbunden ist.
+  * Auf kleinen Bildschirmen ist die Funktionserklärung in der Parametereingabe wieder lesbar.
+
+===== V4.0.0 (Programmversion 6.54) =====
+
+V4.0.0 löst die Version **6.20** ab. Hier stehen die Änderungen seit 6.20. [[https://github.com/haroldlinke/WebMLL/releases/tag/V4.0.0-6.54|Download auf GitHub]]
+
+==== Das Wichtigste in V4.0.0 ====
+
+  * **Arbeitsbereiche:** Hast du mehrere Anlagenteile mit je einer eigenen LichtMaschine, legst du für jeden einen eigenen Arbeitsbereich an, so wie früher je eine Excel-Datei. Du findest sie unter **Datei → Arbeitsbereich**. Ein Arbeitsbereich lässt sich auch als Datei sichern und auf einem anderen PC einlesen. Mehr dazu: [[anleitungen:mobaledlibstudio:pg_speichern#arbeitsbereiche_seit_624|Arbeitsbereiche]].
+  * **Neuer Timeline Editor:** Du kannst Timelines anlegen, kopieren, importieren und exportieren, Farben bequem auswählen und Bilder verschieben. Der frühere Test-Reiter **Timeline Editor2** ist jetzt der normale **Timeline Editor**. Mehr dazu: [[anleitungen:mobaledlibstudio:patterngenerator|Der Timeline Editor]].
+  * **Multiplexer:** Im Timeline Editor stellst du mehrere Muster zu wechselnden Lichtabläufen zusammen, simulierst sie und übernimmst sie in die Tabelle. Mehr dazu: [[anleitungen:mobaledlibstudio:timeline_multiplexer|Multiplexer im Timeline-Editor]].
+  * **Simulator im Browser:** Die LEDs erscheinen in einer verschiebbaren Karte, auch auf dem iPad und auf anderen Rechnern im Netz. Die Erweiterungen P_Schedule und P_ScheduleDuo werden mit simuliert. Mehr dazu: [[anleitungen:mobaledlibstudio:simulator|LED Simulator]].
+  * **Zugzielanzeiger:** Neuer Reiter für Zugziele an den Bahnsteigen, angezeigt von einem eigenen ESP32 mit Display. Einschalten unter **Werkzeuge → Zugzielanzeiger anzeigen**. Mehr dazu: [[anleitungen:mobaledlibstudio:werkzeuge#zugzielanzeiger_seit_647|Zugzielanzeiger]].
+
+==== Verbinden und Übertragen ====
+
+  * Vor dem Übertragen prüft das Programm, ob das angeschlossene Gerät **zum Blatt passt**. Passt es nicht, wird nichts übertragen, und die Meldung nennt das gefundene Gerät.
+  * Die Verbindung zur LichtMaschine baut sich **schneller** auf und bleibt nicht mehr hängen.
+  * Beim Nano (LichtMaschine Classic und Mini) erkennt das Programm den **Bootloader** selbst. Die Fehlermeldung „not in sync“ durch eine falsche Einstellung entfällt damit.
+  * Fehlermeldungen sagen klarer, was los ist: ob das **Kompilieren** oder nur das **Hochladen** gescheitert ist, welcher Fehler zuerst auftrat und was hilft.
+  * Das **schnelle Update** (ESP32 und Pico) versucht es bei einer Störung von selbst noch einmal. Hast du nichts geändert, erscheint **Schon übertragen**.
+  * Der **Pico** lässt sich auch ohne WinUSB-Treiber hochladen.
+  * **ESP32 mit Display:** Beim Hochladen über WLAN zeigt das Display den Fortschritt.
+  * Die LichtMaschine Pro mit **ESP32-S3** wird experimentell unterstützt. Einschalten unter **Einstellungen → Spezial**.
+
+==== Installation und Start ====
+
+  * **Windows:** Nach dem Start bleibt kein schwarzes Fenster mehr offen. Du beendest das Programm mit dem Knopf **Beenden**.
+  * **Windows 11:** Die Intelligente App-Steuerung blockiert das Übersetzen und Hochladen nicht mehr. Vor einer **Neuinstallation** musst du die ZIP-Datei entsperren, siehe [[anleitungen:mobaledlibstudio:windows|Installation unter Windows]].
+  * Das Hochladen zum Nano klappt auch, wenn der **Windows-Benutzername Umlaute** enthält.
+  * **Beenden** fragt nur noch nach, wenn du wirklich etwas geändert hast.
+  * **Python 3.10:** Bei der Installation erscheint eine Warnung, weil es dafür keine Sicherheitsupdates mehr gibt. Das Programm läuft trotzdem.
+
+==== Weitere Verbesserungen ====
+
+  * Der rote Taster eines Signals mit gespeichertem Zustand wirkt nach dem Einschalten schon beim **ersten Druck**.
+  * Die **Leertaste** schaltet die Haken der markierten Zeilen wieder zuverlässig um.
+  * Das **Verstecken und Einblenden von Tabellen** funktioniert wieder zuverlässig.
+  * Tooltips, Menüs und der Timeline Editor sind in **allen Sprachen** übersetzt.
+  * Neue Versionen der [[anleitungen:mobaledlibstudio:erweiterungen|Erweiterungen]] P_Schedule (0.34) und P_ScheduleDuo (0.27).
+  * Neue Symbole für **Setup übertragen** und **Setup simulieren**.
+
+===== Etwas klappt nicht? =====
+
+Schau zuerst unter [[anleitungen:mobaledlibstudio:fehlersuche|Fehlersuche]]. Hilft das nicht, schreibe uns: [[anleitungen:mobaledlibstudio:fehler_melden|Fehler melden und Wünsche eintragen]].

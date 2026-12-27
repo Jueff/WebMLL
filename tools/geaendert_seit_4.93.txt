@@ -606,3 +606,4 @@ python/test_hang_dump.py
 python/test_serial_sperre.py
 python/headless/headless_ports.py
 python/test_headless_ports.py
+wiki/webmobaledlib/aenderungen.txt

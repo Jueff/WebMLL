@@ -1,15 +1,12 @@
-# Datei-Version: 6.81 (2026-12-26) - webmobaledlib.py
+# Datei-Version: 6.82 (2026-12-26) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.81
+# Version:        6.82
 # Last Update:    2026-12-26
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.52  2026-12-21  Pull Requests 263, 265, 266 (Jueff): Nano/Mini-Bootloader beim Hochladen pruefen (M08 1.59), Erst-Firmware antwortet auf ~MLLINFO
-#                     (headless_esp32_ota 1.23, minimal_header bekommt die Programmversion), Typ-Spalte der Geraeteauswahl breiter (web_form_comport 1.62).
-#                     VERSION und REQUIRED_FILES. Zeilen mit '# v6.52'
 #   6.53  2026-12-21  Pull Request 273 (Jueff): ESP32-Firmware beantwortet zwischen OTA-Ende und Neustart keine Anfragen ueber WLAN (Port 2323) mehr
 #                     (LEDs_AutoProg.ino OTAEnde 1.00, ESP32Extensions.h 1.03). Nur VERSION. Zeilen mit '# v6.53'
 #   6.54  2026-12-22  Meldung 'Hochladen fehlgeschlagen' beim ESP32: nennt weitere ESP32-Anschluesse und die Taste BOOT, wenn am Anschluss kein ESP32 antwortet
@@ -49,6 +46,7 @@
 #   6.79  2026-12-26  Version 6.79: Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze unter Windows (Issue 333), doppeltes Übertragen, Geräteauswahl. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.79'
 #   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 #   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
+#   6.82  2026-12-26  Version 6.82: neue Wiki-Seite 'Was ist neu?'. Nur VERSION. Zeilen mit '# v6.82'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -959,7 +957,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.78 (2026-12-26)"  # v6.78 (entfallen)
 # VERSION = "6.79 (2026-12-26)"  # v6.79 (entfallen)
 # VERSION = "6.80 (2026-12-26)"  # v6.80 (entfallen)
-VERSION = "6.81 (2026-12-26)"  # v6.81
+# VERSION = "6.81 (2026-12-26)"  # v6.81 (entfallen)
+VERSION = "6.82 (2026-12-26)"  # v6.82
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

@@ -64,3 +64,8 @@ python/install/BETATEST_Checkliste.md
 wiki/webmobaledlib/pg_arduino.txt
 wiki/webmobaledlib/wz_monitor.txt
 wiki/webmobaledlib/seiten_update.txt
+wiki/webmobaledlib/aenderungen.txt
+wiki/webmobaledlib/einfuehrung.txt
+wiki/webmobaledlib/aktualisieren.txt
+wiki/webmobaledlib/patterngenerator.txt
+wiki/webmobaledlib/programmgenerator.txt
