@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-27) - test_status_speichern.py
+# Datei-Version: 1.01 (2026-12-27) - test_status_speichern.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_status_speichern.py
 # Path:           test_status_speichern.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Nano: gespeicherter Wert wird beim Wiederherstellen je Typ geprüft (v6.88)
 #   1.00  2026-12-27  Status speichern: mehr als 8 Ein/Aus-Eingänge und Kanäle über 255 auf ESP32/Pico, Nano unverändert (Issue 335)
 # ----------------------------------------------------------------------------------------------
 """Übersetzt die echten Speicher-Funktionen aus LEDs_AutoProg.ino mit g++ (einmal wie für ESP32/Pico, einmal wie für den Nano),
@@ -29,6 +30,7 @@ STUBS = r'''
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <initializer_list>
 typedef uint8_t byte;
 #ifdef LONG_INP_ADDR
 typedef uint16_t inch_t;
@@ -51,6 +53,7 @@ typedef uint8_t inch_t;
 #define _USE_STORE_STATUS 1
 static uint8_t eeprom[EEPROM_SIZE];
 static int outside = 0, writes = 0;
+static uint8_t touched[65536];                          // jeder Kanal, für den Set_Input() aufgerufen wurde  v1.01
 static uint8_t PERSISTENCE_READ(int a)        { if (a < 0 || a >= EEPROM_SIZE) { outside++; return 0xFF; } return eeprom[a]; }
 static void PERSISTENCE_WRITE(int a, uint8_t d) { if (a < 0 || a >= EEPROM_SIZE) { outside++; return; } eeprom[a] = d; writes++; }
 void On_Callback(uint8_t CallbackType, inch_t ValueId, uint8_t OldValue, uint8_t *NewValue);
@@ -59,7 +62,7 @@ struct Lib_T
 {
   uint8_t in[65536];
   uint8_t Get_Input(inch_t c) { return in[c] ? INP_ON : INP_OFF; }
-  void Set_Input(inch_t c, uint8_t On) { uint8_t old = Get_Input(c), v = On; in[c] = On != 0; On_Callback(CT_CHANNEL_CHANGED, c, old, &v); }
+  void Set_Input(inch_t c, uint8_t On) { touched[c] = 1; uint8_t old = Get_Input(c), v = On; in[c] = On != 0; On_Callback(CT_CHANNEL_CHANGED, c, old, &v); }
   void Update() {}
 } MobaLedLib;
 static const uint8_t *tab; static size_t tabSize;
@@ -192,6 +195,45 @@ int main()
   CHECK(outside == 0, "%d Zugriffe ausserhalb des EEPROM", outside);
 #endif
   }
+
+#ifndef LONG_INP_ADDR
+  // v1.01: Nano: jeder gespeicherte Wert 0..255. Set_Input() nur innerhalb der Zeilen, die Nachbarzeile bleibt erhalten.
+  for (int n : { 1, 3, 7, 8, 14, 15, 16, 63 })
+      {
+      Store_Channel_T t[] = { { (uint8_t)(IS_PULSE + n), 10 }, { (uint8_t)(IS_PULSE + n), (inch_t)(10 + n) } };
+      SetTab(t, 2);
+      for (int v = 0; v < 256; v++)
+          {
+          Fresh(); eeprom[64] = v; eeprom[65] = 0;
+          memset(touched, 0, sizeof(touched));
+          RestoreStatus();
+          int wrong = -1;
+          for (int c = 0; c < 65536; c++)
+              if (touched[c] != ((v < n && c == 10 + v) || c == 10 + n)) { wrong = c; break; }
+          CHECK(wrong < 0, "Taster InCnt %d, Wert %d: Kanal %d", n, v, wrong);
+          CHECK(eeprom[65] == 0, "Taster InCnt %d, Wert %d: Nachbarzeile ist jetzt %d", n, v, eeprom[65]);
+          }
+      }
+  for (int n : { 1, 3, 7, 8, 15, 16 })                      // Ein/Aus: Bits ohne Eingang machen das Byte ungültig
+      {
+      Store_Channel_T t[] = { { (uint8_t)(IS_TOGGLE + n), 10 } };
+      SetTab(t, 1);
+      for (int v = 0; v < 256; v++)
+          {
+          Fresh(); eeprom[64] = v;
+          memset(touched, 0, sizeof(touched));
+          RestoreStatus();
+          bool valid = n >= 8 || (v >> n) == 0;
+          int wrong = -1;
+          for (int c = 0; c < 65536; c++)
+              {
+              bool inside = c >= 10 && c < 10 + n;
+              if (touched[c] != (valid && inside) || MobaLedLib.in[c] != (valid && inside && c < 18 && ((v >> (c - 10)) & 1))) { wrong = c; break; }
+              }
+          CHECK(wrong < 0, "Ein/Aus InCnt %d, Wert %d: Kanal %d", n, v, wrong);
+          }
+      }
+#endif
 
   printf("%d Pruefungen, %d Fehler\n", checks, errors);
   return errors != 0;
