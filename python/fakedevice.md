@@ -2,7 +2,7 @@
 
 Nur für den Testordner. Nicht Teil eines Pull Requests.
 
-Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO, den Tiny-UniProg und den rechten Nano (DCC, Selectrix, LocoNet), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
+Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO, den Tiny-UniProg und den rechten Arduino der Hauptplatine (DCC, Selectrix, LNet; Schlüssel `COMM`, Kommunikations-Arduino), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
 
 | Datei | Zweck |
 |---|---|
@@ -92,12 +92,12 @@ Die USB-Kennung steht dabei im Datenordner in `com0com_test_usb.json`, und webML
 | `s88gateway` | S88 Gateway | |
 | `zza` | Zugzielanzeiger | |
 | `svp` | Sicherungsverteiler PRO | `--bootloader` |
-| `dcc`, `selectrix`, `loconet` | rechter Nano (DCC, Selectrix, LNet): Startmeldung, ab V1 Antwort auf `#?` und `~MLLINFO` (Right_Arduino_Serial.h) | `--bootloader` |
+| `dcc`, `selectrix`, `loconet` | rechter Arduino (Schlüssel `COMM`, DCC, Selectrix, LNet): Startmeldung, ab V1 Antwort auf `#?` und `~MLLINFO` (Right_Arduino_Serial.h) | `--bootloader` |
 | `tinyuniprog` | Tiny-UniProg: Programmiergerät für den ATtiny85 auf dem Uno | `--bootloader` (nur full) |
 
 Was die Stände bedeuten:
 
-| | LichtMaschine Nano/Uno | rechter Nano (Bootmeldung) | alle anderen (`~MLLINFO`) |
+| | LichtMaschine Nano/Uno | rechter Arduino (Bootmeldung) | alle anderen (`~MLLINFO`) |
 |---|---|---|---|
 | V0 | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur der Name | keine Antwort; die LichtMaschinen antworten noch auf `#?` |
 | V1 | `AM328` | Name und Version | `type= platform= ver=` |
@@ -168,6 +168,8 @@ Weitere Schalter:
 - Das Bootloader-Fenster verlängert sich bei jedem Paket. Ist der Nano im Bootloader, wartet das Fake 5 ms je Paket (simuliert das Schreiben ins Flash).
 - ESP32: Der ROM-Bootloader läuft bei esptool-Verkehr (SLIP-Rahmen). Auch dort wartet das Fake 5 ms je Paket.
 - ESP32 nach dem Hochladen: esptool setzt den Chip über RTS zurück (com0com: RTS kommt am Fake als CTS an). Das Fake verlässt dann den ROM-Modus und meldet `rst:...`, sonst antwortet es nicht auf `~MLLCFG INFO`. Meldung: „RTS-Reset erkannt“. Das gilt nur, wenn esptool-Verkehr vorausging (ROM-Modus aktiv oder Flash beschrieben); ein RTS-Wechsel beim blossen Öffnen durch webMLL setzt das Fake nicht zurück. Diese Stelle ist nur per Code gelesen und im Test auf Funktionsebene geprüft, nicht mit einem echten Upload über COM40/COM41.
+- Anlauf nach einem Reset: ESP32/S3 und Pico antworten erst 1,5 s nach dem Reset (Schätzwert). Davor kommt keine Startmeldung und keine Antwort, die Eingabe geht verloren. Der Nano wartet wie bisher das Bootloader-Fenster.
+- Erste Abfrage nach dem Öffnen: Der Nano antwortet beim ersten Mal nicht, der ESP32/S3 antwortet beschädigt. Nur mit der Vorgabe von `fake_start` (siehe unten).
 - Pico: Ein DTR-Wechsel setzt ihn nicht zurück. Mit `--fw` meldet er eine andere Firmware (siehe oben). Ein Pico im Bootmodus (1200-Baud-Berührung, Laufwerk `RPI-RP2`) lässt sich über com0com **nicht** nachbilden: Die Baudrate der Gegenseite ist nicht sichtbar (gemessen auf COM42/COM43), und das Schließen des Ports unterscheidet sich nicht von einem normalen Schließen. In den Prozess-Tests (`FakePort`) gibt es das: Schließen mit 1200 Baud setzt `bootsel` (kein Anschluss mehr) bis `bootsel_verlassen()`. Zum Testen der Konfiguration ohne Upload den Pico mit passender Signatur starten: webMLL soll die Firmware dann als passend erkennen, den Upload überspringen und nur die Konfiguration übertragen (nur im Code von `M42_Dyn_Config.py` gelesen, nicht mit einem Lauf von webMLL geprüft).
 
 ## 3. Mehrere Geräte gleichzeitig
@@ -207,7 +209,7 @@ python -m unittest test_fake_firmware
 python -m unittest test_com0com_ports
 ```
 
-Der Stand (Windows, 26.12.2026): `test_fake_geraete` 62 Tests (1 übersprungen), `test_fake_firmware` 22, `test_com0com_ports` 25 (1 übersprungen), alle OK. Über echte com0com-Paare (COM56 bis COM59) abgefragt: Nano alt, Uno, DCC, Sicherungsverteiler, ESP32, ESP32-S3, Pico, Zugzielanzeiger, Sound-Modul und S88 Gateway. Nicht geprüft ist die Oberfläche von webMLL mit den neuen Fakes.
+Der Stand (Windows, 27.12.2026): `test_fake_geraete` 62 Tests, `test_fake_firmware` 37, `test_com0com_ports` 25 (1 übersprungen), alle OK. Über echte com0com-Paare (COM56 bis COM59) abgefragt: Nano alt, Uno, DCC, Sicherungsverteiler, ESP32, ESP32-S3, Pico, Zugzielanzeiger, Sound-Modul und S88 Gateway. Nicht geprüft ist die Oberfläche von webMLL mit den neuen Fakes.
 
 Die Tests prüfen:
 - Nano: Identifikation (alter, neuer und Full-Bootloader), Verbinden, STK500-Programmierbefehle, Signatur, LEAVE.
@@ -218,6 +220,7 @@ Die Tests prüfen:
 - ROM-Protokoll: Grenzen des Flash, Fehlercodes (0x05, 0x06, 0x08, 0x0B), komprimiertes Schreiben (`FLASH_DEFL_*`) mit MD5.
 - Pico: Firmwaretyp (`fw`), 1200-Baud-Berührung in `FakePort`; TCP-Brücke mit mehreren Verbindungen; Hilfen in `fake_start.py` (Signatur nur nach beschriebenem Flash, Prüfung der Argumente, nicht zu öffnender Anschluss).
 - Das Bootloader-Fenster verlängert sich bei jedem Paket.
+- Anlauf nach dem Reset und erste Abfrage (`test_fake_geraete`, `AnlaufNachReset`, `ErsteAbfrage`).
 - Geräte (`test_fake_firmware`): Wortlaut je Gerät und Stand, jede Störung, und zu jedem Gerät aus `csv/Lichtmaschinen_prop.json` ein Fake, das die Regel der Geräteauswahl als dieses Gerät einordnet. Kommt dort ein Gerät dazu, schlägt der Test fehl, bis es ein Fake gibt.
 
 ## 5. Was das Fake nicht kann
@@ -227,10 +230,10 @@ Die Tests prüfen:
 - `~MLLRESET`: Beim echten Pico verschwindet der USB-Anschluss kurz, im Fake bleibt er bestehen.
 - Keine echte Hardware. Zeitverhalten, Stromversorgung und Fehler auf der Leitung fehlen.
 - Der Nano-Upload mit dem echten avrdude über COM-Paare ist nicht durchgehend getestet. Der avrdude-Test über TCP (`net:`) scheitert unter Windows.
-- Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen.
+- Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen. Der Anlauf von 1,5 s bei ESP32/S3 und Pico ist ebenfalls nicht gemessen.
 - Flash-Größe und Fuses sind vereinfacht: Fuses und Locks liefert das Fake als 0.
 - Der Pico-Upload über das Laufwerk `RPI-RP2` fehlt. Ebenso der Neustart des Pico, bei dem sein USB-Anschluss kurz verschwindet (nach `~MLLCFG END` bleibt der Anschluss im Fake bestehen).
-- Zeitverhalten der Firmware fehlt: die Zeilenzeitgrenze (1 s ohne Zeilenende ergibt `~MLLERR line`) und die Neustartverzögerung nach `~MLLCFG OK` (ESP32 750 ms, Pico 300 ms). Das Fake startet sofort neu.
+- Zeitverhalten der Firmware fehlt: die Zeilenzeitgrenze (1 s ohne Zeilenende ergibt `~MLLERR line`) und die Neustartverzögerung nach `~MLLCFG OK` (ESP32 750 ms, Pico 300 ms). Der Anlauf nach dem Reset (1,5 s) ist eine Schätzung.
 - Boot-Meldungen sind vereinfacht (ESP32 `rst:0x1 (POWERON)` und `rst:0xc (SW_CPU_RESET)`, auch beim S3; nicht mit echter Hardware verglichen).
 - Die Konfigurationsübertragung prüft nur Länge, CRC32 und Signatur. Die Prüfung der Kopffelder in der Firmware (`MllCfgParseHeader`) fehlt. Ein Kopf mit richtiger Signatur, aber falschen Feldern wird angenommen.
 - Speicher: Die Konfiguration bleibt beim Reset erhalten. Freier Platz im Dateisystem ist mit 1310720 Bytes angenommen, nicht gemessen.
@@ -244,4 +247,4 @@ ESP32/S3 und Pico starten ihre Anwendung nach einem Reset erst nach `ANLAUF` (1,
 
 ## Erste Abfrage nach dem Öffnen
 
-Die erste Abfrage (`#?` oder `~MLLINFO`) nach dem Öffnen des Anschlusses wird wie beim echten Gerät behandelt: der Nano antwortet nicht, ESP32/S3 antwortet beschädigt (die ersten drei Bytes sind Müll). Die Wiederholung bekommt die richtige Antwort. `fake_start` schaltet das standardmäßig an (`--no-erste-abfrage` schaltet es ab). Die Tests ohne Wiederholung laufen ohne diese Option. Die Wiederholung selbst (300 ms, höchstens 1,5 s) steht in `M07_COM_Port_New` (Änderung 1.48/1.50 im Testordner, noch nicht im Branch).
+Die erste Abfrage (`#?` oder `~MLLINFO`) nach dem Öffnen des Anschlusses wird wie beim echten Gerät behandelt: der Nano antwortet nicht, ESP32/S3 antwortet beschädigt (die ersten drei Bytes sind Müll). Die Wiederholung bekommt die richtige Antwort. `fake_start` schaltet das standardmäßig an (`--no-erste-abfrage` schaltet es ab). Die Tests ohne Wiederholung laufen ohne diese Option. Die Wiederholung selbst (300 ms, höchstens 1,5 s) steht in `M07_COM_Port_New` (Änderung 1.48/1.50 im Testordner, noch nicht im Branch). Die Tests der Geräteabfrage im Branch stellen die Abfrage deshalb ohne Wiederholung, die Option ist dort aus.
