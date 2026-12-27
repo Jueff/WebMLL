@@ -1,12 +1,13 @@
-# Datei-Version: 1.45 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.46 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.45
+# Version:        1.46
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.46  2026-12-27  Issue 283: Show_USB_Port_Dialog öffnet für den Tiny-UniProg (COMPrtT_COL, pattgen/M65_Special_Modules) die generische Geräteauswahl (SelectDevice, key TinyUniProg). Zeilen mit '# v1.46'
 #   1.45  2026-12-27  Issue 332: WLAN-Pico entfernt (Meldung, Bild, Verbinden über die IP-Adresse im Zeitgeber)
 #   1.44  2026-12-26  Issue 328: Query_ESP32_Chip sucht den Anschluss über headless_ports. Zeilen mit '# v1.44'
 #   1.43  2026-12-26  Parse_Kv: ein Feld ohne Wert (type= platform=ESP32) bleibt leer. Bisher wurde das nächste Feld als Wert gelesen (Typ PLATFORM=ESP32), dessen Angabe fehlte dann. Zeilen mit '# v1.43'
@@ -1071,8 +1072,12 @@ def Show_USB_Port_Dialog(ComPortColumn, ComPort):
         Picture = 'DCC_image'
         M08.SetArduName(M25.Page_ID)
     elif (ComPortColumn == M25.COMPrtT_COL):
-        Picture = 'Tiny_image'
-        M08.SetArduName('ISP')
+        # Picture = 'Tiny_image'  # v1.46 (entfallen)
+        # M08.SetArduName('ISP')  # v1.46 (entfallen)
+        from _web.web_i18n import tr  # v1.46
+        Text = tr("Es wird der COM Port des Programmiergeräts Tiny-UniProg (Arduino Uno als ISP) ausgewählt.")  # v1.46
+        Port, _Board = F00.Select_COM_Port_UserForm.SelectDevice(M09.Get_Language_Str("Geräteauswahl", False, M09.xlWhole), 'TinyUniProg', ComPort, text=Text)  # v1.46
+        return Port != "", Port or ComPort  # v1.46: Abbrechen: der bisherige Anschluss bleibt
     else:
         P01.MsgBox('Internal Error: Unsupported  ComPortColumn=' + str(ComPortColumn) + ' in \'USB_Port_Dialog()\'', vbCritical, 'Internal Error')
         M30.EndProg()

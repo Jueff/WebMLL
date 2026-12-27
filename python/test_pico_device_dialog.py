@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-26) - test_pico_device_dialog.py
+# Datei-Version: 1.10 (2026-12-27) - test_pico_device_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_device_dialog.py
 # Path:           test_pico_device_dialog.py
-# Version:        1.09
-# Last Update:    2026-12-26
+# Version:        1.10
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-27  devices enthält das Programmiergerät Tiny-UniProg (Issue 283). Zeilen mit '# v1.10'
 #   1.09  2026-12-26  Parse_Kv: ein Feld ohne Wert verschluckt das nächste Feld nicht. Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -197,7 +198,8 @@ class FirmwareDeviceTests(unittest.TestCase):
             data = json.load(fh)  # v1.01
         # self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"]])  # v1.01: nur Lichtmaschinen (devices), auch mit weiteren Eintraegen (Uno)  # v1.05 (entfallen)
         self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"])  # v1.01  # v1.05: andere MobaLedLib Geraete (type) sind keine LichtMaschinen
-        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP"})  # v1.05  # v1.06
+        # self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP"})  # v1.05  # v1.06  # v1.10 (entfallen)
+        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP", "TinyUniProg"})  # v1.10
         self.assertTrue({"Classic", "Mini", "Pro", "PicoZero", "MoLLi"} <= {m["key"] for m in machines})  # v1.01
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}
