@@ -1222,7 +1222,7 @@ typedef bool(*HandleValue_t) (uint8_t CallbackType, inch_t ValueId, uint8_t* Val
 typedef struct
     {
     uint8_t TypAndInCnt; // Type bits 7 & 6, InCnt 0..5
-    uint8_t Channel;
+    inch_t  Channel;     // Nano 8 Bit, ESP32 und Pico 16 Bit
     } __attribute__ ((packed)) Store_Channel_T;
 
 // Definition of channels and counters that need to store state in EEProm
