@@ -1,4 +1,5 @@
-# Datei-Version: 1.05 (2026-12-27) - test_fake_geraete.py
+# Datei-Version: 1.06 (2026-12-27) - test_fake_geraete.py
+# 1.06: Nano mit Stand V0 meldet sich nach einem Upload mit den Texten des hochgeladenen Programms.
 # 1.05: Anlauf nach einem Reset; der ROM-Bootloader des ESP32 antwortet auch in dieser Zeit. Partner im com0com-Paar.
 # 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
 #       aktuellen Firmware (platform, hw, ~MLLIDENT). Die Geraete, Firmwarestaende und Stoerungen prueft test_fake_firmware.py.
@@ -226,6 +227,123 @@ class StkProgrammierung(unittest.TestCase):
         self.assertTrue(dev.in_bootloader())
         dev.receive(b"\x51\x20", 115200)                         # LEAVE_PROGMODE
         self.assertFalse(dev.in_bootloader())
+
+
+class MeldungAusDemUpload(unittest.TestCase):
+    """v1.06: Ein Nano mit Stand V0 meldet sich nach dem Upload wie das hochgeladene Programm."""
+
+    MELDUNG = b"LEDs_AutoProg Ver 3: AM328 3.6.1 27.12.26 23:48"
+    LIEST_FUSE = b"\x80\x93\x57\x00\x84\x91"      # sts SPMCSR, r24; lpm r24, Z (boot_lock_fuse_bits_get)
+    DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+
+    def setUp(self):
+        self.zeit = 1000.0
+        self.hinweise = []
+
+    def geraet(self, stand="V0", art="nano_old", **kwargs):
+        dev = FG.FakeDevice(art, clock=lambda: self.zeit, stand=stand, **kwargs)
+        dev.melden = self.hinweise.append
+        return dev
+
+    def nach_reset(self, dev):
+        """Reset und warten, bis die Anwendung laeuft: was sie beim Start sendet."""
+        dev.reset()
+        dev.nimm()
+        self.zeit += FG.BOOT_WINDOW + 0.1
+        dev.takt()
+        return dev.nimm()
+
+    def frage(self, dev, befehl):
+        dev.receive(befehl + b"\n", 115200)
+        return dev.nimm()
+
+    def hochladen(self, dev, programm):
+        """Wie avrdude: Seiten zu 128 Bytes schreiben, danach Programmiermodus verlassen."""
+        dev.reset()
+        dev.receive(b"\x30\x20\x50\x20", dev.speed)
+        for start in range(0, len(programm), 128):
+            seite = programm[start:start + 128]
+            dev.receive(b"\x55" + struct.pack("<H", start // 2) + b"\x20", dev.speed)
+            dev.receive(b"\x64" + struct.pack(">H", len(seite)) + b"F" + seite + b"\x20", dev.speed)
+        self.assertEqual(dev.nimm().replace(b"\x14\x10", b""), b"")      # nur Bestaetigungen
+        dev.receive(b"\x51\x20", dev.speed)
+        self.assertEqual(dev.nimm(), b"\x14\x10")
+
+    def lm(self, leds=b"\0,20,1\0", fuse=b""):
+        return b"\x0c\x94" * 50 + b"\0" + self.MELDUNG + leds + b"\x12\x34" * 40 + fuse + b"\0\0"
+
+    def test_vor_dem_upload_antwortet_v0_wie_bisher(self):
+        dev = self.geraet()
+        self.assertIn(b"LEDs_AutoProg Ver 1: Ver_3.1.0", self.nach_reset(dev))
+        self.assertEqual(self.frage(dev, b"#?"), b"")
+
+    def test_meldungen_kommen_nach_dem_upload_aus_dem_programm(self):
+        dev = self.geraet()
+        self.hochladen(dev, self.lm())
+        for _ in range(2):                                             # bleibt auch bei weiteren Resets
+            self.assertEqual(self.nach_reset(dev), self.MELDUNG + b"\r\n")
+            self.assertEqual(self.frage(dev, b"#?"), b"#?" + self.MELDUNG + b",20,1\r\n")
+        self.assertEqual(self.frage(dev, b"~MLLINFO"), b"")
+        self.assertEqual(len(self.hinweise), 1)
+
+    def test_die_anwendung_startet_gleich_nach_dem_upload(self):
+        dev = self.geraet()
+        self.hochladen(dev, self.lm())
+        dev.takt()
+        self.assertEqual(dev.nimm(), self.MELDUNG + b"\r\n")
+
+    def test_kennung_des_bootloaders_nur_wenn_das_programm_das_fuse_liest(self):
+        for art, kennung in (("nano_old", b"AM328(DA:O)"), ("nano_new", b"AM328(DA:N)"), ("nano_full", b"AM328(DE)"), ("uno", b"AM328(DE)")):
+            dev = self.geraet(art=art)
+            self.hochladen(dev, self.lm(fuse=self.LIEST_FUSE))
+            self.assertEqual(self.nach_reset(dev), self.MELDUNG.replace(b"AM328", kennung) + b"\r\n")
+
+    def test_ohne_leds_je_kanal_bleibt_die_abfrage_ohne_antwort(self):
+        dev = self.geraet()
+        self.hochladen(dev, self.lm(leds=b"\0"))
+        self.assertEqual(self.nach_reset(dev), self.MELDUNG + b"\r\n")
+        self.assertEqual(self.frage(dev, b"#?"), b"")
+
+    def test_zweiter_kuerzerer_upload_ersetzt_die_meldung(self):
+        dev = self.geraet()
+        self.hochladen(dev, b"\0" * 1000 + self.lm())
+        self.nach_reset(dev)
+        self.hochladen(dev, b"\0\nDCC_Rail_Decoder Serial Version 1.62\n\0" + self.DCC_INFO + b"\0")   # die alte Meldung steht noch weiter hinten im Flash
+        self.assertIn(self.MELDUNG, bytes(dev.flash))
+        self.assertEqual(self.nach_reset(dev), b"\nDCC_Rail_Decoder Serial Version 1.62\n")
+        self.assertEqual(self.frage(dev, b"#?"), self.DCC_INFO)
+        self.assertEqual(self.frage(dev, b"~MLLINFO"), self.DCC_INFO)
+
+    def test_unbekanntes_programm_aendert_nichts(self):
+        dev = self.geraet()
+        self.hochladen(dev, b"\0Blink 1.0\0")
+        self.assertIn(b"LEDs_AutoProg Ver 1:", self.nach_reset(dev))
+        self.assertIn("keine bekannte Startmeldung", self.hinweise[0])
+
+    def test_v1_und_v2_bleiben_beim_gewaehlten_stand(self):
+        for stand in ("V1", "V2"):
+            dev = self.geraet(stand)
+            self.hochladen(dev, self.lm())
+            self.assertNotIn(self.MELDUNG, self.nach_reset(dev))
+
+    def test_stoerung_wirkt_auch_nach_dem_upload(self):
+        dev = self.geraet(stoerungen=["no_start_message"])
+        self.hochladen(dev, self.lm())
+        self.assertEqual(self.nach_reset(dev), self.MELDUNG + b"\r\n")
+        self.assertEqual(self.frage(dev, b"#?"), b"")
+
+    def test_mitgelieferte_firmware_des_rechten_arduino(self):
+        ordner = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libraries", "MobaLedLib", "firmware")
+        for datei, name in (("23_A.DCC_Interface.hex", b"DCC_Rail_Decoder"), ("23_A.Selectrix_Interface.hex", b"Selectrix_Interface"), ("23_A.LNet_Interface.hex", b"LNet_Decoder")):
+            programm = bytearray(b"\xff" * FG.FLASH_SIZE)
+            with open(os.path.join(ordner, datei), encoding="ascii") as f:
+                for satz in (bytes.fromhex(zeile.strip()[1:]) for zeile in f):
+                    if satz[3] == 0:                                   # Datensatz: Laenge, Adresse, Typ, Daten, Pruefsumme
+                        start = satz[1] << 8 | satz[2]
+                        programm[start:start + satz[0]] = satz[4:4 + satz[0]]
+            dev = self.geraet()
+            self.hochladen(dev, bytes(programm))
+            self.assertRegex(self.nach_reset(dev), rb"^\n" + name + rb"[ \w]* \d\.\d+\n( ?Init Done\n)?$")
 
 
 def _esp_rahmen(op, data=b"", chk=0):

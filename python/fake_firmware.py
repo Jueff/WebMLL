@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - fake_firmware.py
+# Datei-Version: 1.02 (2026-12-27) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-27  aus_programm(): Meldungen eines hochgeladenen Programms (LichtMaschine, rechter Arduino) aus dem Inhalt des Flash.
 #   1.01  2026-12-27  Rechter Arduino: V1 und V2 beantworten '#?' und '~MLLINFO' (Right_Arduino_Serial.h) mit den Versionen der antwortenden Firmware (DCC 1.62, Selectrix 1.60, LNet 1.30).
 #                     Eigene Texte und Störungen behalten das Zeilenende der Firmware.
 #   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2),
@@ -146,6 +147,39 @@ KATALOG = (
         "V2": Stand("1.3", boot=_ISP_BOOT % "   V.{ver} {chip_hw}"),                         # angenommen wie beim rechten Nano: die heutige Firmware sendet die Kennung nicht
     }),
 )
+
+
+# Befehlsfolge von boot_lock_fuse_bits_get() (avr/boot.h): sts SPMCSR, rN; lpm rM, Z. Nur eine LichtMaschine, die ihr High-Fuse liest, setzt AM328(...) in die Startmeldung (Print_Start_Msg)
+_LIEST_FUSE = re.compile(rb"[\x00-\xf0][\x92\x93]\x57\x00.[\x90\x91]", re.DOTALL)
+_LM_MELDUNG = re.compile(rb"LEDs_AutoProg Ver \d+: [\x20-\x7e]+(?=\0)")
+_LM_LEDS = re.compile(rb"(?<![\x20-\x7e]),\d[\d,]*(?=\0)")
+_INFO = re.compile(rb"~MLLINFO (type=[\x20-\x7e]+)")
+
+
+def _vorlage(roh):
+    """Text aus dem Flash als Vorlage: Klammern gelten nicht als Platzhalter."""  # v1.02
+    return roh.decode("ascii", errors="replace").replace("{", "{{").replace("}", "}}")
+
+
+def aus_programm(programm, art):
+    """(Firmware, Stand) eines hochgeladenen Programms: die Meldungen stehen als Texte im Flash. None, wenn keine LichtMaschine und kein rechter Arduino zu erkennen ist."""  # v1.02
+    programm = bytes(programm)
+    meldung = _LM_MELDUNG.search(programm)
+    if meldung:
+        text, leds = _vorlage(meldung[0]), _LM_LEDS.search(programm)
+        if _LIEST_FUSE.search(programm):
+            text = re.sub(r"^((?:\S+ ){3})AM328(?= )", r"\1{chip_hw}", text)
+        return finde(LM, art), Stand("", boot=text + "\r\n", start="#?" + text + _vorlage(leds[0]) if leds else "")   # ohne LEDS_PER_CHANNEL bleibt '#?' ohne Antwort
+    for firmware in KATALOG:
+        if firmware.protokoll != "sender" or art not in firmware.arten:
+            continue
+        # der Name und, was die Firmware danach noch meldet ('Init Done'): die ganzen Texte des Programms, in denen diese Worte vorkommen
+        teile = [re.search(rb"[\x20-\x7e\n]*" + re.escape(zeile.encode("ascii")) + rb"[\x20-\x7e\n]*(?=\0)", programm) for zeile in firmware.staende["V0"].boot.split("\n") if zeile]
+        if teile[0]:
+            info = _INFO.search(programm)
+            return firmware, Stand("", info=_vorlage(info[1]) if info else "", boot="".join(_vorlage(t[0]) for t in teile if t))
+    return None
+
 
 # Kurznamen für fake_start.py --device: (Art, Typ der Firmware)
 GERAETE = {

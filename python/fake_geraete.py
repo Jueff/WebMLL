@@ -1,4 +1,5 @@
-# Datei-Version: 1.09 (2026-12-27) - fake_geraete.py
+# Datei-Version: 1.11 (2026-12-27) - fake_geraete.py
+# 1.11: Nano und Uno mit Stand V0: nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
 # 1.09: Rechter Arduino (DCC, Selectrix, LNet) antwortet auf '#?' und '~MLLINFO' wie Right_Arduino_Serial.h, auch mit Stoerungen und eigenen Texten. Ein Leser
 #       fuer Zugzielanzeiger, Sicherungsverteiler und rechten Arduino (KENNUNG_REGELN), eine Stelle fuer das Holen einer Zeile (_zeile) und der Ausgabe (nimm).
 #       Der ROM-Bootloader des ESP32 antwortet esptool auch waehrend des Anlaufs.
@@ -224,6 +225,9 @@ class FakeDevice:
         self.anlauf_bis = 0.0    # v1.08: vor diesem Zeitpunkt startet die Anwendung nicht (ESP32/S3, Pico)
         self.resets = 0
         self.flash = bytearray(b"\xff" * FLASH_SIZE)  # Flash bleibt beim Reset erhalten
+        self.programm = None      # v1.11: Flash-Inhalt des letzten Uploads, sonst leer (0xFF): Reste eines frueheren, laengeren Programms zaehlen nicht mit
+        self.programm_neu = False  # v1.11: seit dem Start der Anwendung wurde Flash beschrieben
+        self.melden = lambda text: None  # v1.11: Hinweise fuer die Ausgabe (fake_start)
         self.addr = 0          # Wortadresse aus LOAD_ADDRESS
         self.prog_active = False  # nach dem ersten GET_SYNC im Bootloader: bleibt bis LEAVE_PROGMODE
         self.esp_flash = bytearray(b"\xff" * ESP_FLASH_SIZE) if self.is_esp else bytearray()
@@ -272,10 +276,25 @@ class FakeDevice:
             return  # v1.08: die Anwendung startet noch
         if not self.app_laeuft and not self.in_bootloader():
             self.app_laeuft = True
+            self._programm_uebernehmen()  # v1.11
             if self.firmware:
                 self._sende("bootmeldung", self._text(self.boot_text))
         while self.wartend and self.wartend[0][0] <= self.clock():
             self.rx += self.wartend.pop(0)[1]
+
+    def _programm_uebernehmen(self):
+        """Nach einem Upload: ein Geraet mit Stand V0 meldet sich ab jetzt wie das hochgeladene Programm. V1 und V2 bleiben beim gewaehlten Stand."""  # v1.11
+        if not self.programm_neu:
+            return
+        self.programm_neu = False
+        if self.stand != "V0" or self.isp:
+            return
+        gefunden = FF.aus_programm(self.programm, self.kind)
+        if not gefunden:
+            return self.melden("Upload: keine bekannte Startmeldung im Programm gefunden, das Fake meldet sich wie bisher")
+        self.firmware, self.fws = gefunden
+        self.fw, self.boot_text = self.firmware.typ, self.fws.boot
+        self.melden("Upload: das Fake meldet sich jetzt mit '%s'" % self._text(self.boot_text).strip())
 
     def _text(self, vorlage):
         """Vorlage aus fake_firmware mit den Angaben dieses Geraets."""  # v1.07
@@ -403,6 +422,7 @@ class FakeDevice:
             return ok
         if cmd == 0x50:                                   # ENTER_PROGMODE
             self.prog_active = True
+            self.programm = None                          # v1.11: das erste Schreiben beginnt ein neues Programm
             return ok
         if cmd == 0x51:                                   # LEAVE_PROGMODE: Anwendung startet
             self.prog_active = False
@@ -423,7 +443,10 @@ class FakeDevice:
             start = self.addr * 2                         # Wortadresse -> Byteadresse
             if start + size > FLASH_SIZE:
                 return b"\x11"
-            self.flash[start:start + size] = f[4:4 + size]
+            if self.programm is None:                     # v1.11
+                self.programm = bytearray(b"\xff" * FLASH_SIZE)
+            self.flash[start:start + size] = self.programm[start:start + size] = f[4:4 + size]
+            self.programm_neu = True                      # v1.11
             return ok
         if cmd == 0x74:                                   # READ_PAGE
             size = (f[1] << 8) | f[2]

@@ -124,6 +124,15 @@ Was die Stände bedeuten:
 
 Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 
+**Nano und Uno mit V0 nach einem Upload:** Ab dem ersten Upload meldet sich das Fake wie das hochgeladene Programm. Bootmeldung, Antwort auf `#?` und, beim rechten Arduino, `~MLLINFO` liest es aus den Texten im empfangenen Flash. Das Programm selbst läuft nicht. Einzelheiten:
+
+- Erkannt werden die LichtMaschine und der rechte Arduino (DCC, Selectrix, LNet), unabhängig davon, als was das Fake gestartet wurde. Der Tiny-UniProg als gestartetes Gerät bleibt unverändert.
+- Die Kennung des Bootloaders, zum Beispiel `AM328(DA:O)`, steht nicht in der Datei, die Firmware fügt sie beim Start ein. Das Fake fügt sie nur ein, wenn das Programm das High-Fuse liest; sie richtet sich nach `--bootloader`.
+- Fehlt im Programm der Text mit den LEDs je Kanal, bleibt `#?` ohne Antwort, wie bei der echten Firmware.
+- Findet das Fake keine bekannte Meldung, meldet es sich wie bisher und gibt einen Hinweis aus.
+- `--fault`, `--mllinfo`, `--start-text` und `--boot-text` gelten weiter. `--ver` und `--leds` gelten nur bis zum Upload.
+- V1 und V2 bleiben auch nach einem Upload beim gewählten Stand. Nach einem Neustart des Fake ist der Upload vergessen.
+
 Angenommen, weil die Firmware es heute noch nicht sendet: `V2` beim Zugzielanzeiger (`platform=ZZA hw=ESP32`) und beim rechten Arduino (Kennung hinter der Version, zum Beispiel `DCC_Rail_Decoder Serial Version 1.62 AM328(DA:N)`, und `hw=` in der Antwort). `V1` ist beim rechten Arduino die Firmware mit Right_Arduino_Serial.h (DCC 1.62, Selectrix 1.60, LNet 1.30; Versionen aus den HEX-Dateien): Startmeldung mit Version und Antwort `~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62` auf `#?` und `~MLLINFO`. Die Firmware davor (DCC 1.61, Selectrix 1.5, LNet 1.2) nennt beim Start auch die Version, beantwortet aber nichts: `--bootmessage=V1 --ver 1.61 --fault no_mllinfo`. Ebenso angenommen sind `V0` und `V1` bei `picosoundpro`, `pico2x3pro` und `picocharlieplexing` (sie melden sich seit der ersten Version wie `V2`) und `V0` bei `s88gateway`, `zza`, `svp`, `dcc` und `loconet`.
 
 Der Stand V2 von LichtMaschine und Sicherungsverteiler war am 26.12.2026 noch nicht in `main`. Ändert sich dort der Wortlaut noch, sind `fake_firmware.py` und `test_fake_firmware.py` anzupassen.
@@ -227,7 +236,7 @@ python -m unittest test_fake_firmware
 python -m unittest test_com0com_ports
 ```
 
-Der Stand (Windows, 27.12.2026): `test_fake_geraete` 65 Tests, `test_fake_firmware` 38, `test_com0com_ports` 25 (1 übersprungen), alle OK. Über echte com0com-Paare (COM54 bis COM59) mit der Abfrage von webMLL geprüft: rechter Arduino (DCC, Selectrix, LNet), Nano mit altem Bootloader, Sicherungsverteiler, ESP32-S3 und Pico, dazu die Startmeldung des rechten Arduino nach einem DTR-Reset (`V0`) und esptool am ESP32 (`read_mac`, mit RTS-Reset). Am 26.12.2026 ebenso: Uno, ESP32, Zugzielanzeiger, Sound-Modul und S88 Gateway. Nicht geprüft ist die Oberfläche von webMLL mit den neuen Fakes.
+Der Stand (Windows, 27.12.2026): `test_fake_geraete` 75 Tests, `test_fake_firmware` 38, `test_com0com_ports` 25 (1 übersprungen), alle OK. Über echte com0com-Paare (COM54 bis COM59) mit der Abfrage von webMLL geprüft: rechter Arduino (DCC, Selectrix, LNet), Nano mit altem Bootloader, Sicherungsverteiler, ESP32-S3 und Pico, dazu die Startmeldung des rechten Arduino nach einem DTR-Reset (`V0`) und esptool am ESP32 (`read_mac`, mit RTS-Reset). Am 26.12.2026 ebenso: Uno, ESP32, Zugzielanzeiger, Sound-Modul und S88 Gateway. Nicht geprüft ist die Oberfläche von webMLL mit den neuen Fakes.
 
 Die Tests prüfen:
 - Nano: Identifikation (alter, neuer und Full-Bootloader), Verbinden, STK500-Programmierbefehle, Signatur, LEAVE.
@@ -247,7 +256,7 @@ Die Tests prüfen:
 - Die Module und das S88 Gateway antworten nur auf `~`-Befehle (S88 dazu `0` bis `3`, `i`, `?`). Einstellungen und Statuszeilen fehlen, ebenso die weiteren Befehle des Zugzielanzeigers und die Schaltbefehle des rechten Arduino.
 - `~MLLRESET`: Beim echten Pico verschwindet der USB-Anschluss kurz, im Fake bleibt er bestehen.
 - Keine echte Hardware. Zeitverhalten, Stromversorgung und Fehler auf der Leitung fehlen.
-- Der Nano-Upload mit dem echten avrdude über COM-Paare ist nicht durchgehend getestet. Der avrdude-Test über TCP (`net:`) scheitert unter Windows.
+- Der Nano-Upload mit dem echten avrdude (6.3.0, alter Bootloader, mit Kontrolllesen) ist über COM54/COM55 geprüft, aus webMLL heraus noch nicht. Der avrdude-Test über TCP (`net:`) scheitert unter Windows.
 - Das Bootloader-Fenster von 1,0 s ist eine Annahme aus meiner Erinnerung an optiboot, nicht gemessen. Der Anlauf von 1,5 s bei ESP32/S3 und Pico ist ebenfalls nicht gemessen.
 - Flash-Größe und Fuses sind vereinfacht: Fuses und Locks liefert das Fake als 0.
 - Der Pico-Upload über das Laufwerk `RPI-RP2` fehlt. Ebenso der Neustart des Pico, bei dem sein USB-Anschluss kurz verschwindet (nach `~MLLCFG END` bleibt der Anschluss im Fake bestehen).

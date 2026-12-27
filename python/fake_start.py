@@ -1,4 +1,5 @@
-# Datei-Version: 1.10 (2026-12-27) - fake_start.py
+# Datei-Version: 1.11 (2026-12-27) - fake_start.py
+# 1.11: Mit --bootmessage=V0 meldet sich ein Nano oder Uno nach dem ersten Upload mit den Texten des hochgeladenen Programms; die Ausgabe nennt sie.
 # 1.10: Die Dateien fuer webMLL (com0com_test_*.json, com0com_fake_offen.json) schreibt nur noch _eintragen, gelesen werden sie mit serial_transport.lies_testdatei.
 #       Der Name des Partnerports ist die USB-Beschreibung der Art aus fake_firmware.py.
 # 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur ATmega), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
@@ -173,7 +174,7 @@ def main(argv=None):
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
     parser.add_argument("--bootmessage", dest="stand", default=None, choices=FF.STAENDE, type=str.upper,
-                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2)")  # v1.09
+                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2). Nano und Uno mit V0 melden sich nach einem Upload wie das hochgeladene Programm")  # v1.09
     parser.add_argument("--bootloader", default=None, choices=FF.BOOTLOADER, help="Nur Geraete mit ATmega: alter (57600), neuer (115200) oder Full-Bootloader (Standard new; Uno nur full)")  # v1.09
     parser.add_argument("--variant", default=None, choices=list(FF.CHIPS["lm_esp32"]), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
     parser.add_argument("--usbid", default=None, metavar="VID:PID", help="USB-Kennung statt der ueblichen des Geraets, z. B. 0403:6001; none = keine")  # v1.09
@@ -228,6 +229,7 @@ def main(argv=None):
                             startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds)  # v1.09
     except ValueError as e:
         parser.error("%s" % e)
+    dev.melden = lambda text: print(text, flush=True)  # v1.11
     if dev.cfg:  # v1.09
         print("Signatur der Firmware: %s (%s)" % (dev.sig, "--sig" if args.sig else "aus mllcfg.bin" if sig else "Standard FAKE"), flush=True)
     try:
