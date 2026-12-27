@@ -38,7 +38,7 @@ COLOR_LABELS = ('Bis Grenze 1 bei 12 V', 'Bis Grenze 1 bei 5 V', 'Zwischen den G
 COLOR_COMMENTS = ('bis Grenze 1 bei 12 V', 'bis Grenze 1 bei 5 V', 'zwischen den Grenzen', 'ueber Grenze 2', 'Kurzschluss')   # ASCII für die Kommentare der erzeugten Dateien
 DEFAULTS = {
     'supply1': '', 'supply2': '',   # Zeile 1 und 2 ohne Vorgabe (leer)
-    'display_type': 1,   # v6.85: Vorgabe Standard
+    'display_type': 1,   # v6.86: Vorgabe Standard
     'rotate_keys': False,   # Display mit den Tasten hoch/runter um 180 Grad drehen
     'screensaver': False,   # Display nach einer Minute dunkel
     'current_a': 0.8, 'current_b': 1.2, 'currentfuse': -0.5,

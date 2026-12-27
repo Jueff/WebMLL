@@ -1,4 +1,4 @@
-// Helvetica_Bold8px.h - Textschrift des Displays; neue Datei v6.85, 2026-12-27, Author: Jürgen Winkler
+// Helvetica_Bold8px.h - Textschrift des Displays; neue Datei v6.86, 2026-12-27, Author: Jürgen Winkler
 // Dieselbe Schrift wie im Beispiel ACS712-Display V1.2 (ucg_font_helvB08_hr aus Ucglib), in das Format der Bibliothek Adafruit GFX umgewandelt, Zeichen 0x20 bis 0x7E.
 // Schrift: Copyright 1984-1989, 1994 Adobe Systems Incorporated; Copyright 1988, 1994 Digital Equipment Corporation (X11-Schriften, Weitergabe erlaubt, siehe LICENSE von Ucglib).
 const uint8_t Helvetica_Bold8pxBitmaps[] PROGMEM = {

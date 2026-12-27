@@ -1,14 +1,12 @@
-# Datei-Version: 6.85 (2026-12-27) - webmobaledlib.py
+# Datei-Version: 6.86 (2026-12-27) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.85
+# Version:        6.86
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.56  2026-12-23  Pull Requests 275, 276, 277, 278, 281, 284, 287 (Jueff): Verbindung beim Blattwechsel nach dem Hochladen (connect_after_upload, _connect_for_sheet, _start_sheet_conn),
-#                     Log-Fenster nach Neuladen, schnelles Update ohne Zeitstempel, Simulator-Zeit, WLAN-Scan, Temp-Ordner. VERSION und REQUIRED_FILES. Zeilen mit '# v6.56'
 #   6.57  2026-12-23  Pull Requests 279, 280 (Jueff), 289, 291 (moosbewohner), Issue 258: Fortschrittsleiste, Serieller Monitor mit Reset und automatischem Scrollen, Timeline-Zeiten,
 #                     Werkzeugleiste des Zugzielanzeigers. Nur VERSION und REQUIRED_FILES.
 #   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
@@ -44,6 +42,7 @@
 #   6.83  2026-12-27  Version 6.83: Pull Requests 361 bis 363 (Jueff), Issues 321, 327, 331, 356, 360: Temp-Ordner bei Drag and Drop ueber headless_tempdir, VERSION und REQUIRED_FILES. Zeilen mit '# v6.83'
 #   6.84  2026-12-27  Issue 332: WLAN-Pico (Suche über mDNS, Auswahl, Hochladen der Konfiguration, Knopf Patch) entfernt; alte Dateien werden auf den Raspberry Pico umgestellt
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
+#   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -420,6 +419,7 @@ REQUIRED_FILES = {  # v1.75
     "_web/main/connection.py": "1.04", "_web/main/main_page.py": "1.07", "_web/main/startup.py": "1.01", "_web/main/upload.py": "1.04",
     "_web/web_log.py": "1.29", "_web/web_shared_jobs.py": "1.00", "headless/headless_dyn_config.py": "1.17",
     "proggen/M06_Write_Header.py": "1.36", "proggen/M08_ARDUINO.py": "1.71", "proggen/M42_Dyn_Config.py": "1.24",  # v6.85 (Pull Requests 366 bis 370, Issue 335)
+    "headless/headless_sicherungsverteiler.py": "1.05",  # v6.86 (Pull Request 371)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -968,7 +968,7 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.82 (2026-12-26)"  # v6.82 (entfallen)
 # VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
 # VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
-VERSION = "6.85 (2026-12-27)"  # v6.85
+VERSION = "6.86 (2026-12-27)"  # v6.86
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

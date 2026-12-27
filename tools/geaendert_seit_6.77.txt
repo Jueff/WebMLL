@@ -124,3 +124,5 @@ python/test_dyn_config_neustart.py
 python/test_main_page.py
 python/test_start_wiederherstellen.py
 python/test_status_speichern.py
+python/headless/headless_sicherungsverteiler.py
+python/sicherungsverteiler/firmware/src/Helvetica_Bold8px.h

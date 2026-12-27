@@ -460,7 +460,6 @@ python/headless/headless_sicherungsverteiler.py
 python/images/SVP_image.jpg
 python/images_btn/Btn_SV_Reset.png
 python/images_btn/Btn_SV_Setup.png
-python/sicherungsverteiler/firmware/src/Helvetica_Bold6pt7b.h
 python/sicherungsverteiler/firmware/src/Inconsolata_SemiCondensed_Bold16pt7b_trimmed.h
 python/sicherungsverteiler/firmware/src/SV_Boot.h
 python/sicherungsverteiler/firmware/src/SV_Identity.h
@@ -624,3 +623,4 @@ python/_web/web_shared_jobs.py
 python/test_dyn_config_neustart.py
 python/test_start_wiederherstellen.py
 python/test_status_speichern.py
+python/sicherungsverteiler/firmware/src/Helvetica_Bold8px.h
