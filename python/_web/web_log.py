@@ -1,4 +1,4 @@
-# Datei-Version: 1.26 (2026-12-27) - web_log.py
+# Datei-Version: 1.28 (2026-12-27) - web_log.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_log.py
 # Path:           _web/web_log.py
@@ -7,6 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-27  Zwei Browserfenster: startet ein Lauf in einem anderen Fenster, wird das alte Log-Fenster geschlossen (sonst blieb es mit veralteten Knoepfen offen, Vorgang abbrechen und Schliessen wirkten nicht mehr). Zeilen mit '# v1.28'
 #   1.26  2026-12-27  Fenster Kompilieren und Hochladen ist in der Groesse veraenderbar (Ecke rechts unten, CSS resize); das Log fuellt die Hoehe der Karte. Die Groesse wird im Browser gemerkt (wie die Position, window.__mllLogSize), bis die Seite neu geladen wird. Zeilen mit '# v1.26'
 #   1.25  2026-12-27  Fenster Kompilieren und Hochladen ist ein modaler Dialog (Setup uebertragen): abgedunkelte Seite, zentriert, persistent (Klick daneben oder Esc schliesst nicht; Schliessen-Knopf wie bisher). Vorher schwebend am unteren Rand (seamless). Zeilen mit '# v1.25'
 #   1.24  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -241,11 +242,24 @@ class WebLog:
         self._last_activity = time.monotonic()  # v1.13
         wd.call_in_loop(self._show_async, default=None)
 
+    def _close_other_window(self, client):  # v1.28
+        """Ein anderes Browserfenster zeigt jetzt das Log-Fenster: das alte wird geschlossen. Sonst bliebe es offen, und seine Knoepfe
+        (Vorgang abbrechen, Schliessen) wuerden nicht mehr aktualisiert. Der Inhalt bleibt im Protokoll."""  # v1.28
+        old, old_client = self._dialog, self._client
+        if old is None or old_client is None or old_client is client:
+            return
+        try:
+            with old_client:
+                old.close()
+        except Exception:                              # noqa: BLE001  # v1.28: Browserseite schon weg
+            logger.debug("Altes Log-Fenster nicht geschlossen", exc_info=True)
+
     async def _show_async(self):
         from nicegui import ui
         client = wd._bridge["client"]
         # if self._dialog is None or self._log is None:  # v1.22 (entfallen)
-        if self._dialog is None or self._log is None or self._client is not client:  # v1.22: das Fenster gehoert zu einer frueheren Seite (neu geladen)
+        if self._dialog is None or self._log is None or self._client is not client:  # v1.22  # v1.28: vorher das alte Fenster schliessen
+            self._close_other_window(client)  # v1.28: das Fenster gehoert zu einer frueheren Seite (neu geladen)
             with client:
                 # v1.25: modaler Dialog (Abdunkeln, zentriert, nicht mit Klick daneben oder Esc schliessbar; Schliessen-Knopf bleibt)
                 self._dialog = ui.dialog().props("persistent")  # v1.25
