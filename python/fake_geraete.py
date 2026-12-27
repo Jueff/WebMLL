@@ -1,5 +1,5 @@
 # Datei-Version: 1.11 (2026-12-27) - fake_geraete.py
-# 1.11: Nano und Uno mit Stand V0: nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
+# 1.11: learn=True (nur Nano und Uno): nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
 # 1.09: Rechter Arduino (DCC, Selectrix, LNet) antwortet auf '#?' und '~MLLINFO' wie Right_Arduino_Serial.h, auch mit Stoerungen und eigenen Texten. Ein Leser
 #       fuer Zugzielanzeiger, Sicherungsverteiler und rechten Arduino (KENNUNG_REGELN), eine Stelle fuer das Holen einer Zeile (_zeile) und der Ausgabe (nimm).
 #       Der ROM-Bootloader des ESP32 antwortet esptool auch waehrend des Anlaufs.
@@ -186,10 +186,11 @@ class FakeDevice:
     """Der Zustand eines Geraets: was es auf den Anschluss schreibt und welche Eingaben es versteht."""
 
     def __init__(self, kind, ver=None, clock=time.monotonic, sig=None, fw=FF.LM, stand=None, stoerungen=(),
-                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1"):
+                 mllinfo=None, startmeldung=None, bootmeldung=None, leds="20,1", learn=False):
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
-        die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung."""  # v1.07
+        die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
+        learn: Nano und Uno melden sich nach einem Upload wie das hochgeladene Programm (v1.11)."""  # v1.07
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
         self.firmware = FF.finde(fw, kind) if kind != "silent" else None  # v1.07
@@ -206,6 +207,7 @@ class FakeDevice:
         if bootmeldung == "debug" and not self.fws.debug:
             raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand V2)")
         self.leds = leds
+        self.learn = learn        # v1.11
         self.kind = kind
         self.ver = ver or self.fws.ver
         self.clock = clock
@@ -215,6 +217,8 @@ class FakeDevice:
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
         self.hw = ""
         self.__dict__.update(KINDS[kind])
+        if learn and (not self.nano or self.isp):  # v1.11
+            raise ValueError("--learn gibt es nur beim Nano und Uno, nicht beim Tiny-UniProg")
         if self.fw != FF.LM or self.stand == "V0":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
             self.cfg = False
         self.wartend = []         # v1.07: verzoegerte Antworten [(Zeitpunkt, Bytes)]
@@ -283,12 +287,10 @@ class FakeDevice:
             self.rx += self.wartend.pop(0)[1]
 
     def _programm_uebernehmen(self):
-        """Nach einem Upload: ein Geraet mit Stand V0 meldet sich ab jetzt wie das hochgeladene Programm. V1 und V2 bleiben beim gewaehlten Stand."""  # v1.11
-        if not self.programm_neu:
+        """Mit learn: nach einem Upload meldet sich das Geraet ab jetzt wie das hochgeladene Programm, unabhaengig vom gewaehlten Stand."""  # v1.11
+        if not (self.learn and self.programm_neu):
             return
         self.programm_neu = False
-        if self.stand != "V0" or self.isp:
-            return
         gefunden = FF.aus_programm(self.programm, self.kind)
         if not gefunden:
             return self.melden("Upload: keine bekannte Startmeldung im Programm gefunden, das Fake meldet sich wie bisher")

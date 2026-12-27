@@ -1,5 +1,5 @@
 # Datei-Version: 1.06 (2026-12-27) - test_fake_geraete.py
-# 1.06: Nano mit Stand V0 meldet sich nach einem Upload mit den Texten des hochgeladenen Programms.
+# 1.06: Nano und Uno mit learn melden sich nach einem Upload mit den Texten des hochgeladenen Programms.
 # 1.05: Anlauf nach einem Reset; der ROM-Bootloader des ESP32 antwortet auch in dieser Zeit. Partner im com0com-Paar.
 # 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
 #       aktuellen Firmware (platform, hw, ~MLLIDENT). Die Geraete, Firmwarestaende und Stoerungen prueft test_fake_firmware.py.
@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import serial  # noqa: E402
 
+import fake_firmware as FF  # noqa: E402
 import fake_geraete as FG  # noqa: E402
 import fake_start as FS  # noqa: E402
 import proggen.M02_Public as M02  # noqa: E402
@@ -230,7 +231,7 @@ class StkProgrammierung(unittest.TestCase):
 
 
 class MeldungAusDemUpload(unittest.TestCase):
-    """v1.06: Ein Nano mit Stand V0 meldet sich nach dem Upload wie das hochgeladene Programm."""
+    """v1.06: Mit learn meldet sich ein Nano nach dem Upload wie das hochgeladene Programm."""
 
     MELDUNG = b"LEDs_AutoProg Ver 3: AM328 3.6.1 27.12.26 23:48"
     LIEST_FUSE = b"\x80\x93\x57\x00\x84\x91"      # sts SPMCSR, r24; lpm r24, Z (boot_lock_fuse_bits_get)
@@ -240,8 +241,8 @@ class MeldungAusDemUpload(unittest.TestCase):
         self.zeit = 1000.0
         self.hinweise = []
 
-    def geraet(self, stand="V0", art="nano_old", **kwargs):
-        dev = FG.FakeDevice(art, clock=lambda: self.zeit, stand=stand, **kwargs)
+    def geraet(self, stand="V0", art="nano_old", learn=True, **kwargs):
+        dev = FG.FakeDevice(art, clock=lambda: self.zeit, stand=stand, learn=learn, **kwargs)
         dev.melden = self.hinweise.append
         return dev
 
@@ -320,11 +321,26 @@ class MeldungAusDemUpload(unittest.TestCase):
         self.assertIn(b"LEDs_AutoProg Ver 1:", self.nach_reset(dev))
         self.assertIn("keine bekannte Startmeldung", self.hinweise[0])
 
-    def test_v1_und_v2_bleiben_beim_gewaehlten_stand(self):
-        for stand in ("V1", "V2"):
+    def test_gilt_fuer_jeden_stand(self):
+        for stand in FF.STAENDE:
             dev = self.geraet(stand)
-            self.hochladen(dev, self.lm())
             self.assertNotIn(self.MELDUNG, self.nach_reset(dev))
+            self.hochladen(dev, self.lm())
+            self.assertEqual(self.nach_reset(dev), self.MELDUNG + b"\r\n")
+            self.assertEqual(self.frage(dev, b"#?"), b"#?" + self.MELDUNG + b",20,1\r\n")
+
+    def test_ohne_learn_aendert_ein_upload_nichts(self):
+        for stand in FF.STAENDE:
+            dev = self.geraet(stand, learn=False)
+            vorher = self.nach_reset(dev), self.frage(dev, b"#?")
+            self.hochladen(dev, self.lm())
+            self.assertEqual((self.nach_reset(dev), self.frage(dev, b"#?")), vorher)
+        self.assertEqual(self.hinweise, [])
+
+    def test_learn_nur_beim_nano_und_uno(self):
+        for art, fw in (("esp32", FF.LM), ("pico", FF.LM), ("silent", FF.LM), ("uno", "TINYUNIPROG")):
+            with self.assertRaises(ValueError):
+                FG.FakeDevice(art, fw=fw, learn=True)
 
     def test_stoerung_wirkt_auch_nach_dem_upload(self):
         dev = self.geraet(stoerungen=["no_start_message"])

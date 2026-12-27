@@ -1,5 +1,5 @@
 # Datei-Version: 1.11 (2026-12-27) - fake_start.py
-# 1.11: Mit --bootmessage=V0 meldet sich ein Nano oder Uno nach dem ersten Upload mit den Texten des hochgeladenen Programms; die Ausgabe nennt sie.
+# 1.11: --learn: ein Nano oder Uno meldet sich nach dem ersten Upload mit den Texten des hochgeladenen Programms; die Ausgabe nennt sie.
 # 1.10: Die Dateien fuer webMLL (com0com_test_*.json, com0com_fake_offen.json) schreibt nur noch _eintragen, gelesen werden sie mit serial_transport.lies_testdatei.
 #       Der Name des Partnerports ist die USB-Beschreibung der Art aus fake_firmware.py.
 # 1.09: --device (alle von webMLL unterstuetzten Geraete), --bootmessage (V0 bis V2), --bootloader (nur ATmega), --variant (nur lm_esp32: Chip), --fault (mehrfach), --mllinfo, --start-text,
@@ -174,7 +174,7 @@ def main(argv=None):
     parser.add_argument("--device", dest="geraet", default=None, choices=sorted(FF.GERAETE), help="Geraet: setzt --type und --fw (siehe --list)")  # v1.09
     parser.add_argument("--list", dest="liste", action="store_true", help="Geraete, Firmwarestaende und Stoerungen anzeigen")  # v1.09
     parser.add_argument("--bootmessage", dest="stand", default=None, choices=FF.STAENDE, type=str.upper,
-                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2). Nano und Uno mit V0 melden sich nach einem Upload wie das hochgeladene Programm")  # v1.09
+                        help="Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type, platform und ver, V2 auch mit hw= (Standard V2)")  # v1.09
     parser.add_argument("--bootloader", default=None, choices=FF.BOOTLOADER, help="Nur Geraete mit ATmega: alter (57600), neuer (115200) oder Full-Bootloader (Standard new; Uno nur full)")  # v1.09
     parser.add_argument("--variant", default=None, choices=list(FF.CHIPS["lm_esp32"]), help="Nur lm_esp32: Chip (Standard esp32)")  # v1.09
     parser.add_argument("--usbid", default=None, metavar="VID:PID", help="USB-Kennung statt der ueblichen des Geraets, z. B. 0403:6001; none = keine")  # v1.09
@@ -185,6 +185,7 @@ def main(argv=None):
     parser.add_argument("--start-text", dest="startmeldung", metavar="TEXT", default=None, help="Antwort auf '#?': 'none' oder die ganze Zeile (mit '#?' am Anfang)")  # v1.09
     parser.add_argument("--boot-text", dest="bootmeldung", metavar="TEXT", default=None, help="Meldung nach dem Reset: 'none', 'debug' (Pico-Module, S88 Gateway) oder die ganze Zeile")  # v1.09
     parser.add_argument("--leds", default="20,1", help="LEDs je Kanal in der Startmeldung, z. B. 20,1")  # v1.09
+    parser.add_argument("--learn", action="store_true", help="Nur Nano und Uno: sich nach einem Upload wie das hochgeladene Programm melden")  # v1.11
     parser.add_argument("--port", default=None, help="COM-Port des Fake, z. B. COM40")
     parser.add_argument("--ver", default=None, help="Version, die das Fake meldet (Standard: die des Firmwarestandes)")
     parser.add_argument("--boot-window", type=float, default=None,
@@ -226,7 +227,7 @@ def main(argv=None):
         parser.error("--guru gilt nur fuer ESP32-Arten (esp32, esp32s3, esp32_no_cfg)")
     try:
         dev = FG.FakeDevice(args.art, ver=args.ver, sig=sig, fw=args.fw, stand=args.stand, stoerungen=args.stoerung, mllinfo=args.mllinfo,
-                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds)  # v1.09
+                            startmeldung=args.startmeldung, bootmeldung=args.bootmeldung, leds=args.leds, learn=args.learn)  # v1.09
     except ValueError as e:
         parser.error("%s" % e)
     dev.melden = lambda text: print(text, flush=True)  # v1.11
