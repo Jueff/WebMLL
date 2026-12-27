@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.37 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-27  CopyNLEDs/CopyNLEDsEx: Ziel- und Quell LEDs müssen innerhalb von leds[] liegen und die Anzahl zwischen -127 und 127, sonst Fehler (kein Header file). Zeilen mit '# v1.37'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -147,6 +148,7 @@ from ExcelAPI.XLC_Excel_Consts import *
 import ExcelAPI.XLWF_Worksheetfunction as XLWF
 
 import urllib.request
+import re  # v1.37
 try:
     import requests
     requests_imported = True
@@ -759,6 +761,68 @@ def Get_Typ_Const(Inp_Typ):
         M30.EndProg()
     return _fn_return_value
 
+#----------------------------------------------------------------  # v1.37
+def _C_Int_Value(Txt):  # v1.37
+    """Wert eines ganzzahligen C-Ausdrucks aus Zahlen (z. B. '5+3' nach dem Ersetzen von #LED) oder None, wenn er Namen enthält."""
+    Txt = re.sub(r'\b(0[xX][0-9a-fA-F]+|\d+)[uUlL]+\b', r'\1', Txt.strip())
+    if not re.fullmatch(r'(0[xX][0-9a-fA-F]+|\d|[-+*/() \t])+', Txt):
+        return None
+    try:
+        return int(eval(Txt.replace('/', '//'), {'__builtins__': {}}))
+    except (SyntaxError, ArithmeticError, TypeError):
+        return None
+
+def _Macro_Args(Txt, Start):  # v1.37
+    """Argumente eines Makroaufrufs; Start zeigt hinter die öffnende Klammer. None, wenn die Klammer nicht geschlossen wird."""
+    Args = []
+    Depth = 0
+    Last = Start
+    for Pos in range(Start, len(Txt)):
+        c = Txt[Pos]
+        if c == '(':
+            Depth += 1
+        elif c == ')' and Depth > 0:
+            Depth -= 1
+        elif c == ')' or (c == ',' and Depth == 0):
+            Args.append(Txt[Last:Pos])
+            Last = Pos + 1
+            if c == ')':
+                return Args
+    return None
+
+def Check_CopyNLEDs(r, Config_Txt, NumLeds):  # v1.37
+    """Die Firmware prüft in Proc_CopyLED() nichts: CopyNLEDs/CopyNLEDsEx dürfen leds[] weder beim Schreiben noch beim Lesen verlassen.
+    Geschrieben werden |Anzahl| LEDs. Gelesen wird bei positiver Anzahl immer die eine Quell LED, bei negativer Anzahl |Anzahl| LEDs ab der Quell LED."""
+    Code = re.sub(r'//[^\n]*|/\*.*?\*/', ' ', Config_Txt, flags=re.DOTALL)
+    for Match in re.finditer(r'\b(CopyNLEDs(?:Ex)?)\s*\(', Code):
+        Name = Match.group(1)
+        Args = _Macro_Args(Code, Match.end())
+        if Args is None or len(Args) != (5 if Name.endswith('Ex') else 4):
+            continue                                                                                    # den Fehler meldet der Compiler
+        Cnt = _C_Int_Value(Args[0])
+        Led = _C_Int_Value(Args[1])
+        Src = _C_Int_Value(Args[3])
+        if Name.endswith('Ex') and Src is not None:
+            Offset = _C_Int_Value(Args[4])
+            Src = None if Offset is None else Src + Offset
+        if Cnt is None:
+            continue
+        if not -127 <= Cnt <= 127:                                                                      # die Anzahl wird als int8_t gelesen
+            Msg = M09.Get_Language_Str("Fehler: Die LED Anzahl #2# bei '#3#' in Zeile #1# ist ungültig. Erlaubt sind -127 bis 127.")
+            Add_to_Err(P01.Cells(r, M25.Config__Col), Msg.replace('#1#', str(r)).replace('#2#', str(Cnt)).replace('#3#', Name))
+            continue
+        if Cnt == 0:
+            continue
+        for First, Count, Text in (
+                (Led, abs(Cnt), "Fehler: '#2#' in Zeile #1# schreibt auf die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt)."),
+                (Src, -Cnt if Cnt < 0 else 1, "Fehler: '#2#' in Zeile #1# liest die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt).")):
+            if First is None or (First >= 0 and First + Count <= NumLeds):
+                continue
+            Msg = M09.Get_Language_Str(Text)
+            for Key, Value in (('#1#', r), ('#2#', Name), ('#3#', First), ('#4#', First + Count - 1), ('#5#', NumLeds - 1)):
+                Msg = Msg.replace(Key, str(Value))
+            Add_to_Err(P01.Cells(r, M25.Config__Col), Msg)
+
 #----------------------------------------------------------------
 def Add_to_Err(r, Txt):
 #----------------------------------------------------------------
@@ -922,6 +986,7 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
     # 17.04.23 Juergen
     if Res == '#ERROR#':
         return _fn_return_value
+    Check_CopyNLEDs(r, Res, int(sum(LEDs_per_Channel(Nr) for Nr in range(M02.LED_CHANNELS))))           # NUM_LEDS  # v1.37
     ConfigTxt = ConfigTxt + Res
     #begin change 01.05.20: Jürgen
     _select62 = GetMacroStoreType(r)
