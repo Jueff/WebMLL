@@ -301,7 +301,8 @@ class AbfrageVonWebmll(FakeAnschluss):
                         if fw:
                             info["kind"] = "lm" if fw.get("type") == FF.LM else "other"
                         ev = DR.evaluate_port(DR.build_spec(key, geraete), {"dev": self.PORT, "usb_group": "", "sets": sets, "info": info}, False)
-                        self.assertEqual((ev["reason"], ev["visible"], ev["sel"]), ("own", True, True))
+                        self.assertIn(ev["reason"], ("own", "identity"))  # v1.04: der rechte Arduino (kein LichtMaschinen-Typ) wird in main ueber die Kennung zugeordnet
+                        self.assertEqual((ev["visible"], ev["sel"]), (True, True))
 
     def test_nano_startmeldung(self):
         nano, fw = self._info("lm_nano:old")
