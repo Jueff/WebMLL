@@ -6,6 +6,10 @@
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.19 2026-12-26 moosbewohner: Versehentlichen zweiten Editor-Aufbau beim Einbau der Sicherungsfunktion entfernen.
+#   1.19 2026-12-26 moosbewohner: Vollständige Sicherungskopie vor Kanalreduktion erstellen; aktive Timeline beibehalten.
+#   1.19 2026-12-26 moosbewohner: Standardhilfe an Einheitenpflicht und 17-Minuten-Grenze der manuellen Dauereingabe anpassen.
+#   1.19 2026-12-26 moosbewohner: Neue mehrsprachige Timeline-Hilfe formatiert anzeigen; eigene Notizen und unveränderte Standardtexte nicht überschreiben.
 #   1.19 2026-12-26 moosbewohner: Gemeinsame mittige Ladeanzeige und Multiplexer-Aufruf mit sichtbarem Ladebeginn.
 #   1.18  2026-12-24  Version 6.65 (Issue 241, Schritt C): kein install der Fenster mehr nötig
 #   1.17  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -75,6 +79,25 @@ def shown_description(text):  # v1.14
         return text  # v1.14
     chosen = (row[2 + lang] if len(row) > 2 + lang else "").strip() or row[3].strip()  # v1.14: ohne Uebersetzung English
     return chosen.split("{Attrib}")[0].replace("\r", "").replace("|", "\n").rstrip() or text  # v1.14
+
+# Neue Standardhilfe wird nur angezeigt; eigene Blattbeschreibungen bleiben unverändert.  # v1.19
+TIMELINE_DESCRIPTION_PARTS = (  # v1.19
+    '**Hier erstellst du zeitgesteuerte LED-Abläufe (Timelines).**',  # v1.19
+    '**Ablauf aufbauen:** Lege in der Zeile *Dauer (ms)* die Zeit je Spalte fest (Zahl mit Einheit ms, sec, sek oder min, maximal 17 Minuten). Trage darunter pro LED-Kanal die gewünschte Helligkeit (oder x für 100%) ein.',  # v1.19
+    '**Leere Abschnitte am Ende:** Sollen am Ende alle LEDs aus sein, setze in die letzte gewünschte Spalte einen Punkt (.) oder eine 0 – sonst wird der Ablauf vorher beendet.',  # v1.19
+    '**Verhalten steuern:** Über die Einstellungen legst du Helligkeitsgrenzen, weiche Übergänge und Startpunkte fest.',  # v1.19
+    '**Eigene Notizen:** Dieses Feld ist bearbeitbar – klicke auf *Beschreibung bearbeiten*, um hier deine eigenen Notizen zur Timeline zu speichern.',  # v1.19
+)  # v1.19
+
+def default_timeline_description():  # v1.19
+    return "\n\n".join(tr(part) for part in TIMELINE_DESCRIPTION_PARTS)  # v1.19
+
+def timeline_description(text):  # v1.19
+    shown=shown_description(text)  # v1.19: Die vorhandene Erkennung lädt auch die Excel-Standardtexte.
+    standard={_norm_desc(value) for row in (_STD_DESC["rows"] or []) for value in row[2:9] if value.strip()}  # v1.19
+    if not str(text or "").strip() or _norm_desc(text) in standard:  # v1.19
+        return default_timeline_description()  # v1.19
+    return shown  # v1.19
 
 logger=logging.getLogger(__name__)  # v1.00
 
@@ -157,7 +180,9 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
                 self.desc_expansion=ui.expansion('Beschreibung',icon='info').props('dense').classes('w-full')  # v1.00
                 with self.desc_expansion:  # v1.00
 #                     self.desc_input=ui.textarea(value=self.page.description(self.ws)).props('outlined dense autogrow readonly').classes('w-full')  # v1.09  # v1.14 (entfallen)
-                    self.desc_input=ui.textarea(value=shown_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.14
+#                     self.desc_input=ui.textarea(value=shown_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.14  # v1.19 (entfallen)
+                    self.desc_help=ui.markdown('').classes('w-full text-sm timeline-description-help')  # v1.19
+                    self.desc_input=ui.textarea(value=timeline_description(self.page.description(self.ws))).props('outlined dense autogrow readonly').classes('w-full')  # v1.19
                     self.description_edit_button=ui.button(tr('Beschreibung bearbeiten'),icon='edit',on_click=self.edit_description).props('outline dense no-caps')  # v1.09
                 self.editor_area=ui.column().classes('w-full no-wrap')  # v1.00
             self.sheet_tabs=ui.tabs(on_change=self.on_sheet_tab).props('dense align=left no-caps active-color=primary indicator-color=transparent').classes('w-full sheet-tabs mll-timeline-sheet-tabs').style('flex-shrink:0')  # v1.09
@@ -179,11 +204,7 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             self.rebuild_tabs()  # v1.08
             self.editor_area.clear()  # v1.00
             with self.editor_area:  # v1.00
-#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
-#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Goto-Einstellungen':partial(self.timeline_original_dialog,13),'Spezialmodule':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
-#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11  # v1.11 (entfallen)
-#                 self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,settings_actions={'Spezialmodus':self.timeline_modules})  # v1.11  # v1.11 (entfallen)
-                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures)  # v1.11
+                self.editor=TimelineEditor(deepcopy(self.previous),self.store,result_provider=lambda:str(self.ws.Cells(20,5).Value),picture_renderer=self.show_pictures,duplicate_callback=self.backup_before_channel_reduction)  # v1.19
             self._shown_version=self.ws.tksheet.version  # v1.11
         finally:  # v1.00
             self._applying=False  # v1.00
@@ -246,9 +267,15 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
     def update_description(self, ws=None):  # v1.09
         super().update_description(ws)  # v1.09
         self.desc_input.props('readonly')  # v1.09
-        shown=shown_description(self.desc_input.value)  # v1.14: Standardbeschreibung in der Sprache der Oberflaeche
+        # shown=shown_description(self.desc_input.value)  # v1.14  # v1.19 (entfallen)
+        shown=timeline_description(self.desc_input.value)  # v1.19: Neue Hilfe nur für leere oder originale Standardbeschreibungen.
         if shown!=self.desc_input.value:  # v1.14
             self.desc_input.set_value(shown)  # v1.14
+        if hasattr(self,'desc_help'):  # v1.19
+            standard=shown==default_timeline_description()  # v1.19
+            self.desc_help.set_content(shown if standard else '')  # v1.19
+            self.desc_help.set_visibility(standard)  # v1.19
+            self.desc_input.set_visibility(not standard)  # v1.19
         if hasattr(self,'description_edit_button'):  # v1.09
             self.description_edit_button.set_enabled(self.page.is_data_sheet(ws or self.ws))  # v1.09
 
@@ -257,7 +284,8 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
         if self.busy or not self.page.is_data_sheet(target):  # v1.09
             return  # v1.09
 #         initial=self.page.description(target)  # v1.09  # v1.14 (entfallen)
-        initial=shown_description(self.page.description(target))  # v1.14
+        # initial=shown_description(self.page.description(target))  # v1.14  # v1.19 (entfallen)
+        initial=timeline_description(self.page.description(target))  # v1.19
         with ui.dialog().props('persistent') as dialog,ui.card().classes('w-[800px] max-w-full'):  # v1.09
             ui.label(tr('Beschreibung bearbeiten')).classes('text-h6')  # v1.09
             entry=ui.textarea(value=initial).props('outlined autofocus').classes('w-full').style('min-height:240px')  # v1.09
@@ -288,6 +316,25 @@ class TimelineView(TimelineModulesMixin,TimelineTabsMixin,web_pattgen.PatternVie
             icon.style(f'width:{size}px;height:{size/web_toolbar.ICON_RATIO}px;font-size:{size*.64}px')  # v1.02
         for label in self.toolbar_labels:  # v1.02
             label.style(f'font-size:{web_toolbar.label_px(size)}px')  # v1.02
+
+    async def backup_before_channel_reduction(self):  # v1.19
+        if self.busy:return False  # v1.19
+        source=self.ws  # v1.19
+        from _web import web_sheet_tabs as WT  # v1.19
+        from _web.timeline_tabs import reserved_names,duplicate_timeline  # v1.19
+        check=lambda value:WT.validate_sheet_name(value,[s.Name for s in self.page.workbook.sheets],reserved=reserved_names())  # v1.19
+        with self.editor.root:  # v1.19
+            name=await WT.ask_name(ui,tr('Timeline duplizieren'),tr('Name der Kopie'),WT.unique_name(source.Name,[s.Name for s in self.page.workbook.sheets]),check)  # v1.19
+        if not name or self.ws is not source or source not in self.page.workbook.sheets:return False  # v1.19
+        result={}  # v1.19
+        def create(ws):  # v1.19
+            if ws is not source or source not in self.page.workbook.sheets:return  # v1.19
+            try:result['sheet']=duplicate_timeline(self.page,source,name)  # v1.19
+            finally:self.page.use(source)  # v1.19
+        ok=await self.action(create,refresh='never')  # v1.19
+        if not ok or result.get('sheet') is None:return False  # v1.19
+        self.rebuild_tabs()  # v1.19
+        return True  # v1.19
 
     async def on_new_sheet(self):  # v1.11
         if self.busy:return  # v1.11

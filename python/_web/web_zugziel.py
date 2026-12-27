@@ -2,6 +2,7 @@
 # Name: web_zugziel.py | Version: 1.02 | Author: moosbewohner
 # Path: _web/web_zugziel.py | Last Update: 2026-12-26
 # Licence: LGPL V2.1
+#   1.02 2026-12-26 moosbewohner: Im Studio zusätzliche Kartenpolsterung entfernen; Symbolleiste wie im Programm Generator oben und links ausrichten. Eigenständiger Dialog behält seinen Rand.
 #   1.02 2026-12-26 moosbewohner: Gemeinsame Ladeanzeige beim Bahnhofswechsel, Laden, Speichern und Exportieren.
 # History: 1.00 2026-12-17 Benannte Bahnhofsreiter mit eigener JSON, getrennten Verbindungen, sicherem Wechsel und Löschmenü.
 #   2026-12-20 Spaltenbreiten je Bahnhof und Tabelle speichern, Eingabefelder begrenzen und DCC-Adressübersicht benennen.
@@ -160,7 +161,8 @@ class Editor(DeviceTools):  # v1.00
         self.messages = queue.Queue()  # v1.00
         self.building = False  # v1.00
         self.dialog = None if embedded else ui.dialog().props('maximized persistent')  # v1.00
-        with (self.dialog if self.dialog else nullcontext()), ui.card().classes('w-full h-full no-wrap zza-editor').style('padding:16px;min-height:0;flex:1 1 0;overflow:hidden;') as self.root:  # v1.00
+#         with (self.dialog if self.dialog else nullcontext()), ui.card().classes('w-full h-full no-wrap zza-editor').style('padding:16px;min-height:0;flex:1 1 0;overflow:hidden;') as self.root:  # v1.00  # v1.02 (entfallen)
+        with (self.dialog if self.dialog else nullcontext()), ui.card().classes('w-full h-full no-wrap zza-editor').style(f'padding:{0 if embedded else 16}px;min-height:0;flex:1 1 0;overflow:hidden;') as self.root:  # v1.02
             # with ui.row().classes('w-full items-center justify-between'):  # v1.00  # v1.01 (entfallen)
             # with ui.row().classes('items-center gap-3'):  # v1.00  # v1.01 (entfallen)
             # ui.icon('departure_board', size='32px').classes('text-primary')  # v1.00  # v1.01 (entfallen)
