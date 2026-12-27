@@ -494,7 +494,7 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
         return False  # v1.14
     port = port.upper() if port[:3].upper() == "COM" else port  # v1.14
     import serial_transport as ST  # v1.27
-    if port.upper() in ST.testfake_ports():  # v1.27: ein Fake hat kein Dateisystem, das esptool löschen kann (erase_region und read_flash brauchen den Stub)
+    if ST.ist_testfake(port):  # v1.27: ein Fake hat kein Dateisystem, das esptool löschen kann (erase_region und read_flash brauchen den Stub)
         report("Testgerät (Fake): Das Dateisystem wird nicht gelöscht")  # v1.27
         return False  # v1.27
     _core, tool = _esptool_tools(pio)  # v1.14

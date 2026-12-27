@@ -96,8 +96,7 @@ def _fake_platform(port) -> str:  # v1.01
     """Plattform eines Fake ohne USB-Kennung (--usbid none) nach seiner Art; '' bei echten Anschlüssen und bei Fakes mit USB-Kennung (dort gelten die Regeln)"""
     if getattr(port, "vid", None) is not None or not ST.ist_testfake(port):
         return ""
-    typ = ST.testfake_typ(port.device)
-    return next((p for p, name in UD.LEGACY_TYPES.items() if typ and name == typ), "")
+    return ST.testfake_plattform(port.device)
 
 
 class PortClass:

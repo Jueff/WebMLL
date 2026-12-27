@@ -1,16 +1,20 @@
-# Datei-Version: 1.08 (2026-12-26) - test_com0com_ports.py
-# 1.08: Typ eines Fake-Anschlusses nach seiner Art, auch ESP32 und Uno.
-# 1.07: Art eines Nano-Fake (com0com_test_arten.json): die Baudrate kommt aus der Art (57600 alt, 115200 neu), die Bootloader-Abfrage laeuft.
-# 1.06: Gesperrte Fake-Anschluesse (com0com_fake_offen.json): nur Ports, die in der Registry zu com0com gehoeren.
-# 1.05: Ein Fehler in den com0com-Zusaetzen stoert weder die Anschlussliste noch den Upload.
-# 1.04: Ohne com0com in der Registry wird der Datenordner nie angefasst (keine Nebenwirkung fuer Anwender ohne com0com).
-# 1.03: Die Anschlussliste hat eine Quelle (serial_transport.list_com_ports, 1.05); Test, dass kein anderer Produktionscode pyserial direkt abfragt.
-# 1.02: Echte Geraete unveraendert: Fake-Erkennung nur fuer com0com-Ports der Registry (veralteter Eintrag trifft keinen echten Port), ohne Namensdatei alles wie vorher.
-# 1.01: Testdatenordner mit com0com_test_namen.json (Ergaenzung nur mit Eintraegen), Test ohne Datei.
-# Tests fuer die com0com-Ports in der Anschlussliste (M07_COM_Port 1.27, v6.37): pyserial zaehlt sie nicht auf,
-# sie kommen aus der Registry (SERIALCOMM). Der Registry-Test laeuft nur unter Windows mit installiertem com0com.
+# Datei-Version: 1.00 (2026-12-28) - test_com0com_ports.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_com0com_ports.py
+# Path:           test_com0com_ports.py
+# Version:        1.00
+# Last Update:    2026-12-28
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-28  Neu: com0com-Anschlüsse der Fakes in der Anschlussliste (serial_transport.list_com_ports); echte Geräte bleiben unverändert
+# ----------------------------------------------------------------------------------------------
+"""pyserial zählt die com0com-Anschlüsse nicht auf, sie kommen aus der Registry (SERIALCOMM) und nur mit com0com_test_namen.json. Der Test mit der echten Registry läuft nur
+unter Windows mit installiertem com0com. Dass kein anderer Code pyserial direkt fragt, prüft test_headless_ports.py."""
+import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -29,50 +33,59 @@ SERIALCOMM_BEISPIEL = {
 }
 
 
+def registry(serialcomm):
+    """Statt der echten Registry diese Anschluesse."""
+    return mock.patch.object(ST, "com0com_registry", return_value=serialcomm)
+
+
 class DatenordnerTest(unittest.TestCase):
     """Eigener Datenordner mit com0com_test_namen.json (die Ergaenzung ist nur an, wenn die Datei Eintraege hat)."""
 
     def setUp(self):
-        import tempfile
-        import json
+        self.neuer_ordner()
+        self.schreibe(ST.TEST_NAMEN, {"COM43": "Raspberry Pi Pico (com0com, nur Test)"})
+
+    def neuer_ordner(self):
+        """Ab jetzt gilt ein leerer Datenordner."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        with open(os.path.join(tmp.name, "com0com_test_namen.json"), "w", encoding="utf-8") as f:
-            json.dump({"COM43": "Raspberry Pi Pico (com0com, nur Test)"}, f)
-        alt = os.environ.get("MLL_DATA_DIR")
-        os.environ["MLL_DATA_DIR"] = tmp.name
-        self.addCleanup(lambda: os.environ.__setitem__("MLL_DATA_DIR", alt) if alt is not None else os.environ.pop("MLL_DATA_DIR", None))
+        umgebung = mock.patch.dict(os.environ, {"MLL_DATA_DIR": tmp.name})
+        umgebung.start()
+        self.addCleanup(umgebung.stop)
+
+    @staticmethod
+    def schreibe(name, daten):
+        with open(os.path.join(os.environ["MLL_DATA_DIR"], name), "w", encoding="utf-8") as f:
+            json.dump(daten, f)
 
 
 class Com0comZusatz(DatenordnerTest):
 
     def test_ohne_namensdatei_keine_zusaetze(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as leer:
-            os.environ["MLL_DATA_DIR"] = leer
-            with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
-                self.assertEqual(ST.com0com_extra([]), [])
+        self.neuer_ordner()
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertEqual(ST.com0com_extra([]), [])
 
     def test_nur_com0com_eintraege_werden_ergaenzt(self):
-        with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
+        with registry(SERIALCOMM_BEISPIEL):
             zusatz = ST.com0com_extra([])
         self.assertEqual([p.device for p in zusatz], ["COM40", "COM41"])
 
     def test_vorhandene_ports_werden_nicht_doppelt_aufgenommen(self):
         bekannt = [ListPortInfo("COM40", skip_link_detection=True)]
-        with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
+        with registry(SERIALCOMM_BEISPIEL):
             zusatz = ST.com0com_extra(bekannt)
         self.assertEqual([p.device for p in zusatz], ["COM41"])
 
     def test_beschreibung_und_kennung(self):
-        with mock.patch.object(ST, "com0com_registry", return_value={r"\Device\com0com10": "COM40"}):
+        with registry({r"\Device\com0com10": "COM40"}):
             (info,) = ST.com0com_extra([])
         self.assertEqual(info.description, "com0com (virtuell)")  # ohne MLL_DATA_DIR-Datei com0com_test_namen.json
         self.assertEqual(info.hwid, "com0com")
         self.assertIsNone(info.vid)  # keine USB-Kennung: nur mit 'Unbekannte Ports anzeigen'
 
     def test_ohne_registry_keine_zusaetze(self):
-        with mock.patch.object(ST, "com0com_registry", return_value={}):
+        with registry({}):
             self.assertEqual(ST.com0com_extra([]), [])
 
     def test_linux_liest_keine_registry(self):
@@ -97,12 +110,9 @@ class NanoFakeArt(DatenordnerTest):
     """com0com_test_arten.json: die Art eines Nano-Fake bestimmt die Baudrate, ohne den Bootloader abzufragen."""
 
     def _arten(self, arten, serialcomm=SERIALCOMM_BEISPIEL):
-        import json
-        with open(os.path.join(os.environ["MLL_DATA_DIR"], "com0com_test_arten.json"), "w", encoding="utf-8") as f:
-            json.dump(arten, f)
-        with open(os.path.join(os.environ["MLL_DATA_DIR"], "com0com_test_namen.json"), "w", encoding="utf-8") as f:
-            json.dump({"COM41": "CH340 (com0com, nur Test)"}, f)
-        return mock.patch.object(ST, "com0com_registry", return_value=serialcomm)
+        self.schreibe(ST.TEST_ARTEN, arten)
+        self.schreibe(ST.TEST_NAMEN, {"COM41": "CH340 (com0com, nur Test)"})
+        return registry(serialcomm)
 
     def test_art_nur_fuer_fake_anschluss(self):
         with self._arten({"COM41": "nano_old", "COM9": "nano_old"}):
@@ -111,11 +121,9 @@ class NanoFakeArt(DatenordnerTest):
             self.assertIsNone(ST.testfake_art("COM6"))
 
     def test_ohne_datei_keine_art(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as leer:
-            os.environ["MLL_DATA_DIR"] = leer
-            with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
-                self.assertIsNone(ST.testfake_art("COM41"))
+        self.neuer_ordner()
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertIsNone(ST.testfake_art("COM41"))
 
     def test_baudrate_je_art_bootloader_wird_trotzdem_abgefragt(self):
         # Die Abfrage antwortet wie ein Fake (auf jede Baudrate): sie wird gestartet, die Baudrate kommt aus der Art
@@ -149,6 +157,10 @@ class NanoFakeArt(DatenordnerTest):
         with mock.patch.object(ST, "testfake_art", return_value=None):
             self.assertEqual(M07.Classify_Port(info), "")
 
+    def test_baudrate_des_uno(self):
+        with mock.patch.object(ST, "testfake_art", return_value="uno"), mock.patch.object(M07, "DetectArduino", return_value=(1, 0x1E950F)):
+            self.assertEqual(M07.Get_Arduino_Baudrate("COM41", 57600, 0, ""), 115200)
+
     def test_echter_anschluss_wird_wie_vorher_abgefragt(self):
         with mock.patch.object(ST, "testfake_art", return_value=None), \
                 mock.patch.object(M07, "DetectArduino", return_value=(0, 0)), \
@@ -160,10 +172,8 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
     """Ein Eintrag in com0com_test_namen.json darf nie ein echtes Geraet treffen: nur Ports, die in der Registry zu com0com gehoeren, gelten als Fake."""
 
     def _fake(self, namen, serialcomm):
-        import json
-        with open(os.path.join(os.environ["MLL_DATA_DIR"], "com0com_test_namen.json"), "w", encoding="utf-8") as f:
-            json.dump(namen, f)
-        with mock.patch.object(ST, "com0com_registry", return_value=serialcomm):
+        self.schreibe(ST.TEST_NAMEN, namen)
+        with registry(serialcomm):
             return ST.testfake_ports()
 
     def test_nur_com0com_ports_der_registry_sind_fake(self):
@@ -171,11 +181,9 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
         self.assertEqual(fake, {"COM41"})                       # COM9 steht in der Datei, ist aber kein com0com-Port
 
     def test_ohne_namensdatei_gibt_es_keine_fakes(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as leer:
-            os.environ["MLL_DATA_DIR"] = leer
-            with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
-                self.assertEqual(ST.testfake_ports(), set())
+        self.neuer_ordner()
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertEqual(ST.testfake_ports(), set())
 
     def test_ohne_com0com_in_der_registry_gibt_es_keine_fakes(self):
         self.assertEqual(self._fake({"COM43": "x"}, {r"\Device\Serial0": "COM6"}), set())
@@ -187,7 +195,7 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
         stale = "COM98"
         self.assertNotIn(stale, echte)
         self._fake({stale: "Raspberry Pi Pico"}, {r"\Device\Serial0": "COM6"})
-        with mock.patch.object(ST, "com0com_registry", return_value={r"\Device\Serial0": "COM6"}):
+        with registry({r"\Device\Serial0": "COM6"}):
             namen = {str(d).upper() for d, *_ in DC.list_port_names()}
         self.assertNotIn(stale, namen)                           # veralteter Eintrag: kein Phantomanschluss
 
@@ -198,7 +206,7 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
         class WeiterGegangen(Exception):
             pass
         self._fake({"COM9": "Raspberry Pi Pico"}, {r"\Device\Serial0": "COM6"})     # COM9 ist kein com0com-Port
-        with mock.patch.object(ST, "com0com_registry", return_value={r"\Device\Serial0": "COM6"}), \
+        with registry({r"\Device\Serial0": "COM6"}), \
                 mock.patch.object(OTA, "_esptool_tools", side_effect=WeiterGegangen):
             with self.assertRaises(WeiterGegangen):             # nicht uebersprungen: der echte Ablauf beginnt
                 OTA.erase_filesystem("COM9", meldungen.append)
@@ -208,7 +216,7 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
         import headless.headless_esp32_ota as OTA
         meldungen = []
         self._fake({"COM41": "x"}, SERIALCOMM_BEISPIEL)
-        with mock.patch.object(ST, "com0com_registry", return_value=SERIALCOMM_BEISPIEL):
+        with registry(SERIALCOMM_BEISPIEL):
             self.assertFalse(OTA.erase_filesystem("COM41", meldungen.append))
         self.assertTrue(any("Fake" in m for m in meldungen))
 
@@ -223,26 +231,17 @@ class EchteGeraeteUnveraendert(DatenordnerTest):
         self.assertEqual(M07.Classify_Port(nano), "Nano")
 
 
-class EineQuelleDerAnschlussliste(unittest.TestCase):
+class EineQuelleDerAnschlussliste(DatenordnerTest):
     """Alle Anschluesse kommen aus serial_transport.list_com_ports; kein anderer Produktionscode fragt pyserial direkt ab."""
 
     def test_ohne_namensdatei_genau_pyserial(self):
-        import tempfile
         import serial.tools.list_ports as lp
-        alt = os.environ.get("MLL_DATA_DIR")
-        with tempfile.TemporaryDirectory() as leer:
-            os.environ["MLL_DATA_DIR"] = leer
-            try:
-                self.assertEqual([p.device for p in ST.list_com_ports()], [p.device for p in lp.comports()])
-            finally:
-                if alt is None:
-                    os.environ.pop("MLL_DATA_DIR", None)
-                else:
-                    os.environ["MLL_DATA_DIR"] = alt
+        self.neuer_ordner()
+        self.assertEqual([p.device for p in ST.list_com_ports()], [p.device for p in lp.comports()])
 
     def test_ohne_com0com_wird_der_datenordner_nicht_angefasst(self):
         import userdata
-        with mock.patch.object(ST, "com0com_registry", return_value={r"\\Device\\Serial0": "COM6"}), \
+        with registry({r"\\Device\\Serial0": "COM6"}), \
                 mock.patch.object(userdata, "data_dir", side_effect=AssertionError("data_dir darf nicht aufgerufen werden")):
             self.assertEqual(ST.com0com_extra([]), [])
             self.assertEqual(ST.testfake_ports(), set())
@@ -256,36 +255,22 @@ class EineQuelleDerAnschlussliste(unittest.TestCase):
             self.assertEqual(ST.testfake_ports(), set())         # der Upload-Ablauf bekommt nie einen Fehler
 
     def test_gesperrte_fake_anschluesse(self):
-        import json
-        import userdata
-        datei = os.path.join(userdata.data_dir(), "com0com_fake_offen.json")
-        with open(datei, "w", encoding="utf-8") as f:
-            json.dump(["COM40", "COM9"], f)                     # COM9 ist kein com0com-Port
-        try:
-            with mock.patch.object(ST, "com0com_registry", return_value={r"\\Device\\com0com10": "COM40", r"\\Device\\Serial0": "COM6"}):
-                self.assertEqual(ST.com0com_fake_ports(), {"COM40"})
-            with mock.patch.object(ST, "com0com_registry", return_value={r"\\Device\\Serial0": "COM6"}):
-                self.assertEqual(ST.com0com_fake_ports(), set())    # ohne com0com: nichts gesperrt
-        finally:
-            os.remove(datei)
-        self.assertEqual(ST.com0com_fake_ports(), set())        # ohne Datei: nichts gesperrt
+        self.schreibe(ST.TEST_OFFEN, ["COM40", "COM9"])         # COM9 ist kein com0com-Port
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertEqual(ST.com0com_fake_ports(), {"COM40"})
+        with registry({r"\Device\Serial0": "COM6"}):
+            self.assertEqual(ST.com0com_fake_ports(), set())    # ohne com0com: nichts gesperrt
+        self.neuer_ordner()
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertEqual(ST.com0com_fake_ports(), set())    # ohne Datei: nichts gesperrt
 
-    def test_kein_produktionscode_fragt_pyserial_direkt_ab(self):
-        import re
-        wurzel = os.path.dirname(os.path.abspath(__file__))
-        ausgenommen = {"serial_transport.py", "pi_check.py"}        # pi_check.py: eigenstaendiges Diagnoseskript fuer den Raspberry Pi
-        treffer = []
-        for ordner, unter, dateien in os.walk(wurzel):
-            unter[:] = [u for u in unter if u not in ("venv_web", "__pycache__", ".git", ".pytest_cache") and not u.startswith("mll_testdaten")]
-            for name in dateien:
-                if not name.endswith(".py") or name.startswith("test_") or name in ausgenommen:
-                    continue
-                pfad = os.path.join(ordner, name)
-                with open(pfad, encoding="utf-8", errors="replace") as f:
-                    for nr, zeile in enumerate(f, 1):
-                        if re.search(r"\.comports\(|portlist\.comports|list_ports\.comports", zeile) and not zeile.lstrip().startswith("#"):
-                            treffer.append("%s:%d" % (os.path.relpath(pfad, wurzel), nr))
-        self.assertEqual(treffer, [], "Anschlussliste nur ueber serial_transport.list_com_ports")
+    def test_fake_nach_name_und_anschluss(self):
+        """ist_testfake nimmt den Namen und den Anschluss von pyserial."""
+        self.schreibe(ST.TEST_NAMEN, {"COM41": "x", "COM9": "y"})
+        with registry(SERIALCOMM_BEISPIEL):
+            self.assertEqual([ST.ist_testfake(p) for p in ("COM41", " com41", "COM9", "COM6", "")], [True, True, False, False, False])
+            self.assertTrue(all(ST.ist_testfake(p) for p in ST.com0com_extra([])))
+        self.assertFalse(ST.ist_testfake(ListPortInfo("COM41", skip_link_detection=True)))
 
 
 if __name__ == "__main__":

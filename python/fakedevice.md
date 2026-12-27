@@ -1,8 +1,8 @@
 # Fake-Gerät (Testwerkzeug für webMLL)
 
-Nur für den Testordner. Nicht Teil eines Pull Requests.
+Testwerkzeug für Entwickler. Für den normalen Betrieb von webMLL wird es nicht gebraucht: Ohne com0com und ohne gestartetes Fake ändert sich nichts.
 
-Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO, den Tiny-UniProg und den rechten Arduino der Hauptplatine (DCC, Selectrix, LNet; Schlüssel `DCC` in `main`, `COMM` im Testordner), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
+Das Fake-Gerät spielt jedes von webMLL unterstützte Gerät am seriellen Anschluss vor: die LichtMaschinen (Nano, Uno, ESP32, ESP32-S3, Pico), die Sound- und Servo-Module, das S88 Gateway, den Zugzielanzeiger, den Sicherungsverteiler PRO, den Tiny-UniProg und den rechten Arduino der Hauptplatine (DCC, Selectrix, LNet), jeweils mit alten und neuen Firmwareständen. Damit lassen sich Verbinden, Identifikation und der Upload testen, ohne echtes Gerät. WLAN und OTA gibt es nicht. Die Dateien:
 
 | Datei | Zweck |
 |---|---|
@@ -74,7 +74,7 @@ Der Name enthält `com0com`. In den Logs von webMLL erscheinen die Ports als `co
 
 ## 2. Ein Gerät starten
 
-Im Testordner, in einem eigenen PowerShell-Fenster:
+Im Ordner `python`, in einem eigenen PowerShell-Fenster:
 
 ```powershell
 python fake_start.py --list
@@ -263,7 +263,7 @@ python -m unittest test_fake_firmware
 python -m unittest test_com0com_ports
 ```
 
-Der Stand (Windows, 28.12.2026): `test_fake_geraete` 85 Tests, `test_fake_firmware` 38, `test_com0com_ports` 25 (1 übersprungen), alle OK.
+Der Stand (Windows, 28.12.2026): `test_fake_geraete` 85 Tests, `test_fake_firmware` 38, `test_com0com_ports` 26 (1 übersprungen), alle OK.
 
 Über echte com0com-Paare (COM54 bis COM59) geprüft:
 - **Abfrage von webMLL:** rechter Arduino (DCC, Selectrix, LNet), Nano mit altem Bootloader, Sicherungsverteiler, ESP32-S3 und Pico, am 26.12.2026 auch Uno, ESP32, Zugzielanzeiger, Sound-Modul und S88 Gateway. Dazu die Startmeldung des rechten Arduino nach einem DTR-Reset (`V0`).

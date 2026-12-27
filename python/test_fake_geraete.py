@@ -1,16 +1,16 @@
-# Datei-Version: 1.07 (2026-12-28) - test_fake_geraete.py
-# 1.07: learn beim ESP32 (Programm und Konfiguration) und beim Pico (Konfiguration); Download mit dem Stub von esptool.
-# 1.06: Nano und Uno mit learn melden sich nach einem Upload mit den Texten des hochgeladenen Programms.
-# 1.05: Anlauf nach einem Reset; der ROM-Bootloader des ESP32 antwortet auch in dieser Zeit. Partner im com0com-Paar.
-# 1.04: Erwartungen an fake_geraete 1.07 angepasst: Startmeldung mit AM328 und MobaLedLib-Version, Bootmeldung nach dem Bootloader-Fenster, PICOSERVO nach der
-#       aktuellen Firmware (platform, hw, ~MLLIDENT). Die Geraete, Firmwarestaende und Stoerungen prueft test_fake_firmware.py.
-# 1.03: Tests zur Durchsicht des Fake (fake_geraete 1.06, fake_start 1.06): Treue zur Firmware (exakte Befehle, Zeilenpuffer 259, ~MLLCFG wie
-#       strtoul, Stub ohne Konfiguration, SW-Neustart), ROM-Grenzen und Deflate, FakePort wie pyserial, Pico mit 1200 Baud, TCP-Bruecke, fake_start.
-# 1.02: ESP32-Download: ROM-Protokoll (SLIP) und echter esptool ueber socket://127.0.0.1 (Fake-Geraet).
-# 1.01: STK500-Programmierbefehle des Fake und echter avrdude (Arduino-Paket) ueber TCP-Bruecke (net:127.0.0.1).
-# Tests fuer Verbinden und Identifikation mit Fake-Geraeten (fake_geraete.py): Nano (STK500 und LEDs_AutoProg),
-# ESP32, ESP32-S3 und Pico (~MLLINFO, ~MLLCFG INFO). Es laufen die echten Funktionen von M07 und M07_COM_Port_New;
-# nur der Anschluss ist nachgebildet. Kein Upload, keine Hardware. Laeuft unter Windows und Linux.
+# Datei-Version: 1.00 (2026-12-28) - test_fake_geraete.py
+# ----------------------------------------------------------------------------------------------
+# Name:           test_fake_geraete.py
+# Path:           test_fake_geraete.py
+# Version:        1.00
+# Last Update:    2026-12-28
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-28  Neu: Verbinden, Identifikation und Hochladen mit den Fake-Geräten (fake_geraete.py, fake_start.py)
+# ----------------------------------------------------------------------------------------------
+"""Nano (STK500 und LEDs_AutoProg), ESP32, ESP32-S3 und Pico: es laufen die echten Funktionen von M07 und M07_COM_Port_New und der echte esptool, nur der Anschluss ist
+nachgebildet. Keine Hardware. Die Geräte, Firmwarestände und Störungen prüft test_fake_firmware.py."""
 import contextlib
 import hashlib
 import io
@@ -32,6 +32,7 @@ import serial  # noqa: E402
 import fake_firmware as FF  # noqa: E402
 import fake_geraete as FG  # noqa: E402
 import fake_start as FS  # noqa: E402
+import headless.headless_dyn_config as DC  # noqa: E402
 import proggen.M02_Public as M02  # noqa: E402
 import proggen.M07_COM_Port as M07  # noqa: E402
 import proggen.M07_COM_Port_New as N  # noqa: E402
@@ -231,33 +232,44 @@ class StkProgrammierung(unittest.TestCase):
         self.assertFalse(dev.in_bootloader())
 
 
-class MeldungAusDemUpload(unittest.TestCase):
-    """v1.06: Mit learn meldet sich ein Nano nach dem Upload wie das hochgeladene Programm."""
-
-    MELDUNG = b"LEDs_AutoProg Ver 3: AM328 3.6.1 27.12.26 23:48"
-    LIEST_FUSE = b"\x80\x93\x57\x00\x84\x91"      # sts SPMCSR, r24; lpm r24, Z (boot_lock_fuse_bits_get)
-    DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+class LernTest(unittest.TestCase):
+    """Grundlage der Tests mit learn: eigene Uhr, Hinweise des Fake in einer Liste."""
 
     def setUp(self):
         self.zeit = 1000.0
         self.hinweise = []
 
-    def geraet(self, stand="V0", art="nano_old", learn=True, **kwargs):
-        dev = FG.FakeDevice(art, clock=lambda: self.zeit, stand=stand, learn=learn, **kwargs)
+    def fake(self, art, learn=True, **kwargs):
+        dev = FG.FakeDevice(art, clock=lambda: self.zeit, learn=learn, **kwargs)
         dev.melden = self.hinweise.append
         return dev
 
-    def nach_reset(self, dev):
-        """Reset und warten, bis die Anwendung laeuft: was sie beim Start sendet."""
-        dev.reset()
-        dev.nimm()
-        self.zeit += FG.BOOT_WINDOW + 0.1
+    def nach(self, dev, sekunden):
+        """Was das Geraet nach dieser Zeit gesendet hat."""
+        self.zeit += sekunden + 0.1
         dev.takt()
         return dev.nimm()
 
     def frage(self, dev, befehl):
         dev.receive(befehl + b"\n", 115200)
         return dev.nimm()
+
+
+class MeldungAusDemUpload(LernTest):
+    """Mit learn meldet sich ein Nano nach dem Upload wie das hochgeladene Programm."""
+
+    MELDUNG = b"LEDs_AutoProg Ver 3: AM328 3.6.1 27.12.26 23:48"
+    LIEST_FUSE = b"\x80\x93\x57\x00\x84\x91"      # sts SPMCSR, r24; lpm r24, Z (boot_lock_fuse_bits_get)
+    DCC_INFO = b"~MLLINFO type=DCC_INTERFACE platform=Classic ver=1.62\n"
+
+    def geraet(self, stand="V0", art="nano_old", learn=True, **kwargs):
+        return self.fake(art, learn, stand=stand, **kwargs)
+
+    def nach_reset(self, dev):
+        """Reset und warten, bis die Anwendung laeuft: was sie beim Start sendet."""
+        dev.reset()
+        dev.nimm()
+        return self.nach(dev, FG.BOOT_WINDOW)
 
     def hochladen(self, dev, programm):
         """Wie avrdude: Seiten zu 128 Bytes schreiben, danach Programmiermodus verlassen."""
@@ -385,13 +397,6 @@ def _esp_antworten(dev):
     return result
 
 
-def _esp_pruefsumme(payload):
-    summe = 0xEF
-    for b in payload:
-        summe ^= b
-    return summe
-
-
 class EspRomProtokoll(unittest.TestCase):
     """Das Fake spricht den ROM-Bootloader wie esptool (ohne esptool)."""
 
@@ -418,7 +423,7 @@ class EspRomProtokoll(unittest.TestCase):
         for seq in range(2):
             teil = daten[seq * 1024:(seq + 1) * 1024]
             kopf = struct.pack("<IIII", len(teil), seq, 0, 0)
-            dev.receive(_esp_rahmen(0x03, kopf + teil, _esp_pruefsumme(teil)), 115200)
+            dev.receive(_esp_rahmen(0x03, kopf + teil, FG._esp_pruefsumme(teil)), 115200)
             self.assertEqual(_esp_antworten(dev)[0][2][:1], b"\x00")
         self.assertEqual(bytes(dev.esp_flash[0x1000:0x1000 + len(daten)]), daten)
         self.assertTrue(dev.esp_rom)
@@ -435,73 +440,49 @@ class EspRomProtokoll(unittest.TestCase):
         self.assertEqual(_esp_antworten(dev)[0][2][:2], b"\x01\x07")
 
 
-def _esptool_suchen():
-    """esptool.py aus dem PlatformIO-Paket (wie webMLL es benutzt). None, wenn es nicht da ist."""
-    import glob
-    kandidaten = []
-    for basis in (os.environ.get("PLATFORMIO_CORE_DIR"), os.path.expanduser("~/.platformio"), "C:/.platformio"):
-        if basis:
-            kandidaten += glob.glob(os.path.join(basis, "packages", "tool-esptoolpy", "esptool.py"))
-    for pfad in kandidaten:
-        if os.path.isfile(pfad):
-            return pfad
-    return None
-
-
 class EsptoolDownload(unittest.TestCase):
     """Der echte esptool schreibt eine Datei ueber socket:// in das Fake-ESP32 (Flash-Download)."""
 
     def setUp(self):
         import tempfile
-        self.esptool = _esptool_suchen()
-        if self.esptool is None:
+        import headless.headless_esp32_ota as OTA
+        self.esptool = OTA.platformio_packages() / "tool-esptoolpy" / "esptool.py"
+        if not self.esptool.is_file():
             self.skipTest("kein esptool.py im PlatformIO-Paket gefunden")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.ordner = tmp.name
 
-    def test_download_mit_esptool(self):
+    def _download(self, baud, *schalter):
+        """16 KB ab 0x1000 schreiben und im Flash des Fake vergleichen: (Geraet, Ausgabe von esptool)."""
         import subprocess
         dev = FG.FakeDevice("esp32")
         dev.rx.clear()  # beim Verbinden gibt es keinen Reset, also keine 'rst:'-Zeile vor der ersten Antwort
-        bruecke = FG.TcpBruecke(dev)
-        self.addCleanup(bruecke.schliessen)
-        daten = bytes(range(256)) * 64  # 16 KB
-        ein = os.path.join(self.ordner, "app.bin")
-        with open(ein, "wb") as f:
-            f.write(daten)
-        befehl = [sys.executable, self.esptool, "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port,
-                  "--baud", "115200", "--before", "no_reset", "--after", "no_reset", "--no-stub",
-                  "write_flash", "0x1000", ein]
-        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
-        text = (ergebnis.stdout + ergebnis.stderr).decode("utf-8", errors="replace")
-        self.assertEqual(ergebnis.returncode, 0, text)
-        self.assertEqual(bytes(dev.esp_flash[0x1000:0x1000 + len(daten)]), daten)
-        self.assertTrue(dev.esp_rom)  # --after no_reset: esptool laesst den Chip im Bootloader (FLASH_END ohne Neustart)
-
-
-    def test_download_mit_stub(self):
-        """Wie PlatformIO und die Chip-Pruefung von webMLL: esptool laedt den Stub und wartet auf dessen 'OHAI'."""
-        import subprocess
-        dev = FG.FakeDevice("esp32")
-        dev.rx.clear()
         bruecke = FG.TcpBruecke(dev)
         self.addCleanup(bruecke.schliessen)
         daten = bytes(range(256)) * 64
         ein = os.path.join(self.ordner, "app.bin")
         with open(ein, "wb") as f:
             f.write(daten)
-        befehl = [sys.executable, self.esptool, "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port,
-                  "--baud", "460800", "--before", "no_reset", "--after", "no_reset", "write_flash", "0x1000", ein]
-        ergebnis = subprocess.run(befehl, capture_output=True, timeout=60)
+        befehl = [sys.executable, str(self.esptool), "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port, "--baud", str(baud),
+                  "--before", "no_reset", "--after", "no_reset", *schalter, "write_flash", "0x1000", ein]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
         text = (ergebnis.stdout + ergebnis.stderr).decode("utf-8", errors="replace")
         self.assertEqual(ergebnis.returncode, 0, text)
-        self.assertIn("Stub running", text)
         self.assertEqual(bytes(dev.esp_flash[0x1000:0x1000 + len(daten)]), daten)
+        return dev, text
+
+    def test_download_ohne_stub(self):
+        dev, _text = self._download(115200, "--no-stub")
+        self.assertTrue(dev.esp_rom)  # --after no_reset: esptool laesst den Chip im Bootloader (FLASH_END ohne Neustart)
+
+    def test_download_mit_stub(self):
+        """Wie PlatformIO und die Chip-Pruefung von webMLL: esptool laedt den Stub und wartet auf dessen 'OHAI'."""
+        self.assertIn("Stub running", self._download(460800)[1])
 
 
-class LernenMitSchnellemUpdate(unittest.TestCase):
-    """v1.07: ESP32 lernt Programm und Konfiguration, der Pico nur die Konfiguration."""
+class LernenMitSchnellemUpdate(LernTest):
+    """ESP32 lernt Programm und Konfiguration, der Pico nur die Konfiguration."""
 
     SIG = "29a3ad0465bc492a"
     MELDUNG = "LEDs_AutoProg Ver 3: ESP32 3.6.1 28.12.26 10:00"
@@ -510,24 +491,16 @@ class LernenMitSchnellemUpdate(unittest.TestCase):
                + b"0123456789abcdef\0,0\0LEDs_AutoProg: no configuration\0")
     KLASSISCH = b"\xe9\0" + INFO + b"#?\0" + MELDUNG.encode() + b"\0,30,5\0" + b"\x01\x02" * 4000 + b"\0,7\0"   # ',7' weit weg: passt nur zufaellig
 
-    def setUp(self):
-        self.zeit = 1000.0
-        self.hinweise = []
-
     def geraet(self, art="esp32", **kwargs):
-        dev = FG.FakeDevice(art, clock=lambda: self.zeit, learn=True, **kwargs)
-        dev.melden = self.hinweise.append
+        dev = self.fake(art, **kwargs)
         dev.nimm()                                                     # die Meldungen beim Einschalten
         return dev
 
     def neustart(self, dev):
-        self.zeit += FG.ANLAUF + 0.1
-        dev.takt()
-        return dev.nimm()
+        return self.nach(dev, FG.ANLAUF)
 
     def frage(self, dev, befehl):
-        dev.receive(befehl + b"\n", 115200)
-        return dev.nimm().decode("ascii")
+        return super().frage(dev, befehl).decode("ascii")
 
     def hochladen(self, dev, programm):
         """Wie esptool ohne Stub: SYNC, FLASH_BEGIN, FLASH_DATA; danach der Reset ueber RTS."""
@@ -536,16 +509,15 @@ class LernenMitSchnellemUpdate(unittest.TestCase):
         teile = [programm[i:i + groesse].ljust(groesse, b"\xff") for i in range(0, len(programm), groesse)]
         dev.receive(_esp_rahmen(0x02, struct.pack("<IIII", len(teile) * groesse, len(teile), groesse, 0x10000)), 115200)
         for nr, teil in enumerate(teile):
-            dev.receive(_esp_rahmen(0x03, struct.pack("<IIII", len(teil), nr, 0, 0) + teil, _esp_pruefsumme(teil)), 115200)
+            dev.receive(_esp_rahmen(0x03, struct.pack("<IIII", len(teil), nr, 0, 0) + teil, FG._esp_pruefsumme(teil)), 115200)
         self.assertTrue(all(inhalt[:2] == b"\0\0" for _, _, inhalt in _esp_antworten(dev)))
         dev.reset()
         return self.neustart(dev)
 
     def konfiguration(self, dev, sig=SIG, leds=",20,7"):
-        import headless.headless_dyn_config as DC
         params = DC.pack_params(dict(num_leds=27, channels=[20, 0x107], controllers=[[27, 0, 0, 20]], mainboard=[(2, 1, 0x105)], leds_per_channel=leds, start_msg=self.MELDUNG))
         datei = DC.pack_blob(b"\1\2\0", b"", b"", b"", b"", 10, sig, params)
-        self.frage(dev, b"~MLLCFG BEGIN %d %08x" % (len(datei), zlib.crc32(datei)))
+        self.frage(dev, b"~MLLCFG BEGIN %d %08x" % (len(datei), DC.blob_crc(datei)))
         for pos in range(0, len(datei), 100):
             self.frage(dev, b"~MLLCFG DATA %d %s" % (pos, datei[pos:pos + 100].hex().encode()))
         return self.frage(dev, b"~MLLCFG END"), self.neustart(dev).decode("ascii")
@@ -602,11 +574,15 @@ class LernenMitSchnellemUpdate(unittest.TestCase):
         self.assertEqual(self.frage(dev, b"#?"), vorher)
 
     def test_unlesbare_konfiguration(self):
-        import headless.headless_dyn_config as DC
         datei = DC.pack_blob(b"\1", b"", b"", b"", b"", 10, self.SIG, DC.pack_params(dict(leds_per_channel=",1", start_msg="LEDs_AutoProg {x}")))
         self.assertEqual(FF.aus_konfiguration(datei)["start"], "#?LEDs_AutoProg {{x}},1")
         for kaputt in (b"", b"MLLC", datei[:-1], b"XXXX" + datei[4:], datei + b"\1", DC.pack_blob(b"\1", b"", b"", b"", b"", 10, self.SIG, b"\0" * 7)):
             self.assertIsNone(FF.aus_konfiguration(kaputt))
+
+
+def _blob(sig):
+    """Konfigurationsdatei mit dieser Signatur im Kopf, 144 Bytes, Inhalt beliebig."""
+    return DC.BLOB_HEADER.pack(DC.BLOB_MAGIC, *[0] * 10, sig.encode("ascii")) + bytes(92)
 
 
 class KonfigurationUebertragung(unittest.TestCase):
@@ -614,17 +590,14 @@ class KonfigurationUebertragung(unittest.TestCase):
 
     def setUp(self):
         import logging
-        import headless.headless_dyn_config as DC
-        self.DC = DC
         self.sig = "29a3ad0465bc492a"
-        # Blob mit passender Signatur im Kopf (Offset 36), 160 Bytes, Inhalt beliebig
-        self.blob = bytearray(b"MLLC" + bytes(32) + self.sig.encode("ascii") + bytes(92))
+        self.blob = _blob(self.sig)
         self.bus = FG.FakeBus()
         self.bus.add("COM41", "esp32s3", sig=self.sig)
         self.log = logging.getLogger("test_fake_cfg")
 
     def _link(self):
-        link = self.DC.Link.__new__(self.DC.Link)
+        link = DC.Link.__new__(DC.Link)
         link.log = self.log
         link.ser = self.bus.make_port()
         link.ser.port = "COM41"
@@ -635,17 +608,16 @@ class KonfigurationUebertragung(unittest.TestCase):
 
     def test_uebertragung_ohne_fehler(self):
         link = self._link()
-        self.assertEqual(self.DC.query_info(link, 5.0)["cfg"], "00000000")
-        self.DC.send_blob(link, bytes(self.blob))
-        info = self.DC.query_info(self._link(), 5.0)
+        self.assertEqual(DC.query_info(link, 5.0)["cfg"], "00000000")
+        DC.send_blob(link, self.blob)
+        info = DC.query_info(self._link(), 5.0)
         self.assertEqual(info["valid"], "1")
-        self.assertEqual(info["cfg"], "%08x" % self.DC.blob_crc(bytes(self.blob)))
+        self.assertEqual(info["cfg"], "%08x" % DC.blob_crc(self.blob))
         self.assertEqual(info["sig"], self.sig)
 
     def test_falsche_signatur_wird_abgelehnt(self):
-        self.blob[FG.CFG_SIG_OFS:FG.CFG_SIG_OFS + 16] = b"0000000000000000"
-        with self.assertRaises(self.DC.DynConfigError):
-            self.DC.send_blob(self._link(), bytes(self.blob), attempts=1)
+        with self.assertRaises(DC.DynConfigError):
+            DC.send_blob(self._link(), _blob("0" * DC.SIG_LEN), attempts=1)
         self.assertIsNone(self.bus.devices["COM41"].cfg_store)
 
 
@@ -664,9 +636,6 @@ class FirmwareTreue(unittest.TestCase):
         antwort = bytes(dev.rx).decode("utf-8")
         dev.rx.clear()
         return antwort
-
-    def _blob(self):
-        return b"MLLC" + bytes(32) + self.SIG.encode("ascii") + bytes(92)  # Signatur ab Offset 36
 
     def test_befehle_werden_exakt_verglichen(self):
         dev = self._dev()
@@ -737,8 +706,8 @@ class FirmwareTreue(unittest.TestCase):
 
     def test_uebertragung_speichert_und_startet_per_software_neu(self):
         dev = self._dev()
-        blob = self._blob()
-        crc = zlib.crc32(blob) & 0xFFFFFFFF
+        blob = _blob(self.SIG)
+        crc = DC.blob_crc(blob)
         self.assertEqual(self._frage(dev, "~MLLCFG BEGIN %d %08x" % (len(blob), crc)), "~MLLCFG READY\r\n")
         for pos in range(0, len(blob), 80):
             teil = blob[pos:pos + 80]
@@ -747,7 +716,7 @@ class FirmwareTreue(unittest.TestCase):
         self.assertTrue(antwort.startswith("~MLLCFG OK\r\n"), antwort)
         self.assertIn("SW_CPU_RESET", antwort)                      # der Neustart nach END ist ein Software-Neustart, kein Einschalten
         self.assertEqual(dev.cfg_store, blob)
-        time.sleep(FG.ANLAUF + 0.1)                                 # v1.08: nach dem Neustart startet die Anwendung erst nach dem Anlauf (echte Uhr)
+        time.sleep(FG.ANLAUF + 0.1)                                 # nach dem Neustart startet die Anwendung erst nach dem Anlauf (echte Uhr)
         info = self._frage(dev, "~MLLCFG INFO")
         self.assertIn("valid=1", info)
         self.assertIn("free=%d" % (FG.CFG_FREE - len(blob)), info)  # die Datei belegt Platz im Dateisystem
@@ -775,7 +744,7 @@ class EspRomGrenzen(unittest.TestCase):
 
     def _dev(self):
         dev = FG.FakeDevice("esp32")
-        dev.anlauf_bis = 0.0      # v1.08: der Anlauf nach dem Reset ist hier nicht das Thema
+        dev.anlauf_bis = 0.0      # der Anlauf nach dem Reset ist hier nicht das Thema
         dev.rx.clear()
         return dev
 
@@ -792,7 +761,7 @@ class EspRomGrenzen(unittest.TestCase):
         dev = self._dev()
         self.assertEqual(self._fehler(dev, 0x02, struct.pack("<IIII", 8, 1, 1024, FG.ESP_FLASH_SIZE - 8)), b"\x00\x00")
         teil = bytes(16)
-        self.assertEqual(self._fehler(dev, 0x03, struct.pack("<IIII", 16, 0, 0, 0) + teil, _esp_pruefsumme(teil)), b"\x01\x08")
+        self.assertEqual(self._fehler(dev, 0x03, struct.pack("<IIII", 16, 0, 0, 0) + teil, FG._esp_pruefsumme(teil)), b"\x01\x08")
         self.assertEqual(len(dev.esp_flash), FG.ESP_FLASH_SIZE)
 
     def test_zu_kurzer_rahmen_ist_ungueltige_nachricht(self):
@@ -800,21 +769,21 @@ class EspRomGrenzen(unittest.TestCase):
 
     def test_komprimiert_ohne_begin(self):
         teil = b"x"
-        self.assertEqual(self._fehler(self._dev(), 0x11, struct.pack("<IIII", 1, 0, 0, 0) + teil, _esp_pruefsumme(teil)), b"\x01\x06")
+        self.assertEqual(self._fehler(self._dev(), 0x11, struct.pack("<IIII", 1, 0, 0, 0) + teil, FG._esp_pruefsumme(teil)), b"\x01\x06")
         self.assertEqual(self._fehler(self._dev(), 0x12, struct.pack("<I", 1)), b"\x01\x06")
 
     def test_kaputter_zlib_strom(self):
         dev = self._dev()
         self.assertEqual(self._fehler(dev, 0x10, struct.pack("<IIII", 64, 1, 1024, 0x1000)), b"\x00\x00")
         teil = b"das ist kein zlib-Strom"
-        self.assertEqual(self._fehler(dev, 0x11, struct.pack("<IIII", len(teil), 0, 0, 0) + teil, _esp_pruefsumme(teil)), b"\x01\x0b")
+        self.assertEqual(self._fehler(dev, 0x11, struct.pack("<IIII", len(teil), 0, 0, 0) + teil, FG._esp_pruefsumme(teil)), b"\x01\x0b")
 
     def test_komprimiert_schreiben_und_md5(self):
         dev = self._dev()
         daten = bytes(range(256)) * 16
         gepackt = zlib.compress(daten)
         self.assertEqual(self._fehler(dev, 0x10, struct.pack("<IIII", len(daten), 1, 1024, 0x2000)), b"\x00\x00")
-        self.assertEqual(self._fehler(dev, 0x11, struct.pack("<IIII", len(gepackt), 0, 0, 0) + gepackt, _esp_pruefsumme(gepackt)), b"\x00\x00")
+        self.assertEqual(self._fehler(dev, 0x11, struct.pack("<IIII", len(gepackt), 0, 0, 0) + gepackt, FG._esp_pruefsumme(gepackt)), b"\x00\x00")
         self.assertEqual(self._fehler(dev, 0x12, struct.pack("<I", 1)), b"\x00\x00")   # 1: im Bootloader bleiben
         self.assertTrue(dev.esp_rom)
         self.assertTrue(dev.esp_geschrieben)
@@ -959,7 +928,7 @@ class StartSkript(unittest.TestCase):
 
 
 class AnlaufNachReset(unittest.TestCase):
-    """v1.08: ESP32/S3 und Pico starten nach einem Reset erst nach ANLAUF Sekunden. Die Eingabe davor geht verloren, es gibt keine Antwort."""
+    """ESP32/S3 und Pico starten nach einem Reset erst nach ANLAUF Sekunden. Die Eingabe davor geht verloren, es gibt keine Antwort."""
 
     def test_antwortet_erst_nach_dem_anlauf(self):
         for kind in ("esp32", "esp32s3", "pico"):
@@ -982,7 +951,7 @@ class AnlaufNachReset(unittest.TestCase):
         self.assertEqual(dev.anlauf_bis, 0.0)
 
     def test_esptool_erreicht_den_rom_bootloader_sofort(self):
-        """v1.05: esptool synchronisiert direkt nach dem Reset, lange bevor die Anwendung startet."""
+        """esptool synchronisiert direkt nach dem Reset, lange bevor die Anwendung startet."""
         dev = FG.FakeDevice("esp32", clock=lambda: 1000.0)
         dev.reset()
         dev.rx.clear()

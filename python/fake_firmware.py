@@ -1,25 +1,22 @@
-# Datei-Version: 1.02 (2026-12-27) - fake_firmware.py
+# Datei-Version: 1.00 (2026-12-28) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.02
-# Last Update:    2026-12-27
+# Version:        1.00
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.02  2026-12-27  aus_programm(): Meldungen eines hochgeladenen Programms (LichtMaschine auf Nano, Uno und ESP32, rechter Arduino) aus dem Inhalt des Flash;
-#                     aus_konfiguration(): Meldungen aus der Konfiguration des schnellen Updates (ESP32, Pico).
-#   1.01  2026-12-27  Rechter Arduino: V1 und V2 beantworten '#?' und '~MLLINFO' (Right_Arduino_Serial.h) mit den Versionen der antwortenden Firmware (DCC 1.62, Selectrix 1.60, LNet 1.30).
-#                     Eigene Texte und Störungen behalten das Zeilenende der Firmware.
-#   1.00  2026-12-26  Neu: Katalog der Firmware für die Fake-Geräte (fake_geraete.py): alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2),
-#                     Bootmeldung, Startmeldung ('#?') und ~MLLINFO; dazu benannte Störungen (keine oder falsche Antworten).
+#   1.00  2026-12-28  Neu: Katalog der Firmware für die Fake-Geräte: alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2), USB-Kennungen, benannte Störungen und das Lesen der Meldungen aus einem hochgeladenen Programm oder einer Konfiguration
 # ----------------------------------------------------------------------------------------------
-"""Testwerkzeug (kein Teil eines PR): was die Firmware der von webMLL unterstützten Geräte meldet.
+"""Testwerkzeug: was die Firmware der von webMLL unterstützten Geräte meldet.
 
 Die Texte stammen aus den Quellen der Firmware (Stand 26.12.2026), sie sind nicht an echten Geräten mitgeschnitten. Quellen je Firmware stehen in fakedevice.md.
 Ohne WLAN und OTA."""
 import dataclasses
 import re
+
+import headless.headless_dyn_config as DC
 
 # Firmwarestände (--bootmessage) nach der Form von Bootmeldung und ~MLLINFO: V0 keine Antwort, V1 mit type=, platform= und ver=, V2 zusätzlich mit der Hardware (hw=, beim Nano
 # AM328(...) in der Startmeldung). Jede Firmware hat alle drei.
@@ -84,7 +81,7 @@ _RECHTS = "type=%s platform=Classic ver={ver}"  # Right_Arduino_Serial.h (ab 1.6
 
 def _sender(typ, name, ver, name_boot, version="", danach=""):
     """Rechter Nano. V0 nennt nur den Namen (alte Firmware, keine Antwort). V1: Startmeldung mit Version und die Antwort auf '#?' und '~MLLINFO' (Right_Arduino_Serial.h).
-    V2 ist angenommen: die Kennung des Bootloaders hinter der Version und hw= in der Antwort; die heutige Firmware sendet sie nicht."""  # v1.01
+    V2 ist angenommen: die Kennung des Bootloaders hinter der Version und hw= in der Antwort; die heutige Firmware sendet sie nicht."""
     return Firmware(typ, name, NANO, "sender", {
         "V0": Stand("", boot=name_boot + "\n" + danach),
         "V1": Stand(ver, info=_RECHTS % typ, boot=name_boot + version + "\n" + danach),
@@ -170,7 +167,7 @@ class Programm:
 
 
 def _vorlage(roh):
-    """Text aus dem Flash als Vorlage: Klammern gelten nicht als Platzhalter."""  # v1.02
+    """Text aus dem Flash als Vorlage: Klammern gelten nicht als Platzhalter."""
     return roh.decode("utf-8", errors="replace").replace("{", "{{").replace("}", "}}")
 
 
@@ -214,15 +211,15 @@ def _rechtes_programm(programm, art):
 
 
 def aus_programm(programm, art):
-    """Programm (Firmware, Stand, Signatur) aus dem hochgeladenen Flash-Inhalt: die Meldungen stehen dort als Texte. None, wenn keine LichtMaschine und kein rechter Arduino zu erkennen ist."""  # v1.02
+    """Programm (Firmware, Stand, Signatur) aus dem hochgeladenen Flash-Inhalt: die Meldungen stehen dort als Texte. None, wenn keine LichtMaschine und kein rechter Arduino zu erkennen ist."""
     programm = bytes(programm).rstrip(b"\xff")
     return _lm_programm(programm, art) or _rechtes_programm(programm, art)
 
 
 def aus_konfiguration(datei):
     """Boot- und Startmeldung aus der Konfigurationsdatei des schnellen Updates (mllcfg.bin): {'boot', 'start'}. In jedem Format von MLLDynConfig.h stehen LEDS_PER_CHANNEL und START_MSG
-    am Ende. None, wenn die Texte fehlen."""  # v1.02
-    texte = _CFG_TEXTE.search(datei) if datei.startswith(b"MLLC") else None
+    am Ende. None, wenn die Texte fehlen."""
+    texte = _CFG_TEXTE.search(datei) if datei.startswith(DC.BLOB_MAGIC) else None
     return _lm_stand(_vorlage(texte[2]), _vorlage(texte[1])) if texte else None
 
 

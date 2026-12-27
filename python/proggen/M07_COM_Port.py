@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.33  2026-12-27  Testwerkzeug: bei einem Nano-Fake kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.33'
+#   1.33  2026-12-27  Testwerkzeug: bei einem Fake (Nano, Uno) kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Suche nach dem WLAN-Pico (mDNS, zeroconf) und der Zweig in EnumComPorts entfernt; ein Anschluss 'IP:...' gilt nicht mehr als vorhanden
 #   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
@@ -574,7 +574,6 @@ def Get_Arduino_Baudrate(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, D
 
 def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, FirmwareVer, DebugPrint=False):  # v1.17 (vorher Get_Arduino_Baudrate)
     _LAST_INFO["signature"], _LAST_INFO["firmware"] = 0, ""  # v1.12
-    _art = ST.testfake_art(ComPort)  # v1.33: Fake: com0com gibt die Baudrate der Gegenseite nicht preis, sie kommt aus der Art; die Bootloader-Abfrage läuft trotzdem
     import time as _time  # v1.16
     _cached = BOOTLOADER_CACHE.pop(str(ComPort).upper(), None)  # v1.16: die Geraeteauswahl hat den Bootloader dieses Anschlusses eben ermittelt: nicht noch einmal zuruecksetzen und abfragen
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
@@ -657,8 +656,8 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             # Check again with the other baud rate
         if i == 4:
             SleepTime = 150
-    if _art and _art.startswith("nano") and fn_return_value > 0:  # v1.33
-        fn_return_value = 57600 if _art == "nano_old" else 115200  # v1.33
+    if fn_return_value > 0 and ST.testfake_plattform(ComPort) == "AM328":  # v1.33: Fake: com0com gibt die Baudrate der Gegenseite nicht preis, sie kommt aus der Art
+        fn_return_value = 57600 if ST.testfake_art(ComPort) == "nano_old" else 115200  # v1.33
     return fn_return_value
 
 def getdeviceinformation():

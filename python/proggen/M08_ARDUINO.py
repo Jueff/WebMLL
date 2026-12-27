@@ -3069,7 +3069,7 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
             PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
             return False  # v1.51: Last_Upload.ok ist schon False
-        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and str(ComPort).strip().upper() in ST.testfake_ports():  # v1.74: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
+        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and ST.ist_testfake(str(ComPort)):  # v1.74: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
             upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.74
             Stop_Compile_Time_Display()  # v1.74
             return False  # v1.74

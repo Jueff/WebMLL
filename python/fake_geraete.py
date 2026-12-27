@@ -1,50 +1,26 @@
-# Datei-Version: 1.12 (2026-12-28) - fake_geraete.py
-# 1.12: learn auch beim ESP32/S3 (Programm samt Signatur und Konfiguration des schnellen Updates) und beim Pico (nur Konfiguration, sein Programm kommt nicht ueber den seriellen Anschluss).
-# 1.11: learn=True (Nano und Uno): nach einem Upload meldet sich das Geraet mit den Texten aus dem hochgeladenen Programm (fake_firmware.aus_programm).
-# 1.10: esptool mit Stub (chip_id, write_flash): nach MEM_END mit Start meldet sich der Stub mit 'OHAI', CHANGE_BAUDRATE wird angenommen,
-#       der Status des Stub hat 2 Bytes statt 4 (bis zum naechsten SYNC oder Reset).
-# 1.09: Rechter Arduino (DCC, Selectrix, LNet) antwortet auf '#?' und '~MLLINFO' wie Right_Arduino_Serial.h, auch mit Stoerungen und eigenen Texten. Ein Leser
-#       fuer Zugzielanzeiger, Sicherungsverteiler und rechten Arduino (KENNUNG_REGELN), eine Stelle fuer das Holen einer Zeile (_zeile) und der Ausgabe (nimm).
-#       Der ROM-Bootloader des ESP32 antwortet esptool auch waehrend des Anlaufs.
-# 1.08: Nach einem Reset antworten ESP32/S3 und Pico erst nach ANLAUF Sekunden (die Anwendung startet langsamer als der Boot-ROM);
-#       in dieser Zeit wird die Eingabe verworfen, keine Antwort und keine Startmeldung (wie bei der echten Hardware).
-# 1.07: Alle von webMLL unterstuetzten Geraete: Katalog der Firmware in fake_firmware.py (LichtMaschine, Pico-Module, S88 Gateway, Zugzielanzeiger,
-#       Sicherungsverteiler PRO, DCC/Selectrix/LocoNet-Nano) mit Firmwarestaenden (stand: V0 bis V2) und Stoerungen (fehlende oder falsche
-#       Bootmeldung, Startmeldung, ~MLLINFO). Neue Art uno. Bootmeldung nach dem Reset (Nano: nach dem Bootloader-Fenster). Startmeldung wie die Firmware:
-#       'AM328' statt 'Nano', Datum TT.MM.JJ hh:mm, LEDs je Kanal mit Komma (,20,1). ~MLLRESET (Pico, Stand V2). Pico-Module: ~MLLIDENT, Zeile hoechstens 29 Zeichen.
-#       Tiny-UniProg (Uno als ISP) mit einem nachgebildeten ATtiny85 (TinyTarget).
-# 1.06: Durchsicht gegen die Firmware (LEDs_AutoProg: MLLAdminCommunication.h 1.04, MLLDynConfig.h 1.08, MLLIdentify.h):
-#       - '~'-Zeilen wie MllAdminReceive: genau ein Vergleich je Befehl (kein Trimmen von Leerzeichen), Zeile hoechstens 259 Zeichen sonst
-#         '~MLLERR line', '~MLLIDENT' nur mit 1 oder 0 sonst '~MLLERR MLLIDENT', ohne Konfiguration beantwortet jede '~MLLCFG <x>'-Zeile
-#         '~MLLERR MLLCFG not supported' (Stub der Firmware, vorher nur INFO), andere Firmware (PICOSERVO usw.) kennt nur ~MLLINFO.
-#       - ~MLLCFG wie MllCfgProcessLine: BEGIN bricht eine laufende Uebertragung ab und liest Zahlen wie strtoul (ohne Ziffern 0, also 'size'),
-#         DATA prueft zuerst die Laenge (ungerade, mehr als 130 Bytes, ueber die Groesse: 'len'), danach die Hexziffern ('hex'); freier Platz
-#         sinkt um die gespeicherte Datei. Der Neustart nach ~MLLCFG END meldet SW_CPU_RESET statt POWERON.
-#       - ROM-Protokoll nur bei ESP32/S3 (Pico und Nano antworten auf 0xC0 nicht mehr als ROM), Flash-Grenzen werden geprueft (Fehler 0x06/0x08
-#         statt stillem Wachsen des Speichers), Deflate-Fehler 0x0B, zu kurze Rahmen 0x05, DEFL_DATA/END ohne BEGIN 0x06.
-#       - FakePort: Konstruktor wie pyserial (Anschluss, Baudrate, Timeout; mit Anschlussname wird sofort geoeffnet), DTR/RTS sind nach dem
-#         Oeffnen wie bei pyserial an, Kontextmanager. Schliessen mit 1200 Baud beim Pico = Bootmodus (BOOTSEL): kein Anschluss, bis
-#         bootsel_verlassen() (nur im Prozess; ueber com0com ist die Baudrate der Gegenseite nicht sichtbar, siehe fakedevice.md).
-#       - TcpBruecke bedient nacheinander mehrere Verbindungen (esptool oeffnet je Aufruf neu). FakeBus.add(fw=...).
-# 1.05: Firmwaretyp des Picos (Parameter fw) wird ungeprueft uebernommen. Standard LICHTMASCHINE. Andere Werte antworten
-#       '~MLLINFO type=<fw> platform=PICO ver=...' (PICOSERVO: '~MLLINFO type=PICOSERVO ver=...'); ohne Konfiguration und ohne Startmeldung.
-# 1.04: Pico mit Firmwaretyp (Parameter fw): LICHTMASCHINE (Standard) oder PICOSERVO (Servo-Software).
-# 1.03: LEDs je Kanal in der Startmeldung: 20 1 (Testkonfiguration vom Nutzer, 21 LEDs). ESP32/S3 Konfiguration (~MLLCFG BEGIN/DATA/END/ABORT wie MLLDynConfig.h): Signatur frei waehlbar (Parameter sig, fake_start
-#       liest sie aus Configuration/dyn/mllcfg.bin), INFO meldet die gespeicherte Konfiguration (cfg=CRC32, valid), END prueft
-#       Laenge, CRC32 und die Signatur im Kopf, danach Neustart (reset). Nicht nachgebildet: MllCfgParseHeader (Summen, Felder).
-# 1.02: ESP32: ROM-Bootloader fuer esptool (SLIP-Rahmen: SYNC, READ_REG, SPI_ATTACH, FLASH_BEGIN/DATA/END, 4 MB Flash),
-#       TcpBruecke fuer 'socket://127.0.0.1:<Port>' (esptool), damit der Download ohne COM-Paar getestet werden kann.
-# 1.01: STK500v1-Programmierbefehle (avrdude): Sign-on, Parameter, LOAD_ADDRESS, UNIVERSAL, PROG_PAGE, READ_PAGE,
-#       Flash-Speicher mit 32 KB; Programmiermodus bleibt bis LEAVE_PROGMODE (Bootloader-Fenster verlaengert sich nicht von selbst).
-#       Hinweis: avrdude ueber 'net:127.0.0.1:<Port>' scheitert unter Windows (ser_drain 'Falscher Parameter', getestet mit
-#       6.0.1 und 6.3.0 aus dem Arduino-Paket), daher kein Test mit dem echten avrdude ohne COM-Paar.
-# Testwerkzeug (nur Testordner, nicht fuer einen PR): ein Fake-Geraet an einem nachgebildeten seriellen Anschluss.
-# Nachgebildet werden die Antworten, die webMLL beim Verbinden und bei der Identifikation bekommt:
-#   Nano/Uno:      STK500 (GET_SYNC, GET_PARAMETER, READ_SIGN) mit Baudrate 57600 (alter Bootloader) oder 115200
-#                  (neuer Bootloader, optiboot 108.1 = Full), danach LEDs_AutoProg ('#?' -> Startmeldung).
-#   ESP32/S3/Pico: '~MLLCFG INFO' und '~MLLINFO' (MLLAdminCommunication.h); ESP32 meldet beim Reset 'rst:...'.
-# Keine LEDs, kein WLAN, kein OTA. Der Anschluss ist ein Objekt FakePort, das die Schnittstelle von pyserial nachbildet
-# und mit mock.patch("serial.Serial") in die echten Funktionen von M07 eingesetzt wird.
+# Datei-Version: 1.00 (2026-12-28) - fake_geraete.py
+# ----------------------------------------------------------------------------------------------
+# Name:           fake_geraete.py
+# Path:           fake_geraete.py
+# Version:        1.00
+# Last Update:    2026-12-28
+# Author:         Jürgen Winkler
+# Licence:        LGPL V2.1
+# History of Change:
+#   1.00  2026-12-28  Neu: Fake-Geräte (Nano, Uno, ESP32, ESP32-S3, Pico) an einem nachgebildeten seriellen Anschluss, mit Bootloader (STK500, ROM und Stub des ESP32), Anwendung, schnellem Update und Lernen aus dem Upload
+# ----------------------------------------------------------------------------------------------
+"""Testwerkzeug: ein Fake-Gerät an einem nachgebildeten seriellen Anschluss, siehe fakedevice.md. Was die Firmware meldet, steht in fake_firmware.py.
+
+Nachgebildet werden die Antworten, die webMLL beim Verbinden, bei der Identifikation und beim Hochladen bekommt:
+  Nano/Uno:      STK500 (Verbinden, Lesen, Schreiben) mit 57600 (alter Bootloader) oder 115200 Baud (neuer Bootloader, Optiboot 108.1 = Full), danach die Anwendung.
+  Tiny-UniProg:  Uno als Programmiergerät (STK500, 19200 Baud) mit einem ATtiny85 (TinyTarget).
+  ESP32/S3:      ROM-Bootloader und Stub von esptool (SLIP), '~MLLINFO', '~MLLCFG'; nach einem Reset 'rst:...'.
+  Pico:          '~MLLINFO', '~MLLCFG', '~MLLRESET'; Öffnen und Schließen mit 1200 Baud = Bootmodus.
+Vorlage sind MLLAdminCommunication.h, MLLDynConfig.h und MLLIdentify.h (Reihenfolge der Prüfungen, Zeilenpuffer). Nicht nachgebildet: LEDs, WLAN, OTA und MllCfgParseHeader
+(Summen und Felder im Kopf der Konfiguration).
+
+FakePort bildet die Schnittstelle von pyserial nach und wird in den Tests mit mock.patch("serial.Serial") eingesetzt. TcpBruecke ersetzt ein COM-Paar für Programme, die 'socket://'
+verstehen (esptool); avrdude scheitert unter Windows an 'net:127.0.0.1' (ser_drain, 6.0.1 und 6.3.0) und braucht com0com."""
 import dataclasses
 import hashlib
 import struct
@@ -52,30 +28,27 @@ import time
 import zlib
 
 import fake_firmware as FF
+import headless.headless_dyn_config as DC
 import serial  # pyserial: nur die Ausnahme SerialException und die Konstanten
 
-ANLAUF = 1.5  # v1.08: Sekunden nach einem Reset, bis ESP32/S3 und Pico ihre Anwendung starten (Startmeldung, Antworten); Schaetzwert, nicht gemessen
+ANLAUF = 1.5  # Sekunden nach einem Reset, bis ESP32/S3 und Pico ihre Anwendung starten (Startmeldung, Antworten); Schaetzwert, nicht gemessen
 BOOT_WINDOW = 1.0  # Sekunden, in denen der Nano nach einem Reset den Bootloader anbietet (optiboot wartet etwa 1 s), danach startet die Anwendung
 
 SIG_328P = b"\x1e\x95\x0f"  # ATmega328P
-DEVICE_328P = 0x86          # v1.07: devicecode in SET_DEVICE (avrdude.conf: stk500_devcode)
-ISP_WAIT = 0.5              # v1.07: Tiny-UniProg: so lange wartet die Firmware auf ein Zeichen, bevor sie sich meldet (Power_On_Func)
+DEVICE_328P = 0x86          # devicecode in SET_DEVICE (avrdude.conf: stk500_devcode)
+ISP_WAIT = 0.5              # Tiny-UniProg: so lange wartet die Firmware auf ein Zeichen, bevor sie sich meldet (Power_On_Func)
 FLASH_SIZE = 32768  # Bytes Flash des ATmega328P
 ESP_FLASH_SIZE = 4 * 1024 * 1024  # 4 MB Flash (ESP32-Entwicklungsboards)
 ESP_MAGIC = {"esp32": 0x00F01D83, "esp32s3": 0x00000009}  # Wert in 0x40001000 (esptool erkennt den Chip daran)
 ESP_MAGIC_REG = 0x40001000
-# Konfiguration (MLLDynConfig.h): Kopf 52 Bytes, Signatur ab Offset 36 (16 Zeichen), Speicher fuer die Datei (LittleFS)
-CFG_HEADER_SIZE = 52
-CFG_SIG_OFS = 36
-CFG_SIG_LEN = 16
 CFG_FREE = 1310720  # Bytes frei im Dateisystem (Annahme, nicht gemessen)
 # Zeilenpuffer der Firmware: MLL_CFG_LINE_MAX 260 (inklusive Endezeichen), davon 1 Zeichen '~' schon gelesen -> hoechstens 259 Zeichen dahinter
 MLL_ZEILE_MAX = 259
-MODUL_ZEILE_MAX = 29   # v1.07: Pico-Module und S88 Gateway: MLL_CFG_LINE_MAX 30 inklusive Endezeichen
-SVP_ZEILE_MAX = 23     # v1.07: SV_Identity.h: svLine[24]
-ZZA_ZEILE_MAX = 255    # v1.07: ZZA_Identity.h: line[256]
-RECHTS_ZEILE_MAX = 9   # v1.09: Right_Arduino_Serial.h: Line[10] mit dem Anfangszeichen
-# v1.09: Geraete, die nur ihre Kennung beantworten. anfang: diese Zeichen beginnen einen Befehl, alles davor wird ueberlesen; neustart: auch mitten in einer Zeile beginnt damit
+MODUL_ZEILE_MAX = 29   # Pico-Module und S88 Gateway: MLL_CFG_LINE_MAX 30 inklusive Endezeichen
+SVP_ZEILE_MAX = 23     # SV_Identity.h: svLine[24]
+ZZA_ZEILE_MAX = 255    # ZZA_Identity.h: line[256]
+RECHTS_ZEILE_MAX = 9   # Right_Arduino_Serial.h: Line[10] mit dem Anfangszeichen
+# Geraete, die nur ihre Kennung beantworten. anfang: diese Zeichen beginnen einen Befehl, alles davor wird ueberlesen; neustart: auch mitten in einer Zeile beginnt damit
 # ein neuer Befehl; laenge: Zeichen hinter dem Anfangszeichen; zu_lang, unbekannt: Grund in '~MLLERR' (None: keine Antwort); kennungen: Befehle, die die Kennung liefern
 # ('#?' immer, wenn '#' einen Befehl beginnt); still: gueltige Befehle ohne Antwort; ende: Zeilenende der Antwort
 _IDENT_BEFEHLE = ("MLLIDENT 1", "MLLIDENT 0", "MLLIDENTITY 1", "MLLIDENTITY 0")
@@ -93,6 +66,13 @@ ESP_FEHLER_PRUEFSUMME = 0x07
 ESP_FEHLER_SCHREIBEN = 0x08
 ESP_FEHLER_DEFLATE = 0x0B
 
+# STK500v1: Laenge je Befehl mit dem Endbyte 0x20; bei PROG_PAGE (0x64) kommen die Daten dazu
+STK_LAENGE = {
+    0x30: 2, 0x31: 2, 0x50: 2, 0x51: 2, 0x75: 2,   # GET_SYNC, GET_SIGN_ON, ENTER_PROGMODE, LEAVE_PROGMODE, READ_SIGN
+    0x41: 3, 0x42: 22, 0x45: 7,                    # GET_PARAMETER, SET_DEVICE (20 Bytes), SET_DEVICE_EXT (5 Bytes)
+    0x55: 4, 0x56: 6, 0x64: 5, 0x74: 5,            # LOAD_ADDRESS (2 Bytes), UNIVERSAL (4 Bytes), PROG_PAGE und READ_PAGE (Groesse und Speicherart)
+}
+
 
 KINDS = {
     # Bootloader-Baudrate, Firmware-Version des Bootloaders (major, minor), Plattform fuer ~MLLINFO, ~MLLCFG INFO vorhanden, Reset beim Oeffnen mit DTR/RTS
@@ -100,7 +80,7 @@ KINDS = {
     "nano_old":   dict(nano=True, speed=57600,  boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DA:O)"),
     "nano_new":   dict(nano=True, speed=115200, boot=(6, 0),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DA:N)"),
     "nano_full":  dict(nano=True, speed=115200, boot=(108, 1), platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),
-    "uno":        dict(nano=True, speed=115200, boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),  # v1.07: Optiboot 4.4, 512 Byte
+    "uno":        dict(nano=True, speed=115200, boot=(4, 4),   platform=None,     cfg=False, reset_on_open=False, hw="AM328(DE)"),  # Optiboot 4.4, 512 Byte
     "esp32":      dict(nano=False, speed=None, boot=None, platform="ESP32",   cfg=True,  reset_on_open=True, hw="ESP32"),
     "esp32s3":    dict(nano=False, speed=None, boot=None, platform="ESP32S3", cfg=True,  reset_on_open=True, hw="ESP32S3"),
     "esp32_no_cfg": dict(nano=False, speed=None, boot=None, platform="ESP32", cfg=False, reset_on_open=True, hw="ESP32"),
@@ -111,29 +91,17 @@ KINDS = {
 
 def _slip_decode(raw):
     """SLIP-Escapes aufloesen: 0xDB 0xDC -> 0xC0, 0xDB 0xDD -> 0xDB."""
-    out = bytearray()
-    k = 0
-    while k < len(raw):
-        if raw[k] == 0xDB and k + 1 < len(raw):
-            out.append(0xC0 if raw[k + 1] == 0xDC else 0xDB)
-            k += 2
-        else:
-            out.append(raw[k])
-            k += 1
-    return out
+    return raw.replace(b"\xdb\xdc", b"\xc0").replace(b"\xdb\xdd", b"\xdb")
 
 
 def _slip_encode(data):
     """Gegenstueck zu _slip_decode fuer Antworten."""
-    out = bytearray()
-    for b in data:
-        if b == 0xC0:
-            out += b"\xdb\xdc"
-        elif b == 0xDB:
-            out += b"\xdb\xdd"
-        else:
-            out.append(b)
-    return bytes(out)
+    return data.replace(b"\xdb", b"\xdb\xdd").replace(b"\xc0", b"\xdb\xdc")
+
+
+def signatur(datei):
+    """Signatur im Kopf einer Konfigurationsdatei (mllcfg.bin); None, wenn der Kopf nicht vollstaendig ist."""
+    return DC.BLOB_HEADER.unpack_from(datei)[-1].decode("ascii", errors="replace") if len(datei) >= DC.BLOB_HEADER.size else None
 
 
 def _esp_pruefsumme(payload):
@@ -145,7 +113,7 @@ def _esp_pruefsumme(payload):
 
 
 class TinyTarget:
-    """Der ATtiny85 im Sockel des Tiny-UniProg, ueber SPI-Befehle (Datenblatt, Serial Programming Instruction Set) angesprochen."""  # v1.07
+    """Der ATtiny85 im Sockel des Tiny-UniProg, ueber SPI-Befehle (Datenblatt, Serial Programming Instruction Set) angesprochen."""
 
     SIG = b"\x1e\x93\x0b"
     FUSE_WRITE = {0xA0: "lfuse", 0xA8: "hfuse", 0xA4: "efuse", 0xE0: "lock"}
@@ -194,10 +162,10 @@ class FakeDevice:
         """kind: Art (KINDS). fw: Typ der Firmware (fake_firmware.KATALOG, beim Pico auch ein freier Name). stand: V0 bis V2 (ohne Angabe V2).
         ver: gemeldete Version (ohne Angabe: die des Standes). stoerungen: Namen aus fake_firmware.STOERUNGEN. mllinfo, startmeldung, bootmeldung: 'none' oder
         die ganze Zeile, die statt der richtigen Meldung kommt. leds: LEDs je Kanal in der Startmeldung.
-        learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration (v1.11, v1.12)."""  # v1.07
+        learn: nach einem Upload meldet sich das Geraet wie das hochgeladene Programm und die uebertragene Konfiguration."""
         if kind not in KINDS:
             raise ValueError("unbekannte Art: %s" % kind)
-        self.firmware = FF.finde(fw, kind) if kind != "silent" else None  # v1.07
+        self.firmware = FF.finde(fw, kind) if kind != "silent" else None
         self.stand = stand or (FF.STANDARD if self.firmware else "")
         if self.firmware and self.stand not in self.firmware.staende:
             raise ValueError("%s hat den Stand '%s' nicht (vorhanden: %s)" % (self.firmware.name, self.stand, ", ".join(self.firmware.staende)))
@@ -211,32 +179,32 @@ class FakeDevice:
         if bootmeldung == "debug" and not self.fws.debug:
             raise ValueError("bootmeldung 'debug' gibt es nur bei den Pico-Modulen und beim S88 Gateway (Stand V2)")
         self.leds = leds
-        self.learn = learn        # v1.11
+        self.learn = learn
         self.kind = kind
         self.ver = ver or self.fws.ver
         self.clock = clock
-        self.fw = fw              # v1.04: Firmwaretyp (type in ~MLLINFO)
+        self.fw = fw              # Firmwaretyp (type in ~MLLINFO)
         self.sig = sig or "FAKE"  # Signatur der Firmware (MLL_FIRMWARE_SIG); muss zur Signatur im Konfigurationskopf passen
         self.cfg_store = None     # gespeicherte Konfiguration (Bytes), bleibt beim Reset erhalten
         self.cfg_rx = None        # laufende Uebertragung: {"size", "crc", "buf"}
         self.hw = ""
         self.__dict__.update(KINDS[kind])
-        if self.fw != FF.LM or self.stand == "V0":  # v1.04/v1.05: andere Firmware (Servo, eigener Typ) hat keine Konfiguration
+        if self.fw != FF.LM or self.stand == "V0":  # andere Firmware (Servo, eigener Typ) hat keine Konfiguration
             self.cfg = False
-        if learn and (self.isp or not (self.nano or self.is_esp or self.cfg)):  # v1.12
+        if learn and (self.isp or not (self.nano or self.is_esp or self.cfg)):
             raise ValueError("--learn gibt es nicht bei: %s%s" % (self.firmware.name if self.firmware else kind, " mit Stand V0" if kind == "pico" and fw == FF.LM else ""))
-        self.basis = self.fws     # v1.12: Stand ohne Konfiguration (gewaehlt oder aus dem Programm gelernt)
-        self.wartend = []         # v1.07: verzoegerte Antworten [(Zeitpunkt, Bytes)]
-        self.app_laeuft = False   # v1.07: Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)
+        self.basis = self.fws     # Stand ohne Konfiguration (gewaehlt oder aus dem Programm gelernt)
+        self.wartend = []         # verzoegerte Antworten [(Zeitpunkt, Bytes)]
+        self.app_laeuft = False   # Nano: die Anwendung ist nach dem Bootloader gestartet (die Bootmeldung ist gesendet)
         self.rx = bytearray()    # Bytes, die das Geraet zum PC schickt
         self.inbuf = bytearray()  # Bytes, die der PC geschickt hat und die noch nicht ausgewertet sind
         self.boot_until = 0.0
-        self.anlauf_bis = 0.0    # v1.08: vor diesem Zeitpunkt startet die Anwendung nicht (ESP32/S3, Pico)
+        self.anlauf_bis = 0.0    # vor diesem Zeitpunkt startet die Anwendung nicht (ESP32/S3, Pico)
         self.resets = 0
         self.flash = bytearray(b"\xff" * FLASH_SIZE)  # Flash bleibt beim Reset erhalten
-        self.programm = None      # v1.11: Flash-Inhalt des letzten Uploads, sonst leer (0xFF): Reste eines frueheren, laengeren Programms zaehlen nicht mit
-        self.programm_neu = False  # v1.11: seit dem Start der Anwendung wurde Flash beschrieben
-        self.melden = lambda text: None  # v1.11: Hinweise fuer die Ausgabe (fake_start)
+        self.programm = None      # Flash-Inhalt des letzten Uploads, sonst leer (0xFF): Reste eines frueheren, laengeren Programms zaehlen nicht mit
+        self.programm_neu = False  # seit dem Start der Anwendung wurde Flash beschrieben
+        self.melden = lambda text: None  # Hinweise fuer die Ausgabe (fake_start)
         self.addr = 0          # Wortadresse aus LOAD_ADDRESS
         self.prog_active = False  # nach dem ersten GET_SYNC im Bootloader: bleibt bis LEAVE_PROGMODE
         self.esp_flash = bytearray(b"\xff" * ESP_FLASH_SIZE) if self.is_esp else bytearray()
@@ -266,9 +234,9 @@ class FakeDevice:
         self.esp_rom = False
         self.esp_rx_buf.clear()
         self.esp_defl = None
-        self.wartend.clear()      # v1.07
+        self.wartend.clear()
         self.app_laeuft = False
-        self.anlauf_bis = self.clock() + ANLAUF if self.resets > 1 and self.platform else 0.0  # v1.08: nur ESP32/S3 und Pico (platform), nicht beim Einschalten (Konstruktor)
+        self.anlauf_bis = self.clock() + ANLAUF if self.resets > 1 and self.platform else 0.0  # nur ESP32/S3 und Pico (platform), nicht beim Einschalten (Konstruktor)
         if self.nano:
             self.boot_until = self.clock() + BOOT_WINDOW
         elif self.is_esp:
@@ -279,30 +247,30 @@ class FakeDevice:
         self.takt()
 
     def takt(self):
-        """Was ohne Eingabe geschieht: die Anwendung startet (Bootmeldung; beim Nano erst nach dem Bootloader-Fenster), verzoegerte Antworten werden faellig. Vor jedem Lesen aufrufen."""  # v1.07
+        """Was ohne Eingabe geschieht: die Anwendung startet (Bootmeldung; beim Nano erst nach dem Bootloader-Fenster), verzoegerte Antworten werden faellig. Vor jedem Lesen aufrufen."""
         if self.bootsel or self.esp_rom:
             return
         if self.clock() < self.anlauf_bis:
-            return  # v1.08: die Anwendung startet noch
+            return  # die Anwendung startet noch
         if not self.app_laeuft and not self.in_bootloader():
             self.app_laeuft = True
-            if self.learn:  # v1.11
+            if self.learn:
                 self._programm_lernen()
-                self._konfiguration_lernen()  # v1.12
+                self._konfiguration_lernen()
             if self.firmware:
                 self._sende("bootmeldung", self._text(self.boot_text))
         while self.wartend and self.wartend[0][0] <= self.clock():
             self.rx += self.wartend.pop(0)[1]
 
     def _schreiben(self, flash, start, daten):
-        """Bytes des Uploads ins Flash schreiben und fuer --learn als neues Programm merken."""  # v1.12
+        """Bytes des Uploads ins Flash schreiben und fuer --learn als neues Programm merken."""
         if self.programm is None:
             self.programm = bytearray(b"\xff" * len(flash))
         flash[start:start + len(daten)] = self.programm[start:start + len(daten)] = daten
         self.programm_neu = True
 
     def _programm_lernen(self):
-        """Nach einem Upload meldet sich das Geraet ab jetzt wie das hochgeladene Programm, unabhaengig vom gewaehlten Stand."""  # v1.11
+        """Nach einem Upload meldet sich das Geraet ab jetzt wie das hochgeladene Programm, unabhaengig vom gewaehlten Stand."""
         if not self.programm_neu:
             return
         self.programm_neu = False
@@ -318,7 +286,7 @@ class FakeDevice:
                                                                          ", Signatur %s" % self.sig if self.sig else ""))
 
     def _konfiguration_lernen(self):
-        """Mit schnellem Update stehen Startmeldung und LEDs je Kanal in der uebertragenen Konfiguration; ohne sie gilt der Text des Programms."""  # v1.12
+        """Mit schnellem Update stehen Startmeldung und LEDs je Kanal in der uebertragenen Konfiguration; ohne sie gilt der Text des Programms."""
         if not self.cfg:
             return
         texte = FF.aus_konfiguration(self.cfg_store) if self.cfg_store else None
@@ -328,11 +296,11 @@ class FakeDevice:
             self.melden("Konfiguration: das Fake meldet sich jetzt mit '%s'" % self._text(self.boot_text).strip())
 
     def _text(self, vorlage):
-        """Vorlage aus fake_firmware mit den Angaben dieses Geraets."""  # v1.07
+        """Vorlage aus fake_firmware mit den Angaben dieses Geraets."""
         return vorlage.format(ver=self.ver, chip=self.platform, chip_hw=self.hw, leds=self.leds, lib=FF.LIB_VERSION, datum=FF.DATUM)
 
     def _sende(self, meldung, text):
-        """Meldung ('mllinfo', 'startmeldung', 'bootmeldung') senden: der richtige Text (samt Zeilenende), veraendert durch die eingestellten Stoerungen."""  # v1.07
+        """Meldung ('mllinfo', 'startmeldung', 'bootmeldung') senden: der richtige Text (samt Zeilenende), veraendert durch die eingestellten Stoerungen."""
         roh = text.encode("utf-8")
         for func in self.umbau[meldung]:
             roh = func(roh)
@@ -359,7 +327,7 @@ class FakeDevice:
         self.reset()
 
     def nimm(self, anzahl=None):
-        """Bis zu anzahl Bytes abholen, die das Geraet gesendet hat (None: alle)."""  # v1.09
+        """Bis zu anzahl Bytes abholen, die das Geraet gesendet hat (None: alle)."""
         daten = bytes(self.rx[:anzahl])
         del self.rx[:anzahl]
         return daten
@@ -368,14 +336,14 @@ class FakeDevice:
         """Bytes vom PC auswerten. Antworten landen in self.rx."""
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
-        self.takt()  # v1.07
+        self.takt()
         if self.is_esp and (self.esp_rom or b"\xc0" in data):
-            self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader; er ist sofort nach dem Reset da, vor dem Anlauf der Anwendung (v1.09)
+            self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader; er ist sofort nach dem Reset da, vor dem Anlauf der Anwendung
             self.esp_rx_buf += data
             self._esp_rom()
             return
         if self.clock() < self.anlauf_bis:
-            return  # v1.08: noch im Anlauf nach dem Reset: die Eingabe geht verloren, keine Antwort
+            return  # noch im Anlauf nach dem Reset: die Eingabe geht verloren, keine Antwort
         self.inbuf += data
         if self.in_bootloader():
             # wie optiboot: jedes empfangene Paket setzt das Zeitfenster neu; erst nach einer Sekunde ohne Verkehr startet die Anwendung
@@ -391,37 +359,20 @@ class FakeDevice:
                 return
             self._stk500()
         else:
-            self._anwendung()  # v1.07
+            self._anwendung()
 
     @staticmethod
     def _stk_laenge(buf):
-        """Laenge eines STK500v1-Befehls (inklusive Endbyte 0x20), None bei unbekanntem Befehl."""
-        cmd = buf[0]
-        if cmd in (0x30, 0x31, 0x50, 0x51, 0x75):  # GET_SYNC, GET_SIGN_ON, ENTER/LEAVE_PROGMODE, READ_SIGN
-            return 2
-        if cmd == 0x41:                            # GET_PARAMETER
-            return 3
-        if cmd == 0x42:                            # SET_DEVICE (20 Bytes)
-            return 22
-        if cmd == 0x45:                            # SET_DEVICE_EXT (5 Bytes)
-            return 7
-        if cmd == 0x55:                            # LOAD_ADDRESS (2 Bytes)
-            return 4
-        if cmd == 0x56:                            # UNIVERSAL (4 Bytes)
-            return 6
-        if cmd == 0x64:                            # PROG_PAGE: Groesse (2), Speicherart, Daten
-            if len(buf) < 3:
-                return None
-            return 5 + ((buf[1] << 8) | buf[2])
-        if cmd == 0x74:                            # READ_PAGE: Groesse (2), Speicherart
-            return 5
-        return None
+        """Laenge des STK500v1-Befehls am Anfang von buf (inklusive Endbyte 0x20). None: unbekannter Befehl oder PROG_PAGE, deren Groesse noch fehlt."""
+        if buf[0] == 0x64:
+            return STK_LAENGE[0x64] + ((buf[1] << 8) | buf[2]) if len(buf) >= 3 else None
+        return STK_LAENGE.get(buf[0])
 
     def _stk500(self):
         out = bytearray()
         buf = self.inbuf
         while buf:
-            if buf[0] not in (0x30, 0x31, 0x41, 0x42, 0x45, 0x50, 0x51, 0x55, 0x56, 0x64, 0x74, 0x75):
+            if buf[0] not in STK_LAENGE:
                 out += b"\x11"  # unbekannter Befehl: STK_FAILED
                 del buf[:1]
                 continue
@@ -453,7 +404,7 @@ class FakeDevice:
             return ok
         if cmd == 0x50:                                   # ENTER_PROGMODE
             self.prog_active = True
-            self.programm = None                          # v1.11: das erste Schreiben beginnt ein neues Programm
+            self.programm = None                          # das erste Schreiben beginnt ein neues Programm
             return ok
         if cmd == 0x51:                                   # LEAVE_PROGMODE: Anwendung startet
             self.prog_active = False
@@ -474,7 +425,7 @@ class FakeDevice:
             start = self.addr * 2                         # Wortadresse -> Byteadresse
             if start + size > FLASH_SIZE:
                 return b"\x11"
-            self._schreiben(self.flash, start, f[4:4 + size])  # v1.12
+            self._schreiben(self.flash, start, f[4:4 + size])
             return ok
         if cmd == 0x74:                                   # READ_PAGE
             size = (f[1] << 8) | f[2]
@@ -487,7 +438,7 @@ class FakeDevice:
         return b"\x11"
 
     def _zeile(self, enden=b"\n"):
-        """Naechste vollstaendige Zeile der Eingabe ohne Zeilenende (eines der Zeichen in enden). None: auf den Rest warten; ohne Ende hoechstens MAX_ZEILE Bytes, dann wird sie verworfen."""  # v1.09
+        """Naechste vollstaendige Zeile der Eingabe ohne Zeilenende (eines der Zeichen in enden). None: auf den Rest warten; ohne Ende hoechstens MAX_ZEILE Bytes, dann wird sie verworfen."""
         ende = min((k for k in (self.inbuf.find(z) for z in enden) if k >= 0), default=None)
         if ende is None:
             if len(self.inbuf) > MAX_ZEILE:
@@ -498,21 +449,21 @@ class FakeDevice:
         return zeile
 
     def _anwendung(self):
-        """Eingabe fuer die laufende Firmware auswerten, je nach Protokoll."""  # v1.07
+        """Eingabe fuer die laufende Firmware auswerten, je nach Protokoll."""
         protokoll = self.firmware.protokoll if self.firmware else ""
         if protokoll == "lm":
             self._lm_zeilen()
         elif protokoll in ("modul", "s88"):
             self._modul_zeichen()
         elif protokoll in KENNUNG_REGELN and self.fws.info:  # V0 kennt das Studio-Protokoll nicht
-            self._kennung_zeilen(KENNUNG_REGELN[protokoll])  # v1.09
+            self._kennung_zeilen(KENNUNG_REGELN[protokoll])
         elif protokoll == "isp":
             self._isp()
         else:
             self.inbuf.clear()    # stummes Geraet und V0: beantwortet nichts
 
     def _isp(self):
-        """Tiny-UniProg (avrisp in 02.Tiny_UniProg.ino): STK500-Befehle an den ATtiny. Fremde Bytes beantwortet die Firmware mit NOSYNC oder UNKNOWN."""  # v1.07
+        """Tiny-UniProg (avrisp in 02.Tiny_UniProg.ino): STK500-Befehle an den ATtiny. Fremde Bytes beantwortet die Firmware mit NOSYNC oder UNKNOWN."""
         self.wartend.clear()                                  # nach einem empfangenen Zeichen meldet sich die Firmware nicht mehr
         buf = self.inbuf
         while buf:
@@ -533,7 +484,7 @@ class FakeDevice:
             self.rx += self._isp_befehl(frame) if frame[-1] == 0x20 else b"\x15"
 
     def _isp_befehl(self, f):
-        """Ein vollstaendiger Befehl an das Programmiergeraet -> Antwortbytes."""  # v1.07
+        """Ein vollstaendiger Befehl an das Programmiergeraet -> Antwortbytes."""
         cmd, t = f[0], self.target
         if cmd == 0x31:                                       # GET_SIGN_ON
             return b"\x14AVR ISP\x10"
@@ -562,7 +513,7 @@ class FakeDevice:
         return b"\x14\x10"
 
     def _modul_zeichen(self):
-        """Pico-Module und S88 Gateway: jedes Zeichen einzeln; '~' beginnt eine Zeile bis zum '\\n' (MllAdminReceive mit 30 Zeichen Puffer)."""  # v1.07
+        """Pico-Module und S88 Gateway: jedes Zeichen einzeln; '~' beginnt eine Zeile bis zum '\\n' (MllAdminReceive mit 30 Zeichen Puffer)."""
         while self.inbuf:
             if self.inbuf[:1] == b"~":
                 if not self.fws.info:
@@ -579,7 +530,7 @@ class FakeDevice:
                     self._s88_zeichen(zeichen)
 
     def _s88_zeichen(self, zeichen):
-        """Befehle des S88 Gateway ohne '~' (handleSerialCommands): deshalb ergibt '#?' den Hilfetext."""  # v1.07
+        """Befehle des S88 Gateway ohne '~' (handleSerialCommands): deshalb ergibt '#?' den Hilfetext."""
         if zeichen in "0123":
             self.rx += ("> Debug level %s\r\n" % zeichen).encode("ascii")
         elif zeichen == "i":                  # printInfo, hier nur Kopf und letzte Zeile
@@ -590,7 +541,7 @@ class FakeDevice:
 
     def _kennung_zeilen(self, regel):
         """Geraete, die nur ihre Kennung beantworten (KENNUNG_REGELN): Zugzielanzeiger (ZZA_Identity.h), Sicherungsverteiler PRO (SV_Identity.h) und rechter Arduino
-        (Right_Arduino_Serial.h). '\\r' oder '\\n' beendet eine Zeile."""  # v1.09
+        (Right_Arduino_Serial.h). '\\r' oder '\\n' beendet eine Zeile."""
         while True:
             while self.inbuf and chr(self.inbuf[0]) not in regel["anfang"]:
                 del self.inbuf[:1]
@@ -649,11 +600,17 @@ class FakeDevice:
         anzahl = 8 if op == 0x08 else 1
         self.rx += (b"\xc0" + _slip_encode(antwort) + b"\xc0") * anzahl
 
+    def _esp_schreiben(self, start, daten):
+        """Bytes des Uploads ins Flash des ESP32 schreiben. False, wenn sie ueber das Flash-Ende hinausgehen."""
+        if start + len(daten) > ESP_FLASH_SIZE:
+            return False
+        self._schreiben(self.esp_flash, start, daten)
+        return True
+
     def _esp_defl_schreiben(self, text):
         """Entpackte Daten an die laufende Flash-Position schreiben. False, wenn sie ueber das Flash-Ende hinausgehen."""
-        if self.esp_defl_pos + len(text) > ESP_FLASH_SIZE:
+        if not self._esp_schreiben(self.esp_defl_pos, text):
             return False
-        self._schreiben(self.esp_flash, self.esp_defl_pos, text)  # v1.12
         self.esp_defl_pos += len(text)
         return True
 
@@ -674,11 +631,10 @@ class FakeDevice:
         value = 0
         status = (0, 0)  # Erfolg
         extra = b""      # zusaetzliche Antwortbytes vor dem Statusteil (MD5)
-        if op == 0x08:
-            self.esp_stub = False                         # SYNC: wieder das ROM
-            self.programm = None                          # v1.12: das erste Schreiben beginnt ein neues Programm
         if op == 0x08:                                    # SYNC: das ROM sendet einen Wert ungleich 0 (esptool erkennt einen laufenden Stub an 0)
             value = 1
+            self.esp_stub = False                         # wieder das ROM
+            self.programm = None                          # das erste Schreiben beginnt ein neues Programm
         elif op == 0x0A:                                  # READ_REG: Chip-Erkennung ueber 0x40001000
             addr = struct.unpack("<I", data[:4])[0]
             if addr == ESP_MAGIC_REG:
@@ -702,12 +658,8 @@ class FakeDevice:
             payload = data[16:16 + size_d]
             if _esp_pruefsumme(payload) != chk:
                 status = (1, ESP_FEHLER_PRUEFSUMME)
-            else:
-                start = self.esp_offset + seq * self.esp_blocksize
-                if start + len(payload) > ESP_FLASH_SIZE:
-                    status = (1, ESP_FEHLER_SCHREIBEN)
-                else:
-                    self._schreiben(self.esp_flash, start, payload)  # v1.12
+            elif not self._esp_schreiben(self.esp_offset + seq * self.esp_blocksize, payload):
+                status = (1, ESP_FEHLER_SCHREIBEN)
         elif op == 0x11:                                  # FLASH_DEFL_DATA: Groesse, Folgenummer, 0, 0, komprimierte Daten
             size_d, _seq = struct.unpack("<II", data[:8])
             payload = data[16:16 + size_d]
@@ -768,14 +720,14 @@ class FakeDevice:
     def _cfg_befehl(self, befehl):
         """INFO, BEGIN <Laenge> <CRC32 hex>, DATA <Position> <Hex>, END, ABORT (MllCfgProcessLine in MLLDynConfig.h, gleiche Reihenfolge der Pruefungen)."""
         if befehl == "INFO":
-            crc = "%08x" % (zlib.crc32(self.cfg_store) & 0xFFFFFFFF) if self.cfg_store is not None else "00000000"
+            crc = "%08x" % DC.blob_crc(self.cfg_store) if self.cfg_store is not None else "00000000"
             self.rx += ("~MLLCFG INFO proto=2 sig=%s cfg=%s valid=%d free=%d\r\n" % (
                 self.sig, crc, 1 if self.cfg_store is not None else 0, self._frei())).encode("ascii")
         elif befehl.startswith("BEGIN "):
             self.cfg_rx = None                            # MllRxAbort(): eine laufende Uebertragung endet, auch wenn BEGIN danach scheitert
             groesse, rest = self._strtoul(befehl[6:], 10)
             crc, _ = self._strtoul(rest, 16)
-            if groesse < CFG_HEADER_SIZE:
+            if groesse < DC.BLOB_HEADER.size:
                 return self._fehler("size")
             if groesse + 4096 > self._frei():
                 return self._fehler("full")
@@ -800,8 +752,7 @@ class FakeDevice:
                 return self._fehler("nobegin")
             rx, self.cfg_rx = self.cfg_rx, None
             buf = bytes(rx["buf"])
-            sig_im_kopf = buf[CFG_SIG_OFS:CFG_SIG_OFS + CFG_SIG_LEN].decode("ascii", errors="replace")
-            if len(buf) != rx["size"] or (zlib.crc32(buf) & 0xFFFFFFFF) != rx["crc"] or sig_im_kopf != self.sig:
+            if len(buf) != rx["size"] or DC.blob_crc(buf) != rx["crc"] or signatur(buf) != self.sig:
                 return self._fehler("invalid configuration data")
             self.cfg_store = buf
             self.rx += b"~MLLCFG OK\r\n"
@@ -813,7 +764,7 @@ class FakeDevice:
             self._fehler("MLLCFG")
 
     def _lm_zeilen(self):
-        """Zeilen an die LichtMaschine: '#?' und, wenn die Firmware es kennt, das Studio-Protokoll ('~')."""  # v1.07
+        """Zeilen an die LichtMaschine: '#?' und, wenn die Firmware es kennt, das Studio-Protokoll ('~')."""
         while (zeile := self._zeile()) is not None:
             zeile = zeile.rstrip("\r")
             if zeile.startswith("~"):
@@ -827,7 +778,7 @@ class FakeDevice:
     def _admin_zeile(self, text):
         """Eine Zeile hinter dem '~' wie MllAdminReceive (MLLAdminCommunication.h): ein exakter Vergleich je Befehl."""
         lm = self.fw == FF.LM
-        if len(text) > (MLL_ZEILE_MAX if lm else MODUL_ZEILE_MAX):  # v1.07
+        if len(text) > (MLL_ZEILE_MAX if lm else MODUL_ZEILE_MAX):
             return self._fehler("line")
         if text.startswith("MLLCFG ") and lm:         # die Pico-Module kennen ~MLLCFG nicht
             if self.cfg:
@@ -839,7 +790,7 @@ class FakeDevice:
                 self._fehler("MLLIDENT")
         elif text == "MLLINFO":
             self._info_antwort()
-        elif text == "MLLRESET" and "MLLRESET" in self.fws.befehle:  # v1.07: nur Pico ab MLLAdminCommunication.h 1.05
+        elif text == "MLLRESET" and "MLLRESET" in self.fws.befehle:  # nur Pico ab MLLAdminCommunication.h 1.05
             self.rx += b"~MLLRESET OK\r\n"
             self.reset("SW")
         else:
@@ -847,7 +798,7 @@ class FakeDevice:
 
     def _info_antwort(self, kennung="MLLINFO", ende="\r\n"):
         """Antwort auf ~MLLINFO nach dem Firmwarestand."""
-        self._sende("mllinfo", "~%s %s%s" % (kennung, self._text(self.fws.info), ende))  # v1.07  # v1.09: ende
+        self._sende("mllinfo", "~%s %s%s" % (kennung, self._text(self.fws.info), ende))  # ende
 
 
 class FakePort:
@@ -915,7 +866,7 @@ class FakePort:
         self._dev = dev
         self.is_open = True
         dev.takt()
-        dev.rx.clear()  # v1.07: was das Geraet bei geschlossenem Anschluss gesendet hat, ist verloren
+        dev.rx.clear()  # was das Geraet bei geschlossenem Anschluss gesendet hat, ist verloren
         if dev.reset_on_open and (self._dtr or self._rts):
             dev.reset()  # ESP32: DTR oder RTS an beim Oeffnen startet das Geraet neu
         elif dev.nano and self._dtr:
@@ -936,20 +887,20 @@ class FakePort:
     def read(self, size=1):
         if not self.is_open:
             raise serial.SerialException("Anschluss nicht offen (Fake)")
-        self._dev.takt()  # v1.07
-        return self._dev.nimm(size)  # v1.09
+        self._dev.takt()
+        return self._dev.nimm(size)
 
     def readline(self):
         if self._dev is None:
             return b""
-        self._dev.takt()  # v1.07
-        return self._dev.nimm(self._dev.rx.find(b"\n") + 1)  # v1.09: ohne Zeilenende leer, wie nach einer abgelaufenen Zeitgrenze (der Aufrufer wiederholt)
+        self._dev.takt()
+        return self._dev.nimm(self._dev.rx.find(b"\n") + 1)  # ohne Zeilenende leer, wie nach einer abgelaufenen Zeitgrenze (der Aufrufer wiederholt)
 
     @property
     def in_waiting(self):
         if self._dev is None:
             return 0
-        self._dev.takt()  # v1.07
+        self._dev.takt()
         return len(self._dev.rx)
 
     def reset_input_buffer(self):
@@ -999,7 +950,7 @@ class TcpBruecke:
                             break
                         self.dev.receive(data, self.dev.speed or 115200)
                         if self.dev.rx:
-                            self.conn.sendall(self.dev.nimm())  # v1.09
+                            self.conn.sendall(self.dev.nimm())
             except OSError:
                 pass  # Verbindung abgebrochen: auf die naechste warten
 
@@ -1020,7 +971,7 @@ class FakeBus:
         self.devices = {}
 
     def add(self, port, kind, **kwargs):
-        """kwargs: wie bei FakeDevice (ver, sig, fw, stand, stoerungen, mllinfo, startmeldung, bootmeldung, leds)."""  # v1.07
+        """kwargs: wie bei FakeDevice (ver, sig, fw, stand, stoerungen, mllinfo, startmeldung, bootmeldung, leds)."""
         dev = FakeDevice(kind, **kwargs)
         self.devices[str(port).upper()] = dev
         return dev
