@@ -1,5 +1,5 @@
-Datei-Version: 1.290 (2026-12-27) - HOC_intern.md
-Stand: Version 6.84
+Datei-Version: 1.291 (2026-12-27) - HOC_intern.md
+Stand: Version 6.85
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,50 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.85 (2026-12-27): Pull Requests 366 bis 370 (Jueff), Issue 335
+
+**Anlass.** Protokoll einer 6.81-Installation: Die Firmware war übertragen, die Konfiguration nicht (ESP32 und Pico). Harold hat den Befund an Jürgen weitergegeben, seine fünf Pull Requests vom 2026-12-27 sind hier übernommen.
+
+**Umsetzung.**
+- **366, ESP32:** Kommt die erste Abfrage `~MLLCFG INFO` während des Startens an, antwortet das Gerät mit `~MLLERR`. Jetzt wird bis zu 5-mal gefragt, vorher werden Reste verworfen. Nur `MLLCFG not supported` bricht sofort ab.
+- **366, Pico:** Bricht picotool erst nach Prüfung (100 %) und Neustart mit `picoboot::connection_error` ab, gilt das Hochladen als gelungen und die Konfiguration wird übertragen.
+- **367, Issue 335:** Auf ESP32 und Pico belegt eine Ein/Aus-Zeile im EEPROM ein Byte je 8 Eingänge, der Kanal in `Store_Values` hat 16 Bit. Die Konfigurationsdatei hat Format 9 (`MLL_CFG_VERSION`, `BLOB_VERSION`). Nano unverändert. Nach dem Update ist einmal ein vollständiges Übertragen nötig; gibt es eine Zeile mit mehr als 8 Eingängen, sind die gespeicherten Zustände der folgenden Zeilen einmal falsch.
+- **368:** Das Protokoll nennt den Grund, wenn nicht automatisch verbunden wird.
+- **369:** `state["busy"]` ist wahr, sobald in irgendeinem Browserfenster ein Vorgang läuft (`SharedState`, `SHARED_JOBS` in `_web/web_shared_jobs.py`). Das Fenster Kompilieren und Hochladen ist modal und in der Größe veränderbar. Startet ein Lauf in einem anderen Browserfenster, wird das alte Log-Fenster geschlossen.
+- **370:** Verbinden, Prüfungen, Startseite, Erweiterungen und Zwischenspeichern warten auf die Antwort zu „Gesicherter Stand gefunden“. Nach dem Neuladen oder Schließen kommt die Frage wieder.
+- **Beim Übernehmen ergänzt:** Dateiköpfe und History in `connection.py`, `main_page.py` und `upload.py`; Mindestbreite des Log-Fensters auf schmalen Bildschirmen (`web_log.py` 1.29).
+
+**Prüfung.** Firmware-Build-Test unter Linux: 17 von 17 Varianten übersetzt (ein ESP32-Fall erst im zweiten Lauf, im ersten brach der Download des ESP32-Pakets ab). Alle übrigen Testdateien ohne `test_firmware_dblclick_page` und `test_monitor_connect`: `test_esp32s3`, `test_hardware_type`, `test_log_drag` und `TwoWindowsTest` in `test_main_page` schlagen in je einem Fall fehl, auf 6.84 ohne die Änderungen ebenso. Im Browser: Programmstart ohne Fehler, Log-Fenster bei 1200 und 390 Pixel Breite, altes Log-Fenster schließt beim Lauf in einem zweiten Browserfenster, Frage nach dem gesicherten Stand kommt nach dem Neuladen wieder (Laden der Mappe nur nachgebildet). Jürgen hat 366 mit ESP32, Pico und Nano unter Windows hochgeladen. Nicht geprüft: 367 am Gerät.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 und Pico am USB vollständig übertragen, mehrmals: Danach wird jedes Mal auch die Konfiguration übertragen.
+- ESP32 oder Pico, Zeile mit mehr als 8 Eingängen und `ENABLE_STORE_STATUS`: Eingang 9 oder höher einschalten, neu starten. Der Zustand ist wieder da, die anderen Eingänge bleiben aus.
+- Dasselbe mit einem Eingangskanal über 255.
+- Nano mit gespeicherten Zuständen: wie bisher.
+- Zwei Browserfenster: Während im ersten übertragen wird, meldet das zweite bei Setup übertragen „Es läuft noch ein Vorgang“.
+- Fenster Kompilieren und Hochladen: verschieben, Größe an der Ecke ändern, nach dem Ende schließen; auch auf iPad oder Handy.
+- Programm hart beenden, neu starten: Bis zur Wahl Wiederherstellen oder Verwerfen wird nicht verbunden. Nach Neuladen der Seite kommt die Frage wieder, Wiederherstellen lädt den gesicherten Stand.
+- Start ohne angeschlossene LichtMaschine: Das Protokoll nennt den Grund, warum nicht verbunden wurde.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.71 | `Pico_Upload_Completed` (366) |
+| `proggen/M42_Dyn_Config.py` | 1.24 | Abfrage nach dem Flashen wiederholen (366) |
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Status 1.00 | Speichern und Wiederherstellen auf ESP32 und Pico (367) |
+| `LEDs_AutoProg/LEDs_AutoProg.h` | – | `inch_t Channel` (367) |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.10 | Format 9 (367) |
+| `headless/headless_dyn_config.py` | 1.17 | Format 9 (367) |
+| `proggen/M06_Write_Header.py` | 1.36 | erzeugt `inch_t Channel` (367) |
+| `_web/main/connection.py` | 1.04 | Grund im Protokoll (368) |
+| `_web/web_shared_jobs.py` | 1.00 | neu (369) |
+| `_web/main/main_page.py` | 1.07 | gemeinsamer Zähler (369) |
+| `_web/main/upload.py` | 1.04 | gemeinsame Sperre (369) |
+| `_web/web_log.py` | 1.29 | modal, Größe, zwei Browserfenster (369), schmale Bildschirme |
+| `_web/main/startup.py` | 1.01 | Start wartet auf die Wahl (370) |
+| `webmobaledlib.py` | 6.85 | `SharedState`, `VERSION`, `REQUIRED_FILES` |
+| `test_dyn_config_neustart.py`, `test_status_speichern.py`, `test_start_wiederherstellen.py` | 1.00 | neu |
+| `test_dyn_config.py`, `test_main_page.py` | 1.09, 1.07 | angepasst |
 
 ## 6.84 (2026-12-27): WLAN-Pico entfernt (Issue 332)
 

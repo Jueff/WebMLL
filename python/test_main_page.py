@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-25) - test_main_page.py
+# Datei-Version: 1.07 (2026-12-27) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.06
-# Last Update:    2026-12-25
-# Author:         Harold Linke
+# Version:        1.07
+# Last Update:    2026-12-27
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-27  Zweites Fenster bei offener Frage „Wiederherstellen“: ein Zeitgeber mehr, der die Frage übernehmen kann. Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf (Reiterwechsel, Rueckfrage, Sprachwechsel, Startseite). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Spalten, Tabelle, Auswahl, Befehle und Werkzeugleiste, dazu run_in_worker in MainPage. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.73: Bereiche Bearbeiten und Testtasten (Rueckgaengig, Kopieren, Ausfuellen, Leertaste, Mini-Farbtest). Zeilen mit '# v1.04'
@@ -699,7 +700,7 @@ class StartupTests(unittest.TestCase):  # v1.06
             self.addCleanup(patcher.stop)
 
     def test_once_per_program_not_per_window(self):
-        for count in (6, 3):                                                       # zweites Fenster: nur Zwischenspeichern, Meldungen vom Start und Erweiterungen
+        for count in (6, 4):                                                       # zweites Fenster: Zwischenspeichern, Meldungen vom Start, Erweiterungen und (Frage noch offen) Übernehmen  # v1.07
             self.ui.timer.reset_mock()
             self.startup.Startup(self.page).build()
             self.assertEqual(self.ui.timer.call_count, count)

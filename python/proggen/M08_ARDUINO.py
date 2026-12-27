@@ -9,6 +9,7 @@
 # History of Change:
 #   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
 #                     Display_Connect_to_Left_Arduino wertet OK richtig aus (ShowDialog liefert ein Paar): bisher endete der Ablauf dort immer wie bei Abbrechen, die LichtMaschine wurde nicht hochgeladen. Die Meldung zum Umstecken zeigt das USB-Kabel am linken Arduino (images/LED_USB_Image.png). Zeilen mit '# v1.72'
+#   1.71  2026-12-27  Pico: Bricht picotool erst nach dem Pruefen und dem Neustart mit picoboot::connection_error ab, gilt das Hochladen als gelungen und die Konfiguration wird uebertragen (Pico_Upload_Completed). Zeilen mit '# v1.71'
 #   1.70  2026-12-27  Issue 332: Hochladen der Konfiguration zum WLAN-Pico entfernt
 #   1.69  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.69'
 #   1.68  2026-12-26  Issue 328: Anschlussliste aus headless_ports; ob am Anschluss ein ESP32 steckt, entscheiden die Regeln der Geräteerkennung (Device_Type_Of_Port) statt des Textes 'Silicon Labs CP210x'. Zeilen mit '# v1.68'
@@ -42,7 +43,6 @@
 #   1.44  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.43  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: das Fenster wird dabei nicht mehr geleert und neu beschrieben (es war kurz leer), der Grund bleibt stehen; geleert wird nur, wenn der schnelle Weg nicht versucht wurde (M42.Fallback_Text leer). Zeilen mit '# v1.43'
 #   1.42  2026-11-27  Rueckfall vom schnellen Upload auf das ganze Programm: der Grund (M42.Fallback_Text) wird an start_ARDUINO_program_cmd (preface) uebergeben und bleibt im Fenster sichtbar, auch wenn es geleert wird. Zeilen mit '# v1.42'
-#   1.41  2026-11-27  Die Datei fuer den DCC Arduino enthaelt immer #define USE_SPI_SLAVE 0 (SPI wird nicht mehr unterstuetzt, Blatteinstellung USE_SPI_Communication entfaellt). Zeilen mit '# v1.41'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -2510,6 +2510,13 @@ UPLOAD_READ_MARKERS = ('stk500_paged_load', 'failed to read all of flash memory'
 UPLOAD_EARLY_MARKERS = ('stk500_getsync', 'stk500_paged_write', "can't open device", 'programmer is not responding', 'ser_open()')  # v1.13
 
 
+def Pico_Upload_Completed(Lines):  # v1.71
+    """True, wenn picotool das Programm geschrieben, geprueft und den Pico neu gestartet hat und erst dann mit picoboot::connection_error abgebrochen ist."""  # v1.71
+    text = '\n'.join(str(l[0] if isinstance(l, (tuple, list)) else l) for l in (Lines or []))  # v1.71
+    return ('picoboot::connection_error' in text and 'The device was rebooted to start the application' in text  # v1.71
+            and re.search(r'Verifying Flash:[^\n]*100%', text) is not None)  # v1.71
+
+
 def Upload_Failed_Only_in_Verify(Lines):  # v1.13
     """True, wenn die Ausgabe des Hochladens nur einen Fehler beim Zuruecklesen zeigt (das Programm ist dann geschrieben, nur die Pruefung scheiterte).
     Lines: Zeilen als Texte oder als Paare (Text, Klassen) wie in WebLog.lines. Fehler beim Verbinden oder Schreiben (stk500_getsync, stk500_paged_write, can't open device ...) zaehlen nicht."""  # v1.13
@@ -3112,6 +3119,8 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         #Bring_to_front(hwnd)
         if (Res == M40.Success) or (Res == M40.Timeout) or (Res == M40.UserBreak):
             pass
+        elif M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Upload_Completed(Output_Lines(_Last_Output())):  # v1.71: picotool ist erst nach Pruefung und Neustart abgebrochen
+            upload_logger.warning('Hochladen: picotool hat nach dem Neustart des Pico mit picoboot::connection_error abgebrochen. Das Programm ist geschrieben und geprueft, das Hochladen gilt als gelungen.')  # v1.71
         else:
             Failed = True
         #    P01.Unload(F00.StatusMsg_UserForm)

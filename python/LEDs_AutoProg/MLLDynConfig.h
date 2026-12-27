@@ -2,6 +2,7 @@
 // Author: Harold Linke, Jürgen Winkler
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
 //                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
+// Version 1.10 (2026-12-27, Jürgen Winkler): Dateiformat 9 (Issue 335): Store_Values mit 16 Bit Kanal. Zeilen mit '// v6.85'.
 // Version 1.08 (2026-12-15, Jürgen Winkler): MllReplyLine nimmt Format und Varargs (MLLAdminCommunication.h 1.02). ~MLLCFG INFO und ACK werden direkt formatiert,
 //                            ohne eigene Puffer (entfallen: s[120] und Ack[32]). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-14, Jürgen Winkler): Die Antworten ~MLLCFG INFO, READY, ACK und OK senden ueber MllReplyLine (ein write mit flush, MLLAdminCommunication.h 1.01): die USB-Seriell/JTAG-
@@ -95,7 +96,7 @@ static void MllCfgProcessLine(Stream &port, char *Line);  // v1.05
 #define MLL_CFG_PATH         "/mllcfg.bin"
 #define MLL_CFG_TMP          "/mllcfg.tmp"
 #define MLL_CFG_SIG_LEN      16
-#define MLL_CFG_VERSION      8                                                                                   // v1.06 (vorher 7: Mainboard LEDs)
+#define MLL_CFG_VERSION      9                                                                                   // v6.85 (vorher 8: Store_Values mit 8 Bit Kanal)
 #define MLL_CFG_PARTS        6                                                                                   // v1.01
 #define MLL_CFG_CRC_OFS      (8 + 4 * MLL_CFG_PARTS)                                                             // v1.01
 #define MLL_CFG_SIG_OFS      (MLL_CFG_CRC_OFS + 4)                                                               // v1.01
