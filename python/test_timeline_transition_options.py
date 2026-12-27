@@ -78,4 +78,3 @@ class TransitionOptionsTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         self.assertTrue(self.editor.pattern.fade)  # v1.00
         self.assertFalse(self.editor.pattern.from_current)  # v1.00
         self.assertTrue(self.editor.result_text().startswith('APatternT'))  # v1.00
-
