@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - M43_ESP32_OTA.py
+# Datei-Version: 1.01 (2026-12-28) - M43_ESP32_OTA.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M43_ESP32_OTA.py
 # Path:           proggen/M43_ESP32_OTA.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 65, Schritt 4: Fehler kommen auch als Meldung, mit den gemeinsamen Funktionen aus M08. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (6.98, Issue 65, Schritt 3): Compile_and_Upload_ESP32_Setup aus M08_ARDUINO.py und die minimale Firmware aus _web/main/upload.py, gemeinsam gebaut. Das Zielgerät
 #                     wird vor dem Kompilieren geprüft; stellt sich ein ESP32-S3 heraus, übernimmt der normale Weg in M08.
 # ----------------------------------------------------------------------------------------------
@@ -17,6 +18,7 @@ Der ESP32-S3 geht immer über M08.Compile_and_Upload_Prog_to_Arduino."""
 import contextlib
 import hashlib
 import json
+import logging
 import os
 import subprocess
 
@@ -30,8 +32,12 @@ import proggen.M25_Columns as M25
 import proggen.M28_Diverse as M28
 import proggen.M42_Dyn_Config as M42
 from headless import headless_esp32_ota
+from headless import headless_process  # v1.01
 from headless import headless_usb_detect
 from headless.headless_firmware_identity import ensure_target
+from vb2py.vbconstants import vbCritical  # v1.01
+
+logger = logging.getLogger("webmobaledlib")  # v1.01
 
 
 def _tr(text, **values):
@@ -40,16 +46,32 @@ def _tr(text, **values):
 
 
 @contextlib.contextmanager
-def _errors_to_log(log, watch):
-    """Fehler des Vorgangs im Fenster „Kompilieren und Hochladen“ melden"""
+def _errors_shown(log, watch):  # v1.01 (vorher _errors_to_log)
+    """Fehler des Vorgangs im Fenster „Kompilieren und Hochladen“ und in einer Meldung zeigen. Nach „Vorgang abbrechen“ kommt keine Meldung."""
     try:
         yield
     except ValueError as error:
-        log.add_text_to_textwindow(_tr(str(error)), highlight="Error")
+        text = _tr(str(error))
+        log.add_text_to_textwindow(text, highlight="Error")
         if watch.broken:                                   # Linkerfehler im ESP32-Paket von PlatformIO
             log.add_text_to_textwindow(M08.Broken_ESP32_Framework_Hint(), highlight="Error")
-    except (OSError, subprocess.TimeoutExpired):
-        log.add_text_to_textwindow(_tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")
+        if isinstance(error, headless_process.Cancelled):  # v1.01
+            return
+        if isinstance(error, headless_esp32_ota.BuildFailed):  # v1.01
+            M08.Show_Build_Failed(watch.lines())
+        elif isinstance(error, headless_esp32_ota.FlashFailed):  # v1.01
+            M08.Show_Upload_Failed(watch.lines())
+        else:
+            _message(text)  # v1.01
+    except (OSError, subprocess.TimeoutExpired) as error:
+        logger.warning("ESP32: Build oder Upload abgebrochen: %s", error)  # v1.01
+        text = _tr("Build oder Upload konnte nicht abgeschlossen werden.")
+        log.add_text_to_textwindow(text, highlight="Error")
+        _message(text)  # v1.01
+
+
+def _message(text):  # v1.01
+    P01.MsgBox(text, vbCritical, _tr("ESP32-Setup übertragen"))
 
 
 def _disconnect(ctrl):
@@ -88,7 +110,7 @@ def _build(log, watch, sketch, board, password, *, hostname, ota, network):
         return image, partitions, pio
     log.add_text_to_textwindow(_tr("Build-Umgebung: Arduino Builder"))
     image, partitions = headless_esp32_ota.build_project(
-        sketch, M08.Find_ArduinoExe(), M02a.Get_Sketchbook_Path(), board, password, log.add_text_to_textwindow, **options)
+        sketch, M08.Find_ArduinoExe(), M02a.Get_Sketchbook_Path(), board, password, watch, **options)  # v1.01
     return image, partitions, None
 
 
@@ -102,7 +124,8 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
     watch = M08.Build_Watch(log.add_text_to_textwindow)
     board_before = M02a.Get_BoardTyp()
     option_before = _build_option()
-    with _errors_to_log(log, watch):
+    start = P01.Time()  # v1.01
+    with _errors_shown(log, watch):  # v1.01
         if not host:                                       # Issue 50: Anschluss vor dem langen Build prüfen; leer: aktive Verbindung übernehmen oder Geräteauswahl
             if not M07.Check_USB_Port_with_Dialog(M25.COMPort_COL):
                 log.close_later(0)                         # Abbrechen in der Geräteauswahl
@@ -125,13 +148,11 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             M08.Restart_With_New_Board(board_before)
             return
         if M42.Active() and getattr(ctrl, "execute_upload", True):
-            ctrl.disconnect()
-            if M42.Try_Config_Only(host or port, host=host, password=upload_password):
-                if M42.Already_Current():                  # nichts übertragen: Hinweis und Fenster länger offen
-                    M08.Show_Already_Current()
+            fast = M08.Run_Fast_Update(host or port, host=host, password=upload_password)  # v1.01
+            if fast == 'done':  # v1.01
+                M08.Show_Upload_Done(start, ConfigOnly=True)  # v1.01
                 M08.Last_Upload.update(ok=True, host=host or '')
-                return
-            if M42.Send_Failed():                          # Firmware passt, nur die Übertragung scheiterte (Meldung steht im Protokoll): kein Build
+            if fast != 'build':  # v1.01
                 return
         _disconnect(ctrl)
         if host:                                           # Ziel vor dem Build prüfen; upload und flash_usb prüfen vor dem Schreiben noch einmal
@@ -143,24 +164,28 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
         _disconnect(ctrl)                                  # falls während des Builds wieder verbunden wurde
         if not host:
             log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
-            headless_esp32_ota.flash_usb(port, image, partitions, log.add_text_to_textwindow, pio=pio)
+            headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
             log.add_text_to_textwindow(_tr("USB-Upload erfolgreich."), highlight="OK")
-            M08.Last_Upload.update(ok=not M42.Active() or M42.After_Full_Flash(port), host='')
-            return
-        ok = _upload_wlan(log, host, upload_password, image, pio, firewall_hint)
-        ok = ok and (not M42.Active() or M42.After_Full_Flash(host, host=host, password=password))
+            ok = not M42.Active() or M08.Send_Config_After_Flash(port)  # v1.01
+        else:  # v1.01
+            ok = _upload_wlan(log, watch, host, upload_password, image, pio, firewall_hint)
+            ok = ok and (not M42.Active() or M08.Send_Config_After_Flash(host, host=host, password=password))  # v1.01
         M08.Last_Upload.update(ok=ok, host=host if ok else '')
+        if ok:  # v1.01
+            M08.Show_Upload_Done(start)
 
 
-def _upload_wlan(log, host, password, image, pio, firewall_hint):
+def _upload_wlan(log, watch, host, password, image, pio, firewall_hint):
     """Firmware mit espota übertragen, Ergebnis ins Fenster. Alle Zeilen mit Zeilenende, sonst erreicht die letzte die Logdatei nicht."""
     log.add_text_to_textwindow(_tr("Firmware wird per WLAN übertragen …"), "\n")
-    result, output = headless_esp32_ota.upload(host, password, "LEDs_AutoProg.ino.bin", image, pio=pio, report=log.add_text_to_textwindow)
+    result, output = headless_esp32_ota.upload(host, password, "LEDs_AutoProg.ino.bin", image, pio=pio, report=watch)  # v1.01
     log.add_text_to_textwindow("\n")
-    if result and headless_esp32_ota.NO_RESPONSE in output:
-        log.add_text_to_textwindow(_tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), "\n", highlight="Error")
+    hint = _tr(firewall_hint, port=headless_esp32_ota.HOST_PORT) if result and headless_esp32_ota.NO_RESPONSE in output else ""  # v1.01
+    if hint:  # v1.01
+        log.add_text_to_textwindow(hint, "\n", highlight="Error")
     if result:
         log.add_text_to_textwindow(_tr("OTA-Upload fehlgeschlagen."), "\n", highlight="Error")
+        M08.Show_Upload_Failed(watch.lines(), Wlan=True, Hint=hint)  # v1.01
     else:
         log.add_text_to_textwindow(_tr("OTA-Upload erfolgreich."), "\n", highlight="OK")
     return result == 0
@@ -194,7 +219,7 @@ def Upload_Minimal_Firmware(ctrl, board, port, settings, version):
     log.delete_text_from_textwindow()
     log.show()
     watch = M08.Build_Watch(log.add_text_to_textwindow)
-    with _errors_to_log(log, watch):
+    with _errors_shown(log, watch):  # v1.01
         port = _existing_port(port)
         if headless_usb_detect.chip_for_device(port) in ('ESP32S3', 'ESP32S3_USB'):
             raise ValueError(_tr("Am Anschluss {port} steckt ein ESP32-S3. Die minimale Firmware gibt es nur für den ESP32 ohne S3.", port=port))
@@ -206,7 +231,7 @@ def Upload_Minimal_Firmware(ctrl, board, port, settings, version):
             image, partitions, pio = _build(log, watch, sketch, board, settings["password"], hostname=settings["hostname"], ota=True, network=network)
         _disconnect(ctrl)
         log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
-        headless_esp32_ota.flash_usb(port, image, partitions, log.add_text_to_textwindow, pio=pio)
+        headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
         log.add_text_to_textwindow(_tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
         return True
     return False

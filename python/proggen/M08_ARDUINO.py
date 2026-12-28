@@ -1,12 +1,13 @@
-# Datei-Version: 1.78 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.79 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.78
+# Version:        1.79
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
 #   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
 #   1.76  2026-12-28  Issue 65, Schritt 1: Die Ausgabe des WLAN-Uploads erscheint sofort im Fenster (headless_esp32_ota.upload, report). Zeilen mit '# v1.76'
@@ -41,7 +42,6 @@
 #   1.52  2026-12-15  ESP32-S3 als Untertyp der LichtMaschine Pro: PlatformIO-Umgebungen esp32s3 (Serial am UART-Anschluss) und esp32s3usb (Serial am nativen USB, CDC on boot) in der platformio.ini (Board esp32-s3-devkitc-1, erben von esp32), Wahl ueber BOARD_ESP32S3 und BOARD_ESP32S3_USB (Create_PIO_Build_cmd, PIO_Environment); Dateisystem zuruecksetzen mit dem Chip des Blattes (esptool --chip esp32s3); Block_ESP32S3_USB sperrt das Hochladen am USB-Stecker des ESP32-S3 (der UART-Stecker gilt); die S3-Umgebungen benutzen FastLED 3.10.10 (M02.FASTLED_VERSION_ESP32S3, eigene lib_deps); Adapt_ESP32_Chip_To_Port stellt vor dem Hochladen die Build-Optionen nach dem Chip des Anschlusses ein (USB-ID). Zeilen mit '# v1.52'
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
-#   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -2589,6 +2589,7 @@ def Error_List_Text(Errors, Limit=ERROR_LIST_MAX):  # v1.50
 def _Clear_Last_Output():  # v1.50
     try:  # v1.50
         PG.dialog_parent.last_output = ''  # v1.50
+        PG.dialog_parent.userbreak = False  # v1.79: ein frueherer Abbruch gilt nicht fuer diesen Lauf
     except Exception:  # v1.50
         pass  # v1.50
 
@@ -2620,15 +2621,21 @@ def Broken_ESP32_Framework_Hint():  # v1.54
 
 
 class Build_Watch:  # v1.54
-    """Gibt die Ausgabe des Builds weiter (report) und merkt sich, ob der Linkerfehler des ESP32-Pakets vorkam (broken)."""  # v1.54
+    """Gibt die Ausgabe des Builds weiter (report) und merkt sich, ob der Linkerfehler des ESP32-Pakets vorkam (broken) und die Zeilen fuer die Fehlermeldung (lines)."""  # v1.54  # v1.79
     def __init__(self, report):  # v1.54
         self.report = report  # v1.54
         self.broken = False  # v1.54
+        self.parts = []  # v1.79
 
     def __call__(self, text, *args, **kwargs):  # v1.54
         if not self.broken and Broken_ESP32_Framework(str(text)):  # v1.54
             self.broken = True  # v1.54
+        self.parts.append(str(text) if str(text).endswith(('\n', '\r')) else str(text) + '\n')  # v1.79
         return self.report(text, *args, **kwargs)  # v1.54
+
+    def lines(self):  # v1.79
+        """Die bisherige Ausgabe als Zeilen im Klartext"""
+        return Output_Lines(''.join(self.parts))
 
 
 # def Show_Build_Failed(Output):  # v1.50  # v1.62 (entfallen)
@@ -2715,22 +2722,29 @@ def ESP32_Connect_Hints(Output):  # v1.60
 
 
 # def Show_Upload_Failed(Output, HexOnly=False, Right=False):  # v1.50  # v1.62 (entfallen)
-def Show_Upload_Failed(Output, HexOnly=False, Right=False, Device=''):  # v1.62: Device: Gerät mit Artikel statt der LichtMaschine
+def Show_Upload_Failed(Output, HexOnly=False, Right=False, Device='', Wlan=False, Hint=''):  # v1.79: Wlan: Hinweise zum WLAN statt zum USB-Kabel, Hint: weiterer Hinweis  # v1.62: Device: Gerät mit Artikel statt der LichtMaschine
     # Meldung: das Programm war gebaut (oder fertig), das Hochladen scheiterte. Right: der Arduino fuer DCC, Selectrix oder LNet.  # v1.50
     Line = Output and Upload_Error_Line(Output, HexOnly) or ''  # v1.50
     Msg = M09.Get_Language_Str('Das Programm konnte nicht hochgeladen werden.' if HexOnly else 'Das Programm wurde erfolgreich kompiliert, konnte aber nicht hochgeladen werden.')  # v1.50
     if Line != '':  # v1.50
         Msg += vbCr + vbCr + M09.Get_Language_Str('Meldung des Hochladens:') + vbCr + Line  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Mögliche Ursachen und Hilfen:') + vbCr  # v1.50
-    Msg += ESP32_Connect_Hints(Output)  # v1.60: kein ESP32 am Anschluss: weitere ESP32-Anschluesse und die Taste BOOT nennen
-    if Device != '':  # v1.62
-        Msg += Replace(M09.Get_Language_Str('- Ist #1# angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?'), '#1#', Device) + vbCr  # v1.62
-        if Upload_Failed_Not_In_Sync(Output):  # v1.62: der Bootloader antwortet nicht (USB-Kabel, Anschluss oder Stromversorgung)
-            Msg += M09.Get_Language_Str('- Der Bootloader des Nano antwortet nicht: USB-Kabel und Anschluss prüfen, dann noch einmal übertragen.') + vbCr  # v1.62
-    else:  # v1.62
-      Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
-    Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
-    Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
+    if Wlan:  # v1.79
+        from _web.web_i18n import tr  # v1.79
+        Msg += tr('- Ist die LichtMaschine eingeschaltet und im WLAN erreichbar? Das prüft „Verbindung testen“ im Reiter OTA.') + vbCr  # v1.79
+        Msg += tr('- Stimmt das OTA-Passwort? Es ist das Passwort, mit dem die Firmware zuletzt übertragen wurde.')  # v1.79
+        if Hint != '':  # v1.79
+            Msg += vbCr + '- ' + Hint  # v1.79
+    else:  # v1.79
+        Msg += ESP32_Connect_Hints(Output)  # v1.60: kein ESP32 am Anschluss: weitere ESP32-Anschluesse und die Taste BOOT nennen
+        if Device != '':  # v1.62
+            Msg += Replace(M09.Get_Language_Str('- Ist #1# angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?'), '#1#', Device) + vbCr  # v1.62
+            if Upload_Failed_Not_In_Sync(Output):  # v1.62: der Bootloader antwortet nicht (USB-Kabel, Anschluss oder Stromversorgung)
+                Msg += M09.Get_Language_Str('- Der Bootloader des Nano antwortet nicht: USB-Kabel und Anschluss prüfen, dann noch einmal übertragen.') + vbCr  # v1.62
+        else:  # v1.62
+          Msg += M09.Get_Language_Str('- Ist der Arduino für DCC, Selectrix oder LNet angeschlossen (und nur dieser) und der richtige USB-Anschluss gewählt?' if Right else '- Ist die LichtMaschine angeschlossen und der richtige USB-Anschluss gewählt? Mit „Board und USB Port erkennen“ lässt er sich suchen.') + vbCr  # v1.50
+        Msg += M09.Get_Language_Str('- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.') + vbCr  # v1.50
+        Msg += M09.Get_Language_Str('- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).')  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Die vollständige Ausgabe steht im Fenster Kompilieren und Hochladen und im Protokoll (Hilfe → Logfile anzeigen).')  # v1.50
     Msg += vbCr + vbCr + M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.')  # v1.50
     upload_logger.warning('Hochladen fehlgeschlagen (das Programm war gebaut): %s', Line)  # v1.50
@@ -2741,6 +2755,72 @@ def Show_Failed_Generic():  # v1.50
     # Meldung, wenn in der Ausgabe nichts zu erkennen ist (zum Beispiel wurde der Befehl nicht gestartet)  # v1.50
     upload_logger.warning('Kompilieren oder Hochladen fehlgeschlagen: keine Ausgabe zum Auswerten.')  # v1.50
     P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(') + vbCr + vbCr + M09.Get_Language_Str('Das Kompilieren oder Hochladen ist fehlgeschlagen, in der Ausgabe war keine Meldung zu erkennen. Zur Fehlersuche kann man die letzten Änderungen rückgängig machen und es noch einmal versuchen.') + vbCr + vbCr + M09.Get_Language_Str('Wenn sich der Fehler nicht finden lässt und immer wieder auftritt, bitte die Ausgabe im Fenster Kompilieren und Hochladen (nach oben scrollen bis zur ersten Meldung) zusammen mit einer ausführlichen Beschreibung an https://forum.mobaledlib.de schicken.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.50
+
+
+def Upload_Cancelled():  # v1.79
+    """True, wenn der Anwender den letzten Befehl mit „Vorgang abbrechen“ beendet hat"""
+    return bool(getattr(PG.dialog_parent, 'userbreak', False))
+
+
+def Report_Failure(_lines, HexOnly=False, Right=False, Device=''):  # v1.79: eine Auswertung fuer alle Upload-Wege, aus Compile_and_Upload_Prog_to_Arduino
+    """Meldung zum gescheiterten Kompilieren oder Hochladen nach der Ausgabe des Laufs. Device: Gerät mit Artikel statt der LichtMaschine. Nach einem Abbruch durch den Anwender kommt keine Meldung."""
+    if Upload_Cancelled():
+        upload_logger.info('Kompilieren oder Hochladen vom Anwender abgebrochen')
+        return
+    if Device == '' and Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
+        upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
+        P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
+    elif Device == '' and Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
+        import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
+        M07New_Boot.Distrust_Startmessage()  # v1.65
+        upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falscher Bootloader am Gerät, USB-Kabel oder Anschluss.')  # v1.14
+        P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
+    else:  # v1.13
+        _stage = Failure_Stage(_lines, HexOnly)  # v1.50
+        if _stage == 'build':  # v1.50
+            Show_Build_Failed(_lines, Device)  # v1.50
+        elif _stage == 'upload':  # v1.50
+            if Device != '' and Upload_Failed_Not_In_Sync(_lines):  # v1.65
+                import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
+                M07New_Boot.Distrust_Startmessage()  # v1.65
+            Show_Upload_Failed(_lines, HexOnly, Right, Device)  # v1.50
+        else:  # v1.50
+            Show_Failed_Generic()  # v1.50
+
+
+def Run_Fast_Update(ComPort, *, host='', password='', Shared=False):  # v1.79
+    """Schnelles Update: nur die Konfiguration übertragen. 'done': fertig, 'failed': gescheitert (Meldung ist erschienen, kein Build), 'build': die Firmware passt nicht, das ganze Programm ist nötig.
+    Shared: die offene Verbindung benutzen, sonst wird sie vorher getrennt."""
+    if not Shared:
+        PG.global_controller.disconnect()
+    if M42.Try_Config_Only(ComPort, host=host, password=password, shared=Shared):
+        if M42.Already_Current():                          # nichts uebertragen: Hinweis und Fenster laenger offen
+            Show_Already_Current()
+        return 'done'
+    SendFailed = M42.Send_Failed()                         # Firmware passt, nur die Uebertragung scheiterte
+    if SendFailed:
+        Stop_Compile_Time_Display()
+        P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))
+        return 'failed'
+    return 'build'
+
+
+def Send_Config_After_Flash(ComPort, *, host='', password='', **Expected):  # v1.79
+    """Nach dem Hochladen des ganzen Programms die Konfiguration schicken; False mit Meldung, wenn sie nicht ankommt"""
+    if M42.After_Full_Flash(ComPort, host=host, password=password, **Expected):
+        return True
+    P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie LichtMaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))
+    return False
+
+
+def Show_Upload_Done(Start, ConfigOnly=False):  # v1.79
+    """Statuszeile nach dem gelungenen Hochladen, mit der Dauer seit Start (P01.Time)"""
+    Duration = P01.Format(P01.Time() - Start, 'hh:mm:ss')
+    if ConfigOnly:
+        Text = M09.Get_Language_Str('Nur die Konfiguration wurde übertragen. Das Programm in der LichtMaschine ist unverändert. Dauer ')
+    else:
+        Text = M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ')
+    M30.Show_Status_for_a_while(Text + Duration, '00:02:00')
 
 
 def Block_ESP32S3_USB():  # v1.52
@@ -3044,13 +3124,9 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
     DynDone = False  # v1.25: nur die Konfiguration wurde uebertragen (ESP32/Pico, Option serial_cfg)
     if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25
         Shared = M42.Reuse_Connection(ComPort)  # v1.40: schon im EFFECT Mode mit diesem Anschluss verbunden: Verbindung nicht schliessen und neu oeffnen
-        if not Shared:  # v1.40
-            PG.global_controller.disconnect()  # v1.25
-        DynDone = M42.Try_Config_Only(ComPort, shared=Shared)  # v1.25, v1.40
-        SendFailed = '' if DynDone else M42.Send_Failed()  # v1.51: Firmware passt, nur die Uebertragung scheiterte: kein Build
-        if SendFailed:  # v1.51
-            Stop_Compile_Time_Display()  # v1.51
-            P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
+        Fast = Run_Fast_Update(ComPort, Shared=Shared)  # v1.79
+        DynDone = Fast == 'done'  # v1.79
+        if Fast == 'failed':  # v1.79
             PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
             return False  # v1.51: Last_Upload.ok ist schon False
         if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and ST.ist_testfake(str(ComPort)):  # v1.75: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
@@ -3126,42 +3202,24 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
         if sys.platform.startswith('win') and M02a.Get_BoardTyp() == M02.HT_PICO and Pico_Failed_Unable_To_Connect(_lines):  # v1.44: picotool findet den Pico nicht (Treiber WinUSB): beim naechsten Hochladen mbed, ohne Meldung
             _PICO_DRIVER["force_mbed"] = True  # v1.44
             upload_logger.warning('Hochladen: picotool konnte den Pico nicht ansprechen (unter Windows fehlt meist der Treiber WinUSB). Beim naechsten Hochladen wird mit upload_protocol = mbed ueber das Laufwerk RPI-RP2 hochgeladen.')  # v1.44
-        if Upload_Failed_Only_in_Verify(_lines):  # v1.13: nur die Pruefung nach dem Schreiben ist gescheitert
-            upload_logger.warning('Hochladen: Das Programm wurde geschrieben, nur die Pruefung (Zuruecklesen des Speichers) ist gescheitert. Moegliche Ursachen: falscher Bootloader (Hardware Optionen, Knopf Suchen), USB-Kabel oder Anschluss, Stromversorgung.')  # v1.13
-            P01.MsgBox(M09.Get_Language_Str('Das Programm wurde auf die LichtMaschine geschrieben, aber die anschließende Prüfung (Rücklesen des Speichers) ist fehlgeschlagen.\n\nDie LichtMaschine arbeitet meist trotzdem mit dem neuen Programm: Blinkt die Heartbeat LED?\n\nMögliche Ursachen und Hilfen:\n- Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel und einen anderen USB-Anschluss probieren.\n- Die LEDs nicht über den USB-Anschluss des Computers versorgen.\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Prüfung fehlgeschlagen'))  # v1.13  # v4.67  # v5.74
-        elif Upload_Failed_Not_In_Sync(_lines):  # v1.14: der Bootloader antwortet nicht
-            import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
-            M07New_Boot.Distrust_Startmessage()  # v1.65
-            upload_logger.warning('Hochladen: Der Bootloader antwortet nicht (avrdude: not in sync). Moegliche Ursachen: falscher Bootloader am Gerät, USB-Kabel oder Anschluss.')  # v1.14
-            P01.MsgBox(M09.Get_Language_Str('Die LichtMaschine antwortet beim Hochladen nicht (avrdude: not in sync).\n\nMögliche Ursachen und Hilfen:\n- Der Bootloader passt nicht zum Gerät: Verbindung zur LichtMaschine trennen, dann in den Hardware Optionen den Knopf „Suchen“ drücken. Dabei wird der Bootloader neu erkannt.\n- Ein anderes USB-Kabel (es muss Daten übertragen) und einen anderen USB-Anschluss probieren.\n- Der Anschluss darf nicht von einem anderen Programm benutzt werden (zum Beispiel vom Seriellen Monitor).\n\nDie Einzelheiten stehen im Protokoll (Hilfe → Logfile anzeigen).'), vbInformation, M09.Get_Language_Str('Hochladen: Keine Antwort'))  # v1.14  # v4.67  # v5.74
-        else:  # v1.13
-            # P01.MsgBox(M09.Get_Language_Str('Es ist ein Fehler aufgetreten ;-(' + vbCr + vbCr + 'Zur Fehlersuche kann man die letzten Änderungen wieder rückgängig machen und es noch mal versuchen. ' + vbCr + vbCr + 'Kommunikationsprobleme erkennt man an dieser Meldung: ' + vbCr + '   avrdude: ser_open(): can\'t open device "\\\\.\\') + P01.Cells(M02.SH_VARS_ROW, ComPortColumn) + '":' + vbCr + M09.Get_Language_Str('   Das System kann die angegebene Datei nicht finden.' + vbCr + 'In diesem Fall müssen die Verbindungen überprüft und der Arduino durch einen neuen ersetzt werden.' + vbCr + vbCr + 'Der Fehler kann auch auftreten wenn der DCC/LNet/Selextrix Arduino noch nicht programmiert wurde.' + vbCr + 'Am besten man steckt den rechten Arduino erst dann ein wenn er benötigt wird.' + vbCr + vbCr + 'Wenn der Fehler nicht zu finden ist und immer wieder auftritt, dann kann ein Screenshot des ' + 'vorangegangenen Bildschirms (Nach oben scrollen so dass die erste Meldung nach dem Arduino Bild zu sehen ist) ' + 'zusammen mit dem Excel Programm und einer ausführlichen Beschreibung an ' + vbCr + '  https://forum.mobaledlib.de' + vbCr + 'geschickt werden.'), vbInformation, M09.Get_Language_Str('Fehler beim Hochladen des Programms'))  # v1.13 (eingerueckt, unveraendert)  # v1.50 (entfallen)
-            _stage = Failure_Stage(_lines, HexFile != '')  # v1.50
-            if _stage == 'build':  # v1.50
-                Show_Build_Failed(_lines)  # v1.50
-            elif _stage == 'upload':  # v1.50
-                Show_Upload_Failed(_lines, HexFile != '', Mode == 'Right')  # v1.50
-            else:  # v1.50
-                Show_Failed_Generic()  # v1.50
+        Report_Failure(_lines, HexFile != '', Mode == 'Right')  # v1.79
         M30.EndProg()
         return False
     else:
         Stop_Compile_Time_Display()
         Debug.Print('Compile and upload duration: ' + P01.Format(P01.Time() - Start, 'hh:mm:ss'))
         if DynDone:  # v1.25
-            if M42.Already_Current():  # v1.53: nichts uebertragen: Hinweis und Fenster laenger offen
-                Show_Already_Current()  # v1.53
-            M30.Show_Status_for_a_while(M09.Get_Language_Str('Nur die Konfiguration wurde übertragen. Das Programm in der LichtMaschine ist unverändert. Dauer ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.25  # v5.74
+            Show_Upload_Done(Start, ConfigOnly=True)  # v1.79
         else:  # v1.25
             if HexFile == '' and M02a.Get_BoardTyp() == M02.HT_ESP32 and M42.Upload_Possible(Mode, ComPort):  # v1.32: altes Dateisystem loeschen
                 __Erase_ESP32_Filesystem(ComPort)  # v1.32
             import proggen.M07_COM_Port_New as M07New_  # v1.73
             M07New_.Foreign_Upload_Done(ComPort)  # v1.73: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
             M42.Clear_Found_Port()  # v1.36: kein Anschluss aus einem frueheren Upload (anderes Board) ins Blatt schreiben
-            if HexFile == '' and M42.Upload_Possible(Mode, ComPort) and not M42.After_Full_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location):  # v1.25: die Konfiguration kommt nach dem Programm  # v1.34
-                P01.MsgBox(M09.Get_Language_Str('Das Programm wurde hochgeladen, die Konfiguration konnte aber nicht übertragen werden.\n\nDie LichtMaschine hat noch keine Konfiguration. Bitte noch einmal hochladen (Einzelheiten im Protokoll).'), vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.25  # v5.74
+            if HexFile == '' and M42.Upload_Possible(Mode, ComPort):  # v1.25: die Konfiguration kommt nach dem Programm
+                Send_Config_After_Flash(ComPort, expected_serial=pico_serial, expected_location=pico_location)  # v1.79
             __Write_Back_New_ComPort(ComPortColumn, ComPort)  # v1.36: Pico meldet sich nach dem Neustart evtl. an einem anderen COM Port
-            M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')
+            Show_Upload_Done(Start)  # v1.79
         PG.global_controller.showFramebyName("ProgGeneratorPage")
         Last_Upload.update(ok=(not CreateFilesOnly), host='')  # v1.24: Hochladen per USB geklappt
         fn_return_value = True                                                         # VBA: Compile_and_Upload_Prog_to_Arduino = True (fehlte in der Umstellung: 'R OK' wurde nie gesetzt)  # v1.10
@@ -3183,20 +3241,11 @@ def Compile_and_Upload_Source_Project(Name, SourceDir, Generated, LibDeps, ComPo
     Failed = Res not in (M40.Success, M40.Timeout, M40.UserBreak)  # v1.62
     if Failed:  # v1.62
         _lines = Output_Lines(_Last_Output())  # v1.62
-        _stage = Failure_Stage(_lines, False)  # v1.62
-        if _stage == 'build':  # v1.62
-            Show_Build_Failed(_lines, Device)  # v1.62
-        elif _stage == 'upload':  # v1.62
-            if Upload_Failed_Not_In_Sync(_lines):  # v1.65
-                import proggen.M07_COM_Port_New as M07New_Boot  # v1.65: lokal wegen des Kreisimports
-                M07New_Boot.Distrust_Startmessage()  # v1.65
-            Show_Upload_Failed(_lines, False, False, Device)  # v1.62
-        else:  # v1.62
-            Show_Failed_Generic()  # v1.62
+        Report_Failure(_lines, Device=Device or Name)  # v1.79
         Stop_Compile_Time_Display()  # v1.62
         return False  # v1.62
     Stop_Compile_Time_Display()  # v1.62
-    M30.Show_Status_for_a_while(M09.Get_Language_Str('Programm erfolgreich hochgeladen. Kompilieren und Hochladen dauerte ') + P01.Format(P01.Time() - Start, 'hh:mm:ss'), '00:02:00')  # v1.62
+    Show_Upload_Done(Start)  # v1.79
     return True  # v1.62
 
 

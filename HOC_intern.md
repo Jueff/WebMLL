@@ -1,5 +1,5 @@
-Datei-Version: 1.305 (2026-12-28) - HOC_intern.md
-Stand: Version 6.98
+Datei-Version: 1.306 (2026-12-28) - HOC_intern.md
+Stand: Version 6.99
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,46 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.99 (2026-12-28): Gemeinsame Vor- und Nacharbeit beim Hochladen (Issue 65, Schritt 4)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“, Schritt 4. Harold hat am 2026-12-28 die Schritte 4 bis 6 vorgezogen. Schritt 7 entfällt: Der Zugzielanzeiger bleibt getrennt (Harold in Issue 65).
+
+**Umsetzung.** Diese Funktionen in `M08_ARDUINO.py` gelten jetzt für den normalen Weg und für den ESP32 mit WLAN, `Report_Failure` und `Show_Upload_Done` auch für den Sicherungsverteiler:
+- `Run_Fast_Update`: schnelles Update mit „Schon übertragen“ und der Meldung „Konfiguration nicht übertragen“.
+- `Report_Failure`: Meldung nach der Ausgabe des Laufs. Hat der Anwender abgebrochen, kommt keine Meldung.
+- `Send_Config_After_Flash`: Konfiguration nach dem Hochladen, mit Meldung, wenn sie nicht ankommt.
+- `Show_Upload_Done`: Statuszeile mit der Dauer.
+- `Show_Upload_Failed` kennt Hinweise zum WLAN. `BuildFailed` und `FlashFailed` in `headless_esp32_ota.py` zeigen M43, welcher Schritt scheiterte. Andere Fehler (falsches Gerät, Adresse nicht erreichbar, falsche Partitionen, Zeitgrenze) kommen mit ihrem Text als Meldung.
+
+**Absichtlich nicht geändert.**
+- Bibliotheken und Simulator prüfen (stand im Konzept): `Check_Required_Libs` liefert immer „nichts fehlt“, und der Simulator wird bei „Setup übertragen“ nicht gebaut. Beim ESP32 mit WLAN fehlt hier also nichts.
+- Der ESP32 mit WLAN löscht das alte Dateisystem weiter nicht: `flash_usb` verlangt dieselbe Partitionstabelle, der Bereich liegt also an derselben Stelle.
+- Der Upload des Zugzielanzeigers.
+
+**Prüfung.** 9 neue Tests. Die minimale Firmware mit einem absichtlichen Fehler im Container mit PlatformIO 6.1.18 übersetzt: Die Meldung nennt Datei, Zeile und Fehler. 186 Testdateien: rot sind `test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type`, mit derselben Zahl an Fehlern wie in 6.98. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
+
+**Neue Punkte für die Checkliste:**
+- Nano, Pico, ESP32 mit und ohne WLAN: Setup übertragen, einmal schnell und einmal mit ganzer Firmware.
+- ESP32 mit WLAN: Fehler beim Kompilieren (zum Beispiel ein ungültiger Befehl im Blatt), ausgeschalteter ESP32 bei WLAN, abgezogenes USB-Kabel. Jeweils eine Meldung mit der Ursache.
+- „Vorgang abbrechen“ beim Kompilieren: keine Fehlermeldung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.79 | gemeinsame Funktionen |
+| `proggen/M43_ESP32_OTA.py` | 1.01 | benutzt sie, Fehler auch als Meldung |
+| `headless/headless_esp32_ota.py` | 1.31 | `BuildFailed`, `FlashFailed` |
+| `headless/headless_process.py` | 1.02 | `Cancelled` |
+| `csv/Languages.csv` | | zwei neue Hinweise zum WLAN |
+| `test_esp32_ota_ablauf.py` | 1.01 | neue Tests |
+| `test_build_upload_failure.py` | 1.08 | angepasst |
+| `test_dyn_config_wlan.py` | 1.13 | angepasst |
+| `test_schon_uebertragen.py` | 1.03 | angepasst |
+| `test_ota_log_zeilen.py` | 1.03 | angepasst |
+| `test_pico_driver.py` | 1.04 | angepasst |
+| `test_startmeldung_fuse.py` | | angepasst |
+| `webmobaledlib.py` | 6.99 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.29 | Regel zu den gemeinsamen Funktionen |
 
 ## 6.98 (2026-12-28): Eigener Ablauf für ESP32 mit WLAN (Issue 65, Schritt 3)
 

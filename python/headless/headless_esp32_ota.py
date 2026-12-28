@@ -1,12 +1,13 @@
-# Datei-Version: 1.30 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.31 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.30
+# Version:        1.31
 # Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.31  2026-12-28  Issue 65, Schritt 4: BuildFailed und FlashFailed unterscheiden Fehler des Compilers und des Hochladens. Zeilen mit '# v1.31'
 #   1.30  2026-12-28  Issue 65, Schritt 3: resolve_host aus upload herausgelöst, M43 prüft damit das WLAN-Ziel vor dem Kompilieren. Zeilen mit '# v1.30'
 #   1.29  2026-12-28  Issue 65, Schritt 2: pio, Pakete, Build-Ordner, esptool und espota kommen aus headless_pio.py. Zeilen mit '# v1.29'
 #   1.28  2026-12-28  Issue 65, Schritt 1: run_streaming und cancel_running laufen ueber headless_process.py (UTF-8, Prozessgruppe). WLAN-Upload (espota) zeigt den Fortschritt und laesst sich abbrechen (upload, Parameter report); flash_usb: Abbrechen wirkt auch beim Lesen der Partitionstabelle. Zeilen mit '# v1.28'
@@ -32,7 +33,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.01  2026-11-14  wifi_usb: nach dem Oeffnen des Anschlusses 2,5 s warten (ESP32 startet neu) und den Scan-Befehl bis zur ersten Antwort alle 6 s wiederholen
 #   1.02  2026-11-14  wifi_usb: alles Empfangene wird ins Protokoll geschrieben und in der Fehlermeldung angezeigt (Diagnose: Neustart, Absturz, stille Firmware)
 #   1.03  2026-11-14  wifi_usb: ESP32 vor dem Befehl ueber RTS neu starten (EN) und den Start mitlesen; war er still, kam sonst keine Antwort
 #   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
@@ -60,6 +60,14 @@ from headless import headless_pio  # v1.29
 from headless import headless_process  # v1.28
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
+
+
+class BuildFailed(ValueError):  # v1.31
+    """Der Compiler ist gescheitert, die Einzelheiten stehen in der Ausgabe"""
+
+
+class FlashFailed(ValueError):  # v1.31
+    """esptool ist am USB-Anschluss gescheitert, die Einzelheiten stehen in der Ausgabe"""
 
 
 # ------------------------------------------------------------------ v1.10: Ausgabe sofort ins Protokoll, Abbrechen; seit v1.28 in headless_process.py (alle Upload-Wege)
@@ -291,7 +299,7 @@ def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostna
         ]
         returncode = run_streaming(command, report, 600, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Kompilierung fehlgeschlagen.")
+            raise BuildFailed("ESP32-Kompilierung fehlgeschlagen.")  # v1.31
         return (
             (build / "LEDs_AutoProg.ino.bin").read_bytes(),
             (build / "LEDs_AutoProg.ino.partitions.bin").read_bytes(),
@@ -373,7 +381,7 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         sync_build_tree(Path(sketch_dir).parent / "libraries", project / "libraries")
         returncode = run_streaming([*headless_pio.command(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")
+            raise BuildFailed("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")  # v1.31
         build = platformio_build_directory(pio, project)  # v1.13
         logging.getLogger(__name__).info("ESP32 PlatformIO build directory: %s", build)  # v1.13
         try:  # v1.13
@@ -509,7 +517,7 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
         parts = []  # v1.28
         if run_streaming([*base, "read_flash", "0x8000", str(len(partition_table)), str(current)], parts.append, 30):  # v1.28
             report("".join(parts))  # v1.28
-            raise ValueError("Die ESP32-Partitionstabelle konnte nicht gelesen werden.")
+            raise FlashFailed("Die ESP32-Partitionstabelle konnte nicht gelesen werden.")  # v1.31
         expected = ota_partitions(partition_table)
         if (
             len(expected) != 3
@@ -523,7 +531,7 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
         app.write_bytes(image)
         returncode = run_streaming([*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Upload über USB fehlgeschlagen.")
+            raise FlashFailed("ESP32-Upload über USB fehlgeschlagen.")  # v1.31
         from proggen import M07_COM_Port_New  # v1.26
         M07_COM_Port_New.Foreign_Upload_Done(port)  # v1.26: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
 

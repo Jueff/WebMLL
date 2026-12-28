@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - headless_process.py
+# Datei-Version: 1.02 (2026-12-28) - headless_process.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_process.py
 # Path:           headless/headless_process.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 65, Schritt 4: ein Abbruch durch den Anwender kommt als Cancelled (ein ValueError). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 65, Schritt 2: run und tool_env nehmen eine eigene Umgebung an (env). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Issue 65, Schritt 1): eine Ausführung für alle Befehle zum Kompilieren und Hochladen. Zusammengelegt aus headless_upload.py 1.02
 #                     (_pio_env, _spawn_kwargs, _kill_tree, Leseschleife) und headless_esp32_ota.py 1.27 (run_streaming, cancel_running, Zeitgrenze, Maskierung)
@@ -30,6 +31,10 @@ import threading
 
 CANCELLED = "Der Vorgang wurde abgebrochen."
 TIMED_OUT = "Der Vorgang hat zu lange gedauert und wurde beendet."
+
+
+class Cancelled(ValueError):  # v1.02
+    """Der Anwender hat den Vorgang abgebrochen (keine Fehlermeldung noetig)"""
 
 
 def tool_env(ansi=True, base=None):  # v1.01
@@ -92,7 +97,7 @@ class Job:
     def wait(self, seconds):
         """Pause zwischen zwei Befehlen. ValueError, wenn der Vorgang dabei oder vorher abgebrochen wurde."""
         if self._cancelled.wait(seconds):
-            raise ValueError(CANCELLED)
+            raise Cancelled(CANCELLED)  # v1.02
 
 
 _local = threading.local()                                              # Vorgang dieses Threads

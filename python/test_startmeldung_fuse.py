@@ -115,6 +115,7 @@ class BootloaderOhneReset(unittest.TestCase):
                     mock.patch.object(M08.M09, "Get_Language_Str", side_effect=lambda text, *_a: text), \
                     mock.patch.object(M08, "Show_Upload_Failed") as meldung, mock.patch.object(M07New, "Distrust_Startmessage") as distrust:
                 pg.dialog_parent.start_ARDUINO_program_cmd.return_value = "Fehler"
+                pg.dialog_parent.userbreak = False
                 self.assertFalse(M08.Compile_and_Upload_Source_Project("Test", "", {}, (), "COM77", M02.BOARD_NANO_NEW))
             self.assertEqual((distrust.call_count, meldung.call_count), (erwartet, 1), zeile)
 
