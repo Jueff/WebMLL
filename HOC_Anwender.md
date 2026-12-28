@@ -1,9 +1,19 @@
-Datei-Version: 1.303 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.03
+Datei-Version: 1.304 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.04
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
+
+Korrekturen:
+- „Abbrechen“ bei der Frage zum rechten Arduino bricht das Hochladen jetzt wirklich ab.
+- Fehlt ein Programm zum Hochladen, kommt nur noch eine Meldung.
+- Lässt sich eine Erweiterung nicht neu laden, bleibt die alte erhalten.
+- Eine beschädigte Datei des Tabellenabgleichs verhindert den Programmstart nicht mehr.
+- Mehrere Meldungen beim Start, beim Update und beim Verbinden erscheinen jetzt in der eingestellten Sprache.
+- Raspberry Pi: Die Installation beachtet die Optionen auch, wenn sie ohne sudo gestartet wird.
 
 ## Version 7.03 (2026-12-28): Schutz vor Datenverlust
 

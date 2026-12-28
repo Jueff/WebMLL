@@ -1,5 +1,5 @@
-Datei-Version: 1.311 (2026-12-28) - HOC_intern.md
-Stand: Version 7.03
+Datei-Version: 1.312 (2026-12-28) - HOC_intern.md
+Stand: Version 7.04
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,45 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
+
+**Anlass.** Harold möchte alle Punkte aus dem Code-Review von Jürgen umgesetzt haben, soweit sie keine Rückfrage brauchen. Diese Version enthält die kleinen, voneinander unabhängigen Punkte.
+
+**Umsetzung.**
+- **420:** `install_pi.sh` behält die Optionen, wenn es ohne `sudo` gestartet wird.
+- **424:** Fehlt das Ino-Programm, endet das Hochladen nach der Meldung. Beim Durchsehen der übrigen Stellen gefunden: „Abbrechen“ bei der Frage zum rechten Arduino merkte ihn als installiert und lud trotzdem weiter hoch. Jetzt endet das Hochladen.
+- **425:** Der rechte Arduino heißt in Meldungen „DCC Arduino“, „Selectrix Arduino“ oder „LNet Arduino“.
+- **436, 438:** Erweiterungen: höchstens 200 MB und 5000 Dateien entpackt. Die alte Fassung bleibt, bis die neue an ihrem Platz ist.
+- **437:** Eine unlesbare `tabellenabgleich.json` wird aufgehoben und gemeldet, das Programm startet mit den Vorgaben.
+- **448, 449, 450, 452:** Meldungen zu fehlenden Dateien, zum gescheiterten Neustart, zum belegten Anschluss, zur Bibliothek des Multiplexers und zum Update erscheinen in der eingestellten Sprache. „Tk-Version“ steht nicht mehr im Dialog zum Beenden.
+- **451:** Die Prüfung der Übersetzungen liest auch `_web/forms` und die `tr`-Texte aus `headless` und `proggen`. Ein Test meldet Texte ohne Eintrag.
+- **455:** `run_tests.py` warnt bei anderen Paketversionen als beim Anwender.
+- **456:** `mobaledlib-web.service` und `mobaledlib-web.env.example` im Ordner `python` gelöscht, gültig sind die Dateien in `python/pi`.
+- **457:** `REQUIRED_FILES` hat je Datei genau einen Eintrag, alphabetisch. `test_required_files.py` prüft das und die Versionen in den Dateiköpfen.
+
+**Prüfung.** 15 neue Tests. @@TEST@@ **Nicht geprüft:** Installation auf einem echten Raspberry Pi, Hochladen zum rechten Arduino mit Hardware.
+
+**Neue Punkte für die Checkliste:**
+- LichtMaschine mit Nano: Bei der Frage „Ist das Programm für den rechten Arduino installiert?“ auf „Abbrechen“ klicken: Es wird nichts hochgeladen, beim nächsten Mal kommt die Frage wieder.
+- Eine Erweiterung in den Hardware Optionen neu laden: Sie funktioniert danach wie vorher.
+- Programm auf Englisch, „Beenden“ mit ungespeicherten Änderungen: Der Dialog ist englisch.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.80 | 424, 425, Abbrechen beim rechten Arduino |
+| `headless/headless_extensions.py` | 1.06 | 436, 438 |
+| `headless/headless_table_sync.py` | 1.07 | 437 |
+| `headless/headless_safe_file.py`, `_web/web_file_problems.py` | 1.01, 1.01 | Meldung zum Tabellenabgleich |
+| `_web/web_i18n.py` | 1.16 | 451 |
+| `_web/main/update.py`, `_web/main/quit.py` | 1.03, 1.03 | 449, 452 |
+| `_web/web_update.py`, `_web/web_serial.py`, `_web/multiplexer_app.py` | 1.20, 1.56, 1.02 | 450, 452 |
+| `csv/Languages.csv` | | 16 neue Texte, 4 geändert |
+| `run_tests.py`, `install/constraints-web.txt` | 1.01, 1.01 | 455 |
+| `pi/install_pi.sh` | 1.17 | 420 |
+| `webmobaledlib.py` | 7.04 | 448, 457, VERSION |
+| `test_required_files.py`, `test_codereview_kleine_punkte.py` | 1.00, 1.00 | neu |
+| `mobaledlib-web.service`, `mobaledlib-web.env.example` | | gelöscht |
 
 ## 7.03 (2026-12-28): Datenverlust beim Speichern und Laden (Issues 416 bis 419)
 

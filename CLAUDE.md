@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.33 (2026-12-28), gilt für Version 7.03*
+*Datei-Version: 1.34 (2026-12-28), gilt für Version 7.04*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 
@@ -9,7 +9,7 @@ Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programm
 - **Jede geänderte Python-Datei** bekommt einen Header: Datei-Version, Name, Path (relativ zu `python/`), Version, Last Update, Author: Harold Linke, Licence: LGPL V2.1, History of Change (Version, Datum, Beschreibung). Kein Header vorhanden: einfügen. Bei jeder Änderung Header und History aktualisieren. Die History enthält höchstens die **30 neuesten Einträge** (Harold 2026-12-24), ältere beim Aktualisieren löschen.
 - **Geänderte Zeilen** bekommen `# vX.YY` (X.YY = Dateiversion). **Ersetzte Zeilen** bleiben als Kommentar stehen, markiert mit `# vX.YY (entfallen)`. Bei großen Umbauten vorher fragen. **Ausnahme Aufräumen (Issue 241, Harold 2026-12-24):** gelöschter Code wird ganz gelöscht, nicht auskommentiert; auskommentierte Zeilen von vor 6.20 sind seit 6.64 entfernt.
 - **Jede Datei, die geliefert wird**, trägt oben eine Versionsnummer. Dokumente (Anleitung, Checkliste, Release-Hinweise, Wiki-Seiten) tragen Datei-Version **und** „gilt für Version X“.
-- **REQUIRED_FILES** in `webmobaledlib.py`: Für jede geänderte Datei die Mindestversion eintragen (Block vor `}  # v1.75`), sonst erkennt der Updater die Änderung nicht.
+- **REQUIRED_FILES** in `webmobaledlib.py`: Für jede geänderte Datei die Mindestversion eintragen (seit 7.04 je Datei genau ein Eintrag, alphabetisch, vorhandenen Eintrag ändern; `test_required_files.py` prüft das), sonst erkennt der Updater die Änderung nicht.
 - **Neue Texte** (`tr(...)`) kommen als Zeile ans Ende von `python/csv/Languages.csv` (9 Spalten: `Web`, leer, Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch, Dänisch; Trennzeichen `;`; Felder mit `;` in Anführungszeichen; Platzhalter wie `{name}` in allen Sprachen gleich). Mindestens Deutsch eintragen, Übersetzungen nachziehen.
 - **Parameternamen** eines Makros stehen in `python/csv/Lib_Macros.csv` (zum Beispiel `MinHue`, `MaxHue`), nicht in `Define_substitutes.txt`. Fehler in 6.04 durch Verwechslung.
 - **Anwender sollen nie von Hand** in wichtigen Dateien (zum Beispiel `start_windows.bat`) ändern müssen. Einstellungen gehören als Option in die Einstellungen der Oberfläche.

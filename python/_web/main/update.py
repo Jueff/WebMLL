@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-27) - update.py
+# Datei-Version: 1.03 (2026-12-28) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.02
-# Last Update:    2026-12-27
+# Version:        1.03
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Issue 449: Hinweis zum gescheiterten Neustart in der eingestellten Sprache. Zeilen mit '# v1.03'
 #   1.02  2026-12-27  Issue 356: Temp-Ordner der drei Logdateien ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.75 (Issue 234): update_lib_version (Version der MobaLedLib in der Kopfzeile) aus build_page() uebernommen
 #   1.00  2026-12-25  Neu (Version 6.69, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -15,6 +16,7 @@
 
 Zeilen mit '# vX.YY' nennen die Version von webmobaledlib.py, aus der sie stammen."""
 import asyncio
+import json  # v1.03
 import logging
 import os
 import shutil
@@ -39,9 +41,13 @@ RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
               "function note(){if(shown){return;}shown=true;var d=document.createElement('div');"
               "d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';"
               "var b=document.createElement('div');b.style.cssText='background:#fff;color:#000;padding:24px;max-width:520px;border-radius:6px;font-family:sans-serif;font-size:16px';"
-              "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"
-              "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"
-              "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"
+              # "b.innerHTML='<p><b>Der automatische Neustart hat nicht geklappt.</b></p><p>Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.</p>';"  # v1.03 (entfallen)
+              # "var r=document.createElement('button');r.textContent='Seite neu laden';r.style.marginRight='12px';r.onclick=function(){location.reload();};"  # v1.03 (entfallen)
+              # "var c=document.createElement('button');c.textContent='Schliessen';c.onclick=function(){d.remove();shown=false;t0=Date.now();};"  # v1.03 (entfallen)
+              "var h=document.createElement('p');h.style.fontWeight='bold';h.textContent=__TITLE__;b.appendChild(h);"  # v1.03
+              "var x=document.createElement('p');x.textContent=__TEXT__;b.appendChild(x);"  # v1.03
+              "var r=document.createElement('button');r.textContent=__RELOAD__;r.style.marginRight='12px';r.onclick=function(){location.reload();};"  # v1.03
+              "var c=document.createElement('button');c.textContent=__CLOSE__;c.onclick=function(){d.remove();shown=false;t0=Date.now();};"  # v1.03
               "b.appendChild(r);b.appendChild(c);d.appendChild(b);document.body.appendChild(d);}"
               "function poll(){var ac=new AbortController();var to=setTimeout(function(){ac.abort();},3000);"
               "fetch('/mll-version',{cache:'no-store',signal:ac.signal}).then(function(r){return r.text();})"
@@ -49,6 +55,16 @@ RESTART_JS = ("(function(){var t0=Date.now(),down=false,v0=null,shown=false;"
               ".catch(function(){clearTimeout(to);down=true;});"
               "if(Date.now()-t0>90000){note();}}"
               "setInterval(poll,2000);})();")  # v5.69
+
+
+def restart_js():  # v1.03
+    """RESTART_JS mit den Texten in der eingestellten Sprache"""  # v1.03
+    result = RESTART_JS  # v1.03
+    for name, text in (("__TITLE__", tr("Der automatische Neustart hat nicht geklappt.")),  # v1.03
+                       ("__TEXT__", tr("Das Update ist installiert. Bitte MobaLedLib Studio von Hand beenden und neu starten. Danach diese Seite neu laden.")),  # v1.03
+                       ("__RELOAD__", tr("Seite neu laden")), ("__CLOSE__", tr("Schließen"))):  # v1.03
+        result = result.replace(name, json.dumps(text))  # v1.03
+    return result  # v1.03
 
 
 class Update:
@@ -143,7 +159,8 @@ class Update:
             return
         logger.info("Programm wird fuer das Update neu gestartet%s", " (Dienst: durch systemd)" if service else "")
         try:  # v5.69
-            ui.run_javascript(RESTART_JS)
+            # ui.run_javascript(RESTART_JS)  # v1.03 (entfallen)
+            ui.run_javascript(restart_js())  # v1.03
             logger.info("Neustart: Skript zum Neuladen der Seite gesendet")  # v5.69
         except Exception:                                  # noqa: BLE001  # v5.69
             logger.exception("Neustart: das Skript zum Neuladen der Seite konnte nicht gesendet werden")  # v5.69

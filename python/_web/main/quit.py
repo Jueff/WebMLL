@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - quit.py
+# Datei-Version: 1.03 (2026-12-28) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Issue 452: Text im Dialog „Programm beenden?“ ohne „Tk-Version“. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Issue 416: nach einem gescheiterten Speichern fragt das nächste Beenden. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
@@ -156,8 +157,9 @@ class Quit:
             return  # v6.22
         with ui.dialog() as dlg, ui.card():
             ui.label("Programm beenden?").classes("text-h6")
-            ui.label("Beim Speichern werden die Tabellen und die Konfiguration wie beim Beenden der "
-                     "Tk-Version gesichert.")
+            # ui.label("Beim Speichern werden die Tabellen und die Konfiguration wie beim Beenden der "  # v1.03 (entfallen)
+                     # "Tk-Version gesichert.")  # v1.03 (entfallen)
+            ui.label("Beim Speichern werden die Tabellen, die Muster und die Einstellungen gesichert.")  # v1.03
             with ui.row():
                 ui.button("Speichern und beenden (S)", on_click=lambda: dlg.submit("save")).props(
                     "color=primary data-key=S").classes("mll-default")

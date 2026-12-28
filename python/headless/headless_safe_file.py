@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - headless_safe_file.py
+# Datei-Version: 1.01 (2026-12-28) - headless_safe_file.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_safe_file.py
 # Path:           headless/headless_safe_file.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 437: Art "sync" für die Einstellungen des Tabellenabgleichs, Pfad auch als Path. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.03, Issues 416 bis 418): Dateien der Anwender sicher schreiben, unlesbare aufheben
 # ----------------------------------------------------------------------------------------------
 """Dateien der Anwender (Tabellen, Einstellungen) sicher schreiben und unlesbare aufheben.
@@ -95,7 +96,8 @@ def _set_aside(path, copy=False):
 
 def keep_broken(path, kind, error, *, copy=False):
     """Die unlesbare Datei path aufheben, damit das nächste Speichern sie nicht überschreibt.
-    kind: "tables", "patterns" (Timeline Editor), "old" (Mappe einer zu alten Version), "settings". copy=True: die Datei bleibt zusätzlich an ihrem Platz."""
+    kind: "tables", "patterns" (Timeline Editor), "old" (Mappe einer zu alten Version), "settings", "sync" (Tabellenabgleich). copy=True: die Datei bleibt zusätzlich an ihrem Platz."""  # v1.01
+    path = os.fspath(path)  # v1.01
     target = ""
     try:
         target = _set_aside(path, copy)

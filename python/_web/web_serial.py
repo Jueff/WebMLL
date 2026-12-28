@@ -1,12 +1,13 @@
-# Datei-Version: 1.55 (2026-12-27) - web_serial.py
+# Datei-Version: 1.56 (2026-12-28) - web_serial.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_serial.py
 # Path:           _web/web_serial.py
-# Version:        1.55
-# Last Update:    2026-12-27
+# Version:        1.56
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.56  2026-12-28  Issue 450: Meldung des Serial Monitors zu einem belegten Anschluss wird übersetzt. Zeilen mit '# v1.56'
 #   1.55  2026-12-27  Issue 334: Die Liste der schon mit esptool geprüften Anschlüsse liegt in headless_usb_detect und wird beim Abziehen geleert. Zeilen mit '# v1.55'
 #   1.36  2026-11-30  Schreibweise LichtMaschine statt Lichtmaschine in allen Texten und Ausgaben (webmobaledlib 5.74). Zeilen mit '# v5.74'
 #   1.33  2026-11-28  Version 5.61: Fehlermeldung beim Verbinden unterscheidet: keine Antwort / unlesbare Zeichen (anderes Programm oder falsche Baudrate); Knopfname Zum Arduino schicken; Hinweis Uno wie Nano (neu). Zeilen mit # v1.32
@@ -54,9 +55,6 @@
 #   1.50  2026-12-25  Chip-Prüfung (verify_esp32_chip): zuerst wird die Firmware gefragt (~MLLINFO, M07_COM_Port_New.Query_ESP32_Chip), esptool setzt den Chip nur noch ohne Antwort zurück. Zeilen mit '# v1.50'
 #   1.51  2026-12-26  Reset des Pico im Seriellen Monitor: Befehl ~MLLRESET an die Firmware, ohne Antwort (ältere Firmware) Neustart über den Bootmodus mit einer reset.uf2 im RAM (headless_pico_reset). Danach wird neu verbunden. Zeilen mit '# v1.51'
 #   1.52  2026-12-26  Erkennung eines Anschlusses: Empfang beenden und Senden abwarten, dann schließen (release_for_detect). Vorher schloss die Erkennung den Port direkt, während Lese- und Sendethread darauf zugriffen. Issue 333: jedes Schließen (_close_serial, close_when_idle) wartet, bis kein Thread mehr liest oder schreibt; Beenden schließt über close_for_exit. Windows schrieb sonst in schon freigegebenen Speicher, Python stürzte ab. Zeilen mit '# v1.52'
-#   1.53  2026-12-26  Issue 328: Anschlussliste und Typ eines Anschlusses kommen aus headless_ports (list_ports, find_port, classify); leere Linux-Schnittstellen /dev/ttyS… erscheinen nicht mehr in den Listen. Zeilen mit '# v1.53'
-#   1.54  2026-12-26  Uno am USB (Treiber usbser): Windows brach das wartende read() des Empfangsthreads nicht ab, der Anschluss blieb seit 1.52 belegt („COM4 blockiert“ beim Hochladen und in der
-#                     Geräteauswahl). Unter Windows liest der Empfangsthread nur noch Bytes, die schon da sind (_read_byte, poll_read), und wartet nie im Treiber. Zeilen mit '# v1.54'
 # ----------------------------------------------------------------------------------------------
 """Serielle Verbindung zum Arduino/Pico ohne Tk (Mixin fuer HeadlessAppController).
 
@@ -1290,7 +1288,8 @@ class SerialMixin:
             return True
         self._fail_connect()
         if status == "open_error":
-            self._msg("Der Port {} konnte nicht geöffnet werden.".format(port), tr("Fehler beim Öffnen der Verbindung"))
+            # self._msg("Der Port {} konnte nicht geöffnet werden.".format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56 (entfallen)
+            self._msg(tr("Der Port {} konnte nicht geöffnet werden.").format(port), tr("Fehler beim Öffnen der Verbindung"))  # v1.56
         return False
 
     def _is_connected_to(self, target, via_ip=False):  # v1.20

@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-24) - web_update.py
+# Datei-Version: 1.20 (2026-12-28) - web_update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_update.py
 # Path:           _web/web_update.py
-# Version:        1.19
-# Last Update:    2026-12-24
+# Version:        1.20
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-28  Issue 452: Meldungen mit Umlauten, alle Meldungen übersetzt. Zeilen mit '# v1.20'
 #   1.11  2026-11-08  Das Update loescht keine Datei mehr, die das neue Release in anderer Schreibweise enthaelt und die auf diesem Rechner dieselbe Datei ist (Windows und macOS: ampel.png und Ampel.png sind eine Datei); vorher fehlten danach die neu geschriebenen Dateien (Symbole), das Programm meldete sie als fehlend (fruehere Versionen ohne Eintrag)
 #   1.12  2026-11-09  Testversion: Die Liste der Releases von GitHub (release_entries, available_releases, release_choices) fuer die Auswahl der Version im Dialog; newest_release liest die Antwort ueber _fetch_releases_json
 #   1.13  2026-11-12  Update Testversion: Releases, deren Tag oder Name mit 'test' beginnt (zum Beispiel test1: Tests des Entwicklers), stehen am Ende der Liste (hoechstens 5), werden nie vorgewaehlt und tragen den Zusatz 'Entwicklertest'; pick_release nimmt sie nur, wenn es nichts anderes gibt
@@ -142,7 +143,8 @@ class Result:
 def update_url() -> str:
     url = os.environ.get("MLL_UPDATE_URL", "").strip() or DEFAULT_URL
     if not url.lower().startswith("https://") and not os.environ.get("MLL_UPDATE_URL"):
-        raise UpdateError("Die Update-Adresse muss mit https:// beginnen.")
+        # raise UpdateError("Die Update-Adresse muss mit https:// beginnen.")  # v1.20 (entfallen)
+        raise UpdateError(tr("Die Update-Adresse muss mit https:// beginnen."))  # v1.20
     return url
 
 
@@ -226,7 +228,8 @@ def download(url: str, dest: str, progress=None, timeout: float = 30.0) -> str:
         with urllib.request.urlopen(request, timeout=timeout) as resp, open(dest, "wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
             if total > MAX_ZIP_BYTES:
-                raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewoehnlich gross (Grenze {grenze} MB).', groesse=total // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.08
+                # raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewoehnlich gross (Grenze {grenze} MB).', groesse=total // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.08  # v1.20 (entfallen)
+                raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewöhnlich groß (Grenze {grenze} MB).', groesse=total // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.08  # v1.20
             done = 0
             while True:
                 chunk = resp.read(65536)
@@ -234,7 +237,8 @@ def download(url: str, dest: str, progress=None, timeout: float = 30.0) -> str:
                     break
                 done += len(chunk)
                 if done > MAX_ZIP_BYTES:
-                    raise UpdateError("Das ZIP ist ungewoehnlich gross: Abbruch.")
+                    # raise UpdateError("Das ZIP ist ungewoehnlich gross: Abbruch.")  # v1.20 (entfallen)
+                    raise UpdateError(tr("Das ZIP ist ungewöhnlich groß: Abbruch."))  # v1.20
                 out.write(chunk)
                 if progress:
                     progress(done, total)
@@ -257,7 +261,8 @@ def check_custom_url(url: str) -> str:  # v1.16
 def save_upload(data: bytes, dest: str) -> str:  # v1.16
     """ZIP-Datei, die der Anwender im Browser ausgewaehlt hat, nach dest schreiben (Groesse und ZIP-Kennung werden geprueft)."""  # v1.16
     if len(data) > MAX_ZIP_BYTES:  # v1.16
-        raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewoehnlich gross (Grenze {grenze} MB).', groesse=len(data) // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.16
+        # raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewoehnlich gross (Grenze {grenze} MB).', groesse=len(data) // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.16  # v1.20 (entfallen)
+        raise UpdateError(tr('Das ZIP ist mit {groesse} MB ungewöhnlich groß (Grenze {grenze} MB).', groesse=len(data) // 1048576, grenze=MAX_ZIP_BYTES // 1048576))  # v1.16  # v1.20
     with open(dest, "wb") as out:  # v1.16
         out.write(data)  # v1.16
     if not zipfile.is_zipfile(dest):  # v1.16
@@ -398,14 +403,17 @@ def _clean_name(name: str) -> str:
 
 def open_release(zip_path: str) -> Release:
     if not zipfile.is_zipfile(zip_path):
-        raise UpdateError("Die geladene Datei ist kein ZIP (falsche Adresse oder kein Release vorhanden?).")
+        # raise UpdateError("Die geladene Datei ist kein ZIP (falsche Adresse oder kein Release vorhanden?).")  # v1.20 (entfallen)
+        raise UpdateError(tr("Die geladene Datei ist kein ZIP (falsche Adresse oder kein Release vorhanden?)."))  # v1.20
     rel = Release(path=zip_path)
     with zipfile.ZipFile(zip_path) as zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         if not infos:
-            raise UpdateError("Das ZIP ist leer.")
+            # raise UpdateError("Das ZIP ist leer.")  # v1.20 (entfallen)
+            raise UpdateError(tr("Das ZIP ist leer."))  # v1.20
         if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_UNPACKED_BYTES:
-            raise UpdateError("Das ZIP enthaelt ungewoehnlich viele oder zu grosse Dateien: Abbruch.")
+            # raise UpdateError("Das ZIP enthaelt ungewoehnlich viele oder zu grosse Dateien: Abbruch.")  # v1.20 (entfallen)
+            raise UpdateError(tr("Das ZIP enthält ungewöhnlich viele oder zu große Dateien: Abbruch."))  # v1.20
         names = {}
         for info in infos:
             if (info.external_attr >> 28) == 0xA:                      # Verknuepfung (Unix)
@@ -425,7 +433,8 @@ def open_release(zip_path: str) -> Release:
             else:
                 rel.entries[relpath] = original
         if "webmobaledlib.py" not in rel.entries or not any(r.startswith("_web/") for r in rel.entries):
-            raise UpdateError("Das ZIP enthaelt nicht den Ordner python mit webmobaledlib.py und _web.")
+            # raise UpdateError("Das ZIP enthaelt nicht den Ordner python mit webmobaledlib.py und _web.")  # v1.20 (entfallen)
+            raise UpdateError(tr("Das ZIP enthält nicht den Ordner python mit webmobaledlib.py und _web."))  # v1.20
         for relpath, original in rel.entries.items():
             digest = hashlib.sha256()
             with zf.open(original) as fh:                               # prueft nebenbei die CRC der Datei
@@ -630,7 +639,8 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copy2(source, target)
             except OSError as ex:
-                raise UpdateError(tr('Die Sicherung von {relpath} ist fehlgeschlagen ({ex}). Es wurde nichts veraendert.', relpath=relpath, ex=ex)) from ex  # v1.08
+                # raise UpdateError(tr('Die Sicherung von {relpath} ist fehlgeschlagen ({ex}). Es wurde nichts veraendert.', relpath=relpath, ex=ex)) from ex  # v1.08  # v1.20 (entfallen)
+                raise UpdateError(tr('Die Sicherung von {relpath} ist fehlgeschlagen ({ex}). Es wurde nichts verändert.', relpath=relpath, ex=ex)) from ex  # v1.08  # v1.20
         journal = {"format": recover.FORMAT, "state": "applying", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "version_old": plan.version_old,  # v1.03
                    "version_new": release.version, "backup": os.path.abspath(result.backup),  # v1.03
                    "ops": [{"path": r, "kind": "new" if r in new_set else "changed"} for r in first] + [{"path": r, "kind": "delete"} for r in plan.delete] +  # v1.03
@@ -638,7 +648,8 @@ def apply(project_dir: str, release: Release, plan: Plan, progress=None, allow_d
         try:
             recover.write_journal(project_dir, journal)  # v1.03
         except OSError as ex:
-            raise UpdateError(tr('Das Journal des Updates konnte nicht geschrieben werden ({ex}). Es wurde nichts veraendert.', ex=ex)) from ex  # v1.08
+            # raise UpdateError(tr('Das Journal des Updates konnte nicht geschrieben werden ({ex}). Es wurde nichts veraendert.', ex=ex)) from ex  # v1.08  # v1.20 (entfallen)
+            raise UpdateError(tr('Das Journal des Updates konnte nicht geschrieben werden ({ex}). Es wurde nichts verändert.', ex=ex)) from ex  # v1.08  # v1.20
         try:  # v1.03
             with zipfile.ZipFile(release.path) as zf:  # v1.03
                 for relpath in first:  # v1.03
