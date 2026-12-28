@@ -21,7 +21,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - **435:** OTA-Passwörter kommen nur mit einem Haken in die ZIP der Einstellungen. Beim Übernehmen bleiben Passwörter erhalten, die es auf dem PC schon gibt.
 - **447:** Adresse und temporäre Datei eines Downloads verschwinden eine Minute nach dem Schließen des Dialogs.
 
-**Prüfung.** 13 neue Tests. @@TEST@@ Am laufenden Programm geprüft: fremder Name 403, fremde Herkunft 403, 51 MB 413, zweites Programm auf anderem Port abgelehnt, Feld „Weitere Namen“. **Nicht geprüft:** Zugriff vom iPad und über einen Reverse Proxy, Sperre des Datenordners unter Windows.
+**Prüfung.** 13 neue Tests. Gesamtlauf mit 192 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). Am laufenden Programm geprüft: fremder Name 403, fremde Herkunft 403, 51 MB 413, zweites Programm auf anderem Port abgelehnt, Feld „Weitere Namen“. **Nicht geprüft:** Zugriff vom iPad und über einen Reverse Proxy, Sperre des Datenordners unter Windows.
 
 **Neue Punkte für die Checkliste:**
 - Oberfläche vom zweiten Gerät über IP-Adresse und über den Namen (`…local`, `….fritz.box`) öffnen: Beides geht wie bisher.

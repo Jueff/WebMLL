@@ -274,3 +274,13 @@ python/_web/web_pattgen.py
 python/_web/web_table_sync.py
 python/test_codereview_ablaeufe.py
 python/test_connect_open_error.py
+python/_web/web_access.py
+python/_web/web_auth.py
+python/_web/web_body.py
+python/_web/web_graph.py
+python/_web/web_hosts.py
+python/_web/web_instance.py
+python/_web/web_network.py
+python/_web/web_settings_transfer.py
+python/test_codereview_dateien_netz.py
+wiki/webmobaledlib/wz_netzwerk.txt
