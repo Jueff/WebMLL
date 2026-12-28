@@ -25,7 +25,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - **456:** `mobaledlib-web.service` und `mobaledlib-web.env.example` im Ordner `python` gelöscht, gültig sind die Dateien in `python/pi`.
 - **457:** `REQUIRED_FILES` hat je Datei genau einen Eintrag, alphabetisch. `test_required_files.py` prüft das und die Versionen in den Dateiköpfen.
 
-**Prüfung.** 15 neue Tests. @@TEST@@ **Nicht geprüft:** Installation auf einem echten Raspberry Pi, Hochladen zum rechten Arduino mit Hardware.
+**Prüfung.** 15 neue Tests. Gesamtlauf mit 190 Testdateien: rot sind dieselben vier wie in 7.03 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`, nur im Container). **Nicht geprüft:** Installation auf einem echten Raspberry Pi, Hochladen zum rechten Arduino mit Hardware.
 
 **Neue Punkte für die Checkliste:**
 - LichtMaschine mit Nano: Bei der Frage „Ist das Programm für den rechten Arduino installiert?“ auf „Abbrechen“ klicken: Es wird nichts hochgeladen, beim nächsten Mal kommt die Frage wieder.
