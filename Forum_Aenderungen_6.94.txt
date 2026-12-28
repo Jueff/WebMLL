@@ -1,0 +1,61 @@
+[b][size=150]Drittes Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das dritte Test-Release für V4.1.0 (Programmversion 6.94) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+[b]Wichtig: Firmware einmal neu übertragen[/b]
+Die Firmware ist wieder geändert. Bitte nach dem Update einmal "Setup übertragen" drücken. ESP32 und Pico übertragen dabei einmal die ganze Firmware, auch mit dem schnellen Update. Gespeicherte Schaltzustände können danach einmal falsch sein, dann bitte einmal neu schalten. Wer später zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr ebenfalls noch einmal. Wer den Sicherungsverteiler PRO benutzt, überträgt auch dort das Setup neu.
+
+[b]Neu seit dem zweiten Test-Release (6.81)[/b]
+[list][*]Das Programm kommt ohne die mitgelieferte Excel-Datei aus. Das Update entfernt sie. Eure eigene Excel-Datei könnt ihr weiter mit "Importieren v. altem Programm" übernehmen.
+[*]Timeline Editor: Er reagiert schneller, prüft Zeiteingaben und fragt, bevor ausgefüllte Kanalzeilen entfernt werden.
+[*]Rechter Arduino (DCC, Selectrix, LNet): Ein Knopf öffnet die Geräteauswahl und lädt das Programm sofort hoch.
+[*]ESP32 und Pico: Geänderte Uhrzeiten im Zeitplan (P_Schedule) werden mit dem schnellen Update in wenigen Sekunden übertragen.
+[*]Reichen die LEDs einer Zeile über die letzte LED hinaus, kommt vor dem Hochladen eine Meldung mit der Zeile.
+[*]Das Fenster "Kompilieren und Hochladen" lässt sich in der Größe ändern.[/list]
+
+[b]Behoben seit dem zweiten Test-Release[/b]
+[list][*]ESP32 und Pico: Nach dem Übertragen der Firmware kommt die Konfiguration zuverlässiger an.
+[*]Gespeicherte Schaltzustände: ESP32 und Pico merken sich auch Schalter mit mehr als 8 Stellungen richtig, der Nano auch mehr als 14 Taster oder Schalter in einer Zeile. Bei ESP32 und Pico nach dem Schalten bitte bis zu 10 Sekunden warten, bevor ihr den Strom abschaltet.
+[*]RandMux mit RF_NOT_SAME hält die LichtMaschine nicht mehr an.
+[*]Feuer: Ab 9 LEDs bleiben die letzten beiden nicht mehr dunkel. Bestehende Feuer sehen dadurch etwas anders aus.
+[*]Pico: Der Helligkeitssensor funktioniert auch zusammen mit Analogtastern.
+[*]ESP32: DMX verfälscht die letzten Kanäle nicht mehr, und die Kabelerkennung von LNet stimmt an jedem Pin.
+[*]Sound-Module und der Tag/Nacht-Zeitgeber arbeiten auch nach mehr als 49 Tagen ohne Neustart richtig.
+[*]Nach dem Hochladen zum rechten Arduino und dem Umstecken wird die LichtMaschine wieder automatisch übertragen.
+[*]Steckt ihr ein anderes Gerät an denselben Anschluss, prüft das Programm es neu. Am Mac wird der Bootloader des Nano erkannt.
+[*]Zwei Browserfenster können nicht mehr gleichzeitig übertragen.
+[*]Sicherungsverteiler PRO: Der Gesamtstrom überschreibt den Namen des Netzteils nicht mehr.[/list]
+
+[b]Entfallen[/b]
+Den Pico über WLAN unterstützt das Programm nicht mehr. Der Pico am USB-Anschluss und der ESP32 über WLAN bleiben.
+
+[b]Umfang[/b]
+Gegenüber dem zweiten Test-Release sind 41 Dateien neu, 140 geändert und 16 gelöscht. Gegenüber V4.0.1 sind 183 Dateien gelöscht, 124 neu und 253 geändert, von jetzt insgesamt 2524.
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-6.94 auswählen.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es 183 Dateien löschen darf. Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, 183 Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit über 500 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
+[*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
+
+[b]Bitte vor allem testen[/b]
+[list][*]"Setup übertragen" mit Nano, ESP32, ESP32-S3 und Pico, bei ESP32 und Pico auch mehrmals mit dem schnellen Update.
+[*]Gespeicherte Schaltzustände: schalten, 10 Sekunden warten, Strom aus und wieder an.
+[*]Rechter Arduino: das DCC-, Selectrix- oder LNet-Programm installieren.
+[*]Eigene Daten und Einstellungen nach dem Update und der Import aus dem Excel-Programm.
+[*]Timeline Editor mit euren eigenen Pattern.
+[*]Neuinstallation unter Windows, Linux und auf dem Mac.[/list]
+
+Selbst geprüft habe ich das Hochladen auf Nano und ESP32. Für alle anderen Punkte an der Hardware, vor allem mit ESP32-S3 und Pico, bin ich auf eure Rückmeldungen angewiesen.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 6.83 bis 6.94).
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-6.94]Drittes Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an Jürgen (Jueff), von dem die meisten Änderungen stammen, an moosbewohner für den Timeline Editor und an alle, die mittesten!
+
+Harold
