@@ -1,12 +1,13 @@
-# Datei-Version: 1.39 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.40 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.39
+# Version:        1.40
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.40  2026-12-27  ESP32/Pico mit Konfigurationsdatei: Tabelle Ext_Par_Tab (Konstruktorargumente der Extensions) zwischen den Marken, DynMode an M38 übergeben. Ohne Konfigurationsdatei unverändert. Zeilen mit '# v1.40'
 #   1.39  2026-12-27  ATTiny CAN GBM: Rückmelder Adressen 'RM Modul.Port' brechen nicht mehr mit ValueError/TypeError ab (Get_RM_Addr, falsches Format gibt die Fehlermeldung), #define ATTINY_GBM_FILTERn (bis 4 Module) ohne TypeError. Zeilen mit '# v1.39'
 #   1.38  2026-12-27  Issue 381: nach Fehlern bei Haus-Zeiten, Anzahl der Eingangskanäle und InCnt wird nicht mehr hochgeladen (M30.EndProg bricht nicht ab); Haus-Zeiten werden vor dem Öffnen der Datei geprüft. Zeilen mit '# v1.38'
 #   1.37  2026-12-27  Issue 382: Kopfdatei erst im Speicher erzeugen und dann in einem Schritt ersetzen; bei einem Schreibfehler Meldung mit Ursache, Rueckgabe False, kein Hochladen. Zeilen mit '# v1.37'
@@ -1931,6 +1932,7 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
             VBFiles.writeText(fp, 'typedef struct { uint16_t Channel; uint8_t Value; } __attribute__ ((packed)) Start_Value_T;', '\n')  # v1.07
             VBFiles.writeText(fp, 'const Start_Value_T Start_Values_Tab[] __attribute__ ((section (".MLLStartConfig"))) =', '\n')  # v1.07
             VBFiles.writeText(fp, '         {' + ', '.join('{' + c + ', ' + v + '}' for c, v in StartList) + '};', '\n')  # v1.07
+        M38.Write_Extension_Par_Table(fp)  # v1.40: Konstruktorargumente der Extensions
         VBFiles.writeText(fp, '#endif', '\n')  # v1.07
         VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.07
     else:  # v1.07
@@ -1997,7 +1999,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
         VBFiles.closeFile(fp)
         return _fn_return_value
     # 31.01.22: Juergen add extension support
-    if M38.Write_Header_File_Extension_After_Config(fp) == False:
+    # if M38.Write_Header_File_Extension_After_Config(fp) == False:  # v1.40 (entfallen)
+    if M38.Write_Header_File_Extension_After_Config(fp, DynMode) == False:  # v1.40
         VBFiles.closeFile(fp)
         return _fn_return_value
     VBFiles.writeText(fp, '#endif // CONFIG_ONLY', '\n')

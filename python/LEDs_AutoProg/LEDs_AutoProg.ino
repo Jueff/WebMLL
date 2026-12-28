@@ -1,3 +1,5 @@
+// Datei-Version: Extensions 1.00 (2026-12-27, Jürgen Winkler): ESP32/Pico mit Konfigurationsdatei: SETUP_EXTENSIONS() (LEDs_AutoProg.h) legt die Extensions mit den Argumenten aus der Konfigurationsdatei an,
+//                direkt nach MllDynLoad(), vor dem Start von MLLTask (dessen extensions.loop() braucht das gefüllte Feld mllExtensions[]). Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: Status 1.01 (2026-12-27, Jürgen Winkler): Nano: Handle_Restore_Status prüft den gespeicherten Wert je Typ. Ein zu großer Tasterwert drückte bisher einen Kanal
 //                außerhalb der Gruppe und konnte den Status einer anderen Gruppe überschreiben. Zeilen mit '// v6.88'.
 // Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Tag/Nacht-Zeitgeber und LDR-Testausgabe überlaufsicher (millis() nach 49,7 Tagen, Issue 373). Zeilen mit '// v6.88'.
@@ -1745,6 +1747,9 @@ void setup(){
 
   #ifdef MLL_DYNAMIC_CONFIG
     MllDynLoad();                                                                                               // Konfiguration aus dem Dateisystem laden
+    #ifdef SETUP_EXTENSIONS                                                                                     // v6.89: das Feld mllExtensions[] füllen, bevor MLLTask startet (extensions.loop() läuft dort)
+      SETUP_EXTENSIONS();                                                                                       // v6.89: Extensions mit den Argumenten aus der Konfigurationsdatei anlegen
+    #endif                                                                                                      // v6.89
     #if defined(MLL_DYN_MAINBOARD)                                                                              // v1.06: Mainboard LEDs (Pins) aus der Konfiguration
       MllMainboardSetup();
     #endif
