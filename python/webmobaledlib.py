@@ -441,7 +441,7 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_pio.py": "1.00", "headless/headless_process.py": "1.01", "headless/headless_esp32_ota.py": "1.29", "headless/headless_zugziel.py": "1.04",
     "headless/headless_app_controller.py": "1.15", "proggen/M08_ARDUINO.py": "1.77", "proggen/M39_Simulator.py": "1.20",  # v6.97 (Issue 65, Schritt 2)
     "proggen/M43_ESP32_OTA.py": "1.00", "proggen/M08_ARDUINO.py": "1.78", "headless/headless_esp32_ota.py": "1.30", "_web/main/upload.py": "1.06",  # v6.98 (Issue 65, Schritt 3)
-    "proggen/M43_ESP32_OTA.py": "1.01", "proggen/M08_ARDUINO.py": "1.79", "headless/headless_esp32_ota.py": "1.31", "headless/headless_process.py": "1.02",  # v6.99 (Issue 65, Schritt 4)
+    "proggen/M43_ESP32_OTA.py": "1.01", "proggen/M08_ARDUINO.py": "1.79", "headless/headless_esp32_ota.py": "1.31", "headless/headless_process.py": "1.02", "headless/headless_firmware_identity.py": "1.02", "headless/headless_dyn_config.py": "1.20",  # v6.99 (Issue 65, Schritt 4)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 

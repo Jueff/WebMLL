@@ -34,7 +34,7 @@ import proggen.M42_Dyn_Config as M42
 from headless import headless_esp32_ota
 from headless import headless_process  # v1.01
 from headless import headless_usb_detect
-from headless.headless_firmware_identity import ensure_target
+from headless.headless_firmware_identity import ensure_target, wlan_state  # v1.01
 from vb2py.vbconstants import vbCritical  # v1.01
 
 logger = logging.getLogger("webmobaledlib")  # v1.01
@@ -68,6 +68,15 @@ def _errors_shown(log, watch):  # v1.01 (vorher _errors_to_log)
         text = _tr("Build oder Upload konnte nicht abgeschlossen werden.")
         log.add_text_to_textwindow(text, highlight="Error")
         _message(text)  # v1.01
+
+
+def _check_wlan(host, password):  # v1.01
+    """Vor dem schnellen Update und dem Kompilieren: ohne Antwort oder mit falschem Passwort braucht nichts gebaut zu werden. Eine IP-Adresse gilt fuer resolve_host immer als gefunden."""
+    state = wlan_state(host, password)
+    if state == 'unreachable':
+        raise ValueError(_tr("Die LichtMaschine ist unter {host} nicht erreichbar. Es wurde nichts übertragen. Ist sie eingeschaltet und im WLAN? Die Adresse steht in den Hardware Optionen, Reiter WLAN (OTA).", host=host))
+    if state == 'password':
+        raise ValueError(_tr("Die LichtMaschine lehnt das OTA-Passwort ab. Es wurde nichts übertragen. Bitte das Passwort eingeben, mit dem die Firmware zuletzt übertragen wurde."))
 
 
 def _message(text):  # v1.01
@@ -126,6 +135,9 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
     option_before = _build_option()
     start = P01.Time()  # v1.01
     with _errors_shown(log, watch):  # v1.01
+        if host:  # v1.01
+            _disconnect(ctrl)                              # der Gerätekanal nimmt nur eine Verbindung an
+            _check_wlan(host, upload_password)
         if not host:                                       # Issue 50: Anschluss vor dem langen Build prüfen; leer: aktive Verbindung übernehmen oder Geräteauswahl
             if not M07.Check_USB_Port_with_Dialog(M25.COMPort_COL):
                 log.close_later(0)                         # Abbrechen in der Geräteauswahl
@@ -168,6 +180,7 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             log.add_text_to_textwindow(_tr("USB-Upload erfolgreich."), highlight="OK")
             ok = not M42.Active() or M08.Send_Config_After_Flash(port)  # v1.01
         else:  # v1.01
+            _check_wlan(host, upload_password)             # während des Builds ausgeschaltet: espota wartet sonst 100 s ohne eine Zeile im Fenster
             ok = _upload_wlan(log, watch, host, upload_password, image, pio, firewall_hint)
             ok = ok and (not M42.Active() or M08.Send_Config_After_Flash(host, host=host, password=password))  # v1.01
         M08.Last_Upload.update(ok=ok, host=host if ok else '')

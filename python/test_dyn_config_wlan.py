@@ -317,7 +317,7 @@ class UploadFlowTests(unittest.TestCase):
         with patch.multiple(M08, M42=dyn, Show_Already_Current=env["Show_Already_Current"], Stop_Compile_Time_Display=MagicMock(), PG=MagicMock(), M09=SimpleNamespace(Get_Language_Str=lambda text: text),  # v1.13
                             P01=SimpleNamespace(MsgBox=lambda text, *a: self.boxes.append(text))), \
                 patch.multiple(M43, M42=dyn, M06=header, M07=MagicMock(), M08=SimpleNamespace(**env), M28=MagicMock(), _other_board=lambda: False, _build_option=lambda: "esp32", M02a=MagicMock(),  # v1.12
-                            ensure_target=lambda *a, **k: events.append("check")), \
+                            wlan_state=lambda *a: "ok", ensure_target=lambda *a, **k: events.append("check")), \
                 patch("headless.headless_esp32_ota.build_platformio_project", backend.build_platformio_project), patch("headless.headless_esp32_ota.upload", backend.upload):  # v1.12
             M43.Compile_and_Upload_ESP32_Setup(ctrl, "esp32", "", host="192.0.2.1", upload_password="old", password="new", hostname="mobaledlib", ota=True, firewall_hint="hint")  # v1.12
         return events, env, dyn, header

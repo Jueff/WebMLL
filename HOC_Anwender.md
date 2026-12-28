@@ -14,6 +14,7 @@ Neue Funktionen:
 
 Korrekturen:
 - Nach „Vorgang abbrechen“ kommt keine Fehlermeldung mehr.
+- Ist der ESP32 über WLAN nicht erreichbar (zum Beispiel ausgeschaltet) oder stimmt das OTA-Passwort nicht, kommt die Meldung sofort. Bisher wurde trotzdem die ganze Firmware kompiliert.
 
 ## Version 6.98 (2026-12-28): Falsches Gerät wird früher erkannt (ESP32 mit WLAN)
 

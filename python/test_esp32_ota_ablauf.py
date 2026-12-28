@@ -59,9 +59,10 @@ class Ablauf(unittest.TestCase):
         p01 = SimpleNamespace(Cells=lambda *a: SimpleNamespace(Value=self.board), CellDict=self.cells, Time=lambda: 0, MsgBox=lambda text, *a: self.boxes.append(text))
         ota = M43.headless_esp32_ota
         self.chip = "ESP32"
+        self.wlan = "ok"
         for patcher in (
                 mock.patch.multiple(M43, M02=m02, M02a=SimpleNamespace(Get_BoardTyp=lambda: PICO if self.board == PICO else ESP32), M06=SimpleNamespace(Create_HeaderFile=self.create_header),
-                                    M07=self.m07, M08=m08, M28=mock.MagicMock(), M42=self.m42, P01=p01, ensure_target=self.check_target, _tr=lambda text, **v: text.format(**v) if v else text,
+                                    M07=self.m07, M08=m08, M28=mock.MagicMock(), M42=self.m42, P01=p01, ensure_target=self.check_target, wlan_state=lambda host, password: self.wlan, _tr=lambda text, **v: text.format(**v) if v else text,
                                     headless_usb_detect=SimpleNamespace(chip_for_device=lambda port: self.chip)),
                 mock.patch.object(ota, "build_platformio_project", self.build), mock.patch.object(ota, "resolve_host", lambda host: "192.0.2.9"),
                 mock.patch.object(ota, "flash_usb", lambda port, *a, **k: self.events.append("flash " + port)),
@@ -110,7 +111,7 @@ class SetupTests(Ablauf):
 
     def test_wlan(self):
         self.setup_upload(host="mobaledlib.local")
-        self.assertEqual(self.events, ["header", "disconnect", "check 192.0.2.9", "build", "ota"])
+        self.assertEqual(self.events, ["disconnect", "header", "check 192.0.2.9", "build", "ota"])
         self.assertEqual(self.last, {"ok": True, "host": "mobaledlib.local"})
         self.m07.Check_USB_Port_with_Dialog.assert_not_called()
 
@@ -153,9 +154,35 @@ class SetupTests(Ablauf):
     def test_s3_at_the_usb_port_stops_wlan(self):
         self.header_changes_to = S3
         self.setup_upload(host="mobaledlib.local")
-        self.assertEqual(self.events, ["header"])
+        self.assertEqual(self.events, ["disconnect", "header"])
         self.assertEqual(list(self.cells.values()), [ESP32], "das Blatt bleibt beim ESP32")
         self.assertIn("ESP32-S3", self.errors()[0])
+
+
+class ReachableTests(Ablauf):
+    """Test von Harold mit 6.99: ausgeschalteter ESP32, trotzdem wurde kompiliert"""
+
+    def test_nothing_is_built_without_an_answer_or_with_a_wrong_password(self):
+        self.m42.Active.return_value = True
+        for state in ("unreachable", "password"):
+            with self.subTest(state=state):
+                self.wlan = state
+                self.setup_upload(host="192.0.2.9")
+                self.assertEqual(self.events, ["disconnect"])
+                self.m08.Run_Fast_Update.assert_not_called()
+                self.assertEqual(len(self.boxes), 1)
+                self.boxes.clear()
+                self.assertFalse(self.last["ok"])
+
+
+    def test_switched_off_during_the_build(self):
+        self.m42.Active.return_value = False
+        states = iter(("ok", "unreachable"))
+        with mock.patch.object(M43, "wlan_state", lambda host, password: next(states)):
+            self.setup_upload(host="192.0.2.9")
+        self.assertFalse([e for e in self.events if str(e).startswith("upload")], self.events)
+        self.assertEqual(len(self.boxes), 1)
+        self.assertFalse(self.last["ok"])
 
 
 class MessageTests(Ablauf):

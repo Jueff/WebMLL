@@ -20,12 +20,14 @@ Pfade beziehen sich auf den Ordner `python`.
 - `Show_Upload_Done`: Statuszeile mit der Dauer.
 - `Show_Upload_Failed` kennt Hinweise zum WLAN. `BuildFailed` und `FlashFailed` in `headless_esp32_ota.py` zeigen M43, welcher Schritt scheiterte. Andere Fehler (falsches Gerät, Adresse nicht erreichbar, falsche Partitionen, Zeitgrenze) kommen mit ihrem Text als Meldung.
 
+- **ESP32 über WLAN nicht erreichbar:** Harold hat beim Test mit ausgeschaltetem ESP32 gesehen, dass nach drei Versuchen („timed out“) trotzdem kompiliert wurde. Ursache: Die Zielprüfung aus 6.98 meldet nur ein falsches Gerät oder einen unbekannten Namen. Eine IP-Adresse gilt immer als bekannt, und eine Zeitüberschreitung zählte als ältere Firmware ohne Gerätekanal. Jetzt prüft `wlan_state` vor dem schnellen Update die Verbindung und das Passwort. Lehnt der ESP32 die Verbindung auf Port 2323 ab, ist es weiter eine ältere Firmware, und das Hochladen läuft. Dieselbe Prüfung läuft nach dem Kompilieren noch einmal: `espota.py` wartet sonst 100 s (zehnmal 10 s), ohne eine Zeile ins Fenster zu schreiben, und das Programm scheint zu hängen (Harolds Protokoll, 17:30:20 bis zum Abbruch 17:31:27).
+
 **Absichtlich nicht geändert.**
 - Bibliotheken und Simulator prüfen (stand im Konzept): `Check_Required_Libs` liefert immer „nichts fehlt“, und der Simulator wird bei „Setup übertragen“ nicht gebaut. Beim ESP32 mit WLAN fehlt hier also nichts.
 - Der ESP32 mit WLAN löscht das alte Dateisystem weiter nicht: `flash_usb` verlangt dieselbe Partitionstabelle, der Bereich liegt also an derselben Stelle.
 - Der Upload des Zugzielanzeigers.
 
-**Prüfung.** 9 neue Tests. Die minimale Firmware mit einem absichtlichen Fehler im Container mit PlatformIO 6.1.18 übersetzt: Die Meldung nennt Datei, Zeile und Fehler. 186 Testdateien: rot sind `test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type`, mit derselben Zahl an Fehlern wie in 6.98. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
+**Prüfung.** 12 neue Tests. Die minimale Firmware mit einem absichtlichen Fehler im Container mit PlatformIO 6.1.18 übersetzt: Die Meldung nennt Datei, Zeile und Fehler. 186 Testdateien: rot sind `test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type`, mit derselben Zahl an Fehlern wie in 6.98. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
 
 **Neue Punkte für die Checkliste:**
 - Nano, Pico, ESP32 mit und ohne WLAN: Setup übertragen, einmal schnell und einmal mit ganzer Firmware.
@@ -38,8 +40,11 @@ Pfade beziehen sich auf den Ordner `python`.
 | `proggen/M43_ESP32_OTA.py` | 1.01 | benutzt sie, Fehler auch als Meldung |
 | `headless/headless_esp32_ota.py` | 1.31 | `BuildFailed`, `FlashFailed` |
 | `headless/headless_process.py` | 1.02 | `Cancelled` |
-| `csv/Languages.csv` | | zwei neue Hinweise zum WLAN |
+| `headless/headless_firmware_identity.py` | 1.02 | `wlan_state` |
+| `headless/headless_dyn_config.py` | 1.20 | `LoginError` |
+| `csv/Languages.csv` | | vier neue Texte zum WLAN |
 | `test_esp32_ota_ablauf.py` | 1.01 | neue Tests |
+| `test_firmware_identity.py` | 1.02 | Test für `wlan_state` |
 | `test_build_upload_failure.py` | 1.08 | angepasst |
 | `test_dyn_config_wlan.py` | 1.13 | angepasst |
 | `test_schon_uebertragen.py` | 1.03 | angepasst |
