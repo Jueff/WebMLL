@@ -1,13 +1,14 @@
-# Datei-Version: 1.00 (2026-12-26) - test_dyn_config_stromausfall.py
+# Datei-Version: 1.01 (2026-12-27) - test_dyn_config_stromausfall.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config_stromausfall.py
 # Path:           test_dyn_config_stromausfall.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-12-26  Neu (Issue 325): Stromausfall und Fehler beim Speichern der schnellen Konfiguration (LEDs_AutoProg/MLLDynConfig.h)
+#   1.01  2026-12-27  Ersatz für persistence_flush() (Issue 324). Zeile mit '// v1.01'
 # ----------------------------------------------------------------------------------------------
 """Übersetzt die echte Datei LEDs_AutoProg/MLLDynConfig.h mit g++ und einem Ersatz für das Dateisystem und überträgt Konfigurationen
 mit dem Protokoll ~MLLCFG. Vor jedem Schreibzugriff wird einmal der Strom "abgeschaltet" und danach neu geladen:
@@ -68,6 +69,7 @@ inline size_t File::write(const uint8_t *b, size_t n) { LittleFS.change(); data-
 ADMIN_H = r'''
 #pragma once
 static std::string reply;
+static void persistence_flush() {}  // v1.01
 static void MllReplyLine(Stream &, const char *fmt, ...) { char b[300]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof(b), fmt, a); va_end(a); reply = b; }
 static void MllCommunicationError(Stream &, const char *r) { reply = std::string("~MLLERR ") + r; }
 '''

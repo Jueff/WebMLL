@@ -1,3 +1,5 @@
+// Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
+//                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
 //                Entfallen: pgm_read_byte_near für Var_Nr. Nano unverändert.
 // Datei-Version: Extensions 1.00 (2026-12-27, Jürgen Winkler): ESP32/Pico mit Konfigurationsdatei: SETUP_EXTENSIONS() (LEDs_AutoProg.h) legt die Extensions mit den Argumenten aus der Konfigurationsdatei an,
@@ -890,7 +892,8 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 #endif
                                        return;						                                                   // 13.03.21 Juergen stop Receive_LED_Color_per_RS232 without rebooting
 #else
-                             case 'E': ResetArduino(); // Restart the Arduino
+                             case 'E': persistence_flush();                                                   // v6.89
+                                       ResetArduino(); // Restart the Arduino
 #endif
                              case 'L': Proc_Color_Cmd(Buffer);
                              {
@@ -934,6 +937,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
          vTaskDelay(10);
          yield();
 #endif
+     persistence_loop();                                                                                      // v6.89: der Farbtest hält die Hauptschleife an
      }
 }
 #endif // RECEIVE_LED_COLOR_PER_RS232
@@ -1745,6 +1749,7 @@ void setup(){
   {
     PERSISTENCE_WRITE(EEPromAddr, 0);
   }
+  persistence_flush();                                                                                        // v6.89: ein Schreibvorgang für alle Adressen
 #endif
 
   #ifdef MLL_DYNAMIC_CONFIG
@@ -2017,6 +2022,7 @@ void setup(){
 #ifdef USE_COMM_INTERFACE  										    // 02.01.22: Juergen add support for DCC receive on LED Arduino
   commInterface = interf;
 #endif
+  persistence_flush();                  // NmraDcc::init ruft EEPROM.begin() auf, Vorgemerktes ginge verloren  // v6.89
   interf->setup(
     DCC_SIGNAL_PIN,
     DCC_STATUS_PIN,
@@ -2392,6 +2398,7 @@ void MLLTask( void * parameter )
 
 //-----------------
 void MLLMainLoop(){
+  persistence_loop();                   // Geänderte Zustände gesammelt speichern (ESP32 und Pico)            // v6.89
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
   // Keep the TCP client on the same core as the command parser.
   if (isInOTA || otaRestartPending)                                                                             // v6.53: waehrend OTA und bis zum Neustart keine Antworten (die alte Firmware meldete sonst 'MLLCFG not supported')
