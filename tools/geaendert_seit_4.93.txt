@@ -691,3 +691,7 @@ python/_web/web_body.py
 python/_web/web_hosts.py
 python/_web/web_instance.py
 python/test_codereview_dateien_netz.py
+python/LEDs_AutoProg/SoundProcessor.h
+python/libraries/MobaLedLib/src/DCCInterface.cpp
+python/libraries/MobaLedLib/src/DCCInterface.h
+python/test_codereview_firmware.py
