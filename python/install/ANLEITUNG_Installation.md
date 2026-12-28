@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Installation und Betrieb
-*Datei-Version: 7.02 (2026-12-28), gilt für Version 7.02*
+*Datei-Version: 7.03 (2026-12-28), gilt für Version 7.03*
 Windows · macOS · Linux-Desktop · Raspberry Pi
 
 Der Programmgenerator läuft als Web-Oberfläche: Das Programm startet auf dem Rechner, an dem der Arduino per USB hängt, und
@@ -1894,7 +1894,7 @@ Auf Wunsch von Jürgen (Issue 75) gibt es zwischen **Einstellungen** und **Hilfe
 
 - **Datenübertragung** (vorher Einstellungen → Datenübertragung),
 - **Firmware installieren …** (vorher Hardware Optionen, Reiter Firmware Installation),
-- **ESP32-Firmware über WLAN hochladen …** (gibt es weiterhin auch im Reiter WLAN (OTA) der Hardware Optionen),
+- **ESP32-Firmware über WLAN hochladen …** (steht im Fenster Firmware installieren; im Reiter WLAN (OTA) gibt es ihn seit 7.03 nicht mehr),
 - **Wartung …** (vorher Hardware Optionen, Reiter Entwicklungsumgebung und Update): PlatformIO oder ARDUINO-IDE wählen, Schnelles Update, PlatformIO prüfen und Zwischenspeicher löschen, Bibliotheken und Boards der ARDUINO-IDE.
 
 Im **Anfänger Modus** fehlt das ganze Menü Werkzeuge. Die Hardware Optionen enthalten nur noch die Reiter zur LichtMaschine (LichtMaschine, ESP und WLAN-Einstellungen, Dateien und weitere).

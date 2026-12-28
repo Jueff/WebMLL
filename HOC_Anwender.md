@@ -1,9 +1,14 @@
-Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.02
+Datei-Version: 1.303 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.03
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.03 (2026-12-28): Firmware über WLAN im Fenster Firmware installieren
+
+Korrekturen:
+- Der Knopf „ESP32-Firmware über WLAN hochladen …“ steht jetzt im Fenster Firmware installieren (Menü Werkzeuge), nicht mehr im Reiter WLAN (OTA) der Hardware Optionen. Bei der Inbetriebnahme über WLAN ist er nicht nötig.
 
 ## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
 

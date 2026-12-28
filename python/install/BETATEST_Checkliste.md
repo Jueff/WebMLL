@@ -1,5 +1,5 @@
 # MobaLedLib Studio – Checkliste für Betatester
-*Datei-Version: 5.03 (2026-12-28), gilt für Version 7.02*
+*Datei-Version: 5.04 (2026-12-28), gilt für Version 7.03*
 
 Danke, dass du die Web-Version testest. Ziel: **Installationsprobleme auf verschiedenen Systemen** und **Probleme der Oberfläche bei verschiedenen Arbeitsweisen** früh finden.
 Es genügt, wenn du das testest, was zu deinem System und deiner Arbeitsweise passt. Jede Rückmeldung hilft, auch „alles funktioniert“.
@@ -856,3 +856,4 @@ Rückmeldungen an den Entwickler (Kontakt siehe GitHub-Seite des Projekts: <http
 747. **Verbinden nach dem Hochladen (7.02, Pull Request 462, mit Hardware, von Harold am 2026-12-28 mit Nano, Pico und ESP32 geprüft, sonst zu prüfen):** „Setup übertragen“ über USB. Erwartung: Das Programm verbindet sich danach von selbst, beim Nano und ESP32 schneller als bisher.
 748. **Liste der Anschlüsse (6.95 und 7.02, Pull Request 466, zu prüfen, mit Hardware):** Geräteauswahl und Hardware Optionen öffnen, Geräte an- und abstecken (Windows, Linux, macOS). Erwartung: Die Liste stimmt, Anschlüsse und Gerätetypen sind dieselben wie vorher.
 749. **Hilfetext zum Steuereingang (7.02, Pull Request 468, zu prüfen):** Die Oberfläche auf English stellen und im Blatt Selectrix die Auswahl des Steuereingangs öffnen. Erwartung: Der Hilfetext ist englisch.
+750. **ESP32-Upload im Fenster Firmware installieren (7.03, zu prüfen, mit Hardware):** Werkzeuge → Firmware installieren … öffnen. Erwartung: Der Knopf „ESP32-Firmware über WLAN hochladen …“ steht unter dem Knopf des schnellen Bootloaders und öffnet den bekannten Dialog. Im Reiter WLAN (OTA) der Hardware Optionen fehlt er.

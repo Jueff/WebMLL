@@ -1,8 +1,8 @@
-# Datei-Version: 7.02 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.03 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.02
+# Version:        7.03
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
@@ -446,6 +446,7 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_esp32_ota.py": "1.33", "_web/web_esp32_ota.py": "1.13",  # v7.01 (Issue 65, Schritt 6)
     "_web/main/connection.py": "1.05", "_web/main/upload.py": "1.07", "_web/web_startpage.py": "1.24", "_web/forms/options.py": "1.108",  # v7.01
     "_web/main/connection.py": "1.06", "serial_transport.py": "1.06",  # v7.02 (Pull Requests 462, 466)
+    "_web/forms/options.py": "1.109",  # v7.03
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1010,7 +1011,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.99 (2026-12-28)"  # v7.00 (entfallen)
 # VERSION = "7.00 (2026-12-28)"  # v7.01 (entfallen)
 # VERSION = "7.01 (2026-12-28)"  # v7.02 (entfallen)
-VERSION = "7.02 (2026-12-28)"  # v7.02
+# VERSION = "7.02 (2026-12-28)"  # v7.03 (entfallen)
+VERSION = "7.03 (2026-12-28)"  # v7.03
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.108 (2026-12-28) - options.py
+# Datei-Version: 1.109 (2026-12-28) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.108
+# Version:        1.109
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.109 2026-12-28  Version 7.03: der Knopf 'ESP32-Firmware über WLAN hochladen …' steht im Fenster Firmware installieren (Werkzeuge) statt im Reiter WLAN (OTA) der Hardware Optionen. Zeilen mit '# v1.109'
 #   1.108 2026-12-28  Vor dem Schließen des Fensters fragt das Programm nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (Wunsch von Harold, 7.01). Zeilen mit '# v1.108'
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
@@ -693,8 +694,6 @@ async def _options_async(spec: dict, st: dict):
                     wifi_cb, wlan["may_leave"] = settings_panel()  # v1.108  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
                     if wifi_cb is not None:  # v1.66
                         wifi_cb.on_value_change(lambda e: wifi_state["apply"] and wifi_state["apply"](bool(e.value)))  # v1.66
-                    if ota_upload_handler is not None:  # v1.40
-                        ui.button(tr("ESP32-Firmware über WLAN hochladen …"), on_click=lambda: ota_upload_handler()).props("outline no-caps")  # v1.40
                 for t, tab in zip(spec["tabs"], tab_objs):
                     with ui.tab_panel(tab).classes("mll-hw-panel" if t["kind"] == "arduino" and t["side"] == "left" and has_summary else ""):  # v1.59
                         if t["kind"] == "arduino" and t["side"] == "left" and spec["pages"]["left"].get("summary"):  # v1.49: nur Anzeige, die Auswahl steht im Dialog des Knopfes Suchen
@@ -1249,8 +1248,9 @@ class CUserForm_Options:
                 "ide_only": True})                               # nur mit der ARDUINO IDE (Bibliotheken und Boards aktualisieren)  # v1.07
             fw_btn = {"text": tr("Pico Firmware installieren"), "handler": "__Boot_Firmware_Button_Click", "disabled": False,  # v1.43 (vorher im Reiter Lichtmaschine)  # v1.90
                       "label": tr("Schreibt eine fertige Firmware (UF2-Datei aus dem Ordner MobaLedLib/firmware) auf den Raspberry Pi Pico")}  # v1.43
+            ota_btn = [{"text": tr("ESP32-Firmware über WLAN hochladen …"), "handler": "__Ota_Upload_Button_Click", "disabled": False, "label": ""}]  # v1.109: vorher im Reiter WLAN (OTA)
             tabs.append({"name": tr("Firmware Installation"), "kind": "list", "buttons": [fw_btn] + tab_buttons(  # v1.43
-                ["__FastBootloader_Button_Click"]),  # v1.07
+                ["__FastBootloader_Button_Click"]) + (ota_btn if ota_upload_handler is not None else []),  # v1.07  # v1.109
                 "ide_only": False})                      # der schnelle Bootloader braucht ArduinoISP und avrdude der IDE  # v1.17
         lower = [dict(BUTTONS[h][0], handler=h) for h in ("__HardiForum_Button_Click", "__Close_Button_Click") if h in BUTTONS]
         if beginner and VIEW["only"] is None:  # v1.44: im Anfaenger Modus fehlen diese Reiter in den Hardware Optionen  # v1.104: nicht in den eigenen Fenstern Wartung und Firmware installieren
@@ -1711,6 +1711,10 @@ class CUserForm_Options:
             if handler == "__Boot_Firmware_Button_Click":             # Firmware des Pico installieren (Version K des Excel-Programms)  # v1.09
                 self._web_pico_firmware()  # v1.09
                 continue  # v1.05
+            if handler == "__Ota_Upload_Button_Click":                # v1.109: ESP32-Firmware ueber WLAN hochladen (Fenster der Hauptseite)
+                if ota_upload_handler is not None:  # v1.109
+                    ota_upload_handler()  # v1.109
+                continue  # v1.109
             if handler == "__Pio_Cache_Button_Click":                 # gibt es nur im Web (kein Knopf des Originals)  # v1.16
                 self._web_pio_cache()  # v1.16
                 continue  # v1.16

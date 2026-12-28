@@ -1,5 +1,5 @@
-Datei-Version: 1.310 (2026-12-28) - HOC_intern.md
-Stand: Version 7.02
+Datei-Version: 1.311 (2026-12-28) - HOC_intern.md
+Stand: Version 7.03
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,18 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.03 (2026-12-28): Knopf ESP32-Firmware über WLAN im Fenster Firmware installieren
+**Anlass.** Der Knopf „ESP32-Firmware über WLAN hochladen …“ gehört zum Fenster Firmware installieren (Werkzeuge). Im Reiter WLAN (OTA) hat er bei der Inbetriebnahme über OTA Anwender verleitet, eine Firmware hochzuladen, die dort nicht gebraucht wird.
+
+**Umsetzung.**
+- Der Knopf steht im Reiter Firmware Installation des Fensters Firmware installieren, unter dem Knopf des schnellen Bootloaders. Er erscheint nur, wenn die Funktion der Hauptseite da ist (wie vorher).
+- Der Knopf im Reiter WLAN (OTA) entfällt. Der Eintrag im Menü Werkzeuge bleibt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/forms/options.py` | 1.109 | Knopf ESP32-Firmware über WLAN im Reiter Firmware Installation (Handler `__Ota_Upload_Button_Click`), im Reiter WLAN (OTA) entfernt. Zeilen mit `# v1.109` |
+| `webmobaledlib.py` | 7.03 | VERSION und REQUIRED_FILES. Zeilen mit `# v7.03` |
 
 ## 7.02 (2026-12-28): Pull Requests 462 bis 464 und 466 bis 468 (Jueff)
 
