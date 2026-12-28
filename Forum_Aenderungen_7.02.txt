@@ -25,12 +25,12 @@ Bitte nach dem Update einmal "Setup übertragen" drücken. ESP32 und Pico übert
 [*]Selectrix: Der Hilfetext zum Steuereingang erscheint wieder in der gewählten Sprache.[/list]
 
 [b]Umfang[/b]
-Gegenüber dem dritten Test-Release sind 15 Dateien neu, 46 geändert und 13 gelöscht. Gegenüber V4.0.1 sind 241 Dateien gelöscht, 142 neu und 375 geändert, von jetzt insgesamt 2539.
+Gegenüber dem dritten Test-Release sind 15 Dateien neu, 46 geändert und 13 gelöscht. Gegenüber V4.0.1 sind 241 Dateien gelöscht (31 davon gibt es weiter, nur in anderer Schreibweise), 142 neu und 375 geändert, von jetzt insgesamt 2539.
 
 [b]So installiert ihr die Testversion[/b]
 [list=1][*]Die eigene Konfiguration speichern.
 [*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.02 auswählen.
-[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es rund 240 Dateien löschen darf. Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es über 200 Dateien löschen darf (unter Windows und auf dem Mac rund 210, unter Linux rund 240). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
 [*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit über 700 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
 [*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
 [*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
