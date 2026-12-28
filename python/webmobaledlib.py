@@ -1,13 +1,12 @@
-# Datei-Version: 7.00 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.01 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.00
+# Version:        7.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.71  2026-12-25  Version 6.71 (Issue 234, Paket 4): Bereiche Blattreiter und Grafik aus build_page() in _web/main/ (sheet_tabs.py, graphics.py). Zeilen mit '# v6.71'
 #   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 #   6.73  2026-12-25  Version 6.73 (Issue 234, Paket 5): Bereiche Bearbeiten und Testtasten aus build_page() in _web/main/ (editing.py, dcc_buttons.py). Zeilen mit '# v6.73'
 #   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
@@ -33,6 +32,7 @@
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
 #   6.96  2026-12-28  Version 6.96: Issue 65, Schritt 1: eine Ausführung für alle Upload-Wege (headless/headless_process.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.96'
+#   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
 #   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
 #   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
 #   6.98  2026-12-28  Version 6.98: Issue 65, Schritt 3: Ablauf für ESP32 mit WLAN in proggen/M43_ESP32_OTA.py. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.98'
@@ -443,6 +443,8 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M43_ESP32_OTA.py": "1.00", "proggen/M08_ARDUINO.py": "1.78", "headless/headless_esp32_ota.py": "1.30", "_web/main/upload.py": "1.06",  # v6.98 (Issue 65, Schritt 3)
     "proggen/M43_ESP32_OTA.py": "1.01", "proggen/M08_ARDUINO.py": "1.79", "headless/headless_esp32_ota.py": "1.31", "headless/headless_process.py": "1.02", "headless/headless_firmware_identity.py": "1.02", "headless/headless_dyn_config.py": "1.20",  # v6.99 (Issue 65, Schritt 4)
     "headless/headless_esp32_ota.py": "1.32", "headless/headless_firmware_identity.py": "1.03", "proggen/M43_ESP32_OTA.py": "1.02", "proggen/F00_mainbuttons.py": "1.09",  # v7.00 (Issue 288)
+    "headless/headless_esp32_ota.py": "1.33", "_web/web_esp32_ota.py": "1.13",  # v7.01 (Issue 65, Schritt 6)
+    "_web/main/connection.py": "1.05", "_web/main/upload.py": "1.07", "_web/web_startpage.py": "1.24", "_web/forms/options.py": "1.108",  # v7.01
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1005,7 +1007,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.97 (2026-12-28)"  # v6.98 (entfallen)
 # VERSION = "6.98 (2026-12-28)"  # v6.99 (entfallen)
 # VERSION = "6.99 (2026-12-28)"  # v7.00 (entfallen)
-VERSION = "7.00 (2026-12-28)"  # v7.00
+# VERSION = "7.00 (2026-12-28)"  # v7.01 (entfallen)
+VERSION = "7.01 (2026-12-28)"  # v7.01
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.23 (2026-12-24) - web_startpage.py
+# Datei-Version: 1.24 (2026-12-28) - web_startpage.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_startpage.py
 # Path:           _web/web_startpage.py
-# Version:        1.23
-# Last Update:    2026-12-24
+# Version:        1.24
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.24  2026-12-28  Issue 65, Schritt 6: transports der Geräte (wlan_allowed). Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-21  Die Erkennung der LichtMaschinen haengt an der Plattform (csv/Lichtmaschinen_prop.json 1.18): devices.detect entfaellt, load_platforms liefert group (Uno gehoert zur Gruppe AM328), neu group_map und platform_group. protocols_for_platform und machine_for_port_type rechnen mit der Gruppe der Plattform. Zeilen mit '# v1.22'
 #   1.21  2026-12-21  devices haben type (Vorgabe lichtmaschine) und identity (Kennung aus ~MLLINFO: type oder platform). load_machines liefert nur LichtMaschinen, neu load_devices (alle), device_for_identity und hardware_platform_of. platforms enthaelt nur noch die Hardware (AM328, ESP32, PICO); platform_entry, platform_name und platform_image finden Sound/Servo, S88 Gateway und ZZA ueber devices. Zeilen mit '# v1.21'
@@ -108,6 +109,11 @@ def load_machines(base_dir) -> list:
     return MACHINES
 
 
+def wlan_allowed(platform, base_dir) -> bool:  # v1.24
+    """Darf eine LichtMaschine dieser Hardware ueber WLAN betrieben werden (transports in csv/Lichtmaschinen_prop.json)?"""
+    return any(d["type"] == "lichtmaschine" and d["platform"] == platform and "WLAN" in d["transports"] for d in load_devices(base_dir))
+
+
 def load_devices(base_dir) -> list:  # v1.21
     """Alle Eintraege aus devices (csv/Lichtmaschinen_prop.json), LichtMaschinen und andere MobaLedLib Geraete: [{"key", "name", "type", "identity", "platform", "text", "image", "sortPriority"}].
     type fehlt: lichtmaschine. platform ist die Hardware (AM328, ESP32, PICO). Eine fehlende oder fehlerhafte Datei ergibt eine leere Liste."""
@@ -120,6 +126,7 @@ def load_devices(base_dir) -> list:  # v1.21
             if isinstance(m, dict) and m.get("key") and m.get("name") and all(x["key"] != str(m["key"]) for x in result):
                 result.append({"key": str(m["key"]), "name": str(m["name"]), "type": str(m.get("type", "") or "lichtmaschine").strip().lower(),
                                "identity": str(m.get("identity", "") or "").strip(), "platform": platform_group(str(m.get("platform", "") or "").strip(), base_dir),  # v1.22: Hardware (Uno -> AM328)
+                               "transports": [str(t).upper() for t in m.get("transports") or ["USB"]],  # v1.24
                                "text": str(m.get("text", "")), "image": str(m.get("image", "")), "sortPriority": sort_priority(m.get("sortPriority"))})
     except Exception:                                  # noqa: BLE001
         logger.warning("%s nicht gelesen (devices)", MACHINES_FILE, exc_info=True)

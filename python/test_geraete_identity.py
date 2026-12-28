@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-27) - test_geraete_identity.py
+# Datei-Version: 1.06 (2026-12-28) - test_geraete_identity.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_identity.py
 # Path:           test_geraete_identity.py
-# Version:        1.05
-# Last Update:    2026-12-27
+# Version:        1.06
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-28  transports (7.01, Issue 65, Schritt 6)
 #   1.05  2026-12-27  devices enthält den rechten Arduino (DCC, Issue 282). Zeilen mit '# v1.05'
 #   1.04  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.03  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
@@ -102,6 +103,9 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(self.SP.platform_image("ZZA", ROOT), "ZZA_image.png")
         self.assertEqual(self.SP.platform_image("MLL512V1", ROOT), "SoundServo_image.jpg")
         self.assertEqual(self.SP.platform_name("ESP32", ROOT), "ESP32")
+
+    def test_transports(self):  # v1.06
+        self.assertEqual([self.SP.wlan_allowed(p, ROOT) for p in ("ESP32", "PICO", "AM328")], [True, False, False])
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - upload.py
+# Datei-Version: 1.07 (2026-12-28) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 65, Schritt 6: Hochladen nach der Wahl des Blatts statt mit Rückfrage. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Issue 65, Schritt 3: ESP32-Setup und minimale Firmware laufen über proggen/M43_ESP32_OTA.py, Bauen und Flashen stehen nicht mehr in der Oberfläche. Zeilen mit '# v1.06'
 #   1.05  2026-12-27  Issue 334: Die minimale Firmware per USB zählt in SHARED_JOBS["flash"] mit, damit dabei keine gemerkten Geräte vergessen werden. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 369 (Jueff): Setup übertragen wird auch abgewiesen, wenn es in einem anderen Browserfenster läuft (SHARED_JOBS). Zeilen mit '# v1.04'
@@ -84,21 +85,19 @@ class Upload:
         import proggen.M25_Columns as M25
         import proggen.M43_ESP32_OTA as M43  # v1.06
         import proggen.M28_Diverse as ota_options
-        board = self.page.connection.esp32_board()
+        board = self.page.connection.wlan_board()  # v1.07
         usb = self.page.commands.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup übertragen")  # v1.01
         settings = headless_esp32_ota.load_settings()
         if not board or not settings["wifi"] or (os.name != "nt" and not ota_options.Is_PlatformIO()):
             await usb()
             return
-        target = "usb"
-        if settings["ota"]:
-            target = await web_esp32_ota.ask_target(web_esp32_ota.target_address(settings), allow_usb=True, saved_password=settings["password"])
-            if target is None:
-                return
-        host, upload_password = ("", "") if target == "usb" else target
+        transport = await web_esp32_ota.choose_transport(settings)  # v1.07: Wahl des Blatts, gefragt wird nur einmal
+        if transport is None:  # v1.07
+            return  # v1.07
+        settings = dict(settings, transport=transport)  # v1.07
         password = settings["password"]
         if settings["ota"] and not re.fullmatch(r"[!-~]{1,64}", password or ""):  # v4.03: Passwort fehlt auf diesem Rechner (Arbeitsmappe von einem anderen PC)
-            answer = await web_esp32_ota.ask_password(allow_no_ota=(target == "usb"))  # v4.03
+            answer = await web_esp32_ota.ask_password(allow_no_ota=(transport == "usb"))  # v4.03
             if answer is None:  # v4.03
                 return  # v4.03
             if answer == "":  # v4.03: nur fuer diese Uebertragung ohne OTA
@@ -110,6 +109,13 @@ class Upload:
                 except (ValueError, OSError) as ex:  # v4.03
                     ui.notify(str(ex), type="negative")  # v4.03
                     return  # v4.03
+        host = upload_password = ""  # v1.07
+        if transport == "wlan":  # v1.07
+            host = web_esp32_ota.target_address(settings)  # v1.07
+            await run.io_bound(self.page.ctrl.disconnect)  # v1.07: der Geraetekanal nimmt nur eine Verbindung an
+            upload_password = await web_esp32_ota.device_password(host, password)  # v1.07: vor dem Kompilieren melden, wenn das Geraet nicht antwortet; kein Wechsel auf USB
+            if upload_password is None:  # v1.07
+                return  # v1.07
         port = str(self.page.state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
 
         def transfer():

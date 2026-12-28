@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-25) - test_sheet_connection.py
+# Datei-Version: 1.07 (2026-12-28) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.06
-# Last Update:    2026-12-25
+# Version:        1.07
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  USB oder WLAN je Blatt (7.01, Issue 65, Schritt 6)
 #   1.06  2026-12-25  Doppelter Aufruf von Setup übertragen und Verbinden bei laufendem Vorgang (upload.py 1.02, connection.py 1.02). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): _start_sheet_conn kommt aus _web/main/table.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.70 (Issue 234): laedt die Klasse Connection aus _web/main/ statt den Quelltext von webmobaledlib.py; dazu Kopfzeile, Hochladen und Start. Zeilen mit '# v1.04'
@@ -248,6 +249,13 @@ class SheetConnectionTests(unittest.TestCase):
         self.assertTrue(ctrl.open)
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ws.Cells(Sheet.ROW, Sheet.COL_PORT), "COM7")
+
+    def test_wifi_target_follows_the_choice(self):  # v1.07
+        _, _, _, con = self.build(Sheet("ESP", port="COM3", opts="--board esp32:esp32:esp32"), {})
+        settings = {"wifi": True, "ota": True, "hostname": "anlage", "address": "", "password": "pw"}
+        for transport, expected in (("", ("anlage.local", "pw")), ("wlan", ("anlage.local", "pw")), ("usb", None)):
+            with self.subTest(transport=transport), mock.patch.object(CON.headless_esp32_ota, "load_settings", return_value=dict(settings, transport=transport)):
+                self.assertEqual(CON.Connection.wifi_target(con), expected)
 
     # ------------------------------------------------------------------ Verbinden nach dem Hochladen (v1.03)
     def after_upload(self, switch_at, wifi_for_old=("mobaledlib.local", "pw")):  # v1.03

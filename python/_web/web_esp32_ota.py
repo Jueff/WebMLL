@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-28) - web_esp32_ota.py
+# Datei-Version: 1.13 (2026-12-28) - web_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_esp32_ota.py
 # Path:           _web/web_esp32_ota.py
-# Version:        1.12
+# Version:        1.13
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler (Beitrag des Fork-Entwicklers, uebernommen in 3.37)
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-28  Issue 65, Schritt 6: USB oder WLAN im Reiter WLAN (OTA) wählen, einmalige Frage bei vorhandenen Blättern, Frage nach dem Passwort des Geräts nur bei Bedarf; ask_target entfällt. Beim Schließen der Hardware Optionen fragt der Reiter, ob geänderte Einstellungen gespeichert werden sollen (settings_panel gibt dafür zusätzlich may_leave zurück). Zeilen mit '# v1.13'
 #   1.12  2026-12-28  Issue 65, Schritt 1: Dialog 'ESP32-Firmware ueber WLAN hochladen' zeigt den Fortschritt, Knopf Abbrechen. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10  2026-11-25  settings_panel() gibt den Haken 'WLAN am ESP32 aktivieren' zurueck (Optionen: WLAN-Anzeigen auf dem Display nur mit WLAN). Zeilen mit '# v1.10'
@@ -22,6 +23,7 @@
 #   1.04  2026-11-15  Knopf Hilfe im Reiter OTA: oeffnet die Wiki-Seite ESP32 per WLAN und OTA
 # ----------------------------------------------------------------------------------------------
 # from subprocess import TimeoutExpired  # v1.12 (entfallen)
+import logging  # v1.13
 import re  # v1.12
 
 from nicegui import run, ui
@@ -30,6 +32,8 @@ from _web.web_i18n import tr
 
 from headless import headless_esp32_ota
 from _web import web_dialogs
+
+logger = logging.getLogger("webmobaledlib")  # v1.13
 
 _upload_running = False
 HELP_URL = "https://wiki.mobaledlib.de/anleitungen/mobaledlibstudio/ota"  # v1.04: Wiki-Seite zu OTA  # v5.12
@@ -159,26 +163,59 @@ def open_dialog(*, pio=None):
     dialog.open()
 
 
-async def ask_target(address="", *, allow_usb=False, connect=False, saved_password=""):
-    title = "ESP32 verbinden" if connect else "ESP32-Setup übertragen"
+async def ask_transport():  # v1.13
+    """Einmalige Frage bei einem Blatt mit WLAN und OTA, das noch keine Wahl gespeichert hat. Antwort: "usb", "wlan" oder None (abbrechen)."""
     with ui.dialog() as dialog, ui.card().classes("w-[480px] max-w-full"):
-        ui.label(title).classes("text-h6")
-        host = ui.input("IP-Adresse oder Hostname", value=address).classes("w-full")
-        password = ui.input("OTA-Passwort", password=True).classes("w-full")
-        if not connect:
-            ui.label("Passwort nur eingeben, wenn das Gerät noch ein anderes OTA-Passwort verwendet.").classes("text-caption")
-
-        def select_wifi():
-            if not host.value.strip() or not (password.value or saved_password):
-                ui.notify("Bitte ESP32-Adresse und OTA-Passwort angeben.", type="warning")
-                return
-            if remember_target(host.value.strip()):
-                dialog.submit((host.value.strip(), password.value or saved_password))
-
+        ui.label("USB oder WLAN?").classes("text-h6")
+        ui.label("Wie soll das Programm die LichtMaschine dieses Blatts erreichen? Die Wahl gilt für das Verbinden und das Hochladen und wird im Blatt gespeichert. "
+                 "Ändern lässt sie sich in den Hardware Optionen, Reiter WLAN (OTA).")
         with ui.row():
-            ui.button("WLAN" if connect else "WLAN (OTA)", on_click=select_wifi)
-            if allow_usb:
-                ui.button("USB", on_click=lambda: dialog.submit("usb"))
+            ui.button("USB", on_click=lambda: dialog.submit("usb"))
+            ui.button("WLAN", on_click=lambda: dialog.submit("wlan"))
+            ui.button("Abbrechen", on_click=lambda: dialog.submit(None)).props("flat")
+    answer = await dialog
+    web_dialogs.safe_delete(dialog)
+    return answer
+
+
+async def choose_transport(settings):  # v1.13
+    """"usb", "wlan" oder None (abgebrochen). Fragt nur, wenn das Blatt noch keine Wahl gespeichert hat."""
+    transport = headless_esp32_ota.transport_of(settings)
+    if transport:
+        return transport
+    transport = await ask_transport()
+    if transport:
+        try:
+            headless_esp32_ota.save_settings(dict(settings, transport=transport))
+        except (OSError, ValueError) as error:             # zum Beispiel fehlt das OTA-Passwort auf diesem Rechner: die Wahl gilt trotzdem, gefragt wird dann noch einmal
+            logger.info("Wahl USB oder WLAN nicht gespeichert: %s", error)
+    return transport
+
+
+async def device_password(host, password):  # v1.13
+    """Ist der ESP32 unter host erreichbar und stimmt das Passwort? Rueckgabe: das Passwort des Geraets oder None (Meldung ist erschienen oder abgebrochen)."""
+    from headless.headless_firmware_identity import wlan_state
+    while True:
+        state = await run.io_bound(wlan_state, host, password)
+        if state == "ok":
+            return password
+        if state == "unreachable":
+            ui.notify(tr("Die LichtMaschine ist unter {host} nicht erreichbar. Ist sie eingeschaltet und im WLAN? Die Adresse und die Wahl USB oder WLAN stehen in den Hardware Optionen, Reiter WLAN (OTA).", host=host),
+                      type="negative", timeout=15000, close_button=tr("Schließen"))
+            return None
+        password = await ask_device_password()
+        if not password:
+            return None
+
+
+async def ask_device_password():  # v1.13
+    """Der ESP32 lehnt das gespeicherte Passwort ab. Antwort: Passwort, das im Geraet steht, oder None (abbrechen)."""
+    with ui.dialog() as dialog, ui.card().classes("w-[480px] max-w-full"):
+        ui.label("OTA-Passwort der LichtMaschine").classes("text-h6")
+        ui.label("Die LichtMaschine verwendet noch ein anderes OTA-Passwort als dieses Blatt. Bitte das Passwort eingeben, mit dem die Firmware zuletzt übertragen wurde.").classes("text-caption")
+        password = ui.input("OTA-Passwort", password=True).classes("w-full")
+        with ui.row():
+            ui.button("Weiter", on_click=lambda: dialog.submit(password.value or None)).props("color=primary")
             ui.button("Abbrechen", on_click=lambda: dialog.submit(None)).props("flat")
     answer = await dialog
     web_dialogs.safe_delete(dialog)
@@ -209,13 +246,31 @@ async def ask_password(allow_no_ota=True):  # v1.06
     return answer  # v1.06
 
 
+async def ask_save():  # v1.13
+    """Der Reiter WLAN (OTA) hat nicht gespeicherte Aenderungen. Antwort: "save", "discard" oder None (zurueck)."""
+    with ui.dialog().props("persistent") as dialog, ui.card().classes("w-[480px] max-w-full"):
+        ui.label("Einstellungen speichern?").classes("text-h6")
+        ui.label("Die Einstellungen im Reiter WLAN (OTA) sind geändert, aber noch nicht gespeichert.")
+        with ui.row():
+            ui.button("Speichern", on_click=lambda: dialog.submit("save")).props("color=primary")
+            ui.button("Nicht speichern", on_click=lambda: dialog.submit("discard")).props("outline")
+            ui.button("Zurück", on_click=lambda: dialog.submit(None)).props("flat")
+    answer = await dialog
+    web_dialogs.safe_delete(dialog)
+    return answer
+
+
 def settings_panel():
+    """Inhalt des Reiters WLAN (OTA). Rueckgabe: Haken 'WLAN am ESP32 aktivieren' und may_leave(), das vor dem Schliessen des Fensters nach nicht gespeicherten Aenderungen fragt."""  # v1.13
     import hmac
     from _web.web_serial import TcpPort
 
     settings = headless_esp32_ota.load_settings()
     wifi = ui.checkbox("WLAN am ESP32 aktivieren", value=settings["wifi"])
     ota = ui.checkbox("OTA-Updates erlauben", value=settings["ota"]).bind_enabled_from(wifi, "value")
+    with ui.row().classes("items-center").bind_visibility_from(ota, "value"):  # v1.13
+        ui.label("Verbinden und Hochladen über:")
+        transport = ui.radio({"usb": "USB", "wlan": tr("WLAN")}, value=headless_esp32_ota.transport_of(settings) or None).props("inline")
     hostname = ui.input("Hostname des ESP32", value=settings["hostname"]).classes("w-full")
     # v1.07: DHCP oder statische IP-Adresse
     ip_mode = ui.radio({"dhcp": tr("DHCP (IP-Adresse automatisch vom Router)"), "static": tr("Statische IP-Adresse")},
@@ -231,26 +286,44 @@ def settings_panel():
     password = ui.input("OTA-Passwort", password=True, placeholder="Leer lassen, um das gespeicherte Passwort zu behalten").classes("w-full")
     ui.label("Die Firmware verwendet das im ESP32 gespeicherte WLAN.").classes("text-caption")
 
-    def save():
+    def shown():  # v1.13
+        """Werte der Felder, zum Vergleich mit dem gespeicherten Stand"""
+        fields = dict(wifi=wifi, ota=ota, transport=transport, hostname=hostname, address=address, password=password, ip_mode=ip_mode,
+                      ip=net_ip, gateway=net_gateway, mask=net_mask, dns1=net_dns1, dns2=net_dns2)
+        return {key: field.value or "" for key, field in fields.items()}
+    saved = shown()  # v1.13
+
+    async def may_leave():  # v1.13
+        """False: das Fenster bleibt offen (Zurueck oder die Eingaben sind ungueltig)"""
+        if shown() == saved:
+            return True
+        answer = await ask_save()
+        return save() if answer == "save" else answer == "discard"
+
+    def save():  # v1.13: Rueckgabe True, wenn gespeichert
+        nonlocal saved  # v1.13
         nonlocal settings
         values = dict(wifi=wifi.value, ota=wifi.value and ota.value, hostname=hostname.value,
                       address=address.value, password=password.value or settings["password"],
+                      transport=transport.value or "",  # v1.13
                       ip_mode=ip_mode.value, ip=net_ip.value or "", gateway=net_gateway.value or "", mask=net_mask.value or "",
                       dns1=net_dns1.value or "", dns2=net_dns2.value or "")  # v1.07
         if (address.value or "").strip() in own_addresses():  # v1.08: Verwechslung mit der Adresse dieses Rechners
             ui.notify(tr("Diese Adresse gehört diesem Rechner. Hier muss die Adresse des ESP32 stehen (bei fester IP: leer lassen oder die IP-Adresse des ESP32)."), type="negative")  # v1.08
-            return  # v1.08
+            return False  # v1.08  # v1.13
         if wifi.value and ip_mode.value == "static" and not (address.value or "").strip():  # v1.07: leere Adresse: feste IP als Ziel
             values["address"] = (net_ip.value or "").strip()  # v1.07
         try:
             headless_esp32_ota.save_settings(values)
         except (ValueError, OSError) as error:
             ui.notify(tr(str(error)), type="negative")  # v1.07
-            return
+            return False  # v1.13
         address.set_value(values["address"])  # v1.07
         settings = values
         password.set_value("")
+        saved = shown()  # v1.13
         ui.notify("OTA-Einstellungen gespeichert.", type="positive")
+        return True  # v1.13
 
     def probe(host, secret):
         device = TcpPort(host, 2323)
@@ -296,6 +369,7 @@ def settings_panel():
         def use_address(value):
             settings["address"] = value
             address.set_value(value)
+            saved["address"] = value  # v1.13: remember_target hat die Adresse schon gespeichert
         open_usb_wifi(Prog_Generator.get_global_controller(), use_address)
 
     with ui.row():  # Reihenfolge v1.03: speichern, minimale Firmware, WLAN einrichten, testen
@@ -304,7 +378,8 @@ def settings_panel():
         ui.button("WLAN über USB einrichten", on_click=setup_usb).props("outline")
         ui.button("Verbindung testen", on_click=check).props("outline")
         ui.button("Hilfe", on_click=lambda: ui.navigate.to(HELP_URL, new_tab=True)).props("flat icon=help")  # v1.04
-    return wifi  # v1.10: Haken 'WLAN am ESP32 aktivieren' fuer die Optionen (Anzeige auf dem Display folgt ihm)
+    return wifi, may_leave  # v1.13
+    # return wifi  # v1.13 (entfallen)  # v1.10: Haken 'WLAN am ESP32 aktivieren' fuer die Optionen (Anzeige auf dem Display folgt ihm)
 
 
 def open_usb_wifi(controller, on_address):

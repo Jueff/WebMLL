@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - test_dcc_geraeteauswahl.py
+# Datei-Version: 1.02 (2026-12-28) - test_dcc_geraeteauswahl.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dcc_geraeteauswahl.py
 # Path:           test_dcc_geraeteauswahl.py
-# Version:        1.01
-# Last Update:    2026-12-26
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Hardware Optionen: Frage nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (7.01)
 #   1.01  2026-12-27  Die Meldung zum Umstecken an den linken Arduino wird mit dem echten Dialog geöffnet
 #   1.00  2026-12-26  Neu: Geräteauswahl für den rechten Arduino (DCC, Selectrix, LNet; Issue 282) mit SelectDevice statt des alten COM-Port-Dialogs;
 #                     Erkennung des rechten Arduino an seiner Startmeldung (Query_Start_Message); Knopf 'DCC Programm installieren' in den Hardware Optionen
@@ -430,6 +431,54 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/mll_images/DCC_Image.png", [str(i.source) for i in self.elements("Image")])
         await self.click("DCC Programm installieren")
         self.assertEqual((await self.result(task))[:2], ("action", "__ProInstall_Button_Click"))
+
+    async def wlan_dialog(self):  # Wunsch von Harold (7.01): Reiter WLAN (OTA) nicht ohne Frage verlassen
+        """Hardware Optionen, im Reiter WLAN (OTA) den Hostnamen geändert. Rückgabe: Aufgabe und gespeicherte Werte"""
+        from headless import headless_esp32_ota as OTA
+        stored = []
+        values = {"wifi": True, "ota": True, "hostname": "alt", "address": "", "password": "geheim", "transport": "usb"}
+        for patcher in (mock.patch.object(OTA, "load_settings", lambda *args, **kwargs: dict(values)), mock.patch.object(OTA, "save_settings", stored.append)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return await self.options_dialog(), stored
+
+    def hostname(self):
+        return next(e for e in self.elements("Input") if e.value == "alt")
+
+    async def test_wlan_tab_without_change_closes_at_once(self):
+        task, stored = await self.wlan_dialog()
+        await self.click("Schließen")
+        self.assertEqual((await self.result(task))[:2], ("action", "__Close_Button_Click"))
+        self.assertEqual(stored, [])
+
+    async def test_wlan_tab_asks_before_closing(self):
+        for answer, closes, saves in (("Speichern", True, ["neu"]), ("Nicht speichern", True, []), ("Zurück", False, [])):
+            with self.subTest(answer=answer):
+                task, stored = await self.wlan_dialog()
+                self.hostname().set_value("neu")
+                await self.click("Schließen")
+                await self.until(lambda: any("noch nicht gespeichert" in t for t in self.texts()), "Frage")
+                self.assertFalse(task.done())
+                await self.click(answer)
+                if closes:
+                    self.assertEqual((await self.result(task))[:2], ("action", "__Close_Button_Click"))
+                else:
+                    await asyncio.sleep(0.1)
+                    self.assertFalse(task.done())
+                    await self.close(task)
+                self.assertEqual([v["hostname"] for v in stored], saves)
+
+    async def test_wlan_tab_stays_open_with_invalid_values(self):
+        from headless import headless_esp32_ota as OTA
+        task, _ = await self.wlan_dialog()
+        self.hostname().set_value("neu")
+        with mock.patch.object(OTA, "save_settings", side_effect=ValueError("ungültig")):
+            await self.click("Schließen")
+            await self.until(lambda: any("noch nicht gespeichert" in t for t in self.texts()), "Frage")
+            await self.click("Speichern")
+            await asyncio.sleep(0.1)
+        self.assertFalse(task.done())
+        await self.close(task)
 
     async def test_button_follows_the_protocol(self):
         task = await self.options_dialog()
