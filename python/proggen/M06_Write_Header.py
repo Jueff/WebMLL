@@ -1,13 +1,13 @@
-# Datei-Version: 1.40 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.39 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.40
+# Version:        1.39
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.40  2026-12-27  ATTiny CAN GBM: Rückmelder Adressen 'RM Modul.Port' brechen nicht mehr mit ValueError/TypeError ab (Get_RM_Addr, falsches Format gibt die Fehlermeldung), #define ATTINY_GBM_FILTERn (bis 4 Module) ohne TypeError. Zeilen mit '# v1.40'
+#   1.39  2026-12-27  ATTiny CAN GBM: Rückmelder Adressen 'RM Modul.Port' brechen nicht mehr mit ValueError/TypeError ab (Get_RM_Addr, falsches Format gibt die Fehlermeldung), #define ATTINY_GBM_FILTERn (bis 4 Module) ohne TypeError. Zeilen mit '# v1.39'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -81,7 +81,7 @@
 # 2022-03-13 v4.15 HL: - Update to MLL 3.1.0D
 
 
-import string  # v1.40
+import string  # v1.39
 from vb2py.vbfunctions import *
 from vb2py.vbdebug import *
 from vb2py.vbconstants import *
@@ -1183,17 +1183,17 @@ def Get_RM_Addr(VarName, r):
     _fn_return_value = - 1
     # Error
     if M06SW.USE_ATTiny_CAN_GBM:
-        Parts = Split(Trim(Mid(VarName, 4)), '.')  # v1.40
-        Nr = 0  # v1.40: 0 = ungueltiges Format, wird unten als Fehler gemeldet
-        if UBound(Parts) == 1 and len(Parts(1)) == 1 and all(c in string.hexdigits for c in Parts(0) + Parts(1)):  # v1.40: Modul.Port, beides hexadezimal, Port einstellig
-            Nr = int(Parts(0) + Parts(1), 16)  # v1.40
+        Parts = Split(Trim(Mid(VarName, 4)), '.')  # v1.39
+        Nr = 0  # v1.39: 0 = ungueltiges Format, wird unten als Fehler gemeldet
+        if UBound(Parts) == 1 and len(Parts(1)) == 1 and all(c in string.hexdigits for c in Parts(0) + Parts(1)):  # v1.39: Modul.Port, beides hexadezimal, Port einstellig
+            Nr = int(Parts(0) + Parts(1), 16)  # v1.39
         # Achtung die Adresse kann maximal 3FFF sein (Siehe "#define ADDR_MSK  0x3FFF  // 14 Bits are used for the Address")
         # Damit könnten bis GBM Messages 6FF verarbeitet werde.
         # Zunächst sollen aber 255 GBM Module reichen (Siehe Write_ATTINY_GBM_H_if_used)
-        if Nr <= 0x3000 or Nr > 0x3FFF:  # v1.40
+        if Nr <= 0x3000 or Nr > 0x3FFF:  # v1.39
             Add_to_Err(P01.Cells(r, M25.DCC_or_CAN_Add_Col), Replace(M09.Get_Language_Str('Die Rückmelder Adresse #1# ist nicht ungültig'), '#1#', VarName))
             return _fn_return_value
-        if int(Parts(1), 16) >= 8:  # v1.40
+        if int(Parts(1), 16) >= 8:  # v1.39
             M06SW.ATTINY_GBM_CHECK_ERROR = True
         _fn_return_value = Nr - 0x3000
         # Add to ATTINY_GBM_SW_Filter
@@ -1227,7 +1227,7 @@ def Write_ATTINY_GBM_H_if_used(fp):
             for ByteStr in Split(M06SW.ATTINY_GBM_SW_Filter, ','):
                 ByteStr = Trim(ByteStr)
                 if ByteStr != '':
-                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + str(Nr) + Replace(ByteStr, '0x', ' 0x3'), '\n')  # v1.40
+                    VBFiles.writeText(fp, '#define ATTINY_GBM_FILTER' + str(Nr) + Replace(ByteStr, '0x', ' 0x3'), '\n')  # v1.39
                 Nr = Nr + 1
         else:
             # Wenn mehr als 4 GBM Module verwendet werden, dann kann man den Filter nicht mehr exakt
