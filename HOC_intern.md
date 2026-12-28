@@ -1,5 +1,5 @@
-Datei-Version: 1.315 (2026-12-28) - HOC_intern.md
-Stand: Version 7.07
+Datei-Version: 1.316 (2026-12-28) - HOC_intern.md
+Stand: Version 7.08
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,36 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
+
+**Anlass.** Letzte Punkte aus dem Code-Review von Jürgen.
+
+**Umsetzung.**
+- **459:** Die PlatformIO-Umgebung zur Platine steht nur noch in `M08_ARDUINO.PIO_Environment`. Für eine unbekannte Platine kommt eine Meldung, bisher wurde still für `nano_new` gebaut.
+- **458:** Die DCC-Automatik „Taste losgelassen“ steht weiter in der Firmware der LichtMaschine und im Programm des DCC Arduinos. Ein neuer Test lässt beide dieselben 480 Befehle verarbeiten und verlangt dasselbe Ergebnis. Ein gemeinsamer Header ist nicht gebaut: Dafür müsste die fertige Firmware des DCC Arduinos neu übersetzt und an Hardware geprüft werden.
+- **460:** Nicht benutzte Funktionen in M23, M24, M33, M60 und `Tabelle2.py` gelöscht. `ParseJSONFile` liefert bei fehlender Datei ein leeres Ergebnis statt eines Fehlers.
+- **454, zum Teil:** `NmraDcc` hat die feste Version 2.0.17, das ist die neueste im PlatformIO-Verzeichnis (August 2024). Offen: WiFiManager, LocoNet2 und AnalogScanner, dafür braucht es den Firmware-Build-Test.
+- **461, zum Teil:** `Create_Start_ESP32_Sub_Linux` war ohne Aufruf und ist gelöscht (über 320 Zeilen). `Compile_and_Upload_Prog_to_Arduino` ist nicht aufgeteilt, das ist ein großer Umbau im zentralen Ablauf.
+- In 7.07 stand ein Text doppelt in `Languages.csv`, das ist berichtigt.
+
+**Prüfung.** 6 neue Tests. @@TEST@@ **Nicht geprüft:** Übersetzen der Firmware mit der festen Version von NmraDcc, Hochladen an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Mit PlatformIO nacheinander auf Nano, ESP32 und Pico hochladen: geht wie bisher.
+- DCC Arduino in den Optionen neu programmieren: geht wie bisher.
+- Zeilen verschieben und duplizieren, Farbtest öffnen, „Importieren v. altem Programm“: geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.81 | 454, 459, 461 |
+| `proggen/M23_Add_Move_Del_Row.py`, `proggen/M24_Mouse_Insert_Pos.py` | 1.01, 1.01 | 460 |
+| `proggen/M33_WebApi.py`, `proggen/M60_CheckColors.py` | 1.01, 1.04 | 460 |
+| `proggen/Tabelle2.py` | 1.00 | 460, Kopf |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_aufraeumen.py` | 1.00 | neu |
+| `test_codereview_firmware.py`, `test_esp32s3.py` | 1.01, 1.09 | 458, 454 |
+| `webmobaledlib.py` | 7.08 | VERSION, REQUIRED_FILES |
 
 ## 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
 

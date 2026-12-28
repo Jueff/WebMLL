@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_codereview_firmware.py
+# Datei-Version: 1.01 (2026-12-28) - test_codereview_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_codereview_firmware.py
 # Path:           test_codereview_firmware.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 458: die DCC-Automatik der LichtMaschine und des DCC Arduinos im Vergleich. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.07): Issues 422, 439 bis 443
 # ----------------------------------------------------------------------------------------------
 """Übersetzt die echten Funktionen der Firmware mit g++ und Ersatz für Arduino, Bibliotheken und Register und führt sie aus.
@@ -49,9 +50,18 @@ def cut(source, start, end):
     return source[i:source.index(end, i)]
 
 
+DCC_FILES = {"NmraDcc.h": "#pragma once\ntypedef int DCC_MSG;\n#define MAN_ID_DIY 0\n#define CV29_ACCESSORY_DECODER 0\n#define CV29_OUTPUT_ADDRESS_MODE 0\n"  # v1.01
+                          "struct NmraDcc { void pin(int, int) {} void init(int, int, int, int) {} void process() {} };\n",  # v1.01
+             "EEPROM.h": "#pragma once\nstatic struct { uint8_t v = 0xFF; int read(int) { return v; } void write(int, uint8_t x) { v = x; } void commit() {} } EEPROM;\n",  # v1.01
+             "CommInterface.h": "#pragma once\nstruct InMemoryStream {};\nstruct CommInterface { static char last[40]; static int sent; static void addToSendBuffer(const char *s) { strcpy(last, s); sent++; }\n"  # v1.01
+                            "static void setLastSignalTime(uint32_t) {} void setup(int, InMemoryStream&) {} virtual void process() {} };\nchar CommInterface::last[40]; int CommInterface::sent = 0;\n",  # v1.01
+             "Helpers.h": "#pragma once\n#define if_printf(...)\n",  # v1.01
+             "DCCInterface.h": text(os.path.join(SRC, "DCCInterface.h")), "DCCInterface.cpp": text(os.path.join(SRC, "DCCInterface.cpp"))}  # v1.01
+
+
 @unittest.skipUnless(CXX, "kein C++-Übersetzer")
 class Firmware(unittest.TestCase):
-    def run_cpp(self, code, files=(), defines=()):
+    def run_cpp(self, code, files=(), defines=(), expected=""):  # v1.01
         folder = tempfile.mkdtemp(prefix="mll_fw_")
         self.addCleanup(shutil.rmtree, folder, True)
         for name, content in dict(files, **{"main.cpp": code}).items():
@@ -62,7 +72,8 @@ class Firmware(unittest.TestCase):
                                capture_output=True, text=True, timeout=120)
         self.assertEqual(build.returncode, 0, build.stderr[-3000:])
         done = subprocess.run([exe], capture_output=True, text=True, timeout=30)
-        self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr[-500:])
+        self.assertEqual((done.returncode, done.stdout), (0, expected), done.stderr[-500:])  # v1.01
+        return done.stdout  # v1.01
 
     def test_send_inputs_ends(self):
         """Issue 422"""
@@ -185,13 +196,6 @@ int main() {
 
     def test_dcc_button_release_detection(self):
         """Issue 440"""
-        files = {"NmraDcc.h": "#pragma once\ntypedef int DCC_MSG;\n#define MAN_ID_DIY 0\n#define CV29_ACCESSORY_DECODER 0\n#define CV29_OUTPUT_ADDRESS_MODE 0\n"
-                              "struct NmraDcc { void pin(int, int) {} void init(int, int, int, int) {} void process() {} };\n",
-                 "EEPROM.h": "#pragma once\nstatic struct { uint8_t v = 0xFF; int read(int) { return v; } void write(int, uint8_t x) { v = x; } void commit() {} } EEPROM;\n",
-                 "CommInterface.h": "#pragma once\nstruct InMemoryStream {};\nstruct CommInterface { static char last[40]; static int sent; static void addToSendBuffer(const char *s) { strcpy(last, s); sent++; }\n"
-                                    "static void setLastSignalTime(uint32_t) {} void setup(int, InMemoryStream&) {} virtual void process() {} };\nchar CommInterface::last[40]; int CommInterface::sent = 0;\n",
-                 "Helpers.h": "#pragma once\n#define if_printf(...)\n",
-                 "DCCInterface.h": text(os.path.join(SRC, "DCCInterface.h")), "DCCInterface.cpp": text(os.path.join(SRC, "DCCInterface.cpp"))}
         self.run_cpp(STUBS + r'''
 #include "DCCInterface.cpp"
 static DCCInterface dcc; static InMemoryStream stream;
@@ -214,7 +218,42 @@ int main() {
   start(GEN_OFF); notifyDccAccTurnoutOutput(7, 1, 1); wait(31000);
   CHECK(DCCInterface::release_mode == 0 && EEPROM.v == 0x11, "fest aus");
   return errors;
-}''', files, defines=("ESP32",))
+}''', DCC_FILES, defines=("ESP32",))  # v1.01
+
+
+    def test_dcc_button_release_same_as_dcc_arduino(self):  # v1.01
+        """Issue 458: die Automatik steht auch im Programm des DCC Arduinos (23_A). Beide müssen auf dieselbe Folge von Befehlen gleich antworten."""  # v1.01
+        sketch = text(os.path.join("libraries", "MobaLedLib", "examples", "23_A.DCC_Interface", "23_A.DCC_Interface.ino"))  # v1.01
+        old = (cut(sketch, "uint16_t LastAddr;", "uint8_t Use_RS232") + cut(sketch, "void sendToLEDArduino(", "\n}\n") + "\n}\n"  # v1.01
+               + cut(sketch, "#if GEN_BUTTON_RELEASE_COM==GEN_AUTOMATIC\nvoid StoreReleaseMode", "\n}\n#endif") + "\n}\n#endif\n" + cut(sketch, "void notifyDccAccTurnoutOutput(", "\n}\n") + "\n}\n"  # v1.01
+               + "void start() { release_mode = 0; LastTime = 0; recentButtonPressTime = 0;\n" + cut(sketch, "  #if GEN_BUTTON_RELEASE_COM==GEN_OFF", "  #ifdef DEBUG_GEN_BUTTON_RELEASE\n    switch") + "}\n"  # v1.01
+               + cut(sketch, "void loop(){", "  Dcc.process();") + "}\n")  # v1.01
+        run = r'''
+int main() {
+  uint32_t seed = 1;
+  for (int round = 0; round < 40; round++) {
+    if (round % 8 == 0) EEPROM.v = 0xFF;
+    printf("Start\n"); start();
+    for (int i = 0; i < 12; i++) {
+      seed = seed * 1103515245 + 12345; uint32_t r = seed >> 8;
+      notifyDccAccTurnoutOutput(1 + r % 3, (r >> 4) & 1, (r >> 6) % (round % 4 + 1) ? 1 : (r >> 9) & 1);
+      for (uint32_t end = now + ((r >> 12) % 5 == 0 ? 31000 : 50 + (r >> 15) % 600); now < end; now += 50) loop();
+      printf("%d EEPROM %02X\n", i, EEPROM.v);
+    }
+  }
+  return 0;
+}'''  # v1.01
+        head = STUBS + "\n#define GEN_BUTTON_RELEASE_COM 1\n"  # v1.01
+        results = []  # v1.01
+        for code in ('#include <EEPROM.h>\nstatic void AddToSendBuffer(const char *s) { printf("%u %s", now, s); }\nvoid sendToLEDArduino(uint16_t, uint8_t, uint8_t);\n' + old,  # v1.01
+                     '#include "DCCInterface.cpp"\nstatic DCCInterface dcc; static InMemoryStream stream; static void loop() { dcc.process(); }\n'  # v1.01
+                     "static void start() { DCCInterface::DCCLastTime = 0; DCCInterface::recentButtonPressTime = 0; dcc.setup(1, 2, stream, true, GEN_AUTOMATIC); }\n"):  # v1.01
+            files = dict(DCC_FILES)  # v1.01
+            files["CommInterface.h"] = files["CommInterface.h"].replace("strcpy(last, s); sent++;", 'printf("%u %s", now, s);')  # v1.01
+            results.append(self.run_cpp(head + code + run, files, defines=("ESP32",), expected=mock.ANY))  # v1.01
+        self.assertGreater(results[0].count("@"), 400)  # v1.01
+        self.assertTrue("EEPROM AA" in results[0] and "EEPROM 55" in results[0])  # v1.01
+        self.assertEqual(results[0], results[1])  # v1.01
 
 
 class NanoStoreHint(unittest.TestCase):

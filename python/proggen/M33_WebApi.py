@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-24) - M33_WebApi.py
+# Datei-Version: 1.01 (2026-12-28) - M33_WebApi.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M33_WebApi.py
 # Path:           proggen/M33_WebApi.py
-# Version:        1.00
-# Last Update:    2026-12-24
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 460: nicht benutzte Funktionen gelöscht, ParseJSONFile kommt mit einer fehlenden Datei zurecht. Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
@@ -90,235 +91,16 @@ import json
 # *                        *
 # **************************
 
-__p = Variant()
-__token = Variant()
-__dic = {}
-
-# VBA JSON Parser
-# see https://medium.com/swlh/excel-vba-parse-json-easily-c2213f4d8e7a
-
 
 def ParseJSONFile(filename):
     
     jsondata = {} 
     try:
         with open(filename, "r", encoding='utf8') as read_file:
-            file_not_found=False
             jsondata = json.load(read_file)
     except ValueError as err:
-        Debug.Print("ERROR: JSON Error in Config File %s",filename)
-        Debug.Print(err)
+        Debug.Print("ERROR: JSON Error in Config File " + str(filename) + ": " + str(err))  # v1.01
         jsondata = {}
-    except:
-        if file_not_found:
-            Debug.Print("Warning: Config File %s not found",filename)
-        else:
-            Debug.Print("ERROR: JSON Error in Config File %s",filename)
-            Debug.Print(jsondata)
-            jsondata = {}
+    except OSError as err:  # v1.01
+        Debug.Print("Warning: Config File " + str(filename) + " not found: " + str(err))  # v1.01
     return jsondata
-
-def ParseJSON(json , Key='obj'):
-    global __dic
-    fn_return_value = None
-    __p = 1
-    __token = __Tokenize(json)
-    __dic = {}
-    if __token(__p) == '{':
-        __ParseObj(Key)
-    else:
-        __ParseArr(Key)
-    fn_return_value = __dic
-    return fn_return_value
-
-def __ParseObj(Key):
-    global __dic
-    fn_return_value = None
-    __p = __p + 1
-    select_0 = __token(__p)
-    if (select_0 == ']'):
-        pass
-    elif (select_0 == '['):
-        __ParseArr(Key)
-    elif (select_0 == '{'):
-        if __token(__p + 1) == '}':
-            __p = __p + 1
-            __dic[Key, 'null']
-        else:
-            fn_return_value(Key)
-    elif (select_0 == '}'):
-        Key = __ReducePath(Key)
-        return None # break
-    elif (select_0 == ':'):
-        Key = Key + '.' + __token(__p - 1)
-    elif (select_0 == ','):
-        Key = __ReducePath(Key)
-    else:
-        if __token(__p + 1) != ':':
-            __dic[Key, __token(__p)]
-    assert False, '# UNTRANSLATED VB LINE #39 [Loop]'
-    return fn_return_value
-
-def __ParseArr(Key):
-    global __dic
-    fn_return_value = None
-    e = Variant()
-    __p = __p + 1
-    select_1 = __token(__p)
-    if (select_1 == '}'):
-        pass
-    elif (select_1 == '{'):
-        __ParseObj(Key + __ArrayID(e))
-    elif (select_1 == '['):
-        fn_return_value(Key)
-    elif (select_1 == ']'):
-        return None # break
-    elif (select_1 == ':'):
-        Key = Key + __ArrayID(e)
-    elif (select_1 == ','):
-        e = e + 1
-    else:
-        __dic[Key + __ArrayID(e), __token(__p)]
-    assert False, '# UNTRANSLATED VB LINE #54 [Loop]'
-    return fn_return_value
-
-def __Tokenize(s):
-    fn_return_value = None
-    Pattern = '"(([^"\\\\]|\\\\.)*)"|[+\\-]?(?:0|[1-9]\\d*)(?:\\.\\d*)?(?:[eE][+\\-]?\\d+)?|\\w+|[^\\s"\']+?'
-    fn_return_value = __RExtract(s, Pattern, True)
-    return fn_return_value
-
-def __RExtract(s, Pattern, bGroup1Bias=VBMissingArgument, bGlobal=True):
-    fn_return_value = None
-    c = Variant()
-
-    m = Variant()
-
-    n = Variant()
-
-    v = Variant()
-    with_0 = CreateObject('vbscript.regexp')
-    with_0.Global = bGlobal
-    with_0.MultiLine = False
-    with_0.IgnoreCase = True
-    with_0.Pattern = Pattern
-    if with_0.Test(s):
-        m = with_0.Execute(s)
-        v = vbObjectInitialize(((1, m.Count),), Variant)
-        for n in m:
-            c = c + 1
-            v[c] = n.Value
-            if bGroup1Bias:
-                if Len(n.submatches(0)) or n.Value == '""':
-                    v[c] = n.submatches(0)
-    fn_return_value = v
-    return fn_return_value
-
-def __ArrayID(e):
-    fn_return_value = None
-    fn_return_value = '(' + e + ')'
-    return fn_return_value
-
-def __ReducePath(Key):
-    fn_return_value = None
-    if InStr(Key, '.'):
-        fn_return_value = Left(Key, InStrRev(Key, '.') - 1)
-    else:
-        fn_return_value = Key
-    return fn_return_value
-
-def __ListPaths(dic):
-    fn_return_value = None
-    s = Variant()
-
-    v = Variant()
-    for v in dic:
-        s = s + v + ' --> ' + dic(v) + vbLf
-    Debug.Print(s)
-    fn_return_value = s
-    return fn_return_value
-
-def __GetFilteredValues(dic, Match):
-    fn_return_value = None
-    c = Variant()
-
-    i = Variant()
-
-    v = Variant()
-
-    w = Variant()
-    v = dic.Keys
-    w = vbObjectInitialize(((1, dic.Count),), Variant)
-    for i in vbForRange(0, UBound(v)):
-        if Like(v(i), Match):
-            c = c + 1
-            w[c] = dic(v(i))
-    w = vbObjectInitialize(((1, c),), Variant, w)
-    fn_return_value = w
-    return fn_return_value
-
-def __GetFilteredTable(dic, cols):
-    fn_return_value = None
-    c = Variant()
-
-    i = Variant()
-
-    j = Variant()
-
-    v = Variant()
-
-    w = Variant()
-
-    z = Variant()
-    v = dic.Keys
-    z = __GetFilteredValues(dic, cols(0))
-    w = vbObjectInitialize(((1, UBound(z)), (1, UBound(cols) + 1),), Variant)
-    for j in vbForRange(1, UBound(cols) + 1):
-        z = __GetFilteredValues(dic, cols(j - 1))
-        for i in vbForRange(1, UBound(z)):
-            w[i, j] = z(i)
-    fn_return_value = w
-    return fn_return_value
-
-def __OpenTextFile(f):
-    fn_return_value = None
-    with_1 = CreateObject('ADODB.Stream')
-    with_1.Charset = 'utf-8'
-    with_1.Open()
-    with_1.LoadFromFile(f)
-    fn_return_value = with_1.ReadText
-    return fn_return_value
-
-def __ListAllBetas():
-    fn_return_value = None
-    Trans = String()
-
-    objHTTP = Object()
-
-    URL = String()
-
-    getParam = String()
-
-    Response = Variant()
-
-    i = Variant()
-
-    obj = Variant()
-    objHTTP = CreateObject('MSXML2.ServerXMLHTTP')
-    URL = 'https://api.github.com/repos/Hardi-St/MobaLedLib_Docu/commits?path=Betatest/MobaLedLib-master.zip'
-    objHTTP.Open('GET', URL, False)
-    objHTTP.setRequestHeader('User-Agent', 'Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.0)')
-    objHTTP.send(( '' ))
-    Response = __ParseJSON(objHTTP.responseText)
-    i = 0
-    while 1:
-        obj = 'obj(' + i + ')'
-        if Response.Exists(obj + '.url'):
-            Debug.Print(Response(obj + '.commit.committer.date') + ': ' + Response(obj + '.commit.committer.name') + ': ' + Response(obj + '.commit.message'))
-        else:
-            break
-        i = i + 1
-    #Debug.Print ListPaths(Response)
-    return fn_return_value
-
-

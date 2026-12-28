@@ -1,12 +1,13 @@
-# Datei-Version: 7.07 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.08 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.07
+# Version:        7.08
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.08  2026-12-28  Version 7.08: Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461) Zeilen mit '# v7.08'
 #   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
 #   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
 #   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
@@ -36,7 +37,6 @@
 #   6.81  2026-12-26  Version 6.81: Uno unter Windows, Anschluss blieb nach dem Trennen belegt (web_serial 1.54). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.81'
 #   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 #   6.79  2026-12-26  Version 6.79: Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze unter Windows (Issue 333), doppeltes Übertragen, Geräteauswahl. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.79'
-#   6.78  2026-12-26  Version 6.78: Pull Requests 341 bis 345, 348 bis 350, 354 (Jueff): Firmware (Bootloader und Chip aus der Meldung des Geräts, Reset des Pico, weniger Flash, XPattern mit Enable, Zufall). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.78'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -345,7 +345,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M06_Write_Header_SW.py": "1.24",
     "proggen/M07_COM_Port.py": "1.35",
     "proggen/M07_COM_Port_New.py": "1.51",
-    "proggen/M08_ARDUINO.py": "1.80",
+    "proggen/M08_ARDUINO.py": "1.81",
     "proggen/M08_Fast_ARDUINO.py": "1.02",
     "proggen/M08_Install_FastBootLoader.py": "1.06",
     "proggen/M09_Language.py": "1.11",
@@ -357,21 +357,22 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M18a_Load_PicoConfig.py": "1.03",
     "proggen/M20_PageEvents_a_Functions.py": "1.23",
     "proggen/M22_Hide_UnHide.py": "1.00",
-    "proggen/M23_Add_Move_Del_Row.py": "1.00",
-    "proggen/M24_Mouse_Insert_Pos.py": "1.00",
+    "proggen/M23_Add_Move_Del_Row.py": "1.01",
+    "proggen/M24_Mouse_Insert_Pos.py": "1.01",
     "proggen/M28_Diverse.py": "1.06",
     "proggen/M30_Tools.py": "1.06",
     "proggen/M32_DCC.py": "1.06",
-    "proggen/M33_WebApi.py": "1.00",
+    "proggen/M33_WebApi.py": "1.01",
     "proggen/M37_Inst_Libraries.py": "1.10",
     "proggen/M38_Extensions.py": "1.13",
     "proggen/M39_Simulator.py": "1.20",
     "proggen/M42_Dyn_Config.py": "1.24",
     "proggen/M43_ESP32_OTA.py": "1.02",
     "proggen/M50_Exchange.py": "1.03",
-    "proggen/M60_CheckColors.py": "1.03",
+    "proggen/M60_CheckColors.py": "1.04",
     "proggen/M70_Exp_Libraries.py": "1.02",
     "proggen/M80_Create_Multiplexer.py": "1.22",
+    "proggen/Tabelle2.py": "1.00",
     "recover.py": "1.00",
     "release_tools.py": "1.10",
     "repair.py": "1.06",
@@ -969,7 +970,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.04 (2026-12-28)"  # v7.04  # v7.05 (entfallen)
 # VERSION = "7.05 (2026-12-28)"  # v7.05  # v7.06 (entfallen)
 # VERSION = "7.06 (2026-12-28)"  # v7.06  # v7.07 (entfallen)
-VERSION = "7.07 (2026-12-28)"  # v7.07
+# VERSION = "7.07 (2026-12-28)"  # v7.07  # v7.08 (entfallen)
+VERSION = "7.08 (2026-12-28)"  # v7.08
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

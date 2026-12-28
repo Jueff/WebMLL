@@ -1,9 +1,18 @@
-Datei-Version: 1.307 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.07
+Datei-Version: 1.308 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.08
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.08 (2026-12-28): Aufräumen im Upload und im übersetzten VBA-Code (Issues 454, 458 bis 461)
+
+Neue Funktionen:
+- Keine. Diese Version räumt im Programm auf.
+
+Korrekturen:
+- Passt die gewählte Platine zu keiner bekannten LichtMaschine, meldet das Programm das. Bisher baute es dann für den Nano.
+- Die DCC-Bibliothek wird mit einer festen Version benutzt, damit eine neue Fassung das Hochladen nicht stört.
 
 ## Version 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
 
