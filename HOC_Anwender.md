@@ -1,9 +1,21 @@
-Datei-Version: 1.305 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.05
+Datei-Version: 1.306 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.06
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
+
+Neue Funktionen:
+- Einstellungen → Netzzugriff → Weitere Namen: Namen eintragen, unter denen die Oberfläche zusätzlich erreichbar sein soll, zum Beispiel über einen Reverse Proxy.
+- Einstellungen sichern: OTA-Passwörter kommen nur noch mit, wenn du es ausdrücklich wählst.
+
+Korrekturen:
+- Fremde Webseiten können die Oberfläche nicht mehr über deinen Browser ansprechen.
+- Ein zweites Programm mit demselben Datenordner startet nicht mehr. Bisher konnten sich beide die Tabellen überschreiben.
+- Scheitert das Übernehmen von Einstellungen, bleibt der alte Stand vollständig erhalten, und das Programm meldet den Fehler.
+- Zu große Dateien werden abgewiesen, ohne den Speicher zu füllen. Temporäre Dateien werden früher gelöscht.
 
 ## Version 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
 

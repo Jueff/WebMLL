@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27) - headless_tempdir.py
+# Datei-Version: 1.02 (2026-12-28) - headless_tempdir.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_tempdir.py
 # Path:           headless/headless_tempdir.py
-# Version:        1.01
-# Last Update:    2026-12-27
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 447: einen Ordner dieses Laufs vorzeitig löschen (remove_file_folder). Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 356: räumt auch alte Ordner mll_view_, mll_log_ und mll_drop_ auf. Zeile mit '# v1.01'
 #   1.00  2026-12-21  Neu: gemeinsamer, aufgeräumter Temp-Ordner (Download, Upload, Timeline-Export legten je Vorgang einen Ordner mll_dl_, mll_up_, mll_pcf_ an, der nie gelöscht wurde)
 # ----------------------------------------------------------------------------------------------
@@ -75,6 +76,13 @@ def run_dir(temp_root: str | None = None) -> str:
 def new_folder(prefix: str = "mll_", temp_root: str | None = None) -> str:
     """Neuen, leeren Ordner im Temp-Ordner dieses Laufs anlegen (Ersatz für tempfile.mkdtemp)."""
     return tempfile.mkdtemp(prefix=prefix, dir=run_dir(temp_root))
+
+
+def remove_file_folder(path: str) -> None:  # v1.02
+    """Datei samt ihrem Ordner löschen, wenn new_folder ihn angelegt hat. Andere Dateien, zum Beispiel das Protokoll, bleiben."""  # v1.02
+    folder = os.path.dirname(os.path.abspath(path))  # v1.02
+    if _run_dir and os.path.dirname(folder) == os.path.abspath(_run_dir):  # v1.02
+        shutil.rmtree(folder, ignore_errors=True)  # v1.02
 
 
 def remove_run_dir() -> None:

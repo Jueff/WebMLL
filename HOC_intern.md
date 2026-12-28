@@ -1,5 +1,5 @@
-Datei-Version: 1.313 (2026-12-28) - HOC_intern.md
-Stand: Version 7.05
+Datei-Version: 1.314 (2026-12-28) - HOC_intern.md
+Stand: Version 7.06
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,43 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Schutz der Oberfläche und der Dateien.
+
+**Umsetzung.**
+- **421:** Die Oberfläche antwortet nur unter IP-Adressen, dem Rechnernamen, Namen ohne Punkt und Namen im Heimnetz (`.local`, `.fritz.box`, …). WebSocket und schreibende Anfragen brauchen eine passende Herkunft (`Origin`). Die Prüfung liegt vor der Anmeldung (`web_hosts.HostMiddleware`). Andere Namen, zum Beispiel für einen Reverse Proxy: Einstellungen → Netzzugriff → Weitere Namen (`network.json`) oder `MLL_ALLOWED_HOSTS`.
+- **431:** Ein zweites Programm mit demselben Datenordner startet nicht mehr, auch nicht auf einem anderen Port. Mit eigenem `MLL_DATA_DIR` geht es.
+- **432:** Scheitert die Übernahme gesicherter Einstellungen, kommt der alte Stand vollständig zurück. Eine Startmeldung nennt den Grund, das Programm versucht es insgesamt dreimal.
+- **434:** Abgelegte Dateien und Hintergrundbilder werden nur bis zur Grenze gelesen. `/mll_drop` verlangt den Dateinamen, nicht abgeholte Dateien verfallen nach zwei Minuten.
+- **435:** OTA-Passwörter kommen nur mit einem Haken in die ZIP der Einstellungen. Beim Übernehmen bleiben Passwörter erhalten, die es auf dem PC schon gibt.
+- **447:** Adresse und temporäre Datei eines Downloads verschwinden eine Minute nach dem Schließen des Dialogs.
+
+**Prüfung.** 13 neue Tests. @@TEST@@ Am laufenden Programm geprüft: fremder Name 403, fremde Herkunft 403, 51 MB 413, zweites Programm auf anderem Port abgelehnt, Feld „Weitere Namen“. **Nicht geprüft:** Zugriff vom iPad und über einen Reverse Proxy, Sperre des Datenordners unter Windows.
+
+**Neue Punkte für die Checkliste:**
+- Oberfläche vom zweiten Gerät über IP-Adresse und über den Namen (`…local`, `….fritz.box`) öffnen: Beides geht wie bisher.
+- Reverse Proxy oder eigener Name: Es kommt die Meldung „nicht zugelassen“. Den Namen unter Einstellungen → Netzzugriff → Weitere Namen eintragen, danach geht es.
+- Programm läuft, ein zweites mit `--port 8081` starten: Es meldet, dass der Datenordner schon benutzt wird.
+- Einstellungen sichern ohne und mit Haken bei den OTA-Passwörtern, auf einem anderen PC übernehmen: Vorhandene Passwörter bleiben.
+- Protokoll herunterladen und eine MLL_PGF-Datei auf die Tabelle ziehen: Beides geht wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_hosts.py` | 1.00 | neu, 421 |
+| `_web/web_auth.py`, `_web/web_network.py`, `_web/web_access.py` | 1.07, 1.03, 1.16 | 421 |
+| `_web/web_instance.py` | 1.01 | 431 |
+| `_web/web_settings_transfer.py` | 1.02 | 432, 435 |
+| `_web/web_file_problems.py` | 1.02 | 432 |
+| `_web/web_body.py` | 1.00 | neu, 434 |
+| `_web/web_graph.py` | 1.20 | 434 |
+| `_web/main/saving.py` | 1.07 | 434, 435 |
+| `_web/main/main_page.py`, `headless/headless_tempdir.py` | 1.10, 1.02 | 447 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_dateien_netz.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.06 | 431, 434, VERSION, REQUIRED_FILES |
+| Wiki `pg_speichern`, `wz_netzwerk`, `fehlersuche`, `seiten_update` | 1.16, 1.09, 1.27, 1.48 | angepasst |
 
 ## 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
 

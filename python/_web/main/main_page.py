@@ -1,12 +1,13 @@
-# Datei-Version: 1.09 (2026-12-28) - main_page.py
+# Datei-Version: 1.10 (2026-12-28) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.09
+# Version:        1.10
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.10  2026-12-28  Issue 447: Adresse und temporäre Datei eines Downloads nach dem Schließen des Dialogs entfernen. Zeilen mit '# v1.10'
 #   1.09  2026-12-28  Issues 426 und 428: ein Vorgang gilt erst als beendet, wenn sein Thread endet (auch bei geschlossenem Fenster), Bezug für Dialoge je Vorgang. Zeilen mit '# v1.09'
 #   1.08  2026-12-27  Issue 334: Nach einem Befehl werden währenddessen abgezogene Geräte vergessen. Zeilen mit '# v1.08'
 #   1.07  2026-12-27  PR 369 (Jueff): Vorgaenge zaehlen fuer alle Browserfenster gemeinsam (SHARED_JOBS). Zeilen mit '# v1.07'
@@ -54,6 +55,7 @@ from _web.main.toolbar import Toolbar  # v1.05
 from _web.main.update import Update  # v1.01
 from _web.web_shared_jobs import SHARED_JOBS  # v1.07
 from headless import headless_ports as HP  # v1.08
+from headless import headless_tempdir  # v1.10
 from _web.main.upload import Upload  # v1.02
 try:  # v1.05
     from _web.web_i18n import tr  # v1.05
@@ -65,6 +67,9 @@ logger = logging.getLogger("webmobaledlib")  # v1.05
 
 # v1.07: SHARED_JOBS (in web_shared_jobs.py): Vorgaenge aller Browserfenster zusammen. Ein Upload laeuft am Programm (Anschluss, Arbeitsmappe, Verbindung),
 # nicht am Fenster: ein zweites Fenster darf nicht gleichzeitig hochladen oder die Einstellungen aendern.
+
+
+KEEP_DOWNLOAD = 60.0  # Sekunden nach dem Schließen des Dialogs, damit ein laufender Download fertig wird  # v1.10
 
 
 class MainPage:
@@ -147,6 +152,16 @@ class MainPage:
         normaler Download in den Downloads-Ordner. Der Speichern-unter-Dialog des Browsers darf nur direkt nach einem
         Klick geoeffnet werden; deshalb laeuft der JavaScript-Teil direkt im Klick (js_handler), nicht ueber den Server."""
         url = nicegui_app.add_static_file(local_file=path)
+        loop = asyncio.get_running_loop()  # v1.10
+
+        def forget():  # v1.10
+            nicegui_app.remove_route(url)  # v1.10
+            headless_tempdir.remove_file_folder(path)  # v1.10
+
+        def to_downloads():  # v1.10
+            with open(path, "rb") as fh:  # v1.10
+                ui.download(fh.read(), name)  # v1.10
+            dlg.close()  # v1.10
         js = ("async () => { const name = " + json.dumps(name) + ", url = " + json.dumps(url) + "; "
               "try { if (window.showSaveFilePicker) { "
               "const h = await window.showSaveFilePicker({suggestedName: name}); "
@@ -167,8 +182,10 @@ class MainPage:
             with ui.row().classes("justify-end w-full"):
                 ui.button("Verwerfen", on_click=dlg.close).props("flat").classes("mll-cancel")
                 ui.button("In den Downloads-Ordner",
-                          on_click=lambda: (ui.download(open(path, "rb").read(), name), dlg.close())).props("outline")
+                          # on_click=lambda: (ui.download(open(path, "rb").read(), name), dlg.close())).props("outline")  # v1.10 (entfallen)
+                          on_click=to_downloads).props("outline")  # v1.10
                 ui.button("Speichern unter ...").classes("mll-default mll-saveas").on("click", lambda: dlg.close(), js_handler=js)  # v4.72 (Klasse mll-saveas)
+        dlg.on_value_change(lambda e: None if e.value else loop.call_later(KEEP_DOWNLOAD, forget))  # v1.10
         dlg.open()
         # v4.72: Ohne showSaveFilePicker (Firefox, oder http statt https im Netz) wuerde der Knopf nur in den Downloads-Ordner speichern: ausblenden
         ui.run_javascript("setTimeout(() => { if (typeof window.showSaveFilePicker !== 'function') { "

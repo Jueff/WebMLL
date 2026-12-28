@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - saving.py
+# Datei-Version: 1.07 (2026-12-28) - saving.py
 # ----------------------------------------------------------------------------------------------
 # Name:           saving.py
 # Path:           _web/main/saving.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Issue 435: OTA-Passwörter kommen nur mit Haken in die ZIP. Issue 434: nicht abgeholte Dateien verfallen. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Issues 416, 417 und 419: Strg+S und Zwischensicherung mit den Mustern des Timeline Editors, nach einem Ladefehler fragt das Beenden. Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.75 (Issue 234): area_snapshot (Stand der Arbeitsmappen fuer einen Arbeitsbereich) aus build_page() uebernommen
 #   1.04  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.04'
@@ -51,6 +52,14 @@ INCR_KEY = "IncrementalSave"  # Konfiguration: {Workbook-Datei: {"dir": Ordner, 
 
 # Per Drag and Drop auf die Tabelle gezogene Dateien: Kennung -> Pfad (mll_drop in webmobaledlib.py legt sie ab, on_drop laedt sie)
 _DROPPED: dict = {}
+DROP_SECONDS = 120.0  # so lange bleibt eine abgelegte Datei liegen, wenn der Browser sie nicht abholt  # v1.07
+
+
+def discard_dropped(token):  # v1.07
+    """Abgelegte Datei verwerfen, die nicht geladen wurde"""  # v1.07
+    path = _DROPPED.pop(token, None)  # v1.07
+    if path:  # v1.07
+        shutil.rmtree(os.path.dirname(path), ignore_errors=True)  # v1.07
 
 
 class Saving:
@@ -494,8 +503,12 @@ class Saving:
         from _web import web_settings_transfer as wst  # v4.24
         with ui.dialog().props("persistent") as dlg, ui.card().classes("w-[620px] max-w-full"):  # v4.24
             ui.label(tr("Einstellungen sichern")).classes("text-h6")  # v4.24
-            ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Passwort, Zugriff aus dem Netz, USB-Anschluss und Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24
+            # ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Passwort, Zugriff aus dem Netz, USB-Anschluss und Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24  # v1.07 (entfallen)
+            ui.label(tr("Sichert die Programm Einstellungen, Farbtest und Palette, die Erweiterungen und die ESP32 OTA Daten in einer ZIP-Datei, zum Beispiel um sie auf einem anderen PC zu übernehmen. Das Passwort der Oberfläche, der Zugriff aus dem Netz, der USB-Anschluss und die Protokolle gehören zum PC und sind nicht enthalten.")).classes("text-caption")  # v4.24  # v1.07
             ui.label(tr("Die Tabellen sind nicht enthalten: Sie kommen mit Datei → ProgrammGenerator-Workbook speichern als und von Datei lesen auf den anderen PC.")).classes("text-caption")  # v4.24
+
+            passwords_cb = ui.checkbox(tr("OTA-Passwörter der LichtMaschinen mitnehmen (im Klartext in der ZIP-Datei)"), value=False)  # v1.07
+            ui.label(tr("Ohne Haken bleiben Passwörter, die es auf dem anderen PC schon gibt, erhalten. Neue müssen dort einmal eingetragen werden.")).classes("text-caption")  # v1.07
 
             def make():  # v4.24
                 try:  # v4.24
@@ -506,7 +519,8 @@ class Saving:
                         self.page.ctrl.SaveConfigData()  # v4.24: Konfiguration in den Datenordner schreiben
                     except Exception:  # noqa: BLE001  # v4.24
                         logger.debug("Einstellungen vor dem Sichern nicht geschrieben", exc_info=True)  # v4.24
-                    data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False)  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)
+                    # data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False)  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)  # v1.07 (entfallen)
+                    data, files = wst.export_zip(userdata.data_dir(), self.page.version, self.settings_table_prefix(), False, with_passwords=bool(passwords_cb.value))  # v4.24 (Tabellen nur ueber das Workbook: die Sicherung im Datenordner entsteht erst beim Beenden)  # v1.07
                 except Exception as ex:  # noqa: BLE001  # v4.24
                     logger.exception("Einstellungen sichern")  # v4.24
                     ui.notify(str(ex), type="negative")  # v4.24

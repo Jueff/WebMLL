@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-12) - web_settings_transfer.py
+# Datei-Version: 1.02 (2026-12-28) - web_settings_transfer.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_settings_transfer.py
 # Path:           _web/web_settings_transfer.py
-# Version:        1.01
-# Last Update:    2026-12-12
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 432: scheitert die Übernahme, kommt der alte Stand vollständig zurück, der nächste Start versucht es erneut. Issue 435: OTA-Passwörter nur auf Wunsch in der ZIP, vorhandene bleiben. Zeilen mit '# v1.02'
 #   1.00  2026-11-19  Neu (Issue 29): Einstellungen und Daten auf einen anderen PC uebernehmen. export_zip packt die Dateien des Anwenders
 #                     aus dem Datenordner in eine ZIP, inspect_zip prueft sie, stage_import legt sie zur Uebernahme beim naechsten Start bereit,
 #                     apply_pending uebernimmt sie dort VOR dem Laden der Konfiguration (sonst wuerde das Programm beim Beenden die alten
@@ -28,6 +29,8 @@ import socket
 import time
 import zipfile
 
+from headless import headless_safe_file  # v1.02
+
 logger = logging.getLogger(__name__)
 
 MANIFEST = "mll_settings.json"
@@ -44,6 +47,9 @@ SETTING_FILES = ("MobaLedTest_param.json",      # Programm Einstellungen
                  "esp32-ota.json")              # ESP32 OTA
 SETTING_DIRS = ("extensions",)                  # geladene Erweiterungen
 CONFIG_FILE = "MobaLedTest_config.json"
+OTA_FILE = "esp32-ota.json"            # enthält die OTA-Passwörter  # v1.02
+TRIES_FILE = "versuche.txt"            # im Ordner der Übernahme: Zahl der gescheiterten Versuche  # v1.02
+MAX_TRIES = 3  # v1.02
 # Schluessel der Konfiguration, die zum PC gehoeren: bleiben auf dem Zielrechner, wie sie sind
 LOCAL_KEYS = ("serportnumber", "serportname", "Z21Data", "pos_x", "pos_y", "win_height", "win_width")
 
@@ -74,7 +80,8 @@ def _safe_name(name: str) -> bool:
 
 
 # def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False) -> tuple[bytes, list]:  # v1.01 (entfallen)
-def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False, area_dir: str | None = None) -> tuple[bytes, list]:  # v1.01
+# def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False, area_dir: str | None = None) -> tuple[bytes, list]:  # v1.01  # v1.02 (entfallen)
+def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables: bool = False, area_dir: str | None = None, with_passwords: bool = False) -> tuple[bytes, list]:  # v1.02
     """ZIP mit den Einstellungen. Rueckgabe: (Inhalt der ZIP, Liste der Dateien darin). area_dir: Ordner der Tabellen (Arbeitsbereich)"""  # v1.01
     area_dir = area_dir or data_dir  # v1.01
     files = []
@@ -95,9 +102,46 @@ def export_zip(data_dir: str, version: str, table_prefix: str = "", with_tables:
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(MANIFEST, json.dumps(manifest, indent=1, ensure_ascii=False))
         for name in files:
+            if name == OTA_FILE and not with_passwords:  # v1.02
+                z.writestr(name, _without_passwords(os.path.join(data_dir, name)))  # v1.02
+                continue  # v1.02
             # z.write(os.path.join(data_dir, name), name)  # v1.01 (entfallen)
             z.write(os.path.join(area_dir if name in tables else data_dir, name), name)  # v1.01
     return buf.getvalue(), files
+
+
+def _without_passwords(path: str) -> str:  # v1.02
+    """Inhalt von esp32-ota.json ohne die OTA-Passwörter. Eine unlesbare Datei kommt nicht mit."""  # v1.02
+    try:  # v1.02
+        with open(path, "r", encoding="utf-8") as fh:  # v1.02
+            store = json.load(fh)  # v1.02
+    except (OSError, ValueError):  # v1.02
+        store = {}  # v1.02
+    if not isinstance(store, dict):  # v1.02
+        store = {}  # v1.02
+    return json.dumps({k: v for k, v in store.items() if k not in ("password", "passwords")}, indent=2, ensure_ascii=False)  # v1.02
+
+
+def _merge_passwords(imported_path: str, local_path: str) -> None:  # v1.02
+    """OTA-Passwörter dieses Rechners behalten, die aus der ZIP gehen vor"""  # v1.02
+    stores = []  # v1.02
+    for path in (imported_path, local_path):  # v1.02
+        try:  # v1.02
+            with open(path, "r", encoding="utf-8") as fh:  # v1.02
+                stores.append(json.load(fh))  # v1.02
+        except (OSError, ValueError):  # v1.02
+            return  # v1.02
+    new, old = stores  # v1.02
+    if not isinstance(new, dict) or not isinstance(old, dict):  # v1.02
+        return  # v1.02
+    passwords = dict(old["passwords"]) if isinstance(old.get("passwords"), dict) else {}  # v1.02
+    if old.get("password") and old.get("hostname"):              # altes Einzelpasswort  # v1.02
+        passwords.setdefault(str(old["hostname"]).lower(), old["password"])  # v1.02
+    passwords.update(new["passwords"] if isinstance(new.get("passwords"), dict) else {})  # v1.02
+    if passwords:  # v1.02
+        new["passwords"] = passwords  # v1.02
+        with open(imported_path, "w", encoding="utf-8") as fh:  # v1.02
+            json.dump(new, fh, indent=2, ensure_ascii=False)  # v1.02
 
 
 def inspect_zip(data: bytes, table_prefix: str = "") -> dict:
@@ -183,37 +227,97 @@ def apply_pending(data_dir: str, area_dir: str | None = None) -> bool:  # v1.01
     pending = os.path.join(data_dir, PENDING_DIR)
     if not os.path.isdir(pending):
         return False
-    try:
-        stamp = time.strftime("%Y%m%d_%H%M%S")
-        backup = os.path.join(data_dir, BACKUP_PREFIX + stamp)
-        names = []
-        for dp, _dn, fn in os.walk(pending):
-            for f in fn:
-                rel = os.path.relpath(os.path.join(dp, f), pending).replace("\\", "/")
-                if rel != MANIFEST:
-                    names.append(rel)
-        if os.path.isfile(os.path.join(pending, CONFIG_FILE)):
-            _merge_config(os.path.join(pending, CONFIG_FILE), os.path.join(data_dir, CONFIG_FILE))
-        for d in SETTING_DIRS:                       # Erweiterungen: der Ordner wird ersetzt, nicht gemischt
-            if any(n.startswith(d + "/") for n in names) and os.path.isdir(os.path.join(data_dir, d)):
-                os.makedirs(backup, exist_ok=True)
-                shutil.move(os.path.join(data_dir, d), os.path.join(backup, d))
-        for rel in names:
-            # target = os.path.join(data_dir, rel)  # v1.01 (entfallen)
-            is_setting = rel in SETTING_FILES or any(rel.startswith(d + "/") for d in SETTING_DIRS)  # v1.01
-            target = os.path.join(data_dir if is_setting else area_dir, rel)  # v1.01: Tabellen in den Arbeitsbereich
-            if os.path.isfile(target):
-                os.makedirs(os.path.dirname(os.path.join(backup, rel)), exist_ok=True)
-                shutil.copy2(target, os.path.join(backup, rel))
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(os.path.join(pending, rel), target)
-        shutil.rmtree(pending, ignore_errors=True)
-        logger.info("Einstellungen uebernommen (%d Dateien), Sicherung der alten: %s", len(names), backup)
-        old = sorted(d for d in os.listdir(data_dir) if d.startswith(BACKUP_PREFIX))
-        for d in old[:-KEEP_BACKUPS]:
-            shutil.rmtree(os.path.join(data_dir, d), ignore_errors=True)
-        return True
-    except Exception:                                 # noqa: BLE001
-        logger.exception("Einstellungen konnten nicht uebernommen werden")
-        shutil.rmtree(pending, ignore_errors=True)
-        return False
+    names, done, moved = [], [], []                   # done: (Ziel, Sicherung oder None), moved: (Ordner, Sicherung)  # v1.02
+    try:  # v1.02
+        backup = _new_backup_dir(data_dir)  # v1.02
+        for dp, _dn, fn in os.walk(pending):  # v1.02
+            for f in fn:  # v1.02
+                rel = os.path.relpath(os.path.join(dp, f), pending).replace("\\", "/")  # v1.02
+                if rel not in (MANIFEST, TRIES_FILE):  # v1.02
+                    names.append(rel)  # v1.02
+        if os.path.isfile(os.path.join(pending, CONFIG_FILE)):  # v1.02
+            _merge_config(os.path.join(pending, CONFIG_FILE), os.path.join(data_dir, CONFIG_FILE))  # v1.02
+        if os.path.isfile(os.path.join(pending, OTA_FILE)):  # v1.02
+            _merge_passwords(os.path.join(pending, OTA_FILE), os.path.join(data_dir, OTA_FILE))  # v1.02
+        for d in SETTING_DIRS:                       # Erweiterungen: der Ordner wird ersetzt, nicht gemischt  # v1.02
+            if any(n.startswith(d + "/") for n in names):  # v1.02
+                folder, saved = os.path.join(data_dir, d), os.path.join(backup, d)  # v1.02
+                if os.path.isdir(folder):  # v1.02
+                    os.makedirs(backup, exist_ok=True)  # v1.02
+                    os.rename(folder, saved)         # ganz oder gar nicht, die Sicherung liegt im selben Ordner  # v1.02
+                    moved.append((folder, saved))  # v1.02
+                else:  # v1.02
+                    moved.append((folder, None))  # v1.02
+        for rel in names:  # v1.02
+            in_dir = any(rel.startswith(d + "/") for d in SETTING_DIRS)  # v1.02
+            target = os.path.join(data_dir if in_dir or rel in SETTING_FILES else area_dir, rel)  # v1.01: Tabellen in den Arbeitsbereich  # v1.02
+            if not in_dir:  # v1.02
+                saved = None  # v1.02
+                if os.path.isfile(target):  # v1.02
+                    saved = os.path.join(backup, rel)  # v1.02
+                    os.makedirs(os.path.dirname(saved), exist_ok=True)  # v1.02
+                    shutil.copy2(target, saved)  # v1.02
+                done.append((target, saved))  # v1.02
+            os.makedirs(os.path.dirname(target), exist_ok=True)  # v1.02
+            shutil.copy2(os.path.join(pending, rel), target)  # v1.02
+    except Exception as ex:                           # noqa: BLE001  # v1.02
+        logger.exception("Einstellungen konnten nicht uebernommen werden")  # v1.02
+        _roll_back(done, moved)  # v1.02
+        _report_failure(pending, ex)  # v1.02
+        return False  # v1.02
+    shutil.rmtree(pending, ignore_errors=True)  # v1.02
+    logger.info("Einstellungen uebernommen (%d Dateien), Sicherung der alten: %s", len(names), backup)  # v1.02
+    old = sorted(d for d in os.listdir(data_dir) if d.startswith(BACKUP_PREFIX))  # v1.02
+    for d in old[:-KEEP_BACKUPS]:  # v1.02
+        shutil.rmtree(os.path.join(data_dir, d), ignore_errors=True)  # v1.02
+    return True  # v1.02
+
+
+def _new_backup_dir(data_dir: str) -> str:  # v1.02
+    """Noch nicht vorhandener Ordner für die Sicherung (zwei Versuche in derselben Sekunde)"""  # v1.02
+    base = os.path.join(data_dir, BACKUP_PREFIX + time.strftime("%Y%m%d_%H%M%S"))  # v1.02
+    path, n = base, 1  # v1.02
+    while os.path.exists(path):  # v1.02
+        path, n = "%s_%d" % (base, n), n + 1  # v1.02
+    return path  # v1.02
+
+
+def _roll_back(done: list, moved: list) -> None:  # v1.02
+    """Alten Stand wiederherstellen. Jede Datei für sich: Ein weiterer Fehler darf die übrigen nicht verhindern."""  # v1.02
+    for target, saved in reversed(done):  # v1.02
+        try:  # v1.02
+            if saved:  # v1.02
+                shutil.copy2(saved, target)  # v1.02
+            elif os.path.exists(target):  # v1.02
+                os.remove(target)  # v1.02
+        except OSError:  # v1.02
+            logger.exception("Einstellungen: %s nicht wiederhergestellt, Sicherung: %s", target, saved)  # v1.02
+    for folder, saved in moved:  # v1.02
+        try:  # v1.02
+            shutil.rmtree(folder, ignore_errors=True)  # v1.02
+            if saved:  # v1.02
+                if os.path.isdir(folder):            # eine Datei darin ist gesperrt  # v1.02
+                    shutil.copytree(saved, folder, dirs_exist_ok=True)  # v1.02
+                else:  # v1.02
+                    os.rename(saved, folder)  # v1.02
+        except OSError:  # v1.02
+            logger.exception("Einstellungen: %s nicht wiederhergestellt, Sicherung: %s", folder, saved)  # v1.02
+
+
+def _report_failure(pending: str, error: Exception) -> None:  # v1.02
+    """Für die Startmeldung merken. Die neuen Daten bleiben für den nächsten Start liegen, höchstens MAX_TRIES Versuche."""  # v1.02
+    counter = os.path.join(pending, TRIES_FILE)  # v1.02
+    try:  # v1.02
+        with open(counter, encoding="ascii") as fh:  # v1.02
+            tries = int(fh.read()) + 1  # v1.02
+    except (OSError, ValueError):  # v1.02
+        tries = 1  # v1.02
+    again = tries < MAX_TRIES  # v1.02
+    try:  # v1.02
+        with open(counter, "w", encoding="ascii") as fh:  # v1.02
+            fh.write(str(tries))  # v1.02
+    except OSError:  # v1.02
+        again = False  # v1.02
+    if not again:  # v1.02
+        shutil.rmtree(pending, ignore_errors=True)  # v1.02
+    headless_safe_file.PROBLEMS.append({"kind": "transfer" if again else "transfer_end", "path": pending, "copy": "", "error": str(error)})  # v1.02

@@ -1,12 +1,13 @@
-# Datei-Version: 7.05 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.06 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.05
+# Version:        7.06
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
 #   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
 #   7.04  2026-12-28  Version 7.04: kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457): Meldungen zu Dateien in der eingestellten Sprache, REQUIRED_FILES mit einem Eintrag je Datei, VERSION. Zeilen mit '# v7.04'
 #   7.03  2026-12-28  Version 7.03: Issues 416 bis 419 (Datenverlust): Meldungen zu unlesbaren Dateien beim Start, VERSION und REQUIRED_FILES. Zeilen mit '# v7.03'
@@ -36,7 +37,6 @@
 #   6.79  2026-12-26  Version 6.79: Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze unter Windows (Issue 333), doppeltes Übertragen, Geräteauswahl. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.79'
 #   6.78  2026-12-26  Version 6.78: Pull Requests 341 bis 345, 348 bis 350, 354 (Jueff): Firmware (Bootloader und Chip aus der Meldung des Geräts, Reset des Pico, weniger Flash, XPattern mit Enable, Zufall). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.78'
 #   6.77  2026-12-25  Version 6.77: Farbkreis im Farb Test staut sich auf langsamen Rechnern nicht mehr (_web/web_colorcheck 1.17). Zeilen mit '# v6.77'
-#   6.76  2026-12-25  Version 6.76: Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt (proggen/M30_Tools 1.05). Zeilen mit '# v6.76'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -144,11 +144,11 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/dcc_buttons.py": "1.01",
     "_web/main/editing.py": "1.01",
     "_web/main/graphics.py": "1.03",
-    "_web/main/main_page.py": "1.09",
+    "_web/main/main_page.py": "1.10",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
     "_web/main/quit.py": "1.04",
-    "_web/main/saving.py": "1.06",
+    "_web/main/saving.py": "1.07",
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.00",
     "_web/main/settings.py": "1.00",
@@ -197,24 +197,27 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/timeline_pictures.py": "1.01",
     "_web/timeline_tabs.py": "1.02",
     "_web/timeline_validation.py": "1.01",
-    "_web/web_access.py": "1.15",
+    "_web/web_access.py": "1.16",
     "_web/web_ansi.py": "1.01",
     "_web/web_arbeitsbereich.py": "1.00",
-    "_web/web_auth.py": "1.06",
+    "_web/web_auth.py": "1.07",
+    "_web/web_body.py": "1.00",
     "_web/web_busy.py": "1.00",
     "_web/web_colorcheck.py": "1.17",
     "_web/web_dcckeyboard.py": "1.07",
     "_web/web_device_rules.py": "1.01",
     "_web/web_dialogs.py": "1.26",
     "_web/web_esp32_ota.py": "1.13",
-    "_web/web_file_problems.py": "1.01",
+    "_web/web_file_problems.py": "1.02",
     "_web/web_firewall.py": "1.05",
     "_web/web_form_firmware.py": "1.08",
     "_web/web_form_firmware_download.py": "1.04",
     "_web/web_fullscreen.py": "1.02",
-    "_web/web_graph.py": "1.19",
+    "_web/web_graph.py": "1.20",
+    "_web/web_hosts.py": "1.00",
     "_web/web_house_tips.py": "1.03",
     "_web/web_i18n.py": "1.16",
+    "_web/web_instance.py": "1.01",
     "_web/web_js.py": "1.00",
     "_web/web_layout.py": "1.24",
     "_web/web_log.py": "1.29",
@@ -222,7 +225,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_logic.py": "1.00",
     "_web/web_logic_builder.py": "1.02",
     "_web/web_multiplexer.py": "1.00",
-    "_web/web_network.py": "1.02",
+    "_web/web_network.py": "1.03",
     "_web/web_params.py": "1.22",
     "_web/web_pattern_test.py": "1.00",
     "_web/web_pattgen.py": "1.33",
@@ -232,7 +235,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
-    "_web/web_settings_transfer.py": "1.01",
+    "_web/web_settings_transfer.py": "1.02",
     "_web/web_shared_jobs.py": "1.00",
     "_web/web_sheet_tabs.py": "1.09",
     "_web/web_shutdown_notice.py": "1.04",
@@ -299,7 +302,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_start.py": "1.04",
     "headless/headless_startup.py": "1.02",
     "headless/headless_table_sync.py": "1.07",
-    "headless/headless_tempdir.py": "1.01",
+    "headless/headless_tempdir.py": "1.02",
     "headless/headless_upload.py": "1.03",
     "headless/headless_usb_detect.py": "1.11",
     "headless/headless_zugziel.py": "1.04",
@@ -520,7 +523,8 @@ from _web.web_js import (  # noqa: E402,F401  # v6.67
 )  # v6.67
 from _web.main import MainPage                                  # noqa: E402  # v6.68
 from _web.main.printing import PRINT_JOBS                       # noqa: E402  # v6.69
-from _web.main.saving import _DROPPED                           # noqa: E402  # v6.68
+# from _web.main.saving import _DROPPED                           # noqa: E402  # v6.68  # v7.06 (entfallen)
+from _web.main.saving import _DROPPED, DROP_SECONDS, discard_dropped                           # noqa: E402  # v6.68  # v7.06
 from _web.web_start import (  # noqa: E402,F401  # v6.67
     start_message, parse_arguments, wait_for_old_instance, running_instance_info, port_owner, notify_user, open_browser, browser_host,  # v6.67
     open_browser_when_ready, port_in_use, lan_addresses,  # v6.67  # v6.69
@@ -604,9 +608,15 @@ async def mll_drop(request: Request):
     from urllib.parse import unquote
     from fastapi.responses import JSONResponse
     from headless import headless_tempdir  # v6.83
-    name = os.path.basename(unquote(request.headers.get("x-file-name", "datei"))) or "datei"
-    data = await request.body()
-    if len(data) > MAX_DROP_BYTES:
+    # name = os.path.basename(unquote(request.headers.get("x-file-name", "datei"))) or "datei"  # v7.06 (entfallen)
+    # data = await request.body()  # v7.06 (entfallen)
+    # if len(data) > MAX_DROP_BYTES:  # v7.06 (entfallen)
+    from _web import web_body  # v7.06
+    name = os.path.basename(unquote(request.headers.get("x-file-name", "")))  # v7.06
+    if not name:  # v7.06
+        return JSONResponse({"error": "Dateiname fehlt"}, status_code=400)  # v7.06
+    data = await web_body.read_limited(request, MAX_DROP_BYTES)  # v7.06
+    if data is None:  # v7.06
         return JSONResponse({"error": "Datei zu gross"}, status_code=413)
     folder = headless_tempdir.new_folder("mll_drop_")  # v6.83
     path = os.path.join(folder, name)
@@ -614,6 +624,7 @@ async def mll_drop(request: Request):
         fh.write(data)
     token = uuid.uuid4().hex
     _DROPPED[token] = path
+    asyncio.get_running_loop().call_later(DROP_SECONDS, discard_dropped, token)  # v7.06
     logger.info("Datei per Drag and Drop empfangen: %s (%d Bytes)", name, len(data))
     return {"token": token, "name": name, "size": len(data)}
 
@@ -956,7 +967,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.02 (2026-12-28)"  # v7.03 (entfallen)
 # VERSION = "7.03 (2026-12-28)"  # v7.04 (entfallen)
 # VERSION = "7.04 (2026-12-28)"  # v7.04  # v7.05 (entfallen)
-VERSION = "7.05 (2026-12-28)"  # v7.05
+# VERSION = "7.05 (2026-12-28)"  # v7.05  # v7.06 (entfallen)
+VERSION = "7.06 (2026-12-28)"  # v7.06
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1477,7 +1489,8 @@ def main():
               + (f"  Den Port belegt: {owner}. Ist das nicht python/pythonw, ist es ein anderes Programm: dieses beenden oder deinstallieren.\n" if owner else "")  # v6.21
               + f"  Windows:  netstat -ano | findstr :{args.port}     dann   taskkill /PID <Nummer> /F\n"
               f"  Linux:    sudo ss -ltnp | grep :{args.port}       (laeuft der Dienst schon?  systemctl status mobaledlib-web)\n"
-              f"  oder einen anderen Port waehlen:  python webmobaledlib.py --port {args.port + 1}\n")
+              # f"  oder einen anderen Port waehlen:  python webmobaledlib.py --port {args.port + 1}\n")  # v7.06 (entfallen)
+              f"  oder einen anderen Port mit eigenem Datenordner (MLL_DATA_DIR) waehlen:  python webmobaledlib.py --port {args.port + 1}\n")  # v7.06
         start_message(f"Port {args.port} ist belegt" + (f" von {owner}" if owner else "") + ". Vermutlich laeuft noch eine frueher gestartete Instanz"  # v6.26
                       + (f" (Version {info['version']}, Prozess {info['pid']})" if info else "") + ". Abhilfe: im Task-Manager python/pythonw beenden "  # v6.26
                       "oder das andere Programm beenden, dann MobaLedLib Studio neu starten.")  # v6.26
@@ -1506,6 +1519,21 @@ def main():
         start_message(f"Eine andere Instanz von MobaLedLib Studio hat den Start nicht abgeschlossen (Port {args.port}). "  # v6.26
                       "Abhilfe: im Task-Manager python/pythonw beenden, dann neu starten.")  # v6.26
         sys.exit(1)
+    data_lock = web_instance.acquire_data_dir()  # v7.06
+    for _ in range(60 if args.restart else 0):  # die alte Instanz gibt die Sperre beim Beenden frei  # v7.06
+        if data_lock is not None:  # v7.06
+            break  # v7.06
+        time.sleep(1.0)  # v7.06
+        data_lock = web_instance.acquire_data_dir()  # v7.06
+    if data_lock is None:  # Issue 431: die zuletzt beendete Instanz würde die Tabellen der anderen überschreiben  # v7.06
+        message = (f"MobaLedLib Studio läuft schon mit demselben Datenordner ({userdata.data_dir()}), auf einem anderen Port. Beide würden dieselben Tabellen und Einstellungen "  # v7.06
+                   "schreiben. Abhilfe: das andere Programm beenden. Soll ein zweites Programm gleichzeitig laufen, braucht es einen eigenen Datenordner: vor dem Start die "  # v7.06
+                   "Umgebungsvariable MLL_DATA_DIR auf einen anderen Ordner setzen.")  # v7.06
+        logger.error(message)  # v7.06
+        print("\nFEHLER: " + message)  # v7.06
+        start_message(message)  # v7.06
+        sys.exit(1)  # v7.06
+    globals()["_DATA_LOCK"] = data_lock  # v7.06
     globals()["_INSTANCE_LOCK"] = instance_lock            # offen halten bis zum Ende des Prozesses (sonst gibt der Garbage Collector sie frei)
     # if args.open_if_running and not sys.stdout.isatty():  # v6.26 (entfallen)
     if args.open_if_running and not sys.stdout.isatty() and os.name != "nt":  # v6.26: unter Windows ohne Konsolenfenster kein Fenster bei jedem Start
