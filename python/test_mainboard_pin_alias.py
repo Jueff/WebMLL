@@ -7,7 +7,7 @@
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.00  2026-12-28  Neu: Mainboard_LED mit Pin-Alias (zum Beispiel KEY80_P1) auf Nano, ESP32, ESP32-S3 und Pico
+#   1.00  2026-12-28  Neu: Mainboard_LED mit Pin-Alias (zum Beispiel KEY80_P1) oder auf ESP32 und Pico GPIO17 auf Nano, ESP32, ESP32-S3 und Pico
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_mainboard_pin_alias.py   (keine Hardware nötig)
 
@@ -111,6 +111,19 @@ class AliasTests(unittest.TestCase):
         self.assertEqual(self.M06SW.Alias_To_Output_Pin("KEY80_P5"), "")
         self.assertEqual(self.M06SW.Alias_To_Output_Pin("KEY80_P1"), "17")
 
+    def test_gpio_schreibweise(self):
+        for board, pin in (("ESP32", "17"), ("ESP32S3", "17"), ("PICO", "22")):
+            self.select(board)
+            self.assertEqual(self.M06SW.Alias_To_Output_Pin("GPIO" + pin), pin, board)
+            self.assertEqual(self.M06SW.Alias_To_Output_Pin("gpio" + pin), pin, board)
+        for board, name in (("ESP32", "GPIO34"), ("ESP32", "GPIO6"), ("ESP32", "GPIO99"), ("ESP32", "GPIO"), ("NANO_NEW", "GPIO2")):
+            self.select(board)
+            self.assertEqual(self.M06SW.Alias_To_Output_Pin(name), "", (board, name))
+        ok, text, _out = self.generate("ESP32", ["Mainboard_LED(GPIO17, SI_1)", "Mainboard_LED(5, SI_1)"])
+        self.assertTrue(ok, self.messages)
+        self.assertIn("X(17, Mainboard_LED_GPIO17)", text)
+        self.assertRegex(text, r"#define Mainboard_LED5\s+SI_1")
+
     def test_dialog(self):
         from _web.forms.macro_params import UserForm_Other
         form = mock.MagicMock()
@@ -191,7 +204,7 @@ class AliasTests(unittest.TestCase):
     def test_uebersetzung(self):
         import proggen.M09_Language as M09
         with mock.patch.object(M09, "Get_ExcelLanguage", lambda *a: 1):
-            self.assertEqual(M09.Get_Language_Str("Pin-Alias (zum Beispiel KEY80_P1)"), "pin alias (for example KEY80_P1)")
+            self.assertEqual(M09.Get_Language_Str("Pin-Alias (zum Beispiel KEY80_P1) oder auf ESP32 und Pico GPIO17"), "pin alias (for example KEY80_P1) or GPIO17 on ESP32 and Pico")
 
 
 if __name__ == "__main__":

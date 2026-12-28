@@ -7,7 +7,7 @@
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.24  2026-12-28  Mainboard_LED mit Pin-Alias: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.24'
+#   1.24  2026-12-28  Mainboard_LED mit Pin-Alias oder GPIO17: Alias_To_Output_Pin, Show_Invalid_Mainboard_Pin und Check_Mainboard_LED_Pins (Pin schon anders benutzt). Zeilen mit '# v1.24'
 #   1.23  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.22  2026-12-16  Alles auf showColor, kein clearLeds mehr: FastLED 3.10 (ESP32-S3) löscht mit clearLeds(256) 256 Einträge des Datenfelds leds[] und überschreibt dahinter liegende Variablen (EEPROM-Objekt, Absturz in NmraDcc::init nach der Startmeldung); bis FastLED 3.9.13 war clearLeds auf die konfigurierte LED Zahl begrenzt. Die klassische Kopfdatei löscht die ganze LED Kette wie der Modus MLL_DYNAMIC_CONFIG mit MLL_CLEAR_CONTROLLER (showColor, MLL_CLEAR_LED_CNT schwarze Pixel, kein Zugriff auf leds[]), Write_Clear_Ctrl_Macros schreibt die Makros für beide Modi und alle Plattformen. Der Pico-Rückfall auf clearLeds entfällt (PicoFastLED.h enthält showColor, M08_ARDUINO ersetzt veraltete Kopien). Zeilen mit '# v1.22'
 #   1.21  2026-12-15  _Board_Hint nennt auch den ESP32-S3 (Spalte ESP32S3 der Platform_Parameters) als passende Zentrale. Zeilen mit '# v1.21'
@@ -481,8 +481,12 @@ def Pin_In_List(PinList, Pin):  # v1.20
 
 def Alias_To_Output_Pin(Alias):  # v1.24
     """Pin eines Pin-Alias (zum Beispiel KEY80_P1) auf der aktuellen Plattform, wenn er dort als Ausgang benutzt werden kann, sonst ''. Alias und Pins stehen in Platform_Parameters
-    (PIN_ALIAS_..., O_Pins). Die SPI Pins sind wie bei den Pin-Listen nur ohne CAN frei."""  # v1.24
-    Pin = Trim(M30.Get_Current_Platform_String('PIN_ALIAS_' + UCase(Trim(Alias)), False, True))  # v1.24
+    (PIN_ALIAS_..., O_Pins). Die SPI Pins sind wie bei den Pin-Listen nur ohne CAN frei. Auf ESP32 und Pico ist auch die Schreibweise GPIO17 erlaubt."""  # v1.24
+    GPIO = _re.fullmatch(r'GPIO(\d+)', UCase(Trim(Alias)))  # v1.24
+    if GPIO:  # v1.24: eine nackte Zahl ist die LED-Nummer, deshalb mit Vorsatz. Der Nano hat keine GPIO-Nummern.
+        Pin = '' if M02a.Get_BoardTyp() == M02.HT_AM328 else str(int(GPIO.group(1)))  # v1.24
+    else:  # v1.24
+        Pin = Trim(M30.Get_Current_Platform_String('PIN_ALIAS_' + UCase(Trim(Alias)), False, True))  # v1.24
     ValidPins = M30.Get_Current_Platform_String('O_Pins', True)  # v1.24
     SPI_Pins = M30.Get_Current_Platform_String('SPI_Pins')  # v1.24
     if M25.Page_ID == 'CAN':  # v1.24
