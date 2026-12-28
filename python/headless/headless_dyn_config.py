@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-12-27) - headless_dyn_config.py
+# Datei-Version: 1.19 (2026-12-27) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.18
+# Version:        1.19
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
 #   1.18  2026-12-27  Konstruktorargumente der Extensions (Abschnitt .MLLExtConfig, Tabelle Ext_Par_Tab) im Abschnitt Parameter, BLOB_VERSION 10, SIG_SALT mlldyn-6. Zeilen mit '# v1.18'
 #   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
 #   1.16  2026-12-26  Issue 328: list_port_names nutzt die gemeinsame Anschlussliste (headless_ports). Zeilen mit '# v1.16'
@@ -65,10 +66,10 @@ SIG_PLACEHOLDER = "@@MLLSIG@@"
 MARK_BEGIN = "//MLLDYN_BEGIN"
 MARK_END = "//MLLDYN_END"
 # SIG_SALT = "mlldyn-5"                       # bei Aenderungen am Format der Konfigurationsdatei oder am Protokoll erhoehen  # v1.01  # v1.18 (entfallen)
-SIG_SALT = "mlldyn-6"                       # bei Änderungen am Format der Konfigurationsdatei oder am Protokoll erhöhen  # v1.18
+SIG_SALT = "mlldyn-7"                       # bei Änderungen am Format der Konfigurationsdatei oder am Protokoll erhöhen  # v1.19
 BLOB_MAGIC = b"MLLC"
 # BLOB_VERSION = 9  # entspricht MLL_CFG_VERSION in MLLDynConfig.h  # v1.17 (9: Store_Values mit 16 Bit Kanal)  # v1.18 (entfallen)
-BLOB_VERSION = 10  # v1.18: entspricht MLL_CFG_VERSION in MLLDynConfig.h (10: Store_Values mit 16 Bit Kanal und Konstruktorargumente der Extensions im Abschnitt Parameter)
+BLOB_VERSION = 11  # v1.19: entspricht MLL_CFG_VERSION in MLLDynConfig.h (10: Konstruktorargumente der Extensions im Abschnitt Parameter, 11: LED2Var_Tab mit 16 Bit Variable)
 MAX_MAINBOARD_LEDS = 8  # v1.09: entspricht MLL_MAX_MB in MLLDynConfig.h
 MAX_EXT_PAR = 64  # v1.18: entspricht MLL_EXT_PAR_MAX in MLLDynConfig.h
 MAINBOARD_TAB_LEN = 12  # v1.09: Abschnitt .mllmb: drei Eintraege zu 4 Bytes (Pin, LED-Nummer 0 = frei, Eingang u16)

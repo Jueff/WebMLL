@@ -1,5 +1,6 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
+// Version 1.11 (2026-12-27, Jürgen Winkler): Dateiformat 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '// v6.89'. Entfallen: MLL_CFG_VERSION 9.
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
 //                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
 // Version 1.10 (2026-12-27, Jürgen Winkler): Dateiformat 9 (Issue 335): Store_Values mit 16 Bit Kanal. Zeilen mit '// v6.85'.
@@ -30,7 +31,7 @@
 //
 // Dateiformat (little endian):
 //   0  "MLLC"
-//   4  Version (8)                                                                                              // v1.02  // v1.05  // v1.06
+//   4  Version (11)                                                                                             // v6.89
 //   5  reserviert
 //   6  Groesse von Config_RAM (u16)
 //   8  Laenge Config (u32)
@@ -104,7 +105,7 @@ static void MllCfgProcessLine(Stream &port, char *Line);  // v1.05
 #define MLL_CFG_PATH         "/mllcfg.bin"
 #define MLL_CFG_TMP          "/mllcfg.tmp"
 #define MLL_CFG_SIG_LEN      16
-#define MLL_CFG_VERSION      10                                                                                  // v1.11 (vorher 9: Store_Values mit 16 Bit Kanal)
+#define MLL_CFG_VERSION      11                                                                                  // v6.89 (10: Argumente der Extensions, 11: LED2Var_Tab mit 16 Bit Variable)
 #define MLL_CFG_PARTS        6                                                                                   // v1.01
 #define MLL_CFG_CRC_OFS      (8 + 4 * MLL_CFG_PARTS)                                                             // v1.01
 #define MLL_CFG_SIG_OFS      (MLL_CFG_CRC_OFS + 4)                                                               // v1.01
