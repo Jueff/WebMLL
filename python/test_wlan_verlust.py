@@ -1,16 +1,16 @@
-# Datei-Version: 1.00 (2026-12-23) - test_wlan_verlust.py
+# Datei-Version: 1.01 (2026-12-28) - test_wlan_verlust.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_wlan_verlust.py
 # Path:           test_wlan_verlust.py
-# Version:        1.00
-# Last Update:    2026-12-23
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  espota läuft über run_streaming (Issue 65, Schritt 1)
 #   1.00  2026-12-23  Neu: Verbindungsverlust im WLAN (Issue 245) und Wiederholung abgebrochener OTA-Uebertragungen
 # ----------------------------------------------------------------------------------------------
 import socket
-import subprocess
 import sys
 import threading
 import unittest
@@ -59,9 +59,14 @@ class SocketWatchTests(unittest.TestCase):
 
 class OtaRetryTests(unittest.TestCase):
     def _upload(self, *results):
-        answers = [subprocess.CompletedProcess([], code, "", text) for code, text in results]
+        answers = iter(results)
+
+        def espota(command, report, timeout, secrets=()):  # v1.01: espota laeuft ueber run_streaming
+            code, text = next(answers)
+            report(text.replace(secrets[0], "********"))
+            return code
         with patch.object(ota, "find_uploader", return_value=["espota"]), patch("headless.headless_firmware_identity.ensure_target"), \
-                patch.object(ota.subprocess, "run", side_effect=answers) as run, patch.object(ota.time, "sleep") as wait:
+                patch.object(ota, "run_streaming", side_effect=espota) as run, patch.object(ota.headless_process.Job, "wait") as wait:
             code, output = ota.upload("127.0.0.1", "geheim", "firmware.bin", IMAGE)
         return code, output, run.call_count, wait.call_count
 

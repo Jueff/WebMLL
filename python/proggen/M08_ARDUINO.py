@@ -1,12 +1,13 @@
-# Datei-Version: 1.75 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.76 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.75
+# Version:        1.76
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.76  2026-12-28  Issue 65, Schritt 1: Die Ausgabe des WLAN-Uploads erscheint sofort im Fenster (headless_esp32_ota.upload, report). Zeilen mit '# v1.76'
 #   1.75  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
@@ -41,7 +42,6 @@
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 #   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
-#   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -3352,9 +3352,10 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             return  # v1.22
         # log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22  # v1.58 (entfallen)
         log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"), "\n")  # v1.58: eigene Zeile, nicht an die espota-Ausgabe angehaengt
-        result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio)  # v1.22
+        result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio, report=log.add_text_to_textwindow)  # v1.22  # v1.76
         # log.add_text_to_textwindow(output)  # v1.22  # v1.58 (entfallen)
-        log.add_text_to_textwindow(output, "\n")  # v1.58: mit Zeilenende, sonst erreicht die letzte Zeile (z. B. 'Error Uploading') die Logdatei nicht
+        log.add_text_to_textwindow("\n")  # v1.76: die Ausgabe steht schon im Fenster, nur die letzte Zeile abschliessen
+        # log.add_text_to_textwindow(output, "\n")  # v1.76 (entfallen)  # v1.58: mit Zeilenende, sonst erreicht die letzte Zeile (z. B. 'Error Uploading') die Logdatei nicht
         if result and headless_esp32_ota.NO_RESPONSE in output:  # v3.38  # v1.22
             # log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22  # v1.58 (entfallen)
             log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), "\n", highlight="Error")  # v1.58

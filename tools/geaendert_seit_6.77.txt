@@ -233,3 +233,9 @@ python/serial_transport.py
 python/test_com0com_ports.py
 python/test_fake_firmware.py
 python/test_fake_geraete.py
+python/_web/web_esp32_ota.py
+python/headless/headless_process.py
+python/test_headless_process.py
+python/test_ota_log_zeilen.py
+python/test_wlan_verlust.py
+wiki/webmobaledlib/ota.txt

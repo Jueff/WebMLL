@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-20) - test_ota_log_zeilen.py
+# Datei-Version: 1.01 (2026-12-28) - test_ota_log_zeilen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_ota_log_zeilen.py
 # Path:           test_ota_log_zeilen.py
-# Version:        1.00
-# Last Update:    2026-12-20
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Die Ausgabe von espota kommt über report (Issue 65, Schritt 1)
 #   1.00  2026-12-20  Neu (Version 6.51): Fehlerzeile von espota ('Error Uploading') und 'OTA-Upload fehlgeschlagen.' stehen in der Logdatei (M08_ARDUINO 1.58)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_ota_log_zeilen.py
@@ -61,7 +62,10 @@ def _ausfuehren(result, output):
     old_level = web_log.arduino_log.level
     web_log.arduino_log.setLevel(logging.DEBUG)
     try:
-        upload = MagicMock(return_value=(result, output))
+        def upload(*args, report, **kwargs):                             # v1.01: wie headless_esp32_ota.upload, zeilenweise
+            for part in output.splitlines(keepends=True):
+                report(part)
+            return result, output
         ota = MagicMock(upload=upload, NO_RESPONSE="No response from device", HOST_PORT=32323)
         code = _ota_block()
         ast.parse(code)

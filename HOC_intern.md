@@ -1,5 +1,5 @@
-Datei-Version: 1.302 (2026-12-28) - HOC_intern.md
-Stand: Version 6.95
+Datei-Version: 1.303 (2026-12-28) - HOC_intern.md
+Stand: Version 6.96
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,43 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.96 (2026-12-28): Eine Ausführung für alle Upload-Wege (Issue 65, Schritt 1)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“ (Fassung 3.01), Schritt 1, von Harold am 2026-12-28 freigegeben. Befehle zum Kompilieren und Hochladen liefen über zwei verschiedene Funktionen: Nano, Pico und Bibliotheken über `execute_shell_cmd`, ESP32 mit WLAN und Zugzielanzeiger über `run_streaming`. Korrekturen wirkten deshalb nur auf einem der beiden Wege.
+
+**Umsetzung.**
+- `headless/headless_process.py` startet alle Befehle: UTF-8, Prozessgruppe, Zeitgrenze, Maskierung der Passwörter, Abbrechen. `execute_shell_cmd`, `run_streaming` und `cancel_running` heißen weiter so und benutzen es.
+- Abweichend vom Konzept ein eigenes Modul statt `headless_upload.py`: Dieses lädt den ganzen Programm Generator, den der Zugzielanzeiger und `headless_esp32_ota` nicht brauchen.
+- **WLAN-Upload:** espota läuft auch darüber und meldet den Fortschritt (`--progress`). Die Ausgabe erscheint sofort im Fenster. Der Dialog „ESP32-Firmware über WLAN hochladen“ hat einen Balken und den Knopf Abbrechen.
+- **Abbrechen:** wirkt auch zwischen zwei Befehlen, in der Pause vor einem neuen WLAN-Versuch und vor dem zweiten Versuch nach `UnknownPackageError`. Unter Linux und macOS enden beim ESP32 auch die Kindprozesse. Zwei gleichzeitige Vorgänge stören sich nicht mehr, abgebrochen wird der neueste.
+- **Zugzielanzeiger:** PlatformIO schreibt dort weiter ohne Farben (`ansi=False`), sein Fenster ist kein Terminal.
+- Eine Zeitüberschreitung beim WLAN-Upload meldet jetzt „Der Vorgang hat zu lange gedauert und wurde beendet.“
+
+**Prüfung.** 18 neue Tests mit echten Prozessen. espota.py aus dem ESP32-Paket 2.0.17 und 3.0.7 gegen einen nachgebildeten ESP32: Übertragung, Wiederholung nach einem Abriss, Abbrechen. Dialog im Browser: Fortschritt, Abbrechen, neuer Versuch. 186 Testdateien ohne `test_firmware_build` im Container: rot sind dieselben acht wie in 6.95, bei sieben davon ist die Zahl der Fehler mit 6.95 verglichen und gleich, `test_firmware_dblclick_page` läuft hier nicht. **Nicht geprüft:** Windows, macOS, echte Geräte, Übersetzen mit PlatformIO.
+
+**Neue Punkte für die Checkliste:**
+- Je ein Programm an Nano und Pico schicken: Es wird übersetzt und hochgeladen wie bisher.
+- Beim Übersetzen und beim Hochladen „Vorgang abbrechen“ drücken (Nano und ESP32, Windows und Linux): Der Vorgang endet, danach klappt ein neuer Versuch am selben Anschluss.
+- ESP32 mit WLAN über USB und über WLAN übertragen: Über WLAN läuft der Fortschritt mit, „Vorgang abbrechen“ beendet die Übertragung, danach klappt ein neuer Versuch.
+- Hardware Optionen, WLAN (OTA), „ESP32-Firmware über WLAN hochladen …“: Balken und Abbrechen.
+- Zugzielanzeiger über USB und WLAN übertragen: wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_process.py` | 1.00 (neu) | gemeinsame Ausführung |
+| `headless/headless_upload.py` | 1.03 | `execute_shell_cmd` und `terminate_process` benutzen sie |
+| `headless/headless_esp32_ota.py` | 1.28 | `run_streaming`, `cancel_running`, `upload`, `flash_usb` benutzen sie |
+| `headless/headless_zugziel.py` | 1.03 | Ausgabe ohne Farben |
+| `headless/headless_ports.py` | 1.03 | laufende Uploads von `headless_process.busy` |
+| `proggen/M08_ARDUINO.py` | 1.76 | Ausgabe des WLAN-Uploads sofort im Fenster |
+| `_web/web_esp32_ota.py` | 1.12 | Fortschritt und Abbrechen im Dialog |
+| `csv/Languages.csv` | | 2 neue Texte |
+| `test_headless_process.py` | 1.00 (neu) | Tests |
+| `test_build_upload_failure.py`, `test_geraete_vergessen.py`, `test_ota_log_zeilen.py`, `test_pio_ausgabe.py`, `test_wlan_verlust.py` | 1.07, 1.01, 1.01, 1.01, 1.01 | angepasst |
+| `webmobaledlib.py` | 6.96 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.26 | Regel zu `headless_process` |
+| Wiki: `ota` 1.14, `seiten_update` 1.45 | | Fortschritt und Abbrechen über WLAN |
 
 ## 6.95 (2026-12-28): Testwerkzeug Fake-Geräte
 

@@ -1,9 +1,19 @@
-Datei-Version: 1.295 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.95
+Datei-Version: 1.296 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.96
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.96 (2026-12-28): Hochladen über WLAN mit Fortschritt
+
+Neue Funktionen:
+- Beim Hochladen über WLAN zum ESP32 siehst du jetzt den Fortschritt und kannst die Übertragung abbrechen, auch im Fenster „ESP32-Firmware über WLAN hochladen“.
+
+Korrekturen:
+- „Vorgang abbrechen“ wirkt beim ESP32 jetzt auch zwischen zwei Schritten und in der Pause vor einem neuen Versuch.
+- Linux und macOS: Nach dem Abbrechen laufen beim ESP32 keine Hilfsprogramme mehr weiter, die den Anschluss belegen.
+- Umlaute in Ordnernamen erscheinen auch bei ESP32-Firmware mit WLAN und beim Zugzielanzeiger richtig.
 
 ## Version 6.95 (2026-12-28): Testwerkzeug für Entwickler
 
