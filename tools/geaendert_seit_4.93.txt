@@ -695,3 +695,5 @@ python/LEDs_AutoProg/SoundProcessor.h
 python/libraries/MobaLedLib/src/DCCInterface.cpp
 python/libraries/MobaLedLib/src/DCCInterface.h
 python/test_codereview_firmware.py
+python/proggen/Tabelle2.py
+python/test_codereview_aufraeumen.py

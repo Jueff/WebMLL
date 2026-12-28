@@ -290,3 +290,9 @@ python/libraries/MobaLedLib/src/DCCInterface.h
 python/libraries/MobaLedLib/src/MLL_CAN/ESP32SJA1000.cpp
 python/proggen/M06_Write_Header_SW.py
 python/test_codereview_firmware.py
+python/proggen/M23_Add_Move_Del_Row.py
+python/proggen/M24_Mouse_Insert_Pos.py
+python/proggen/M33_WebApi.py
+python/proggen/M60_CheckColors.py
+python/proggen/Tabelle2.py
+python/test_codereview_aufraeumen.py

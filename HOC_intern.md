@@ -21,7 +21,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - **461, zum Teil:** `Create_Start_ESP32_Sub_Linux` war ohne Aufruf und ist gelöscht (über 320 Zeilen). `Compile_and_Upload_Prog_to_Arduino` ist nicht aufgeteilt, das ist ein großer Umbau im zentralen Ablauf.
 - In 7.07 stand ein Text doppelt in `Languages.csv`, das ist berichtigt.
 
-**Prüfung.** 6 neue Tests. @@TEST@@ **Nicht geprüft:** Übersetzen der Firmware mit der festen Version von NmraDcc, Hochladen an Hardware.
+**Prüfung.** 6 neue Tests. Gesamtlauf für 7.07 und 7.08 mit 194 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). **Nicht geprüft:** Übersetzen der Firmware mit der festen Version von NmraDcc, Hochladen an Hardware.
 
 **Neue Punkte für die Checkliste:**
 - Mit PlatformIO nacheinander auf Nano, ESP32 und Pico hochladen: geht wie bisher.
