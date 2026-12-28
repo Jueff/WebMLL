@@ -1,3 +1,13 @@
+// Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
+//                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
+// Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
+//                Entfallen: pgm_read_byte_near für Var_Nr. Nano unverändert.
+// Datei-Version: Extensions 1.00 (2026-12-27, Jürgen Winkler): ESP32/Pico mit Konfigurationsdatei: SETUP_EXTENSIONS() (LEDs_AutoProg.h) legt die Extensions mit den Argumenten aus der Konfigurationsdatei an,
+//                direkt nach MllDynLoad(), vor dem Start von MLLTask (dessen extensions.loop() braucht das gefüllte Feld mllExtensions[]). Zeilen mit '// v6.89'. Entfallen: nichts.
+// Datei-Version: Status 1.01 (2026-12-27, Jürgen Winkler): Nano: Handle_Restore_Status prüft den gespeicherten Wert je Typ. Ein zu großer Tasterwert drückte bisher einen Kanal
+//                außerhalb der Gruppe und konnte den Status einer anderen Gruppe überschreiben. Zeilen mit '// v6.88'.
+// Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Tag/Nacht-Zeitgeber und LDR-Testausgabe überlaufsicher (millis() nach 49,7 Tagen, Issue 373). Zeilen mit '// v6.88'.
+//                Entfallen: Next_Time_Update, Next_LDR_Update.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
 //                Eingangskanäle über 255 stehen mit 16 Bit in Store_Values. Ungültige Werte werden je Typ geprüft, RestoreStatus() schreibt nichts. Zeilen mit '// v6.85'. Nano unverändert.
 // Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
@@ -882,7 +892,8 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 #endif
                                        return;						                                                   // 13.03.21 Juergen stop Receive_LED_Color_per_RS232 without rebooting
 #else
-                             case 'E': ResetArduino(); // Restart the Arduino
+                             case 'E': persistence_flush();                                                   // v6.89
+                                       ResetArduino(); // Restart the Arduino
 #endif
                              case 'L': Proc_Color_Cmd(Buffer);
                              {
@@ -926,6 +937,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
          vTaskDelay(10);
          yield();
 #endif
+     persistence_loop();                                                                                      // v6.89: der Farbtest hält die Hauptschleife an
      }
 }
 #endif // RECEIVE_LED_COLOR_PER_RS232
@@ -1254,7 +1266,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    #else                                                                                                            // v6.85
      uint8_t status = PERSISTENCE_READ(EEPromAddr);
      uint8_t InCnt = Options & InCnt_MSK;
-     if (status > (1 << InCnt))
+     // Taster: Nummer kleiner InCnt. Ein/Aus: keine Bits ohne Eingang (ab 8 Eingängen ist jedes Byte gültig).      // v6.88
+     if ((Options & IS_PULSE) == IS_PULSE ? status >= InCnt : (InCnt < 8 && (status >> InCnt)))                    // v6.88
         {
         #if defined(DEBUG_STORE_STATUS) && 1
           { char s[80]; sprintf(s, " don't restore state, stored status for InCh %d@EEAdr %d=%d is invalid", TargetValueId, EEPromAddr, status); Serial.println(s); Serial.flush();} // Debug
@@ -1736,10 +1749,14 @@ void setup(){
   {
     PERSISTENCE_WRITE(EEPromAddr, 0);
   }
+  persistence_flush();                                                                                        // v6.89: ein Schreibvorgang für alle Adressen
 #endif
 
   #ifdef MLL_DYNAMIC_CONFIG
     MllDynLoad();                                                                                               // Konfiguration aus dem Dateisystem laden
+    #ifdef SETUP_EXTENSIONS                                                                                     // v6.89: das Feld mllExtensions[] füllen, bevor MLLTask startet (extensions.loop() läuft dort)
+      SETUP_EXTENSIONS();                                                                                       // v6.89: Extensions mit den Argumenten aus der Konfigurationsdatei anlegen
+    #endif                                                                                                      // v6.89
     #if defined(MLL_DYN_MAINBOARD)                                                                              // v1.06: Mainboard LEDs (Pins) aus der Konfiguration
       MllMainboardSetup();
     #endif
@@ -2005,6 +2022,7 @@ void setup(){
 #ifdef USE_COMM_INTERFACE  										    // 02.01.22: Juergen add support for DCC receive on LED Arduino
   commInterface = interf;
 #endif
+  persistence_flush();                  // NmraDcc::init ruft EEPROM.begin() auf, Vorgemerktes ginge verloren  // v6.89
   interf->setup(
     DCC_SIGNAL_PIN,
     DCC_STATUS_PIN,
@@ -2077,10 +2095,10 @@ void setup(){
   //---------------------------
   {
     // Debug print the LDR values
-    static uint32_t Next_LDR_Update = 1000;
-    if (millis() > Next_LDR_Update)
+    static uint32_t Last_LDR_Update = 0;                                                                      // v6.88
+    if (millis() - Last_LDR_Update >= 1000)                                                                   // v6.88
        {
-       Next_LDR_Update = millis() + 1000;
+       Last_LDR_Update = millis();                                                                            // v6.88
        char ds = '-';
        switch (DayState)
          {
@@ -2237,10 +2255,11 @@ void Set_Mainboard_LEDs()
          }
     #endif
 
-    static uint32_t Next_Time_Update = DayAndNightTimer_Period;
-    if (millis() > Next_Time_Update)
+    static uint32_t Last_Time_Update = 0;                                                                     // v6.88
+    const  uint32_t Period = (uint32_t)DayAndNightTimer_Period;   // ganze ms, float wird am Nano ungenau     // v6.88
+    if (millis() - Last_Time_Update >= Period)                    // Differenz: gilt auch über den Überlauf   // v6.88
        {
-       Next_Time_Update += DayAndNightTimer_Period;
+       Last_Time_Update += Period;                                                                            // v6.88
        if (DayState == SunSet)
             {
             if (Darkness < 255)
@@ -2284,7 +2303,7 @@ void Set_Mainboard_LEDs()
        for (uint8_t i = 0; i < MLL_L2V_COUNT; i++)
            {
            const LED2Var_Tab_T *p = &MLL_L2V_TAB[i];
-           uint8_t Var_Nr         = pgm_read_byte_near(&p->Var_Nr);
+           inch_t Var_Nr          = pgm_read_inch(&p->Var_Nr);                                                // v6.89
 #ifdef LONG_LED_ADDR
            uint16_t LED_Nr        = pgm_read_word_near(&p->LED_Nr);
 #else
@@ -2379,6 +2398,7 @@ void MLLTask( void * parameter )
 
 //-----------------
 void MLLMainLoop(){
+  persistence_loop();                   // Geänderte Zustände gesammelt speichern (ESP32 und Pico)            // v6.89
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
   // Keep the TCP client on the same core as the command parser.
   if (isInOTA || otaRestartPending)                                                                             // v6.53: waehrend OTA und bis zum Neustart keine Antworten (die alte Firmware meldete sonst 'MLLCFG not supported')

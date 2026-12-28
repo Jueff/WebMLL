@@ -1,9 +1,9 @@
-Datei-Version: 1.11 (2026-11-23) - RELEASE_Ablauf.md
-Gilt für webMobaLedLib 4.93
+Datei-Version: 1.13 (2026-12-28) - RELEASE_Ablauf.md
+Gilt für Version 6.93
 
 # Release erstellen und veröffentlichen (Ablauf für den Entwickler)
 
-Das Release auf GitHub ist **immer vollständig**: der ganze Ordner `python` mit allen Hilfsdateien zum Kompilieren, den Icons, den Beispielen, `csv`, der Excel-Datei und den Skripten
+Das Release auf GitHub ist **immer vollständig**: der ganze Ordner `python` mit allen Hilfsdateien zum Kompilieren, den Icons, den Beispielen, `csv` und den Skripten
 (zurzeit rund 1700 Dateien, 17 MB). Die Dateien, die ich (Claude) liefere, sind **nur die geänderten**; sie gehören in Ihren Ordner `python`, **nie** direkt als `webmobaledlib.zip`
 nach GitHub. Meine Pakete heißen deshalb `webmobaledlib_Dateien_Stand_x.y.zip` (alle von mir gelieferten Dateien, zum Einspielen in den Ordner `python`) oder `webmobaledlib_Aenderungen_seit_…zip`.
 Ein von mir gebautes `webmobaledlib.zip` gibt es nicht mehr: Das GitHub-Release baut **nur** `zip_erstellen.bat` aus Ihrem vollständigen Ordner `python` (mit Prüfliste und Prüfung).
@@ -11,7 +11,7 @@ Ein von mir gebautes `webmobaledlib.zip` gibt es nicht mehr: Das GitHub-Release 
 ## Schritte
 
 1. **Dateien einspielen:** Die gelieferten Dateien (oder das Paket `…Aenderungen…zip`) in Ihren Ordner `python` entpacken und die Dateien ersetzen. Bei einer neuen MobaLedLib-Version zusätzlich
-   die geänderten Hilfsdateien, die Excel-Datei und die csv-Dateien aus Ihrem Entwicklungsstand übernehmen.
+   die geänderten Hilfsdateien und die csv-Dateien aus Ihrem Entwicklungsstand übernehmen.
 2. **Programm einmal starten** und prüfen: Oben darf keine rote Meldung stehen (die Versionsprüfung der Dateien meldet fehlende oder zu alte Dateien).
 3. **`zip_erstellen.bat`** (liegt neben dem Ordner `python`) doppelklicken. Es
    - löscht die `__pycache__`-Ordner und stellt die Dateien ohne persönliche und erzeugte Dateien zusammen,
@@ -50,7 +50,7 @@ python python\release_tools.py full python                                      
 
 - **Vom Programm geänderte Dateien gehören ins ZIP:** `LEDs_AutoProg\LEDs_AutoProg.h`, `LEDs_AutoProg\*.cmd` und `platformio.ini` (im Ordner `python`, wird beim Hochladen mit PlatformIO geschrieben) ändert das Programm später selbst. Eine Datei `LEDs_AutoProg\platformio.ini` ist dagegen ein Überbleibsel und gehört nicht ins Release. Sie stehen im ZIP und in der Prüfliste (`zip_erstellen.bat` ab 1.05 lässt sie nicht
   mehr weg; die Version 1.04 hatte sie irrtümlich ausgeklammert). Beim Update, in der Reparatur und bei der Prüfung beim Start ist eine **Abweichung kein Fehler**: Eine vorhandene Datei wird nie ersetzt und nie gelöscht, eine fehlende
-  wird installiert (Update, Reparatur). Nur diese Pfade; andere `.cmd`-Dateien (`Restart_ProgGen.cmd`, `Update_Libraries.cmd`, `hex-files\*.cmd`, `csv\Update_Libraries.cmd`, `Configuration\build.cmd`) werden wie alle Dateien behandelt.
+  wird installiert (Update, Reparatur). Nur diese Pfade; andere `.cmd`-Dateien (`Update_Libraries.cmd`, `hex-files\*.cmd`, `csv\Update_Libraries.cmd`, `Configuration\build.cmd`) werden wie alle Dateien behandelt.
 - Das Update eines Anwenders benutzt immer das **installierte** `web_update.py` und `recover.py`. Der Schutz vor einem falschen ZIP wirkt ab Version 2.07, das „alles oder nichts“ mit automatischem Zurückgehen ab 2.08;
   das erste Update **auf** diese Versionen läuft noch mit dem alten Verfahren, das ZIP muss deshalb stimmen.
 - Die Prüfung der Installation beim Start ignoriert Größe und Inhalt erzeugbarer Dateien (Ordner `LEDs_AutoProg`, `LEDs_AutoConfig`, `Configuration`, `processed_output` und Dateien wie `.h`, `.ino`,
@@ -70,7 +70,7 @@ python install/align_icon_names.py <Ordner mit den gelieferten Symbolen> --aufra
 python install/make_web_icons.py   <Ordner mit den gelieferten Symbolen> .
 ```
 
-`align_icon_names.py` nimmt die richtige Schreibweise aus der Makrotabelle (`csv/Lib_Macros*.csv`, Spalte „Picture Names“, hat Vorrang) und sonst aus dem Ordner `icons`; es meldet neue Symbole ohne Gegenstück, Konflikte (zwei Dateien, die sich nur in der Schreibweise unterscheiden), Symbole, die in der Makrotabelle mit mehreren Schreibweisen stehen (dort vereinheitlichen), und Symbole, die die Makrotabelle erwartet, die aber weder geliefert wurden noch in `icons/` liegen.
+`align_icon_names.py` nimmt die richtige Schreibweise aus der Makrotabelle (`csv/Lib_Macros.csv`, Spalte „Picture Names“, hat Vorrang) und sonst aus dem Ordner `icons`; es meldet neue Symbole ohne Gegenstück, Konflikte (zwei Dateien, die sich nur in der Schreibweise unterscheiden), Symbole, die in der Makrotabelle mit mehreren Schreibweisen stehen (dort vereinheitlichen), und Symbole, die die Makrotabelle erwartet, die aber weder geliefert wurden noch in `icons/` liegen.
 
 ## Alte Schreibweisen von Dateinamen (wenn Symbole oder andere Dateien umbenannt wurden)
 

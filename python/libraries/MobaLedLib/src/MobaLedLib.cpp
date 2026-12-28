@@ -383,6 +383,7 @@
  13.10.21:  - Hardi added new Sound_New_... functions for new and old MP3-TF-16P Sound modules (use 4.7uF instead of 22uF and 2 new 2 KHz WS2811)
  22.05.23:  - Hardi: Changed behavior of the CopyLED function. Now the LEDs are only set to 0 once when the input is turned off.
  26.12.26:  - Jürgen: ESP32 and Pico: random number generator is initialized with the hardware random number of the chip (Issue 336)
+ 27.12.26:  - Jürgen: ESP32 and Pico: Get_Input() and Set_Input() ignore channels above _MAX_INP_CHANNEL
 
  RAM Bedarf (NUM_LEDS 32 = 96):             http://jheyman.github.io/blog/pages/ArduinoTipsAndTricks/#figuring-out-where-memory-went
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1651,6 +1652,9 @@ inline int8_t MobaLedLib_C::Get_Input(inch_t channel)
 //  INP_TURNED_ON
 //  INP_TURNED_OFF
 {
+#ifdef LONG_INP_ADDR                                                                                          // 27.12.26:
+  if (channel > _MAX_INP_CHANNEL) return INP_OFF;    // Outside of InpStructArray[] (Nano: not possible with 8 bit)
+#endif
   inch_t ByteNr = channel>>2;       // channel / 4;
   uint8_t Shift  = (channel % 4)<<1;
   return (InpStructArray[ByteNr]>>Shift) & 0b00000011;
@@ -1670,6 +1674,9 @@ void MobaLedLib_C::Set_Input(inch_t channel, uint8_t On)
 //-------------------------------------------------------
 {
   //if (channel>2) Dprintf("Set_Input %i=%i\n", channel, On?1:0);
+#ifdef LONG_INP_ADDR                                                                                          // 27.12.26:
+  if (channel > _MAX_INP_CHANNEL) return;            // Outside of InpStructArray[] (Nano: not possible with 8 bit)
+#endif
   inch_t ByteNr  = channel>>2;  // / 4;
   uint8_t BitMask = 1 << ((channel % 4)<<1);  // 2^((channel%4)*2)
 #if _USE_STORE_STATUS                                                                                         // 01.05.20:

@@ -1,12 +1,13 @@
-# Datei-Version: 1.107 (2026-12-27) - options.py
+# Datei-Version: 1.108 (2026-12-28) - options.py
 # ----------------------------------------------------------------------------------------------
 # Name:           options.py
 # Path:           _web/forms/options.py
-# Version:        1.107
-# Last Update:    2026-12-27
+# Version:        1.108
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.108 2026-12-28  Vor dem Schließen des Fensters fragt das Programm nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (Wunsch von Harold, 7.01). Zeilen mit '# v1.108'
 #   1.107 2026-12-27  Issue 282: Reiter DCC/Selectrix/LNet Arduino: nur noch der Knopf 'DCC Programm installieren' (Geräteauswahl, dann sofort der Upload, keine Frage vorher), darüber der Hinweis auf das USB-Kabel mit dem Bild DCC_Image. Nach dem Hochladen folgt der Hinweis, das Kabel wieder an den linken Arduino zu stecken. Board-Auswahl, Automatisch erkennen und die Knöpfe zum Erkennen gibt es nur noch für die LichtMaschine; der Code der rechten Seite dafür ist gelöscht. Zeilen mit '# v1.107'
 #   1.106  2026-12-27  Issue 332: WLAN-Pico entfernt (Auswahl, IP Adresse suchen/eingeben, WLAN-Pico Konfig)
 #   1.105  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.105'
@@ -50,7 +51,6 @@
 #                     Zeilen mit '# v1.80'
 #   1.79  2026-11-26  Wechsel des Protokolls auf LNet: der Dialog LNet Lizenzbestimmungen (private, nicht-kommerzielle Nutzung, LocoNet Personal Edition) muss bestaetigt werden; bei Abbrechen bleibt das bisherige Protokoll. Die Bestaetigung gilt je Blatt (esp32_options['lnet_license'], wird mit dem Blatt gesichert). Zeilen mit '# v1.79'
 #   1.78  2026-11-26  Reiter Lichtmaschine, Einstellungen: die erlaubten Protokolle kommen aus der Einstellung protocols in csv/Lichtmaschinen_prop.json (web_startpage.protocols_for_platform: Vereinigung der Lichtmaschinen der Plattform); ist die Plattform dort nicht eingetragen, gilt wie bisher Platform_Parameters. Zeilen mit '# v1.78'
-#   1.77  2026-11-26  Firmware installieren: die Plattform der gewaehlten Firmware geht an die Geraeteauswahl (ein Geraet derselben Plattform wird bevorzugt vorgewaehlt). Zeilen mit '# v1.77'
 # ----------------------------------------------------------------------------------------------
 """Hardware Optionen, Wartung und Firmware installieren (F00.UserForm_Options).
 
@@ -457,8 +457,19 @@ async def _options_async(spec: dict, st: dict):
             def collect():
                 return dict(vals)
 
+            wlan = {"may_leave": None}  # v1.108
+
+            async def leave(handler):  # v1.108
+                """Fenster schließen und handler ausführen. Nicht gespeicherte Änderungen im Reiter WLAN (OTA): zuerst fragen, sonst gehen sie verloren."""
+                if wlan["may_leave"] is not None and not await wlan["may_leave"]():
+                    tabs.set_value(ota_tab)
+                    return False
+                dlg.submit(("action", handler, collect()))
+                return True
+
             def action(handler):
-                return lambda: dlg.submit(("action", handler, collect()))
+                # return lambda: dlg.submit(("action", handler, collect()))  # v1.108 (entfallen)
+                return lambda: leave(handler)  # v1.108
 
             # The options are committed by the same OK/action flow as the board selection.  # v1.30
             esp_settings = dict(vals.get("esp32_options") or {})  # v1.30
@@ -679,7 +690,7 @@ async def _options_async(spec: dict, st: dict):
                     if not has_summary:  # v1.53: sonst auf der Hauptseite (esp_panel nur einmal aufbauen)
                         esp_panel()  # v1.30
                 with ui.tab_panel(ota_tab):
-                    wifi_cb = settings_panel()  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
+                    wifi_cb, wlan["may_leave"] = settings_panel()  # v1.108  # v1.66: Haken WLAN, damit die Anzeige auf dem Display folgt
                     if wifi_cb is not None:  # v1.66
                         wifi_cb.on_value_change(lambda e: wifi_state["apply"] and wifi_state["apply"](bool(e.value)))  # v1.66
                     if ota_upload_handler is not None:  # v1.40
@@ -693,10 +704,13 @@ async def _options_async(spec: dict, st: dict):
                                     with ui.row().classes("items-center gap-2 no-wrap w-full"):  # v1.80  # v1.87: ganze Breite, der Knopf Suchen steht rechts (buendig mit der Trennlinie)
                                         ui.label(sm["hw_label"]).classes("text-body1 text-bold")  # v1.80
 
-                                        def device_changed(key):  # v1.80: andere Lichtmaschine: Dialog schliessen, umstellen und (bei anderem Haupttyp) nach der Suche fragen (_web_loop)
+                                        async def device_changed(key):  # v1.108  # v1.80: andere Lichtmaschine: Dialog schliessen, umstellen und (bei anderem Haupttyp) nach der Suche fragen (_web_loop)
                                             if key and key != vals.get("device"):  # v1.80
+                                                before = vals.get("device")  # v1.108
                                                 vals["device"] = key  # v1.80
-                                                dlg.submit(("action", "__Main_Type_Changed", collect()))  # v1.80
+                                                # dlg.submit(("action", "__Main_Type_Changed", collect()))  # v1.80  # v1.108 (entfallen)
+                                                if not await leave("__Main_Type_Changed"):  # v1.108
+                                                    vals["device"] = before  # v1.108
                                         with ui.button(sm["device_label"]).props("outline no-caps dense icon-right=expand_more").classes("q-px-md"):  # v1.80: Auswahl als Menue mit Ueberschriften je Plattform
                                             with ui.menu().props("auto-close"):  # v1.80
                                                 for gi, (gname, items) in enumerate(sm["device_groups"]):  # v1.80: Gruppen nach Plattform, sortiert nach Namen

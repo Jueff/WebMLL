@@ -1,17 +1,17 @@
-Datei-Version: 1.05 (2026-11-15), gilt für webMobaLedLib 3.43 - UEBERSETZEN.md
+Datei-Version: 1.07 (2026-12-28), gilt für Version 6.93 - UEBERSETZEN.md
 Gilt für webMobaLedLib 2.22
 
 # Übersetzen der Web-Oberfläche
 
-Die Texte der Oberfläche (Menüs, Knöpfe, Meldungen, Hinweise) stehen in der Datei **`python/csv/Web_Languages.csv`**. Die Meldungen des Programm Generators und des Timeline Editors
-(zum Beispiel die Fragen beim Erzeugen eines Programms) kommen weiter aus dem Tabellenblatt **Languages** der Excel-Datei; die Parameter-Texte der Makros aus **Par_Description**.
+Die Texte der Oberfläche (Menüs, Knöpfe, Meldungen, Hinweise) stehen in der Datei **`python/csv/Languages.csv`** in den Zeilen mit **`Web`** in der ersten Spalte. Die Meldungen des Programm Generators und des Timeline Editors
+(zum Beispiel die Fragen beim Erzeugen eines Programms) kommen aus den übrigen Zeilen derselben Datei (Tabelle **Languages**); die Parameter-Texte der Makros aus **Par_Description** (`csv/Par_Description.csv`).
 
 ## Wo die Texte stehen
 
-1. **Katalog `csv/Web_Languages.csv`** (diese Datei): alle Texte der Web-Oberfläche und alle Texte, die es im Excel-Programm nicht gab. Er geht vor.
-2. **Tabelle Languages der Excel-Datei** (`csv/Prog_Generator_MobaLedLib.xlsm`): die Texte der Formulare und Meldungen aus dem Excel-Programm, mit Übersetzungen in sieben Sprachen. Ein Text, der **nicht** im Katalog steht, wird dort gesucht; Einträge mit „ToDo“ gelten als nicht übersetzt.
+1. **Katalog** (Zeilen mit `Web` in `csv/Languages.csv`, bis 6.92 die eigene Datei `Web_Languages.csv`): alle Texte der Web-Oberfläche und alle Texte, die es im Excel-Programm nicht gab. Er geht vor.
+2. **Tabelle Languages** (alle anderen Zeilen in `csv/Languages.csv`, sie stehen am Anfang der Datei): die Texte der Formulare und Meldungen aus dem Excel-Programm, mit Übersetzungen in sieben Sprachen. Ein Text, der **nicht** im Katalog steht, wird dort gesucht; Einträge mit „ToDo“ gelten als nicht übersetzt.
 3. **Reihenfolge** (seit 2.22): gewählte Sprache im Katalog, gewählte Sprache in der Tabelle Languages, dann English im Katalog, English in der Tabelle, zuletzt der deutsche Text. Ein englischer Text des Katalogs verdrängt also keine vorhandene Übersetzung der Tabelle mehr (vorher mischten sich Niederländisch und Englisch).
-4. **Stand der Sprachen:** **English** (Entwurf) und **Nederlands, Français, Italiano, Español, Dansk** (Entwürfe, von Claude geschrieben, **nicht von Muttersprachlern geprüft**): Für je 744 von 766 Texten des Katalogs gibt es eine Übersetzung; die übrigen stehen in der Tabelle Languages. Fachwörter und Anrede (Niederländisch „je“, Französisch „vous“, Italienisch und Spanisch „tu“/„tú“, Dänisch „du“) sind Vorschläge. Zum Prüfen gibt es `Web_Languages_Nederlands_Entwurf.csv` (Deutsch;English;Nederlands) und `Web_Languages_Entwurf_FR_IT_ES_DA.csv` (Deutsch;English;Francais;Italiano;Espanol;Dansk, jeweils mit „(Entwurf)“ im Spaltenkopf): die eigene Spalte verbessern und die Datei zurückschicken; sie wird in `csv/Web_Languages.csv` eingearbeitet. Eigene Verbesserungen kann man auch direkt in `csv/Web_Languages.csv` eintragen.
+4. **Stand der Sprachen:** **English** (Entwurf) und **Nederlands, Français, Italiano, Español, Dansk** (Entwürfe, von Claude geschrieben, **nicht von Muttersprachlern geprüft**): Für je 744 von 766 Texten des Katalogs gibt es eine Übersetzung; die übrigen stehen in der Tabelle Languages. Fachwörter und Anrede (Niederländisch „je“, Französisch „vous“, Italienisch und Spanisch „tu“/„tú“, Dänisch „du“) sind Vorschläge. Zum Prüfen gibt es `Web_Languages_Nederlands_Entwurf.csv` (Deutsch;English;Nederlands) und `Web_Languages_Entwurf_FR_IT_ES_DA.csv` (Deutsch;English;Francais;Italiano;Espanol;Dansk, jeweils mit „(Entwurf)“ im Spaltenkopf): die eigene Spalte verbessern und die Datei zurückschicken; sie wird in `csv/Languages.csv` eingearbeitet. Eigene Verbesserungen kann man auch direkt in `csv/Languages.csv` eintragen.
 
 Für eine neue Übersetzung genügt es, den Eintrag im Katalog zu ergänzen, auch für Texte, die in der Tabelle Languages noch „ToDo“ sind.
 
@@ -19,13 +19,17 @@ Für eine neue Übersetzung genügt es, den Eintrag im Katalog zu ergänzen, auc
 
 | Spalte | Sprache | Sprachnummer im Programm |
 |---|---|---|
-| 1 Deutsch | der deutsche Text, **gleichzeitig der Schlüssel** (nicht ändern) | 0 |
-| 2 English | Entwurf liegt vor | 1 |
-| 3 Nederlands | | 2 |
-| 4 Francais | | 3 |
-| 5 Italiano | | 4 |
-| 6 Espanol | | 5 |
-| 7 Dansk | | 6 |
+| 1 Type | Art der Zeile: `Web` für die Texte der Oberfläche (nicht ändern) | |
+| 2 Param | bei `Web` leer | |
+| 3 German | der deutsche Text, **gleichzeitig der Schlüssel** (nicht ändern) | 0 |
+| 4 English | Entwurf liegt vor | 1 |
+| 5 Nederlands | | 2 |
+| 6 French | | 3 |
+| 7 Italian | | 4 |
+| 8 Spain | | 5 |
+| 9 Dänemark | | 6 |
+
+Ein neuer Text der Oberfläche ist eine Zeile am Ende der Datei, zum Beispiel `Web;;Speichern;Save;Opslaan;Enregistrer;Salva;Guardar;Gem`.
 
 - Die Datei ist UTF-8 (mit Kennzeichen) mit **Semikolon** als Trennzeichen und lässt sich in Excel oder LibreOffice öffnen. Beim Speichern **UTF-8 und Semikolon** beibehalten (LibreOffice: „CSV (Text)“, Zeichensatz Unicode UTF-8, Feldtrenner `;`).
 - In die Spalte der eigenen Sprache die Übersetzung eintragen. **Fehlt sie, erscheint der englische Text**, fehlt auch der, der deutsche.

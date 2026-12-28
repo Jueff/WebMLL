@@ -1,0 +1,54 @@
+[b][size=150]Viertes Test-Release für MobaLedLib Studio V4.1.0[/size][/b]
+
+Hallo zusammen,
+
+das vierte Test-Release für V4.1.0 (Programmversion 7.02) steht bereit. Es ist zum Testen gedacht, das normale Update bietet es nicht an. Wer nicht testen möchte, bleibt bei V4.0.1.
+
+Diesmal geht es vor allem um das Hochladen und um den ESP32 im WLAN.
+
+[b]Wichtig: Firmware einmal neu übertragen[/b]
+Bitte nach dem Update einmal "Setup übertragen" drücken. ESP32 und Pico übertragen dabei einmal die ganze Firmware, auch mit dem schnellen Update. Wer das dritte Test-Release (6.94) schon auf dem Nano hat, muss dort nichts neu übertragen. Wer von V4.0.1 oder einem früheren Test-Release kommt, überträgt auf alle Geräte neu, auch auf den Sicherungsverteiler PRO. Gespeicherte Schaltzustände können dann einmal falsch sein, bitte einmal neu schalten. Wer später zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr ebenfalls noch einmal.
+
+[b]Neu seit dem dritten Test-Release (6.94)[/b]
+[list][*]ESP32 mit WLAN: Ihr wählt je Blatt, ob es USB oder WLAN benutzt (Hardware Optionen, Reiter WLAN (OTA)). Das Programm fragt nicht mehr jedes Mal. Vorhandene Blätter fragen einmal, neue stehen auf USB.
+[*]Mehrere ESP32 im WLAN: Ein neues Blatt bekommt einen eigenen Namen wie mobaledlib-3F2A, vorhandene Namen bleiben. Antwortet eine andere LichtMaschine als beim letzten Hochladen, fragt das Programm vorher nach.
+[*]Beim Hochladen über WLAN seht ihr den Fortschritt und könnt abbrechen.
+[*]Nach dem Hochladen über USB verbindet sich das Programm schneller wieder.
+[*]Ändert ihr etwas im Reiter WLAN (OTA) und schließt das Fenster, fragt das Programm, ob es speichern soll.[/list]
+
+[b]Behoben seit dem dritten Test-Release[/b]
+[list][*]ESP32 mit WLAN: Ein falsches Gerät, ein ausgeschalteter ESP32 oder ein falsches OTA-Passwort wird vor dem Kompilieren gemeldet, nicht erst danach.
+[*]ESP32 mit WLAN: Scheitert das Kompilieren oder Hochladen, nennt eine Meldung die Ursache.
+[*]Nach "Vorgang abbrechen" kommt keine Fehlermeldung mehr, und unter Linux und macOS bleibt der Anschluss nicht belegt.
+[*]ESP32-S3 an einem Blatt mit WLAN: Es wird die richtige Firmware übertragen (ohne WLAN).
+[*]Zugzielanzeiger und LichtMaschine stören sich nicht mehr, wenn für PlatformIO ein gemeinsamer Arbeitsordner eingestellt ist.
+[*]Selectrix: Der Hilfetext zum Steuereingang erscheint wieder in der gewählten Sprache.[/list]
+
+[b]Umfang[/b]
+Gegenüber dem dritten Test-Release sind 15 Dateien neu, 46 geändert und 13 gelöscht. Gegenüber V4.0.1 sind 241 Dateien gelöscht (31 davon gibt es weiter, nur in anderer Schreibweise), 142 neu und 375 geändert, von jetzt insgesamt 2539.
+
+[b]So installiert ihr die Testversion[/b]
+[list=1][*]Die eigene Konfiguration speichern.
+[*]Im Programm Hilfe → Update Testversion ... wählen und test_V4.1.0-7.02 auswählen.
+[*][b]Nur wer von V4.0.1 kommt:[/b] Das Programm fragt, ob es über 200 Dateien löschen darf (unter Windows und auf dem Mac rund 210, unter Linux rund 240). Das ist richtig so, es sind die Reste des alten Programms. Bitte "Ja, ... Dateien löschen und aktualisieren" wählen, vorausgewählt ist "Abbrechen". Eure Konfiguration bleibt erhalten.
+[*][b]Virenscanner:[/b] Von V4.0.1 aus ändert und löscht das Update in kurzer Zeit über 700 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, könnt ihr den Vorgang zulassen. Blockiert der Virenscanner das Update, macht das Programm es rückgängig, und ihr könnt es danach noch einmal starten.
+[*]Das Programm neu starten und die Seite im Browser mit Strg+F5 neu laden.
+[*]"Setup übertragen" drücken, damit die neue Firmware auf die LichtMaschine kommt.[/list]
+
+[b]Bitte vor allem testen[/b]
+[list][*]ESP32-S3: "Setup übertragen" über USB, auch an einem Blatt mit eingeschaltetem WLAN.
+[*]Zugzielanzeiger: Übertragen über USB und über WLAN.
+[*]Zwei ESP32 im selben WLAN: Kommt die Rückfrage, wenn eine andere LichtMaschine antwortet?
+[*]Sicherungsverteiler PRO: Setup übertragen.
+[*]"Vorgang abbrechen" beim Kompilieren und Hochladen, vor allem unter Linux und auf dem Mac.
+[*]Neuinstallation unter Windows, Linux und auf dem Mac.[/list]
+
+Selbst geprüft habe ich das Hochladen und Verbinden mit Nano, Pico und ESP32, beim ESP32 über USB und WLAN. Für die anderen Punkte bin ich auf eure Rückmeldungen angewiesen.
+
+Rückmeldungen bitte mit System, Gerät und Version, gerne auch, wenn alles funktioniert. Alle neuen Prüfpunkte stehen am Ende der Checkliste (gekennzeichnet mit 6.95 bis 7.02).
+
+Download: [url=https://github.com/haroldlinke/WebMLL/releases/tag/test_V4.1.0-7.02]Viertes Test-Release V4.1.0 auf GitHub[/url]
+
+Danke an Jürgen (Jueff) für seine Beiträge und an alle, die mittesten!
+
+Harold

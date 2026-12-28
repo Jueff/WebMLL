@@ -1,10 +1,10 @@
-# Datei-Version: 1.11 (2026-12-24) - M38_Extensions.py
+# Datei-Version: 1.13 (2026-12-28) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.11
-# Last Update:    2026-12-24
-# Author:         Harold Linke
+# Version:        1.13
+# Last Update:    2026-12-28
+# Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
@@ -19,6 +19,8 @@
 #   1.09  2026-12-13  Simulator: Namen aus #ifdef/#if defined der Extension-Header an sim_ext_gen weitergeben (z.B. _PeterDebug)
 #   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
+#   1.12  2026-12-27  ESP32/Pico mit Konfigurationsdatei (schnelles Update): Zahlen und Kanal-Namen (Var1, SI_1) in den Konstruktoraufrufen der Extensions stehen in der Konfigurationsdatei (Tabelle Ext_Par_Tab, Makro SETUP_EXTENSIONS), eine Änderung braucht kein neues Programm; alle anderen Argumente bleiben im Programm; ein Name, der keine Zahl von 0 bis 65535 ist, ist ein Übersetzungsfehler der Tabelle (Rückfall auf feste Werte). Ohne Konfigurationsdatei unverändert. Zeilen mit '# v1.12'
+#   1.13  2026-12-28  Issue 403: RemoveExistingExtensions entfernt alle Extensions und nur diese (vorher jede zweite, dafür das Makro Pattern). Zeilen mit '# v1.13'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -89,6 +91,9 @@ import headless.headless_extensions as HE  # v1.04
 import simulator_linux.sim_ext_gen as SEG  # v1.08: sim_extensions.cpp fuer den Simulator
 import logging as _logging  # v1.03
 import os  # v1.06
+import re  # v1.12
+import headless.headless_dyn_config as DC  # v1.12: EXT_SECTION, MAX_EXT_PAR
+import headless.headless_macro_edit as ME  # v1.12: parse_call (Aufruf zerlegen)
 
 import mlpyproggen.Prog_Generator as PG
 
@@ -633,7 +638,8 @@ def Write_Header_File_Extension_Before_Config(fp):
     fn_return_value = True
     return fn_return_value
 
-def Write_Header_File_Extension_After_Config(fp):
+# def Write_Header_File_Extension_After_Config(fp):  # v1.12 (entfallen)
+def Write_Header_File_Extension_After_Config(fp, DynMode=False):  # v1.12: DynMode: Konfigurationsdatei (ESP32/Pico), siehe Write_Extension_Setup_Dynamic
     fn_return_value = None
     Extension = Variant()
 
@@ -653,7 +659,10 @@ def Write_Header_File_Extension_After_Config(fp):
                     VBFiles.writeText(fp, '', '\n')
             VBFiles.writeText(fp, '', '\n')
         VBFiles.writeText(fp, '', '\n')
-        if len(__ExtensionLines) > 0:
+        # if len(__ExtensionLines) > 0:  # v1.12 (entfallen)
+        if DynMode and len(__ExtensionLines) > 0:  # v1.12
+            Write_Extension_Setup_Dynamic(fp)  # v1.12
+        elif len(__ExtensionLines) > 0:  # v1.12
             VBFiles.writeText(fp, '// ----- dynamic extensions section begin -----', '\n')
             VBFiles.writeText(fp, 'MLLExtension* mllExtensions[] = {', '\n')
             for Index in vbForRange(1, len(__ExtensionLines)):
@@ -668,6 +677,80 @@ def Write_Header_File_Extension_After_Config(fp):
         VBFiles.writeText(fp, '', '\n')
     fn_return_value = True
     return fn_return_value
+
+# ----------------------------------------------------------------------------------------------  # v1.12
+# Konstruktorargumente der Extensions in der Konfigurationsdatei (ESP32/Pico, schnelles Update)  # v1.12
+# Zahlen und Kanal-Namen (Var1, SI_1) stehen in der Tabelle Ext_Par_Tab der Konfigurationsdatei und im Programm nur als MllExtPar(n). Alle anderen Argumente  # v1.12
+# (Zeichenketten, Ausdrücke, Parameter mit anderem Typ) bleiben im Programm: eine Änderung braucht dann ein neues Programm.  # v1.12
+# ----------------------------------------------------------------------------------------------  # v1.12
+DYN_NAME_TYPES = ('Var', 'InpVar', '#')  # v1.12: Typen aus Par_Description für Kanäle: Zahl oder Name
+DYN_NUMBER_TYPES = ('', 'PinNr')  # v1.12: nur Zahlen (leer = numerisch). Namen bleiben im Programm: die Tabelle übersetzt der AVR-Compiler, dort ist A0 der Pin 14 des Nano
+
+
+def Is_Dynamic_Argument(Extension, TypeName, Index, Arg):  # v1.12
+    """True: das Argument kommt aus der Konfigurationsdatei. Es entscheidet der Typ des Parameters in Par_Description (dort stehen auch die Parameter der Extensions)."""
+    Names = Extension.GetConstructor(TypeName).Arguments
+    if Index >= len(Names):
+        return False
+    Name = Names[Index]
+    if Extension.IsExtensionParameter(Name):
+        Name = ExtensionKey + Extension.Name + '.' + Name                      # wie in Load_Extensions
+    Typ = M10.Get_Par_Type(Name)
+    if re.fullmatch(r'\d+|0[xX][0-9A-Fa-f]+', Arg):
+        return Typ in DYN_NUMBER_TYPES + DYN_NAME_TYPES
+    return Typ in DYN_NAME_TYPES and re.fullmatch(r'[A-Za-z_]\w*', Arg) is not None
+
+
+def Get_Dynamic_Calls():  # v1.12
+    """([(Konstruktoraufruf, benutzt MllExtPar), ...], [Wert, ...]): dynamische Argumente sind im Aufruf durch MllExtPar(n) ersetzt, n = Platz des Werts in Ext_Par_Tab."""
+    calls, values = [], []
+    for Key in sorted(__ExtensionLines.keys()):
+        Call = __ExtensionLines[Key]
+        try:
+            Name, Args = ME.parse_call(Call)
+        except ME.MacroSyntaxError:  # nicht zerlegbar: unverändert im Programm wie beim klassischen Weg
+            calls.append((Call, False))
+            continue
+        Extension, First = GetExtensionByTypeName(Name), len(values)
+        for Pos, Arg in enumerate(Args):
+            if len(values) < DC.MAX_EXT_PAR and Is_Dynamic_Argument(Extension, Name, Pos, Arg):
+                Args[Pos] = 'MllExtPar(' + str(len(values)) + ')'
+                values.append(Arg)
+        calls.append((Name + '(' + ', '.join(Args) + ')', len(values) > First))
+    return calls, values
+
+
+def Write_Extension_Setup_Dynamic(fp):  # v1.12
+    """Statt des Feldes mit new ...: das Feld wird in SETUP_EXTENSIONS() gefüllt, nachdem die Konfigurationsdatei geladen ist (LEDs_AutoProg.ino)."""
+    calls, values = Get_Dynamic_Calls()
+    VBFiles.writeText(fp, '// ----- dynamic extensions section begin -----', '\n')
+    VBFiles.writeText(fp, 'struct MllNoExtension : public MLLExtension { void setup(MobaLedLib_C& mobaLedLib) {} };   // replaces an extension if the configuration file is missing or does not fit', '\n')
+    VBFiles.writeText(fp, 'static MllNoExtension mllNoExtension;', '\n')
+    VBFiles.writeText(fp, 'MLLExtension* mllExtensions[' + str(len(calls)) + '];', '\n')
+    VBFiles.writeText(fp, '#define MLL_EXTENSIONS_COUNT ' + str(len(calls)), '\n')
+    VBFiles.writeText(fp, '#define MLL_EXT_PAR_COUNT ' + str(len(values)) + '                       // Number of constructor arguments which are read from the configuration file (MllExtPar)', '\n')
+    Lines = ['#define SETUP_EXTENSIONS()']
+    for n, (Call, Dynamic) in enumerate(calls):
+        New = 'new ' + Call
+        if Dynamic:
+            New = 'MLL_EXT_PAR_OK(MLL_EXT_PAR_COUNT) ? (MLLExtension*)' + New + ' : (MLLExtension*)&mllNoExtension'
+        Lines.append('  mllExtensions[' + str(n) + '] = ' + New + ';')
+    VBFiles.writeText(fp, ' \\\n'.join(Lines), '\n')
+    VBFiles.writeText(fp, '', '\n')
+
+
+def Write_Extension_Par_Table(fp):  # v1.12
+    """Tabelle der Argumente für die Konfigurationsdatei. M06 ruft die Funktion im Zweig CONFIG_ONLY zwischen den Marken auf. Die Werte sind die Texte aus dem
+    Konstruktoraufruf: der AVR-Compiler setzt Namen wie Var1 oder SI_1 selbst ein."""
+    values = Get_Dynamic_Calls()[1]
+    if len(values) == 0:
+        return
+    VBFiles.writeText(fp, '#define MLL_HAS_EXT_PAR', '\n')
+    # Die Konfiguration wird mit -fpermissive übersetzt: ohne diese Prüfung würde ein Name für eine Zeichenkette zur Adresse und ein Wert über 65535 abgeschnitten.  # v1.12
+    # So gibt es einen Übersetzungsfehler, und M42 fällt auf die klassische Kopfdatei zurück (feste Werte im Programm).  # v1.12
+    VBFiles.writeText(fp, 'template<long long V> struct MllExtVal { static_assert(V >= 0 && V <= 0xFFFF, "Extension argument must be a number from 0 to 65535"); static const uint16_t value = (uint16_t)V; };', '\n')
+    VBFiles.writeText(fp, 'const uint16_t Ext_Par_Tab[] __attribute__ ((section ("' + DC.EXT_SECTION + '"))) = { ' + ', '.join('MllExtVal<(long long)(' + v + ')>::value' for v in values) + ' };', '\n')
+
 
 def Write_PIO_Extension(fp):
     fn_return_value = False
@@ -747,12 +830,14 @@ def RemoveExistingExtensions():
     ParamSheet = PG.ThisWorkbook.Sheets(M02.PAR_DESCR_SH)
     
     
-    for r in vbForRange(1, M30.LastUsedRowIn(ParamSheet)):
+    # for r in vbForRange(1, M30.LastUsedRowIn(ParamSheet)):  # v1.13 (entfallen)
+    for r in range(M30.LastUsedRowIn(ParamSheet), 0, -1):  # v1.13: von unten nach oben, sonst wird nach jedem Loeschen eine Zeile uebersprungen
         if IsExtensionKey(ParamSheet.Cells(r, M10.ParName_COL)):
             ParamSheet.Rows(r).EntireRow.Delete()
             # r = r - 1
             # raise() #*HL diese For Schleifen funktionieren nicht, da die Schleifenvariable in der Schleife reduziert wird!!
-    for r in vbForRange(M02.SM_DIALOGDATA_ROW1, M30.LastUsedRowIn(MacroSheet)):
+    # for r in vbForRange(M02.SM_DIALOGDATA_ROW1, M30.LastUsedRowIn(MacroSheet)):  # v1.13 (entfallen)
+    for r in range(M30.LastUsedRowIn(MacroSheet), M02.SM_DIALOGDATA_ROW1 - 1, -1):  # v1.13
         if IsExtensionKey(MacroSheet.Cells(r, M02.SM_Typ___COL)):
             MacroSheet.Rows(r).EntireRow.Delete()
             # r = r - 1

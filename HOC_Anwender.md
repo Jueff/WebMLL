@@ -1,9 +1,155 @@
-Datei-Version: 1.287 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.87
+Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.02
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
+
+Neue Funktionen:
+- Nach dem Hochladen per USB verbindet sich das Programm schneller wieder mit der LichtMaschine.
+
+Korrekturen:
+- Die Liste der Anschlüsse wird nicht mehr von mehreren Programmteilen gleichzeitig gelesen.
+- Der Hilfetext zum Steuereingang bei Selectrix erscheint wieder in der gewählten Sprache.
+
+## Version 7.01 (2026-12-28): USB oder WLAN je Blatt
+
+Neue Funktionen:
+- ESP32 mit WLAN: In den Hardware Optionen, Reiter WLAN (OTA), wählst du für das Blatt USB oder WLAN. Beim Verbinden und Hochladen fragt das Programm nicht mehr jedes Mal.
+- Vorhandene Blätter mit WLAN und OTA fragen einmal und merken sich die Antwort. Neue Blätter stehen auf USB.
+- Ist WLAN gewählt und die LichtMaschine nicht erreichbar, wechselt das Programm beim Hochladen nicht von selbst auf USB.
+- Hat die LichtMaschine noch ein anderes OTA-Passwort, fragt das Programm danach.
+- Hardware Optionen: Sind im Reiter WLAN (OTA) Änderungen noch nicht gespeichert, fragt das Programm beim Schließen, ob es sie speichern soll.
+
+## Version 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN
+
+Neue Funktionen:
+- ESP32 mit WLAN: Ein neues Blatt bekommt einen eigenen Namen wie „mobaledlib-3F2A“. Vorhandene Namen bleiben.
+- Antwortet über WLAN eine andere LichtMaschine als beim letzten Hochladen des Blatts, fragt das Programm vor dem Hochladen nach. Dafür muss die neue Firmware einmal übertragen sein.
+
+Hinweis: Beim ESP32 wird nach dem Update einmal die ganze Firmware übertragen.
+
+## Version 6.99 (2026-12-28): Gleiche Fehlermeldungen für alle Geräte
+
+Neue Funktionen:
+- ESP32 mit WLAN: Scheitert das Kompilieren oder Hochladen, erscheint jetzt wie bei den anderen Geräten eine Meldung mit der Ursache und Hilfen. Bisher stand der Fehler nur im Fenster „Kompilieren und Hochladen“.
+- Beim Hochladen über WLAN nennt die Meldung Hinweise zum WLAN, zum OTA-Passwort und zur Firewall.
+- ESP32 mit WLAN: Nach dem Hochladen steht die Dauer in der Statuszeile.
+
+Korrekturen:
+- Nach „Vorgang abbrechen“ kommt keine Fehlermeldung mehr.
+- Ist der ESP32 über WLAN nicht erreichbar (zum Beispiel ausgeschaltet) oder stimmt das OTA-Passwort nicht, kommt die Meldung sofort. Bisher wurde trotzdem die ganze Firmware kompiliert.
+
+## Version 6.98 (2026-12-28): Falsches Gerät wird früher erkannt (ESP32 mit WLAN)
+
+Neue Funktionen:
+- ESP32 mit WLAN: Das Zielgerät wird schon vor dem Kompilieren geprüft. Ein falsches Gerät oder eine nicht erreichbare Adresse wird sofort gemeldet, nicht erst nach dem Kompilieren. Das gilt auch für die minimale Firmware.
+
+Korrekturen:
+- Steckt am Anschluss ein ESP32-S3, obwohl im Blatt WLAN eingestellt ist, wird die Firmware für den ESP32-S3 übertragen (ohne WLAN). Bisher wurde die Firmware für den ESP32 ohne S3 gebaut.
+- Fehlt git, steht das beim ESP32 mit WLAN jetzt im Fenster „Kompilieren und Hochladen“.
+
+## Version 6.97 (2026-12-28): PlatformIO an einer Stelle
+
+Neue Funktionen:
+- Keine. Das Finden und Aufrufen von PlatformIO wurde intern zusammengelegt.
+
+Korrekturen:
+- Ist in Windows ein gemeinsamer Arbeitsordner für PlatformIO eingestellt (`PLATFORMIO_WORKSPACE_DIR`), stören sich LichtMaschine und Zugzielanzeiger nicht mehr, und der Zugzielanzeiger lässt sich auch über WLAN übertragen.
+- PlatformIO wird unter Windows auch gefunden, wenn es in `C:\.platformio` installiert ist.
+
+## Version 6.96 (2026-12-28): Hochladen über WLAN mit Fortschritt
+
+Neue Funktionen:
+- Beim Hochladen über WLAN zum ESP32 siehst du jetzt den Fortschritt und kannst die Übertragung abbrechen, auch im Fenster „ESP32-Firmware über WLAN hochladen“.
+
+Korrekturen:
+- „Vorgang abbrechen“ wirkt beim ESP32 jetzt auch zwischen zwei Schritten und in der Pause vor einem neuen Versuch.
+- Linux und macOS: Nach dem Abbrechen laufen beim ESP32 keine Hilfsprogramme mehr weiter, die den Anschluss belegen.
+- Umlaute in Ordnernamen erscheinen auch bei ESP32-Firmware mit WLAN und beim Zugzielanzeiger richtig.
+
+## Version 6.95 (2026-12-28): Testwerkzeug für Entwickler
+
+Neue Funktionen:
+- Keine für Anwender. Entwickler können Geräteauswahl und Hochladen jetzt mit nachgebildeten Geräten prüfen.
+
+## Version 6.94 (2026-12-28): Aufgeräumter Programmcode
+
+Neue Funktionen:
+- Keine. Das Erzeugen des Programms für die LichtMaschine wurde intern aufgeräumt, an der Bedienung ändert sich nichts.
+
+## Version 6.93 (2026-12-28): Weniger Dateien
+
+Neue Funktionen:
+- Alle Makros stehen jetzt in einer Datei (`Lib_Macros.csv`), alle Übersetzungen ebenfalls (`Languages.csv`). An der Bedienung ändert sich nichts.
+- Wer beim Übersetzen hilft, braucht nur noch `Languages.csv`.
+
+## Version 6.92 (2026-12-28): Ohne Excel-Datei
+
+Neue Funktionen:
+- Das Programm kommt jetzt ganz ohne die mitgelieferte Excel-Datei aus, alle Tabellen stehen in CSV-Dateien.
+- Das Update entfernt die alte Datei, deine eigenen Daten und Einstellungen bleiben erhalten.
+- Daten aus dem alten Excel-Programm lassen sich weiter über „Datei → Importieren v. altem Programm“ übernehmen.
+
+## Version 6.91 (2026-12-28): Tabellen aus CSV-Dateien
+
+Neue Funktionen:
+- Makros, Parameterbeschreibungen, Übersetzungen, Plattform-Parameter und die Liste der Bibliotheken kommen jetzt aus CSV-Dateien statt aus der alten Excel-Datei.
+- 24 weitere Meldungen erscheinen in der eingestellten Sprache, zum Beispiel beim Hochladen und beim Simulator.
+
+Korrekturen:
+- Testmakros wie „HLMakro“ stehen nicht mehr in der Makrotabelle.
+- Das Makro „Pattern“ fehlt nicht mehr, und Erweiterungen erscheinen nach dem Aus- und Einschalten nicht mehr doppelt.
+- Die Beschreibungen zu „Letzte Zielvariable“ und zum Farbwert sind korrigiert.
+
+## Version 6.90 (2026-12-28): Timeline Editor schneller und sicherer
+
+Neue Funktionen:
+- Werden im Timeline Editor ausgefüllte Kanalzeilen entfernt, fragt das Programm vorher und kann die Timeline zur Sicherung duplizieren.
+- Zeiteingaben werden geprüft: Ohne Einheit gelten Millisekunden, die Obergrenze ist 17 Minuten.
+- Die Goto-Auswahl erklärt die Aktivierungsarten direkt im Menü.
+- Timeline Editor, Multiplexer und Zugzielanzeiger zeigen bei längeren Vorgängen „Bitte warten …“.
+
+Korrekturen:
+- Der Timeline Editor reagiert bei Änderungen und großen Tabellen schneller.
+- Die Kanalanzahl wird erst nach abgeschlossener Eingabe übernommen.
+- Lange Zeiten (PF_SLOW) werden im Multiplexer mit der richtigen Zeitbasis verarbeitet.
+- Die Übergangsoptionen schalten den nötigen weichen Übergang automatisch ein.
+- Die Symbolleiste des Zugzielanzeigers ist im Studio bündig ausgerichtet.
+
+## Version 6.89 (2026-12-28): Extensions schneller ändern, Schaltzustände schonender speichern
+
+Hinweis: Bei ESP32 und Pico wird nach dem Update beim ersten Hochladen einmal die ganze Firmware übertragen.
+
+Neue Funktionen:
+- ESP32 und Pico: Geänderte Zahlen und Kanäle einer Extension, zum Beispiel die Uhrzeiten des Zeitplans (P_Schedule), werden in wenigen Sekunden übertragen.
+- Reichen die LEDs einer Zeile über das Ende der vorhandenen LEDs hinaus, kommt vor dem Hochladen eine Meldung mit der Zeile.
+- Der Bootloader des Arduino Nano wird immer geprüft. Die Einstellung „Bootloader des Nano beim Prüfen erkennen“ entfällt.
+
+Korrekturen:
+- ESP32 und Pico: LED_to_Var funktioniert auch mit Variablen über 255.
+- ESP32 und Pico: Gespeicherte Schaltzustände werden gesammelt geschrieben. Das schont den Speicher und vermeidet kurze Aussetzer der LEDs. Nach dem Schalten bis zu 10 Sekunden warten, bevor der Strom abgeschaltet wird.
+- Zeilen mit mehr als 6 Einzelkanälen zählen die belegten LEDs am Ende der Kette richtig.
+
+## Version 6.88 (2026-12-28): Korrekturen
+
+Hinweis: Damit die Korrekturen der LichtMaschine wirken, das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Nach dem Hochladen zum rechten Arduino erscheint die Meldung zum Umstecken wieder, und die LichtMaschine wird danach übertragen.
+- Nach Fehlern in der Konfiguration (Haus-Zeiten, zu viele Eingangskanäle, InCnt) wird nicht mehr hochgeladen.
+- Lässt sich die Kopfdatei nicht schreiben, kommt eine Meldung und die bisherige Datei bleibt erhalten.
+- Anlagen, die länger als 49 Tage ohne Neustart laufen: Sound-Module, Tag/Nacht-Zeitgeber und Status-LED arbeiten weiter richtig.
+- Arduino Nano: Gespeicherte Schaltzustände werden auch bei mehr als 14 Tastern oder Schaltern in einer Zeile wiederhergestellt.
+- DMX am ESP32: Bei vielen Kanälen werden die letzten Kanäle nicht mehr verfälscht.
+- Wird ein Gerät abgezogen und ein anderes am selben Anschluss angesteckt, prüft das Programm das neue Gerät.
+- macOS: Der Bootloader des Nano wird erkannt.
+- Rückmelder Adressen für den ATTiny CAN GBM werden wieder verarbeitet.
 
 ## Version 6.87 (2026-12-27): Geräteauswahl und rechter Arduino
 

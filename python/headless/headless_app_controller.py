@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-27) - headless_app_controller.py
+# Datei-Version: 1.15 (2026-12-28) - headless_app_controller.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_app_controller.py
 # Path:           headless/headless_app_controller.py
-# Version:        1.14
-# Last Update:    2026-12-27
+# Version:        1.15
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-28  Issue 65, Schritt 2: platformio_available sucht über headless_pio.find. Zeilen mit '# v1.15'
 #   1.14  2026-12-27  Issue 332: IPUploadTimeout und UseConfig (WLAN-Pico) entfernt
 #   1.09  2026-11-08  Die Suche nach der ARDUINO IDE schreibt keine Warnung mehr ins Protokoll, wenn PlatformIO installiert ist (Standard seit 2.92): dann nur eine Info (fruehere Versionen ohne Eintrag)
 #   1.10  2026-11-12  ARDUINOTest wird bei jedem Zugriff aus den Einstellungen gelesen (Eigenschaft); vorher einmal beim Start: das Einschalten von 'Test ARDUINO Programm Creation' wirkte erst nach einem Neustart (Rueckmeldung des Entwicklers zu 3.22: es kamen keine Fragen)
@@ -172,10 +173,8 @@ class HeadlessAppController(SerialMixin, HeadlessController):
     @staticmethod
     def platformio_available() -> bool:  # v1.09
         """Ist PlatformIO installiert (Befehl pio im Suchpfad oder in der eigenen Umgebung ~/.platformio/penv, siehe install_platformio)? Dann wird die ARDUINO IDE nicht gebraucht."""  # v1.09
-        import shutil  # v1.09
-        home = os.environ.get("MLL_PIO_HOME") or os.path.join(os.path.expanduser("~"), ".platformio")  # v1.09
-        candidates = [shutil.which("pio") or "", os.path.join(home, "penv", "bin", "pio"), os.path.join(home, "penv", "Scripts", "pio.exe")]  # v1.09
-        return any(x and os.path.isfile(x) for x in candidates)  # v1.09
+        from headless import headless_pio  # v1.15
+        return bool(headless_pio.find())  # v1.15
 
     @staticmethod
     def arduino_ide_version(start_file: str) -> str:

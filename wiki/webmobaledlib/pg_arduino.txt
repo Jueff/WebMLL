@@ -1,5 +1,5 @@
 ====== MobaLedLib Studio – Verbinden und Übertragen ======
-//Seitenstand 1.31 (2026-12-26), gilt für Version 6.81//
+//Seitenstand 1.34 (2026-12-28), gilt für Version 7.02//
 
 Wenn deine Tabelle fertig ist, überträgst du sie auf die **LichtMaschine**. Auf dieser Seite steht, wie du die LichtMaschine **einstellst**, **verbindest**, das Programm **überträgst** und was bei Problemen hilft.
 
@@ -17,7 +17,7 @@ Das Programm muss wissen, **welche LichtMaschine** du hast und **an welchem USB-
   - Unter **Andere MobaLedLib Geräte** stehen Geräte mit derselben Hardware, zum Beispiel ein Servo-Modul beim Pico oder ein Zugzielanzeiger beim ESP32 (seit 6.59 bei allen LichtMaschinen). Bei **OK** fragt das Programm nach, ob du dieses Gerät **wirklich verwenden** willst, weil seine Firmware überschrieben wird und die Hardware vielleicht nicht geeignet ist.
   - Die **Mini** unterstützt **kein Protokoll**: Bei ihr entfallen die Auswahl des Protokolls und der Reiter **DCC Arduino** (seit 5.69).
   - **Nano oder Uno?** Ein **Uno** lässt sich von einem **Nano mit neuem Bootloader** nicht unterscheiden. Stelle bei einem Uno **vor dem Laden des Programms** im Menü **Uno** ein. Ein Nano mit **altem oder neuem Bootloader** erkennt die Geräteauswahl selbst; das Feld „Hardwarevariante“ gibt es nicht mehr.
-  - **Zur Erkennung:** Welche USB-Kennungen zu welcher LichtMaschine gehören (Nano und Uno, ESP32, Pico), steht in der Datei ''csv/Lichtmaschinen_prop.json'' bei der jeweiligen **Plattform** (Abschnitt **platforms**, Feld **detectionRules**; seit 6.60) und lässt sich dort ergänzen (seit 5.62). Auch die Reihenfolge im Menü (**sortPriority**) und die Vorgabe (**defaultDevice**) stehen dort. Wer die Abfrage des Bootloaders eines Nano **nicht** möchte, nimmt den Haken **Bootloader des Nano beim Prüfen erkennen** in den [[anleitungen:mobaledlibstudio:wz_programm_einstellungen|Programm Einstellungen]] (Spezialeinstellungen) weg.
+  - **Zur Erkennung:** Welche USB-Kennungen zu welcher LichtMaschine gehören (Nano und Uno, ESP32, Pico), steht in der Datei ''csv/Lichtmaschinen_prop.json'' bei der jeweiligen **Plattform** (Abschnitt **platforms**, Feld **detectionRules**; seit 6.60) und lässt sich dort ergänzen (seit 5.62). Auch die Reihenfolge im Menü (**sortPriority**) und die Vorgabe (**defaultDevice**) stehen dort. Den Bootloader eines Nano prüft das Programm seit **6.89** immer.
   - **Weißt du nicht, was angeschlossen ist?** Das Menü **Werkzeuge → Liste der USB Geräte …** zeigt alle seriellen USB-Geräte mit Kennung und passender LichtMaschine, siehe [[anleitungen:mobaledlibstudio:werkzeuge|Die Werkzeug-Reiter]].
   - Schließe das Fenster mit **Schließen**.
 
@@ -74,7 +74,7 @@ Das Programm **erkennt**, wenn die Verbindung abbricht, zum Beispiel weil das **
 
   - Prüfe die Tabelle: Alle Zeilen, die benutzt werden sollen, haben einen **Haken** in der Spalte **Aktiv**.
   - Klicke auf **Setup übertragen**. Im Reiter //Programm Generator// geht das auch mit der Taste **F5** (seit 5.82, wie in Visual Studio).
-  - Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum **Typ im Blatt** passt (seit 6.45). Passt es nicht (zum Beispiel Blatt für den Pico, angeschlossen ist ein ESP32), erscheint **„Gerätetyp passt nicht zum Blatt“** mit dem gefundenen Gerät, und es wird **nichts übertragen**. Hängt am Anschluss gar kein Gerät, öffnet **Suchen** in der Meldung die Geräteauswahl. Ein ESP32 mit dem Wandler CH340 oder FTDI wird dabei nicht gesperrt, auch wenn er als Nano erkannt wird. Über WLAN wird nicht geprüft.
+  - Vor dem Übertragen prüft das Programm, ob am eingetragenen USB-Anschluss ein Gerät hängt, das zum **Typ im Blatt** passt (seit 6.45). Passt es nicht (zum Beispiel Blatt für den Pico, angeschlossen ist ein ESP32), erscheint **„Gerätetyp passt nicht zum Blatt“** mit dem gefundenen Gerät, und es wird **nichts übertragen**. Hängt am Anschluss gar kein Gerät, öffnet **Suchen** in der Meldung die Geräteauswahl. Ein ESP32 mit dem Wandler CH340 oder FTDI wird dabei nicht gesperrt, auch wenn er als Nano erkannt wird. Bei der Übertragung über **WLAN** prüft das Programm vor dem Kompilieren, ob der ESP32 **erreichbar** ist und das Passwort stimmt (seit 6.99). Antwortet eine **andere** LichtMaschine als beim letzten Hochladen dieses Blatts, fragt es nach (seit 7.00).
   - Es öffnet sich ein Fenster, in dem das Programm erzeugt, übersetzt und auf die LichtMaschine geladen wird. Dazu gibt MobaLedLib Studio ihre eigene Verbindung zur LichtMaschine frei (siehe oben, Art 1). **Lass das Fenster offen**, bis es fertig ist.
   - Das **erste Mal dauert es 5 bis 10 Minuten**, weil PlatformIO noch Werkzeuge nachlädt. Danach geht es in etwa einer Minute.
   - Am Ende meldet das Fenster, dass das Hochladen geklappt hat. Die LichtMaschine startet neu und führt dein Programm aus.
@@ -98,6 +98,7 @@ Bei einer **ESP32**- oder **Pico**-LichtMaschine kann das Programm die **Firmwar
 
   * Das Programm lädt die Firmware **nur hoch, wenn sie sich geändert hat**. Sonst geht nur die Konfiguration zur LichtMaschine, das dauert wenige Sekunden. Ändert sich nichts, wird nichts übertragen. Dann erscheint für 10 Sekunden die Meldung **Schon übertragen**, und das Fenster **Kompilieren und Hochladen** bleibt so lange offen (seit 6.41).
   * Auch die Zahl der LEDs, die Zuordnung der LED-Pins und LED-Gruppen, der Starttext und die Send-Inputs gehören zur Konfiguration (4.36, 4.37). Das Hinzufügen oder Abschalten einer Makrozeile löst deshalb keinen vollständigen Upload mehr aus. Ein **neuer oder entfallener LED-Kanal** und andere **Pins** ändern weiterhin die Firmware.
+  * Zahlen und Kanäle einer **Erweiterung**, zum Beispiel die Uhrzeiten des Zeitplans, gehören ebenfalls zur Konfiguration (seit 6.89). Trägst du statt einer Zahl eine Rechnung wie ''14+1'' ein, wird weiterhin alles übertragen.
   * **ESP32 über WLAN** (seit 4.71, Beitrag von moosbewohner): Das Programm prüft bei jeder Übertragung die Firmware im Gerät. Passt sie, wird nur die Konfiguration gesendet und der ESP32 startet neu. Bei einem Übertragungsfehler gibt es bis zu drei Versuche, danach wird das ganze Programm hochgeladen. Meldet die Firmware im ESP32, dass sie das schnelle Update nicht kann, wird nicht wiederholt: Es erscheint **„Die Firmware in der LichtMaschine unterstützt die schnelle Konfiguration nicht …“** und das ganze Programm wird sofort hochgeladen (seit 6.46). Ändern sich **Hostname, OTA-Passwort, OTA-Schalter oder die Netzwerkeinstellungen (feste IP)**, wird die Firmware ebenfalls neu übertragen. Einmalig muss die Firmware mit der Empfangsfunktion auf den ESP32 (USB oder WLAN).
   * Bei **Unsicherheit** lädt das Programm immer **alles** hoch. **Nano** und **Uno** ändern sich nicht.
 
@@ -111,7 +112,7 @@ Du kannst das Setup auch **ohne LichtMaschine** ansehen: Der [[anleitungen:mobal
 
 ===== Die LichtMaschine ESP32 über WLAN =====
 
-Mit einer **LichtMaschine ESP32** kannst du nach einer ersten Einrichtung ohne USB-Kabel arbeiten: verbinden, Setup übertragen und Firmware hochladen geschehen über das **WLAN**. Das steht auf der Seite [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
+Mit einer **LichtMaschine ESP32** kannst du nach einer ersten Einrichtung ohne USB-Kabel arbeiten: verbinden, Setup übertragen und Firmware hochladen geschehen über das **WLAN**. Ob ein Blatt **USB** oder **WLAN** benutzt, wählst du im Reiter **WLAN (OTA)** der Hardware Optionen (seit 7.01). Das steht auf der Seite [[anleitungen:mobaledlibstudio:ota|ESP32 per WLAN und OTA]].
 
 ===== Wenn etwas nicht klappt =====
 

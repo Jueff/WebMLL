@@ -1,8 +1,13 @@
-# Datei-Version: 1.00 (2026-12-22)
-# Name: test_zugziel_toolbar.py | Version: 1.00 | Author: moosbewohner
-# Path: test_zugziel_toolbar.py | Last Update: 2026-12-22
+# Datei-Version: 1.01 (2026-12-28) - test_zugziel_toolbar.py
+# Name: test_zugziel_toolbar.py
+# Path: test_zugziel_toolbar.py
+# Version: 1.01
+# Last Update: 2026-12-28
+# Author: moosbewohner
 # Licence: LGPL V2.1
-# History: 1.00 2026-12-22 Gemeinsame Bahnhofsknöpfe, Größen und Rückmeldung ohne Gerät prüfen.
+# History of Change:
+#   1.01 2026-12-26 moosbewohner: Client-Kontext nur beim UI-Aufbau öffnen, nicht über getrennte Test-Tasks halten.
+#   1.00 2026-12-22 Gemeinsame Bahnhofsknöpfe, Größen und Rückmeldung ohne Gerät prüfen.
 import asyncio  # v1.00
 import inspect  # v1.00
 from pathlib import Path  # v1.00
@@ -19,10 +24,10 @@ from headless.headless_zugziel_stations import Stations  # v1.00
 class ToolbarTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     async def asyncSetUp(self):  # v1.00
         self.client = Client(ui.page("/"))  # v1.00
-        self.client.__enter__()  # v1.00
+        # self.client.__enter__()  # v1.00  # v1.01 (entfallen): UI-Kontext im jeweiligen Test-Task betreten.
 
     async def asyncTearDown(self):  # v1.00
-        self.client.__exit__(None, None, None)  # v1.00
+        # self.client.__exit__(None, None, None)  # v1.00  # v1.01 (entfallen)
         self.client.delete()  # v1.00
 
     def build(self, percent=100, upload=None):  # v1.00
@@ -30,7 +35,7 @@ class ToolbarTests(unittest.IsolatedAsyncioTestCase):  # v1.00
         view.controller = SimpleNamespace(getConfigData=lambda key: percent)  # v1.00
         view.upload_dialog = upload if upload is not None else Mock()  # v1.00
         view.load_dialog, view.export_json, view.close = Mock(), Mock(), Mock()  # v1.00
-        with ui.column() as root:  # v1.00
+        with self.client,ui.column() as root:  # v1.01
             view.build_toolbar()  # v1.00
         return view  # v1.00
 
@@ -91,7 +96,7 @@ class ToolbarTests(unittest.IsolatedAsyncioTestCase):  # v1.00
     async def test_full_editor_has_no_heading_badges_and_close_stays_available(self):  # v1.00
         with TemporaryDirectory() as folder, patch('_web.web_zugziel.userdata.data_dir', return_value=folder):  # v1.00
             Stations(Path(folder)/'Zugzielanzeiger').add('Testbahnhof')  # v1.00
-            with ui.column() as root:  # v1.00
+            with self.client,ui.column() as root:  # v1.01
                 view = Editor(embedded=True)  # v1.00
             try:  # v1.00
                 self.assertFalse(hasattr(view, 'station_title'))  # v1.00

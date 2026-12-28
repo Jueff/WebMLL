@@ -1,12 +1,19 @@
-# Datei-Version: 1.26 (2026-12-27) - headless_esp32_ota.py
+# Datei-Version: 1.33 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.26
-# Last Update:    2026-12-27
+# Version:        1.33
+# Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-28  Issue 65, Schritt 6: Wahl USB oder WLAN je Blatt (transport, transport_of). Zeilen mit '# v1.33'
+#   1.32  2026-12-28  Issue 288: eindeutiger Name für neue Blätter (new_hostname, name_new_sheet), das Blatt merkt sich die Kennung der LichtMaschine (known_device, remember_device). Zeilen mit '# v1.32'
+#   1.31  2026-12-28  Issue 65, Schritt 4: BuildFailed und FlashFailed unterscheiden Fehler des Compilers und des Hochladens. Zeilen mit '# v1.31'
+#   1.30  2026-12-28  Issue 65, Schritt 3: resolve_host aus upload herausgelöst, M43 prüft damit das WLAN-Ziel vor dem Kompilieren. Zeilen mit '# v1.30'
+#   1.29  2026-12-28  Issue 65, Schritt 2: pio, Pakete, Build-Ordner, esptool und espota kommen aus headless_pio.py. Zeilen mit '# v1.29'
+#   1.28  2026-12-28  Issue 65, Schritt 1: run_streaming und cancel_running laufen ueber headless_process.py (UTF-8, Prozessgruppe). WLAN-Upload (espota) zeigt den Fortschritt und laesst sich abbrechen (upload, Parameter report); flash_usb: Abbrechen wirkt auch beim Lesen der Partitionstabelle. Zeilen mit '# v1.28'
+#   1.27  2026-12-27  Testwerkzeug: bei einem Fake wird das Dateisystem nicht gelöscht. Zeilen mit '# v1.27'
 #   1.26  2026-12-27  flash_usb: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.24  2026-12-23  upload: Bricht die Uebertragung mittendrin ab ('Error Uploading'), wird sie bis zu zweimal wiederholt (OTA_ATTEMPTS); andere Fehler (Passwort, keine Antwort) nicht. Ist der Rueckkanal-Port 32323 noch belegt, wird der naechste freie genommen (back_port). Zeilen mit '# v1.24'
@@ -28,10 +35,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.00  2026-11-14  Neu: ESP32-WLAN und OTA ohne Oberflaeche (OTA-Upload mit espota, Build mit PlatformIO oder Arduino Builder, USB-Upload, WLAN-Einrichtung ueber USB, Einstellungen esp32-ota.json)
-#   1.01  2026-11-14  wifi_usb: nach dem Oeffnen des Anschlusses 2,5 s warten (ESP32 startet neu) und den Scan-Befehl bis zur ersten Antwort alle 6 s wiederholen
-#   1.02  2026-11-14  wifi_usb: alles Empfangene wird ins Protokoll geschrieben und in der Fehlermeldung angezeigt (Diagnose: Neustart, Absturz, stille Firmware)
-#   1.03  2026-11-14  wifi_usb: ESP32 vor dem Befehl ueber RTS neu starten (EN) und den Start mitlesen; war er still, kam sonst keine Antwort
 #   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
 #   1.05  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 (-P), Debug-Ausgabe (-d), Hinweis auf die Firewall bei "No response from device"
 #   1.06  2026-11-14  Firewall-Hinweis wandert in die Oberflaeche (uebersetzbar); NO_RESPONSE und HOST_PORT dort verwendbar
@@ -39,11 +42,11 @@
 #   1.08  2026-11-14  WLAN-Einstellungen je Blatt (sheet_provider, Blatt-Attribut esp32_wlan), Passwoerter lokal je Geraet (Hostname), alte Einstellungen als Vorgabe
 # ----------------------------------------------------------------------------------------------
 """Upload a compiled ESP32 application using the installed Arduino core."""
-import codecs  # v1.15
 import datetime
 import logging
 import os
 import re
+import secrets  # v1.32
 import shutil
 from pathlib import Path
 import socket
@@ -52,88 +55,35 @@ import struct
 import sys
 import tempfile
 import time  # v1.24
-from threading import Lock, Timer  # v1.10
+from threading import Lock  # v1.10  # v1.28
+
+from headless import headless_pio  # v1.29
+from headless import headless_process  # v1.28
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
 
 
-# ------------------------------------------------------------------ v1.10: Ausgabe sofort ins Protokoll, Abbrechen
-_current = {"proc": None, "cancelled": False}  # v1.10
+class BuildFailed(ValueError):  # v1.31
+    """Der Compiler ist gescheitert, die Einzelheiten stehen in der Ausgabe"""
 
 
-def _kill_tree(proc):  # v1.10
-    """Prozess samt Kindprozessen beenden (PlatformIO startet scons und die Compiler als eigene Prozesse)."""
-    try:
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=15)
-        else:
-            proc.terminate()
-    except Exception:  # noqa: BLE001
-        try:
-            proc.kill()
-        except Exception:  # noqa: BLE001
-            pass
+class FlashFailed(ValueError):  # v1.31
+    """esptool ist am USB-Anschluss gescheitert, die Einzelheiten stehen in der Ausgabe"""
 
 
-def cancel_running():  # v1.10
-    """Beendet den gerade laufenden Build- oder Flash-Vorgang. True, wenn einer lief."""
-    proc = _current.get("proc")
-    if proc is None or proc.poll() is not None:
-        return False
-    _current["cancelled"] = True
-    _kill_tree(proc)
-    return True
+# ------------------------------------------------------------------ v1.10: Ausgabe sofort ins Protokoll, Abbrechen; seit v1.28 in headless_process.py (alle Upload-Wege)
+cancel_running = headless_process.cancel_running  # v1.28
 
 
-def run_streaming(command, report, timeout, secrets=()):  # v1.10
-    """Wie subprocess.run mit Ausgabe, aber zeilenweise: jede Zeile geht sofort an report (Geheimnisse maskiert).
+def run_streaming(command, report, timeout, secrets=(), *, ansi=True, env=None):  # v1.10  # v1.28  # v1.29
+    """Befehl ausfuehren, jede Zeile geht sofort an report (Geheimnisse maskiert).
     Rueckgabe: Rueckgabewert des Programms. Bei Abbruch ValueError, bei Zeitueberschreitung ebenfalls."""
-    _current["cancelled"] = False
-    secrets = [s for s in secrets if s]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # v1.15: Bytes, blockweise gelesen
-    _current["proc"] = proc
-    timed_out = []
+    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29
 
-    def on_timeout():
-        timed_out.append(True)
-        _kill_tree(proc)
-    timer = Timer(timeout, on_timeout)
-    timer.daemon = True
-    timer.start()
 
-    def emit(part):  # v1.15: Teil der Ausgabe (bis zum letzten Zeilenende oder Ruecklauf) mit maskierten Geheimnissen weitergeben
-        for secret in secrets:
-            part = part.replace(secret, "********")
-        if part.strip():
-            report(part)
-    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")  # v1.15
-    pending = ""  # v1.15: Rest nach dem letzten Zeilenende/Ruecklauf (wird im naechsten Block fortgesetzt)
-    try:
-        while True:  # v1.15: read1 liefert, was schon da ist; Fortschrittsanzeigen (CR ohne LF) kommen sofort
-            chunk = proc.stdout.read1(4096)
-            if not chunk:
-                break
-            pending += decoder.decode(chunk)
-            cut = max(pending.rfind("\n"), pending.rfind("\r"))
-            if cut >= 0:
-                part, pending = pending[:cut + 1], pending[cut + 1:]
-                emit(part)
-        pending += decoder.decode(b"", final=True)
-        if pending:
-            emit(pending)
-        proc.wait()
-    finally:
-        timer.cancel()
-        _current["proc"] = None
-        try:
-            proc.stdout.close()
-        except Exception:  # noqa: BLE001
-            pass
-    if _current["cancelled"]:
-        raise ValueError("Der Vorgang wurde abgebrochen.")
-    if timed_out:
-        raise ValueError("Der Vorgang hat zu lange gedauert und wurde beendet.")
-    return proc.returncode
+def _final_text(parts):  # v1.28
+    """Ausgabe als Text ohne die ueberschriebenen Zwischenstaende einer Fortschrittsanzeige (CR ohne LF)"""
+    return re.sub(r"[^\r\n]*\r+(?=[^\r\n])", "", "".join(parts)).replace("\r", "").strip()
 
 
 def find_uploader():
@@ -159,8 +109,9 @@ def find_uploader():
 
 
 def platformio_packages():
-    import headless.headless_pio_cache as HC  # v1.16
-    return Path(HC.core_dir()) / "packages"  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
+    # import headless.headless_pio_cache as HC  # v1.16  # v1.29 (entfallen)
+    return headless_pio.packages_dir()  # v1.29
+    # return Path(HC.core_dir()) / "packages"  # v1.29 (entfallen)  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
 
 
 # Minimale Konfiguration fuer die Erst-Firmware: eine DCC-Adresse (100) und die Heartbeat-LED des Mainboards (WS2812 an Pin 27)  # v1.07
@@ -203,7 +154,21 @@ def back_port():  # v1.24
     return HOST_PORT
 
 
-def upload(host, password, filename, image, *, pio=None):
+def resolve_host(host):  # v1.30: aus upload, auch fuer die Pruefung vor dem Kompilieren (M43)
+    """IP-Adresse des ESP32; ValueError, wenn der Name nicht aufgeloest wird"""
+    try:
+        address = socket.gethostbyname(host.strip()) if host.strip() else None
+    except (OSError, UnicodeError):  # UnicodeError: Hostname mit zu langem Namensteil
+        address = None
+    if address is None:
+        raise ValueError("IP-Adresse oder Hostname des ESP32 ist ungültig oder nicht erreichbar.")
+    return address
+
+
+@headless_process.operation()  # v1.28: ein Vorgang, Abbrechen wirkt auch vor, zwischen und nach den Versuchen
+def upload(host, password, filename, image, *, pio=None, report=None):  # v1.28
+    """Firmware mit espota uebertragen. report bekommt die Ausgabe sofort (mit Fortschritt). Rueckgabe: Rueckgabewert und ganze Ausgabe.
+    ValueError bei falschen Angaben, Abbruch und Zeitueberschreitung."""  # v1.28
     if (
         not filename.lower().endswith(".bin")
         or filename.lower().endswith((".merged.bin", ".bootloader.bin", ".partitions.bin"))
@@ -211,19 +176,15 @@ def upload(host, password, filename, image, *, pio=None):
         or image[0] != 0xE9
     ):
         raise ValueError("Bitte die kompilierte ESP32-Anwendungsdatei (.bin) auswählen.")
-    try:
-        address = socket.gethostbyname(host.strip()) if host.strip() else None
-    except (OSError, UnicodeError):  # UnicodeError: Hostname mit zu langem Namensteil
-        address = None
-    if address is None:
-        raise ValueError("IP-Adresse oder Hostname des ESP32 ist ungültig oder nicht erreichbar.")
+    address = resolve_host(host)  # v1.30
     from headless.headless_firmware_identity import ensure_target  # v1.22
     ensure_target(address, 'LICHTMASCHINE', wlan=True, password=password)  # v1.22
     if pio:
-        script = platformio_packages() / "framework-arduinoespressif32/tools/espota.py"
-        if not script.is_file():
-            raise ValueError("espota.py fehlt im PlatformIO-ESP32-Framework.")
-        uploader = [sys.executable, str(script)]
+        # script = platformio_packages() / "framework-arduinoespressif32/tools/espota.py"  # v1.29 (entfallen)
+        # if not script.is_file():  # v1.29 (entfallen)
+        #     raise ValueError("espota.py fehlt im PlatformIO-ESP32-Framework.")  # v1.29 (entfallen)
+        # uploader = [sys.executable, str(script)]  # v1.29 (entfallen)
+        uploader = headless_pio.espota(platformio_packages())  # v1.29
     else:
         uploader = find_uploader()
     with tempfile.TemporaryDirectory(prefix="webmll-ota-") as folder:
@@ -235,22 +196,38 @@ def upload(host, password, filename, image, *, pio=None):
         #     capture_output=True, text=True, errors="replace", timeout=180,
         # )
         outputs = []  # v1.24
-        for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
-            result = subprocess.run(  # v1.24
-                [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
-                 "-f", str(firmware)],
-                capture_output=True, text=True, errors="replace", timeout=180,
-            )
-            outputs.append((result.stdout + result.stderr).strip())
-            if result.returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:
-                break
-            outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
-            time.sleep(OTA_RETRY_WAIT)
+        with headless_process.operation() as job:  # v1.28
+            for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
+                # result = subprocess.run(  # v1.24  # v1.28 (entfallen)
+                #     [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
+                #      "-f", str(firmware)],
+                #     capture_output=True, text=True, errors="replace", timeout=180,
+                # )
+                # outputs.append((result.stdout + result.stderr).strip())  # v1.28 (entfallen)
+                parts = []  # v1.28
+
+                def show(text):  # v1.28
+                    parts.append(text)
+                    if report is not None:
+                        report(text)
+
+                returncode = run_streaming(  # v1.28
+                    [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--progress", "--auth=" + password,
+                     "-f", str(firmware)], show, 180, (password,))
+                outputs.append(_final_text(parts))  # v1.28
+                if returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:  # v1.28
+                    break
+                outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
+                if report is not None:  # v1.28
+                    report(outputs[-1] + "\n")  # v1.28
+                # time.sleep(OTA_RETRY_WAIT)  # v1.28 (entfallen)
+                job.wait(OTA_RETRY_WAIT)  # v1.28
     # output = (result.stdout + result.stderr).strip()  # v1.24 (entfallen)
     output = "\n".join(outputs)  # v1.24
-    if password:
-        output = output.replace(password, "********")
-    return result.returncode, output
+    # if password:  # v1.28 (entfallen): maskiert headless_process.run
+    #     output = output.replace(password, "********")  # v1.28 (entfallen)
+    return returncode, output  # v1.28
+
 
 def arduino_library_dir(packages, sketchbook):
     # The Arduino Builder uses the IDE sketchbook, even in a PlatformIO project.
@@ -323,7 +300,7 @@ def build_project(sketch_dir, ide, sketchbook, fqbn, password, report, *, hostna
         ]
         returncode = run_streaming(command, report, 600, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Kompilierung fehlgeschlagen.")
+            raise BuildFailed("ESP32-Kompilierung fehlgeschlagen.")  # v1.31
         return (
             (build / "LEDs_AutoProg.ino.bin").read_bytes(),
             (build / "LEDs_AutoProg.ino.partitions.bin").read_bytes(),
@@ -357,17 +334,18 @@ def platformio_build_directory(pio, project, environment="esp32"):  # v1.13
     """PlatformIO resolves ini interpolation and PLATFORMIO_* directory overrides."""  # v1.13
     import json  # v1.13
     project = Path(project).resolve()  # v1.13
-    result = subprocess.run([str(pio), "project", "config", "--project-dir", str(project), "--json-output"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)  # v1.13
+    result = subprocess.run([*headless_pio.command(pio), "project", "config", "--project-dir", str(project), "--json-output"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)  # v1.13
     try:  # v1.13
         if result.returncode:  # v1.13
             raise ValueError()  # v1.13
         sections = dict(json.loads(result.stdout))  # v1.13
         options = dict(sections.get("platformio", []))  # v1.13
-        workspace = Path(options.get("workspace_dir") or os.getenv("PLATFORMIO_WORKSPACE_DIR") or project / ".pio").expanduser()  # v1.13
-        build = Path(options.get("build_dir") or os.getenv("PLATFORMIO_BUILD_DIR") or workspace / "build").expanduser()  # v1.13
-        if not build.is_absolute():  # v1.13
-            build = project / build  # v1.13
-        return build / environment  # v1.13
+        # workspace = Path(options.get("workspace_dir") or os.getenv("PLATFORMIO_WORKSPACE_DIR") or project / ".pio").expanduser()  # v1.13  # v1.29 (entfallen)
+        # build = Path(options.get("build_dir") or os.getenv("PLATFORMIO_BUILD_DIR") or workspace / "build").expanduser()  # v1.13  # v1.29 (entfallen)
+        # if not build.is_absolute():  # v1.13  # v1.29 (entfallen)
+        #     build = project / build  # v1.13  # v1.29 (entfallen)
+        # return build / environment  # v1.13  # v1.29 (entfallen)
+        return headless_pio.build_dir(project, environment, options)  # v1.29
     except (ValueError, TypeError, KeyError):  # v1.13
         # Never log config JSON: it may contain WLAN or OTA credentials.  # v1.13
         raise ValueError("Die PlatformIO-Build-Pfade konnten nicht ermittelt werden.") from None  # v1.13
@@ -402,9 +380,9 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         if not ini.is_file() or ini.read_bytes() != config:
             ini.write_bytes(config)
         sync_build_tree(Path(sketch_dir).parent / "libraries", project / "libraries")
-        returncode = run_streaming([str(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
+        returncode = run_streaming([*headless_pio.command(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")
+            raise BuildFailed("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")  # v1.31
         build = platformio_build_directory(pio, project)  # v1.13
         logging.getLogger(__name__).info("ESP32 PlatformIO build directory: %s", build)  # v1.13
         try:  # v1.13
@@ -430,14 +408,15 @@ def _esptool_tools(pio=None):  # v1.14
     """Kern des ESP32-Boardpakets und Aufruf von esptool (PlatformIO-Paket oder Arduino-Boardpaket)."""  # v1.14
     if pio:  # v1.14
         packages = platformio_packages()  # v1.14
-        core = packages / "framework-arduinoespressif32"  # v1.14
-        script = packages / "tool-esptoolpy/esptool.py"  # v1.14
-        python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14
-        if not python.is_file() and Path(pio).parent.name == "mll_bin":  # pio.cmd fuer Smart App Control (M08_ARDUINO.PIO_SAC_Shim)  # v1.17
-            python = Path(pio).parent.parent / "Scripts" / "python.exe"  # v1.17
-        if not script.is_file():  # v1.14
-            raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14
-        return core, [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14
+        core = packages / headless_pio.FRAMEWORK_ESP32  # v1.14  # v1.29
+        # script = packages / "tool-esptoolpy/esptool.py"  # v1.14  # v1.29 (entfallen)
+        # python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14  # v1.29 (entfallen)
+        # if not python.is_file() and Path(pio).parent.name == "mll_bin":  # pio.cmd fuer Smart App Control (M08_ARDUINO.PIO_SAC_Shim)  # v1.17
+        #     python = Path(pio).parent.parent / "Scripts" / "python.exe"  # v1.17  # v1.29 (entfallen)
+        # if not script.is_file():  # v1.14  # v1.29 (entfallen)
+        #     raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14  # v1.29 (entfallen)
+        # return core, [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14  # v1.29 (entfallen)
+        return core, headless_pio.esptool(pio, packages)  # v1.29
     core = Path(find_uploader()[-1]).parents[1]  # v1.14
     tool_root = core.parents[2] / "tools/esptool_py"  # v1.14
     tools = sorted(  # v1.14
@@ -492,6 +471,10 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
     if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.14
         return False  # v1.14
     port = port.upper() if port[:3].upper() == "COM" else port  # v1.14
+    import serial_transport as ST  # v1.27
+    if ST.ist_testfake(port):  # v1.27: ein Fake hat kein Dateisystem, das esptool löschen kann (erase_region und read_flash brauchen den Stub)
+        report("Testgerät (Fake): Das Dateisystem wird nicht gelöscht")  # v1.27
+        return False  # v1.27
     _core, tool = _esptool_tools(pio)  # v1.14
     # base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]  # v1.14  # v1.20 (entfallen)
     base = [*tool, "--chip", chip, "--port", port, "--baud", "460800"]  # v1.14  # v1.20
@@ -512,6 +495,7 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
         return run_streaming([*base, "erase_region", hex(region[0]), hex(region[1])], report, 120) == 0  # v1.14
 
 
+@headless_process.operation()  # v1.28: Abbrechen gilt fuer beide Befehle
 def flash_usb(port, image, partition_table, report, *, pio=None):
     """Flash the app using an existing matching ESP32 OTA partition table."""
     port = (port or "").strip()
@@ -525,13 +509,16 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
     with tempfile.TemporaryDirectory(prefix="webmll-ota-usb-") as folder:
         work = Path(folder)
         current = work / "partitions.bin"
-        result = subprocess.run(
-            [*base, "read_flash", "0x8000", str(len(partition_table)), str(current)],
-            capture_output=True, text=True, errors="replace", timeout=30,
-        )
-        if result.returncode:
-            report(result.stdout + result.stderr)
-            raise ValueError("Die ESP32-Partitionstabelle konnte nicht gelesen werden.")
+        # result = subprocess.run(  # v1.28 (entfallen)
+        #     [*base, "read_flash", "0x8000", str(len(partition_table)), str(current)],
+        #     capture_output=True, text=True, errors="replace", timeout=30,
+        # )
+        # if result.returncode:  # v1.28 (entfallen)
+        #     report(result.stdout + result.stderr)  # v1.28 (entfallen)
+        parts = []  # v1.28
+        if run_streaming([*base, "read_flash", "0x8000", str(len(partition_table)), str(current)], parts.append, 30):  # v1.28
+            report("".join(parts))  # v1.28
+            raise FlashFailed("Die ESP32-Partitionstabelle konnte nicht gelesen werden.")  # v1.31
         expected = ota_partitions(partition_table)
         if (
             len(expected) != 3
@@ -545,7 +532,7 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
         app.write_bytes(image)
         returncode = run_streaming([*base, "write_flash", "-z", "0xe000", str(core / "tools/partitions/boot_app0.bin"), "0x10000", str(app)], report, 120)  # v1.10
         if returncode:  # v1.10
-            raise ValueError("ESP32-Upload über USB fehlgeschlagen.")
+            raise FlashFailed("ESP32-Upload über USB fehlgeschlagen.")  # v1.31
         from proggen import M07_COM_Port_New  # v1.26
         M07_COM_Port_New.Foreign_Upload_Done(port)  # v1.26: die Bestaetigung eines anderen Geraets galt nur fuer dieses Hochladen
 
@@ -559,6 +546,10 @@ def _sheet():
         return sheet_provider() if sheet_provider else None
     except Exception:  # noqa: BLE001
         return None
+
+
+def active_sheet():  # v1.32
+    return _sheet()
 
 
 def _read_store():
@@ -662,17 +653,78 @@ def _write_json(directory, name, data):  # v1.19
         path.unlink(missing_ok=True)
 
 
+def new_hostname():  # v1.32
+    """Eindeutiger Name fuer den ESP32 eines neuen Blatts, zum Beispiel mobaledlib-3F2A (Issue 288)"""
+    passwords = _read_store().get("passwords")
+    while True:
+        name = "mobaledlib-" + secrets.token_hex(2).upper()
+        if name.lower() not in (passwords if isinstance(passwords, dict) else {}):
+            return name
+
+
+def _proposed_hostname(sheet):  # v1.32
+    """Name fuer ein Blatt ohne eigene WLAN-Einstellungen. Bleibt bis zum Beenden gleich, gespeichert wird er mit den Einstellungen."""
+    if sheet is None:
+        return "mobaledlib"
+    if not getattr(sheet, "esp32_name", ""):
+        sheet.esp32_name = new_hostname()
+    return sheet.esp32_name
+
+
+def name_new_sheet(sheet):  # v1.32
+    """Ein neues Blatt bekommt die Vorgaben des Arbeitsbereichs mit einem eigenen Namen. Das Passwort der Vorgabe gilt auch fuer den neuen Namen."""
+    settings = load_settings(sheet)
+    name = new_hostname()
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"hostname": name, "address": "", "transport": "usb"}  # v1.33
+    if settings["password"]:
+        store = _read_store()
+        store["passwords"] = dict(store.get("passwords") or {}, **{name.lower(): settings["password"]})
+        import userdata
+        _write_json(userdata.data_dir(), "esp32-ota.json", store)
+
+
+def transport_of(settings):  # v1.33
+    """Weg zur LichtMaschine des Blatts: 'usb', 'wlan' oder '' (WLAN und OTA sind an, der Anwender hat noch nicht gewaehlt)"""
+    if not (settings["wifi"] and settings["ota"]):
+        return "usb"
+    return settings["transport"] if settings["transport"] in ("usb", "wlan") else ""
+
+
+def known_device(sheet=None):  # v1.32
+    """Kennung (MAC-Adresse) der LichtMaschine, auf die dieses Blatt zuletzt uebertragen wurde, '' wenn unbekannt"""
+    own = getattr(sheet or _sheet(), "esp32_wlan", None)
+    return str(own.get("device") or "") if isinstance(own, dict) else ""
+
+
+def remember_device(device, sheet=None):  # v1.32
+    """Kennung der LichtMaschine im Blatt merken"""
+    sheet = sheet or _sheet()
+    if sheet is None or not device or device == known_device(sheet):
+        return
+    settings = load_settings(sheet)
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"device": device, "transport": settings["transport"]}  # v1.33
+
+
+def device_in_output(lines):  # v1.32
+    """Kennung aus der Ausgabe von esptool (Zeile 'MAC: 24:6f:28:ab:cd:ef'), '' wenn sie fehlt"""
+    for line in lines:
+        found = re.match(r"\s*(?:BASE )?MAC:\s*((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\s*$", line, re.I)
+        if found:
+            return found[1].replace(":", "").upper()
+    return ""
+
+
 def load_settings(sheet=None):
     store = _read_store()
     sheet = sheet or _sheet()
     own = getattr(sheet, "esp32_wlan", None) if sheet is not None else None
-    base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": "",
+    base = {"wifi": False, "ota": False, "hostname": "", "address": "", "password": "", "transport": "",  # v1.32: hostname  # v1.33: transport usb, wlan oder leer (noch nicht gewaehlt)
             "ip_mode": "dhcp", "ip": "", "gateway": "", "mask": "255.255.255.0", "dns1": "", "dns2": ""}  # v1.12
     # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)  # v1.19 (entfallen)
     # legacy = {k: store[k] for k in ("wifi", "ota", "hostname", "address") if k in store}  # v1.19 (entfallen)
     legacy = _read_area_defaults()  # v1.19: Vorgabe fuer Blaetter ohne eigene Werte: die des Arbeitsbereichs
     values = base | legacy | (own if isinstance(own, dict) else {})
-    values["hostname"] = values.get("hostname") or "mobaledlib"
+    values["hostname"] = values.get("hostname") or ("mobaledlib" if isinstance(own, dict) else _proposed_hostname(sheet))  # v1.32: vorhandene Namen bleiben
     passwords = store.get("passwords") if isinstance(store.get("passwords"), dict) else {}
     values["password"] = passwords.get(values["hostname"].lower()) or (store.get("password", "") if not isinstance(own, dict) else "")
     return values
@@ -707,6 +759,7 @@ def save_settings(settings, sheet=None):
         store["passwords"] = passwords
     store.pop("password", None)  # altes Einzelpasswort: jetzt je Geraet
     own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address") + NET_KEYS}  # v1.12
+    own["transport"] = settings.get("transport") or "" if own["ota"] else "usb"  # v1.33: ohne OTA geht nur USB
     # if sheet is not None:  # v1.19 (entfallen)
     #     sheet.esp32_wlan = own  # v1.19 (entfallen)
     #     for key in ("wifi", "ota", "hostname", "address"):   # Vorgabe fuer neue Blaetter (ohne Adresse)  # v1.19 (entfallen)
@@ -716,6 +769,9 @@ def save_settings(settings, sheet=None):
     # else:  # v1.19 (entfallen)
     #     store.update(own)  # v1.19 (entfallen)
     if sheet is not None:  # v1.19
+        before = getattr(sheet, "esp32_wlan", None)  # v1.32
+        if isinstance(before, dict) and before.get("device") and all(before.get(k) == own[k] for k in ("hostname", "address")):  # v1.32: anderer Name oder andere Adresse: vielleicht ein anderes Geraet
+            own["device"] = before["device"]  # v1.32
         sheet.esp32_wlan = own  # v1.19
         defaults = {k: own[k] for k in ("wifi", "ota", "hostname")}  # v1.19: Vorgabe fuer neue Blaetter dieses Arbeitsbereichs (ohne Adresse)
     else:  # v1.19

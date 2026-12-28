@@ -1,12 +1,14 @@
-# Datei-Version: 1.06 (2026-12-25) - test_sheet_connection.py
+# Datei-Version: 1.08 (2026-12-28) - test_sheet_connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sheet_connection.py
 # Path:           test_sheet_connection.py
-# Version:        1.06
-# Last Update:    2026-12-25
+# Version:        1.08
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-28  Verbinden nach dem Hochladen per USB (Pull Request 462): kurze Wartezeit, weitere Versuche, solange der Anschluss fehlt. Zeilen mit '# v1.08'
+#   1.07  2026-12-28  USB oder WLAN je Blatt (7.01, Issue 65, Schritt 6)
 #   1.06  2026-12-25  Doppelter Aufruf von Setup übertragen und Verbinden bei laufendem Vorgang (upload.py 1.02, connection.py 1.02). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): _start_sheet_conn kommt aus _web/main/table.py. Zeilen mit '# v1.05'
 #   1.04  2026-12-25  Version 6.70 (Issue 234): laedt die Klasse Connection aus _web/main/ statt den Quelltext von webmobaledlib.py; dazu Kopfzeile, Hochladen und Start. Zeilen mit '# v1.04'
@@ -249,6 +251,13 @@ class SheetConnectionTests(unittest.TestCase):
         self.assertEqual(ctrl.ARDUINO_current_portname, "COM7")
         self.assertEqual(ws.Cells(Sheet.ROW, Sheet.COL_PORT), "COM7")
 
+    def test_wifi_target_follows_the_choice(self):  # v1.07
+        _, _, _, con = self.build(Sheet("ESP", port="COM3", opts="--board esp32:esp32:esp32"), {})
+        settings = {"wifi": True, "ota": True, "hostname": "anlage", "address": "", "password": "pw"}
+        for transport, expected in (("", ("anlage.local", "pw")), ("wlan", ("anlage.local", "pw")), ("usb", None)):
+            with self.subTest(transport=transport), mock.patch.object(CON.headless_esp32_ota, "load_settings", return_value=dict(settings, transport=transport)):
+                self.assertEqual(CON.Connection.wifi_target(con), expected)
+
     # ------------------------------------------------------------------ Verbinden nach dem Hochladen (v1.03)
     def after_upload(self, switch_at, wifi_for_old=("mobaledlib.local", "pw")):  # v1.03
         """Ablauf: Hochladen vom WLAN-Blatt 'ESP' (WLAN-Ziel), danach Verbinden; switch_at: 'sleep' = der Anwender wechselt waehrend des Wartens zum Blatt 'Pico' (USB COM7), 'connect' = waehrend des Verbindens, None = nie"""
@@ -474,6 +483,38 @@ class HeaderAndUploadTests(unittest.TestCase):  # v1.04
             asyncio.run(self.con.restore_connection({"target": "COM7"}))  # v1.06
             asyncio.run(self.con.connect_after_upload())  # v1.06
         self.con._silent_connect.assert_not_called()  # v1.06
+
+    def usb_after_upload(self, attempt_seconds, connects_after):  # v1.08
+        """Nach dem Hochladen per USB verbinden, mit gestellter Uhr. attempt_seconds: Dauer eines Versuchs, connects_after: ab dieser Zeit antwortet das Gerät. Rückgabe: (Versuche, Zeit)"""  # v1.08
+        import proggen.M08_ARDUINO as M08
+        clock, tries = [0.0], []  # v1.08
+
+        async def sleep(seconds):  # v1.08
+            clock[0] += seconds  # v1.08
+
+        def connect(*_args):  # v1.08
+            tries.append(clock[0])  # v1.08
+            clock[0] += attempt_seconds  # v1.08
+            return clock[0] >= connects_after  # v1.08
+        self.con._silent_connect, self.con.after_connect, self.con._open_portname = connect, mock.Mock(), mock.Mock(return_value="COM7")  # v1.08
+        with mock.patch.object(CON.asyncio, "sleep", sleep), mock.patch.object(CON, "time", mock.Mock(monotonic=lambda: clock[0])), mock.patch.object(CON, "ui"), \
+                mock.patch.object(M08, "Last_Upload", {"ok": True, "host": ""}), mock.patch.object(CON._web_tabs, "is_auto_connect", return_value=True):  # v1.08
+            asyncio.run(self.con.connect_after_upload())  # v1.08
+        return len(tries), clock[0], self.con.after_connect.called  # v1.08
+
+    def test_usb_connects_soon_after_the_upload(self):  # v1.08
+        tries, seconds, connected = self.usb_after_upload(0.2, 0)  # v1.08
+        self.assertTrue(connected)  # v1.08
+        self.assertEqual(tries, 1)  # v1.08
+        self.assertLess(seconds, 1)  # v1.08
+
+    def test_usb_port_missing_during_the_restart(self):  # v1.08: Pico: der Anschluss ist erst nach 3 s wieder da, jeder Versuch schlägt sofort fehl
+        self.assertTrue(self.usb_after_upload(0, 3)[2])  # v1.08
+
+    def test_usb_device_without_answer_gets_three_attempts(self):  # v1.08
+        tries, _seconds, connected = self.usb_after_upload(2, 1000)  # v1.08
+        self.assertFalse(connected)  # v1.08
+        self.assertEqual(tries, 3)  # v1.08
 
     def test_failed_transfer_restores_the_connection(self):
         import proggen.M08_ARDUINO as M08

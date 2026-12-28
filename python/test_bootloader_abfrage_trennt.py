@@ -42,7 +42,7 @@ class DetectWithOpenConnectionTests(unittest.TestCase):
             old = PG.global_controller
             PG.global_controller = ctl
             try:
-                with mock.patch.object(M07, "serial", SC.fake_serial), mock.patch.object(M07, "Detect_Bootloader_Enabled", lambda: False), mock.patch.object(M07.time, "sleep"):
+                with mock.patch.object(M07, "serial", SC.fake_serial), mock.patch.object(M07, "SYNC_BAUDRATES", ()), mock.patch.object(M07.time, "sleep"):
                     result = M07._DetectArduino_once("COM7", 115200)
             finally:
                 PG.global_controller = old

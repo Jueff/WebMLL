@@ -223,27 +223,3 @@ Je höher der Wert desto langsamer der Farbwechsel.";;speed;"Time delay of the c
  Cuanto mayor sea el valor, más lento será el cambio de color.";hastighed;"Tidsforsinkelse af farveændringen.  
  Jo højere værdi, jo langsommere farveændring.";;
 RingBrightness;1;;1;255;30;;Helligkeit;Helligkeit des Farbrings;;brightness;brightness of the color ring;helderheid;helderheid van de kleurenring;luminosité;luminosité de l'anneau de couleur;luminosità;luminosità dell'anello colorato;brillo;brillo del anillo de color;lysstyrke;farveringens lysstyrke;;
-EX.HLMakro.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HLMakro2.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HLtest.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_test.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_Test1.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_test7.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_TestMacro.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_Testmacro2.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.HL_TestMacro_a.Zeit;;;0;10000;1000;;Zeit;Dauer in ms;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.StartStdA;;;0;23;18;;Stunde A ein;Uhrzeit-Stunde Einschaltzeitpunkt A (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.StartMinA;;;0;59;0;;Minute A ein;Uhrzeit-Minute Einschaltzeitpunkt A (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.EndStdA;;;0;23;9;;Stunde A aus;Uhrzeit-Stunde Ausschaltezeitpunkt A (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.EndMinA;;;0;59;0;;Minute A aus;Uhrzeit-Minute Ausschaltezeitpunkt A (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.ZufallA;;;0;99;15;;Zufalls-Tick A;Zufalls-Tick fÃ¼r Schaltung A, innerhalb dessen geschaltet wird (0 - 99). Ein Tick ~ 3 Minuten.;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.StartStdB;;;0;23;6;;Stunde B ein;Uhrzeit-Stunde Einschaltzeitpunkt B (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.StartMinB;;;0;59;0;;Minute B ein;Uhrzeit-Minute Einschaltzeitpunkt B (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.EndStdB;;;0;23;8;;Stunde B aus;Uhrzeit-Stunde Ausschaltezeitpunkt B (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.EndMinB;;;0;59;0;;Minute B aus;Uhrzeit-Minute Ausschaltezeitpunkt B (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleDuoMLX.ZufallB;;;0;99;15;;Zufalls-Tick B;Zufalls-Tick fÃ¼r Schaltung B,  innerhalb dessen geschaltet wird (0 - 99). Ein Tick ~ 3 Minuten.;;;;;;;;;;;;;;;
-EX.P_ScheduleMLX.Start1;;;0;23;8;;Stunde ein;Uhrzeit-Stunde Einschaltzeitpunkt (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleMLX.Start2;;;0;59;0;;Minute ein;Uhrzeit-Minute Einschaltzeitpunkt (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleMLX.End1;;;0;23;9;;Stunde aus;Uhrzeit-Stunde Ausschaltezeitpunkt (0 - 23).;;;;;;;;;;;;;;;
-EX.P_ScheduleMLX.End2;;;0;59;0;;Minute aus;Uhrzeit-Minute Ausschaltezeitpunkt (0 - 59).;;;;;;;;;;;;;;;
-EX.P_ScheduleMLX.Zufall;;;0;99;15;;Zufalls-Tick;Zufalls-Tick, innerhalb dessen geschaltet wird (0 - 99). Ein Tick ~ 3 Minuten.;;;;;;;;;;;;;;;

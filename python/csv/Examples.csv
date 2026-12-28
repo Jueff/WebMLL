@@ -1,8 +1,20 @@
 ﻿;DCC;0;DE;COM?;;AutoDet --board arduino:avr:nano:cpu=atmega328old --pref programmer=arduino:arduinoisp;R not Chk;;;COM?;AutoDet --board arduino:avr:nano:cpu=atmega328old --pref programmer=arduino:arduinoisp;28;5;6;0;;0;0;0;0;0;0;0;0;0
-;Aktiv;Filter;Adresse oder Name;Typ;Start- wert;Beschreibung;Verteiler- Nummer;Stecker- Nummer;Icon;Name;Beleuchtung, Sound, oder andere Effekte;Start LedNr;LEDs;InCnt;Loc InCh;"LED/ 
+;"Aktiv§Mit dieser Spalte kann man eine Zeile (zu Testzwecken) deaktivieren. 
+Zeilen welche mit dem ""Aus- oder Einblenden"" Knopf oder dem Autofilter ausgeblendet sind werden ebenfalls nicht benutzt.";Filter§Diese Spalte kann zum Filtern nach bestimmten Gruppen benutzt werden. Für jede Gruppe kann hier ein gleicher Wert eingetragen werden. Dann kann man mit dem Autofilter bestimmte Gruppen aktivieren.;"Adresse oder Name§Hier wird die DCC Adresse zwischen 1 und 10240 eingetragen. Achtung nicht alle Zentralen unterstützen Adressen > 9999.
+Alternativ kann hier ein Schalter (z.B. ""SwitchB7"") oder eine selbst definierte Variable (z.B. ""HausA"") eingetragen werden.";"Typ§Typ des Eingangs:
+AnAus, Rot, Grün";"Start- wert§Deffiniert den Startwert des Eingangskanals nachdem die Versorgungsspannung eingeschaltet wurde. Er ist gültig bis die entsprechende DCC Nachricht empfangen wird.
+
+Ist die automatische Speicherung des Letztzustandes aktiviert kann durch Eingabe von '0'  die Zustandsspeicherung für diese Zeile deaktiviert werden. 
+Durch Eingabe von '*'  wird die Zustandsspeicherung für diese Zeile erzwungen, sofern die Funktion einen Zustand speichern kann, die Standardeinstellung dies aber deaktiviert (z.B. alle Counter mit Timeout).";Beschreibung§Hier sollte ein beliebiger Text zur Dokumentation eingegeben werden damit man sich später wieder zurechtfindet. Mit Alt+Enter kann mit einer neuen Zeile begonnen werden.;Verteiler- Nummer§In dieser Spalte kann eine Nummer oder eine Bezeichnung des Verteilers eingetragen werden an dem die LEDs angeschlossen sind.;Stecker- Nummer§Hier kann die Nummer des Steckplatzes der Verteilerplatine eingetragen werden welche von der angeschlossenen Baugruppe benutzt wird.;Icon;Name;"Beleuchtung, Sound, oder andere Effekte§Hier werden mit einem Doppelklick oder dem ""Dialog"" Knopf die Funktionen zum ansteuern der LEDs oder der anderen Verbraucher eingetragen.
+Achtung: Die Einträge sollten nur von Experten manuel veränert werden.";Start LedNr§Diese Spalte enthält die Startnummer der ersten LED dieser Zeile. Die Nummer ergibt sich aus der Zeilenposition und der Anzahl der vorangegangenen LEDs. Die Zahl kann nicht verändert werden.;"LEDs§Hier wird automatisch die Anzahl der von dieser Zeile angesteuerten LEDs eingetragen. 
+Achtung: Nicht manuell verändern";"InCnt§Diese Spalte enthält die Anzahl der benutzten Eingangskanäle. Sie wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern. ";"Loc InCh§Sie enthält die Anzahl der lokal benutzten InCh Kanäle. Sie wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern.";"LED/ 
 Sound
-Kanal";;;;;;;;;
-;;B01;;;;Zeigt an, dass die LEDs angesteuert werden;;;;Heartbeat LED;RGB_Heartbeat(#LED);0;1;0;0;;;;;;;;;;
+Kanal§Benutzter LED Kanal. 0 = Standard, 1 = Taster
+Wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern.";;;;;;;;;
+;*;B01;;;;Zeigt an, dass die LEDs angesteuert werden;;;;Heartbeat LED;RGB_Heartbeat(#LED);0;1;0;0;;;;;;;;;;
 ;;B02;;;;;;;;;;;;;;;;;;;;;;;
 ;;B02;;;;Animiertes Haus mit 7 Räumen. Es sind zufällig zwischen 2 und 5 Zimmer beleuchtet.;;;;Belebtes Haus;House(#LED, #InCh, 2, 5, ROOM_DARK, ROOM_BRIGHT, ROOM_WARM_W, ROOM_TV0, NEON_LIGHT, ROOM_D_RED, ROOM_COL2);;7;1;0;;;;;;;;;;
 ;;B04;;;;;;;;;;;;;;;;;;;;;;;
@@ -31,32 +43,32 @@ Kanal";;;;;;;;;
 ;;B12;7;AnAus;;Die Schaufensterbeleuchtung wird auch spät nachts nicht ganz ausgeschaltet damit die Einbrecher nicht stolpern.;;;;LED einstellbar;Const(#LED, C_ALL, #InCh, 10, 255);;1;1;0;;;;;;;;;;
 ;;B12;;;;Korrigiert die Start LedNr wieder.;;;;LED Nummer manipulieren;// Next_LED(3);;3;0;0;;;;;;;;;;
 ;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Automatisches aktivieren der Lichter bei Dunkelheit;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Aktiviert das einlesen des Helligkeitssensors in der .ino Datei;;;;Fotowiderstand aktivieren;#define READ_LDR;;;;;;;;;;;;;;
-;;B17;;;;"Aktiviert eine Debug Ausgabe mit der die gemessene und gefilterte ""Dunkelheit"" mit den seriellen Monitor angezeigt wird.";;;;Helligkeitswerte anzeigen;#define READ_LDR_DEBUG;;;;;;;;;;;;;;
-;;B17;;;;Bestimmt wie lange der Übergang von Tag auf Nacht ist wenn ein Schalter anstelle eines LDRs verwendet wird.;;;;;#define SWITCH_DAMPING_FACT   1  // 1 = Slow, 100 Fast (Normal 1);1;0;0;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Definition einer Ampel welche per Eingang in den Nachtmodus (Gelb Blinken) versetzt werden kann.;;;;Muster Pattern_Configurator;"// Macro: Fading Traffic light for tests with RGB LEDs 
+;*;B17;;;;Automatisches aktivieren der Lichter bei Dunkelheit;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Aktiviert das einlesen des Helligkeitssensors in der .ino Datei;;;;Fotowiderstand aktivieren;#define READ_LDR;;;;;;;;;;;;;;
+;*;B17;;;;"Aktiviert eine Debug Ausgabe mit der die gemessene und gefilterte ""Dunkelheit"" mit den seriellen Monitor angezeigt wird.";;;;Helligkeitswerte anzeigen;#define READ_LDR_DEBUG;;;;;;;;;;;;;;
+;*;B17;;;;Bestimmt wie lange der Übergang von Tag auf Nacht ist wenn ein Schalter anstelle eines LDRs verwendet wird.;;;;;#define SWITCH_DAMPING_FACT   1  // 1 = Slow, 100 Fast (Normal 1);1;0;0;0;;;;;;;;;;
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Definition einer Ampel welche per Eingang in den Nachtmodus (Gelb Blinken) versetzt werden kann.;;;;Muster Pattern_Configurator;"// Macro: Fading Traffic light for tests with RGB LEDs 
 #define RGB_AmpelX_Fade_IO(LED, #InCh)  \ 
            APatternT8(LED,0,#InCh,18,0,255,0,PF_NO_SWITCH_OFF|PF_INVERT_INP,200 ms,2 Sec,200 ms,1 Sec,200 ms,10 Sec,200 ms,3 Sec,1,2,4,8,144,33,64,134,0,128,2,0,10,128,33,0,134,0,1,2,4,8,16,32,67,128,12,1,0,5,0,20,0,67,0,12) \
            APatternT4(LED,0,#InCh,18,0,255,0,PF_NO_SWITCH_OFF,              100 ms,300 ms,100 ms,500 ms,24,48,96,192,0,0,0,0,0)
 ";1;0;0;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Mehrere Zeilen welche bestimmen ab welchen;;;;Zeitplan;Schedule(INCH0, INCH2, SI_1, 60, 110);1;0;;0;;;;;;;;;;
-;;B17;;;;"""Dunkelheitswerten"" die Eingänge der folgenden";;;;Zeitplan;Schedule(INCH3, INCH3, SI_1, 150, 150);1;0;;0;;;;;;;;;;
-;;B17;;;;Zeilen aktiviert werden. Die letzten beiden Zahlen;;;;Zeitplan;Schedule(INCH4, INCH4, SI_1, 50, 50);1;0;;0;;;;;;;;;;
-;;B17;;;;Bestimmen wann die INCH? Geschaltet werden.;;;;Zeitplan;Schedule(INCH5, INCH5, SI_1, 200, 200);1;0;;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Haus mit mehreren Zimmern welches über INCH0 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH0, 2, 5, ROOM_DARK, ROOM_BRIGHT, ROOM_WARM_W, ROOM_TV0,  NEON_LIGHT, ROOM_D_RED, ROOM_COL2);1;7;1;0;;;;;;;;;;
-;;B17;;;;Haus welches über INCH1 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH1, 3, 3, NEON_LIGHT, NEON_LIGHTL, NEON_LIGHTL, NEON_LIGHTD);8;4;1;0;;;;;;;;;;
-;;B17;;;;Haus welches über INCH2 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH2, 2, 5, ROOM_TV0, SKIP_ROOM, ROOM_WARM_W, ROOM_COL1, ROOM_CHIMNEY);12;3;1;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Beleuchtung des Ladens welche Tagsüber mit voller Helligkeit und spät nachts mit reduzierter Helligkeit leuchtet.;;;;LED einstellbar;Const(#LED, C_ALL, INCH3, 255, 10);15;1;1;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;"Die Straßenlaternen werden über INCH4 gesteuert. 
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Mehrere Zeilen welche bestimmen ab welchen;;;;Zeitplan;Schedule(INCH0, INCH2, SI_1, 60, 110);1;0;;0;;;;;;;;;;
+;*;B17;;;;"""Dunkelheitswerten"" die Eingänge der folgenden";;;;Zeitplan;Schedule(INCH3, INCH3, SI_1, 150, 150);1;0;;0;;;;;;;;;;
+;*;B17;;;;Zeilen aktiviert werden. Die letzten beiden Zahlen;;;;Zeitplan;Schedule(INCH4, INCH4, SI_1, 50, 50);1;0;;0;;;;;;;;;;
+;*;B17;;;;Bestimmen wann die INCH? Geschaltet werden.;;;;Zeitplan;Schedule(INCH5, INCH5, SI_1, 200, 200);1;0;;0;;;;;;;;;;
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Haus mit mehreren Zimmern welches über INCH0 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH0, 2, 5, ROOM_DARK, ROOM_BRIGHT, ROOM_WARM_W, ROOM_TV0,  NEON_LIGHT, ROOM_D_RED, ROOM_COL2);1;7;1;0;;;;;;;;;;
+;*;B17;;;;Haus welches über INCH1 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH1, 3, 3, NEON_LIGHT, NEON_LIGHTL, NEON_LIGHTL, NEON_LIGHTD);8;4;1;0;;;;;;;;;;
+;*;B17;;;;Haus welches über INCH2 geschaltet wird.;;;;Belebtes Haus;House(#LED, INCH2, 2, 5, ROOM_TV0, SKIP_ROOM, ROOM_WARM_W, ROOM_COL1, ROOM_CHIMNEY);12;3;1;0;;;;;;;;;;
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Beleuchtung des Ladens welche Tagsüber mit voller Helligkeit und spät nachts mit reduzierter Helligkeit leuchtet.;;;;LED einstellbar;Const(#LED, C_ALL, INCH3, 255, 10);15;1;1;0;;;;;;;;;;
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;"Die Straßenlaternen werden über INCH4 gesteuert. 
 Sie werden recht früh angeschaltet (Siehe oben).";;;;Straßenbeleuchtung;GasLights(#LED, INCH4, GAS_LIGHT, GAS_LIGHT, GAS_LIGHTD, GAS_LIGHT, GAS_LIGHT, GAS_LIGHT);16;6;1;0;;;;;;;;;;
-;;B17;;;;;;;;;;;;;;;;;;;;;;;
-;;B17;;;;Verkehrsampel welche nachts über INCH5 abgeschaltet wird. ;;;;;RGB_AmpelX_Fade_IO(#LED,  INCH5);22;6;1;0;;;;;;;;;;
+;*;B17;;;;;;;;;;;;;;;;;;;;;;;
+;*;B17;;;;Verkehrsampel welche nachts über INCH5 abgeschaltet wird. ;;;;;RGB_AmpelX_Fade_IO(#LED,  INCH5);22;6;1;0;;;;;;;;;;
 ;;B24a;;;;;;;;;;;;;;;;;;;;;;;
 ;;B24a;;;;Beispiel der Soundausgabe mit einem Mp3-TF-16P Sound Modul über eine Zentrale;;;;;;;;;;;;;;;;;;;
 ;;B24a;8;Rot;;Wiedergabe der Sounddatei 1;;;;Titel 1 abspielen;Sound_Seq1(#LED, #InCh);;C1-2;1;0;;;;;;;;;;

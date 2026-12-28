@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-10) - P01_Worksheetcalc.py
+# Datei-Version: 1.01 (2026-12-25) - P01_Worksheetcalc.py
 # Name: P01_Worksheetcalc.py
 # Path: ExcelAPI/P01_Worksheetcalc.py
-# Version: 1.00
-# Last Update: 2026-12-10
+# Version: 1.01
+# Last Update: 2026-12-25
 # Author: Harold Linke, moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-25 moosbewohner: Makroparameter InNrStr vor der Ausgabe aus dem aktuellen Goto-Modus übernehmen; kein zweiter Berechnungsdurchlauf nötig.
 #   1.00 2026-12-10 moosbewohner: Mode16 und freie Bits vor dem Aufbau des Ergebnismakros berechnen.
 #   1.00 2026-12-10 moosbewohner: Analoges Überblenden wie Excel unabhängig von Groß-/Kleinschreibung auswerten.
 # -*- coding: utf-8 -*-
@@ -268,6 +269,7 @@ def Calc_Worksheet(ws=None,cell=None):
     #* "H35" <f>IF(Goto_Mode=1,"",",InCh")</f> -> InChStr
     H35=IF(Goto_Mode=="1","",",InCh")
     InChStr=H35
+    InNrStr=H35  # v1.01: Der Makroaufbau liest InNrStr, nicht InChStr; aktuellen Wert verwenden.
     setcellfromvariable(ws, "H35",H35)
     
     #* "J35" <f>IF(Goto_Mode=1,"SI_LocalVar","InCh")</f> -> InNrStr2

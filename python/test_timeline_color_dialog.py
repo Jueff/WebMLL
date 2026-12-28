@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-10) - test_timeline_color_dialog.py
+# Datei-Version: 1.01 (2026-12-28) - test_timeline_color_dialog.py
 # Name: test_timeline_color_dialog.py
 # Path: test_timeline_color_dialog.py
-# Version: 1.00
-# Last Update: 2026-12-10
+# Version: 1.01
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.01'
 #   1.00 2026-12-10 moosbewohner: HEX/RGB-Wechsel, Grenzwerte und Übersetzungen prüfen.
 import csv  # v1.00
 import unittest  # v1.00
@@ -43,7 +44,9 @@ class ColorDialogTests(unittest.TestCase):  # v1.00
     def test_dialog_texts_in_all_seven_languages(self):  # v1.00
         from _web.web_i18n import use_language,tr  # v1.00
         keys=['HEX-Farbe für Schritt {step}','RGB-Farbe für Schritt {step}','Farbformat','HEX-Farbe','RGB-Farbe',COLOR_ERROR]  # v1.00
-        with (Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig') as f:rows={r[0]:r for r in csv.reader(f,delimiter=';') if r}  # v1.00
+        # with (Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig') as f:rows={r[0]:r for r in csv.reader(f,delimiter=';') if r}  # v1.00  # v1.01 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.01
+        rows={r[0]:r for r in catalog_rows()}  # v1.01
         for lang in range(7):  # v1.00
             with use_language(lang):  # v1.00
                 for key in keys:  # v1.00

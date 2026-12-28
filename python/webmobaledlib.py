@@ -1,32 +1,12 @@
-# Datei-Version: 6.87 (2026-12-27) - webmobaledlib.py
+# Datei-Version: 7.02 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.87
-# Last Update:    2026-12-27
+# Version:        7.02
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.58  2026-12-23  Issue 245: ausgeschaltete LichtMaschine im WLAN erkennen (web_serial 1.48); abgebrochene OTA-Uebertragung wiederholen (headless_esp32_ota 1.24, ESP32Extensions.h 1.04).
-#                     Nur VERSION und REQUIRED_FILES.
-#   6.59  2026-12-23  PR 292: Geraeteauswahl mit einer generischen Regel (web_device_rules 1.00, web_form_comport 1.63, web_startpage 1.21, M07_COM_Port_New 1.37, M08_ARDUINO 1.61).
-#                     Nur VERSION und REQUIRED_FILES.
-#   6.60  2026-12-23  PR 293: Reiter Sicherungsverteiler PRO (web_sicherungsverteiler 1.00, headless_sicherungsverteiler 1.04, M08_ARDUINO 1.62), Erkennungsregeln bei den Plattformen (headless_usb_detect 1.07).
-#                     Reiter eingehaengt, gemeinsame Funktion apply_size der Werkzeugleiste. Zeilen mit '# v6.60'
-#   6.61  2026-12-23  PR 297 (Jueff): Sketch LEDs_AutoProg braucht auf dem Nano rund 1,9 kByte weniger Flash, 'Alle LEDs aus' im Farbtest wirkt auch am Nano
-#                     (LEDs_AutoProg.ino Speicher 1.00). Nur VERSION. Zeilen mit '# v6.61'
-#   6.62  2026-12-23  Issue 241, Schritt A: 109 nicht mehr benutzte Dateien des alten Tk-Programms entfernt (XLA_Application 1.29).
-#                     Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.62'
-#   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
-#   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
-#   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
-#   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
-#   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
-#   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
-#   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
-#   6.70  2026-12-25  Version 6.70 (Issue 234, Paket 3): Bereiche Verbindung und Hochladen aus build_page() in _web/main/ (connection.py, upload.py). Zeilen mit '# v6.70'
-#   6.71  2026-12-25  Version 6.71 (Issue 234, Paket 4): Bereiche Blattreiter und Grafik aus build_page() in _web/main/ (sheet_tabs.py, graphics.py). Zeilen mit '# v6.71'
-#   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 #   6.73  2026-12-25  Version 6.73 (Issue 234, Paket 5): Bereiche Bearbeiten und Testtasten aus build_page() in _web/main/ (editing.py, dcc_buttons.py). Zeilen mit '# v6.73'
 #   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
 #   6.75  2026-12-25  Version 6.75 (Issue 234, Paket 7): Bereiche Reiter, Einstellungen, Menue und Startablauf aus build_page() in _web/main/ (tab_pages.py, settings.py, menu.py, startup.py). Zeilen mit '# v6.75'
@@ -42,6 +22,21 @@
 #   6.85  2026-12-27  Version 6.85: Pull Requests 366 bis 370 (Jueff), Issue 335: busy gilt fuer alle Browserfenster (SharedState), VERSION und REQUIRED_FILES. Zeilen mit '# v6.85'
 #   6.86  2026-12-27  Version 6.86: Pull Request 371 (Jueff): Sicherungsverteiler PRO, schmalere Textschrift im Display, Vorgabe Displaytyp Standard. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.86'
 #   6.87  2026-12-27  Version 6.87: Pull Requests 376 bis 379 (Jueff), Issue 282: Geräteauswahl, rechter Arduino, Bestätigung eines anderen Geräts, WLAN-Suche. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.87'
+#   6.88  2026-12-28  Version 6.88: Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff): Meldungen beim An- und Abstecken serieller Geräte (headless_port_events), VERSION und REQUIRED_FILES. Zeilen mit '# v6.88'
+#   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
+#   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
+#   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
+#   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
+#   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
+#   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
+#   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
+#   6.96  2026-12-28  Version 6.96: Issue 65, Schritt 1: eine Ausführung für alle Upload-Wege (headless/headless_process.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.96'
+#   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
+#   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
+#   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
+#   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
+#   6.98  2026-12-28  Version 6.98: Issue 65, Schritt 3: Ablauf für ESP32 mit WLAN in proggen/M43_ESP32_OTA.py. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.98'
+#   6.97  2026-12-28  Version 6.97: Issue 65, Schritt 2: eine Stelle für PlatformIO (headless/headless_pio.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.97'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -422,6 +417,35 @@ REQUIRED_FILES = {  # v1.75
     "_web/forms/options.py": "1.107", "_web/forms/select_com_port.py": "1.74",
     "headless/headless_esp32_ota.py": "1.26", "headless/headless_firmware_identity.py": "1.01", "proggen/M07_COM_Port.py": "1.32", "proggen/M07_COM_Port_New.py": "1.49",
     "proggen/M08_ARDUINO.py": "1.73", "proggen/M08_Install_FastBootLoader.py": "1.06",  # v6.87 (Pull Requests 376 bis 379, Issue 282)
+    "_web/forms/select_com_port.py": "1.76", "_web/main/main_page.py": "1.08", "_web/main/upload.py": "1.05", "_web/web_serial.py": "1.55",
+    "headless/headless_port_events.py": "1.00", "headless/headless_ports.py": "1.01", "headless/headless_usb_detect.py": "1.11",
+    "proggen/M06_Write_Header.py": "1.39", "proggen/M07_COM_Port.py": "1.33", "proggen/M07_COM_Port_New.py": "1.50",
+    "simulator_linux/sim_ext_gen.py": "1.03", "vb2py/vbclasses.py": "1.07",  # v6.88 (Pull Requests 385 bis 387, 389 bis 393, 395, 397)
+    "_web/forms/select_com_port.py": "1.77", "_web/web_tabs.py": "1.54", "headless/headless_dyn_config.py": "1.19",
+    "proggen/M06_LED_Range.py": "1.00", "proggen/M06_Write_Header.py": "1.41", "proggen/M06_Write_Header_LED2Var.py": "1.05",
+    "proggen/M07_COM_Port.py": "1.34", "proggen/M07_COM_Port_New.py": "1.51", "proggen/M08_ARDUINO.py": "1.74",
+    "proggen/M10_Par_Description.py": "1.04", "proggen/M38_Extensions.py": "1.12",  # v6.89 (Pull Requests 388, 396, 398, 399, 405)
+    "ExcelAPI/P01_Worksheetcalc.py": "1.01", "_web/multiplexer_app.py": "1.01", "_web/timeline_bridge.py": "1.04", "_web/timeline_cells.py": "1.03",
+    "_web/timeline_editor.py": "1.14", "_web/web_busy.py": "1.00", "_web/web_timeline.py": "1.20", "_web/web_zugziel.py": "1.02",
+    "_web/web_zugziel_tools.py": "1.01", "headless/headless_pattgen.py": "1.28", "multiplexer_core.py": "1.01", "pattern_timebase.py": "1.00",  # v6.90 (Pull Request 406)
+    "ExcelAPI/XLA_Application.py": "1.33", "mlpyproggen/Prog_Generator.py": "1.17", "proggen/M30_Tools.py": "1.06",
+    "proggen/M37_Inst_Libraries.py": "1.09", "proggen/M38_Extensions.py": "1.13",  # v6.91 (Issues 400 bis 404)
+    "ExcelAPI/XLA_Application.py": "1.34", "mlpyproggen/Prog_Generator.py": "1.18", "proggen/M17_Import_old_Data.py": "1.09",
+    "proggen/M37_Inst_Libraries.py": "1.10",  # v6.92 (Excel-Datei abgelöst)
+    "ExcelAPI/XLA_Application.py": "1.35", "mlpyproggen/Prog_Generator.py": "1.19", "_web/web_i18n.py": "1.15",  # v6.93 (eine Datei für Makros, eine für Sprachen)
+    "proggen/M06_Write_Header.py": "1.42",  # v6.94 (Pull Request 411)
+    "serial_transport.py": "1.05", "headless/headless_ports.py": "1.02", "headless/headless_esp32_ota.py": "1.27",
+    "proggen/M07_COM_Port.py": "1.35", "proggen/M08_ARDUINO.py": "1.75", "_web/forms/select_com_port.py": "1.78",  # v6.95 (Pull Request 407)
+    "headless/headless_process.py": "1.00", "headless/headless_upload.py": "1.03", "headless/headless_esp32_ota.py": "1.28", "headless/headless_ports.py": "1.03",
+    "headless/headless_zugziel.py": "1.03", "proggen/M08_ARDUINO.py": "1.76", "_web/web_esp32_ota.py": "1.12",  # v6.96 (Issue 65, Schritt 1)
+    "headless/headless_pio.py": "1.00", "headless/headless_process.py": "1.01", "headless/headless_esp32_ota.py": "1.29", "headless/headless_zugziel.py": "1.04",
+    "headless/headless_app_controller.py": "1.15", "proggen/M08_ARDUINO.py": "1.77", "proggen/M39_Simulator.py": "1.20",  # v6.97 (Issue 65, Schritt 2)
+    "proggen/M43_ESP32_OTA.py": "1.00", "proggen/M08_ARDUINO.py": "1.78", "headless/headless_esp32_ota.py": "1.30", "_web/main/upload.py": "1.06",  # v6.98 (Issue 65, Schritt 3)
+    "proggen/M43_ESP32_OTA.py": "1.01", "proggen/M08_ARDUINO.py": "1.79", "headless/headless_esp32_ota.py": "1.31", "headless/headless_process.py": "1.02", "headless/headless_firmware_identity.py": "1.02", "headless/headless_dyn_config.py": "1.20",  # v6.99 (Issue 65, Schritt 4)
+    "headless/headless_esp32_ota.py": "1.32", "headless/headless_firmware_identity.py": "1.03", "proggen/M43_ESP32_OTA.py": "1.02", "proggen/F00_mainbuttons.py": "1.09",  # v7.00 (Issue 288)
+    "headless/headless_esp32_ota.py": "1.33", "_web/web_esp32_ota.py": "1.13",  # v7.01 (Issue 65, Schritt 6)
+    "_web/main/connection.py": "1.05", "_web/main/upload.py": "1.07", "_web/web_startpage.py": "1.24", "_web/forms/options.py": "1.108",  # v7.01
+    "_web/main/connection.py": "1.06", "serial_transport.py": "1.06",  # v7.02 (Pull Requests 462, 466)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -528,7 +552,7 @@ except Exception:                                     # noqa: BLE001  # v2.79
 import warnings  # v6.45  # noqa: E402
 warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
 from nicegui import app as nicegui_app, context, ui               # noqa: E402  # v6.75
-try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Web_Languages.csv, _web/web_i18n.py)  # v2.14
+try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Languages.csv, _web/web_i18n.py)  # v2.14
     from _web import web_i18n                                            # noqa: E402  # v2.14
     web_i18n.install(ui)  # v2.14
 except Exception as _i18n_error:                                         # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter  # v2.14
@@ -971,7 +995,22 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.83 (2026-12-27)"  # v6.83 (entfallen)
 # VERSION = "6.84 (2026-12-27)"  # v6.84 (entfallen)
 # VERSION = "6.86 (2026-12-27)"  # v6.86 (entfallen)
-VERSION = "6.87 (2026-12-27)"  # v6.87
+# VERSION = "6.87 (2026-12-27)"  # v6.87 (entfallen)
+# VERSION = "6.88 (2026-12-28)"  # v6.88 (entfallen)
+# VERSION = "6.89 (2026-12-28)"  # v6.89 (entfallen)
+# VERSION = "6.90 (2026-12-28)"  # v6.91 (entfallen)
+# VERSION = "6.91 (2026-12-28)"  # v6.92 (entfallen)
+# VERSION = "6.92 (2026-12-28)"  # v6.93 (entfallen)
+# VERSION = "6.93 (2026-12-28)"  # v6.94 (entfallen)
+# VERSION = "6.94 (2026-12-28)"  # v6.95 (entfallen)
+# VERSION = "6.95 (2026-12-28)"  # v6.96 (entfallen)
+# VERSION = "6.96 (2026-12-28)"  # v6.97 (entfallen)
+# VERSION = "6.97 (2026-12-28)"  # v6.98 (entfallen)
+# VERSION = "6.98 (2026-12-28)"  # v6.99 (entfallen)
+# VERSION = "6.99 (2026-12-28)"  # v7.00 (entfallen)
+# VERSION = "7.00 (2026-12-28)"  # v7.01 (entfallen)
+# VERSION = "7.01 (2026-12-28)"  # v7.02 (entfallen)
+VERSION = "7.02 (2026-12-28)"  # v7.02
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)
@@ -1631,6 +1670,8 @@ def main():
         run_args["reconnect_timeout"] = RECONNECT_TIMEOUT
     import proggen.M39_Simulator as M39sim  # v6.28
     M39sim.PrepareCacheAtStart(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration"))  # v6.28: Cache-Ordner aufraeumen
+    from headless import headless_port_events, headless_ports  # v6.88: Issue 334
+    headless_port_events.start(headless_ports.recheck)  # v6.88: Issue 334: beim An- oder Abstecken gemerkte Geräte vergessen
     try:  # v5.42
         ui.run(**run_args)
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)

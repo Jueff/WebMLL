@@ -1,12 +1,13 @@
-# Datei-Version: 1.14 (2026-12-25) - web_i18n.py
+# Datei-Version: 1.15 (2026-12-28) - web_i18n.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_i18n.py
 # Path:           _web/web_i18n.py
-# Version:        1.14
-# Last Update:    2026-12-25
+# Version:        1.15
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.15  2026-12-28  Version 6.93: der Katalog steht in csv/Languages.csv (Zeilen mit dem Typ 'Web'), Web_Languages.csv entfällt. Neu catalog_rows(); write_catalog lässt die übrigen Zeilen stehen. Zeilen mit '# v1.15'
 #   1.00  2026-10-23  Neu: Mehrsprachigkeit der Web-Oberflaeche: Katalog csv/Web_Languages.csv, Uebersetzung der Texte beim Aufbau der Seite, Auszug der Texte und Pruefung der Abdeckung, Testsprache
 #   1.01  2026-10-23  Auszug erkennt tr('... {name}', name=...) als Text; f-Strings ohne Woerter oder nur mit neutralen Woertern (webMobaLedLib, Max, Min) werden nicht gemeldet
 #   1.02  2026-10-26  Auszug erkennt die Texte der Optionen in PARAM_OVERRIDES und PARAM_ADDITIONS (Programm Einstellungen)
@@ -26,9 +27,9 @@
 # ----------------------------------------------------------------------------------------------
 """Mehrsprachige Web-Oberflaeche (Konzept siehe HOC_intern.md, Version 2.14, im Release-Stand 6.61).
 
-Die Texte stehen im Programm auf Deutsch (der deutsche Text ist der Schluessel, wie in der Tabelle Languages des Excel-Programms). Die Uebersetzungen stehen in einem
-eigenen Katalog  csv/Web_Languages.csv  (Spalten wie die Sprachnummern von M09.Get_ExcelLanguage: 0 Deutsch, 1 English, 2 Nederlands, 3 Francais, 4 Italiano, 5 Espanol, 6 Dansk).
-Die Meldungen des Programm Generators und des Patterngenerators bleiben in der Tabelle Languages (M09.Get_Language_Str).
+Die Texte stehen im Programm auf Deutsch (der deutsche Text ist der Schluessel, wie in der Tabelle Languages des Excel-Programms). Die Uebersetzungen stehen in
+csv/Languages.csv  in den Zeilen mit dem Typ 'Web' (Spalten Type;Param;Deutsch;...; die Sprachen wie die Sprachnummern von M09.Get_ExcelLanguage: 0 Deutsch, 1 English, 2 Nederlands, 3 Francais, 4 Italiano, 5 Espanol, 6 Dansk).
+Die uebrigen Zeilen der Datei sind die Tabelle Languages des Programm Generators (M09.Get_Language_Str); der Patterngenerator hat csv/PA_Languages.csv.
 
 Aufbau:
   tr(text, **werte)         uebersetzt einen Text in die eingestellte Sprache; fehlt die Uebersetzung, gilt English, sonst der deutsche Text. Mit werte wird {name} ersetzt.
@@ -57,7 +58,10 @@ _LANG_OVERRIDE: contextvars.ContextVar = contextvars.ContextVar("mll_language", 
 LANGUAGE_NAMES = ("Deutsch", "English", "Nederlands", "Francais", "Italiano", "Espanol", "Dansk")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
-CATALOG_FILE = os.path.join(PROJECT, "csv", "Web_Languages.csv")
+# CATALOG_FILE = os.path.join(PROJECT, "csv", "Web_Languages.csv")  # v1.15 (entfallen)
+CATALOG_FILE = os.path.join(PROJECT, "csv", "Languages.csv")  # v1.15
+CATALOG_TYPE = "Web"                                                  # Kennzeichen in der Spalte Type: Text der Web-Oberfläche  # v1.15
+LANG_COL = 2                                                          # Spalte Deutsch, davor Type und Param  # v1.15
 TEST_MARK = ("⟦", "⟧")
 
 _state = {"catalog": None, "mtime": None, "path": None, "sheet": None}  # v1.03
@@ -65,6 +69,18 @@ _installed = {"done": False, "originals": []}
 
 
 # --------------------------------------------------------------------------- Katalog
+def _read_file(path: str) -> list:  # v1.15
+    """Alle nicht leeren Zeilen der Datei (Type;Param;Deutsch;English;...), Zeilenumbrüche als \\n"""
+    with open(path, "rb") as fh:
+        text = fh.read().decode("utf-8-sig", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+    return [row for row in csv.reader(io.StringIO(text, newline=""), delimiter=";") if row]
+
+
+def catalog_rows(path: str = "") -> list:  # v1.15
+    """Die Texte der Web-Oberfläche in der Reihenfolge der Datei: [[Deutsch, English, Nederlands, ...], ...]"""
+    return [row[LANG_COL:] for row in _read_file(path or CATALOG_FILE) if row[0] == CATALOG_TYPE and len(row) > LANG_COL]
+
+
 def load_catalog(path: str = "", force: bool = False) -> dict:
     """Katalog lesen: {deutscher Text: [Deutsch, English, Nederlands, ...]}. Wird neu gelesen, wenn die Datei sich aendert."""
     path = path or CATALOG_FILE
@@ -75,16 +91,17 @@ def load_catalog(path: str = "", force: bool = False) -> dict:
         return _state["catalog"]
     if not force and _state["catalog"] is not None and _state["mtime"] == mtime and _state["path"] == path:
         return _state["catalog"]
-    with open(path, "rb") as fh:
-        raw = fh.read()
-    text = raw.decode("utf-8-sig", errors="replace")
-    delimiter = ";" if text.split("\n", 1)[0].count(";") >= text.split("\n", 1)[0].count(",") else ","
-    catalog: dict = {}
-    for index, row in enumerate(csv.reader(io.StringIO(text), delimiter=delimiter)):
-        if index == 0 or not row or not row[0].strip():
-            continue                                                  # Kopfzeile und leere Zeilen
-        key = row[0].replace("\r\n", "\n")
-        catalog[key] = [cell.replace("\r\n", "\n") for cell in row] + [""] * (len(LANGUAGE_NAMES) - len(row))
+    # with open(path, "rb") as fh:  # v1.15 (entfallen)
+        # raw = fh.read()  # v1.15 (entfallen)
+    # text = raw.decode("utf-8-sig", errors="replace")  # v1.15 (entfallen)
+    # delimiter = ";" if text.split("\n", 1)[0].count(";") >= text.split("\n", 1)[0].count(",") else ","  # v1.15 (entfallen)
+    # catalog: dict = {}  # v1.15 (entfallen)
+    # for index, row in enumerate(csv.reader(io.StringIO(text), delimiter=delimiter)):  # v1.15 (entfallen)
+        # if index == 0 or not row or not row[0].strip():  # v1.15 (entfallen)
+            # continue                                                  # Kopfzeile und leere Zeilen  # v1.15 (entfallen)
+        # key = row[0].replace("\r\n", "\n")  # v1.15 (entfallen)
+        # catalog[key] = [cell.replace("\r\n", "\n") for cell in row] + [""] * (len(LANGUAGE_NAMES) - len(row))  # v1.15 (entfallen)
+    catalog = {row[0]: row + [""] * (len(LANGUAGE_NAMES) - len(row)) for row in catalog_rows(path) if row[0].strip()}  # v1.15
     _state.update(catalog=catalog, mtime=mtime, path=path)
     return catalog
 
@@ -448,17 +465,22 @@ def coverage(catalog: dict | None = None, project: str = "") -> dict:
 
 
 def write_catalog(catalog: dict, path: str = "") -> None:
-    """Katalog als CSV schreiben (UTF-8 mit Kennzeichen, Trennzeichen ;), sortiert nach dem deutschen Text"""
+    """Katalog in die Datei schreiben (UTF-8 mit Kennzeichen, Trennzeichen ;), sortiert nach dem deutschen Text. Die Zeilen der Tabelle Languages (alle anderen Typen) bleiben davor stehen."""
     path = path or CATALOG_FILE
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    # tmp = path + ".tmp"  # v1.15 (entfallen)
+    others = [row for row in _read_file(path) if row[0] != CATALOG_TYPE] if os.path.isfile(path) else []  # v1.15
+    tmp = path + ".tmp"  # v1.15
     with open(tmp, "w", encoding="utf-8-sig", newline="") as fh:
-        writer = csv.writer(fh, delimiter=";", lineterminator="\r\n")
-        writer.writerow(LANGUAGE_NAMES)
+        # writer = csv.writer(fh, delimiter=";", lineterminator="\r\n")  # v1.15 (entfallen)
+        writer = csv.writer(fh, delimiter=";", lineterminator="\n")  # wie die Umbrüche in den Zellen  # v1.15
+        # writer.writerow(LANGUAGE_NAMES)  # v1.15 (entfallen)
+        writer.writerows(others)  # v1.15
         for key in sorted(catalog, key=lambda k: k.lower()):
             row = list(catalog[key]) + [""] * (len(LANGUAGE_NAMES) - len(catalog[key]))
             row[0] = key
-            writer.writerow(row[:len(LANGUAGE_NAMES)])
+            # writer.writerow(row[:len(LANGUAGE_NAMES)])  # v1.15 (entfallen)
+            writer.writerow([CATALOG_TYPE, ""] + row[:len(LANGUAGE_NAMES)])  # v1.15
     os.replace(tmp, path)
 
 

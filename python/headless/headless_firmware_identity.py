@@ -1,11 +1,13 @@
-# Datei-Version: 1.01 (2026-12-27)
+# Datei-Version: 1.03 (2026-12-28)
 # Name: headless_firmware_identity.py
 # Path: headless/headless_firmware_identity.py
-# Version: 1.01
-# Last Update: 2026-12-27
+# Version: 1.03
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03 2026-12-28 Kennung (MAC-Adresse) der LichtMaschine über WLAN: info_wlan, device_id_wlan (Issue 288). Zeilen mit '# v1.03'
+#   1.02 2026-12-28 wlan_state: ist der ESP32 über WLAN erreichbar und stimmt das Passwort (Issue 65, Schritt 4). Zeilen mit '# v1.02'
 #   1.01 2026-12-27 Ein in der Geraeteauswahl bestaetigter anderer Typ wird nicht mehr gesperrt (Is_Foreign_Confirmed), aber nur fuer das Geraet, fuer das bestaetigt wurde, und nur bis zum Hochladen. Zeilen mit '# v1.01'
 #   1.00 2026-12-17 Gerätetyp vor Firmware-Übertragung über bestehende Studio-Protokolle prüfen.
 """Typprüfung ohne eigene serielle Transportlogik; alte Firmware bleibt aktualisierbar."""  # v1.00
@@ -19,7 +21,8 @@ def query_usb(port):  # v1.00
     return 'LICHTMASCHINE' if config is not None else ''  # v1.00
 
 
-def query_wlan(host, password):  # v1.00
+def info_wlan(host, password):  # v1.03 (vorher query_wlan)
+    """Antwort auf ~MLLINFO ueber den Geraetekanal als Dict, {} ohne Antwort"""
     from headless.headless_dyn_config import TcpLink, DynConfigError  # v1.00
     from proggen.M07_COM_Port_New import _Kv  # v1.00
     link = None  # v1.00
@@ -33,13 +36,50 @@ def query_wlan(host, password):  # v1.00
             line = link.ser.read_until(timeout=min(0.3, max(0.01, end-time.monotonic())))  # v1.00
             info = _Kv(line.decode('utf-8', errors='replace'), '~MLLINFO ')  # v1.00
             if info and info.get('type'):  # v1.00
-                return str(info['type']).strip().upper()  # v1.00
-        return ''  # v1.00
+                return info  # v1.03
+        return {}  # v1.03
     except (OSError, DynConfigError):  # v1.00
-        return ''  # v1.00: Alte OTA-Firmware hat noch keinen Gerätekanal.
+        return {}  # v1.03: Alte OTA-Firmware hat noch keinen Gerätekanal.
     finally:  # v1.00
         if link is not None:  # v1.00
             link.close()  # v1.00
+
+
+def query_wlan(host, password):  # v1.00  # v1.03
+    return str(info_wlan(host, password).get('type') or '').strip().upper()
+
+
+def device_id_wlan(host, password):  # v1.03
+    """Kennung (MAC-Adresse) der LichtMaschine, '' bei aelterer Firmware oder ohne Antwort"""
+    return str(info_wlan(host, password).get('id') or '').strip().upper()
+
+
+SESSION_PAUSE = 1.0  # v1.02: Sekunden, bis der ESP32 die vorige Verbindung freigegeben hat (wie in M42._wlan_attempts)
+
+
+def wlan_state(host, password):  # v1.02
+    """Vor dem Hochladen und Verbinden: 'ok', 'password' (der ESP32 hat ein anderes OTA-Passwort) oder 'unreachable'.
+    Aeltere Firmware ohne Geraetekanal lehnt die Verbindung ab, der ESP32 ist dann erreichbar ('ok'). Ebenso 'ok', wenn der Kanal gerade besetzt ist."""
+    from headless.headless_dyn_config import DynConfigError, LoginError, TcpLink
+    from headless.headless_esp32_ota import resolve_host
+    import logging
+    import time
+    for attempt in range(1, 4):  # kurz nach dem Trennen scheitert die erste Anmeldung auch mit richtigem Passwort: wie in M42 dreimal versuchen
+        time.sleep(SESSION_PAUSE)
+        start = time.monotonic()
+        try:
+            TcpLink(resolve_host(host), password, timeout=5).close()
+            time.sleep(SESSION_PAUSE)                      # fuer die naechste Verbindung
+            return 'ok'
+        except LoginError as error:
+            seconds = time.monotonic() - start
+            logging.getLogger('webmobaledlib').info('ESP32 %s: Anmeldung %d von 3 fehlgeschlagen nach %.1f s (%s)', host, attempt, seconds, error)
+        except (ConnectionError, DynConfigError):
+            return 'ok'
+        except (OSError, ValueError):
+            return 'unreachable'
+    # Ein falsches Passwort lehnt der ESP32 sofort ab. Laeuft nur seine Frist von 5 s ab, sagt das nichts ueber das Passwort: dann entscheidet das Hochladen.
+    return 'password' if seconds < 3 else 'ok'
 
 
 def _confirmed(target, expected):  # v1.01

@@ -488,7 +488,7 @@ class DetectArduinoSequenceTests(unittest.TestCase):
         old = PG.global_controller
         PG.global_controller = mock.Mock(spec=["arduino"], arduino=None)  # v1.02
         try:
-            with mock.patch.object(M07, "serial", Module), mock.patch.object(M07, "Detect_Bootloader_Enabled", lambda: False), mock.patch.object(M07.time, "sleep", sleeps.append):
+            with mock.patch.object(M07, "serial", Module), mock.patch.object(M07, "SYNC_BAUDRATES", ()), mock.patch.object(M07.time, "sleep", sleeps.append):
                 result = M07._DetectArduino_once("COM7", 115200)
         finally:
             PG.global_controller = old

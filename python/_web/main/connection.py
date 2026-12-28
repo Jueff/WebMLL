@@ -1,13 +1,15 @@
-# Datei-Version: 1.05 (2026-12-28) - connection.py
+# Datei-Version: 1.07 (2026-12-28) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.05
+# Version:        1.07
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.05  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32 (Zusammenführung mit main). Zeilen mit '# v1.05'
+#   1.07  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.06  2026-12-28  Nach dem Hochladen per USB (Nano, ESP32, Pico): 0,3 s statt 2 s warten, mindestens drei Versuche im Abstand 0,5 s (statt zwei mit 2 s); schlagen sie sofort fehl (Anschluss fehlt noch, Pico startet neu), weitere Versuche bis USB_RETRY_SECONDS (Pull Request 462, Jueff). Zeilen mit '# v1.06'
+#   1.05  2026-12-28  Issue 65, Schritt 6: Verbinden nach der Wahl des Blatts statt mit Rückfrage. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
 #   1.03  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  connect_after_upload und restore_connection verbinden nicht mehr, wenn nach 10 s noch ein Vorgang läuft (der Anschluss gehört ihm); gemeinsames Warten in _wait_until_idle. Zeilen mit '# v1.02'
@@ -28,6 +30,7 @@ import time
 from nicegui import run, ui
 
 from _web import web_esp32_ota
+from _web import web_startpage  # v1.05
 from _web import web_tabs as _web_tabs
 from _web.web_logic import (
     INCR_SAVE_DEFAULT, INCR_SAVE_PARAM, autoconnect_wait_idle, connect_device_label, parse_shortcut, translate_connect_status,
@@ -41,7 +44,9 @@ except Exception:                                      # noqa: BLE001  ohne die 
         return text.format(**values) if values else text
 
 logger = logging.getLogger("webmobaledlib")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # v1.05: Ordner python
 
+USB_RETRY_SECONDS = 4.0  # v1.06: so lange wird nach dem Hochladen per USB weiter versucht zu verbinden (Dauer der beiden früheren Pausen)
 STATUS_TTL = 10.0                                             # Sekunden, die eine Meldung nach der letzten Aenderung stehen bleibt
 STATUS_COLORS = {"green": "#2e7d32", "red": "#c62828", "orange": "#ef6c00", "blue": "#1565c0", "darkgreen": "#1b5e20"}
 
@@ -126,9 +131,11 @@ class Connection:
 
     def wifi_target(self):  # v3.42
         """(Adresse, Passwort) der eingetragenen ESP32-WLAN-Verbindung des aktiven Blatts, sonst None -> USB"""
-        if not self.esp32_board():
+        if not self.wlan_board():  # v1.05
             return None
         wanted = headless_esp32_ota.load_settings()
+        if headless_esp32_ota.transport_of(wanted) == "usb":  # v1.05: im Blatt ist USB gewaehlt; ohne Wahl wie bisher zuerst WLAN
+            return None  # v1.05
         host = web_esp32_ota.target_address(wanted)
         return (host, wanted["password"]) if wanted["wifi"] and wanted["ota"] and host and wanted["password"] else None
 
@@ -185,19 +192,35 @@ class Connection:
             ui.notify(tr("Es ist noch kein USB-Anschluss eingestellt. Bitte „Board und USB Port erkennen“ drücken. Danach wird automatisch verbunden."), type="info")  # v4.04
             await self.page.commands.run_command(lambda: M20.Option_Dialog(), "Optionen")()  # v4.04  # v1.01
             return  # v4.04
-        if self.esp32_board() and settings["wifi"] and settings["ota"]:
-            target = await web_esp32_ota.ask_target(web_esp32_ota.target_address(settings), allow_usb=True, connect=True, saved_password=settings["password"])
-            if target is None:
+        if self.wlan_board() and settings["wifi"] and settings["ota"]:  # v1.05
+            transport = await web_esp32_ota.choose_transport(settings)  # v1.05: Wahl des Blatts, gefragt wird nur einmal
+            if transport is None:
                 return
-            if target != "usb":
-                host, password = target
+            if transport == "wlan":  # v1.05
+                host, password = web_esp32_ota.target_address(settings), settings["password"]  # v1.05
+                if not password:  # v1.05: die Arbeitsmappe kommt von einem anderen PC
+                    password = await web_esp32_ota.ask_password(allow_no_ota=False)  # v1.05
+                    if not password:  # v1.05
+                        return  # v1.05
+                    headless_esp32_ota.save_settings(dict(headless_esp32_ota.load_settings(), password=password, transport="wlan"))  # v1.05
+                if not self.wlan_connected_to(host):  # v1.05: der Geraetekanal nimmt nur eine Verbindung an
+                    password = await web_esp32_ota.device_password(host, password)  # v1.05
+                    if password is None:  # v1.05
+                        return  # v1.05
                 await self.page.commands.run_command(lambda: self.page.ctrl.connect_esp32(host, password), "ESP32 über WLAN verbinden")()  # v1.01
                 if not self.page.ctrl.is_connection_open():
                     ui.notify(tr("Keine ESP32-WLAN-Verbindung. IP-Adresse, Firmware und OTA-Passwort prüfen."), type="negative")
                 self.after_connect()
                 return
-        await self._connect_usb_command() if (self.esp32_board() and settings["wifi"] and settings["ota"]) else await self._connect_command()  # v2.01 / v3.42: nach der Antwort USB nur USB
+            await self._connect_usb_command()  # v1.05
+        else:  # v1.05
+            await self._connect_command()  # v1.05
         self.after_connect()  # v2.01
+
+    def wlan_connected_to(self, host):  # v1.05
+        """Besteht schon eine WLAN-Verbindung zu dieser Adresse?"""
+        current = self._open_connection()
+        return bool(current and current["wlan"] and current["target"] == host)
 
     async def connect_from_header(self):  # v2.01
         """Knopf Mit LichtMaschine verbinden: ohne Verbindung verbinden; mit Verbindung trennen (v5.42)"""  # v2.01  # v5.74
@@ -613,14 +636,19 @@ class Connection:
                     break  # v4.14
                 await asyncio.sleep(3)  # v4.14
         else:  # v4.14: Nano, ESP32 und Pico per USB: der Arduino startet nach dem Hochladen neu
-            await asyncio.sleep(2)  # v4.14
-            for _ in range(2):  # v4.14
+            # await asyncio.sleep(2)  # v4.14  # v1.06 (entfallen)
+            await asyncio.sleep(0.3)  # v1.06: kurze Wartezeit statt 2 s; die Anfrage '#?' wiederholt _silent_connect selbst (web_serial, alle 100 ms), fehlt der Anschluss noch, wiederholt diese Schleife
+            # for _ in range(2):  # v4.14  # v1.06 (entfallen)
+            start, tries = time.monotonic(), 0  # v1.06
+            while tries < 3 or time.monotonic() - start < USB_RETRY_SECONDS:  # v1.06: fehlt der Anschluss noch, sind drei Versuche schon nach gut 1 s vorbei
+                tries += 1  # v1.06
                 if self.page.state["ws"] is not ws_up:  # v6.56
                     break  # v6.56
                 ok = await run.io_bound(self._silent_connect, None, False, None)  # v4.14
                 if ok:  # v4.14
                     break  # v4.14
-                await asyncio.sleep(2)  # v4.14
+                # await asyncio.sleep(2)  # v4.14  # v1.06 (entfallen)
+                await asyncio.sleep(0.5)  # v1.06
         if self.page.state["ws"] is not ws_up:  # v6.56: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
             if ok:  # v6.56: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
                 await self.sync_connection_to_sheet(self.page.state["ws"])  # v6.56
@@ -632,6 +660,11 @@ class Connection:
             self.after_connect()  # v4.14
         else:  # v4.14
             ui.notify(tr("Nach dem Hochladen konnte nicht mit der LichtMaschine verbunden werden. Bitte „Mit LichtMaschine verbinden“ drücken."), type="warning")  # v4.14  # v5.74
+
+    def wlan_board(self):  # v1.05
+        """Wie esp32_board, aber nur, wenn die LichtMaschine laut csv/Lichtmaschinen_prop.json ueber WLAN betrieben werden darf"""
+        board = self.esp32_board()
+        return board if board and web_startpage.wlan_allowed("ESP32", ROOT) else ""
 
     def esp32_board(self):
         import proggen.M02_Public as M02

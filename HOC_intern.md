@@ -1,5 +1,5 @@
-Datei-Version: 1.293 (2026-12-27) - HOC_intern.md
-Stand: Version 6.87
+Datei-Version: 1.310 (2026-12-28) - HOC_intern.md
+Stand: Version 7.02
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,552 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.02 (2026-12-28): Pull Requests 462 bis 464 und 466 bis 468 (Jueff)
+
+**Anlass.** Jürgen hat die sechs Pull Requests vor dem Umbau des Upload-Wegs (6.96 bis 7.01) auf Stand 6.95 erstellt. Harold wollte sie übernehmen, wenn sie noch passen. Kollidiert haben nur Kopfzeilen (462 und 463), die Dateien sind umnummeriert.
+
+**Umsetzung.**
+- **462:** Nach dem Hochladen per USB wartet das Programm 0,3 s statt 2 s, bevor es verbindet, und versucht es mindestens dreimal im Abstand von 0,5 s.
+- **Geändert gegenüber 462:** Fehlt der Anschluss noch (der Pico meldet sich nach dem Neustart neu am USB an), schlägt jeder Versuch sofort fehl. Die drei Versuche wären nach gut 1 s vorbei gewesen, bisher waren es 4 s. Deshalb geht es bis `USB_RETRY_SECONDS` (4 s) weiter.
+- **466:** `serial_transport.list_com_ports` zählt die Anschlüsse nie zweimal gleichzeitig auf. Ist die Sperre nach 3 s nicht frei, wird wie bisher ohne Sperre gelesen.
+- **468:** Der Hilfetext zum Steuereingang (Selectrix) wird in `Languages.csv` wieder gefunden.
+- **463, 464, 467:** nur Tests.
+
+**Prüfung.** 189 Testdateien: rot sind dieselben vier wie in 7.01 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie auf dem unveränderten Stand 7.01. `test_log_drag` läuft jetzt auch hier, unter voller Last des Rechners kann er scheitern. Der Firmware-Build-Test lief nicht, C++-Code ist nicht geändert. Nachgeholt beim Test-Release: Harold hat „Setup übertragen“ über USB mit Nano, Pico und ESP32 und das automatische Verbinden am 2026-12-28 geprüft. `test_firmware_build` im Container mit PlatformIO 6.1.18 auf Stand 7.02: 17 von 17 (nur Übersetzen).
+
+**Test-Release V4.1.0-7.02.** Enthält 6.95 bis 7.02, kein neuer Programmcode. Update von V4.0.1, 6.81 und 6.94 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 241, 16 und 13 Dateien gelöscht, die Prüfliste stimmt danach. Von den 241 unterscheiden sich 31 nur in der Schreibweise, unter Windows und macOS löscht das Update sie nicht (berechnet: 210). Die 183 in den Texten zu 6.94 waren gegen den Stand in Git gezählt, das veröffentlichte V4.0.1 enthält 58 weitere Dateien, die entfallen.
+
+**Neue Punkte für die Checkliste:**
+- „Setup übertragen“ per USB mit Nano, ESP32 und Pico: Danach verbindet sich das Programm von selbst, beim Nano und ESP32 schneller als bisher.
+- Geräteauswahl und Hardware Optionen unter Windows: Die Anschlussliste stimmt, auch nach dem An- und Abstecken.
+- Englische Oberfläche, Auswahl des Steuereingangs (Selectrix): Der Hilfetext ist übersetzt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/connection.py` | 1.06 | kürzer warten nach dem Hochladen per USB |
+| `serial_transport.py` | 1.06 | eine Aufzählung der Anschlüsse zur Zeit |
+| `csv/Languages.csv` | | Hilfetext Selectrix |
+| `test_sheet_connection.py` | 1.08 | drei neue Tests zu 462 |
+| `test_comports_shared.py` | 1.01 | neu |
+| `test_sprachtexte_steuereingang.py` | 1.00 | neu |
+| `test_build_upload_failure.py` | 1.09 | ohne Testports des Rechners |
+| `test_monitor_connect.py` | 1.13 | hängt unter Windows nicht mehr |
+| `test_log_drag.py`, `test_main_page.py`, `test_tabellen_csv.py` | 1.01, 1.08, 1.03 | laufen unter pytest und unabhängig vom Rechner |
+| `webmobaledlib.py` | 7.02 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.03 | Punkte 732 bis 749 zu 6.95 bis 7.02 |
+| `install/ANLEITUNG_Installation.md` | 7.02 | Version |
+| Wiki: `pg_arduino` 1.34, `pg_werkzeugleiste` 1.21, `seiten_update` 1.46 | | USB oder WLAN je Blatt, Prüfung über WLAN, Seitenstände |
+
+## 7.01 (2026-12-28): USB oder WLAN je Blatt (Issue 65, Schritt 6)
+
+**Anlass.** Bei jedem Verbinden und Hochladen fragte das Programm nach WLAN oder USB. Harold und Jürgen haben entschieden, dass die Wahl bei den WLAN-Einstellungen des Blatts steht.
+
+**Umsetzung.**
+- `esp32_wlan["transport"]` ist `usb`, `wlan` oder leer. Gewählt wird im Reiter „WLAN (OTA)“, WLAN nur mit OTA. Leer heißt: vorhandenes Blatt mit WLAN und OTA, das noch nicht gefragt wurde (`choose_transport` fragt einmal). Neue Blätter bekommen `usb`.
+- **Hochladen über WLAN:** Die Prüfung mit `wlan_state` (seit 6.99) läuft schon in der Oberfläche. Nicht erreichbar: Meldung, kein Wechsel auf USB. Anderes Passwort im Gerät: Frage nach dem alten Passwort, das vorher im entfallenen Dialog stand. Ältere Firmware ohne Gerätekanal gilt als erreichbar.
+- **Verbinden:** nach derselben Wahl. Ist noch nichts gewählt, versuchen die Testseiten wie bisher zuerst WLAN, dann USB. Ist WLAN gewählt und antwortet der ESP32 nicht, versuchen sie weiter auch USB; der Knopf „Mit LichtMaschine verbinden“ meldet es nur.
+- **Schließen der Hardware Optionen** (Wunsch von Harold beim Test): Sind im Reiter WLAN (OTA) Werte geändert und nicht gespeichert, kommt die Frage „Einstellungen speichern?“ mit „Speichern“, „Nicht speichern“ und „Zurück“. Das gilt für alle Knöpfe, die das Fenster schließen, und für den Wechsel der LichtMaschine. Bei ungültigen Werten bleibt das Fenster offen.
+- `transports` in `Lichtmaschinen_prop.json` gibt WLAN für die LichtMaschine Pro frei. Der ESP32-S3 geht weiter nur über USB.
+- Das Konzept wollte die Entscheidung über den Ablauf in M08 legen. Sie bleibt in `_web/main/upload.py`: „Setup übertragen“, F5 und die Übertragung aus den Editoren laufen alle dort durch, und die Fragen brauchen die Oberfläche.
+
+**Prüfung.** 10 neue Tests. Reiter, Frage und Meldung im Browser angesehen (Chromium, einzelne Testseite). 186 Testdateien: rot sind dieselben vier wie in 6.99. Drei davon scheitern nur an der englischen Systemsprache im Container und laufen mit `LC_ALL=de_DE.UTF-8` durch. **Nicht geprüft:** echte Geräte, Windows, macOS, NiceGUI 3.
+
+**Neue Punkte für die Checkliste:**
+- Vorhandenes Blatt mit WLAN und OTA: „Setup übertragen“ fragt einmal nach USB oder WLAN, beim zweiten Mal nicht mehr. Nach Speichern und Neustart auch nicht.
+- Reiter „WLAN (OTA)“ auf USB und auf WLAN stellen: „Mit LichtMaschine verbinden“ und „Setup übertragen“ benutzen den gewählten Weg.
+- WLAN gewählt, ESP32 ausgeschaltet: Meldung vor dem Kompilieren, nichts geht über USB.
+- OTA-Passwort im Reiter ändern und über WLAN übertragen: Frage nach dem alten Passwort, danach gilt das neue.
+- Im Reiter „WLAN (OTA)“ etwas ändern und „Schließen“ klicken: Die Frage kommt, alle drei Antworten prüfen. Ohne Änderung kommt keine Frage.
+- Blattwechsel zwischen einem Blatt mit WLAN und einem mit Nano und zurück.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/web_esp32_ota.py` | 1.13 | Wahl im Reiter, einmalige Frage, Passwort des Geräts; `ask_target` entfällt |
+| `_web/forms/options.py` | 1.108 | Frage beim Schließen |
+| `_web/main/upload.py` | 1.07 | Hochladen nach der Wahl |
+| `_web/main/connection.py` | 1.05 | Verbinden nach der Wahl |
+| `_web/web_startpage.py` | 1.24 | `wlan_allowed` |
+| `headless/headless_esp32_ota.py` | 1.33 | `transport` |
+| `csv/Lichtmaschinen_prop.json` | 1.21 | `transports` |
+| `csv/Languages.csv` | | neue Texte |
+| `wiki/webmobaledlib/ota.txt` | 1.16 | Wahl USB oder WLAN |
+| `test_esp32_ota_ablauf.py`, `test_esp32_wlan_bereich.py`, `test_geraete_identity.py`, `test_sheet_connection.py`, `test_dcc_geraeteauswahl.py` | | neue Tests |
+| `webmobaledlib.py` | 7.01 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.31 | Regel zur Wahl |
+
+## 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN (Issue 65, Schritt 5, Issue 288)
+
+**Anlass.** Alle ESP32 hießen im WLAN `mobaledlib`. Bei zwei Geräten konnte die Firmware auf dem falschen landen, und die Passwörter überschrieben sich. Den Vorschlag hat Harold am 2026-12-28 bestätigt.
+
+**Umsetzung.**
+- **Namen:** „Neue Tabelle“ bekommt die Vorgaben des Arbeitsbereichs mit einem eigenen Namen (`mobaledlib-` und vier Hexziffern) und dem bisherigen Passwort. Das gilt auch für Blätter in einem Arbeitsbereich, in dem noch nie WLAN-Einstellungen gespeichert wurden. Vorhandene Namen bleiben, auch bei Blättern ohne eigene Einstellungen in einem Bereich mit Vorgabe. „Blatt duplizieren“ übernimmt den Namen wie bisher. Der Name entsteht am PC und nicht aus der MAC-Adresse, weil er vor der ersten Verbindung feststehen muss.
+- **Kennung:** Die Firmware des ESP32 meldet in `~MLLINFO` zusätzlich `id=<MAC-Adresse>`. Nach dem Hochladen merkt sich das Blatt die Kennung, über WLAN aus dieser Antwort und über USB aus der Ausgabe von esptool.
+- **Rückfrage:** Vor dem Hochladen über WLAN (auch vor dem schnellen Update) wird die Kennung verglichen. Bei Abweichung fragt das Programm, die Vorgabe ist „Nein“. Über USB fragt es nicht, dort hat der Anwender das Gerät selbst angeschlossen.
+- Ändert der Anwender Name oder Adresse, vergisst das Blatt die Kennung.
+
+**Grenzen.** Ältere Firmware meldet keine Kennung, dann kommt wie bisher keine Rückfrage. „Verbinden“ über WLAN und der Dialog „Firmware-Datei übertragen“ prüfen die Kennung nicht. Ein schnelles Update über USB merkt sich die Kennung nicht.
+
+**Prüfung.** 7 neue Tests. Minimale Firmware im Container mit PlatformIO 6.1.18 übersetzt, `id=%s` ist im Programm enthalten. 186 Testdateien: rot sind dieselben vier wie in 6.99. **Nicht geprüft:** echte Geräte, ESP32-S3, zwei LichtMaschinen im selben Netz.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit WLAN: nach dem Update einmal die ganze Firmware übertragen (USB oder WLAN), danach schnelles Update.
+- „Neue Tabelle“: Im Reiter WLAN (OTA) steht ein Name wie `mobaledlib-3F2A`. In einem vorhandenen Blatt bleibt der alte Name.
+- Mit zwei ESP32: In den Einstellungen des Blatts bleibt die Adresse gleich, unter ihr antwortet das andere Gerät (zum Beispiel Name im Router getauscht). Die Rückfrage erscheint, „Nein“ überträgt nichts.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.09 | `id=` in `~MLLINFO` (nur ESP32) |
+| `headless/headless_esp32_ota.py` | 1.32 | Namen und gemerkte Kennung |
+| `headless/headless_firmware_identity.py` | 1.03 | Kennung über WLAN abfragen |
+| `proggen/M43_ESP32_OTA.py` | 1.02 | Rückfrage |
+| `proggen/F00_mainbuttons.py` | 1.09 | Name für „Neue Tabelle“ |
+| `fake_firmware.py`, `fakedevice.md` | 1.01 | `id=` am Fake |
+| `csv/Languages.csv` | | sechs neue Texte |
+| `wiki/webmobaledlib/ota.txt` | 1.15 | Hostname, mehrere LichtMaschinen |
+| `test_esp32_ota_ablauf.py`, `test_esp32_wlan_bereich.py`, `test_fake_firmware.py`, `test_fake_geraete.py` | | neue Tests und angepasst |
+| `webmobaledlib.py` | 7.00 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.30 | Regel zu Namen und Kennung |
+
+## 6.99 (2026-12-28): Gemeinsame Vor- und Nacharbeit beim Hochladen (Issue 65, Schritt 4)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“, Schritt 4. Harold hat am 2026-12-28 die Schritte 4 bis 6 vorgezogen. Schritt 7 entfällt: Der Zugzielanzeiger bleibt getrennt (Harold in Issue 65).
+
+**Umsetzung.** Diese Funktionen in `M08_ARDUINO.py` gelten jetzt für den normalen Weg und für den ESP32 mit WLAN, `Report_Failure` und `Show_Upload_Done` auch für den Sicherungsverteiler:
+- `Run_Fast_Update`: schnelles Update mit „Schon übertragen“ und der Meldung „Konfiguration nicht übertragen“.
+- `Report_Failure`: Meldung nach der Ausgabe des Laufs. Hat der Anwender abgebrochen, kommt keine Meldung.
+- `Send_Config_After_Flash`: Konfiguration nach dem Hochladen, mit Meldung, wenn sie nicht ankommt.
+- `Show_Upload_Done`: Statuszeile mit der Dauer.
+- `Show_Upload_Failed` kennt Hinweise zum WLAN. `BuildFailed` und `FlashFailed` in `headless_esp32_ota.py` zeigen M43, welcher Schritt scheiterte. Andere Fehler (falsches Gerät, Adresse nicht erreichbar, falsche Partitionen, Zeitgrenze) kommen mit ihrem Text als Meldung.
+
+- **ESP32 über WLAN nicht erreichbar:** Harold hat beim Test mit ausgeschaltetem ESP32 gesehen, dass nach drei Versuchen („timed out“) trotzdem kompiliert wurde. Ursache: Die Zielprüfung aus 6.98 meldet nur ein falsches Gerät oder einen unbekannten Namen. Eine IP-Adresse gilt immer als bekannt, und eine Zeitüberschreitung zählte als ältere Firmware ohne Gerätekanal. Jetzt prüft `wlan_state` vor dem schnellen Update die Verbindung und das Passwort. Lehnt der ESP32 die Verbindung auf Port 2323 ab, ist es weiter eine ältere Firmware, und das Hochladen läuft. Kurz nach dem Trennen lehnt der ESP32 die erste Anmeldung auch mit richtigem Passwort ab (Harolds zweiter Test; im Protokoll um 17:25:12 und 17:25:39 war jeweils erst der zweite Versuch erfolgreich). Deshalb wartet `wlan_state` 1 s und versucht es dreimal, wie `M42._wlan_attempts`. Als falsches Passwort zählt nur eine sofortige Ablehnung, nicht der Ablauf der Frist von 5 s im ESP32. Warum der ESP32 die erste Anmeldung ablehnt, ist nicht geklärt. Dieselbe Prüfung läuft nach dem Kompilieren noch einmal: `espota.py` wartet sonst 100 s (zehnmal 10 s), ohne eine Zeile ins Fenster zu schreiben, und das Programm scheint zu hängen (Harolds Protokoll, 17:30:20 bis zum Abbruch 17:31:27).
+
+**Absichtlich nicht geändert.**
+- Bibliotheken und Simulator prüfen (stand im Konzept): `Check_Required_Libs` liefert immer „nichts fehlt“, und der Simulator wird bei „Setup übertragen“ nicht gebaut. Beim ESP32 mit WLAN fehlt hier also nichts.
+- Der ESP32 mit WLAN löscht das alte Dateisystem weiter nicht: `flash_usb` verlangt dieselbe Partitionstabelle, der Bereich liegt also an derselben Stelle.
+- Der Upload des Zugzielanzeigers.
+
+**Prüfung.** 12 neue Tests. Die minimale Firmware mit einem absichtlichen Fehler im Container mit PlatformIO 6.1.18 übersetzt: Die Meldung nennt Datei, Zeile und Fehler. 186 Testdateien: rot sind `test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3` und `test_hardware_type`, mit derselben Zahl an Fehlern wie in 6.98. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
+
+**Neue Punkte für die Checkliste:**
+- Nano, Pico, ESP32 mit und ohne WLAN: Setup übertragen, einmal schnell und einmal mit ganzer Firmware.
+- ESP32 mit WLAN: Fehler beim Kompilieren (zum Beispiel ein ungültiger Befehl im Blatt), ausgeschalteter ESP32 bei WLAN, abgezogenes USB-Kabel. Jeweils eine Meldung mit der Ursache.
+- „Vorgang abbrechen“ beim Kompilieren: keine Fehlermeldung.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M08_ARDUINO.py` | 1.79 | gemeinsame Funktionen |
+| `proggen/M43_ESP32_OTA.py` | 1.01 | benutzt sie, Fehler auch als Meldung |
+| `headless/headless_esp32_ota.py` | 1.31 | `BuildFailed`, `FlashFailed` |
+| `headless/headless_process.py` | 1.02 | `Cancelled` |
+| `headless/headless_firmware_identity.py` | 1.02 | `wlan_state` |
+| `headless/headless_dyn_config.py` | 1.20 | `LoginError` |
+| `csv/Languages.csv` | | vier neue Texte zum WLAN |
+| `test_esp32_ota_ablauf.py` | 1.01 | neue Tests |
+| `test_firmware_identity.py` | 1.02 | Test für `wlan_state` |
+| `test_build_upload_failure.py` | 1.08 | angepasst |
+| `test_dyn_config_wlan.py` | 1.13 | angepasst |
+| `test_schon_uebertragen.py` | 1.03 | angepasst |
+| `test_ota_log_zeilen.py` | 1.03 | angepasst |
+| `test_pico_driver.py` | 1.04 | angepasst |
+| `test_startmeldung_fuse.py` | | angepasst |
+| `webmobaledlib.py` | 6.99 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.29 | Regel zu den gemeinsamen Funktionen |
+
+## 6.98 (2026-12-28): Eigener Ablauf für ESP32 mit WLAN (Issue 65, Schritt 3)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“, Schritt 3. Harold hat ihn am 2026-12-28 vorgezogen, vorgesehen war er nach V4.1.0.
+
+**Umsetzung.**
+- `proggen/M43_ESP32_OTA.py` enthält „Setup übertragen“ für den ESP32 mit WLAN (vorher in M08) und die minimale Firmware (vorher in `_web/main/upload.py`). Beide bauen über dieselbe Funktion.
+- **Zielprüfung vor dem Kompilieren:** Die Gerätekennung (`ensure_target`) wird nach dem schnellen Update und vor dem Build abgefragt, bei WLAN auch die Adresse. `flash_usb` und `upload` prüfen vor dem Schreiben weiter ein zweites Mal, weil während des Builds umgesteckt werden kann. Über USB prüft jetzt auch hier `Check_Device_Type_For_Sheet` den Gerätetyp; ein unbekannter USB-Wandler fragt nicht nach.
+- **ESP32-S3:** Wählt der Anwender in der Geräteauswahl ein anderes Board oder stellt sich beim Schreiben der Kopfdatei ein ESP32-S3 heraus, übernimmt der normale Weg (`Restart_With_New_Board`). Bei der Übertragung über WLAN kommt stattdessen eine Meldung, und das Blatt bleibt beim ESP32: Die Kopfdatei hätte sonst die Pins des S3. Die minimale Firmware lehnt den S3 ab.
+- Die Verbindung wird jetzt vor dem Kompilieren getrennt, weil die Prüfung den Anschluss braucht. Nach einem Fehler verbindet „Setup übertragen“ wieder wie bisher, die minimale Firmware nicht.
+- Der normale Weg für Nano, Pico und ESP32 ohne WLAN ist unverändert.
+
+**Prüfung.** 14 neue Tests. Die minimale Firmware im Container mit PlatformIO 6.1.18 über den neuen Ablauf übersetzt (ohne LocoNet2, Paket im Container nicht erreichbar), das Flashen war ersetzt. 186 Testdateien ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_log_drag` im Container: rot sind vier (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie in 6.97. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit WLAN: Setup übertragen über USB und über WLAN, je einmal als schnelles Update und einmal mit ganzer Firmware.
+- Ein falsches Gerät im Blatt (zum Beispiel Zugzielanzeiger): Meldung kommt vor dem Kompilieren.
+- Minimale Firmware über USB, danach Setup übertragen.
+- ESP32-S3 an einem Blatt mit eingeschaltetem WLAN: Der normale Weg überträgt die Firmware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M43_ESP32_OTA.py` | 1.00 (neu) | Ablauf für ESP32 mit WLAN und minimale Firmware |
+| `proggen/M08_ARDUINO.py` | 1.78 | `Compile_and_Upload_ESP32_Setup` verschoben |
+| `headless/headless_esp32_ota.py` | 1.30 | `resolve_host` |
+| `_web/main/upload.py` | 1.06 | ruft M43 auf |
+| `csv/Languages.csv` | | zwei neue Meldungen |
+| `test_esp32_ota_ablauf.py` | 1.00 (neu) | Tests |
+| `test_dyn_config_wlan.py` | 1.12 | an M43 angepasst |
+| `test_schon_uebertragen.py` | 1.02 | an M43 angepasst |
+| `test_ota_log_zeilen.py` | 1.02 | an M43 angepasst |
+| `webmobaledlib.py` | 6.98 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.28 | Regel zu M43 |
+
+## 6.97 (2026-12-28): Eine Stelle für PlatformIO (Issue 65, Schritt 2)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“ (Fassung 3.01), Schritt 2. LichtMaschine und Zugzielanzeiger suchten PlatformIO, seine Pakete und den Build-Ordner nach je eigenen Regeln.
+
+**Umsetzung.**
+- `headless/headless_pio.py` findet pio, liefert den Befehl, den Ordner der Pakete, den Build-Ordner, esptool und espota. `M08.Find_PIO`, `headless_esp32_ota`, `headless_zugziel`, der Simulator unter Linux und die Prüfung beim Start benutzen es.
+- **Arbeitsbereich:** Mit gesetztem `PLATFORMIO_WORKSPACE_DIR`, `PLATFORMIO_BUILD_DIR` oder `PLATFORMIO_LIBDEPS_DIR` baut der Zugzielanzeiger im Unterordner `zugzielanzeiger` davon. Vorher teilte er sich die Bibliotheken mit der LichtMaschine, und der WLAN-Upload suchte die Firmware an der falschen Stelle. Anders als in Pull Request 267 bleibt der Ordner des Anwenders gültig, weil er oft wegen Umlauten im Benutzernamen gewählt ist. Ohne diese Einstellung ändert sich nichts.
+- pio wird auch in `<Kernordner>/penv` gefunden (`C:\.platformio`, `PLATFORMIO_CORE_DIR`), die Pakete auch mit `PLATFORMIO_PACKAGES_DIR`.
+- ESP32 mit WLAN startet PlatformIO unter Windows über python.exe statt `pio.cmd`, wie bisher schon der Zugzielanzeiger.
+- Der normale Weg für Nano, Pico und ESP32 (`cd .. && pio run …`) ist unverändert, nur die Suche nach pio ist gemeinsam.
+
+**Prüfung.** 12 neue Tests. Zugzielanzeiger im Container mit PlatformIO 6.1.18 und gesetztem `PLATFORMIO_WORKSPACE_DIR` übersetzt: Die Firmware liegt im eigenen Unterordner. esptool und espota aus den echten Paketen gefunden und gestartet. 185 Testdateien ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_log_drag` im Container: rot sind vier (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie in 6.96. **Nicht geprüft:** Windows, macOS, echte Geräte, LichtMaschine mit PlatformIO übersetzen.
+
+**Offen, nicht geändert:** `M08.Refresh_Lib_Copy` und „Zwischenspeicher löschen“ sehen nur in den Ordner `.pio` des Projekts, nicht in einen mit `PLATFORMIO_WORKSPACE_DIR` eingestellten.
+
+**Neue Punkte für die Checkliste:**
+- Windows: Nano, Pico und ESP32 (mit und ohne WLAN) je einmal übersetzen und hochladen.
+- Zugzielanzeiger und LichtMaschine ESP32 nacheinander übersetzen, möglichst mit gesetztem `PLATFORMIO_WORKSPACE_DIR`: Beide gelingen, auch beim zweiten Mal.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio.py` | 1.00 (neu) | PlatformIO finden und aufrufen |
+| `headless/headless_process.py` | 1.01 | eigene Umgebung (`env`) |
+| `headless/headless_esp32_ota.py` | 1.29 | benutzt `headless_pio` |
+| `headless/headless_zugziel.py` | 1.04 | benutzt `headless_pio`, eigener Arbeitsbereich |
+| `headless/headless_app_controller.py` | 1.15 | Prüfung beim Start benutzt `headless_pio` |
+| `proggen/M08_ARDUINO.py` | 1.77 | `Find_PIO` benutzt `headless_pio`, Ordner im Hinweis zum beschädigten ESP32-Paket |
+| `proggen/M39_Simulator.py` | 1.20 | Ordner der Pakete aus `headless_pio` |
+| `test_headless_pio.py` | 1.00 (neu) | Tests |
+| `webmobaledlib.py` | 6.97 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.27 | Regel zu `headless_pio` |
+
+## 6.96 (2026-12-28): Eine Ausführung für alle Upload-Wege (Issue 65, Schritt 1)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“ (Fassung 3.01), Schritt 1, von Harold am 2026-12-28 freigegeben. Befehle zum Kompilieren und Hochladen liefen über zwei verschiedene Funktionen: Nano, Pico und Bibliotheken über `execute_shell_cmd`, ESP32 mit WLAN und Zugzielanzeiger über `run_streaming`. Korrekturen wirkten deshalb nur auf einem der beiden Wege.
+
+**Umsetzung.**
+- `headless/headless_process.py` startet alle Befehle: UTF-8, Prozessgruppe, Zeitgrenze, Maskierung der Passwörter, Abbrechen. `execute_shell_cmd`, `run_streaming` und `cancel_running` heißen weiter so und benutzen es.
+- Abweichend vom Konzept ein eigenes Modul statt `headless_upload.py`: Dieses lädt den ganzen Programm Generator, den der Zugzielanzeiger und `headless_esp32_ota` nicht brauchen.
+- **WLAN-Upload:** espota läuft auch darüber und meldet den Fortschritt (`--progress`). Die Ausgabe erscheint sofort im Fenster. Der Dialog „ESP32-Firmware über WLAN hochladen“ hat einen Balken und den Knopf Abbrechen.
+- **Abbrechen:** wirkt auch zwischen zwei Befehlen, in der Pause vor einem neuen WLAN-Versuch und vor dem zweiten Versuch nach `UnknownPackageError`. Unter Linux und macOS enden beim ESP32 auch die Kindprozesse. Zwei gleichzeitige Vorgänge stören sich nicht mehr, abgebrochen wird der neueste.
+- **Zugzielanzeiger:** PlatformIO schreibt dort weiter ohne Farben (`ansi=False`), sein Fenster ist kein Terminal.
+- Eine Zeitüberschreitung beim WLAN-Upload meldet jetzt „Der Vorgang hat zu lange gedauert und wurde beendet.“
+
+**Prüfung.** 18 neue Tests mit echten Prozessen. espota.py aus dem ESP32-Paket 2.0.17 und 3.0.7 gegen einen nachgebildeten ESP32: Übertragung, Wiederholung nach einem Abriss, Abbrechen. Dialog im Browser: Fortschritt, Abbrechen, neuer Versuch. 186 Testdateien ohne `test_firmware_build` im Container: rot sind dieselben acht wie in 6.95, bei sieben davon ist die Zahl der Fehler mit 6.95 verglichen und gleich, `test_firmware_dblclick_page` läuft hier nicht. **Nicht geprüft:** Windows, macOS, echte Geräte, Übersetzen mit PlatformIO.
+
+**Neue Punkte für die Checkliste:**
+- Je ein Programm an Nano und Pico schicken: Es wird übersetzt und hochgeladen wie bisher.
+- Beim Übersetzen und beim Hochladen „Vorgang abbrechen“ drücken (Nano und ESP32, Windows und Linux): Der Vorgang endet, danach klappt ein neuer Versuch am selben Anschluss.
+- ESP32 mit WLAN über USB und über WLAN übertragen: Über WLAN läuft der Fortschritt mit, „Vorgang abbrechen“ beendet die Übertragung, danach klappt ein neuer Versuch.
+- Hardware Optionen, WLAN (OTA), „ESP32-Firmware über WLAN hochladen …“: Balken und Abbrechen.
+- Zugzielanzeiger über USB und WLAN übertragen: wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_process.py` | 1.00 (neu) | gemeinsame Ausführung |
+| `headless/headless_upload.py` | 1.03 | `execute_shell_cmd` und `terminate_process` benutzen sie |
+| `headless/headless_esp32_ota.py` | 1.28 | `run_streaming`, `cancel_running`, `upload`, `flash_usb` benutzen sie |
+| `headless/headless_zugziel.py` | 1.03 | Ausgabe ohne Farben |
+| `headless/headless_ports.py` | 1.03 | laufende Uploads von `headless_process.busy` |
+| `proggen/M08_ARDUINO.py` | 1.76 | Ausgabe des WLAN-Uploads sofort im Fenster |
+| `_web/web_esp32_ota.py` | 1.12 | Fortschritt und Abbrechen im Dialog |
+| `csv/Languages.csv` | | 2 neue Texte |
+| `test_headless_process.py` | 1.00 (neu) | Tests |
+| `test_build_upload_failure.py`, `test_geraete_vergessen.py`, `test_ota_log_zeilen.py`, `test_pio_ausgabe.py`, `test_wlan_verlust.py` | 1.07, 1.01, 1.01, 1.01, 1.01 | angepasst |
+| `webmobaledlib.py` | 6.96 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.26 | Regel zu `headless_process` |
+| Wiki: `ota` 1.14, `seiten_update` 1.45 | | Fortschritt und Abbrechen über WLAN |
+
+## 6.95 (2026-12-28): Testwerkzeug Fake-Geräte
+
+**Anlass.** Pull Request 407 von Jueff. Geräteauswahl und Hochladen ließen sich nur mit echter Hardware prüfen, alte Firmwarestände und falsche Antworten oft gar nicht.
+
+**Umsetzung.**
+- `fake_start.py` spielt unter Windows an einem com0com-Anschluss ein Gerät vor (LichtMaschinen, Pico-Module, S88 Gateway, Zugzielanzeiger, Sicherungsverteiler PRO, rechter Arduino, Tiny-UniProg) und trägt den Anschluss der Gegenseite im Datenordner ein (`com0com_test_*.json`, `com0com_fake_offen.json`). Anleitung: `fakedevice.md`.
+- pyserial zählt com0com-Anschlüsse nicht auf. `serial_transport.list_com_ports` ergänzt sie aus der Registry, aber nur, wenn ein Fake eingetragen ist. Als Fake gilt nur ein Anschluss, der in der Registry zu com0com gehört.
+- `headless_ports` bleibt die gemeinsame Stelle für Liste und Einordnung.
+- Gegenüber dem Pull Request geändert: Dateiversionen neu vergeben, Text in `Languages.csv` statt `Web_Languages.csv`, zwei Tests ohne die inzwischen entfallene Funktion `Detect_Bootloader_Enabled`.
+
+**Prüfung.** 149 neue Tests laufen durch (3 übersprungen). 185 Testdateien ohne `test_firmware_build` im Container: 177 grün, die übrigen acht scheitern auch auf 6.94 (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_firmware_dblclick_page`, `test_hardware_type`, `test_header_abbruch`, `test_led_bereiche`, `test_log_drag`). Jueff hat Uploads mit avrdude und esptool über com0com unter Windows geprüft. **Nicht geprüft:** Oberfläche mit den Fakes, Linux, macOS.
+
+**Neue Punkte für die Checkliste:**
+- Hardware Optionen mit angeschlossenem Nano, ESP32 oder Pico öffnen: dieselben Anschlüsse und Gerätetypen wie vorher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `fake_firmware.py`, `fake_geraete.py`, `fake_start.py` | 1.00 (neu) | Katalog der Geräte, das Gerät, Start an einem COM-Port |
+| `fakedevice.md` | 1.00 (neu) | Anleitung |
+| `test_fake_geraete.py`, `test_fake_firmware.py`, `test_com0com_ports.py` | 1.00 (neu) | Tests |
+| `serial_transport.py` | 1.05 | `list_com_ports` und Erkennung der Fakes |
+| `headless/headless_ports.py` | 1.02 | Liste aus `list_com_ports`, Plattform eines Fake ohne USB-Kennung |
+| `headless/headless_esp32_ota.py` | 1.27 | Dateisystem eines Fake wird nicht gelöscht |
+| `proggen/M07_COM_Port.py` | 1.35 | Baudrate eines Fake (Nano, Uno) aus seiner Art |
+| `proggen/M08_ARDUINO.py` | 1.75 | Am Fake-Pico nie das ganze Programm hochladen |
+| `_web/forms/select_com_port.py` | 1.78 | Anschluss eines laufenden Fake steht gesperrt in der Liste |
+| `test_headless_ports.py`, `test_hardware_dialog.py` | 1.02, 1.08 | angepasst |
+| `csv/Languages.csv` | | 1 neuer Text |
+| `webmobaledlib.py` | 6.95 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.25 | Regel zu `comports()`, Testwerkzeug |
+
+## 6.94 (2026-12-28): Erzeugen der Kopfdatei in kleinere Funktionen geteilt
+
+**Anlass.** Pull Request 411 von Jueff (Issue 380). `Write_Header_File_and_Upload_to_Arduino` war mit rund 490 Zeilen die längste Funktion des Projekts.
+
+**Umsetzung.**
+- Die Funktion steuert nur noch den Ablauf. Vorbereitung, Prüfungen, die Abschnitte der Kopfdatei, Speichern und Hochladen sind eigene Funktionen (`_Prepare_Target` bis `_Finish_and_Upload`).
+- Name, Parameter und Verhalten sind unverändert. Nie gelesene VB-Deklarationen entfallen.
+- Unverändert aus dem Pull Request übernommen, ergänzt sind nur Version und Mindestversion.
+
+**Prüfung.** 92 Durchläufe auf 6.93 ohne und mit der Änderung (Nano, Pico, ESP32, ESP32-S3; DCC, Selectrix, LNet, CAN; mit und ohne schnelles Update; die beiden Konfigurationen aus `testConfigurations`): Kopfdateien, Meldungen und Upload-Aufrufe sind gleich, das Hochladen selbst war nachgestellt. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind sechs, und zwar im Container auch ohne die Änderung (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`, `test_main_page`). Nachgeholt beim Test-Release: `test_firmware_build` im Container auf Stand 6.94, 17 von 17 (nur Übersetzen). Hochladen auf Nano und ESP32 von Harold am 2026-12-28 geprüft. `test_tabellen_csv` ist mit deutscher Systemsprache in einem Fall rot, weil das Programm beim Start sechs Texte im Blatt Languages ergänzt und der Test die Zeilenzahl vergleicht; mit `LC_ALL=C.UTF-8` ist er grün.
+
+**Test-Release V4.1.0-6.94.** Enthält 6.82 bis 6.94. Update von 6.81 und V4.0.1 mit dem Update-Code dieser Versionen unter Linux nachgestellt: 16 und 183 Dateien gelöscht, die Prüfliste stimmt danach, das Programm startet im Browser.
+
+**Neue Punkte für die Checkliste:**
+- Je ein Programm an Nano und ESP32 schicken: Es wird übersetzt und hochgeladen wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M06_Write_Header.py` | 1.42 | Funktion geteilt (Pull Request 411) |
+| `webmobaledlib.py` | 6.94 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.02 | Punkte 692 bis 731 zu 6.83 bis 6.94 |
+| `install/ANLEITUNG_Installation.md` | 6.94 | Version |
+| Wiki: `pg_arduino` 1.33, `pg_werkzeugleiste` 1.20, `seiten_update` 1.44 | | schnelles Update mit Erweiterungen, rechter Arduino, Seitenstände |
+
+## 6.93 (2026-12-28): Eine Datei für Makros, eine für Sprachen
+
+**Anlass.** Harold (2026-12-28): `Lib_Macros.csv` und `Lib_Macros_ext.csv` sowie `Languages.csv` und `Web_Languages.csv` zusammenführen. Die Trennung war nur wegen der Excel-Datei nötig, die in 6.92 entfallen ist.
+
+**Umsetzung.**
+- **Makros:** Die vier Zeilen aus `Lib_Macros_ext.csv` (Pattern, ServoAnim, ServoAnim2B, LEDColorAnim) stehen am Ende von `Lib_Macros.csv`. Das Nachladen einer zweiten Datei (`Filename2`) entfällt. `Lib_Macros_ext2.csv` wurde nirgends gelesen und ist gelöscht.
+- **Sprachen:** Die 2901 Texte aus `Web_Languages.csv` stehen in `Languages.csv` hinter der Tabelle, mit `Web` in der Spalte Type. `web_i18n` liest nur diese Zeilen, das Blatt Languages nur die übrigen (`SkipType`).
+- **Doppelte Texte bleiben:** 100 Zeilen der Tabelle haben einen Text, der auch bei den Web-Texten vorkommt, 90 davon mit anderer Übersetzung (zum Beispiel „Typ“ italienisch: Tabelle „English“, Web „Tipo“). Welche gilt, hängt wie bisher von der Stelle ab.
+- **Zeilenenden:** `Languages.csv` hatte CRLF, CR und LF gemischt und hat jetzt nur LF.
+
+**Für offene Pull Requests:** 407 und 125 ändern noch `Web_Languages.csv`. Beim Übernehmen die neuen Zeilen mit `Web;;` davor an `Languages.csv` anhängen.
+
+**Prüfung.** Vergleich mit 6.92 unter Linux: alle zwölf Tabellen nach dem Start, der Katalog und die Übersetzungen aller 3941 Texte in allen sieben Sprachen (`tr`) sind gleich, `Get_Language_Str` als Stichprobe (jeder vierte Text, English und Francais) ebenso. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind dieselben fünf wie auf 6.92 im Container (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`); `test_header_abbruch` und `test_led_bereiche` waren im Gesamtlauf rot, weil im Container die `preferences.txt` der ARDUINO IDE fehlte, und sind einzeln auf beiden Ständen grün. Nicht geprüft: Update von 6.92, Windows, Firmware-Build, Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Update von einer älteren Version: Das Programm startet, `csv/Web_Languages.csv` und `csv/Lib_Macros_ext.csv` sind weg.
+- Sprache auf English und eine weitere stellen: Menüs, Knöpfe, Meldungen und Spaltenköpfe erscheinen in der Sprache.
+- Makroauswahl: Individuelle Pattern, Servo Animation, Servo Animation mit 2 Button und LED Farb-Animation sind da und lassen sich öffnen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `csv/Lib_Macros.csv` | | vier Zeilen aus `Lib_Macros_ext.csv` |
+| `csv/Languages.csv` | | Texte aus `Web_Languages.csv` (Typ `Web`) |
+| `csv/Web_Languages.csv`, `csv/Lib_Macros_ext.csv`, `csv/Lib_Macros_ext2.csv` | | gelöscht |
+| `_web/web_i18n.py` | 1.15 | Katalog aus `Languages.csv`, neu `catalog_rows` |
+| `ExcelAPI/XLA_Application.py` | 1.35 | `SkipType` statt zweiter Datei |
+| `mlpyproggen/Prog_Generator.py` | 1.19 | Beschreibung der Blätter Languages und Lib_Macros |
+| `test_web_languages.py`, `test_tabellen_csv.py` | 1.01, 1.02 | neue Prüfungen: eine Datei, Schreiben des Katalogs, `SkipType` |
+| 16 weitere Testdateien | je +0.01 | lesen die Texte über `catalog_rows` |
+| `install/ANLEITUNG_Installation.md`, `install/UEBERSETZEN.md`, `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 6.93, 1.07, 1.10 | neue Dateinamen |
+| `wiki/webmobaledlib/mitentwickeln.txt` | 1.05 | neue Dateinamen |
+| `webmobaledlib.py` | 6.93 | `VERSION`, `REQUIRED_FILES` |
+
+## 6.92 (2026-12-28): Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst
+
+**Anlass.** Harold will auf die Excel-Datei komplett verzichten (2026-12-28), nach den Issues 400 bis 404 in 6.91. Das Programm las daraus bei jedem Start noch DCC, Selectrix, CAN, LNet, Examples, Config und die benannten Bereiche.
+
+**Umsetzung.**
+- **CSV:** Die sieben Tabellen sind neu aus der Excel-Datei erzeugt, mit den Zellkommentaren (Tooltips der Kopfzeile). Die vorhandenen `Config.csv` und `Named_Ranges.csv` waren um Zeilen verschoben und ohne `GEN_BUTTON_RELEASE_COM`; mit ihnen wären gespeicherte Einstellungen falsch zugeordnet worden. `LNet.csv` fehlte, `Selectrix.csv` ersetzt `xSelectrix.csv`.
+- **Entfernt:** die Excel-Datei samt VBA-Code (letzter Stand in der Git-Historie, 6.91), `tools/Export_Code.xlsm`, `Restart_ProgGen.cmd` und `Create_Restart_Cmd` (Neustart von Excel, wirkungslos). Das Update löscht die Dateien auch beim Anwender.
+- **Bleibt:** `LoadSheetfromExcelWorkbook` und `openpyxl` für „Importieren v. altem Programm“.
+
+**Prüfung.** Vergleich mit 6.91: alle zwölf Tabellen nach dem Start, nach dem Anlegen neuer Seiten und nach dem Import einer alten Excel-Datei inhaltlich gleich (bei Selectrix und Config entfallen nur leere Spalten am Ende). Eine mit 6.91 gespeicherte Mappe liefert in 6.92 dieselben Config-Werte. Update von 6.91 mit dem Update-Code nachgestellt: die vier Dateien werden gelöscht, die neuen angelegt, das Programm startet danach im Browser mit der Tabelle DCC. Alle Testdateien unter Linux ohne `test_firmware_build`: rot sind dieselben wie auf 6.91 im Container (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`); `test_firmware_dblclick_page` endet dort auf beiden Ständen nicht. Nicht geprüft: Firmware-Build, Hardware, Windows.
+
+**Neue Punkte für die Checkliste:**
+- Neue Installation und Update von einer älteren Version: Das Programm startet, die Reiter DCC, Selectrix, CAN und LNet sind da, die eigenen Daten und Einstellungen (Config) unverändert.
+- Neue Tabelle für jeden Typ anlegen, Beispiele öffnen, Tooltips der Kopfzeile lesen.
+- „Importieren v. altem Programm“ mit einer eigenen Excel-Datei.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `mlpyproggen/Prog_Generator.py` | 1.18 | sieben Tabellen aus CSV |
+| `ExcelAPI/XLA_Application.py` | 1.34 | Laden der Blätter aus .xlsm beim Anlegen entfernt |
+| `proggen/M17_Import_old_Data.py` | 1.09 | Zwischenspeicher der eigenen Excel-Datei entfernt |
+| `proggen/M37_Inst_Libraries.py` | 1.10 | `Create_Restart_Cmd` entfernt |
+| `csv/DCC.csv`, `CAN.csv`, `Examples.csv`, `Config.csv`, `Named_Ranges.csv` | | neu aus der Excel-Datei erzeugt |
+| `csv/LNet.csv`, `csv/Selectrix.csv` | | neu |
+| `csv/Prog_Generator_MobaLedLib.xlsm`, `csv/xSelectrix.csv`, `Restart_ProgGen.cmd`, `tools/Export_Code.xlsm` | | gelöscht |
+| `test_tabellen_csv.py` | 1.01 | alle Tabellen, benannte Bereiche, Import |
+| `install/ANLEITUNG_Installation.md`, `install/BETATEST_Checkliste.md`, `install/UEBERSETZEN.md`, `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 6.92, 5.01, 1.06, 1.09 | Hinweise auf die Excel-Datei |
+| `webmobaledlib.py` | 6.92 | `VERSION`, `REQUIRED_FILES` |
+
+## 6.91 (2026-12-28): Fünf Tabellen aus CSV statt aus der Excel-Datei (Issues 400 bis 404)
+
+**Anlass.** Issues 400 bis 404 (Jueff), von Harold am 2026-12-28 als eine Version beauftragt. Ziel ist, auf `Prog_Generator_MobaLedLib.xlsm` ganz zu verzichten. Das Programm las `Platform_Parameters`, `Languages`, `Par_Description`, `Lib_Macros` und `Libraries` aus der Excel-Datei, Änderungen in den CSV-Dateien blieben ohne Wirkung.
+
+**Umsetzung.**
+- **CSV-Leser:** kein BOM in der ersten Zelle, fehlende Zellen sind leer statt `None`, Spalten über `Fieldnames` hinaus bleiben erhalten, `Filename2` (`Lib_Macros_ext.csv`) wird angehängt. Der Leser gilt auch für die Tabellen des Pattern Generators, deren Inhalt gleich bleibt.
+- **400:** `Get_Platform_String` liest alle Plattformen aus der CSV, mit der Vererbung über `Parent`. Zwölf Parameter, die nur in der CSV stehen (zum Beispiel `TxCharPauseUs`), wirken damit für AM328, ESP32 und PICO; ihre Werte sind gleich wie die bisherigen festen Werte. Nebenbei entfällt der Zellkommentar („§SPI Pins are added …“), der bisher an vier Pin-Listen des AM328 hing.
+- **401:** Drei Meldungen aus `Languages.csv` erscheinen übersetzt. 21 Texte ohne Übersetzung stehen jetzt in `Web_Languages.csv` (Vorschläge von Claude, nicht von Muttersprachlern geprüft). Vier alte Texte zur SPI-Kommunikation entfallen, der Code benutzt sie nicht.
+- **402:** `Fieldnames` auf 24 Spalten erweitert. 24 Parameter von Extensions am Ende der CSV entfernt (Reste, das Programm trägt sie zur Laufzeit ein).
+- **403:** Die 11 Reste von Extensions in der Excel-Datei sind weg.
+- **404:** `Libraries.csv` aus der Excel-Datei erzeugt, Sketchbook-Pfad und Zeitpunkt leer. `xLibraries.csv` gelöscht.
+- **Dabei gefunden:** `RemoveExistingExtensions` löschte beim Laden der Extensions immer die Zeile unter der gemeinten und übersprang jede zweite. Dadurch blieben alte Extensions stehen, beim erneuten Laden doppelt, und das Makro `Pattern` aus `Lib_Macros_ext.csv` verschwand aus der Tabelle.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`. Rot sind nur vier, die auf 6.90 im Container genauso scheitern: `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type` (englische Oberfläche) und `test_log_drag`. Die erzeugte Kopfdatei ist in 22 Fällen (fünf Seiten mit Nano, ESP32, ESP32-S3, Pico und die beiden Dateien aus `testConfigurations`) bis auf den Zeitstempel gleich wie mit 6.90. Im Browser wurde nur geprüft, dass das Programm startet und die Startseite erscheint. Nicht geprüft: Makroauswahl im Browser, Firmware-Build, Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Makroauswahl öffnen: `Pattern`, `ServoAnim`, `ServoAnim2B` und `LEDColorAnim` sind vorhanden, Testmakros wie `HLMakro` nicht.
+- Erweiterungen aus- und wieder einschalten: P_Schedule steht genau einmal in der Makroauswahl.
+- Oberfläche auf Englisch, Makro mit `DstVarN` und `HSVColor` öffnen: Beschreibungen vorhanden.
+- Hochladen und Farb Test mit Nano, ESP32, ESP32-S3 und Pico wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.33 | CSV-Leser, `CEntireRow.Delete` |
+| `mlpyproggen/Prog_Generator.py` | 1.17 | fünf Tabellen aus CSV |
+| `proggen/M30_Tools.py` | 1.06 | `Get_Platform_String` aus der CSV |
+| `proggen/M38_Extensions.py` | 1.13 | Entfernen der Extensions |
+| `proggen/M37_Inst_Libraries.py` | 1.09 | Schreibfehler im Titel |
+| `csv/Libraries.csv` | | neu |
+| `csv/xLibraries.csv` | | gelöscht |
+| `csv/Languages.csv`, `Par_Description.csv`, `Web_Languages.csv` | | Leerzeichen in der Meldung zum Blinken, Reste entfernt, 21 neue Texte |
+| `test_tabellen_csv.py` | 1.00 | neu |
+| `test_pinbereiche.py` | 1.02 | Werte aus der CSV |
+| `webmobaledlib.py` | 6.91 | `VERSION`, `REQUIRED_FILES` |
+| `CLAUDE.md`, `tools/entfernt_seit_4.93.txt` | 1.22, 1.10 | Regel zu den Tabellen, entfernte Datei |
+
+## 6.90 (2026-12-28): Pull Request 406 (moosbewohner), Editoren
+
+**Anlass.** Dritter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests, mit Korrektur der Zeitprüfung.
+
+**Umsetzung.**
+- **Schneller:** Eine Änderung in der Timeline berechnet die Ausgabe einmal statt mehrfach. Die Kompatibilitätsgrafik entsteht bei Bedarf, die Kontextmenüs der Zellen erst beim Öffnen.
+- **Kanalanzahl:** Übernahme mit Enter oder beim Verlassen des Felds, bei Mauspfeilen zwei Sekunden nach dem letzten Klick. Würden belegte Kanalzeilen entfernt, fragt das Programm: „Duplizieren und reduzieren“, „Trotzdem reduzieren“, „Abbrechen“. Die Kopie ist eine weitere Timeline in derselben Arbeitsmappe.
+- **Zeiten:** Neue Eingaben werden geprüft, höchstens 17 Minuten. Ungültige Eingaben überschreiben den letzten gültigen Wert nicht.
+- **Multiplexer:** PF_SLOW wird mit Faktor 16 ausgewertet, auch bei numerischen Flags (`pattern_timebase.py`).
+- **Anzeige:** Gemeinsame Meldung „Bitte warten …“ (`web_busy.py`) in Timeline Editor, Multiplexer und Zugzielanzeiger. Beschreibung unter den Einstellungen neben der Pattern-Ausgabe, Erklärungen in der Goto-Auswahl, eingerückte Übergangsoptionen.
+- **Beim Übernehmen geändert:** Der Pull Request verlangte immer eine Einheit und nahm nur ms, sec, sek und min an. Bisher gültige Eingaben wie `500`, `2 s` und `1 Minute` wurden damit abgelehnt. Jetzt gelten dieselben Einheiten wie in `parse_duration`, eine Zahl ohne Einheit gilt als ms. Fehlertext, Tooltip und Standardhilfe sind in allen sieben Sprachen angepasst.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Timeline Editor im Browser (Chromium, englische Oberfläche) mit NiceGUI 4.1.0 geprüft: `500` wird zu `500 ms`, `2 s` und `1 Minute` werden angenommen, `18 Min` wird mit Meldung abgelehnt; Rückfrage beim Verringern der Kanäle, Abbrechen lässt die Kanalzahl stehen. Eingabe und Rückfrage auch mit NiceGUI 3.19.0 (Python 3.10) im Browser geprüft. Fünf Tests laufen nur mit NiceGUI 4 (`test_editor_waiting`, `test_timeline_channel_reduction`, `test_timeline_description_layout`, `test_timeline_performance`, `test_zugziel_toolbar`), weil NiceGUI 3 im Test eine laufende Ereignisschleife verlangt. `test_firmware_build` am 2026-12-28 im Container auf Stand 6.90: 17 von 17 (nur Übersetzen, enthält auch die Firmware-Änderungen aus 6.88 und 6.89). Nicht geprüft: Hardware, Linux-Desktop, macOS, iPad, Übersetzungen durch Muttersprachler.
+
+**Neue Punkte für die Checkliste:**
+- Mehrstellige Kanalanzahl eintippen: Übernahme erst mit Enter oder beim Verlassen, bei Mauspfeilen zwei Sekunden nach dem letzten Klick.
+- Kanalanzahl verringern, wenn die unteren Zeilen belegt sind: Rückfrage mit drei Möglichkeiten. Abbrechen erhält alles, Duplizieren legt eine vollständige Kopie an.
+- Zeiten `500`, `100ms`, `2 s`, `2Sek`, `1 Minute` und `17 Min` eingeben: alle gültig. `17.1 Min` wird mit Erklärung abgelehnt.
+- Pattern mit langen Schritten in den Multiplexer übernehmen: Die Ablaufdauer bleibt erhalten.
+- Eigene Beschreibung bearbeiten, Blatt wechseln und wieder öffnen: genau ein Editor, eigene Notizen bleiben.
+- Bei ausgeschaltetem Übergang eine graue Unteroption anklicken: Der weiche Übergang wird eingeschaltet.
+- Beispiele laden, Multiplexer-Import und Geräteabfrage des Zugzielanzeigers starten: „Bitte warten“ erscheint und verschwindet danach wieder.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/timeline_editor.py` | 1.14 | Kanalanzahl, Zeitprüfung, Goto-Hilfen, Anordnung; 1.14 = Korrektur der Zeitprüfung |
+| `_web/web_timeline.py` | 1.20 | Ladeanzeige, Beschreibung, Sicherungskopie, Standardhilfe |
+| `_web/timeline_bridge.py`, `timeline_cells.py` | 1.04, 1.03 | einmalige Berechnung, Kontextmenüs bei Bedarf |
+| `_web/web_busy.py` | 1.00 | neu: „Bitte warten …“ |
+| `_web/multiplexer_app.py`, `multiplexer_core.py` | 1.01, 1.01 | Ladeanzeige, PF_SLOW |
+| `pattern_timebase.py` | 1.00 | neu: gemeinsame Zeitbasis |
+| `_web/web_zugziel.py`, `web_zugziel_tools.py` | 1.02, 1.01 | Ladeanzeige, Symbolleiste |
+| `headless/headless_pattgen.py` | 1.28 | Grafik bei Bedarf |
+| `ExcelAPI/P01_Worksheetcalc.py` | 1.01 | Eingangsparameter im ersten Durchlauf |
+| `csv/Web_Languages.csv` | | neue Texte |
+| `images_btn/Timeline_import.png`, `Timeline_export.png` | | neue Symbole |
+| Wiki: `patterngenerator` 1.10, `seiten_update` 1.43 | | Kanalanzahl, Zeiten, Beschreibung |
+| `webmobaledlib.py` | 6.90 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | zehn neue Testdateien zu Timeline, Zeitbasis und Ladeanzeige; angepasst: `test_multiplexer`, `test_zugziel_toolbar` |
+
+## 6.89 (2026-12-28): Pull Requests 388, 396, 398, 399, 405 (Jueff)
+
+**Anlass.** Zweiter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests: Firmware und Generator.
+
+**Umsetzung.**
+- **388 (Issue 383):** ESP32 und Pico: Die Argumente der Extensions (zum Beispiel die Uhrzeiten von P_Schedule) stehen in der Konfigurationsdatei (`Ext_Par_Tab`, höchstens 64). Die Firmware legt die Extensions mit `SETUP_EXTENSIONS()` nach dem Laden der Datei an. Bei den Typen Var, InpVar und # kommen Zahlen und Namen in die Datei, bei leerem Typ und PinNr nur Zahlen. Ausdrücke wie `14+1` und Pin-Namen bleiben im Programm und brauchen weiter den vollen Upload.
+- **398:** `LED2Var_Tab_T.Var_Nr` hat auf ESP32 und Pico 16 Bit. Vorher brach der normale Build bei Variablen über 255 ab, beim schnellen Upload wurde die falsche Variable geschaltet.
+- **Dateiformat 11, `SIG_SALT` mlldyn-7** (388 und 398 zusammen): ESP32 und Pico brauchen nach dem Update einmal einen vollen Upload.
+- **405 (Issue 324):** ESP32 und Pico merken geänderte Schaltzustände vor und schreiben sie gesammelt: nach 2 s ohne Änderung, spätestens nach 10 s, mit mindestens 10 s Abstand. `persistence_flush()` schreibt sofort vor jedem gewollten Neustart und vor `EEPROM.begin()`. Bei Stromausfall oder Reset von außen können die letzten 2 s fehlen, bei häufigem Schalten bis zu 10 s. Der Nano schreibt nur geänderte Bytes.
+- **396:** Der Haken „Bootloader des Nano beim Prüfen erkennen“ entfällt, der Bootloader wird immer geprüft.
+- **399:** `M06_LED_Range.py` prüft für jedes Makro, ob es LEDs außerhalb von `leds[]` liest oder schreibt, auch `LED_to_Var`. Meldung mit Zeile, dann keine Kopfdatei. Zeilen mit mehr als 6 Einzelkanälen (`ConstrWarnLight9`) zählen jetzt 3 statt 2 LEDs (nur die Gesamtzahl, LED-Nummern verschieben sich nicht).
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 388 = 1.40, 399 = 1.41; `headless_dyn_config.py`: 398 = 1.19; `MLLDynConfig.h`: 398 = 1.12, 405 = 1.13; `MLLAdminCommunication.h`: 405 = 1.08; `select_com_port.py`, `M07_COM_Port.py`, `M07_COM_Port_New.py`: 396 = 1.77, 1.34, 1.51). Zwei Tests an den gemeinsamen Stand angeglichen. Wiki und Checkliste (Punkte 162 bis 164, 166) ohne den Haken.
+
+**Bekannte Grenzen.**
+- `Herz_BiRelais_V1_CD` und `Herz_BiRelais_I_V1_CD` schreiben in die folgende LED, gezählt wird eine. Als letzte Zeile kommt jetzt die Fehlermeldung, Abhilfe ist eine Reserve-LED dahinter.
+- Steht ein Kanal-Name in einem Ausdruck (`Var1+1`) und ändert sich nur seine Nummer, kann die Firmware den alten Wert behalten (wie bisher).
+- `Update_LED2Var()` zählt mit 8 Bit: mehr als 255 Zeilen mit `LED_to_Var` sind nicht möglich (wie bisher).
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Prüflauf von 399 über 154 Makros aus `Lib_Macros.csv` ohne unberechtigte Meldung außer bei CopyLED mit eingesetzten Maximalwerten. Angaben von Jueff: 388 an Nano, Pico und ESP32 geprüft. Nicht geprüft: Hardware für 398, 405 und den gemeinsamen Stand.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 oder Pico: Zeitplan (P_Schedule) hochladen, dann nur eine Uhrzeit ändern und wieder hochladen: Nur die Konfiguration wird übertragen, die LichtMaschine schaltet zur neuen Uhrzeit. Mit `14+1` statt `15` wird die ganze Firmware übertragen.
+- Zeitplan am Nano: Der Upload läuft wie bisher.
+- `LED_to_Var` mit einer Variable über 255 auf ESP32 oder Pico, normal und mit schnellem Upload: Die Zeile, die auf die Variable reagiert, schaltet beide Male.
+- Schaltzustände speichern, ESP32 und Pico: 10 s nichts schalten, einen Ausgang schalten, 3 s warten, Strom aus und an: Der Zustand ist wieder da. Mit und ohne DCC.
+- Ausgang schalten und sofort eine Konfiguration mit dem schnellen Upload laden: Der Zustand bleibt erhalten.
+- Schaltzustände speichern, Nano: Der Zustand ist nach Strom aus und an wieder da.
+- Makro mit mehreren LEDs über das Ende der LEDs hinaus eintragen: Meldung mit Zeile, es wird nicht hochgeladen.
+- Nano mit altem und neuem Bootloader: Beide werden erkannt, den Haken in den Spezialeinstellungen gibt es nicht mehr.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.89 | 388, 398, 405 |
+| `LEDs_AutoProg/LEDs_AutoProg.h` | // v6.89 | mitgelieferte Kopfdatei (398) |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.13 | Argumente der Extensions (388), Format 11 (398), Speichern vor dem Neustart (405) |
+| `LEDs_AutoProg/persistence.h` | 1.01 | gesammelt schreiben (405) |
+| `LEDs_AutoProg/MLLAdminCommunication.h`, `ESP32Extensions.h` | 1.08, 1.05 | Speichern vor dem Neustart (405) |
+| `headless/headless_dyn_config.py` | 1.19 | Format 11 (388, 398) |
+| `proggen/M38_Extensions.py` | 1.12 | `SETUP_EXTENSIONS()`, `Ext_Par_Tab` (388) |
+| `proggen/M10_Par_Description.py` | 1.04 | `Get_Par_Type` (388) |
+| `proggen/M06_Write_Header.py` | 1.41 | 388, 399 |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.05 | `inch_t` (398) |
+| `proggen/M06_LED_Range.py` | 1.00 | neu (399) |
+| `proggen/M07_COM_Port.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py` | 1.34, 1.51, 1.74 | Haken entfällt (396) |
+| `_web/forms/select_com_port.py`, `_web/web_tabs.py` | 1.77, 1.54 | ebenso (396) |
+| `csv/Languages.csv`, `csv/Web_Languages.csv` | | Texte zu 396 und 399 |
+| `install/ANLEITUNG_Installation.md` | 6.89 | ohne den Haken |
+| `install/BETATEST_Checkliste.md` | 5.00 | ohne den Haken |
+| Wiki: `wz_programm_einstellungen` 1.33, `pg_arduino` 1.32, `fehlersuche` 1.26, `erstes_programm` 1.20, `seiten_update` 1.42 | | ohne den Haken |
+| `webmobaledlib.py` | 6.89 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | neu: `test_dyn_config_ext`, `test_led2var_varnr`, `test_led_bereiche` (ersetzt `test_copynleds`), `test_status_gesammelt_speichern`; angepasst: `test_dyn_config`, `test_dyn_config_stromausfall`, `test_detect_baudrate_platform` und die Tests zu 396 |
+
+## 6.88 (2026-12-28): Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff)
+
+**Anlass.** Harold, 2026-12-28: alle neuen Pull Requests außer 407 in drei Versionen übernehmen. 6.88 enthält die Korrekturen. 407 (Fake-Geräte) bleibt offen.
+
+**Umsetzung.**
+- **385 (Issue 373):** Zeitvergleiche der Form `millis() >= Ziel` waren nach dem Überlauf von `millis()` (49,7 Tage) falsch. Jetzt `millis() - Start >= Dauer`. Der Tag/Nacht-Zeitgeber rechnet mit ganzen Millisekunden.
+- **386:** `ShowDialog` benutzte im alten Dialog `tr`, das es nur im neuen Dialog gibt (`UnboundLocalError`, seit 1.70). Betroffen war die Meldung zum Umstecken nach dem Upload auf den rechten Arduino.
+- **387:** Nano: Der gespeicherte Wert wird je Typ geprüft (Taster kleiner `InCnt`, Ein/Aus ohne Bits außerhalb der Eingänge). Vorher konnte ein zu großer Tasterwert eine andere Gruppe überschreiben, ab 15 Eingängen wurde nichts wiederhergestellt.
+- **389 (Issue 326):** DMX am ESP32: UART vollständig eingerichtet, ab Core 2.x mit Sendepuffer über `Serial1.setTxBufferSize()`. Das nächste Telegramm wartet auf das Ende des vorigen, ohne zu blockieren.
+- **390 (Issue 382):** Die Kopfdatei entsteht im Speicher (`VBFiles.openMemory`, `saveMemory`) und ersetzt die alte in einem Schritt. Bei einem Schreibfehler kommt die Meldung, die alte Datei bleibt, es wird nicht hochgeladen.
+- **391 (Issue 381):** `M30.EndProg()` bricht in Python nicht ab. Nach Fehlern bei Haus-Zeiten, Eingangskanälen und InCnt wird jetzt nicht mehr hochgeladen.
+- **392:** `Get_RM_Addr` und `Write_ATTINY_GBM_H_if_used` brachen bei Adressen `RM Modul.Port` mit `ValueError` und `TypeError` ab.
+- **393 (Issue 329):** macOS: Die feste Baudrate 19200 bei der Erkennung des Bootloaders ist entfernt.
+- **395 (Issue 334):** Gemerktes zu einem Anschluss (Chip, Prüfung mit esptool, Bestätigung eines anderen Geräts) wird beim Abziehen vergessen. Das Betriebssystem meldet das An- und Abstecken (`headless_port_events.py`), ohne Abfragen in Zeitabständen.
+- **397:** ESP32 und Pico: `Get_Input()` und `Set_Input()` prüfen die Kanalgrenze.
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 390 = 1.37, 391 = 1.38, 392 = 1.39; `select_com_port.py`: 386 = 1.75, 395 = 1.76). History dort auf 30 Einträge begrenzt.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Die Meldung beim An- und Abstecken lässt sich unter Linux einrichten. Angaben von Jueff: 387 am Nano geprüft, 389 am ESP32 und ESP32-S3 gemessen, 395 unter Windows am Gerät geprüft. Nicht geprüft: Übersetzen der Firmware (385, 389, 397), macOS (393, 395), Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Konfiguration mit Sound-Modul und Tag/Nacht-Zeitgeber hochladen: Die Töne kommen wie bisher, ein Modelltag dauert so lange wie eingestellt.
+- DMX am ESP32 mit 512 Kanälen, DMX-Gerät auf einer der letzten Adressen (zum Beispiel 510): kein Flackern, richtige Werte.
+- Programm für den rechten Arduino hochladen: Danach kommt die Meldung zum Umstecken, dann wird die LichtMaschine übertragen.
+- Minimale Zeit größer als maximale Zeit bei den Haus-Zeiten eintragen und hochladen: Fehlermeldung, es wird nicht hochgeladen.
+- ESP32 abziehen und ein anderes Gerät am selben Anschluss anstecken, dann Setup übertragen: Das neue Gerät wird geprüft (Windows, Linux, macOS).
+- macOS mit Nano (alter und neuer Bootloader): „Board und USB Port erkennen“ stellt die richtige Variante ein.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.88 | Tag/Nacht-Zeitgeber (385), gespeicherte Werte am Nano (387) |
+| `LEDs_AutoProg/SoundPlayer.h`, `JQ6500SoundPlayer.h`, `MP3TF16PSoundPlayer.h` | // v6.88 | `setWait()` statt `waitUntil` (385) |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.07 | Zeitgrenze beim Empfang (385) |
+| `libraries/MobaLedLib/src/CommInterface.cpp`, `Check_UpdateTime.h`, `examples/23_A.DCC_Interface` | // v6.88 | Status-LED, Messintervall (385) |
+| `libraries/MobaLedLib/src/DMXInterface.cpp` | 27.12.26 | UART und Telegrammabstand (389) |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp` | 27.12.26 | Kanalgrenze (397) |
+| `sicherungsverteiler/firmware/src/main.cpp` | // v6.88 | Farbleiste (385) |
+| `simulator_linux/sim_ext_gen.py` | 1.03 | Zeitgeber wie in der `.ino` (385) |
+| `proggen/M06_Write_Header.py` | 1.39 | 390, 391, 392 |
+| `vb2py/vbclasses.py` | 1.07 | `openMemory`, `saveMemory` (390) |
+| `proggen/M07_COM_Port.py` | 1.33 | Baudrate unter macOS (393) |
+| `proggen/M07_COM_Port_New.py` | 1.50 | `Forget_Stale_Confirmed` (395) |
+| `_web/forms/select_com_port.py` | 1.76 | Absturz (386), Bestätigung erst nach der Typfrage (395) |
+| `headless/headless_port_events.py` | 1.00 | neu (395) |
+| `headless/headless_ports.py`, `headless_usb_detect.py` | 1.01, 1.11 | Gemerktes vergessen (395) |
+| `_web/main/main_page.py`, `upload.py`, `_web/web_serial.py` | 1.08, 1.05, 1.55 | ebenso (395) |
+| `webmobaledlib.py` | 6.88 | Start der Meldungen (395), `VERSION`, `REQUIRED_FILES` |
+| Tests | 1.00 | neu: `test_millis_ueberlauf`, `test_dmx_interface`, `test_header_schreibfehler`, `test_header_abbruch`, `test_attiny_gbm_filter`, `test_detect_baudrate_platform`, `test_geraete_vergessen`; geändert: `test_dcc_geraeteauswahl`, `test_status_speichern`, `test_headless_ports` |
 
 ## 6.87 (2026-12-27): Pull Requests 376 bis 379 (Jueff), Issue 282
 
@@ -24,7 +570,7 @@ Pfade beziehen sich auf den Ordner `python`.
   - 377: ein doppelt stehendes `self.Show()` in `options.py` entfernt.
   - Dateiversionen und Markierungen neu nummeriert (`M07_COM_Port_New.py`: 376 = 1.47, 377 = 1.48, 378 = 1.49; `select_com_port.py`: 1.72, 1.73, 1.74).
 
-**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Nicht geprüft: Übersetzen der Firmware (379), Oberfläche im Browser, alles an Hardware.
+**Prüfung.** Alle Testdateien unter Linux mit deutscher Systemsprache, ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Nur `test_log_drag` schlägt in einem Fall fehl, auf 6.86 ebenso. Die bisher bekannten Fehler in `test_esp32s3` und `test_hardware_type` kommen von der englischen Systemsprache im Container (Texte werden übersetzt), mit `LC_ALL=de_DE.UTF-8` laufen beide durch. Neu in `test_firmware_identity`: Die Bestätigung gilt nur für ihr Ziel und nur bis zum Hochladen. Firmware-Build-Test unter Linux: 17 von 17 Varianten übersetzt, darunter ESP32 und ESP32-S3 mit OTA (dort ist die Änderung aus 379 enthalten). Nicht geprüft: Oberfläche im Browser, alles an Hardware.
 
 **Neue Punkte für die Checkliste:**
 - Geräteauswahl mit Nano, ESP32 und Pico öffnen: Die Typen erscheinen nach höchstens etwa 2 s.

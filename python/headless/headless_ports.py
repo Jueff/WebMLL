@@ -1,12 +1,15 @@
-# Datei-Version: 1.00 (2026-12-26) - headless_ports.py
+# Datei-Version: 1.03 (2026-12-28) - headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ports.py
 # Path:           headless/headless_ports.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.03
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Issue 65, Schritt 1: laufende Uploads meldet headless_process.busy(). Zeilen mit '# v1.03'
+#   1.02  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): die Liste kommt aus serial_transport.list_com_ports (mit den com0com-Anschlüssen der Fakes); Plattform eines Fake ohne USB-Kennung nach seiner Art. Zeilen mit '# v1.02'
+#   1.01  2026-12-27  Issue 334: Nach jedem gelungenen Lesen der Liste wird Gemerktes zu abgezogenen oder getauschten Geräten vergessen (nicht während eines Uploads); recheck() für die Meldungen beim An- und Abstecken (headless_port_events) und das Ende eines Vorgangs. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 328): gemeinsame Liste der seriellen Anschlüsse und gemeinsame Einordnung eines Anschlusses. Ersetzt die einzelnen Aufrufe von
 #                     serial.tools.list_ports.comports() und die mehrfachen Umrechnungen des Gerätetyps
 # ----------------------------------------------------------------------------------------------
@@ -19,13 +22,16 @@
   classify(port)          PortClass: platform, identity, chip und die Namen, die das Programm dafür benutzt (type_name, label, group)
 
 Die Regeln für die Plattform stehen in csv/Lichtmaschinen_prop.json (headless_usb_detect). Hier wird kein Anschluss geöffnet.
-Tests ersetzen serial.tools.list_ports.comports oder list_ports in diesem Modul."""
+Die Liste kommt aus serial_transport.list_com_ports (pyserial, im Testbetrieb dazu die com0com-Anschlüsse der Fakes).
+Tests ersetzen comports in serial.tools.list_ports oder list_ports in diesem Modul."""
 import functools
 import logging
 import os
 import re
 import sys
 
+import serial_transport as ST  # v1.02
+from headless import headless_process  # v1.03
 from headless import headless_usb_detect as UD
 
 logger = logging.getLogger(__name__)
@@ -48,18 +54,55 @@ def is_empty_tty(port) -> bool:
 def list_ports(skip_empty_ttys=True) -> list:
     """Alle seriellen Anschlüsse in der Reihenfolge von pyserial, immer frisch gelesen; bei einem Fehler eine leere Liste"""
     try:
-        from serial.tools import list_ports as _lp
-        ports = list(_lp.comports(include_links=False))
+        # from serial.tools import list_ports as _lp  # v1.02 (entfallen)
+        # ports = list(_lp.comports(include_links=False))  # v1.02 (entfallen)
+        ports = ST.list_com_ports()  # v1.02
     except Exception:                                      # noqa: BLE001
         logger.log(logging.DEBUG if _state["failed"] else logging.WARNING, "Liste der seriellen Anschlüsse nicht lesbar", exc_info=True)
         _state["failed"] = True
         return []
     _state["failed"] = False
+    _forget_stale(ports)  # v1.01
     return [p for p in ports if not is_empty_tty(p)] if skip_empty_ttys else ports
 
 
 def _key(device) -> str:
     return str(device or "").strip().upper()
+
+
+def _transfer_running() -> bool:  # v1.01
+    """Läuft ein Hochladen? Dabei melden sich manche Geräte kurz ab. Die offene Geräteauswahl läuft zwar als Befehl, lädt aber nichts hoch: dort wird umgesteckt."""  # v1.01
+    # ota = sys.modules.get("headless.headless_esp32_ota")  # v1.01  # v1.03 (entfallen)
+    # proc = getattr(ota, "_current", {}).get("proc")  # v1.01  # v1.03 (entfallen)
+    # if proc is not None and proc.poll() is None:  # v1.01: Build oder Flashen  # v1.03 (entfallen)
+    if headless_process.busy():  # v1.03: Build oder Flashen
+        return True  # v1.01
+    if getattr(sys.modules.get("proggen.M07_COM_Port_New"), "Device_Dialog_Open", False):  # v1.01
+        return False  # v1.01
+    jobs = getattr(sys.modules.get("_web.web_shared_jobs"), "SHARED_JOBS", {})  # v1.01
+    return any(jobs.values())  # v1.01
+
+
+def _forget_stale(ports):  # v1.01
+    """ports: die gerade gelesene, vollständige Liste"""  # v1.01
+    try:  # v1.01
+        if _transfer_running():  # v1.01
+            return  # v1.01
+        present = {_key(p.device): UD.usb_signature(p) for p in ports}  # v1.01
+        UD.forget_stale(present)  # v1.01
+        protocol = sys.modules.get("proggen.M07_COM_Port_New")  # v1.01
+        if protocol is not None:  # v1.01
+            protocol.Forget_Stale_Confirmed(present)  # v1.01
+    except Exception:                                      # noqa: BLE001  # v1.01
+        logger.debug("Gemerkte Geräte nicht aufgeräumt", exc_info=True)  # v1.01
+
+
+def recheck():  # v1.01
+    """Anschlussliste lesen, wenn etwas zu einem Anschluss gemerkt ist. Anlass: ein Gerät wurde an- oder abgesteckt (headless_port_events) oder ein Vorgang
+    ist zu Ende (während dessen wird nichts vergessen, die Meldung eines Tauschs wäre sonst verloren)."""  # v1.01
+    protocol = sys.modules.get("proggen.M07_COM_Port_New")  # v1.01
+    if UD.VERIFIED or UD.CHIP_CHECKED or getattr(protocol, "_FOREIGN_CONFIRMED", None):  # v1.01
+        list_ports()  # v1.01
 
 
 def find_port(device):
@@ -88,13 +131,20 @@ def other_device(device) -> str:
     return UNNAMED_OTHER if any(_key(dev) == key for dev in list(servo)) else ""
 
 
+def _fake_platform(port) -> str:  # v1.02
+    """Plattform eines Fake ohne USB-Kennung (--usbid none) nach seiner Art; '' bei echten Anschlüssen und bei Fakes mit USB-Kennung (dort gelten die Regeln)"""
+    if getattr(port, "vid", None) is not None or not ST.ist_testfake(port):
+        return ""
+    return ST.testfake_plattform(port.device)
+
+
 class PortClass:
     """Einordnung eines Anschlusses.
     platform: AM328, ESP32, PICO oder '' (nur nach den USB-Daten); identity: type eines anderen Geräts laut ~MLLINFO oder ''."""
 
     def __init__(self, port, weak=False):
         self.port = port
-        self.platform = UD.platform_for_port(port, weak=weak)
+        self.platform = _fake_platform(port) or UD.platform_for_port(port, weak=weak)  # v1.02
         self.identity = other_device(getattr(port, "device", ""))
 
     @functools.cached_property

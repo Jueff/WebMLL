@@ -1,11 +1,12 @@
-# Datei-Version: 1.08 (2026-12-22) - test_timeline_cells.py
+# Datei-Version: 1.09 (2026-12-28) - test_timeline_cells.py
 # Name: test_timeline_cells.py
 # Path: test_timeline_cells.py
-# Version: 1.08
-# Last Update: 2026-12-22
+# Version: 1.09
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.09'
 #   1.08 2026-12-22 Vorschau-Transparenz mit unveränderten RGB-Werten und hellen Vorgaben prüfen.
 #   1.07 2026-12-14 Harold Linke: MLL_HEADLESS=1 vor allen Importen (die Zelltests laden ExcelAPI.XLA_Application vor webmobaledlib, ohne HEADLESS fehlte CWorkbook.ActiveSheet in WorkbookColorTests); unittest.main() am Ende (Issue 168)
 #   1.06 2026-12-11 moosbewohner: Physische Kanalgruppen, gemischte Ansichten und unveränderte Daten prüfen.
@@ -61,7 +62,9 @@ class CellTests(unittest.TestCase):  # v1.00
     def test_preset_labels_in_all_seven_languages(self):  # v1.05
         from _web.timeline_editor import CHANNEL_COLOR_PRESETS  # v1.05
         from _web.web_i18n import use_language,tr  # v1.05
-        rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.05
+        # rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.05  # v1.09 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.09
+        rows={r[0]:r for r in catalog_rows()}  # v1.09
         for lang in range(7):  # v1.05
             with use_language(lang):  # v1.05
                 for caption,color in CHANNEL_COLOR_PRESETS:self.assertEqual(tr(caption),rows[caption][lang])  # v1.05
@@ -308,7 +311,9 @@ class CellTests(unittest.TestCase):  # v1.00
 
     def test_color_texts_are_translated(self):  # v1.00
         from _web.web_i18n import use_language,tr  # v1.00
-        rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00
+        # rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00  # v1.09 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.09
+        rows={r[0]:r for r in catalog_rows()}  # v1.09
         for lang in range(7):  # v1.00
             with use_language(lang):  # v1.00
                 for key in ['LED-Farbe wählen','RGB-Farbe für Schritt {step}','Bitte eine gültige RGB-Farbe wählen.','Die Farbauswahl benötigt vollständige RGB-Kanäle ohne HSV-Modus.']:  # v1.00

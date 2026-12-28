@@ -1,12 +1,15 @@
-# Datei-Version: 1.16 (2026-12-27) - Prog_Generator.py
+# Datei-Version: 1.19 (2026-12-28) - Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Prog_Generator.py
 # Path:           mlpyproggen/Prog_Generator.py
-# Version:        1.16
-# Last Update:    2026-12-27
+# Version:        1.19
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-28  Lib_Macros_ext.csv ist in Lib_Macros.csv enthalten (Filename2 entfällt), Languages.csv enthält auch die Texte der Web-Oberfläche (SkipType: diese Zeilen kommen nicht in das Blatt). Zeilen mit '# v1.19'
+#   1.18  2026-12-28  Die übrigen sieben Tabellen (DCC, Selectrix, CAN, LNet, Examples, Config, Named_Ranges) aus CSV, die Excel-Datei entfällt. Zeilen mit '# v1.18'
+#   1.17  2026-12-28  Issues 400 bis 404: Languages, Lib_Macros, Par_Description, Platform_Parameters und Libraries aus CSV statt aus der Excel-Datei. Zeilen mit '# v1.17'
 #   1.16  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.15  2026-12-24  Tk-Seite Prog_GeneratorPage entfernt (Issue 241, Schritt B). Kompilieren und Hochladen stehen in headless/headless_upload.py, der Zugriff auf die Einstellungen in headless/headless_page.py; hier bleiben die gemeinsamen Variablen (ThisWorkbook, global_controller, dialog_parent), die Beschreibung der Arbeitsmappe und die Rueckrufe. Alte Fassung: Git, Stand 6.62
 #   1.14  2026-12-14  execute_shell_cmd merkt die Ausgabe des letzten Befehls in last_output (Klartext). M08 wertet sie aus, um Fehler beim Kompilieren und beim Hochladen zu unterscheiden (das Log-Fenster hat seit web_log 1.16 keine Zeilenliste mehr). Zeilen mit '# v1.14'
@@ -161,7 +164,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
 
     sheetdict_PROGGEN={"DCC":
                 {"Name":"DCC",
-                 "Filename"  : "csv/Prog_Generator_MobaLedLib.xlsm",
+                 # "Filename"  : "csv/Prog_Generator_MobaLedLib.xlsm",  # v1.18 (entfallen)
+                 "Filename"  : "csv/DCC.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet", 
@@ -169,7 +173,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "Selectrix":
                 {"Name":"Selectrix",
-                 "Filenamex"  : "csv/Selectrix.csv",
+                 # "Filenamex"  : "csv/Selectrix.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Selectrix.csv",  # v1.18
                  "Fieldnames": "A;Aktiv;Filter;Channel oder\nName[1..99];Bitposition\n[1..8];Typ;Start-\nwert;Beschreibung;Verteiler-\nNummer;Stecker\nNummer;Icon;Name;Beleuchtung, Sound, oder andere Effekte;Start LedNr;LEDs;InCnt;Loc InCh;LED\nSound\nKanal;Comment",
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -177,7 +182,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "CAN":
                 {"Name":"CAN",
-                 "Filenamex"  : "csv/CAN.csv",
+                 # "Filenamex"  : "csv/CAN.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/CAN.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -185,7 +191,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "LNet":
                 {"Name":"LNet",
-                 "Filenamex"  : "csv/LNet.csv",
+                 # "Filenamex"  : "csv/LNet.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/LNet.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -193,7 +200,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },                   
                "Examples":
                 {"Name":"Examples",
-                 "Filenamex"  : "csv/Examples.csv",
+                 # "Filenamex"  : "csv/Examples.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Examples.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -201,7 +209,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "Config":
                 {"Name":"Config",
-                 "Filenamex":"csv/Config.csv",
+                 # "Filenamex":"csv/Config.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Config.csv",  # v1.18
                  "Fieldnames": "A;B;C;D",
                  "SheetType" : "Config",
                  "Formating" : { "HideCells"       : ((None,3),),
@@ -222,18 +231,22 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                 },
                "Languages":
                 {"Name":"Languages",
-                 "Filenamex":"csv/Languages.csv",
+                 # "Filenamex":"csv/Languages.csv",  # v1.17 (entfallen)
+                 "Filename":"csv/Languages.csv",  # v1.17
+                 "SkipType":"Web",  # v1.19: Zeilen der Web-Oberfläche (web_i18n) gehören nicht in das Blatt
                  "Fieldnames": "A;B;C;D;E;F;G;H;I"
                 },
                "Lib_Macros":
                 {"Name":"Lib_Macros",
-                 "Filename2":"csv/Lib_Macros_ext.csv",
+                 "Filename":"csv/Lib_Macros.csv",  # v1.17
+                 # "Filename2":"csv/Lib_Macros_ext.csv",  # v1.19 (entfallen)
                  "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U;V;W;X;Y;Z;AA;AB;AC;AD;AE;AF;AG;AH;AI;AJ;AK;AL;AM;AN;AO;AP;AQ;AR;AS"
                 },
                "Libraries":
                 {"Name":"Libraries",
                  "SheetType" : "Libraries",
-                 "Filenamex":"csv/Libraries.csv",
+                 # "Filenamex":"csv/Libraries.csv",  # v1.17 (entfallen)
+                 "Filename":"csv/Libraries.csv",  # v1.17
                  "Fieldnames": "A;B;C;D;E;F;G;H;I;J",
                  "Formating" : {"ProtectedCells"  : #((0,"*"),(1,"*"),(2,"*"),(3,"*"),(4,"*"),(5,"*"),(6,"*"),(7,"*")),
                                                     ["1:8"], 
@@ -323,17 +336,22 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                 },
                "Par_Description":
                 {"Name":"Par_Description",
-                 "Filenamex":"csv/Par_Description.csv",
-                  "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K"
+                 # "Filenamex":"csv/Par_Description.csv",  # v1.17 (entfallen)
+                 "Filename":"csv/Par_Description.csv",  # v1.17
+                  # "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K"  # v1.17 (entfallen)
+                  "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U;V;W;X"  # v1.17
                 },
                "Platform_Parameters":
                 {"Name":"Platform_Parameters",
-                 "Filenamex":"csv/Platform_Parameters.csv",
-                 "Fieldnames": "A;B;C;D;E"
+                 # "Filenamex":"csv/Platform_Parameters.csv",  # v1.17 (entfallen)
+                 "Filename":"csv/Platform_Parameters.csv",  # v1.17
+                 # "Fieldnames": "A;B;C;D;E"  # v1.17 (entfallen)
+                 "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U"  # v1.17
                 },
                "Named_Ranges":
                 {"Name":"Named_Ranges",
-                 "Filenamex":"csv/Named_Ranges.csv",
+                 # "Filenamex":"csv/Named_Ranges.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Named_Ranges.csv",  # v1.18
                  "Fieldnames": "A;B;C;D"
                 }
             }

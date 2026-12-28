@@ -1,12 +1,14 @@
-# Datei-Version: 1.00 (2026-12-26) - test_headless_ports.py
+# Datei-Version: 1.02 (2026-12-28) - test_headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_headless_ports.py
 # Path:           test_headless_ports.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): die Anschlüsse liest serial_transport.list_com_ports (mit den com0com-Anschlüssen der Fakes). Zeilen mit '# v1.02'
+#   1.01  2026-12-27  Issue 334: den Chip innerhalb der nachgebildeten Anschlussliste bestätigen. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 328): gemeinsame Anschlussliste und Einordnung (headless_ports 1.00) und die Hüllen darüber
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_headless_ports.py
@@ -130,7 +132,8 @@ class ClassifyTests(unittest.TestCase):
 
     def test_chip(self):
         self.assertEqual([HP.classify(p).chip for p in (CP2102, S3, CH340)], ["ESP32", "ESP32S3_USB", ""])
-        UD.set_verified_chip("COM3", "ESP32")                                   # ESP32 hinter einem CH340, mit esptool bestätigt
+        with patched(ALL):                                                      # v1.01: die USB-Daten werden mit dem Chip gemerkt
+            UD.set_verified_chip("COM3", "ESP32")                                   # ESP32 hinter einem CH340, mit esptool bestätigt
         self.assertEqual(HP.classify(CH340).chip, "ESP32")
         self.assertEqual(self.names(CH340)[3], "ESP32")
 
@@ -149,9 +152,9 @@ class SinglePlaceTests(unittest.TestCase):
                 for name in files:
                     if name.endswith(".py") and not name.startswith("test_"):
                         with open(os.path.join(base, name), encoding="utf-8", errors="replace") as fh:
-                            if any(re.search(r"(list_ports|portlist|_?lp)\.comports\(", line.split("#")[0]) for line in fh):
+                            if any(re.search(r"(list_ports|portlist|_?lp|modul)\.comports\(", line.split("#")[0]) for line in fh):
                                 found.append(os.path.relpath(os.path.join(base, name), ROOT).replace(os.sep, "/"))
-        self.assertEqual(sorted(found), ["headless/headless_ports.py", "pi_check.py"])
+        self.assertEqual(sorted(found), ["pi_check.py", "serial_transport.py"])  # v1.02: Testwerkzeug: headless_ports liest über serial_transport.list_com_ports
 
 
 if __name__ == "__main__":

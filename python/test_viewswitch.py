@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-05) - test_viewswitch.py
+# Datei-Version: 1.01 (2026-12-28) - test_viewswitch.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_viewswitch.py
 # Path:           test_viewswitch.py
-# Version:        1.00
-# Last Update:    2026-12-05
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.01'
 #   1.00  2026-12-05  Neu (Version 6.07): ein Ansicht-Knopf, Reihenfolge Tabelle -> Grafik -> Beides, Tooltip mit allen Ansichten, Texte in Web_Languages.csv
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_viewswitch.py"""
@@ -39,8 +40,10 @@ class ViewSwitchTexts(unittest.TestCase):
         self.assertIn("Klick: Table.", tip)
 
     def test_texts_in_languages(self):
-        with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as f:
-            rows = {row[0]: row for row in csv.reader(f, delimiter=";") if row}
+        # with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as f:  # v1.01 (entfallen)
+            # rows = {row[0]: row for row in csv.reader(f, delimiter=";") if row}  # v1.01 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.01
+        rows = {row[0]: row for row in catalog_rows()}  # v1.01
         for text in (V.TIP_VIEWS, V.TIP_ACTIVE, V.TIP_CLICK):
             self.assertIn(text, rows)
             self.assertEqual(len(rows[text]), 7)

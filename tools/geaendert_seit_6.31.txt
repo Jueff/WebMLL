@@ -1,7 +1,6 @@
 HOC_Anwender.md
 HOC_intern.md
 python/_web/web_serial.py
-python/csv/Web_Languages.csv
 python/headless/headless_dyn_config.py
 python/proggen/M07_COM_Port_New.py
 python/proggen/M08_ARDUINO.py

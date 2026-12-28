@@ -1,13 +1,14 @@
-# Datei-Version: 1.13 (2026-12-28) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.14 (2026-12-28) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.13
+# Version:        1.14
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.13  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32 (Zusammenführung mit main). Zeilen mit '# v1.13'
+#   1.14  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
+#   1.13  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.13'
 #   1.12  2026-12-27  Erste Abfrage eines Anschlusses mit first=True (select_com_port 1.72). Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
@@ -366,16 +367,12 @@ class AtmegaSelectionTests(unittest.TestCase):
         form._info_refresh(form._rows, {'COM3'}, 'COM3')
         self.assertFalse(any(item[1] == 'boot' for item in form._info_queue))            # die Liste fragt den Bootloader nie (Reset!)
         with mock.patch.object(form, '_boot_one'):
-            self.T.FakeM07.Detect_Bootloader_Enabled = staticmethod(lambda: True)
-            self.addCleanup(lambda: delattr(self.T.FakeM07, 'Detect_Bootloader_Enabled'))
             self.assertTrue(form._needs_bootloader(rows['COM3']))                         # der gewaehlte Sicherungsverteiler (ATMEGA)
             form._boot['COM3'] = '--board x'
             self.assertFalse(form._needs_bootloader(rows['COM3']))                        # einmal je Dialog
             form._boot.clear()
             self.assertFalse(form._needs_bootloader(dict(rows['COM3'], hw='ESP32')))      # kein ATMEGA
             self.assertFalse(form._needs_bootloader(dict(rows['COM3'], offline=True)))
-            self.T.FakeM07.Detect_Bootloader_Enabled = staticmethod(lambda: False)
-            self.assertFalse(form._needs_bootloader(rows['COM3']))                        # Einstellung aus
 
     def test_selected_own_device_blinks_with_mllident_and_is_not_reset(self):  # v1.06: kein DTR-Puls (DetectArduino) mehr beim gesuchten Geraet
         import proggen.M07_COM_Port_New as N
@@ -601,13 +598,16 @@ class WiringTests(unittest.TestCase):
         self.assertFalse(web_tabs.tab_enabled('sicherungsverteiler', NS(getConfigData=lambda key: '0')))
 
     def test_new_texts_are_in_the_catalog_with_seven_columns(self):
-        import csv
-        path = os.path.join(ROOT, 'csv', 'Web_Languages.csv')
+        # import csv  # v1.13 (entfallen)
+        # path = os.path.join(ROOT, 'csv', 'Web_Languages.csv')  # v1.13 (entfallen)
+        path = os.path.join(ROOT, 'csv', 'Languages.csv')  # v1.13
         with open(path, 'rb') as handle:
             self.assertEqual(handle.read(3), b'\xef\xbb\xbf')                           # BOM bleibt erhalten
-        with open(path, encoding='utf-8-sig', newline='') as handle:
-            rows = list(csv.reader(handle, delimiter=';'))
-        rows = [[cell.replace('\r\n', '\n') for cell in row] for row in rows]                # wie web_i18n beim Laden
+        # with open(path, encoding='utf-8-sig', newline='') as handle:  # v1.13 (entfallen)
+            # rows = list(csv.reader(handle, delimiter=';'))  # v1.13 (entfallen)
+        # rows = [[cell.replace('\r\n', '\n') for cell in row] for row in rows]                # wie web_i18n beim Laden  # v1.13 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.13
+        rows = catalog_rows(path)  # v1.13
         keys = [r[0] for r in rows if r]
         self.assertEqual(len(keys), len(set(keys)), 'doppelte Schlüssel')
         table = {r[0]: r for r in rows if r}
