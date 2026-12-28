@@ -1,5 +1,5 @@
-Datei-Version: 1.312 (2026-12-28) - HOC_intern.md
-Stand: Version 7.04
+Datei-Version: 1.313 (2026-12-28) - HOC_intern.md
+Stand: Version 7.05
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,45 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Abläufe, die sich gegenseitig stören konnten.
+
+**Umsetzung.**
+- **423:** Beenden, Neustart, Update und Wechsel des Arbeitsbereichs fragen nach, wenn noch ein Vorgang läuft, auch in einem anderen Browserfenster (`Quit.may_interrupt`).
+- **426:** Wird das Fenster während eines Vorgangs geschlossen, bleibt die Sperre bis zum Ende des Threads (`run_in_worker` mit `asyncio.shield`). Vorher war während eines Uploads ein zweiter möglich.
+- **427:** Tabellenabgleich: Übernehmen und Rückgängig sind während eines Vorgangs gesperrt, die Freigabe wartet.
+- **428:** Dialoge erscheinen immer im Fenster ihres Vorgangs. `set_bridge` gibt einen Bezug zurück, den Worker mit `in_own_context` starten, danach `clear_bridge(bezug)`.
+- **429:** Eine Nachricht gilt erst als gesendet, wenn sie geschrieben ist (`_tx_pending`). Vorher konnte sie zwischen Entnehmen und Schreiben verloren gehen.
+- **430:** `connect` zeigt Meldungen und die Geräteauswahl erst nach dem Freigeben der Sperre.
+- **433:** Der Tabellenabgleich führt den Import in einer Hilfsdatei zusammen. Scheitert er, bleibt die Hauptdatei wie zuletzt gespeichert.
+- **444:** Die Freigabe des Tabellenabgleichs arbeitet nur nach einer Änderung und schreibt keine Datei mehr alle 3 Sekunden.
+- **445:** Trennen und Speichern beim Beenden laufen im Worker, die Oberfläche zeigt „Das Programm wird beendet …“.
+- **446:** Speichern ohne zweite Kopie der Daten, Zwischensicherung ohne Einrückung.
+
+**Prüfung.** @@TEST@@ **Nicht geprüft:** Verbinden, Senden und Beenden mit einer echten LichtMaschine, Tabellenabgleich zwischen zwei PCs.
+
+**Neue Punkte für die Checkliste:**
+- Während „Zum Arduino schicken“ in einem zweiten Browserfenster „Beenden“ wählen: Das Programm fragt nach, mit „Warten“ läuft das Hochladen weiter.
+- Während „Zum Arduino schicken“ das Browserfenster schließen und neu öffnen: Ein zweites Hochladen ist gesperrt, bis das erste fertig ist.
+- LichtMaschine abziehen, „Verbinden“ wählen, die Geräteauswahl offen lassen: Die übrige Oberfläche antwortet weiter.
+- Verbunden beenden und neu starten: Die LichtMaschine lässt sich wieder verbinden, die letzte Einstellung ist gespeichert.
+- Tabellenabgleich zwischen zwei PCs: Eine Änderung am Quell-PC ist nach einigen Sekunden am Ziel übernehmbar, „Rückgängig“ stellt den alten Stand her.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/main_page.py` | 1.09 | 426, 428 |
+| `_web/web_dialogs.py`, `_web/web_pattgen.py` | 1.26, 1.33 | 428 |
+| `_web/web_serial.py` | 1.57 | 429, 430 |
+| `_web/main/quit.py`, `_web/main/update.py` | 1.04, 1.04 | 423, 445 |
+| `_web/web_table_sync.py` | 1.14 | 427, 433, 444 |
+| `ExcelAPI/XLA_Application.py` | 1.37 | 444 (`saved_text`), 446 |
+| `headless/headless_safe_file.py` | 1.02 | 446 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_ablaeufe.py` | 1.00 | neu |
+| `test_datenverlust.py`, `test_quit_unchanged.py`, `test_main_page.py`, `test_connect_open_error.py` | 1.01, 1.05, 1.09, 1.01 | angepasst |
+| `webmobaledlib.py` | 7.05 | VERSION, REQUIRED_FILES |
 
 ## 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
 

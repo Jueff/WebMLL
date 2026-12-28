@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-28) - update.py
+# Datei-Version: 1.04 (2026-12-28) - update.py
 # ----------------------------------------------------------------------------------------------
 # Name:           update.py
 # Path:           _web/main/update.py
-# Version:        1.03
+# Version:        1.04
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  Issues 423 und 445: Neustart fragt nach, wenn noch ein Vorgang läuft. Zeilen mit '# v1.04'
 #   1.03  2026-12-28  Issue 449: Hinweis zum gescheiterten Neustart in der eingestellten Sprache. Zeilen mit '# v1.03'
 #   1.02  2026-12-27  Issue 356: Temp-Ordner der drei Logdateien ueber headless_tempdir, er wird beim Beenden geloescht. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.75 (Issue 234): update_lib_version (Version der MobaLedLib in der Kopfzeile) aus build_page() uebernommen
@@ -149,7 +150,11 @@ class Update:
         """Sichern, beenden und neu starten. Dienst auf dem Pi: systemd startet das Programm von selbst neu (Restart=always). Sonst startet
         ein neuer Prozess, der auf das Ende dieses wartet. Der offene Browserreiter laedt sich neu, sobald das Programm wieder antwortet."""
         logger.info("Neustart: Sitzung wird gesichert (Prozess %s)", os.getpid())  # v5.69
-        if not self.page.quit.close_session(True):  # v6.68
+        # if not self.page.quit.close_session(True):  # v6.68  # v1.04 (entfallen)
+        if not await self.page.quit.may_interrupt():  # v1.04
+            ui.notify("Das Programm wird nicht neu gestartet. Die Änderung gilt erst nach dem nächsten Start.", type="warning")  # v1.04
+            return False  # v1.04: es läuft noch ein Vorgang, der Anwender wartet
+        if not await self.page.quit.close_session(True):  # v6.68  # v1.04
             logger.error("Neustart abgebrochen: das Speichern der Sitzung ist fehlgeschlagen")  # v5.69
             ui.notify("Das Speichern ist fehlgeschlagen: kein Neustart. Bitte das Programm von Hand beenden und neu starten.", type="negative")
             return
@@ -265,7 +270,11 @@ class Update:
             set_buttons()
             status.set_text("Das Programm wird neu gestartet. Diese Seite lädt sich selbst neu, sobald es wieder läuft (kann bis zu einer Minute dauern) ...")
             bar.props("indeterminate")
-            await self.restart_program()
+            # await self.restart_program()  # v1.04 (entfallen)
+            if await self.restart_program() is False:  # v1.04
+                status.set_text(tr("Das Programm muss neu gestartet werden, damit die neue Version läuft."))  # v1.04
+                bar.props(remove="indeterminate")  # v1.04
+                set_buttons(("Später", close_update, "flat", "mll-cancel"), ("Neu starten", do_restart, "color=primary", "mll-default"))  # v1.04
 
         async def choose_release(releases, github_error=""):  # v3.04
             """Hilfe -> Update Testversion: Auswahl der Version aus den Releases auf GitHub, eines eigenen Links zu einer ZIP-Datei oder einer ZIP-Datei auf diesem Rechner (v3.95).

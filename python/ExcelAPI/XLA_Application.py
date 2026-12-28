@@ -1,12 +1,13 @@
-# Datei-Version: 1.36 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.37 (2026-12-28) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.36
+# Version:        1.37
 # Last Update:    2026-12-28
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.37  2026-12-28  Issues 444 und 446: Zwischensicherung ohne zweite Kopie und ohne Einrückung schneller, saved_text liefert den Inhalt der Datei ohne sie zu schreiben. Zeilen mit '# v1.37'
 #   1.36  2026-12-28  Issues 416 und 417: SaveWorkbook gibt Fehler weiter, LoadWorkbook hebt eine unlesbare Datei auf (load_error). Zeilen mit '# v1.36'
 #   1.35  2026-12-28  CSV-Leser: die zweite Datei (Filename2, second_csv_file) entfällt, neu SkipType (Zeilen mit diesem Typ in der ersten Spalte überspringen, für Languages.csv). Zeilen mit '# v1.35'
 #   1.34  2026-12-28  Excel-Datei abgelöst: Blätter werden beim Anlegen nicht mehr aus .xlsm geladen (Zweig entfernt). LoadSheetfromExcelWorkbook bleibt für 'Importieren v. altem Programm'
@@ -36,7 +37,6 @@
 #   1.23  2026-11-18  ESP-Einstellungen je Blatt sichern und laden (Beitrag von moosbewohner, Pull Request 11)
 #   1.24  2026-11-21  Manuell gesetzte Feldfarben werden mit dem Blatt gesichert und geladen (TKSHEET_manual_cells/rows) und von apply_formatting (Tabelle faerben) nicht geloescht
 #   1.25  2026-11-26  Issue 77 (Juergen): die Zeilen 1 und 2 der Datenblaetter sind gegen Zeile einfuegen, Zeilen loeschen und Zeilen verschieben (Quelle und Ziel) geschuetzt (_first_data_row0)
-#   1.26  2026-12-07  CRowDict merkt sich das aktive Blatt nicht mehr beim ersten Zugriff (Rows[...] = Wert schrieb immer in das Blatt, in dem zuerst Zeilen dupliziert wurden); CSheetsDict ebenso, Workbook.SheetsDict sucht in der eigenen Arbeitsmappe
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -685,44 +685,43 @@ class CWorkbook(object):
             # the destinations attribute contains a list of ranges in the definitions
         return        
     
+    @staticmethod  # v1.37
+    def _json_default(obj):  # v1.06  # v1.37
+        # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen  # v1.37
+        logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06  # v1.37
+        return None  # v1.06  # v1.37
+
+    def saved_text(self, allsheets=False) -> str:  # v1.37
+        """Inhalt der Datei von SaveWorkbook als Text, ohne sie zu schreiben"""  # v1.37
+        return json.dumps(self._save_data(allsheets), ensure_ascii=False, default=self._json_default)  # v1.37
+
     def SaveWorkbook(self,filename,allsheets=False):
         """Schreibt die Arbeitsmappe. Bei einem Fehler bleibt die alte Datei, und der Fehler geht an den Aufrufer."""  # v1.36
+        try:  # v1.37
+            headless_safe_file.write_json(filename, self._save_data(allsheets), default=self._json_default, compact=str(filename).endswith(".autosave.json"))  # v1.37
+            logger.debug("Save Workbook: %s", filename)  # v1.37
+        except BaseException:  # v1.36: Issue 416  # v1.37
+            logger.exception("Workbook: Save Workbook Error: %s", filename)  # v1.36  # v1.37
+            raise  # v1.36  # v1.37
+
+    def _save_data(self, allsheets=False) -> dict:  # v1.37
+        """Die zu sichernden Daten der Arbeitsmappe als eigene Kopie"""  # v1.37
         workbookdata = {}
         for sheet in self.sheets:
             if sheet.Datasheet or sheet.Configsheet or allsheets:
                 sheetdata = sheet.getData()
                 workbookdata[sheet.Name] = copy.deepcopy(sheetdata)
-        #fd = open(filename,'wb')
-        try:
-            saveData={}
-            saveData["Version"]=self.controller.ProgVersion
-            saveData["DataVersion"] = self.controller.DataVersion
-            saveData["Workbookdata"]= copy.deepcopy(workbookdata)
-            saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
-            saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
-            saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
-            saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
-            saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
-            def _json_default(obj):  # v1.06
-                # Funktionen (Command der Steuerelemente) und andere Objekte kennt JSON nicht: nicht mitsichern statt die ganze Datei abzubrechen
-                logger.debug("Workbook sichern: Wert vom Typ %s wird nicht gesichert", type(obj).__name__)  # v1.06
-                return None  # v1.06
-            # tmpname = filename + ".tmp"  # v1.36 (entfallen)
-            # with open(tmpname, 'w', encoding='utf8') as outfile:  # v1.36 (entfallen)
-            #     json.dump(saveData, outfile, ensure_ascii=False, indent=4, default=_json_default)  # v1.36 (entfallen)
-            # os.replace(tmpname, filename)  # v1.36 (entfallen)
-            headless_safe_file.write_json(filename, saveData, default=_json_default)  # v1.36
-            logger.debug("Save Workbook:" + filename)            
-            #pickle.dump(saveData,fd)
-            #fd.close()
-        # except BaseException as e:  # v1.36 (entfallen)
-        #     logger.debug(e,  exc_info=True)  # v1.36 (entfallen)
-        #     logger.debug("Workbook: Save Workbook Error: "+filename)  # v1.36 (entfallen)
-        except BaseException:  # v1.36: Issue 416
-            logger.exception("Workbook: Save Workbook Error: %s", filename)  # v1.36
-            raise  # v1.36
-        return
-    
+        saveData={}
+        saveData["Version"]=self.controller.ProgVersion
+        saveData["DataVersion"] = self.controller.DataVersion
+        saveData["Workbookdata"]= workbookdata  # v1.37
+        saveData["SheetOrder"] = [s.Name for s in self.sheets]                 # Reihenfolge der Reiter (auch der Kopien)  # v1.14
+        saveData["Esp32Wlan"] = {s.Name: dict(s.esp32_wlan) for s in self.sheets if getattr(s, "esp32_wlan", None)}   # WLAN-Einstellungen des ESP32 je Blatt (ohne Passwort)  # v1.18
+        saveData["Esp32Options"] = {s.Name: dict(s.esp32_options) for s in self.sheets if getattr(s, "esp32_options", None)}  # v1.23
+        saveData["TabColors"] = {s.Name: s.tab_color for s in self.sheets if getattr(s, "tab_color", "")}      # Reiterfarben  # v1.14
+        saveData["HiddenSheets"] = [s.Name for s in self.sheets if getattr(s, "user_hidden", False)]          # vom Anwender versteckte Blaetter (Kontextmenue Tabelle verstecken)  # v1.22
+        return saveData  # v1.37
+
     def apply_sheet_layout(self, savedData):  # v1.14
         """Reihenfolge (SheetOrder) und Farben (TabColors) der Reiter aus einer gesicherten Arbeitsmappe anwenden. Fehlt eines davon (Datei aus aelteren Versionen), bleibt alles, wie es ist."""  # v1.14
         colors = savedData.get("TabColors") or {}  # v1.14

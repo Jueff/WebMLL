@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-27) - main_page.py
+# Datei-Version: 1.09 (2026-12-28) - main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           main_page.py
 # Path:           _web/main/main_page.py
-# Version:        1.08
-# Last Update:    2026-12-27
+# Version:        1.09
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Issues 426 und 428: ein Vorgang gilt erst als beendet, wenn sein Thread endet (auch bei geschlossenem Fenster), Bezug für Dialoge je Vorgang. Zeilen mit '# v1.09'
 #   1.08  2026-12-27  Issue 334: Nach einem Befehl werden währenddessen abgezogene Geräte vergessen. Zeilen mit '# v1.08'
 #   1.07  2026-12-27  PR 369 (Jueff): Vorgaenge zaehlen fuer alle Browserfenster gemeinsam (SHARED_JOBS). Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf. Zeilen mit '# v1.06'
@@ -193,14 +194,34 @@ class MainPage:
         self.state["busy_n"] = self.state.get("busy_n", 0) + 1  # v4.90: Zaehler, damit ein zweiter, kurzer Befehl (zum Beispiel Verbinden) busy nicht abschaltet, solange der erste (Kompilieren) noch laeuft (Issue 60)
         self.state["busy"] = True
         SHARED_JOBS["n"] += 1  # v1.07: auch die anderen Browserfenster sehen den Vorgang
+        task = bridge = None  # v1.09
         try:  # v4.35: set_bridge innerhalb try, sonst blieb busy bei einem Fehler (kein Browserbezug) dauerhaft gesetzt: "Es laeuft noch ein Vorgang"
-            web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)
-            return await run.io_bound(fn)
+            # web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)  # v1.09 (entfallen)
+            # return await run.io_bound(fn)  # v1.09 (entfallen)
+            bridge = web_dialogs.set_bridge(asyncio.get_running_loop(), context.client)  # v4.35 (stand vor try)  # v1.09
+            task = asyncio.ensure_future(run.io_bound(web_dialogs.in_own_context(fn)))  # v1.09
+            return await asyncio.shield(task)  # v1.09
         finally:
-            SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07
-            threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.08: während des Vorgangs abgezogene Geräte jetzt vergessen
-            self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90
-            if self.state["busy_n"] == 0:  # v4.90
-                web_dialogs.clear_bridge()
-                self.state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft
-                self.flush_downloads()
+            # SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07  # v1.09 (entfallen)
+            # threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.08: während des Vorgangs abgezogene Geräte jetzt vergessen  # v1.09 (entfallen)
+            # self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90  # v1.09 (entfallen)
+            # if self.state["busy_n"] == 0:  # v4.90  # v1.09 (entfallen)
+                # web_dialogs.clear_bridge()  # v1.09 (entfallen)
+                # self.state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft  # v1.09 (entfallen)
+                # self.flush_downloads()  # v1.09 (entfallen)
+            if task is None or task.done():  # v1.09
+                self._job_done(bridge)  # v1.09
+                if self.state["busy_n"] == 0:  # v4.90  # v1.09
+                    self.flush_downloads()  # v1.09
+            else:  # das Fenster wurde geschlossen (Zeitgeber abgebrochen), der Thread läuft weiter: erst an seinem Ende freigeben (Issue 426)  # v1.09
+                task.add_done_callback(lambda done: (done.cancelled() or done.exception(), self._job_done(bridge)))  # v1.09
+
+    def _job_done(self, bridge):  # v1.09
+        """Ein Vorgang ist zu Ende: Sperren und Bezug für Dialoge freigeben"""  # v1.09
+        SHARED_JOBS["n"] = max(0, SHARED_JOBS["n"] - 1)  # v1.07  # v1.09
+        threading.Thread(target=HP.recheck, name="port-recheck", daemon=True).start()  # v1.08: während des Vorgangs abgezogene Geräte jetzt vergessen  # v1.09
+        if bridge is not None:  # v1.09
+            web_dialogs.clear_bridge(bridge)  # v1.09
+        self.state["busy_n"] = max(0, self.state.get("busy_n", 1) - 1)  # v4.90  # v1.09
+        if self.state["busy_n"] == 0:  # v4.90  # v1.09
+            self.state["busy"] = False  # v4.90: nur wenn kein Befehl mehr laeuft  # v1.09

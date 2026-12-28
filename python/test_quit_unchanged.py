@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-28) - test_quit_unchanged.py
+# Datei-Version: 1.05 (2026-12-28) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.04
+# Version:        1.05
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-28  Version 7.05 (Issues 423 und 445): close_session ist asynchron, Rückfrage bei laufendem Vorgang. Zeilen mit '# v1.05'
 #   1.04  2026-12-28  Version 7.03: Saving.mark_unsaved. Zeilen mit '# v1.04'
 #   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.02  2026-12-25  Version 6.68 (Issue 234): laedt die Klassen Quit und Saving aus _web/main/ statt den Quelltext von webmobaledlib.py. Zeilen mit '# v1.02'
@@ -120,7 +121,11 @@ class Env:
         self.page.quit = quit_module.Quit(self.page)  # v1.02
         self.page.saving.workbook_signature = workbook_signature  # v1.02
         self.page.saving.save_now = save_now  # v1.02
-        self.page.quit.close_session = lambda save: self.closed.append(save) or True  # v1.02
+        # self.page.quit.close_session = lambda save: self.closed.append(save) or True  # v1.02  # v1.05 (entfallen)
+        async def close_session(save):  # v1.05
+            self.closed.append(save)  # v1.05
+            return True  # v1.05
+        self.page.quit.close_session = close_session  # v1.05
         self.page.quit.notify_other_clients = lambda kind, saved, lang: self.notified.append((kind, saved))  # v1.02
         dialogs = types.SimpleNamespace(safe_delete=lambda dlg: None)  # v1.02
         for module in (quit_module, saving_module):  # v1.02
@@ -202,7 +207,15 @@ class QuitUnchangedTests(unittest.TestCase):
             getattr(e, holder)[key] = True
             e.ui.choice = "save"
             e.quit()
-            self.assertEqual(e.ui.dialogs, 1, key)
+            self.assertEqual(e.ui.dialogs, 2 if key == "busy" else 1, key)  # v1.05: laufender Vorgang fragt vorher eigens nach
+
+    def test_running_job_can_be_kept(self):  # v1.05
+        e = Env()
+        e.clean_at_start()
+        e.state["busy"] = True
+        e.ui.choice = False                                             # „Warten“
+        e.quit()
+        self.assertEqual((e.ui.dialogs, e.closed, e.shutdown), (1, [], []))
 
     def test_unreadable_signature_asks(self):
         e = Env()

@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - headless_safe_file.py
+# Datei-Version: 1.02 (2026-12-28) - headless_safe_file.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_safe_file.py
 # Path:           headless/headless_safe_file.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 446: write_json auf Wunsch ohne Einrückung (Zwischensicherung). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 437: Art "sync" für die Einstellungen des Tabellenabgleichs, Pfad auch als Path. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.03, Issues 416 bis 418): Dateien der Anwender sicher schreiben, unlesbare aufheben
 # ----------------------------------------------------------------------------------------------
@@ -51,12 +52,15 @@ def _replace(source, target):
             time.sleep(0.1)
 
 
-def write_json(path, data, *, default=None):
-    """data als JSON nach path schreiben. Danach steht dort entweder der neue oder unverändert der alte Stand."""
+# def write_json(path, data, *, default=None):  # v1.02 (entfallen)
+    # """data als JSON nach path schreiben. Danach steht dort entweder der neue oder unverändert der alte Stand."""  # v1.02 (entfallen)
+def write_json(path, data, *, default=None, compact=False):  # v1.02
+    """data als JSON nach path schreiben. Danach steht dort entweder der neue oder unverändert der alte Stand. compact: ohne Einrückung, schneller"""  # v1.02
     tmp = path + ".tmp"
     try:
         with open(tmp, "w", encoding="utf8") as handle:
-            json.dump(data, handle, ensure_ascii=False, indent=4, default=default)
+            # json.dump(data, handle, ensure_ascii=False, indent=4, default=default)  # v1.02 (entfallen)
+            json.dump(data, handle, ensure_ascii=False, indent=None if compact else 4, default=default)  # v1.02
             handle.flush()
             os.fsync(handle.fileno())
         if _key(path) in _blocked:

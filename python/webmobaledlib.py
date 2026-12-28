@@ -1,12 +1,13 @@
-# Datei-Version: 7.04 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.05 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.04
+# Version:        7.05
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
 #   7.04  2026-12-28  Version 7.04: kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457): Meldungen zu Dateien in der eingestellten Sprache, REQUIRED_FILES mit einem Eintrag je Datei, VERSION. Zeilen mit '# v7.04'
 #   7.03  2026-12-28  Version 7.03: Issues 416 bis 419 (Datenverlust): Meldungen zu unlesbaren Dateien beim Start, VERSION und REQUIRED_FILES. Zeilen mit '# v7.03'
 #   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
@@ -36,7 +37,6 @@
 #   6.78  2026-12-26  Version 6.78: Pull Requests 341 bis 345, 348 bis 350, 354 (Jueff): Firmware (Bootloader und Chip aus der Meldung des Geräts, Reset des Pico, weniger Flash, XPattern mit Enable, Zufall). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.78'
 #   6.77  2026-12-25  Version 6.77: Farbkreis im Farb Test staut sich auf langsamen Rechnern nicht mehr (_web/web_colorcheck 1.17). Zeilen mit '# v6.77'
 #   6.76  2026-12-25  Version 6.76: Farb Test und Reiterwechsel mit verbundener LichtMaschine beschleunigt (proggen/M30_Tools 1.05). Zeilen mit '# v6.76'
-#   6.75  2026-12-25  Version 6.75 (Issue 234, Paket 7): Bereiche Reiter, Einstellungen, Menue und Startablauf aus build_page() in _web/main/ (tab_pages.py, settings.py, menu.py, startup.py). Zeilen mit '# v6.75'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -144,10 +144,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/dcc_buttons.py": "1.01",
     "_web/main/editing.py": "1.01",
     "_web/main/graphics.py": "1.03",
-    "_web/main/main_page.py": "1.08",
+    "_web/main/main_page.py": "1.09",
     "_web/main/menu.py": "1.00",
     "_web/main/printing.py": "1.01",
-    "_web/main/quit.py": "1.03",
+    "_web/main/quit.py": "1.04",
     "_web/main/saving.py": "1.06",
     "_web/main/search.py": "1.01",
     "_web/main/selection.py": "1.00",
@@ -157,7 +157,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/main/tab_pages.py": "1.01",
     "_web/main/table.py": "1.00",
     "_web/main/toolbar.py": "1.00",
-    "_web/main/update.py": "1.03",
+    "_web/main/update.py": "1.04",
     "_web/main/upload.py": "1.07",
     "_web/mll_graph.js": "1.18",
     "_web/mll_js/cell_context.js": "1.00",
@@ -205,7 +205,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_colorcheck.py": "1.17",
     "_web/web_dcckeyboard.py": "1.07",
     "_web/web_device_rules.py": "1.01",
-    "_web/web_dialogs.py": "1.25",
+    "_web/web_dialogs.py": "1.26",
     "_web/web_esp32_ota.py": "1.13",
     "_web/web_file_problems.py": "1.01",
     "_web/web_firewall.py": "1.05",
@@ -225,10 +225,10 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_network.py": "1.02",
     "_web/web_params.py": "1.22",
     "_web/web_pattern_test.py": "1.00",
-    "_web/web_pattgen.py": "1.32",
+    "_web/web_pattgen.py": "1.33",
     "_web/web_pi_status.py": "1.00",
     "_web/web_platform_params.py": "1.00",
-    "_web/web_serial.py": "1.56",
+    "_web/web_serial.py": "1.57",
     "_web/web_serial_page.py": "1.10",
     "_web/web_servotest.py": "2.22",
     "_web/web_servotest2.py": "1.08",
@@ -242,7 +242,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "_web/web_soundtest.py": "1.08",
     "_web/web_start.py": "1.00",
     "_web/web_startpage.py": "1.24",
-    "_web/web_table_sync.py": "1.13",
+    "_web/web_table_sync.py": "1.14",
     "_web/web_tabs.py": "1.54",
     "_web/web_timeline.py": "1.20",
     "_web/web_timeline2.py": "1.02",
@@ -258,7 +258,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "arduino_prefs.py": "1.02",
     "ExcelAPI/headless_sheet.py": "1.04",
     "ExcelAPI/P01_Worksheetcalc.py": "1.01",
-    "ExcelAPI/XLA_Application.py": "1.36",
+    "ExcelAPI/XLA_Application.py": "1.37",
     "fast_paths.py": "1.02",
     "headless/headless_app_controller.py": "1.16",
     "headless/headless_controller.py": "1.03",
@@ -289,7 +289,7 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "headless/headless_process.py": "1.02",
     "headless/headless_proggen.py": "1.16",
     "headless/headless_protocol_switch.py": "1.01",
-    "headless/headless_safe_file.py": "1.01",
+    "headless/headless_safe_file.py": "1.02",
     "headless/headless_search.py": "1.01",
     "headless/headless_servoanim.py": "1.04",
     "headless/headless_sheet_settings.py": "1.00",
@@ -955,7 +955,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.01 (2026-12-28)"  # v7.02 (entfallen)
 # VERSION = "7.02 (2026-12-28)"  # v7.03 (entfallen)
 # VERSION = "7.03 (2026-12-28)"  # v7.04 (entfallen)
-VERSION = "7.04 (2026-12-28)"  # v7.04
+# VERSION = "7.04 (2026-12-28)"  # v7.04  # v7.05 (entfallen)
+VERSION = "7.05 (2026-12-28)"  # v7.05
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

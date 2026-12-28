@@ -1,9 +1,22 @@
-Datei-Version: 1.304 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.04
+Datei-Version: 1.305 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.05
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.05 (2026-12-28): Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446)
+
+Neue Funktionen:
+- Läuft beim Beenden, beim Neustart oder beim Update noch ein Vorgang, zum Beispiel das Hochladen, fragt das Programm nach.
+
+Korrekturen:
+- Wird das Browserfenster während des Hochladens geschlossen, kann kein zweites Hochladen mehr dazwischenkommen.
+- Meldungen erscheinen immer in dem Browserfenster, in dem der Vorgang gestartet wurde.
+- Beim Beenden bleibt die Oberfläche nicht mehr stehen, während die LichtMaschine getrennt wird.
+- Solange beim Verbinden eine Meldung offen ist, blockiert sie andere Funktionen nicht mehr.
+- Tabellenabgleich: Scheitert das Übernehmen, bleibt die gespeicherte Tabelle unverändert. Während eines anderen Vorgangs ist es gesperrt.
+- Große Tabellen werden schneller gesichert.
 
 ## Version 7.04 (2026-12-28): Kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457)
 

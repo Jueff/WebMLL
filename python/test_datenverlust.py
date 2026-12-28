@@ -2,15 +2,16 @@
 #
 #         webMobaLedLib: Test
 #
-# Datei-Version: 1.00 (2026-12-28) - test_datenverlust.py
+# Datei-Version: 1.01 (2026-12-28) - test_datenverlust.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_datenverlust.py
 # Path:           test_datenverlust.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Version 7.05 (Issue 445): close_session ist asynchron. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Version 7.03, Issues 416 bis 419)
 # ----------------------------------------------------------------------------------------------
 """Speichern und Laden ohne Datenverlust: gescheitertes Speichern (416), beschädigte Tabellendatei (417), Konfiguration (418), Muster des Timeline Editors (419).
@@ -116,7 +117,8 @@ class Workbooks(unittest.TestCase):
 
         async def io_bound(fn, *args):
             return fn(*args)
-        ui = types.SimpleNamespace(notify=lambda text, **_: self.notes.append(text))
+        # ui = types.SimpleNamespace(notify=lambda text, **_: self.notes.append(text))  # v1.01 (entfallen)
+        ui = types.SimpleNamespace(notify=lambda text, **_: self.notes.append(text), notification=mock.MagicMock())  # v1.01
         for module in (self.saving, self.quit):
             for name, value in (("ui", ui), ("run", types.SimpleNamespace(io_bound=io_bound))):
                 patcher = mock.patch.object(module, name, value)
@@ -164,12 +166,12 @@ class Workbooks(unittest.TestCase):
                 raise PermissionError("gesperrt")
             real(source, target)
         with mock.patch.object(SF, "_replace", locked):
-            self.assertFalse(self.page.quit.close_session(True))
+            self.assertFalse(asyncio.run(self.page.quit.close_session(True)))
         self.assertEqual(read(main), "alter Stand")
         self.assertTrue(os.path.exists(self.saver.autosave_path()))
         self.assertIn("gesperrt", self.notes[-1])
         self.assertFalse(self.saver.nothing_to_save())                      # beim nächsten Beenden fragen: „Beenden ohne Speichern“ bleibt möglich
-        self.assertTrue(self.page.quit.close_session(True))
+        self.assertTrue(asyncio.run(self.page.quit.close_session(True)))
         self.assertIn("Workbookdata", json.loads(read(main)))
         self.assertFalse(os.path.exists(self.saver.autosave_path()))
 
@@ -259,7 +261,7 @@ class Workbooks(unittest.TestCase):
             self.cell(patterns, "verworfen")
             if autosave:
                 self.saver.save_now()
-            self.assertTrue(self.page.quit.close_session(False))
+            self.assertTrue(asyncio.run(self.page.quit.close_session(False)))
             self.assertEqual(len(self.files("discarded")), 2)
             self.assertEqual(self.files("autosave"), [])
             self.saver.remove_discarded()
