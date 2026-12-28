@@ -1,13 +1,12 @@
-# Datei-Version: 6.96 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 6.97 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.96
+# Version:        6.97
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.67  2026-12-24  Version 6.67 (Issue 234, Schritt E): Logik, JavaScript/CSS und Startfunktionen in _web/web_logic.py, web_js.py (mll_js/) und web_start.py
 #   6.68  2026-12-25  Version 6.68 (Issue 234, Paket 1): Bereiche Speichern und Beenden aus build_page() in _web/main/ (MainPage, saving.py, quit.py). Zeilen mit '# v6.68'
 #   6.69  2026-12-25  Version 6.69 (Issue 234, Paket 2): Bereiche Update, Drucken und Suche aus build_page() in _web/main/ (update.py, printing.py, search.py). Zeilen mit '# v6.69'
 #   6.70  2026-12-25  Version 6.70 (Issue 234, Paket 3): Bereiche Verbindung und Hochladen aus build_page() in _web/main/ (connection.py, upload.py). Zeilen mit '# v6.70'
@@ -37,6 +36,7 @@
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
 #   6.96  2026-12-28  Version 6.96: Issue 65, Schritt 1: eine Ausführung für alle Upload-Wege (headless/headless_process.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.96'
+#   6.97  2026-12-28  Version 6.97: Issue 65, Schritt 2: eine Stelle für PlatformIO (headless/headless_pio.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.97'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -438,6 +438,8 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M07_COM_Port.py": "1.35", "proggen/M08_ARDUINO.py": "1.75", "_web/forms/select_com_port.py": "1.78",  # v6.95 (Pull Request 407)
     "headless/headless_process.py": "1.00", "headless/headless_upload.py": "1.03", "headless/headless_esp32_ota.py": "1.28", "headless/headless_ports.py": "1.03",
     "headless/headless_zugziel.py": "1.03", "proggen/M08_ARDUINO.py": "1.76", "_web/web_esp32_ota.py": "1.12",  # v6.96 (Issue 65, Schritt 1)
+    "headless/headless_pio.py": "1.00", "headless/headless_process.py": "1.01", "headless/headless_esp32_ota.py": "1.29", "headless/headless_zugziel.py": "1.04",
+    "headless/headless_app_controller.py": "1.15", "proggen/M08_ARDUINO.py": "1.77", "proggen/M39_Simulator.py": "1.20",  # v6.97 (Issue 65, Schritt 2)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -996,7 +998,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.93 (2026-12-28)"  # v6.94 (entfallen)
 # VERSION = "6.94 (2026-12-28)"  # v6.95 (entfallen)
 # VERSION = "6.95 (2026-12-28)"  # v6.96 (entfallen)
-VERSION = "6.96 (2026-12-28)"  # v6.96
+# VERSION = "6.96 (2026-12-28)"  # v6.97 (entfallen)
+VERSION = "6.97 (2026-12-28)"  # v6.97
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

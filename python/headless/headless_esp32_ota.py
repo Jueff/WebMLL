@@ -1,12 +1,13 @@
-# Datei-Version: 1.28 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.29 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.28
+# Version:        1.29
 # Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.29  2026-12-28  Issue 65, Schritt 2: pio, Pakete, Build-Ordner, esptool und espota kommen aus headless_pio.py. Zeilen mit '# v1.29'
 #   1.28  2026-12-28  Issue 65, Schritt 1: run_streaming und cancel_running laufen ueber headless_process.py (UTF-8, Prozessgruppe). WLAN-Upload (espota) zeigt den Fortschritt und laesst sich abbrechen (upload, Parameter report); flash_usb: Abbrechen wirkt auch beim Lesen der Partitionstabelle. Zeilen mit '# v1.28'
 #   1.27  2026-12-27  Testwerkzeug: bei einem Fake wird das Dateisystem nicht gelöscht. Zeilen mit '# v1.27'
 #   1.26  2026-12-27  flash_usb: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.26'
@@ -55,6 +56,7 @@ import tempfile
 import time  # v1.24
 from threading import Lock  # v1.10  # v1.28
 
+from headless import headless_pio  # v1.29
 from headless import headless_process  # v1.28
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
@@ -64,10 +66,10 @@ MAX_IMAGE_SIZE = 16 * 1024 * 1024
 cancel_running = headless_process.cancel_running  # v1.28
 
 
-def run_streaming(command, report, timeout, secrets=(), *, ansi=True):  # v1.10  # v1.28
+def run_streaming(command, report, timeout, secrets=(), *, ansi=True, env=None):  # v1.10  # v1.28  # v1.29
     """Befehl ausfuehren, jede Zeile geht sofort an report (Geheimnisse maskiert).
     Rueckgabe: Rueckgabewert des Programms. Bei Abbruch ValueError, bei Zeitueberschreitung ebenfalls."""
-    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True)  # v1.28
+    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True, env=env)  # v1.28  # v1.29
 
 
 def _final_text(parts):  # v1.28
@@ -98,8 +100,9 @@ def find_uploader():
 
 
 def platformio_packages():
-    import headless.headless_pio_cache as HC  # v1.16
-    return Path(HC.core_dir()) / "packages"  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
+    # import headless.headless_pio_cache as HC  # v1.16  # v1.29 (entfallen)
+    return headless_pio.packages_dir()  # v1.29
+    # return Path(HC.core_dir()) / "packages"  # v1.29 (entfallen)  # v1.16: derselbe Kernordner wie PlatformIO (Windows: C:\.platformio, wenn vorhanden)
 
 
 # Minimale Konfiguration fuer die Erst-Firmware: eine DCC-Adresse (100) und die Heartbeat-LED des Mainboards (WS2812 an Pin 27)  # v1.07
@@ -162,10 +165,11 @@ def upload(host, password, filename, image, *, pio=None, report=None):  # v1.28
     from headless.headless_firmware_identity import ensure_target  # v1.22
     ensure_target(address, 'LICHTMASCHINE', wlan=True, password=password)  # v1.22
     if pio:
-        script = platformio_packages() / "framework-arduinoespressif32/tools/espota.py"
-        if not script.is_file():
-            raise ValueError("espota.py fehlt im PlatformIO-ESP32-Framework.")
-        uploader = [sys.executable, str(script)]
+        # script = platformio_packages() / "framework-arduinoespressif32/tools/espota.py"  # v1.29 (entfallen)
+        # if not script.is_file():  # v1.29 (entfallen)
+        #     raise ValueError("espota.py fehlt im PlatformIO-ESP32-Framework.")  # v1.29 (entfallen)
+        # uploader = [sys.executable, str(script)]  # v1.29 (entfallen)
+        uploader = headless_pio.espota(platformio_packages())  # v1.29
     else:
         uploader = find_uploader()
     with tempfile.TemporaryDirectory(prefix="webmll-ota-") as folder:
@@ -315,17 +319,18 @@ def platformio_build_directory(pio, project, environment="esp32"):  # v1.13
     """PlatformIO resolves ini interpolation and PLATFORMIO_* directory overrides."""  # v1.13
     import json  # v1.13
     project = Path(project).resolve()  # v1.13
-    result = subprocess.run([str(pio), "project", "config", "--project-dir", str(project), "--json-output"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)  # v1.13
+    result = subprocess.run([*headless_pio.command(pio), "project", "config", "--project-dir", str(project), "--json-output"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)  # v1.13
     try:  # v1.13
         if result.returncode:  # v1.13
             raise ValueError()  # v1.13
         sections = dict(json.loads(result.stdout))  # v1.13
         options = dict(sections.get("platformio", []))  # v1.13
-        workspace = Path(options.get("workspace_dir") or os.getenv("PLATFORMIO_WORKSPACE_DIR") or project / ".pio").expanduser()  # v1.13
-        build = Path(options.get("build_dir") or os.getenv("PLATFORMIO_BUILD_DIR") or workspace / "build").expanduser()  # v1.13
-        if not build.is_absolute():  # v1.13
-            build = project / build  # v1.13
-        return build / environment  # v1.13
+        # workspace = Path(options.get("workspace_dir") or os.getenv("PLATFORMIO_WORKSPACE_DIR") or project / ".pio").expanduser()  # v1.13  # v1.29 (entfallen)
+        # build = Path(options.get("build_dir") or os.getenv("PLATFORMIO_BUILD_DIR") or workspace / "build").expanduser()  # v1.13  # v1.29 (entfallen)
+        # if not build.is_absolute():  # v1.13  # v1.29 (entfallen)
+        #     build = project / build  # v1.13  # v1.29 (entfallen)
+        # return build / environment  # v1.13  # v1.29 (entfallen)
+        return headless_pio.build_dir(project, environment, options)  # v1.29
     except (ValueError, TypeError, KeyError):  # v1.13
         # Never log config JSON: it may contain WLAN or OTA credentials.  # v1.13
         raise ValueError("Die PlatformIO-Build-Pfade konnten nicht ermittelt werden.") from None  # v1.13
@@ -360,7 +365,7 @@ def build_platformio_project(sketch_dir, pio, password, report, write_config, *,
         if not ini.is_file() or ini.read_bytes() != config:
             ini.write_bytes(config)
         sync_build_tree(Path(sketch_dir).parent / "libraries", project / "libraries")
-        returncode = run_streaming([str(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
+        returncode = run_streaming([*headless_pio.command(pio), "run", "--project-dir", str(project), "-e", "esp32"], report, 900, (password, secret) if password else ())  # v1.10
         if returncode:  # v1.10
             raise ValueError("ESP32-Kompilierung mit PlatformIO fehlgeschlagen.")
         build = platformio_build_directory(pio, project)  # v1.13
@@ -388,14 +393,15 @@ def _esptool_tools(pio=None):  # v1.14
     """Kern des ESP32-Boardpakets und Aufruf von esptool (PlatformIO-Paket oder Arduino-Boardpaket)."""  # v1.14
     if pio:  # v1.14
         packages = platformio_packages()  # v1.14
-        core = packages / "framework-arduinoespressif32"  # v1.14
-        script = packages / "tool-esptoolpy/esptool.py"  # v1.14
-        python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14
-        if not python.is_file() and Path(pio).parent.name == "mll_bin":  # pio.cmd fuer Smart App Control (M08_ARDUINO.PIO_SAC_Shim)  # v1.17
-            python = Path(pio).parent.parent / "Scripts" / "python.exe"  # v1.17
-        if not script.is_file():  # v1.14
-            raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14
-        return core, [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14
+        core = packages / headless_pio.FRAMEWORK_ESP32  # v1.14  # v1.29
+        # script = packages / "tool-esptoolpy/esptool.py"  # v1.14  # v1.29 (entfallen)
+        # python = Path(pio).with_name("python.exe" if os.name == "nt" else "python")  # v1.14  # v1.29 (entfallen)
+        # if not python.is_file() and Path(pio).parent.name == "mll_bin":  # pio.cmd fuer Smart App Control (M08_ARDUINO.PIO_SAC_Shim)  # v1.17
+        #     python = Path(pio).parent.parent / "Scripts" / "python.exe"  # v1.17  # v1.29 (entfallen)
+        # if not script.is_file():  # v1.14  # v1.29 (entfallen)
+        #     raise ValueError("esptool.py fehlt im PlatformIO-ESP32-Paket.")  # v1.14  # v1.29 (entfallen)
+        # return core, [str(python if python.is_file() else Path(sys.executable)), str(script)]  # v1.14  # v1.29 (entfallen)
+        return core, headless_pio.esptool(pio, packages)  # v1.29
     core = Path(find_uploader()[-1]).parents[1]  # v1.14
     tool_root = core.parents[2] / "tools/esptool_py"  # v1.14
     tools = sorted(  # v1.14

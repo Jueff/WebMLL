@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - headless_process.py
+# Datei-Version: 1.01 (2026-12-28) - headless_process.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_process.py
 # Path:           headless/headless_process.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Issue 65, Schritt 2: run und tool_env nehmen eine eigene Umgebung an (env). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (Issue 65, Schritt 1): eine Ausführung für alle Befehle zum Kompilieren und Hochladen. Zusammengelegt aus headless_upload.py 1.02
 #                     (_pio_env, _spawn_kwargs, _kill_tree, Leseschleife) und headless_esp32_ota.py 1.27 (run_streaming, cancel_running, Zeitgrenze, Maskierung)
 # ----------------------------------------------------------------------------------------------
@@ -31,11 +32,11 @@ CANCELLED = "Der Vorgang wurde abgebrochen."
 TIMED_OUT = "Der Vorgang hat zu lange gedauert und wurde beendet."
 
 
-def tool_env(ansi=True):
+def tool_env(ansi=True, base=None):  # v1.01
     """Umgebung der Befehle. Die Ausgabe wird als UTF-8 gelesen: ohne die Vorgabe schreibt PlatformIO unter Windows cp1252 (Umlaute in Pfaden).
     ansi: PlatformIO schreibt Farben und Fortschrittsanzeigen auch durch die Pipe, das Log-Fenster wertet sie aus (_web/web_ansi.py).
     Eine eigene Einstellung des Anwenders (PLATFORMIO_NO_ANSI usw.) bleibt erhalten."""
-    env = dict(os.environ)
+    env = dict(os.environ if base is None else base)  # v1.01
     if ansi:
         env.setdefault("PLATFORMIO_FORCE_ANSI", "true")
     env["PYTHONIOENCODING"] = "utf-8"
@@ -133,20 +134,21 @@ def busy():
     return bool(_jobs)
 
 
-def run(command, report, *, timeout=None, secrets=(), shell=False, ansi=True, whole_lines=False, job=None):
+def run(command, report, *, timeout=None, secrets=(), shell=False, ansi=True, whole_lines=False, job=None, env=None):  # v1.01
     """Führt einen Befehl aus und liefert seinen Rückgabewert. Die Ausgabe (auch die Fehlerausgabe) geht sofort als Text an report.
     whole_lines: nur bis zum letzten Zeilenende oder Rücklauf weitergeben. Mit secrets ist das immer so, sonst könnte ein Geheimnis auf zwei Teile
     verteilt sein und unmaskiert durchgehen.
+    env: Umgebung statt der des Programms (UTF-8 und Farben kommen immer dazu)
     job: eigener Vorgang des Aufrufers, den cancel_running nicht kennt. Ohne job gilt operation().
     ValueError bei Abbruch und wenn timeout (Sekunden) überschritten ist."""
     if job is None:
         with operation() as current:
-            return run(command, report, timeout=timeout, secrets=secrets, shell=shell, ansi=ansi, whole_lines=whole_lines, job=current)
+            return run(command, report, timeout=timeout, secrets=secrets, shell=shell, ansi=ansi, whole_lines=whole_lines, job=current, env=env)  # v1.01
     job.wait(0)                                                         # schon abgebrochen: nicht mehr starten
     secrets = sorted((s for s in secrets if s), key=len, reverse=True)  # das längste zuerst: eines kann im anderen stecken
     whole_lines = whole_lines or bool(secrets)
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, shell=shell,
-                            env=tool_env(ansi), **spawn_kwargs())
+                            env=tool_env(ansi, env), **spawn_kwargs())
     job.proc = proc
     if job.cancelled:                                                   # Abbruch genau während des Starts
         job.cancel()

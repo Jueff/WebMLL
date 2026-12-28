@@ -239,3 +239,6 @@ python/test_headless_process.py
 python/test_ota_log_zeilen.py
 python/test_wlan_verlust.py
 wiki/webmobaledlib/ota.txt
+python/headless/headless_pio.py
+python/proggen/M39_Simulator.py
+python/test_headless_pio.py

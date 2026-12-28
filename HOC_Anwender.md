@@ -1,9 +1,18 @@
-Datei-Version: 1.296 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.96
+Datei-Version: 1.297 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.97
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.97 (2026-12-28): PlatformIO an einer Stelle
+
+Neue Funktionen:
+- Keine. Das Finden und Aufrufen von PlatformIO wurde intern zusammengelegt.
+
+Korrekturen:
+- Ist in Windows ein gemeinsamer Arbeitsordner für PlatformIO eingestellt (`PLATFORMIO_WORKSPACE_DIR`), stören sich LichtMaschine und Zugzielanzeiger nicht mehr, und der Zugzielanzeiger lässt sich auch über WLAN übertragen.
+- PlatformIO wird unter Windows auch gefunden, wenn es in `C:\.platformio` installiert ist.
 
 ## Version 6.96 (2026-12-28): Hochladen über WLAN mit Fortschritt
 

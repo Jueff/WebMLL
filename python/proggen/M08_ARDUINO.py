@@ -1,12 +1,13 @@
-# Datei-Version: 1.76 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.77 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.76
+# Version:        1.77
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
 #   1.76  2026-12-28  Issue 65, Schritt 1: Die Ausgabe des WLAN-Uploads erscheint sofort im Fenster (headless_esp32_ota.upload, report). Zeilen mit '# v1.76'
 #   1.75  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
@@ -41,7 +42,6 @@
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
-#   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -570,24 +570,9 @@ def PIO_Scripts_Dir():  # v1.02
 
 def Find_PIO():  # v1.02
     # Vollstaendiger Pfad von pio (erst im Ordner von PlatformIO, dann im PATH); '' wenn PlatformIO nicht installiert ist
-    names = ('pio.exe', 'platformio.exe') if os.name == 'nt' else ('pio', 'platformio')  # v1.02
-    folders = [PIO_Scripts_Dir()] + ([] if os.name == 'nt' else [os.path.join(os.path.expanduser('~'), '.local', 'bin')])      # pipx und pip --user legen pio nach ~/.local/bin  # v1.03
-    for folder in folders:  # v1.03
-        for name in names:  # v1.03
-            p = os.path.join(folder, name)  # v1.03
-            if os.path.isfile(p):  # v1.03
-                # return p  # v1.03  # v1.47 (entfallen)
-                return PIO_SAC_Shim(p)  # v1.47
-    # for name in ('pio', 'platformio'):  # v1.47 (entfallen)
-        # p = shutil.which(name)  # v1.47 (entfallen)
-        # if p:  # v1.47 (entfallen)
-            # return p  # v1.47 (entfallen)
-    # return ''  # v1.47 (entfallen)
-    for name in ('pio', 'platformio'):  # v1.47
-        p = shutil.which(name)  # v1.47
-        if p:  # v1.47
-            return PIO_SAC_Shim(p)  # v1.47
-    return ''  # v1.47
+    from headless import headless_pio  # v1.77: die Reihenfolge der Suche steht dort, gemeinsam mit dem Zugzielanzeiger
+    pio = headless_pio.find([PIO_Scripts_Dir()])  # v1.77
+    return PIO_SAC_Shim(pio) if pio else ''  # v1.77
 
 
 def _Short_Path_API(path):  # v1.48
@@ -2623,8 +2608,10 @@ def Broken_ESP32_Framework(Output):  # v1.54
 
 def Broken_ESP32_Framework_Dir():  # v1.54
     """Ordner des ESP32-Pakets von PlatformIO (zum Loeschen, PlatformIO installiert es beim naechsten Build neu)."""  # v1.54
-    Core = os.environ.get('PLATFORMIO_CORE_DIR') or os.path.join(os.path.expanduser('~'), '.platformio')  # v1.54
-    return os.path.join(Core, 'packages', 'framework-arduinoespressif32')  # v1.54
+    # Core = os.environ.get('PLATFORMIO_CORE_DIR') or os.path.join(os.path.expanduser('~'), '.platformio')  # v1.54  # v1.77 (entfallen)
+    # return os.path.join(Core, 'packages', 'framework-arduinoespressif32')  # v1.54  # v1.77 (entfallen)
+    from headless import headless_pio  # v1.77
+    return str(headless_pio.packages_dir() / headless_pio.FRAMEWORK_ESP32)  # v1.77: auch C:\.platformio
 
 
 def Broken_ESP32_Framework_Hint():  # v1.54
