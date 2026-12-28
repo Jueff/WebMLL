@@ -25,7 +25,7 @@ Pfade beziehen sich auf den Ordner `python`.
 - **445:** Trennen und Speichern beim Beenden laufen im Worker, die Oberfläche zeigt „Das Programm wird beendet …“.
 - **446:** Speichern ohne zweite Kopie der Daten, Zwischensicherung ohne Einrückung.
 
-**Prüfung.** @@TEST@@ **Nicht geprüft:** Verbinden, Senden und Beenden mit einer echten LichtMaschine, Tabellenabgleich zwischen zwei PCs.
+**Prüfung.** 11 neue Tests. Gesamtlauf mit 191 Testdateien: rot sind dieselben vier wie in 7.03 (nur im Container). Beenden im Browser geprüft. **Nicht geprüft:** Verbinden, Senden und Beenden mit einer echten LichtMaschine, Tabellenabgleich zwischen zwei PCs.
 
 **Neue Punkte für die Checkliste:**
 - Während „Zum Arduino schicken“ in einem zweiten Browserfenster „Beenden“ wählen: Das Programm fragt nach, mit „Warten“ läuft das Hochladen weiter.

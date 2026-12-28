@@ -269,3 +269,8 @@ python/pi/install_pi.sh
 python/run_tests.py
 python/test_codereview_kleine_punkte.py
 python/test_required_files.py
+python/_web/web_dialogs.py
+python/_web/web_pattgen.py
+python/_web/web_table_sync.py
+python/test_codereview_ablaeufe.py
+python/test_connect_open_error.py
