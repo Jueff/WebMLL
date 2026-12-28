@@ -252,3 +252,12 @@ python/test_comports_shared.py
 python/test_log_drag.py
 python/test_monitor_connect.py
 python/test_sprachtexte_steuereingang.py
+python/_web/main/quit.py
+python/_web/main/saving.py
+python/_web/main/tab_pages.py
+python/mlpyproggen/configfile.py
+wiki/webmobaledlib/pg_speichern.txt
+python/_web/web_file_problems.py
+python/headless/headless_safe_file.py
+python/test_datenverlust.py
+python/test_timeline_standard.py

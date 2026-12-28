@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-27) - test_quit_unchanged.py
+# Datei-Version: 1.04 (2026-12-28) - test_quit_unchanged.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_quit_unchanged.py
 # Path:           test_quit_unchanged.py
-# Version:        1.03
-# Last Update:    2026-12-27
+# Version:        1.04
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  Version 7.03: Saving.mark_unsaved. Zeilen mit '# v1.04'
 #   1.03  2026-12-27  Issue 356: Temp-Ordner ueber headless_tempdir.new_folder, er wird beim Beenden geloescht
 #   1.02  2026-12-25  Version 6.68 (Issue 234): laedt die Klassen Quit und Saving aus _web/main/ statt den Quelltext von webmobaledlib.py. Zeilen mit '# v1.02'
 #   1.01  2026-12-20  finish_quit fragt den Zugzielanzeiger (webmobaledlib 6.47, Pull Request 247): Ersatz zugziel_state im Namensraum. Zeile mit '# v1.01'
@@ -282,7 +283,7 @@ class QuitUnchangedTests(unittest.TestCase):
 
     def test_sources_set_the_baseline_on_save_and_restore(self):
         self.assertRegex(SRC, r'_AUTOSAVE\["sig_clean"\] = _AUTOSAVE\["sig_saved"\]')                       # dauerhaftes Speichern (Strg+S)
-        self.assertEqual(SRC.count('_AUTOSAVE["sig_clean"] = False'), 2)                                    # Wiederherstellen und Sicherungsdatei oeffnen
+        self.assertEqual(SRC.count('_AUTOSAVE["sig_clean"] = False'), 3)                                    # Wiederherstellen, Sicherungsdatei oeffnen, mark_unsaved  # v1.04
 
 
 if __name__ == "__main__":

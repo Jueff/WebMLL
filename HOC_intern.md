@@ -1,5 +1,5 @@
-Datei-Version: 1.310 (2026-12-28) - HOC_intern.md
-Stand: Version 7.02
+Datei-Version: 1.311 (2026-12-28) - HOC_intern.md
+Stand: Version 7.03
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,43 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.03 (2026-12-28): Datenverlust beim Speichern und Laden (Issues 416 bis 419)
+
+**Anlass.** Vier Punkte aus dem Code-Review von Jürgen (gegen 6.95), bei denen Anwender Daten verlieren können. Harold hat sie am 2026-12-28 freigegeben.
+
+**Umsetzung.**
+- **416:** `SaveWorkbook` gibt Fehler weiter, statt sie nur ins Protokoll zu schreiben. Beim Beenden werden alle Mappen versucht, danach wird der erste Fehler gemeldet, das Programm bleibt offen und der Stand gilt als nicht gespeichert.
+- **417:** Eine unlesbare Tabellendatei wird in `<Datei>.defekt_<Zeit>` umbenannt (höchstens fünf je Datei) und gemeldet, beim Start im Fenster der Startmeldungen, beim Timeline Editor als Hinweis beim Öffnen des Reiters. Gelingt das Umbenennen nicht, holt `write_json` es vor dem Überschreiben nach. Eine vom Anwender gewählte Datei bleibt unverändert, dort kommt nur der Fehler.
+- **418:** Einstellungen werden in eine Hilfsdatei geschrieben, die dann die alte ersetzt. Unlesbare Einstellungen werden wie bei 417 aufgehoben. Das Programm hält den Rechner dann nicht für eine Neuinstallation.
+- **419:** Strg+S, Zwischensicherung, verworfener Stand und Wiederherstellen umfassen auch die Mappe `PatternWorkbook`. Nur Öffnen des Reiters gilt nicht als Änderung.
+- **Grenze:** „Inkrementell speichern“ sichert weiter nur die Blätter des Programm Generators.
+
+**Prüfung.** 14 neue Tests. 188 Testdateien: rot sind dieselben vier wie in 7.02 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`). Im Browser (Chromium, Linux) geprüft: Strg+S schreibt die Muster, nach einem harten Abbruch kommt ein geändertes Muster aus der Zwischensicherung zurück, abgeschnittene Tabellen- und Musterdateien werden gemeldet und aufgehoben. **Nicht geprüft:** Windows, macOS, voller Datenträger am echten Gerät.
+
+**Neue Punkte für die Checkliste:**
+- Timeline Editor: Muster ändern, Strg+S, „Beenden ohne Speichern“, neu starten: Die Änderung ist noch da.
+- Timeline Editor: Muster ändern, „Zwischengespeichert“ abwarten, Programm hart beenden, neu starten, wiederherstellen: Die Änderung ist wieder da.
+- In einem Testordner die Datei `temp_workbook.table_ProgGenerator.json` kürzen und starten: Das Programm meldet sie, im Datenordner liegt die Datei mit `.defekt_`.
+- Update von 7.02: Tabellen, Muster und Einstellungen sind unverändert.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_safe_file.py` | 1.00 | neu: sicher schreiben, unlesbare Dateien aufheben |
+| `_web/web_file_problems.py` | 1.00 | neu: Meldungen dazu |
+| `ExcelAPI/XLA_Application.py` | 1.36 | Fehler beim Speichern weitergeben, unlesbare Mappen aufheben |
+| `mlpyproggen/configfile.py` | 1.01 | Einstellungen sicher schreiben |
+| `headless/headless_app_controller.py` | 1.16 | Beenden: alle Mappen speichern, Fehler melden |
+| `headless/headless_proggen.py` | 1.16 | keine Neuinstallation bei aufgehobener Datei |
+| `_web/main/saving.py` | 1.06 | Muster des Timeline Editors mitsichern |
+| `_web/main/quit.py` | 1.02 | nach gescheitertem Speichern gilt der Stand als ungespeichert |
+| `_web/main/tab_pages.py` | 1.01 | Hinweis bei unlesbaren Mustern |
+| `csv/Languages.csv` | | fünf neue Texte |
+| `test_datenverlust.py` | 1.00 | neu, 14 Tests |
+| `test_quit_unchanged.py`, `test_timeline_standard.py` | 1.04, 1.05 | angepasst |
+| `webmobaledlib.py` | 7.03 | VERSION, REQUIRED_FILES, Startmeldungen |
+| `CLAUDE.md` (Projektordner) | 1.33 | Regel für Dateien der Anwender |
+| Wiki: `pg_speichern` 1.15, `seiten_update` 1.47 | | Speichern, Seitenstände auf Paket 7.02 umgestellt |
 
 ## 7.02 (2026-12-28): Pull Requests 462 bis 464 und 466 bis 468 (Jueff)
 

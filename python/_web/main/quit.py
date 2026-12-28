@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-25) - quit.py
+# Datei-Version: 1.02 (2026-12-28) - quit.py
 # ----------------------------------------------------------------------------------------------
 # Name:           quit.py
 # Path:           _web/main/quit.py
-# Version:        1.01
-# Last Update:    2026-12-25
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 416: nach einem gescheiterten Speichern fragt das nächste Beenden. Zeilen mit '# v1.02'
 #   1.01  2026-12-25  Version 6.74 (Issue 234): Tabelle, Spalten, Auswahl und Befehle ueber die neuen Bereiche. Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.68, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
@@ -98,6 +99,7 @@ class Quit:
             self.page.ctrl.shutdown_program(save=save)
         except Exception as ex:                  # noqa: BLE001
             logger.exception("Beenden: Speichern fehlgeschlagen")
+            self.page.saving.mark_unsaved()  # v1.02: beim nächsten Versuch fragen, damit „Beenden ohne Speichern“ möglich ist
             ui.notify(tr('Fehler beim Speichern: {ex}', ex=ex), type="negative")  # v2.16
             return False
         self.page.saving.remove_autosave()                          # normal beendet: die Zwischensicherung wird nicht mehr gebraucht

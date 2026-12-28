@@ -1,9 +1,19 @@
-Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.02
+Datei-Version: 1.303 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.03
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.03 (2026-12-28): Schutz vor Datenverlust
+
+Neue Funktionen:
+- Speichern mit Strg+S und die Zwischensicherung umfassen jetzt auch die Muster des Timeline Editors.
+
+Korrekturen:
+- Lässt sich eine Tabelle nicht speichern, meldet das Programm den Fehler. Der zuletzt gespeicherte Stand bleibt erhalten.
+- Beschädigte Tabellen und Einstellungen werden nicht mehr überschrieben. Das Programm meldet sie und hebt die Datei im Datenordner mit der Endung „.defekt_“ und Datum auf.
+- Bricht das Speichern der Einstellungen ab, bleiben die bisherigen Einstellungen erhalten.
 
 ## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
 
