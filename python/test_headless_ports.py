@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-26) - test_headless_ports.py
+# Datei-Version: 1.01 (2026-12-27) - test_headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_headless_ports.py
 # Path:           test_headless_ports.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Issue 334: den Chip innerhalb der nachgebildeten Anschlussliste bestätigen. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 328): gemeinsame Anschlussliste und Einordnung (headless_ports 1.00) und die Hüllen darüber
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_headless_ports.py
@@ -130,7 +131,8 @@ class ClassifyTests(unittest.TestCase):
 
     def test_chip(self):
         self.assertEqual([HP.classify(p).chip for p in (CP2102, S3, CH340)], ["ESP32", "ESP32S3_USB", ""])
-        UD.set_verified_chip("COM3", "ESP32")                                   # ESP32 hinter einem CH340, mit esptool bestätigt
+        with patched(ALL):                                                      # v1.01: die USB-Daten werden mit dem Chip gemerkt
+            UD.set_verified_chip("COM3", "ESP32")                                   # ESP32 hinter einem CH340, mit esptool bestätigt
         self.assertEqual(HP.classify(CH340).chip, "ESP32")
         self.assertEqual(self.names(CH340)[3], "ESP32")
 

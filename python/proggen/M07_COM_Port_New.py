@@ -1,12 +1,13 @@
-# Datei-Version: 1.49 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.50 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.49
+# Version:        1.50
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.50  2026-12-27  Issue 334: Die Bestätigung eines anderen Geräts wird beim Abziehen vergessen (Forget_Stale_Confirmed). Zeilen mit '# v1.50'
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
 #                     Hochladen (Foreign_Upload_Done). Zeilen mit '# v1.49'
 #   1.48  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.48'
@@ -250,11 +251,23 @@ def Set_Foreign_Confirmed(Port, Confirmed=True, targets=None):  # v1.36  # v1.49
     if Confirmed:
         # _FOREIGN_CONFIRMED.add(key)  # v1.36  # v1.37 (entfallen)
         # _FOREIGN_CONFIRMED[key] = str(M02a.Get_BoardTyp())  # v1.37  # v1.49 (entfallen)
+        from headless import headless_ports as HP  # v1.50
+        from headless import headless_usb_detect as UD  # v1.50
+        found = HP.find_port(key)  # v1.50: vor dem Eintragen: das Lesen der Liste vergisst Veraltetes
         _FOREIGN_CONFIRMED[key] = {"targets": {"LICHTMASCHINE"} if targets is None else {str(t).upper() for t in targets},  # v1.49
                                    "board": str(M02a.Get_BoardTyp()) if targets is None else None, "done": False}  # v1.49: board None: ohne Blatt bestaetigt
+        _FOREIGN_CONFIRMED[key]["usb"] = UD.usb_signature(found) if found is not None else None  # v1.50
     else:
         # _FOREIGN_CONFIRMED.discard(key)  # v1.36  # v1.37 (entfallen)
         _FOREIGN_CONFIRMED.pop(key, None)  # v1.37
+
+
+def Forget_Stale_Confirmed(present):  # v1.50
+    """Bestaetigungen zu Anschluessen vergessen, die es nicht mehr gibt oder an denen ein anderes Geraet steckt (headless_usb_detect.is_stale)."""  # v1.50
+    from headless import headless_usb_detect as UD  # v1.50
+    for key, entry in list(_FOREIGN_CONFIRMED.items()):  # v1.50
+        if UD.is_stale(key, entry.get("usb"), present):  # v1.50
+            _FOREIGN_CONFIRMED.pop(key, None)  # v1.50
 
 
 def Foreign_Upload_Done(Port):  # v1.49

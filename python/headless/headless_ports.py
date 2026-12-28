@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-26) - headless_ports.py
+# Datei-Version: 1.01 (2026-12-27) - headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ports.py
 # Path:           headless/headless_ports.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-27  Issue 334: Nach jedem gelungenen Lesen der Liste wird Gemerktes zu abgezogenen oder getauschten Geräten vergessen (nicht während eines Uploads); recheck() für die Meldungen beim An- und Abstecken (headless_port_events) und das Ende eines Vorgangs. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 328): gemeinsame Liste der seriellen Anschlüsse und gemeinsame Einordnung eines Anschlusses. Ersetzt die einzelnen Aufrufe von
 #                     serial.tools.list_ports.comports() und die mehrfachen Umrechnungen des Gerätetyps
 # ----------------------------------------------------------------------------------------------
@@ -55,11 +56,46 @@ def list_ports(skip_empty_ttys=True) -> list:
         _state["failed"] = True
         return []
     _state["failed"] = False
+    _forget_stale(ports)  # v1.01
     return [p for p in ports if not is_empty_tty(p)] if skip_empty_ttys else ports
 
 
 def _key(device) -> str:
     return str(device or "").strip().upper()
+
+
+def _transfer_running() -> bool:  # v1.01
+    """Läuft ein Hochladen? Dabei melden sich manche Geräte kurz ab. Die offene Geräteauswahl läuft zwar als Befehl, lädt aber nichts hoch: dort wird umgesteckt."""  # v1.01
+    ota = sys.modules.get("headless.headless_esp32_ota")  # v1.01
+    proc = getattr(ota, "_current", {}).get("proc")  # v1.01
+    if proc is not None and proc.poll() is None:  # v1.01: Build oder Flashen
+        return True  # v1.01
+    if getattr(sys.modules.get("proggen.M07_COM_Port_New"), "Device_Dialog_Open", False):  # v1.01
+        return False  # v1.01
+    jobs = getattr(sys.modules.get("_web.web_shared_jobs"), "SHARED_JOBS", {})  # v1.01
+    return any(jobs.values())  # v1.01
+
+
+def _forget_stale(ports):  # v1.01
+    """ports: die gerade gelesene, vollständige Liste"""  # v1.01
+    try:  # v1.01
+        if _transfer_running():  # v1.01
+            return  # v1.01
+        present = {_key(p.device): UD.usb_signature(p) for p in ports}  # v1.01
+        UD.forget_stale(present)  # v1.01
+        protocol = sys.modules.get("proggen.M07_COM_Port_New")  # v1.01
+        if protocol is not None:  # v1.01
+            protocol.Forget_Stale_Confirmed(present)  # v1.01
+    except Exception:                                      # noqa: BLE001  # v1.01
+        logger.debug("Gemerkte Geräte nicht aufgeräumt", exc_info=True)  # v1.01
+
+
+def recheck():  # v1.01
+    """Anschlussliste lesen, wenn etwas zu einem Anschluss gemerkt ist. Anlass: ein Gerät wurde an- oder abgesteckt (headless_port_events) oder ein Vorgang
+    ist zu Ende (während dessen wird nichts vergessen, die Meldung eines Tauschs wäre sonst verloren)."""  # v1.01
+    protocol = sys.modules.get("proggen.M07_COM_Port_New")  # v1.01
+    if UD.VERIFIED or UD.CHIP_CHECKED or getattr(protocol, "_FOREIGN_CONFIRMED", None):  # v1.01
+        list_ports()  # v1.01
 
 
 def find_port(device):

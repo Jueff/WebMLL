@@ -1631,6 +1631,8 @@ def main():
         run_args["reconnect_timeout"] = RECONNECT_TIMEOUT
     import proggen.M39_Simulator as M39sim  # v6.28
     M39sim.PrepareCacheAtStart(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Configuration"))  # v6.28: Cache-Ordner aufraeumen
+    from headless import headless_port_events, headless_ports  # Issue 334
+    headless_port_events.start(headless_ports.recheck)  # Issue 334: beim An- oder Abstecken gemerkte Geräte vergessen
     try:  # v5.42
         ui.run(**run_args)
     except KeyboardInterrupt:  # v5.42: Strg+C ist kein Fehler; ohne diese Behandlung kam ein Traceback (uvicorn/asyncio)
