@@ -1,9 +1,14 @@
-Datei-Version: 1.293 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.93
+Datei-Version: 1.294 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.94
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.94 (2026-12-28): Aufgeräumter Programmcode
+
+Neue Funktionen:
+- Keine. Das Erzeugen des Programms für die LichtMaschine wurde intern aufgeräumt, an der Bedienung ändert sich nichts.
 
 ## Version 6.93 (2026-12-28): Weniger Dateien
 
