@@ -174,13 +174,13 @@ class ReachableTests(Ablauf):
                 self.boxes.clear()
                 self.assertFalse(self.last["ok"])
 
-
     def test_switched_off_during_the_build(self):
         self.m42.Active.return_value = False
         states = iter(("ok", "unreachable"))
         with mock.patch.object(M43, "wlan_state", lambda host, password: next(states)):
             self.setup_upload(host="192.0.2.9")
-        self.assertFalse([e for e in self.events if str(e).startswith("upload")], self.events)
+        self.assertIn("build", self.events)
+        self.assertNotIn("ota", self.events)
         self.assertEqual(len(self.boxes), 1)
         self.assertFalse(self.last["ok"])
 
