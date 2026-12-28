@@ -1,11 +1,12 @@
-# Datei-Version: 1.03 (2026-12-24) - timeline_bridge.py
+# Datei-Version: 1.04 (2026-12-25) - timeline_bridge.py
 # Name: timeline_bridge.py
 # Path: _web/timeline_bridge.py
-# Version: 1.03
-# Last Update: 2026-12-24
+# Version: 1.04
+# Last Update: 2026-12-25
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.04 2026-12-25 moosbewohner: Einmalige Originalberechnung ohne alte Grafikereignisse; Blattformatierung erhalten und Kompatibilitätsgrafik bei Bedarf nachladen.
 #   1.03  2026-12-24  Version 6.65 (Issue 241, Schritt C): TIME_UNITS aus forms/pattern_params.py
 #   1.02 2026-12-11 moosbewohner: Gemischte LED-Darstellung pro Timeline speichern und wiederherstellen.
 #   1.01 2026-12-10 moosbewohner: Originalberechnung nach Übernahme aller Eingaben explizit abschließen.
@@ -161,19 +162,26 @@ def write_pattern(page,ws,pattern,previous):  # v1.00
             ws.tksheet.persistent_controls_dict=controls  # v1.02
         finally:  # v1.00
             X02.Application.EnableEvents=events  # v1.00
-        # One original calculation updates the result, macro and Goto activation together.  # v1.00
-#         ws.EventWSchanged(X02.CRange(5,5,ws=ws))  # v1.01 (entfallen)
-        ws.EventWSchanged(X02.CRange(5 if pattern.channels!=previous.channels else 10,5,ws=ws))  # v1.01
+        # ws.EventWSchanged(X02.CRange(5 if pattern.channels!=previous.channels else 10,5,ws=ws))  # v1.01  # v1.04 (entfallen)
+        # Der TLE zeichnet selbst. Das allgemeine Ereignis berechnet doppelt und zeichnet zusätzlich Excel-Formen.  # v1.04
         # Die Ausgabe darf nicht vom Zustand der automatischen Ereignisberechnung abhängen.  # v1.01
         from ExcelAPI.P01_Worksheetcalc import Calc_Worksheet  # v1.01
         enabled=X02.Application.EnableEvents  # v1.01
         X02.Application.EnableEvents=False  # v1.01
-        try:Calc_Worksheet(ws)  # v1.01
+        try:  # v1.04
+            target=X02.CRange(5 if pattern.channels!=previous.channels else 10,5,ws=ws)  # v1.04
+            Calc_Worksheet(ws,cell=target)  # v1.04: E5-Formatierung auch bei abgeschalteter Automatik erhalten.
+            from pattgen import M02_Main, M06_Goto_Graph  # v1.04
+            M02_Main.Hide_Show_Check_Goto_Activation(False)  # v1.04
+            M06_Goto_Graph.Hide_Show_GotoLines_If_Enabled()  # v1.04
+            M06_Goto_Graph.Hide_Show_Special_ModeLines_If_Enabled()  # v1.04
+            ws._timeline_graphics_dirty=True  # v1.04: Erst beim Öffnen der alten Tabellenansicht nachzeichnen.
         finally:X02.Application.EnableEvents=enabled  # v1.01
 
         # Die originale bedingte Formatierung setzt die Textspalte auf Schwarz zurück.  # v1.01
         for r,channel in enumerate(pattern.channel_defs[:pattern.channels]):  # v1.01
-            ws.tksheet.highlight((49+r,4),fg=channel.foreground)  # v1.01
+            # ws.tksheet.highlight((49+r,4),fg=channel.foreground)  # v1.01  # v1.04 (entfallen)
+            ws.tksheet.highlight((49+r,4),bg=channel.background,fg=channel.foreground)  # v1.04
 
 # Ersetzte Zeilen beim Übergang von v37 auf v38.
 #         return f'{name}({pattern.min_time},{pattern.max_time})'  # v1.01  # v1.01 (entfallen)

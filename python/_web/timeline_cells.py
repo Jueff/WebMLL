@@ -1,11 +1,12 @@
-# Datei-Version: 1.02 (2026-12-10) - timeline_cells.py
+# Datei-Version: 1.03 (2026-12-25) - timeline_cells.py
 # Name: timeline_cells.py
 # Path: _web/timeline_cells.py
-# Version: 1.02
-# Last Update: 2026-12-10
+# Version: 1.03
+# Last Update: 2026-12-25
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.03 2026-12-25 moosbewohner: Zellmenüs erst bei Bedarf aufbauen; die Tabelle enthält vorher nur leere Menüanker.
 #   1.02 2026-12-10 moosbewohner: LED-Farbauswahl nutzt angezeigte Dreiergruppe und Startkanal. HEX/RGB-Format des Farbdialogs einheitlich umschalten.
 #   1.01 2026-12-06 moosbewohner: Grafik ohne Neuaufbau der Eingaben und Kontextmenüs aktualisieren.
 #   1.00 2026-12-06 moosbewohner: Werte-Kontextmenü und RGB-Farbauswahl mit Bitstufen, Undo und Zwischenablage.
@@ -94,7 +95,14 @@ class TimelineCellMenuMixin:  # v1.00
                 await self.choose_step_color(step,channel)  # v1.00
 
     def cell_context_menu(self, step, channel, field):  # v1.00
-        with ui.context_menu().props('no-focus'):  # v1.00
+        # with ui.context_menu().props('no-focus'):  # v1.00  # v1.03 (entfallen)
+        menu=ui.context_menu().props('no-focus')  # v1.03
+        menu.on('before-show',lambda:self.populate_cell_context_menu(menu,step,channel,field))  # v1.03
+        return menu  # v1.03
+
+    def populate_cell_context_menu(self, menu, step, channel, field):  # v1.03
+        if menu.is_deleted or list(menu.default_slot.children):return  # v1.03
+        with menu:  # v1.03
             for label,shortcut,command in [('Zelle bearbeiten','F2','edit'),('Kopieren','Strg+C','copy'),('Ausschneiden','Strg+X','cut'),('Einfügen','Strg+V','paste'),('Löschen','Entf','delete')]:  # v1.00
                 with ui.menu_item(on_click=partial(self.cell_command,command,step,channel,field)):  # v1.00
                     self.menu_row(tr(label),shortcut)  # v1.00

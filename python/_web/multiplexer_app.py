@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - multiplexer_app.py
+# Datei-Version: 1.01 (2026-12-26) - multiplexer_app.py
 # Name: multiplexer_app.py
 # Path: _web/multiplexer_app.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-26
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-26 moosbewohner: Gemeinsame Ladeanzeige für Werkzeuge und Import; Dateiauswertung ohne blockierte Oberfläche.
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 from __future__ import annotations  # v1.00
 
@@ -28,6 +29,7 @@ from multiplexer_core import (Group, Option, ValidationError, decode_text,
 
 from headless import headless_multiplexer as STUDIO  # v1.00
 from _web.web_i18n import tr  # v1.00
+from _web.web_busy import busy,busy_action  # v1.01
 import userdata  # v1.00
 DATA = Path(userdata.data_dir()) / 'Multiplexer-Editor' / 'Multiplexer.ini'  # v1.00
 CSS = '''
@@ -186,7 +188,7 @@ class Editor:  # v1.00
         return field  # v1.00
 
     def tool(self, text, image, callback):  # v1.00
-        with ui.button(on_click=callback, color='white').props(f'no-caps text-color=blue-grey-10 aria-label="{text}"').classes('tool') as button:  # v1.00
+        with ui.button(on_click=busy_action(self,callback), color='white').props(f'no-caps text-color=blue-grey-10 aria-label="{text}"').classes('tool') as button:  # v1.01
             picture = ui.image(f'/mux-icons/{image}').style('width:44px;height:44px;').props('fit=contain')  # v1.00
             label = ui.label(text)  # v1.00
         return button, picture, label  # v1.00
@@ -794,7 +796,8 @@ class Editor:  # v1.00
             mode.on_value_change(lambda _: update())  # v1.00
             with ui.row().classes('w-full justify-end'):  # v1.00
                 ui.button(tr('Abbrechen'),on_click=dialog.close).props('flat no-caps')  # v1.00
-                send = ui.button(tr('Senden'),on_click=lambda: self.safe(transfer)).props('no-caps')  # v1.00
+#                 send = ui.button(tr('Senden'),on_click=lambda: self.safe(transfer)).props('no-caps')  # v1.00  # v1.01 (entfallen)
+                send = ui.button(tr('Senden'),on_click=busy_action(self,lambda: self.safe(transfer))).props('no-caps')  # v1.01
             update()  # v1.00
             dialog.on('hide', dialog.delete)  # v1.00
         dialog.open()  # v1.00
@@ -815,7 +818,7 @@ class Editor:  # v1.00
         with ui.dialog() as dialog, ui.card().style('width:440px;max-width:95vw;'):  # v1.00
             ui.label(tr('Multiplexer importieren / exportieren')).classes('text-h6 self-center')  # v1.00
             ui.button(tr('Multiplexer importieren'), icon='file_download', on_click=lambda: (dialog.close(), self.import_dialog(multiplexer_only=True))).props('outline no-caps').classes('w-full')  # v1.00
-            ui.button(tr('Multiplexer exportieren'), icon='file_upload', on_click=lambda: self.export()).props('outline no-caps').classes('w-full')  # v1.00
+            ui.button(tr('Multiplexer exportieren'), icon='file_upload', on_click=busy_action(self,self.export)).props('outline no-caps').classes('w-full')  # v1.01
             ui.button(tr('Schließen'), on_click=dialog.close).props('flat no-caps self-end')  # v1.00
         dialog.open()  # v1.00
 
@@ -873,10 +876,11 @@ class Editor:  # v1.00
             report = ui.label('').classes('text-sm whitespace-pre-wrap')  # v1.00
             async def uploaded(e):  # v1.00
                 try:  # v1.00
-                    data = await e.file.read()  # v1.00
-                    if len(data) > 10_000_000:  # v1.00
-                        raise ValidationError('Die Datei darf höchstens 10 MB groß sein.')  # v1.00
-                    results, errors = self.read_upload(e.file.name, data, multiplexer_only=multiplexer_only)  # v1.00
+                    async with busy(self):  # v1.01
+                        data = await e.file.read()  # v1.00
+                        if len(data) > 10_000_000:  # v1.00
+                            raise ValidationError('Die Datei darf höchstens 10 MB groß sein.')  # v1.00
+                        results, errors = await asyncio.to_thread(self.read_upload,e.file.name,data,multiplexer_only=multiplexer_only)  # v1.01
                     if not results:  # v1.00
                         raise ValidationError('\n'.join(errors) or 'Keine geeigneten Daten gefunden.')  # v1.00
                     dialog.close()  # v1.00
@@ -955,7 +959,7 @@ class Editor:  # v1.00
                 with self.client:  # v1.00
                     ui.notify(tr('{count} Einträge übernommen. Timelines stehen unter + zur Auswahl.', count=count), type='positive')  # v1.00
             with ui.row().classes('justify-end w-full'):  # v1.00
-                ui.button(tr('Importieren'), on_click=apply).props('no-caps')  # v1.00
+                ui.button(tr('Importieren'), on_click=busy_action(self,apply)).props('no-caps')  # v1.01
                 ui.button(tr('Abbrechen'), on_click=dialog.close).props('flat no-caps')  # v1.00
         dialog.open()  # v1.00
 

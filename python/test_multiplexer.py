@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-17) - test_multiplexer.py
+# Datei-Version: 1.01 (2026-12-26) - test_multiplexer.py
 # Name: test_multiplexer.py
 # Path: test_multiplexer.py
-# Version: 1.00
-# Last Update: 2026-12-17
+# Version: 1.01
+# Last Update: 2026-12-26
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-26 moosbewohner: PF_SLOW entsprechend der Firmware mit Faktor 16 prüfen.
 #   1.00 2026-12-17 Multiplexer-Editor, originale Makroanbindung und zugehörige Prüfungen.
 import tempfile  # v1.00
 import unittest  # v1.00
@@ -94,7 +95,8 @@ class PatternTests(unittest.TestCase):  # v1.00
         self.assertEqual(time_ms('1 Min'), 60000)  # v1.00
         p = encode_pattern([[0], [255], [0]], [100], mode='PM_PINGPONG+PF_SLOW')  # v1.00
         self.assertEqual(p.order(), [0, 1, 2, 1])  # v1.00
-        self.assertEqual(p.effective_times(), [400]*3)  # v1.00
+        # self.assertEqual(p.effective_times(), [400]*3)  # v1.00  # v1.01 (entfallen)
+        self.assertEqual(p.effective_times(), [1600]*3)  # v1.01
 
     def test_bad_input_and_goto(self):  # v1.00
         p = demo_groups()[0].options[0].code  # v1.00

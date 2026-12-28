@@ -1,8 +1,13 @@
-# Datei-Version: 1.00 (2026-12-20)
-# Name: web_zugziel_tools.py | Version: 1.00 | Author: moosbewohner
-# Path: _web/web_zugziel_tools.py | Last Update: 2026-12-20
+# Datei-Version: 1.01 (2026-12-28) - web_zugziel_tools.py
+# Name: web_zugziel_tools.py
+# Path: _web/web_zugziel_tools.py
+# Version: 1.01
+# Last Update: 2026-12-28
+# Author: moosbewohner
 # Licence: LGPL V2.1
-# History: 1.00 2026-12-18 Kleine Kontextvorschau, Hardwarediagnose und Gerätekonfiguration.
+# History of Change:
+#   1.01 2026-12-26 moosbewohner: Ladeanzeige während Geräteabfragen; Ergebnisdialoge bleiben frei bedienbar.
+#   1.00 2026-12-18 Kleine Kontextvorschau, Hardwarediagnose und Gerätekonfiguration.
 #   2026-12-20 Gemeinsames Plattformbild für Gerätesuche und Kanalauswahl verwenden.
 from __future__ import annotations  # v1.00
 
@@ -13,6 +18,7 @@ import io  # v1.00
 from functools import partial  # v1.00
 from nicegui import ui, run  # v1.00
 from _web.web_i18n import tr  # v1.00
+from _web.web_busy import busy  # v1.01
 from _web.web_zugziel_messages import error_text  # v1.00
 from _web.web_startpage import platform_image  # v1.00
 from headless import headless_zugziel as data  # v1.00
@@ -151,7 +157,7 @@ class DeviceTools:  # v1.00
     async def device_dialog(self, operation='status', channel=None):  # v1.00
         if self.building or not self.station_id:  # v1.00
             return  # v1.00
-        ports = await run.io_bound(data.usb_ports)  # v1.00
+        async with busy(self):ports = await run.io_bound(data.usb_ports)  # v1.01
         cfg = self.project['config']  # v1.00
         defaults = data.connection_defaults(self.project, ports)  # v1.00
         station_id = self.station_id  # v1.00
@@ -220,7 +226,8 @@ class DeviceTools:  # v1.00
         self.progress.set_value(0)  # v1.00
         remote = None  # v1.00
         async def work(function):  # v1.00
-            return await self.job_runner(function) if self.job_runner else await run.io_bound(function)  # v1.00
+            async with busy(self):  # v1.01
+                return await self.job_runner(function) if self.job_runner else await run.io_bound(function)  # v1.00
         def preflight():  # v1.00
             with device.connect(target, wlan=wlan, password=password) as board:  # v1.00
                 info = board.info()  # v1.00
