@@ -138,7 +138,7 @@ AskBootPico;Port dialog: ask whether a Pico in boot mode (drive RPI-RP2) should 
 TxQueueMax;Send queue: maximum number of waiting messages - above it the oldest value messages (#L ...) are dropped, commands never;20;20;20;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SerialBaudrate;Baud rate of the serial connection to the LichtMaschine (8N1);115200;115200;115200;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ServoLedChangePauseMs;Servo test: pause in ms after the value 0 sent to the previous LED when the LED number changes;200;200;200;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-MaxStoreOnOffInputs;Status speichern: hoechstens so viele Ein/Aus-Eingaenge je Zeile, wie die Plattform speichert (0 = keine Grenze, Nano: ein Byte je Zeile, Firmware unveraendert);8;0;0;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+MaxStoreOnOffInputs;Status speichern: hoechstens so viele Ein/Aus-Eingaenge je Zeile, wie die Plattform speichert (0 = keine Grenze, Nano: ein Byte je Zeile, Firmware unveraendert);8;63;63;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;Von Hardi ergänze Zeilen;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 SupportsDCC;;true;true;true;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
