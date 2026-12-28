@@ -12,6 +12,7 @@ Neue Funktionen:
 - Vorhandene Blätter mit WLAN und OTA fragen einmal und merken sich die Antwort. Neue Blätter stehen auf USB.
 - Ist WLAN gewählt und die LichtMaschine nicht erreichbar, wechselt das Programm beim Hochladen nicht von selbst auf USB.
 - Hat die LichtMaschine noch ein anderes OTA-Passwort, fragt das Programm danach.
+- Hardware Optionen: Sind im Reiter WLAN (OTA) Änderungen noch nicht gespeichert, fragt das Programm beim Schließen, ob es sie speichern soll.
 
 ## Version 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN
 

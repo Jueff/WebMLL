@@ -55,7 +55,7 @@ Bei der Zentrale **ESP32** gibt es in den **Hardware Optionen** den Reiter **ESP
   - Klicke auf **Minimale WLAN Firmware per USB hochladen**. Das Programm speichert die Einstellungen, übersetzt eine **kleine Firmware** (eine DCC-Adresse und die **Heartbeat LED**, WLAN und OTA sind eingeschaltet) und lädt sie über USB. Das Protokoll zeigt den Fortschritt. Es dauert beim ersten Mal einige Minuten. Am Ende blinkt die Heartbeat LED.
   - Klicke auf **WLAN über USB einrichten**. Wähle den **USB-Port** und klicke auf **WLANs suchen**. Wähle **dein WLAN** in der Liste **Gefundene WLANs**, gib das **WLAN-Passwort** ein und klicke auf **Verbinden**. Der ESP32 verbindet sich, das Programm zeigt seine **IP-Adresse** und trägt sie als **Adresse für WebMLL** ein.
   - Klicke auf **Verbindung testen**. Die Meldung **ESP32 antwortet.** zeigt, dass alles stimmt.
-  - Wähle **Verbinden und Hochladen über: WLAN** und klicke auf **OTA-Einstellungen speichern** (seit 7.01).
+  - Wähle **Verbinden und Hochladen über: WLAN** und klicke auf **OTA-Einstellungen speichern** (seit 7.01). Vergisst du das Speichern, fragt das Programm beim Schließen des Fensters nach.
 
 Der ESP32 merkt sich das WLAN. Du musst diese Schritte nur wiederholen, wenn du das WLAN wechselst oder den ESP32 mit einer **alten** Firmware überschrieben hast.
 

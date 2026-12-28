@@ -17,21 +17,24 @@ Pfade beziehen sich auf den Ordner `python`.
 - `esp32_wlan["transport"]` ist `usb`, `wlan` oder leer. Gewählt wird im Reiter „WLAN (OTA)“, WLAN nur mit OTA. Leer heißt: vorhandenes Blatt mit WLAN und OTA, das noch nicht gefragt wurde (`choose_transport` fragt einmal). Neue Blätter bekommen `usb`.
 - **Hochladen über WLAN:** Die Prüfung mit `wlan_state` (seit 6.99) läuft schon in der Oberfläche. Nicht erreichbar: Meldung, kein Wechsel auf USB. Anderes Passwort im Gerät: Frage nach dem alten Passwort, das vorher im entfallenen Dialog stand. Ältere Firmware ohne Gerätekanal gilt als erreichbar.
 - **Verbinden:** nach derselben Wahl. Ist noch nichts gewählt, versuchen die Testseiten wie bisher zuerst WLAN, dann USB. Ist WLAN gewählt und antwortet der ESP32 nicht, versuchen sie weiter auch USB; der Knopf „Mit LichtMaschine verbinden“ meldet es nur.
+- **Schließen der Hardware Optionen** (Wunsch von Harold beim Test): Sind im Reiter WLAN (OTA) Werte geändert und nicht gespeichert, kommt die Frage „Einstellungen speichern?“ mit „Speichern“, „Nicht speichern“ und „Zurück“. Das gilt für alle Knöpfe, die das Fenster schließen, und für den Wechsel der LichtMaschine. Bei ungültigen Werten bleibt das Fenster offen.
 - `transports` in `Lichtmaschinen_prop.json` gibt WLAN für die LichtMaschine Pro frei. Der ESP32-S3 geht weiter nur über USB.
 - Das Konzept wollte die Entscheidung über den Ablauf in M08 legen. Sie bleibt in `_web/main/upload.py`: „Setup übertragen“, F5 und die Übertragung aus den Editoren laufen alle dort durch, und die Fragen brauchen die Oberfläche.
 
-**Prüfung.** 7 neue Tests. Reiter, Frage und Meldung im Browser angesehen (Chromium, einzelne Testseite). 186 Testdateien: rot sind dieselben vier wie in 6.99. **Nicht geprüft:** echte Geräte, Windows, macOS, NiceGUI 3.
+**Prüfung.** 10 neue Tests. Reiter, Frage und Meldung im Browser angesehen (Chromium, einzelne Testseite). 186 Testdateien: rot sind dieselben vier wie in 6.99. Drei davon scheitern nur an der englischen Systemsprache im Container und laufen mit `LC_ALL=de_DE.UTF-8` durch. **Nicht geprüft:** echte Geräte, Windows, macOS, NiceGUI 3.
 
 **Neue Punkte für die Checkliste:**
 - Vorhandenes Blatt mit WLAN und OTA: „Setup übertragen“ fragt einmal nach USB oder WLAN, beim zweiten Mal nicht mehr. Nach Speichern und Neustart auch nicht.
 - Reiter „WLAN (OTA)“ auf USB und auf WLAN stellen: „Mit LichtMaschine verbinden“ und „Setup übertragen“ benutzen den gewählten Weg.
 - WLAN gewählt, ESP32 ausgeschaltet: Meldung vor dem Kompilieren, nichts geht über USB.
 - OTA-Passwort im Reiter ändern und über WLAN übertragen: Frage nach dem alten Passwort, danach gilt das neue.
+- Im Reiter „WLAN (OTA)“ etwas ändern und „Schließen“ klicken: Die Frage kommt, alle drei Antworten prüfen. Ohne Änderung kommt keine Frage.
 - Blattwechsel zwischen einem Blatt mit WLAN und einem mit Nano und zurück.
 
 | Datei | Version | Änderung |
 |---|---|---|
 | `_web/web_esp32_ota.py` | 1.13 | Wahl im Reiter, einmalige Frage, Passwort des Geräts; `ask_target` entfällt |
+| `_web/forms/options.py` | 1.108 | Frage beim Schließen |
 | `_web/main/upload.py` | 1.07 | Hochladen nach der Wahl |
 | `_web/main/connection.py` | 1.05 | Verbinden nach der Wahl |
 | `_web/web_startpage.py` | 1.24 | `wlan_allowed` |
@@ -39,7 +42,7 @@ Pfade beziehen sich auf den Ordner `python`.
 | `csv/Lichtmaschinen_prop.json` | 1.21 | `transports` |
 | `csv/Languages.csv` | | neue Texte |
 | `wiki/webmobaledlib/ota.txt` | 1.16 | Wahl USB oder WLAN |
-| `test_esp32_ota_ablauf.py`, `test_esp32_wlan_bereich.py`, `test_geraete_identity.py`, `test_sheet_connection.py` | | neue Tests |
+| `test_esp32_ota_ablauf.py`, `test_esp32_wlan_bereich.py`, `test_geraete_identity.py`, `test_sheet_connection.py`, `test_dcc_geraeteauswahl.py` | | neue Tests |
 | `webmobaledlib.py` | 7.01 | VERSION, REQUIRED_FILES |
 | `CLAUDE.md` | 1.31 | Regel zur Wahl |
 
