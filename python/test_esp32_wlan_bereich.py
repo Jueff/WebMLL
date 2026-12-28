@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_esp32_wlan_bereich.py
+# Datei-Version: 1.02 (2026-12-28) - test_esp32_wlan_bereich.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_wlan_bereich.py
 # Path:           test_esp32_wlan_bereich.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  USB oder WLAN je Blatt (7.01, Issue 65, Schritt 6)
 #   1.01  2026-12-28  Eindeutige Namen und gemerkte Kennung (7.00, Issue 288)
 #   1.00  2026-12-15  Neu (Issue 191): WLAN/OTA des ESP32 je Arbeitsbereich. Bereich A ohne WLAN, Kopie B mit WLAN/OTA:
 #                     nach dem Wechsel zurueck ist in A WLAN/OTA weiter aus; Vorgabe wird dupliziert; Passwoerter bleiben global
@@ -102,6 +103,22 @@ class WlanAreaTests(unittest.TestCase):
         self.assertNotIn("password", sheet.esp32_wlan)
         OTA.save_settings(dict(OTA.load_settings(sheet), address="192.0.2.7"), sheet)
         self.assertEqual(OTA.known_device(sheet), "")
+
+    def test_transport(self):  # v1.02: Schritt 6
+        self.switch(AB.STANDARD)
+        sheet = Sheet()
+        self.assertEqual(OTA.transport_of(OTA.load_settings(sheet)), "usb")                    # ohne WLAN
+        sheet.esp32_wlan = {"wifi": True, "ota": True, "hostname": "anlage", "address": ""}
+        self.assertEqual(OTA.transport_of(OTA.load_settings(sheet)), "")                       # vorhandenes Blatt: noch nicht gewaehlt
+        values = dict(OTA.load_settings(sheet), password="geheim")
+        OTA.save_settings(dict(values, transport="wlan"), sheet)
+        OTA.remember_device("240AC4000001", sheet)
+        self.assertEqual(OTA.transport_of(OTA.load_settings(sheet)), "wlan")
+        new = Sheet()
+        OTA.name_new_sheet(new)
+        self.assertEqual(OTA.transport_of(OTA.load_settings(new)), "usb")                      # neues Blatt: USB
+        OTA.save_settings(dict(values, ota=False, transport="wlan"), sheet)
+        self.assertEqual(sheet.esp32_wlan["transport"], "usb")                                 # ohne OTA nur USB
 
     def test_device_in_esptool_output(self):  # v1.01
         self.assertEqual(OTA.device_in_output(["Chip is ESP32-D0WD", "MAC: 24:0a:c4:00:00:01", "Uploading stub..."]), "240AC4000001")

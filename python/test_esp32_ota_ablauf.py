@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - test_esp32_ota_ablauf.py
+# Datei-Version: 1.03 (2026-12-28) - test_esp32_ota_ablauf.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_ota_ablauf.py
 # Path:           test_esp32_ota_ablauf.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  USB oder WLAN je Blatt (7.01, Issue 65, Schritt 6)
 #   1.02  2026-12-28  Mehrere LichtMaschinen im WLAN (7.00, Issue 288)
 #   1.01  2026-12-28  Meldungen und gemeinsame Funktionen (6.99, Issue 65, Schritt 4)
 #   1.00  2026-12-28  Neu (6.98, Issue 65, Schritt 3)
@@ -348,7 +349,7 @@ class MainPageTests(unittest.TestCase):
         self.upload = upload
         self.page = mock.MagicMock()
         self.page.version = "6.98 (2026-12-28)"
-        self.page.connection.esp32_board.return_value = "esp32:esp32:esp32"
+        self.page.connection.esp32_board.return_value = self.page.connection.wlan_board.return_value = "esp32:esp32:esp32"
         self.page.state = {"ws": mock.MagicMock(), "busy": False}
 
         def run_command(func, label):
@@ -366,6 +367,48 @@ class MainPageTests(unittest.TestCase):
         with mock.patch.object(M43, "Compile_and_Upload_ESP32_Setup") as setup:
             asyncio.run(self.upload.Upload(self.page)._transfer_setup())
         self.assertEqual((setup.call_args.kwargs["host"], setup.call_args.kwargs["hostname"]), ("", "anlage"))
+
+    def transfer(self, *, transport, state="ok", asked=None):
+        """Setup übertragen mit WLAN und OTA. Rückgabe: Aufruf von M43 (None: nicht übertragen)"""
+        self.settings.update(ota=True, password="neu", address="192.0.2.9", transport=transport, ip_mode="dhcp")
+        async def io_bound(func, *args):
+            return func(*args)
+        async def answer():
+            return asked
+        states = [state] if isinstance(state, str) else list(state)
+        W = self.upload.web_esp32_ota
+        self.saved = []
+        self.notes = mock.MagicMock()
+        with mock.patch.object(M43, "Compile_and_Upload_ESP32_Setup") as setup, mock.patch.object(W.run, "io_bound", io_bound), mock.patch.object(self.upload.run, "io_bound", io_bound), \
+                mock.patch.object(W, "ask_transport", mock.MagicMock(side_effect=answer)) as self.ask, mock.patch.object(W, "ask_device_password", mock.MagicMock(side_effect=answer)), \
+                mock.patch.object(W.headless_esp32_ota, "save_settings", self.saved.append), mock.patch.object(W, "ui", self.notes), \
+                mock.patch("headless.headless_firmware_identity.wlan_state", side_effect=states) as self.state:
+            asyncio.run(self.upload.Upload(self.page)._transfer_setup())
+        return setup.call_args
+
+    def test_usb_and_wlan_from_the_sheet(self):
+        call = self.transfer(transport="usb")
+        self.assertEqual(call.kwargs["host"], "")
+        self.state.assert_not_called()
+        call = self.transfer(transport="wlan")
+        self.assertEqual((call.kwargs["host"], call.kwargs["upload_password"]), ("192.0.2.9", "neu"))
+        self.ask.assert_not_called()
+
+    def test_existing_sheet_is_asked_once(self):
+        call = self.transfer(transport="", asked="wlan")
+        self.assertEqual(call.kwargs["host"], "192.0.2.9")
+        self.assertEqual([s["transport"] for s in self.saved], ["wlan"])
+        self.assertIsNone(self.transfer(transport="", asked=None))
+        self.assertEqual(self.saved, [])
+
+    def test_unreachable_device_is_reported_without_usb(self):
+        self.assertIsNone(self.transfer(transport="wlan", state="unreachable"))
+        self.notes.notify.assert_called_once()
+
+    def test_other_password_in_the_device(self):
+        call = self.transfer(transport="wlan", state=("password", "ok"), asked="alt")
+        self.assertEqual((call.kwargs["upload_password"], call.kwargs["password"]), ("alt", "neu"))
+        self.assertIsNone(self.transfer(transport="wlan", state="password", asked=None))
 
     def test_minimal_firmware(self):
         async def io_bound(func):

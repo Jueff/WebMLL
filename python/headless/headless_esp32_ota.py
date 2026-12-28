@@ -1,12 +1,13 @@
-# Datei-Version: 1.32 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.33 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.32
+# Version:        1.33
 # Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-28  Issue 65, Schritt 6: Wahl USB oder WLAN je Blatt (transport, transport_of). Zeilen mit '# v1.33'
 #   1.32  2026-12-28  Issue 288: eindeutiger Name für neue Blätter (new_hostname, name_new_sheet), das Blatt merkt sich die Kennung der LichtMaschine (known_device, remember_device). Zeilen mit '# v1.32'
 #   1.31  2026-12-28  Issue 65, Schritt 4: BuildFailed und FlashFailed unterscheiden Fehler des Compilers und des Hochladens. Zeilen mit '# v1.31'
 #   1.30  2026-12-28  Issue 65, Schritt 3: resolve_host aus upload herausgelöst, M43 prüft damit das WLAN-Ziel vor dem Kompilieren. Zeilen mit '# v1.30'
@@ -34,7 +35,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.03  2026-11-14  wifi_usb: ESP32 vor dem Befehl ueber RTS neu starten (EN) und den Start mitlesen; war er still, kam sonst keine Antwort
 #   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
 #   1.05  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 (-P), Debug-Ausgabe (-d), Hinweis auf die Firewall bei "No response from device"
 #   1.06  2026-11-14  Firewall-Hinweis wandert in die Oberflaeche (uebersetzbar); NO_RESPONSE und HOST_PORT dort verwendbar
@@ -675,12 +675,19 @@ def name_new_sheet(sheet):  # v1.32
     """Ein neues Blatt bekommt die Vorgaben des Arbeitsbereichs mit einem eigenen Namen. Das Passwort der Vorgabe gilt auch fuer den neuen Namen."""
     settings = load_settings(sheet)
     name = new_hostname()
-    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"hostname": name, "address": ""}
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"hostname": name, "address": "", "transport": "usb"}  # v1.33
     if settings["password"]:
         store = _read_store()
         store["passwords"] = dict(store.get("passwords") or {}, **{name.lower(): settings["password"]})
         import userdata
         _write_json(userdata.data_dir(), "esp32-ota.json", store)
+
+
+def transport_of(settings):  # v1.33
+    """Weg zur LichtMaschine des Blatts: 'usb', 'wlan' oder '' (WLAN und OTA sind an, der Anwender hat noch nicht gewaehlt)"""
+    if not (settings["wifi"] and settings["ota"]):
+        return "usb"
+    return settings["transport"] if settings["transport"] in ("usb", "wlan") else ""
 
 
 def known_device(sheet=None):  # v1.32
@@ -695,7 +702,7 @@ def remember_device(device, sheet=None):  # v1.32
     if sheet is None or not device or device == known_device(sheet):
         return
     settings = load_settings(sheet)
-    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"device": device}
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"device": device, "transport": settings["transport"]}  # v1.33
 
 
 def device_in_output(lines):  # v1.32
@@ -711,7 +718,7 @@ def load_settings(sheet=None):
     store = _read_store()
     sheet = sheet or _sheet()
     own = getattr(sheet, "esp32_wlan", None) if sheet is not None else None
-    base = {"wifi": False, "ota": False, "hostname": "", "address": "", "password": "",  # v1.32: hostname
+    base = {"wifi": False, "ota": False, "hostname": "", "address": "", "password": "", "transport": "",  # v1.32: hostname  # v1.33: transport usb, wlan oder leer (noch nicht gewaehlt)
             "ip_mode": "dhcp", "ip": "", "gateway": "", "mask": "255.255.255.0", "dns1": "", "dns2": ""}  # v1.12
     # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)  # v1.19 (entfallen)
     # legacy = {k: store[k] for k in ("wifi", "ota", "hostname", "address") if k in store}  # v1.19 (entfallen)
@@ -752,6 +759,7 @@ def save_settings(settings, sheet=None):
         store["passwords"] = passwords
     store.pop("password", None)  # altes Einzelpasswort: jetzt je Geraet
     own = {k: settings[k] for k in ("wifi", "ota", "hostname", "address") + NET_KEYS}  # v1.12
+    own["transport"] = settings.get("transport") or "" if own["ota"] else "usb"  # v1.33: ohne OTA geht nur USB
     # if sheet is not None:  # v1.19 (entfallen)
     #     sheet.esp32_wlan = own  # v1.19 (entfallen)
     #     for key in ("wifi", "ota", "hostname", "address"):   # Vorgabe fuer neue Blaetter (ohne Adresse)  # v1.19 (entfallen)

@@ -1,9 +1,17 @@
-Datei-Version: 1.300 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.00
+Datei-Version: 1.301 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.01
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.01 (2026-12-28): USB oder WLAN je Blatt
+
+Neue Funktionen:
+- ESP32 mit WLAN: In den Hardware Optionen, Reiter WLAN (OTA), wählst du für das Blatt USB oder WLAN. Beim Verbinden und Hochladen fragt das Programm nicht mehr jedes Mal.
+- Vorhandene Blätter mit WLAN und OTA fragen einmal und merken sich die Antwort. Neue Blätter stehen auf USB.
+- Ist WLAN gewählt und die LichtMaschine nicht erreichbar, wechselt das Programm beim Hochladen nicht von selbst auf USB.
+- Hat die LichtMaschine noch ein anderes OTA-Passwort, fragt das Programm danach.
 
 ## Version 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN
 
