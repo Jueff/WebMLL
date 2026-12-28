@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-27)
+# Datei-Version: 1.02 (2026-12-28)
 # Name: test_firmware_identity.py
 # Path: test_firmware_identity.py
-# Version: 1.01
-# Last Update: 2026-12-27
+# Version: 1.02
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02 2026-12-28 wlan_state (Issue 65, Schritt 4).
 #   1.01 2026-12-27 Bestaetigter anderer Typ wird nicht gesperrt, unbestaetigter weiterhin.
 #   1.00 2026-12-17 Identifikation, Rückwärtskompatibilität und Upload-Sperren prüfen.
 #   2026-12-20 Gerätekanal mit Plattform ZZA und ältere ESP32-Kennung prüfen.
@@ -124,6 +125,53 @@ class IdentityTests(unittest.TestCase):  # v1.00
         thread.join(4)  # v1.00
         self.assertFalse(thread.is_alive())  # v1.00
         self.assertEqual(errors, [])  # v1.00
+
+    def test_wlan_state_over_real_socket(self):  # v1.02
+        import socket, threading, hmac
+        from _web.web_serial import TcpPort
+
+        def state(password, answer=True, bad=0, late=False):
+            """bad: so viele Anmeldungen scheitern auch mit richtigem Passwort, late: erst nach der Frist des ESP32"""
+            listener = socket.create_server(('127.0.0.1', 0))
+            port = listener.getsockname()[1]
+
+            def device():
+                for attempt in range(3):
+                    try:
+                        connection, _ = listener.accept()
+                    except OSError:
+                        return
+                    login(connection, attempt < bad)
+
+            def login(connection, reject):
+                with connection, connection.makefile('rb') as stream:
+                    nonce = b'0123456789abcdef' * 2
+                    connection.sendall(nonce + b'\n')
+                    answer = stream.readline().strip()
+                    if late:
+                        clock[0] += 5
+                    if not reject and answer == hmac.digest(b'richtig', nonce, 'sha256').hex().encode('ascii'):
+                        connection.sendall(b'OK\n')
+            if answer:
+                thread = threading.Thread(target=device, daemon=True)
+                thread.start()
+            else:
+                listener.close()                             # aeltere Firmware: der Anschluss 2323 ist zu
+            clock = [0.0]
+            with patch.object(identity, 'SESSION_PAUSE', 0), patch('time.monotonic', lambda: clock[0]), patch('_web.web_serial.TcpPort', side_effect=lambda host, _port, **kwargs: TcpPort('127.0.0.1', port, **kwargs)):
+                try:
+                    return identity.wlan_state('127.0.0.1', password)
+                finally:
+                    listener.close()
+        self.assertEqual(state('richtig'), 'ok')
+        self.assertEqual(state('falsch'), 'password')
+        self.assertEqual(state('richtig', answer=False), 'ok')
+        self.assertEqual(state('richtig', bad=1), 'ok')  # Harolds Test: die erste Anmeldung nach dem Trennen scheitert
+        self.assertEqual(state('richtig', bad=3, late=True), 'ok')
+        with patch('_web.web_serial.TcpPort', side_effect=TimeoutError()):
+            self.assertEqual(identity.wlan_state('127.0.0.1', 'richtig'), 'unreachable')
+        with patch('socket.gethostbyname', side_effect=OSError()):
+            self.assertEqual(identity.wlan_state('fehlt.local', 'richtig'), 'unreachable')
 
     def test_legacy_wlan_without_device_channel_remains_updatable(self):  # v1.00
         with patch('headless.headless_dyn_config.TcpLink', side_effect=OSError('no listener')):  # v1.00

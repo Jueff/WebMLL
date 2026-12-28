@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-27) - headless_dyn_config.py
+# Datei-Version: 1.20 (2026-12-28) - headless_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_dyn_config.py
 # Path:           headless/headless_dyn_config.py
-# Version:        1.19
-# Last Update:    2026-12-27
+# Version:        1.20
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-28  Issue 65, Schritt 4: LoginError, wenn der ESP32 das OTA-Passwort ablehnt. Zeilen mit '# v1.20'
 #   1.19  2026-12-27  Konfigurationsdatei Format 11 (BLOB_VERSION), SIG_SALT mlldyn-7: LED2Var_Tab hat auf ESP32 und Pico 16 Bit für die Variable. Zeilen mit '# v1.19'
 #   1.18  2026-12-27  Konstruktorargumente der Extensions (Abschnitt .MLLExtConfig, Tabelle Ext_Par_Tab) im Abschnitt Parameter, BLOB_VERSION 10, SIG_SALT mlldyn-6. Zeilen mit '# v1.18'
 #   1.17  2026-12-27  Konfigurationsdatei Format 9 (BLOB_VERSION): Store_Values hat auf ESP32 und Pico 3 Byte je Eintrag (Issue 335). Zeilen mit '# v1.17'
@@ -87,6 +88,10 @@ HASH_SKIP_DIRS = {".git", ".pio", ".vs", "__pycache__", "examples", "extras", "d
 
 class DynConfigError(Exception):
     pass
+
+
+class LoginError(DynConfigError):  # v1.20
+    """Der ESP32 hat die Anmeldung abgelehnt (anderes OTA-Passwort)"""
 
 
 class DynConfigNoAnswer(DynConfigError):  # v1.12
@@ -581,8 +586,13 @@ class TcpLink(Link):  # v1.02
             if len(nonce) != 32 or any(c not in b"0123456789abcdef" for c in nonce):  # v1.02
                 raise DynConfigError("Keine gueltige ESP32-Anmeldeanfrage")  # v1.02
             self.ser.write(hmac.digest(password.encode("utf-8"), nonce, "sha256").hex().encode("ascii") + b"\n")  # v1.02
-            if self.ser.read_until(timeout=timeout).strip() != b"OK":  # v1.02
-                raise DynConfigError("ESP32-Anmeldung fehlgeschlagen")  # v1.02
+            try:  # v1.20: bei falschem Passwort schliesst der ESP32 die Verbindung, je nach System kommt das als leere Antwort oder als Fehler
+                answer = self.ser.read_until(timeout=timeout).strip()  # v1.20
+            except ConnectionError as error:  # v1.20
+                raise LoginError("ESP32-Anmeldung fehlgeschlagen") from error  # v1.20
+            # if self.ser.read_until(timeout=timeout).strip() != b"OK":  # v1.02  # v1.20 (entfallen)
+            if answer != b"OK":  # v1.20
+                raise LoginError("ESP32-Anmeldung fehlgeschlagen") if not answer else DynConfigError("ESP32-Anmeldung fehlgeschlagen")  # v1.20
             self.ser.sock.settimeout(0.1)  # v1.02
         except BaseException:  # v1.02
             self.close()  # v1.02

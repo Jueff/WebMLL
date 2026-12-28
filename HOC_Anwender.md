@@ -1,9 +1,20 @@
-Datei-Version: 1.298 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.98
+Datei-Version: 1.299 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.99
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.99 (2026-12-28): Gleiche Fehlermeldungen für alle Geräte
+
+Neue Funktionen:
+- ESP32 mit WLAN: Scheitert das Kompilieren oder Hochladen, erscheint jetzt wie bei den anderen Geräten eine Meldung mit der Ursache und Hilfen. Bisher stand der Fehler nur im Fenster „Kompilieren und Hochladen“.
+- Beim Hochladen über WLAN nennt die Meldung Hinweise zum WLAN, zum OTA-Passwort und zur Firewall.
+- ESP32 mit WLAN: Nach dem Hochladen steht die Dauer in der Statuszeile.
+
+Korrekturen:
+- Nach „Vorgang abbrechen“ kommt keine Fehlermeldung mehr.
+- Ist der ESP32 über WLAN nicht erreichbar (zum Beispiel ausgeschaltet) oder stimmt das OTA-Passwort nicht, kommt die Meldung sofort. Bisher wurde trotzdem die ganze Firmware kompiliert.
 
 ## Version 6.98 (2026-12-28): Falsches Gerät wird früher erkannt (ESP32 mit WLAN)
 

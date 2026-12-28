@@ -1,12 +1,13 @@
-# Datei-Version: 1.03 (2026-12-25) - test_pico_driver.py
+# Datei-Version: 1.04 (2026-12-28) - test_pico_driver.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_pico_driver.py
 # Path:           test_pico_driver.py
-# Version:        1.03
-# Last Update:    2026-12-25
+# Version:        1.04
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  Der Fehlerzweig in M08 ruft Report_Failure auf (Issue 65, Schritt 4)
 #   1.03  2026-12-25  Treiberprüfung beim Schreiben der platformio.ini nur für einen Pico (M08_ARDUINO 1.65). Zeilen mit '# v1.03'
 #   1.02  2026-12-15  Test: fehlendes Modul (ImportError) wird als Programmteil-Fehler gemeldet (headless_pico 1.06). Zeile mit '# v1.02'
 #   1.00  2026-11-30  Neu: Pico unter Windows ohne USB-Treiber (WinUSB): Pruefung des Treibers (headless_pico 1.04), Entscheidung picotool oder mbed, platformio.ini mit
@@ -171,7 +172,7 @@ class DecisionTests(unittest.TestCase):
             self.assertNotIn("MsgBox", body, name)
             self.assertNotIn("web_dialogs", body, name)
         failed = src[src.index("picotool findet den Pico nicht (Treiber WinUSB)"):]
-        failed = failed[:failed.index("if Upload_Failed_Only_in_Verify")]
+        failed = failed[:failed.index("Report_Failure(_lines")]
         self.assertNotIn("MsgBox", failed)
 
 

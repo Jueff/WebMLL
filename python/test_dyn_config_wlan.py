@@ -1,11 +1,12 @@
-# Datei-Version: 1.12 (2026-12-28) - test_dyn_config_wlan.py
+# Datei-Version: 1.13 (2026-12-28) - test_dyn_config_wlan.py
 # Name: test_dyn_config_wlan.py
 # Path: test_dyn_config_wlan.py
-# Version: 1.12
+# Version: 1.13
 # Last Update: 2026-12-28
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.13  2026-12-28  Gemeinsames schnelles Update aus M08 (Issue 65, Schritt 4). Zeilen mit '# v1.13'
 #   1.12  2026-12-28  ESP32-Setup steht in proggen/M43_ESP32_OTA.py (Issue 65, Schritt 3). Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10 2026-12-19 Issue 239: RetryTests um _not_supported ergaenzt (M42 1.20); 'MLLCFG not supported' wird nicht wiederholt, vor dem Flashen Rueckfall, nach dem Flashen nur Meldung; Leser erkennt die Antwort (DynConfigNotSupported). Zeilen mit '# v1.10'
@@ -308,10 +309,15 @@ class UploadFlowTests(unittest.TestCase):
         header.Create_HeaderFile.return_value = True
         ctrl = MagicMock()
         ctrl.execute_upload = True
-        env = dict(Last_Upload={}, GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock(), Ensure_Git=lambda *a, **k: True,  # v1.12
-                   Show_Already_Current=MagicMock(), Build_Watch=lambda report: SimpleNamespace(broken=False), Broken_ESP32_Framework_Hint=lambda: "hint")  # v1.12
-        with patch.multiple(M43, M42=dyn, M06=header, M07=MagicMock(), M08=SimpleNamespace(**env), M28=MagicMock(), _other_board=lambda: False, _build_option=lambda: "esp32", M02a=MagicMock(),  # v1.12
-                            ensure_target=lambda *a, **k: events.append("check")), \
+        import proggen.M08_ARDUINO as M08  # v1.13: die gemeinsamen Funktionen laufen wirklich
+        env = dict({name: getattr(M08, name) for name in ("Run_Fast_Update", "Send_Config_After_Flash")}, Show_Upload_Done=MagicMock(), Show_Upload_Failed=MagicMock(),  # v1.13
+                   Last_Upload={}, GetWorkbookPath=lambda: ".", Find_PIO=lambda: "pio", Write_PIO_Project=MagicMock(), Ensure_Git=lambda *a, **k: True,  # v1.12
+                   Show_Already_Current=MagicMock(), Build_Watch=lambda report: SimpleNamespace(broken=False, lines=lambda: []), Broken_ESP32_Framework_Hint=lambda: "hint")  # v1.12
+        self.boxes = []  # v1.13
+        with patch.multiple(M08, M42=dyn, Show_Already_Current=env["Show_Already_Current"], Stop_Compile_Time_Display=MagicMock(), PG=MagicMock(), M09=SimpleNamespace(Get_Language_Str=lambda text: text),  # v1.13
+                            P01=SimpleNamespace(MsgBox=lambda text, *a: self.boxes.append(text))), \
+                patch.multiple(M43, M42=dyn, M06=header, M07=MagicMock(), M08=SimpleNamespace(**env), M28=MagicMock(), _other_board=lambda: False, _build_option=lambda: "esp32", M02a=MagicMock(),  # v1.12
+                            wlan_state=lambda *a: "ok", ensure_target=lambda *a, **k: events.append("check")), \
                 patch("headless.headless_esp32_ota.build_platformio_project", backend.build_platformio_project), patch("headless.headless_esp32_ota.upload", backend.upload):  # v1.12
             M43.Compile_and_Upload_ESP32_Setup(ctrl, "esp32", "", host="192.0.2.1", upload_password="old", password="new", hostname="mobaledlib", ota=True, firewall_hint="hint")  # v1.12
         return events, env, dyn, header
@@ -334,6 +340,7 @@ class UploadFlowTests(unittest.TestCase):
         events, env, dyn, header = self.run_upload(matched=False, send_failed="Fehler")
         self.assertEqual(events, ["config-only"])
         self.assertFalse(env["Last_Upload"]["ok"])
+        self.assertEqual(self.boxes, ["Fehler"])  # v1.13: Meldung wie beim Hochladen ohne WLAN
 
     def test_fallback_and_new_password(self):
         events, env, dyn, header = self.run_upload(matched=False)

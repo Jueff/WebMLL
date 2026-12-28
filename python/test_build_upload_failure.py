@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-28) - test_build_upload_failure.py
+# Datei-Version: 1.08 (2026-12-28) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-28  Der Fehlerzweig steht in Report_Failure (Issue 65, Schritt 4)
 #   1.07  2026-12-28  execute_shell_cmd benutzt headless_process (Issue 65, Schritt 1)
 #   1.06  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.06'
 #   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): Other_ESP32_Ports liest die Anschlüsse über headless_ports, ersetzt wird serial.tools.list_ports.comports. Zeilen mit '# v1.05'
@@ -448,9 +449,11 @@ class WiringTests(unittest.TestCase):
         self.assertNotIn("'lines'", joined)
 
     def test_order_of_the_messages(self):
-        body = self.failed_branch()
-        order = [body.index(x) for x in ("Upload_Failed_Only_in_Verify(_lines):", "Upload_Failed_Not_In_Sync(_lines):", "Failure_Stage(_lines, HexFile != '')",
-                                         "Show_Build_Failed(_lines)", "Show_Upload_Failed(_lines, HexFile != '', Mode == 'Right')", "Show_Failed_Generic()")]
+        self.assertIn("Report_Failure(_lines, HexFile != '', Mode == 'Right')", self.failed_branch())
+        start = M08_SOURCE.index("def Report_Failure(")
+        body = M08_SOURCE[start:M08_SOURCE.index("\r\ndef ", start)]
+        order = [body.index(x) for x in ("Upload_Failed_Only_in_Verify(_lines):", "Upload_Failed_Not_In_Sync(_lines):", "Failure_Stage(_lines, HexOnly)",
+                                         "Show_Build_Failed(_lines, Device)", "Show_Upload_Failed(_lines, HexOnly, Right, Device)", "Show_Failed_Generic()")]
         self.assertEqual(order, sorted(order))
 
     def test_old_message_is_gone_from_the_code(self):
