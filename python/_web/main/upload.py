@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-27) - upload.py
+# Datei-Version: 1.06 (2026-12-28) - upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           upload.py
 # Path:           _web/main/upload.py
-# Version:        1.05
-# Last Update:    2026-12-27
+# Version:        1.06
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-28  Issue 65, Schritt 3: ESP32-Setup und minimale Firmware laufen über proggen/M43_ESP32_OTA.py, Bauen und Flashen stehen nicht mehr in der Oberfläche. Zeilen mit '# v1.06'
 #   1.05  2026-12-27  Issue 334: Die minimale Firmware per USB zählt in SHARED_JOBS["flash"] mit, damit dabei keine gemerkten Geräte vergessen werden. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 369 (Jueff): Setup übertragen wird auch abgewiesen, wenn es in einem anderen Browserfenster läuft (SHARED_JOBS). Zeilen mit '# v1.04'
 #   1.03  2026-12-25  Setup übertragen: ein zweiter Aufruf während eines laufenden Vorgangs (Doppelklick, F5) wird ganz abgewiesen; bisher verband er mitten im Hochladen wieder mit der LichtMaschine. Zeilen mit '# v1.03'
@@ -20,7 +21,6 @@ Zeilen mit '# vX.YY' nennen die Version von webmobaledlib.py, aus der sie stamme
 import logging
 import os
 import re
-import subprocess
 import threading  # v1.05
 
 from nicegui import run, ui
@@ -82,7 +82,7 @@ class Upload:
     async def _transfer_setup(self):  # v4.14 (vorher transfer_setup)
         import proggen.M02_Public as M02
         import proggen.M25_Columns as M25
-        import proggen.M08_ARDUINO as ota_arduino
+        import proggen.M43_ESP32_OTA as M43  # v1.06
         import proggen.M28_Diverse as ota_options
         board = self.page.connection.esp32_board()
         usb = self.page.commands.run_command(self.page.generator.upload_to_ARDUINO_Button_click, "Setup übertragen")  # v1.01
@@ -113,7 +113,7 @@ class Upload:
         port = str(self.page.state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
 
         def transfer():
-            ota_arduino.Compile_and_Upload_ESP32_Setup(  # v3.94
+            M43.Compile_and_Upload_ESP32_Setup(  # v1.06
                 self.page.ctrl, board, port, host=host, upload_password=upload_password,  # v3.94
                 password=password, hostname=settings["hostname"], ota=settings["ota"],  # v3.94
                 firewall_hint=web_esp32_ota.HINT_FIREWALL, network_settings=settings,  # v3.94  # v4.79
@@ -125,81 +125,13 @@ class Upload:
         """Reiter OTA: minimale Firmware (DCC + Heartbeat-LED, WLAN und OTA an) ueber USB auf den ESP32 laden"""
         import proggen.M02_Public as M02
         import proggen.M25_Columns as M25
-        import proggen.M08_ARDUINO as ota_arduino
-        import proggen.M02a_Public as ota_boards
-        import proggen.M28_Diverse as ota_options
+        import proggen.M43_ESP32_OTA as M43  # v1.06
         board = self.page.connection.esp32_board()
         if not board:
             ui.notify(tr("Nur mit der Zentrale ESP32 möglich."), type="warning")
             return
         settings = headless_esp32_ota.load_settings()
         port = str(self.page.state["ws"].Cells(M02.SH_VARS_ROW, M25.COMPort_COL).Value)
-        password = settings["password"]
-        used_port = [port]  # v4.95: der gepruefte Anschluss
-
-        def transfer():
-            log = self.page.ctrl.weblog
-            log.set_title(tr("Minimale ESP32-Firmware über USB übertragen"))
-            log.delete_text_from_textwindow()
-            log.show()
-            header = None
-            saved = None
-            watch = ota_arduino.Build_Watch(log.add_text_to_textwindow)  # v6.43
-            try:
-                import proggen.M07_COM_Port as _M07p  # v4.95
-                _found = _M07p.Ensure_Existing_USB_Port(M25.COMPort_COL)  # v4.95: der Anschluss muss am Rechner existieren
-                if not _found:  # v4.95
-                    raise ValueError(tr("Der USB-Anschluss {port} ist nicht vorhanden. Bitte „Board und USB Port erkennen“ ausführen.").replace("{port}", port))  # v4.95
-                used_port[0] = _found  # v4.95
-                network = headless_esp32_ota.validate_network(settings)  # v4.95: feste IP-Adresse auch in der minimalen Firmware (None = DHCP)
-                sketch = os.path.join(ota_arduino.GetWorkbookPath(), M02.Ino_Dir_LED)
-                header = os.path.join(sketch, "LEDs_AutoProg.h")
-                if os.path.isfile(header):
-                    with open(header, "rb") as handle:
-                        saved = handle.read()
-                with open(header, "w", encoding="utf-8", newline="\n") as handle:  # nur fuer diesen Build; danach wird die eigene Konfiguration wiederhergestellt
-                    handle.write(headless_esp32_ota.minimal_header(self.page.version.split()[0]))  # v6.52: Version fuer die Antwort auf ~MLLINFO
-                log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))
-                pio = None
-                if ota_options.Is_PlatformIO():
-                    pio = ota_arduino.Find_PIO()
-                    if not ota_arduino.Ensure_Git('esp32'):  # v4.98
-                        raise ValueError(tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))  # v4.98
-                    log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))
-                    image, partitions = headless_esp32_ota.build_platformio_project(
-                        sketch, pio, password, watch,  # v6.43: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets (M08 Build_Watch)
-                        lambda path: ota_arduino.Write_PIO_Project("esp32", path),
-                        hostname=settings["hostname"], ota=True, network=network,  # v4.95
-                    )
-                else:
-                    log.add_text_to_textwindow(tr("Build-Umgebung: Arduino Builder"))
-                    image, partitions = headless_esp32_ota.build_project(
-                        sketch, ota_arduino.Find_ArduinoExe(), ota_boards.Get_Sketchbook_Path(),
-                        board, password, log.add_text_to_textwindow,
-                        hostname=settings["hostname"], ota=True, network=network,  # v4.95
-                    )
-                if self.page.ctrl.is_connection_open():
-                    self.page.ctrl.disconnect()
-                log.add_text_to_textwindow(tr("Firmware wird per USB übertragen …"))
-                headless_esp32_ota.flash_usb(used_port[0], image, partitions, log.add_text_to_textwindow, pio=pio)  # v4.95
-                log.add_text_to_textwindow(tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
-            except ValueError as error:
-                log.add_text_to_textwindow(tr(str(error)), highlight="Error")
-                if watch.broken:  # v6.43: Linkerfehler im ESP32-Paket von PlatformIO
-                    log.add_text_to_textwindow(ota_arduino.Broken_ESP32_Framework_Hint(), highlight="Error")  # v6.43
-            except (OSError, subprocess.TimeoutExpired):
-                log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")
-            finally:
-                if header:
-                    try:
-                        if saved is not None:
-                            with open(header, "wb") as handle:
-                                handle.write(saved)
-                        elif os.path.isfile(header):
-                            os.remove(header)
-                    except OSError:
-                        pass
-
         # nicht ueber run_command: Das Formular ARDUINO Einstellungen laeuft selbst als Befehl und haelt state["busy"] (sonst kam immer "Es laeuft noch ein Vorgang")  # v3.40a
         if self.minimal_state["running"]:
             ui.notify(tr("Es läuft noch ein Vorgang – bitte warten."), type="warning")
@@ -219,7 +151,7 @@ class Upload:
             hang_dump = web_logging.start_hang_dump(os.path.join(userdata.data_dir(), "hang_dump.txt"))  # v1.02: Diagnose: steht der Vorgang nach 25 s noch, wird der Stand aller Threads geschrieben
             try:  # v4.28
                 ws.Activate()  # v4.28
-                transfer()  # v4.28
+                M43.Upload_Minimal_Firmware(self.page.ctrl, board, port, settings, self.page.version.split()[0])  # v1.06
             finally:  # v4.28
                 # try:  # v4.28  # v1.02 (entfallen)
                 #     faulthandler.cancel_dump_traceback_later()  # v4.28  # v1.02 (entfallen)

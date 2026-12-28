@@ -1,5 +1,5 @@
-Datei-Version: 1.304 (2026-12-28) - HOC_intern.md
-Stand: Version 6.97
+Datei-Version: 1.305 (2026-12-28) - HOC_intern.md
+Stand: Version 6.98
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,39 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.98 (2026-12-28): Eigener Ablauf für ESP32 mit WLAN (Issue 65, Schritt 3)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“, Schritt 3. Harold hat ihn am 2026-12-28 vorgezogen, vorgesehen war er nach V4.1.0.
+
+**Umsetzung.**
+- `proggen/M43_ESP32_OTA.py` enthält „Setup übertragen“ für den ESP32 mit WLAN (vorher in M08) und die minimale Firmware (vorher in `_web/main/upload.py`). Beide bauen über dieselbe Funktion.
+- **Zielprüfung vor dem Kompilieren:** Die Gerätekennung (`ensure_target`) wird nach dem schnellen Update und vor dem Build abgefragt, bei WLAN auch die Adresse. `flash_usb` und `upload` prüfen vor dem Schreiben weiter ein zweites Mal, weil während des Builds umgesteckt werden kann. Über USB prüft jetzt auch hier `Check_Device_Type_For_Sheet` den Gerätetyp; ein unbekannter USB-Wandler fragt nicht nach.
+- **ESP32-S3:** Wählt der Anwender in der Geräteauswahl ein anderes Board oder stellt sich beim Schreiben der Kopfdatei ein ESP32-S3 heraus, übernimmt der normale Weg (`Restart_With_New_Board`). Bei der Übertragung über WLAN kommt stattdessen eine Meldung, und das Blatt bleibt beim ESP32: Die Kopfdatei hätte sonst die Pins des S3. Die minimale Firmware lehnt den S3 ab.
+- Die Verbindung wird jetzt vor dem Kompilieren getrennt, weil die Prüfung den Anschluss braucht. Nach einem Fehler verbindet „Setup übertragen“ wieder wie bisher, die minimale Firmware nicht.
+- Der normale Weg für Nano, Pico und ESP32 ohne WLAN ist unverändert.
+
+**Prüfung.** 14 neue Tests. Die minimale Firmware im Container mit PlatformIO 6.1.18 über den neuen Ablauf übersetzt (ohne LocoNet2, Paket im Container nicht erreichbar), das Flashen war ersetzt. 186 Testdateien ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_log_drag` im Container: rot sind vier (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie in 6.97. **Nicht geprüft:** echte Geräte, Windows, macOS, Arduino Builder.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit WLAN: Setup übertragen über USB und über WLAN, je einmal als schnelles Update und einmal mit ganzer Firmware.
+- Ein falsches Gerät im Blatt (zum Beispiel Zugzielanzeiger): Meldung kommt vor dem Kompilieren.
+- Minimale Firmware über USB, danach Setup übertragen.
+- ESP32-S3 an einem Blatt mit eingeschaltetem WLAN: Der normale Weg überträgt die Firmware.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M43_ESP32_OTA.py` | 1.00 (neu) | Ablauf für ESP32 mit WLAN und minimale Firmware |
+| `proggen/M08_ARDUINO.py` | 1.78 | `Compile_and_Upload_ESP32_Setup` verschoben |
+| `headless/headless_esp32_ota.py` | 1.30 | `resolve_host` |
+| `_web/main/upload.py` | 1.06 | ruft M43 auf |
+| `csv/Languages.csv` | | zwei neue Meldungen |
+| `test_esp32_ota_ablauf.py` | 1.00 (neu) | Tests |
+| `test_dyn_config_wlan.py` | 1.12 | an M43 angepasst |
+| `test_schon_uebertragen.py` | 1.02 | an M43 angepasst |
+| `test_ota_log_zeilen.py` | 1.02 | an M43 angepasst |
+| `webmobaledlib.py` | 6.98 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.28 | Regel zu M43 |
 
 ## 6.97 (2026-12-28): Eine Stelle für PlatformIO (Issue 65, Schritt 2)
 

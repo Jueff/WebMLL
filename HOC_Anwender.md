@@ -1,9 +1,18 @@
-Datei-Version: 1.297 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.97
+Datei-Version: 1.298 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.98
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.98 (2026-12-28): Falsches Gerät wird früher erkannt (ESP32 mit WLAN)
+
+Neue Funktionen:
+- ESP32 mit WLAN: Das Zielgerät wird schon vor dem Kompilieren geprüft. Ein falsches Gerät oder eine nicht erreichbare Adresse wird sofort gemeldet, nicht erst nach dem Kompilieren. Das gilt auch für die minimale Firmware.
+
+Korrekturen:
+- Steckt am Anschluss ein ESP32-S3, obwohl im Blatt WLAN eingestellt ist, wird die Firmware für den ESP32-S3 übertragen (ohne WLAN). Bisher wurde die Firmware für den ESP32 ohne S3 gebaut.
+- Fehlt git, steht das beim ESP32 mit WLAN jetzt im Fenster „Kompilieren und Hochladen“.
 
 ## Version 6.97 (2026-12-28): PlatformIO an einer Stelle
 

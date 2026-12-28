@@ -1,12 +1,13 @@
-# Datei-Version: 1.77 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.78 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.77
+# Version:        1.78
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
 #   1.77  2026-12-28  Issue 65, Schritt 2: Find_PIO sucht über headless_pio.find, der Hinweis zum beschädigten ESP32-Paket nennt auch unter Windows den richtigen Ordner. Zeilen mit '# v1.77'
 #   1.76  2026-12-28  Issue 65, Schritt 1: Die Ausgabe des WLAN-Uploads erscheint sofort im Fenster (headless_esp32_ota.upload, report). Zeilen mit '# v1.76'
 #   1.75  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.75'
@@ -41,7 +42,6 @@
 #   1.51  2026-12-14  Schneller Upload (nur Konfiguration): scheitert bei passender Firmware nur die Uebertragung (M42.Send_Failed), gibt es eine Meldung und keinen Build des ganzen Programms (USB und WLAN). Zeilen mit '# v1.51'
 #   1.50  2026-12-14  Meldung nach einem Fehler beim Kompilieren oder Hochladen: es wird unterschieden, ob das Programm nicht gebaut werden konnte (Meldung mit Anzahl der Fehler und Knopf Fehlerliste anzeigen, Failure_Stage, Build_Error_Lines) oder ob nur das Hochladen scheiterte (Programm war gebaut, Upload_Error_Line); die allgemeine Meldung ohne den Hinweis auf den rechten Arduino ersetzt (Show_Failed_Generic). Die Ausgabe kommt aus Prog_Generator.last_output: _lines war seit web_log 1.16 immer leer, deshalb liefen Upload_Failed_Only_in_Verify, Upload_Failed_Not_In_Sync und Pico_Failed_Unable_To_Connect nie. Zeilen mit '# v1.50' Danach: Fehlerliste beim Kompilieren: rollbarer Dialog (P01.MsgBoxScroll, web_dialogs 1.19) mit allen Fehlerzeilen statt der ersten 12. Die Fehlerliste zeigt die Zeilen mit vollem Pfad der Datei. Zeilen mit '# v1.50'
 #   1.49  2026-12-14  Hinweis im Anschluss ueber M07.Force_Port_Dialog (einheitlich *<Anschluss>). Zeilen mit '# v1.49'
-#   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -3269,97 +3269,7 @@ def GetCPUTypeFromSignature(DeviceSignature, DefaultType='ATMega328P'):
         _fn_return_value = DefaultType
     return _fn_return_value
 
-def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, password, hostname, ota, firewall_hint, network_settings=None):  # v1.22  # v1.30
-    """Build the active ESP32 project and transfer it using the selected transport."""  # v1.22
-    from _web.web_i18n import tr  # v1.22
-    from headless import headless_esp32_ota  # v1.22
-    import proggen.M06_Write_Header as M06  # v1.22
-
-    Last_Upload.update(ok=False, host='')  # v1.24
-    log = ctrl.weblog  # v1.22
-    log.set_title(tr("ESP32-Setup über WLAN übertragen") if host else tr("ESP32-Setup über USB übertragen"))  # v1.22
-    log.delete_text_from_textwindow()  # v1.22
-    log.show()  # v1.22
-    watch = Build_Watch(log.add_text_to_textwindow)  # v1.54: Ausgabe des Builds ins Fenster, merkt sich den Linkerfehler des ESP32-Pakets
-    try:  # v1.22
-        if not host:  # v1.27 (Issue 50): USB: Anschluss vor dem langen Build pruefen; leer: aktive Verbindung uebernehmen oder Dialog Board und USB Port erkennen
-            if not M07.Check_USB_Port_with_Dialog(M25.COMPort_COL):  # v1.27
-                log.close_later(0)  # v1.38: Abbrechen in der Geraeteauswahl: das Uebertragungsfenster sofort schliessen
-                return  # v1.38
-            _raw = str(P01.Cells(M02.SH_VARS_ROW, M25.COMPort_COL)).strip().lstrip("*").strip()  # v1.27
-            port = ("COM" + _raw) if (_raw.isdigit() and os.name == "nt") else _raw  # v1.27
-            _found = M07.Ensure_Existing_USB_Port(M25.COMPort_COL)  # v1.31: der Anschluss muss am Rechner existieren
-            if not _found:  # v1.31
-                raise ValueError(tr("Der USB-Anschluss {port} ist nicht vorhanden. Bitte „Board und USB Port erkennen“ ausführen.").replace("{port}", port))  # v1.31
-            port = _found  # v1.31
-        import hashlib, json  # v1.29
-        network = headless_esp32_ota.network_of(network_settings) if network_settings else None  # v1.30: statische IP (None = DHCP)
-        firmware_key = hashlib.sha256(json.dumps([hostname, password, bool(ota)] + ([network] if network else []), ensure_ascii=True, sort_keys=True).encode("utf-8")).hexdigest()  # v1.30 (DHCP: Schluessel wie bisher)
-        if not M06.Create_HeaderFile(HeaderOnly=True, DynamicConfig=True, DynFirmwareKey=firmware_key):  # v1.22  # v1.29
-            raise ValueError(tr("Die Projektkonfiguration konnte nicht erzeugt werden."))  # v1.22
-        sketch = os.path.join(GetWorkbookPath(), M02.Ino_Dir_LED)  # v1.22
-        if M42.Active() and getattr(ctrl, "execute_upload", True):  # v1.29
-            ctrl.disconnect()  # v1.29
-            if M42.Try_Config_Only(host or port, host=host, password=upload_password):  # v1.29
-                if M42.Already_Current():  # v1.53: nichts uebertragen: Hinweis und Fenster laenger offen
-                    Show_Already_Current()  # v1.53
-                Last_Upload.update(ok=True, host=host or '')  # v1.29
-                return  # v1.29
-            if M42.Send_Failed():  # v1.51: Firmware passt, nur die Uebertragung scheiterte (Meldung steht im Protokoll): kein Build
-                Last_Upload.update(ok=False, host='')  # v1.51
-                return  # v1.51
-        log.add_text_to_textwindow(tr("ESP32-Firmware wird kompiliert …"))  # v1.22
-        pio = None  # v1.22
-        if M28.Is_PlatformIO():  # v1.22
-            pio = Find_PIO()  # v1.22
-            if not Ensure_Git('esp32'):  # v1.33
-                raise RuntimeError(tr("git fehlt. Bitte git installieren und den Vorgang wiederholen."))  # v1.33
-            log.add_text_to_textwindow(tr("Build-Umgebung: PlatformIO"))  # v1.22
-            image, partitions = headless_esp32_ota.build_platformio_project(  # v1.22
-                # sketch, pio, password, log.add_text_to_textwindow,  # v1.22  # v1.54 (entfallen)
-                sketch, pio, password, watch,  # v1.54: wie bisher ins Fenster, erkennt den Linkerfehler des ESP32-Pakets
-                lambda path: Write_PIO_Project("esp32", path),  # v1.22
-                hostname=hostname, ota=ota, network=network,  # v1.22  # v1.30
-            )  # v1.22
-        else:  # v1.22
-            log.add_text_to_textwindow(tr("Build-Umgebung: Arduino Builder"))  # v1.22
-            image, partitions = headless_esp32_ota.build_project(  # v1.22
-                sketch, Find_ArduinoExe(), M02a.Get_Sketchbook_Path(),  # v1.22
-                board, password, log.add_text_to_textwindow,  # v1.22
-                hostname=hostname, ota=ota, network=network,  # v1.22  # v1.30
-            )  # v1.22
-        if ctrl.is_connection_open():  # v1.22
-            ctrl.disconnect()  # v1.22
-        if not host:  # v1.22
-            log.add_text_to_textwindow(tr("Firmware wird per USB übertragen …"))  # v1.22
-            headless_esp32_ota.flash_usb(port, image, partitions, log.add_text_to_textwindow, pio=pio)  # v1.22
-            log.add_text_to_textwindow(tr("USB-Upload erfolgreich."), highlight="OK")  # v1.22
-            config_ok = not M42.Active() or M42.After_Full_Flash(port)  # v1.29
-            Last_Upload.update(ok=config_ok, host='')  # v1.29
-            return  # v1.22
-        # log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"))  # v1.22  # v1.58 (entfallen)
-        log.add_text_to_textwindow(tr("Firmware wird per WLAN übertragen …"), "\n")  # v1.58: eigene Zeile, nicht an die espota-Ausgabe angehaengt
-        result, output = headless_esp32_ota.upload(host, upload_password, "LEDs_AutoProg.ino.bin", image, pio=pio, report=log.add_text_to_textwindow)  # v1.22  # v1.76
-        # log.add_text_to_textwindow(output)  # v1.22  # v1.58 (entfallen)
-        log.add_text_to_textwindow("\n")  # v1.76: die Ausgabe steht schon im Fenster, nur die letzte Zeile abschliessen
-        # log.add_text_to_textwindow(output, "\n")  # v1.76 (entfallen)  # v1.58: mit Zeilenende, sonst erreicht die letzte Zeile (z. B. 'Error Uploading') die Logdatei nicht
-        if result and headless_esp32_ota.NO_RESPONSE in output:  # v3.38  # v1.22
-            # log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), highlight="Error")  # v1.22  # v1.58 (entfallen)
-            log.add_text_to_textwindow(tr(firewall_hint, port=headless_esp32_ota.HOST_PORT), "\n", highlight="Error")  # v1.58
-        log.add_text_to_textwindow(  # v1.22
-            tr("OTA-Upload erfolgreich.") if result == 0 else tr("OTA-Upload fehlgeschlagen."),  # v1.22
-            "\n",  # v1.58: Ergebniszeile mit Zeilenende, damit sie sofort in der Logdatei steht
-            highlight="OK" if result == 0 else "Error",  # v1.22
-        )  # v1.22
-        config_ok = result == 0 and (not M42.Active() or M42.After_Full_Flash(host, host=host, password=password))  # v1.29
-        Last_Upload.update(ok=config_ok, host=host if config_ok else '')  # v1.24  # v1.29
-    except ValueError as error:  # v1.22
-        log.add_text_to_textwindow(tr(str(error)), highlight="Error")  # v1.22
-        if watch is not None and watch.broken:  # v1.54: Linkerfehler im ESP32-Paket von PlatformIO
-            log.add_text_to_textwindow(Broken_ESP32_Framework_Hint(), highlight="Error")  # v1.54
-    except (OSError, subprocess.TimeoutExpired):  # v1.22
-        log.add_text_to_textwindow(tr("Build oder Upload konnte nicht abgeschlossen werden."), highlight="Error")  # v1.22
-
+# Compile_and_Upload_ESP32_Setup steht in M43_ESP32_OTA.py  # v1.78
 
 def Compile_and_Upload_LED_Prog_to_Arduino(CreateFilesOnly=False, LEDsInUse=None):
     #------------------------------------------------------------------
