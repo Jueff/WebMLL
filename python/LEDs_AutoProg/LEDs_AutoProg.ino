@@ -1,3 +1,5 @@
+// Datei-Version: Adressen 1.00 (2026-12-28, Jürgen Winkler): ESP32 und Pico mit Konfigurationsdatei: ohne externe Adressen wird Pin A1 (SEND_DISABLE_PIN, nur Pico)
+//                nicht angesteuert, denn USE_EXT_ADDR ist dort jetzt immer gesetzt. Zeilen mit '// v7.03'. Entfallen: nichts.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -578,6 +580,14 @@ CRGB leds[NUM_LEDS];           // Define the array of leds
     #include "MLLAdminCommunication.h"                                                                                // v1.07
   #endif                                                                                                      // v1.07
 #endif
+
+// Mit Konfigurationsdatei ist USE_EXT_ADDR immer gesetzt, die Adresstabelle kann leer sein. Pin A1 (beim Pico GP27)                 // v7.03
+// bleibt dann frei, er darf zum Beispiel an einen Schalter angeschlossen sein.                                                      // v7.03
+#ifdef MLL_DYNAMIC_CONFIG                                                                                     // v7.03
+  #define SEND_DISABLE_USED  (MLL_EXT_ADDR_SIZE > 0)                                                          // v7.03
+#else                                                                                                         // v7.03
+  #define SEND_DISABLE_USED  true                                                                             // v7.03
+#endif                                                                                                        // v7.03
 #define MobaLedLib (*pMobaLedLib)
 
 #if defined LED_HEARTBEAT_PIN && LED_HEARTBEAT_PIN >= 0
@@ -1834,8 +1844,11 @@ void setup(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_SETUP();                                                                                     // v6.78
-    SEND_DISABLE_WRITE(0);                                                                                     // v6.78
+    if (SEND_DISABLE_USED)                                                                                    // v7.03
+       {                                                                                                      // v7.03
+       SEND_DISABLE_SETUP();                                                                                  // v7.03
+       SEND_DISABLE_WRITE(0);                                                                                 // v7.03
+       }                                                                                                      // v7.03
   #endif
 
   #ifdef USE_CAN_AS_INPUT
@@ -2443,7 +2456,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(1);  // Stop the sending of the DCC-Arduino because the RS232 interrupts are not processed during the FastLED.show() command // v7.03
   #endif
 
   #if defined TEST_TOGGLE_BUTTONS || defined TEST_PUSH_BUTTONS
@@ -2467,7 +2480,7 @@ void MLLMainLoop(){
 
 
   #if defined USE_RS232_OR_SPI_AS_INPUT && defined SEND_DISABLE_PIN
-    SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again                                     // v6.78
+    if (SEND_DISABLE_USED) SEND_DISABLE_WRITE(0);  // Allow the sending of the DCC commands again             // v7.03
   #endif
 
   #if defined READ_LDR && defined READ_LDR_DEBUG

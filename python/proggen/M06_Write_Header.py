@@ -1,12 +1,13 @@
-# Datei-Version: 1.44 (2026-12-28) - M06_Write_Header.py
+# Datei-Version: 1.45 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.44
+# Version:        1.45
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.45  2026-12-28  Konfiguration getrennt von der Firmware: USE_EXT_ADDR und die Typen der Adresstabelle stehen immer in der Kopfdatei, ohne Adressen ist Ext_Addr leer (Ausnahme: CAN-Blatt mit ESP32-S3, dort gibt es keinen CAN-Treiber). Die erste Adresse ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.45'
 #   1.44  2026-12-28  Konfiguration getrennt von der Firmware: die Typen und Konstanten für Store_Values stehen immer in der Kopfdatei, nur MLL_HAS_STORE_VALUES und die Tabelle (zwischen den Marken) hängen vom Inhalt ab. ENABLE_STORE_STATUS wird dort nicht mehr mit #undef abgeschaltet. Der erste Speicherwert ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.44'
 #   1.42  2026-12-28  Issue 380: Write_Header_File_and_Upload_to_Arduino in kleinere Funktionen geteilt, Verhalten unverändert. Zeilen mit '# v1.42'
 #   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
@@ -1778,7 +1779,10 @@ def _Write_Protocol_Defines(fp):  # v1.42
 
 def _Write_Ext_Addr_Table(fp, DynMode):  # v1.42
     """Tabelle der externen Adressen (DCC, Selectrix, LNet, CAN)"""
-    if Ext_AddrTxt_Used():
+    # if Ext_AddrTxt_Used():  # v1.45 (entfallen)
+    # Der ESP32-S3 hat keinen CAN-Treiber: USE_CAN_AS_INPUT ohne Adressen ließe ein CAN-Blatt nicht mehr bauen  # v1.45
+    NoDriver = M25.Page_ID == 'CAN' and M02.Is_ESP32S3(str(P01.Cells(M02.SH_VARS_ROW, M25.BUILDOP_COL).Value or ''))  # v1.45
+    if (DynMode and not NoDriver) or Ext_AddrTxt_Used():  # v1.45: mit Konfigurationsdatei immer (ohne Adressen leere Tabelle): sonst ändert die erste Adresse die Signatur der Firmware
         VBFiles.writeText(fp, '#define USE_EXT_ADDR', '\n')
         if InStr(M02.Prog_for_Right_Ardu, ' ' + M25.Page_ID + ' ') > 0:
             VBFiles.writeText(fp, '#define USE_RS232_OR_SPI_AS_INPUT      // Use the RS232 or SPI Input to read DCC/SX commands from the second Arduino and from the PC (The SPI is only used if enabled with USE_SPI_COM)', '\n')
