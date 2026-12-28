@@ -248,3 +248,7 @@ python/test_esp32_ota_ablauf.py
 python/test_schon_uebertragen.py
 python/test_esp32_wlan_bereich.py
 python/_web/web_startpage.py
+python/test_comports_shared.py
+python/test_log_drag.py
+python/test_monitor_connect.py
+python/test_sprachtexte_steuereingang.py

@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-27) - test_main_page.py
+# Datei-Version: 1.08 (2026-12-28) - test_main_page.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_main_page.py
 # Path:           test_main_page.py
-# Version:        1.07
-# Last Update:    2026-12-27
+# Version:        1.08
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-28  Unter pytest startet der Testserver wieder: er erbt PYTEST_CURRENT_TEST nicht mehr (NiceGUI hielt ihn sonst fuer einen Screen-Test). Zeilen mit '# v1.08'
 #   1.07  2026-12-27  Zweites Fenster bei offener Frage „Wiederherstellen“: ein Zeitgeber mehr, der die Frage übernehmen kann. Zeilen mit '# v1.07'
 #   1.06  2026-12-25  Version 6.75 (Issue 234): Bereiche Reiter, Einstellungen, Menue und Startablauf (Reiterwechsel, Rueckfrage, Sprachwechsel, Startseite). Zeilen mit '# v1.06'
 #   1.05  2026-12-25  Version 6.74 (Issue 234): Bereiche Spalten, Tabelle, Auswahl, Befehle und Werkzeugleiste, dazu run_in_worker in MainPage. Zeilen mit '# v1.05'
@@ -732,8 +733,9 @@ class TwoWindowsTest(unittest.TestCase):
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
         with tempfile.TemporaryDirectory(prefix="mll_main_page_", ignore_cleanup_errors=True) as data:
+            env = {k: v for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"}  # v1.08
             res = subprocess.run([sys.executable, os.path.abspath(__file__), "--serve", str(port)], capture_output=True, timeout=110,
-                                 env={**os.environ, "MLL_DATA_DIR": data, "PYTHONIOENCODING": "utf-8"})
+                                 env={**env, "MLL_DATA_DIR": data, "PYTHONIOENCODING": "utf-8"})  # v1.08
         out = res.stdout.decode("utf-8", "replace")
         lines = [x for x in out.splitlines() if x.startswith(MARK)]
         self.assertEqual(len(lines), 1, out[-2000:] + res.stderr.decode("utf-8", "replace")[-2000:])

@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - test_tabellen_csv.py
+# Datei-Version: 1.03 (2026-12-28) - test_tabellen_csv.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_tabellen_csv.py
 # Path:           test_tabellen_csv.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Die auf dem Rechner installierten Extensions werden nicht geladen (sonst haengt das Ergebnis vom Ordner libraries ab), und ein vorhandenes PlatformIO aendert die Einstellung in Config nicht. In Libraries werden die Zellen, die das Programm beim Start schreibt, nicht verglichen. Languages: beim Start angehaengte Texte werden vor dem Vergleich der Zeilenzahl abgeschnitten. Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Lib_Macros und Languages aus je einer Datei, SkipType statt zweiter Datei (Version 6.93). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Alle Tabellen aus CSV, benannte Bereiche, neue Seiten und Import einer alten Excel-Datei (Version 6.92). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu: fünf Tabellen des Programm Generators nur aus CSV (Version 6.91, Issues 400 bis 404)
@@ -56,7 +57,10 @@ class TableTests(unittest.TestCase):
             cls.from_excel.append(worksheet.Name)
             return original(workbook, worksheet, *args, **kwargs)
 
-        with mock.patch.object(P01.CWorkbook, "LoadSheetfromExcelWorkbook", spy):
+        import proggen.M38_Extensions as M38  # v1.03
+        import proggen.M08_ARDUINO as M08  # v1.03
+        with mock.patch.object(P01.CWorkbook, "LoadSheetfromExcelWorkbook", spy), mock.patch.object(M38, "__CollectExtensions"), \
+                mock.patch.object(M08, "Find_PIO", return_value=False):  # v1.03: weder Extensions noch PlatformIO des Rechners
             from headless.headless_app_controller import HeadlessAppController
             ctrl = HeadlessAppController(mainfile_dir=ROOT, command_line_args={"loaddatafile": "True", "logfilename": userdata.log_file()})
             ctrl.create_excel_application()
@@ -64,7 +68,6 @@ class TableTests(unittest.TestCase):
             cls.wb = HeadlessProgGeneratorPage(ctrl).workbook
         import proggen.M09_Language as M09
         import proggen.M30_Tools as M30
-        import proggen.M38_Extensions as M38
         cls.P01, cls.M09, cls.M30, cls.M38 = P01, M09, M30, M38
 
     def data(self, name):
@@ -94,12 +97,17 @@ class TableTests(unittest.TestCase):
             # want = read_csv(name + ".csv") + (read_csv("Lib_Macros_ext.csv") if name == "Lib_Macros" else [])  # v1.02 (entfallen)
             want = [r for r in read_csv(name + ".csv") if r[0] != "Web"]  # die Texte der Web-Oberfläche in Languages.csv gehören nicht in das Blatt  # v1.02
             got = self.data(name)
-            self.assertEqual(len(got), len(want), name)
             if name == "Languages":                                     # beim Start kommen Texte dazu, die in der Tabelle fehlen: nur die Zeilen der Datei
                 got = got[:len(want)]
+            self.assertEqual(len(got), len(want), name)  # v1.03: erst nach dem Abschneiden
             if name == "Config":  # v1.01: Zeile 33 (Bibliothek installiert) schreibt das Programm beim Start in der Sprache der Oberfläche
                 got = [list(r) for r in got]  # v1.01
                 got[32][2:] = want[32][2:]  # v1.01
+            if name == "Libraries":  # v1.03: Arduino-Ordner, Datum der Pruefung und installierte Versionen traegt das Programm beim Start ein
+                got = [list(r) for r in got]  # v1.03
+                for row, col in [(1, 8), (2, 4)] + [(i, 7) for i in range(2, len(want))]:  # v1.03
+                    if row < len(got):  # v1.03
+                        got[row][col] = want[row][col] if col < len(want[row]) else ""  # v1.03
             self.assertEqual(trimmed(got), trimmed(want), name)
             self.assertFalse(got[0][0].startswith("\ufeff"), name)
             self.assertTrue(all(isinstance(cell, str) for row in got for cell in row), name)

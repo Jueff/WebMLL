@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-28) - connection.py
+# Datei-Version: 1.06 (2026-12-28) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-28  Nach dem Hochladen per USB (Nano, ESP32, Pico): 0,3 s statt 2 s warten, mindestens drei Versuche im Abstand 0,5 s (statt zwei mit 2 s); schlagen sie sofort fehl (Anschluss fehlt noch, Pico startet neu), weitere Versuche bis USB_RETRY_SECONDS (Pull Request 462, Jueff). Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Issue 65, Schritt 6: Verbinden nach der Wahl des Blatts statt mit Rückfrage. Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
 #   1.03  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.03'
@@ -44,6 +45,7 @@ except Exception:                                      # noqa: BLE001  ohne die 
 logger = logging.getLogger("webmobaledlib")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # v1.05: Ordner python
 
+USB_RETRY_SECONDS = 4.0  # v1.06: so lange wird nach dem Hochladen per USB weiter versucht zu verbinden (Dauer der beiden früheren Pausen)
 STATUS_TTL = 10.0                                             # Sekunden, die eine Meldung nach der letzten Aenderung stehen bleibt
 STATUS_COLORS = {"green": "#2e7d32", "red": "#c62828", "orange": "#ef6c00", "blue": "#1565c0", "darkgreen": "#1b5e20"}
 
@@ -629,14 +631,19 @@ class Connection:
                     break  # v4.14
                 await asyncio.sleep(3)  # v4.14
         else:  # v4.14: Nano, ESP32 und Pico per USB: der Arduino startet nach dem Hochladen neu
-            await asyncio.sleep(2)  # v4.14
-            for _ in range(2):  # v4.14
+            # await asyncio.sleep(2)  # v4.14  # v1.06 (entfallen)
+            await asyncio.sleep(0.3)  # v1.06: kurze Wartezeit statt 2 s; die Anfrage '#?' wiederholt _silent_connect selbst (web_serial, alle 100 ms), fehlt der Anschluss noch, wiederholt diese Schleife
+            # for _ in range(2):  # v4.14  # v1.06 (entfallen)
+            start, tries = time.monotonic(), 0  # v1.06
+            while tries < 3 or time.monotonic() - start < USB_RETRY_SECONDS:  # v1.06: fehlt der Anschluss noch, sind drei Versuche schon nach gut 1 s vorbei
+                tries += 1  # v1.06
                 if self.page.state["ws"] is not ws_up:  # v6.56
                     break  # v6.56
                 ok = await run.io_bound(self._silent_connect, None, False, None)  # v4.14
                 if ok:  # v4.14
                     break  # v4.14
-                await asyncio.sleep(2)  # v4.14
+                # await asyncio.sleep(2)  # v4.14  # v1.06 (entfallen)
+                await asyncio.sleep(0.5)  # v1.06
         if self.page.state["ws"] is not ws_up:  # v6.56: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
             if ok:  # v6.56: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
                 await self.sync_connection_to_sheet(self.page.state["ws"])  # v6.56
