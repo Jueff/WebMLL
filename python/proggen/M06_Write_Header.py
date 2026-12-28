@@ -1,12 +1,13 @@
-# Datei-Version: 1.42 (2026-12-28) - M06_Write_Header.py
+# Datei-Version: 1.44 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.42
+# Version:        1.44
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.44  2026-12-28  Konfiguration getrennt von der Firmware: die Typen und Konstanten für Store_Values stehen immer in der Kopfdatei, nur MLL_HAS_STORE_VALUES und die Tabelle (zwischen den Marken) hängen vom Inhalt ab. ENABLE_STORE_STATUS wird dort nicht mehr mit #undef abgeschaltet. Der erste Speicherwert ändert die Signatur nicht mehr (schnelles Update). Zeilen mit '# v1.44'
 #   1.42  2026-12-28  Issue 380: Write_Header_File_and_Upload_to_Arduino in kleinere Funktionen geteilt, Verhalten unverändert. Zeilen mit '# v1.42'
 #   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
@@ -1967,7 +1968,8 @@ def _Write_Start_Values(fp, DynMode):  # v1.42
 def _Write_Store_Values(fp, DynMode):  # v1.42
     """Kanaele, deren Zustand im EEPROM gespeichert wird"""
     #begin change 01.05.20: Jürgen
-    if Store_ValuesTxt_Used():
+    # if Store_ValuesTxt_Used():  # v1.44 (entfallen)
+    if DynMode or Store_ValuesTxt_Used():  # v1.44: mit Konfigurationsdatei immer: sonst ändert der erste Speicherwert die Signatur der Firmware
         # 01.05.20: Juergen
         #Print #fp, "#define ENABLE_STORE_STATUS"
         # 01.05.20: disabled in Mail from Juergen
@@ -1993,17 +1995,21 @@ def _Write_Store_Values(fp, DynMode):  # v1.42
         VBFiles.writeText(fp, '', '\n')
         if DynMode:  # v1.07
             VBFiles.writeText(fp, '// Definition of channels and counters that need to store state in EEProm', '\n')  # v1.07
-            VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.07
+            # VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.07  # v1.44 (entfallen)
             VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.07
-            VBFiles.writeText(fp, '#ifdef CONFIG_ONLY', '\n')  # v1.07
-            VBFiles.writeText(fp, 'const Store_Channel_T Store_Values[] __attribute__ ((section (".MLLStoreConfig"))) =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')  # v1.07
+            if Store_ValuesTxt_Used():  # v1.44: nur die Tabelle hängt vom Inhalt ab; ohne Einträge gibt es kein Store_Values (Länge 0 in der Konfigurationsdatei)
+                VBFiles.writeText(fp, '#define MLL_HAS_STORE_VALUES', '\n')  # v1.44
+                VBFiles.writeText(fp, '#ifdef CONFIG_ONLY', '\n')  # v1.07  # v1.44
+                VBFiles.writeText(fp, 'const Store_Channel_T Store_Values[] __attribute__ ((section (".MLLStoreConfig"))) =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')  # v1.07  # v1.44
         else:  # v1.07
             VBFiles.writeText(fp, '// Definition of channels and counters that need to store state in EEProm' + vbCrLf + 'const PROGMEM Store_Channel_T Store_Values[] =' + vbCrLf + '         { // Mode + InCnt , Channel', '\n')
         # 21.12.22 replace vbcr with vbcrlf
-        VBFiles.writeText(fp, Store_ValuesTxt)
-        VBFiles.writeText(fp, '         };', '\n')
+        if Store_ValuesTxt_Used():  # v1.44
+            VBFiles.writeText(fp, Store_ValuesTxt)  # v1.44
+            VBFiles.writeText(fp, '         };', '\n')  # v1.44
+            if DynMode:  # v1.07  # v1.44
+                VBFiles.writeText(fp, '#endif', '\n')  # v1.07  # v1.44
         if DynMode:  # v1.07
-            VBFiles.writeText(fp, '#endif', '\n')  # v1.07
             VBFiles.writeText(fp, DC.MARK_END, '\n')  # v1.07
         VBFiles.writeText(fp, '', '\n')
     else:
