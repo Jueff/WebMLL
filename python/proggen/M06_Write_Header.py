@@ -1,12 +1,13 @@
-# Datei-Version: 1.37 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.38 (2026-12-27) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.37
+# Version:        1.38
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.38  2026-12-27  Issue 381: nach Fehlern bei Haus-Zeiten, Anzahl der Eingangskanäle und InCnt wird nicht mehr hochgeladen (M30.EndProg bricht nicht ab); Haus-Zeiten werden vor dem Öffnen der Datei geprüft. Zeilen mit '# v1.38'
 #   1.37  2026-12-27  Issue 382: Kopfdatei erst im Speicher erzeugen und dann in einem Schritt ersetzen; bei einem Schreibfehler Meldung mit Ursache, Rueckgabe False, kein Hochladen. Zeilen mit '# v1.37'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
@@ -34,7 +35,6 @@
 #   1.16  2026-11-22  Issue 30: Startmeldung der Lichtmaschine mit Datum TT.MM.JJ und Uhrzeit hh:mm unabhaengig von der Spracheinstellung des Rechners (US-Format 11.19.26)
 #   1.15  2026-11-22  Dynamische Optionen bis Write_Header_File_and_Upload_to_Arduino durchreichen (NameError behoben)
 #   1.14  2026-11-22  HeaderOnly kann dynamische Konfiguration fuer zentralen ESP32-Upload erzeugen
-#   1.06  2026-11-14  Create_HeaderFile(HeaderOnly): nur die Header-Datei erzeugen (ESP32-OTA); Display-Block des ESP32 (UI_MLLTime) nach Bearbeitung im Browser wieder auf mehrere Zeilen (Beitrag von moosbewohner, Pull Request 11)
 #   1.07  2026-11-15  Umschalttaste: Simulator-Option 3 war umgekehrt (VBA: nur ohne Umschalttaste), Wert als bool
 #   1.08  2026-11-15  Simulator-Betriebsart ueber M39.Get_Sim_Mode (Auswahl Kein/Nur/Mit Simulator)
 #   1.09  2026-11-17  Fehlermeldung der House-Zeiten verweist auf die Programm Einstellungen statt auf die Seite Config (die Werte stehen dort)
@@ -1003,8 +1003,10 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         if _with109.Value != '':
             if not IsNumeric(_with109.Value) or P01.val(_with109.Value) < 0 or P01.val(_with109.Value) > 100:
                 _with109.Select()
-                P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + _with109.Value + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))
-                M30.EndProg()
+                # P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + _with109.Value + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))  # v1.38 (entfallen)
+                P01.MsgBox(M09.Get_Language_Str('Fehler: Eintrag \'') + str(_with109.Value) + M09.Get_Language_Str('\' in InCnt Spalte ist ungültig'), vbCritical, M09.Get_Language_Str('Falscher InCnt Eintrag'))  # v1.38: str()
+                # M30.EndProg()  # v1.38 (entfallen)
+                return _fn_return_value  # v1.38: ProcessSheet bricht ab, es wird nicht hochgeladen
             else:
                 Channel = Channel + int(_with109.Value)
                 # ToDo: Unterstützung für mehrere Zeilen in einer Zelle ?
@@ -1606,6 +1608,13 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     if ErrorText != '':
         P01.MsgBox(ErrorText + vbCr + vbCr + M09.Get_Language_Str('Ein neues Header file wurde nicht generiert!'), vbCritical, M09.Get_Language_Str('Es sind Fehler aufgetreten'))
         return _fn_return_value
+    House_Min_T = M28.Get_String_Config_Var('MinTime_House')  # v1.38: vor dem Öffnen prüfen, die vorhandene Datei bleibt erhalten
+    House_Max_T = M28.Get_String_Config_Var('MaxTime_House')  # v1.38
+    _min_t = P01.val(House_Min_T) if House_Min_T != '' else 50  # v1.38: 50/150 sind die Werte der Library
+    _max_t = P01.val(House_Max_T) if House_Max_T != '' else 150  # v1.38
+    if _min_t > _max_t or _max_t == 0:  # v1.38
+        P01.MsgBox(M09.Get_Language_Str('Fehler in den Programm Einstellungen (Programm Generator):' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09
+        return False  # v1.38: nicht hochladen
     Name =  M02.Ino_Dir_LED + M02.Include_FileName # 26.12.24: Jürgen set the unchanged name - used in messagebox if detection of local onedrive path fails
     try:
         Name = M08.GetWorkbookPath() + '/' + M02.Ino_Dir_LED + M02.Include_FileName
@@ -1734,10 +1743,9 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     else:
         House_Max_T = 150
         # Default value used in the library
-    if P01.val(House_Min_T) > P01.val(House_Max_T) or P01.val(House_Max_T) == 0:
-        #XLWA.Sleep(100)
-        P01.MsgBox(M09.Get_Language_Str('Fehler in den Programm Einstellungen (Programm Generator):' + vbCr + 'Die \'Minimale Zeit bis zur nächsten Änderung\' muss kleiner ' + 'oder gleich groß wie die Maximale Zeit sein.' + vbCr + 'Achtung: Wenn nichts eingegeben ist werden die Standard Werte vom 50/150 verwendet. ' + 'Dadurch kann es ebenfalls zu einem Konflikt kommen.'), vbCritical, M09.Get_Language_Str('Falsche Zeiten für die House() Funktion'))  # v1.09
-        M30.EndProg()
+    # Die Prüfung der Haus-Zeiten steht seit v1.38 vor dem Öffnen der Datei  # v1.38
+    # if P01.val(House_Min_T) > P01.val(House_Max_T) or P01.val(House_Max_T) == 0:  # v1.38 (entfallen)
+        # P01.MsgBox(...), M30.EndProg()  # v1.38 (entfallen)
     VBFiles.writeText(fp, '', '\n')
     Color_Test_Mode = M28.Get_String_Config_Var('Color_Test_Mode')
     _select64 = Left(UCase(Color_Test_Mode), 1)
@@ -2013,7 +2021,8 @@ def Write_Header_File_and_Upload_to_Arduino(CreateFilesOnly=False, LEDsInUse=Non
     if Channel - 1 > MaxInput:
         #P01.MsgBox(M09.Get_Language_Str('Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!' + vbCr + 'Es sind maximal 250 verfügbar. Die Konfiguration enthält aber ') + str(Channel - 1) + '.' + vbCr + vbCr + M09.Get_Language_Str('Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. ' + vbCr + 'Außerdem werden sie als interne Zwischenspeicher benötigt.'), vbCritical, M09.Get_Language_Str('Anzahl der InCh Variablen überschritten'))
         P01.MsgBox(Replace(M09.Get_Language_Str("Fehler: Die Anzahl der verwendeten Eingangskanäle ist zu groß!" + vbCr + "Es sind maximal #1# verfügbar. Die Konfiguration enthält aber "), "#1#", str(MaxInput)) + str(Channel) + "." + vbCr + vbCr + M09.Get_Language_Str("Die Eingangskanäle werden zum einlesen von DCC, LNet, Selectrix und CAN Daten benutzt. " + vbCr + "Außerdem werden sie als interne Zwischenspeicher benötigt."), vbCritical, M09.Get_Language_Str("Anzahl der InCh Variablen überschritten"))  # v1.04
-        M30.EndProg()
+        # M30.EndProg()  # v1.38 (entfallen)
+        return False  # v1.38: EndProg bricht nicht ab; nicht hochladen
         
     if ConfigTxt == "": #*HL and M38.ExtensionsActiveCount == 0:                       # 17.04.22: Juergen improve empty configuration warning
         P01.MsgBox(M09.Get_Language_Str('Achtung: Es ist keine einzige Zeile in der Spalte "Beleuchtung, Sound, oder andere Effekte" aktiv!' + vbCr + '=> Das Programm wird keine LEDs ansteuern'), vbCritical, M09.Get_Language_Str('Achtung: Die Konfiguration ist leer'))
