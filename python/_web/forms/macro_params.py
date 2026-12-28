@@ -1,12 +1,13 @@
-# Datei-Version: 1.31 (2026-12-27) - macro_params.py
+# Datei-Version: 1.32 (2026-12-28) - macro_params.py
 # ----------------------------------------------------------------------------------------------
 # Name:           macro_params.py
 # Path:           _web/forms/macro_params.py
-# Version:        1.31
-# Last Update:    2026-12-27
+# Version:        1.32
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-28  Nummer der LED (Mainboard_LED): Pin-Alias wie KEY80_P1 sind erlaubt, wenn der Pin auf der eingestellten Plattform ein Ausgang sein kann. Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Knopf Patch (WLAN-Pico) entfernt
 #   1.30  2026-12-24  Umzug von _web/web_form_other.py: Prüfungen und Ergebnis aus Userform_Other.py stehen hier, das Tk-Formular entfällt (Version 6.65, Issue 241, Schritt C)
 #   1.29  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -48,6 +49,7 @@ import time  # v1.26
 import ExcelAPI.XLA_Application as P01
 import mlpyproggen.Prog_Generator as PG
 import proggen.M02_Public as M02
+import proggen.M06_Write_Header_SW as M06SW  # v1.32
 import proggen.M09_Language as M09
 import proggen.M09_Select_Macro as M09SM
 import proggen.M10_Par_Description as M10
@@ -1114,8 +1116,9 @@ class UserForm_Other:
                 P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Vergleichsoperatoren enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', M02.L2V_COM_OPERATORS), vbCritical, M09.Get_Language_Str('Ungültiger Vergleichsoperator'))
                 return fn_return_value
         elif (select_1 == 'MB_LED'):
-            if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and int(InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + value + ' ')) == 0 ) :
-                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Werte enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', '0 - 16, D2 - D5, D7 - D13, A0 - A5'), vbCritical, M09.Get_Language_Str('Ungültige LED Bezeichnung'))
+            # if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and int(InStr(' ' + M02.MB_LED_NR_STR + ' ', ' ' + value + ' ')) == 0 ) :  # v1.32 (entfallen)
+            if ( IsNumeric(value) and  ( int(value) < 0 or int(value) > 16 ) )  or  ( not IsNumeric(value) and value not in M02.MB_LED_NR_STR.split() and M06SW.Alias_To_Output_Pin(value) == '' ) :  # v1.32
+                P01.MsgBox(Replace(Replace(M09.Get_Language_Str('Fehler: Der Parameter \'#1#\' muss eine der folgenden Werte enthalten:' + vbCr + '  #2#'), '#1#', VarLabel), '#2#', '0 - 16, D2 - D5, D7 - D13, A0 - A5, ' + M09.Get_Language_Str('Pin-Alias (zum Beispiel KEY80_P1)')), vbCritical, M09.Get_Language_Str('Ungültige LED Bezeichnung'))  # v1.32
                 return fn_return_value
         elif (select_1 == M02.VT_LEDOrName):
             # Either a LED number or a LED variable name                              01.02.26: Juergen
