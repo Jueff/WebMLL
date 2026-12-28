@@ -1,5 +1,5 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
-// Version 1.07 (2026-12-27, Jürgen Winkler): Issue 324: ~MLLRESET schreibt vorgemerkte Zustände vor dem Neustart (persistence.h). Zeilen mit '// v1.07'.
+// Version 1.08 (2026-12-27, Jürgen Winkler): Issue 324: ~MLLRESET schreibt vorgemerkte Zustände vor dem Neustart (persistence.h). Zeilen mit '// v1.08'.
 // Version 1.06 (2026-12-26, Jürgen Winkler): Neu: ~MLLRESET startet den Pico neu (nur Pico; dort gibt es keine Reset-Leitung über den seriellen Anschluss). Zeilen mit '// v1.06'.
 // Version 1.05 (2026-12-25, Jürgen Winkler): ~MLLINFO meldet den Chip getrennt in hw= (Hardware): LichtMaschine Pro platform=PRO hw=ESP32 oder hw=ESP32S3, Pico platform=PICO hw=RP2040.
 //                            webMLL versteht auch die alte Form platform=ESP32, ESP32S3 und PICO ohne hw=. Entfallen: MLL_PLATFORM "ESP32" und "ESP32S3". Zeilen mit '// v1.05'.
@@ -158,7 +158,7 @@ bool MllAdminReceive(char c, Stream &port)
      {                                                                                 // v1.06
      MllReplyLine(port, "~MLLRESET OK");                                               // v1.06
      delay(100);                                                                       // v1.06: die Antwort noch über USB senden
-     persistence_flush();                                                              // v1.07
+     persistence_flush();                                                              // v1.08
      rp2040.restart();                                                                 // v1.06
      }                                                                                 // v1.06
 #endif                                                                                 // v1.06

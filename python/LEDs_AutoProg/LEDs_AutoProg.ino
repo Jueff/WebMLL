@@ -1,5 +1,5 @@
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
-//                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.88'. Entfallen: nichts.
+//                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
 //                Eingangskanäle über 255 stehen mit 16 Bit in Store_Values. Ungültige Werte werden je Typ geprüft, RestoreStatus() schreibt nichts. Zeilen mit '// v6.85'. Nano unverändert.
 // Datei-Version: Speicher 1.01 (2026-12-25, Jürgen Winkler): Nano: etwa 1 kByte weniger Flash. Das MobaLedLib-Objekt liegt in festem Speicher statt auf dem Heap (malloc/free entfallen, die RAM-Anzeige
@@ -884,7 +884,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
 #endif
                                        return;						                                                   // 13.03.21 Juergen stop Receive_LED_Color_per_RS232 without rebooting
 #else
-                             case 'E': persistence_flush();                                                   // v6.88
+                             case 'E': persistence_flush();                                                   // v6.89
                                        ResetArduino(); // Restart the Arduino
 #endif
                              case 'L': Proc_Color_Cmd(Buffer);
@@ -929,7 +929,7 @@ void Receive_LED_Color_per_RS232(Stream &port, bool network)                    
          vTaskDelay(10);
          yield();
 #endif
-     persistence_loop();                                                                                      // v6.88: der Farbtest hält die Hauptschleife an
+     persistence_loop();                                                                                      // v6.89: der Farbtest hält die Hauptschleife an
      }
 }
 #endif // RECEIVE_LED_COLOR_PER_RS232
@@ -1740,7 +1740,7 @@ void setup(){
   {
     PERSISTENCE_WRITE(EEPromAddr, 0);
   }
-  persistence_flush();                                                                                        // v6.88: ein Schreibvorgang für alle Adressen
+  persistence_flush();                                                                                        // v6.89: ein Schreibvorgang für alle Adressen
 #endif
 
   #ifdef MLL_DYNAMIC_CONFIG
@@ -2010,7 +2010,7 @@ void setup(){
 #ifdef USE_COMM_INTERFACE  										    // 02.01.22: Juergen add support for DCC receive on LED Arduino
   commInterface = interf;
 #endif
-  persistence_flush();                  // NmraDcc::init ruft EEPROM.begin() auf, Vorgemerktes ginge verloren  // v6.88
+  persistence_flush();                  // NmraDcc::init ruft EEPROM.begin() auf, Vorgemerktes ginge verloren  // v6.89
   interf->setup(
     DCC_SIGNAL_PIN,
     DCC_STATUS_PIN,
@@ -2385,7 +2385,7 @@ void MLLTask( void * parameter )
 
 //-----------------
 void MLLMainLoop(){
-  persistence_loop();                   // Geänderte Zustände gesammelt speichern (ESP32 und Pico)            // v6.88
+  persistence_loop();                   // Geänderte Zustände gesammelt speichern (ESP32 und Pico)            // v6.89
 #if defined(MLL_OTA_SAVED_WIFI) && defined(USE_OTA)
   // Keep the TCP client on the same core as the command parser.
   if (isInOTA || otaRestartPending)                                                                             // v6.53: waehrend OTA und bis zum Neustart keine Antworten (die alte Firmware meldete sonst 'MLLCFG not supported')

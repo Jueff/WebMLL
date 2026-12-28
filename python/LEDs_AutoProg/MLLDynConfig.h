@@ -1,6 +1,6 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
-// Version 1.11 (2026-12-27, Jürgen Winkler): Issue 324: vor dem Neustart nach dem Laden der Konfiguration werden vorgemerkte Zustände geschrieben (persistence.h). Zeilen mit '// v1.11'.
+// Version 1.13 (2026-12-27, Jürgen Winkler): Issue 324: vor dem Neustart nach dem Laden der Konfiguration werden vorgemerkte Zustände geschrieben (persistence.h). Zeilen mit '// v1.13'.
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
 //                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
 // Version 1.10 (2026-12-27, Jürgen Winkler): Dateiformat 9 (Issue 335): Store_Values mit 16 Bit Kanal. Zeilen mit '// v6.85'.
@@ -410,10 +410,10 @@ static void MllCfgPollRestart() // v1.04
 {
 #ifdef ESP32
   if (mllCfgRestartPending && (int32_t)(millis() - mllCfgRestartAt) >= 0) // v1.04
-     {                                                                    // v1.11
-     persistence_flush();                                                 // v1.11
+     {                                                                    // v1.13
+     persistence_flush();                                                 // v1.13
      ESP.restart();                                                       // v1.04
-     }                                                                    // v1.11
+     }                                                                    // v1.13
 #endif
 }
 
@@ -425,7 +425,7 @@ static void MllRestart(Stream &port) // v1.04
   mllCfgRestartPending = true; // v1.04: nach dem Termin setzen
 #else
   delay(300);
-  persistence_flush(); // v1.11
+  persistence_flush(); // v1.13
   rp2040.restart();
 #endif
 }
