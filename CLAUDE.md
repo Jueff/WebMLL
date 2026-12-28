@@ -1,5 +1,5 @@
 # CLAUDE.md – MobaLedLib Studio (webMobaLedLib)
-*Datei-Version: 1.31 (2026-12-28), gilt für Version 7.01*
+*Datei-Version: 1.32 (2026-12-28), gilt für Version 7.02*
 
 Projekt: NiceGUI-Webversion „MobaLedLib Studio“ (Port des Excel-/Tk-Programms pyMobaLedLib), Entwickler Harold Linke. Repository auf GitHub: haroldlinke/WebMLL. Aktueller Stand beim Anlegen dieser Datei: **6.05 (2026-12-03)**, letzter Release **Release_Stand_6.05**.
 

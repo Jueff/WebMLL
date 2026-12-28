@@ -679,3 +679,5 @@ python/headless/headless_pio.py
 python/test_headless_pio.py
 python/proggen/M43_ESP32_OTA.py
 python/test_esp32_ota_ablauf.py
+python/test_comports_shared.py
+python/test_sprachtexte_steuereingang.py

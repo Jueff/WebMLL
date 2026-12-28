@@ -1,9 +1,18 @@
-Datei-Version: 1.301 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.01
+Datei-Version: 1.302 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.02
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.02 (2026-12-28): Schneller verbunden nach dem Hochladen
+
+Neue Funktionen:
+- Nach dem Hochladen per USB verbindet sich das Programm schneller wieder mit der LichtMaschine.
+
+Korrekturen:
+- Die Liste der Anschlüsse wird nicht mehr von mehreren Programmteilen gleichzeitig gelesen.
+- Der Hilfetext zum Steuereingang bei Selectrix erscheint wieder in der gewählten Sprache.
 
 ## Version 7.01 (2026-12-28): USB oder WLAN je Blatt
 

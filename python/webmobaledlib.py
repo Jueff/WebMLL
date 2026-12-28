@@ -1,13 +1,12 @@
-# Datei-Version: 7.01 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.02 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.01
+# Version:        7.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.72  2026-12-25  Version 6.72: Tabelle nach Blatt duplizieren nicht aktualisiert (web_sheet_tabs 1.09). Nur VERSION und REQUIRED_FILES.
 #   6.73  2026-12-25  Version 6.73 (Issue 234, Paket 5): Bereiche Bearbeiten und Testtasten aus build_page() in _web/main/ (editing.py, dcc_buttons.py). Zeilen mit '# v6.73'
 #   6.74  2026-12-25  Version 6.74 (Issue 234, Paket 6): Bereiche Tabelle, Spalten, Auswahl, Befehle und Werkzeugleiste aus build_page() in _web/main/ (table.py, columns.py, selection.py, commands.py, toolbar.py). Zeilen mit '# v6.74'
 #   6.75  2026-12-25  Version 6.75 (Issue 234, Paket 7): Bereiche Reiter, Einstellungen, Menue und Startablauf aus build_page() in _web/main/ (tab_pages.py, settings.py, menu.py, startup.py). Zeilen mit '# v6.75'
@@ -32,6 +31,7 @@
 #   6.94  2026-12-28  Version 6.94: Pull Request 411 (Issue 380): Erzeugen der Kopfdatei in kleinere Funktionen geteilt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.94'
 #   6.95  2026-12-28  Version 6.95: Pull Request 407: Testwerkzeug Fake-Geräte (fakedevice.md), nur für Entwickler. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.95'
 #   6.96  2026-12-28  Version 6.96: Issue 65, Schritt 1: eine Ausführung für alle Upload-Wege (headless/headless_process.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.96'
+#   7.02  2026-12-28  Version 7.02: Pull Requests 462 bis 464 und 466 bis 468 (Jueff): kürzer warten nach dem Hochladen per USB, eine Aufzählung der Anschlüsse zur Zeit, Hilfetext Selectrix, Tests. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.02'
 #   7.01  2026-12-28  Version 7.01: Issue 65, Schritt 6: USB oder WLAN je Blatt. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.01'
 #   7.00  2026-12-28  Version 7.00: Issue 65, Schritt 5 (Issue 288): mehrere LichtMaschinen im WLAN. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.00'
 #   6.99  2026-12-28  Version 6.99: Issue 65, Schritt 4: gemeinsame Vor- und Nacharbeit aller Upload-Wege. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.99'
@@ -434,7 +434,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M37_Inst_Libraries.py": "1.10",  # v6.92 (Excel-Datei abgelöst)
     "ExcelAPI/XLA_Application.py": "1.35", "mlpyproggen/Prog_Generator.py": "1.19", "_web/web_i18n.py": "1.15",  # v6.93 (eine Datei für Makros, eine für Sprachen)
     "proggen/M06_Write_Header.py": "1.42",  # v6.94 (Pull Request 411)
-    "serial_transport.py": "1.06", "headless/headless_ports.py": "1.02", "headless/headless_esp32_ota.py": "1.27",
+    "serial_transport.py": "1.05", "headless/headless_ports.py": "1.02", "headless/headless_esp32_ota.py": "1.27",
     "proggen/M07_COM_Port.py": "1.35", "proggen/M08_ARDUINO.py": "1.75", "_web/forms/select_com_port.py": "1.78",  # v6.95 (Pull Request 407)
     "headless/headless_process.py": "1.00", "headless/headless_upload.py": "1.03", "headless/headless_esp32_ota.py": "1.28", "headless/headless_ports.py": "1.03",
     "headless/headless_zugziel.py": "1.03", "proggen/M08_ARDUINO.py": "1.76", "_web/web_esp32_ota.py": "1.12",  # v6.96 (Issue 65, Schritt 1)
@@ -445,6 +445,7 @@ REQUIRED_FILES = {  # v1.75
     "headless/headless_esp32_ota.py": "1.32", "headless/headless_firmware_identity.py": "1.03", "proggen/M43_ESP32_OTA.py": "1.02", "proggen/F00_mainbuttons.py": "1.09",  # v7.00 (Issue 288)
     "headless/headless_esp32_ota.py": "1.33", "_web/web_esp32_ota.py": "1.13",  # v7.01 (Issue 65, Schritt 6)
     "_web/main/connection.py": "1.05", "_web/main/upload.py": "1.07", "_web/web_startpage.py": "1.24", "_web/forms/options.py": "1.108",  # v7.01
+    "_web/main/connection.py": "1.06", "serial_transport.py": "1.06",  # v7.02 (Pull Requests 462, 466)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -1008,7 +1009,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.98 (2026-12-28)"  # v6.99 (entfallen)
 # VERSION = "6.99 (2026-12-28)"  # v7.00 (entfallen)
 # VERSION = "7.00 (2026-12-28)"  # v7.01 (entfallen)
-VERSION = "7.01 (2026-12-28)"  # v7.01
+# VERSION = "7.01 (2026-12-28)"  # v7.02 (entfallen)
+VERSION = "7.02 (2026-12-28)"  # v7.02
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

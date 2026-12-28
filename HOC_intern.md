@@ -1,5 +1,5 @@
-Datei-Version: 1.308 (2026-12-28) - HOC_intern.md
-Stand: Version 7.01
+Datei-Version: 1.309 (2026-12-28) - HOC_intern.md
+Stand: Version 7.02
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,37 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.02 (2026-12-28): Pull Requests 462 bis 464 und 466 bis 468 (Jueff)
+
+**Anlass.** Jürgen hat die sechs Pull Requests vor dem Umbau des Upload-Wegs (6.96 bis 7.01) auf Stand 6.95 erstellt. Harold wollte sie übernehmen, wenn sie noch passen. Kollidiert haben nur Kopfzeilen (462 und 463), die Dateien sind umnummeriert.
+
+**Umsetzung.**
+- **462:** Nach dem Hochladen per USB wartet das Programm 0,3 s statt 2 s, bevor es verbindet, und versucht es mindestens dreimal im Abstand von 0,5 s.
+- **Geändert gegenüber 462:** Fehlt der Anschluss noch (der Pico meldet sich nach dem Neustart neu am USB an), schlägt jeder Versuch sofort fehl. Die drei Versuche wären nach gut 1 s vorbei gewesen, bisher waren es 4 s. Deshalb geht es bis `USB_RETRY_SECONDS` (4 s) weiter.
+- **466:** `serial_transport.list_com_ports` zählt die Anschlüsse nie zweimal gleichzeitig auf. Ist die Sperre nach 3 s nicht frei, wird wie bisher ohne Sperre gelesen.
+- **468:** Der Hilfetext zum Steuereingang (Selectrix) wird in `Languages.csv` wieder gefunden.
+- **463, 464, 467:** nur Tests.
+
+**Prüfung.** 189 Testdateien: rot sind dieselben vier wie in 7.01 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie auf dem unveränderten Stand 7.01. `test_log_drag` läuft jetzt auch hier, unter voller Last des Rechners kann er scheitern. Der Firmware-Build-Test lief nicht, C++-Code ist nicht geändert. **Nicht geprüft:** echte Geräte, Windows, macOS.
+
+**Neue Punkte für die Checkliste:**
+- „Setup übertragen“ per USB mit Nano, ESP32 und Pico: Danach verbindet sich das Programm von selbst, beim Nano und ESP32 schneller als bisher.
+- Geräteauswahl und Hardware Optionen unter Windows: Die Anschlussliste stimmt, auch nach dem An- und Abstecken.
+- Englische Oberfläche, Auswahl des Steuereingangs (Selectrix): Der Hilfetext ist übersetzt.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/main/connection.py` | 1.06 | kürzer warten nach dem Hochladen per USB |
+| `serial_transport.py` | 1.06 | eine Aufzählung der Anschlüsse zur Zeit |
+| `csv/Languages.csv` | | Hilfetext Selectrix |
+| `test_sheet_connection.py` | 1.08 | drei neue Tests zu 462 |
+| `test_comports_shared.py` | 1.01 | neu |
+| `test_sprachtexte_steuereingang.py` | 1.00 | neu |
+| `test_build_upload_failure.py` | 1.09 | ohne Testports des Rechners |
+| `test_monitor_connect.py` | 1.13 | hängt unter Windows nicht mehr |
+| `test_log_drag.py`, `test_main_page.py`, `test_tabellen_csv.py` | 1.01, 1.08, 1.03 | laufen unter pytest und unabhängig vom Rechner |
+| `webmobaledlib.py` | 7.02 | VERSION, REQUIRED_FILES |
 
 ## 7.01 (2026-12-28): USB oder WLAN je Blatt (Issue 65, Schritt 6)
 
