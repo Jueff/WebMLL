@@ -1,19 +1,19 @@
-# Datei-Version: 1.32 (2026-12-27) - XLA_Application.py
+# Datei-Version: 1.33 (2026-12-28) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.32
-# Last Update:    2026-12-27
+# Version:        1.33
+# Last Update:    2026-12-28
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.33  2026-12-28  Issues 400 bis 404: CSV-Leser (importCSV_int) ohne BOM in der ersten Zelle, fehlende Zellen leer statt None, Spalten über Fieldnames hinaus, zweite Datei (Filename2). CEntireRow.Delete löschte die Zeile darunter. Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 332: LoadWorkbook stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   1.30  2026-12-24  Tk-Zeichencode entfernt (Issue 241, Schritt B): Notebook, Reitermenue, Zeichnen von Formen und Rahmenlinien, Tk-Variablen der Formularfelder, Farbauswahl; die Schalter HEADLESS und set_headless entfallen, Tabellen sind immer HeadlessSheet. MsgBox, Shell und Dateidialoge fuehren fest zu _web/web_dialogs.py. Zeilen mit '# v1.30'
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.03  2026-10-17  Shapes: Iteration ueber eine Momentaufnahme (Delete() in der Schleife liess jede zweite Form stehen: alte Balken blieben sichtbar)
 #   1.04  2026-10-17  Calculate(): Calc_Worksheet auch bei EnableEvents = False (Excel rechnet immer); davor blieben die berechneten Zellen des Patterngenerators nach Makros mit abgeschalteten Ereignissen veraltet, z. B. beim Import in ein neues Blatt
 #   1.05  2026-10-17  CRange.ClearContents: Bereich 1-basiert nach tksheet.span (0-basiert) umgerechnet, die erste Zeile und Spalte des Bereichs blieben stehen (Vorlagenzeile RGB_Heartbeat in geladenen Blaettern)
 #   1.06  2026-10-18  SaveWorkbook: in eine Hilfsdatei schreiben und ersetzen, nicht serialisierbare Werte (Command der Steuerelemente) weglassen; ein Formularknopf im Blatt hat die ganze JSON-Datei abgebrochen
@@ -1267,7 +1267,8 @@ class CWorksheet(object):
             fileextension = os.path.splitext(self.csv_filepathname)[1]
             fileextension = fileextension.upper()
             if fileextension == ".CSV":
-                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)
+                # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)  # v1.33 (entfallen)
+                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
             elif fileextension == ".XLSM":
@@ -2066,40 +2067,61 @@ class CWorksheet(object):
     def displayed_column_to_data(self, col):
         return self.tksheet.displayed_column_to_data(col)
     
-    def importCSV(self, filename=None, sep=',',fieldnames=None):
+    # def importCSV(self, filename=None, sep=',',fieldnames=None):  # v1.33 (entfallen)
+    def importCSV(self, filename=None, sep=',',fieldnames=None, filename2=None):  # v1.33
         #Import from csv file
-        self.importCSV_int(filename, sep=sep,fieldnames=fieldnames)
+        # self.importCSV_int(filename, sep=sep,fieldnames=fieldnames)  # v1.33 (entfallen)
+        self.importCSV_int(filename, sep=sep,fieldnames=fieldnames, filename2=filename2)  # v1.33
         self.shapelist=[]
         #test self.updateModel(model)
         return
     
-    def importCSV_int(self, filename, sep=',',fieldnames=None):
+    # def importCSV_int(self, filename, sep=',',fieldnames=None):  # v1.33 (entfallen)
+    def importCSV_int(self, filename, sep=',',fieldnames=None, filename2=None):  # v1.33
         #Import table data from a comma separated file.
         
         logger.debug("Import CSV_int: Filename="+str(filename))
 
         if not os.path.isfile(filename) or not os.path.exists(filename):
             #print ('no such file', filename)
-            logger.debug("Import CSV_int: File notfound Filename="+filename)
+            # logger.debug("Import CSV_int: File notfound Filename="+filename)  # v1.33 (entfallen)
+            logger.error("Import CSV: Datei nicht gefunden: %s", filename)  # v1.33
             return None
-        #takes first row as field names
-        dictreader = csv.DictReader(open(filename, "r",encoding="utf8"), delimiter=sep,fieldnames=fieldnames)
-        dictdata = []
-        row=1
-        for rec in dictreader:
-            recdata = []
-            for cell, value in rec.items():
-                #cellvalue = str(value)
-                #if "§" in cellvalue:  **HLI250728
-                    #cellpart = cellvalue.split("§")
-                    #value = cellpart[0]
-                    #comment = cellpart[1]
-                    #cellrow=cell+str(row)
-                    ##self.tksheet.note(cellrow,note=comment) # tksheet new does not work correctly in pyMLL
-                    #print(cellrow,comment)
-                recdata.append(value)
-            row+=1
-            dictdata.append(recdata)
+        # #takes first row as field names  # v1.33 (entfallen)
+        # dictreader = csv.DictReader(open(filename, "r",encoding="utf8"), delimiter=sep,fieldnames=fieldnames)  # v1.33 (entfallen)
+        # dictdata = []  # v1.33 (entfallen)
+        # row=1  # v1.33 (entfallen)
+        # for rec in dictreader:  # v1.33 (entfallen)
+            # recdata = []  # v1.33 (entfallen)
+            # for cell, value in rec.items():  # v1.33 (entfallen)
+                # #cellvalue = str(value)  # v1.33 (entfallen)
+                # #if "§" in cellvalue:  **HLI250728  # v1.33 (entfallen)
+                    # #cellpart = cellvalue.split("§")  # v1.33 (entfallen)
+                    # #value = cellpart[0]  # v1.33 (entfallen)
+                    # #comment = cellpart[1]  # v1.33 (entfallen)
+                    # #cellrow=cell+str(row)  # v1.33 (entfallen)
+                    # ##self.tksheet.note(cellrow,note=comment) # tksheet new does not work correctly in pyMLL  # v1.33 (entfallen)
+                    # #print(cellrow,comment)  # v1.33 (entfallen)
+                # recdata.append(value)  # v1.33 (entfallen)
+            # row+=1  # v1.33 (entfallen)
+            # dictdata.append(recdata)  # v1.33 (entfallen)
+        if isinstance(fieldnames, str):  # v1.33
+            fieldnames = fieldnames.split(";")  # v1.33
+        dictdata = []  # v1.33
+        for name in (filename, filename2):  # v1.33: filename2: Ergaenzung (Lib_Macros_ext.csv)
+            if not name:  # v1.33
+                continue  # v1.33
+            if not os.path.isfile(name):  # v1.33
+                logger.error("Import CSV: Datei nicht gefunden: %s", name)  # v1.33
+                continue  # v1.33
+            with open(name, "r", encoding="utf-8-sig") as fh:  # v1.33: das BOM am Dateianfang gehoert nicht in die erste Zelle
+                rows = [rec for rec in csv.reader(fh, delimiter=sep) if rec]  # v1.33: ganz leere Zeilen zaehlen nicht (wie bisher)
+            dictdata.extend(rows if fieldnames else rows[1:])  # v1.33: ohne Fieldnames ist die erste Zeile die Kopfzeile
+        width = len(fieldnames or [])  # v1.33
+        for rec in dictdata:  # v1.33: Spalten ueber Fieldnames hinaus bleiben erhalten, wenn dort in irgendeiner Zeile etwas steht
+            while width < len(rec) and any(rec[width:]):  # v1.33
+                width += 1  # v1.33
+        dictdata = [rec[:width] + [""] * (width - len(rec)) for rec in dictdata]  # v1.33: fehlende Zellen sind leer, nicht None
         self.importDict(dictdata)
         self.modelname=filename
         return
@@ -2613,12 +2635,17 @@ class CWorksheet(object):
         self.tksheet.reset()
         
         
+    def second_csv_file(self):  # v1.33
+        """Pfad der Ergaenzung (Filename2 in der Beschreibung des Blatts, zum Beispiel csv/Lib_Macros_ext.csv), None ohne Ergaenzung"""  # v1.33
+        return Path(self.Workbook.pyProgPath) / self.csv_filepathname2 if self.csv_filepathname2 else None  # v1.33
+
     def importdefaultfile(self):
         if self.csv_filepathname != None:
             fileextension = os.path.splitext(self.csv_filepathname)[1]
             fileextension = fileextension.upper()
             if fileextension == ".CSV":
-                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)
+                # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)  # v1.33 (entfallen)
+                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
             elif fileextension == ".XLSM":
@@ -3751,7 +3778,8 @@ class CEntireRow(object):
     Value = property(get_value, set_value, doc='Entirerow Value')
     
     def Delete(self):
-        self.ws.tksheet.del_rows(self.Rownumber)
+        # self.ws.tksheet.del_rows(self.Rownumber)  # v1.33 (entfallen)
+        self.ws.tksheet.del_rows(self.Rownumber - 1)  # v1.33: del_rows zaehlt ab 0, vorher wurde die Zeile darunter geloescht
         
 class CColumn(object):
     def __init__(self,colnumber,rowrange=None):

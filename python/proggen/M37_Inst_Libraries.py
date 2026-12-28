@@ -1,9 +1,9 @@
-# Datei-Version: 1.08 (2026-12-24) - M37_Inst_Libraries.py
+# Datei-Version: 1.09 (2026-12-28) - M37_Inst_Libraries.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M37_Inst_Libraries.py
 # Path:           proggen/M37_Inst_Libraries.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
@@ -15,6 +15,7 @@
 #   1.06  2026-10-27  PlatformIO: keine Pruefung der ARDUINO Bibliotheken und Boards (Install_Missing_Libraries_and_Board), Version der MobaLedLib aus libraries/MobaLedLib/library.properties (Get_Lib_Version)
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.08  2026-12-24  Version 6.65 (Issue 241, Schritt C): Importe gelöschter Formulare entfernt
+#   1.09  2026-12-28  Issue 401: Schreibfehler im Titel der Meldung zum Update der Bibliotheken. Zeile mit '# v1.09'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -900,7 +901,8 @@ def Create_Do_Update_Script_Linux_part1(Pause_at_End):
     return UpdCnt,LibList,BrdList,OthersourceList,URLList
 
 def Create_Do_Update_Script_Linux_part2(LibList, BrdList,OthersourceList,URLList):
-    if P01.MsgBox(M09.Get_Language_Str(' Folgende ARDUINO Bibliotheken müssen aktualisiert werden:\nLibraries:' + repr(LibList)+"\nBoards:"+repr(BrdList)+"\nOthersource:"+repr(OthersourceList)+'\n Soll das Update ausgeführt werden?'), vbQuestion + vbYesNo, M09.Get_Language_Str('ARDUINO Bibilothem update')) != vbYes:
+    # if P01.MsgBox(M09.Get_Language_Str(' Folgende ARDUINO Bibliotheken müssen aktualisiert werden:\nLibraries:' + repr(LibList)+"\nBoards:"+repr(BrdList)+"\nOthersource:"+repr(OthersourceList)+'\n Soll das Update ausgeführt werden?'), vbQuestion + vbYesNo, M09.Get_Language_Str('ARDUINO Bibilothem update')) != vbYes:  # v1.09 (entfallen)
+    if P01.MsgBox(M09.Get_Language_Str(' Folgende ARDUINO Bibliotheken müssen aktualisiert werden:\nLibraries:' + repr(LibList)+"\nBoards:"+repr(BrdList)+"\nOthersource:"+repr(OthersourceList)+'\n Soll das Update ausgeführt werden?'), vbQuestion + vbYesNo, M09.Get_Language_Str('ARDUINO Bibliotheken Update')) != vbYes:  # v1.09
         # shutdown and restart
         return UPDATE_DECLINED  # v1.01
     Res=M40.Failure

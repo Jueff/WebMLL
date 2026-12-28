@@ -193,3 +193,9 @@ python/test_timeline_performance.py
 python/test_timeline_reload.py
 python/test_timeline_transition_options.py
 python/test_zugziel_toolbar.py
+python/csv/Libraries.csv
+python/csv/Par_Description.csv
+python/proggen/M30_Tools.py
+python/proggen/M37_Inst_Libraries.py
+python/test_pinbereiche.py
+python/test_tabellen_csv.py

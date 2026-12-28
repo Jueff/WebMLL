@@ -1,5 +1,5 @@
-Datei-Version: 1.297 (2026-12-28) - HOC_intern.md
-Stand: Version 6.90
+Datei-Version: 1.298 (2026-12-28) - HOC_intern.md
+Stand: Version 6.91
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,42 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.91 (2026-12-28): Fünf Tabellen aus CSV statt aus der Excel-Datei (Issues 400 bis 404)
+
+**Anlass.** Issues 400 bis 404 (Jueff), von Harold am 2026-12-28 als eine Version beauftragt. Ziel ist, auf `Prog_Generator_MobaLedLib.xlsm` ganz zu verzichten. Das Programm las `Platform_Parameters`, `Languages`, `Par_Description`, `Lib_Macros` und `Libraries` aus der Excel-Datei, Änderungen in den CSV-Dateien blieben ohne Wirkung.
+
+**Umsetzung.**
+- **CSV-Leser:** kein BOM in der ersten Zelle, fehlende Zellen sind leer statt `None`, Spalten über `Fieldnames` hinaus bleiben erhalten, `Filename2` (`Lib_Macros_ext.csv`) wird angehängt. Der Leser gilt auch für die Tabellen des Pattern Generators, deren Inhalt gleich bleibt.
+- **400:** `Get_Platform_String` liest alle Plattformen aus der CSV, mit der Vererbung über `Parent`. Zwölf Parameter, die nur in der CSV stehen (zum Beispiel `TxCharPauseUs`), wirken damit für AM328, ESP32 und PICO; ihre Werte sind gleich wie die bisherigen festen Werte. Nebenbei entfällt der Zellkommentar („§SPI Pins are added …“), der bisher an vier Pin-Listen des AM328 hing.
+- **401:** Drei Meldungen aus `Languages.csv` erscheinen übersetzt. 21 Texte ohne Übersetzung stehen jetzt in `Web_Languages.csv` (Vorschläge von Claude, nicht von Muttersprachlern geprüft). Vier alte Texte zur SPI-Kommunikation entfallen, der Code benutzt sie nicht.
+- **402:** `Fieldnames` auf 24 Spalten erweitert. 24 Parameter von Extensions am Ende der CSV entfernt (Reste, das Programm trägt sie zur Laufzeit ein).
+- **403:** Die 11 Reste von Extensions in der Excel-Datei sind weg.
+- **404:** `Libraries.csv` aus der Excel-Datei erzeugt, Sketchbook-Pfad und Zeitpunkt leer. `xLibraries.csv` gelöscht.
+- **Dabei gefunden:** `RemoveExistingExtensions` löschte beim Laden der Extensions immer die Zeile unter der gemeinten und übersprang jede zweite. Dadurch blieben alte Extensions stehen, beim erneuten Laden doppelt, und das Makro `Pattern` aus `Lib_Macros_ext.csv` verschwand aus der Tabelle.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`. Rot sind nur vier, die auf 6.90 im Container genauso scheitern: `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type` (englische Oberfläche) und `test_log_drag`. Die erzeugte Kopfdatei ist in 22 Fällen (fünf Seiten mit Nano, ESP32, ESP32-S3, Pico und die beiden Dateien aus `testConfigurations`) bis auf den Zeitstempel gleich wie mit 6.90. Im Browser wurde nur geprüft, dass das Programm startet und die Startseite erscheint. Nicht geprüft: Makroauswahl im Browser, Firmware-Build, Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Makroauswahl öffnen: `Pattern`, `ServoAnim`, `ServoAnim2B` und `LEDColorAnim` sind vorhanden, Testmakros wie `HLMakro` nicht.
+- Erweiterungen aus- und wieder einschalten: P_Schedule steht genau einmal in der Makroauswahl.
+- Oberfläche auf Englisch, Makro mit `DstVarN` und `HSVColor` öffnen: Beschreibungen vorhanden.
+- Hochladen und Farb Test mit Nano, ESP32, ESP32-S3 und Pico wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `ExcelAPI/XLA_Application.py` | 1.33 | CSV-Leser, `CEntireRow.Delete` |
+| `mlpyproggen/Prog_Generator.py` | 1.17 | fünf Tabellen aus CSV |
+| `proggen/M30_Tools.py` | 1.06 | `Get_Platform_String` aus der CSV |
+| `proggen/M38_Extensions.py` | 1.13 | Entfernen der Extensions |
+| `proggen/M37_Inst_Libraries.py` | 1.09 | Schreibfehler im Titel |
+| `csv/Libraries.csv` | | neu |
+| `csv/xLibraries.csv` | | gelöscht |
+| `csv/Languages.csv`, `Par_Description.csv`, `Web_Languages.csv` | | Leerzeichen in der Meldung zum Blinken, Reste entfernt, 21 neue Texte |
+| `test_tabellen_csv.py` | 1.00 | neu |
+| `test_pinbereiche.py` | 1.02 | Werte aus der CSV |
+| `webmobaledlib.py` | 6.91 | `VERSION`, `REQUIRED_FILES` |
+| `CLAUDE.md`, `tools/entfernt_seit_4.93.txt` | 1.22, 1.10 | Regel zu den Tabellen, entfernte Datei |
 
 ## 6.90 (2026-12-28): Pull Request 406 (moosbewohner), Editoren
 

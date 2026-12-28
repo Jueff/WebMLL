@@ -1,9 +1,20 @@
-Datei-Version: 1.290 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.90
+Datei-Version: 1.291 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.91
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.91 (2026-12-28): Tabellen aus CSV-Dateien
+
+Neue Funktionen:
+- Makros, Parameterbeschreibungen, Übersetzungen, Plattform-Parameter und die Liste der Bibliotheken kommen jetzt aus CSV-Dateien statt aus der alten Excel-Datei.
+- 24 weitere Meldungen erscheinen in der eingestellten Sprache, zum Beispiel beim Hochladen und beim Simulator.
+
+Korrekturen:
+- Testmakros wie „HLMakro“ stehen nicht mehr in der Makrotabelle.
+- Das Makro „Pattern“ fehlt nicht mehr, und Erweiterungen erscheinen nach dem Aus- und Einschalten nicht mehr doppelt.
+- Die Beschreibungen zu „Letzte Zielvariable“ und zum Farbwert sind korrigiert.
 
 ## Version 6.90 (2026-12-28): Timeline Editor schneller und sicherer
 

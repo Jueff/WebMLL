@@ -1,9 +1,9 @@
-# Datei-Version: 1.12 (2026-12-27) - M38_Extensions.py
+# Datei-Version: 1.13 (2026-12-28) - M38_Extensions.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M38_Extensions.py
 # Path:           proggen/M38_Extensions.py
-# Version:        1.12
-# Last Update:    2026-12-27
+# Version:        1.13
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
@@ -20,6 +20,7 @@
 #   1.10  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.12  2026-12-27  ESP32/Pico mit Konfigurationsdatei (schnelles Update): Zahlen und Kanal-Namen (Var1, SI_1) in den Konstruktoraufrufen der Extensions stehen in der Konfigurationsdatei (Tabelle Ext_Par_Tab, Makro SETUP_EXTENSIONS), eine Änderung braucht kein neues Programm; alle anderen Argumente bleiben im Programm; ein Name, der keine Zahl von 0 bis 65535 ist, ist ein Übersetzungsfehler der Tabelle (Rückfall auf feste Werte). Ohne Konfigurationsdatei unverändert. Zeilen mit '# v1.12'
+#   1.13  2026-12-28  Issue 403: RemoveExistingExtensions entfernt alle Extensions und nur diese (vorher jede zweite, dafür das Makro Pattern). Zeilen mit '# v1.13'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -829,12 +830,14 @@ def RemoveExistingExtensions():
     ParamSheet = PG.ThisWorkbook.Sheets(M02.PAR_DESCR_SH)
     
     
-    for r in vbForRange(1, M30.LastUsedRowIn(ParamSheet)):
+    # for r in vbForRange(1, M30.LastUsedRowIn(ParamSheet)):  # v1.13 (entfallen)
+    for r in range(M30.LastUsedRowIn(ParamSheet), 0, -1):  # v1.13: von unten nach oben, sonst wird nach jedem Loeschen eine Zeile uebersprungen
         if IsExtensionKey(ParamSheet.Cells(r, M10.ParName_COL)):
             ParamSheet.Rows(r).EntireRow.Delete()
             # r = r - 1
             # raise() #*HL diese For Schleifen funktionieren nicht, da die Schleifenvariable in der Schleife reduziert wird!!
-    for r in vbForRange(M02.SM_DIALOGDATA_ROW1, M30.LastUsedRowIn(MacroSheet)):
+    # for r in vbForRange(M02.SM_DIALOGDATA_ROW1, M30.LastUsedRowIn(MacroSheet)):  # v1.13 (entfallen)
+    for r in range(M30.LastUsedRowIn(MacroSheet), M02.SM_DIALOGDATA_ROW1 - 1, -1):  # v1.13
         if IsExtensionKey(MacroSheet.Cells(r, M02.SM_Typ___COL)):
             MacroSheet.Rows(r).EntireRow.Delete()
             # r = r - 1
