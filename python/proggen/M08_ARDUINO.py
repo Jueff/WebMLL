@@ -1,12 +1,13 @@
-# Datei-Version: 1.74 (2026-12-27) - M08_ARDUINO.py
+# Datei-Version: 1.75 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.74
-# Last Update:    2026-12-27
+# Version:        1.75
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.75  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): am Fake-Pico wird nie das ganze Programm hochgeladen. Zeilen mit '# v1.75'
 #   1.74  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.73  2026-12-27  Pull Request 378: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.73'
 #   1.72  2026-12-27  Issue 282: Compile_and_Upload_Prog_to_Right_Arduino öffnet immer die Geräteauswahl, auch nach einem Abbruch (Hinweis *COM3 im Blatt). Ask_to_Upload_and_Compile_and_Upload_Prog_to_Right_Arduino gelöscht (der Knopf fragt nicht mehr). Right_Arduino_Cable_Text: Hinweis, zuerst das USB-Kabel an den rechten Arduino anzuschließen (Hardware Optionen und Ask_To_Upload_the_Right_Arduino_Prog).
@@ -41,7 +42,6 @@
 #   1.48  2026-12-13  GetShortPath liefert die 8.3-Form von Dateien und Ordnern (Windows-API GetShortPathNameW, vorher unveraendert). PIO_SAC_Shim: pio.cmd enthielt bei einem Benutzerprofil mit Umlaut (ü) den Pfad zu python.exe mit '?' (Datei ASCII), pio.cmd fand python.exe nicht. Jetzt 8.3-Pfad des Ordners; ist er nicht ASCII-sicher, bleibt es bei pio und eine alte pio.cmd wird geloescht (Issue 151, PR 152 von Jueff, Loeschen ergaenzt in 6.27). Zeilen mit '# v1.48'
 #   1.47  2026-12-12  Windows 11 Smart App Control blockt pio.exe (unsignierter Starter von pip, WinError 4551). Find_PIO liefert unter Windows eine selbst erzeugte Datei pio.cmd (Ordner mll_bin neben penv\Scripts), die "python.exe -m platformio" aufruft (python.exe ist signiert); der Ordner kommt im PATH nach vorn, die Start-Dateien rufen pio mit call auf. Zeilen mit '# v1.47'
 #   1.46  2026-12-03  Issue 112: PlatformIO kannte die Platine nanoatmega328full nicht (UnknownBoard) unter Linux: PlatformIO sucht eigene Platinen im Ordner boards (klein), der Ordner heisst Boards (Windows unterscheidet die Schreibweise nicht). Die platformio.ini nennt jetzt boards_dir = Boards. Zeile mit '# v1.46'
-#   1.45  2026-11-30  Pull Request 99 (Jueff, dort 1.44): Raspberry Pi Pico unter Windows: fehlt der USB-Treiber (WinUSB) fuer picotool, steht in der platformio.ini upload_protocol = mbed, und vor dem Hochladen wird der Pico in den Bootmodus versetzt (headless_pico.py boot); der Anwender merkt davon nichts, das Protokoll und die erste Zeile im Fenster nennen die Variante; Pruefung einmal je Programmlauf; nach 'picotool was unable to connect' gilt beim naechsten Mal mbed. Zeilen mit '# v1.44'
 # ----------------------------------------------------------------------------------------------
 # -*- coding: utf-8 -*-
 #
@@ -170,6 +170,7 @@ import os
 import platform
 import shutil  # v1.02
 import tempfile  # v1.16
+import serial_transport as ST  # v1.75
 import subprocess  # v1.02
 import sys  # v1.03
 from pathlib import Path
@@ -3065,6 +3066,10 @@ def Compile_and_Upload_Prog_to_Arduino(InoName, ComPortColumn, BuildOptColumn, S
             P01.MsgBox(SendFailed, vbInformation, M09.Get_Language_Str('Konfiguration nicht übertragen'))  # v1.51
             PG.global_controller.showFramebyName("ProgGeneratorPage")  # v1.51
             return False  # v1.51: Last_Upload.ok ist schon False
+        if not DynDone and M02a.Get_BoardTyp() == M02.HT_PICO and ST.ist_testfake(str(ComPort)):  # v1.75: am Fake-Pico nie das ganze Programm hochladen (picotool gibt es dort nicht)
+            upload_logger.warning("Testfake-Pico %s: Konfiguration nicht übertragen, kein Hochladen des ganzen Programms.", ComPort)  # v1.75
+            Stop_Compile_Time_Display()  # v1.75
+            return False  # v1.75
     Failed = not M39.UpdateSimulatorIfNeeded(False, (M39.Get_Sim_Mode() in (2,3)))  # v1.20
 
     if not Failed and not DynDone:  # v1.25

@@ -7170,3 +7170,4 @@ Web;;Fehler beim umbenennen;Error while renaming;Fout bij het hernoemen;Erreur l
 Web;;Fehler beim umbenennen des Verzeichnisses;Error renaming the directory;Fout bij het hernoemen van de map;Erreur lors du renommage du répertoire;Errore durante la ridenominazione della cartella;Error al cambiar el nombre de la carpeta;Fejl ved omdøbning af mappen
 Web;;ARDUINO Bibliotheken Update;ARDUINO library update;Update van de ARDUINO-bibliotheken;Mise à jour des bibliothèques ARDUINO;Aggiornamento delle librerie ARDUINO;Actualización de las bibliotecas ARDUINO;Opdatering af ARDUINO-biblioteker
 Web;;Internal Error;Internal Error;Interne fout;Erreur interne;Errore interno;Error interno;Intern fejl
+Web;;gesperrt (Fake läuft);locked (fake running);geblokkeerd (fake actief);verrouillé (simulateur actif);bloccato (simulatore attivo);bloqueado (simulador activo);låst (simulator kører)

@@ -1,12 +1,13 @@
-# Datei-Version: 1.77 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.78 (2026-12-28) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.77
-# Last Update:    2026-12-27
+# Version:        1.78
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.78  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): Anschlüsse laufender Fakes stehen gesperrt in der Liste. Zeilen mit '# v1.78'
 #   1.77  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.76  2026-12-27  Issue 334: Ein bestätigtes anderes Gerät wird erst gemerkt, wenn die Auswahl ganz abgeschlossen ist (nicht schon vor der Typfrage). Zeilen mit '# v1.76'
 #   1.75  2026-12-27  Absturz des alten Dialogs behoben (UnboundLocalError 'tr' seit 1.70), zum Beispiel bei der Meldung, das USB-Kabel an den linken Arduino zu stecken. Zeilen mit '# v1.75'
@@ -48,7 +49,6 @@
 #   1.51  2026-11-26  Die Gruppe 'Andere MobaLedLib Geraete' bestimmt wieder der type (v1.50, isCentral, entfaellt). Das Bild der Geraeteauswahl kommt, wenn vorhanden, aus der Liste platforms in csv/Lichtmaschinen_prop.json (Plattform des gewaehlten Geraets laut ~MLLINFO); sonst wie bisher. Zeilen mit '# v1.51'
 #   1.50  2026-11-26  (entfallen, siehe 1.51) Die Gruppe 'Andere MobaLedLib Geraete - nicht als Lichtmaschine waehlbar' bestimmt isCentral der gemeldeten Plattform (csv/Lichtmaschinen_prop.json, M07_COM_Port_New 1.26) statt allein den type. Zeilen mit '# v1.50'
 #   1.49  2026-11-26  Firmware-Auswahl: ein gefundenes Geraet mit derselben Plattform wie die gewaehlte Firmware (platform aus ~MLLINFO) wird bevorzugt vorgewaehlt, solange der Anwender nicht selbst gewaehlt hat (SelectPicoDevice(platform=...)). Zeilen mit '# v1.49'
-#   1.48  2026-11-26  Firmware-Auswahl: das Kontrollkaestchen Unbekannte Ports anzeigen ist wie in der normalen Geraeteauswahl zunaechst aus (v1.46 hatte es eingeschaltet). Zeilen mit '# v1.48'
 # ----------------------------------------------------------------------------------------------
 """Geräteauswahl (F00.Select_COM_Port_UserForm).
 
@@ -71,6 +71,7 @@ import proggen.M30_Tools as M30
 from vb2py.vbconstants import vbCr, vbCritical
 from _web import web_dialogs as wd
 from headless import headless_ports as HP  # v1.69
+import serial_transport as ST  # v1.78
 try:  # v1.54
     from _web.web_i18n import tr as _wtr  # v1.54: Uebersetzer der Oberflaeche (Katalog csv/Web_Languages.csv) fuer neue Texte
 except ImportError:                                   # aeltere Installation ohne web_i18n.py  # v1.54
@@ -833,7 +834,11 @@ class CSelect_COM_Port_UserForm:
             _hw_of = _SPh.hardware_platform_of  # v1.63
         except Exception:                                      # noqa: BLE001  # v1.63
             _hw_of = None  # v1.63
+        fake_belegt = ST.com0com_fake_ports()  # v1.78: Anschlüsse, an denen ein Fake läuft
         for typ, dev, desc, usb in found:
+            if dev in fake_belegt:  # v1.78: gesperrt und nicht wählbar, unabhängig von 'Unbekannte Ports anzeigen'
+                rows.append({"typ": "unbekannt", "shown": "gesperrt (Fake läuft)", "dev": dev, "desc": desc, "usb": usb, "offline": False, "block_hint": "", "sel": False, "confirm": False, "rekey": False, "hw": ""})  # v1.78
+                continue  # v1.78
             ent = self._info.get(dev)
                 # continue  # v1.63  # v1.63 (entfallen)
                 # if ent[1].get("kind") == "own" and typ in ("Classic", "unbekannt"):  # v1.63 (entfallen)

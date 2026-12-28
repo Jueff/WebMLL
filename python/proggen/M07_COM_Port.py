@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-27) - M07_COM_Port.py
+# Datei-Version: 1.35 (2026-12-28) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.34
-# Last Update:    2026-12-27
+# Version:        1.35
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): bei einem Fake (Nano, Uno) kommt die Baudrate aus seiner Art (com0com_test_arten.json). Zeilen mit '# v1.35'
 #   1.34  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.33  2026-12-27  Issue 329: macOS: die feste Baudrate 19200 in der Erkennung entfernt, die angefragte Baudrate gilt wie unter Windows und Linux (vorher wurde der Bootloader nie angesprochen und jeder Anschluss als 115200 erkannt). Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
@@ -33,9 +34,7 @@
 #   1.11  2026-11-14  Other_Type_Port_List (Liste statt Text, fuer die anklickbaren 'Andere Typen')
 #   1.12  2026-11-19  Bootloader-Pruefung merkt sich Firmware-Version (STK_GET_PARAMETER) und Signatur (Get_Last_Detect_Info): Nano mit neuem Bootloader wird als neu bzw. Full erkannt (Issue 14)
 #   1.10  2026-11-14  EnumComPorts: CP210x/CP2102 nur noch fuer den ESP32 (der ESP32 erschien in Nano- und Pico-Liste); Classify_Port, Other_Type_Ports fuer die Zeile 'Andere Typen'
-#   1.04  2026-10-27  Find_Nano_Like_Device: erkennt einen Arduino Nano (CH340, FTDI, Arduino) an einem Anschluss, wenn ein Pico oder ESP32 eingestellt ist
 #   1.05  2026-11-11  getdeviceinformation gab immer False zurueck (Erfolg der Pruefung nur noch an der Antwort des Bootloaders erkannt). DetectArduino: Verbindung wird in jedem Fall geschlossen, nur noch mit der lokalen Verbindung gearbeitet (kein 'NoneType' ... 'dtr'), gegen gleichzeitige Zugriffe gesichert (Sperre), bei -1/-2/-3 mehrere Versuche mit Pause; Bootloader-Pruefung (STK500) ueber die Einstellung DetectBootloader (Kurzweg: aendert die Wahl des Benutzers nie); Liste der Anschluesse erkennt CH340, FTDI und Arduino an der Hersteller-Kennung (Beschreibung 'USB Serial'); die Pruefung akzeptiert einen gewaehlten Anschluss auch mit unbekannter Beschreibung (nicht bei ESP32 und Pico)
-#   1.06  2026-11-11  Bootloader-Pruefung (Einstellung DetectBootloader an): nur eine Pruefung je Baudrate statt vier (DETECT_LOOPS_BOOTLOADER; 'nicht erkannt' nach etwa 6 statt 24 Sekunden); das Protokoll nennt gesendete und empfangene Bytes jeder Synchronisation (__transact) und die Zahl der Bytes im Empfangspuffer vor dem Synchronisieren
 #   1.07  2026-11-12  Bootloader-Pruefung: nach dem DTR-Puls 150 ms warten und den Empfangspuffer leeren; GET_SYNC bis zu 10-mal im Abstand von etwa 0,3 s neu senden statt dreimal 2 s zu warten (der alte Bootloader des Nano ist nur kurz erreichbar; Ergebnis von bootloader_test.py auf dem Raspberry Pi: der erste Sync direkt nach dem Loslassen von DTR geht verloren)
 #   1.08  2026-11-12  Die Bootloader-Pruefung ist jetzt STANDARD (Einstellung NanoBootloaderDetection, ohne Eintrag oder leer: an); wer sie nicht moechte, schaltet sie in den Programm Einstellungen aus. Neuer Name der Einstellung, damit die in 3.10 bis 3.12 beim Speichern der Seite mitgeschriebene Vorgabe 'aus' (DetectBootloader) nicht gilt
 #   1.09  2026-11-12  Excel-Programm 3.5.0L3: Support fuer den Arduino Nano Every (ATmega4809) entfernt (Jürgen, 09.11.26); EnumComPorts, Check_If_Port_is_Available und Check_If_Port_is_Available_And_Get_Name haben den Board-Typ als Parameter (BoardType, Vorgabe: der Board-Typ des aktuellen Blatts), wie im Excel-Programm
@@ -98,6 +97,7 @@ import proggen.M30_Tools as M30
 import ExcelAPI.XLA_Application as P01
 import  proggen.F00_mainbuttons as F00
 from headless import headless_ports as HP  # v1.30
+import serial_transport as ST  # v1.35
 
 import mlpyproggen.Prog_Generator as PG
 
@@ -653,6 +653,8 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
             # Check again with the other baud rate
         if i == 4:
             SleepTime = 150
+    if fn_return_value > 0 and ST.testfake_plattform(ComPort) == "AM328":  # v1.35: Fake: com0com gibt die Baudrate der Gegenseite nicht preis, sie kommt aus der Art
+        fn_return_value = 57600 if ST.testfake_art(ComPort) == "nano_old" else 115200  # v1.35
     return fn_return_value
 
 def getdeviceinformation():

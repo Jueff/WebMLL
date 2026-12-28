@@ -1,5 +1,5 @@
-Datei-Version: 1.301 (2026-12-28) - HOC_intern.md
-Stand: Version 6.94
+Datei-Version: 1.302 (2026-12-28) - HOC_intern.md
+Stand: Version 6.95
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,37 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.95 (2026-12-28): Testwerkzeug Fake-Geräte
+
+**Anlass.** Pull Request 407 von Jueff. Geräteauswahl und Hochladen ließen sich nur mit echter Hardware prüfen, alte Firmwarestände und falsche Antworten oft gar nicht.
+
+**Umsetzung.**
+- `fake_start.py` spielt unter Windows an einem com0com-Anschluss ein Gerät vor (LichtMaschinen, Pico-Module, S88 Gateway, Zugzielanzeiger, Sicherungsverteiler PRO, rechter Arduino, Tiny-UniProg) und trägt den Anschluss der Gegenseite im Datenordner ein (`com0com_test_*.json`, `com0com_fake_offen.json`). Anleitung: `fakedevice.md`.
+- pyserial zählt com0com-Anschlüsse nicht auf. `serial_transport.list_com_ports` ergänzt sie aus der Registry, aber nur, wenn ein Fake eingetragen ist. Als Fake gilt nur ein Anschluss, der in der Registry zu com0com gehört.
+- `headless_ports` bleibt die gemeinsame Stelle für Liste und Einordnung.
+- Gegenüber dem Pull Request geändert: Dateiversionen neu vergeben, Text in `Languages.csv` statt `Web_Languages.csv`, zwei Tests ohne die inzwischen entfallene Funktion `Detect_Bootloader_Enabled`.
+
+**Prüfung.** 149 neue Tests laufen durch (3 übersprungen). 185 Testdateien ohne `test_firmware_build` im Container: 177 grün, die übrigen acht scheitern auch auf 6.94 (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_firmware_dblclick_page`, `test_hardware_type`, `test_header_abbruch`, `test_led_bereiche`, `test_log_drag`). Jueff hat Uploads mit avrdude und esptool über com0com unter Windows geprüft. **Nicht geprüft:** Oberfläche mit den Fakes, Linux, macOS.
+
+**Neue Punkte für die Checkliste:**
+- Hardware Optionen mit angeschlossenem Nano, ESP32 oder Pico öffnen: dieselben Anschlüsse und Gerätetypen wie vorher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `fake_firmware.py`, `fake_geraete.py`, `fake_start.py` | 1.00 (neu) | Katalog der Geräte, das Gerät, Start an einem COM-Port |
+| `fakedevice.md` | 1.00 (neu) | Anleitung |
+| `test_fake_geraete.py`, `test_fake_firmware.py`, `test_com0com_ports.py` | 1.00 (neu) | Tests |
+| `serial_transport.py` | 1.05 | `list_com_ports` und Erkennung der Fakes |
+| `headless/headless_ports.py` | 1.02 | Liste aus `list_com_ports`, Plattform eines Fake ohne USB-Kennung |
+| `headless/headless_esp32_ota.py` | 1.27 | Dateisystem eines Fake wird nicht gelöscht |
+| `proggen/M07_COM_Port.py` | 1.35 | Baudrate eines Fake (Nano, Uno) aus seiner Art |
+| `proggen/M08_ARDUINO.py` | 1.75 | Am Fake-Pico nie das ganze Programm hochladen |
+| `_web/forms/select_com_port.py` | 1.78 | Anschluss eines laufenden Fake steht gesperrt in der Liste |
+| `test_headless_ports.py`, `test_hardware_dialog.py` | 1.02, 1.08 | angepasst |
+| `csv/Languages.csv` | | 1 neuer Text |
+| `webmobaledlib.py` | 6.95 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.25 | Regel zu `comports()`, Testwerkzeug |
 
 ## 6.94 (2026-12-28): Erzeugen der Kopfdatei in kleinere Funktionen geteilt
 

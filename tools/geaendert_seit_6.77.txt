@@ -225,3 +225,11 @@ python/test_timeline_toolbar.py
 python/test_timeline_v37.py
 python/test_viewswitch.py
 wiki/webmobaledlib/mitentwickeln.txt
+python/fake_firmware.py
+python/fake_geraete.py
+python/fake_start.py
+python/fakedevice.md
+python/serial_transport.py
+python/test_com0com_ports.py
+python/test_fake_firmware.py
+python/test_fake_geraete.py
