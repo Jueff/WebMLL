@@ -1,3 +1,5 @@
+// Datei-Version: Status 1.01 (2026-12-27, Jürgen Winkler): Nano: Handle_Restore_Status prüft den gespeicherten Wert je Typ. Ein zu großer Tasterwert drückte bisher einen Kanal
+//                außerhalb der Gruppe und konnte den Status einer anderen Gruppe überschreiben. Zeilen mit '// v6.88'.
 // Datei-Version: Überlauf 1.00 (2026-12-27, Jürgen Winkler): Tag/Nacht-Zeitgeber und LDR-Testausgabe überlaufsicher (millis() nach 49,7 Tagen, Issue 373). Zeilen mit '// v6.88'.
 //                Entfallen: Next_Time_Update, Next_LDR_Update.
 // Datei-Version: Status 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 335): Ein/Aus-Zeilen mit mehr als 8 Eingängen werden vollständig gespeichert (ein Byte je 8 Eingänge),
@@ -1256,7 +1258,8 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
    #else                                                                                                            // v6.85
      uint8_t status = PERSISTENCE_READ(EEPromAddr);
      uint8_t InCnt = Options & InCnt_MSK;
-     if (status > (1 << InCnt))
+     // Taster: Nummer kleiner InCnt. Ein/Aus: keine Bits ohne Eingang (ab 8 Eingängen ist jedes Byte gültig).      // v6.88
+     if ((Options & IS_PULSE) == IS_PULSE ? status >= InCnt : (InCnt < 8 && (status >> InCnt)))                    // v6.88
         {
         #if defined(DEBUG_STORE_STATUS) && 1
           { char s[80]; sprintf(s, " don't restore state, stored status for InCh %d@EEAdr %d=%d is invalid", TargetValueId, EEPromAddr, status); Serial.println(s); Serial.flush();} // Debug
