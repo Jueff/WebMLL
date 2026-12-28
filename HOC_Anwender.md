@@ -1,9 +1,15 @@
-Datei-Version: 1.292 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.92
+Datei-Version: 1.293 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.93
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.93 (2026-12-28): Weniger Dateien
+
+Neue Funktionen:
+- Alle Makros stehen jetzt in einer Datei (`Lib_Macros.csv`), alle Übersetzungen ebenfalls (`Languages.csv`). An der Bedienung ändert sich nichts.
+- Wer beim Übersetzen hilft, braucht nur noch `Languages.csv`.
 
 ## Version 6.92 (2026-12-28): Ohne Excel-Datei
 

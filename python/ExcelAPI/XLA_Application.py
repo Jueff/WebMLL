@@ -1,12 +1,13 @@
-# Datei-Version: 1.34 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.35 (2026-12-28) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.34
+# Version:        1.35
 # Last Update:    2026-12-28
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.35  2026-12-28  CSV-Leser: die zweite Datei (Filename2, second_csv_file) entfällt, neu SkipType (Zeilen mit diesem Typ in der ersten Spalte überspringen, für Languages.csv). Zeilen mit '# v1.35'
 #   1.34  2026-12-28  Excel-Datei abgelöst: Blätter werden beim Anlegen nicht mehr aus .xlsm geladen (Zweig entfernt). LoadSheetfromExcelWorkbook bleibt für 'Importieren v. altem Programm'
 #   1.33  2026-12-28  Issues 400 bis 404: CSV-Leser (importCSV_int) ohne BOM in der ersten Zelle, fehlende Zellen leer statt None, Spalten über Fieldnames hinaus, zweite Datei (Filename2). CEntireRow.Delete löschte die Zeile darunter. Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 332: LoadWorkbook stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
@@ -15,7 +16,6 @@
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.05  2026-10-17  CRange.ClearContents: Bereich 1-basiert nach tksheet.span (0-basiert) umgerechnet, die erste Zeile und Spalte des Bereichs blieben stehen (Vorlagenzeile RGB_Heartbeat in geladenen Blaettern)
 #   1.06  2026-10-18  SaveWorkbook: in eine Hilfsdatei schreiben und ersetzen, nicht serialisierbare Werte (Command der Steuerelemente) weglassen; ein Formularknopf im Blatt hat die ganze JSON-Datei abgebrochen
 #   1.07  2026-10-19  Zeilenhoehen nach Datenzeile (RowHeight von CRange und CRow, Sichern und Laden: row_heights); bei Tk unveraendert
 #   1.08  2026-10-19  Pruefung auf die Zeilenhoehen nach Datenzeile ueber die Klasse (hasattr(type(...))): HeadlessSheet liefert fuer jede unbekannte Methode ein No-Op, bei einer veralteten headless_sheet.py war hasattr immer wahr
@@ -1241,7 +1241,8 @@ class CWorksheet(object):
         self.Datasheet = Sheettype == "Datasheet"
         self.Configsheet = Sheettype == "Config"
         self.csv_filepathname = csv_filepathname
-        self.csv_filepathname2 = sheet_property_dict.get("Filename2","") 
+        # self.csv_filepathname2 = sheet_property_dict.get("Filename2","")   # v1.35 (entfallen)
+        self.csv_skip_type = sheet_property_dict.get("SkipType", "")  # v1.35
         self.Name = Name
         self.DataChanged=False
         self.wsRowdict = {}
@@ -1268,7 +1269,8 @@ class CWorksheet(object):
             fileextension = fileextension.upper()
             if fileextension == ".CSV":
                 # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)  # v1.33 (entfallen)
-                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
+                # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33  # v1.35 (entfallen)
+                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, skip_type=self.csv_skip_type)  # v1.35
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
             if callback:
@@ -2066,16 +2068,19 @@ class CWorksheet(object):
         return self.tksheet.displayed_column_to_data(col)
     
     # def importCSV(self, filename=None, sep=',',fieldnames=None):  # v1.33 (entfallen)
-    def importCSV(self, filename=None, sep=',',fieldnames=None, filename2=None):  # v1.33
+    # def importCSV(self, filename=None, sep=',',fieldnames=None, filename2=None):  # v1.33  # v1.35 (entfallen)
+    def importCSV(self, filename=None, sep=',',fieldnames=None, skip_type=""):  # v1.35
         #Import from csv file
         # self.importCSV_int(filename, sep=sep,fieldnames=fieldnames)  # v1.33 (entfallen)
-        self.importCSV_int(filename, sep=sep,fieldnames=fieldnames, filename2=filename2)  # v1.33
+        # self.importCSV_int(filename, sep=sep,fieldnames=fieldnames, filename2=filename2)  # v1.33  # v1.35 (entfallen)
+        self.importCSV_int(filename, sep=sep,fieldnames=fieldnames, skip_type=skip_type)  # v1.35
         self.shapelist=[]
         #test self.updateModel(model)
         return
     
     # def importCSV_int(self, filename, sep=',',fieldnames=None):  # v1.33 (entfallen)
-    def importCSV_int(self, filename, sep=',',fieldnames=None, filename2=None):  # v1.33
+    # def importCSV_int(self, filename, sep=',',fieldnames=None, filename2=None):  # v1.33  # v1.35 (entfallen)
+    def importCSV_int(self, filename, sep=',',fieldnames=None, skip_type=""):  # v1.35
         #Import table data from a comma separated file.
         
         logger.debug("Import CSV_int: Filename="+str(filename))
@@ -2105,16 +2110,22 @@ class CWorksheet(object):
             # dictdata.append(recdata)  # v1.33 (entfallen)
         if isinstance(fieldnames, str):  # v1.33
             fieldnames = fieldnames.split(";")  # v1.33
-        dictdata = []  # v1.33
-        for name in (filename, filename2):  # v1.33: filename2: Ergaenzung (Lib_Macros_ext.csv)
-            if not name:  # v1.33
-                continue  # v1.33
-            if not os.path.isfile(name):  # v1.33
-                logger.error("Import CSV: Datei nicht gefunden: %s", name)  # v1.33
-                continue  # v1.33
-            with open(name, "r", encoding="utf-8-sig") as fh:  # v1.33: das BOM am Dateianfang gehoert nicht in die erste Zelle
-                rows = [rec for rec in csv.reader(fh, delimiter=sep) if rec]  # v1.33: ganz leere Zeilen zaehlen nicht (wie bisher)
-            dictdata.extend(rows if fieldnames else rows[1:])  # v1.33: ohne Fieldnames ist die erste Zeile die Kopfzeile
+        # dictdata = []  # v1.33  # v1.35 (entfallen)
+        # for name in (filename, filename2):  # v1.33: filename2: Ergaenzung (Lib_Macros_ext.csv)  # v1.35 (entfallen)
+            # if not name:  # v1.33  # v1.35 (entfallen)
+                # continue  # v1.33  # v1.35 (entfallen)
+            # if not os.path.isfile(name):  # v1.33  # v1.35 (entfallen)
+                # logger.error("Import CSV: Datei nicht gefunden: %s", name)  # v1.33  # v1.35 (entfallen)
+                # continue  # v1.33  # v1.35 (entfallen)
+            # with open(name, "r", encoding="utf-8-sig") as fh:  # v1.33: das BOM am Dateianfang gehoert nicht in die erste Zelle  # v1.35 (entfallen)
+                # rows = [rec for rec in csv.reader(fh, delimiter=sep) if rec]  # v1.33: ganz leere Zeilen zaehlen nicht (wie bisher)  # v1.35 (entfallen)
+            # dictdata.extend(rows if fieldnames else rows[1:])  # v1.33: ohne Fieldnames ist die erste Zeile die Kopfzeile  # v1.35 (entfallen)
+        with open(filename, "r", encoding="utf-8-sig") as fh:  # das BOM am Dateianfang gehört nicht in die erste Zelle  # v1.35
+            dictdata = [rec for rec in csv.reader(fh, delimiter=sep) if rec]  # ganz leere Zeilen zählen nicht  # v1.35
+        if not fieldnames:  # v1.35
+            dictdata = dictdata[1:]  # ohne Fieldnames ist die erste Zeile die Kopfzeile  # v1.35
+        if skip_type:  # v1.35
+            dictdata = [rec for rec in dictdata if rec[0] != skip_type]  # zum Beispiel die Texte der Web-Oberfläche in Languages.csv  # v1.35
         width = len(fieldnames or [])  # v1.33
         for rec in dictdata:  # v1.33: Spalten ueber Fieldnames hinaus bleiben erhalten, wenn dort in irgendeiner Zeile etwas steht
             while width < len(rec) and any(rec[width:]):  # v1.33
@@ -2633,9 +2644,9 @@ class CWorksheet(object):
         self.tksheet.reset()
         
         
-    def second_csv_file(self):  # v1.33
-        """Pfad der Ergaenzung (Filename2 in der Beschreibung des Blatts, zum Beispiel csv/Lib_Macros_ext.csv), None ohne Ergaenzung"""  # v1.33
-        return Path(self.Workbook.pyProgPath) / self.csv_filepathname2 if self.csv_filepathname2 else None  # v1.33
+    # def second_csv_file(self):  # v1.33  # v1.35 (entfallen)
+        # """Pfad der Ergaenzung (Filename2 in der Beschreibung des Blatts, zum Beispiel csv/Lib_Macros_ext.csv), None ohne Ergaenzung"""  # v1.33  # v1.35 (entfallen)
+        # return Path(self.Workbook.pyProgPath) / self.csv_filepathname2 if self.csv_filepathname2 else None  # v1.33  # v1.35 (entfallen)
 
     def importdefaultfile(self):
         if self.csv_filepathname != None:
@@ -2643,7 +2654,8 @@ class CWorksheet(object):
             fileextension = fileextension.upper()
             if fileextension == ".CSV":
                 # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames)  # v1.33 (entfallen)
-                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
+                # self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33  # v1.35 (entfallen)
+                self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, skip_type=self.csv_skip_type)  # v1.35
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
     

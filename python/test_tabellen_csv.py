@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_tabellen_csv.py
+# Datei-Version: 1.02 (2026-12-28) - test_tabellen_csv.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_tabellen_csv.py
 # Path:           test_tabellen_csv.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Lib_Macros und Languages aus je einer Datei, SkipType statt zweiter Datei (Version 6.93). Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Alle Tabellen aus CSV, benannte Bereiche, neue Seiten und Import einer alten Excel-Datei (Version 6.92). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu: fünf Tabellen des Programm Generators nur aus CSV (Version 6.91, Issues 400 bis 404)
 # ----------------------------------------------------------------------------------------------
@@ -90,7 +91,8 @@ class TableTests(unittest.TestCase):
 
     def test_sheets_equal_csv(self):
         for name in TABLES:
-            want = read_csv(name + ".csv") + (read_csv("Lib_Macros_ext.csv") if name == "Lib_Macros" else [])
+            # want = read_csv(name + ".csv") + (read_csv("Lib_Macros_ext.csv") if name == "Lib_Macros" else [])  # v1.02 (entfallen)
+            want = [r for r in read_csv(name + ".csv") if r[0] != "Web"]  # die Texte der Web-Oberfläche in Languages.csv gehören nicht in das Blatt  # v1.02
             got = self.data(name)
             self.assertEqual(len(got), len(want), name)
             if name == "Languages":                                     # beim Start kommen Texte dazu, die in der Tabelle fehlen: nur die Zeilen der Datei
@@ -166,16 +168,22 @@ class TableTests(unittest.TestCase):
                     self.assertNotEqual(self.M09.Get_Language_Str(text), text, "%s (Sprache %d)" % (text, lang))
 
     def test_reader_special_cases(self):
-        """BOM, Text§Kommentar, zu kurze und zu lange Zeilen, leere Zeilen, zweite Datei"""
+        """BOM, Text§Kommentar, zu kurze und zu lange Zeilen, leere Zeilen, übersprungene Zeilen (SkipType)"""
         folder = tempfile.mkdtemp(dir=os.environ["MLL_DATA_DIR"])
-        first, second = os.path.join(folder, "a.csv"), os.path.join(folder, "b.csv")
-        with open(first, "w", encoding="utf-8-sig", newline="") as fh:
-            fh.write("eins;Text§Kommentar\r\n'zwei;;;vier;;\r\n\r\n")
-        with open(second, "w", encoding="utf-8", newline="") as fh:
-            fh.write("fünf;\"a\r\nb\"\r\n\r\n\r\n")
-        sheet = SimpleNamespace(importDict=lambda data: setattr(sheet, "data", data))
-        self.P01.CWorksheet.importCSV_int(sheet, first, sep=";", fieldnames=["A", "B", "C"], filename2=second)
-        self.assertEqual(sheet.data, [["eins", "Text§Kommentar", "", ""], ["'zwei", "", "", "vier"], ["fünf", "a\nb", "", ""]])
+        # first, second = os.path.join(folder, "a.csv"), os.path.join(folder, "b.csv")  # v1.02 (entfallen)
+        # with open(first, "w", encoding="utf-8-sig", newline="") as fh:  # v1.02 (entfallen)
+            # fh.write("eins;Text§Kommentar\r\n'zwei;;;vier;;\r\n\r\n")  # v1.02 (entfallen)
+        # with open(second, "w", encoding="utf-8", newline="") as fh:  # v1.02 (entfallen)
+            # fh.write("fünf;\"a\r\nb\"\r\n\r\n\r\n")  # v1.02 (entfallen)
+        # sheet = SimpleNamespace(importDict=lambda data: setattr(sheet, "data", data))  # v1.02 (entfallen)
+        # self.P01.CWorksheet.importCSV_int(sheet, first, sep=";", fieldnames=["A", "B", "C"], filename2=second)  # v1.02 (entfallen)
+        # self.assertEqual(sheet.data, [["eins", "Text§Kommentar", "", ""], ["'zwei", "", "", "vier"], ["fünf", "a\nb", "", ""]])  # v1.02 (entfallen)
+        first = os.path.join(folder, "a.csv")  # v1.02
+        with open(first, "w", encoding="utf-8-sig", newline="") as fh:  # v1.02
+            fh.write("eins;Text§Kommentar\r\n'zwei;;;vier;;\r\n\r\nWeb;;x\r\nfünf;\"a\r\nb\"\r\n\r\n\r\n")  # v1.02
+        sheet = SimpleNamespace(importDict=lambda data: setattr(sheet, "data", data))  # v1.02
+        self.P01.CWorksheet.importCSV_int(sheet, first, sep=";", fieldnames=["A", "B", "C"], skip_type="Web")  # v1.02
+        self.assertEqual(sheet.data, [["eins", "Text§Kommentar", "", ""], ["'zwei", "", "", "vier"], ["fünf", "a\nb", "", ""]])  # v1.02
 
     def test_zz_new_sheet_and_import(self):  # v1.01: zuletzt, legt Seiten an
         """Neue Seiten je Typ und Import einer alten Excel-Datei mit einer Kopie der Seite DCC"""

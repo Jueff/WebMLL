@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-27) - test_sicherungsverteiler_pro.py
+# Datei-Version: 1.13 (2026-12-28) - test_sicherungsverteiler_pro.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_sicherungsverteiler_pro.py
 # Path:           test_sicherungsverteiler_pro.py
-# Version:        1.12
-# Last Update:    2026-12-27
+# Version:        1.13
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.13'
 #   1.12  2026-12-27  Erste Abfrage eines Anschlusses mit first=True (select_com_port 1.72). Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.10  2026-12-21  Kein Hinweis 'Kein ATMEGA' in gesperrten Zeilen (web_form_comport 1.78). Zeilen mit '# v1.10'
@@ -596,13 +597,16 @@ class WiringTests(unittest.TestCase):
         self.assertFalse(web_tabs.tab_enabled('sicherungsverteiler', NS(getConfigData=lambda key: '0')))
 
     def test_new_texts_are_in_the_catalog_with_seven_columns(self):
-        import csv
-        path = os.path.join(ROOT, 'csv', 'Web_Languages.csv')
+        # import csv  # v1.13 (entfallen)
+        # path = os.path.join(ROOT, 'csv', 'Web_Languages.csv')  # v1.13 (entfallen)
+        path = os.path.join(ROOT, 'csv', 'Languages.csv')  # v1.13
         with open(path, 'rb') as handle:
             self.assertEqual(handle.read(3), b'\xef\xbb\xbf')                           # BOM bleibt erhalten
-        with open(path, encoding='utf-8-sig', newline='') as handle:
-            rows = list(csv.reader(handle, delimiter=';'))
-        rows = [[cell.replace('\r\n', '\n') for cell in row] for row in rows]                # wie web_i18n beim Laden
+        # with open(path, encoding='utf-8-sig', newline='') as handle:  # v1.13 (entfallen)
+            # rows = list(csv.reader(handle, delimiter=';'))  # v1.13 (entfallen)
+        # rows = [[cell.replace('\r\n', '\n') for cell in row] for row in rows]                # wie web_i18n beim Laden  # v1.13 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.13
+        rows = catalog_rows(path)  # v1.13
         keys = [r[0] for r in rows if r]
         self.assertEqual(len(keys), len(set(keys)), 'doppelte Schlüssel')
         table = {r[0]: r for r in rows if r}

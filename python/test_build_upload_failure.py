@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-26) - test_build_upload_failure.py
+# Datei-Version: 1.06 (2026-12-28) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.05
-# Last Update:    2026-12-26
+# Version:        1.06
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.06'
 #   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): Other_ESP32_Ports liest die Anschlüsse über headless_ports, ersetzt wird serial.tools.list_ports.comports. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
 #   1.03  2026-12-22  Hinweise, wenn kein ESP32 antwortet (M08_ARDUINO 1.60): weitere ESP32-Anschluesse und Taste BOOT, Uebersetzungen. Zeilen mit '# v1.03'
@@ -537,7 +538,8 @@ class TranslationTests(unittest.TestCase):
             self.assertGreaterEqual(len(seen), 6, key[:60])
 
     def test_csv_file_format(self):
-        path = os.path.join(ROOT, "csv", "Web_Languages.csv")
+        # path = os.path.join(ROOT, "csv", "Web_Languages.csv")  # v1.06 (entfallen)
+        path = os.path.join(ROOT, "csv", "Languages.csv")  # v1.06
         with open(path, "rb") as fh:
             raw = fh.read()
         self.assertEqual(raw[:3], b"\xef\xbb\xbf")
@@ -545,11 +547,13 @@ class TranslationTests(unittest.TestCase):
         # self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), "gemischte Zeilenenden")  # v1.01 (entfallen)
         self.assertTrue(raw.endswith(b"\n"))  # v1.01: Windows-Auschecken CRLF, Linux LF (Git speichert LF)
         self.assertIn(raw.count(b"\r\n"), (0, raw.count(b"\n")), "gemischte Zeilenenden")  # v1.01
-        rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig")), delimiter=";"))
+        # rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig")), delimiter=";"))  # v1.06 (entfallen)
+        rows = self.web_i18n.catalog_rows(path)  # v1.06
         keys = [r[0].replace("\r\n", "\n") for r in rows if r]
         for key in self.keys:
             self.assertEqual(keys.count(key) <= 1, True, "doppelter Schlüssel: " + key[:60])
-        for row in rows[1:]:
+        # for row in rows[1:]:  # v1.06 (entfallen)
+        for row in rows:  # v1.06
             if row and row[0] in self.keys:
                 self.assertEqual(len(row), 7, row[0][:60])
 

@@ -1,5 +1,5 @@
-Datei-Version: 1.12 (2026-12-28) - RELEASE_Ablauf.md
-Gilt für Version 6.92
+Datei-Version: 1.13 (2026-12-28) - RELEASE_Ablauf.md
+Gilt für Version 6.93
 
 # Release erstellen und veröffentlichen (Ablauf für den Entwickler)
 
@@ -70,7 +70,7 @@ python install/align_icon_names.py <Ordner mit den gelieferten Symbolen> --aufra
 python install/make_web_icons.py   <Ordner mit den gelieferten Symbolen> .
 ```
 
-`align_icon_names.py` nimmt die richtige Schreibweise aus der Makrotabelle (`csv/Lib_Macros*.csv`, Spalte „Picture Names“, hat Vorrang) und sonst aus dem Ordner `icons`; es meldet neue Symbole ohne Gegenstück, Konflikte (zwei Dateien, die sich nur in der Schreibweise unterscheiden), Symbole, die in der Makrotabelle mit mehreren Schreibweisen stehen (dort vereinheitlichen), und Symbole, die die Makrotabelle erwartet, die aber weder geliefert wurden noch in `icons/` liegen.
+`align_icon_names.py` nimmt die richtige Schreibweise aus der Makrotabelle (`csv/Lib_Macros.csv`, Spalte „Picture Names“, hat Vorrang) und sonst aus dem Ordner `icons`; es meldet neue Symbole ohne Gegenstück, Konflikte (zwei Dateien, die sich nur in der Schreibweise unterscheiden), Symbole, die in der Makrotabelle mit mehreren Schreibweisen stehen (dort vereinheitlichen), und Symbole, die die Makrotabelle erwartet, die aber weder geliefert wurden noch in `icons/` liegen.
 
 ## Alte Schreibweisen von Dateinamen (wenn Symbole oder andere Dateien umbenannt wurden)
 

@@ -14,7 +14,6 @@ python/_web/web_serial.py
 python/_web/web_serial_page.py
 python/_web/web_sicherungsverteiler.py
 python/_web/web_usb_list.py
-python/csv/Web_Languages.csv
 python/headless/headless_dyn_config.py
 python/headless/headless_pico.py
 python/headless/headless_pico_reset.py
@@ -211,3 +210,18 @@ python/csv/Named_Ranges.csv
 python/csv/Selectrix.csv
 python/install/UEBERSETZEN.md
 python/proggen/M17_Import_old_Data.py
+python/_web/web_i18n.py
+python/csv/Lib_Macros.csv
+python/test_other_device_connect.py
+python/test_servo_slider.py
+python/test_simulator_unsupported.py
+python/test_table_sync.py
+python/test_timeline_cells.py
+python/test_timeline_color_dialog.py
+python/test_timeline_flash_v38.py
+python/test_timeline_pictures.py
+python/test_timeline_tabs.py
+python/test_timeline_toolbar.py
+python/test_timeline_v37.py
+python/test_viewswitch.py
+wiki/webmobaledlib/mitentwickeln.txt

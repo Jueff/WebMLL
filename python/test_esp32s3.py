@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-25) - test_esp32s3.py
+# Datei-Version: 1.08 (2026-12-28) - test_esp32s3.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32s3.py
 # Path:           test_esp32s3.py
-# Version:        1.07
-# Last Update:    2026-12-25
+# Version:        1.08
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.08'
 #   1.07  2026-12-25  Firmware meldet platform=PRO und die Hardware in hw= (MLLAdminCommunication.h 1.05). Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.05  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
@@ -381,8 +382,10 @@ class S3SwitchTests(Base):
             raise RuntimeError("x")
         self.assertFalse(WT.is_esp32s3_support(SimpleNamespace(getConfigData=boom)))
         import csv as _csv
-        with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as fh:
-            rows = {r[0]: r for r in _csv.reader(fh, delimiter=";") if r}
+        # with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as fh:  # v1.08 (entfallen)
+            # rows = {r[0]: r for r in _csv.reader(fh, delimiter=";") if r}  # v1.08 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.08
+        rows = {r[0]: r for r in catalog_rows()}  # v1.08
         for key in (d["Input Text"], d["Hint"]):
             self.assertEqual(len(rows[key]), 7, key[:40])
             self.assertTrue(all(c.strip() for c in rows[key]))
@@ -627,9 +630,11 @@ class OtherUsbConnectorHintTests(unittest.TestCase):
             self.assertEqual(self.hint(port, self.PORTS), "", port)
 
     def test_texts_in_languages_csv(self):
-        with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as fh:
-            import csv
-            rows = {r[0]: r for r in csv.reader(fh, delimiter=";") if r}
+        # with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig", newline="") as fh:  # v1.08 (entfallen)
+            # import csv  # v1.08 (entfallen)
+            # rows = {r[0]: r for r in csv.reader(fh, delimiter=";") if r}  # v1.08 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.08
+        rows = {r[0]: r for r in catalog_rows()}  # v1.08
         for key in ("Der ESP32-S3 ist über den USB-Stecker (#1#) verbunden. Am USB-Stecker gehen Daten verloren, Hochladen und Verbinden sind dort gesperrt. Bitte den anderen USB-Stecker des Boards verwenden und den Port neu wählen.",
                     "ESP32-S3: USB-Stecker",
                     "ESP32-S3 (gesperrt)",

@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-15) - test_servo_slider.py
+# Datei-Version: 1.09 (2026-12-28) - test_servo_slider.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_servo_slider.py
 # Path:           test_servo_slider.py
-# Version:        1.08
-# Last Update:    2026-12-15
+# Version:        1.09
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.09'
 #   1.08  2026-12-15  Byte für Byte oder ganze Zeile folgt dem Plattform-Parameter ServoBytewise (serial_transport 1.01, web_serial 1.42): die Tests setzen dazu die Sendepolicy (_send_policy). Zeilen mit '# v1.08'
 #   1.00  2026-11-28  Neu: Regler der Seite Servo Einstellungen sendet nur die neueste Position, mit der normalen Pause, ohne Stau (web_servotest 2.12)
 #   1.01  2026-11-28  Anschluss ueber 2 / unter 0 geht zur naechsten / vorigen LED Nummer (web_servotest 2.13)
@@ -691,10 +692,12 @@ class SpeedTipsTests(unittest.TestCase):  # 1.06
         self.assertEqual(set(S1.SPEED_TIPS), set(S1.ARROWS))
 
     def test_tips_are_translated_in_all_languages(self):
-        import csv
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv", "Web_Languages.csv")
-        with open(path, encoding="utf-8-sig", newline="") as fh:
-            rows = {r[0]: r for r in csv.reader(fh, delimiter=";") if r}
+        # import csv  # v1.09 (entfallen)
+        # path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv", "Web_Languages.csv")  # v1.09 (entfallen)
+        # with open(path, encoding="utf-8-sig", newline="") as fh:  # v1.09 (entfallen)
+            # rows = {r[0]: r for r in csv.reader(fh, delimiter=";") if r}  # v1.09 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.09
+        rows = {r[0]: r for r in catalog_rows()}  # v1.09
         for text in list(S1.SPEED_TIPS.values()) + list(S1.POSITION_TIPS.values()) + [S1.TEXT_HOLD_SPEED, S1.TEXT_HOLD_POSITION, S1.TEXT_HOLD]:
             self.assertIn(text, rows)
             self.assertEqual(len(rows[text]), 7, text)

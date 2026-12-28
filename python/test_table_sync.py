@@ -1,11 +1,12 @@
-# Datei-Version: 1.07 (2026-12-24) - test_table_sync.py
+# Datei-Version: 1.08 (2026-12-28) - test_table_sync.py
 # Name: test_table_sync.py
 # Path: test_table_sync.py
-# Version: 1.07
-# Last Update: 2026-12-24
+# Version: 1.08
+# Last Update: 2026-12-28
 # Author: Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.08  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.08'
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06 2026-11-23 Falschen Code ueber echten HTTP-Server mit verstaendlicher Meldung pruefen.
 #   1.05 2026-11-23 Aktualisierungsfunktion der aktuellen Programmseite an Dialog uebergeben.
@@ -298,8 +299,10 @@ class TranslationTests(unittest.TestCase):  # v1.03
         import ast, csv, string  # v1.03
         from _web.web_i18n import use_language, tr  # v1.03
         base = Path(__file__).parent  # v1.03
-        with (base / "csv/Web_Languages.csv").open(encoding="utf-8-sig", newline="") as handle:  # v1.03
-            catalog = {row[0]: row for row in csv.reader(handle, delimiter=";") if row}  # v1.03
+        # with (base / "csv/Web_Languages.csv").open(encoding="utf-8-sig", newline="") as handle:  # v1.03  # v1.08 (entfallen)
+            # catalog = {row[0]: row for row in csv.reader(handle, delimiter=";") if row}  # v1.03  # v1.08 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.08
+        catalog = {row[0]: row for row in catalog_rows()}  # v1.08
         keys = set()  # v1.03
         for rel in ("_web/web_table_sync.py", "headless/headless_table_sync.py"):  # v1.03
             tree = ast.parse((base / rel).read_text(encoding="utf-8"))  # v1.03

@@ -1,13 +1,12 @@
-# Datei-Version: 6.92 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 6.93 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.92
+# Version:        6.93
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
 #   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
 #   6.66  2026-12-24  Version 6.66 (Issue 241, Schritt D): kein Ersatz für tkinter (no_tk) mehr, MLL_TK_ROOT entfällt
@@ -37,6 +36,7 @@
 #   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
 #   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
 #   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
+#   6.93  2026-12-28  Version 6.93: Lib_Macros_ext.csv in Lib_Macros.csv und Web_Languages.csv in Languages.csv zusammengeführt. Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -432,6 +432,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M37_Inst_Libraries.py": "1.09", "proggen/M38_Extensions.py": "1.13",  # v6.91 (Issues 400 bis 404)
     "ExcelAPI/XLA_Application.py": "1.34", "mlpyproggen/Prog_Generator.py": "1.18", "proggen/M17_Import_old_Data.py": "1.09",
     "proggen/M37_Inst_Libraries.py": "1.10",  # v6.92 (Excel-Datei abgelöst)
+    "ExcelAPI/XLA_Application.py": "1.35", "mlpyproggen/Prog_Generator.py": "1.19", "_web/web_i18n.py": "1.15",  # v6.93 (eine Datei für Makros, eine für Sprachen)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -538,7 +539,7 @@ except Exception:                                     # noqa: BLE001  # v2.79
 import warnings  # v6.45  # noqa: E402
 warnings.filterwarnings("ignore", message=r".*opentelemetry\._logs.*deprecated.*", category=DeprecationWarning)  # v6.45: Issue 232: FastAPI (Telemetrie) importiert opentelemetry._logs, ab opentelemetry 1.46 veraltet; harmlose Warnung bei jedem Start unterdruecken
 from nicegui import app as nicegui_app, context, ui               # noqa: E402  # v6.75
-try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Web_Languages.csv, _web/web_i18n.py)  # v2.14
+try:                                                                     # Mehrsprachigkeit: die Texte der Elemente werden beim Aufbau uebersetzt (csv/Languages.csv, _web/web_i18n.py)  # v2.14
     from _web import web_i18n                                            # noqa: E402  # v2.14
     web_i18n.install(ui)  # v2.14
 except Exception as _i18n_error:                                         # noqa: BLE001  ohne die Datei laeuft die Oberflaeche deutsch weiter  # v2.14
@@ -986,7 +987,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.89 (2026-12-28)"  # v6.89 (entfallen)
 # VERSION = "6.90 (2026-12-28)"  # v6.91 (entfallen)
 # VERSION = "6.91 (2026-12-28)"  # v6.92 (entfallen)
-VERSION = "6.92 (2026-12-28)"  # v6.92
+# VERSION = "6.92 (2026-12-28)"  # v6.93 (entfallen)
+VERSION = "6.93 (2026-12-28)"  # v6.93
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

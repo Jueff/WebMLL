@@ -1,12 +1,13 @@
-# Datei-Version: 1.18 (2026-12-28) - Prog_Generator.py
+# Datei-Version: 1.19 (2026-12-28) - Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Prog_Generator.py
 # Path:           mlpyproggen/Prog_Generator.py
-# Version:        1.18
+# Version:        1.19
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.19  2026-12-28  Lib_Macros_ext.csv ist in Lib_Macros.csv enthalten (Filename2 entfällt), Languages.csv enthält auch die Texte der Web-Oberfläche (SkipType: diese Zeilen kommen nicht in das Blatt). Zeilen mit '# v1.19'
 #   1.18  2026-12-28  Die übrigen sieben Tabellen (DCC, Selectrix, CAN, LNet, Examples, Config, Named_Ranges) aus CSV, die Excel-Datei entfällt. Zeilen mit '# v1.18'
 #   1.17  2026-12-28  Issues 400 bis 404: Languages, Lib_Macros, Par_Description, Platform_Parameters und Libraries aus CSV statt aus der Excel-Datei. Zeilen mit '# v1.17'
 #   1.16  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
@@ -232,12 +233,13 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                 {"Name":"Languages",
                  # "Filenamex":"csv/Languages.csv",  # v1.17 (entfallen)
                  "Filename":"csv/Languages.csv",  # v1.17
+                 "SkipType":"Web",  # v1.19: Zeilen der Web-Oberfläche (web_i18n) gehören nicht in das Blatt
                  "Fieldnames": "A;B;C;D;E;F;G;H;I"
                 },
                "Lib_Macros":
                 {"Name":"Lib_Macros",
                  "Filename":"csv/Lib_Macros.csv",  # v1.17
-                 "Filename2":"csv/Lib_Macros_ext.csv",
+                 # "Filename2":"csv/Lib_Macros_ext.csv",  # v1.19 (entfallen)
                  "Fieldnames": "A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U;V;W;X;Y;Z;AA;AB;AC;AD;AE;AF;AG;AH;AI;AJ;AK;AL;AM;AN;AO;AP;AQ;AR;AS"
                 },
                "Libraries":
