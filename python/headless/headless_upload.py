@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-27) - headless_upload.py
+# Datei-Version: 1.03 (2026-12-28) - headless_upload.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_upload.py
 # Path:           headless/headless_upload.py
-# Version:        1.02
-# Last Update:    2026-12-27
+# Version:        1.03
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Issue 65, Schritt 1: Starten, Lesen und Beenden der Befehle stehen in headless_process.py (alle Upload-Wege). Abbrechen wirkt auch in der Pause vor dem zweiten Versuch. Zeilen mit '# v1.03 (6.96)'
 #   1.02  2026-12-27  Issue 331: Schreibfehler in einer Fehlermeldung. Zeile mit '# v1.02'
 #   1.01  2026-12-27  PlatformIO schreibt seine Ausgabe in UTF-8: Umlaute in Pfaden (C:/Users/Jürgen) erschienen als Ersatzzeichen (_pio_env). Zeilen mit '# v1.01'
 #   1.00  2026-12-24  Neu (Issue 241, Schritt B): Methoden zum Kompilieren und Hochladen, unverändert aus mlpyproggen/Prog_Generator.py 1.14 (Klasse Prog_GeneratorPage) übernommen. Markierungen '# v1.xx' in den Zeilen meinen die Versionen von Prog_Generator.py
@@ -17,11 +18,7 @@ M08_ARDUINO, M37_Inst_Libraries, M08_Install_FastBootLoader und pattgen/M65_Spec
 (start_ARDUINO_program_cmd, execute_shell_cmd). Das Log-Fenster liefert controller.getFramebyName("ARDUINOMonitorPage")."""
 from __future__ import annotations
 
-import codecs
 import logging
-import os
-import platform
-import subprocess
 import time
 
 from vb2py.vbconstants import *                                 # noqa: F401,F403  (vbCritical)
@@ -33,46 +30,7 @@ import proggen.M09_Language as M09
 import proggen.M25_Columns as M25
 import proggen.M30_Tools as M30
 import proggen.M40_ShellandWait as M40
-
-
-def _pio_env():  # v1.11
-    # Umgebung fuer die Befehle des Kompilierens: PlatformIO schreibt Farben und Fortschrittsanzeigen auch durch die Pipe (PLATFORMIO_FORCE_ANSI=true).
-    # Das Log-Fenster wertet sie aus (_web/web_ansi.py). Eine eigene Einstellung des Anwenders (PLATFORMIO_NO_ANSI usw.) bleibt erhalten.
-    env = dict(os.environ)
-    env.setdefault("PLATFORMIO_FORCE_ANSI", "true")
-    env["PYTHONIOENCODING"] = "utf-8"  # v1.01: die Ausgabe wird als UTF-8 gelesen; ohne diese Vorgabe schreibt PlatformIO unter Windows cp1252 (Umlaute in Pfaden)
-    return env
-
-
-def _spawn_kwargs():  # v1.10
-    """Popen-Parameter, damit der Prozess samt Kindprozessen abgebrochen werden kann (POSIX: eigene Prozessgruppe)."""  # v1.10
-    return {} if platform.system() == "Windows" else {"start_new_session": True}  # v1.10
-
-
-def _kill_tree(proc):  # v1.10
-    """Beendet den Prozess UND alle seine Kindprozesse. proc.terminate() traf nur die Shell (cmd/bash), arduino-cli bzw. avrdude liefen weiter und hielten den COM-Port bis zum Ende der Timeouts."""  # v1.10
-    if proc is None or proc.poll() is not None:  # v1.10
-        return  # v1.10
-    try:  # v1.10
-        if platform.system() == "Windows":  # v1.10
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=15,  # v1.10
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # v1.10
-        else:  # v1.10
-            import signal  # v1.10
-            try:  # v1.10
-                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)  # v1.10
-            except ProcessLookupError:  # v1.10
-                return  # v1.10
-            try:  # v1.10
-                proc.wait(timeout=3)  # v1.10
-            except subprocess.TimeoutExpired:  # v1.10
-                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)  # v1.10
-    except Exception:  # noqa: BLE001  # v1.10
-        logging.exception("Prozessbaum nicht beendet")  # v1.10
-        try:  # v1.10
-            proc.kill()  # v1.10
-        except Exception:  # noqa: BLE001  # v1.10
-            pass  # v1.10
+from headless import headless_process as HPR  # v1.03 (6.96)
 
 
 def _tr(text, **values):  # v1.12
@@ -270,10 +228,14 @@ class UploadMethods:
         self.arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
         # self.process.terminate()  # v1.10 (entfallen: beendete nur die Shell, nicht arduino-cli/avrdude)
         self.userbreak = True  # v1.10 (vor dem Beenden setzen)
-        _kill_tree(getattr(self, "process", None))  # v1.10
+        # _kill_tree(getattr(self, "process", None))  # v1.03 (6.96, entfallen)
+        job = getattr(self, "shell_job", None)  # v1.03 (6.96)
+        if job is not None:  # v1.03 (6.96)
+            job.cancel()  # v1.03 (6.96): beendet auch die Kindprozesse
 
     def execute_shell_cmd(self,cmd_str,message1,empty_text=True):
         self.userbreak = False
+        self.shell_job = HPR.Job()  # v1.03 (6.96): diesen Vorgang bricht terminate_process ab
         self.last_output = ""  # v1.14: Ausgabe dieses Befehls (fuer die Auswertung nach einem Fehler, M08.Failure_Stage)
         self.arduinoMonitorPage=self.controller.getFramebyName ("ARDUINOMonitorPage")
         if empty_text:
@@ -288,78 +250,35 @@ class UploadMethods:
         self.controller.showFramebyName("ARDUINOMonitorPage")
         self.arduinoMonitorPage.update()
         
+        def show_output(text_part):  # v1.03 (6.96)
+            collected.append(text_part)  # v1.03 (6.96)
+            try:  # v1.03 (6.96)
+                self.arduinoMonitorPage.add_text_to_textwindow(text_part)  # v1.03 (6.96)
+            except Exception as e:  # v1.03 (6.96)
+                logging.debug("execute_shell_cmd-output:"+str(e))  # v1.03 (6.96)
+            self.arduinoMonitorPage.update()  # v1.03 (6.96)
+
+        collected = []                                                 # Ausgabezeilen (fuer die Erkennung von UnknownPackageError)  # v1.03
         try:
-            # self.process = subprocess.Popen(cmd_str, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin = subprocess.DEVNULL,shell=True)  # v1.03 (entfallen)
-            # self.continue_loop=True  # v1.03 (entfallen)
-            # while True:  # v1.03 (entfallen)
-                # output = self.process.stdout.readline()  # v1.03 (entfallen)
-                # if output:  # v1.03 (entfallen)
-                    # try:  # v1.03 (entfallen)
-                        # self.arduinoMonitorPage.add_text_to_textwindow(output.decode('utf-8', errors='replace')+"\n")  # v1.03 (entfallen)
-                    # except BaseException as e:  # v1.03 (entfallen)
-                        # logging.debug("ProgGenerator - execute_shell_cmd-output:"+str(e))  # v1.03 (entfallen)
-                    # self.arduinoMonitorPage.update()  # v1.03 (entfallen)
-                # if self.process.poll() is not None:  # v1.03 (entfallen)
-                    # logging.debug("shell ended")  # v1.03 (entfallen)
-                    # _drain_output(self.process, self.arduinoMonitorPage)  # v1.03 (entfallen)
-                    # break  # v1.03 (entfallen)
-                # if not output:  # v1.03 (entfallen)
-                    # time.sleep(0.01)  # v1.03 (entfallen)
-            # rc = self.process.returncode  # v1.03 (entfallen)
-            collected = []                                                 # Ausgabezeilen (fuer die Erkennung von UnknownPackageError)  # v1.03
             for attempt in (1, 2):  # v1.03
-                # self.process = subprocess.Popen(cmd_str, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin = subprocess.DEVNULL,shell=True)  # v1.03 (entfallen v1.10)
-                self.process = subprocess.Popen(cmd_str, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin = subprocess.DEVNULL,shell=True, env=_pio_env(), **_spawn_kwargs())  # v1.10, v1.11: PlatformIO mit Farben und Cursor
-                self.continue_loop=True  # v1.03
                 collected.clear()  # v1.03
-                # # Poll process.stdout to show stdout live  # v1.11 (entfallen)
-                # while True:
-                #     output = self.process.stdout.readline()
-                #     if output:
-                #         text_line = output.decode('utf-8', errors='replace')
-                #         collected.append(text_line)
-                #         self.arduinoMonitorPage.add_text_to_textwindow(text_line+"\n")
-                #         self.arduinoMonitorPage.update()
-                #     if self.process.poll() is not None:
-                #         _drain_output(self.process, self.arduinoMonitorPage, collector=collected)
-                #         break
-                #     if not output:
-                #         time.sleep(0.01)
-                # v1.11: blockweise lesen (read1) statt zeilenweise: Fortschrittsanzeigen mit CR erscheinen sofort. Die Ausgabe geht als Text durch den Terminal-Emulator des Log-Fensters (Farben, Cursor)
-                decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")  # v1.11
-                while True:  # v1.11: endet, wenn die Pipe geschlossen ist (Prozess beendet)
-                    chunk = self.process.stdout.read1(4096)  # v1.11: wartet, bis Ausgabe da ist
-                    if not chunk:  # v1.11
-                        break  # v1.11
-                    text_part = decoder.decode(chunk)  # v1.11
-                    if text_part:  # v1.11
-                        collected.append(text_part)  # v1.11
-                        try:  # v1.11
-                            self.arduinoMonitorPage.add_text_to_textwindow(text_part)  # v1.11
-                        except BaseException as e:  # v1.11
-                            logging.debug("ProgGenerator - execute_shell_cmd-output:"+str(e))  # v1.11
-                        self.arduinoMonitorPage.update()  # v1.11
-                tail = decoder.decode(b"", final=True)  # v1.11: Rest eines unvollstaendigen Zeichens
-                if tail:  # v1.11
-                    collected.append(tail)  # v1.11
-                    self.arduinoMonitorPage.add_text_to_textwindow(tail)  # v1.11
-                self.process.wait()  # v1.11
-                rc = self.process.returncode  # v1.03
+                rc = HPR.run(cmd_str, show_output, shell=True, job=self.shell_job)  # v1.03 (6.96): Text geht mit Farben und Cursor durch den Terminal-Emulator des Log-Fensters
                 # PlatformIO: Die Paketverwaltung (Registry im Netz) meldet manchmal fuer ein Paket UnknownPackageError, das es gibt. Dann einmal wiederholen:
                 # die schon geladenen Pakete bleiben, es wird nur noch das Fehlende geholt.
                 if rc != 0 and attempt == 1 and not self.userbreak and "pio " in cmd_str and "UnknownPackageError" in "".join(collected):  # v1.03, v1.11: Text zusammengefuegt (ein Wort kann zwei Bloecke teilen)
                     self.arduinoMonitorPage.add_text_to_textwindow("\n" + M09.Get_Language_Str("PlatformIO konnte ein Paket nicht finden (UnknownPackageError). Zweiter Versuch ...") + "\n")  # v1.03
                     logging.info("PlatformIO: UnknownPackageError, zweiter Versuch")  # v1.03
-                    time.sleep(3)  # v1.03
+                    # time.sleep(3)  # v1.03 (6.96, entfallen)
+                    self.shell_job.wait(3)  # v1.03 (6.96): Abbrechen beendet auch die Pause
                     continue  # v1.03
                 break  # v1.03
 
             self.last_output = "".join(collected)  # v1.14: Ausgabe des letzten Versuchs
             self.arduinoMonitorPage.update()
 
-            if self.userbreak:
-                rc = M40.UserBreak
-            
+            # if self.userbreak:  # v1.03 (6.96, entfallen): ein Abbruch kommt als ValueError aus HPR.run
+            #     rc = M40.UserBreak  # v1.03 (6.96, entfallen)
+
             if rc != 0:
                 self.arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")
                 if any("Please install Git" in l or "GitNotFound" in l for l in collected):                  # PlatformIO holt die Plattform des Pico aus GitHub und braucht dafuer den Git-Client  # v1.05
@@ -373,11 +292,11 @@ class UploadMethods:
                 self.arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="OK")
                 return M40.Success
         
-        except subprocess.TimeoutExpired:
-            #self.Stop_Compile_Time_Display()
-            #P01.Unload(F00.StatusMsg_UserForm)
-            return M40.Timeout
         except BaseException as e:
+            if self.userbreak:  # v1.03 (6.96): vom Anwender abgebrochen, die Meldung steht schon im Fenster (terminate_process)
+                self.last_output = "".join(collected)  # v1.03 (6.96)
+                self.arduinoMonitorPage.add_text_to_textwindow("\n*****************************************************\n",highlight="Error")  # v1.03 (6.96)
+                return M40.Failure  # v1.03 (6.96): wie bisher
             #self.Stop_Compile_Time_Display()
             #P01.Unload(F00.StatusMsg_UserForm)
             logging.debug("ProgGenerator - execute_shell_cmd:"+str(e))

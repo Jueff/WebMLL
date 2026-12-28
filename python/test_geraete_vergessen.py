@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-27) - test_geraete_vergessen.py
+# Datei-Version: 1.01 (2026-12-28) - test_geraete_vergessen.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_geraete_vergessen.py
-# Version:        1.00
-# Last Update:    2026-12-27
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  laufende Uploads meldet headless_process (Issue 65, Schritt 1)
 #   1.00  2026-12-27  Neu (Issue 334): gemerkter Chip und bestätigtes anderes Gerät werden beim Abziehen vergessen
 # ----------------------------------------------------------------------------------------------
 """Was das Programm sich zu einem Anschluss merkt (bestätigter Chip, esptool-Prüfung, bestätigtes anderes Gerät), gilt nur für das Gerät, das dort steckte.
@@ -19,9 +20,9 @@ from unittest import mock
 from serial.tools import list_ports
 
 from _web import web_serial as WS
-from headless import headless_esp32_ota as OTA
 from headless import headless_port_events as EV
 from headless import headless_ports as HP
+from headless import headless_process
 from headless import headless_usb_detect as UD
 from proggen import M07_COM_Port_New as M07New
 
@@ -107,11 +108,10 @@ class Vergessen(unittest.TestCase):
 
     def test_waehrend_eines_vorgangs_bleibt_alles(self):
         from _web.web_shared_jobs import SHARED_JOBS
-        proc = SimpleNamespace(poll=lambda: None)
         for name, patch in (("Befehl", mock.patch.dict(SHARED_JOBS, {"n": 1})),
                             ("Setup übertragen", mock.patch.dict(SHARED_JOBS, {"transfer": 1})),
                             ("Flash", mock.patch.dict(SHARED_JOBS, {"flash": 1})),
-                            ("esptool", mock.patch.dict(OTA._current, {"proc": proc}))):
+                            ("esptool", headless_process.operation())):
             with self.subTest(name), patch:
                 self.clear()
                 self.remember()

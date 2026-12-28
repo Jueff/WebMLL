@@ -1,12 +1,13 @@
-# Datei-Version: 1.02 (2026-12-28) - headless_ports.py
+# Datei-Version: 1.03 (2026-12-28) - headless_ports.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_ports.py
 # Path:           headless/headless_ports.py
-# Version:        1.02
+# Version:        1.03
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.03  2026-12-28  Issue 65, Schritt 1: laufende Uploads meldet headless_process.busy(). Zeilen mit '# v1.03'
 #   1.02  2026-12-28  Pull Request 407 (Testwerkzeug Fake-Geräte): die Liste kommt aus serial_transport.list_com_ports (mit den com0com-Anschlüssen der Fakes); Plattform eines Fake ohne USB-Kennung nach seiner Art. Zeilen mit '# v1.02'
 #   1.01  2026-12-27  Issue 334: Nach jedem gelungenen Lesen der Liste wird Gemerktes zu abgezogenen oder getauschten Geräten vergessen (nicht während eines Uploads); recheck() für die Meldungen beim An- und Abstecken (headless_port_events) und das Ende eines Vorgangs. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 328): gemeinsame Liste der seriellen Anschlüsse und gemeinsame Einordnung eines Anschlusses. Ersetzt die einzelnen Aufrufe von
@@ -30,6 +31,7 @@ import re
 import sys
 
 import serial_transport as ST  # v1.02
+from headless import headless_process  # v1.03
 from headless import headless_usb_detect as UD
 
 logger = logging.getLogger(__name__)
@@ -70,9 +72,10 @@ def _key(device) -> str:
 
 def _transfer_running() -> bool:  # v1.01
     """Läuft ein Hochladen? Dabei melden sich manche Geräte kurz ab. Die offene Geräteauswahl läuft zwar als Befehl, lädt aber nichts hoch: dort wird umgesteckt."""  # v1.01
-    ota = sys.modules.get("headless.headless_esp32_ota")  # v1.01
-    proc = getattr(ota, "_current", {}).get("proc")  # v1.01
-    if proc is not None and proc.poll() is None:  # v1.01: Build oder Flashen
+    # ota = sys.modules.get("headless.headless_esp32_ota")  # v1.01  # v1.03 (entfallen)
+    # proc = getattr(ota, "_current", {}).get("proc")  # v1.01  # v1.03 (entfallen)
+    # if proc is not None and proc.poll() is None:  # v1.01: Build oder Flashen  # v1.03 (entfallen)
+    if headless_process.busy():  # v1.03: Build oder Flashen
         return True  # v1.01
     if getattr(sys.modules.get("proggen.M07_COM_Port_New"), "Device_Dialog_Open", False):  # v1.01
         return False  # v1.01

@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - test_build_upload_failure.py
+# Datei-Version: 1.07 (2026-12-28) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  execute_shell_cmd benutzt headless_process (Issue 65, Schritt 1)
 #   1.06  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.06'
 #   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): Other_ESP32_Ports liest die Anschlüsse über headless_ports, ersetzt wird serial.tools.list_ports.comports. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
@@ -25,13 +26,11 @@ Die Übersetzungen werden mit dem echten Übersetzer (web_i18n) in allen Sprache
 Nicht geprüft: die Dialoge im Browser, ein echter Lauf von PlatformIO oder avrdude, Hardware."""
 import ast
 import builtins
-import codecs
 import csv
 import io
 import logging
 import os
 import re
-import subprocess
 import sys
 import textwrap
 import unittest
@@ -39,6 +38,8 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+
+from headless import headless_process  # noqa: E402
 
 M08_PATH = os.path.join(ROOT, "proggen", "M08_ARDUINO.py")
 PG_PATH = os.path.join(ROOT, "headless", "headless_upload.py")  # v1.04
@@ -477,11 +478,11 @@ class ExecuteShellTests(unittest.TestCase):
         for sub in ast.walk(node):
             if isinstance(sub, ast.Name) and not hasattr(builtins, sub.id):
                 ns.setdefault(sub.id, mock.MagicMock())
-        ns.update(subprocess=subprocess, codecs=codecs, logging=mock.MagicMock(), _pio_env=lambda: None, _spawn_kwargs=lambda: {})
+        ns.update(HPR=headless_process, logging=mock.MagicMock())
         exec(compile(textwrap.dedent(ast.get_source_segment(source, node)), "execute_shell_cmd", "exec"), ns)
         self_ = mock.MagicMock()
         self_.last_output = "ALT"
-        self_.process = None
+        self_.userbreak = False
         result = ns["execute_shell_cmd"](self_, cmd, "Test", empty_text=False)
         return self_, result, ns
 

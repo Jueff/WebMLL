@@ -1,12 +1,13 @@
-# Datei-Version: 1.11 (2026-12-24) - web_esp32_ota.py
+# Datei-Version: 1.12 (2026-12-28) - web_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           web_esp32_ota.py
 # Path:           _web/web_esp32_ota.py
-# Version:        1.11
-# Last Update:    2026-12-24
+# Version:        1.12
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler (Beitrag des Fork-Entwicklers, uebernommen in 3.37)
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.12  2026-12-28  Issue 65, Schritt 1: Dialog 'ESP32-Firmware ueber WLAN hochladen' zeigt den Fortschritt, Knopf Abbrechen. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.10  2026-11-25  settings_panel() gibt den Haken 'WLAN am ESP32 aktivieren' zurueck (Optionen: WLAN-Anzeigen auf dem Display nur mit WLAN). Zeilen mit '# v1.10'
 #   1.09  2026-11-24  Hilfe-Adresse im neuen Namensraum des Wikis
@@ -20,7 +21,8 @@
 #   1.06  2026-11-18  Neu ask_password(): fehlt auf einem Rechner das OTA-Passwort (Arbeitsmappe mit OTA von einem anderen PC), wird danach gefragt
 #   1.04  2026-11-15  Knopf Hilfe im Reiter OTA: oeffnet die Wiki-Seite ESP32 per WLAN und OTA
 # ----------------------------------------------------------------------------------------------
-from subprocess import TimeoutExpired
+# from subprocess import TimeoutExpired  # v1.12 (entfallen)
+import re  # v1.12
 
 from nicegui import run, ui
 
@@ -80,6 +82,10 @@ def open_dialog(*, pio=None):
         image = await web_dialogs._read_upload(event)
         status.set_text(image[0])
 
+    def stop():  # v1.12
+        if headless_esp32_ota.cancel_running():
+            cancel.disable()
+
     async def start():
         global _upload_running
         if _upload_running:
@@ -95,19 +101,38 @@ def open_dialog(*, pio=None):
         close.disable()
         status.set_text(tr("WLAN-Übertragung läuft …"))
         output.set_text("")
+        percent = [None]  # v1.12: letzter Prozentwert von espota
+        progress.set_value(0)  # v1.12
+        progress.set_visibility(True)  # v1.12
+        cancel.enable()  # v1.12
+        cancel.set_visibility(True)  # v1.12
+
+        def report(text):  # v1.12: Worker-Thread, die Anzeige holt sich den Wert ueber den Timer
+            found = re.findall(r"Uploading:[^\r\n]*?(\d+)%", text)
+            if found:
+                percent[0] = min(100, int(found[-1]))
+
+        def show_progress():  # v1.12
+            if percent[0] is not None:
+                progress.set_value(percent[0] / 100)
+                status.set_text(tr("Upload-Fortschritt: {percent} %", percent=percent[0]))
+        ticker = ui.timer(0.3, show_progress)  # v1.12
         try:
             code, log = await run.io_bound(
-                headless_esp32_ota.upload, host.value, password.value or "", *image, pio=pio,
+                headless_esp32_ota.upload, host.value, password.value or "", *image, pio=pio, report=report,  # v1.12
             )
             status.set_text(tr("Firmware übertragen.") if code == 0 else tr("OTA-Upload fehlgeschlagen."))
             output.set_text(log + ((chr(10) + tr(HINT_FIREWALL, port=headless_esp32_ota.HOST_PORT)) if code and headless_esp32_ota.NO_RESPONSE in log else ""))
         except ValueError as error:  # auch UnicodeError (Hostname)
             status.set_text(tr(str(error)))
-        except TimeoutExpired:
-            status.set_text(tr("Zeitüberschreitung beim OTA-Upload."))
+        # except TimeoutExpired:  # v1.12 (entfallen): kommt als ValueError
+        #     status.set_text(tr("Zeitüberschreitung beim OTA-Upload."))  # v1.12 (entfallen)
         except OSError:
             status.set_text(tr("OTA-Uploader konnte nicht ausgeführt werden."))
         finally:
+            ticker.cancel()  # v1.12
+            progress.set_visibility(False)  # v1.12
+            cancel.set_visibility(False)  # v1.12
             password.set_value("")
             send.enable()
             close.enable()
@@ -123,9 +148,13 @@ def open_dialog(*, pio=None):
             on_upload=select_image, max_file_size=headless_esp32_ota.MAX_IMAGE_SIZE,
         ).props('accept=".bin"').classes("w-full")
         status = ui.label()
+        progress = ui.linear_progress(0, show_value=False).props("rounded").classes("w-full")  # v1.12
+        progress.set_visibility(False)  # v1.12
         output = ui.label().classes("whitespace-pre-wrap max-h-48 overflow-auto w-full")
         with ui.row():
             send = ui.button("Über WLAN hochladen", on_click=start)
+            cancel = ui.button(tr("Abbrechen"), on_click=stop).props("flat")  # v1.12
+            cancel.set_visibility(False)  # v1.12
             close = ui.button("Schließen", on_click=dialog.delete).props("flat")
     dialog.open()
 

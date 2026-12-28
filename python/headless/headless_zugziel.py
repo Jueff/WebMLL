@@ -1,7 +1,8 @@
-# Datei-Version: 1.02 (2026-12-26)
-# Name: headless_zugziel.py | Version: 1.02 | Author: moosbewohner, Jürgen Winkler
-# Path: headless/headless_zugziel.py | Last Update: 2026-12-26
+# Datei-Version: 1.03 (2026-12-28)
+# Name: headless_zugziel.py | Version: 1.03 | Author: moosbewohner, Jürgen Winkler
+# Path: headless/headless_zugziel.py | Last Update: 2026-12-28
 # Licence: LGPL V2.1
+# History: 1.03 2026-12-28 Issue 65, Schritt 1: Ausgabe von PlatformIO ohne Farben und Fortschrittszeilen (ansi=False), das eigene Fenster ist kein Terminal.
 # History: 1.02 2026-12-26 Issue 328: usb_ports nutzt die gemeinsame Anschlussliste (headless_ports), ohne leere Linux-Schnittstellen /dev/ttyS….
 # History: 1.01 2026-12-22 Spaltenbreiten mit Nachkommastellen aus skalierten Browsern normalisieren.
 # History: 1.00 2026-12-16 JSON-kompatibler Zugzielanzeiger und ESP32-PlatformIO-Projekt.
@@ -437,7 +438,7 @@ def build(project, folder, report, *, pio=None):  # v1.00
         # Derselbe bewährte Prozessleser wie beim Studio-Upload, auch für CR-Fortschritt.
         from headless.headless_esp32_ota import run_streaming  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'], report, 900,  # v1.00
-                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)))  # v1.00
+                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)), ansi=False)  # v1.00  # v1.03
         return code  # v1.00
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
@@ -483,7 +484,7 @@ def upload_wlan(project, folder, host, ota_password, report, *, pio=None):  # v1
         secrets = tuple(str(v) for v in (project['config'].get('ssid'),  # v1.00
                         project['config'].get('password'), project['config'].get('ota_password'), ota_password) if v)  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'],  # v1.00
-                             report, 900, secrets)  # v1.00
+                             report, 900, secrets, ansi=False)  # v1.00  # v1.03
         if code:  # v1.00
             return code  # Bei fehlgeschlagenem Build niemals eine alte Binärdatei senden.  # v1.00
         firmware = folder/'.pio/build/esp32/firmware.bin'  # v1.00
@@ -516,14 +517,14 @@ def upload_usb(project, folder, port, report, *, pio=None):  # v1.00
         command = [*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32']  # v1.00
         secrets = tuple(str(project['config'].get(k, '')) for k in ('ssid','password','ota_password')  # v1.00
                         if project['config'].get(k))  # v1.00
-        code = run_streaming(command, report, 900, secrets)  # v1.00
+        code = run_streaming(command, report, 900, secrets, ansi=False)  # v1.00  # v1.03
         if code:  # v1.00
             return code  # v1.00
         # v1.00: Kein automatisches Ausweichen auf einen anderen angeschlossenen ESP32.
         if port not in usb_ports():  # v1.00
             raise ValueError('Der ausgewählte USB-Anschluss ist nicht mehr verfügbar.')  # v1.00
         ensure_target(port, 'ZUGZIELANZEIGER', report=report)  # v1.00
-        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets)  # v1.00
+        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets, ansi=False)  # v1.00  # v1.03
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
 

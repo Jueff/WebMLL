@@ -1,12 +1,13 @@
-# Datei-Version: 1.27 (2026-12-27) - headless_esp32_ota.py
+# Datei-Version: 1.28 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.27
-# Last Update:    2026-12-27
+# Version:        1.28
+# Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.28  2026-12-28  Issue 65, Schritt 1: run_streaming und cancel_running laufen ueber headless_process.py (UTF-8, Prozessgruppe). WLAN-Upload (espota) zeigt den Fortschritt und laesst sich abbrechen (upload, Parameter report); flash_usb: Abbrechen wirkt auch beim Lesen der Partitionstabelle. Zeilen mit '# v1.28'
 #   1.27  2026-12-27  Testwerkzeug: bei einem Fake wird das Dateisystem nicht gelöscht. Zeilen mit '# v1.27'
 #   1.26  2026-12-27  flash_usb: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -40,7 +41,6 @@
 #   1.08  2026-11-14  WLAN-Einstellungen je Blatt (sheet_provider, Blatt-Attribut esp32_wlan), Passwoerter lokal je Geraet (Hostname), alte Einstellungen als Vorgabe
 # ----------------------------------------------------------------------------------------------
 """Upload a compiled ESP32 application using the installed Arduino core."""
-import codecs  # v1.15
 import datetime
 import logging
 import os
@@ -53,88 +53,26 @@ import struct
 import sys
 import tempfile
 import time  # v1.24
-from threading import Lock, Timer  # v1.10
+from threading import Lock  # v1.10  # v1.28
+
+from headless import headless_process  # v1.28
 
 MAX_IMAGE_SIZE = 16 * 1024 * 1024
 
 
-# ------------------------------------------------------------------ v1.10: Ausgabe sofort ins Protokoll, Abbrechen
-_current = {"proc": None, "cancelled": False}  # v1.10
+# ------------------------------------------------------------------ v1.10: Ausgabe sofort ins Protokoll, Abbrechen; seit v1.28 in headless_process.py (alle Upload-Wege)
+cancel_running = headless_process.cancel_running  # v1.28
 
 
-def _kill_tree(proc):  # v1.10
-    """Prozess samt Kindprozessen beenden (PlatformIO startet scons und die Compiler als eigene Prozesse)."""
-    try:
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=15)
-        else:
-            proc.terminate()
-    except Exception:  # noqa: BLE001
-        try:
-            proc.kill()
-        except Exception:  # noqa: BLE001
-            pass
-
-
-def cancel_running():  # v1.10
-    """Beendet den gerade laufenden Build- oder Flash-Vorgang. True, wenn einer lief."""
-    proc = _current.get("proc")
-    if proc is None or proc.poll() is not None:
-        return False
-    _current["cancelled"] = True
-    _kill_tree(proc)
-    return True
-
-
-def run_streaming(command, report, timeout, secrets=()):  # v1.10
-    """Wie subprocess.run mit Ausgabe, aber zeilenweise: jede Zeile geht sofort an report (Geheimnisse maskiert).
+def run_streaming(command, report, timeout, secrets=(), *, ansi=True):  # v1.10  # v1.28
+    """Befehl ausfuehren, jede Zeile geht sofort an report (Geheimnisse maskiert).
     Rueckgabe: Rueckgabewert des Programms. Bei Abbruch ValueError, bei Zeitueberschreitung ebenfalls."""
-    _current["cancelled"] = False
-    secrets = [s for s in secrets if s]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # v1.15: Bytes, blockweise gelesen
-    _current["proc"] = proc
-    timed_out = []
+    return headless_process.run(command, report, timeout=timeout, secrets=secrets, ansi=ansi, whole_lines=True)  # v1.28
 
-    def on_timeout():
-        timed_out.append(True)
-        _kill_tree(proc)
-    timer = Timer(timeout, on_timeout)
-    timer.daemon = True
-    timer.start()
 
-    def emit(part):  # v1.15: Teil der Ausgabe (bis zum letzten Zeilenende oder Ruecklauf) mit maskierten Geheimnissen weitergeben
-        for secret in secrets:
-            part = part.replace(secret, "********")
-        if part.strip():
-            report(part)
-    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")  # v1.15
-    pending = ""  # v1.15: Rest nach dem letzten Zeilenende/Ruecklauf (wird im naechsten Block fortgesetzt)
-    try:
-        while True:  # v1.15: read1 liefert, was schon da ist; Fortschrittsanzeigen (CR ohne LF) kommen sofort
-            chunk = proc.stdout.read1(4096)
-            if not chunk:
-                break
-            pending += decoder.decode(chunk)
-            cut = max(pending.rfind("\n"), pending.rfind("\r"))
-            if cut >= 0:
-                part, pending = pending[:cut + 1], pending[cut + 1:]
-                emit(part)
-        pending += decoder.decode(b"", final=True)
-        if pending:
-            emit(pending)
-        proc.wait()
-    finally:
-        timer.cancel()
-        _current["proc"] = None
-        try:
-            proc.stdout.close()
-        except Exception:  # noqa: BLE001
-            pass
-    if _current["cancelled"]:
-        raise ValueError("Der Vorgang wurde abgebrochen.")
-    if timed_out:
-        raise ValueError("Der Vorgang hat zu lange gedauert und wurde beendet.")
-    return proc.returncode
+def _final_text(parts):  # v1.28
+    """Ausgabe als Text ohne die ueberschriebenen Zwischenstaende einer Fortschrittsanzeige (CR ohne LF)"""
+    return re.sub(r"[^\r\n]*\r+(?=[^\r\n])", "", "".join(parts)).replace("\r", "").strip()
 
 
 def find_uploader():
@@ -204,7 +142,10 @@ def back_port():  # v1.24
     return HOST_PORT
 
 
-def upload(host, password, filename, image, *, pio=None):
+@headless_process.operation()  # v1.28: ein Vorgang, Abbrechen wirkt auch vor, zwischen und nach den Versuchen
+def upload(host, password, filename, image, *, pio=None, report=None):  # v1.28
+    """Firmware mit espota uebertragen. report bekommt die Ausgabe sofort (mit Fortschritt). Rueckgabe: Rueckgabewert und ganze Ausgabe.
+    ValueError bei falschen Angaben, Abbruch und Zeitueberschreitung."""  # v1.28
     if (
         not filename.lower().endswith(".bin")
         or filename.lower().endswith((".merged.bin", ".bootloader.bin", ".partitions.bin"))
@@ -236,22 +177,38 @@ def upload(host, password, filename, image, *, pio=None):
         #     capture_output=True, text=True, errors="replace", timeout=180,
         # )
         outputs = []  # v1.24
-        for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
-            result = subprocess.run(  # v1.24
-                [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
-                 "-f", str(firmware)],
-                capture_output=True, text=True, errors="replace", timeout=180,
-            )
-            outputs.append((result.stdout + result.stderr).strip())
-            if result.returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:
-                break
-            outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
-            time.sleep(OTA_RETRY_WAIT)
+        with headless_process.operation() as job:  # v1.28
+            for attempt in range(1, OTA_ATTEMPTS + 1):  # v1.24
+                # result = subprocess.run(  # v1.24  # v1.28 (entfallen)
+                #     [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--auth=" + password,
+                #      "-f", str(firmware)],
+                #     capture_output=True, text=True, errors="replace", timeout=180,
+                # )
+                # outputs.append((result.stdout + result.stderr).strip())  # v1.28 (entfallen)
+                parts = []  # v1.28
+
+                def show(text):  # v1.28
+                    parts.append(text)
+                    if report is not None:
+                        report(text)
+
+                returncode = run_streaming(  # v1.28
+                    [*uploader, "-i", address, "-p", "3232", "-P", str(back_port()), "-d", "--progress", "--auth=" + password,
+                     "-f", str(firmware)], show, 180, (password,))
+                outputs.append(_final_text(parts))  # v1.28
+                if returncode == 0 or UPLOAD_ABORTED not in outputs[-1] or attempt == OTA_ATTEMPTS:  # v1.28
+                    break
+                outputs.append(_tr("Die Übertragung wurde unterbrochen. Neuer Versuch ({n} von {max}) …", n=attempt + 1, max=OTA_ATTEMPTS))
+                if report is not None:  # v1.28
+                    report(outputs[-1] + "\n")  # v1.28
+                # time.sleep(OTA_RETRY_WAIT)  # v1.28 (entfallen)
+                job.wait(OTA_RETRY_WAIT)  # v1.28
     # output = (result.stdout + result.stderr).strip()  # v1.24 (entfallen)
     output = "\n".join(outputs)  # v1.24
-    if password:
-        output = output.replace(password, "********")
-    return result.returncode, output
+    # if password:  # v1.28 (entfallen): maskiert headless_process.run
+    #     output = output.replace(password, "********")  # v1.28 (entfallen)
+    return returncode, output  # v1.28
+
 
 def arduino_library_dir(packages, sketchbook):
     # The Arduino Builder uses the IDE sketchbook, even in a PlatformIO project.
@@ -517,6 +474,7 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
         return run_streaming([*base, "erase_region", hex(region[0]), hex(region[1])], report, 120) == 0  # v1.14
 
 
+@headless_process.operation()  # v1.28: Abbrechen gilt fuer beide Befehle
 def flash_usb(port, image, partition_table, report, *, pio=None):
     """Flash the app using an existing matching ESP32 OTA partition table."""
     port = (port or "").strip()
@@ -530,12 +488,15 @@ def flash_usb(port, image, partition_table, report, *, pio=None):
     with tempfile.TemporaryDirectory(prefix="webmll-ota-usb-") as folder:
         work = Path(folder)
         current = work / "partitions.bin"
-        result = subprocess.run(
-            [*base, "read_flash", "0x8000", str(len(partition_table)), str(current)],
-            capture_output=True, text=True, errors="replace", timeout=30,
-        )
-        if result.returncode:
-            report(result.stdout + result.stderr)
+        # result = subprocess.run(  # v1.28 (entfallen)
+        #     [*base, "read_flash", "0x8000", str(len(partition_table)), str(current)],
+        #     capture_output=True, text=True, errors="replace", timeout=30,
+        # )
+        # if result.returncode:  # v1.28 (entfallen)
+        #     report(result.stdout + result.stderr)  # v1.28 (entfallen)
+        parts = []  # v1.28
+        if run_streaming([*base, "read_flash", "0x8000", str(len(partition_table)), str(current)], parts.append, 30):  # v1.28
+            report("".join(parts))  # v1.28
             raise ValueError("Die ESP32-Partitionstabelle konnte nicht gelesen werden.")
         expected = ota_partitions(partition_table)
         if (

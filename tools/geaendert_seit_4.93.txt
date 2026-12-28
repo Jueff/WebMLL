@@ -673,3 +673,5 @@ python/fakedevice.md
 python/test_com0com_ports.py
 python/test_fake_firmware.py
 python/test_fake_geraete.py
+python/headless/headless_process.py
+python/test_headless_process.py
