@@ -43,20 +43,32 @@ def query_wlan(host, password):  # v1.00
             link.close()  # v1.00
 
 
+SESSION_PAUSE = 1.0  # v1.02: Sekunden, bis der ESP32 die vorige Verbindung freigegeben hat (wie in M42._wlan_attempts)
+
+
 def wlan_state(host, password):  # v1.02
     """Vor dem Hochladen und Verbinden: 'ok', 'password' (der ESP32 hat ein anderes OTA-Passwort) oder 'unreachable'.
     Aeltere Firmware ohne Geraetekanal lehnt die Verbindung ab, der ESP32 ist dann erreichbar ('ok'). Ebenso 'ok', wenn der Kanal gerade besetzt ist."""
     from headless.headless_dyn_config import DynConfigError, LoginError, TcpLink
     from headless.headless_esp32_ota import resolve_host
-    try:
-        TcpLink(resolve_host(host), password, timeout=5).close()
-    except LoginError:
-        return 'password'
-    except (ConnectionRefusedError, DynConfigError):
-        return 'ok'
-    except (OSError, ValueError):
-        return 'unreachable'
-    return 'ok'
+    import logging
+    import time
+    for attempt in range(1, 4):  # kurz nach dem Trennen scheitert die erste Anmeldung auch mit richtigem Passwort: wie in M42 dreimal versuchen
+        time.sleep(SESSION_PAUSE)
+        start = time.monotonic()
+        try:
+            TcpLink(resolve_host(host), password, timeout=5).close()
+            time.sleep(SESSION_PAUSE)                      # fuer die naechste Verbindung
+            return 'ok'
+        except LoginError as error:
+            seconds = time.monotonic() - start
+            logging.getLogger('webmobaledlib').info('ESP32 %s: Anmeldung %d von 3 fehlgeschlagen nach %.1f s (%s)', host, attempt, seconds, error)
+        except (ConnectionError, DynConfigError):
+            return 'ok'
+        except (OSError, ValueError):
+            return 'unreachable'
+    # Ein falsches Passwort lehnt der ESP32 sofort ab. Laeuft nur seine Frist von 5 s ab, sagt das nichts ueber das Passwort: dann entscheidet das Hochladen.
+    return 'password' if seconds < 3 else 'ok'
 
 
 def _confirmed(target, expected):  # v1.01

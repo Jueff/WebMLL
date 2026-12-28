@@ -130,23 +130,35 @@ class IdentityTests(unittest.TestCase):  # v1.00
         import socket, threading, hmac
         from _web.web_serial import TcpPort
 
-        def state(password, answer=True):
+        def state(password, answer=True, bad=0, late=False):
+            """bad: so viele Anmeldungen scheitern auch mit richtigem Passwort, late: erst nach der Frist des ESP32"""
             listener = socket.create_server(('127.0.0.1', 0))
             port = listener.getsockname()[1]
 
             def device():
-                connection, _ = listener.accept()
+                for attempt in range(3):
+                    try:
+                        connection, _ = listener.accept()
+                    except OSError:
+                        return
+                    login(connection, attempt < bad)
+
+            def login(connection, reject):
                 with connection, connection.makefile('rb') as stream:
                     nonce = b'0123456789abcdef' * 2
                     connection.sendall(nonce + b'\n')
-                    if stream.readline().strip() == hmac.digest(b'richtig', nonce, 'sha256').hex().encode('ascii'):
+                    answer = stream.readline().strip()
+                    if late:
+                        clock[0] += 5
+                    if not reject and answer == hmac.digest(b'richtig', nonce, 'sha256').hex().encode('ascii'):
                         connection.sendall(b'OK\n')
             if answer:
                 thread = threading.Thread(target=device, daemon=True)
                 thread.start()
             else:
                 listener.close()                             # aeltere Firmware: der Anschluss 2323 ist zu
-            with patch('_web.web_serial.TcpPort', side_effect=lambda host, _port, **kwargs: TcpPort('127.0.0.1', port, **kwargs)):
+            clock = [0.0]
+            with patch.object(identity, 'SESSION_PAUSE', 0), patch('time.monotonic', lambda: clock[0]), patch('_web.web_serial.TcpPort', side_effect=lambda host, _port, **kwargs: TcpPort('127.0.0.1', port, **kwargs)):
                 try:
                     return identity.wlan_state('127.0.0.1', password)
                 finally:
@@ -154,6 +166,8 @@ class IdentityTests(unittest.TestCase):  # v1.00
         self.assertEqual(state('richtig'), 'ok')
         self.assertEqual(state('falsch'), 'password')
         self.assertEqual(state('richtig', answer=False), 'ok')
+        self.assertEqual(state('richtig', bad=1), 'ok')  # Harolds Test: die erste Anmeldung nach dem Trennen scheitert
+        self.assertEqual(state('richtig', bad=3, late=True), 'ok')
         with patch('_web.web_serial.TcpPort', side_effect=TimeoutError()):
             self.assertEqual(identity.wlan_state('127.0.0.1', 'richtig'), 'unreachable')
         with patch('socket.gethostbyname', side_effect=OSError()):
