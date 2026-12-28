@@ -134,9 +134,7 @@ python/csv/Lichtmaschinen_prop.json
 python/csv/Config.csv
 python/csv/PA_Languages.csv
 python/csv/Named_Ranges.csv
-python/csv/xSelectrix.csv
 python/csv/Lib_Macros.csv
-python/csv/Prog_Generator_MobaLedLib.xlsm
 python/csv/PA_Named_Ranges.csv
 python/platformio.ini
 python/test_usb_list.py
@@ -661,3 +659,11 @@ python/test_timeline_reload.py
 python/test_timeline_transition_options.py
 python/csv/Libraries.csv
 python/test_tabellen_csv.py
+DATEIEN_IM_PAKET_Issue26.md
+RELEASE_Ablauf.md
+python/csv/CAN.csv
+python/csv/DCC.csv
+python/csv/Examples.csv
+python/csv/LNet.csv
+python/csv/Selectrix.csv
+python/install/UEBERSETZEN.md

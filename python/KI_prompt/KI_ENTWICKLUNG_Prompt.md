@@ -1,5 +1,5 @@
-Datei-Version: 1.08 (2026-11-30) - KI\_ENTWICKLUNG\_Prompt.md
-Gilt für Version 3.07
+Datei-Version: 1.09 (2026-12-28) - KI\_ENTWICKLUNG\_Prompt.md
+Gilt für Version 6.92
 
 # KI-Prompt für die Weiterentwicklung von MobaLedLib Studio
 
@@ -81,7 +81,7 @@ Der **Datenordner** des Anwenders (Tabellen, Einstellungen) liegt **außerhalb**
 10. **Zeilen aktivieren:** Die Spalte **Aktiv** enthält `\*` (angezeigt als Haken). Schreiben mehrerer Zellen ohne Ereignisse (`EnableEvents = False`) und **eine** Neuberechnung (`Update\_Start\_LedNr`).
 11. **Pfade und Datei-Endungen:** `.MLL\_pgf` (Tabelle), unter Windows und macOS ist die Schreibweise von Dateinamen egal, unter Linux nicht. **Zeilenenden:** Das Projekt hat Dateien mit CRLF und LF; beim Ändern **das vorhandene Zeilenende behalten**.
 12. **Tippfehler im deutschen Ausgangstext** (zum Beispiel „Dieses Spalte“) stehen in den Arbeitsblättern; Übersetzung und Schlüssel müssen zusammen geändert werden.
-13. **Serielles Senden an die LichtMaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der LichtMaschine.
+13. **Serielles Senden an die LichtMaschine** (Vorlage Excel 3.6.0: `M07_COM_Port.DoTransactMLLCommand` und `UserForm_ServoPos`; der VBA-Code steht nur in `Prog_Generator_MobaLedLib.xlsm`, seit 6.92 nur noch in der Git-Historie bis Version 6.91). Die Plattform kommt aus dem Parameter `UseHardwareHandshake` in `csv/Platform_Parameters.csv` (Nano `false`, ESP32 und Pico `true`), in Python `M30.Get_Current_Platform_Bool("UseHardwareHandshake", True)`, das Board aus `M02a.Get_BoardTyp()`. Die LED-Anzahl ist die Summe aus der Startmeldung der LichtMaschine.
     * **Allgemein** (Testtasten, DCC, Verbinden): Nano Zeichen für Zeichen mit 5 ms Pause (`DEFAULT_TX_PAUSE`), die Nachricht zweimal; ESP32 und Pico ohne Pause, einmal; WLAN (`TcpPort`) ganze Zeile. Umsetzung: `send_to_ARDUINO` mit `_excel_platform()` (`_web/web_serial.py` ab 1.37, V5.85).
     * **Servo Test:** keine Pause je Zeichen; Nano zweimal, **Byte für Byte mit `flush`** (wie `WriteFile` je Byte in Excel) und danach `((LEDs × 33) + 500) / 1000 + 1` ms; ESP32 und Pico einmal, ganze Zeile, ohne Pause (`send_to_ARDUINO_servo`). **Nachrichtenform** wie `SendValue` in Excel: `#L1 64 0 0 1` (Hex ohne führende Nullen). **Wechsel der LED Nummer:** zuerst Wert 0 an die vorige LED, danach 200 ms Pause (`extra_pause`, läuft im Sendethread).
     * **Warteschlange:** Excel sendet blockierend, webMLL über eine Warteschlange. Zeitgeber senden nur bei `tx_idle()`; Abbrechen und Verlassen rufen vorher `clear_tx_queue()`. Nie jede Bewegung oder jeden Zeitgeber-Takt ungeprüft anstellen (Tester-Log 5.65: ESP32 mit 344 LEDs, 1,4 s je Servo-Nachricht, Minuten Stau). Als Schutz gilt die Obergrenze `TX_QUEUE_MAX` (20): `_trim_tx_queue` verwirft die ältesten Werte (`#L ...`), Befehle nie.
