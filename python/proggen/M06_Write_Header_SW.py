@@ -1387,6 +1387,10 @@ def Write_Switches_Header_File_Part_A(fp, Channel):
     # 21.03.23 Juergen write also TOTAL_...
     if Min_Channel != 99999999:
         Total_Send_Inputs = To_Eight(Used_AButton_Channels * 16) + To_Eight(CTR_Channels_1 * List_Lenght(But_Inp_List_1)) + To_Eight(CTR_Channels_2 * List_Lenght(But_Inp_List_2)) + SwitchD_InpCnt + List_Lenght(DstVar_List)  # v1.10
+        MLL_MAX_SEND_INPUTS = 1778  # Issue 422: wie MLL_MAX_SEND_INPUTS in MLLDynConfig.h (Sendepuffer: (n+6)/7+1 muss in ein Byte passen)
+        if Total_Send_Inputs > MLL_MAX_SEND_INPUTS:  # Issue 422: ohne diese Grenze lief Send_Inputs in der Firmware endlos
+            P01.MsgBox(M09.Get_Language_Str('Fehler: Zu viele Schalter und Variablen für das Senden (#1# statt maximal #2#). Die Eingänge werden nicht gesendet.').replace('#1#', str(Total_Send_Inputs)).replace('#2#', str(MLL_MAX_SEND_INPUTS)), vbCritical, M09.Get_Language_Str('Zu viele Eingänge zum Senden'))
+            Total_Send_Inputs = 0  # Send_Inputs sendet dann keine Eingänge mehr und läuft nicht endlos
         if M42.Active():  # v1.10: Start und Anzahl kommen aus der Konfigurationsdatei, in der Firmware steht nur der Schalter
             VBFiles.writeText(fp, '#define ENABLE_SEND_INPUT                         // Send_Inputs() is part of the firmware. Start address and number of the inputs are loaded from the configuration file', '\n')  # v1.10
             VBFiles.writeText(fp, DC.MARK_BEGIN, '\n')  # v1.10

@@ -1369,7 +1369,7 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 		  #else
 			#define SEND_LEN (uint8_t)((((TOTAL_SEND_INPUTS+6)/7))+1)                                   // add one byte for checksum
 			static uint8_t send_buffer[SEND_LEN+2];
-			uint8_t i;                                                                                      // v1.01 (vorher in der for Schleife)
+			uint16_t i;                                                                                     // v1.01 (vorher in der for Schleife); Issue 422: uint8_t lief bei mehr als 252 Eingaengen ueber
 		  #endif
 			uint8_t outByte = 0;
 			uint8_t chkSum = (uint8_t)~(SEND_LEN^0xD0);												    // compiler will make correct value out of it (saves memory)
