@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-27) - connection.py
+# Datei-Version: 1.05 (2026-12-28) - connection.py
 # ----------------------------------------------------------------------------------------------
 # Name:           connection.py
 # Path:           _web/main/connection.py
-# Version:        1.04
-# Last Update:    2026-12-27
+# Version:        1.05
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-28  Nach dem Hochladen per USB (Nano, ESP32, Pico): 0,3 s statt 2 s warten, bis zu drei Versuche im Abstand 0,5 s (statt zwei mit 2 s). Zeilen mit '# v1.05'
 #   1.04  2026-12-27  PR 368 (Jueff): Automatisch verbinden nennt im Protokoll den Grund, wenn keine Verbindung zustande kommt. Zeilen mit '# v1.04'
 #   1.03  2026-12-26  Issue 328: Anschlussliste aus headless_ports (is_present, list_ports). Zeilen mit '# v1.03'
 #   1.02  2026-12-25  connect_after_upload und restore_connection verbinden nicht mehr, wenn nach 10 s noch ein Vorgang läuft (der Anschluss gehört ihm); gemeinsames Warten in _wait_until_idle. Zeilen mit '# v1.02'
@@ -608,14 +609,17 @@ class Connection:
                     break  # v4.14
                 await asyncio.sleep(3)  # v4.14
         else:  # v4.14: Nano, ESP32 und Pico per USB: der Arduino startet nach dem Hochladen neu
-            await asyncio.sleep(2)  # v4.14
-            for _ in range(2):  # v4.14
+            # await asyncio.sleep(2)  # v4.14  # v1.05 (entfallen)
+            await asyncio.sleep(0.3)  # v1.05: kurze Wartezeit statt 2 s; die Anfrage '#?' wiederholt _silent_connect selbst (web_serial, alle 100 ms), fehlt der Anschluss noch, wiederholt diese Schleife
+            # for _ in range(2):  # v4.14  # v1.05 (entfallen)
+            for _ in range(3):  # v1.05
                 if self.page.state["ws"] is not ws_up:  # v6.56
                     break  # v6.56
                 ok = await run.io_bound(self._silent_connect, None, False, None)  # v4.14
                 if ok:  # v4.14
                     break  # v4.14
-                await asyncio.sleep(2)  # v4.14
+                # await asyncio.sleep(2)  # v4.14  # v1.05 (entfallen)
+                await asyncio.sleep(0.5)  # v1.05
         if self.page.state["ws"] is not ws_up:  # v6.56: Blatt gewechselt (der Blattwechsel konnte die Verbindung nicht anpassen, sie war gerade zu): die Verbindung gehoert jetzt zum neuen Blatt
             if ok:  # v6.56: schon mit dem Geraet des alten Blatts verbunden: auf das des neuen Blatts umstellen (meldet und startet den Reiter selbst)
                 await self.sync_connection_to_sheet(self.page.state["ws"])  # v6.56
