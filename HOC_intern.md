@@ -1,5 +1,5 @@
-Datei-Version: 1.300 (2026-12-28) - HOC_intern.md
-Stand: Version 6.93
+Datei-Version: 1.301 (2026-12-28) - HOC_intern.md
+Stand: Version 6.94
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,25 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.94 (2026-12-28): Erzeugen der Kopfdatei in kleinere Funktionen geteilt
+
+**Anlass.** Pull Request 411 von Jueff (Issue 380). `Write_Header_File_and_Upload_to_Arduino` war mit rund 490 Zeilen die längste Funktion des Projekts.
+
+**Umsetzung.**
+- Die Funktion steuert nur noch den Ablauf. Vorbereitung, Prüfungen, die Abschnitte der Kopfdatei, Speichern und Hochladen sind eigene Funktionen (`_Prepare_Target` bis `_Finish_and_Upload`).
+- Name, Parameter und Verhalten sind unverändert. Nie gelesene VB-Deklarationen entfallen.
+- Unverändert aus dem Pull Request übernommen, ergänzt sind nur Version und Mindestversion.
+
+**Prüfung.** 92 Durchläufe auf 6.93 ohne und mit der Änderung (Nano, Pico, ESP32, ESP32-S3; DCC, Selectrix, LNet, CAN; mit und ohne schnelles Update; die beiden Konfigurationen aus `testConfigurations`): Kopfdateien, Meldungen und Upload-Aufrufe sind gleich, das Hochladen selbst war nachgestellt. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind sechs, und zwar im Container auch ohne die Änderung (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`, `test_main_page`). Nicht geprüft: Firmware-Build, Oberfläche, Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Je ein Programm an Nano und ESP32 schicken: Es wird übersetzt und hochgeladen wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `proggen/M06_Write_Header.py` | 1.42 | Funktion geteilt (Pull Request 411) |
+| `webmobaledlib.py` | 6.94 | VERSION, REQUIRED_FILES |
 
 ## 6.93 (2026-12-28): Eine Datei für Makros, eine für Sprachen
 
