@@ -129,7 +129,6 @@ python/test_upload_output.py
 python/test_pio_core_dir.py
 python/csv/Par_Description.csv
 python/csv/Languages.csv
-python/csv/Web_Languages.csv
 python/csv/Lichtmaschinen_prop.json
 python/csv/Config.csv
 python/csv/PA_Languages.csv

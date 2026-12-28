@@ -1,5 +1,5 @@
-Datei-Version: 1.299 (2026-12-28) - HOC_intern.md
-Stand: Version 6.92
+Datei-Version: 1.300 (2026-12-28) - HOC_intern.md
+Stand: Version 6.93
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,39 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.93 (2026-12-28): Eine Datei für Makros, eine für Sprachen
+
+**Anlass.** Harold (2026-12-28): `Lib_Macros.csv` und `Lib_Macros_ext.csv` sowie `Languages.csv` und `Web_Languages.csv` zusammenführen. Die Trennung war nur wegen der Excel-Datei nötig, die in 6.92 entfallen ist.
+
+**Umsetzung.**
+- **Makros:** Die vier Zeilen aus `Lib_Macros_ext.csv` (Pattern, ServoAnim, ServoAnim2B, LEDColorAnim) stehen am Ende von `Lib_Macros.csv`. Das Nachladen einer zweiten Datei (`Filename2`) entfällt. `Lib_Macros_ext2.csv` wurde nirgends gelesen und ist gelöscht.
+- **Sprachen:** Die 2901 Texte aus `Web_Languages.csv` stehen in `Languages.csv` hinter der Tabelle, mit `Web` in der Spalte Type. `web_i18n` liest nur diese Zeilen, das Blatt Languages nur die übrigen (`SkipType`).
+- **Doppelte Texte bleiben:** 100 Zeilen der Tabelle haben einen Text, der auch bei den Web-Texten vorkommt, 90 davon mit anderer Übersetzung (zum Beispiel „Typ“ italienisch: Tabelle „English“, Web „Tipo“). Welche gilt, hängt wie bisher von der Stelle ab.
+- **Zeilenenden:** `Languages.csv` hatte CRLF, CR und LF gemischt und hat jetzt nur LF.
+
+**Für offene Pull Requests:** 407 und 125 ändern noch `Web_Languages.csv`. Beim Übernehmen die neuen Zeilen mit `Web;;` davor an `Languages.csv` anhängen.
+
+**Prüfung.** Vergleich mit 6.92 unter Linux: alle zwölf Tabellen nach dem Start, der Katalog und die Übersetzungen aller 3941 Texte in allen sieben Sprachen (`tr`) sind gleich, `Get_Language_Str` als Stichprobe (jeder vierte Text, English und Francais) ebenso. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind dieselben fünf wie auf 6.92 im Container (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`); `test_header_abbruch` und `test_led_bereiche` waren im Gesamtlauf rot, weil im Container die `preferences.txt` der ARDUINO IDE fehlte, und sind einzeln auf beiden Ständen grün. Nicht geprüft: Update von 6.92, Windows, Firmware-Build, Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Update von einer älteren Version: Das Programm startet, `csv/Web_Languages.csv` und `csv/Lib_Macros_ext.csv` sind weg.
+- Sprache auf English und eine weitere stellen: Menüs, Knöpfe, Meldungen und Spaltenköpfe erscheinen in der Sprache.
+- Makroauswahl: Individuelle Pattern, Servo Animation, Servo Animation mit 2 Button und LED Farb-Animation sind da und lassen sich öffnen.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `csv/Lib_Macros.csv` | | vier Zeilen aus `Lib_Macros_ext.csv` |
+| `csv/Languages.csv` | | Texte aus `Web_Languages.csv` (Typ `Web`) |
+| `csv/Web_Languages.csv`, `csv/Lib_Macros_ext.csv`, `csv/Lib_Macros_ext2.csv` | | gelöscht |
+| `_web/web_i18n.py` | 1.15 | Katalog aus `Languages.csv`, neu `catalog_rows` |
+| `ExcelAPI/XLA_Application.py` | 1.35 | `SkipType` statt zweiter Datei |
+| `mlpyproggen/Prog_Generator.py` | 1.19 | Beschreibung der Blätter Languages und Lib_Macros |
+| `test_web_languages.py`, `test_tabellen_csv.py` | 1.01, 1.02 | neue Prüfungen: eine Datei, Schreiben des Katalogs, `SkipType` |
+| 16 weitere Testdateien | je +0.01 | lesen die Texte über `catalog_rows` |
+| `install/ANLEITUNG_Installation.md`, `install/UEBERSETZEN.md`, `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 6.93, 1.07, 1.10 | neue Dateinamen |
+| `wiki/webmobaledlib/mitentwickeln.txt` | 1.05 | neue Dateinamen |
+| `webmobaledlib.py` | 6.93 | `VERSION`, `REQUIRED_FILES` |
 
 ## 6.92 (2026-12-28): Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst
 

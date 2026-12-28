@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-26) - test_timeline_description.py
+# Datei-Version: 1.01 (2026-12-28) - test_timeline_description.py
 # Name: test_timeline_description.py
 # Path: test_timeline_description.py
-# Version: 1.00
-# Last Update: 2026-12-26
+# Version: 1.01
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.01'
 #   1.00 2026-12-26 Mehrsprachige Standardhilfe anzeigen, eigene Notizen schützen und Anzeige ohne Speicherung prüfen.
 import csv  # v1.00
 from pathlib import Path  # v1.00
@@ -39,8 +40,10 @@ class DescriptionTests(unittest.TestCase):  # v1.00
             with use_language(language):self.assertEqual(timeline_description(original),original)  # v1.00
 
     def test_help_translations_are_complete(self):  # v1.00
-        with (Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig',newline='') as stream:  # v1.00
-            catalog={r[0]:r for r in csv.reader(stream,delimiter=';') if r}  # v1.00
+        # with (Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig',newline='') as stream:  # v1.00  # v1.01 (entfallen)
+            # catalog={r[0]:r for r in csv.reader(stream,delimiter=';') if r}  # v1.00  # v1.01 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.01
+        catalog={r[0]:r for r in catalog_rows()}  # v1.01
         for language in range(7):  # v1.00
             with use_language(language):  # v1.00
                 expected='\n\n'.join(catalog[key][language] for key in TIMELINE_DESCRIPTION_PARTS)  # v1.00

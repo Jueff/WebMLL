@@ -1,6 +1,7 @@
-# Datei-Version: 1.00 (2026-12-13) - test_simulator_unsupported.py
+# Datei-Version: 1.01 (2026-12-28) - test_simulator_unsupported.py
 # Tests fuer die Meldung zu nicht unterstuetzten Extensions im Simulator (M39 1.24): Weiter baut ohne sie, Abbrechen startet nicht.
-# Der Dialog wird nachgebildet (kein Browser noetig), die echten Funktionen von M39 und die Texte in csv/Web_Languages.csv werden geprueft.
+# Der Dialog wird nachgebildet (kein Browser noetig), die echten Funktionen von M39 und die Texte in csv/Languages.csv werden geprueft.
+# v1.01 2026-12-28 Texte aus csv/Languages.csv (Version 6.93)
 import os
 import sys
 import unittest
@@ -15,7 +16,7 @@ import _web.web_dialogs as WD
 import simulator_linux.compiler_install as CI
 from vb2py.vbconstants import vbYes, vbNo
 
-CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv", "Web_Languages.csv")
+# CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv", "Web_Languages.csv")  # v1.01 (entfallen)
 
 
 class TestAskUnsupportedExtensions(unittest.TestCase):
@@ -170,14 +171,18 @@ class TestPickPath(unittest.TestCase):
 
 class TestTranslationRows(unittest.TestCase):
     def test_new_texts_have_seven_columns(self):
-        with open(CSV, encoding="utf-8-sig") as fh:
-            lines = fh.read().splitlines()
+        # with open(CSV, encoding="utf-8-sig") as fh:  # v1.01 (entfallen)
+            # lines = fh.read().splitlines()  # v1.01 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.01
+        lines = catalog_rows()  # v1.01
         for key in ["Diese Extensions laufen im Simulator nicht und werden übersprungen:",
                     "Weiter: Der Simulator wird ohne diese Extensions übersetzt. Abbrechen: Der Simulator wird nicht gestartet.",
                     "Der Simulator wurde abgebrochen."]:
-            rows = [l for l in lines if l.split(";")[0] == key]
+            # rows = [l for l in lines if l.split(";")[0] == key]  # v1.01 (entfallen)
+            rows = [l for l in lines if l[0] == key]  # v1.01
             self.assertEqual(len(rows), 1, key)
-            self.assertEqual(len(rows[0].split(";")), 7, key)
+            # self.assertEqual(len(rows[0].split(";")), 7, key)  # v1.01 (entfallen)
+            self.assertEqual(len(rows[0]), 7, key)  # v1.01
 
 
 if __name__ == "__main__":

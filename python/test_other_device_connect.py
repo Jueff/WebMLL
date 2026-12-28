@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-24) - test_other_device_connect.py
+# Datei-Version: 1.02 (2026-12-28) - test_other_device_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_other_device_connect.py
 # Path:           test_other_device_connect.py
-# Version:        1.01
-# Last Update:    2026-12-24
+# Version:        1.02
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00  2026-12-17  Neu (Version 6.40, web_serial 1.45): Verbinden mit einem Anschluss, an dem die Geräteauswahl ein anderes MobaLedLib-Gerät erkannt hat (PICOSERVO),
 #                     zeigt die eigene Meldung „Keine LichtMaschine an diesem Anschluss“; ein Pico ohne Antwort bekommt den Hinweis auf eine andere Firmware und BOOTSEL
@@ -115,8 +116,10 @@ class OtherDeviceConnectTests(unittest.TestCase):
 
     def test_texts_in_language_file(self):
         import csv
-        with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig") as f:
-            german = {r[0] for r in csv.reader(f, delimiter=";") if r}
+        # with open(os.path.join(ROOT, "csv", "Web_Languages.csv"), encoding="utf-8-sig") as f:  # v1.02 (entfallen)
+            # german = {r[0] for r in csv.reader(f, delimiter=";") if r}  # v1.02 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.02
+        german = {r[0] for r in catalog_rows()}  # v1.02
         for t in ("Keine LichtMaschine an diesem Anschluss",
                   "Am Anschluss {port} ist ein anderes MobaLedLib-Gerät angeschlossen ({typ}), keine LichtMaschine. Auf ihm läuft eine eigene Firmware, zum Beispiel PicoServo-Tiny für Servos. Mit ihm kann sich das Studio nicht als LichtMaschine verbinden."):
             self.assertIn(t, german)

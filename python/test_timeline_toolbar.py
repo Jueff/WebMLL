@@ -1,11 +1,12 @@
-# Datei-Version: 1.08 (2026-12-24) - test_timeline_toolbar.py
+# Datei-Version: 1.09 (2026-12-28) - test_timeline_toolbar.py
 # Name: test_timeline_toolbar.py
 # Path: test_timeline_toolbar.py
-# Version: 1.08
-# Last Update: 2026-12-24
+# Version: 1.09
+# Last Update: 2026-12-28
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06 2026-12-22 Schutz von Main mit erlaubter Mehrfachauswahl anderer Timelines prüfen.
@@ -50,7 +51,9 @@ class ToolbarTests(unittest.TestCase):  # v1.00
 
     def test_toolbar_texts_in_all_languages(self):  # v1.00
         from _web.web_i18n import use_language,tr  # v1.00
-        catalog={r[0]:r for r in csv.reader((ROOT/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00
+        # catalog={r[0]:r for r in csv.reader((ROOT/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00  # v1.09 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.09
+        catalog={r[0]:r for r in catalog_rows()}  # v1.09
         keys=[r[0] for r in tools()]+['Timeline „{name}“ löschen? Das kann nicht rückgängig gemacht werden.','Main und die Hilfsseiten können nicht gelöscht werden.']  # v1.00
         for language in range(7):  # v1.00
             with use_language(language):  # v1.00

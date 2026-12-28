@@ -1,11 +1,12 @@
-# Datei-Version: 1.01 (2026-12-24) - test_timeline_flash_v38.py
+# Datei-Version: 1.02 (2026-12-28) - test_timeline_flash_v38.py
 # Name: test_timeline_flash_v38.py
 # Path: test_timeline_flash_v38.py
-# Version: 1.01
-# Last Update: 2026-12-24
+# Version: 1.02
+# Last Update: 2026-12-28
 # Author: Michael (raily74)
 # Licence: LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.02'
 #   1.01  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.00 2026-12-10 moosbewohner: Michael (raily74): Flash Bedarf gegen die gespeicherten Excel-Werte (Pattern_Configurator_WEB.xlsm, Blaetter Signalsaeule und RGB_Regenbogen_2025) und Uebersetzungen der neuen Texte pruefen.
 import json  # v1.00
@@ -59,7 +60,9 @@ class FlashTests(unittest.TestCase):  # v1.00
         import csv  # v1.00
         from _web.web_i18n import use_language,tr  # v1.00
         keys=['Flash-Bedarf: {total} Bytes','{fix} fest + {timer} für {times} Zeiten + {data} Pattern-Daten','(zusätzlich {goto} Goto-Bytes, in Excel nicht mitgezählt)','Speicher im Arduino für dieses Muster. Weniger Zeiten, weniger Helligkeitsstufen oder weniger Spalten sparen Speicher.']  # v1.00
-        catalog={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00
+        # catalog={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00  # v1.02 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.02
+        catalog={r[0]:r for r in catalog_rows()}  # v1.02
         values={'total':52,'fix':11,'timer':28,'times':14,'data':13,'goto':17}  # v1.00
         for language in range(7):  # v1.00
             with use_language(language):  # v1.00

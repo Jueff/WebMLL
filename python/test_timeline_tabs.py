@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-04) - test_timeline_tabs.py
+# Datei-Version: 1.01 (2026-12-28) - test_timeline_tabs.py
 # Name: test_timeline_tabs.py
 # Path: test_timeline_tabs.py
-# Version: 1.00
-# Last Update: 2026-12-04
+# Version: 1.01
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.01'
 #   1.00 2026-12-04 moosbewohner: Kopieren, Umbenennen, Reihenfolge, Farben, Verstecken und Sprachen geprüft.
 import unittest  # v1.00
 import csv  # v1.00
@@ -96,7 +97,9 @@ class TimelineTabTests(unittest.IsolatedAsyncioTestCase):  # v1.00
 
     def test_all_new_texts_use_real_translator(self):  # v1.00
         from _web.web_i18n import use_language,tr  # v1.00
-        rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00
+        # rows={r[0]:r for r in csv.reader((Path(__file__).parent/'csv/Web_Languages.csv').open(encoding='utf-8-sig'),delimiter=';') if r}  # v1.00  # v1.01 (entfallen)
+        from _web.web_i18n import catalog_rows  # v1.01
+        rows={r[0]:r for r in catalog_rows()}  # v1.01
         keys=list(LABELS.values())+['Timeline umbenennen','Neuer Name der Timeline','Timeline duplizieren','Beschreibung bearbeiten']  # v1.00
         for lang in range(7):  # v1.00
             with use_language(lang):  # v1.00
