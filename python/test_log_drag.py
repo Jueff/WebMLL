@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-11-26) - test_log_drag.py
+# Datei-Version: 1.01 (2026-12-28) - test_log_drag.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_log_drag.py
 # Path:           test_log_drag.py
-# Version:        1.00
-# Last Update:    2026-11-26
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Unter pytest startet der Testserver wieder: er erbt PYTEST_CURRENT_TEST nicht mehr (NiceGUI hielt ihn sonst fuer einen Screen-Test). Gezogen wird 100 statt 200 nach oben: das Fenster ist seit web_log 1.25 zentriert und haelt am oberen Rand an. Zeilen mit '# v1.01'
 #   1.00  2026-11-26  Neu: Fenster Kompilieren und Hochladen (web_log 1.15) verschieben, waehrend Meldungen eintreffen: Test im echten Browser (Edge oder Chrome ohne Oberflaeche)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_log_drag.py
@@ -53,10 +54,10 @@ HARNESS_JS = r"""
   maxGap = 0; longest = 0;                                    // Messung ab dem Ziehen
   head.dispatchEvent(ev('pointerdown', cx, cy));
   const n0 = count();
-  for (let i = 1; i <= 100; i++) { window.dispatchEvent(ev('pointermove', cx - i * 3, cy - i * 2)); await sleep(10); }
+  for (let i = 1; i <= 100; i++) { window.dispatchEvent(ev('pointermove', cx - i * 3, cy - i)); await sleep(10); }
   const n1 = count();
   const during = {maxGap: maxGap, longest: longest};
-  window.dispatchEvent(ev('pointerup', cx - 300, cy - 200));
+  window.dispatchEvent(ev('pointerup', cx - 300, cy - 100));
   await sleep(2500);
   running = false;
   emitEvent('mll_test_result', {maxGap: during.maxGap, longest: during.longest, grown: n1 - n0, total: count(), pos: window.__mllLogPos, transform: card.style.transform});
@@ -114,7 +115,8 @@ def find_browser():
 
 def measure(port, hold, timeout=60):
     browser = find_browser()
-    server = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--server", str(port), "hold" if hold else "nohold"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=ROOT)
+    server = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--server", str(port), "hold" if hold else "nohold"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=ROOT,
+                              env={k: v for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"})  # v1.01
     profile = tempfile.mkdtemp(prefix="mll_edge_")
     edge = None
     try:
@@ -147,7 +149,7 @@ class DragWithMessagesTests(unittest.TestCase):
         print("\nOhne Zurueckhalten: %s\nMit Zurueckhalten:  %s" % (old, new))
         self.assertTrue(new, "keine Messwerte vom Browser")
         self.assertAlmostEqual(new["pos"]["x"], -300, delta=2)                # das Fenster folgt der Maus
-        self.assertAlmostEqual(new["pos"]["y"], -200, delta=2)
+        self.assertAlmostEqual(new["pos"]["y"], -100, delta=2)  # v1.01
         self.assertEqual(new["grown"], 0, "waehrend des Ziehens kamen Zeilen ins Fenster")
         self.assertEqual(new["total"], LINES, "nach dem Loslassen fehlen Zeilen")
         self.assertLess(new["maxGap"], 250, "ein Bild hing beim Ziehen laenger als 250 ms")
