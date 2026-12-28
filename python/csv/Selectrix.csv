@@ -1,0 +1,30 @@
+﻿;Selectrix;0;DE;;COM?;;AutoDet --board arduino:avr:nano:cpu=atmega328old --pref programmer=arduino:arduinoisp;R not Chk;;;COM?;AutoDet --board arduino:avr:nano:cpu=atmega328old --pref programmer=arduino:arduinoisp;1;;0;;;0;0;0;0;0;0;0;0;0;0;
+;"Aktiv§Mit dieser Spalte kann man eine Zeile (zu Testzwecken) deaktivieren. 
+Zeilen welche mit dem ""Aus- oder Einblenden"" Knopf oder dem Autofilter ausgeblendet sind werden ebenfalls nicht benutzt.";Filter§Diese Spalte kann zum Filtern nach bestimmten Gruppen benutzt werden. Für jede Gruppe kann hier ein gleicher Wert eingetragen werden. Dann kann man mit dem Autofilter bestimmte Gruppen aktivieren.;"Channel oder Name [1..99]§Hier wird der Selectrix Kanal eingetragen.
+Alternativ kann hier ein Schalter (z.B. ""SwitchB7"") oder eine selbst
+definierte Variable (2.3. ""HausA"") eingetragen werden.";Bitposition [1..8]§Hier wird die Bitposition innerhalb des Kanals eingetragen. ;"Typ§Typ des Eingangs:
+AnAus, Rot, Grün";"Start- wert§Definiert den Startwert des Eingangskanals nachdem die Versorgungsspannung eingeschaltet wurde. Er ist gültig bis die entsprechende Selectrix Nachricht empfangen wird.
+
+Ist die automatische Speicherung des Letztzustandes aktiviert kann durch Eingabe von '0'  die Zustandsspeicherung für diese Zeile deaktiviert werden. 
+Durch Eingabe von '*'  wird die Zustandsspeicherung für diese Zeile erzwungen, sofern die Funktion einen Zustand speichern kann, die Standardeinstellung dies aber deaktiviert (z.B. alle Counter mit Timeout).";Beschreibung§Hier sollte ein beliebiger Text zur Dokumentation eingegeben werden damit man sich später wieder zurechtfindet. Mit Alt+Enter kann mit einer neuen Zeile begonnen werden.;Verteiler- Nummer§In dieser Spalte kann eine Nummer oder eine Bezeichnung des Verteilers eingetragen werden an dem die LEDs angeschlossen sind.;Stecker- Nummer§Hier kann die Nummer des Steckplatzes der Verteilerplatine eingetragen werden welche von der angeschlossenen Baugruppe benutzt wird.;Icon;Name§Dieses Spalte enthält einen verständlichen Namen der ausgewählten Funktion. Er wird automatisch vom Programm eingefügt.;"Beleuchtung, Sound, oder andere Effekte§Hier werden mit einem Doppelklick oder dem ""Dialog"" Knopf die Funktionen zum ansteuern der LEDs oder der anderen Verbraucher eingetragen.
+Achtung: Die Einträge sollten nur von Experten manuell verändert werden.";Start LedNr§Diese Spalte enthält die Startnummer der ersten LED dieser Zeile. Die Nummer ergibt sich aus der Zeilenposition und der Anzahl der vorangegangenen LEDs. Die Zahl kann nicht verändert werden.;"LEDs§Hier wird automatisch die Anzahl der von dieser Zeile angesteuerten LEDs eingetragen. 
+Achtung: Nicht manuell verändern";"InCnt§Diese Spalte enthält die Anzahl der benutzten Eingangskanäle. Sie wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern. ";"Loc InCh§Sie enthält die Anzahl der lokal benutzten InCh Kanäle. Sie wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern.";"LED/ 
+Sound
+Kanal§Benutzter LED Kanal. 0 = Standard, 1 = Taster
+Wird automatisch vom Programm geschrieben.
+Achtung: Nicht manuell ändern.";;;;;;;;;;;
+;*;;;;;;;;;;Heartbeat LED, einstellbare Farbe;RGB_Heartbeat_Color(#LED, 5, 255, 0, 1 Sek);0;1;0;0;0;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;

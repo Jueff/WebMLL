@@ -1,5 +1,5 @@
-Datei-Version: 1.298 (2026-12-28) - HOC_intern.md
-Stand: Version 6.91
+Datei-Version: 1.299 (2026-12-28) - HOC_intern.md
+Stand: Version 6.92
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,35 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.92 (2026-12-28): Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst
+
+**Anlass.** Harold will auf die Excel-Datei komplett verzichten (2026-12-28), nach den Issues 400 bis 404 in 6.91. Das Programm las daraus bei jedem Start noch DCC, Selectrix, CAN, LNet, Examples, Config und die benannten Bereiche.
+
+**Umsetzung.**
+- **CSV:** Die sieben Tabellen sind neu aus der Excel-Datei erzeugt, mit den Zellkommentaren (Tooltips der Kopfzeile). Die vorhandenen `Config.csv` und `Named_Ranges.csv` waren um Zeilen verschoben und ohne `GEN_BUTTON_RELEASE_COM`; mit ihnen wären gespeicherte Einstellungen falsch zugeordnet worden. `LNet.csv` fehlte, `Selectrix.csv` ersetzt `xSelectrix.csv`.
+- **Entfernt:** die Excel-Datei samt VBA-Code (letzter Stand in der Git-Historie, 6.91), `tools/Export_Code.xlsm`, `Restart_ProgGen.cmd` und `Create_Restart_Cmd` (Neustart von Excel, wirkungslos). Das Update löscht die Dateien auch beim Anwender.
+- **Bleibt:** `LoadSheetfromExcelWorkbook` und `openpyxl` für „Importieren v. altem Programm“.
+
+**Prüfung.** Vergleich mit 6.91: alle zwölf Tabellen nach dem Start, nach dem Anlegen neuer Seiten und nach dem Import einer alten Excel-Datei inhaltlich gleich (bei Selectrix und Config entfallen nur leere Spalten am Ende). Eine mit 6.91 gespeicherte Mappe liefert in 6.92 dieselben Config-Werte. Update von 6.91 mit dem Update-Code nachgestellt: die vier Dateien werden gelöscht, die neuen angelegt, das Programm startet danach im Browser mit der Tabelle DCC. Alle Testdateien unter Linux ohne `test_firmware_build`: rot sind dieselben wie auf 6.91 im Container (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`); `test_firmware_dblclick_page` endet dort auf beiden Ständen nicht. Nicht geprüft: Firmware-Build, Hardware, Windows.
+
+**Neue Punkte für die Checkliste:**
+- Neue Installation und Update von einer älteren Version: Das Programm startet, die Reiter DCC, Selectrix, CAN und LNet sind da, die eigenen Daten und Einstellungen (Config) unverändert.
+- Neue Tabelle für jeden Typ anlegen, Beispiele öffnen, Tooltips der Kopfzeile lesen.
+- „Importieren v. altem Programm“ mit einer eigenen Excel-Datei.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `mlpyproggen/Prog_Generator.py` | 1.18 | sieben Tabellen aus CSV |
+| `ExcelAPI/XLA_Application.py` | 1.34 | Laden der Blätter aus .xlsm beim Anlegen entfernt |
+| `proggen/M17_Import_old_Data.py` | 1.09 | Zwischenspeicher der eigenen Excel-Datei entfernt |
+| `proggen/M37_Inst_Libraries.py` | 1.10 | `Create_Restart_Cmd` entfernt |
+| `csv/DCC.csv`, `CAN.csv`, `Examples.csv`, `Config.csv`, `Named_Ranges.csv` | | neu aus der Excel-Datei erzeugt |
+| `csv/LNet.csv`, `csv/Selectrix.csv` | | neu |
+| `csv/Prog_Generator_MobaLedLib.xlsm`, `csv/xSelectrix.csv`, `Restart_ProgGen.cmd`, `tools/Export_Code.xlsm` | | gelöscht |
+| `test_tabellen_csv.py` | 1.01 | alle Tabellen, benannte Bereiche, Import |
+| `install/ANLEITUNG_Installation.md`, `install/BETATEST_Checkliste.md`, `install/UEBERSETZEN.md`, `KI_prompt/KI_ENTWICKLUNG_Prompt.md` | 6.92, 5.01, 1.06, 1.09 | Hinweise auf die Excel-Datei |
+| `webmobaledlib.py` | 6.92 | `VERSION`, `REQUIRED_FILES` |
 
 ## 6.91 (2026-12-28): Fünf Tabellen aus CSV statt aus der Excel-Datei (Issues 400 bis 404)
 

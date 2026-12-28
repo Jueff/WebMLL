@@ -1,15 +1,16 @@
-# Datei-Version: 1.00 (2026-12-28) - test_tabellen_csv.py
+# Datei-Version: 1.01 (2026-12-28) - test_tabellen_csv.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_tabellen_csv.py
 # Path:           test_tabellen_csv.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Alle Tabellen aus CSV, benannte Bereiche, neue Seiten und Import einer alten Excel-Datei (Version 6.92). Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu: fünf Tabellen des Programm Generators nur aus CSV (Version 6.91, Issues 400 bis 404)
 # ----------------------------------------------------------------------------------------------
-"""Languages, Lib_Macros, Par_Description, Platform_Parameters und Libraries kommen aus csv/<Name>.csv und nicht aus Prog_Generator_MobaLedLib.xlsm: Inhalt der Blätter,
+"""Alle Tabellen des Programm Generators kommen aus csv/<Name>.csv, die Excel-Datei Prog_Generator_MobaLedLib.xlsm gibt es nicht mehr: Inhalt der Blätter,
 Sonderfälle des CSV-Lesers, Vererbung der Plattform-Parameter, Übersetzungen und das Entfernen der Extensions aus den Tabellen."""
 import csv
 import os
@@ -23,7 +24,8 @@ os.environ["MLL_HEADLESS"] = "1"
 from headless import headless_tempdir
 os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")
 
-TABLES = ("Languages", "Lib_Macros", "Par_Description", "Platform_Parameters", "Libraries")
+# TABLES = ("Languages", "Lib_Macros", "Par_Description", "Platform_Parameters", "Libraries")  # v1.01 (entfallen)
+TABLES = ("Languages", "Lib_Macros", "Par_Description", "Platform_Parameters", "Libraries", "DCC", "Selectrix", "CAN", "LNet", "Examples", "Config", "Named_Ranges")  # v1.01
 
 
 def read_csv(name):
@@ -68,7 +70,23 @@ class TableTests(unittest.TestCase):
         return self.wb.Sheets(name).tksheet.data
 
     def test_tables_are_not_read_from_excel(self):
-        self.assertEqual(set(TABLES) & set(self.from_excel), set())
+        # self.assertEqual(set(TABLES) & set(self.from_excel), set())  # v1.01 (entfallen)
+        self.assertEqual(self.from_excel, [])  # v1.01
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "csv", "Prog_Generator_MobaLedLib.xlsm")))  # v1.01
+        self.assertEqual({s.Name for s in self.wb.sheets}, set(TABLES))  # v1.01
+
+    def test_named_ranges_match_config(self):  # v1.01
+        """Jeder benannte Bereich zeigt auf eine Zeile mit passender Beschriftung (früher waren Config.csv und Named_Ranges.csv verschoben)"""
+        rows = read_csv("Config.csv")
+        label = {name: rows[int(row) - 1][1] for name, sheet, col, row in read_csv("Named_Ranges.csv") if sheet == "Config"}
+        self.assertTrue(all(label.values()), label)
+        self.assertIn("Farbtest", label["Color_Test_Mode"])
+        self.assertIn("Loslassen", label["GEN_BUTTON_RELEASE_COM"])
+        self.assertIn("StartLed", label["LEDNr_Display_Type"])
+
+    def test_header_tooltips(self):  # v1.01
+        for name in ("DCC", "Selectrix", "CAN", "LNet"):
+            self.assertTrue(any("§" in cell for row in self.data(name)[:2] for cell in row), name)
 
     def test_sheets_equal_csv(self):
         for name in TABLES:
@@ -77,6 +95,9 @@ class TableTests(unittest.TestCase):
             self.assertEqual(len(got), len(want), name)
             if name == "Languages":                                     # beim Start kommen Texte dazu, die in der Tabelle fehlen: nur die Zeilen der Datei
                 got = got[:len(want)]
+            if name == "Config":  # v1.01: Zeile 33 (Bibliothek installiert) schreibt das Programm beim Start in der Sprache der Oberfläche
+                got = [list(r) for r in got]  # v1.01
+                got[32][2:] = want[32][2:]  # v1.01
             self.assertEqual(trimmed(got), trimmed(want), name)
             self.assertFalse(got[0][0].startswith("\ufeff"), name)
             self.assertTrue(all(isinstance(cell, str) for row in got for cell in row), name)
@@ -155,6 +176,29 @@ class TableTests(unittest.TestCase):
         sheet = SimpleNamespace(importDict=lambda data: setattr(sheet, "data", data))
         self.P01.CWorksheet.importCSV_int(sheet, first, sep=";", fieldnames=["A", "B", "C"], filename2=second)
         self.assertEqual(sheet.data, [["eins", "Text§Kommentar", "", ""], ["'zwei", "", "", "vier"], ["fünf", "a\nb", "", ""]])
+
+    def test_zz_new_sheet_and_import(self):  # v1.01: zuletzt, legt Seiten an
+        """Neue Seiten je Typ und Import einer alten Excel-Datei mit einer Kopie der Seite DCC"""
+        import openpyxl
+        import proggen.M17_Import_old_Data as M17
+        import proggen.M18_Save_Load as M18
+        for kind in ("DCC", "Selectrix", "CAN", "LNet"):
+            self.assertTrue(getattr(M18, "__Copy_and_Clear_Sheet")(kind + "_neu", kind), kind)
+            self.assertEqual(self.data(kind + "_neu")[0][1], self.data(kind)[0][1])
+        book = openpyxl.Workbook()
+        book.remove(book.active)
+        for title in ("DCC", "DCC_alt"):
+            page = book.create_sheet(title)
+            for r, row in enumerate(read_csv("DCC.csv")[:2], 1):
+                for c, text in enumerate(row, 1):
+                    page.cell(r, c, text.split("§")[0] or None)
+            page.cell(3, 8, "aus Excel")
+        path = os.path.join(tempfile.mkdtemp(dir=os.environ["MLL_DATA_DIR"]), "alt.xlsm")
+        book.save(path)
+        result = M17.Import_Data_Sheets_from_Excel_File(path)
+        self.assertEqual((result["imported"], result["created"], result["skipped"], result["error"]), (["DCC"], ["DCC_alt"], [], ""))
+        for title in ("DCC", "DCC_alt"):
+            self.assertEqual(self.data(title)[2][7], "aus Excel")
 
 
 if __name__ == "__main__":

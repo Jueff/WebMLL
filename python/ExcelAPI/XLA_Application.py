@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-12-28) - XLA_Application.py
+# Datei-Version: 1.34 (2026-12-28) - XLA_Application.py
 # ----------------------------------------------------------------------------------------------
 # Name:           XLA_Application.py
 # Path:           ExcelAPI/XLA_Application.py
-# Version:        1.33
+# Version:        1.34
 # Last Update:    2026-12-28
 # Author:         Harold Linke, moosbewohner, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-28  Excel-Datei abgelöst: Blätter werden beim Anlegen nicht mehr aus .xlsm geladen (Zweig entfernt). LoadSheetfromExcelWorkbook bleibt für 'Importieren v. altem Programm'
 #   1.33  2026-12-28  Issues 400 bis 404: CSV-Leser (importCSV_int) ohne BOM in der ersten Zelle, fehlende Zellen leer statt None, Spalten über Fieldnames hinaus, zweite Datei (Filename2). CEntireRow.Delete löschte die Zeile darunter. Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 332: LoadWorkbook stellt Blaetter mit dem frueheren WLAN-Pico auf den normalen Pico um
 #   1.31  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
@@ -14,7 +15,6 @@
 #   1.29 2026-12-23 Harold Linke: Paket tksheet entfernt (Issue 241, Schritt A). Sheet ist immer None, die Tabellen liegen in HeadlessSheet. Zeilen mit '# v1.29'
 #   1.28 2026-12-18 Jürgen Winkler: LanguageID ruft locale.getdefaultlocale() nicht mehr auf (ab Python 3.13 veraltet, DeprecationWarning); Sprachcode des Systems über _system_sprachcode (unter Windows GetUserDefaultLocaleName, weil getlocale() dort 'German_Austria' liefert)
 #   1.27 2026-12-10 moosbewohner: Font.Color aus tatsächlicher Zellfarbe lesen, auch beim Pattern-Dateiexport.
-#   1.04  2026-10-17  Calculate(): Calc_Worksheet auch bei EnableEvents = False (Excel rechnet immer); davor blieben die berechneten Zellen des Patterngenerators nach Makros mit abgeschalteten Ereignissen veraltet, z. B. beim Import in ein neues Blatt
 #   1.05  2026-10-17  CRange.ClearContents: Bereich 1-basiert nach tksheet.span (0-basiert) umgerechnet, die erste Zeile und Spalte des Bereichs blieben stehen (Vorlagenzeile RGB_Heartbeat in geladenen Blaettern)
 #   1.06  2026-10-18  SaveWorkbook: in eine Hilfsdatei schreiben und ersetzen, nicht serialisierbare Werte (Command der Steuerelemente) weglassen; ein Formularknopf im Blatt hat die ganze JSON-Datei abgebrochen
 #   1.07  2026-10-19  Zeilenhoehen nach Datenzeile (RowHeight von CRange und CRow, Sichern und Laden: row_heights); bei Tk unveraendert
@@ -1271,8 +1271,6 @@ class CWorksheet(object):
                 self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
-            elif fileextension == ".XLSM":
-                self.Workbook.LoadSheetfromExcelWorkbook(self,self.csv_filepathname, self.fieldnames, filename2=self.csv_filepathname2, sheetpropertydict_name=self.sheet_property_dict_name)
             if callback:
                 self.set_left_click_callback(self.left_click_callback) #test self.table.set_left_click_callback(self.left_click_callback)
         else: #test
@@ -2648,8 +2646,6 @@ class CWorksheet(object):
                 self.importCSV(filename=self.csv_filepathname, sep=';',fieldnames=self.fieldnames, filename2=self.second_csv_file())  # v1.33
             elif fileextension == ".MLL_PCF":
                 self.Workbook.load()
-            elif fileextension == ".XLSM":
-                self.Workbook.LoadSheetfromExcelWorkbook(self,self.csv_filepathname, self.fieldnames, filename2=self.csv_filepathname2)            
     
     def clearSheet(self):
         #test needs to be updated

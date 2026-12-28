@@ -199,3 +199,15 @@ python/proggen/M30_Tools.py
 python/proggen/M37_Inst_Libraries.py
 python/test_pinbereiche.py
 python/test_tabellen_csv.py
+DATEIEN_IM_PAKET_Issue26.md
+RELEASE_Ablauf.md
+python/KI_prompt/KI_ENTWICKLUNG_Prompt.md
+python/csv/CAN.csv
+python/csv/Config.csv
+python/csv/DCC.csv
+python/csv/Examples.csv
+python/csv/LNet.csv
+python/csv/Named_Ranges.csv
+python/csv/Selectrix.csv
+python/install/UEBERSETZEN.md
+python/proggen/M17_Import_old_Data.py

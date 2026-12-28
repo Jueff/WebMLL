@@ -1,14 +1,12 @@
-# Datei-Version: 6.91 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 6.92 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        6.91
+# Version:        6.92
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   6.62  2026-12-23  Issue 241, Schritt A: 109 nicht mehr benutzte Dateien des alten Tk-Programms entfernt (XLA_Application 1.29).
-#                     Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.62'
 #   6.63  2026-12-24  Issue 241, Schritt B: Grundlage ohne Tk. web_dialogs.install() entfaellt, die Meldungen sind fest verbunden. Zeilen mit '# v6.63'
 #   6.64  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt, History auf 30 Einträge begrenzt
 #   6.65  2026-12-24  Version 6.65 (Issue 241, Schritt C): Fenster aus _web/forms/; die Aufrufe der install-Funktionen entfallen
@@ -38,6 +36,7 @@
 #   6.89  2026-12-28  Version 6.89: Pull Requests 388, 396, 398, 399, 405 (Jueff): Extensions ohne vollen Upload ändern, LED_to_Var über 255, Schaltzustände gesammelt speichern, LED-Bereiche prüfen. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.89'
 #   6.90  2026-12-28  Version 6.90: Pull Request 406 (moosbewohner, Zeitprüfung geändert): Timeline Editor, Multiplexer und Zugzielanzeiger. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.90'
 #   6.91  2026-12-28  Version 6.91: Issues 400 bis 404 (fünf Tabellen aus CSV statt aus der Excel-Datei). Nur VERSION und REQUIRED_FILES.
+#   6.92  2026-12-28  Version 6.92: Excel-Datei Prog_Generator_MobaLedLib.xlsm abgelöst, alle Tabellen aus CSV. Nur VERSION und REQUIRED_FILES.
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -431,6 +430,8 @@ REQUIRED_FILES = {  # v1.75
     "_web/web_zugziel_tools.py": "1.01", "headless/headless_pattgen.py": "1.28", "multiplexer_core.py": "1.01", "pattern_timebase.py": "1.00",  # v6.90 (Pull Request 406)
     "ExcelAPI/XLA_Application.py": "1.33", "mlpyproggen/Prog_Generator.py": "1.17", "proggen/M30_Tools.py": "1.06",
     "proggen/M37_Inst_Libraries.py": "1.09", "proggen/M38_Extensions.py": "1.13",  # v6.91 (Issues 400 bis 404)
+    "ExcelAPI/XLA_Application.py": "1.34", "mlpyproggen/Prog_Generator.py": "1.18", "proggen/M17_Import_old_Data.py": "1.09",
+    "proggen/M37_Inst_Libraries.py": "1.10",  # v6.92 (Excel-Datei abgelöst)
 }  # v1.75
 FILE_PROBLEMS = []                                      # Zeilen der Abweichungen, gefuellt in main()  # v1.75
 
@@ -984,7 +985,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "6.88 (2026-12-28)"  # v6.88 (entfallen)
 # VERSION = "6.89 (2026-12-28)"  # v6.89 (entfallen)
 # VERSION = "6.90 (2026-12-28)"  # v6.91 (entfallen)
-VERSION = "6.91 (2026-12-28)"  # v6.91
+# VERSION = "6.91 (2026-12-28)"  # v6.92 (entfallen)
+VERSION = "6.92 (2026-12-28)"  # v6.92
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

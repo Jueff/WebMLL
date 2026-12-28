@@ -1,12 +1,13 @@
-# Datei-Version: 1.17 (2026-12-28) - Prog_Generator.py
+# Datei-Version: 1.18 (2026-12-28) - Prog_Generator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           Prog_Generator.py
 # Path:           mlpyproggen/Prog_Generator.py
-# Version:        1.17
+# Version:        1.18
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.18  2026-12-28  Die übrigen sieben Tabellen (DCC, Selectrix, CAN, LNet, Examples, Config, Named_Ranges) aus CSV, die Excel-Datei entfällt. Zeilen mit '# v1.18'
 #   1.17  2026-12-28  Issues 400 bis 404: Languages, Lib_Macros, Par_Description, Platform_Parameters und Libraries aus CSV statt aus der Excel-Datei. Zeilen mit '# v1.17'
 #   1.16  2026-12-27  Issue 332: IPUploadTimeout (WLAN-Pico) entfernt
 #   1.15  2026-12-24  Tk-Seite Prog_GeneratorPage entfernt (Issue 241, Schritt B). Kompilieren und Hochladen stehen in headless/headless_upload.py, der Zugriff auf die Einstellungen in headless/headless_page.py; hier bleiben die gemeinsamen Variablen (ThisWorkbook, global_controller, dialog_parent), die Beschreibung der Arbeitsmappe und die Rueckrufe. Alte Fassung: Git, Stand 6.62
@@ -162,7 +163,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
 
     sheetdict_PROGGEN={"DCC":
                 {"Name":"DCC",
-                 "Filename"  : "csv/Prog_Generator_MobaLedLib.xlsm",
+                 # "Filename"  : "csv/Prog_Generator_MobaLedLib.xlsm",  # v1.18 (entfallen)
+                 "Filename"  : "csv/DCC.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet", 
@@ -170,7 +172,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "Selectrix":
                 {"Name":"Selectrix",
-                 "Filenamex"  : "csv/Selectrix.csv",
+                 # "Filenamex"  : "csv/Selectrix.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Selectrix.csv",  # v1.18
                  "Fieldnames": "A;Aktiv;Filter;Channel oder\nName[1..99];Bitposition\n[1..8];Typ;Start-\nwert;Beschreibung;Verteiler-\nNummer;Stecker\nNummer;Icon;Name;Beleuchtung, Sound, oder andere Effekte;Start LedNr;LEDs;InCnt;Loc InCh;LED\nSound\nKanal;Comment",
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -178,7 +181,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "CAN":
                 {"Name":"CAN",
-                 "Filenamex"  : "csv/CAN.csv",
+                 # "Filenamex"  : "csv/CAN.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/CAN.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -186,7 +190,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "LNet":
                 {"Name":"LNet",
-                 "Filenamex"  : "csv/LNet.csv",
+                 # "Filenamex"  : "csv/LNet.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/LNet.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -194,7 +199,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },                   
                "Examples":
                 {"Name":"Examples",
-                 "Filenamex"  : "csv/Examples.csv",
+                 # "Filenamex"  : "csv/Examples.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Examples.csv",  # v1.18
                  "Fieldnames": datasheet_fieldnames,
                  "Formating" : datasheet_formating,
                  "SheetType" : "Datasheet",
@@ -202,7 +208,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                  },
                "Config":
                 {"Name":"Config",
-                 "Filenamex":"csv/Config.csv",
+                 # "Filenamex":"csv/Config.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Config.csv",  # v1.18
                  "Fieldnames": "A;B;C;D",
                  "SheetType" : "Config",
                  "Formating" : { "HideCells"       : ((None,3),),
@@ -341,7 +348,8 @@ def build_workbook_dict(default_font, default_smallfont, default_boldfont):
                 },
                "Named_Ranges":
                 {"Name":"Named_Ranges",
-                 "Filenamex":"csv/Named_Ranges.csv",
+                 # "Filenamex":"csv/Named_Ranges.csv",  # v1.18 (entfallen)
+                 "Filename"  : "csv/Named_Ranges.csv",  # v1.18
                  "Fieldnames": "A;B;C;D"
                 }
             }

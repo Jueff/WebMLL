@@ -1,5 +1,5 @@
-Datei-Version: 1.02 (2026-11-19) - DATEIEN_IM_PAKET_Issue26.md
-Gilt für webMobaLedLib 4.54
+Datei-Version: 1.03 (2026-12-28) - DATEIEN_IM_PAKET_Issue26.md
+Gilt für Version 6.92
 
 # Issue 26: Welche Dateien müssen nicht ins Paket?
 
@@ -29,9 +29,8 @@ Grundlage ist die Liste von Jürgen und die Prüfung gegen den Code (Stand 4.25)
 | `LEDs_AutoProg/boards.local.txt` | wird für die ARDUINO IDE kopiert (`M08_Fast_ARDUINO.py`); weg, sobald der Weg über die ARDUINO IDE nicht mehr unterstützt wird |
 | `LEDs_AutoProg/*.ino`, `*.h` (außer `LEDs_AutoProg.h`), `*.cpp` | Quellcode der Firmware |
 | `Configuration/Configuration.cpp`, `build.cmd`, `x64`, `x86` (DLL) | Windows-Weg für die LED-Konfiguration (`CfgName_LED`, `CfgBuild_Script`) |
-| `csv/Prog_Generator_MobaLedLib.xlsm` | zurzeit der Master (siehe deine Antwort im Issue) |
 | `hex-files/*.hex`, `*.blthex`, `*.cmd`, `Pico_WH_mDNS` | Programmieren der Tiny- und Pico-Module (`UserForm_Options.py` greift auf `hex-files/Pico_WH_mDNS` zu) |
-| `Restart_ProgGen.cmd`, `Update_Libraries.cmd` (Hauptordner) | `M37_Inst_Libraries.py` ruft sie auf (Excel-Weg) |
+| `Update_Libraries.cmd` (Hauptordner) | `M37_Inst_Libraries.py` ruft sie auf |
 
 ## C. Unklar, bitte entscheiden
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-24) - M17_Import_old_Data.py
+# Datei-Version: 1.09 (2026-12-28) - M17_Import_old_Data.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M17_Import_old_Data.py
 # Path:           proggen/M17_Import_old_Data.py
-# Version:        1.08
-# Last Update:    2026-12-24
+# Version:        1.09
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Import_Data_Sheets_from_Excel_File: neue Seiten entstehen aus den CSV-Vorlagen, der Zwischenspeicher mit der eigenen Excel-Datei entfällt
 #   1.08  2026-12-24  Version 6.65 (Issue 241, Schritt C): Import des gelöschten Moduls M09_SelectMacro_Treeview entfernt
 #   1.07  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.06  2026-12-02  Schneller: beim Anlegen einer neuen Seite liest Studio die Vorlage aus csv/Prog_Generator_MobaLedLib.xlsm; dafuer wird jetzt der Zwischenspeicher mit dieser Mappe benutzt (vorher ersetzte jede neue Seite den Zwischenspeicher, und die Excel-Datei wurde fuer jede Seite zweimal neu gelesen). Zeilen mit # v1.06
@@ -304,7 +305,6 @@ def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progr
         return result
     wb = PG.ThisWorkbook
     saved_wb, saved_name = getattr(wb, 'wb', None), getattr(wb, 'ws_filename', None)
-    default_cache = (saved_wb, saved_name)  # v1.06: Zwischenspeicher mit der Vorlage (csv/Prog_Generator_MobaLedLib.xlsm), den das Anlegen einer neuen Seite braucht
     active_before = P01.ActiveSheet
     old_events = P01.Application.EnableEvents
     P01.Application.EnableEvents = False
@@ -323,10 +323,7 @@ def Import_Data_Sheets_from_Excel_File(FileName, progress=None):  # v1.05: progr
                         target = sh
                         break
                 if target is None:                                  # Kopie einer Seite (zum Beispiel DCC_2): als Kopie der Seite gleichen Typs anlegen
-                    wb.wb, wb.ws_filename = default_cache  # v1.06: die Vorlage kommt aus dem Zwischenspeicher, nicht noch einmal aus der Datei
                     created_ok = getattr(M18, '__Copy_and_Clear_Sheet')(name, page_id)  # v1.06
-                    default_cache = (wb.wb, wb.ws_filename)  # v1.06: falls die Vorlage jetzt neu gelesen wurde, merken
-                    wb.wb, wb.ws_filename = xl, FileName  # v1.06
                     if not created_ok:  # v1.06
                         result["skipped"].append((name, "create"))
                         continue

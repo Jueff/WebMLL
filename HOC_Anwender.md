@@ -1,9 +1,16 @@
-Datei-Version: 1.291 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.91
+Datei-Version: 1.292 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.92
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.92 (2026-12-28): Ohne Excel-Datei
+
+Neue Funktionen:
+- Das Programm kommt jetzt ganz ohne die mitgelieferte Excel-Datei aus, alle Tabellen stehen in CSV-Dateien.
+- Das Update entfernt die alte Datei, deine eigenen Daten und Einstellungen bleiben erhalten.
+- Daten aus dem alten Excel-Programm lassen sich weiter über „Datei → Importieren v. altem Programm“ übernehmen.
 
 ## Version 6.91 (2026-12-28): Tabellen aus CSV-Dateien
 
