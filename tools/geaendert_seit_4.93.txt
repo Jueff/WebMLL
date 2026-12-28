@@ -666,3 +666,10 @@ python/csv/Examples.csv
 python/csv/LNet.csv
 python/csv/Selectrix.csv
 python/install/UEBERSETZEN.md
+python/fake_firmware.py
+python/fake_geraete.py
+python/fake_start.py
+python/fakedevice.md
+python/test_com0com_ports.py
+python/test_fake_firmware.py
+python/test_fake_geraete.py
