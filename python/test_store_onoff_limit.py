@@ -33,13 +33,13 @@ class TestStoreOnOffLimit(unittest.TestCase):
     def test_csv_werte(self):
         row = read_row()
         self.assertEqual(row[2], "8", "AM328 (Nano): ein Byte je Zeile, 8 Eingänge")
-        self.assertEqual(row[3], "8", "ESP32: wie Nano, Speicher sparen")
-        self.assertEqual(row[4], "8", "PICO: wie Nano, Speicher sparen")
+        self.assertEqual(row[3], "16", "ESP32: 2 Byte ab 9 Eingaengen")
+        self.assertEqual(row[4], "16", "PICO: wie ESP32")
 
     def test_getter_je_plattform(self):
         self.assertEqual(M30.Get_Platform_Int("AM328", "MaxStoreOnOffInputs", True), 8)
-        self.assertEqual(M30.Get_Platform_Int("ESP32", "MaxStoreOnOffInputs", True), 8)
-        self.assertEqual(M30.Get_Platform_Int("PICO", "MaxStoreOnOffInputs", True), 8)
+        self.assertEqual(M30.Get_Platform_Int("ESP32", "MaxStoreOnOffInputs", True), 16)
+        self.assertEqual(M30.Get_Platform_Int("PICO", "MaxStoreOnOffInputs", True), 16)
 
     def test_aktuelle_plattform_nano(self):
         with mock.patch.object(M30.M02a, "Get_PlatformKey", return_value="AM328"):
@@ -47,7 +47,7 @@ class TestStoreOnOffLimit(unittest.TestCase):
 
     def test_aktuelle_plattform_esp32(self):
         with mock.patch.object(M30.M02a, "Get_PlatformKey", return_value="ESP32"):
-            self.assertEqual(M30.Get_Store_OnOff_Limit(), 8)
+            self.assertEqual(M30.Get_Store_OnOff_Limit(), 16)
 
 
 if __name__ == "__main__":
