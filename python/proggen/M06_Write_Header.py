@@ -1,16 +1,13 @@
-# Datei-Version: 1.40 (2026-12-27) - M06_Write_Header.py
+# Datei-Version: 1.41 (2026-12-28) - M06_Write_Header.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M06_Write_Header.py
 # Path:           proggen/M06_Write_Header.py
-# Version:        1.40
-# Last Update:    2026-12-27
+# Version:        1.41
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.40  2026-12-27  ESP32/Pico mit Konfigurationsdatei: Tabelle Ext_Par_Tab (Konstruktorargumente der Extensions) zwischen den Marken, DynMode an M38 übergeben. Ohne Konfigurationsdatei unverändert. Zeilen mit '# v1.40'
-#   1.39  2026-12-27  ATTiny CAN GBM: Rückmelder Adressen 'RM Modul.Port' brechen nicht mehr mit ValueError/TypeError ab (Get_RM_Addr, falsches Format gibt die Fehlermeldung), #define ATTINY_GBM_FILTERn (bis 4 Module) ohne TypeError. Zeilen mit '# v1.39'
-#   1.38  2026-12-27  Issue 381: nach Fehlern bei Haus-Zeiten, Anzahl der Eingangskanäle und InCnt wird nicht mehr hochgeladen (M30.EndProg bricht nicht ab); Haus-Zeiten werden vor dem Öffnen der Datei geprüft. Zeilen mit '# v1.38'
-#   1.37  2026-12-27  Issue 382: Kopfdatei erst im Speicher erzeugen und dann in einem Schritt ersetzen; bei einem Schreibfehler Meldung mit Ursache, Rueckgabe False, kein Hochladen. Zeilen mit '# v1.37'
+#   1.41  2026-12-28  Alle Makros, die auf leds[] zugreifen (auch LED_to_Var), müssen innerhalb von leds[] bleiben, die Anzahl bei CopyNLEDs zwischen -127 und 127, sonst Fehler (kein Header file). Prüfung in M06_LED_Range. include: Zeilen mit mehr als 6 Einzelkanälen belegen mehr als 2 RGB LEDs. Zeilen mit '# v1.41'
 #   1.36  2026-12-27  Store_Channel_T: Channel mit inch_t, auf ESP32 und Pico 16 Bit für Eingangskanäle über 255 (Issue 335). Zeilen mit '# v1.36'
 #   1.35  2026-12-27  Issue 332: Aufrufe von M06_Write_MLLConfig (WLAN-Pico) entfernt
 #   1.34  2026-12-25  Beim Hochladen fragt Adapt_ESP32_Chip_To_Port die Firmware nach dem Chip (ESP32 oder ESP32-S3), beim reinen Erzeugen der Dateien nicht. Zeilen mit '# v1.34'
@@ -106,6 +103,7 @@ import proggen.M02_Public as M02
 import proggen.M02a_Public as M02a
 #import proggen.M03_Dialog as M03
 import proggen.M06_Write_Header_LED2Var as M06LED
+import proggen.M06_LED_Range as M06R  # v1.41
 import proggen.M06_Write_Header_Sound as M06Sound
 import proggen.M06_Write_Header_SW as M06SW
 #import proggen.M07_COM_Port as M07
@@ -761,6 +759,21 @@ def Get_Typ_Const(Inp_Typ):
         M30.EndProg()
     return _fn_return_value
 
+#----------------------------------------------------------------  # v1.41
+def Check_LED_Ranges(r, Config_Txt, NumLeds, LEDNr):  # v1.41
+    """Die Firmware prüft nicht, ob ein Makro leds[] verlässt: Fehler für jeden Zugriff der Zeile außerhalb von leds[0 .. NumLeds-1] (M06_LED_Range)."""
+    if Trim(P01.Cells(r, M25.LEDs____Col)) == M02.SerialChannelPrefix:                                  # Sound Kanal: keine LEDs
+        return
+    Texts = {'count': "Fehler: Die LED Anzahl #2# bei '#3#' in Zeile #1# ist ungültig. Erlaubt sind -127 bis 127.",
+             'write': "Fehler: '#2#' in Zeile #1# schreibt auf die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt).",
+             'read': "Fehler: '#2#' in Zeile #1# liest die LEDs #3# bis #4#. Vorhanden sind nur die LEDs 0 bis #5# (über alle LED Kanäle gezählt)."}
+    for Kind, Name, First, Last in M06R.Check(Config_Txt, str(P01.Cells(r, M25.Config__Col)), ConfigTxt, LEDNr, NumLeds):
+        Msg = M09.Get_Language_Str(Texts[Kind])
+        Values = (('#2#', First), ('#3#', Name)) if Kind == 'count' else (('#2#', Name), ('#3#', First), ('#4#', Last), ('#5#', NumLeds - 1))
+        for Key, Value in (('#1#', r),) + Values:
+            Msg = Msg.replace(Key, str(Value))
+        Add_to_Err(P01.Cells(r, M25.Config__Col), Msg)
+
 #----------------------------------------------------------------
 def Add_to_Err(r, Txt):
 #----------------------------------------------------------------
@@ -924,6 +937,7 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
     # 17.04.23 Juergen
     if Res == '#ERROR#':
         return _fn_return_value
+    Check_LED_Ranges(r, Res, int(sum(LEDs_per_Channel(Nr) for Nr in range(M02.LED_CHANNELS))), LEDNr + LEDOffset[LEDs_Channel])  # NUM_LEDS  # v1.41
     ConfigTxt = ConfigTxt + Res
     #begin change 01.05.20: Jürgen
     _select62 = GetMacroStoreType(r)
@@ -1017,10 +1031,7 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
         # has the line a LEdNr?
         # 03.03.23 Juergen: include feature
         if M20.Check_IsSingleChannelCmd(LEDs):
-            if M20.Get_Parameter_from_Leds_Line(LEDs, 1) > 3:
-                LEDCnt = 2
-            else:
-                LEDCnt = 1
+            LEDCnt = max(1, M20.UsedModules(M20.Get_Parameter_from_Leds_Line(LEDs, 1)))                    # C1-9 sind 3 RGB LEDs, nicht 2  # v1.41
         else:
             LEDCnt = M30.CellLinesSum(LEDs)
         if LEDNr > MaxLEDNrInSheet(LEDs_Channel):
