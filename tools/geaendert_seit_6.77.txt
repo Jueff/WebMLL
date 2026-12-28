@@ -246,3 +246,4 @@ python/proggen/M43_ESP32_OTA.py
 python/test_dyn_config_wlan.py
 python/test_esp32_ota_ablauf.py
 python/test_schon_uebertragen.py
+python/test_esp32_wlan_bereich.py

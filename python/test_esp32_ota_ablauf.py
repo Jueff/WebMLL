@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_esp32_ota_ablauf.py
+# Datei-Version: 1.02 (2026-12-28) - test_esp32_ota_ablauf.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_ota_ablauf.py
 # Path:           test_esp32_ota_ablauf.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Mehrere LichtMaschinen im WLAN (7.00, Issue 288)
 #   1.01  2026-12-28  Meldungen und gemeinsame Funktionen (6.99, Issue 65, Schritt 4)
 #   1.00  2026-12-28  Neu (6.98, Issue 65, Schritt 3)
 # ----------------------------------------------------------------------------------------------
@@ -47,24 +48,27 @@ class Ablauf(unittest.TestCase):
         self.m42.Active.return_value = False
         m08 = mock.MagicMock(Last_Upload=self.last)
         m08.GetWorkbookPath.return_value = self.folder.name
-        m08.Build_Watch.side_effect = lambda report: SimpleNamespace(broken=False, lines=lambda: ["Zeile"])
+        m08.Build_Watch.side_effect = lambda report: SimpleNamespace(broken=False, lines=lambda: self.lines)
         m08.Run_Fast_Update.return_value = "build"
         m08.Send_Config_After_Flash.return_value = True
         self.boxes = []
+        self.lines = ["Zeile"]
         m08.Device_Type_Of_Port.side_effect = lambda port: self.device_type
         m08.Check_Device_Type_For_Sheet.side_effect = lambda: self.device_type == "ESP32"
         m08.Restart_With_New_Board.side_effect = lambda before: self.events.append("restart")
         self.m08 = m08
         m02 = SimpleNamespace(HT_ESP32=ESP32, SH_VARS_ROW=1, Ino_Dir_LED="", Is_ESP32S3=lambda option: option == S3)
-        p01 = SimpleNamespace(Cells=lambda *a: SimpleNamespace(Value=self.board), CellDict=self.cells, Time=lambda: 0, MsgBox=lambda text, *a: self.boxes.append(text))
+        p01 = SimpleNamespace(Cells=lambda *a: SimpleNamespace(Value=self.board), CellDict=self.cells, Time=lambda: 0, MsgBox=lambda text, *a: self.boxes.append(text) or self.answer)
         ota = M43.headless_esp32_ota
         self.chip = "ESP32"
         self.wlan = "ok"
+        self.device, self.answer = "", None
+        self.sheet = SimpleNamespace(esp32_wlan={"hostname": "mobaledlib", "address": "", "device": "AAAAAAAAAAAA"})
         for patcher in (
                 mock.patch.multiple(M43, M02=m02, M02a=SimpleNamespace(Get_BoardTyp=lambda: PICO if self.board == PICO else ESP32), M06=SimpleNamespace(Create_HeaderFile=self.create_header),
-                                    M07=self.m07, M08=m08, M28=mock.MagicMock(), M42=self.m42, P01=p01, ensure_target=self.check_target, wlan_state=lambda host, password: self.wlan, _tr=lambda text, **v: text.format(**v) if v else text,
+                                    M07=self.m07, M08=m08, M28=mock.MagicMock(), M42=self.m42, P01=p01, ensure_target=self.check_target, wlan_state=lambda host, password: self.wlan, device_id_wlan=lambda *a: self.device, _tr=lambda text, **v: text.format(**v) if v else text,
                                     headless_usb_detect=SimpleNamespace(chip_for_device=lambda port: self.chip)),
-                mock.patch.object(ota, "build_platformio_project", self.build), mock.patch.object(ota, "resolve_host", lambda host: "192.0.2.9"),
+                mock.patch.object(ota, "build_platformio_project", self.build), mock.patch.object(ota, "sheet_provider", lambda: self.sheet), mock.patch.object(ota, "_read_store", lambda: {}), mock.patch.object(ota, "resolve_host", lambda host: "192.0.2.9"),
                 mock.patch.object(ota, "flash_usb", lambda port, *a, **k: self.events.append("flash " + port)),
                 mock.patch.object(ota, "upload", lambda *a, **k: self.events.append("ota") or (0, ""))):
             patcher.start()
@@ -183,6 +187,41 @@ class ReachableTests(Ablauf):
         self.assertNotIn("ota", self.events)
         self.assertEqual(len(self.boxes), 1)
         self.assertFalse(self.last["ok"])
+
+
+class DeviceTests(Ablauf):
+    """Mehrere LichtMaschinen im WLAN (7.00, Issue 288)"""
+
+    def test_same_or_unknown_device_does_not_ask(self):
+        for device, stored in (("AAAAAAAAAAAA", "AAAAAAAAAAAA"), ("", "AAAAAAAAAAAA")):
+            with self.subTest(device=device):
+                self.device = device
+                self.setup_upload(host="mobaledlib.local")
+                self.assertEqual(self.boxes, [])
+                self.assertTrue(self.last["ok"])
+                self.assertEqual(self.sheet.esp32_wlan["device"], stored)
+
+    def test_other_device_no(self):
+        self.device = "BBBBBBBBBBBB"
+        self.m42.Active.return_value = True
+        self.setup_upload(host="mobaledlib.local")
+        self.assertEqual(len(self.boxes), 1)
+        self.m08.Run_Fast_Update.assert_not_called()
+        self.assertNotIn("build", self.events)
+        self.assertEqual(self.sheet.esp32_wlan["device"], "AAAAAAAAAAAA")
+        self.assertFalse(self.last["ok"])
+
+    def test_other_device_yes(self):
+        self.device, self.answer = "BBBBBBBBBBBB", M43.vbYes
+        self.setup_upload(host="mobaledlib.local")
+        self.assertIn("ota", self.events)
+        self.assertEqual(self.sheet.esp32_wlan["device"], "BBBBBBBBBBBB")
+
+    def test_usb_remembers_without_asking(self):
+        self.lines = ["MAC: bb:bb:bb:bb:bb:bb"]
+        self.setup_upload()
+        self.assertEqual(self.boxes, [])
+        self.assertEqual(self.sheet.esp32_wlan["device"], "BBBBBBBBBBBB")
 
 
 class MessageTests(Ablauf):

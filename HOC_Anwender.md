@@ -1,9 +1,17 @@
-Datei-Version: 1.299 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.99
+Datei-Version: 1.300 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.00
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN
+
+Neue Funktionen:
+- ESP32 mit WLAN: Ein neues Blatt bekommt einen eigenen Namen wie „mobaledlib-3F2A“. Vorhandene Namen bleiben.
+- Antwortet über WLAN eine andere LichtMaschine als beim letzten Hochladen des Blatts, fragt das Programm vor dem Hochladen nach. Dafür muss die neue Firmware einmal übertragen sein.
+
+Hinweis: Beim ESP32 wird nach dem Update einmal die ganze Firmware übertragen.
 
 ## Version 6.99 (2026-12-28): Gleiche Fehlermeldungen für alle Geräte
 

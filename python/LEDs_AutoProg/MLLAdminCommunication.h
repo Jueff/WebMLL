@@ -1,4 +1,5 @@
 // MLLAdminCommunication.h - Administration und Identifikation ueber serielle Schnittstelle (nur ESP32 und Pico)
+// Version 1.09 (2026-12-28, Harold Linke): ~MLLINFO nennt am ESP32 die MAC-Adresse als Kennung des Geräts (id=246F28ABCDEF), damit webMLL mehrere LichtMaschinen im WLAN unterscheidet (Issue 288). Zeilen mit '// v1.09'.
 // Version 1.08 (2026-12-27, Jürgen Winkler): Issue 324: ~MLLRESET schreibt vorgemerkte Zustände vor dem Neustart (persistence.h). Zeilen mit '// v1.08'.
 // Version 1.07 (2026-12-27, Jürgen Winkler): Zeitgrenze beim Empfang einer '~'-Zeile überlaufsicher (Issue 373). Zeilen mit '// v6.88'.
 // Version 1.06 (2026-12-26, Jürgen Winkler): Neu: ~MLLRESET startet den Pico neu (nur Pico; dort gibt es keine Reset-Leitung über den seriellen Anschluss). Zeilen mit '// v1.06'.
@@ -30,6 +31,7 @@
 //
 // --- Info (MLLINFO) -------------------------------------------------------------------
 //   ~MLLINFO                          -> ~MLLINFO type=LICHTMASCHINE platform=PRO hw=<ESP32|ESP32S3> ver=<webMLL-Version>   (LichtMaschine Pro)  // v1.05
+//                                        dahinter id=<MAC-Adresse, 12 Hexziffern>                                             // v1.09
 //                                        ~MLLINFO type=LICHTMASCHINE platform=PICO hw=RP2040 ver=<webMLL-Version>          (Pico)  // v1.05
 //
 // --- Neustart (MLLRESET), nur Pico ------------------------------------------------------  // v1.06
@@ -114,7 +116,14 @@ static void MllInfoReply(Stream &port)
 // Antwort auf '~MLLINFO' (LichtMaschine Pro/Pico): "~MLLINFO type=LICHTMASCHINE platform=<PRO|PICO> hw=<ESP32|ESP32S3|RP2040> ver=<webMLL-Version>".  // v1.05
 // webMLL erkennt damit das Board, die Plattform und die Version, mit der die Firmware gebaut wurde.
 {
+#if defined(ESP32)                                                                                   // v1.09
+  const uint64_t Mac = ESP.getEfuseMac();  // erstes Byte der MAC-Adresse im niedrigsten Byte
+  char Id[13];
+  for (uint8_t i = 0; i < 6; i++) snprintf(Id + 2 * i, 3, "%02X", (unsigned)((Mac >> (8 * i)) & 0xFF));
+  MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM MLL_HW_INFO " ver=%s id=%s", MLL_FW_VERSION, Id);
+#else                                                                                                // v1.09
   MllReplyLine(port, "~MLLINFO type=LICHTMASCHINE platform=" MLL_PLATFORM MLL_HW_INFO " ver=%s", MLL_FW_VERSION);  // v1.02  // v1.05
+#endif                                                                                               // v1.09
 }
 
 #if !defined(MLL_DYNAMIC_CONFIG)
