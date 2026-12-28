@@ -1,5 +1,5 @@
-Datei-Version: 1.295 (2026-12-28) - HOC_intern.md
-Stand: Version 6.89
+Datei-Version: 1.296 (2026-12-28) - HOC_intern.md
+Stand: Version 6.90
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,46 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.90 (2026-12-28): Pull Request 406 (moosbewohner), Editoren
+
+**Anlass.** Dritter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests, mit Korrektur der Zeitprüfung.
+
+**Umsetzung.**
+- **Schneller:** Eine Änderung in der Timeline berechnet die Ausgabe einmal statt mehrfach. Die Kompatibilitätsgrafik entsteht bei Bedarf, die Kontextmenüs der Zellen erst beim Öffnen.
+- **Kanalanzahl:** Übernahme mit Enter oder beim Verlassen des Felds, bei Mauspfeilen zwei Sekunden nach dem letzten Klick. Würden belegte Kanalzeilen entfernt, fragt das Programm: „Duplizieren und reduzieren“, „Trotzdem reduzieren“, „Abbrechen“. Die Kopie ist eine weitere Timeline in derselben Arbeitsmappe.
+- **Zeiten:** Neue Eingaben werden geprüft, höchstens 17 Minuten. Ungültige Eingaben überschreiben den letzten gültigen Wert nicht.
+- **Multiplexer:** PF_SLOW wird mit Faktor 16 ausgewertet, auch bei numerischen Flags (`pattern_timebase.py`).
+- **Anzeige:** Gemeinsame Meldung „Bitte warten …“ (`web_busy.py`) in Timeline Editor, Multiplexer und Zugzielanzeiger. Beschreibung unter den Einstellungen neben der Pattern-Ausgabe, Erklärungen in der Goto-Auswahl, eingerückte Übergangsoptionen.
+- **Beim Übernehmen geändert:** Der Pull Request verlangte immer eine Einheit und nahm nur ms, sec, sek und min an. Bisher gültige Eingaben wie `500`, `2 s` und `1 Minute` wurden damit abgelehnt. Jetzt gelten dieselben Einheiten wie in `parse_duration`, eine Zahl ohne Einheit gilt als ms. Fehlertext, Tooltip und Standardhilfe sind in allen sieben Sprachen angepasst.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Timeline Editor im Browser (Chromium, englische Oberfläche) mit NiceGUI 4.1.0 geprüft: `500` wird zu `500 ms`, `2 s` und `1 Minute` werden angenommen, `18 Min` wird mit Meldung abgelehnt; Rückfrage beim Verringern der Kanäle, Abbrechen lässt die Kanalzahl stehen. Eingabe und Rückfrage auch mit NiceGUI 3.19.0 (Python 3.10) im Browser geprüft. Fünf Tests laufen nur mit NiceGUI 4 (`test_editor_waiting`, `test_timeline_channel_reduction`, `test_timeline_description_layout`, `test_timeline_performance`, `test_zugziel_toolbar`), weil NiceGUI 3 im Test eine laufende Ereignisschleife verlangt. Die Firmware der Versionen 6.88 bis 6.90 ist im Container nicht übersetzt worden. Nicht geprüft: Hardware, Linux-Desktop, macOS, iPad, Übersetzungen durch Muttersprachler.
+
+**Neue Punkte für die Checkliste:**
+- Mehrstellige Kanalanzahl eintippen: Übernahme erst mit Enter oder beim Verlassen, bei Mauspfeilen zwei Sekunden nach dem letzten Klick.
+- Kanalanzahl verringern, wenn die unteren Zeilen belegt sind: Rückfrage mit drei Möglichkeiten. Abbrechen erhält alles, Duplizieren legt eine vollständige Kopie an.
+- Zeiten `500`, `100ms`, `2 s`, `2Sek`, `1 Minute` und `17 Min` eingeben: alle gültig. `17.1 Min` wird mit Erklärung abgelehnt.
+- Pattern mit langen Schritten in den Multiplexer übernehmen: Die Ablaufdauer bleibt erhalten.
+- Eigene Beschreibung bearbeiten, Blatt wechseln und wieder öffnen: genau ein Editor, eigene Notizen bleiben.
+- Bei ausgeschaltetem Übergang eine graue Unteroption anklicken: Der weiche Übergang wird eingeschaltet.
+- Beispiele laden, Multiplexer-Import und Geräteabfrage des Zugzielanzeigers starten: „Bitte warten“ erscheint und verschwindet danach wieder.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `_web/timeline_editor.py` | 1.14 | Kanalanzahl, Zeitprüfung, Goto-Hilfen, Anordnung; 1.14 = Korrektur der Zeitprüfung |
+| `_web/web_timeline.py` | 1.20 | Ladeanzeige, Beschreibung, Sicherungskopie, Standardhilfe |
+| `_web/timeline_bridge.py`, `timeline_cells.py` | 1.04, 1.03 | einmalige Berechnung, Kontextmenüs bei Bedarf |
+| `_web/web_busy.py` | 1.00 | neu: „Bitte warten …“ |
+| `_web/multiplexer_app.py`, `multiplexer_core.py` | 1.01, 1.01 | Ladeanzeige, PF_SLOW |
+| `pattern_timebase.py` | 1.00 | neu: gemeinsame Zeitbasis |
+| `_web/web_zugziel.py`, `web_zugziel_tools.py` | 1.02, 1.01 | Ladeanzeige, Symbolleiste |
+| `headless/headless_pattgen.py` | 1.28 | Grafik bei Bedarf |
+| `ExcelAPI/P01_Worksheetcalc.py` | 1.01 | Eingangsparameter im ersten Durchlauf |
+| `csv/Web_Languages.csv` | | neue Texte |
+| `images_btn/Timeline_import.png`, `Timeline_export.png` | | neue Symbole |
+| Wiki: `patterngenerator` 1.10, `seiten_update` 1.43 | | Kanalanzahl, Zeiten, Beschreibung |
+| `webmobaledlib.py` | 6.90 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | zehn neue Testdateien zu Timeline, Zeitbasis und Ladeanzeige; angepasst: `test_multiplexer`, `test_zugziel_toolbar` |
 
 ## 6.89 (2026-12-28): Pull Requests 388, 396, 398, 399, 405 (Jueff)
 

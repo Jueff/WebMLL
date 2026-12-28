@@ -1,9 +1,24 @@
-Datei-Version: 1.289 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.89
+Datei-Version: 1.290 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.90
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.90 (2026-12-28): Timeline Editor schneller und sicherer
+
+Neue Funktionen:
+- Werden im Timeline Editor ausgefüllte Kanalzeilen entfernt, fragt das Programm vorher und kann die Timeline zur Sicherung duplizieren.
+- Zeiteingaben werden geprüft: Ohne Einheit gelten Millisekunden, die Obergrenze ist 17 Minuten.
+- Die Goto-Auswahl erklärt die Aktivierungsarten direkt im Menü.
+- Timeline Editor, Multiplexer und Zugzielanzeiger zeigen bei längeren Vorgängen „Bitte warten …“.
+
+Korrekturen:
+- Der Timeline Editor reagiert bei Änderungen und großen Tabellen schneller.
+- Die Kanalanzahl wird erst nach abgeschlossener Eingabe übernommen.
+- Lange Zeiten (PF_SLOW) werden im Multiplexer mit der richtigen Zeitbasis verarbeitet.
+- Die Übergangsoptionen schalten den nötigen weichen Übergang automatisch ein.
+- Die Symbolleiste des Zugzielanzeigers ist im Studio bündig ausgerichtet.
 
 ## Version 6.89 (2026-12-28): Extensions schneller ändern, Schaltzustände schonender speichern
 

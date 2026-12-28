@@ -1,9 +1,9 @@
 ====== Seiten Update ======
-//Seitenstand 1.42 (2026-12-28), gilt für Version 6.89//
+//Seitenstand 1.43 (2026-12-28), gilt für Version 6.90//
 
 **Arbeitsseite für den Wiki-Pflegenden, keine Anleitung für Anwender.** Sie listet alle Seiten und Bilder des Kapitels //webMobaLedLib// mit **Links**: Ein Klick auf einen **Seitennamen** öffnet die Seite, ein Klick auf einen **Bildnamen** öffnet das Bild. So lässt sich beim Aktualisieren Zeile für Zeile durchgehen. Diese Seite **nicht** in die Seitenleiste und nicht auf die Startseite aufnehmen.
 
-**Stand des Pakets:** MobaLedLib Studio 6.89. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
+**Stand des Pakets:** MobaLedLib Studio 6.90. Alle Seiten im Wiki entsprechen dem **Paket 6.35**. Die Spalte //Seit Paket 6.35// zeigt, welche Seiten seitdem **geändert** wurden und was neu ist; nur diese Seiten müssen ins Wiki übertragen werden. Ein Strich heißt: unverändert seit Paket 6.35. Vergleiche sonst den **Seitenstand** mit dem Seitenstand der Wiki-Seite (unter der Überschrift).
 
 ===== Seiten (43, davon 18 geändert oder neu seit Paket 6.35) =====
 
@@ -23,7 +23,7 @@
 | [[anleitungen:mobaledlibstudio:mitentwickeln|mitentwickeln]] | Mitentwickeln | 1.04 | – | [[anleitungen:mobaledlibstudio:mitentwickeln?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:modus|modus]] | MobaLedLib Studio – Anfänger Modus und Experten Modus | 1.08 | – | [[anleitungen:mobaledlibstudio:modus?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:ota|ota]] | MobaLedLib Studio – ESP32 per WLAN und OTA | 1.13 | **geändert** (Hinweis auf Arbeitsbereiche: Einstellungen je Bereich, Passwort gemeinsam; OTA-Fortschritt am Display; kein Wiederholen ohne schnelle Konfiguration; neue Versuche nach einem Abbruch, verlorene Verbindung) | [[anleitungen:mobaledlibstudio:ota?do=edit|bearbeiten]] |
-| [[anleitungen:mobaledlibstudio:patterngenerator|patterngenerator]] | MobaLedLib Studio – Der Timeline Editor | 1.09 | **geändert** (neu geschrieben für den heutigen Timeline Editor, Timeline Editor2 entfällt; Verweis auf die Seite Multiplexer; vier neue Bilder) | [[anleitungen:mobaledlibstudio:patterngenerator?do=edit|bearbeiten]] |
+| [[anleitungen:mobaledlibstudio:patterngenerator|patterngenerator]] | MobaLedLib Studio – Der Timeline Editor | 1.10 | **geändert** (Kanalanzahl, Zeiten und Beschreibung seit 6.90; neu geschrieben für den heutigen Timeline Editor, Timeline Editor2 entfällt; Verweis auf die Seite Multiplexer; vier neue Bilder) | [[anleitungen:mobaledlibstudio:patterngenerator?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:timeline_multiplexer|timeline_multiplexer]] | Multiplexer im Timeline-Editor | 1.00 | **neu** (Bedienung, Gruppentypen, Datensicherung, Einschränkungen; Beitrag von moosbewohner) | [[anleitungen:mobaledlibstudio:timeline_multiplexer?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_arduino|pg_arduino]] | MobaLedLib Studio – Verbinden und Übertragen | 1.32 | **geändert** (Geräteauswahl: Geräte anderer Typen mit „Unbekannte Ports anzeigen“, Frage nach der LichtMaschine; schnelles Update: Meldung „Schon übertragen“; Gerätetyp-Prüfung vor dem Übertragen, Fortschrittszeilen, kein Wiederholen ohne schnelle Konfiguration; Bootloader-Prüfung beim Hochladen mit Nano; neue Geräteauswahl, andere MobaLedLib Geräte bei allen LichtMaschinen; Bootloader des Nano sofort in der Liste; Bootloader des Nano wird immer geprüft) | [[anleitungen:mobaledlibstudio:pg_arduino?do=edit|bearbeiten]] |
 | [[anleitungen:mobaledlibstudio:pg_grafisch|pg_grafisch]] | MobaLedLib Studio – Die grafische Ansicht | 1.09 | – | [[anleitungen:mobaledlibstudio:pg_grafisch?do=edit|bearbeiten]] |

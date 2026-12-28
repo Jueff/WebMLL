@@ -1,11 +1,12 @@
-# Datei-Version: 1.13 (2026-12-28) - timeline_editor.py
+# Datei-Version: 1.14 (2026-12-28) - timeline_editor.py
 # Name: timeline_editor.py
 # Path: _web/timeline_editor.py
-# Version: 1.13
+# Version: 1.14
 # Last Update: 2026-12-28
 # Author: Michael (raily74), moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.14 2026-12-28 Dauer: Zahl ohne Einheit gilt als ms, alle Schreibweisen von parse_duration (s, Sekunden, Minuten) wieder erlaubt; Prüfung und Grenze von 17 Minuten bleiben. Zeilen mit '# v1.14'
 #   1.13 2026-12-27 moosbewohner: Beschreibung unter den Einstellkarten neben Pattern-Ausgabe einbetten; Kopfzeilen gleich hoch, Umschalter unter Goto und Abstände bündig im Kartenraster.
 #   1.13 2026-12-26 moosbewohner: Checkbox Startpunkt 0 ignorieren als Startzustand überspringen beschriften.
 #   1.13 2026-12-26 moosbewohner: Keine Startpunkte mit Erklärung auch als erste Menüoption anzeigen; interne Aktivierungsschlüssel erhalten.
@@ -524,16 +525,22 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
         except ValueError:  # v1.00
             return 0  # v1.00
 
+    DURATION_UNITS = {**dict.fromkeys(('', 'ms', 'msec', 'millisek', 'millisekunde', 'millisekunden'), 1),  # v1.14: Einheiten wie in parse_duration
+                      **dict.fromkeys(('s', 'sec', 'sek', 'sekunde', 'sekunden', 'second', 'seconds'), 1000),  # v1.14
+                      **dict.fromkeys(('min', 'minute', 'minuten', 'minutes'), 60000)}  # v1.14
+
     def normalize_duration_input(self, raw):  # v1.13
-        """Strict manual input; retain the permissive parser for existing imports."""  # v1.13
+        """Manuelle Eingabe prüfen: gleiche Einheiten wie parse_duration, ohne Einheit gelten ms, höchstens 17 Minuten"""  # v1.14
         text=str(raw if raw is not None else '').strip()  # v1.13
         if not text:return '',None  # v1.13
-        match=re.fullmatch(r'(\d+(?:[.,]\d+)?) *(ms|sec|sek|min)',text,re.IGNORECASE)  # v1.13
-        if not match:return text,tr('Bitte Zahl und Zeiteinheit eingeben, z. B. 100 ms, 2 Sek oder 1 Min. Erlaubt: ms, sec, sek, min (Groß-/Kleinschreibung egal).')  # v1.13
+        # match=re.fullmatch(r'(\d+(?:[.,]\d+)?) *(ms|sec|sek|min)',text,re.IGNORECASE)  # v1.13  # v1.14 (entfallen)
+        match=re.fullmatch(r'(\d+(?:[.,]\d+)?) *([a-z]*)',text,re.IGNORECASE|re.ASCII)  # v1.14
+        factor=self.DURATION_UNITS.get(match.group(2).lower()) if match else None  # v1.14
+        if factor is None:return text,tr('Bitte eine Zeit eingeben, z. B. 100, 100 ms, 2 s, 2 Sek oder 1 Min. Ohne Einheit gelten ms.')  # v1.14
         from decimal import Decimal  # v1.13
-        value=Decimal(match.group(1).replace(',','.'))*{'ms':1,'sec':1000,'sek':1000,'min':60000}[match.group(2).lower()]  # v1.13
+        value=Decimal(match.group(1).replace(',','.'))*factor  # v1.14
         if value>1020000:return text,tr('Die Dauer darf höchstens 17 Minuten betragen (1020 Sek oder 1020000 ms). Bitte einen kleineren Wert eingeben.')  # v1.13
-        return f'{match.group(1)} {match.group(2)}',None  # v1.13
+        return f"{match.group(1)} {match.group(2) or 'ms'}",None  # v1.14
 
     def set_duration_input(self,index,raw):  # v1.13
         text,error=self.normalize_duration_input(raw)  # v1.13
@@ -1540,7 +1547,7 @@ class TimelineEditor(TimelineCellMenuMixin):  # v1.02
 #                     field.on('blur', lambda e: self.timeline.refresh())  # v1.00 # v1.13 (entfallen)
                     field.on('blur',lambda e,j=i,entry=field:self.finish_duration_input(j,entry))  # v1.13
                     field.on('keydown.enter',lambda e,j=i,entry=field:self.finish_duration_input(j,entry))  # v1.13
-                    field.tooltip(issues_by_col.get(i, 'Zahl mit Einheit ms, sec, sek oder min eingeben. Höchstens 17 Minuten. Fehlende Leerzeichen werden ergänzt. Leere Folgefelder wiederholen den Rhythmus.'))  # v1.00
+                    field.tooltip(issues_by_col.get(i, 'Zahl mit Einheit eingeben (ms, s, sek oder min), ohne Einheit gelten ms. Höchstens 17 Minuten. Leere Folgefelder wiederholen den Rhythmus.'))  # v1.14
                 ui.element('div').classes('note-spacer')  # v1.00
                 ui.label('Ein einmalig eingegebener Ablauf setzt sich automatisch im selben Rhythmus fort. Das spart Eingabearbeit und Flash-Speicher bei wiederkehrenden Takten.').classes('cell duration-note').style(f'grid-column:3 / span {len(self.pattern.steps)}')  # v1.00
                 if self.pattern.goto_mode != GotoActivation.NONE:  # v1.00

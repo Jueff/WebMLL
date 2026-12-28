@@ -647,3 +647,15 @@ python/test_dyn_config_ext.py
 python/test_led2var_varnr.py
 python/test_led_bereiche.py
 python/test_status_gesammelt_speichern.py
+python/_web/web_busy.py
+python/pattern_timebase.py
+python/test_editor_timebase.py
+python/test_editor_waiting.py
+python/test_timeline_channel_reduction.py
+python/test_timeline_description.py
+python/test_timeline_description_layout.py
+python/test_timeline_duration_input.py
+python/test_timeline_goto_help.py
+python/test_timeline_performance.py
+python/test_timeline_reload.py
+python/test_timeline_transition_options.py

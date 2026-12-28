@@ -1,11 +1,12 @@
-# Datei-Version: 1.00 (2026-12-26) - test_timeline_duration_input.py
+# Datei-Version: 1.01 (2026-12-28) - test_timeline_duration_input.py
 # Name: test_timeline_duration_input.py
 # Path: test_timeline_duration_input.py
-# Version: 1.00
-# Last Update: 2026-12-26
+# Version: 1.01
+# Last Update: 2026-12-28
 # Author: moosbewohner
 # Licence: LGPL V2.1
 # History of Change:
+#   1.01 2026-12-28 Zahl ohne Einheit gilt als ms, bisherige Schreibweisen bleiben erlaubt
 #   1.00 2026-12-26 Einheitenpflicht, automatische Leerzeichen, 17-Minuten-Grenze und abgelehnte Eingaben prüfen.
 import unittest  # v1.00
 from unittest.mock import Mock  # v1.00
@@ -19,12 +20,17 @@ class DurationInputTests(unittest.TestCase):  # v1.00
         self.editor.refresh_result=Mock()  # v1.00
 
     def test_units_case_spaces_and_decimals(self):  # v1.00
-        for raw,expected in [('100ms','100 ms'),('100Ms','100 Ms'),('2sec','2 sec'),('2 sek','2 sek'),('2Sek','2 Sek'),('1Min','1 Min'),('1,5 min','1,5 min'),('0 ms','0 ms'),(' 100   ms ','100 ms')]:  # v1.00
+        for raw,expected in [('100ms','100 ms'),('100Ms','100 Ms'),('2sec','2 sec'),('2 sek','2 sek'),('2Sek','2 Sek'),('1Min','1 Min'),('1,5 min','1,5 min'),('0 ms','0 ms'),(' 100   ms ','100 ms'),('500','500 ms'),('2 s','2 s'),('1s','1 s'),('1 Minute','1 Minute'),('3Sekunden','3 Sekunden'),('1 msec','1 msec')]:  # v1.01
             with self.subTest(raw=raw):self.assertEqual(self.editor.normalize_duration_input(raw),(expected,None))  # v1.00
 
-    def test_missing_units_and_invalid_syntax_rejected(self):  # v1.00
-        for raw in ['100','-1 ms','abc','1 s','1 hour','1 msec','1e3 ms','1 ms extra','1/4 sec','nan min','1\tms']:  # v1.00
+    def test_invalid_syntax_rejected(self):  # v1.01
+        for raw in ['-1 ms','abc','1 hour','1e3 ms','1 ms extra','1/4 sec','nan min','1\tms']:  # v1.00
             with self.subTest(raw=raw):self.assertIsNotNone(self.editor.normalize_duration_input(raw)[1])  # v1.00
+
+    def test_accepted_units_match_the_parser(self):  # v1.01: jede angenommene Eingabe ergibt mit parse_duration denselben Wert
+        for unit,factor in self.editor.DURATION_UNITS.items():  # v1.01
+            text,error=self.editor.normalize_duration_input('2'+unit)  # v1.01
+            self.assertEqual((error,self.editor.parse_duration(text)),(None,2*factor),unit)  # v1.01
 
     def test_limit_is_independent_of_unit_and_checked_before_rounding(self):  # v1.00
         for raw in ['17 Min','1020 sec','1020000 ms']:  # v1.00
@@ -34,7 +40,7 @@ class DurationInputTests(unittest.TestCase):  # v1.00
             self.assertIn('17 Minuten',error)  # v1.00
 
     def test_invalid_changes_never_overwrite_existing_duration(self):  # v1.00
-        for raw in ['100','18 Min','unknown']:  # v1.00
+        for raw in ['-100','18 Min','unknown']:  # v1.00
             self.assertFalse(self.editor.set_duration_input(0,raw))  # v1.00
             self.assertEqual(self.editor.pattern.steps[0].duration,'100 ms')  # v1.00
         self.editor.refresh_result.assert_not_called()  # v1.00

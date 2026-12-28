@@ -1,11 +1,12 @@
-# Datei-Version: 1.19 (2026-12-27) - web_timeline.py
+# Datei-Version: 1.20 (2026-12-28) - web_timeline.py
 # Name: web_timeline.py
 # Path: _web/web_timeline.py
-# Version: 1.19
-# Last Update: 2026-12-27
+# Version: 1.20
+# Last Update: 2026-12-28
 # Author: moosbewohner, Harold Linke
 # Licence: LGPL V2.1
 # History of Change:
+#   1.20 2026-12-28 Standardhilfe: Dauer ohne Einheit gilt als ms
 #   1.19 2026-12-27 moosbewohner: Beschreibung im Editor unter den Einstellungen anordnen; Bearbeitung und aufgeklappten Zustand erhalten.
 #   1.19 2026-12-26 moosbewohner: Versehentlichen zweiten Editor-Aufbau beim Einbau der Sicherungsfunktion entfernen.
 #   1.19 2026-12-26 moosbewohner: Vollständige Sicherungskopie vor Kanalreduktion erstellen; aktive Timeline beibehalten.
@@ -84,7 +85,7 @@ def shown_description(text):  # v1.14
 # Neue Standardhilfe wird nur angezeigt; eigene Blattbeschreibungen bleiben unverändert.  # v1.19
 TIMELINE_DESCRIPTION_PARTS = (  # v1.19
     '**Hier erstellst du zeitgesteuerte LED-Abläufe (Timelines).**',  # v1.19
-    '**Ablauf aufbauen:** Lege in der Zeile *Dauer (ms)* die Zeit je Spalte fest (Zahl mit Einheit ms, sec, sek oder min, maximal 17 Minuten). Trage darunter pro LED-Kanal die gewünschte Helligkeit (oder x für 100%) ein.',  # v1.19
+    '**Ablauf aufbauen:** Lege in der Zeile *Dauer (ms)* die Zeit je Spalte fest (Zahl mit Einheit ms, s, sek oder min, ohne Einheit gelten ms, maximal 17 Minuten). Trage darunter pro LED-Kanal die gewünschte Helligkeit (oder x für 100%) ein.',  # v1.20
     '**Leere Abschnitte am Ende:** Sollen am Ende alle LEDs aus sein, setze in die letzte gewünschte Spalte einen Punkt (.) oder eine 0 – sonst wird der Ablauf vorher beendet.',  # v1.19
     '**Verhalten steuern:** Über die Einstellungen legst du Helligkeitsgrenzen, weiche Übergänge und Startpunkte fest.',  # v1.19
     '**Eigene Notizen:** Dieses Feld ist bearbeitbar – klicke auf *Beschreibung bearbeiten*, um hier deine eigenen Notizen zur Timeline zu speichern.',  # v1.19
