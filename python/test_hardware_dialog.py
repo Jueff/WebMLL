@@ -1,12 +1,13 @@
-# Datei-Version: 1.07 (2026-12-26) - test_hardware_dialog.py
+# Datei-Version: 1.08 (2026-12-26) - test_hardware_dialog.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_hardware_dialog.py
 # Path:           test_hardware_dialog.py
-# Version:        1.07
+# Version:        1.08
 # Last Update:    2026-12-26
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.08  2026-12-26  Testwerkzeug: Test für den gesperrten Anschluss eines laufenden Fake. Zeilen mit '# v1.08'
 #   1.07  2026-12-26  Issue 328: Anschlussliste über headless_ports (select_com_port 1.67) ersetzt. Zeilen mit '# v1.07'
 #   1.06  2026-12-24  Version 6.65 (Issue 241, Schritt C): an _web/forms/ angepasst
 #   1.05  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -114,6 +115,15 @@ class PortDialogTests(unittest.TestCase):
             form._compute_new()
             self.assertEqual(self.rows(form), expected, plugged)
             self.assertEqual(form._sel_dev, expected[0][1], plugged)  # das angeschlossene Geraet bzw. der gespeicherte Anschluss ist gewaehlt
+
+    def test_running_fake_is_locked(self):  # v1.08: ein Anschluss mit laufendem Fake ist gesperrt
+        with mock.patch("serial_transport.com0com_fake_ports", lambda: {"COM3"}):
+            form = make_form()
+            form._compute_new()
+        row = next(r for r in form._rows if r["dev"] == "COM3")
+        self.assertEqual(row["shown"], "gesperrt (Fake läuft)")
+        self.assertFalse(form._is_selectable(row))
+        self.assertNotEqual(form._sel_dev, "COM3")
 
     def test_unknown_ports_only_with_checkbox(self):
         form = make_form()

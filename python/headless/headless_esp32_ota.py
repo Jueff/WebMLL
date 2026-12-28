@@ -1,12 +1,13 @@
-# Datei-Version: 1.26 (2026-12-27) - headless_esp32_ota.py
+# Datei-Version: 1.27 (2026-12-27) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.26
+# Version:        1.27
 # Last Update:    2026-12-27
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.27  2026-12-27  Testwerkzeug: bei einem Fake wird das Dateisystem nicht gelöscht. Zeilen mit '# v1.27'
 #   1.26  2026-12-27  flash_usb: Nach dem gelungenen Hochladen gilt die Bestätigung eines anderen Geräts nicht mehr (M07_COM_Port_New.Foreign_Upload_Done). Zeilen mit '# v1.26'
 #   1.25  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.24  2026-12-23  upload: Bricht die Uebertragung mittendrin ab ('Error Uploading'), wird sie bis zu zweimal wiederholt (OTA_ATTEMPTS); andere Fehler (Passwort, keine Antwort) nicht. Ist der Rueckkanal-Port 32323 noch belegt, wird der naechste freie genommen (back_port). Zeilen mit '# v1.24'
@@ -492,6 +493,10 @@ def erase_filesystem(port, report, *, pio=None, chip="esp32"):  # v1.14  # v1.20
     if not re.fullmatch(r"COM[1-9][0-9]*|/dev/(tty|cu)\.?[A-Za-z0-9_.-]+", port, re.IGNORECASE):  # v1.14
         return False  # v1.14
     port = port.upper() if port[:3].upper() == "COM" else port  # v1.14
+    import serial_transport as ST  # v1.27
+    if ST.ist_testfake(port):  # v1.27: ein Fake hat kein Dateisystem, das esptool löschen kann (erase_region und read_flash brauchen den Stub)
+        report("Testgerät (Fake): Das Dateisystem wird nicht gelöscht")  # v1.27
+        return False  # v1.27
     _core, tool = _esptool_tools(pio)  # v1.14
     # base = [*tool, "--chip", "esp32", "--port", port, "--baud", "460800"]  # v1.14  # v1.20 (entfallen)
     base = [*tool, "--chip", chip, "--port", port, "--baud", "460800"]  # v1.14  # v1.20

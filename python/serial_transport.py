@@ -1,12 +1,13 @@
-# Datei-Version: 1.04 (2026-12-20) - serial_transport.py
+# Datei-Version: 1.05 (2026-12-28) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.04
-# Last Update:    2026-12-20
+# Version:        1.05
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.05  2026-12-28  Testwerkzeug (fakedevice.md): list_com_ports ist die einzige Quelle der Anschlussliste (pyserial, dazu die com0com-Anschlüsse der Fakes, nur mit com0com_test_namen.json); com0com_ports, com0com_names, com0com_usb, com0com_extra, ist_testfake, testfake_ports, testfake_art, testfake_plattform, com0com_fake_ports. Zeilen mit '# v1.05'
 #   1.04  2026-12-20  signal_text hängt den ESP32-Hinweis nicht mehr an (für Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
 #   1.02  2026-12-16  locked_call: Aufruf unter PORT_ACCESS_LOCK (Chip-Prüfung mit esptool in der Geräteauswahl, web_form_comport 1.60). Ident, Verbinden und Chip-Prüfung teilen sich damit eine Sperre. Zeilen mit '# v1.02'
@@ -43,6 +44,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import os  # v1.05
 import queue
 import re
 import sys
@@ -469,6 +471,134 @@ def close_port(ser, dtr_on: bool) -> None:
     if not dtr_on:
         lines_off(ser)
     ser.close()
+
+
+# ------------------------------------------------------------------------------------------ Anschlussliste (eine Quelle)  # v1.05
+# Dateien der Testgeraete (fake_start.py) im Datenordner. Anschluss -> Wert; TEST_OFFEN ist eine Liste von Anschluessen  # v1.05
+TEST_NAMEN = "com0com_test_namen.json"
+TEST_ARTEN = "com0com_test_arten.json"
+TEST_USB = "com0com_test_usb.json"
+TEST_OFFEN = "com0com_fake_offen.json"
+
+
+def com0com_registry() -> dict:  # v1.05
+    """Anschluesse aus HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM, {Name: 'COMn'}. pyserial zaehlt die com0com-Ports nicht auf, die Registry schon. Nur Windows, sonst {}."""
+    if os.name != "nt":
+        return {}
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:
+            eintraege = [winreg.EnumValue(key, i) for i in range(winreg.QueryInfoKey(key)[1])]
+        return {str(name): str(value) for name, value, _typ in eintraege}
+    except OSError:
+        return {}
+
+
+def com0com_ports() -> list:  # v1.05
+    """Die com0com-Anschluesse der Registry, sortiert nach ihrem Namen dort; bei einem Fehler []."""
+    try:
+        return [port for _name, port in sorted((k, str(v).upper()) for k, v in com0com_registry().items() if "com0com" in k.lower())]
+    except Exception:                                          # noqa: BLE001
+        return []
+
+
+def lies_testdatei(name, typ=dict):  # v1.05
+    """Inhalt einer Datei der Testgeraete (TEST_...), die Anschluesse in Grossbuchstaben. Fehlt sie, ist sie kaputt oder kein typ (dict oder list): leer."""
+    try:
+        import json
+        import userdata
+        with open(os.path.join(userdata.data_dir(), name), encoding="utf-8") as f:
+            daten = json.load(f)
+        if isinstance(daten, typ):
+            return {str(k).upper(): v for k, v in daten.items()} if typ is dict else [str(x).upper() for x in daten]
+    except Exception:                                          # noqa: BLE001
+        pass
+    return typ()
+
+
+def _nur_com0com(lesen) -> set:  # v1.05
+    """Die Anschluesse aus lesen(), die in der Registry wirklich zu com0com gehoeren: ein veralteter Eintrag trifft nie ein echtes Geraet.
+    Zuerst die Registry (billig, ohne Nebenwirkung): ohne com0com kein Zugriff auf den Datenordner (userdata.data_dir legt ihn an)."""
+    com0com = set(com0com_ports())
+    return com0com & set(lesen()) if com0com else set()
+
+
+def com0com_names() -> dict:  # v1.05
+    """Beschreibungen der Testanschluesse {COMn: Text}; ohne Eintraege ist die Testfunktion aus."""
+    return {k: str(v) for k, v in lies_testdatei(TEST_NAMEN).items()}
+
+
+def com0com_usb() -> dict:  # v1.05
+    """USB-Daten der Fakes: {COMn: {"usbid": "VID:PID", "description", "manufacturer", "product"}}, ohne ungueltige Eintraege."""
+    return {k: v for k, v in lies_testdatei(TEST_USB).items() if isinstance(v, dict) and re.fullmatch(r"[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}", str(v.get("usbid", "")))}
+
+
+def ist_testfake(port) -> bool:  # v1.05
+    """Ist der Anschluss ein com0com-Testport? port: ListPortInfo (seine Hardware-Kennung ist 'com0com' oder endet nach der USB-Kennung des Fake darauf) oder der Name ('COM41')."""
+    if hasattr(port, "device"):
+        return str(getattr(port, "hwid", "") or "").lower().endswith("com0com")
+    return str(port).strip().upper() in testfake_ports()
+
+
+def com0com_extra(known) -> list:  # v1.05
+    """com0com-Ports der Registry, die in known (Liste von ListPortInfo) fehlen, als ListPortInfo. Nur mit Eintraegen in com0com_test_namen.json, sonst []."""
+    ports = com0com_ports()
+    namen = com0com_names() if ports else {}
+    if not namen:
+        return []
+    from serial.tools.list_ports_common import ListPortInfo
+    usb = com0com_usb()
+    vorhanden = {str(p.device).upper() for p in known}
+    res = []
+    for port in dict.fromkeys(ports):
+        if port in vorhanden:
+            continue
+        info = ListPortInfo(port, skip_link_detection=True)
+        info.description = namen.get(port, "com0com (virtuell)")
+        info.hwid = "com0com"  # keine USB-Kennung (vid None): nur mit 'Unbekannte Ports anzeigen'
+        daten = usb.get(port) if port in namen else None  # v1.05: Fake mit USB-Kennung: erkannt wird es wie ein echtes Geraet nach detectionRules
+        if daten:
+            info.vid, info.pid = (int(x, 16) for x in daten["usbid"].split(":"))
+            info.hwid = "USB VID:PID=%04X:%04X com0com" % (info.vid, info.pid)
+            info.description = str(daten.get("description") or "") or info.description
+            info.manufacturer, info.product = daten.get("manufacturer") or None, daten.get("product") or None
+        res.append(info)
+    return res
+
+
+def testfake_ports() -> set:  # v1.05
+    """Anschluesse der Fakes auf der Seite von webMLL."""
+    return _nur_com0com(com0com_names)
+
+
+def com0com_fake_ports() -> set:  # v1.05
+    """Anschluesse, an denen ein Fake laeuft (die andere Seite des Paars). Sie sind in der Geraeteauswahl gesperrt."""
+    return _nur_com0com(lambda: lies_testdatei(TEST_OFFEN, list))
+
+
+def testfake_art(port):  # v1.05
+    """Art des Fake am Anschluss (nano_old, uno, esp32, ...); None bei echten Anschluessen und ohne Eintrag."""
+    art = lies_testdatei(TEST_ARTEN).get(str(port).strip().upper()) if ist_testfake(str(port)) else None
+    return str(art) if art else None
+
+
+def testfake_plattform(port) -> str:  # v1.05
+    """Plattform des Fake am Anschluss: 'AM328' (Nano und Uno), 'ESP32', 'PICO' oder '' (kein Fake, stummes Geraet oder Art nicht eingetragen)."""
+    art = testfake_art(port) or ""
+    return next((plattform for anfang, plattform in (("nano", "AM328"), ("uno", "AM328"), ("esp32", "ESP32"), ("pico", "PICO")) if art.startswith(anfang)), "")
+
+
+def list_com_ports(include_links=False) -> list:  # v1.05
+    """Die Anschlussliste von webMLL (ListPortInfo): pyserial plus die com0com-Testports. Die einzige Stelle, die Anschluesse ermittelt; ohne com0com_test_namen.json genau pyserial."""  # v1.05
+    modul = sys.modules.get("serial.tools.list_ports")  # v1.05: das geladene Modul, nicht 'from serial.tools import ...' (Tests ersetzen sys.modules['serial'] durch einen Platzhalter und patchen das echte Modul)
+    if modul is None:  # v1.05
+        import serial.tools.list_ports as modul  # v1.05
+    echte = list(modul.comports(include_links=include_links))  # v1.05: Zugriff beim Aufruf (Tests ersetzen comports)
+    try:  # v1.05: die Testfunktion darf die Liste der echten Anschluesse nie stoeren
+        return echte + com0com_extra(echte)  # v1.05
+    except Exception:                                          # noqa: BLE001  # v1.05
+        logger.debug("com0com-Testports nicht ermittelt", exc_info=True)  # v1.05
+        return echte  # v1.05
 
 
 # ------------------------------------------------------------------------------------------ Protokoll der Steuerleitungen
