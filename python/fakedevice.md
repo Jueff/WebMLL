@@ -1,4 +1,4 @@
-*Datei-Version: 1.00 (2026-12-28), gilt für Version 6.95*
+*Datei-Version: 1.01 (2026-12-28), gilt für Version 7.00*
 
 # Fake-Gerät (Testwerkzeug für webMLL)
 
@@ -125,7 +125,7 @@ Was die Stände bedeuten:
 |---|---|---|---|
 | V0 | Bootmeldung `Ver 1`, keine Antwort auf `#?` | nur der Name | keine Antwort; die LichtMaschinen antworten noch auf `#?` |
 | V1 | `AM328` | Name und Version; Antwort auf `#?` und `~MLLINFO` | `type= platform= ver=` |
-| V2 | Kennung des Bootloaders, zum Beispiel `AM328(DA:O)` | dazu die Kennung des Bootloaders | dazu `hw=`; LichtMaschine Pro mit `platform=PRO`, Pico mit `~MLLRESET` |
+| V2 | Kennung des Bootloaders, zum Beispiel `AM328(DA:O)` | dazu die Kennung des Bootloaders | dazu `hw=`; LichtMaschine Pro mit `platform=PRO` und `id=` (MAC-Adresse, immer dieselbe), Pico mit `~MLLRESET` |
 
 Der Sicherungsverteiler antwortet in V1 und V2 auch auf `#?`.
 

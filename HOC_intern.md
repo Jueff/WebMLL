@@ -1,5 +1,5 @@
-Datei-Version: 1.306 (2026-12-28) - HOC_intern.md
-Stand: Version 6.99
+Datei-Version: 1.307 (2026-12-28) - HOC_intern.md
+Stand: Version 7.00
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,39 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.00 (2026-12-28): Mehrere LichtMaschinen im WLAN (Issue 65, Schritt 5, Issue 288)
+
+**Anlass.** Alle ESP32 hießen im WLAN `mobaledlib`. Bei zwei Geräten konnte die Firmware auf dem falschen landen, und die Passwörter überschrieben sich. Den Vorschlag hat Harold am 2026-12-28 bestätigt.
+
+**Umsetzung.**
+- **Namen:** „Neue Tabelle“ bekommt die Vorgaben des Arbeitsbereichs mit einem eigenen Namen (`mobaledlib-` und vier Hexziffern) und dem bisherigen Passwort. Das gilt auch für Blätter in einem Arbeitsbereich, in dem noch nie WLAN-Einstellungen gespeichert wurden. Vorhandene Namen bleiben, auch bei Blättern ohne eigene Einstellungen in einem Bereich mit Vorgabe. „Blatt duplizieren“ übernimmt den Namen wie bisher. Der Name entsteht am PC und nicht aus der MAC-Adresse, weil er vor der ersten Verbindung feststehen muss.
+- **Kennung:** Die Firmware des ESP32 meldet in `~MLLINFO` zusätzlich `id=<MAC-Adresse>`. Nach dem Hochladen merkt sich das Blatt die Kennung, über WLAN aus dieser Antwort und über USB aus der Ausgabe von esptool.
+- **Rückfrage:** Vor dem Hochladen über WLAN (auch vor dem schnellen Update) wird die Kennung verglichen. Bei Abweichung fragt das Programm, die Vorgabe ist „Nein“. Über USB fragt es nicht, dort hat der Anwender das Gerät selbst angeschlossen.
+- Ändert der Anwender Name oder Adresse, vergisst das Blatt die Kennung.
+
+**Grenzen.** Ältere Firmware meldet keine Kennung, dann kommt wie bisher keine Rückfrage. „Verbinden“ über WLAN und der Dialog „Firmware-Datei übertragen“ prüfen die Kennung nicht. Ein schnelles Update über USB merkt sich die Kennung nicht.
+
+**Prüfung.** 7 neue Tests. Minimale Firmware im Container mit PlatformIO 6.1.18 übersetzt, `id=%s` ist im Programm enthalten. 186 Testdateien: rot sind dieselben vier wie in 6.99. **Nicht geprüft:** echte Geräte, ESP32-S3, zwei LichtMaschinen im selben Netz.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 mit WLAN: nach dem Update einmal die ganze Firmware übertragen (USB oder WLAN), danach schnelles Update.
+- „Neue Tabelle“: Im Reiter WLAN (OTA) steht ein Name wie `mobaledlib-3F2A`. In einem vorhandenen Blatt bleibt der alte Name.
+- Mit zwei ESP32: In den Einstellungen des Blatts bleibt die Adresse gleich, unter ihr antwortet das andere Gerät (zum Beispiel Name im Router getauscht). Die Rückfrage erscheint, „Nein“ überträgt nichts.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.09 | `id=` in `~MLLINFO` (nur ESP32) |
+| `headless/headless_esp32_ota.py` | 1.32 | Namen und gemerkte Kennung |
+| `headless/headless_firmware_identity.py` | 1.03 | Kennung über WLAN abfragen |
+| `proggen/M43_ESP32_OTA.py` | 1.02 | Rückfrage |
+| `proggen/F00_mainbuttons.py` | 1.09 | Name für „Neue Tabelle“ |
+| `fake_firmware.py`, `fakedevice.md` | 1.01 | `id=` am Fake |
+| `csv/Languages.csv` | | sechs neue Texte |
+| `wiki/webmobaledlib/ota.txt` | 1.15 | Hostname, mehrere LichtMaschinen |
+| `test_esp32_ota_ablauf.py`, `test_esp32_wlan_bereich.py`, `test_fake_firmware.py`, `test_fake_geraete.py` | | neue Tests und angepasst |
+| `webmobaledlib.py` | 7.00 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.30 | Regel zu Namen und Kennung |
 
 ## 6.99 (2026-12-28): Gemeinsame Vor- und Nacharbeit beim Hochladen (Issue 65, Schritt 4)
 

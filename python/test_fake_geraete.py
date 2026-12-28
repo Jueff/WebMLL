@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_fake_geraete.py
+# Datei-Version: 1.01 (2026-12-28) - test_fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_geraete.py
 # Path:           test_fake_geraete.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Verbinden, Identifikation und Hochladen mit den Fake-Geräten (fake_geraete.py, fake_start.py)
 # ----------------------------------------------------------------------------------------------
 """Nano (STK500 und LEDs_AutoProg), ESP32, ESP32-S3 und Pico: es laufen die echten Funktionen von M07 und M07_COM_Port_New und der echte esptool, nur der Anschluss ist
@@ -84,7 +85,7 @@ class FakeGeraetSelbsttest(unittest.TestCase):
         dev = FG.FakeDevice("esp32")
         dev.rx.clear()  # die Boot-ROM-Zeile nach dem Einschalten nicht mitzaehlen
         dev.receive(b"~MLLINFO\n", 115200)
-        self.assertEqual(bytes(dev.rx), b"~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.78\r\n")
+        self.assertEqual(bytes(dev.rx), b"~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.78 id=240AC4000001\r\n")
         dev.rx.clear()
         dev.receive(b"~MLLIDENT 1\n", 115200)
         self.assertEqual(bytes(dev.rx), b"")
@@ -483,7 +484,7 @@ class LernenMitSchnellemUpdate(LernTest):
 
     SIG = "29a3ad0465bc492a"
     MELDUNG = "LEDs_AutoProg Ver 3: ESP32 3.6.1 28.12.26 10:00"
-    INFO = b"\0MLLINFO\x006.95\0~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=%s\0"
+    INFO = b"\0MLLINFO\x006.95\0~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=%s id=%s\0"
     SCHNELL = (b"\xe9\0\0" + SIG.encode() + b"\0~MLLCFG INFO proto=2 sig=%s cfg=%08lx valid=%d free=%lu\0" + INFO
                + b"0123456789abcdef\0,0\0LEDs_AutoProg: no configuration\0")
     KLASSISCH = b"\xe9\0" + INFO + b"#?\0" + MELDUNG.encode() + b"\0,30,5\0" + b"\x01\x02" * 4000 + b"\0,7\0"   # ',7' weit weg: passt nur zufaellig
@@ -523,7 +524,7 @@ class LernenMitSchnellemUpdate(LernTest):
         for stand in FF.STAENDE:
             dev = self.geraet(stand=stand, sig="ALTALTALTALTALT1")
             self.assertIn(b"LEDs_AutoProg: no configuration\r\n", self.hochladen(dev, self.SCHNELL))
-            self.assertEqual(self.frage(dev, b"~MLLINFO"), "~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.95\r\n")
+            self.assertEqual(self.frage(dev, b"~MLLINFO"), "~MLLINFO type=LICHTMASCHINE platform=PRO hw=ESP32 ver=6.95 id=240AC4000001\r\n")
             self.assertIn("sig=%s cfg=00000000 valid=0" % self.SIG, self.frage(dev, b"~MLLCFG INFO"))
             self.assertEqual(self.frage(dev, b"#?"), "#?LEDs_AutoProg: no configuration,0\r\n")
             antwort, start = self.konfiguration(dev)

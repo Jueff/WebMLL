@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - M43_ESP32_OTA.py
+# Datei-Version: 1.02 (2026-12-28) - M43_ESP32_OTA.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M43_ESP32_OTA.py
 # Path:           proggen/M43_ESP32_OTA.py
-# Version:        1.01
+# Version:        1.02
 # Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-28  Issue 288: Rückfrage, wenn über WLAN eine andere LichtMaschine antwortet als beim letzten Hochladen. Zeilen mit '# v1.02'
 #   1.01  2026-12-28  Issue 65, Schritt 4: Fehler kommen auch als Meldung, mit den gemeinsamen Funktionen aus M08. Zeilen mit '# v1.01'
 #   1.00  2026-12-28  Neu (6.98, Issue 65, Schritt 3): Compile_and_Upload_ESP32_Setup aus M08_ARDUINO.py und die minimale Firmware aus _web/main/upload.py, gemeinsam gebaut. Das Zielgerät
 #                     wird vor dem Kompilieren geprüft; stellt sich ein ESP32-S3 heraus, übernimmt der normale Weg in M08.
@@ -34,8 +35,8 @@ import proggen.M42_Dyn_Config as M42
 from headless import headless_esp32_ota
 from headless import headless_process  # v1.01
 from headless import headless_usb_detect
-from headless.headless_firmware_identity import ensure_target, wlan_state  # v1.01
-from vb2py.vbconstants import vbCritical  # v1.01
+from headless.headless_firmware_identity import device_id_wlan, ensure_target, wlan_state  # v1.01  # v1.02
+from vb2py.vbconstants import vbCritical, vbDefaultButton2, vbQuestion, vbYes, vbYesNo  # v1.01  # v1.02
 
 logger = logging.getLogger("webmobaledlib")  # v1.01
 
@@ -77,6 +78,20 @@ def _check_wlan(host, password):  # v1.01
         raise ValueError(_tr("Die LichtMaschine ist unter {host} nicht erreichbar. Es wurde nichts übertragen. Ist sie eingeschaltet und im WLAN? Die Adresse steht in den Hardware Optionen, Reiter WLAN (OTA).", host=host))
     if state == 'password':
         raise ValueError(_tr("Die LichtMaschine lehnt das OTA-Passwort ab. Es wurde nichts übertragen. Bitte das Passwort eingeben, mit dem die Firmware zuletzt übertragen wurde."))
+
+
+def _check_device(host, password, sheet):  # v1.02
+    """Antwortet ueber WLAN eine andere LichtMaschine als beim letzten Hochladen dieses Blatts, entscheidet der Anwender. Rueckgabe: Kennung des Geraets ('' bei aelterer Firmware)."""
+    device = device_id_wlan(headless_esp32_ota.resolve_host(host), password)
+    known = headless_esp32_ota.known_device(sheet)
+    if device and known and device != known:
+        question = "\n\n".join((
+            _tr("Unter der Adresse {host} antwortet eine andere LichtMaschine als beim letzten Hochladen dieses Blatts.", host=host),
+            _tr("Bisher: {known}", known=known) + "\n" + _tr("Jetzt: {device}", device=device),
+            _tr("Trotzdem auf diese LichtMaschine hochladen?")))
+        if P01.MsgBox(question, vbYesNo + vbQuestion + vbDefaultButton2, _tr("Andere LichtMaschine")) != vbYes:
+            raise headless_process.Cancelled("Nicht hochgeladen: Unter dieser Adresse antwortet eine andere LichtMaschine.")
+    return device
 
 
 def _message(text):  # v1.01
@@ -134,6 +149,8 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
     board_before = M02a.Get_BoardTyp()
     option_before = _build_option()
     start = P01.Time()  # v1.01
+    sheet = headless_esp32_ota.active_sheet()  # v1.02: der Anwender kann waehrend des Kompilierens das Blatt wechseln
+    device = ''  # v1.02
     with _errors_shown(log, watch):  # v1.01
         if host:  # v1.01
             _disconnect(ctrl)                              # der Gerätekanal nimmt nur eine Verbindung an
@@ -159,11 +176,14 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
                 raise ValueError(_tr("Am USB-Anschluss des Blatts steckt ein ESP32-S3. Über WLAN kann nur ein ESP32 ohne S3 übertragen werden. Bitte den ESP32-S3 abziehen oder im Blatt einen anderen Anschluss wählen."))
             M08.Restart_With_New_Board(board_before)
             return
+        if host:  # v1.02
+            device = _check_device(host, upload_password, sheet)
         if M42.Active() and getattr(ctrl, "execute_upload", True):
             fast = M08.Run_Fast_Update(host or port, host=host, password=upload_password)  # v1.01
             if fast == 'done':  # v1.01
                 M08.Show_Upload_Done(start, ConfigOnly=True)  # v1.01
                 M08.Last_Upload.update(ok=True, host=host or '')
+                headless_esp32_ota.remember_device(device, sheet)  # v1.02
             if fast != 'build':  # v1.01
                 return
         _disconnect(ctrl)
@@ -178,10 +198,13 @@ def Compile_and_Upload_ESP32_Setup(ctrl, board, port, *, host, upload_password, 
             log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
             headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
             log.add_text_to_textwindow(_tr("USB-Upload erfolgreich."), highlight="OK")
+            headless_esp32_ota.remember_device(headless_esp32_ota.device_in_output(watch.lines()), sheet)  # v1.02
             ok = not M42.Active() or M08.Send_Config_After_Flash(port)  # v1.01
         else:  # v1.01
             _check_wlan(host, upload_password)             # während des Builds ausgeschaltet: espota wartet sonst 100 s ohne eine Zeile im Fenster
             ok = _upload_wlan(log, watch, host, upload_password, image, pio, firewall_hint)
+            if ok:  # v1.02
+                headless_esp32_ota.remember_device(device, sheet)
             ok = ok and (not M42.Active() or M08.Send_Config_After_Flash(host, host=host, password=password))  # v1.01
         M08.Last_Upload.update(ok=ok, host=host if ok else '')
         if ok:  # v1.01
@@ -231,6 +254,7 @@ def Upload_Minimal_Firmware(ctrl, board, port, settings, version):
     log.set_title(_tr("Minimale ESP32-Firmware über USB übertragen"))
     log.delete_text_from_textwindow()
     log.show()
+    sheet = headless_esp32_ota.active_sheet()  # v1.02
     watch = M08.Build_Watch(log.add_text_to_textwindow)
     with _errors_shown(log, watch):  # v1.01
         port = _existing_port(port)
@@ -245,6 +269,7 @@ def Upload_Minimal_Firmware(ctrl, board, port, settings, version):
         _disconnect(ctrl)
         log.add_text_to_textwindow(_tr("Firmware wird per USB übertragen …"))
         headless_esp32_ota.flash_usb(port, image, partitions, watch, pio=pio)  # v1.01
+        headless_esp32_ota.remember_device(headless_esp32_ota.device_in_output(watch.lines()), sheet)  # v1.02
         log.add_text_to_textwindow(_tr("Minimale Firmware übertragen. Als Nächstes im Reiter OTA „WLAN über USB einrichten“."), highlight="OK")
         return True
     return False

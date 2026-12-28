@@ -1,12 +1,13 @@
-# Datei-Version: 1.31 (2026-12-28) - headless_esp32_ota.py
+# Datei-Version: 1.32 (2026-12-28) - headless_esp32_ota.py
 # ----------------------------------------------------------------------------------------------
 # Name:           headless_esp32_ota.py
 # Path:           headless/headless_esp32_ota.py
-# Version:        1.31
+# Version:        1.32
 # Last Update:    2026-12-28
 # Author:         Harold Linke (Beitrag des Fork-Entwicklers, uebernommen in 3.37), Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.32  2026-12-28  Issue 288: eindeutiger Name für neue Blätter (new_hostname, name_new_sheet), das Blatt merkt sich die Kennung der LichtMaschine (known_device, remember_device). Zeilen mit '# v1.32'
 #   1.31  2026-12-28  Issue 65, Schritt 4: BuildFailed und FlashFailed unterscheiden Fehler des Compilers und des Hochladens. Zeilen mit '# v1.31'
 #   1.30  2026-12-28  Issue 65, Schritt 3: resolve_host aus upload herausgelöst, M43 prüft damit das WLAN-Ziel vor dem Kompilieren. Zeilen mit '# v1.30'
 #   1.29  2026-12-28  Issue 65, Schritt 2: pio, Pakete, Build-Ordner, esptool und espota kommen aus headless_pio.py. Zeilen mit '# v1.29'
@@ -33,7 +34,6 @@
 #   1.11  2026-11-19  Zeitstempel-Vergleich der Kopfdatei: auch MLL_P_START_MSG (dynamische Konfiguration) wird ohne Datum verglichen
 #   1.10  2026-11-19  run_streaming: Build (PlatformIO, Arduino Builder) und Flashen geben die Ausgabe zeilenweise ins Protokoll, sobald sie kommt; cancel_running() beendet den laufenden Vorgang (Vorgang abbrechen im Protokoll-Fenster)
 #   1.09  2026-11-18  WLAN ohne OTA: Arduino.h und WiFi.h fuer USB-WLAN-Einrichtung immer einbinden
-#   1.02  2026-11-14  wifi_usb: alles Empfangene wird ins Protokoll geschrieben und in der Fehlermeldung angezeigt (Diagnose: Neustart, Absturz, stille Firmware)
 #   1.03  2026-11-14  wifi_usb: ESP32 vor dem Befehl ueber RTS neu starten (EN) und den Start mitlesen; war er still, kam sonst keine Antwort
 #   1.04  2026-11-14  USB-Upload auch mit Linux/Mac-Anschluessen (/dev/ttyUSB0, /dev/cu.*) und esptool ohne .exe; ungueltiger Hostname (UnicodeError) wird als Fehlermeldung gemeldet
 #   1.05  2026-11-14  OTA-Upload: fester Rueckkanal-Port 32323 (-P), Debug-Ausgabe (-d), Hinweis auf die Firewall bei "No response from device"
@@ -46,6 +46,7 @@ import datetime
 import logging
 import os
 import re
+import secrets  # v1.32
 import shutil
 from pathlib import Path
 import socket
@@ -547,6 +548,10 @@ def _sheet():
         return None
 
 
+def active_sheet():  # v1.32
+    return _sheet()
+
+
 def _read_store():
     import json
     import userdata
@@ -648,17 +653,71 @@ def _write_json(directory, name, data):  # v1.19
         path.unlink(missing_ok=True)
 
 
+def new_hostname():  # v1.32
+    """Eindeutiger Name fuer den ESP32 eines neuen Blatts, zum Beispiel mobaledlib-3F2A (Issue 288)"""
+    passwords = _read_store().get("passwords")
+    while True:
+        name = "mobaledlib-" + secrets.token_hex(2).upper()
+        if name.lower() not in (passwords if isinstance(passwords, dict) else {}):
+            return name
+
+
+def _proposed_hostname(sheet):  # v1.32
+    """Name fuer ein Blatt ohne eigene WLAN-Einstellungen. Bleibt bis zum Beenden gleich, gespeichert wird er mit den Einstellungen."""
+    if sheet is None:
+        return "mobaledlib"
+    if not getattr(sheet, "esp32_name", ""):
+        sheet.esp32_name = new_hostname()
+    return sheet.esp32_name
+
+
+def name_new_sheet(sheet):  # v1.32
+    """Ein neues Blatt bekommt die Vorgaben des Arbeitsbereichs mit einem eigenen Namen. Das Passwort der Vorgabe gilt auch fuer den neuen Namen."""
+    settings = load_settings(sheet)
+    name = new_hostname()
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"hostname": name, "address": ""}
+    if settings["password"]:
+        store = _read_store()
+        store["passwords"] = dict(store.get("passwords") or {}, **{name.lower(): settings["password"]})
+        import userdata
+        _write_json(userdata.data_dir(), "esp32-ota.json", store)
+
+
+def known_device(sheet=None):  # v1.32
+    """Kennung (MAC-Adresse) der LichtMaschine, auf die dieses Blatt zuletzt uebertragen wurde, '' wenn unbekannt"""
+    own = getattr(sheet or _sheet(), "esp32_wlan", None)
+    return str(own.get("device") or "") if isinstance(own, dict) else ""
+
+
+def remember_device(device, sheet=None):  # v1.32
+    """Kennung der LichtMaschine im Blatt merken"""
+    sheet = sheet or _sheet()
+    if sheet is None or not device or device == known_device(sheet):
+        return
+    settings = load_settings(sheet)
+    sheet.esp32_wlan = {k: settings[k] for k in DEFAULT_KEYS + NET_KEYS} | {"device": device}
+
+
+def device_in_output(lines):  # v1.32
+    """Kennung aus der Ausgabe von esptool (Zeile 'MAC: 24:6f:28:ab:cd:ef'), '' wenn sie fehlt"""
+    for line in lines:
+        found = re.match(r"\s*(?:BASE )?MAC:\s*((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\s*$", line, re.I)
+        if found:
+            return found[1].replace(":", "").upper()
+    return ""
+
+
 def load_settings(sheet=None):
     store = _read_store()
     sheet = sheet or _sheet()
     own = getattr(sheet, "esp32_wlan", None) if sheet is not None else None
-    base = {"wifi": False, "ota": False, "hostname": "mobaledlib", "address": "", "password": "",
+    base = {"wifi": False, "ota": False, "hostname": "", "address": "", "password": "",  # v1.32: hostname
             "ip_mode": "dhcp", "ip": "", "gateway": "", "mask": "255.255.255.0", "dns1": "", "dns2": ""}  # v1.12
     # Vorgabe fuer Blaetter ohne eigene Werte: die alten Einstellungen der Installation (bis 3.39)  # v1.19 (entfallen)
     # legacy = {k: store[k] for k in ("wifi", "ota", "hostname", "address") if k in store}  # v1.19 (entfallen)
     legacy = _read_area_defaults()  # v1.19: Vorgabe fuer Blaetter ohne eigene Werte: die des Arbeitsbereichs
     values = base | legacy | (own if isinstance(own, dict) else {})
-    values["hostname"] = values.get("hostname") or "mobaledlib"
+    values["hostname"] = values.get("hostname") or ("mobaledlib" if isinstance(own, dict) else _proposed_hostname(sheet))  # v1.32: vorhandene Namen bleiben
     passwords = store.get("passwords") if isinstance(store.get("passwords"), dict) else {}
     values["password"] = passwords.get(values["hostname"].lower()) or (store.get("password", "") if not isinstance(own, dict) else "")
     return values
@@ -702,6 +761,9 @@ def save_settings(settings, sheet=None):
     # else:  # v1.19 (entfallen)
     #     store.update(own)  # v1.19 (entfallen)
     if sheet is not None:  # v1.19
+        before = getattr(sheet, "esp32_wlan", None)  # v1.32
+        if isinstance(before, dict) and before.get("device") and all(before.get(k) == own[k] for k in ("hostname", "address")):  # v1.32: anderer Name oder andere Adresse: vielleicht ein anderes Geraet
+            own["device"] = before["device"]  # v1.32
         sheet.esp32_wlan = own  # v1.19
         defaults = {k: own[k] for k in ("wifi", "ota", "hostname")}  # v1.19: Vorgabe fuer neue Blaetter dieses Arbeitsbereichs (ohne Adresse)
     else:  # v1.19

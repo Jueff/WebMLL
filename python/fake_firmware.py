@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - fake_firmware.py
+# Datei-Version: 1.01 (2026-12-28) - fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_firmware.py
 # Path:           fake_firmware.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Kennung id= in ~MLLINFO der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Katalog der Firmware für die Fake-Geräte: alle Geräte aus csv/Lichtmaschinen_prop.json mit ihren Firmwareständen (V0 bis V2), USB-Kennungen, benannte Störungen und das Lesen der Meldungen aus einem hochgeladenen Programm oder einer Konfiguration
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug: was die Firmware der von webMLL unterstützten Geräte meldet.
@@ -32,6 +33,7 @@ BOOTLOADER = ("old", "new", "full")
 NANO = tuple(AVR_BOARDS["nano"].values())
 AVR = NANO + tuple(AVR_BOARDS["uno"].values())
 ESP = ("esp32", "esp32s3", "esp32_no_cfg")
+GERAETE_ID = "240AC4000001"      # MAC-Adresse in ~MLLINFO (id=, ab MLLAdminCommunication.h 1.09)  # v1.01
 LIB_VERSION = "3.6.0"             # MobaLedLib-Version in der Startmeldung
 DATUM = "16.12.26 10:00"          # Zeitpunkt der Erzeugung in der Startmeldung (M06_Write_Header: TT.MM.JJ hh:mm)
 
@@ -104,7 +106,7 @@ KATALOG = (
     Firmware(LM, "LichtMaschine Pro", ESP, "lm", {
         "V0": Stand("", **_lm("{chip}", "{lib}")),
         "V1": Stand("6.36", "type=LICHTMASCHINE platform={chip} ver={ver}", **_lm("{chip}", "{lib}")),
-        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip_hw} ver={ver}", **_lm("{chip}", "{lib}")),
+        "V2": Stand("6.78", "type=LICHTMASCHINE platform=PRO hw={chip_hw} ver={ver} id=" + GERAETE_ID, **_lm("{chip}", "{lib}")),
     }),
     # LichtMaschine Pico Zero und MoLLi
     Firmware(LM, "LichtMaschine Pico", ("pico",), "lm", {
@@ -193,7 +195,7 @@ def _lm_programm(programm, art):
     info, sig = _INFO.search(programm), _SIGNATUR.search(programm)
     schnell = _SCHNELL in programm and sig
     leds = b",0" if schnell else _naechster(_LM_LEDS, programm, stellen)                            # mllLedsPerChannelTxt ohne Konfiguration
-    info_text = _vorlage(info[1].replace(b"%s", _naechster(_VERSION, programm, [info.start()]) or b"unknown")) if info else ""
+    info_text = _vorlage(info[1].replace(b"id=%s", b"id=" + GERAETE_ID.encode()).replace(b"%s", _naechster(_VERSION, programm, [info.start()]) or b"unknown")) if info else ""
     return Programm(finde(LM, art), Stand("", info=info_text, **_lm_stand(text, _vorlage(leds))), sig[0].decode("ascii") if schnell else "")
 
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-28) - test_fake_firmware.py
+# Datei-Version: 1.01 (2026-12-28) - test_fake_firmware.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_firmware.py
 # Path:           test_fake_firmware.py
-# Version:        1.00
+# Version:        1.01
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: alle Geräte, Firmwarestände und Störungen der Fakes (fake_firmware.py) gegen die echte Abfrage von webMLL (M07_COM_Port_New) und die Regeln der Geräteauswahl
 # ----------------------------------------------------------------------------------------------
 """Die Fakes aller unterstützten Geräte: exakte Texte der Firmware und was webMLL daraus liest. Ohne Hardware, unter Windows und Linux."""
@@ -80,9 +81,9 @@ class TexteDerFirmware(unittest.TestCase):
 
     INFO = {
         ("lm_esp32:esp32", "V1"): LM + "platform=ESP32 ver=6.36",
-        ("lm_esp32:esp32", "V2"): LM + "platform=PRO hw=ESP32 ver=6.78",
+        ("lm_esp32:esp32", "V2"): LM + "platform=PRO hw=ESP32 ver=6.78 id=240AC4000001",
         ("lm_esp32:s3", "V1"): LM + "platform=ESP32S3 ver=6.36",
-        ("lm_esp32:s3", "V2"): LM + "platform=PRO hw=ESP32S3 ver=6.78",
+        ("lm_esp32:s3", "V2"): LM + "platform=PRO hw=ESP32S3 ver=6.78 id=240AC4000001",
         ("lm_pico", "V1"): LM + "platform=PICO ver=6.36",
         ("lm_pico", "V2"): LM + "platform=PICO hw=RP2040 ver=6.78",
         ("picoservo", "V1"): "type=PICOSERVO platform=MLL512V1 ver=1.1",

@@ -1,12 +1,13 @@
-# Datei-Version: 1.08 (2026-12-27) - F00_mainbuttons.py
+# Datei-Version: 1.09 (2026-12-28) - F00_mainbuttons.py
 # ----------------------------------------------------------------------------------------------
 # Name:           F00_mainbuttons.py
 # Path:           proggen/F00_mainbuttons.py
-# Version:        1.08
-# Last Update:    2026-12-27
+# Version:        1.09
+# Last Update:    2026-12-28
 # Author:         Harold Linke
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.09  2026-12-28  Issue 288: Neue Tabelle bekommt einen eigenen Namen für den ESP32 im WLAN. Zeilen mit '# v1.09'
 #   1.08  2026-12-27  Issue 332: Knopf Z. Arduino schicken: Sonderweg zum WLAN-Pico (Konfigurationsseite) entfernt
 #   1.07  2026-12-24  Version 6.65 (Issue 241, Schritt C): init_UserForms legt die Fenster aus _web/forms/ direkt an; unbenutzte Formulare entfallen
 #   1.06  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
@@ -82,6 +83,7 @@ import proggen.M39_Simulator as M39
 from _web.forms import (confirm_license, connector, description, dialog_guide, options, select_com_port, select_dest, select_src, select_typ_dcc, select_typ_sx,
                         status_msg)
 import pgcommon.G00_common as G00
+from headless import headless_esp32_ota  # v1.09
 
 def Arduino_Button_Click(event=None):
     #---------------------------------
@@ -103,7 +105,10 @@ def ClearSheet_Button_Click():
 def NewSheet_Button_Click():
     #------------------------------------
     __Button_Pressed_Proc()
-    G00.New_Sheet()    
+    before = P01.ActiveSheet  # v1.09
+    G00.New_Sheet()
+    if P01.ActiveSheet is not None and P01.ActiveSheet is not before:  # v1.09: eigener Name im WLAN (Issue 288)
+        headless_esp32_ota.name_new_sheet(P01.ActiveSheet)
     
 def Dialog_Button_Click():
     #-------------------------------
