@@ -1,12 +1,13 @@
-# Datei-Version: 1.06 (2026-12-28) - test_build_upload_failure.py
+# Datei-Version: 1.07 (2026-12-28) - test_build_upload_failure.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_build_upload_failure.py
 # Path:           test_build_upload_failure.py
-# Version:        1.06
+# Version:        1.07
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.07  2026-12-28  Pull Request 407: auf Rechnern mit com0com-Fakes kamen deren Anschlüsse zur ersetzten Liste dazu; ersetzt wird jetzt serial_transport.list_com_ports. Zeilen mit '# v1.07'
 #   1.06  2026-12-28  Texte aus csv/Languages.csv (Version 6.93: Web_Languages.csv ist dort enthalten). Zeilen mit '# v1.06'
 #   1.05  2026-12-26  Issue 328 (M08_ARDUINO 1.65): Other_ESP32_Ports liest die Anschlüsse über headless_ports, ersetzt wird serial.tools.list_ports.comports. Zeilen mit '# v1.05'
 #   1.04  2026-12-24  execute_shell_cmd steht jetzt in headless/headless_upload.py (Issue 241, Schritt B)
@@ -377,7 +378,8 @@ class DialogTests(unittest.TestCase):
             comports = mock.Mock(side_effect=devices)  # v1.05
         else:  # v1.03
             comports = mock.Mock(return_value=[mock.MagicMock(device=d) for d in devices])  # v1.05
-        with mock.patch("serial.tools.list_ports.comports", comports):  # v1.05
+        # with mock.patch("serial.tools.list_ports.comports", comports):  # v1.05  # v1.07 (entfallen)
+        with mock.patch("serial_transport.list_com_ports", comports):  # v1.07: ohne die com0com-Testports des Rechners
             ns = m08_namespace(P01=dialogs.P01, Device_Type_Of_Port=lambda d: devices[d])  # v1.03
             ns["Show_Upload_Failed"](output)  # v1.03
         self.assertEqual(len(dialogs.calls), 1)  # v1.03
