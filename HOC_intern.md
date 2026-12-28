@@ -22,7 +22,7 @@ Pfade beziehen sich auf den Ordner `python`.
 
 **Prüfung.** 189 Testdateien: rot sind dieselben vier wie in 7.01 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie auf dem unveränderten Stand 7.01. `test_log_drag` läuft jetzt auch hier, unter voller Last des Rechners kann er scheitern. Der Firmware-Build-Test lief nicht, C++-Code ist nicht geändert. Nachgeholt beim Test-Release: Harold hat „Setup übertragen“ über USB mit Nano, Pico und ESP32 und das automatische Verbinden am 2026-12-28 geprüft. `test_firmware_build` im Container mit PlatformIO 6.1.18 auf Stand 7.02: 17 von 17 (nur Übersetzen).
 
-**Test-Release V4.1.0-7.02.** Enthält 6.95 bis 7.02, kein neuer Programmcode. Update von V4.0.1, 6.81 und 6.94 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 241, 16 und 13 Dateien gelöscht, die Prüfliste stimmt danach.
+**Test-Release V4.1.0-7.02.** Enthält 6.95 bis 7.02, kein neuer Programmcode. Update von V4.0.1, 6.81 und 6.94 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 241, 16 und 13 Dateien gelöscht, die Prüfliste stimmt danach. Von den 241 unterscheiden sich 31 nur in der Schreibweise, unter Windows und macOS löscht das Update sie nicht (berechnet: 210). Die 183 in den Texten zu 6.94 waren gegen den Stand in Git gezählt, das veröffentlichte V4.0.1 enthält 58 weitere Dateien, die entfallen.
 
 **Neue Punkte für die Checkliste:**
 - „Setup übertragen“ per USB mit Nano, ESP32 und Pico: Danach verbindet sich das Programm von selbst, beim Nano und ESP32 schneller als bisher.
