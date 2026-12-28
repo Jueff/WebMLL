@@ -1,9 +1,27 @@
-Datei-Version: 1.287 (2026-12-27) - HOC_Anwender.md
-Stand: Version 6.87
+Datei-Version: 1.288 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.88
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.88 (2026-12-28): Korrekturen
+
+Hinweis: Damit die Korrekturen der LichtMaschine wirken, das Setup einmal neu übertragen.
+
+Neue Funktionen:
+- Keine.
+
+Korrekturen:
+- Nach dem Hochladen zum rechten Arduino erscheint die Meldung zum Umstecken wieder, und die LichtMaschine wird danach übertragen.
+- Nach Fehlern in der Konfiguration (Haus-Zeiten, zu viele Eingangskanäle, InCnt) wird nicht mehr hochgeladen.
+- Lässt sich die Kopfdatei nicht schreiben, kommt eine Meldung und die bisherige Datei bleibt erhalten.
+- Anlagen, die länger als 49 Tage ohne Neustart laufen: Sound-Module, Tag/Nacht-Zeitgeber und Status-LED arbeiten weiter richtig.
+- Arduino Nano: Gespeicherte Schaltzustände werden auch bei mehr als 14 Tastern oder Schaltern in einer Zeile wiederhergestellt.
+- DMX am ESP32: Bei vielen Kanälen werden die letzten Kanäle nicht mehr verfälscht.
+- Wird ein Gerät abgezogen und ein anderes am selben Anschluss angesteckt, prüft das Programm das neue Gerät.
+- macOS: Der Bootloader des Nano wird erkannt.
+- Rückmelder Adressen für den ATTiny CAN GBM werden wieder verarbeitet.
 
 ## Version 6.87 (2026-12-27): Geräteauswahl und rechter Arduino
 

@@ -1,5 +1,5 @@
-Datei-Version: 1.293 (2026-12-27) - HOC_intern.md
-Stand: Version 6.87
+Datei-Version: 1.294 (2026-12-28) - HOC_intern.md
+Stand: Version 6.88
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,54 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.88 (2026-12-28): Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff)
+
+**Anlass.** Harold, 2026-12-28: alle neuen Pull Requests außer 407 in drei Versionen übernehmen. 6.88 enthält die Korrekturen. 407 (Fake-Geräte) bleibt offen.
+
+**Umsetzung.**
+- **385 (Issue 373):** Zeitvergleiche der Form `millis() >= Ziel` waren nach dem Überlauf von `millis()` (49,7 Tage) falsch. Jetzt `millis() - Start >= Dauer`. Der Tag/Nacht-Zeitgeber rechnet mit ganzen Millisekunden.
+- **386:** `ShowDialog` benutzte im alten Dialog `tr`, das es nur im neuen Dialog gibt (`UnboundLocalError`, seit 1.70). Betroffen war die Meldung zum Umstecken nach dem Upload auf den rechten Arduino.
+- **387:** Nano: Der gespeicherte Wert wird je Typ geprüft (Taster kleiner `InCnt`, Ein/Aus ohne Bits außerhalb der Eingänge). Vorher konnte ein zu großer Tasterwert eine andere Gruppe überschreiben, ab 15 Eingängen wurde nichts wiederhergestellt.
+- **389 (Issue 326):** DMX am ESP32: UART vollständig eingerichtet, ab Core 2.x mit Sendepuffer über `Serial1.setTxBufferSize()`. Das nächste Telegramm wartet auf das Ende des vorigen, ohne zu blockieren.
+- **390 (Issue 382):** Die Kopfdatei entsteht im Speicher (`VBFiles.openMemory`, `saveMemory`) und ersetzt die alte in einem Schritt. Bei einem Schreibfehler kommt die Meldung, die alte Datei bleibt, es wird nicht hochgeladen.
+- **391 (Issue 381):** `M30.EndProg()` bricht in Python nicht ab. Nach Fehlern bei Haus-Zeiten, Eingangskanälen und InCnt wird jetzt nicht mehr hochgeladen.
+- **392:** `Get_RM_Addr` und `Write_ATTINY_GBM_H_if_used` brachen bei Adressen `RM Modul.Port` mit `ValueError` und `TypeError` ab.
+- **393 (Issue 329):** macOS: Die feste Baudrate 19200 bei der Erkennung des Bootloaders ist entfernt.
+- **395 (Issue 334):** Gemerktes zu einem Anschluss (Chip, Prüfung mit esptool, Bestätigung eines anderen Geräts) wird beim Abziehen vergessen. Das Betriebssystem meldet das An- und Abstecken (`headless_port_events.py`), ohne Abfragen in Zeitabständen.
+- **397:** ESP32 und Pico: `Get_Input()` und `Set_Input()` prüfen die Kanalgrenze.
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 390 = 1.37, 391 = 1.38, 392 = 1.39; `select_com_port.py`: 386 = 1.75, 395 = 1.76). History dort auf 30 Einträge begrenzt.
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Die Meldung beim An- und Abstecken lässt sich unter Linux einrichten. Angaben von Jueff: 387 am Nano geprüft, 389 am ESP32 und ESP32-S3 gemessen, 395 unter Windows am Gerät geprüft. Nicht geprüft: Übersetzen der Firmware (385, 389, 397), macOS (393, 395), Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Konfiguration mit Sound-Modul und Tag/Nacht-Zeitgeber hochladen: Die Töne kommen wie bisher, ein Modelltag dauert so lange wie eingestellt.
+- DMX am ESP32 mit 512 Kanälen, DMX-Gerät auf einer der letzten Adressen (zum Beispiel 510): kein Flackern, richtige Werte.
+- Programm für den rechten Arduino hochladen: Danach kommt die Meldung zum Umstecken, dann wird die LichtMaschine übertragen.
+- Minimale Zeit größer als maximale Zeit bei den Haus-Zeiten eintragen und hochladen: Fehlermeldung, es wird nicht hochgeladen.
+- ESP32 abziehen und ein anderes Gerät am selben Anschluss anstecken, dann Setup übertragen: Das neue Gerät wird geprüft (Windows, Linux, macOS).
+- macOS mit Nano (alter und neuer Bootloader): „Board und USB Port erkennen“ stellt die richtige Variante ein.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.88 | Tag/Nacht-Zeitgeber (385), gespeicherte Werte am Nano (387) |
+| `LEDs_AutoProg/SoundPlayer.h`, `JQ6500SoundPlayer.h`, `MP3TF16PSoundPlayer.h` | // v6.88 | `setWait()` statt `waitUntil` (385) |
+| `LEDs_AutoProg/MLLAdminCommunication.h` | 1.07 | Zeitgrenze beim Empfang (385) |
+| `libraries/MobaLedLib/src/CommInterface.cpp`, `Check_UpdateTime.h`, `examples/23_A.DCC_Interface` | // v6.88 | Status-LED, Messintervall (385) |
+| `libraries/MobaLedLib/src/DMXInterface.cpp` | 27.12.26 | UART und Telegrammabstand (389) |
+| `libraries/MobaLedLib/src/MobaLedLib.cpp` | 27.12.26 | Kanalgrenze (397) |
+| `sicherungsverteiler/firmware/src/main.cpp` | // v6.88 | Farbleiste (385) |
+| `simulator_linux/sim_ext_gen.py` | 1.03 | Zeitgeber wie in der `.ino` (385) |
+| `proggen/M06_Write_Header.py` | 1.39 | 390, 391, 392 |
+| `vb2py/vbclasses.py` | 1.07 | `openMemory`, `saveMemory` (390) |
+| `proggen/M07_COM_Port.py` | 1.33 | Baudrate unter macOS (393) |
+| `proggen/M07_COM_Port_New.py` | 1.50 | `Forget_Stale_Confirmed` (395) |
+| `_web/forms/select_com_port.py` | 1.76 | Absturz (386), Bestätigung erst nach der Typfrage (395) |
+| `headless/headless_port_events.py` | 1.00 | neu (395) |
+| `headless/headless_ports.py`, `headless_usb_detect.py` | 1.01, 1.11 | Gemerktes vergessen (395) |
+| `_web/main/main_page.py`, `upload.py`, `_web/web_serial.py` | 1.08, 1.05, 1.55 | ebenso (395) |
+| `webmobaledlib.py` | 6.88 | Start der Meldungen (395), `VERSION`, `REQUIRED_FILES` |
+| Tests | 1.00 | neu: `test_millis_ueberlauf`, `test_dmx_interface`, `test_header_schreibfehler`, `test_header_abbruch`, `test_attiny_gbm_filter`, `test_detect_baudrate_platform`, `test_geraete_vergessen`; geändert: `test_dcc_geraeteauswahl`, `test_status_speichern`, `test_headless_ports` |
 
 ## 6.87 (2026-12-27): Pull Requests 376 bis 379 (Jueff), Issue 282
 
