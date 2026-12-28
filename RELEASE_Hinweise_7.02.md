@@ -1,24 +1,36 @@
-Datei-Version: 1.50 (2026-12-28) - RELEASE_Hinweise_6.94.md
-Gilt für MobaLedLib Studio 6.94 (Test-Release V4.1.0)
+Datei-Version: 1.51 (2026-12-28) - RELEASE_Hinweise_7.02.md
+Gilt für MobaLedLib Studio 7.02 (Test-Release V4.1.0)
 
-# MobaLedLib Studio 6.94 (Test-Release V4.1.0)
+# MobaLedLib Studio 7.02 (Test-Release V4.1.0)
 
-Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=1`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 6.94) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.02).
-Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-6.94` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
+Anhänge dieses Releases: `webmobaledlib.zip` (Programm, mit `zip_erstellen.bat` Version 1.12 gebaut, `ROOT_IN_ZIP=0`), `START_HIER.txt` (erste Schritte), `ANLEITUNG_Installation.pdf` (Anleitung, Version 7.02) und `BETATEST_Checkliste.pdf` (Checkliste für Betatester, Version 5.03).
+Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktualisieren: Menü **Hilfe → Update Testversion ...** und `test_V4.1.0-7.02` auswählen (das normale Update bietet Test-Releases nicht an), danach das Programm **neu starten** und die Seite mit Strg+F5 neu laden.
 
 ## Wichtig beim Aktualisieren
 
-- **Update von 3.92 oder älter:** Das ZIP enthält ab diesem Release `START_HIER.txt` im obersten Ordner. Der Update-Code bis 3.92 weist so ein ZIP ab („Das ZIP enthält nicht den Ordner python …“). Wer 3.92 oder älter hat, aktualisiert zuerst auf 3.93 und dann auf 4.33, oder lädt das ZIP von Hand (siehe Anleitung, Kapitel 7).
 - **Nach dem Update das Programm neu starten** und die Seite neu laden. Oben darf keine rote Meldung stehen.
 - **Neues Programmsymbol (4.10):** Für die Verknüpfung auf dem Desktop den Installer noch einmal ausführen.
 
-## Neu seit Version 6.61 (bis 6.94)
+## Neu seit Version 6.61 (bis 7.02)
+
+**Neu seit 6.94 (6.95 bis 7.02), viertes Test-Release V4.1.0:**
+- **Firmware neu übertragen (7.00):** Nach dem Update bitte einmal „Setup übertragen“. ESP32 und Pico übertragen dabei einmal die ganze Firmware, auch mit dem schnellen Update. Für den Nano ist die Firmware seit 6.94 unverändert. Wer von V4.0.1, 6.77 oder 6.81 kommt, überträgt auch auf den Nano und den Sicherungsverteiler PRO neu; gespeicherte Schaltzustände können danach einmal falsch sein, dann bitte einmal neu schalten. Wer zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr ebenfalls noch einmal.
+- **Umfang:** Gegenüber dem dritten Test-Release (6.94) sind 15 Dateien neu, 46 geändert und 13 gelöscht. Gegenüber V4.0.1 sind 241 Dateien gelöscht, 142 neu und 375 geändert, von jetzt insgesamt 2539.
+- **Rückfrage beim Update:** Das Update von V4.0.1 löscht rund 240 Dateien des alten Programms und fragt vorher nach. Bitte „Ja, … Dateien löschen und aktualisieren“ wählen, vorausgewählt ist „Abbrechen“. Die eigene Konfiguration bleibt erhalten. Von den Test-Releases 6.81 und 6.94 aus kommt diese Rückfrage nicht.
+- **Virenscanner:** Das Update von V4.0.1 ändert und löscht in kurzer Zeit über 700 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, kann der Vorgang zugelassen werden.
+- **USB oder WLAN je Blatt (7.01, Issue 65):** Beim ESP32 mit WLAN steht die Wahl in den Hardware Optionen, Reiter WLAN (OTA). Das Programm fragt nicht mehr bei jedem Verbinden und Hochladen. Vorhandene Blätter fragen einmal, neue stehen auf USB. Das Hochladen wechselt nicht von selbst von WLAN auf USB. Nicht gespeicherte Änderungen im Reiter fragt das Programm beim Schließen ab.
+- **Mehrere LichtMaschinen im WLAN (7.00, Issue 288):** Ein neues Blatt bekommt einen eigenen Namen wie `mobaledlib-3F2A`, vorhandene Namen bleiben. Antwortet eine andere LichtMaschine als beim letzten Hochladen, fragt das Programm vor dem Hochladen über WLAN nach.
+- **Hochladen über WLAN (6.96):** Der Fortschritt ist zu sehen, und die Übertragung lässt sich abbrechen.
+- **Meldungen beim ESP32 mit WLAN (6.98 und 6.99):** Ein falsches Gerät, ein nicht erreichbarer ESP32 und ein falsches OTA-Passwort werden vor dem Kompilieren gemeldet. Scheitert das Kompilieren oder Hochladen, nennt eine Meldung die Ursache und Hilfen. Nach „Vorgang abbrechen“ kommt keine Fehlermeldung mehr.
+- **ESP32-S3 (6.98):** Ist im Blatt WLAN eingeschaltet und ein ESP32-S3 angeschlossen, wird die passende Firmware übertragen (ohne WLAN).
+- **Verbinden nach dem Hochladen (7.02):** Über USB verbindet sich das Programm schneller wieder mit der LichtMaschine.
+- **PlatformIO und Zugzielanzeiger (6.96 und 6.97):** Mit einem gemeinsamen Arbeitsordner (`PLATFORMIO_WORKSPACE_DIR`) stören sich LichtMaschine und Zugzielanzeiger nicht mehr. PlatformIO wird auch in `C:\.platformio` gefunden. Umlaute in Ordnernamen erscheinen richtig.
+- **Selectrix (7.02):** Der Hilfetext zum Steuereingang erscheint wieder in der gewählten Sprache.
+- **Für Entwickler (6.95 bis 6.99):** Alle Wege zum Hochladen benutzen dieselben Programmteile. Mit nachgebildeten Geräten lassen sich Geräteauswahl und Hochladen unter Windows ohne Hardware prüfen (`fakedevice.md`).
+- **Geprüft:** Hochladen und Verbinden mit Nano, Pico und ESP32 (USB und WLAN) von Harold. Die Firmware lässt sich für Nano, Pico, ESP32 und ESP32-S3 übersetzen (17 von 17 Varianten). Das Update von V4.0.1, 6.81 und 6.94 ist unter Linux nachgestellt. Noch zu prüfen: ESP32-S3, Zugzielanzeiger (USB und WLAN), die Rückfrage bei zwei ESP32 im selben WLAN, Sicherungsverteiler PRO und die Neuinstallation unter Windows, Linux und auf dem Mac (Checkliste, Punkte zu 6.95 bis 7.02).
+- Die Änderungen in 6.95 und 7.02 stammen von Jürgen (Jueff).
 
 **Neu seit 6.81 (6.82 bis 6.94), drittes Test-Release V4.1.0:**
-- **Firmware neu übertragen (6.83 bis 6.89):** Die Firmware ist geändert. Nach dem Update bitte einmal „Setup übertragen“. ESP32 und Pico übertragen dabei einmal die ganze Firmware, auch mit dem schnellen Update. Gespeicherte Schaltzustände können danach einmal falsch sein, dann bitte einmal neu schalten. Wer danach zu einer älteren Version von MobaLedLib Studio zurückgeht, überträgt mit ihr ebenfalls noch einmal. Beim Sicherungsverteiler PRO das Setup in seinem eigenen Reiter ebenfalls neu übertragen.
-- **Umfang:** Gegenüber dem zweiten Test-Release (6.81) sind 41 Dateien neu, 140 geändert und 16 gelöscht. Gegenüber V4.0.1 sind 183 Dateien gelöscht, 124 neu und 253 geändert, von jetzt insgesamt 2524.
-- **Rückfrage beim Update:** Das Update von V4.0.1 löscht 183 Dateien des alten Programms und fragt vorher nach. Bitte „Ja, 183 Dateien löschen und aktualisieren“ wählen, vorausgewählt ist „Abbrechen“. Die eigene Konfiguration bleibt erhalten. Von 6.77 und 6.81 aus kommt diese Rückfrage nicht.
-- **Virenscanner:** Das Update von V4.0.1 ändert und löscht in kurzer Zeit über 500 Dateien. Manche Virenscanner halten das für Ransomware und warnen. Kommt die Warnung genau während des Updates und nennt sie MobaLedLib Studio oder Python und den Programmordner, kann der Vorgang zugelassen werden.
 - **Ohne Excel-Datei (6.91 bis 6.93, Issues 400 bis 404):** Alle Tabellen kommen jetzt aus CSV-Dateien. Das Update entfernt die mitgelieferte `Prog_Generator_MobaLedLib.xlsm`. „Importieren v. altem Programm“ mit der eigenen Excel-Datei geht weiter. Makros stehen in einer Datei (`Lib_Macros.csv`), alle Übersetzungen ebenfalls (`Languages.csv`). Erweiterungen erscheinen nicht mehr doppelt.
 - **Timeline Editor (6.90, von moosbewohner):** Er reagiert schneller, prüft Zeiteingaben (höchstens 17 Minuten) und fragt, bevor ausgefüllte Kanalzeilen entfernt werden. Der Multiplexer rechnet lange Zeiten richtig.
 - **Rechter Arduino (6.87 und 6.88, Issue 282):** Ein Knopf „DCC Programm installieren“ (ebenso für Selectrix und LNet) öffnet die Geräteauswahl und lädt sofort hoch. Danach wird nach dem Umstecken die LichtMaschine übertragen.
@@ -30,7 +42,6 @@ Installation: siehe `START_HIER.txt` und den Schnellstart der Anleitung. Aktuali
 - **Geräte und Fenster (6.85 bis 6.88, Issues 329 und 334):** Die Geräteauswahl zeigt die Typen schneller. Ein getauschtes Gerät am selben Anschluss wird neu geprüft. Am Mac wird der Bootloader des Nano erkannt. Zwei Browserfenster können nicht mehr gleichzeitig übertragen, das Fenster „Kompilieren und Hochladen“ lässt sich in der Größe ändern.
 - **Sicherungsverteiler PRO (6.86):** Der Gesamtstrom überschreibt den Namen des Netzteils im Display nicht mehr.
 - **Pico über WLAN (6.84, Issue 332):** Die Unterstützung ist entfernt. Alte Dateien stellt das Programm auf den Pico am USB-Anschluss um. Der ESP32 über WLAN bleibt.
-- **Geprüft:** Hochladen auf Nano und ESP32 von Harold. Die Firmware lässt sich für Nano, Pico, ESP32 und ESP32-S3 übersetzen (17 von 17 Varianten), das Update von 6.81 und V4.0.1 ist unter Linux nachgestellt. Noch zu prüfen: ESP32-S3, Pico, Sicherungsverteiler PRO und die einzelnen Änderungen an der Hardware (Checkliste, Punkte zu 6.83 bis 6.94) und die Neuinstallation unter Windows, Linux und auf dem Mac.
 - Die meisten Änderungen stammen von Jürgen (Jueff), die am Timeline Editor von moosbewohner.
 
 **Neu seit 6.77 (6.78 bis 6.81), zweites Test-Release V4.1.0:**

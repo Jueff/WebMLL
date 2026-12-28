@@ -1,4 +1,4 @@
-Datei-Version: 1.309 (2026-12-28) - HOC_intern.md
+Datei-Version: 1.310 (2026-12-28) - HOC_intern.md
 Stand: Version 7.02
 
 # webMobaLedLib: History of Change (intern, ausführlich)
@@ -20,7 +20,9 @@ Pfade beziehen sich auf den Ordner `python`.
 - **468:** Der Hilfetext zum Steuereingang (Selectrix) wird in `Languages.csv` wieder gefunden.
 - **463, 464, 467:** nur Tests.
 
-**Prüfung.** 189 Testdateien: rot sind dieselben vier wie in 7.01 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie auf dem unveränderten Stand 7.01. `test_log_drag` läuft jetzt auch hier, unter voller Last des Rechners kann er scheitern. Der Firmware-Build-Test lief nicht, C++-Code ist nicht geändert. **Nicht geprüft:** echte Geräte, Windows, macOS.
+**Prüfung.** 189 Testdateien: rot sind dieselben vier wie in 7.01 (`test_dyn_config_ext`, `test_dcc_geraeteauswahl`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie auf dem unveränderten Stand 7.01. `test_log_drag` läuft jetzt auch hier, unter voller Last des Rechners kann er scheitern. Der Firmware-Build-Test lief nicht, C++-Code ist nicht geändert. Nachgeholt beim Test-Release: Harold hat „Setup übertragen“ über USB mit Nano, Pico und ESP32 und das automatische Verbinden am 2026-12-28 geprüft. `test_firmware_build` im Container mit PlatformIO 6.1.18 auf Stand 7.02: 17 von 17 (nur Übersetzen).
+
+**Test-Release V4.1.0-7.02.** Enthält 6.95 bis 7.02, kein neuer Programmcode. Update von V4.0.1, 6.81 und 6.94 (die auf GitHub veröffentlichten ZIPs) mit dem Update-Code dieser Versionen unter Linux nachgestellt: 241, 16 und 13 Dateien gelöscht, die Prüfliste stimmt danach.
 
 **Neue Punkte für die Checkliste:**
 - „Setup übertragen“ per USB mit Nano, ESP32 und Pico: Danach verbindet sich das Programm von selbst, beim Nano und ESP32 schneller als bisher.
@@ -39,6 +41,9 @@ Pfade beziehen sich auf den Ordner `python`.
 | `test_monitor_connect.py` | 1.13 | hängt unter Windows nicht mehr |
 | `test_log_drag.py`, `test_main_page.py`, `test_tabellen_csv.py` | 1.01, 1.08, 1.03 | laufen unter pytest und unabhängig vom Rechner |
 | `webmobaledlib.py` | 7.02 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.03 | Punkte 732 bis 749 zu 6.95 bis 7.02 |
+| `install/ANLEITUNG_Installation.md` | 7.02 | Version |
+| Wiki: `pg_arduino` 1.34, `pg_werkzeugleiste` 1.21, `seiten_update` 1.46 | | USB oder WLAN je Blatt, Prüfung über WLAN, Seitenstände |
 
 ## 7.01 (2026-12-28): USB oder WLAN je Blatt (Issue 65, Schritt 6)
 
