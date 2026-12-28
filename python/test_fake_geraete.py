@@ -1,12 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - test_fake_geraete.py
+# Datei-Version: 1.02 (2026-12-29) - test_fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_fake_geraete.py
 # Path:           test_fake_geraete.py
-# Version:        1.01
-# Last Update:    2026-12-28
+# Version:        1.02
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.02  2026-12-29  ESP32: Partitionstabelle im Flash und Lesen mit esptool (READ_FLASH)
 #   1.01  2026-12-28  Kennung id= der LichtMaschine Pro (Issue 288)
 #   1.00  2026-12-28  Neu: Verbinden, Identifikation und Hochladen mit den Fake-Geräten (fake_geraete.py, fake_start.py)
 # ----------------------------------------------------------------------------------------------
@@ -520,6 +521,34 @@ class EsptoolDownload(unittest.TestCase):
         self.assertEqual(slots[(0, 0x11)][0], 0x150000)
         leer = FG.FakeDevice("esp32", partitions=False)
         self.assertEqual(OTA.ota_partitions(bytes(leer.esp_flash[FG.ESP_PTABLE_OFFSET:FG.ESP_PTABLE_OFFSET + 0xC00])), {})
+
+    def test_partitionstabelle_wie_im_boardpaket(self):
+        """Byte für Byte gleich mit der Tabelle, die das ESP32-Boardpaket aus default.csv erzeugt."""
+        import subprocess
+        import headless.headless_esp32_ota as OTA
+        werkzeuge = OTA.platformio_packages() / "framework-arduinoespressif32" / "tools"
+        if not (werkzeuge / "gen_esp32part.py").is_file():
+            self.skipTest("kein ESP32-Boardpaket gefunden")
+        aus = os.path.join(self.ordner, "partitions.bin")
+        subprocess.run([sys.executable, str(werkzeuge / "gen_esp32part.py"), "-q", str(werkzeuge / "partitions" / "default.csv"), aus], check=True, capture_output=True, timeout=60)
+        with open(aus, "rb") as f:
+            self.assertEqual(FG.esp_partitionstabelle(), f.read())
+
+    def test_abgebrochenes_lesen_stoert_danach_nicht(self):
+        """Bricht esptool das Lesen des Flash ab (keine Bestätigungen), antwortet das Gerät nach dem Reset sofort wieder auf SYNC und auf ~MLLINFO."""
+        def rahmen(op, daten):
+            return b"\xc0" + FG._slip_encode(struct.pack("<BBHI", 0, op, len(daten), 0) + daten) + b"\xc0"
+        for anfrage, antwort in ((rahmen(0x08, b"\x07\x07\x12\x20" + b"\x55" * 32), b"\xc0\x01\x08"), (b"~MLLINFO\n", b"~MLLINFO type=")):
+            dev = FG.FakeDevice("esp32")
+            dev.esp_rom = dev.esp_stub = True
+            dev.receive(rahmen(0xD2, struct.pack("<IIII", 0x8000, 0xC00, 0x1000, 64)), 115200)
+            dev.reset()
+            dev.anlauf_bis = 0.0  # Anlauf nach dem Reset nicht abwarten
+            dev.takt()
+            dev.rx.clear()
+            dev.receive(anfrage, 115200)
+            dev.takt()
+            self.assertIn(antwort, bytes(dev.rx))
 
 
 class LernenMitSchnellemUpdate(LernTest):

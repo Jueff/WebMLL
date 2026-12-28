@@ -1,13 +1,13 @@
-# Datei-Version: 1.01 (2026-12-28) - fake_geraete.py
+# Datei-Version: 1.01 (2026-12-29) - fake_geraete.py
 # ----------------------------------------------------------------------------------------------
 # Name:           fake_geraete.py
 # Path:           fake_geraete.py
 # Version:        1.01
-# Last Update:    2026-12-28
+# Last Update:    2026-12-29
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.01  2026-12-28  ESP32/S3: Flash enthaelt standardmaessig die Partitionstabelle des Standardschemas (OTA: otadata, app0, app1); partitions=False: leerer Flash
+#   1.01  2026-12-29  ESP32/S3: Flash enthält die Partitionstabelle des Standardschemas (partitions=False: leerer Flash); esptool kann das Flash lesen (READ_FLASH)
 #   1.00  2026-12-28  Neu: Fake-Geräte (Nano, Uno, ESP32, ESP32-S3, Pico) an einem nachgebildeten seriellen Anschluss, mit Bootloader (STK500, ROM und Stub des ESP32), Anwendung, schnellem Update und Lernen aus dem Upload
 # ----------------------------------------------------------------------------------------------
 """Testwerkzeug: ein Fake-Gerät an einem nachgebildeten seriellen Anschluss, siehe fakedevice.md. Was die Firmware meldet, steht in fake_firmware.py.
@@ -49,7 +49,8 @@ ESP_PARTITIONEN = (
     ("otadata", 1, 0x00, 0xE000, 0x2000),
     ("app0", 0, 0x10, 0x10000, 0x140000),
     ("app1", 0, 0x11, 0x150000, 0x140000),
-    ("spiffs", 1, 0x82, 0x290000, 0x170000),
+    ("spiffs", 1, 0x82, 0x290000, 0x160000),
+    ("coredump", 1, 0x03, 0x3F0000, 0x10000),
 )
 
 
@@ -61,6 +62,8 @@ def esp_partitionstabelle():
     ende = len(ESP_PARTITIONEN) * 32
     tabelle[ende:ende + 32] = b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(bytes(tabelle[:ende])).digest()
     return bytes(tabelle)
+
+
 CFG_FREE = 1310720  # Bytes frei im Dateisystem (Annahme, nicht gemessen)
 # Zeilenpuffer der Firmware: MLL_CFG_LINE_MAX 260 (inklusive Endezeichen), davon 1 Zeichen '~' schon gelesen -> hoechstens 259 Zeichen dahinter
 MLL_ZEILE_MAX = 259
@@ -234,7 +237,6 @@ class FakeDevice:
         self.esp_rom = False      # ROM-Bootloader (esptool) aktiv: SLIP-Rahmen statt Textzeilen
         self.esp_stub = False     # der von esptool geladene Stub laeuft
         self.esp_rx_buf = bytearray()
-        self.esp_ack_bytes = 0    # READ_FLASH: Bestaetigungen (4 Bytes je Datenrahmen, ohne SLIP) vom PC, die noch zu verwerfen sind
         self.esp_offset = 0       # Startadresse aus FLASH_BEGIN
         self.esp_blocksize = 0
         self.esp_defl = None      # laufender zlib-Strom (FLASH_DEFL_BEGIN bis FLASH_DEFL_END)
@@ -361,13 +363,6 @@ class FakeDevice:
         if self.bootsel:
             return  # im Bootmodus gibt es keinen seriellen Anschluss
         self.takt()
-        if self.esp_ack_bytes and self.is_esp:
-            # esptool bestaetigt jeden Datenrahmen von READ_FLASH mit 4 Bytes (ohne SLIP-Rahmen); die Antworten liegen schon im Puffer
-            k = min(len(data), self.esp_ack_bytes)
-            self.esp_ack_bytes -= k
-            data = data[k:]
-            if not data:
-                return
         if self.is_esp and (self.esp_rom or b"\xc0" in data):
             self.esp_rom = True  # SLIP-Rahmen (0xC0): esptool spricht mit dem ROM-Bootloader; er ist sofort nach dem Reset da, vor dem Anlauf der Anwendung
             self.esp_rx_buf += data
@@ -654,7 +649,7 @@ class FakeDevice:
     def _esp_frame(self, f):
         """Eine Anfrage des esptool-Typs (Richtung 0, Befehl, Groesse, Pruefsumme, Daten) beantworten."""
         if len(f) < 8 or f[0] != 0x00:
-            return
+            return  # auch die Bestaetigungen von esptool zu READ_FLASH (Rahmen mit 4 Bytes): die Daten liegen schon im Puffer
         op = f[1]
         size = f[2] | (f[3] << 8)
         chk = struct.unpack("<I", bytes(f[4:8]))[0]
@@ -731,7 +726,6 @@ class FakeDevice:
                 rahmen = [inhalt[i:i + sektor] for i in range(0, len(inhalt), sektor)]
                 folge = b"".join(b"\xc0" + _slip_encode(r) + b"\xc0" for r in rahmen)
                 folge += b"\xc0" + _slip_encode(hashlib.md5(inhalt).digest()) + b"\xc0"
-                self.esp_ack_bytes = 4 * len(rahmen)
         elif op == 0x14 and self.kind == "esp32s3":      # GET_SECURITY_INFO (nur S3): Flags, Flash-Crypt, 7 Key-Purposes, Chip-ID 9, API-Version (20 Bytes)
             extra = struct.pack("<IBBBBBBBBII", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0)
         else:
