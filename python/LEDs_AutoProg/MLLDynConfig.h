@@ -1,7 +1,7 @@
 // MLLDynConfig.h - Konfiguration getrennt vom Programm (nur ESP32 und Pico)
 // Author: Harold Linke, Jürgen Winkler
 // Version 1.13 (2026-12-27, Jürgen Winkler): Issue 324: vor dem Neustart nach dem Laden der Konfiguration werden vorgemerkte Zustände geschrieben (persistence.h). Zeilen mit '// v1.13'.
-// Version 1.11 (2026-12-27, Jürgen Winkler): Dateiformat 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '// v6.89'. Entfallen: MLL_CFG_VERSION 9.
+// Version 1.12 (2026-12-27, Jürgen Winkler): Dateiformat 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '// v6.89'. Entfallen: MLL_CFG_VERSION 9.
 // Version 1.09 (2026-12-26, Jürgen Winkler): Issue 325: '~MLLCFG END' ersetzt /mllcfg.bin mit einem einzigen rename(). Entfallen: das remove() davor. Bei einem Stromausfall
 //                            oder einem Fehler von rename() bleibt die alte Konfiguration erhalten. Zeilen mit '// v1.09'.
 // Version 1.10 (2026-12-27, Jürgen Winkler): Dateiformat 9 (Issue 335): Store_Values mit 16 Bit Kanal. Zeilen mit '// v6.85'.

@@ -641,3 +641,9 @@ python/test_geraete_vergessen.py
 python/test_header_abbruch.py
 python/test_header_schreibfehler.py
 python/test_millis_ueberlauf.py
+python/LEDs_AutoProg/persistence.h
+python/proggen/M06_LED_Range.py
+python/test_dyn_config_ext.py
+python/test_led2var_varnr.py
+python/test_led_bereiche.py
+python/test_status_gesammelt_speichern.py

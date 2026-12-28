@@ -1,5 +1,5 @@
-Datei-Version: 1.294 (2026-12-28) - HOC_intern.md
-Stand: Version 6.88
+Datei-Version: 1.295 (2026-12-28) - HOC_intern.md
+Stand: Version 6.89
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,58 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.89 (2026-12-28): Pull Requests 388, 396, 398, 399, 405 (Jueff)
+
+**Anlass.** Zweiter Teil der von Harold am 2026-12-28 freigegebenen Pull Requests: Firmware und Generator.
+
+**Umsetzung.**
+- **388 (Issue 383):** ESP32 und Pico: Die Argumente der Extensions (zum Beispiel die Uhrzeiten von P_Schedule) stehen in der Konfigurationsdatei (`Ext_Par_Tab`, höchstens 64). Die Firmware legt die Extensions mit `SETUP_EXTENSIONS()` nach dem Laden der Datei an. Bei den Typen Var, InpVar und # kommen Zahlen und Namen in die Datei, bei leerem Typ und PinNr nur Zahlen. Ausdrücke wie `14+1` und Pin-Namen bleiben im Programm und brauchen weiter den vollen Upload.
+- **398:** `LED2Var_Tab_T.Var_Nr` hat auf ESP32 und Pico 16 Bit. Vorher brach der normale Build bei Variablen über 255 ab, beim schnellen Upload wurde die falsche Variable geschaltet.
+- **Dateiformat 11, `SIG_SALT` mlldyn-7** (388 und 398 zusammen): ESP32 und Pico brauchen nach dem Update einmal einen vollen Upload.
+- **405 (Issue 324):** ESP32 und Pico merken geänderte Schaltzustände vor und schreiben sie gesammelt: nach 2 s ohne Änderung, spätestens nach 10 s, mit mindestens 10 s Abstand. `persistence_flush()` schreibt sofort vor jedem gewollten Neustart und vor `EEPROM.begin()`. Bei Stromausfall oder Reset von außen können die letzten 2 s fehlen, bei häufigem Schalten bis zu 10 s. Der Nano schreibt nur geänderte Bytes.
+- **396:** Der Haken „Bootloader des Nano beim Prüfen erkennen“ entfällt, der Bootloader wird immer geprüft.
+- **399:** `M06_LED_Range.py` prüft für jedes Makro, ob es LEDs außerhalb von `leds[]` liest oder schreibt, auch `LED_to_Var`. Meldung mit Zeile, dann keine Kopfdatei. Zeilen mit mehr als 6 Einzelkanälen (`ConstrWarnLight9`) zählen jetzt 3 statt 2 LEDs (nur die Gesamtzahl, LED-Nummern verschieben sich nicht).
+- **Beim Übernehmen geändert:** Dateiversionen und Markierungen, wo sie doppelt vergeben waren (`M06_Write_Header.py`: 388 = 1.40, 399 = 1.41; `headless_dyn_config.py`: 398 = 1.19; `MLLDynConfig.h`: 398 = 1.12, 405 = 1.13; `MLLAdminCommunication.h`: 405 = 1.08; `select_com_port.py`, `M07_COM_Port.py`, `M07_COM_Port_New.py`: 396 = 1.77, 1.34, 1.51). Zwei Tests an den gemeinsamen Stand angeglichen. Wiki und Checkliste (Punkte 162 bis 164, 166) ohne den Haken.
+
+**Bekannte Grenzen.**
+- `Herz_BiRelais_V1_CD` und `Herz_BiRelais_I_V1_CD` schreiben in die folgende LED, gezählt wird eine. Als letzte Zeile kommt jetzt die Fehlermeldung, Abhilfe ist eine Reserve-LED dahinter.
+- Steht ein Kanal-Name in einem Ausdruck (`Var1+1`) und ändert sich nur seine Nummer, kann die Firmware den alten Wert behalten (wie bisher).
+- `Update_LED2Var()` zählt mit 8 Bit: mehr als 255 Zeilen mit `LED_to_Var` sind nicht möglich (wie bisher).
+
+**Prüfung.** Alle Testdateien unter Linux ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_monitor_connect`: Rot sind nur `test_log_drag` (wie auf 6.87) und `test_sprachcode` (im Container fehlt die deutsche Systemsprache). Prüflauf von 399 über 154 Makros aus `Lib_Macros.csv` ohne unberechtigte Meldung außer bei CopyLED mit eingesetzten Maximalwerten. Angaben von Jueff: 388 an Nano, Pico und ESP32 geprüft. Nicht geprüft: Hardware für 398, 405 und den gemeinsamen Stand.
+
+**Neue Punkte für die Checkliste:**
+- ESP32 oder Pico: Zeitplan (P_Schedule) hochladen, dann nur eine Uhrzeit ändern und wieder hochladen: Nur die Konfiguration wird übertragen, die LichtMaschine schaltet zur neuen Uhrzeit. Mit `14+1` statt `15` wird die ganze Firmware übertragen.
+- Zeitplan am Nano: Der Upload läuft wie bisher.
+- `LED_to_Var` mit einer Variable über 255 auf ESP32 oder Pico, normal und mit schnellem Upload: Die Zeile, die auf die Variable reagiert, schaltet beide Male.
+- Schaltzustände speichern, ESP32 und Pico: 10 s nichts schalten, einen Ausgang schalten, 3 s warten, Strom aus und an: Der Zustand ist wieder da. Mit und ohne DCC.
+- Ausgang schalten und sofort eine Konfiguration mit dem schnellen Upload laden: Der Zustand bleibt erhalten.
+- Schaltzustände speichern, Nano: Der Zustand ist nach Strom aus und an wieder da.
+- Makro mit mehreren LEDs über das Ende der LEDs hinaus eintragen: Meldung mit Zeile, es wird nicht hochgeladen.
+- Nano mit altem und neuem Bootloader: Beide werden erkannt, den Haken in den Spezialeinstellungen gibt es nicht mehr.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | // v6.89 | 388, 398, 405 |
+| `LEDs_AutoProg/LEDs_AutoProg.h` | // v6.89 | mitgelieferte Kopfdatei (398) |
+| `LEDs_AutoProg/MLLDynConfig.h` | 1.13 | Argumente der Extensions (388), Format 11 (398), Speichern vor dem Neustart (405) |
+| `LEDs_AutoProg/persistence.h` | 1.01 | gesammelt schreiben (405) |
+| `LEDs_AutoProg/MLLAdminCommunication.h`, `ESP32Extensions.h` | 1.08, 1.05 | Speichern vor dem Neustart (405) |
+| `headless/headless_dyn_config.py` | 1.19 | Format 11 (388, 398) |
+| `proggen/M38_Extensions.py` | 1.12 | `SETUP_EXTENSIONS()`, `Ext_Par_Tab` (388) |
+| `proggen/M10_Par_Description.py` | 1.04 | `Get_Par_Type` (388) |
+| `proggen/M06_Write_Header.py` | 1.41 | 388, 399 |
+| `proggen/M06_Write_Header_LED2Var.py` | 1.05 | `inch_t` (398) |
+| `proggen/M06_LED_Range.py` | 1.00 | neu (399) |
+| `proggen/M07_COM_Port.py`, `M07_COM_Port_New.py`, `M08_ARDUINO.py` | 1.34, 1.51, 1.74 | Haken entfällt (396) |
+| `_web/forms/select_com_port.py`, `_web/web_tabs.py` | 1.77, 1.54 | ebenso (396) |
+| `csv/Languages.csv`, `csv/Web_Languages.csv` | | Texte zu 396 und 399 |
+| `install/ANLEITUNG_Installation.md` | 6.89 | ohne den Haken |
+| `install/BETATEST_Checkliste.md` | 5.00 | ohne den Haken |
+| Wiki: `wz_programm_einstellungen` 1.33, `pg_arduino` 1.32, `fehlersuche` 1.26, `erstes_programm` 1.20, `seiten_update` 1.42 | | ohne den Haken |
+| `webmobaledlib.py` | 6.89 | `VERSION`, `REQUIRED_FILES` |
+| Tests | | neu: `test_dyn_config_ext`, `test_led2var_varnr`, `test_led_bereiche` (ersetzt `test_copynleds`), `test_status_gesammelt_speichern`; angepasst: `test_dyn_config`, `test_dyn_config_stromausfall`, `test_detect_baudrate_platform` und die Tests zu 396 |
 
 ## 6.88 (2026-12-28): Pull Requests 385 bis 387, 389 bis 393, 395, 397 (Jueff)
 

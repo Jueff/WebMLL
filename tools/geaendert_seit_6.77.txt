@@ -154,3 +154,16 @@ python/test_header_abbruch.py
 python/test_header_schreibfehler.py
 python/test_millis_ueberlauf.py
 python/vb2py/vbclasses.py
+python/LEDs_AutoProg/ESP32Extensions.h
+python/LEDs_AutoProg/persistence.h
+python/csv/Languages.csv
+python/proggen/M06_LED_Range.py
+python/proggen/M06_Write_Header_LED2Var.py
+python/proggen/M10_Par_Description.py
+python/proggen/M38_Extensions.py
+python/test_dyn_config_ext.py
+python/test_led2var_varnr.py
+python/test_led_bereiche.py
+python/test_status_gesammelt_speichern.py
+wiki/webmobaledlib/erstes_programm.txt
+wiki/webmobaledlib/fehlersuche.txt

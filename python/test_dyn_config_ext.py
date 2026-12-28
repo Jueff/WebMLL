@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-27) - test_dyn_config_ext.py
+# Datei-Version: 1.01 (2026-12-28) - test_dyn_config_ext.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config_ext.py
 # Path:           test_dyn_config_ext.py
-# Version:        1.00
-# Last Update:    2026-12-27
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Dateiformat 11 (mit Pull Request 398)
 #   1.00  2026-12-27  Neu: Konstruktorargumente der Extensions in der Konfigurationsdatei (M38_Extensions 1.12, M06_Write_Header 1.37, headless_dyn_config 1.18, MLLDynConfig.h 1.11)
 # ----------------------------------------------------------------------------------------------
 """Prüft mit den echten Funktionen:
@@ -353,7 +354,7 @@ class BlobTests(unittest.TestCase):
 
     def test_blob_header_carries_the_new_version(self):
         blob = DC.pack_blob(b"c", b"", b"", b"", b"", 4, "0123456789abcdef", self.params([1]))
-        self.assertEqual(blob[4], 10)
+        self.assertEqual(blob[4], 11)  # v1.01
 
 
 class FirmwareMatchesPython(unittest.TestCase):

@@ -1,9 +1,23 @@
-Datei-Version: 1.288 (2026-12-28) - HOC_Anwender.md
-Stand: Version 6.88
+Datei-Version: 1.289 (2026-12-28) - HOC_Anwender.md
+Stand: Version 6.89
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 6.89 (2026-12-28): Extensions schneller ändern, Schaltzustände schonender speichern
+
+Hinweis: Bei ESP32 und Pico wird nach dem Update beim ersten Hochladen einmal die ganze Firmware übertragen.
+
+Neue Funktionen:
+- ESP32 und Pico: Geänderte Zahlen und Kanäle einer Extension, zum Beispiel die Uhrzeiten des Zeitplans (P_Schedule), werden in wenigen Sekunden übertragen.
+- Reichen die LEDs einer Zeile über das Ende der vorhandenen LEDs hinaus, kommt vor dem Hochladen eine Meldung mit der Zeile.
+- Der Bootloader des Arduino Nano wird immer geprüft. Die Einstellung „Bootloader des Nano beim Prüfen erkennen“ entfällt.
+
+Korrekturen:
+- ESP32 und Pico: LED_to_Var funktioniert auch mit Variablen über 255.
+- ESP32 und Pico: Gespeicherte Schaltzustände werden gesammelt geschrieben. Das schont den Speicher und vermeidet kurze Aussetzer der LEDs. Nach dem Schalten bis zu 10 Sekunden warten, bevor der Strom abgeschaltet wird.
+- Zeilen mit mehr als 6 Einzelkanälen zählen die belegten LEDs am Ende der Kette richtig.
 
 ## Version 6.88 (2026-12-28): Korrekturen
 

@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-27) - test_detect_baudrate_platform.py
+# Datei-Version: 1.01 (2026-12-28) - test_detect_baudrate_platform.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_detect_baudrate_platform.py
 # Path:           test_detect_baudrate_platform.py
-# Version:        1.00
-# Last Update:    2026-12-27
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Die Bootloader-Prüfung lässt sich nicht mehr ausschalten (Pull Request 396): Testfall entfallen
 #   1.00  2026-12-27  Neu: Issue 329, die Bootloader-Erkennung des Nano benutzt unter Windows, Linux und macOS die angefragte Baudrate (M07_COM_Port 1.33)
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python -m pytest test_detect_baudrate_platform.py   (keine Hardware nötig)
@@ -64,7 +65,7 @@ class FakeNano:
 
 
 class DetectBaudratePlatformTests(unittest.TestCase):
-    def _call(self, system, bootloader_baud, func, detection=True):
+    def _call(self, system, bootloader_baud, func):
         log = {"opened": [], "sync": []}
 
         class Module:
@@ -79,7 +80,6 @@ class DetectBaudratePlatformTests(unittest.TestCase):
         try:
             with mock.patch.object(platform, "system", lambda: system), \
                     mock.patch.object(M07, "serial", Module), \
-                    mock.patch.object(M07, "Detect_Bootloader_Enabled", lambda: detection), \
                     mock.patch.object(M07.M07New, "Bootloader_From_Startmessage", lambda port: None), \
                     mock.patch.dict(M07.BOOTLOADER_CACHE, clear=True), \
                     mock.patch.object(M07.time, "sleep", lambda s: None):
@@ -111,13 +111,12 @@ class DetectBaudratePlatformTests(unittest.TestCase):
                 self.assertEqual(result, 0)
                 self.assertEqual(set(log["opened"]), {57600, 115200})
 
-    def test_blinking_and_disabled_detection_keep_baudrate_without_sync(self):
+    def test_blinking_keeps_baudrate_without_sync(self):  # v1.01: ohne ausgeschaltete Prüfung (entfällt mit 6.89)
         for system in PLATFORMS:
-            for baud, detection in ((50, True), (115200, False)):
-                with self.subTest(system=system, baud=baud, detection=detection):
-                    result, log = self._call(system, None, lambda: M07._DetectArduino_once("COM7", baud), detection)
-                    self.assertEqual(result, (1, None))
-                    self.assertEqual((log["opened"], log["sync"]), ([baud], []))
+            with self.subTest(system=system):
+                result, log = self._call(system, None, lambda: M07._DetectArduino_once("COM7", 50))
+                self.assertEqual(result, (1, None))
+                self.assertEqual((log["opened"], log["sync"]), ([50], []))
 
 
 if __name__ == "__main__":
