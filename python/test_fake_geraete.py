@@ -478,6 +478,49 @@ class EsptoolDownload(unittest.TestCase):
         """Wie PlatformIO und die Chip-Pruefung von webMLL: esptool laedt den Stub und wartet auf dessen 'OHAI'."""
         self.assertIn("Stub running", self._download(460800)[1])
 
+    def test_read_flash_mit_stub(self):
+        """webMLL liest die Partitionstabelle mit read_flash (Stub, READ_FLASH 0xD2): der Inhalt muss dem Geschriebenen entsprechen."""
+        import subprocess
+        dev, _text = self._download(460800)
+        bruecke = FG.TcpBruecke(dev)
+        self.addCleanup(bruecke.schliessen)
+        aus = os.path.join(self.ordner, "lese.bin")
+        befehl = [sys.executable, str(self.esptool), "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port, "--baud", "460800",
+                  "--before", "no_reset", "--after", "no_reset", "read_flash", "0x1000", str(5000), aus]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
+        text = (ergebnis.stdout + ergebnis.stderr).decode("utf-8", errors="replace")
+        self.assertEqual(ergebnis.returncode, 0, text)
+        with open(aus, "rb") as f:
+            gelesen = f.read()
+        self.assertEqual(gelesen, bytes(dev.esp_flash[0x1000:0x1000 + 5000]))
+        self.assertEqual(gelesen[:256], bytes(range(256)))
+
+    def test_read_flash_ohne_stub_abgelehnt(self):
+        """Das ROM kennt READ_FLASH nicht: esptool meldet einen Fehler statt Daten."""
+        import subprocess
+        dev = FG.FakeDevice("esp32")
+        dev.rx.clear()
+        bruecke = FG.TcpBruecke(dev)
+        self.addCleanup(bruecke.schliessen)
+        aus = os.path.join(self.ordner, "rom.bin")
+        befehl = [sys.executable, str(self.esptool), "--chip", "esp32", "--port", "socket://127.0.0.1:%d" % bruecke.port, "--baud", "115200",
+                  "--before", "no_reset", "--after", "no_reset", "--no-stub", "read_flash", "0x8000", "0xC00", aus]
+        ergebnis = subprocess.run(befehl, capture_output=True, timeout=120)
+        self.assertNotEqual(ergebnis.returncode, 0)
+        self.assertFalse(os.path.isfile(aus) and os.path.getsize(aus) == 0xC00)
+
+    def test_standard_partitionstabelle(self):
+        """ESP32 liefert die Standard-Partitionstabelle (OTA: otadata, app0, app1); partitions=False: leerer Flash."""
+        import headless.headless_esp32_ota as OTA
+        tabelle = bytes(FG.FakeDevice("esp32").esp_flash[FG.ESP_PTABLE_OFFSET:FG.ESP_PTABLE_OFFSET + 0xC00])
+        slots = OTA.ota_partitions(tabelle)
+        self.assertEqual(len(slots), 3)
+        self.assertEqual(slots[(1, 0)][:2], (0xE000, 0x2000))
+        self.assertEqual(slots[(0, 0x10)][0], 0x10000)
+        self.assertEqual(slots[(0, 0x11)][0], 0x150000)
+        leer = FG.FakeDevice("esp32", partitions=False)
+        self.assertEqual(OTA.ota_partitions(bytes(leer.esp_flash[FG.ESP_PTABLE_OFFSET:FG.ESP_PTABLE_OFFSET + 0xC00])), {})
+
 
 class LernenMitSchnellemUpdate(LernTest):
     """ESP32 lernt Programm und Konfiguration, der Pico nur die Konfiguration."""
