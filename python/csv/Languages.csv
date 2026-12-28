@@ -731,10 +731,10 @@ With the push button, two different actions can be triggered via one address.
 Instead of ""Red"" and ""Green"", ""Turn"" or ""Straight"", 0 or 1 can also be displayed depending on the control center.";"En kontrolindgang fra traincontrolleren kan enten være | tænd / sluk-kontakten eller tolkes som en knap (rød / grøn). || * On / off switch bruges f.eks. til huse. | * Knapper bruges til lyde, for eksempel | Med trykknappen kan to forskellige handlinger udløses via en adresse. | I stedet for ""Rød"" og ""Grøn"", ""Drej"" eller ""Lige"", kan 0 eller 1 også vises afhængigt af kontrolcentret."
 DialogBox;;"""Rot"" und ""Grün"" ist symbolisch zu verstehen und hat nichts mit den LED Farben zu tun.";"""Red"" and ""Green"" is to be understood symbolically and has nothing to do with the LED colors.";"""Rood"" en ""Groen"" moeten symbolisch worden opgevat en hebben niets te maken met de LED-kleuren.";"""Rouge"" et ""Vert"" doivent être compris symboliquement et n'ont rien à voir avec les couleurs des LED.";"""Red"" and ""Green"" is to be understood symbolically and has nothing to do with the LED colors.";"""Red"" and ""Green"" is to be understood symbolically and has nothing to do with the LED colors.";"""Rød"" og ""Grøn"" skal forstås symbolsk og har intet at gøre med LED-farverne."
 DialogBox;;Tast;Push;Druk;Appuyer;Push;Push;Skubbe
-DialogBox;;"Ein Steuereingang von der Zentrale kann entweder als |
+DialogBox;;"Ein Steuereingang von der Zentrale kann entweder als|
 Ein- / Ausschalter oder als Taster (Rot/Grün) interpretiert werden.|
 |
-* Ein- / Ausschalter verwendet man z.B. bei Häusern. |
+* Ein- / Ausschalter verwendet man z.B. bei Häusern.|
 * Taster werden Beispielsweise bei Sounds eingesetzt.|
 |
 Wenn die Taster Funktion aktiviert ist, dann wird bei jeder Änderung des entsprechenden Bits ein Tastendruck generiert.";"A control input from the traincontroller can either be |
