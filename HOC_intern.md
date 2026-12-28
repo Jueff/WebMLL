@@ -18,7 +18,9 @@ Pfade beziehen sich auf den Ordner `python`.
 - Name, Parameter und Verhalten sind unverändert. Nie gelesene VB-Deklarationen entfallen.
 - Unverändert aus dem Pull Request übernommen, ergänzt sind nur Version und Mindestversion.
 
-**Prüfung.** 92 Durchläufe auf 6.93 ohne und mit der Änderung (Nano, Pico, ESP32, ESP32-S3; DCC, Selectrix, LNet, CAN; mit und ohne schnelles Update; die beiden Konfigurationen aus `testConfigurations`): Kopfdateien, Meldungen und Upload-Aufrufe sind gleich, das Hochladen selbst war nachgestellt. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind sechs, und zwar im Container auch ohne die Änderung (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`, `test_main_page`). Nicht geprüft: Firmware-Build, Oberfläche, Hardware.
+**Prüfung.** 92 Durchläufe auf 6.93 ohne und mit der Änderung (Nano, Pico, ESP32, ESP32-S3; DCC, Selectrix, LNet, CAN; mit und ohne schnelles Update; die beiden Konfigurationen aus `testConfigurations`): Kopfdateien, Meldungen und Upload-Aufrufe sind gleich, das Hochladen selbst war nachgestellt. 181 Testdateien ohne `test_firmware_build` und `test_firmware_dblclick_page`: rot sind sechs, und zwar im Container auch ohne die Änderung (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`, `test_log_drag`, `test_main_page`). Nachgeholt beim Test-Release: `test_firmware_build` im Container auf Stand 6.94, 17 von 17 (nur Übersetzen). Hochladen auf Nano und ESP32 von Harold am 2026-12-28 geprüft. `test_tabellen_csv` ist mit deutscher Systemsprache in einem Fall rot, weil das Programm beim Start sechs Texte im Blatt Languages ergänzt und der Test die Zeilenzahl vergleicht; mit `LC_ALL=C.UTF-8` ist er grün.
+
+**Test-Release V4.1.0-6.94.** Enthält 6.82 bis 6.94. Update von 6.81 und V4.0.1 mit dem Update-Code dieser Versionen unter Linux nachgestellt: 16 und 183 Dateien gelöscht, die Prüfliste stimmt danach, das Programm startet im Browser.
 
 **Neue Punkte für die Checkliste:**
 - Je ein Programm an Nano und ESP32 schicken: Es wird übersetzt und hochgeladen wie bisher.
@@ -27,6 +29,9 @@ Pfade beziehen sich auf den Ordner `python`.
 |---|---|---|
 | `proggen/M06_Write_Header.py` | 1.42 | Funktion geteilt (Pull Request 411) |
 | `webmobaledlib.py` | 6.94 | VERSION, REQUIRED_FILES |
+| `install/BETATEST_Checkliste.md` | 5.02 | Punkte 692 bis 731 zu 6.83 bis 6.94 |
+| `install/ANLEITUNG_Installation.md` | 6.94 | Version |
+| Wiki: `pg_arduino` 1.33, `pg_werkzeugleiste` 1.20, `seiten_update` 1.44 | | schnelles Update mit Erweiterungen, rechter Arduino, Seitenstände |
 
 ## 6.93 (2026-12-28): Eine Datei für Makros, eine für Sprachen
 
