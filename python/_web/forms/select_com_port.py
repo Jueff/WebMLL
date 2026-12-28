@@ -1,13 +1,13 @@
-# Datei-Version: 1.75 (2026-12-27) - select_com_port.py
+# Datei-Version: 1.77 (2026-12-27) - select_com_port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           select_com_port.py
 # Path:           _web/forms/select_com_port.py
-# Version:        1.75
+# Version:        1.77
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.75  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
+#   1.77  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.74  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine bestätigte Abweichung wird auch in Dialogen ohne Blatt gemerkt, zusammen mit dem gesuchten Gerät. Zeilen mit '# v1.74'
 #   1.73  2026-12-27  Issue 282: Antwortet der gewählte Nano nicht auf '#?', liest OK seine Startmeldung (_needs_start_message, _check_start_message; Reset per DTR) und erkennt so den rechten Arduino
 #                     (DCC, Selectrix, LNet). In der Auswahl der LichtMaschine folgt dann die Sicherheitsabfrage. Zeilen mit '# v1.73'
@@ -1137,7 +1137,7 @@ class CSelect_COM_Port_UserForm:
             return False
         if not self._sheetless() and self._sheet_is_uno():
             return False
-        return True  # v1.75
+        return True  # v1.77
 
     _start_busy = False  # v1.73: die Startmeldung des gewählten Geräts wird gerade gelesen
 

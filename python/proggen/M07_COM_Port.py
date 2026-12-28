@@ -1,13 +1,13 @@
-# Datei-Version: 1.33 (2026-12-27) - M07_COM_Port.py
+# Datei-Version: 1.34 (2026-12-27) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.33
+# Version:        1.34
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.33  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
+#   1.34  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Suche nach dem WLAN-Pico (mDNS, zeroconf) und der Zweig in EnumComPorts entfernt; ein Anschluss 'IP:...' gilt nicht mehr als vorhanden
 #   1.28  2026-12-25  Get_Arduino_Baudrate: meldet der Nano in der Startmeldung eine Kennung, aus der der Bootloader eindeutig folgt ('AM328(DE)' = Full, 'AM328(DA:O)' = alt, 'AM328(DA:N)' = neu), entfällt die Abfrage des
@@ -614,7 +614,7 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
     if BaudRate != 115200 and BaudRate != 57600:
         BaudRate = 115200
     SleepTime = 20
-    Loops = DETECT_LOOPS_BOOTLOADER  # v1.33
+    Loops = DETECT_LOOPS_BOOTLOADER  # v1.34
     for i in vbForRange(1, Loops):  # v1.06
         # In case of an error we check each baudrate 4 times because sometimes the Baudrate is not detected if started with the wrong Baudrate   13.10.20: old:  For i = 1 To 6
         if DebugPrint:

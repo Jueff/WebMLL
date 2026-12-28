@@ -1,13 +1,13 @@
-# Datei-Version: 1.50 (2026-12-27) - M07_COM_Port_New.py
+# Datei-Version: 1.51 (2026-12-27) - M07_COM_Port_New.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port_New.py
 # Path:           proggen/M07_COM_Port_New.py
-# Version:        1.50
+# Version:        1.51
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.50  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
+#   1.51  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.49  2026-12-27  Pull Request 378 (Jürgen Winkler, geändert): Eine Bestätigung gilt nur für das Gerät, für das sie gegeben wurde (Set_Foreign_Confirmed mit targets), und nur bis zum gelungenen
 #                     Hochladen (Foreign_Upload_Done). Zeilen mit '# v1.49'
 #   1.48  2026-12-27  Issue 282: Show_USB_Port_Dialog öffnet für den rechten Arduino (COMPrtR_COL: DCC, Selectrix, LNet) die generische Geräteauswahl (SelectDevice, key DCC in csv/Lichtmaschinen_prop.json) statt des alten COM-Port-Dialogs. Zeilen mit '# v1.48'
@@ -954,7 +954,7 @@ def _Reply_Boot_Code(Nano, Fw):  # v1.40
 def Nano_Board_From_Reply(Nano, Fw):  # v1.40
     """Board-Option des Nano (BOARD_NANO_OLD, BOARD_NANO_NEW, BOARD_NANO_FULL) aus dem Ergebnis von Query_Nano_Device, ohne weitere Abfrage. None ohne eindeutige Kennung,
     nach Distrust_Startmessage : dann gilt der Weg über Query_Nano_Bootloader."""
-    if not _STARTMESSAGE_TRUSTED:  # v1.50
+    if not _STARTMESSAGE_TRUSTED:  # v1.51
         return None
     known = Bootloader_From_Fuse(*_Reply_Boot_Code(Nano, Fw))
     return _Nano_Board(known[0], known[1], 0) if known else None
