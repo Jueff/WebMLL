@@ -404,6 +404,13 @@ class DialogTests(unittest.TestCase):
         self.assertIn("Auch möglich ist ein ESP32 an: COM6 (", text)
         self.assertNotIn("COM7", text)
 
+    def test_upload_hint_names_the_setting_only_when_it_is_off(self):  # v1.07
+        from headless import headless_usb_detect as UD  # v1.07
+        for on in (True, False):  # v1.07
+            with mock.patch.object(UD, "BRIDGE_PROVIDER", lambda: on):  # v1.07
+                text = self.run_esp32(ESP32_ERROR, {"COM5": "ESP32"})  # v1.07
+            self.assertEqual("ESP32 mit CH340 oder FTDI bei der Suche erkennen" in text, not on)  # v1.07
+
     def test_esp32_without_other_ports_names_only_the_button(self):  # v1.03
         for devices in ({"COM5": "ESP32", "COM6": "Nano"}, {}, OSError("Anschluesse nicht lesbar")):  # v1.03
             text = self.run_esp32(ESP32_ERROR, devices)  # v1.03

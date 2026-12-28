@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-26) - test_esp32_ch340.py
+# Datei-Version: 1.01 (2026-12-28) - test_esp32_ch340.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_esp32_ch340.py
 # Path:           test_esp32_ch340.py
-# Version:        1.00
-# Last Update:    2026-12-26
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Die Einstellung steht im Blatt. Zeilen mit '# v1.01'
 #   1.00  2026-12-26  Neu (Issue 290): ESP32 mit CH340, CH341, FTDI oder CH9102: mögliche Plattformen, Geräteauswahl, Typprüfung vor dem Hochladen, Chip-Prüfung, Meldung 'Hochladen fehlgeschlagen'
 # ----------------------------------------------------------------------------------------------
 """Aufruf: python test_esp32_ch340.py
@@ -63,6 +64,26 @@ class PossiblePlatforms(unittest.TestCase):
         UD.S3_PROVIDER = lambda: False
         self.assertEqual(UD.possible_platforms(CH343), [])
         self.assertEqual(UD.possible_platforms(CH9102), ["ESP32", "AM328"])             # hängt nicht an der Einstellung
+
+
+class SettingOff(unittest.TestCase):  # v1.12: Einstellung 'ESP32 mit CH340 oder FTDI' aus
+    def setUp(self):
+        self.saved = UD.BRIDGE_PROVIDER
+        UD.BRIDGE_PROVIDER = lambda: False
+
+    def tearDown(self):
+        UD.BRIDGE_PROVIDER = self.saved
+
+    def test_usb_chips_as_before(self):
+        for rules in (None, UD.normalize_rules(UD.DEFAULT_RULES)):
+            for p, want in ((CH340, ["AM328"]), (FTDI, ["AM328"]), (CH9102, ["AM328"]), (CP210X, ["ESP32"]), (PICO, ["PICO"])):
+                self.assertEqual(UD.possible_platforms(p, rules=rules), want, p.description)
+                self.assertEqual(UD.platforms_for_port(p, rules=rules), want, p.description)
+
+    def test_setting_is_stored_in_the_sheet_and_off_by_default(self):
+        from headless import headless_sheet_settings as HSS
+        for options, want in ((None, False), ({}, False), ({"usb_serial": False}, False), ({"usb_serial": True}, True)):
+            self.assertEqual(HSS.usb_serial_detection(mock.Mock(esp32_options=options)), want, options)
 
 
 class Base(unittest.TestCase):

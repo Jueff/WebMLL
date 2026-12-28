@@ -1,12 +1,13 @@
-# Datei-Version: 1.80 (2026-12-28) - M08_ARDUINO.py
+# Datei-Version: 1.81 (2026-12-28) - M08_ARDUINO.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M08_ARDUINO.py
 # Path:           proggen/M08_ARDUINO.py
-# Version:        1.80
+# Version:        1.81
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.81  2026-12-28  Die Hinweise nach fehlgeschlagenem Hochladen nennen die Einstellung 'ESP32 mit CH340 oder FTDI bei der Suche erkennen', solange sie aus ist. Zeilen mit '# v1.75'
 #   1.80  2026-12-28  Issue 290: CH340, CH341 und FTDI als möglicher ESP32; Nano-Bootloader vor der ESP32-Prüfung, modales Wartefenster (Zusammenführung mit main)
 #   1.79  2026-12-28  Issue 65, Schritt 4: Schnelles Update, Fehlermeldungen, Konfiguration nach dem Hochladen und Statuszeile als gemeinsame Funktionen für alle Upload-Wege (Run_Fast_Update, Report_Failure, Send_Config_After_Flash, Show_Upload_Done), Hinweise zum WLAN, keine Meldung nach einem Abbruch. Zeilen mit '# v1.79'
 #   1.78  2026-12-28  Issue 65, Schritt 3: Compile_and_Upload_ESP32_Setup nach M43_ESP32_OTA.py verschoben
@@ -2735,6 +2736,9 @@ def ESP32_Connect_Hints(Output):  # v1.60
         Hints += Replace(M09.Get_Language_Str('- Auch möglich ist ein ESP32 an: #1# (der USB-Chip dort sitzt auf Nano- und auf ESP32-Platinen, nicht bestätigt).'), '#1#', ', '.join(Maybe)) + vbCr  # v1.74
         upload_logger.warning('Moeglicher ESP32 (nicht bestaetigt) an: %s', ', '.join(Maybe))  # v1.74
     Hints += M09.Get_Language_Str('- Am ESP32 die Taste BOOT gedrückt halten, sobald im Fenster „Connecting...“ erscheint, bis „Writing at ...“ kommt.') + vbCr  # v1.60
+    from headless import headless_usb_detect as UD  # v1.75
+    if not UD.bridge_enabled():  # v1.75
+        Hints += M09.Get_Language_Str('- Hat die ESP32-Platine einen CH340- oder FTDI-Chip und bietet die Suche sie nicht an: in den ESP32-Geräteoptionen des Blattes „ESP32 mit CH340 oder FTDI bei der Suche erkennen“ einschalten.') + vbCr  # v1.75
     return Hints  # v1.60
 
 

@@ -23,7 +23,7 @@
   },
   "platforms": [
     {"platform": "AM328", "name": "ATMega", "text": "Sound- und Servomodul", "image": "", "defaultDevice": "Classic", "sortPriority": 30, "detectionRules": {"priority": 4, "filters": [
-        {"vid": ["1A86", "0403", "2341", "2A03"], "not": {"vid": "1A86", "pid": ["55D3", "55D4"]}},
+        {"vid": ["1A86", "0403", "2341", "2A03"], "not": [{"vid": "1A86", "pid": "55D3"}, {"vid": "1A86", "pid": "55D4", "bridge": true}]},
         {"text": ["CH340", "CH341", "Arduino", "FT232", "USB2.0-Ser"]},
         {"hwid": "VID:PID=0403:"},
         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
@@ -31,7 +31,7 @@
     {"platform": "Uno", "name": "Arduino Uno", "group": "AM328", "detectionRules": {"priority": 3, "filters": [
         {"vid": ["2341", "2A03"], "pid": ["0043", "0001", "0243"]},
         {"text": "Arduino Uno"},
-        {"vid": "1A86", "not": {"pid": ["55D3", "55D4"]}},
+        {"vid": "1A86", "not": [{"pid": "55D3"}, {"pid": "55D4", "bridge": true}]},
         {"text": ["CH340", "CH341"]},
         {"text": ["USB Serial Port", "Serielles USB-Gerät", "USB Serial Device", "tty"], "weak": true, "not": {"vid": "303A", "s3": true}}
       ]}},
@@ -40,7 +40,7 @@
         {"text": ["CP210x", "CP2102 USB to UART"]},
         {"vid": "303A", "s3": true},
         {"vid": "1A86", "pid": "55D3", "s3": true},
-        {"vid": "1A86", "pid": "55D4"}
+        {"vid": "1A86", "pid": "55D4", "bridge": true}
       ], "possible": [
         {"vid": ["1A86", "0403"], "not": {"vid": "1A86", "pid": "55D3"}},
         {"text": ["CH340", "CH341", "FT232", "USB2.0-Ser"]},
