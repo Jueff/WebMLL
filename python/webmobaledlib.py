@@ -1058,6 +1058,9 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
         marks["t"] = now
 
     logger.info("Seite wird aufgebaut (Client %s)", context.client.id)
+    from _web import web_active_window as active_window  # v7.03
+    client = context.client  # v7.03
+    active_window.attach(ui, client)                   # gemeinsame Rückrufe gehen an das bediente Fenster  # v7.03
     from _web import web_tabs as _wt  # v1.96
     _wt.apply_param_overrides(ctrl)                    # Text der Option "DM Servo Einstellungen anzeigen" (vorher: Programmgenerator anzeigen), bevor die Einstellungsseiten entstehen  # v1.96
     ui.add_head_html(JS_DIALOG_KEYS)
@@ -1104,6 +1107,7 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     # state = {"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False}  # v1.56  # v6.85 (entfallen)
     state = SharedState({"ws": None, "sheets": {}, "busy": False, "move_note": None, "all_cols": False})   # all_cols: Datenblaetter mit allen Spalten (Knopf "Alle Spalten")  # v1.56  # v6.85
     main_page = MainPage(ctrl, wb, state, VERSION, here, LOG_INFO)      # Bereiche der Hauptseite (_web/main/), eigene Objekte je Browserfenster  # v6.68  # v6.69
+    main_page.client = client                          # check_right_arduino arbeitet nur im bedienten Fenster  # v7.03
     main_page.lang_active = lang_active  # v6.75
     main_page.dark_mode_el = dark_mode_el  # v6.75
 
@@ -1355,7 +1359,8 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
 
     ui.on("mll_hotkey", main_page.saving.on_hotkey)  # v4.41 (Issue 49): Registrierung hinter der Definition von on_hotkey  # v6.68
 
-    ctrl.wifi_target_provider = main_page.connection.wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01  # v6.70
+    # ctrl.wifi_target_provider = main_page.connection.wifi_target        # Menuepunkt ARDUINO -> Verbinden und der Knopf Mit ARDUINO verbinden in der Kopfzeile  # v2.01  # v6.70  # v7.03 (entfallen)
+    ctrl.wifi_target_provider = active_window.hook(client, "wifi_target", main_page.connection.wifi_target)        # Menuepunkt ARDUINO -> Verbinden und der Knopf in der Kopfzeile  # v7.03
     try:  # v6.36: Einstellung 'ESP32-S3 Unterstützung (experimentell)' (Programm Einstellungen, Spezialeinstellungen): schaltet alle ESP32-S3-Funktionen (headless_usb_detect.s3_enabled)
         import headless.headless_usb_detect as _UDs  # v6.36
         from _web import web_tabs as _wts  # v6.36
@@ -1363,25 +1368,33 @@ def build_page(start_tab: str = "pg", fullscreen: bool = False):  # v1.82
     except Exception:                                  # noqa: BLE001  # v6.36
         logger.debug("Einstellung ESP32-S3 nicht verbunden", exc_info=True)  # v6.36
 
-    web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70
+    # web_dialogs._bridge["auto_connect"] = main_page.connection.auto_connect_after_detect  # v4.04  # v6.70  # v7.03 (entfallen)
+    web_dialogs._bridge["auto_connect"] = active_window.hook(client, "auto_connect", main_page.connection.auto_connect_after_detect)  # v7.03
 
     main_page.table.sheet_conn_hook["fn"] = main_page.connection.sync_connection_to_sheet  # v4.90  # v6.70  # v6.74
-    ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70
+    # ctrl.sheet_port_provider = lambda: (main_page.connection._stored_ports()[0] or None)  # v4.91 (Issue 59): Verbinden (Knopf, Menue, Trennen und neu Verbinden) nimmt den Anschluss des aktiven Blatts  # v6.70  # v7.03 (entfallen)
+    ctrl.right_arduino_wanted = active_window.hook(client, "right_arduino_wanted", main_page.connection.right_arduino_wanted)  # bei CAN den rechten Arduino nicht abfragen  # v7.03
+    ctrl.sheet_port_provider = active_window.hook(client, "sheet_port", lambda: (main_page.connection._stored_ports()[0] or None))  # Anschluss des Blatts im bedienten Fenster  # v7.03
 
     from _web import web_esp32_ota
     import proggen.M08_ARDUINO as ota_arduino
     import proggen.M28_Diverse as ota_options
     from headless import headless_esp32_ota
 
-    headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt
-    web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70
+    # headless_esp32_ota.sheet_provider = lambda: state["ws"]  # v3.40: WLAN-Einstellungen gehoeren zum aktiven Blatt  # v7.03 (entfallen)
+    headless_esp32_ota.sheet_provider = active_window.hook(client, "esp32_sheet", lambda: state["ws"])  # WLAN-Einstellungen gehoeren zum Blatt im bedienten Fenster  # v7.03
+    # web_esp32_ota.minimal_firmware_handler = main_page.upload.minimal_firmware  # v3.39  # v6.70  # v7.03 (entfallen)
+    web_esp32_ota.minimal_firmware_handler = active_window.hook(client, "minimal_firmware", main_page.upload.minimal_firmware)  # v7.03
 
     from _web.forms import options as _wfo  # v4.52
-    _wfo.arduino_settings_handler = main_page.settings.open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v6.75
-    _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)
+    # _wfo.arduino_settings_handler = main_page.settings.open_arduino_settings  # v4.52: Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v6.75  # v7.03 (entfallen)
+    _wfo.arduino_settings_handler = active_window.hook(client, "arduino_settings", main_page.settings.open_arduino_settings)  # Knopf auf dem Reiter Entwicklungsumgebung der Optionen  # v7.03
+    # _wfo.ota_upload_handler = lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None)  # v4.52: Knopf auf dem Reiter WLAN (OTA)  # v7.03 (entfallen)
+    _wfo.ota_upload_handler = active_window.hook(client, "ota_upload", lambda: web_esp32_ota.open_dialog(pio=ota_arduino.Find_PIO() if ota_options.Is_PlatformIO() else None))  # Knopf auf dem Reiter WLAN (OTA)  # v7.03
 
     from _web import web_arbeitsbereich  # v6.24
-    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, main_page.saving.area_snapshot, main_page.update.restart_program)  # v6.24  # v6.69  # v6.75
+    # v7.03 (entfallen): install() mit main_page.saving.area_snapshot und main_page.update.restart_program direkt (test_main_page zählt den Aufruf)
+    web_arbeitsbereich.install(main_page.saving.settings_table_prefix(), VERSION, active_window.hook(client, "area_snapshot", main_page.saving.area_snapshot), active_window.hook(client, "restart", main_page.update.restart_program))  # v7.03
 
     main_page.autosave_label = autosave_label  # v6.75
     main_page.menu.build(menu_slot, SHUTDOWN_ALLOWED)  # v6.75

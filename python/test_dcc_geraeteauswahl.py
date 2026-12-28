@@ -1,12 +1,14 @@
-# Datei-Version: 1.02 (2026-12-28) - test_dcc_geraeteauswahl.py
+# Datei-Version: 1.04 (2026-12-28) - test_dcc_geraeteauswahl.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dcc_geraeteauswahl.py
 # Path:           test_dcc_geraeteauswahl.py
-# Version:        1.02
+# Version:        1.04
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.04  2026-12-28  Vorauswahl: die LichtMaschine bleibt nicht gewählt, wenn sie sich erst nach dem Öffnen meldet
+#   1.03  2026-12-28  Versionsabfrage des rechten Arduino: Kommunikations-Arduino (key COMM), Versionszeile und Auswahl im Reiter, Hinweis zum USB-Kabel vor der Geräteauswahl
 #   1.02  2026-12-28  Hardware Optionen: Frage nach nicht gespeicherten Änderungen im Reiter WLAN (OTA) (7.01)
 #   1.01  2026-12-27  Die Meldung zum Umstecken an den linken Arduino wird mit dem echten Dialog geöffnet
 #   1.00  2026-12-26  Neu: Geräteauswahl für den rechten Arduino (DCC, Selectrix, LNet; Issue 282) mit SelectDevice statt des alten COM-Port-Dialogs;
@@ -43,8 +45,10 @@ def port(device, kind):
 
 def started(typ, ver):
     """Ergebnis von Query_Start_Message für den rechten Arduino"""
-    return None, {"type": typ, "platform": "DCC", "ver": ver, "start": True}
+    return None, {"type": typ, "platform": "Classic", "ver": ver, "start": True}
 CABLE = "Bitte zuerst das USB-Kabel an den rechten Arduino (%s) anschließen."
+RELEASE = "Tastfunktionen brauchen zwei Meldungen: „Taste gedrückt“ und „Taste losgelassen“. Manche Zentralen (zum Beispiel die Lenz LZV100) senden das Loslassen nicht, dann bleibt die Funktion gedrückt. Der DCC Arduino kann es deshalb selbst erzeugen, kurz nach dem letzten Befehl der Zentrale. Aus: nie. Immer: bei jedem Tastendruck. Automatisch: Er beobachtet, ob die Zentrale das Loslassen sendet (bleibt es 30 Sekunden nach dem ersten Tastendruck aus, erzeugt er es), merkt sich das Ergebnis und prüft es nach jedem Einschalten erneut. Nach einer Änderung das DCC Programm und das Programm der LichtMaschine neu übertragen."
+VERSION = "Firmware-Version des rechten Arduino: unbekannt, dazu die LichtMaschine verbinden"
 
 
 class FakeSerial:
@@ -101,7 +105,7 @@ class StartMessageTests(unittest.TestCase):
             with self.subTest(message=message):
                 ser, (nano, fw) = self.query(message[:9], message[9:])                # in zwei Teilen empfangen
                 self.assertIsNone(nano)
-                self.assertEqual(fw, {"type": typ, "platform": "DCC", "ver": ver, "start": True})
+                self.assertEqual(fw, {"type": typ, "platform": "Classic", "ver": ver, "start": True})
                 self.assertEqual((ser.resets, ser.written, ser.closed, ser.dtr, ser.rts), (1, [], True, False, False))
 
     def test_hex_files_contain_the_messages(self):
@@ -241,9 +245,9 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
     async def test_only_nanos_with_text_image_and_group(self):
         self.attach(port("COM3", NANO), port("COM5", PICO), port("COM9", ESP32))
         task = await self.open("COM?")
-        self.assertEqual(self.rows(), {"COM3": "DCC"})
+        self.assertEqual(self.rows(), {"COM3": "COMM"})
         texts = self.texts()
-        self.assertIn("DCC/Selectrix/LNet Arduino", texts)                            # Überschrift der Gruppe
+        self.assertIn("Kommunikations-Arduino", texts)                            # Überschrift der Gruppe
         self.assertTrue(any("COM Port" in t and "DCC Arduino" in t for t in texts), texts)
         self.assertEqual([str(i.source) for i in self.elements("Image")], ["/mll_images/DCC_Image.png"])
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "images", "DCC_Image.png")))
@@ -285,14 +289,24 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.result(task))
         self.assertEqual(self.cell(self.right), "COM6")
 
+    async def test_automatic_choice_leaves_the_lichtmaschine_when_it_answers(self):
+        # Die LichtMaschine steht in der Liste vorn und ist gewählt, bevor sie geantwortet hat: mit der Antwort wandert die Wahl zum rechten Arduino
+        self.attach(port("COM3", NANO), port("COM6", NANO))
+        self.answers["COM3"] = LED_NANO
+        task = await self.open("COM?")
+        await self.until(lambda: self.rows().get("COM3") == "Servo", "LichtMaschine erkannt")
+        await self.until(lambda: self.form._sel_dev == "COM6", "rechter Arduino vorausgewählt")
+        await self.click(self.button(2))
+        self.assertFalse(await self.result(task))
+
     async def test_lichtmaschine_is_not_preselected_and_needs_confirmation(self):
         self.attach(port("COM3", NANO), port("COM6", NANO))
         self.answers["COM3"] = LED_NANO
         task = await self.open("COM3")                                                # gespeichert ist der Anschluss, an dem jetzt die LichtMaschine steckt
-        self.assertEqual(self.rows(), {"COM6": "DCC", "COM3": "Servo"})
+        self.assertEqual(self.rows(), {"COM6": "COMM", "COM3": "Servo"})
         self.form._sel_dev = "COM3"                                                   # Klick auf die LichtMaschine
         await self.click(self.button(3))
-        await self.until(lambda: any("DCC/Selectrix/LNet Arduino" in t and "COM3" in t for t in self.texts()), "Sicherheitsabfrage")
+        await self.until(lambda: any("Kommunikations-Arduino" in t and "COM3" in t for t in self.texts()), "Sicherheitsabfrage")
         self.assertFalse(task.done())
         no = [b.text for b in self.elements("Button")][-1]
         await self.click(no)                                                          # Nein: der Dialog bleibt offen, nichts wird zurückgesetzt
@@ -310,7 +324,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
                 await self.click(self.button(3))
                 self.assertTrue(await self.result(task))
                 row = self.form._row("COM3")
-                self.assertEqual((row["typ"], row["shown"], row["confirm"]), ("DCC", name, False))
+                self.assertEqual((row["typ"], row["shown"], row["confirm"]), ("COMM", name, False))
                 self.assertEqual(self.form._info_version("COM3"), "1.5")
                 self.assertIsNone(self.form._ident_board(row))                        # kein ~MLLIDENT, das Gerät versteht keine Befehle
                 self.assertNotIn("COM3", self.M07New.OTHER_TYPES)
@@ -320,7 +334,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.starts["COM3"] = LED_NANO
         task = await self.open("COM?")
         await self.click(self.button(3))
-        await self.until(lambda: any("DCC/Selectrix/LNet Arduino" in t and "COM3" in t for t in self.texts()), "Sicherheitsabfrage")
+        await self.until(lambda: any("Kommunikations-Arduino" in t and "COM3" in t for t in self.texts()), "Sicherheitsabfrage")
         self.assertEqual((task.done(), self.boot), (False, []))
 
     async def test_dialog_of_the_lichtmaschine_warns_about_the_right_arduino(self):
@@ -380,7 +394,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.attach(port("COM3", NANO))
         self.ws.CellDict[self.M02.SH_VARS_ROW, self.build] = "WLAN"                   # der WLAN-Fall betrifft nur die Hauptspalte
         task = await self.open("COM?")
-        self.assertEqual(self.rows(), {"COM3": "DCC"})
+        self.assertEqual(self.rows(), {"COM3": "COMM"})
         await self.click(self.button(2))
         await self.result(task)
 
@@ -427,8 +441,8 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_options_tab_has_only_the_install_button(self):
         task = await self.options_dialog()
-        self.assertEqual([(type(e).__name__, e.text) for e in self.panel("DCC Arduino")], [("Label", CABLE % "DCC"), ("Button", "DCC Programm installieren")])
-        self.assertIn("/mll_images/DCC_Image.png", [str(i.source) for i in self.elements("Image")])
+        self.assertEqual([(type(e).__name__, e.text) for e in self.panel("DCC Arduino")], [("Label", VERSION), ("Label", RELEASE), ("Button", "DCC Programm installieren")])
+        self.assertNotIn("/mll_images/DCC_Image.png", [str(i.source) for i in self.elements("Image")])  # das Bild zeigt erst der Dialog nach dem Knopf
         await self.click("DCC Programm installieren")
         self.assertEqual((await self.result(task))[:2], ("action", "__ProInstall_Button_Click"))
 
@@ -485,7 +499,9 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         protocol = next(e for e in self.elements("Select") + self.elements("Radio") + self.elements("Toggle") if "LNet" in e.options and "DCC" in e.options)
         for name in ("LNet", "Selectrix", "DCC"):
             protocol.set_value(name)
-            self.assertEqual([e.text for e in self.panel("DCC Arduino")], [CABLE % name, name + " Programm installieren"])
+            self.assertEqual([e.text for e in self.panel("DCC Arduino")], [VERSION, RELEASE, name + " Programm installieren"])
+            caption = next(e for e in self.panel("DCC Arduino") if getattr(e, "text", "") == RELEASE)
+            self.assertEqual(caption.parent_slot.parent.visible, name == "DCC")         # die Auswahl zum Loslassen gibt es nur beim DCC Arduino
         await self.close(task)
 
     async def test_question_of_the_automatic_flow_names_the_cable(self):
@@ -508,7 +524,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
     async def test_button_tells_to_replug_only_after_success(self):
         import proggen.M08_ARDUINO as M08
         for success in (True, False):
-            with mock.patch.object(M08, "Compile_and_Upload_Prog_to_Right_Arduino", lambda ok=success: ok), mock.patch.object(M08, "Display_Connect_to_Left_Arduino") as replug:
+            with mock.patch.object(M08, "Connect_and_Upload_Prog_to_Right_Arduino", lambda ok=success: ok), mock.patch.object(M08, "Display_Connect_to_Left_Arduino") as replug:
                 self.F00.UserForm_Options._CUserForm_Options__ProInstall_Button_Click()
             self.assertEqual(replug.call_count, int(success))
 
@@ -524,6 +540,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
             return True
         for target, name, stub in ((M08, "Compile_and_Upload_Prog_to_Arduino", upload), (M28, "Is_PlatformIO", lambda: True),
                                    (M08, "Display_Connect_to_Left_Arduino", lambda: True),
+                                   (M08, "Show_Arduino_Dialog", lambda *_a, **_k: 3),                 # Hinweis zum USB-Kabel: OK
                                    (M08, "Ask_To_Upload_the_Right_Arduino_Prog", mock.Mock(side_effect=AssertionError("Frage vor der Geräteauswahl")))):
             p = mock.patch.object(target, name, stub)
             p.start()
@@ -544,7 +561,7 @@ class RightArduinoDialogTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.form._sel_dev, "COM3")                                  # der letzte Anschluss ist vorgewählt
         await self.click(self.button(3))
         await self.result(task)
-        self.assertEqual(uploads, [("23_A.DCC_Interface.ino", "COM3", "23_A.DCC_Interface.hex")])
+        self.assertEqual(uploads, [("23_A.DCC_Interface.ino", "COM3", "23_A.DCC_Interface.AUTOMATIC.hex")])
 
     async def test_board_of_the_selected_nano_is_entered(self):
         M02 = self.M02

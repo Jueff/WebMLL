@@ -112,7 +112,8 @@ class PlatformTitleTests(unittest.TestCase):
             names.setdefault(entry["platform"], entry["name"])  # v1.01
         for entry in data["devices"]:  # v1.01
             if entry.get("type", "lichtmaschine") != "lichtmaschine":  # v1.01
-                names.setdefault(entry["identity"], entry["name"])  # v1.01
+                for ident in entry["identity"].split():  # mehrere Namen: der rechte Arduino meldet seinen type je Protokoll
+                    names.setdefault(ident, entry["name"])
             names.setdefault(entry["platform"], entry["name"])  # v1.01
         self.assertIn("MLL512V1", names)
         for platform, name in names.items():

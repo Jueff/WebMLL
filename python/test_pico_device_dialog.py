@@ -198,7 +198,7 @@ class FirmwareDeviceTests(unittest.TestCase):
             data = json.load(fh)  # v1.01
         # self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"]])  # v1.01: nur Lichtmaschinen (devices), auch mit weiteren Eintraegen (Uno)  # v1.05 (entfallen)
         self.assertEqual([m["key"] for m in machines], [d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") == "lichtmaschine"])  # v1.01  # v1.05: andere MobaLedLib Geraete (type) sind keine LichtMaschinen
-        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP", "DCC"})  # v1.05  # v1.06  # v1.10
+        self.assertEqual({d["key"] for d in data["devices"] if d.get("type", "lichtmaschine") != "lichtmaschine"}, {"MLL512V1", "MLLS88GWV1", "ZZA", "SVP", "COMM"})  # v1.05  # v1.06  # v1.10
         self.assertTrue({"Classic", "Mini", "Pro", "PicoZero", "MoLLi"} <= {m["key"] for m in machines})  # v1.01
         self.assertTrue(all("isCentral" not in m for m in machines))
         platforms = {m["platform"]: m for m in SP.load_platforms(ROOT)}

@@ -1,3 +1,4 @@
+// Datei-Version: RechterArduino 1.00 (2026-12-27, Jürgen Winkler): Zeilen mit '!' (Version des DCC-, Selectrix- oder LNet-Arduino, auch die Testzeile des Programms) an den PC weitergeben. Zeilen mit '// v6.82'.
 // Datei-Version: Speichern 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico (Issue 324): geänderte Zustände werden gesammelt in den Flash geschrieben (persistence.h 1.01): persistence_loop() in
 //                MLLMainLoop() und im Farbtest, persistence_flush() nach CLEAR_STORE_STATUS, vor dem Start der DCC-Schnittstelle und vor dem Neustart. Zeilen mit '// v6.89'. Entfallen: nichts.
 // Datei-Version: LED2Var 1.00 (2026-12-27, Jürgen Winkler): ESP32 und Pico: Update_LED2Var() liest Var_Nr mit pgm_read_inch (16 Bit für Variablen über 255). Zeilen mit '// v6.89'.
@@ -1427,6 +1428,10 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                     return;
                     }
                  break;
+#ifdef SEND_DISABLE_PIN
+       case '!': Serial.println(Buffer);                          // Die Version an den PC weitergeben          // v6.82
+                 return;
+#endif
 #if defined SEND_INPUTS
        case '?': Send_Inputs(Buffer[1], true);
                  return;
@@ -1544,6 +1549,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
             case '?':
 #endif
+#ifdef SEND_DISABLE_PIN
+            case '!':                                                                                         // v6.82: Version des DCC-, Selectrix- oder LNet-Arduino
+#endif
             case '$': if (*Buffer[Buff_Nr]) Serial.println(F(" Unterm. Error"));                              // 13.05.20:  Added [Buff_Nr] to all Buffer usages in this and the following lines
                       *Buffer[Buff_Nr] = c; Buffer[Buff_Nr][1] = '\0';
                       break;
@@ -1553,6 +1561,9 @@ uint8_t Handle_Command(uint8_t Type, const uint8_t* arguments, bool process)
                          {
                          case '@': ExpLen = 11; break;
                          case '$': ExpLen =  8; break;
+#ifdef SEND_DISABLE_PIN
+                         case '!': ExpLen =  9; break;   // "!DCC 1.62"                                         // v6.82
+#endif
 #if defined SEND_INPUTS                                                                                       // 28.11.20: Juergen
                          case '?': ExpLen =  2; break;
 #endif

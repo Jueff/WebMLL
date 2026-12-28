@@ -1,12 +1,13 @@
-# Datei-Version: 1.00 (2026-12-25) - tab_pages.py
+# Datei-Version: 1.01 (2026-12-28) - tab_pages.py
 # ----------------------------------------------------------------------------------------------
 # Name:           tab_pages.py
 # Path:           _web/main/tab_pages.py
-# Version:        1.00
-# Last Update:    2026-12-25
+# Version:        1.01
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.01  2026-12-28  Die Umschaltung der Registerkarte durch Makros geht an das bediente Fenster (web_active_window). Zeilen mit '# v1.01'
 #   1.00  2026-12-25  Neu (Version 6.75, Issue 234): aus build_page() in webmobaledlib.py verschoben, Ablauf unveraendert
 # ----------------------------------------------------------------------------------------------
 """Hauptseite, Bereich Reiter: Behaelter der Reiter anlegen, Seiten beim ersten Oeffnen aufbauen, Wechsel des Reiters
@@ -20,6 +21,7 @@ import time
 from nicegui import context, ui
 
 from _web import web_dcckeyboard
+from _web import web_active_window  # v1.01
 from _web import web_dialogs
 from _web import web_serial_page
 from _web import web_servotest
@@ -117,7 +119,8 @@ class TabPages:
 
         self.page.tabs.on_value_change(self.on_tab)
 
-        self.page.ctrl.web_show_page = self.web_show_page
+        # self.page.ctrl.web_show_page = self.web_show_page  # v1.01 (entfallen)
+        self.page.ctrl.web_show_page = web_active_window.hook(context.client, "show_page", self.web_show_page)  # v1.01
 
     def open_start_tab(self, start_tab, fullscreen):
         """Reiter der Adresse oeffnen (start_tab), gleich im Vollbild (fullscreen)"""

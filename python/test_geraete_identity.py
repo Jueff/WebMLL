@@ -31,7 +31,7 @@ from headless import headless_tempdir  # noqa: E402
 os.environ["MLL_DATA_DIR"] = headless_tempdir.new_folder("mll_test_")
 os.chdir(ROOT)
 
-OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328"), "DCC": ("zentralenarduino", "AM328")}  # v1.01  # v1.05
+OTHERS = {"MLL512V1": ("soundservo", "PICO"), "MLLS88GWV1": ("s88gateway", "PICO"), "ZZA": ("zugzielanzeiger", "ESP32"), "SVP": ("sicherungsverteiler", "AM328"), "COMM": ("kommunikationsarduino", "AM328")}  # v1.01  # v1.05
 
 
 def _data():
@@ -53,7 +53,7 @@ class DeviceListTests(unittest.TestCase):
     def test_other_devices_keep_their_name_as_identity(self):
         by_key = {d["key"]: d for d in _data()["devices"]}
         for key, (typ, hw) in OTHERS.items():
-            self.assertEqual((by_key[key]["type"], by_key[key]["identity"], by_key[key]["platform"]), (typ, key, hw), key)
+            self.assertEqual((by_key[key]["type"], by_key[key]["identity"].split()[0], by_key[key]["platform"]), (typ, key, hw), key)  # der rechte Arduino hat weitere Namen (type je Protokoll)
 
     def test_platforms_are_only_hardware(self):
         self.assertEqual([p["platform"] for p in _data()["platforms"]], ["AM328", "Uno", "ESP32", "PICO"])
