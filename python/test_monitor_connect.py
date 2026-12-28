@@ -1,12 +1,13 @@
-# Datei-Version: 1.12 (2026-12-25) - test_monitor_connect.py
+# Datei-Version: 1.13 (2026-12-27) - test_monitor_connect.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_monitor_connect.py
 # Path:           test_monitor_connect.py
-# Version:        1.12
-# Last Update:    2026-12-25
+# Version:        1.13
+# Last Update:    2026-12-27
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.13  2026-12-27  Vier Tests hingen unter Windows endlos (seit web_serial 1.54 wird read() erst bei in_waiting > 0 aufgerufen): ein abgezogenes Geraet meldet den Fehler wie pyserial auch in in_waiting (FakeSerial.error), der Port der Uebertragung meldet wartende Daten. Zeilen mit '# v1.13'
 #   1.12  2026-12-25  Version 6.75 (Issue 234): connect_device_label, translate_connect_status und monitor_left_for_sheet aus _web/web_logic.py. Zeilen mit '# v1.12'
 #   1.11  2026-12-24  Version 6.66 (Issue 241, Schritt D): ohne no_tk
 #   1.10  2026-12-21  Temp-Ordner über headless_tempdir.new_folder statt tempfile.mkdtemp: die Ordner werden beim Beenden und beim nächsten Start gelöscht (Zeilen mit # v1.10)
@@ -45,9 +46,12 @@ class FakeSerial:
         self.written, self.closed = [], False
         self.reply, self.pending = reply, b""
         self.is_open = True
+        self.error = None  # v1.13: gesetzt = Geraet abgezogen, jeder Zugriff schlaegt fehl (wie pyserial: in_waiting und read)
 
     @property
     def in_waiting(self):
+        if self.error:  # v1.13
+            raise self.error  # v1.13
         return len(self.pending)
 
     def write(self, data):
@@ -60,6 +64,8 @@ class FakeSerial:
         pass
 
     def read(self, n=1):
+        if self.error:  # v1.13
+            raise self.error  # v1.13
         data, self.pending = self.pending[:n], self.pending[n:]
         return data
 
@@ -166,9 +172,10 @@ class MonitorConnectTests(unittest.TestCase):
         self.assertTrue(self.ctrl.connect_monitor("COM76"))
         port = self.fake
 
-        def broken_read(n=1):
-            raise OSError("ClearCommError failed: Das Geraet erkennt den Befehl nicht")
-        port.read = broken_read
+        #def broken_read(n=1):  # v1.13 (entfallen)
+        #    raise OSError("ClearCommError failed: Das Geraet erkennt den Befehl nicht")  # v1.13 (entfallen)
+        #port.read = broken_read  # v1.13 (entfallen)
+        port.error = OSError("ClearCommError failed: Das Geraet erkennt den Befehl nicht")  # v1.13
         port.is_open = True
         self.assertTrue(self.ctrl.is_connection_open())
         before = self.ctrl.queue.lines_since(0)[0]
@@ -204,9 +211,10 @@ class MonitorConnectTests(unittest.TestCase):
         self.assertTrue(self.ctrl.connect_monitor(port_name))
         port = self.fake
 
-        def broken_read(n=1):
-            raise OSError("ClearCommError failed")
-        port.read = broken_read
+        #def broken_read(n=1):  # v1.13 (entfallen)
+        #    raise OSError("ClearCommError failed")  # v1.13 (entfallen)
+        #port.read = broken_read  # v1.13 (entfallen)
+        port.error = OSError("ClearCommError failed")  # v1.13
         port.is_open = True
         return port
 
@@ -309,7 +317,8 @@ class MonitorConnectTests(unittest.TestCase):
 
         class Port:
             is_open = True
-            in_waiting = 0
+            #in_waiting = 0  # v1.13 (entfallen)
+            in_waiting = 1  # v1.13: read() wird aufgerufen, auch zum Schluss (setzt das Stoppzeichen)
 
             def read(self, n=1):
                 if not data:
