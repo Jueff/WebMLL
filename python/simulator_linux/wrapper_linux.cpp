@@ -48,7 +48,7 @@ MobaLedLib_Configuration()
 static void Update_LED2Var()
 {
     if (l2vConfig == NULL) return;
-    for (uint8_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)
+    for (uint16_t i = 0; i < l2vConfigLength / sizeof(LED2Var_Tab_T); i++)
     {
         const LED2Var_Tab_T* p = (LED2Var_Tab_T*)(l2vConfig + i * sizeof(LED2Var_Tab_T));
         uint8_t Var_Nr = p->Var_Nr;

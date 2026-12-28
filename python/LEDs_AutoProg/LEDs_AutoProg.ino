@@ -2300,7 +2300,7 @@ void Set_Mainboard_LEDs()
   // Uses 194 bytes + 4 bytes per processed LED
   {
        {
-       for (uint8_t i = 0; i < MLL_L2V_COUNT; i++)
+       for (uint16_t i = 0; i < MLL_L2V_COUNT; i++)                                                           // Issue 442: uint8_t lief bei 256 Eintraegen endlos
            {
            const LED2Var_Tab_T *p = &MLL_L2V_TAB[i];
            inch_t Var_Nr          = pgm_read_inch(&p->Var_Nr);                                                // v6.89
