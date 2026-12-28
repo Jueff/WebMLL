@@ -1,5 +1,5 @@
-Datei-Version: 1.303 (2026-12-28) - HOC_intern.md
-Stand: Version 6.96
+Datei-Version: 1.304 (2026-12-28) - HOC_intern.md
+Stand: Version 6.97
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,38 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 6.97 (2026-12-28): Eine Stelle für PlatformIO (Issue 65, Schritt 2)
+
+**Anlass.** Konzept „Gemeinsamer Upload-Weg“ (Fassung 3.01), Schritt 2. LichtMaschine und Zugzielanzeiger suchten PlatformIO, seine Pakete und den Build-Ordner nach je eigenen Regeln.
+
+**Umsetzung.**
+- `headless/headless_pio.py` findet pio, liefert den Befehl, den Ordner der Pakete, den Build-Ordner, esptool und espota. `M08.Find_PIO`, `headless_esp32_ota`, `headless_zugziel`, der Simulator unter Linux und die Prüfung beim Start benutzen es.
+- **Arbeitsbereich:** Mit gesetztem `PLATFORMIO_WORKSPACE_DIR`, `PLATFORMIO_BUILD_DIR` oder `PLATFORMIO_LIBDEPS_DIR` baut der Zugzielanzeiger im Unterordner `zugzielanzeiger` davon. Vorher teilte er sich die Bibliotheken mit der LichtMaschine, und der WLAN-Upload suchte die Firmware an der falschen Stelle. Anders als in Pull Request 267 bleibt der Ordner des Anwenders gültig, weil er oft wegen Umlauten im Benutzernamen gewählt ist. Ohne diese Einstellung ändert sich nichts.
+- pio wird auch in `<Kernordner>/penv` gefunden (`C:\.platformio`, `PLATFORMIO_CORE_DIR`), die Pakete auch mit `PLATFORMIO_PACKAGES_DIR`.
+- ESP32 mit WLAN startet PlatformIO unter Windows über python.exe statt `pio.cmd`, wie bisher schon der Zugzielanzeiger.
+- Der normale Weg für Nano, Pico und ESP32 (`cd .. && pio run …`) ist unverändert, nur die Suche nach pio ist gemeinsam.
+
+**Prüfung.** 12 neue Tests. Zugzielanzeiger im Container mit PlatformIO 6.1.18 und gesetztem `PLATFORMIO_WORKSPACE_DIR` übersetzt: Die Firmware liegt im eigenen Unterordner. esptool und espota aus den echten Paketen gefunden und gestartet. 185 Testdateien ohne `test_firmware_build`, `test_firmware_dblclick_page` und `test_log_drag` im Container: rot sind vier (`test_dcc_geraeteauswahl`, `test_dyn_config_ext`, `test_esp32s3`, `test_hardware_type`), mit denselben Fehlern wie in 6.96. **Nicht geprüft:** Windows, macOS, echte Geräte, LichtMaschine mit PlatformIO übersetzen.
+
+**Offen, nicht geändert:** `M08.Refresh_Lib_Copy` und „Zwischenspeicher löschen“ sehen nur in den Ordner `.pio` des Projekts, nicht in einen mit `PLATFORMIO_WORKSPACE_DIR` eingestellten.
+
+**Neue Punkte für die Checkliste:**
+- Windows: Nano, Pico und ESP32 (mit und ohne WLAN) je einmal übersetzen und hochladen.
+- Zugzielanzeiger und LichtMaschine ESP32 nacheinander übersetzen, möglichst mit gesetztem `PLATFORMIO_WORKSPACE_DIR`: Beide gelingen, auch beim zweiten Mal.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `headless/headless_pio.py` | 1.00 (neu) | PlatformIO finden und aufrufen |
+| `headless/headless_process.py` | 1.01 | eigene Umgebung (`env`) |
+| `headless/headless_esp32_ota.py` | 1.29 | benutzt `headless_pio` |
+| `headless/headless_zugziel.py` | 1.04 | benutzt `headless_pio`, eigener Arbeitsbereich |
+| `headless/headless_app_controller.py` | 1.15 | Prüfung beim Start benutzt `headless_pio` |
+| `proggen/M08_ARDUINO.py` | 1.77 | `Find_PIO` benutzt `headless_pio`, Ordner im Hinweis zum beschädigten ESP32-Paket |
+| `proggen/M39_Simulator.py` | 1.20 | Ordner der Pakete aus `headless_pio` |
+| `test_headless_pio.py` | 1.00 (neu) | Tests |
+| `webmobaledlib.py` | 6.97 | VERSION, REQUIRED_FILES |
+| `CLAUDE.md` | 1.27 | Regel zu `headless_pio` |
 
 ## 6.96 (2026-12-28): Eine Ausführung für alle Upload-Wege (Issue 65, Schritt 1)
 

@@ -1,7 +1,8 @@
-# Datei-Version: 1.03 (2026-12-28)
-# Name: headless_zugziel.py | Version: 1.03 | Author: moosbewohner, Jürgen Winkler
+# Datei-Version: 1.04 (2026-12-28)
+# Name: headless_zugziel.py | Version: 1.04 | Author: moosbewohner, Jürgen Winkler
 # Path: headless/headless_zugziel.py | Last Update: 2026-12-28
 # Licence: LGPL V2.1
+# History: 1.04 2026-12-28 Issue 65, Schritt 2: pio, espota und Build-Ordner aus headless_pio.py, eigener Arbeitsbereich bei gesetztem PLATFORMIO_WORKSPACE_DIR.
 # History: 1.03 2026-12-28 Issue 65, Schritt 1: Ausgabe von PlatformIO ohne Farben und Fortschrittszeilen (ansi=False), das eigene Fenster ist kein Terminal.
 # History: 1.02 2026-12-26 Issue 328: usb_ports nutzt die gemeinsame Anschlussliste (headless_ports), ohne leere Linux-Schnittstellen /dev/ttyS….
 # History: 1.01 2026-12-22 Spaltenbreiten mit Nachkommastellen aus skalierten Browsern normalisieren.
@@ -24,10 +25,11 @@ import json  # v1.00
 import os  # v1.00
 from pathlib import Path  # v1.00
 import shutil  # v1.00
-import subprocess  # v1.00
+# import subprocess  # v1.00  # v1.04 (entfallen)
 import tempfile  # v1.00
 import threading  # v1.00
 import zipfile  # v1.00
+from headless import headless_pio  # v1.04
 from headless.headless_firmware_identity import ensure_target  # v1.00
 
 TEMPLATE = Path(__file__).resolve().parents[1] / 'zugzielanzeiger' / 'firmware'  # v1.00
@@ -402,16 +404,7 @@ def project_zip(project):  # v1.00
 def pio_command(pio=None):  # v1.00
     # Studio gibt seine bereits gefundene Installation vor; keine zweite Installation anlegen.
     if pio is not None:  # v1.00
-        if isinstance(pio, (list, tuple)) and pio:  # v1.00
-            return list(map(str, pio))  # v1.00
-        if not pio:  # v1.00
-            raise ValueError('PlatformIO wurde nicht gefunden.')  # v1.00
-        path = Path(pio)  # v1.00
-        if path.suffix.lower() == '.cmd':  # v1.00
-            python = path.parent.parent/'Scripts'/'python.exe'  # v1.00
-            if python.is_file():  # v1.00
-                return [str(python), '-m', 'platformio']  # v1.00
-        return [str(path)]  # v1.00
+        return headless_pio.command(pio)  # v1.04
     import importlib.util  # v1.00
     import sys  # v1.00
     configured = os.environ.get('MLL_ZUGZIEL_PIO_PYTHON', '')  # v1.00
@@ -419,15 +412,12 @@ def pio_command(pio=None):  # v1.00
         return [configured, '-m', 'platformio']  # v1.00
     if importlib.util.find_spec('platformio') is not None:  # v1.00
         return [sys.executable, '-m', 'platformio']  # v1.00
-    candidates = [Path.home()/'.platformio'/'penv', Path('C:/.platformio/penv')]  # v1.00
-    for folder in candidates:  # v1.00
-        for rel in ('Scripts/python.exe', 'bin/python'):  # v1.00
-            if (folder/rel).is_file():  # v1.00
-                return [str(folder/rel), '-m', 'platformio']  # v1.00
-    command = shutil.which('pio') or shutil.which('platformio')  # v1.00
-    if command:  # v1.00
-        return [command]  # v1.00
-    raise ValueError('PlatformIO wurde nicht gefunden.')  # v1.00
+    return headless_pio.command(headless_pio.find())  # v1.04
+
+
+def pio_env():  # v1.04
+    """Eigener Arbeitsbereich, falls der Anwender einen gemeinsamen für alle Projekte eingestellt hat"""  # v1.04
+    return headless_pio.environ('zugzielanzeiger')  # v1.04
 
 
 def build(project, folder, report, *, pio=None):  # v1.00
@@ -438,7 +428,7 @@ def build(project, folder, report, *, pio=None):  # v1.00
         # Derselbe bewährte Prozessleser wie beim Studio-Upload, auch für CR-Fortschritt.
         from headless.headless_esp32_ota import run_streaming  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'], report, 900,  # v1.00
-                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)), ansi=False)  # v1.00  # v1.03
+                             tuple(str(project['config'].get(k, '')) for k in ('ssid', 'password', 'ota_password') if project['config'].get(k)), ansi=False, env=pio_env())  # v1.00  # v1.03
         return code  # v1.00
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
@@ -458,18 +448,8 @@ def ota_target(host):  # v1.00
 def ota_tools(pio=None):  # v1.00
     """ESP32-Werkzeuge aus genau der verwendeten PlatformIO-Installation bestimmen."""  # v1.00
     try:  # v1.00
-        result = subprocess.run([*pio_command(pio), 'system', 'info', '--json-output'],  # v1.00
-                                capture_output=True, text=True, encoding='utf-8', timeout=30)  # v1.00
-        if result.returncode:  # v1.00
-            raise ValueError('PlatformIO: Werkzeuge nicht gefunden.')  # v1.00
-        info = json.loads(result.stdout)  # v1.00
-        packages = Path(os.environ.get('PLATFORMIO_PACKAGES_DIR') or (Path(info['core_dir']['value'])/'packages'))  # v1.00
-        script = packages/'framework-arduinoespressif32/tools/espota.py'  # v1.00
-        python = Path(info['python_exe']['value'])  # v1.00
-        if not script.is_file() or not python.is_file():  # v1.00
-            raise ValueError('PlatformIO: Werkzeuge nicht gefunden.')  # v1.00
-        return [str(python), str(script)]  # v1.00
-    except (KeyError, json.JSONDecodeError, subprocess.SubprocessError) as error:  # v1.00
+        return headless_pio.espota()  # v1.04
+    except ValueError as error:  # v1.04
         raise ValueError('PlatformIO: Werkzeuge nicht gefunden.') from error  # v1.00
 
 
@@ -484,10 +464,11 @@ def upload_wlan(project, folder, host, ota_password, report, *, pio=None):  # v1
         secrets = tuple(str(v) for v in (project['config'].get('ssid'),  # v1.00
                         project['config'].get('password'), project['config'].get('ota_password'), ota_password) if v)  # v1.00
         code = run_streaming([*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32'],  # v1.00
-                             report, 900, secrets, ansi=False)  # v1.00  # v1.03
+                             report, 900, secrets, ansi=False, env=pio_env())  # v1.00  # v1.03
         if code:  # v1.00
             return code  # Bei fehlgeschlagenem Build niemals eine alte Binärdatei senden.  # v1.00
-        firmware = folder/'.pio/build/esp32/firmware.bin'  # v1.00
+        # firmware = folder/'.pio/build/esp32/firmware.bin'  # v1.00  # v1.04 (entfallen)
+        firmware = headless_pio.build_dir(folder, 'esp32', env=pio_env())/'firmware.bin'  # v1.04
         if not firmware.is_file() or firmware.read_bytes()[:1] != b'\xe9':  # v1.00
             raise ValueError('Bitte die kompilierte ESP32-Anwendungsdatei (.bin) auswählen.')  # v1.00
         ensure_target(address, 'ZUGZIELANZEIGER', wlan=True, password=ota_password, report=report)  # v1.00
@@ -517,14 +498,14 @@ def upload_usb(project, folder, port, report, *, pio=None):  # v1.00
         command = [*pio_command(pio), 'run', '--project-dir', str(folder), '-e', 'esp32']  # v1.00
         secrets = tuple(str(project['config'].get(k, '')) for k in ('ssid','password','ota_password')  # v1.00
                         if project['config'].get(k))  # v1.00
-        code = run_streaming(command, report, 900, secrets, ansi=False)  # v1.00  # v1.03
+        code = run_streaming(command, report, 900, secrets, ansi=False, env=pio_env())  # v1.00  # v1.03
         if code:  # v1.00
             return code  # v1.00
         # v1.00: Kein automatisches Ausweichen auf einen anderen angeschlossenen ESP32.
         if port not in usb_ports():  # v1.00
             raise ValueError('Der ausgewählte USB-Anschluss ist nicht mehr verfügbar.')  # v1.00
         ensure_target(port, 'ZUGZIELANZEIGER', report=report)  # v1.00
-        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets, ansi=False)  # v1.00  # v1.03
+        return run_streaming([*command, '-t', 'upload', '--upload-port', port], report, 180, secrets, ansi=False, env=pio_env())  # v1.00  # v1.03
     finally:  # v1.00
         BUILD_LOCK.release()  # v1.00
 

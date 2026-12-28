@@ -1,12 +1,13 @@
-# Datei-Version: 1.19 (2026-12-24) - M39_Simulator.py
+# Datei-Version: 1.20 (2026-12-28) - M39_Simulator.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M39_Simulator.py
 # Path:           proggen/M39_Simulator.py
-# Version:        1.19
-# Last Update:    2026-12-24
+# Version:        1.20
+# Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.20  2026-12-28  Issue 65, Schritt 2: Ordner der Pakete aus headless_pio. Zeilen mit '# v1.20'
 #   1.00  2026-10-12  Stand der Umstellung (nicht erfasst)
 #   1.01  2026-10-28  M02a importieren: Get_Ardu_LibDir steht in M02a_Public
 #   1.02  2026-10-28  Get_Ardu_LibDir steht in M02a_Public
@@ -979,8 +980,10 @@ def __Upload_Linux():  # v1.06
 
 def __Create_Compile_Script_Linux():  # v1.06
     # Werkzeuge suchen: eigene Angabe MLL_AVR_BIN, PlatformIO (toolchain-atmelavr), Arduino IDE, Suchpfad
-    core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(os.path.expanduser("~"), ".platformio")
-    packages = os.path.join(core, "packages")
+    # core = os.environ.get("PLATFORMIO_CORE_DIR") or os.path.join(os.path.expanduser("~"), ".platformio")  # v1.20 (entfallen)
+    # packages = os.path.join(core, "packages")  # v1.20 (entfallen)
+    from headless import headless_pio  # v1.20
+    packages = str(headless_pio.packages_dir())  # v1.20
     tooldirs = [os.environ.get("MLL_AVR_BIN", ""), os.path.join(packages, "toolchain-atmelavr", "bin")]
     platdirs = [os.environ.get("MLL_AVR_PLATFORM", ""), os.path.join(packages, "framework-arduino-avr")]
     try:

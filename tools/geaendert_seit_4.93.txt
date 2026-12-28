@@ -675,3 +675,5 @@ python/test_fake_firmware.py
 python/test_fake_geraete.py
 python/headless/headless_process.py
 python/test_headless_process.py
+python/headless/headless_pio.py
+python/test_headless_pio.py
