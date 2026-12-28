@@ -1,9 +1,21 @@
-Datei-Version: 1.306 (2026-12-28) - HOC_Anwender.md
-Stand: Version 7.06
+Datei-Version: 1.307 (2026-12-28) - HOC_Anwender.md
+Stand: Version 7.07
 
 # MobaLedLib Studio: Änderungen (Kurzfassung)
 
 Enthält die Versionen ab 6.00. Neueste Version oben.
+
+## Version 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
+
+Neue Funktionen:
+- Nano: Das Programm weist darauf hin, wenn eine Zeile mehr als 8 Ein/Aus-Eingänge hat und die Schaltzustände gespeichert werden sollen. Gespeichert werden nur die ersten 8.
+
+Korrekturen:
+- Sehr viele Schalter oder LED-Variablen halten die LichtMaschine nicht mehr an.
+- DCC am ESP32 und Pico: Erkennt die LichtMaschine einmal fälschlich, dass die Zentrale das Loslassen nicht meldet, berichtigt sie das jetzt von selbst.
+- Töne: Viele Tonbefehle kurz nacheinander bringen die Konfiguration nicht mehr durcheinander.
+- CAN: Ungewöhnliche Nachrichten auf dem Bus schalten nichts mehr.
+- Damit die Korrekturen wirken, die Firmware einmal neu übertragen.
 
 ## Version 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
 

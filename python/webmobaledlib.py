@@ -1,12 +1,13 @@
-# Datei-Version: 7.06 (2026-12-28) - webmobaledlib.py
+# Datei-Version: 7.07 (2026-12-28) - webmobaledlib.py
 # ----------------------------------------------------------------------------------------------
 # Name:           webmobaledlib.py
 # Path:           webmobaledlib.py
-# Version:        7.06
+# Version:        7.07
 # Last Update:    2026-12-28
 # Author:         Harold Linke, Jürgen Winkler, moosbewohner
 # Licence:        LGPL V2.1
 # History of Change:
+#   7.07  2026-12-28  Version 7.07: Grenzen in der Firmware (Issues 422, 439 bis 443) Zeilen mit '# v7.07'
 #   7.06  2026-12-28  Version 7.06: Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447): Sperre für den Datenordner, abgelegte Dateien mit Obergrenze lesen. Zeilen mit '# v7.06'
 #   7.05  2026-12-28  Version 7.05: Vorgänge, Verbinden und Beenden (Issues 423, 426 bis 430, 433, 444 bis 446). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v7.05'
 #   7.04  2026-12-28  Version 7.04: kleine Punkte aus dem Code-Review (Issues 420, 424, 425, 436 bis 438, 448 bis 452, 455 bis 457): Meldungen zu Dateien in der eingestellten Sprache, REQUIRED_FILES mit einem Eintrag je Datei, VERSION. Zeilen mit '# v7.04'
@@ -36,7 +37,6 @@
 #   6.80  2026-12-26  Version 6.80: Pull Request 355 (Jueff, Issue 328): gemeinsame Anschlussliste und Einordnung (headless/headless_ports.py). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.80'
 #   6.79  2026-12-26  Version 6.79: Pull Requests 338 bis 340, 346, 347, 351 bis 353 (Jueff): Abstürze unter Windows (Issue 333), doppeltes Übertragen, Geräteauswahl. Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.79'
 #   6.78  2026-12-26  Version 6.78: Pull Requests 341 bis 345, 348 bis 350, 354 (Jueff): Firmware (Bootloader und Chip aus der Meldung des Geräts, Reset des Pico, weniger Flash, XPattern mit Enable, Zufall). Nur VERSION und REQUIRED_FILES. Zeilen mit '# v6.78'
-#   6.77  2026-12-25  Version 6.77: Farbkreis im Farb Test staut sich auf langsamen Rechnern nicht mehr (_web/web_colorcheck 1.17). Zeilen mit '# v6.77'
 # ----------------------------------------------------------------------------------------------
 """Web-Oberflaeche (NiceGUI) fuer den Programmgenerator.
 
@@ -340,9 +340,9 @@ REQUIRED_FILES = {  # v1.75  # v7.04: je Datei genau ein Eintrag, alphabetisch (
     "proggen/M02a_Public.py": "1.04",
     "proggen/M03_Dialog.py": "1.05",
     "proggen/M06_LED_Range.py": "1.00",
-    "proggen/M06_Write_Header.py": "1.42",
+    "proggen/M06_Write_Header.py": "1.43",
     "proggen/M06_Write_Header_LED2Var.py": "1.05",
-    "proggen/M06_Write_Header_SW.py": "1.23",
+    "proggen/M06_Write_Header_SW.py": "1.24",
     "proggen/M07_COM_Port.py": "1.35",
     "proggen/M07_COM_Port_New.py": "1.51",
     "proggen/M08_ARDUINO.py": "1.80",
@@ -968,7 +968,8 @@ def shapes_report(ws) -> str:  # v1.51
 # VERSION = "7.03 (2026-12-28)"  # v7.04 (entfallen)
 # VERSION = "7.04 (2026-12-28)"  # v7.04  # v7.05 (entfallen)
 # VERSION = "7.05 (2026-12-28)"  # v7.05  # v7.06 (entfallen)
-VERSION = "7.06 (2026-12-28)"  # v7.06
+# VERSION = "7.06 (2026-12-28)"  # v7.06  # v7.07 (entfallen)
+VERSION = "7.07 (2026-12-28)"  # v7.07
 
 # Schalter zur Eingrenzung von Darstellungsproblemen der Tabelle (ohne neue Datei umschaltbar):
 #   MLL_GRID_UPDATE=full   Tabelle bei jeder Aenderung komplett neu senden (wie Version 1.00, springt an den Anfang)

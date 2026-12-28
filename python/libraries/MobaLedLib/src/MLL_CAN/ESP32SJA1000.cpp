@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 // 10.07.22:  - Corrected the baud rate prescaler if ESP32 with chip revision >= 2 is used.
+// v7.07 (2026-12-28, Harold Linke): DLC auf 8 begrenzt (Issue 441)
 // v6.36: ESP32-S3: dieser Treiber nutzt die Register des klassischen ESP32 (DPORT, REG_BASE 0x3ff6b000); fuer den S3 (TWAI) nicht uebersetzt. CAN auf dem S3 ist noch nicht unterstuetzt.
 #ifdef ARDUINO_ARCH_ESP32
 #include "sdkconfig.h"  // v6.36: CONFIG_IDF_TARGET_ESP32S3 ist erst nach sdkconfig.h bekannt
@@ -265,6 +266,7 @@ int ESP32SJA1000Class::parsePacket()
   _rxExtended = (readRegister(REG_SFF) & 0x80) ? true : false;
   _rxRtr = (readRegister(REG_SFF) & 0x40) ? true : false;
   _rxDlc = (readRegister(REG_SFF) & 0x0f);
+  if (_rxDlc > 8) _rxDlc = 8;  // v7.07: 9 bis 15 heissen auch 8 Byte, _rxData hat nur 8
   _rxIndex = 0;
 
   int dataReg;

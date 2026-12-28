@@ -1,5 +1,5 @@
-Datei-Version: 1.314 (2026-12-28) - HOC_intern.md
-Stand: Version 7.06
+Datei-Version: 1.315 (2026-12-28) - HOC_intern.md
+Stand: Version 7.07
 
 # webMobaLedLib: History of Change (intern, ausführlich)
 
@@ -8,6 +8,39 @@ Pro Version: was sich geändert hat und die Tabelle der geänderten Dateien (Dat
 Pfade beziehen sich auf den Ordner `python`.
 
 ---
+
+## 7.07 (2026-12-28): Grenzen in der Firmware (Issues 422, 439 bis 443)
+
+**Anlass.** Fortsetzung der Punkte aus dem Code-Review von Jürgen: Firmware der LichtMaschine.
+
+**Umsetzung.**
+- **422:** `Send_Inputs()` zählt mit 16 Bit. Ab 253 gemeldeten Eingängen lief die Schleife endlos. Das Programm meldet jetzt, wenn mehr als 1778 Eingänge gemeldet werden sollen: Mehr passt nicht in eine Nachricht.
+- **442:** `Update_LED2Var()` zählt auf ESP32 und Pico mit 16 Bit. Ab 256 Einträgen lief die Schleife endlos. Der Nano bleibt unverändert.
+- **441:** CAN: Die Länge ist auf 8 Byte begrenzt (Längenangabe 9 bis 15 schrieb über den Puffer hinaus). Anforderungen ohne Daten (RTR) und Nachrichten unter 6 Byte schalten nichts mehr.
+- **439:** Tonbefehle: Lesen, Entfernen und Eintragen laufen unter derselben Sperre, gesendet wird außerhalb. Bei vollem Puffer stimmt die gemeldete Länge auch auf ESP32 und Pico, vorher wurde die Konfiguration danach falsch gelesen.
+- **440:** DCC, Automatik „Taste losgelassen“: Die Einstellung und der ermittelte Zustand sind getrennt. Eine falsche Erkennung wird beim nächsten echten Loslassen berichtigt, auch nach einem Neustart.
+- **443:** Der Nano speichert je Zeile ein Byte, also 8 Ein/Aus-Eingänge. Das bleibt so, weil der Flash dort knapp ist. Das Programm weist jetzt beim Übertragen darauf hin, je Blatt und Zeilen einmal pro Programmlauf, nur wenn „Schaltzustände speichern“ an ist.
+
+**Prüfung.** 6 neue Tests: Sie übersetzen die echten Funktionen mit g++ und spielen die Grenzfälle durch. Mit dem alten Stand schlagen 5 davon fehl. Der Gesamtlauf steht bei 7.08 (beide Versionen zusammen). **Nicht geprüft:** Übersetzen der ganzen Firmware (`test_firmware_build.py`, nur auf Wunsch) und Betrieb an Hardware.
+
+**Neue Punkte für die Checkliste:**
+- Firmware für Nano, ESP32 und Pico neu übertragen: DCC-Schalter, Töne und Testtasten gehen wie bisher.
+- ESP32 mit DCC und einer Zentrale, die das Loslassen meldet: Einen Schalter mehrmals drücken und loslassen, er bleibt im gewählten Zustand.
+- Sound-Modul: mehrere Töne schnell nacheinander auslösen, sie werden der Reihe nach gespielt.
+- Nano mit „Schaltzustände speichern“ und einer Zeile mit 9 Ein/Aus-Eingängen: Beim Übertragen kommt einmal der Hinweis. Mit ESP32 kommt er nicht.
+- Falls vorhanden: Weichen über CAN (Märklin) schalten wie bisher.
+
+| Datei | Version | Änderung |
+|---|---|---|
+| `LEDs_AutoProg/LEDs_AutoProg.ino` | Grenzen 1.00 | 422, 441, 442 |
+| `LEDs_AutoProg/SoundProcessor.h` | | 439 |
+| `libraries/MobaLedLib/src/DCCInterface.h`, `.cpp` | | 440 |
+| `libraries/MobaLedLib/src/MLL_CAN/ESP32SJA1000.cpp` | | 441 |
+| `proggen/M06_Write_Header.py` | 1.43 | 443 |
+| `proggen/M06_Write_Header_SW.py` | 1.24 | 422 |
+| `csv/Languages.csv` | | neue Texte |
+| `test_codereview_firmware.py` | 1.00 | neu |
+| `webmobaledlib.py` | 7.07 | VERSION, REQUIRED_FILES |
 
 ## 7.06 (2026-12-28): Dateien, Netz und Einstellungen (Issues 421, 431, 432, 434, 435, 447)
 
