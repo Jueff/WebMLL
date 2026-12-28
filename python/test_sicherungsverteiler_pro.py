@@ -365,16 +365,12 @@ class AtmegaSelectionTests(unittest.TestCase):
         form._info_refresh(form._rows, {'COM3'}, 'COM3')
         self.assertFalse(any(item[1] == 'boot' for item in form._info_queue))            # die Liste fragt den Bootloader nie (Reset!)
         with mock.patch.object(form, '_boot_one'):
-            self.T.FakeM07.Detect_Bootloader_Enabled = staticmethod(lambda: True)
-            self.addCleanup(lambda: delattr(self.T.FakeM07, 'Detect_Bootloader_Enabled'))
             self.assertTrue(form._needs_bootloader(rows['COM3']))                         # der gewaehlte Sicherungsverteiler (ATMEGA)
             form._boot['COM3'] = '--board x'
             self.assertFalse(form._needs_bootloader(rows['COM3']))                        # einmal je Dialog
             form._boot.clear()
             self.assertFalse(form._needs_bootloader(dict(rows['COM3'], hw='ESP32')))      # kein ATMEGA
             self.assertFalse(form._needs_bootloader(dict(rows['COM3'], offline=True)))
-            self.T.FakeM07.Detect_Bootloader_Enabled = staticmethod(lambda: False)
-            self.assertFalse(form._needs_bootloader(rows['COM3']))                        # Einstellung aus
 
     def test_selected_own_device_blinks_with_mllident_and_is_not_reset(self):  # v1.06: kein DTR-Puls (DetectArduino) mehr beim gesuchten Geraet
         import proggen.M07_COM_Port_New as N

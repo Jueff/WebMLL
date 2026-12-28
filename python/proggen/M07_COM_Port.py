@@ -1,12 +1,13 @@
-# Datei-Version: 1.33 (2026-12-27) - M07_COM_Port.py
+# Datei-Version: 1.34 (2026-12-27) - M07_COM_Port.py
 # ----------------------------------------------------------------------------------------------
 # Name:           M07_COM_Port.py
 # Path:           proggen/M07_COM_Port.py
-# Version:        1.33
+# Version:        1.34
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.34  2026-12-27  Einstellung 'Bootloader des Nano beim Prüfen erkennen' entfallen: der Bootloader wird immer geprüft
 #   1.33  2026-12-27  Issue 329: macOS: die feste Baudrate 19200 in der Erkennung entfernt, die angefragte Baudrate gilt wie unter Windows und Linux (vorher wurde der Bootloader nie angesprochen und jeder Anschluss als 115200 erkannt). Zeilen mit '# v1.33'
 #   1.32  2026-12-27  Issue 282: Force_Port_Dialog wirkt auch, wenn im Blatt schon ein Hinweis (*COM3) oder kein Anschluss steht (vorher prüften die Aufrufer port_is_available, ein Hinweis wurde dann still übernommen). Zeilen mit '# v1.32'
 #   1.31  2026-12-27  Issue 332: Suche nach dem WLAN-Pico (mDNS, zeroconf) und der Zweig in EnumComPorts entfernt; ein Anschluss 'IP:...' gilt nicht mehr als vorhanden
@@ -578,13 +579,12 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
     if _cached is not None and _time.monotonic() - _cached[0] < 90 and _cached[1] > 0:  # v1.16
         _LAST_INFO["signature"], _LAST_INFO["firmware"] = _cached[3], _cached[2]  # v1.16
         return _cached[1]  # v1.16
-    if Detect_Bootloader_Enabled():  # v1.28: zuerst die Startmeldung fragen (ohne Reset)
-        known = M07New.Bootloader_From_Startmessage(ComPort)  # v1.28
-        if known is not None:  # v1.28
-            _LAST_INFO["firmware"] = known[1]  # v1.28
-            return known[0]  # v1.28
-        if os.name == 'nt':  # v1.28: CH340: nach dem Schließen braucht der Treiber einen Moment, bevor sich der Anschluss wieder öffnen lässt
-            time.sleep(REOPEN_PAUSE_WIN)  # v1.28
+    known = M07New.Bootloader_From_Startmessage(ComPort)  # v1.28
+    if known is not None:  # v1.28
+        _LAST_INFO["firmware"] = known[1]  # v1.28
+        return known[0]  # v1.28
+    if os.name == 'nt':  # v1.28: CH340: nach dem Schließen braucht der Treiber einen Moment, bevor sich der Anschluss wieder öffnen lässt
+        time.sleep(REOPEN_PAUSE_WIN)  # v1.28
     fn_return_value = 0
     SWMajorVersion = Byte()
 
@@ -615,7 +615,7 @@ def _Get_Arduino_Baudrate_impl(ComPort, Start_Baudrate, DeviceSignatur, Firmware
     if BaudRate != 115200 and BaudRate != 57600:
         BaudRate = 115200
     SleepTime = 20
-    Loops = DETECT_LOOPS_BOOTLOADER if Detect_Bootloader_Enabled() else 8  # v1.06: mit der Bootloader-Pruefung nur ein Durchlauf je Baudrate (sonst Kurzweg: der erste Durchlauf antwortet)
+    Loops = DETECT_LOOPS_BOOTLOADER  # v1.34
     for i in vbForRange(1, Loops):  # v1.06
         # In case of an error we check each baudrate 4 times because sometimes the Baudrate is not detected if started with the wrong Baudrate   13.10.20: old:  For i = 1 To 6
         if DebugPrint:
@@ -687,25 +687,6 @@ SYNC_START_DELAY = 0.15  # v1.07: Sekunden Wartezeit nach dem Loslassen von DTR,
 SYNC_ATTEMPTS = 10  # v1.07: Anzahl der GET_SYNC je Baudrate (jeweils neu gesendet)
 SYNC_RETRY_PAUSE = 0.1  # v1.07: Pause zwischen zwei GET_SYNC (dazu kommt das Lesen mit 0,2 s Zeitgrenze: etwa 0,3 s je Versuch)
 SYNC_BAUDRATES = (57600, 115200)  # v1.05: nur bei diesen Baudraten wird der Bootloader angesprochen (nicht beim Blinken mit 50 Baud)
-
-
-
-BOOTLOADER_DETECTION_PARAM = "NanoBootloaderDetection"  # v1.08: Name der Einstellung (Programm Einstellungen, Spezialeinstellungen)
-
-
-def Detect_Bootloader_Enabled():  # v1.08
-    """Einstellung NanoBootloaderDetection (Programm Einstellungen, Spezialeinstellungen, 'Bootloader des Nano beim Prüfen erkennen'): VORGABE AN.
-    An: Das Programm spricht den Bootloader des Nano an (STK500) und erkennt alt (57600 Baud) und neu (115200 Baud); mit 'Automatisch erkennen' stellt es das Board passend ein.
-    Aus (nur auf ausdruecklichen Wunsch): Es wird nur geprueft, ob sich der Anschluss oeffnen laesst; die Wahl des Benutzers bleibt, wie sie ist.
-    Ohne Eintrag, leer oder bei einem Fehler beim Lesen: an. Die Seite der Einstellungen speichert Wahrheitswerte (True/False)."""  # v1.08
-    try:  # v1.08
-        value = PG.global_controller.getConfigData(BOOTLOADER_DETECTION_PARAM)  # v1.08
-    except Exception:                                                  # noqa: BLE001  # v1.08
-        return True  # v1.08
-    text = str(value if value is not None else "").strip().lower()  # v1.08
-    if text == "":  # v1.08: nie gespeichert: Vorgabe
-        return True  # v1.08
-    return text in ("1", "true", "ja", "yes", "an", "ein", "on")  # v1.08
 
 
 def _Accept_Unknown_Ports(BoardType=None):  # v1.05 (v1.09: BoardType)
@@ -807,7 +788,7 @@ def _DetectArduino_once(port, baudrate, HWVersion=255, SWMajorVersion=255, SWMin
             logging.debug(e, exc_info=True)  # v1.05
             logging.debug("M07.detect_arduino: Error, reset ARDUINO")  # v1.05
             return -3, None  # v1.05
-        if (not Detect_Bootloader_Enabled()) or baudrate not in SYNC_BAUDRATES:  # v1.05: Kurzweg: der Anschluss laesst sich oeffnen (die Wahl des Benutzers bleibt)
+        if baudrate not in SYNC_BAUDRATES:  # v1.05: Kurzweg: der Anschluss laesst sich oeffnen (die Wahl des Benutzers bleibt)
             return 1, None  # v1.05
         try:  # now get in sync (Bootloader ansprechen)  # v1.05
             try:  # v1.06: fuer die Fehlersuche: Bytes, die nach dem Zuruecksetzen schon im Empfangspuffer liegen
