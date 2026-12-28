@@ -1,12 +1,13 @@
-# Datei-Version: 1.05 (2026-12-28) - serial_transport.py
+# Datei-Version: 1.06 (2026-12-28) - serial_transport.py
 # ----------------------------------------------------------------------------------------------
 # Name:           serial_transport.py
 # Path:           serial_transport.py
-# Version:        1.05
+# Version:        1.06
 # Last Update:    2026-12-28
 # Author:         Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
+#   1.06  2026-12-28  Eine Aufzaehlung der Anschluesse zur Zeit: list_com_ports nimmt _COMPORTS_LOCK (Zeitgeber der Geraeteauswahl, Chip-Pruefung, Optionen laufen sonst parallel). Nach COMPORTS_TIMEOUT Sekunden ohne Sperre wie frueher ohne Sperre. Zeilen mit '# v1.06'
 #   1.05  2026-12-28  Testwerkzeug (fakedevice.md): list_com_ports ist die einzige Quelle der Anschlussliste (pyserial, dazu die com0com-Anschlüsse der Fakes, nur mit com0com_test_namen.json); com0com_ports, com0com_names, com0com_usb, com0com_extra, ist_testfake, testfake_ports, testfake_art, testfake_plattform, com0com_fake_ports. Zeilen mit '# v1.05'
 #   1.04  2026-12-20  signal_text hängt den ESP32-Hinweis nicht mehr an (für Pico und Nano war 'ESP32 (übliche Schaltung): läuft' falsch). esp32_reset_hint bleibt als Funktion erhalten. Zeilen mit '# v1.04'
 #   1.03  2026-12-17  ESP32-S3 als eigener Typ ESP32S3 (Startmeldung 'LEDs_AutoProg Ver 3: ESP32S3 ...'): BOARD_ESP32S3, Auswertung der Startmeldung, Sendeparameter ueber fallback_key (ESP32 als Rueckfall), type_mismatch (ESP32 und ESP32S3 gelten als eine Familie). Zeilen mit '# v1.03'
@@ -69,6 +70,8 @@ TX_QUEUE_MAX = 20                              # Rückfall für TxQueueMax (Plat
 # Ein Zugriff auf einen seriellen Anschluss gleichzeitig: Verbinden (Oeffnen und Handshake), Abfragen der Geraeteauswahl (Typ, Version, MLLIDENT, Bootloader) und die Erkennung
 # (DetectArduino, Get_Arduino_Baudrate). Reihenfolge der Sperren immer: SerialMixin._conn_lock, dann PORT_ACCESS_LOCK, dann M07._DETECT_LOCK. Wiedereintrittsfaehig (RLock).
 PORT_ACCESS_LOCK = threading.RLock()
+_COMPORTS_LOCK = threading.RLock()  # v1.06: eine Aufzaehlung der Anschluesse zur Zeit (pyserial list_ports.comports)
+COMPORTS_TIMEOUT = 3.0  # v1.06: Sekunden, die list_com_ports auf die Sperre wartet
 
 
 def locked_call(func, *args, **kwargs):  # v1.02: Aufruf unter PORT_ACCESS_LOCK, zum Beispiel esptool (Chip-Prüfung der Geräteauswahl) neben MLLIDENT und Verbinden: nie zwei Zugriffe auf denselben Anschluss
@@ -593,7 +596,15 @@ def list_com_ports(include_links=False) -> list:  # v1.05
     modul = sys.modules.get("serial.tools.list_ports")  # v1.05: das geladene Modul, nicht 'from serial.tools import ...' (Tests ersetzen sys.modules['serial'] durch einen Platzhalter und patchen das echte Modul)
     if modul is None:  # v1.05
         import serial.tools.list_ports as modul  # v1.05
-    echte = list(modul.comports(include_links=include_links))  # v1.05: Zugriff beim Aufruf (Tests ersetzen comports)
+    # echte = list(modul.comports(include_links=include_links))  # v1.05 (entfallen)
+    got = _COMPORTS_LOCK.acquire(timeout=COMPORTS_TIMEOUT)  # v1.06
+    if not got:  # v1.06
+        logger.warning("Aufzaehlung der Anschluesse: Sperre nach %.1f s nicht frei, es wird ohne Sperre aufgezaehlt", COMPORTS_TIMEOUT)  # v1.06
+    try:  # v1.06
+        echte = list(modul.comports(include_links=include_links))  # v1.05: Zugriff beim Aufruf (Tests ersetzen comports)
+    finally:  # v1.06
+        if got:  # v1.06
+            _COMPORTS_LOCK.release()  # v1.06
     try:  # v1.05: die Testfunktion darf die Liste der echten Anschluesse nie stoeren
         return echte + com0com_extra(echte)  # v1.05
     except Exception:                                          # noqa: BLE001  # v1.05

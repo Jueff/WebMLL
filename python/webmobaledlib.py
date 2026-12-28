@@ -434,7 +434,7 @@ REQUIRED_FILES = {  # v1.75
     "proggen/M37_Inst_Libraries.py": "1.10",  # v6.92 (Excel-Datei abgelöst)
     "ExcelAPI/XLA_Application.py": "1.35", "mlpyproggen/Prog_Generator.py": "1.19", "_web/web_i18n.py": "1.15",  # v6.93 (eine Datei für Makros, eine für Sprachen)
     "proggen/M06_Write_Header.py": "1.42",  # v6.94 (Pull Request 411)
-    "serial_transport.py": "1.05", "headless/headless_ports.py": "1.02", "headless/headless_esp32_ota.py": "1.27",
+    "serial_transport.py": "1.06", "headless/headless_ports.py": "1.02", "headless/headless_esp32_ota.py": "1.27",
     "proggen/M07_COM_Port.py": "1.35", "proggen/M08_ARDUINO.py": "1.75", "_web/forms/select_com_port.py": "1.78",  # v6.95 (Pull Request 407)
     "headless/headless_process.py": "1.00", "headless/headless_upload.py": "1.03", "headless/headless_esp32_ota.py": "1.28", "headless/headless_ports.py": "1.03",
     "headless/headless_zugziel.py": "1.03", "proggen/M08_ARDUINO.py": "1.76", "_web/web_esp32_ota.py": "1.12",  # v6.96 (Issue 65, Schritt 1)
