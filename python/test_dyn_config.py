@@ -1,13 +1,13 @@
-# Datei-Version: 1.10 (2026-12-27) - test_dyn_config.py
+# Datei-Version: 1.11 (2026-12-27) - test_dyn_config.py
 # ----------------------------------------------------------------------------------------------
 # Name:           test_dyn_config.py
 # Path:           test_dyn_config.py
-# Version:        1.10
+# Version:        1.11
 # Last Update:    2026-12-27
 # Author:         Harold Linke, Jürgen Winkler
 # Licence:        LGPL V2.1
 # History of Change:
-#   1.10  2026-12-27  Format 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '# v1.10'
+#   1.11  2026-12-27  Format 11: LED2Var_Tab mit 16 Bit Variable. Zeilen mit '# v1.11'
 #   1.09  2026-12-27  Format 9 (Issue 335). Zeilen mit '# v1.09'
 #   1.08  2026-12-24  Version 6.64 (Issue 241): auskommentierte alte Zeilen (vor 6.20 entfallen) entfernt
 #   1.07  2026-12-11  Issue 134: Ausgangskanal-Defines (START_VARIABLES, Nummern der Zielvariablen) zwischen den Marken MLLDYN ändern die Signatur nicht, ohne die Marken schon. Zeilen mit '# v1.07'
@@ -54,7 +54,7 @@ def test_format():
     blob = DC.pack_blob(b"\x01\x02\x03", b"\x04", b"", b"\x05\x06", b"\x2c\x01\x01", 9, SIG)
     magic, ver, _, ram, l0, l1, l2, l3, l4, l5, crc, sig = DC.BLOB_HEADER.unpack(blob[:DC.BLOB_HEADER.size])
     check("Kopf 52 Bytes", DC.BLOB_HEADER.size == 52)
-    check("Kennung, Version, RAM", magic == b"MLLC" and ver == DC.BLOB_VERSION == 11 and ram == 9)  # v1.03  # v1.06: Format 8  # v1.10
+    check("Kennung, Version, RAM", magic == b"MLLC" and ver == DC.BLOB_VERSION == 11 and ram == 9)  # v1.03  # v1.06: Format 8  # v1.11
     check("Laengen", (l0, l1, l2, l3, l4, l5) == (3, 1, 0, 2, 3, 0))
     check("CRC ueber die Nutzdaten", crc == zlib.crc32(blob[52:]) & 0xFFFFFFFF)
     check("Signatur im Kopf an Position 36", sig.decode() == SIG and blob[36:52].decode() == SIG)
