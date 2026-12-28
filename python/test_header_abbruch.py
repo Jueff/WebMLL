@@ -124,5 +124,18 @@ class HeaderAbbruchTests(unittest.TestCase):
         self.upload.assert_not_called()
 
 
+    def test_store_ein_aus_zu_viele_eingaenge_nano(self):
+        # Issue 443: Nano speichert je Ein/Aus-Zeile nur 8 Eingaenge (Platform_Parameters MaxStoreOnOffInputs)
+        self.cell(self.M02.Enable_Col, "x")
+        self.cell(self.M25.Config__Col, "// Test")
+        self.cell(self.M25.DCC_or_CAN_Add_Col, "1")
+        self.cell(self.M25.Inp_Typ_Col, "AnAus")
+        self.cell(self.M25.InCnt___Col, 12)
+        with patch.object(self.M06, "Check_And_Get_Store_Status", lambda *a: self.M02.SST_S_ONOFF):
+            self.assertFalse(self.generate())
+        self.assertIn("Ein/Aus-Eing", "".join(self.messages))
+        self.upload.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1502,6 +1502,11 @@ def Get_Current_Platform_Int(ParName, Silent=False):
     fn_return_value = Get_Platform_Int(M02a.Get_PlatformKey(), ParName, Silent)  # v1.04
     return fn_return_value
 
+def Get_Store_OnOff_Limit():  # Issue 443
+    # Hoechstens so viele Ein/Aus-Eingaenge je Zeile mit 'Status speichern' (Platform_Parameters MaxStoreOnOffInputs, 0 = keine Grenze).
+    # Nano: ein Byte je Zeile, also 8 Eingaenge. Die Firmware bleibt unveraendert, der Generator verhindert den Fall.
+    return Get_Current_Platform_Int('MaxStoreOnOffInputs', True)
+
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: PlatformKey - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: ParName - ByVal 
 # VB2PY (UntranslatedCode) Argument Passing Semantics / Decorators not supported: EmptyCheck=False - ByVal 

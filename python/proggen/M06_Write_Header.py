@@ -980,6 +980,9 @@ def Create_Header_Entry(r, AddrStr, IsRM, LEDOffset, LEDsInUse, MaxLEDNrInSheet)
                     # 05.01.23: Hardi
                     P01.MsgBox(Replace(M09.Get_Language_Str('Fehler: Die Anzahl der zu speichernden Eingänge in Zeile #1# ist zu groß (> 63)'), '#1#', r), vbCritical, M09.Get_Language_Str('Fehler: Anzahl der Eingänge zu groß'))
             
+                OnOffLimit = M30.Get_Store_OnOff_Limit()  # Issue 443
+                if storeStatusType == M02.SST_S_ONOFF and OnOffLimit > 0 and InCnt > OnOffLimit:  # Issue 443: Nano speichert nur 8 Eingaenge je Zeile
+                    Add_to_Err(P01.Cells(r, M25.InCnt___Col), Replace(Replace(Replace(M09.Get_Language_Str('Fehler: Zeile #1# hat #3# Ein/Aus-Eingänge. Mit "Status speichern" sind für diese Plattform höchstens #2# je Zeile möglich'), '#1#', str(r)), '#2#', str(OnOffLimit)), '#3#', str(InCnt)))  # Issue 443
                 TextLine = TextLine + M30.AddSpaceToLen(str(InCnt), 2) + ', '
                 TextLine = TextLine + M30.AddSpaceToLen(Channel_or_define, 20) + '},'
                 TextLine = TextLine + COMMENT_START + Comment
